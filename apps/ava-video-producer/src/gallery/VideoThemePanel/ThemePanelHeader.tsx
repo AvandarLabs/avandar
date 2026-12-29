@@ -3,32 +3,23 @@ import { ThemeBar } from "../../videoThemeEditor/ThemeBar/ThemeBar";
 import type { useGalleryVideoTheme } from "../GalleryVideoTheme/useGalleryVideoTheme";
 import type { ReactNode, RefObject } from "react";
 
-type Props = Readonly<{
+type HeaderProps = Readonly<{
   gallery: ReturnType<typeof useGalleryVideoTheme>;
   barRef: RefObject<HTMLDivElement | null>;
   onReloadTheme: () => void;
 }>;
 
-/**
- * The theme bar, and the changed-on-disk banner when the theme file changed
- * under the draft.
- */
+/** The theme bar and changed-on-disk banner pinned above the editor toolbar. */
 export function ThemePanelHeader({
   gallery,
   barRef,
   onReloadTheme,
-}: Props): ReactNode {
+}: HeaderProps): ReactNode {
   return (
     <>
       <ThemeBar
-        themes={gallery.themes}
-        themeId={gallery.themeId}
-        isBuiltIn={gallery.isBuiltIn}
-        isDirty={gallery.isDirty}
-        hasIssues={gallery.hasIssues}
-        isChangedOnDisk={gallery.isChangedOnDisk}
-        status={gallery.status}
-        copyStatus={gallery.copyStatus}
+        {...gallery}
+        barRef={barRef}
         onSelectTheme={gallery.selectTheme}
         onSave={() => {
           return void gallery.save();
@@ -36,7 +27,6 @@ export function ThemePanelHeader({
         onSaveAsNew={gallery.saveAsNew}
         onDiscard={gallery.discard}
         onReloadTheme={onReloadTheme}
-        barRef={barRef}
         onCopyJson={() => {
           return void gallery.copyThemeJson();
         }}

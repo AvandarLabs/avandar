@@ -26,11 +26,11 @@ export { HorizontalBlurFilter } from "./HorizontalBlurFilter";
 export { getHorizontalBlurFilter } from "./getHorizontalBlurFilter/getHorizontalBlurFilter";
 export { SceneTransition } from "./SceneTransition";
 export { makeSceneTransitionSpecFromProps } from "./makeSceneTransitionSpecFromProps";
-export { getSceneTransitionStyle } from "./getSceneTransitionStyle";
+export { getSceneTransitionStyle } from "./sceneTransitionStyleHelpers";
 export type {
   SceneTransitionKind,
   SceneTransitionProps,
-} from "./getSceneTransitionStyle";
+} from "./sceneTransitionStyleHelpers";
 export { MotionSettings } from "./MotionSettings/MotionSettings";
 export type {
   MotionOptions,

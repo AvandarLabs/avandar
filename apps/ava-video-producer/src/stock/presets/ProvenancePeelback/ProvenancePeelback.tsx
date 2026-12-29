@@ -1,6 +1,4 @@
 import { propEq, propNotEq } from "@avandar/utils";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FocalCitation } from "./FocalCitation";
 import { ProvenanceSource } from "./ProvenanceSource/ProvenanceSource";
 import { ProvenanceSummary } from "./ProvenanceSummary";

@@ -5,6 +5,7 @@ import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMetricCountFromFrame } from "./getMetricCountFromFrame";
 import { MetricBars } from "./MetricBars";
+import { METRIC_PANEL } from "./MetricCounter.constants";
 import { MetricFigure } from "./MetricFigure";
 import { MetricHeading } from "./MetricHeading";
 import type { Props } from "./MetricCounter.types";
@@ -28,7 +29,7 @@ export function MetricCounter({
   return (
     <g>
       <MetricHeading {...{ accent }} />
-      <Panel x={126} y={135} width={708} height={356}>
+      <Panel {...METRIC_PANEL}>
         <MetricFigure {...{ input, frame, accent, color, motion, value }} />
         <MetricBars
           {...{

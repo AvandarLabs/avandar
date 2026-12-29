@@ -9,12 +9,12 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createEarlyExitLoopFixtures } from "./nativeGuidedEarlyExit.fixtures";
 import {
-  createCustomRuleFixtures,
   createDefaultExportFixtures,
   DEFAULT_EXPORT_SOURCE,
-} from "./nativeGuidedRules.fixtures";
+} from "./nativeGuidedDefaultExports.fixtures";
+import { createEarlyExitLoopFixtures } from "./nativeGuidedEarlyExit.fixtures";
+import { createCustomRuleFixtures } from "./nativeGuidedRules.fixtures";
 import { runOxlintWithFixes } from "./OxlintRuleTestHelpers";
 import { writeRootConfigCopy } from "./writeRootConfigCopy";
 import type { GuidedFixture } from "./nativeGuidedRules.fixtures";

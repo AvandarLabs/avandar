@@ -18,12 +18,13 @@ useWhen:
 creativeDirection:
   id: motionAtlas.field-conflict-choice.creativeDirection
   message:
-    Frames 12-42 show one record with parallel source columns. Between frames
-    42-112, authored choice rails move toward the selected source for each resolved
-    field, lifting that value into the result column. An unresolved field keeps both
-    alternatives separated by a review bracket. Rejected alternatives remain in a
-    quieter side ledger when enabled. Hold resolved and unresolved fields together
-    through frame 166 before exiting.
+    Frames 12-41 show two equal values for every field, with no accent on either. From
+    frame 42 the resolved rows are decided 6 frames apart, each with an accent on the
+    chosen card and its result text, and a neutral brace asks for a review of the open
+    rows. On a rail the chosen card then slides to the left place in front of the other
+    one during frames 63-103. A selection bracket leaves every card in its column. A
+    hidden alternative leaves its place empty. Hold from frame 104 through the exit
+    envelope.
 intent:
   id: motionAtlas.field-conflict-choice.intent
   message:
@@ -98,14 +99,19 @@ motionBeats:
     endFrame: 42
     description:
       id: motionAtlas.field-conflict-choice.motionBeats.0
-      message: Establish parallel source values.
+      message: Show two equal values for every field.
   - startFrame: 42
-    endFrame: 112
+    endFrame: 63
     description:
       id: motionAtlas.field-conflict-choice.motionBeats.1
-      message: Move authored choices into the result lane. Bracket unresolved fields.
-  - startFrame: 112
-    endFrame: 166
+      message: Mark each choice in turn and ask for a review of the open rows.
+  - startFrame: 63
+    endFrame: 104
     description:
       id: motionAtlas.field-conflict-choice.motionBeats.2
-      message: Hold choices and retained alternatives.
+      message: Slide the chosen cards in front to the result place, or keep them in brackets.
+  - startFrame: 104
+    endFrame: 166
+    description:
+      id: motionAtlas.field-conflict-choice.motionBeats.3
+      message: Hold results, retained alternatives and open rows.

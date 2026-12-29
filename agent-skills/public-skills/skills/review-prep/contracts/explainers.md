@@ -53,6 +53,10 @@ Contents:
    python3 <skill-dir>/scripts/list-changed-units.py <comparison> --threads <reviewDir>/threads.json
    ```
 
+   During a thread-writer dispatch, add `--pending-threads <pendingThreads>`
+   to validate the proposed batch and count its anchors alongside existing
+   threads without changing the review store.
+
    It lists the units that no explainer thread's `line` or `range` anchor
    overlaps. Confirm that each unit it still lists is exempt; a core unit
    there is a thread still owed.
@@ -61,8 +65,11 @@ Never comment outside the requested diff scope.
 
 ## Thread shape
 
-Create the threads in one batch with the helper, from a JSON array in a
-scratch file outside the repository:
+Write the batch as a JSON array in a scratch file outside the repository.
+A dispatched writer stops at staging this array in `pendingThreads` and
+checking coverage. Only the controller runs the command below after accepting
+the dispatch and publishing any correction. An inline Prepare with an existing
+walkthrough runs it directly.
 
 ```bash
 python3 <skill-dir>/scripts/review_store.py --comparison <comparison> threads create --input <scratch-file>
@@ -152,15 +159,13 @@ takes its section's number (`§6, "Step 3. _getPriorMatch"`), and a heading
 longer than about ten words may be cited by its number and opening words.
 
 When writing a thread shows a walkthrough claim to be wrong or imprecise, and
-this run wrote the walkthrough, copy it to a scratch draft and correct it
-there. Run `python3 <skill-dir>/scripts/mark-glossary-terms.py <draft-path>`.
-Publish the corrected draft with
-`python3 <skill-dir>/scripts/save-artifact.py --comparison <comparison> walkthrough.md <draft-path>`,
-then run `python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>`
-and cite the corrected section. When the walkthrough predates this run,
-describe the code as it is, leave the walkthrough alone, and name the
-discrepancy in the chat report with an explicit walkthrough request as the way
-to regenerate it.
+this run wrote the walkthrough, correct it in the draft the thread writer's
+brief names, run `python3 <skill-dir>/scripts/mark-glossary-terms.py <draft-path>`,
+and cite the corrected section. The controller publishes the corrected draft,
+per [`roles/thread-writer.md`](../roles/thread-writer.md). When the
+walkthrough predates this run, describe the code as it is, leave the
+walkthrough alone, and name the discrepancy in the chat report with an
+explicit walkthrough request as the way to regenerate it.
 
 ## Rounds
 

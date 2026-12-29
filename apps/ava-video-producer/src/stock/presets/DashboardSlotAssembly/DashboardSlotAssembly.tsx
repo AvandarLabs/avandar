@@ -1,9 +1,10 @@
 import { propEq } from "@avandar/utils";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DashboardContext } from "./DashboardContext";
 import { DashboardGuides } from "./DashboardGuides";
-import { DashboardWidgetPanel } from "./DashboardWidgetPanel";
+import { DashboardWidgetPanel } from "./DashboardWidgetPanel/DashboardWidgetPanel";
+import { GUIDES_END } from "./getWidgetRectFromInput";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./DashboardSlotAssembly.schema";
 import type { ComponentProps, ReactNode } from "react";
@@ -27,18 +28,17 @@ export function DashboardSlotAssembly({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const panelProps = { input, frame, accent };
   return (
     <g>
-      <StockRect
+      <SteadyRect
         {...BOARD}
         rx={scales.corner(tokens.corner.card)}
         stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-        opacity={motion.reveal(frame, 12)}
+        strokeWidth={Math.min(8, scales.stroke(tokens.stroke.default))}
+        opacity={Number(frame >= 12)}
       />
-      {input.showGuides && frame < 130 ? (
+      {input.showGuides && frame >= 44 && frame < GUIDES_END ? (
         <DashboardGuides layout={input.layout} frame={frame} accent={accent} />
       ) : undefined}
       {[...input.widgets]

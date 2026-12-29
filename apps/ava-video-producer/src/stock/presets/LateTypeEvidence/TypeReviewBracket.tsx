@@ -1,41 +1,47 @@
-import { Motion } from "../../../motion";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LATE_CUE, RESOLVED_CUE, TRANSFER_CUE } from "./evidenceTiming";
-import type { Input } from "./LateTypeEvidence.schema";
+import { EVIDENCE_CUES } from "./evidenceCues.constants";
+import { BRACKET, COLUMN, getRowTop } from "./evidenceLayout.constants";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  frame: number;
-};
-/** The source review bracket stays outside the active transfer interval. */
+type Props = { numRows: number; frame: number };
+
+/**
+ * The bracket that grows from the word's row over the whole column: one value
+ * puts all of them under review. It stands left of the column and stays.
+ */
 export function TypeReviewBracket({
-  input,
+  numRows,
   frame,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  // The bracket has drawn the frame before values transfer.
-  const progress = Motion.ramp({
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const { drawOn } = GraphicThemeHooks.useGraphicMotion();
+  const strokeWidth = useCappedStroke("default");
+  const { bracket: cue, bracketWhole } = EVIDENCE_CUES;
+  const progress = getSteadyProgress({
     frame,
-    at: LATE_CUE,
-    dur: TRANSFER_CUE - 1 - LATE_CUE,
-    easing: motion.reveal.easing,
+    from: cue,
+    to: Math.min(cue + drawOn.duration, bracketWhole),
+    easing: drawOn.easing,
   });
-  return frame >= TRANSFER_CUE && frame < RESOLVED_CUE ? undefined : (
+  if (progress === 0) {
+    return null;
+  }
+  const bottom = getRowTop(numRows - 1) + COLUMN.height;
+  const height =
+    COLUMN.height + (bottom - COLUMN.height - COLUMN.top) * progress;
+  return (
     <g data-review-bracket="">
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
-          d: `M 414 225 h 14 v ${(input.values.length * 50 - 8) * progress} h -14`,
+          d: `M ${BRACKET.x} ${bottom} h ${-BRACKET.width} v ${-height} h ${BRACKET.width}`,
         }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={tokens.color.highlight}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-        opacity={progress}
+        profile={sketch.shape}
+        stroke={color.highlight}
+        strokeWidth={strokeWidth}
       />
     </g>
   );

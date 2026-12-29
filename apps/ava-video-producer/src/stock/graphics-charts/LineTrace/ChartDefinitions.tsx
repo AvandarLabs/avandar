@@ -34,7 +34,12 @@ export function ChartDefinitions(props: Readonly<Props>): ReactNode {
           />
         </clipPath>
       </defs>
-      <Eyebrow>
+      <Eyebrow
+        fit={{
+          slotId: "displayCopy.lineTrace",
+          fieldPath: ["displayCopy", "lineTrace"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["line-trace"].lineTrace,
         })}

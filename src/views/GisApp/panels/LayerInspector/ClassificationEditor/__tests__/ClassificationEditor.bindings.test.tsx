@@ -2,12 +2,13 @@ import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { fireEvent, render, screen, within } from "@/test-utils";
+import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import {
   getMantineSelectDropdown,
   pickMantineSelectOption,
 } from "@/test-utils/pickMantineSelectOption";
 import { ClassificationEditor } from "../ClassificationEditor";
+import { makePointLayerFixture } from "./ClassificationEditor.categorical.fixtures";
 import {
   createColumn,
   createDatasetColumn,
@@ -22,12 +23,49 @@ const boundarySourceState = vi.hoisted(() => {
   return { options: [] as unknown[] };
 });
 
+vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
+  return {
+    VirtualPlacesStore: {
+      usePlacesDatasetLookup: () => {
+        return { datasetIds: new Set(), isResolved: true };
+      },
+    },
+  };
+});
+
 vi.mock(
   "@/views/GisApp/panels/LayerInspector/DataSection/useBoundarySourceOptions/useBoundarySourceOptions",
   () => {
     return {
       useBoundarySourceOptions: () => {
         return { options: boundarySourceState.options, isLoading: false };
+      },
+    };
+  },
+);
+
+vi.mock(
+  "@/clients/queries/ColumnDistinctValues/runColumnCardinalityQuery/runColumnCardinalityQuery",
+  () => {
+    return {
+      runColumnCardinalityQuery: async () => {
+        return { country: 3 };
+      },
+    };
+  },
+);
+
+vi.mock(
+  "@/clients/queries/ColumnDistinctValues/runColumnDistinctValuesQuery/runColumnDistinctValuesQuery",
+  () => {
+    return {
+      runColumnDistinctValuesQuery: async () => {
+        return {
+          values: [],
+          totalDistinctCount: 0,
+          totalRowCount: 0,
+          hasMore: false,
+        };
       },
     };
   },
@@ -286,19 +324,8 @@ describe("ClassificationEditor bindings and measures", () => {
     ).toContain(measles.id);
   });
 
-  it("keeps a point layer's latitude and longitude through Categories and back to Single color", () => {
-    const latitude = createColumn("Latitud", "double");
-    const longitude = createColumn("Longitud", "double");
-    const emptyLayer = MapLayer.makeEmpty("Schools");
-    const pointLayer: MapLayer.T = {
-      ...emptyLayer,
-      source: { ...emptyLayer.source, queryColumns: [latitude, longitude] },
-      geoBinding: {
-        type: "latLngColumns",
-        latitude: latitude.id,
-        longitude: longitude.id,
-      },
-    };
+  it("keeps a point layer's latitude and longitude through Categories and back to Single color", async () => {
+    const { layer: pointLayer, lat, lng } = makePointLayerFixture();
     const onLayerChange = vi.fn<LayerChangeHandler>();
     const { rerender } = render(
       <ClassificationEditor
@@ -309,6 +336,10 @@ describe("ClassificationEditor bindings and measures", () => {
     );
 
     pickMantineSelectOption("Color mode", "Categories");
+    // The switch is saved once the column counts choose a category column.
+    await waitFor(() => {
+      expect(onLayerChange).toHaveBeenCalled();
+    });
     const categorizedLayer = onLayerChange.mock.calls[0]![0](pointLayer);
     rerender(
       <ClassificationEditor
@@ -328,7 +359,7 @@ describe("ClassificationEditor bindings and measures", () => {
     });
     expect(roundTrippedLayer.geoBinding).toEqual(pointLayer.geoBinding);
     expect(roundTrippedLayer.source.queryColumns.map(prop("id"))).toEqual(
-      expect.arrayContaining([latitude.id, longitude.id]),
+      expect.arrayContaining([lat.id, lng.id]),
     );
   });
 });

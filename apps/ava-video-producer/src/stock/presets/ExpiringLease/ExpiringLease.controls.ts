@@ -72,7 +72,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.expiring-lease.controls.holderId.help",
       message:
-        "The participant who holds the token before expiry. No successor is inferred.",
+        "The participant whose socket receives the token from the pool at contact.",
     },
   },
   {
@@ -186,7 +186,8 @@ export const CONTROLS: StockControl[] = [
     ],
     help: {
       id: "motionAtlas.expiring-lease.controls.copy.help",
-      message: "All neutral-dock, possession, expiry, and example captions.",
+      message:
+        "Supply the dock, possession, expiry and example captions. The unassigned caption appears at pool contact.",
     },
   },
   {

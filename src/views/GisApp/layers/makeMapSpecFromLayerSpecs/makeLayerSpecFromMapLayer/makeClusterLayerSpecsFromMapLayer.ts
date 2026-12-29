@@ -18,6 +18,7 @@ import type { ExpressionSpecification } from "maplibre-gl";
  */
 export type ClusterPaint = {
   color: string | ExpressionSpecification;
+  clusterColor?: string | ExpressionSpecification;
   stroke: MapLayer.Stroke;
   radius: CircleRadiusValue;
 };
@@ -69,7 +70,7 @@ function _buildClusterCircleLayerSpec(
     source: sourceId,
     filter: _buildGroupFilter(options.countSource),
     paint: {
-      "circle-color": paint.color,
+      "circle-color": paint.clusterColor ?? paint.color,
       "circle-opacity": 0.8,
       "circle-radius": [
         "interpolate",

@@ -25,6 +25,12 @@ export function WorkshopTimeRuler({ input }: Readonly<Props>): ReactNode {
               stroke={tokens.color.inactive}
             />
             <LabelSlots
+              fits={[
+                {
+                  slotId: `timeSlots.${index}.label`,
+                  fieldPath: ["timeSlots", index, "label"],
+                },
+              ]}
               labels={[
                 [
                   slot.label,

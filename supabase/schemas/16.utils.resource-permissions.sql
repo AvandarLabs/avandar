@@ -640,13 +640,14 @@ begin
     return false;
   end if;
 
-  if not (
-    v_ws = any (
-      array(
-        select
-          public.util__get_auth_user_workspaces ()
-      )
-    )
+  if not exists (
+    select
+      1
+    from
+      public.workspace_memberships wm
+    where
+      wm.workspace_id = v_ws and
+      wm.user_id = v_uid
   ) then
     return false;
   end if;

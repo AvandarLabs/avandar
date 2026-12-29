@@ -1,50 +1,54 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { MeasurementRuler } from "../MeasurementRuler";
+import {
+  PROMISE_TOP,
+  STRUCTURE_FOOT,
+  STRUCTURE_TOP,
+  ZERO_X,
+} from "../measurementLayout.constants";
 import { StructureDetail } from "./StructureDetail";
 import type { Input } from "../PublicWorksMeasurementCheck.schema";
+import type { Measurement } from "../useMeasurement";
 import type { ReactNode } from "react";
+
+type Props = { input: Input; measurement: Measurement; accent: string };
+
 /** The dash of the promised outline the built structure is measured against. */
-const PROMISED_DASH = "6 5";
-type Props = { input: Input; accent: string };
-/**
- * One physical dimension uses the same 65-pixel unit for promise and object.
- */
+export const PROMISED_DASH = "6 5";
+const RAIL_HEIGHT = 10;
+
+/** What was built, in front of the outline of what was promised. */
 export function MeasuredStructure({
-  input,
+  input: { structure },
+  measurement: { promisedX, observedX },
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const promisedWidth = input.specification.length * 65;
-  const observedWidth = input.observation.length * 65;
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const quiet = useQuietLineColor({ accent, on: "ground" });
+  const isLowWall = structure === "low-wall";
   return (
     <g>
-      <StockRect
+      <SteadyRect
         data-promised-outline=""
-        x={200}
-        y={266}
-        width={promisedWidth}
-        height={94}
+        x={ZERO_X}
+        y={PROMISE_TOP}
+        width={promisedX - ZERO_X}
+        height={STRUCTURE_FOOT - PROMISE_TOP}
         fill="none"
-        stroke={tokens.color.inactive}
+        stroke={quiet}
         strokeDasharray={PROMISED_DASH}
       />
-      <StockRect
-        data-actual-structure={input.structure}
-        x={200}
-        y={275}
-        width={observedWidth}
-        height={input.structure === "low-wall" ? 85 : 10}
-        fill={input.structure === "low-wall" ? tokens.color.surface : accent}
+      <SteadyRect
+        data-actual-structure={structure}
+        x={ZERO_X}
+        y={STRUCTURE_TOP}
+        width={observedX - ZERO_X}
+        height={isLowWall ? STRUCTURE_FOOT - STRUCTURE_TOP : RAIL_HEIGHT}
+        fill={isLowWall ? color.surface : accent}
         stroke={accent}
       />
-      <StructureDetail
-        isLowWall={input.structure === "low-wall"}
-        width={observedWidth}
-        accent={accent}
-      />
-      <MeasurementRuler />
+      <StructureDetail isLowWall={isLowWall} endX={observedX} accent={accent} />
     </g>
   );
 }

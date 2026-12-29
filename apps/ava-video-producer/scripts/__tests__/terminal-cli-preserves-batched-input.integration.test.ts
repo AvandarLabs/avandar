@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { LicenseFixtures } from "../../tests/LicenseFixtures";
+import { SPAWN_TIME_LIMITS } from "../../tests/spawnTimeLimits.constants";
 
 const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const CONTROLLER = `
@@ -77,7 +78,7 @@ async function _runProbe({
         cwd: APP_ROOT,
         env: LicenseFixtures.licenseTestEnvironment("/dev/null"),
         encoding: "utf8",
-        timeout: 8000,
+        timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
       },
     );
     assert.equal(result.error, undefined);

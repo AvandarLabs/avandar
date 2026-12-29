@@ -20,13 +20,16 @@ creativeDirection:
   id: motionAtlas.schema-plan-local-execution.creativeDirection
   message:
     960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-55 lift a copy of the header strip and the authored
-    question card from the device and send both across a clearly labeled boundary to the
-    remote planner, while every row record stays inside the device. Frames 56-100 unfold
-    the returned operation strip inside the device. Frames 101-139 apply its explicit
-    predicate and sum to the local rows; the result stays beside the table. Hold the
-    resolved meaning during frames 140-165. Frames 166-179 return to the same opaque
-    ground for a six-second loop; reset is editorial.
+    0-11 reveal the scene and frames 12-27 show the rows on the device with the
+    question card above them. In frames 28-47 the question and the column names go
+    over the border to the planner, where they stay. The plan and its description
+    appear there from frame 68, go back together in frames 82-104 and stand on the
+    device from frame 105. A card is over the border only in those two windows and
+    only level with the free lane above the rows. Frames 111-129 mark the rows that
+    were asked for in one pass, whether their values are shown or hidden. The sum
+    and the closing words come whole on frame 130, and nothing changes from frame
+    146 on, so that a film may stop at frame 150. No row and no value of a row ever
+    leaves the device. The loop fades from frame 168.
 intent:
   id: motionAtlas.schema-plan-local-execution.intent
   message: Separate remote query planning from the location of raw-data execution.
@@ -86,23 +89,28 @@ notFor:
       Exact local cell whitespace uses distinct visible space, tab and newline marks.
       Repeated rows remain separate occurrences.
 motionBeats:
-  - startFrame: 13
-    endFrame: 55
+  - startFrame: 12
+    endFrame: 27
     description:
       id: motionAtlas.schema-plan-local-execution.motionBeats.0
-      message: Send only the supplied question and schema.
-  - startFrame: 56
-    endFrame: 100
+      message: Show the rows on the device with the question above them.
+  - startFrame: 28
+    endFrame: 67
     description:
       id: motionAtlas.schema-plan-local-execution.motionBeats.1
-      message: Return the authored operation strip to the device.
-  - startFrame: 101
-    endFrame: 139
+      message: Send only the question and the column names to the planner.
+  - startFrame: 68
+    endFrame: 110
     description:
       id: motionAtlas.schema-plan-local-execution.motionBeats.2
-      message: Filter and sum local row values inside the device.
-  - startFrame: 140
-    endFrame: 165
+      message: Bring the plan and its description back to the device together.
+  - startFrame: 111
+    endFrame: 129
     description:
       id: motionAtlas.schema-plan-local-execution.motionBeats.3
-      message: Hold the local result and retained rows.
+      message: Mark the rows that were asked for in one pass.
+  - startFrame: 130
+    endFrame: 167
+    description:
+      id: motionAtlas.schema-plan-local-execution.motionBeats.4
+      message: Show the sum on the device with the closing words.

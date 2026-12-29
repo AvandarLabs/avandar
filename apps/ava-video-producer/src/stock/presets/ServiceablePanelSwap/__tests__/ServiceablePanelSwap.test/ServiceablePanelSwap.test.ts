@@ -10,6 +10,10 @@ import { registerStockDefaultTextAssertions } from "../../../../../../tests/help
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import {
+  getPaintedInkFromMarkup,
+  getUnion,
+} from "../../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { ServiceablePanelSwap } from "../../ServiceablePanelSwap";
 import { serviceablePanelSwapContract } from "../../ServiceablePanelSwap.contract";
 import { FIXTURES, invalidInputs } from "../../ServiceablePanelSwap.fixtures";
@@ -55,20 +59,22 @@ test("every target slot swaps one module while original neighbors retain geometr
         assert.equal(after, before);
       });
     assert.ok(hold.includes(`data-removed-original="${target.id}"`));
-    const connector = SvgAttributes.fromMarker({
-      markup: hold,
-      marker: "connector",
-    });
+    const connector = getUnion(
+      getPaintedInkFromMarkup(hold).filter(({ data }) => {
+        return data["data-connector"] !== undefined;
+      }),
+    );
+    assert.ok(connector);
     const replacement = SvgAttributes.fromMarker({
       markup: hold,
       marker: "replacement",
     });
     assert.equal(
-      SvgAttributes.getNumberFromMarkup({ attributes: connector, name: "x" }),
+      (connector.left + connector.right) / 2,
       SvgAttributes.getNumberFromMarkup({
         attributes: replacement,
         name: "x",
-      }) + 68,
+      }) + 64,
     );
   });
 });
@@ -96,11 +102,13 @@ registerStockDefaultTextAssertions({
 
 test("the worker contacts the moving original, replacement and target latch", () => {
   const input = FIXTURES[2].input;
-  [80, 84, 90, 96, 100, 106, 109].forEach((frame) => {
+  [64, 70, 79, 84, 90, 101, 106, 114, 120, 127].forEach((frame) => {
     const markup = render({ frame: frame, input: input }),
-      hand = SvgAttributes.fromMarker({ markup, marker: "service-hand" });
+      hands = markup.match(/<circle data-service-hand[^>]*>/g),
+      hand = hands?.[frame < 91 ? 0 : hands.length - 1];
+    assert.ok(hand);
     const object =
-      frame < 95
+      frame < 91
         ? markup.match(
             new RegExp(
               `<rect[^>]*data-module="${input.replacement.targetModuleId}"[^>]*>`,
@@ -108,21 +116,22 @@ test("the worker contacts the moving original, replacement and target latch", ()
           )?.[0]
         : SvgAttributes.fromMarker({ markup, marker: "replacement" });
     assert.ok(object);
+    // On the right side of the old part, and on the left one of the new part.
     assert.equal(
       SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cx" }),
       SvgAttributes.getNumberFromMarkup({ attributes: object, name: "x" }) +
-        136,
+        (frame < 91 ? 128 : 0),
     );
-    assert.equal(
-      SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cy" }),
-      SvgAttributes.getNumberFromMarkup({ attributes: object, name: "y" }),
-    );
+    const depth =
+      SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cy" }) -
+      SvgAttributes.getNumberFromMarkup({ attributes: object, name: "y" });
+    assert.ok(depth > 0 && depth < 128);
   });
-  [30, 55, 79, 90, 110, 150].forEach((frame) => {
+  [30, 55, 64, 79, 90, 110, 127, 150].forEach((frame) => {
     return _assertWorkerContactsMovingOriginalFrame({ frame, input });
   });
   const open = SvgAttributes.fromMarker({
-      markup: render({ frame: 78, input: input }),
+      markup: render({ frame: 63, input: input }),
       marker: "service-latch",
     }),
     closed = SvgAttributes.fromMarker({

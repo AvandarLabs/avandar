@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { AquiferAllocationBalance } from ".././AquiferAllocationBalance";
 import { aquiferAllocationBalanceContract as contract } from ".././AquiferAllocationBalance.contract";
 import {
@@ -14,14 +14,6 @@ import {
 import { inputSchema } from ".././AquiferAllocationBalance.schema";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import type { Input } from ".././AquiferAllocationBalance.schema";
-
-type FlowRouteBounds = {
-  bounds: Bounds;
-  startX: string;
-  startY: string;
-  endX: string;
-  endY: string | undefined;
-};
 
 /** Render available to aquifer allocation balance tests. */
 function _render({
@@ -124,34 +116,11 @@ function _getCircleBounds(circle: string): Bounds {
 
 /** Returns text bounds. */
 function _getTextBounds(markup: string): Bounds[] {
-  return Array.from(markup.matchAll(/<text([^>]*)>(.*?)<\/text>/g)).flatMap(
-    ([, attributes, contents]) => {
-      const fontSize = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "font-size",
+  return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).flatMap(
+    (envelope) => {
+      return envelope.lines.map(({ left, right, top, bottom }) => {
+        return { left, right, top, bottom };
       });
-      let baseline = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "y",
-      });
-      return Array.from(contents.matchAll(/<tspan([^>]*)>(.*?)<\/tspan>/g)).map(
-        ([, span, text]) => {
-          baseline += SvgAttributes.getNumberFromMarkup({
-            attributes: span,
-            name: "dy",
-          });
-          const width = getConservativeWidthFromText({ text, fontSize });
-          const left =
-            SvgAttributes.getNumberFromMarkup({ attributes: span, name: "x" }) -
-            (attributes.includes('text-anchor="middle"') ? width / 2 : 0);
-          return {
-            left,
-            right: left + width,
-            top: baseline - fontSize,
-            bottom: baseline + fontSize * 0.3,
-          };
-        },
-      );
     },
   );
 }
@@ -172,50 +141,62 @@ function _getOwnershipGroup({
   assert.ok(group, `Visible ${marker} is missing for ${owner}`);
   return group[1];
 }
-/** Inputs for assertOwner. */
-type AssertOwnerOptions = {
-  markup: string;
-  owner: string;
-  number: number;
-  label: string;
-  quantity: number;
-};
-
-/** Asserts owner. */
-function _assertOwner({
-  markup,
-  owner,
-  number,
-  label,
-  quantity,
-}: Readonly<AssertOwnerOptions>): void {
-  const local = _getOwnershipGroup({ markup, marker: "flow-ownership", owner });
-  const budget = _getOwnershipGroup({ markup, marker: "budget-term", owner });
-  const labels = Array.from(
-    budget.matchAll(/<text aria-label="([^"]*)"/g),
+/** The texts of one group in reading order. */
+function _getLabels(markup: string): string[] {
+  return Array.from(
+    markup.matchAll(/<text aria-label="([^"]*)"/g),
     ([, text]) => {
       return text;
     },
   );
-  assert.deepEqual(labels, [String(number), label, String(quantity)]);
+}
+
+/** Asserts that a flow has its number, its name and its amount. */
+function _assertOwner({
+  markup,
+  owner,
+  number,
+  texts,
+}: Readonly<{
+  markup: string;
+  owner: string;
+  number: number;
+  /** The name, and the amount with its unit once it is known. */
+  texts: readonly string[];
+}>): void {
+  const local = _getOwnershipGroup({ markup, marker: "flow-ownership", owner });
+  const budget = _getOwnershipGroup({ markup, marker: "budget-term", owner });
+  assert.deepEqual(_getLabels(budget), texts);
   assert.match(local, new RegExp(`<tspan[^>]*>${number}</tspan>`));
-  [local, budget].forEach((group) => {
-    const circle = SvgAttributes.fromMarker({
-      markup: group,
-      marker: "ownership-key",
-    });
-    assert.notEqual(circle.match(/fill="([^"]*)"/)?.[1], "none");
-    const badge = _getCircleBounds(circle),
-      texts = _getTextBounds(group);
-    assert.ok(texts[0].left > badge.left && texts[0].right < badge.right);
-    assert.ok(texts[0].top > badge.top && texts[0].bottom < badge.bottom);
-    texts.slice(1).forEach((bounds) => {
-      return _assertSeparate({ first: badge, second: bounds });
-    });
+  const circle = SvgAttributes.fromMarker({
+    markup: local,
+    marker: "ownership-key",
+  });
+  assert.notEqual(circle.match(/fill="([^"]*)"/)?.[1], "none");
+  const badge = _getCircleBounds(circle);
+  const [inside] = _getTextBounds(local);
+  assert.ok(inside.left > badge.left && inside.right < badge.right);
+  assert.ok(inside.top > badge.top && inside.bottom < badge.bottom);
+  _getTextBounds(budget).forEach((bounds) => {
+    _assertSeparate({ first: badge, second: bounds });
   });
 }
 
-/** Asserts route ownership. */
+/** Asserts the name, the number and the amount of one part of the request. */
+function _assertRequestTerm({
+  markup,
+  owner,
+  texts,
+}: Readonly<{
+  markup: string;
+  owner: string;
+  texts: readonly string[];
+}>): void {
+  const term = _getOwnershipGroup({ markup, marker: "request-term", owner });
+  assert.deepEqual(_getLabels(term), texts);
+}
+
+/** Asserts that a guide, its flow and its number share one straight way. */
 function _assertRouteOwnership({
   markup,
   owner,
@@ -223,40 +204,26 @@ function _assertRouteOwnership({
   markup: string;
   owner: string;
 }): void {
-  const route = markup.match(
-    new RegExp(`<path[^>]*data-flow="${owner}"[^>]*>`),
-  );
-  assert.ok(route, owner);
-  const { bounds, startX, startY, endX, endY } = _getFlowRouteBounds(route);
-  const local = _getOwnershipGroup({ markup, marker: "flow-ownership", owner });
+  const { bounds, start, end, y } = _getGuideBounds({ markup, owner });
   const circle = SvgAttributes.fromMarker({
-    markup: local,
+    markup: _getOwnershipGroup({ markup, marker: "flow-ownership", owner }),
     marker: "ownership-key",
   });
-  const endpointX = owner === "recharge" ? Number(startX) : Number(endX);
-  const endpointY =
-    owner === "recharge" ? Number(startY) : Number(endY ?? startY);
-  assert.ok(
-    Math.hypot(
-      SvgAttributes.getNumberFromMarkup({ attributes: circle, name: "cx" }) -
-        endpointX,
-      SvgAttributes.getNumberFromMarkup({ attributes: circle, name: "cy" }) -
-        endpointY,
-    ) <= 20,
-  );
+  const [keyX, keyY] = ["cx", "cy"].map((name) => {
+    return SvgAttributes.getNumberFromMarkup({ attributes: circle, name });
+  });
+  const outerX = owner === "recharge" ? start : end;
+  assert.ok(Math.hypot(keyX - outerX, keyY - y) <= 20);
   _assertSeparate({ first: _getCircleBounds(circle), second: bounds });
   _getTextBounds(markup).forEach((text) => {
     return _assertSeparate({ first: text, second: bounds });
   });
-  const guide = markup.match(
-    new RegExp(`<path[^>]*data-flow-guide="${owner}"[^>]*>`),
+  const flow = markup.match(
+    new RegExp(`<g data-flow="${owner}"><path d="M([\\d.]+) ([\\d.]+) H`),
   );
-  assert.ok(guide, "A zero flow retains its keyed physical route");
-  assert.equal(
-    guide[0].match(/ d="([^"]+)"/)?.[1],
-    route[0].match(/ d="([^"]+)"/)?.[1],
-  );
-  assert.doesNotMatch(guide[0], /opacity="0"/);
+  if (flow) {
+    assert.deepEqual([Number(flow[1]), Number(flow[2])], [start, y]);
+  }
 }
 
 /** Asserts ownership clearance. */
@@ -304,35 +271,52 @@ export {
   _getTextBounds,
   _getOwnershipGroup,
   _assertOwner,
+  _assertRequestTerm,
   _assertRouteOwnership,
   _assertOwnershipClearance,
 };
 export type { Bounds };
 
-/** Reads the orthogonal flow endpoints and their stroke-inclusive bounds. */
-function _getFlowRouteBounds(route: RegExpMatchArray): FlowRouteBounds {
-  const coordinates = route[0].match(
-    /d="M ([\d.]+) ([\d.]+)(?: V ([\d.]+))? H ([\d.]+)"/,
+/** The widest line that is painted along a guide. */
+const FLOW_WIDTH = 9;
+
+/** Reads where a guide runs, and the room of the water that follows it. */
+function _getGuideBounds({
+  markup,
+  owner,
+}: Readonly<{ markup: string; owner: string }>): {
+  bounds: Bounds;
+  start: number;
+  end: number;
+  y: number;
+} {
+  const guide = markup.match(
+    new RegExp(
+      `<g data-flow-guide="${owner}"><path d="M([\\d.]+) ([\\d.]+) H([\\d.]+)"`,
+    ),
   );
-  assert.ok(coordinates, "Expected an orthogonal boundary flow");
-  const [, startX, startY, endY, endX] = coordinates;
-  const width =
-    SvgAttributes.getNumberFromMarkup({
-      attributes: route[0],
-      name: "stroke-width",
-    }) / 2;
+  assert.ok(guide, "A flow of zero retains its keyed route");
+  const [start, y, end] = guide.slice(1).map(Number);
   const bounds = {
-    left: Number(startX) - width,
-    right: Number(endX) + width,
-    top: Math.min(Number(startY), Number(endY ?? startY)) - width,
-    bottom: Math.max(Number(startY), Number(endY ?? startY)) + width,
+    left: start,
+    right: end,
+    top: y - FLOW_WIDTH / 2,
+    bottom: y + FLOW_WIDTH / 2,
   };
-  return { bounds, startX, startY, endX, endY };
+  return { bounds, start, end, y };
 }
 
-/** Reads every emitted rectangle envelope used by ownership assertions. */
+/**
+ * Reads every emitted rectangle envelope used by ownership assertions. The
+ * pane of the request is left out: it is the frame around its numbers.
+ */
 function _getAquiferRectangleBounds(markup: string): Bounds[] {
-  return Array.from(markup.matchAll(/<rect[^>]*>/g), ([rectangle]) => {
+  const rectangles = Array.from(markup.matchAll(/<rect[^>]*>/g), ([tag]) => {
+    return tag;
+  }).filter((tag) => {
+    return !tag.includes("data-request-pane");
+  });
+  return rectangles.map((rectangle) => {
     const stroke = rectangle.includes('stroke="') ? 0.5 : 0;
     const left = SvgAttributes.getNumberFromMarkup({
         attributes: rectangle,

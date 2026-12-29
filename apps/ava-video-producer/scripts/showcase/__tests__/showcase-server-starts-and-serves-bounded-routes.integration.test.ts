@@ -13,12 +13,15 @@ import {
   LICENSE_FIXTURE,
   LicenseFixtures,
 } from "../../../tests/LicenseFixtures";
+import { SPAWN_TIME_LIMITS } from "../../../tests/spawnTimeLimits.constants";
+import { SHOWCASE_PUBLIC_FILES } from "../showcaseVitePluginHelpers";
 import { ShowcasePortFixture } from "./ShowcasePortFixture/ShowcasePortFixture";
+
+const APP_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 /** Reads every built showcase page and bundle, and the product bundle. */
 async function _readBuiltShowcaseFiles(): Promise<string[]> {
-  const appRoot = fileURLToPath(new URL("../../../", import.meta.url));
-  const site = path.join(appRoot, "out/showcase/browser");
+  const site = path.join(APP_ROOT, "out/showcase/browser");
   const builtFiles = (await readdir(site, { recursive: true }))
     .map((filename) => {
       return path.join(site, filename);
@@ -33,7 +36,7 @@ async function _readBuiltShowcaseFiles(): Promise<string[]> {
     "The showcase build emitted no scripts",
   );
   return Promise.all(
-    [...builtFiles, path.join(appRoot, "out/showcase/product/product.js")].map(
+    [...builtFiles, path.join(APP_ROOT, "out/showcase/product/product.js")].map(
       (filename) => {
         return readFile(filename, "utf8");
       },
@@ -62,7 +65,7 @@ test("an occupied showcase port exits with actionable guidance and no build erro
   // The server builds the product and every page before it listens.
   const timeout = setTimeout(() => {
     return child.kill("SIGKILL");
-  }, 120000);
+  }, SPAWN_TIME_LIMITS.showcaseBuildMs);
   try {
     const [code, signal] = await once(child, "close");
     assert.equal(signal, null, output);
@@ -85,8 +88,6 @@ test("an occupied showcase port exits with actionable guidance and no build erro
     await rm(directory, { recursive: true, force: true });
   }
 });
-
-const APP_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 /** Every showcase page, by the path a browser requests. */
 const PAGE_PATHS = [
@@ -116,6 +117,10 @@ const REFUSED_PATHS = [
   "/scripts/showcase/server/server.ts",
   "/out/showcase/exports/",
   "/not-a-page.html",
+  "/fonts/unregistered.woff2",
+  "/fonts/figtreeStudio/900.woff2",
+  "/fonts/README.md",
+  "/fonts/OFL-Figtree.txt",
 ] as const;
 
 type ShowcaseRequest = {
@@ -127,17 +132,12 @@ type ShowcaseRequest = {
 };
 
 /** Sends one raw request, leaving the path exactly as written. */
-function _request({
-  port,
-  pathname,
-  method = "GET",
-  headers,
-  body: requestBody,
-}: Readonly<ShowcaseRequest>): Promise<{
+function _request(options: Readonly<ShowcaseRequest>): Promise<{
   status: number;
   headers: Record<string, string | string[] | undefined>;
   body: string;
 }> {
+  const { port, pathname, method = "GET", headers, body } = options;
   return new Promise((resolve, reject) => {
     const outgoing = sendRequest(
       {
@@ -148,22 +148,22 @@ function _request({
         headers: { host: `localhost:${port}`, ...headers },
       },
       (response) => {
-        let body = "";
+        let responseBody = "";
         response.setEncoding("utf8");
         response.on("data", (chunk: string) => {
-          body += chunk;
+          responseBody += chunk;
         });
         response.on("end", () => {
           resolve({
             status: response.statusCode ?? 0,
             headers: response.headers,
-            body,
+            body: responseBody,
           });
         });
       },
     );
     outgoing.on("error", reject);
-    outgoing.end(requestBody);
+    outgoing.end(body);
   });
 }
 
@@ -182,13 +182,9 @@ async function _findFreePort(): Promise<number> {
 }
 
 /** Starts `pnpm showcase`'s server and resolves once it listens. */
-async function _startShowcase({
-  port,
-  keyFile,
-}: Readonly<{
-  port: number;
-  keyFile: string;
-}>): Promise<ChildProcess> {
+async function _startShowcase(
+  options: Readonly<{ port: number; keyFile: string }>,
+): Promise<ChildProcess> {
   const child = spawn(
     process.execPath,
     [
@@ -201,8 +197,8 @@ async function _startShowcase({
     {
       cwd: APP_ROOT,
       env: {
-        ...LicenseFixtures.licenseTestEnvironment(keyFile),
-        PORT: String(port),
+        ...LicenseFixtures.licenseTestEnvironment(options.keyFile),
+        PORT: String(options.port),
       },
       stdio: ["ignore", "pipe", "pipe"],
     },
@@ -247,15 +243,20 @@ async function _verifyPages(port: number): Promise<void> {
 }
 
 async function _verifyStaticRoutes(port: number): Promise<void> {
+  const registeredPublicRoutes = Object.keys(SHOWCASE_PUBLIC_FILES);
+  assert.ok(
+    registeredPublicRoutes.includes("/fonts/figtreeStudio/400.woff2"),
+    "curated font route registered",
+  );
   await Promise.all(
     [
-      "/brand/avandar-logo.png",
-      "/fonts/figtree-latin.woff2",
+      ...registeredPublicRoutes,
       "/assets/title-study-poster.jpg",
       "/assets/avandar-home-poster.jpg?v=83129cdbb0e7",
     ].map(async (pathname) => {
       const response = await _request({ port, pathname });
       assert.equal(response.status, 200, pathname);
+      assert.ok(response.body.length > 0, `${pathname} is non-empty`);
     }),
   );
   await Promise.all(
@@ -326,23 +327,18 @@ function _post({
 }
 
 async function _verifyExportValidation(port: number): Promise<void> {
-  assert.equal(
-    (await _post({ port, body: '{"id":"title-study"}', headers: {} })).status,
-    403,
-  );
-  assert.equal((await _post({ port, body: "{not json" })).status, 400);
-  assert.equal(
-    (await _post({ port, body: '{"id":"title-study","extra":true}' })).status,
-    400,
-  );
-  assert.equal(
-    (await _post({ port, body: '{"id":"not-a-film"}' })).status,
-    400,
-  );
-  assert.equal(
-    (await _post({ port, body: `{"id":"${"x".repeat(300000)}"}` })).status,
-    413,
-  );
+  const cases: ReadonlyArray<[string, number, Record<string, string>?]> = [
+    ['{"id":"title-study"}', 403, {}],
+    ["{not json", 400],
+    ['{"id":"title-study","extra":true}', 400],
+    ['{"id":"not-a-film"}', 400],
+    [`{"id":"${"x".repeat(300000)}"}`, 413],
+  ];
+  await cases.reduce(async (previous, [body, status, headers]) => {
+    await previous;
+    const request = headers ? { port, body, headers } : { port, body };
+    assert.equal((await _post(request)).status, status);
+  }, Promise.resolve());
   const captions = await _request({
     port,
     pathname: "/api/captions",
@@ -376,10 +372,7 @@ test("showcase serves its pages, players, and API through bounded local routes",
   const port = await _findFreePort();
   let child: ChildProcess | undefined;
   try {
-    child = await _startShowcase({
-      port,
-      keyFile,
-    });
+    child = await _startShowcase({ port, keyFile });
     await _verifyPages(port);
     await _verifyStaticRoutes(port);
     await _verifyEvents(port);

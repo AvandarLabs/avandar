@@ -10,6 +10,6 @@ export const KEEP_FRACTIONS_VISIBLE_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.population-normalized-map.controls.keepFractionsVisible.help",
     message:
-      "Retain each raw numerator and denominator in the resolved view. Boolean; when false retain denominator labels beside each zone rather than hiding them entirely.",
+      "Keep each count over its people for the rest of the clip. When off, the counts and their lines leave at frame 118 and the people stay beside each zone.",
   },
 };

@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { getPlacesLayerDatasetId } from "@/views/GisApp/places/getPlacesLayerDatasetId/getPlacesLayerDatasetId";
@@ -9,9 +10,41 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 /** The places column that identifies a row. Edit, Move, and Delete read it. */
 export const PLACE_ID_COLUMN_NAME = "place_id";
 
-/** Whether a query column is a places dataset's internal `place_id`. */
-export function isPlaceIdColumn(column: QueryColumn.T): boolean {
+function _isNamedPlaceId(column: QueryColumn.T): boolean {
   return QueryColumn.getDerivedColumnName(column) === PLACE_ID_COLUMN_NAME;
+}
+
+/**
+ * Whether a places layer's query column is its internal `place_id`: the
+ * column it reads or the result it produces has that name. An `outputAlias`
+ * therefore does not hide it.
+ */
+export function isPlaceIdColumn(column: QueryColumn.T): boolean {
+  return (
+    column.baseColumn.name === PLACE_ID_COLUMN_NAME ||
+    QueryColumn.getSourceColumnName(column) === PLACE_ID_COLUMN_NAME ||
+    _isNamedPlaceId(column)
+  );
+}
+
+/**
+ * Every column of a places layer that holds its internal `place_id`, among
+ * both the columns it queries and the ones its source offers. A column with
+ * the same base column as one of them counts too, whatever it is named. Use
+ * it to keep `place_id` out of anything a reader sees. Only call it for a
+ * places layer: another dataset's `place_id` is an ordinary column.
+ */
+export function getPlaceIdColumnsFromLayer(layer: MapLayer.T): QueryColumn.T[] {
+  const columns = [
+    ...layer.source.queryColumns,
+    ...(layer.source.sourceColumns ?? []),
+  ];
+  const placeIdBaseIds = new Set(
+    columns.filter(isPlaceIdColumn).map(prop("baseColumn.id")),
+  );
+  return columns.filter((column) => {
+    return placeIdBaseIds.has(column.baseColumn.id);
+  });
 }
 
 /**
@@ -47,7 +80,7 @@ export function withPlaceIdColumn(
     );
   });
   const queryColumn =
-    layer.source.queryColumns.find(isPlaceIdColumn) ??
+    layer.source.queryColumns.find(_isNamedPlaceId) ??
     (datasetColumn ? _makePlaceIdQueryColumn(datasetColumn) : undefined);
   if (!datasetId || !queryColumn) {
     return layer;

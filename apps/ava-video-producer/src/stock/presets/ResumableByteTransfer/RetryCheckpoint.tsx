@@ -24,7 +24,10 @@ export function RetryCheckpoint({
         stroke={tokens.color.highlight}
         strokeDasharray={atomic.dash.spaced.join(" ")}
       />
-      <LabelSlots labels={[[label, captionX, 90, 360, 16, 3]]} />
+      <LabelSlots
+        labels={[[label, captionX, 90, 360, 16, 3]]}
+        fits={[{ slotId: "labels.retry", fieldPath: ["labels", "retry"] }]}
+      />
       <SketchedShape
         shape={{ kind: "path", d: `M${captionX} 142 H${checkpoint} V151` }}
         profile={tokens.sketch.shape}

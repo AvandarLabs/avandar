@@ -26,15 +26,18 @@ export type BrowserDataAgentHostOptions = {
    */
   showQuestionCard: (
     card: Omit<ChatClarifyRequest, "turnNumber">,
+    signal?: AbortSignal,
   ) => Promise<void>;
 };
 
 async function _readColumnValues({
   workspaceId,
   sql,
+  signal,
 }: Readonly<{
   workspaceId: Workspace.Id;
   sql: string;
+  signal?: AbortSignal;
 }>): Promise<string[] | { error: string }> {
   try {
     const result = await WorkspaceQuerySession.runQuery<
@@ -42,6 +45,7 @@ async function _readColumnValues({
     >({
       rawSql: sql,
       workspaceId,
+      signal,
     });
     return result.data.flatMap((row) => {
       const value = Object.values(row)[0];
@@ -89,14 +93,21 @@ export function createBrowserDataAgentHost(
     showQuery: options.showQuery,
     checkQuery: options.checkQuery,
     addDashboardBlock: options.addDashboardBlock,
-    readColumnValues: (sql) => {
-      return _readColumnValues({ workspaceId: options.workspaceId, sql });
+    readColumnValues: (sql, signal) => {
+      return _readColumnValues({
+        workspaceId: options.workspaceId,
+        sql,
+        signal,
+      });
     },
     askUser: async (request) => {
-      await options.showQuestionCard({
-        question: request.question,
-        responseShape: _buildResponseShape(request),
-      });
+      await options.showQuestionCard(
+        {
+          question: request.question,
+          responseShape: _buildResponseShape(request),
+        },
+        request.signal,
+      );
       return { kind: "deferred" };
     },
     approveValuesForModel: async (request) => {
@@ -109,6 +120,7 @@ export function createBrowserDataAgentHost(
         context: "discovery_clarification",
         workspaceId: options.workspaceId,
         userId: options.userId,
+        signal: request.signal,
       });
       return consent.approved;
     },

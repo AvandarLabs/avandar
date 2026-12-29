@@ -23,6 +23,7 @@ type DeskResult = {
 };
 
 type Props = {
+  learnerIndex: number;
   desk: Readonly<ParentProps>["desk"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
@@ -42,6 +43,10 @@ export function DeskLegsAndCaption(options: Readonly<Props>): ReactNode {
       />
       <FitText
         text={options.desk.label}
+        fit={{
+          slotId: `learners.${options.learnerIndex}.label`,
+          fieldPath: ["learners", options.learnerIndex, "label"],
+        }}
         x={options.desk.x - 65}
         y={options.desk.y + 67}
         width={130}

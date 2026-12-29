@@ -1,57 +1,37 @@
-import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useCachedRelationPresentation } from "./CachedRelation/useCachedRelationPresentation";
+import {
+  COLUMN_WIDTH,
+  getColumnIndexFromInput,
+  type CacheScene,
+} from "./cacheSceneHelpers";
+import { MissingCacheColumnCard } from "./MissingCacheColumnCard";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  missingIds: string[];
-};
-/**
- * Missing column labels remain explicit independently of set-notation display.
- */
+type Props = { input: Input; scene: CacheScene };
+
+/** The columns still to be read, each in the place where it will be added. */
 export function MissingCacheColumns({
   input,
-  missingIds,
+  scene,
 }: Readonly<Props>): ReactNode {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "QueryColumnCacheGrowth",
-    props: {},
-  });
+  const { tableFrame, table, style } = useCachedRelationPresentation({ scene });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const numColumns = scene.original.length + scene.missing.length;
   return (
     <g>
-      {missingIds.map((id, index) => {
-        const column = input.columns.find(propEq("id", id))!;
+      {scene.missing.map((column, index) => {
         return (
-          <g key={id} data-missing-column={id}>
-            <StockRect
-              x={60 + index * 168}
-              y={191}
-              width={158}
-              height={60}
-              fill="none"
-              stroke={color.highlight}
-              strokeDasharray={style.missingDash.join(" ")}
-              strokeWidth={scales.stroke(style.missingStrokeWidth)}
-            />
-            <LabelSlots
-              labels={[[column.label, 70 + index * 168, 210, 138, 14, 3]]}
-            />
-            <SketchedShape
-              shape={{
-                kind: "path",
-                d: `M${198 + index * 168} 238 h10 m-5 -5 v10`,
-              }}
-              profile={sketch.shape}
-              stroke={color.highlight}
-              strokeWidth={scales.stroke(style.missingStrokeWidth)}
-            />
-          </g>
+          <MissingCacheColumnCard
+            key={column.id}
+            column={column}
+            index={scene.original.length + index}
+            columnIndex={getColumnIndexFromInput({ input, column })}
+            height={tableFrame.height}
+            gridStroke={scales.stroke(style.gridStrokeWidth) / 2}
+            table={{ ...table, width: numColumns * COLUMN_WIDTH }}
+          />
         );
       })}
     </g>

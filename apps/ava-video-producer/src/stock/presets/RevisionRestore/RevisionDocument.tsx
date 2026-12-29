@@ -1,59 +1,55 @@
-import { isDefined } from "@avandar/utils";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChangeMarks } from "./ChangeMarks";
 import { RevisionCurrentLines } from "./RevisionCurrentLines";
+import { getDocumentFrame } from "./revisionLayoutHelpers";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
-  content: Array<string | undefined>;
-  previous: string[];
-  selected: string[];
-  frame: number;
+  selectedIndex: number;
+  isRestored: boolean;
   accent: string;
 };
-/** A page document's corner, before the theme's corner style. */
-const PAGE_CORNER = 5;
-/** A canvas document's corner, before the theme's corner style. */
-const CANVAS_CORNER = 22;
-/**
- * The current document replaces positional lines and removes change notches.
- */
+/** The document in use, showing one version's lines and never a mixture. */
 export function RevisionDocument({
   input,
-  content,
-  previous,
-  selected,
-  frame,
+  selectedIndex,
+  isRestored,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { radius, ...box } = getDocumentFrame({
+    surface: input.surface,
+    scales,
+  });
+  const strokeWidth = scales.stroke(tokens.stroke.default);
+  const shownIndex = isRestored ? selectedIndex : input.revisions.length - 1;
   return (
     <g
-      data-current-content={content.filter(isDefined).join("|")}
+      data-current-content={input.revisions[shownIndex].content.join("|")}
       data-surface={input.surface}
     >
-      <StockRect
-        x={270}
-        y={140}
-        width={420}
-        height={200}
-        rx={scales.corner(
-          input.surface === "page" ? PAGE_CORNER : CANVAS_CORNER,
-        )}
+      <SteadyRect
+        x={box.left}
+        y={box.top}
+        width={box.width}
+        height={box.height}
+        rx={radius}
         fill={tokens.color.surface}
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={strokeWidth}
       />
       <RevisionCurrentLines
         input={input}
-        content={content}
-        previous={previous}
-        selected={selected}
-        frame={frame}
+        shownIndex={shownIndex}
+        container={{ ...box, radius, stroke: strokeWidth / 2 }}
       />
+      {isRestored && input.showChangedLines ? (
+        <ChangeMarks input={input} selectedIndex={selectedIndex} />
+      ) : undefined}
     </g>
   );
 }

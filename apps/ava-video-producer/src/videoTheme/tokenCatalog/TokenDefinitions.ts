@@ -73,6 +73,7 @@ export const COMPOSITE_TOKEN_FIELDS = {
       family: { kind: "fontFamily" },
       size: { kind: "length" },
       weight: { kind: "fontWeight" },
+      style: { kind: "enum", options: ["normal", "italic"] },
       lineHeight: { kind: "number" },
       letterSpacing: { kind: "letterSpacing" },
       transform: { kind: "enum", options: TEXT_TRANSFORMS },

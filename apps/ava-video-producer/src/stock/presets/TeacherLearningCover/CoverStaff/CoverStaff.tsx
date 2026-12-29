@@ -18,11 +18,14 @@ type Props = {
  */
 export function CoverStaff(props: Readonly<Props>): ReactNode {
   const presentation = useCoverStaffPresentation(props);
+  const isTeaching = presentation.practicing && props.role !== "cover";
+  const teachingArm = props.role === "teacher" ? "right" : "left";
 
   return (
     <g>
       <SceneText
         text={props.person.label}
+        fieldPath={["staff", props.role, "label"]}
         anchor="middle"
         slot={[props.role === "cover" ? 175 : props.x, 150, 170, 14, 3]}
       />
@@ -42,10 +45,9 @@ export function CoverStaff(props: Readonly<Props>): ReactNode {
                 ? presentation.tokens.color.accentAlt
                 : presentation.tokens.color.highlight
           }
+          omittedArms={isTeaching ? teachingArm : undefined}
         />
-        {presentation.practicing && props.role !== "cover" ? (
-          <TeachingHand {...presentation} />
-        ) : undefined}
+        {isTeaching ? <TeachingHand {...presentation} /> : undefined}
       </g>
     </g>
   );

@@ -1,47 +1,33 @@
 import { GlobeProjection } from "../../../geography/GlobeProjection/GlobeProjection";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "../MobileClinicRelocation.schema";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useClinicLine } from "../useClinicLine";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  frame: number;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-/** Reveals the globe context before the local clinic route. */
-export function ClinicGlobeContext({
-  input,
-  frame,
-  tokens,
-  motion,
-}: Readonly<Props>): ReactNode {
+type Props = { opacity: number };
+
+const RADIUS = 44;
+
+/** A globe under the map, for context until the clinic sets out. */
+export function ClinicGlobeContext({ opacity }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
-    <>
-      {input.view === "globe-to-local" ? (
-        <g
-          transform="translate(565 136)"
-          opacity={
-            1 - motion.ramp(frame, 36, motion.scale(24), motion.exit.easing)
-          }
-        >
-          <SketchedShape
-            shape={{ kind: "circle", cx: 0, cy: 0, r: 35 }}
-            profile={tokens.sketch.shape}
-            fill={tokens.color.surface}
-            stroke={tokens.color.line}
-          />
-          <path
-            d={GlobeProjection.getLandPathFromView({
-              centerLongitude: 20,
-              centerLatitude: 0,
-              radius: 35,
-            })}
-            fill={tokens.color.inactive}
-          />
-        </g>
-      ) : undefined}
-    </>
+    <g data-globe="context" transform="translate(265 450)" opacity={opacity}>
+      <SteadyShape
+        shape={{ kind: "circle", cx: 0, cy: 0, r: RADIUS }}
+        profile={tokens.sketch.shape}
+        fill={tokens.color.surface}
+        stroke={tokens.color.line}
+        strokeWidth={useClinicLine("globe")}
+      />
+      <path
+        d={GlobeProjection.getLandPathFromView({
+          centerLongitude: 20,
+          centerLatitude: 0,
+          radius: RADIUS,
+        })}
+        fill={tokens.color.inactive}
+      />
+    </g>
   );
 }

@@ -7,6 +7,7 @@ import {
   V3_INSTRUCTIONS_SHA256,
   V4_INSTRUCTIONS_SHA256,
   V5_INSTRUCTIONS_SHA256,
+  V6_INSTRUCTIONS_SHA256,
 } from "$/agent/dataAgent/__tests__/buildDataAgentSystemPrompt.fixtures.ts";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt.ts";
 
@@ -195,6 +196,20 @@ describe("buildDataAgentSystemPrompt frozen versions", () => {
     expect(instructions.length).toBe(7665);
     expect(createHash("sha256").update(instructions).digest("hex")).toBe(
       V5_INSTRUCTIONS_SHA256,
+    );
+  });
+
+  it("keeps every character of v6's instructions", () => {
+    const prompt = buildDataAgentSystemPrompt({
+      datasets: DATASETS,
+      today: "2026-11-18",
+      promptId: "data-agent-v6",
+    });
+    const instructions = prompt.slice(0, prompt.indexOf("\n\nDATASETS\n"));
+
+    expect(instructions.length).toBe(10484);
+    expect(createHash("sha256").update(instructions).digest("hex")).toBe(
+      V6_INSTRUCTIONS_SHA256,
     );
   });
 });

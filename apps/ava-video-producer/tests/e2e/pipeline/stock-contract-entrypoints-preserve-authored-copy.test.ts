@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { build, type BuildResult, type Plugin } from "esbuild";
+import { build, type BuildResult } from "esbuild";
 import { buildStockContracts } from "../../../scripts/stock/buildStockContracts/buildStockContracts";
 import { yamlPlugin } from "../../../scripts/yaml/yamlPlugin";
 import { parseStockInput } from "../../../src/stock/contracts/parseStockInput/parseStockInput";
@@ -23,25 +23,7 @@ const expected: { omitted: typeof authored; supplied: typeof authored } = {
   omitted: parseStockInput({ preset: "decision-fork" }),
   supplied: authored,
 };
-const productBundle: Plugin = {
-  name: "product-bundle",
-  setup(builder) {
-    builder.onResolve(
-      {
-        filter: /generated\/product(?:\.(js|css))?$/,
-      },
-      ({ path: filename }) => {
-        return {
-          path: path.join(
-            root,
-            "out/showcase/product",
-            `product.${filename.endsWith(".css") ? "css" : "js"}`,
-          ),
-        };
-      },
-    );
-  },
-};
+
 test("direct tsx and immutable Node contracts preserve English omission and supplied copy", async () => {
   const direct = await execute(
     process.execPath,
@@ -88,7 +70,9 @@ function _bundleWithProbe(
     jsx: "automatic",
     outdir: path.join(options.directory, "out"),
     loader: { ".woff2": "dataurl" },
-    plugins: [yamlPlugin, productBundle],
+    // Let LivePlayer resolve the product bridge built by pnpm test on every
+    // shard. The showcase server builds its own copy in a separate job.
+    plugins: [yamlPlugin],
     metafile: true,
     logLevel: "silent",
   });

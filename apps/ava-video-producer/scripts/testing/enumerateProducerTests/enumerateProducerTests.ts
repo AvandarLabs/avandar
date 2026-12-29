@@ -1,5 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { getProducerTestShard } from "../getProducerTestShard";
+
+const SHOWCASE_SERVER =
+  "scripts/showcase/__tests__/showcase-server-starts-and-serves-bounded-routes.integration.test.ts";
+const TEXT_FIT_MATRIX =
+  "src/stock/textFit/__tests__/ownBoxPresets.integration.test.tsx";
 
 async function _enumerate(
   options: Readonly<{ root: string; directory: string; recursive: boolean }>,
@@ -36,7 +42,11 @@ async function _enumerate(
 /**
  * Enumerates only producer-owned unit test sources, without following links.
  */
-export async function enumerateProducerTests(root: string): Promise<string[]> {
+export async function enumerateProducerTests(
+  root: string,
+  shard?: string,
+): Promise<string[]> {
+  const partition = getProducerTestShard(shard);
   const trees = await Promise.all([
     ...[
       "src",
@@ -50,5 +60,23 @@ export async function enumerateProducerTests(root: string): Promise<string[]> {
     }),
     _enumerate({ root, directory: "tests", recursive: false }),
   ]);
-  return trees.flat().sort();
+  const files = trees.flat().sort();
+  if (shard === undefined) {
+    return files;
+  }
+  if (!files.includes(SHOWCASE_SERVER) || !files.includes(TEXT_FIT_MATRIX)) {
+    throw new Error(
+      "Producer CI requires the showcase server and text-fit matrix tests.",
+    );
+  }
+  if (partition.isShowcase) {
+    return [SHOWCASE_SERVER];
+  }
+  const ordinary = files.filter((file) => {
+    return file !== SHOWCASE_SERVER && file !== TEXT_FIT_MATRIX;
+  });
+  const assigned = ordinary.filter((_, index) => {
+    return partition.includes(index);
+  });
+  return [...assigned, TEXT_FIT_MATRIX];
 }

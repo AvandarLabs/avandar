@@ -1,30 +1,30 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { Input } from "./WorkDecomposition.schema";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import type { ReactNode } from "react";
 
-type ParentProps = GraphicProps & {
-  input: Input;
-};
-
 type Props = {
-  input: Readonly<ParentProps>["input"];
-  accent: Readonly<ParentProps>["accent"];
+  text: string;
+  accent: string;
+  /** Whether a list of names stands beside the slab. */
+  hasList: boolean;
 };
 
-/** Renders the work grouping label in authored paint order. */
-export function WorkGroupingLabel(options: Readonly<Props>): ReactNode {
+const TYPE = { fontSize: 16, maxLines: 3 } as const;
+const OVER_LIST = { x: 660, y: 146, bottom: 196, width: 264 };
+const BESIDE_BRACKET = { x: 638, y: 352, bottom: 410, width: 286 };
+
+/** What the pieces are together: over their list, or beside the bracket. */
+export function WorkGroupingLabel({
+  text,
+  accent,
+  hasList,
+}: Readonly<Props>): ReactNode {
   return (
-    <FitText
-      text={options.input.groupingLabel}
-      x={660}
-      y={146}
-      width={264}
-      fontSize={16}
-      maxLines={3}
-      breakLongWords
-      normalizeWhitespace
-      color={options.accent}
+    <LabelInRoom
+      fit={{ slotId: "groupingLabel", fieldPath: ["groupingLabel"] }}
+      text={text}
+      {...(hasList ? OVER_LIST : BESIDE_BRACKET)}
+      {...TYPE}
+      color={accent}
     />
   );
 }

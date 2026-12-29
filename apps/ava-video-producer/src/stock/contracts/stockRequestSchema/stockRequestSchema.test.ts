@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { DECISION_FORK_DENSE_INPUT } from "../../presets/DecisionFork/DecisionFork.fixtures";
 import { stockContracts } from "../../registry/stockContracts";
 import { stockRequestSchema } from "./stockRequestSchema";
@@ -39,4 +40,15 @@ test("strict stock requests reject unknown fields, versions and unsafe palettes"
   ]).forEach((request) => {
     assert.equal(stockRequestSchema.safeParse(request).success, false);
   });
+});
+
+test("a request with two bad input fields reports each at its own input path", () => {
+  const result = stockRequestSchema.safeParse({
+    preset: "decision-fork",
+    input: { ...DECISION_FORK_DENSE_INPUT, prompt: "", scenarioLabel: "" },
+  });
+  assert.deepEqual(result.error?.issues.map(prop("path")), [
+    ["input", "prompt"],
+    ["input", "scenarioLabel"],
+  ]);
 });

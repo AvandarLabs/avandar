@@ -29,7 +29,12 @@ export function ScanDefinitions(options: Readonly<Props>): ReactNode {
           />
         </clipPath>
       </defs>
-      <Eyebrow>
+      <Eyebrow
+        fit={{
+          slotId: "displayCopy.scanningPass",
+          fieldPath: ["displayCopy", "scanningPass"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["scan-lines"].scanningPass,
         })}

@@ -2,6 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import eslintPlugin from "oxlint-plugin-eslint";
+import {
+  FONT_GUARD_IMPORT_PATTERNS,
+  getFontAndWidthGuardSelectors,
+} from "./video-theme-font-guards.mjs";
+import {
+  isGuardedPresetFile,
+  PRESET_PAINTER_IMPORT_PATTERNS,
+  PRESET_PROFILE_SELECTORS,
+} from "./video-theme-preset-guards.mjs";
 
 /*
  * Video producer renderers draw every colour, type, stroke, corner, opacity,
@@ -142,6 +151,7 @@ const RENDERER_IMPORT_OPTIONS = [
   {
     patterns: [
       STOCK_PALETTE_PATTERN,
+      ...FONT_GUARD_IMPORT_PATTERNS,
       {
         group: ["**/motion"],
         importNames: ["EASE", "DUR", "STAGGER", "STAGGER_COLUMN"],
@@ -178,6 +188,7 @@ const RENDERER_SYNTAX_OPTIONS = [
   },
   ..._literalAttributeSelectors(),
   ..._durationSelectors(),
+  ...getFontAndWidthGuardSelectors(),
 ];
 
 function _toAppRelativeFile(filename) {
@@ -259,6 +270,35 @@ const videoThemeRestrictionsPlugin = {
         return SYNTAX_RULE.create(
           _withOptions({ context, options: RENDERER_SYNTAX_OPTIONS }),
         );
+      },
+    },
+    "no-preset-painter-imports": {
+      meta: {
+        schema: [],
+        messages: IMPORT_RULE.meta.messages,
+      },
+      create(context) {
+        return isGuardedPresetFile(_toAppRelativeFile(context.filename))
+          ? IMPORT_RULE.create(
+              _withOptions({
+                context,
+                options: [{ patterns: PRESET_PAINTER_IMPORT_PATTERNS }],
+              }),
+            )
+          : {};
+      },
+    },
+    "no-preset-profile-branches": {
+      meta: {
+        schema: [],
+        messages: SYNTAX_RULE.meta.messages,
+      },
+      create(context) {
+        return isGuardedPresetFile(_toAppRelativeFile(context.filename))
+          ? SYNTAX_RULE.create(
+              _withOptions({ context, options: PRESET_PROFILE_SELECTORS }),
+            )
+          : {};
       },
     },
   },

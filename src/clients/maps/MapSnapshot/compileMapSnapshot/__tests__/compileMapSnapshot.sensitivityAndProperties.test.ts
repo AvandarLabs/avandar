@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createBufferLayer,
@@ -23,6 +24,7 @@ import {
 } from "./compileMapSnapshot.testHelpers";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 
 const { runQueryMock } = vi.hoisted(() => {
   return { runQueryMock: vi.fn() };
@@ -34,6 +36,15 @@ vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
 
 const { compileMapSnapshot } =
   await import("@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot");
+
+/** A number column named `name`. */
+function _createNumberColumn(name: string): QueryColumn.T {
+  const textColumn = createTextQueryColumn(name);
+  return {
+    ...textColumn,
+    baseColumn: { ...textColumn.baseColumn, dataType: "double" },
+  } as QueryColumn.T;
+}
 
 describe("compileMapSnapshot sensitivity", () => {
   beforeEach(() => {
@@ -191,6 +202,110 @@ describe("compileMapSnapshot properties", () => {
       school_name: "PS 11",
     });
   });
+
+  it("never publishes a coordinate column named like a property the renderer reads", async () => {
+    const base = createSchoolLayer({ mode: "exact" });
+    const [latitude, ...otherColumns] = base.source.queryColumns;
+    const layer: MapLayer.T = {
+      ...base,
+      source: {
+        ...base.source,
+        queryColumns: [
+          {
+            ...latitude!,
+            baseColumn: { ...latitude!.baseColumn, name: "__avandar_value" },
+          } as QueryColumn.T,
+          ...otherColumns,
+        ],
+      },
+    };
+    mockDuckDb(runQueryMock, {
+      rows: [
+        {
+          __avandar_value: SCHOOL_ROW.lat,
+          lon: SCHOOL_ROW.lon,
+          school_name: "PS 11",
+        },
+      ],
+    });
+
+    const snapshot = await compileTestSnapshot(compileMapSnapshot, [layer]);
+
+    expect(getFeatures(snapshot)[0]!.properties).toEqual({
+      school_name: "PS 11",
+    });
+  });
+
+  it.each([
+    {
+      reason: "its denominator is zero",
+      normalization: { multiplier: 1 },
+      unclassified: { __avandar_class_index: 1, __avandar_denominator: 0 },
+      published: { __avandar_denominator: 0 },
+    },
+    {
+      reason: "its value is not a number",
+      normalization: undefined,
+      unclassified: { __avandar_class_index: "12 cases" },
+      published: {},
+    },
+  ] as const)(
+    "never publishes a hidden color column named like the class index when $reason",
+    async ({ normalization, unclassified, published }) => {
+      const base = createGeometryLayer({
+        family: "point",
+        sensitivity: { mode: "exact" },
+      });
+      const [shapeColumn] = base.source.queryColumns;
+      const casesColumn = _createNumberColumn("__avandar_class_index");
+      const populationColumn = _createNumberColumn("population");
+      const layer = {
+        ...base,
+        source: {
+          ...base.source,
+          queryColumns: [shapeColumn!, casesColumn, populationColumn],
+        },
+        symbology: {
+          type: "circle",
+          radius: 6,
+          stroke: { width: 1, color: "#ffffff" },
+          color: {
+            type: "graduated",
+            value: { type: "queryColumn", column: casesColumn.id },
+            ramp: ["#eff3ff", "#08519c"],
+            classification: { method: "equalInterval", classCount: 2 },
+            normalization: normalization && {
+              ...normalization,
+              denominator: { type: "queryColumn", column: populationColumn.id },
+            },
+            noData: { color: "#ced4da", label: "" },
+            classLabels: [undefined, undefined],
+          },
+        },
+        popup: { columnIds: [], action: undefined },
+      } as MapLayer.T;
+      const point: GeoJSON.Point = {
+        type: "Point",
+        coordinates: [...SCHOOL_POSITION],
+      };
+      mockDuckDb(runQueryMock, {
+        features: [
+          createFeature(point, {
+            __avandar_class_index: 40,
+            __avandar_denominator: 10,
+          }),
+          createFeature(point, unclassified),
+        ],
+      });
+
+      const snapshot = await compileTestSnapshot(compileMapSnapshot, [layer]);
+
+      expect(getFeatures(snapshot).map(prop("properties"))).toEqual([
+        { __avandar_class_index: 0, __avandar_denominator: 10 },
+        published,
+      ]);
+    },
+  );
 
   it("publishes every source column of a popup-all layer, as the viewer queries it", async () => {
     const base = createGeometryLayer({

@@ -13,7 +13,7 @@ import {
 function _assertAuthoredPointArrival(authored: Readonly<Input>): void {
   assert.deepEqual(
     _marks({
-      markup: render({ frame: 139, input: authored }),
+      markup: render({ frame: 137, input: authored }),
       name: "point",
     }).map((point) => {
       return [
@@ -52,14 +52,14 @@ function _assertOccupiedStationaryBadge({
     occupied,
     `Stationary occupied location must remain visible at frame ${frame}`,
   );
-  const expected = frame === 119 || frame === 67.5 ? 3 : 2;
+  const expected = frame === 120 || frame === 61 ? 3 : 2;
   assert.equal(Number(occupied[1]), expected);
   assert.ok(occupied[2].includes(`>${expected}</text>`));
   assert.doesNotMatch(
     occupied[2],
     /opacity="0"|visibility="hidden"|display="none"/,
   );
-  if (frame === 119 || frame === 67.5) {
+  if (frame === 120 || frame === 61) {
     points.forEach((point) => {
       assert.equal(_number({ markup: point, name: "cx" }), 288);
       assert.equal(_number({ markup: point, name: "cy" }), 320);
@@ -75,15 +75,15 @@ function _makeHeldBadgeCases(): Array<{
   return [
     {
       input: DEFAULT_INPUT,
-      frames: Array.from({ length: 18 }, (_, index) => {
-        return 82 + index;
+      frames: Array.from({ length: 26 }, (_, index) => {
+        return 78 + index;
       }),
       counts: [2, 2],
     },
     {
       input: fixtures[2].input,
-      frames: Array.from({ length: 87 }, (_, index) => {
-        return 53 + index;
+      frames: Array.from({ length: 94 }, (_, index) => {
+        return 44 + index;
       }),
       counts: [8],
     },
@@ -161,12 +161,12 @@ test("mixed trajectories retain the occupied stationary badge when moving member
   [input, { ...input, points: [...input.points].reverse() }].forEach(
     (authored) => {
       [
-        ...Array.from({ length: 87 }, (_, index) => {
-          return 53 + index;
+        ...Array.from({ length: 94 }, (_, index) => {
+          return 44 + index;
         }),
-        67.5,
-        118.5,
+        61.5,
         119.5,
+        120.5,
       ].forEach((frame) => {
         const markup = render({ frame: frame, input: authored }),
           points = _marks({ markup, name: "point" });

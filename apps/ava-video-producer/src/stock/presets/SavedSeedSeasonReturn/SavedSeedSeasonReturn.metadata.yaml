@@ -4,10 +4,10 @@ name:
 description:
   id: motionAtlas.saved-seed-season-return.description
   message:
-    A household or cooperative chooses how much of its supplied harvest to retain
-    as seed. The same seed lot crosses a fallow interval and returns to the same plot
-    for sowing, with current use, recorded storage loss, and remaining seed kept
-    visible.
+    A household or cooperative splits its supplied harvest into a part for use and a
+    part kept as seed. The kept seed is stored, a recorded loss is taken out, and
+    some of it is sown in the same bed a season later. Every amount moves with its
+    seed, and a bar at the end accounts for all that was kept.
 category:
   id: motionAtlas.saved-seed-season-return.category
   message: Seasonal livelihood continuity
@@ -19,31 +19,35 @@ useWhen:
 prompt:
   id: motionAtlas.saved-seed-season-return.prompt
   message:
-    Frames 0-11 reveal a schematic plot, harvested crop on a mat, and its named
-    cultivator. Frames 12-48 show the cultivator sliding a chosen portion into a seed
-    jar while the current-use portion stays on the mat. Frames 49-100 first close the
-    jar as the backdrop changes to fallow ground. Only nonzero supplied storage loss
-    briefly reopens it for extraction into the visible tray; the full loss portion
-    clears before a smooth reclosure completed before frame 101. With zero loss, the
-    storage jar stays closed after its initial closure. Frames 101-144 reopen the same
-    jar as the cultivator draws a furrow in the same plot and sows the supplied amount.
-    Frames 145-167 hold the sown furrow, remaining seed, current-use portion, and loss
-    tray together. No sprouts or next harvest appear. Frames 168-179 fade to the common
-    opaque ground for the six-second seam.
+    Frames 0-23 show the whole harvest on a mat beside an empty jar, an empty bed
+    and an empty tray. On frame 24 the harvest is split. The part for use steps back
+    and stays on the mat, and the cultivator carries the kept part, with its amount,
+    into the jar by frame 48. Frames 49-100 are the time between the seasons. The
+    jar is closed. Only a recorded loss reopens it. The loss gets its own color and
+    pattern when it is picked up on frame 74 and lies on the tray on frame 100, and
+    the lid comes back once the loss is clear of the jar. Without a loss the jar
+    stays closed. From frame 101 the cultivator opens the jar and draws a furrow in
+    the bed. The seed for sowing is picked up on frame 124 and lies in the bed on
+    frame 144. On frame 145 a bar appears that splits the kept seed into what is
+    still stored, what was sown and what was lost. The picture then stands still. No
+    sprouts or next harvest appear. Frames 168-179 fade to the common opaque ground
+    for the six-second seam.
 creativeDirection:
   id: motionAtlas.saved-seed-season-return.creativeDirection
   message:
-    Frames 0-11 reveal a schematic plot, harvested crop on a mat, and its named
-    cultivator. Frames 12-48 show the cultivator sliding a chosen portion into a seed
-    jar while the current-use portion stays on the mat. Frames 49-100 first close the
-    jar as the backdrop changes to fallow ground. Only nonzero supplied storage loss
-    briefly reopens it for extraction into the visible tray; the full loss portion
-    clears before a smooth reclosure completed before frame 101. With zero loss, the
-    storage jar stays closed after its initial closure. Frames 101-144 reopen the same
-    jar as the cultivator draws a furrow in the same plot and sows the supplied amount.
-    Frames 145-167 hold the sown furrow, remaining seed, current-use portion, and loss
-    tray together. No sprouts or next harvest appear. Frames 168-179 fade to the common
-    opaque ground for the six-second seam.
+    Frames 0-23 show the whole harvest on a mat beside an empty jar, an empty bed
+    and an empty tray. On frame 24 the harvest is split. The part for use steps back
+    and stays on the mat, and the cultivator carries the kept part, with its amount,
+    into the jar by frame 48. Frames 49-100 are the time between the seasons. The
+    jar is closed. Only a recorded loss reopens it. The loss gets its own color and
+    pattern when it is picked up on frame 74 and lies on the tray on frame 100, and
+    the lid comes back once the loss is clear of the jar. Without a loss the jar
+    stays closed. From frame 101 the cultivator opens the jar and draws a furrow in
+    the bed. The seed for sowing is picked up on frame 124 and lies in the bed on
+    frame 144. On frame 145 a bar appears that splits the kept seed into what is
+    still stored, what was sown and what was lost. The picture then stands still. No
+    sprouts or next harvest appear. Frames 168-179 fade to the common opaque ground
+    for the six-second seam.
 intent:
   id: motionAtlas.saved-seed-season-return.intent
   message:
@@ -96,18 +100,21 @@ notFor:
   - id: motionAtlas.saved-seed-season-return.notFor.1
     message:
       All material quantities are supplied or exact balance differences. The final
-      balance is harvest = current use + storage loss + sown seed + remaining seed.
-      Reservation is an intermediate subtotal, not an extra destination.
+      balance is harvest = current use + storage loss + sown seed + remaining
+      seed. The reservation is a subtotal of the last three, which the bar at the
+      end splits. It is not an extra destination.
   - id: motionAtlas.saved-seed-season-return.notFor.2
     message:
-      The seed glyphs illustrate the material and are not individual seeds, yield
-      units, or counts of plants. Material bands use one common mass scale across the
-      mat, jar, tray, and furrow; labels provide precise quantities.
+      The seed is drawn as flat areas, which are not individual seeds, yield
+      units, or counts of plants. The mat, jar, tray, and bed use one common mass
+      scale, so a very small amount is hardly visible there and is named by its
+      number. The bar at the end has a scale of its own, and its full width is the
+      kept seed.
   - id: motionAtlas.saved-seed-season-return.notFor.3
     message:
-      Zero reservation leaves the jar empty and suppresses sowing. Zero storage loss
-      leaves a labeled empty loss tray. Zero sowing keeps usable seed in storage. These
-      cases never receive invented motion suggesting use.
+      Zero reservation leaves the jar closed and empty and suppresses sowing. Zero
+      storage loss leaves a labeled empty tray. Zero sowing keeps usable seed in
+      storage. Nothing is carried or opened for an amount of zero.
   - id: motionAtlas.saved-seed-season-return.notFor.4
     message:
       This is neither seed-storage advice nor a germination, food-security, income,
@@ -132,33 +139,39 @@ aliases:
     message: agricultural livelihoods
 motionBeats:
   - startFrame: 0
-    endFrame: 11
+    endFrame: 23
     description:
       id: motionAtlas.saved-seed-season-return.beat.0
-      message: Reveal the plot, harvest mat and cultivator.
-  - startFrame: 12
+      message: Show the whole harvest on the mat beside the empty jar, bed and tray.
+  - startFrame: 24
     endFrame: 48
     description:
       id: motionAtlas.saved-seed-season-return.beat.1
-      message: Move the reserved portion into the open jar with the cultivator hand.
+      message:
+        Split the harvest once and carry the kept part, with its amount, into
+        the open jar.
   - startFrame: 49
     endFrame: 100
     description:
       id: motionAtlas.saved-seed-season-return.beat.2
       message:
-        Close the jar for storage. Only nonzero supplied loss briefly opens it for
-        extraction, with full clearance and smooth reclosure before planting at frame
-        101. Zero-loss storage stays closed.
+        Close the jar for storage. Only a recorded loss reopens it, gets its
+        color when it is picked up on frame 74, and lies on the tray on frame
+        100. Without a loss the jar stays closed.
   - startFrame: 101
     endFrame: 144
     description:
       id: motionAtlas.saved-seed-season-return.beat.3
-      message: Reopen the same jar and sow the supplied amount into the same plot.
+      message:
+        Open the same jar, draw a furrow in the same bed, pick up the seed for
+        sowing on frame 124 and lay it into the furrow by frame 144.
   - startFrame: 145
     endFrame: 167
     description:
       id: motionAtlas.saved-seed-season-return.beat.4
-      message: Hold current use, loss, sown seed and remaining seed.
+      message:
+        Split the kept seed in one bar into what is still stored, sown and lost,
+        and hold.
   - startFrame: 168
     endFrame: 179
     description:

@@ -1,0 +1,24 @@
+.motionCatalogErrors {
+  border-block: var(--atlas-border-1) solid var(--atlas-color-line);
+  margin-block: var(--atlas-space-12);
+  padding-block: var(--atlas-space-12);
+}
+
+.motionCatalogErrorsToolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--atlas-space-12);
+  justify-content: space-between;
+}
+
+.motionCatalogErrorsSummary {
+  color: var(--atlas-color-muted);
+  font-size: var(--atlas-font-size-13);
+  margin: 0;
+}
+
+.motionCatalogErrorsButton {
+  composes: button from global;
+  flex-shrink: 0;
+}

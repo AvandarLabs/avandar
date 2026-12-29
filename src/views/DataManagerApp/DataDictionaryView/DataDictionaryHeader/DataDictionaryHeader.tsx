@@ -5,7 +5,7 @@ import { AppViewHeader } from "@/components/layouts/AppView/AppViewHeader/AppVie
 import { useHasPermission } from "@/hooks/permissions/useHasPermission/useHasPermission";
 import { ApplyToDatasetButton } from "@/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetButton";
 import { DataDictionaryActionsMenu } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu";
-import { DataDictionaryNameField } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField";
+import { DataDictionaryNameField } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField";
 import { useCanDeleteDictionary } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/useCanDeleteDictionary";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { ReactNode } from "react";

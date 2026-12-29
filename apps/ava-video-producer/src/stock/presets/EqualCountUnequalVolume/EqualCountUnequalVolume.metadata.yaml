@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.equal-count-unequal-volume.description
   message:
-    Two equal-count collections begin with matching item marks. Each item unfolds
-    into a strip proportional to its supplied byte size, revealing different total data
-    volumes on one common ruler without changing the item count.
+    Two collections hold the same number of items, each on a tab of the same size. On
+    one scale every item then gets a bar as long as its bytes, and the bars of a
+    collection are laid end to end. The equal counts turn out to stand for very
+    different amounts of data.
 category:
   id: motionAtlas.equal-count-unequal-volume.category
   message: Measurement and proxies
@@ -16,14 +17,15 @@ useWhen:
 creativeDirection:
   id: motionAtlas.equal-count-unequal-volume.creativeDirection
   message:
-    Frames 0-11 reveal two labeled shelves containing the same number of authored
-    items. Frames 12-48 align their count marks one for one. Frames 49-110 unfold each
-    item horizontally into an adjacent byte-length strip while retaining its small
-    identity tab; both shelves share one fixed zero and scale. Frames 111-145 show the
-    derived collection totals beneath the unchanged count marks. Hold through frame 167
-    with the supplied measurement basis and proxy note, then fade to the shared opaque
-    ground through frame 179. Use the same palette, 960x600 React/SVG canvas,
-    deterministic 180-frame timing, and 30fps.
+    Frames 0-45 show two shelves with the same number of equal tabs, each count under
+    the title of its own shelf, and one byte scale with one zero and one maximum over
+    both. From frame 46 to 87 every item grows a bar from that zero, and its size can be
+    read on its tab. From frame 88 to 120 the items are laid end to end, one after
+    another, into one total bar per shelf. The cuts between the pieces add no length and
+    an item without bytes leaves no ink. Frame 121 tells the exact totals at the ends of
+    the two bars. Hold through frame 167, then fade to the shared opaque ground through
+    frame 179. Use the same palette, 960x600 React/SVG canvas, deterministic 180-frame
+    timing, and 30fps.
 intent:
   id: motionAtlas.equal-count-unequal-volume.intent
   message: Expose what an item count does not tell us about the amount of data.
@@ -106,32 +108,27 @@ notFor:
       bounds, identities and references.
 motionBeats:
   - startFrame: 0
-    endFrame: 11
+    endFrame: 45
     description:
       id: motionAtlas.equal-count-unequal-volume.motionBeats.0
-      message: Reveal two equal-count shelves.
-  - startFrame: 12
-    endFrame: 48
+      message: Show two shelves with equal counts and one scale.
+  - startFrame: 46
+    endFrame: 87
     description:
       id: motionAtlas.equal-count-unequal-volume.motionBeats.1
-      message: Align persistent count marks.
-  - startFrame: 49
-    endFrame: 110
+      message: Grow the bytes of every item from the one zero.
+  - startFrame: 88
+    endFrame: 120
     description:
       id: motionAtlas.equal-count-unequal-volume.motionBeats.2
-      message: Unfold exact byte strips on a common scale.
-  - startFrame: 111
-    endFrame: 145
-    description:
-      id: motionAtlas.equal-count-unequal-volume.motionBeats.3
-      message: Reveal derived collection totals.
-  - startFrame: 146
+      message: Lay the items of each shelf end to end.
+  - startFrame: 121
     endFrame: 167
     description:
-      id: motionAtlas.equal-count-unequal-volume.motionBeats.4
-      message: Hold count and measurement basis.
+      id: motionAtlas.equal-count-unequal-volume.motionBeats.3
+      message: Hold equal counts beside unequal totals.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.equal-count-unequal-volume.motionBeats.5
+      id: motionAtlas.equal-count-unequal-volume.motionBeats.4
       message: Shared opaque exit.

@@ -89,6 +89,7 @@ function useMapViewerCanvas(props: Props): {
           feature,
           renderedLayerId,
           placesDatasetIds: props.placesDatasetIds,
+          categoryValueNames: rendering.categoryValueNames,
         }),
       );
     },

@@ -1,5 +1,4 @@
 import { GraphLayout } from "../../layout/GraphLayout";
-import { TextLayout } from "../../layout/TextLayout";
 import { GraphEdgeArtwork } from "./GraphEdgeArtwork/GraphEdgeArtwork";
 import type { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import type { useVideoShapeScales } from "../../../videoTheme/useVideoShapeScales";
@@ -9,6 +8,7 @@ import type {
 } from "../../../videoTheme/videoThemeHelpers";
 import type { Rect } from "../../layout/SceneGeometry";
 import type { GraphSceneProps, GraphEdge } from "../../scenes.types";
+import type { RingedGraph } from "../ringed/ringedGraph.types";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
@@ -25,50 +25,70 @@ type Props = {
   markerId: string;
   fontSizes: ReturnType<typeof useVideoTheme>["mantine"]["fontSizes"];
   edgeWidth: number;
+  staggerFrames: number;
+  entranceFrame: number;
+  ringed: RingedGraph | undefined;
 };
-type EdgeGeometry = {
-  start: ReturnType<typeof GraphLayout.offsetEdgeEndpoints>["start"];
-  end: ReturnType<typeof GraphLayout.offsetEdgeEndpoints>["end"];
-  path: string;
-  labelWidth: number;
-};
+type EdgeGeometry = Pick<
+  ComponentProps<typeof GraphEdgeArtwork>,
+  "start" | "end" | "path" | "labelWidth" | "ringedEdge"
+>;
 /** Endpoint routing, path text and label extent for one graph connector. */
 function _getEdgeGeometry({
   edge,
   rects,
-}: Readonly<Pick<Props, "edge" | "rects">>): EdgeGeometry {
+  tokens,
+  fontSizes,
+  ringed,
+}: Readonly<
+  Pick<Props, "edge" | "rects" | "tokens" | "fontSizes" | "ringed">
+>): EdgeGeometry {
+  const ringedEdge = ringed?.geometries.get(edge.id);
+  if (ringedEdge) {
+    const [start, end] = [ringedEdge.start.point, ringedEdge.end.point];
+    return {
+      start,
+      end,
+      path: `M ${start.x} ${start.y} L ${end.x} ${end.y}`,
+      labelWidth: ringedEdge.label?.width ?? 0,
+      ringedEdge,
+    };
+  }
   const { start, end } = GraphLayout.offsetEdgeEndpoints({
     from: rects.get(edge.from)!,
     to: rects.get(edge.to)!,
     offset: edge.offset ?? 0,
   });
   const path = `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
-  const labelWidth = edge.label
-    ? TextLayout.textUnits(edge.label) * 18 + 24
-    : 0;
+  const labelWidth = GraphLayout.getEdgeLabelWidth({
+    label: edge.label,
+    fontSizes,
+    text: tokens.text,
+  });
 
-  return { start, end, path, labelWidth };
+  return { start, end, path, labelWidth, ringedEdge };
 }
 
 /** Samples endpoint geometry, reveal and traversal for one edge. */
-function _makeGraphEdgeStateFromEdge({
-  edge,
-  frame,
-  rects,
-  indices,
-  revealAtFrame,
-  motion,
-  traversal,
-  ...context
-}: Readonly<Props>): ComponentProps<typeof GraphEdgeArtwork> {
-  const { start, end, path, labelWidth } = _getEdgeGeometry({ edge, rects });
+function _makeGraphEdgeStateFromEdge(
+  props: Readonly<Props>,
+): ComponentProps<typeof GraphEdgeArtwork> {
+  const { edge, frame, rects, indices, revealAtFrame, motion, traversal } =
+    props;
+  const geometry = _getEdgeGeometry({
+    edge,
+    rects,
+    tokens: props.tokens,
+    fontSizes: props.fontSizes,
+    ringed: props.ringed,
+  });
   const revealAt =
     revealAtFrame +
     Math.max(indices.get(edge.from)!, indices.get(edge.to)!) *
-      motion.stagger.list +
+      props.staggerFrames +
     motion.panel;
   const reveal = motion.ramp(
-    frame,
+    props.entranceFrame,
     revealAt,
     motion.sheet,
     motion.reveal.easing,
@@ -79,19 +99,7 @@ function _makeGraphEdgeStateFromEdge({
     traversal,
     motion,
   });
-
-  return {
-    ...context,
-    edge,
-    frame,
-    motion,
-    start,
-    end,
-    reveal,
-    highlight,
-    path,
-    labelWidth,
-  };
+  return { ...props, ...geometry, reveal, highlight };
 }
 
 /** Renders one graph edge view. */

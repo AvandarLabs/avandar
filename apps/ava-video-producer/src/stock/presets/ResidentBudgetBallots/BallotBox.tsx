@@ -1,49 +1,49 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { HEADING_COLUMNS } from "./ballotCopy/ballotCopy.constants";
+import { getCenteredTextLayout } from "./ballotCopy/getCenteredTextLayout";
+import { getNumTextLines } from "./ballotCopy/getNumTextLines";
+import { BALLOT_BOX } from "./ballotScene/ballotScene.constants";
+import { BallotText } from "./BallotText";
 import type { ReactNode } from "react";
 
-type Props = { frame: number };
-/** The hinged lid opens after casting and stays open throughout extraction. */
-export function BallotBox({ frame }: Readonly<Props>): ReactNode {
+type Props = { label: string; opacity: number };
+
+/**
+ * The front of the box, with its label printed on it. Papers paint before it,
+ * so whatever is still inside stays hidden.
+ */
+export function BallotBox({ label, opacity }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const lift = 48 * motion.ramp(frame, 76, motion.whip, motion.travel.easing);
+  const role = tokens.text.graphic.data;
+  const { box } = HEADING_COLUMNS;
+  const { x, width, top, height } = BALLOT_BOX;
   return (
-    <g
-      data-ballot-box="shared"
-      opacity={
-        1 - motion.ramp(frame, 108, motion.press.duration, motion.exit.easing)
-      }
-    >
-      <StockRect
-        x={420}
-        y={250}
-        width={120}
-        height={64}
+    <g data-ballot-box="shared" opacity={opacity}>
+      <SteadyRect
+        x={x}
+        y={top}
+        width={width}
+        height={height}
         rx={scales.corner(6)}
         fill={tokens.color.surface}
         stroke={tokens.color.inactive}
+        strokeWidth={scales.stroke(tokens.stroke.hairline)}
       />
-      <path d="M424 252 h112 v12 H424 Z" fill={tokens.color.ground} />
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M420,250 540,${250 - lift} 540,${264 - lift} 420,264 Z`,
-        }}
-        profile={tokens.sketch.shape}
-        fill={tokens.color.surface}
-        stroke={tokens.color.inactive}
-      />
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M440 ${257 - lift / 6} L520 ${257 - (lift * 5) / 6}`,
-        }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.inactive}
-        strokeWidth={scales.stroke(tokens.stroke.heavy)}
+      <BallotText
+        {...box}
+        text={label}
+        x={x + width / 2}
+        anchor="middle"
+        {...getCenteredTextLayout({
+          top,
+          height,
+          role,
+          fontSize: box.fontSize,
+          numLines: getNumTextLines({ ...box, text: label, role }),
+        })}
+        fit={{ slotId: "labels.box", fieldPath: ["labels", "box"] }}
       />
     </g>
   );

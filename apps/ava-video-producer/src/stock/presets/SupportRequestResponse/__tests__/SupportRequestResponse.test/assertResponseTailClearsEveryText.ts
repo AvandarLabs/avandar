@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { SvgTextEnvelopes } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { assertResponseTailClearsEveryAttributes as _assertResponseTailClearsEveryAttributes } from "./assertResponseTailClearsEveryAttributes";
 
 /**
@@ -20,29 +20,19 @@ export function assertResponseTailClearsEveryText({
     bottom: number;
   }>;
 }>): void {
-  const fontSize = SvgAttributes.getNumberFromMarkup({
-    attributes: text[1],
-    name: "font-size",
-  });
-  assert.equal(fontSize, 20);
-  const spans = [...text[2].matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g)];
+  const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(
+    text[0],
+  )[0];
+  assert.ok(envelope, "Expected visible colleague label envelope.");
+  assert.equal(envelope.fontSize, 20);
   assert.equal(
-    spans
-      .map(([, , line]) => {
-        return line;
-      })
-      .join("")
-      .replace(/\s/gu, ""),
+    envelope.text.replace(/\s/gu, ""),
     colleague.replace(/\s/gu, ""),
   );
-  spans.forEach(([, attributes, line], index) => {
+  envelope.lines.forEach((line, index) => {
     return _assertResponseTailClearsEveryAttributes({
-      attributes,
       line,
       index,
-      text,
-      spans,
-      fontSize,
       tailBox,
     });
   });

@@ -48,7 +48,7 @@ describe("AvaMapConfigSchema v7 spatial filters", () => {
       return layer.geoBinding?.type === "bufferOfLayer";
     });
 
-    expect(parsed.version).toBe(8);
+    expect(parsed.version).toBe(9);
     expect(buffer?.geoBinding).toMatchObject({
       distanceMeters: 805,
       distanceUnit: "m",

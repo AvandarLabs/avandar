@@ -1,57 +1,45 @@
-import { TextLayout } from "../../layout/TextLayout";
+import { BarComparisonLayout } from "../BarComparisonLayout";
 import { BarComparisonMotion } from "../BarComparisonMotion/BarComparisonMotion";
 import { BarErasable } from "../BarErasable/BarErasable";
 import { renderBarRow } from "../renderBarRow/renderBarRow";
 import { BarCaption } from "./BarCaption/BarCaption";
 import { BarHero } from "./BarHero/BarHero";
+import type { TextLayout } from "../../layout/TextLayout";
 import type { PanelProps as Props } from "../BarComparisonScene.types";
 import type { ReactNode } from "react";
 
-type GetPanelLayoutFromPanelResult = {
-  scene: Props["theme"]["semantic"]["color"]["scene"];
-  beats: ReturnType<typeof BarComparisonMotion.getBarComparisonBeats>;
-  hero: ReturnType<typeof TextLayout.fitTextLines>;
-  heroHeight: number;
-  captionTop: number;
-  rowsTop: number;
-  pitch: number;
-};
-
 /** Fits the hero and reserves the caption and ranked row slots. */
-function _getPanelLayoutFromPanel({
-  panel,
-  panelIndex,
-  rect,
-  theme,
-  motion,
-  ...options
-}: Readonly<Props>): GetPanelLayoutFromPanelResult {
-  const scene = theme.semantic.color.scene;
+function _getPanelLayoutFromPanel(props: Readonly<Props>): PanelLayout {
+  const { panel, panelIndex, rect, theme, motion } = props;
   const beats = BarComparisonMotion.getBarComparisonBeats({
-    revealAtFrame: options.revealAtFrame ?? 1,
+    revealAtFrame: props.revealAtFrame ?? 1,
     panelIndex,
-    panelStaggerFrames: options.panelStaggerFrames ?? motion.rise.stagger,
+    panelStaggerFrames: props.panelStaggerFrames ?? motion.rise.stagger,
     motion,
   });
-  const heroText = `${TextLayout.formatMetric({
-    value: panel.value,
-    precision: panel.precision ?? 0,
-  })}${panel.unit ?? ""}`;
-  const hero = TextLayout.fitTextLines({
-    lines: [heroText],
-    width: rect.width,
-    height: rect.height * 0.3,
-    requested: 150,
-    minimum: 40,
+  const hero = BarComparisonLayout.fitHero({
+    heroText: BarComparisonLayout.getHeroTextFromPanel(panel),
+    rect,
+    text: theme.semantic.text,
   });
-  const heroHeight = hero.fontSize * 1.05;
+  const heroHeight = hero.layout
+    ? Math.max(hero.fontSize * 1.05, hero.layout.height)
+    : hero.fontSize * 1.05;
   const captionTop = rect.y + heroHeight + 12;
   const rowsTop = captionTop + (panel.caption ? 64 : 24);
   const pitch = Math.min(
     72,
     (rect.y + rect.height - rowsTop) / panel.rows.length,
   );
-  return { scene, beats, hero, heroHeight, captionTop, rowsTop, pitch };
+  return {
+    scene: theme.semantic.color.scene,
+    beats,
+    hero,
+    heroHeight,
+    captionTop,
+    rowsTop,
+    pitch,
+  };
 }
 
 /** One hero number, its caption and its rows. */
@@ -95,3 +83,13 @@ export function BarPanel({ panel, ...props }: Readonly<Props>): ReactNode {
     </>
   );
 }
+
+type PanelLayout = {
+  scene: Props["theme"]["semantic"]["color"]["scene"];
+  beats: ReturnType<typeof BarComparisonMotion.getBarComparisonBeats>;
+  hero: ReturnType<typeof TextLayout.fitTextLines>;
+  heroHeight: number;
+  captionTop: number;
+  rowsTop: number;
+  pitch: number;
+};

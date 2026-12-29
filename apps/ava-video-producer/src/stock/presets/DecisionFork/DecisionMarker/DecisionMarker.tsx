@@ -1,58 +1,54 @@
 import { Motion } from "../../../../motion";
-import { cubicPoint } from "../../../graphics-common/cubicPoint";
+import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  MARKER_DROP_FROM,
+  MARKER_DROP_TO,
+  TRAVEL_FROM,
+  TRUNK_TOP_Y,
+} from "../DecisionFork.constants";
+import {
+  JUNCTION,
+  getDwellDistanceFromRoute,
+  getMarkerDistanceFromFrame,
+  getPointAtDistanceFromRoute,
+  getRouteLengthFromPoints,
+  type DecisionRoutePoint,
+} from "../decisionRouteHelpers/decisionRouteHelpers";
 import { DecisionMarkerMarkerBranch } from "./DecisionMarkerMarkerBranch";
 import type { ReactNode } from "react";
 
 type Props = {
   frame: number;
-  x: number;
+  routePoints: readonly DecisionRoutePoint[];
   accent: string;
   branchId: string;
 };
 
-const DEPART_CUE = 74;
-
-const DEPART_FRAMES = 40;
-
-const DROP_CUE = 18;
-
-const DROP_FRAMES = 18;
-
-/** The single scenario marker pauses at the junction then takes one branch. */
+/** The single scenario marker pauses at the junction then takes one rail. */
 export function DecisionMarker({
   frame,
-  x,
+  routePoints,
   accent,
   branchId,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const progress = Motion.ramp({
+  const distance = getMarkerDistanceFromFrame({
     frame,
-    at: DEPART_CUE,
-    dur: motion.scale(DEPART_FRAMES),
+    totalLength: getRouteLengthFromPoints(routePoints),
+    dwellDistance: getDwellDistanceFromRoute(routePoints),
     easing: motion.travel.easing,
   });
-  const point = cubicPoint({
-    a: { x: 480, y: 235 },
-    b: { x: 480, y: 280 },
-    c: { x, y: 280 },
-    d: { x, y: 408 },
-    t: progress,
-  });
-  const dropProgress = Motion.ramp({
+  const point = getPointAtDistanceFromRoute({ points: routePoints, distance });
+  const dropProgress = getForwardProgress({
     frame,
-    at: DROP_CUE,
-    dur: motion.scale(DROP_FRAMES),
+    from: MARKER_DROP_FROM,
+    to: MARKER_DROP_TO,
     easing: motion.travel.easing,
   });
   const markerY =
-    frame < DEPART_CUE
-      ? Motion.mix({
-          t: dropProgress,
-          from: 174,
-          to: 235,
-        })
+    frame < TRAVEL_FROM
+      ? Motion.mix({ t: dropProgress, from: TRUNK_TOP_Y, to: JUNCTION.y })
       : point.y;
   return (
     <DecisionMarkerMarkerBranch

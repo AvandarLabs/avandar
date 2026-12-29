@@ -108,21 +108,29 @@
                   },
                   "label": "The case identifier links observations.",
                   "detail": {
-                    "x": 40,
-                    "y": 110,
-                    "width": 530,
-                    "height": 332
+                    "x": 54,
+                    "y": 136,
+                    "width": 852,
+                    "height": 216
                   },
                   "overlay": {
-                    "at": 180,
-                    "until": 258,
+                    "at": 172,
+                    "until": 208,
                     "target": {
-                      "x": 510,
-                      "y": 535,
-                      "width": 900,
-                      "height": 235
-                    }
-                  }
+                      "x": 484,
+                      "y": 530,
+                      "width": 842,
+                      "height": 250
+                    },
+                    "entryFrames": 10,
+                    "exitFrames": 7
+                  },
+                  "pose": "still",
+                  "clock": {
+                    "holdFrame": 150,
+                    "releaseAt": 0
+                  },
+                  "source": null
                 },
                 {
                   "at": 270,
@@ -169,15 +177,29 @@
                     "height": 215
                   },
                   "overlay": {
-                    "at": 294,
-                    "until": 675,
+                    "at": 304,
+                    "until": 374,
                     "target": {
-                      "x": 450,
-                      "y": 535,
-                      "width": 900,
-                      "height": 235
-                    }
-                  }
+                      "x": 484,
+                      "y": 530,
+                      "width": 842,
+                      "height": 250
+                    },
+                    "entryFrames": 10,
+                    "exitFrames": 10
+                  },
+                  "pose": "still",
+                  "clock": {
+                    "holdFrame": 150,
+                    "releaseAt": 0
+                  },
+                  "source": {
+                    "x": 502,
+                    "y": 294.875,
+                    "width": 822,
+                    "height": 36
+                  },
+                  "focusAt": 294
                 }
               ],
               "signalAt": 290,
@@ -190,28 +212,17 @@
               "effect": "focus",
               "annotations": [
                 {
-                  "at": 156,
-                  "until": 675,
-                  "kind": "bracket",
-                  "target": {
-                    "x": 502,
-                    "y": 294.875,
-                    "width": 822,
-                    "height": 36
-                  },
-                  "seed": 17
-                },
-                {
-                  "at": 170,
-                  "until": 235,
+                  "at": 160,
+                  "until": 200,
                   "kind": "circle",
                   "target": {
-                    "x": 502,
-                    "y": 234.078,
-                    "width": 20,
-                    "height": 20
+                    "x": 514,
+                    "y": 240,
+                    "width": 50,
+                    "height": 19
                   },
-                  "seed": 29
+                  "seed": 29,
+                  "exitFrames": 9
                 }
               ]
             },
@@ -231,7 +242,7 @@
       "shotId": "explanation",
       "startFrame": 15,
       "endFrame": 145,
-      "text": "Keep a meaningful object or relationship in view.",
+      "text": "Each choice decides what a case will show.",
       "beatId": "example-0"
     },
     {
@@ -239,7 +250,7 @@
       "shotId": "explanation",
       "startFrame": 45,
       "endFrame": 685,
-      "text": "Let the next scene continue the explanation.",
+      "text": "One rule turns many visits into one value for each case.",
       "beatId": "example-1"
     }
   ],

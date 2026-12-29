@@ -22,6 +22,7 @@ export function OriginalQueueSlot(options: Readonly<Props>): ReactNode {
   return (
     <>
       <FitText
+        fit={{ slotId: `positions.${options.index}`, fieldPath: ["queue"] }}
         text={String(options.index + 1)}
         x={65}
         y={218 + 58 * options.index}

@@ -1,5 +1,3 @@
-// Registers the bundled faces the theme's text roles name.
-import "../../fonts";
 import { Motion } from "../../motion";
 import { useVideoMotion } from "../../videoTheme/useVideoMotion";
 import { useVideoTheme } from "../../videoTheme/videoThemeHelpers";

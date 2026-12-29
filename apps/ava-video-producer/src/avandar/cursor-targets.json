@@ -304,10 +304,10 @@
       "frame": 250,
       "target": "cases-view-records",
       "action": "click",
-      "x": 1058.26,
+      "x": 1060.21,
       "y": 78,
       "rect": {
-        "x": 997.02,
+        "x": 998.97,
         "y": 65,
         "width": 122.48,
         "height": 26
@@ -332,13 +332,13 @@
       "frame": 470,
       "target": "cases-visit-value",
       "action": "point",
-      "x": 695,
-      "y": 310.77,
+      "x": 1304.74,
+      "y": 291.75,
       "rect": {
-        "x": 594,
-        "y": 281.58,
-        "width": 202,
-        "height": 58.39
+        "x": 1112.48,
+        "y": 274.66,
+        "width": 384.52,
+        "height": 34.19
       },
       "measuredAtFrame": 469
     }

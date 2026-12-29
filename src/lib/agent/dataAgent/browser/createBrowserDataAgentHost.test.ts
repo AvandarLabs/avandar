@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
 import { createBrowserDataAgentHost } from "./createBrowserDataAgentHost";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { BrowserDataAgentHostOptions } from "./createBrowserDataAgentHost";
@@ -66,15 +67,18 @@ describe("createBrowserDataAgentHost askUser", () => {
       kind: "choice",
     });
 
-    expect(showQuestionCard).toHaveBeenCalledWith({
-      question: "Which?",
-      responseShape: {
-        kind: "fixed_options",
-        options: ["A", "B"],
-        optionLabels: ["Alpha", "Beta"],
-        multi: true,
+    expect(showQuestionCard).toHaveBeenCalledWith(
+      {
+        question: "Which?",
+        responseShape: {
+          kind: "fixed_options",
+          options: ["A", "B"],
+          optionLabels: ["Alpha", "Beta"],
+          multi: true,
+        },
       },
-    });
+      undefined,
+    );
   });
 
   it("shows a value card as a discovery card with no turn number", async () => {
@@ -92,15 +96,38 @@ describe("createBrowserDataAgentHost askUser", () => {
       },
     });
 
-    expect(showQuestionCard).toHaveBeenCalledWith({
-      question: "Which county?",
-      responseShape: {
-        kind: "discovery",
-        query: "SELECT DISTINCT x FROM t",
-        column: "x",
-        multi: false,
-        candidateValues: ["Kings"],
+    expect(showQuestionCard).toHaveBeenCalledWith(
+      {
+        question: "Which county?",
+        responseShape: {
+          kind: "discovery",
+          query: "SELECT DISTINCT x FROM t",
+          column: "x",
+          multi: false,
+          candidateValues: ["Kings"],
+        },
       },
+      undefined,
+    );
+  });
+
+  it("forwards the abort signal to decideIfDataCanCrossBoundary", async () => {
+    vi.mocked(decideIfDataCanCrossBoundary).mockResolvedValueOnce({
+      approved: false,
+      reason: "cancelled",
     });
+    const controller = new AbortController();
+
+    await expect(
+      _host(vi.fn()).approveValuesForModel({
+        values: ["Jane Doe"],
+        reason: "matched_lookup",
+        signal: controller.signal,
+      }),
+    ).resolves.toBe(false);
+
+    expect(decideIfDataCanCrossBoundary).toHaveBeenCalledWith(
+      expect.objectContaining({ signal: controller.signal }),
+    );
   });
 });

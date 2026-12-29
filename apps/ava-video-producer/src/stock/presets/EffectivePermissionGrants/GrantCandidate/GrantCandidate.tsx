@@ -1,91 +1,63 @@
-import { Motion } from "../../../../motion";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PermissionRoles } from "../PermissionRoles";
-import { GrantCandidateGrantId } from "./GrantCandidateGrantId";
-import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { Input } from "../EffectivePermissionGrants.schema";
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { PERMISSION_CUES } from "../permissionCues.constants";
+import { GrantName } from "./GrantName";
+import { GrantReasons } from "./GrantReasons";
+import { GrantSign } from "./GrantSign";
+import { GrantStem } from "./GrantStem";
+import { GrantToken } from "./GrantToken";
+import { useGrantSteps } from "./useGrantSteps";
+import type {
+  PermissionGrant,
+  PermissionPlan,
+} from "../getPermissionPlanFromInput";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  index: number;
+  candidate: PermissionGrant;
+  plan: PermissionPlan;
   frame: number;
   accent: string;
 };
 
-/** Frames a grant takes to climb to its rank. */
-const CLIMB_FRAMES = 31;
-
-/** Frames an excluded grant's gate takes to close. */
-const CLOSE_FRAMES = 39;
-
-/** A grant's climb to its rank, then its gate closing if it is excluded. */
-function _getGrantProgress({
-  frame,
-  index,
-  isExcluded,
-  motion,
-}: Readonly<{
-  frame: number;
-  index: number;
-  isExcluded: boolean;
-  motion: VideoMotion;
-}>) {
-  const stagger = index * motion.stagger.list;
-  return {
-    placement: Motion.ramp({
-      frame,
-      at: 13 + stagger,
-      dur: motion.scale(CLIMB_FRAMES),
-      easing: motion.travel.easing,
-    }),
-    closure: isExcluded
-      ? Motion.ramp({
-          frame,
-          at: 53 + stagger,
-          dur: motion.scale(CLOSE_FRAMES),
-          easing: motion.travel.easing,
-        })
-      : 0,
-  };
-}
-
-/** Each candidate climbs to its own rank before its eligibility gate closes. */
+/** A grant that rises to its role and then shows whether it counts. */
 export function GrantCandidate({
-  input,
-  index,
+  candidate,
+  plan,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const grant = input.grants[index];
-  const isExcluded =
-    !grant.eligible || (input.restricted && grant.kind === "app-default");
-  const { placement, closure } = _getGrantProgress({
-    frame,
-    index,
-    isExcluded,
-    motion,
-  });
-  const x = 255 + index * 90;
-  const y = Motion.mix({
-    t: placement,
-    from: 440,
-    to: 440 - PermissionRoles.rank[grant.role] * 90,
-  });
-  const visibility = input.showExcludedGrants ? 1 : 1 - closure;
+  const { grant, reasons } = candidate;
+  const steps = useGrantSteps({ candidate, plan, frame });
+  const { enter, judge, isReplaced, y, hiding } = steps;
+  const isJudged = frame >= judge;
   return (
-    <GrantCandidateGrantId
-      frame={frame}
-      accent={accent}
-      tokens={tokens}
-      grant={grant}
-      isExcluded={isExcluded}
-      closure={closure}
-      x={x}
-      y={y}
-      visibility={visibility}
-    />
+    <g data-grant-id={grant.id} data-grant-excluded={reasons.length > 0}>
+      <CueFadeIn
+        frame={frame}
+        cue={enter}
+        last={PERMISSION_CUES.enterEnd}
+        step="entrance"
+      >
+        {hiding === 1 ? undefined : (
+          <g opacity={hiding === 0 ? undefined : 1 - hiding}>
+            <GrantStem {...{ candidate, y, isJudged }} />
+            {isReplaced ? undefined : (
+              <GrantToken {...{ grant, x: candidate.x, y, accent }} />
+            )}
+            <GrantName {...{ candidate, plan }} />
+            <CueFadeIn
+              data-grant-gate={reasons.length > 0 ? grant.id : undefined}
+              frame={frame}
+              cue={judge}
+              last={PERMISSION_CUES.judgeEnd}
+              step="press"
+            >
+              <GrantSign {...{ candidate, y, accent }} />
+              <GrantReasons {...{ candidate, plan }} />
+            </CueFadeIn>
+          </g>
+        )}
+      </CueFadeIn>
+    </g>
   );
 }

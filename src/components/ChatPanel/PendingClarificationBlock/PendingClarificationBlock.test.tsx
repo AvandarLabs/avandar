@@ -20,6 +20,7 @@ const {
   recordOutcomeMock,
   setPendingClarificationMock,
   useStateMock,
+  getThreadStateMock,
   clarificationCardHarness,
 } = vi.hoisted(() => {
   return {
@@ -28,6 +29,7 @@ const {
     recordOutcomeMock: vi.fn().mockResolvedValue(undefined),
     setPendingClarificationMock: vi.fn(),
     useStateMock: vi.fn(),
+    getThreadStateMock: vi.fn(),
     clarificationCardHarness: {
       onAnswer: undefined as ClarificationAnswerHandler | undefined,
       onRequestDifferentDiscovery: undefined as (() => void) | undefined,
@@ -122,12 +124,14 @@ describe("PendingClarificationBlock", () => {
     vi.clearAllMocks();
     clarificationCardHarness.onAnswer = undefined;
     clarificationCardHarness.onRequestDifferentDiscovery = undefined;
+    getThreadStateMock.mockReturnValue({ isRunning: false });
     useStateMock.mockReturnValue({
       pendingClarification,
     });
     vi.mocked(useThreadRuntime).mockReturnValue(
       createPartialDoubleForTest<ReturnType<typeof useThreadRuntime>>({
         append: appendMock,
+        getState: getThreadStateMock,
       }),
     );
     vi.mocked(useCurrentWorkspace).mockReturnValue(
@@ -167,6 +171,45 @@ describe("PendingClarificationBlock", () => {
       outcome: "answered",
     });
     expect(appendMock).toHaveBeenCalledWith("[Clarification answer: First]");
+  });
+
+  it("does not clear the next session's clarification or append to the outgoing thread after unmount", async () => {
+    const deferredConsent = Promise.withResolvers<unknown>();
+    decideIfDataCanCrossBoundaryMock.mockReturnValueOnce(
+      deferredConsent.promise,
+    );
+    useStateMock.mockReturnValue({
+      pendingClarification: {
+        ...pendingClarification,
+        responseShape: { kind: "free_text" },
+      },
+    });
+    const { unmount } = render(<PendingClarificationBlock />);
+    const submission = clarificationCardHarness.onAnswer!({
+      answer: { kind: "custom", text: "Sensitive answer" },
+    });
+    expect(decideIfDataCanCrossBoundaryMock).toHaveBeenCalledOnce();
+    unmount();
+    deferredConsent.resolve({
+      approved: true,
+      payload: { text: "Approved answer" },
+    });
+    await expect(submission).resolves.toBe(false);
+    expect(setPendingClarificationMock).not.toHaveBeenCalled();
+    expect(appendMock).not.toHaveBeenCalled();
+  });
+
+  it("does not start another turn from a clarification card while a turn is running", async () => {
+    getThreadStateMock.mockReturnValue({ isRunning: true });
+    render(<PendingClarificationBlock />);
+    await expect(
+      clarificationCardHarness.onAnswer!({
+        answer: { kind: "preset", value: "First" },
+      }),
+    ).resolves.toBe(false);
+    await clarificationCardHarness.onRequestDifferentDiscovery?.();
+    expect(setPendingClarificationMock).not.toHaveBeenCalled();
+    expect(appendMock).not.toHaveBeenCalled();
   });
 
   it("posts a picked option's value, never the label the card showed", async () => {

@@ -1,4 +1,4 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -11,7 +11,7 @@ export function RevisionDrawer({ hasDrawer }: Readonly<Props>): ReactNode {
   return (
     <g>
       {hasDrawer ? (
-        <SketchedShape
+        <SteadyShape
           shape={{ kind: "path", d: "M30 385 V582 H930 V385 M30 390 H930" }}
           profile={tokens.sketch.shape}
           data-storage-drawer="true"
@@ -20,12 +20,13 @@ export function RevisionDrawer({ hasDrawer }: Readonly<Props>): ReactNode {
           strokeWidth={scales.stroke(tokens.stroke.default)}
         />
       ) : (
-        <SketchedShape
+        <SteadyShape
           shape={{ kind: "path", d: "M30 382 V582 H930" }}
           profile={tokens.sketch.shape}
           data-storage-recess="true"
           fill="none"
           stroke={tokens.color.line}
+          strokeWidth={scales.stroke(tokens.stroke.hairline)}
           strokeDasharray={atomic.dash.medium.join(" ")}
         />
       )}

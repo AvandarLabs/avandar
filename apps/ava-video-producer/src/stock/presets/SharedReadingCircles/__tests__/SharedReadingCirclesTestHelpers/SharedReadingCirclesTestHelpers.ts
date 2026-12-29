@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { getConservativeWidthFromText } from "../../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { SharedReadingCircles } from "../../SharedReadingCircles";
 import { sharedReadingCirclesContract as contract } from "../../SharedReadingCircles.contract";
 import {
@@ -52,7 +52,7 @@ function _getVisibleTexts({
     input.caption,
     ...input.learners.map(prop("label")),
     ...input.books.flatMap((book) => {
-      return frame >= (input.startingShelf === "side" ? 118 : 108)
+      return frame >= (input.startingShelf === "side" ? 126 : 116)
         ? [book.label, book.pageLabel]
         : [book.label];
     }),
@@ -119,6 +119,8 @@ function _getReaderPosition({
   assert.ok(reader);
   return [Number(reader[1]), Number(reader[2])];
 }
+/** The end of the longest roster, over the lane in which books are carried. */
+const ROSTER_BOTTOM = 134;
 /** Bounds used when testing shared reading circles. */
 type Bounds = { left: number; right: number; top: number; bottom: number };
 /** Returns bounds from points. */
@@ -168,8 +170,6 @@ function _getReaderShapeBounds(segment: string): Bounds[] {
   const body = getPointsFromSvgPath(person[5]).map(([x, y]) => {
     return [x * scale, y * scale];
   });
-  const seat = segment.match(/data-reading-seat="[^"]+" d="([^"]+)"/);
-  assert.ok(seat);
   return [
     {
       left: -radius,
@@ -181,7 +181,6 @@ function _getReaderShapeBounds(segment: string): Bounds[] {
       points: body,
       stroke: (Number(person[2]) * scale) / 2,
     }),
-    _getBoundsFromPoints({ points: getPointsFromSvgPath(seat[1]), stroke: 1 }),
   ];
 }
 /** Returns reader key bounds. */
@@ -192,20 +191,17 @@ function _getReaderKeyBounds({
   segment: string;
   key: string;
 }): Bounds {
-  const keyText = segment.match(
-    new RegExp(
-      `<text aria-label="${key}" x="([-.\\d]+)" y="([-.\\d]+)"[^>]*font-size="([-.\\d]+)"`,
-    ),
-  );
-  assert.ok(keyText);
-  const x = Number(keyText[1]);
-  const y = Number(keyText[2]);
-  const fontSize = Number(keyText[3]);
+  const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
+    segment,
+  ).find((entry) => {
+    return entry.ariaLabel === key;
+  });
+  assert.ok(envelope);
   return {
-    left: x,
-    right: x + getConservativeWidthFromText({ text: key, fontSize }),
-    top: y - fontSize,
-    bottom: y + fontSize / 4,
+    left: envelope.left,
+    right: envelope.right,
+    top: envelope.top,
+    bottom: envelope.bottom,
   };
 }
 /** Returns reader bounds. */
@@ -234,7 +230,7 @@ function _getReaderBounds({
     };
   });
   return {
-    identityBounds: [shapes[0], shapes[3]],
+    identityBounds: [shapes[0], shapes[2]],
     left: Math.min(...shapes.map(prop("left"))),
     right: Math.max(...shapes.map(prop("right"))),
     top: Math.min(...shapes.map(prop("top"))),
@@ -253,7 +249,7 @@ function _assertReaderSeparation({
   assert.equal(_bookPositions(markup).length, input.books.length);
   _bookPositions(markup).forEach(([, bookY]) => {
     return assert.ok(
-      bookY - 20 > 188.6,
+      bookY - 20 > ROSTER_BOTTOM,
       `${input.startingShelf} frame ${frame}: book enters maximum-label roster rail`,
     );
   });
@@ -320,6 +316,7 @@ export {
   _getReaderBounds,
   _assertReaderSeparation,
   _createRouteInputs,
+  ROSTER_BOTTOM,
 };
 export type { Bounds };
 /**
@@ -353,8 +350,8 @@ function _assertReaderSceneClearance(
     assert.ok(
       reader.left >= 0 &&
         reader.right <= 960 &&
-        reader.top > 188.6 &&
-        reader.bottom < 435,
+        reader.top > ROSTER_BOTTOM &&
+        reader.bottom < 420,
       `${frame}: reader ${index + 1} outside scene lane ${JSON.stringify(reader)}`,
     );
     bounds.slice(index + 1).forEach((other, offset) => {

@@ -1,53 +1,83 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getOperatorGripFromInputAndFrame } from "./getOperatorGripFromInputAndFrame";
-import type { Input } from "./ComponentMaterialReturn.schema";
+import { BENCH } from "./materialBoardHelpers";
+import type { MaterialScene } from "./getMaterialSceneFromFrame";
+import type { Point } from "./materialBoardHelpers";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
+type Props = { id: string; scene: MaterialScene; accent: string };
+
+const PERSON_SIZE = 84;
+/** The shoulders, as seen from the hand at rest. */
+const SHOULDER = { x: -17.5, y: 124 };
+/** How far below the shoulders the elbow bends, at most. */
+const LOWEST_ELBOW = 26;
+/** From this depth on the forearm hangs straight down. */
+const FOREARM = 30;
+const STRAIGHT_FROM = 40;
+const HAND = { holding: 4, empty: 2.5 };
+/** The room over the bench in which the operator can be seen. */
+const OVER_BENCH = { x: 0, y: 60, width: 960 };
+
 /**
- * The operator approaches empty-handed, then grips and carries one whole part.
+ * The arm down to the hand. Low over the bench the forearm hangs straight, so
+ * that it passes between the parts that stand there.
  */
+function _getArmPath({
+  shoulder,
+  hand,
+}: Readonly<{ shoulder: Point; hand: Point }>): string {
+  const depth = hand.y - shoulder.y;
+  const elbow = {
+    x:
+      shoulder.x +
+      (hand.x - shoulder.x) * Math.min(1, Math.max(0, depth / STRAIGHT_FROM)),
+    y: shoulder.y + Math.min(LOWEST_ELBOW, Math.max(0, depth - FOREARM)),
+  };
+  return `M${shoulder.x} ${shoulder.y}L${elbow.x} ${elbow.y}L${hand.x} ${hand.y}`;
+}
+
+/** The operator behind the bench, who takes one part after another. */
 export function MaterialOperator({
-  input,
-  frame,
+  id,
+  scene: { activePart, hand, isHolding },
   accent,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { x, y, index } = getOperatorGripFromInputAndFrame({
-    motion,
-    input,
-    frame,
-  });
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const strokeWidth = useCappedStroke("emphasis");
+  const shoulder = { x: hand.x + SHOULDER.x, y: SHOULDER.y };
+  const clipId = `${id}-over-bench`;
   return (
-    <g>
-      <SketchedShape
-        shape={{ kind: "circle", cx: x + 12, cy: y - 41, r: 6 }}
-        profile={tokens.sketch.shape}
-        data-operator-head="physical"
-        fill="none"
-        stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-      />
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M${x + 12} ${y - 35}v18l-7 10M${x + 12} ${y - 17}l7 10M${x + 12} ${y - 29}l8 10L${x + 12} ${y}`,
-        }}
-        profile={tokens.sketch.shape}
-        data-operator-body="physical"
-        stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-        fill="none"
-      />
+    <g data-operator="physical">
+      <clipPath id={clipId}>
+        <rect {...OVER_BENCH} height={BENCH.edge - OVER_BENCH.y} />
+      </clipPath>
+      <g data-operator-body="physical" clipPath={`url(#${clipId})`}>
+        <PersonGlyph
+          x={shoulder.x}
+          y={shoulder.y}
+          size={PERSON_SIZE}
+          color={accent}
+          omittedArms="right"
+        />
+      </g>
+      <g data-operator-arm="right">
+        <SteadyShape
+          shape={{ kind: "path", d: _getArmPath({ shoulder, hand }) }}
+          profile={sketch.shape}
+          fill="none"
+          stroke={accent}
+          strokeWidth={strokeWidth}
+        />
+      </g>
       <circle
         data-hand="contact"
-        data-active-part={index}
-        cx={x + 12}
-        cy={y}
-        r={3}
+        data-active-part={activePart}
+        cx={hand.x}
+        cy={hand.y}
+        r={isHolding ? HAND.holding : HAND.empty}
         fill={accent}
       />
     </g>

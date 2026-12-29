@@ -31,6 +31,7 @@ function _isPointSymbology(symbology: MapLayer.Symbology): boolean {
 function _canClassify(symbology: MapLayer.Symbology): boolean {
   return (
     symbology.type === "fill" ||
+    symbology.type === "line" ||
     symbology.type === "circle" ||
     symbology.type === "proportionalSymbol"
   );

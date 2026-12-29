@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.entity-spine-assembly.description
   message:
-    A fixed list of unique entity keys forms a central record spine. Repeated
-    source observations feed values into those records while unmatched fields remain
-    missing and source rows never multiply the entity count.
+    Every place has one row from the start, however many records it has. A copy
+    of each recorded value goes into the row of its place and adds up to one sum there.
+    A place without any record keeps its row and says so.
 category:
   id: motionAtlas.entity-spine-assembly.category
   message: Entity grain preservation
@@ -20,12 +20,14 @@ creativeDirection:
   id: motionAtlas.entity-spine-assembly.creativeDirection
   message:
     960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-48 align a unique key spine down the center. Frames
-    49-105 stack repeated observations beside their key and collapse their numeric
-    values by sum. Frames 106-139 attach the derived value to each spine row, leaving a
-    labeled missing field where no observations match. Hold the resolved meaning during
-    frames 140-165. Frames 166-179 return to the same opaque ground for a six-second
-    loop; reset is editorial.
+    0-12 reveal the records on the left and one row for each place on the right. Frames
+    33-75 bring a copy of each value from its record into the row of its place, while
+    every record keeps its figures and lights once. Frames 76-112 close up the copies of
+    a row and put one sum in their stead. With four or more records in a row the values
+    count one after the other into a running sum instead, ten frames each. Frames
+    113-134 take the sums along their rows into one column. The row without a record
+    says so on frame 135. Hold the resolved meaning during frames 140-167. Frames
+    168-179 return to the same opaque ground for a six-second loop; reset is editorial.
 intent:
   id: motionAtlas.entity-spine-assembly.intent
   message: Preserve entity membership while deriving fields from repeated observations.
@@ -81,23 +83,28 @@ notFor:
       Literal IDs and row values preserve exact whitespace using visible whitespace
       marks at a fixed readable size.
 motionBeats:
-  - startFrame: 13
-    endFrame: 48
+  - startFrame: 12
+    endFrame: 32
     description:
       id: motionAtlas.entity-spine-assembly.motionBeats.0
-      message: Align a fixed unique entity spine.
-  - startFrame: 49
-    endFrame: 105
+      message: Show the records and one row for each place.
+  - startFrame: 33
+    endFrame: 75
     description:
       id: motionAtlas.entity-spine-assembly.motionBeats.1
-      message: Stack and sum observations beside their exact entity key.
-  - startFrame: 106
-    endFrame: 139
+      message: Bring a copy of each value into the row of its place.
+  - startFrame: 76
+    endFrame: 112
     description:
       id: motionAtlas.entity-spine-assembly.motionBeats.2
-      message: Attach one derived value or a missing field to every entity.
-  - startFrame: 140
-    endFrame: 165
+      message: Add the values of each row up to one sum.
+  - startFrame: 113
+    endFrame: 145
     description:
       id: motionAtlas.entity-spine-assembly.motionBeats.3
+      message: Take the sums into one column and name the place without a record.
+  - startFrame: 146
+    endFrame: 167
+    description:
+      id: motionAtlas.entity-spine-assembly.motionBeats.4
       message: Hold the resolved meaning.

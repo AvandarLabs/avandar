@@ -1,21 +1,32 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
+import { LUNCH_PLACES } from "../lunchPlaces.constants";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
-type Props = { text: string };
+type Props = { text: string; index: number; x: number; type: RoomyType };
 
-/** Names a learner below their meal tray for `LunchTray`. */
-export function LearnerLabel({ text }: Readonly<Props>): ReactNode {
+const { nameBottom, nameWidth, nameY } = LUNCH_PLACES.learner;
+
+/** Names the learner whose tray stands below. */
+export function LearnerLabel({
+  text,
+  index,
+  x,
+  type,
+}: Readonly<Props>): ReactNode {
   return (
-    <FitText
-      text={text}
-      x={0}
-      y={122}
-      width={132}
-      fontSize={14}
+    <LabelInRoom
+      {...{ text, x }}
+      y={nameY + type.drop}
+      width={nameWidth}
+      bottom={nameBottom}
+      fontSize={type.fontSize}
       maxLines={3}
       anchor="middle"
-      breakLongWords
-      normalizeWhitespace
+      fit={{
+        slotId: `learners.${index}.label`,
+        fieldPath: ["learners", index, "label"],
+      }}
     />
   );
 }

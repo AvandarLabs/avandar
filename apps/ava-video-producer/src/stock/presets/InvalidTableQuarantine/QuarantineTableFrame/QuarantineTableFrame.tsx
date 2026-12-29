@@ -1,23 +1,38 @@
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { QUARANTINE_LAYOUT } from "../InvalidTableQuarantine.constants";
 import { QuarantinedRows } from "../QuarantinedRows";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";
+import { QuarantineIncomingSheet } from "../QuarantineIncomingSheet/QuarantineIncomingSheet";
+import { UncoveredRowsClip } from "./UncoveredRowsClip";
+import type { QuarantineState } from "../getQuarantineStateFromFrame";
+import type { Input } from "../InvalidTableQuarantine.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  rows: ReturnType<typeof getQuarantineStateFromFrame>["rows"];
+  id: string;
+  input: Input;
+  state: Pick<
+    QuarantineState,
+    "rows" | "staging" | "isCommitted" | "cover" | "isReadable"
+  >;
 };
-/** Frames the committed table rows beneath the read shutter. */
+
+/**
+ * The table with everything its rows are drawn in. No row, committed or on
+ * its way in, is painted where the shutter is, and none shows its value while
+ * reads are blocked.
+ */
 export function QuarantineTableFrame({
-  tokens,
-  scales,
-  rows,
+  id,
+  input,
+  state,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const clipId = `${id}-table-rows`;
   return (
     <>
-      <StockRect
+      <SteadyRect
         x={100}
         y={146}
         width={540}
@@ -26,7 +41,19 @@ export function QuarantineTableFrame({
         fill="none"
         stroke={tokens.color.line}
       />
-      <QuarantinedRows rows={rows} x={110} />
+      <UncoveredRowsClip id={clipId} cover={state.cover} />
+      <g clipPath={`url(#${clipId})`} data-table-contents="true">
+        <QuarantinedRows
+          rows={state.rows}
+          x={QUARANTINE_LAYOUT.rows.x}
+          isReplaced={state.isCommitted}
+          isWithheld={!state.isReadable}
+        />
+        <QuarantineIncomingSheet
+          rows={input.reload.rows}
+          staging={state.staging}
+        />
+      </g>
     </>
   );
 }

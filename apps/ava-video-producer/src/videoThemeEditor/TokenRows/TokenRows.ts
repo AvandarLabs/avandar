@@ -5,6 +5,7 @@ import { makeDraftThemeTargetFromLibrary } from "../../videoTheme/makeDraftTheme
 import { TokenCatalog } from "../../videoTheme/tokenCatalog/TokenCatalog/TokenCatalog";
 import { getDocumentPathFromTokenPath } from "../getDocumentPathFromTokenPath/getDocumentPathFromTokenPath";
 import { type ThemeDraft, ThemeDrafts } from "../ThemeDrafts/ThemeDrafts";
+import { getEssentialRows } from "./getEssentialRows";
 import { getTokenOverrideStateFromContext as _getOverrideState } from "./getTokenOverrideStateFromContext";
 import {
   type RowContext,
@@ -22,43 +23,6 @@ import type {
   VideoThemePatch,
 } from "../../videoTheme/videoTheme.types";
 
-/**
- * The handful of tokens that change a look the most: the Look and feel
- * rows. The editor shows them first, above the tiers, in this order. Each
- * global option (line weight, corner style, shadow intensity, tint
- * strength, easing family, stagger, entrance style, loop fade) sits beside
- * the token it adjusts and starts at its identity value, so it changes
- * nothing until a producer moves it.
- */
-export const ESSENTIAL_TOKEN_PATHS = [
-  "color.accent",
-  "color.ground",
-  "color.text",
-  "atomic.fontFamily.figtree",
-  "stroke.default",
-  "stroke.scale",
-  "corner.panel",
-  "corner.scale",
-  "elevation.strength",
-  "alpha.washScale",
-  "motion.tempo",
-  "motion.easingProfile",
-  "motion.staggerScale",
-  "motion.entranceStyle",
-  "motion.loopFade.graphic",
-  "sketch.box",
-  "sketch.shape",
-  "sketch.annotation",
-  "color.categorical.1",
-  "color.categorical.2",
-  "color.categorical.3",
-  "color.categorical.4",
-  "color.categorical.5",
-  "color.categorical.6",
-  "color.categorical.7",
-  "color.categorical.8",
-  "color.categorical.9",
-] as const;
 const MANTINE_GROUPS: Readonly<Record<string, string>> = {
   colors: "palette",
   white: "palette",
@@ -276,12 +240,6 @@ function _groupTokenRows(rows: readonly TokenRow[]): readonly TokenRowGroup[] {
     return { group, rows: grouped };
   });
 }
-/** The Essentials rows, in their fixed order. */
-function _getEssentialRows(rows: readonly TokenRow[]): readonly TokenRow[] {
-  return ESSENTIAL_TOKEN_PATHS.flatMap((path) => {
-    return rows.filter(propEq("path", path));
-  });
-}
 /**
  * Sections for atomic scales that have no entries yet, such as an empty
  * `textShadow` scale, so the editor can offer to add the first value.
@@ -369,7 +327,7 @@ export const TokenRows = {
   /** Rows split into sections, keeping first-appearance order. */
   groupTokenRows: _groupTokenRows,
   /** The Essentials rows, in their fixed order. */
-  getEssentialRows: _getEssentialRows,
+  getEssentialRows,
   /**
    * Sections for atomic scales that have no entries yet, such as an empty
    * `textShadow` scale, so the editor can offer to add the first value.

@@ -10,6 +10,16 @@ const boundarySourceState = vi.hoisted(() => {
   return { options: [] as unknown[] };
 });
 
+vi.mock("@/clients/places/VirtualPlacesStore/VirtualPlacesStore", () => {
+  return {
+    VirtualPlacesStore: {
+      usePlacesDatasetLookup: () => {
+        return { datasetIds: new Set(), isResolved: true };
+      },
+    },
+  };
+});
+
 vi.mock(
   "@/views/GisApp/panels/LayerInspector/DataSection/useBoundarySourceOptions/useBoundarySourceOptions",
   () => {
