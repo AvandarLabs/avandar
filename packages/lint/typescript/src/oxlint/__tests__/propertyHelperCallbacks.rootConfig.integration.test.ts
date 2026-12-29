@@ -45,6 +45,7 @@ const UNCOVERED_PATHS = [
   "scripts/test-runners/rows.ts",
   "scripts/vite-plugin-ava-plugins/rows.ts",
   "scripts/vitest-test-classifier/rows.ts",
+  "tests/data/rows.ts",
   "tests/plugins/rows.ts",
   "tests/vitestAliases.ts",
   "vite.config.ts",

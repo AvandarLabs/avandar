@@ -165,6 +165,7 @@
         "packages/web/{browser-utils,hooks,plugin-sdk,plugin-ui}/**/*.{ts,tsx}",
         "plugins/**/*.{ts,tsx}",
         "scripts/{agent-frontends,ci,docs,lint-benchmark,plugins,reviews,skills,test-runners,vite-plugin-ava-plugins,vitest-test-classifier}/**/*.{ts,tsx}",
+        "tests/data/**/*.{ts,tsx}",
         "tests/plugins/**/*.{ts,tsx}",
         "tests/vitestAliases.ts"
       ],
