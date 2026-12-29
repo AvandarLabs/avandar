@@ -33,7 +33,7 @@ export function ChoiceControl({
         aria-label={label}
         fullWidth
         data={options}
-        value={typeof value === "string" ? value : ""}
+        value={typeof value === "string" ? value : (spec.defaultValue ?? "")}
         onChange={onChange}
       />
     );

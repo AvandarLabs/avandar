@@ -1,5 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { LineChart as MantineLineChart } from "@mantine/charts";
+import { DEFAULT_CURVE_TYPE } from "$/models/vizs/CurveType";
 import { buildMantineAxisLabelProps } from "@/lib/ui/viz/axis/buildMantineAxisLabelProps";
 import { useDateAxisFormatters } from "@/lib/ui/viz/axis/useDateAxisFormatters";
 import { useLineChartStyleProps } from "@/lib/ui/viz/axis/useLineChartStyleProps";
@@ -40,7 +41,7 @@ function _toMantineLineSeries(
       name: s.key,
       label: s.label,
       color: s.color,
-      curveType: s.curveType,
+      curveType: s.curveType ?? DEFAULT_CURVE_TYPE,
     };
   });
 }

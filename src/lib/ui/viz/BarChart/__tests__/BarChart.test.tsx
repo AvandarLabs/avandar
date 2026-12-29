@@ -275,6 +275,23 @@ it("composite line series curveType flows through lineProps.type", () => {
   expect(props.lineProps({ name: "w" }).type).toBe("step");
 });
 
+it("draws composite lines and areas straight when no curve is saved", () => {
+  renderBar({
+    ...BAR_BASELINE,
+    series: [
+      { renderAs: "bar", key: "v" },
+      { renderAs: "line", key: "w" },
+      { renderAs: "area", key: "u" },
+    ],
+  });
+  const props = lastProps<{
+    lineProps: (s: { name: string }) => { type?: string };
+    areaProps: (s: { name: string }) => { type?: string };
+  }>(mantineCompositeChartMock);
+  expect(props.lineProps({ name: "w" }).type).toBe("linear");
+  expect(props.areaProps({ name: "u" }).type).toBe("linear");
+});
+
 it("passes an explicit Y domain and generated ticks", () => {
   renderBar({
     ...BAR_BASELINE,

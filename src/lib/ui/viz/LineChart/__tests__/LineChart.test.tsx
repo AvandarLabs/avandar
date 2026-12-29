@@ -20,6 +20,14 @@ it("series curveType reaches the series entry", () => {
   expect(props.series[0]?.curveType).toBe("linear");
 });
 
+it("draws straight segments when no curve is saved", () => {
+  renderLine(LINE_BASELINE);
+  const props = lastProps<{ series: ReadonlyArray<{ curveType?: string }> }>(
+    mantineLineChartMock,
+  );
+  expect(props.series[0]?.curveType).toBe("linear");
+});
+
 it("series strokeWidth flows through lineProps", () => {
   renderLine({
     ...LINE_BASELINE,

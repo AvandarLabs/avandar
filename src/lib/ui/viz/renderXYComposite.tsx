@@ -1,5 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { CompositeChart as MantineCompositeChart } from "@mantine/charts";
+import { DEFAULT_CURVE_TYPE } from "$/models/vizs/CurveType";
 import { buildMantineAxisLabelProps } from "@/lib/ui/viz/axis/buildMantineAxisLabelProps";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type { XYSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
@@ -58,7 +59,7 @@ function _getCompositeLineProps({
     ...(found.strokeWidth !== undefined
       ? { strokeWidth: found.strokeWidth }
       : {}),
-    ...(found.curveType !== undefined ? { type: found.curveType } : {}),
+    type: found.curveType ?? DEFAULT_CURVE_TYPE,
     ...(found.withDots !== undefined ? { dot: found.withDots } : {}),
   };
 }
@@ -81,7 +82,7 @@ function _getCompositeAreaProps({
     ...(found.fillOpacity !== undefined
       ? { fillOpacity: found.fillOpacity }
       : {}),
-    ...(found.curveType !== undefined ? { type: found.curveType } : {}),
+    type: found.curveType ?? DEFAULT_CURVE_TYPE,
     ...(found.withDots !== undefined ? { dot: found.withDots } : {}),
   };
 }
