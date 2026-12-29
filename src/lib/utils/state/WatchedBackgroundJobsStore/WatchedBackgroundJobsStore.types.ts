@@ -1,6 +1,6 @@
 /**
  * Public snapshot, lease, and read-result types along with internal runtime
- * state shapes for `WatchedBackgroundJobsStore`.
+ * state and store-builder shapes for `WatchedBackgroundJobsStore`.
  */
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
@@ -97,3 +97,94 @@ export type WatchedJobsRuntimeState = {
   incarnationCounter: number;
   scopes: Map<string, ScopeBucket>;
 };
+
+/** Live bucket and watch pair returned when a read or wake lease is current. */
+export type CurrentLeaseTarget = Readonly<{
+  bucket: ScopeBucket;
+  watch: MutableWatchedJob;
+}>;
+
+/** Watch-registration and ownership updater methods on the store. */
+export type WatchedJobWatchUpdaters = {
+  follow: (scope: Readonly<JobScope>, id: BackgroundJob.Id) => boolean;
+  claim: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+    subscriber: string,
+  ) => boolean;
+  release: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+    subscriber: string,
+  ) => void;
+};
+
+/** Leased read-lifecycle updater methods on the store. */
+export type WatchedJobReadUpdaters = {
+  beginRead: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+    options?: Readonly<{ subscriber?: string; revision?: number }>,
+  ) => WatchedJobLease | undefined;
+  acceptRead: (
+    lease: Readonly<WatchedJobLease>,
+    result: WatchedJobReadResult,
+  ) => boolean;
+};
+
+/** Wake-budget, retirement, and scope-teardown updater methods on the store. */
+export type WatchedJobWakeUpdaters = {
+  reserveWake: (lease: Readonly<WatchedJobLease>, now: number) => boolean;
+  settleWake: (lease: Readonly<WatchedJobLease>) => void;
+  retire: (scope: Readonly<JobScope>, id: BackgroundJob.Id) => void;
+  clearScope: (scope: Readonly<JobScope>) => void;
+};
+
+/** Panel-mirror local-ID linkage updater methods on the store. */
+export type WatchedJobMirrorUpdaters = {
+  bindLocalId: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+    localId: JobId,
+  ) => void;
+  detachLocalId: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+  ) => JobId | undefined;
+  markPanelSuppressed: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+  ) => void;
+};
+
+/** Dismissal-pruning and test-reset updater methods on the store. */
+export type WatchedJobTestUpdaters = {
+  pruneDismissed: () => void;
+  __setCancelPendingForTests: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+    isCancelling: boolean,
+  ) => void;
+  resetState: () => void;
+};
+
+/** Read-only getter methods exposed by `WatchedBackgroundJobsStore`. */
+export type WatchedJobGetters = {
+  getVersion: () => number;
+  get: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+  ) => WatchedBackgroundJob | undefined;
+  activeIds: (scope: Readonly<JobScope>) => readonly BackgroundJob.Id[];
+  getMirrorState: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+  ) => WatchedJobMirrorState;
+};
+
+/** Combined updater surface wired into `createExternalStore`. */
+export type WatchedJobUpdaters = WatchedJobWatchUpdaters &
+  WatchedJobReadUpdaters &
+  WatchedJobWakeUpdaters &
+  WatchedJobMirrorUpdaters &
+  WatchedJobTestUpdaters;

@@ -11,6 +11,7 @@ import type {
   JobEntry,
   JobId,
 } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
+import type { WatchedJobMirrorState } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 
 /** Input for projecting one scoped background job into `JobProgressStore`. */
 export type BackgroundJobProgressMirrorShowOptions = Readonly<{
@@ -22,34 +23,30 @@ export type BackgroundJobProgressMirrorShowOptions = Readonly<{
   feedback?: BackgroundJobFeedback;
 }>;
 
-function _buildJobEntry(
-  options: BackgroundJobProgressMirrorShowOptions,
-): JobEntry {
-  const { scope, job, copy, text, onCancel, feedback } = options;
-  const frozenScope = BackgroundJobKeys.scope(scope)[1];
-  const background: BackgroundJobEntryMeta = {
-    scope: frozenScope,
-    jobId: job.id,
-    copy,
-    ...(feedback === undefined ? {} : { feedback }),
+function _buildTerminalJobEntry(options: {
+  status: "failed" | "succeeded" | "cancelled";
+  text: Readonly<{ title: string; message: string }>;
+  background: BackgroundJobEntryMeta;
+}): JobEntry {
+  const { status, text, background } = options;
+  return {
+    status: status === "failed" ? "error" : "done",
+    label: text.title,
+    message: text.message,
+    background,
   };
+}
 
-  if (job.status === "failed") {
-    return {
-      status: "error",
-      label: text.title,
-      message: text.message,
-      background,
-    };
-  }
-  if (job.status === "succeeded" || job.status === "cancelled") {
-    return {
-      status: "done",
-      label: text.title,
-      message: text.message,
-      background,
-    };
-  }
+type ActiveEntryOptions = Readonly<{
+  job: Readonly<BackgroundJob.T>;
+  copy: BackgroundJobProgressCopy;
+  text: Readonly<{ title: string; message: string }>;
+  onCancel?: () => void;
+  background: BackgroundJobEntryMeta;
+}>;
+
+function _buildActiveJobEntry(options: ActiveEntryOptions): JobEntry {
+  const { job, copy, text, onCancel, background } = options;
   const activeCancel =
     copy.phase.kind === "cancelling" || onCancel === undefined
       ? {}
@@ -74,50 +71,70 @@ function _buildJobEntry(
   };
 }
 
+function _buildJobEntry(
+  options: BackgroundJobProgressMirrorShowOptions,
+): JobEntry {
+  const { scope, job, copy, text, onCancel, feedback } = options;
+  const background: BackgroundJobEntryMeta = {
+    scope: BackgroundJobKeys.scope(scope)[1],
+    jobId: job.id,
+    copy,
+    ...(feedback === undefined ? {} : { feedback }),
+  };
+  if (
+    job.status === "failed" ||
+    job.status === "succeeded" ||
+    job.status === "cancelled"
+  ) {
+    return _buildTerminalJobEntry({ status: job.status, text, background });
+  }
+  return _buildActiveJobEntry({ job, copy, text, onCancel, background });
+}
+
+function _isMirrorBlocked(mirrorState: WatchedJobMirrorState): boolean {
+  return (
+    mirrorState.retired ||
+    mirrorState.dismissed ||
+    mirrorState.suppressPanelEntry
+  );
+}
+
 function _show(
   options: BackgroundJobProgressMirrorShowOptions,
 ): JobId | undefined {
   const { scope, job } = options;
-  const mirrorState = WatchedBackgroundJobsStore.getMirrorState(scope, job.id);
-  if (
-    mirrorState.retired ||
-    mirrorState.dismissed ||
-    mirrorState.suppressPanelEntry
-  ) {
+  const initialState = WatchedBackgroundJobsStore.getMirrorState(scope, job.id);
+  if (_isMirrorBlocked(initialState)) {
     return undefined;
   }
 
   const isActive = BackgroundJobPolling.isActive(job);
-  if (mirrorState.localId !== undefined) {
-    if (JobProgressStore.getJob(mirrorState.localId) === undefined) {
-      WatchedBackgroundJobsStore.pruneDismissed();
-      if (!isActive) {
-        return undefined;
-      }
-    } else {
-      const entry = _buildJobEntry(options);
-      return JobProgressStore.putBackgroundJob(mirrorState.localId, entry);
+  if (initialState.localId !== undefined) {
+    if (JobProgressStore.getJob(initialState.localId) !== undefined) {
+      return JobProgressStore.putBackgroundJob(
+        initialState.localId,
+        _buildJobEntry(options),
+      );
+    }
+    WatchedBackgroundJobsStore.pruneDismissed();
+    if (!isActive) {
+      return undefined;
     }
   }
 
-  const refreshedState = WatchedBackgroundJobsStore.getMirrorState(
-    scope,
-    job.id,
-  );
-  if (
-    refreshedState.retired ||
-    refreshedState.dismissed ||
-    refreshedState.suppressPanelEntry
-  ) {
+  const refreshed = WatchedBackgroundJobsStore.getMirrorState(scope, job.id);
+  if (_isMirrorBlocked(refreshed)) {
     return undefined;
   }
-  if (!isActive && !refreshedState.hasBeenActive) {
+  if (!isActive && !refreshed.hasBeenActive) {
     WatchedBackgroundJobsStore.markPanelSuppressed(scope, job.id);
     return undefined;
   }
 
-  const entry = _buildJobEntry(options);
-  const localId = JobProgressStore.putBackgroundJob(undefined, entry);
+  const localId = JobProgressStore.putBackgroundJob(
+    undefined,
+    _buildJobEntry(options),
+  );
   WatchedBackgroundJobsStore.bindLocalId(scope, job.id, localId);
   return localId;
 }

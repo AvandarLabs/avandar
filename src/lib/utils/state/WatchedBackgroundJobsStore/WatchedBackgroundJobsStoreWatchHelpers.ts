@@ -27,6 +27,14 @@ type BeginReadOptions = {
   revision?: number;
 };
 
+type AcceptRowOptions = {
+  state: WatchedJobsRuntimeState;
+  bucket: ScopeBucket;
+  watch: MutableWatchedJob;
+  lease: Readonly<WatchedJobLease>;
+  job: BackgroundJob.T;
+};
+
 function _normalizeReadResult(
   result: WatchedJobReadResult,
 ): NormalizedReadResult {
@@ -240,12 +248,10 @@ function _applyTerminalRow(options: {
   bucket.activeIdsSnapshot = undefined;
 }
 
-function _acceptRow(options: {
-  state: WatchedJobsRuntimeState;
-  lease: Readonly<WatchedJobLease>;
-  job: BackgroundJob.T;
-}): { accepted: boolean; changed: boolean } {
-  const { state, lease, job } = options;
+function _acceptRow(
+  options: AcceptRowOptions,
+): { accepted: boolean; changed: boolean } {
+  const { state, bucket, watch, lease, job } = options;
   const remoteKey = WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(
     lease.remoteId,
   );
@@ -254,11 +260,6 @@ function _acceptRow(options: {
   ) {
     return { accepted: false, changed: false };
   }
-  const bucket = WatchedBackgroundJobsStoreScopeHelpers.getBucket({
-    state,
-    scope: lease.scope,
-  })!;
-  const watch = bucket.watches.get(remoteKey)!;
   if (BackgroundJobPolling.isActive(job)) {
     watch.lastRow = job;
     watch.hasBeenActive = true;
@@ -276,11 +277,11 @@ function _acceptRead(options: {
   result: WatchedJobReadResult;
 }): { accepted: boolean; changed: boolean; finishLocalId?: JobId } {
   const { state, lease, result } = options;
-  const leaseIsCurrent = WatchedBackgroundJobsStoreScopeHelpers.isLeaseCurrent({
+  const target = WatchedBackgroundJobsStoreScopeHelpers.getCurrentLeaseTarget({
     state,
     lease,
   });
-  if (!leaseIsCurrent) {
+  if (target === undefined) {
     return { accepted: false, changed: false };
   }
   const normalized = _normalizeReadResult(result);
@@ -292,17 +293,28 @@ function _acceptRead(options: {
     });
     return { accepted: true, ...retired };
   }
-  return _acceptRow({ state, lease, job: normalized.job });
+  return _acceptRow({
+    state,
+    bucket: target.bucket,
+    watch: target.watch,
+    lease,
+    job: normalized.job,
+  });
 }
 
 /**
  * Watch registration, subscriber election, leased read fencing, and settlement
- * transitions used exclusively by `WatchedBackgroundJobsStore`.
+ * transitions used exclusively by `WatchedBackgroundJobsStoreUpdaters`.
  */
 export const WatchedBackgroundJobsStoreWatchHelpers = {
+  /** Registers an active watch in `scope` if not tracked or marked. */
   follow: _follow,
+  /** Elects `subscriber` as polling owner or queues it for handover. */
   claim: _claim,
+  /** Releases `subscriber` and hands polling ownership to the next waiter. */
   release: _release,
+  /** Starts a fenced read sequence for the elected polling owner. */
   beginRead: _beginRead,
+  /** Applies a read row, missing, or denied result when `lease` is current. */
   acceptRead: _acceptRead,
 };

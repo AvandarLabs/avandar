@@ -43,20 +43,14 @@ function _reserveWake(options: {
   now: number;
 }): { reserved: boolean; changed: boolean } {
   const { state, lease, now } = options;
-  const leaseIsCurrent = WatchedBackgroundJobsStoreScopeHelpers.isLeaseCurrent({
+  const target = WatchedBackgroundJobsStoreScopeHelpers.getCurrentLeaseTarget({
     state,
     lease,
   });
-  if (!leaseIsCurrent) {
+  if (target === undefined) {
     return { reserved: false, changed: false };
   }
-  const bucket = WatchedBackgroundJobsStoreScopeHelpers.getBucket({
-    state,
-    scope: lease.scope,
-  })!;
-  const watch = bucket.watches.get(
-    WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(lease.remoteId),
-  )!;
+  const { watch } = target;
   if (!_canReserveWake({ watch, lease, now })) {
     return { reserved: false, changed: false };
   }
@@ -269,17 +263,28 @@ function _retire(options: {
 /**
  * Wake-budget reservation, retirement, scope teardown, panel-link attachment,
  * and dismissal-pruning helpers used exclusively by
- * `WatchedBackgroundJobsStore` and `WatchedBackgroundJobsStoreWatchHelpers`.
+ * `WatchedBackgroundJobsStore`, `WatchedBackgroundJobsStoreUpdaters`, and
+ * `WatchedBackgroundJobsStoreWatchHelpers`.
  */
 export const WatchedBackgroundJobsStoreWakeHelpers = {
+  /** Reserves a wake flight synchronously when `lease` is verified. */
   reserveWake: _reserveWake,
+  /** Releases an in-flight wake only when `lease` matches the active flight. */
   settleWake: _settleWake,
+  /** Retires `(scope, id)`, erasing its watch and returning its panel ID. */
   retire: _retire,
+  /** Deletes `scope` and returns every scoped panel ID to finish. */
   clearScope: _clearScope,
+  /** Associates an owned local panel ID with `(scope, id)`. */
   bindLocalId: _bindLocalId,
+  /** Detaches and returns the owned local panel ID for `(scope, id)`. */
   detachLocalId: _detachLocalId,
+  /** Marks `(scope, id)` so panel entry creation is suppressed. */
   markPanelSuppressed: _markPanelSuppressed,
+  /** Test-only helper toggling the pending cancellation state on a watch. */
   setCancelPendingForTests: _setCancelPendingForTests,
+  /** Reports whether any owned local panel ID disappeared from the store. */
   hasMissingLocalIds: _hasMissingLocalIds,
+  /** Removes stale owned local IDs and marks dismissed settled watches. */
   pruneMissingLocalIds: _pruneMissingLocalIds,
 };

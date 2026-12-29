@@ -45,6 +45,8 @@ function _renderMarkupWithoutEffects(): string {
 describe("JobProgressPanel scope gating", () => {
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
+    WatchedBackgroundJobsStore.__resetForTests();
     JobSession.__resetForTests();
     JobProgressStore.getAllJobs().forEach(({ id }) => {
       JobProgressStore.finishJob(id);

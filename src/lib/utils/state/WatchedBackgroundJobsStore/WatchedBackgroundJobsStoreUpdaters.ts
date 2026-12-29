@@ -7,10 +7,17 @@ import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
   WatchedBackgroundJob,
+  WatchedJobGetters,
   WatchedJobLease,
   WatchedJobMirrorState,
+  WatchedJobMirrorUpdaters,
   WatchedJobReadResult,
+  WatchedJobReadUpdaters,
   WatchedJobsRuntimeState,
+  WatchedJobTestUpdaters,
+  WatchedJobUpdaters,
+  WatchedJobWakeUpdaters,
+  WatchedJobWatchUpdaters,
 } from "./WatchedBackgroundJobsStore.types";
 
 function _bump(options: {
@@ -28,7 +35,9 @@ function _finishIfPresent(localId: JobId | undefined): void {
   }
 }
 
-function _createWatchUpdaters(state: WatchedJobsRuntimeState) {
+function _createWatchUpdaters(
+  state: WatchedJobsRuntimeState,
+): WatchedJobWatchUpdaters {
   return {
     follow: (scope: Readonly<JobScope>, id: BackgroundJob.Id): boolean => {
       const changed = WatchedBackgroundJobsStoreWatchHelpers.follow({
@@ -69,7 +78,9 @@ function _createWatchUpdaters(state: WatchedJobsRuntimeState) {
   };
 }
 
-function _createReadUpdaters(state: WatchedJobsRuntimeState) {
+function _createReadUpdaters(
+  state: WatchedJobsRuntimeState,
+): WatchedJobReadUpdaters {
   return {
     beginRead: (
       scope: Readonly<JobScope>,
@@ -102,7 +113,9 @@ function _createReadUpdaters(state: WatchedJobsRuntimeState) {
   };
 }
 
-function _createWakeUpdaters(state: WatchedJobsRuntimeState) {
+function _createWakeUpdaters(
+  state: WatchedJobsRuntimeState,
+): WatchedJobWakeUpdaters {
   return {
     reserveWake: (lease: Readonly<WatchedJobLease>, now: number): boolean => {
       const outcome = WatchedBackgroundJobsStoreWakeHelpers.reserveWake({
@@ -142,7 +155,9 @@ function _createWakeUpdaters(state: WatchedJobsRuntimeState) {
   };
 }
 
-function _createMirrorUpdaters(state: WatchedJobsRuntimeState) {
+function _createMirrorUpdaters(
+  state: WatchedJobsRuntimeState,
+): WatchedJobMirrorUpdaters {
   return {
     bindLocalId: (
       scope: Readonly<JobScope>,
@@ -181,7 +196,9 @@ function _createMirrorUpdaters(state: WatchedJobsRuntimeState) {
   };
 }
 
-function _createTestUpdaters(state: WatchedJobsRuntimeState) {
+function _createTestUpdaters(
+  state: WatchedJobsRuntimeState,
+): WatchedJobTestUpdaters {
   return {
     pruneDismissed: (): void => {
       const changed =
@@ -232,7 +249,7 @@ function _getWatchedJob(options: {
   });
 }
 
-function _createGetters(state: WatchedJobsRuntimeState) {
+function _createGetters(state: WatchedJobsRuntimeState): WatchedJobGetters {
   return {
     getVersion: (): number => {
       return state.version;
@@ -262,7 +279,7 @@ function _createGetters(state: WatchedJobsRuntimeState) {
   };
 }
 
-function _createUpdaters(state: WatchedJobsRuntimeState) {
+function _createUpdaters(state: WatchedJobsRuntimeState): WatchedJobUpdaters {
   return {
     ..._createWatchUpdaters(state),
     ..._createReadUpdaters(state),
@@ -277,6 +294,8 @@ function _createUpdaters(state: WatchedJobsRuntimeState) {
  * `WatchedBackgroundJobsStore`.
  */
 export const WatchedBackgroundJobsStoreUpdaters = {
+  /** Builds read-only snapshot getters bound to `state`. */
   createGetters: _createGetters,
+  /** Builds state-mutating store updaters bound to `state`. */
   createUpdaters: _createUpdaters,
 };

@@ -5,6 +5,7 @@ import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
+  CurrentLeaseTarget,
   MutableWatchedJob,
   ScopeBucket,
   WatchedBackgroundJob,
@@ -180,29 +181,30 @@ function _isSessionFencedOut(lease: Readonly<WatchedJobLease>): boolean {
   );
 }
 
-function _isLeaseCurrent(options: {
+function _getCurrentLeaseTarget(options: {
   state: WatchedJobsRuntimeState;
   lease: Readonly<WatchedJobLease>;
-}): boolean {
+}): CurrentLeaseTarget | undefined {
   const { state, lease } = options;
   const bucket = _getBucket({ state, scope: lease.scope });
   if (bucket === undefined) {
-    return false;
+    return undefined;
   }
   const watch = bucket.watches.get(_normalizeJobId(lease.remoteId));
   if (watch === undefined || watch.status !== "active") {
-    return false;
+    return undefined;
   }
   if (
     watch.incarnation !== lease.incarnation ||
     watch.owner !== lease.observer ||
     watch.readSequence !== lease.readSequence ||
     watch.currentLease === undefined ||
-    !_isSameLease({ first: watch.currentLease, second: lease })
+    !_isSameLease({ first: watch.currentLease, second: lease }) ||
+    _isSessionFencedOut(lease)
   ) {
-    return false;
+    return undefined;
   }
-  return !_isSessionFencedOut(lease);
+  return { bucket, watch };
 }
 
 function _getActiveIds(options: {
@@ -281,24 +283,41 @@ function _collectScopedPanelJobIds(options: {
 /**
  * Scope normalization, bucket lookup, lease fencing, and snapshot helpers used
  * exclusively by `WatchedBackgroundJobsStore`,
- * `WatchedBackgroundJobsStoreWatchHelpers`, and
- * `WatchedBackgroundJobsStoreWakeHelpers`.
+ * `WatchedBackgroundJobsStoreWatchHelpers`,
+ * `WatchedBackgroundJobsStoreWakeHelpers`,
+ * `WatchedBackgroundJobsStoreUpdaters`, and `JobProgressPanel`.
  */
 export const WatchedBackgroundJobsStoreScopeHelpers = {
+  /** Returns a frozen, canonical copy of `scope`. */
   normalizeScope: _normalizeScope,
+  /** Serializes a canonical `scope` into a collision-free map key. */
   makeScopeKey: _makeScopeKey,
+  /** Lowercases a remote job ID for consistent map lookup. */
   normalizeJobId: _normalizeJobId,
+  /** Compares two scopes by platform, user ID, and generation fields. */
   isSameScope: _isSameScope,
+  /** Compares two leases across all six identity fields. */
   isSameLease: _isSameLease,
+  /** Creates an empty root runtime state for the store. */
   createInitialState: _createInitialState,
+  /** Looks up the existing bucket for `scope`, if present. */
   getBucket: _getBucket,
+  /** Looks up or creates the isolated bucket for `scope`. */
   getOrCreateBucket: _getOrCreateBucket,
+  /** Clears a watch's cached frozen snapshot after mutation. */
   invalidateWatchSnapshot: _invalidateWatchSnapshot,
+  /** Returns a cached frozen public snapshot for `watch`. */
   buildPublicSnapshot: _buildPublicSnapshot,
+  /** Reports whether `JobSession` has not entered a live lifecycle yet. */
   isSessionUninitialized: _isSessionUninitialized,
+  /** Picks a fenced revision for `beginRead`, or `undefined` when fenced. */
   pickLeaseRevision: _pickLeaseRevision,
-  isLeaseCurrent: _isLeaseCurrent,
+  /** Returns the active `{ bucket, watch }` when `lease` is still current. */
+  getCurrentLeaseTarget: _getCurrentLeaseTarget,
+  /** Returns the cached list of active remote job IDs in `scope`. */
   getActiveIds: _getActiveIds,
+  /** Returns panel-mirror linkage and suppression flags for `(scope, id)`. */
   getMirrorState: _getMirrorState,
+  /** Collects every `JobProgressStore` entry ID belonging to `scope`. */
   collectScopedPanelJobIds: _collectScopedPanelJobIds,
 };

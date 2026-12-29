@@ -3,6 +3,7 @@ import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
+import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
 import { JobProgressIndicator } from "./JobProgressIndicator";
 import css from "./JobProgressPanel.module.css";
 import type {
@@ -16,24 +17,6 @@ import type {
 } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 
 type ListedJob = Readonly<{ id: JobId; entry: JobEntry }>;
-
-function _isSameScope(options: {
-  first: Readonly<JobScope>;
-  second: Readonly<JobScope>;
-}): boolean {
-  const { first, second } = options;
-  if (
-    first.platform !== second.platform ||
-    first.userId !== second.userId ||
-    first.generation !== second.generation
-  ) {
-    return false;
-  }
-  if (first.platform === "desktop" && second.platform === "desktop") {
-    return first.mainGeneration === second.mainGeneration;
-  }
-  return true;
-}
 
 function _isNavigatorOffline(): boolean {
   const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
@@ -79,6 +62,20 @@ function _gatePausedEntry(entry: JobEntry): JobEntry {
   };
 }
 
+function _matchesActiveScope(options: {
+  entryScope: Readonly<JobScope>;
+  activeScope: Readonly<JobScope> | undefined;
+}): boolean {
+  const { entryScope, activeScope } = options;
+  if (activeScope === undefined) {
+    return false;
+  }
+  return WatchedBackgroundJobsStoreScopeHelpers.isSameScope({
+    first: entryScope,
+    second: activeScope,
+  });
+}
+
 function _selectVisibleJobs(options: {
   jobs: readonly ListedJob[];
   sessionSnapshot: JobSessionSnapshot;
@@ -93,37 +90,49 @@ function _selectVisibleJobs(options: {
       return [item];
     }
     if (
-      activeScope === undefined ||
-      !_isSameScope({ first: entry.background.scope, second: activeScope })
+      !_matchesActiveScope({ entryScope: entry.background.scope, activeScope })
     ) {
       return [];
     }
     if (sessionSnapshot.state === "ready" && !isTransitioning) {
       return [item];
     }
-    if (sessionSnapshot.state === "suspended") {
+    if (sessionSnapshot.state === "suspended" && !isTransitioning) {
       return [{ id: item.id, entry: _gatePausedEntry(entry) }];
     }
     return [];
   });
 }
 
-function _clearMismatchedScopedJobs(options: {
+function _hasMismatchedScopedJobs(options: {
   jobs: readonly ListedJob[];
   sessionSnapshot: JobSessionSnapshot;
-}): void {
-  const { jobs, sessionSnapshot } = options;
+}): boolean {
+  const activeScope = options.sessionSnapshot.scope;
+  return options.jobs.some(({ entry }) => {
+    if (entry.background === undefined) {
+      return false;
+    }
+    return !_matchesActiveScope({
+      entryScope: entry.background.scope,
+      activeScope,
+    });
+  });
+}
+
+function _clearMismatchedScopedJobs(sessionSnapshot: JobSessionSnapshot): void {
   const activeScope = sessionSnapshot.scope;
   const mismatchedScopesByKey = new Map<string, JobScope>();
   const mismatchedIds: JobId[] = [];
 
-  jobs.forEach(({ id, entry }) => {
+  JobProgressStore.getAllJobs().forEach(({ id, entry }) => {
     if (entry.background === undefined) {
       return;
     }
-    const matchesOwner =
-      activeScope !== undefined &&
-      _isSameScope({ first: entry.background.scope, second: activeScope });
+    const matchesOwner = _matchesActiveScope({
+      entryScope: entry.background.scope,
+      activeScope,
+    });
     if (!matchesOwner) {
       const scopeKey = JSON.stringify(
         BackgroundJobKeys.scope(entry.background.scope),
@@ -166,14 +175,21 @@ export function JobProgressPanel(): JSX.Element | null {
 
   const jobs = JobProgressStore.getAllJobs();
   const visibleJobs = _selectVisibleJobs({ jobs, sessionSnapshot });
+  const hasMismatchedScopedJobs = _hasMismatchedScopedJobs({
+    jobs,
+    sessionSnapshot,
+  });
 
   useEffect(() => {
     return WatchedBackgroundJobsStore.observeProgressStore();
   }, []);
 
   useEffect(() => {
-    _clearMismatchedScopedJobs({ jobs, sessionSnapshot });
-  }, [jobs, sessionSnapshot]);
+    if (!hasMismatchedScopedJobs) {
+      return;
+    }
+    _clearMismatchedScopedJobs(sessionSnapshot);
+  }, [hasMismatchedScopedJobs, sessionSnapshot]);
 
   if (visibleJobs.length === 0) {
     return null;

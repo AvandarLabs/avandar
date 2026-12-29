@@ -74,25 +74,46 @@ function _resetForTests(): void {
  * stale overwrites, or cross-session leaks.
  */
 export const WatchedBackgroundJobsStore = {
+  /** Subscribes to store changes and returns an unsubscribe cleanup. */
   subscribe: baseStore.subscribe,
+  /** Returns the changed-only snapshot version for React subscriptions. */
   getVersion: baseStore.getVersion,
+  /** Returns the immutable watched record for `(scope, id)`, if present. */
   get: baseStore.get,
+  /** Returns every active watched remote job ID inside `scope`. */
   activeIds: baseStore.activeIds,
+  /** Registers an active watch in `scope`, deduplicating and honoring marks. */
   follow: baseStore.follow,
+  /** Elects one mounted subscriber to poll `(scope, id)` without reset. */
   claim: baseStore.claim,
+  /** Releases `subscriber` and hands polling ownership to the next waiter. */
   release: baseStore.release,
+  /** Starts a fenced read for the elected owner and returns its lease. */
   beginRead: baseStore.beginRead,
+  /** Applies a read row, missing, or denied result when `lease` is current. */
   acceptRead: baseStore.acceptRead,
+  /** Synchronously reserves a wake flight and persists cooldown timestamp. */
   reserveWake: baseStore.reserveWake,
+  /** Releases the in-flight wake slot only when `lease` matches it. */
   settleWake: baseStore.settleWake,
+  /** Retires `(scope, id)`, erasing its row and panel entry permanently. */
   retire: baseStore.retire,
+  /** Removes all watches, markers, and panel entries owned by `scope`. */
   clearScope: baseStore.clearScope,
+  /** Attaches one shared `JobProgressStore` listener per root lifecycle. */
   observeProgressStore: _observeProgressStore,
+  /** Reads panel-mirror ownership and suppression flags for `(scope, id)`. */
   getMirrorState: baseStore.getMirrorState,
+  /** Associates an owned local `JobProgressStore` ID with `(scope, id)`. */
   bindLocalId: baseStore.bindLocalId,
+  /** Detaches and returns the owned local `JobProgressStore` ID, if any. */
   detachLocalId: baseStore.detachLocalId,
+  /** Marks `(scope, id)` so panel entry creation is suppressed. */
   markPanelSuppressed: baseStore.markPanelSuppressed,
+  /** Prunes owned local IDs that no longer exist in `JobProgressStore`. */
   pruneDismissed: baseStore.pruneDismissed,
+  /** Test-only seam toggling pending cancellation state on a watch. */
   __setCancelPendingForTests: baseStore.__setCancelPendingForTests,
+  /** Test-only seam clearing all scopes, watches, and listeners. */
   __resetForTests: _resetForTests,
 };

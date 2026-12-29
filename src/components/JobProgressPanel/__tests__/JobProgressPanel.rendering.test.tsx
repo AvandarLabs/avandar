@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { JOB_TYPE_TITLES } from "@/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
+import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { screen } from "@/test-utils";
 import {
   activateWebJobSession,
@@ -22,6 +23,7 @@ import {
 describe("JobProgressPanel rendering", () => {
   afterEach(() => {
     cleanup();
+    WatchedBackgroundJobsStore.__resetForTests();
     JobSession.__resetForTests();
     JobProgressStore.getAllJobs().forEach(({ id }) => {
       JobProgressStore.finishJob(id);

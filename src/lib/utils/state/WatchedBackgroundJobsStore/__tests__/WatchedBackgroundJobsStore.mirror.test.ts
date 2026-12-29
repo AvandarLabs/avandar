@@ -44,6 +44,7 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     WatchedBackgroundJobsStore.__resetForTests();
     JobSession.__resetForTests();
     JobProgressStore.getAllJobs().forEach(({ id }) => {
