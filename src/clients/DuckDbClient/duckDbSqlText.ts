@@ -62,6 +62,25 @@ export function getTableNameFromRawValuesViewName(
 }
 
 /**
+ * Prefix of the private lookup table that holds a dataset's found locations
+ * during load. Deliberately unknown to `RelationRef.fromTableName` and the SQL
+ * analyzer so user SQL can never read it directly. Only internal load
+ * statements marked with `TRUSTED_INTERNAL_SQL` under the dataset lease
+ * reference it.
+ */
+const LOCATION_LOOKUP_TABLE_PREFIX = "ava_geo_";
+
+/**
+ * Names the private location lookup table for a dataset load.
+ *
+ * Used by the dataset load path when creating, joining, and dropping a
+ * dataset's found-location lookup table under its DuckDB lease.
+ */
+export function getLocationLookupTableName(tableName: string): string {
+  return `${LOCATION_LOOKUP_TABLE_PREFIX}${tableName}`;
+}
+
+/**
  * Prefix of the table that stages one concept's generated individuals.
  *
  * Deliberately not a `RelationRef` prefix, for the same reason as

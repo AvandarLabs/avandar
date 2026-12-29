@@ -304,4 +304,71 @@ describe("DuckDbSqlAnalyzer: reads and queries", () => {
       ),
     ).toMatchObject({ kind: "unsafe" });
   });
+
+  it("rejects private location lookup names as uninspectable-source for SELECT, COPY, and nested reads", () => {
+    const lookupTable = `ava_geo_${DATASET_ID}`;
+    const selectSql = `SELECT * FROM "${lookupTable}"`;
+    const copyToSql = `COPY "${lookupTable}" TO 'lookup.parquet'`;
+    const copyFromSql = `COPY "${lookupTable}" FROM 'lookup.parquet'`;
+    const copySubquerySql = `COPY (SELECT * FROM "${lookupTable}") TO 'lookup.parquet'`;
+    const nestedQuerySql = `SELECT * FROM query('SELECT * FROM "${lookupTable}"')`;
+    const nestedQueryTableSql = `SELECT * FROM query_table('${lookupTable}')`;
+    const nestedSubquerySql = `SELECT * FROM "${DATASET_ID}" WHERE id IN (SELECT address_key FROM "${lookupTable}")`;
+
+    expect(
+      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(selectSql),
+    ).toEqual({
+      kind: "unsafe",
+      reason: "uninspectable-source",
+      datasetIds: [],
+    });
+    expect(
+      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(copyToSql),
+    ).toEqual({
+      kind: "unsafe",
+      reason: "uninspectable-source",
+      datasetIds: [],
+    });
+    expect(
+      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(copyFromSql),
+    ).toEqual({
+      kind: "unsafe",
+      reason: "uninspectable-source",
+      datasetIds: [],
+    });
+    expect(
+      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(copySubquerySql),
+    ).toEqual({
+      kind: "unsafe",
+      reason: "uninspectable-source",
+      datasetIds: [],
+    });
+    expect(
+      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(nestedQuerySql),
+    ).toEqual({
+      kind: "unsafe",
+      reason: "uninspectable-source",
+      datasetIds: [],
+    });
+    expect(
+      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(nestedQueryTableSql),
+    ).toEqual({
+      kind: "unsafe",
+      reason: "uninspectable-source",
+      datasetIds: [],
+    });
+    expect(
+      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(nestedSubquerySql),
+    ).toEqual({
+      kind: "unsafe",
+      reason: "uninspectable-source",
+      datasetIds: [DATASET_ID],
+    });
+    expect(() => {
+      DuckDbSqlAnalyzer.getDatasetIdsFromSqlTableReferences(selectSql);
+    }).toThrow(/uninspectable-source/);
+    expect(() => {
+      DuckDbSqlAnalyzer.getReadDatasetIdsFromSql(nestedQuerySql);
+    }).toThrow(/uninspectable-source/);
+  });
 });

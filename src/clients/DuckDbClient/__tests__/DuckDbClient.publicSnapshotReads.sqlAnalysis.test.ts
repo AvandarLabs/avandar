@@ -7,10 +7,12 @@ import {
   resetDuckDbOwnershipMocks,
   stubWorker,
 } from "@/clients/DuckDbClient/__tests__/DuckDbClient.ownership.fixtures";
+import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 
 /** A case type whose view a workspace query left in DuckDB. */
 const CONCEPT_ID = "44444444-4444-4444-8444-444444444444";
 const CONCEPT_VIEW = `"concept_${CONCEPT_ID}"`;
+const LOCATION_LOOKUP_TABLE = `"ava_geo_${DATASET_ID}"`;
 
 const DATASETS_ONLY = /only read published datasets/i;
 const INVALID_SQL = /invalid-sql/;
@@ -248,5 +250,56 @@ describe("DuckDbClient public snapshot reads SQL analysis", () => {
     await expect(
       DuckDbClient.runRawQuery(`SELECT * FROM "concept_${CONCEPT_ID}"`),
     ).resolves.toMatchObject({ data: [] });
+  });
+
+  // Private location lookup tables are never exposed to user SQL in either
+  // workspace or public mode, and public mode accepts no trusted override.
+  describe.each([
+    ["SELECT", `SELECT * FROM ${LOCATION_LOOKUP_TABLE}`],
+    ["COPY", `COPY ${LOCATION_LOOKUP_TABLE} TO 'lookup.parquet'`],
+    [
+      "nested read",
+      `SELECT * FROM query('SELECT * FROM ${LOCATION_LOOKUP_TABLE}')`,
+    ],
+  ])("private location lookup %s", (_description, sql) => {
+    it("is refused before execution in workspace mode", async () => {
+      vi.resetModules();
+      stubWorker();
+      const { DuckDbClient } = await importDuckDbModules();
+
+      await expect(DuckDbClient.runRawQuery(sql)).rejects.toThrow(
+        UNINSPECTABLE_SOURCE,
+      );
+      expect(queryMock).not.toHaveBeenCalled();
+    });
+
+    it("is refused before execution in public mode", async () => {
+      vi.resetModules();
+      stubWorker();
+      const { DuckDbClient } = await importDuckDbModules();
+
+      await expect(
+        DuckDbClient.runRawQuery(sql, {
+          datasetTableReadMode: "public",
+          publicSnapshotDuckDbOwner: PUBLIC_OWNER,
+        }),
+      ).rejects.toThrow(UNINSPECTABLE_SOURCE);
+      expect(queryMock).not.toHaveBeenCalled();
+    });
+  });
+
+  it("refuses a private location lookup in public mode even when marked trusted internal SQL", async () => {
+    vi.resetModules();
+    stubWorker();
+    const { DuckDbClient } = await importDuckDbModules();
+
+    await expect(
+      DuckDbClient.runRawQuery(`SELECT * FROM ${LOCATION_LOOKUP_TABLE}`, {
+        datasetTableReadMode: "public",
+        publicSnapshotDuckDbOwner: PUBLIC_OWNER,
+        [TRUSTED_INTERNAL_SQL]: true,
+      }),
+    ).rejects.toThrow(UNINSPECTABLE_SOURCE);
+    expect(queryMock).not.toHaveBeenCalled();
   });
 });
