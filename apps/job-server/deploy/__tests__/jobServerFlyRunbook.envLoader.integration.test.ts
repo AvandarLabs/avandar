@@ -1,10 +1,18 @@
 /** Behavioral tests for Fly runbook env loading, reset, and comments. */
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  copyFileSync,
+  existsSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   createDeployCheckoutFixture,
   createTempDir,
+  DEPLOY_DIR,
   FLY_ENV,
   writeEnvFile,
 } from "./deployScripts.fixtures";
@@ -15,6 +23,7 @@ import {
   findRunbookBashBlock,
   HAS_ZSH,
   installRecordingClis,
+  resolveShellBinary,
   runShellSnippet,
 } from "./jobServerFlyRunbook.fixtures";
 
@@ -52,6 +61,31 @@ function _writeRawEnv(
     options.tokenLine,
   ];
   writeFileSync(join(options.dir, options.fileName), `${lines.join("\n")}\n`);
+}
+
+function _runInteractiveZsh(
+  options: Readonly<{
+    cwd: string;
+    code: string;
+    env?: Readonly<Record<string, string>>;
+  }>,
+): { status: number; stdout: string; stderr: string } {
+  const bin = resolveShellBinary({ shell: "zsh" });
+  if (bin === undefined) {
+    throw new Error("zsh binary not found on PATH or default system paths.");
+  }
+  const result = spawnSync(bin, ["-f", "-i", "-c", options.code], {
+    cwd: options.cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { PATH: process.env.PATH ?? "", NO_COLOR: "1", ...options.env },
+  });
+  if (result.error !== undefined || result.status === null) {
+    throw new Error(
+      `Failed to spawn zsh: ${result.error?.message ?? result.signal ?? "unknown"}`,
+    );
+  }
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
 describe("job-server-fly-runbook.md env loader and shell portability", () => {
@@ -275,5 +309,69 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
         expect(step4Result.stdout).toMatch(/[0-9a-f]{64}/);
       },
     );
+
+    it.runIf(HAS_ZSH)(
+      "loads staging env cleanly via relative dot-source and Step 2 block in interactive zsh -f -i -c",
+      () => {
+        const block = _step2LoadBlock();
+        const fixture = createDeployCheckoutFixture({ tempDirs });
+        writeEnvFile({
+          dir: fixture.rootDir,
+          fileName: ".env.job-server.staging",
+          values: FLY_ENV,
+        });
+        const snippets = [
+          [
+            ". apps/job-server/deploy/load-deploy-env.sh --reset-operator-env staging",
+            'printf "app=%s\\n" "$FLY_APP_NAME"',
+          ].join("\n"),
+          [
+            "ENVIRONMENT=staging",
+            block.code,
+            'printf "app=%s\\n" "$FLY_APP_NAME"',
+          ].join("\n"),
+        ];
+
+        snippets.forEach((code) => {
+          const result = _runInteractiveZsh({ cwd: fixture.rootDir, code });
+          expect(result.status).toBe(0);
+          expect(result.stdout.trim().split("\n").at(-1)).toBe(
+            "app=example-job-server",
+          );
+          expect(result.stderr.toLowerCase()).not.toContain(
+            "no such file or directory",
+          );
+          expect(result.stderr.trim()).toBe("");
+        });
+      },
+    );
+
+    it("returns non-zero, restores shell options, and cleans up scratch state when output.sh is missing", () => {
+      const isolatedDir = createTempDir(tempDirs);
+      copyFileSync(
+        join(DEPLOY_DIR, "load-deploy-env.sh"),
+        join(isolatedDir, "load-deploy-env.sh"),
+      );
+      const probeFile = join(createTempDir(tempDirs), "probe.txt");
+      const code = [
+        "set +a; rc=0; . ./load-deploy-env.sh staging || rc=$?; opts=$-; set +x",
+        'vars="$(compgen -v _ava_ || true)"; fn="$(declare -F _ava_validate_env_file || true)"',
+        `printf 'rc=%s\\nopts=%s\\nvars=%s\\nfn=%s\\n' "$rc" "$opts" "$vars" "$fn" > "${probeFile}"`,
+        'exit "$rc"',
+      ].join("\n");
+      const result = runShellSnippet({
+        shell: "bash",
+        cwd: isolatedDir,
+        code,
+        traceOuter: true,
+      });
+
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("load-deploy-env");
+      expect(result.stderr).not.toContain("command not found");
+      const probe = readFileSync(probeFile, "utf8");
+      expect(probe).toMatch(/^rc=1\nopts=.*x.*\nvars=\nfn=\n$/);
+      expect(probe).not.toMatch(/^opts=.*a.*$/m);
+    });
   });
 });

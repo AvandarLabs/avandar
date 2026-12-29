@@ -52,13 +52,35 @@ else
   _ava_self="$0"
 fi
 
-_ava_deploy_dir="$(CDPATH= cd -- "$(dirname -- "$_ava_self")" && pwd)"
-_ava_project_root="$(CDPATH= cd -- "${_ava_deploy_dir}/../../.." && pwd)"
+_ava_rc=0
 _ava_cmd="${COMMAND:-load-deploy-env}"
+_ava_deploy_dir=""
+_ava_project_root=""
 
-if ! command -v theme_error > /dev/null 2>&1; then
-  # shellcheck source=apps/job-server/deploy/output.sh
-  . "${_ava_deploy_dir}/output.sh"
+if ! _ava_deploy_dir="$(CDPATH= cd -- "$(dirname -- "$_ava_self")" > /dev/null 2>&1 && pwd)" || [ -z "$_ava_deploy_dir" ]; then
+  _ava_rc=1
+elif ! _ava_project_root="$(CDPATH= cd -- "${_ava_deploy_dir}/../../.." > /dev/null 2>&1 && pwd)" || [ -z "$_ava_project_root" ]; then
+  _ava_rc=1
+fi
+
+if [ "$_ava_rc" != "0" ]; then
+  if command -v theme_error > /dev/null 2>&1; then
+    theme_error "$_ava_cmd" "Could not determine the deploy script directory." \
+      "Run from the repository checkout, then retry."
+  else
+    printf '%s: Could not determine the deploy script directory.\n' "$_ava_cmd" >&2
+  fi
+elif ! command -v theme_error > /dev/null 2>&1; then
+  if [ ! -f "${_ava_deploy_dir}/output.sh" ]; then
+    printf '%s: Missing deploy helper output.sh.\n' "$_ava_cmd" >&2
+    _ava_rc=1
+  else
+    # shellcheck source=apps/job-server/deploy/output.sh
+    if ! . "${_ava_deploy_dir}/output.sh"; then
+      printf '%s: Could not load deploy helper output.sh.\n' "$_ava_cmd" >&2
+      _ava_rc=1
+    fi
+  fi
 fi
 
 _ava_reset_operator=0
@@ -88,10 +110,9 @@ if [ "$_ava_reset_operator" = "1" ]; then
     CYCLE_START_UTC
 fi
 
-_ava_rc=0
 _ava_expected_base=""
 
-if [ -n "$_ava_extra" ]; then
+if [ "$_ava_rc" = "0" ] && [ -n "$_ava_extra" ]; then
   theme_error "$_ava_cmd" "Unexpected argument: ${_ava_extra}." \
     "Use [--reset-operator-env] <staging|production> [env_file], then retry."
   _ava_rc=1
