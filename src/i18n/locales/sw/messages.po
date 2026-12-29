@@ -651,7 +651,7 @@ msgstr "Ficha seti za data ambazo haziwezi kupakiwa"
 msgid "Join key"
 msgstr "Ufunguo wa kuunganisha"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a bar chart."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama chati ya pau."
 
@@ -984,6 +984,7 @@ msgid "People"
 msgstr "Watu"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
 msgstr "Ramani zilizohifadhiwa haziwezi kuongezwa ukiwa nje ya mtandao. "
@@ -2564,7 +2565,7 @@ msgid "Use an existing target value"
 msgstr "Tumia thamani lengwa iliyopo"
 
 #. placeholder {0}: listBlock.items.length
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
 "{Added a list with # items to your dashboard.}}"
 msgstr "{0, plural, one {Imeongeza orodha yenye kipengee # kwenye dashibodi "
@@ -3288,6 +3289,7 @@ msgstr "Unahitaji ruhusa ya kuhariri seti ya data iliyounganishwa ili "
 "kuisasisha."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
 msgstr "Fungua dashibodi au taja dashibodi unayotaka kuongeza ramani hii."
 
@@ -3433,7 +3435,7 @@ msgstr "Chagua {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" sasa iko katika eneo lako la kazi."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as an area chart."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama chati ya eneo."
 
@@ -3591,7 +3593,7 @@ msgid "Week of {day}"
 msgstr "Wiki ya {day}"
 
 #. placeholder {0}: calloutBlock.title
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a callout: \"{0}\"."
 msgstr "Imeongeza dondoo: \"{0}\"."
 
@@ -4580,7 +4582,8 @@ msgstr "Jina la ingizo kutoka {firstColumnName}"
 msgid "Update available"
 msgstr "Sasisho linapatikana"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+#: src/i18n/i18n.test.ts
 msgid "I ran the query, but it failed."
 msgstr "Nimeendesha hoja, lakini imeshindwa."
 
@@ -5602,7 +5605,7 @@ msgstr "Haijakabidhiwa"
 msgid "Radar Chart"
 msgstr "Chati ya Rada"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Offline mode needs the offline models. Download them from the Offline "
 "button under the message box, or turn offline mode off."
 msgstr "Hali ya nje ya mtandao inahitaji modeli za nje ya mtandao. Zipakue "
@@ -5925,7 +5928,7 @@ msgstr "Safu wima zimeongezwa"
 msgid "Edit"
 msgstr "Hariri"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "SQL was not applied. Approve the assumed filter values to run this "
 "query."
 msgstr "SQL haikutekelezwa. Kubali thamani za vichujio zilizokadiriwa ili "
@@ -5959,6 +5962,7 @@ msgstr "Imesakinishwa"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
 msgstr "Imeshindikana kuthibitisha ufikiaji wa ramani hii kwa sasa. Angalia "
@@ -7512,6 +7516,10 @@ msgstr "Tuma mwaliko"
 msgid "record"
 msgstr "rekodi"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not generate a query for that. Try rephrasing."
+msgstr "Sikuweza kutengeneza hoja kwa ajili ya hilo. Jaribu kubadilisha maneno."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeChip.tsx
 msgid "Convert"
 msgstr "Badilisha"
@@ -8291,7 +8299,7 @@ msgid "The title field keeps one value."
 msgstr "Sehemu ya kichwa hubaki na thamani moja."
 
 #. placeholder {0}: headingBlock.text
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a heading: \"{0}\"."
 msgstr "Imeongeza kichwa: \"{0}\"."
 
@@ -8319,7 +8327,7 @@ msgstr "Wasifu wako bado unapakia. Jaribu tena."
 msgid "Create a new linked dataset"
 msgstr "Unda seti mpya ya data iliyounganishwa"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Here is a query based on your workspace metadata."
 msgstr "Hili hapa ni swali kulingana na metadata ya nafasi yako ya kazi."
 
@@ -8379,7 +8387,7 @@ msgstr "Tuma"
 msgid "Generated SQL assumptions"
 msgstr "Kukadiria dhana za SQL"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama chati ya mistari."
 
@@ -8626,6 +8634,7 @@ msgstr "Rangi"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "That map is no longer available in this workspace."
 msgstr "Ramani hiyo haipatikani tena katika nafasi hii ya kazi."
 
@@ -8946,7 +8955,7 @@ msgstr "Hudhibiti mipangilio chaguomsingi ya nafasi yote ya kazi. Watu wasio na 
 msgid "Count rows in {datasetName} by {groupByColumn}"
 msgstr "Hesabu safu katika {datasetName} kwa {groupByColumn}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "SQL haikutumika. Ingia ili kuidhinisha thamani za kichujio."
 
@@ -9082,7 +9091,7 @@ msgstr "CSV, Excel, au PDF. Faili moja kwa wakati mmoja."
 msgid "Delete workspace"
 msgstr "Futa workspace"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I applied the query in the Data Explorer."
 msgstr "Nimetumia hoja katika Mchambuzi wa Data."
 
@@ -9576,7 +9585,7 @@ msgstr "Nini maana ya series?"
 msgid "Latitude or longitude is not a number"
 msgstr "Latitudo au longitudo si nambari"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
 "workspace."
 msgstr "Kujibu maswali ya data kunahitaji ufikiaji wa Data Explorer katika "
@@ -10357,7 +10366,7 @@ msgstr "Chagua hali ya rekodi hizi."
 msgid "Inactive"
 msgstr "Isiyotumika"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I couldn't build that chart. Its query kept failing."
 msgstr "Sikuweza kuunda chati hiyo. Hoja yake iliendelea kushindwa."
 
@@ -10690,7 +10699,7 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 msgstr "{numUnavailableMaps, plural, one {ramani iliyofichwa usiweze kuiona} "
 "other {ramani # zilizofichwa usiweze kuziona}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama jedwali."
 
@@ -10848,7 +10857,7 @@ msgstr "Anza kwa kuchunguza eneo lako la kazi au kupakia dataset yako ya "
 msgid "Geometry support unavailable"
 msgstr "Usaidizi wa jiometri haupatikani"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a divider to your dashboard."
 msgstr "Imeongeza kitenganishi kwenye dashibodi yako."
 
@@ -10994,7 +11003,7 @@ msgstr "Safu ambazo hazijaunganishwa bado zinahesabiwa katika jumla za safu "
 msgid "Get an average of the values"
 msgstr "Pata wastani wa thamani"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a table to your dashboard."
 msgstr "Imeongeza jedwali kwenye dashibodi yako."
 
@@ -11997,7 +12006,7 @@ msgstr "Seti hii ya data ni kubwa, hivyo tumetumia kikomo cha safu 100. Unaweza 
 msgid "Pick the code list this entry uses."
 msgstr "Chagua orodha ya misimbo inayotumiwa na ingizo hili."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama ploti ya mtawanyiko."
 
@@ -12066,7 +12075,7 @@ msgstr "Latitudo na longitudo zote lazima ziwe nambari."
 msgid "Delete dataset"
 msgstr "Futa seti ya data"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I can only add that to a dashboard. Open a dashboard and ask me again "
 "there."
 msgstr "Ninaweza kuongeza hilo kwenye dashibodi pekee. Fungua dashibodi kisha "
@@ -12359,6 +12368,7 @@ msgid "Shares one code list with {sharedList}."
 msgstr "Inashiriki orodha moja ya misimbo na {sharedList}."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
 msgstr "Haikuweza kupata dashibodi inayoweza kuhaririwa ya kuongeza ramani hii. "
@@ -12499,7 +12509,7 @@ msgstr "Thamani za chanzo huwa thamani lengwa"
 msgid "Every value needs a source value."
 msgstr "Kila thamani inahitaji thamani ya chanzo."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
 "cloud chat."
 msgstr "Sikuweza kutengeneza SQL bila mtandao. Jaribu kuandika upya au "
@@ -12519,7 +12529,7 @@ msgstr "{count, plural, one {Ficha safu # isiyolingana} other {Ficha safu # "
 msgid "Name and type · {percent}"
 msgstr "Jina na aina · {percent}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "This question is too long for the offline models. Try a shorter "
 "question, or turn offline mode off to use online chat."
 msgstr "Swali hili ni refu sana kwa modeli za nje ya mtandao. Jaribu swali fupi "
@@ -13424,7 +13434,7 @@ msgstr "Kamusi haikuweza kufutwa. Tafadhali jaribu tena au wasiliana na "
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "Chati zake huona tu safu za chati inayochora"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a paragraph to your dashboard."
 msgstr "Imeongeza aya kwenye dashibodi yako."
 
@@ -13605,6 +13615,7 @@ msgid "Sign in with a different account"
 msgstr "Ingia ukitumia akaunti tofauti"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
 msgstr "Uko tayari kuongeza ramani kwenye dashibodi yako. Thibitisha kadi iliyo "
@@ -13655,7 +13666,7 @@ msgid "Switch Workspace"
 msgstr "Badilisha Nafasi ya Kazi"
 
 #. placeholder {0}: cardBlock.title
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a card: \"{0}\"."
 msgstr "Imeongeza kadi: \"{0}\"."
 
@@ -13678,7 +13689,7 @@ msgstr "{totalCount, plural, one {# feature} other {# features}} katika "
 msgid "Admin"
 msgstr "Admin"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a code block to your dashboard."
 msgstr "Imeongeza bloku ya msimbo kwenye dashibodi yako."
 
@@ -14161,6 +14172,12 @@ msgstr "Hakuna safu ya mipaka kwenye ramani hii ya kutafuta P-code."
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "Panga"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not create those case types. Try choosing again or describing "
+"what you want."
+msgstr "Sikuweza kuunda aina hizo za kesi. Jaribu kuchagua tena au eleza "
+"unachotaka."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."
@@ -14722,7 +14739,7 @@ msgstr "Kamusi haikuhifadhiwa. Kagua sehemu zilizoangaziwa na ujaribu tena."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
 msgstr "Ramani imeongezwa kwenye dashibodi yako (haijahifadhiwa). Hifadhi "
@@ -14872,7 +14889,7 @@ msgstr "Kichocheo"
 msgid "{datasetName} (converted)"
 msgstr "{datasetName} (imebadilishwa)"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I ran the query, but no data matched it."
 msgstr "Nimeendesha query, lakini hakuna data iliyolingana nayo."
 
@@ -15144,7 +15161,7 @@ msgstr "Hebu tuhamishe matokeo haya kwenye dashibodi"
 msgid "Value"
 msgstr "Thamani"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I ran the query. Your results are ready."
 msgstr "Nimeendesha hoja. Matokeo yako yako tayari."
 
@@ -15251,6 +15268,12 @@ msgstr "Tafadhali jaribu tena. Dashibodi yako bado imechapishwa."
 msgid "Red"
 msgstr "Nyekundu"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "Here is a draft \"{caseTypeName}\" case type. Tweak anything below, then "
+"create it."
+msgstr "Hii hapa rasimu ya aina ya kesi \"{caseTypeName}\". Rekebisha chochote "
+"hapa chini, kisha uiunde."
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesGroup.tsx
 msgid "Add a series to choose which numeric column drives the chart."
 msgstr "Ongeza mfululizo kuchagua ni safu ipi ya nambari inayoendesha chati."
@@ -15317,7 +15340,7 @@ msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "{dictionaryName} haikutumika tena kwa {datasetName}. Tafadhali jaribu "
 "tena."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a quote to your dashboard."
 msgstr "Imeongeza nukuu kwenye dashibodi yako."
 
@@ -15644,7 +15667,7 @@ msgid "{0, plural, one {# column gets a description from a dictionary.} other "
 msgstr "{0, plural, one {# safu hupata maelezo kutoka kwa kamusi.} other {# "
 "safu hupata maelezo kutoka kwa kamusi.}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "(Message not sent.)"
 msgstr "(Ujumbe haukutumwa.)"
 
@@ -15801,7 +15824,7 @@ msgstr "Chagua safu wima ya thamani ili kuchora chati hii."
 msgid "Entry name"
 msgstr "Jina la ingizo"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
 msgstr "Imeongeza \"{prompt}\" kwenye dashibodi yako kama chati ya pai."
 
@@ -16773,7 +16796,7 @@ msgstr "{pluginName} imesakinishwa"
 msgid "keeps the version it was given"
 msgstr "inahifadhi toleo ililopewa"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "The assistant could not answer that. Try again in a moment."
 msgstr "Msaidizi hakuweza kujibu hilo. Jaribu tena baada ya muda mfupi."
 

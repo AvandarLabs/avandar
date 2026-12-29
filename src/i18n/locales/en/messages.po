@@ -639,7 +639,7 @@ msgstr "Hide datasets that can't be loaded"
 msgid "Join key"
 msgstr "Join key"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a bar chart."
 msgstr "Added \"{prompt}\" to your dashboard as a bar chart."
 
@@ -968,6 +968,7 @@ msgid "People"
 msgstr "People"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
 msgstr "Saved maps cannot be added while offline. Reconnect to discover or add "
@@ -2528,7 +2529,7 @@ msgid "Use an existing target value"
 msgstr "Use an existing target value"
 
 #. placeholder {0}: listBlock.items.length
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
 "{Added a list with # items to your dashboard.}}"
 msgstr "{0, plural, one {Added a list with # item to your dashboard.} other "
@@ -3240,6 +3241,7 @@ msgid "You need edit access to the combined dataset to update it."
 msgstr "You need edit access to the combined dataset to update it."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
 msgstr "Open a dashboard or name which dashboard you want to add this map to."
 
@@ -3384,7 +3386,7 @@ msgstr "Select a {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" is now in your workspace."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as an area chart."
 msgstr "Added \"{prompt}\" to your dashboard as an area chart."
 
@@ -3541,7 +3543,7 @@ msgid "Week of {day}"
 msgstr "Week of {day}"
 
 #. placeholder {0}: calloutBlock.title
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a callout: \"{0}\"."
 msgstr "Added a callout: \"{0}\"."
 
@@ -4512,7 +4514,8 @@ msgstr "Name of the entry from {firstColumnName}"
 msgid "Update available"
 msgstr "Update available"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+#: src/i18n/i18n.test.ts
 msgid "I ran the query, but it failed."
 msgstr "I ran the query, but it failed."
 
@@ -5523,7 +5526,7 @@ msgstr "Unassigned"
 msgid "Radar Chart"
 msgstr "Radar Chart"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Offline mode needs the offline models. Download them from the Offline "
 "button under the message box, or turn offline mode off."
 msgstr "Offline mode needs the offline models. Download them from the Offline "
@@ -5841,7 +5844,7 @@ msgstr "Columns added"
 msgid "Edit"
 msgstr "Edit"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "SQL was not applied. Approve the assumed filter values to run this "
 "query."
 msgstr "SQL was not applied. Approve the assumed filter values to run this "
@@ -5875,6 +5878,7 @@ msgstr "Installed"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
 msgstr "Could not verify access to this map right now. Check your connection "
@@ -7413,6 +7417,10 @@ msgstr "Send invite"
 msgid "record"
 msgstr "record"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not generate a query for that. Try rephrasing."
+msgstr "I could not generate a query for that. Try rephrasing."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeChip.tsx
 msgid "Convert"
 msgstr "Convert"
@@ -8184,7 +8192,7 @@ msgid "The title field keeps one value."
 msgstr "The title field keeps one value."
 
 #. placeholder {0}: headingBlock.text
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a heading: \"{0}\"."
 msgstr "Added a heading: \"{0}\"."
 
@@ -8212,7 +8220,7 @@ msgstr "Your profile is still loading. Try again."
 msgid "Create a new linked dataset"
 msgstr "Create a new linked dataset"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Here is a query based on your workspace metadata."
 msgstr "Here is a query based on your workspace metadata."
 
@@ -8272,7 +8280,7 @@ msgstr "Send"
 msgid "Generated SQL assumptions"
 msgstr "Generated SQL assumptions"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "Added \"{prompt}\" to your dashboard as a line chart."
 
@@ -8515,6 +8523,7 @@ msgstr "Color"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "That map is no longer available in this workspace."
 msgstr "That map is no longer available in this workspace."
 
@@ -8833,7 +8842,7 @@ msgstr "Controls the default for the rest of the workspace. People without app "
 msgid "Count rows in {datasetName} by {groupByColumn}"
 msgstr "Count rows in {datasetName} by {groupByColumn}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "SQL was not applied. Sign in to approve filter values."
 
@@ -8967,7 +8976,7 @@ msgstr "CSV, Excel, or PDF. One file at a time."
 msgid "Delete workspace"
 msgstr "Delete workspace"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I applied the query in the Data Explorer."
 msgstr "I applied the query in the Data Explorer."
 
@@ -9457,7 +9466,7 @@ msgstr "What is a series?"
 msgid "Latitude or longitude is not a number"
 msgstr "Latitude or longitude is not a number"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
 "workspace."
 msgstr "Answering data questions needs access to the Data Explorer in this "
@@ -10227,7 +10236,7 @@ msgstr "Choose a status for these records."
 msgid "Inactive"
 msgstr "Inactive"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I couldn't build that chart. Its query kept failing."
 msgstr "I couldn't build that chart. Its query kept failing."
 
@@ -10559,7 +10568,7 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 msgstr "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
 msgstr "Added \"{prompt}\" to your dashboard as a table."
 
@@ -10715,7 +10724,7 @@ msgstr "Get started by exploring your workspace or uploading your first "
 msgid "Geometry support unavailable"
 msgstr "Geometry support unavailable"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a divider to your dashboard."
 msgstr "Added a divider to your dashboard."
 
@@ -10861,7 +10870,7 @@ msgstr "Unmapped rows are still counted in this layer's totals. They are "
 msgid "Get an average of the values"
 msgstr "Get an average of the values"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a table to your dashboard."
 msgstr "Added a table to your dashboard."
 
@@ -11851,7 +11860,7 @@ msgstr "This dataset is large, so we applied a 100-row limit. You can change it 
 msgid "Pick the code list this entry uses."
 msgstr "Pick the code list this entry uses."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
 msgstr "Added \"{prompt}\" to your dashboard as a scatter plot."
 
@@ -11920,7 +11929,7 @@ msgstr "Latitude and longitude must both be numbers."
 msgid "Delete dataset"
 msgstr "Delete dataset"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I can only add that to a dashboard. Open a dashboard and ask me again "
 "there."
 msgstr "I can only add that to a dashboard. Open a dashboard and ask me again "
@@ -12210,6 +12219,7 @@ msgid "Shares one code list with {sharedList}."
 msgstr "Shares one code list with {sharedList}."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
 msgstr "Could not find an editable dashboard to add this map to. Open a "
@@ -12349,7 +12359,7 @@ msgstr "Source values become target values"
 msgid "Every value needs a source value."
 msgstr "Every value needs a source value."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
 "cloud chat."
 msgstr "I could not produce SQL offline. Try rephrasing or reconnect to use "
@@ -12369,7 +12379,7 @@ msgstr "{count, plural, one {Hide # column with no match} other {Hide # columns 
 msgid "Name and type · {percent}"
 msgstr "Name and type · {percent}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "This question is too long for the offline models. Try a shorter "
 "question, or turn offline mode off to use online chat."
 msgstr "This question is too long for the offline models. Try a shorter "
@@ -13262,7 +13272,7 @@ msgstr "The dictionary could not be deleted. Please try again or reach out to "
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "Its charts see only the rows of the chart they draw"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a paragraph to your dashboard."
 msgstr "Added a paragraph to your dashboard."
 
@@ -13442,6 +13452,7 @@ msgid "Sign in with a different account"
 msgstr "Sign in with a different account"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
 msgstr "Ready to add the map to your dashboard. Confirm the card below to save "
@@ -13491,7 +13502,7 @@ msgid "Switch Workspace"
 msgstr "Switch Workspace"
 
 #. placeholder {0}: cardBlock.title
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a card: \"{0}\"."
 msgstr "Added a card: \"{0}\"."
 
@@ -13513,7 +13524,7 @@ msgstr "{totalCount, plural, one {# feature} other {# features}} in {layerName}"
 msgid "Admin"
 msgstr "Admin"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a code block to your dashboard."
 msgstr "Added a code block to your dashboard."
 
@@ -13993,6 +14004,12 @@ msgstr "No boundary layer on this map to look up a P-code."
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "Order"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not create those case types. Try choosing again or describing "
+"what you want."
+msgstr "I could not create those case types. Try choosing again or describing "
+"what you want."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."
@@ -14549,7 +14566,7 @@ msgstr "The dictionary was not saved. Check the highlighted fields and try "
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
 msgstr "Added the map to your dashboard (unsaved). Save the dashboard to keep "
@@ -14697,7 +14714,7 @@ msgstr "Prompt"
 msgid "{datasetName} (converted)"
 msgstr "{datasetName} (converted)"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I ran the query, but no data matched it."
 msgstr "I ran the query, but no data matched it."
 
@@ -14969,7 +14986,7 @@ msgstr "Let's move these results to a dashboard"
 msgid "Value"
 msgstr "Value"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I ran the query. Your results are ready."
 msgstr "I ran the query. Your results are ready."
 
@@ -15075,6 +15092,12 @@ msgstr "Please try again. Your dashboard is still published."
 msgid "Red"
 msgstr "Red"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "Here is a draft \"{caseTypeName}\" case type. Tweak anything below, then "
+"create it."
+msgstr "Here is a draft \"{caseTypeName}\" case type. Tweak anything below, "
+"then create it."
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesGroup.tsx
 msgid "Add a series to choose which numeric column drives the chart."
 msgstr "Add a series to choose which numeric column drives the chart."
@@ -15139,7 +15162,7 @@ msgstr "Top"
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a quote to your dashboard."
 msgstr "Added a quote to your dashboard."
 
@@ -15462,7 +15485,7 @@ msgid "{0, plural, one {# column gets a description from a dictionary.} other "
 msgstr "{0, plural, one {# column gets a description from a dictionary.} other "
 "{# columns get descriptions from dictionaries.}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "(Message not sent.)"
 msgstr "(Message not sent.)"
 
@@ -15617,7 +15640,7 @@ msgstr "Choose a value column to draw this chart."
 msgid "Entry name"
 msgstr "Entry name"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
 msgstr "Added \"{prompt}\" to your dashboard as a pie chart."
 
@@ -16580,7 +16603,7 @@ msgstr "{pluginName} installed"
 msgid "keeps the version it was given"
 msgstr "keeps the version it was given"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "The assistant could not answer that. Try again in a moment."
 msgstr "The assistant could not answer that. Try again in a moment."
 

@@ -616,7 +616,7 @@ msgstr "隐藏无法加载的数据集"
 msgid "Join key"
 msgstr "连接键"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a bar chart."
 msgstr "已将“{prompt}”作为柱状图添加到您的仪表板。"
 
@@ -940,6 +940,7 @@ msgid "People"
 msgstr "人员"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
 msgstr "离线时无法添加已保存的地图。请重新连接网络，以发现或添加已保存的地图。"
@@ -2449,7 +2450,7 @@ msgid "Use an existing target value"
 msgstr "使用现有目标值"
 
 #. placeholder {0}: listBlock.items.length
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
 "{Added a list with # items to your dashboard.}}"
 msgstr "{0, plural, one {已将包含 # 个项目的列表添加到您的仪表板。} other {已将包含 # "
@@ -3141,6 +3142,7 @@ msgid "You need edit access to the combined dataset to update it."
 msgstr "您需要对合并数据集拥有编辑权限才能更新它。"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
 msgstr "打开一个仪表板，或指定要将此地图添加到哪个仪表板。"
 
@@ -3282,7 +3284,7 @@ msgstr "选择一个 {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" 现在在您的工作区中。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as an area chart."
 msgstr "已将“{prompt}”作为面积图添加到您的仪表板。"
 
@@ -3435,7 +3437,7 @@ msgid "Week of {day}"
 msgstr "{day}当周"
 
 #. placeholder {0}: calloutBlock.title
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a callout: \"{0}\"."
 msgstr "已添加标注：“{0}”。"
 
@@ -4375,7 +4377,8 @@ msgstr "来自 {firstColumnName} 的条目名称"
 msgid "Update available"
 msgstr "有可用更新"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+#: src/i18n/i18n.test.ts
 msgid "I ran the query, but it failed."
 msgstr "我已运行查询，但查询失败。"
 
@@ -5358,7 +5361,7 @@ msgstr "未分配"
 msgid "Radar Chart"
 msgstr "雷达图"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Offline mode needs the offline models. Download them from the Offline "
 "button under the message box, or turn offline mode off."
 msgstr "离线模式需要离线模型。请点击消息框下方的“离线”按钮下载，或关闭离线模式。"
@@ -5662,7 +5665,7 @@ msgstr "已添加列"
 msgid "Edit"
 msgstr "编辑"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "SQL was not applied. Approve the assumed filter values to run this "
 "query."
 msgstr "SQL 未应用。请批准假定的筛选值以运行此查询。"
@@ -5695,6 +5698,7 @@ msgstr "已安装"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
 msgstr "目前无法验证对该地图的访问权限。请检查网络连接后重试。"
@@ -7192,6 +7196,10 @@ msgstr "发送邀请"
 msgid "record"
 msgstr "记录"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not generate a query for that. Try rephrasing."
+msgstr "我无法为此生成查询。请尝试换一种说法。"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeChip.tsx
 msgid "Convert"
 msgstr "转换"
@@ -7938,7 +7946,7 @@ msgid "The title field keeps one value."
 msgstr "标题字段只保留一个值。"
 
 #. placeholder {0}: headingBlock.text
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a heading: \"{0}\"."
 msgstr "已添加标题：“{0}”。"
 
@@ -7964,7 +7972,7 @@ msgstr "您的个人资料仍在加载。请重试。"
 msgid "Create a new linked dataset"
 msgstr "创建新的关联数据集"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Here is a query based on your workspace metadata."
 msgstr "这是基于您的工作区元数据生成的查询。"
 
@@ -8021,7 +8029,7 @@ msgstr "发送"
 msgid "Generated SQL assumptions"
 msgstr "生成的 SQL 假设"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "已将“{prompt}”作为折线图添加到您的仪表板。"
 
@@ -8256,6 +8264,7 @@ msgstr "颜色"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "That map is no longer available in this workspace."
 msgstr "该地图已不再在此工作区中可用。"
 
@@ -8568,7 +8577,7 @@ msgstr "控制工作区其余部分的默认设置。没有应用访问权限的
 msgid "Count rows in {datasetName} by {groupByColumn}"
 msgstr "按 {groupByColumn} 统计 {datasetName} 中的行数"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "未应用 SQL。请登录以批准筛选值。"
 
@@ -8697,7 +8706,7 @@ msgstr "CSV、Excel 或 PDF。一次只能上传一个文件。"
 msgid "Delete workspace"
 msgstr "删除工作区"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I applied the query in the Data Explorer."
 msgstr "我已在数据探索器中应用该查询。"
 
@@ -9175,7 +9184,7 @@ msgstr "什么是系列？"
 msgid "Latitude or longitude is not a number"
 msgstr "纬度或经度不是数字"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
 "workspace."
 msgstr "回答数据问题需要拥有此工作区中数据探索器的访问权限。"
@@ -9923,7 +9932,7 @@ msgstr "为这些记录选择状态。"
 msgid "Inactive"
 msgstr "未激活"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I couldn't build that chart. Its query kept failing."
 msgstr "无法构建该图表。其查询持续失败。"
 
@@ -10245,7 +10254,7 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {您看不到的地图} other {您看不到的 # 张地图}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
 msgstr "已将“{prompt}”作为表格添加到您的仪表板。"
 
@@ -10397,7 +10406,7 @@ msgstr "通过探索您的工作区或上传您的第一个数据集开始。"
 msgid "Geometry support unavailable"
 msgstr "几何功能不可用"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a divider to your dashboard."
 msgstr "已将分隔线添加到您的仪表板。"
 
@@ -10541,7 +10550,7 @@ msgstr "未映射的行仍会计入此图层的总数，仅从地图中排除。
 msgid "Get an average of the values"
 msgstr "获取值的平均值"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a table to your dashboard."
 msgstr "已将表格添加到您的仪表板。"
 
@@ -11500,7 +11509,7 @@ msgstr "此数据集较大，因此我们应用了 100 行限制。您可以随�
 msgid "Pick the code list this entry uses."
 msgstr "选择此条目使用的代码列表。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
 msgstr "已将“{prompt}”作为散点图添加到您的仪表板。"
 
@@ -11566,7 +11575,7 @@ msgstr "纬度和经度必须都是数字。"
 msgid "Delete dataset"
 msgstr "删除数据集"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I can only add that to a dashboard. Open a dashboard and ask me again "
 "there."
 msgstr "我只能将其添加到仪表板。请打开一个仪表板，然后在那里重新向我提出请求。"
@@ -11843,6 +11852,7 @@ msgid "Shares one code list with {sharedList}."
 msgstr "与 {sharedList} 共享一个代码列表。"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
 msgstr "找不到可添加此地图的可编辑仪表板。请打开一个仪表板，或指定一个您可以编辑的仪表板。"
@@ -11975,7 +11985,7 @@ msgstr "源值变为目标值"
 msgid "Every value needs a source value."
 msgstr "每个值都需要源值。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
 "cloud chat."
 msgstr "离线无法生成 SQL。请尝试改写内容，或重新连接以使用云端聊天。"
@@ -11993,7 +12003,7 @@ msgstr "{count, plural, one {隐藏 # 个无匹配项的列} other {隐藏 # 个
 msgid "Name and type · {percent}"
 msgstr "名称和类型 · {percent}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "This question is too long for the offline models. Try a shorter "
 "question, or turn offline mode off to use online chat."
 msgstr "此问题对于离线模型来说太长。请尝试缩短问题，或关闭离线模式以使用在线聊天。"
@@ -12858,7 +12868,7 @@ msgstr "无法删除字典。请重试或联系支持团队。"
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "其图表只能查看所绘制图表中的行"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a paragraph to your dashboard."
 msgstr "已将段落添加到您的仪表板。"
 
@@ -13036,6 +13046,7 @@ msgid "Sign in with a different account"
 msgstr "使用其他账户登录"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
 msgstr "已准备好将地图添加到您的仪表板。请确认下方的卡片以保存。"
@@ -13084,7 +13095,7 @@ msgid "Switch Workspace"
 msgstr "切换工作区"
 
 #. placeholder {0}: cardBlock.title
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a card: \"{0}\"."
 msgstr "已添加卡片：“{0}”。"
 
@@ -13106,7 +13117,7 @@ msgstr "{layerName}中的 {totalCount, plural, one {# 个要素} other {# 个要
 msgid "Admin"
 msgstr "管理员"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a code block to your dashboard."
 msgstr "已将代码块添加到您的仪表板。"
 
@@ -13572,6 +13583,11 @@ msgstr "此地图上没有可用于查询 P-code 的边界图层。"
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "顺序"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not create those case types. Try choosing again or describing "
+"what you want."
+msgstr "我无法创建这些案例类型。请重新选择，或描述您想要的内容。"
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."
@@ -14110,7 +14126,7 @@ msgstr "字典未保存。请检查突出显示的字段，然后重试。"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
 msgstr "已将地图添加到您的仪表板（未保存）。请保存仪表板以保留该地图。"
@@ -14254,7 +14270,7 @@ msgstr "提示"
 msgid "{datasetName} (converted)"
 msgstr "{datasetName}（已转换）"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I ran the query, but no data matched it."
 msgstr "我运行了查询，但没有匹配的数据。"
 
@@ -14519,7 +14535,7 @@ msgstr "将这些结果移至仪表板"
 msgid "Value"
 msgstr "值"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I ran the query. Your results are ready."
 msgstr "我已运行查询。您的结果已准备就绪。"
 
@@ -14618,6 +14634,11 @@ msgstr "请重试。您的仪表板仍处于已发布状态。"
 msgid "Red"
 msgstr "红色"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "Here is a draft \"{caseTypeName}\" case type. Tweak anything below, then "
+"create it."
+msgstr "这是“{caseTypeName}”案例类型的草稿。您可以调整下面的任何内容，然后创建它。"
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesGroup.tsx
 msgid "Add a series to choose which numeric column drives the chart."
 msgstr "添加一个系列以选择哪个数值列驱动图表。"
@@ -14681,7 +14702,7 @@ msgstr "顶部"
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "未将 {dictionaryName} 重新应用于 {datasetName}。请重试。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a quote to your dashboard."
 msgstr "已将引用添加到您的仪表板。"
 
@@ -14988,7 +15009,7 @@ msgid "{0, plural, one {# column gets a description from a dictionary.} other "
 "{# columns get descriptions from dictionaries.}}"
 msgstr "{0, plural, one {# 列从词典中获取描述。} other {# 列从词典中获取描述。}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "(Message not sent.)"
 msgstr "（消息未发送。）"
 
@@ -15136,7 +15157,7 @@ msgstr "选择数值列以绘制此图表。"
 msgid "Entry name"
 msgstr "条目名称"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
 msgstr "已将“{prompt}”作为饼图添加到您的仪表板。"
 
@@ -16075,7 +16096,7 @@ msgstr "已安装 {pluginName}"
 msgid "keeps the version it was given"
 msgstr "保留分配给它的版本"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "The assistant could not answer that. Try again in a moment."
 msgstr "助手无法回答这个问题。请稍后再试。"
 

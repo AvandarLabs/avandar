@@ -636,7 +636,7 @@ msgstr "إخفاء مجموعات البيانات التي يتعذّر تحم�
 msgid "Join key"
 msgstr "مفتاح الربط"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a bar chart."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط شريطي."
 
@@ -968,6 +968,7 @@ msgid "People"
 msgstr "الأشخاص"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
 msgstr "لا يمكن إضافة الخرائط المحفوظة أثناء عدم الاتصال. أعد الاتصال لاكتشاف "
@@ -2524,7 +2525,7 @@ msgid "Use an existing target value"
 msgstr "استخدام قيمة هدف موجودة"
 
 #. placeholder {0}: listBlock.items.length
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
 "{Added a list with # items to your dashboard.}}"
 msgstr "{0, plural, zero {تمت إضافة قائمة بلا عناصر إلى لوحة المعلومات.} one "
@@ -3241,6 +3242,7 @@ msgid "You need edit access to the combined dataset to update it."
 msgstr "تحتاج إلى صلاحية التعديل على مجموعة البيانات المجمّعة لتحديثها."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
 msgstr "افتح لوحة معلومات أو حدّد اسم لوحة المعلومات التي تريد إضافة هذه "
 "الخريطة إليها."
@@ -3386,7 +3388,7 @@ msgstr "حدّد {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" الآن في مساحة العمل الخاصة بك."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as an area chart."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط مساحي."
 
@@ -3543,7 +3545,7 @@ msgid "Week of {day}"
 msgstr "أسبوع {day}"
 
 #. placeholder {0}: calloutBlock.title
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a callout: \"{0}\"."
 msgstr "تمت إضافة تعليق بارز: \"{0}\"."
 
@@ -4512,7 +4514,8 @@ msgstr "اسم الإدخال من {firstColumnName}"
 msgid "Update available"
 msgstr "يتوفر تحديث"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+#: src/i18n/i18n.test.ts
 msgid "I ran the query, but it failed."
 msgstr "شغّلت الاستعلام، لكنه فشل."
 
@@ -5525,7 +5528,7 @@ msgstr "غير مُسنَدة"
 msgid "Radar Chart"
 msgstr "مخطط راداري"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Offline mode needs the offline models. Download them from the Offline "
 "button under the message box, or turn offline mode off."
 msgstr "يحتاج وضع عدم الاتصال إلى النماذج غير المتصلة. نزّلها من زر «دون اتصال» "
@@ -5841,7 +5844,7 @@ msgstr "تمت إضافة الأعمدة"
 msgid "Edit"
 msgstr "تعديل"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "SQL was not applied. Approve the assumed filter values to run this "
 "query."
 msgstr "لم يتم تطبيق SQL. وافق على قيم عوامل التصفية المفترضة لتشغيل هذا "
@@ -5876,6 +5879,7 @@ msgstr "مثبّت"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
 msgstr "تعذّر التحقق من الوصول إلى هذه الخريطة الآن. تحقّق من اتصالك وحاول مرة "
@@ -7414,6 +7418,10 @@ msgstr "إرسال الدعوة"
 msgid "record"
 msgstr "سجل"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not generate a query for that. Try rephrasing."
+msgstr "لم أتمكن من إنشاء استعلام لذلك. جرّب إعادة الصياغة."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeChip.tsx
 msgid "Convert"
 msgstr "تحويل"
@@ -8187,7 +8195,7 @@ msgid "The title field keeps one value."
 msgstr "حقل العنوان يحتفظ بقيمة واحدة."
 
 #. placeholder {0}: headingBlock.text
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a heading: \"{0}\"."
 msgstr "تمت إضافة عنوان: \"{0}\"."
 
@@ -8215,7 +8223,7 @@ msgstr "لا يزال ملفك الشخصي قيد التحميل. حاول مر
 msgid "Create a new linked dataset"
 msgstr "إنشاء مجموعة بيانات مرتبطة جديدة"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Here is a query based on your workspace metadata."
 msgstr "إليك استعلامًا يستند إلى بيانات التعريف لمساحة العمل لديك."
 
@@ -8273,7 +8281,7 @@ msgstr "إرسال"
 msgid "Generated SQL assumptions"
 msgstr "افتراضيات SQL المولدة"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط خطي."
 
@@ -8517,6 +8525,7 @@ msgstr "لون"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "That map is no longer available in this workspace."
 msgstr "لم تعد هذه الخريطة متاحة في مساحة العمل هذه."
 
@@ -8834,7 +8843,7 @@ msgstr "يتحكم هذا في الإعداد الافتراضي لبقية مس
 msgid "Count rows in {datasetName} by {groupByColumn}"
 msgstr "عدّ الصفوف في {datasetName} حسب {groupByColumn}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "SQL was not applied. Sign in to approve filter values."
 msgstr "لم يتم تطبيق SQL. سجّل الدخول للموافقة على قيم عامل التصفية."
 
@@ -8968,7 +8977,7 @@ msgstr "CSV أو Excel أو PDF. ملف واحد في كل مرة."
 msgid "Delete workspace"
 msgstr "حذف مساحة العمل"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I applied the query in the Data Explorer."
 msgstr "طبّقت الاستعلام في مستكشف البيانات."
 
@@ -9456,7 +9465,7 @@ msgstr "ما هي السلسلة؟"
 msgid "Latitude or longitude is not a number"
 msgstr "خط العرض أو خط الطول ليس رقمًا"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Answering data questions needs access to the Data Explorer in this "
 "workspace."
 msgstr "تتطلب الإجابة عن أسئلة البيانات الوصول إلى مستكشف البيانات في مساحة "
@@ -10227,7 +10236,7 @@ msgstr "اختر حالة لهذه السجلات."
 msgid "Inactive"
 msgstr "غير نشط"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I couldn't build that chart. Its query kept failing."
 msgstr "تعذّر إنشاء ذلك المخطط. استمر الاستعلام في الفشل."
 
@@ -10558,7 +10567,7 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 msgstr "{numUnavailableMaps, plural, one {خريطة مخفية عنك} other {# خرائط مخفية "
 "عنك}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كجدول."
 
@@ -10713,7 +10722,7 @@ msgstr "ابدأ باستكشاف مساحة العمل الخاصة بك أو �
 msgid "Geometry support unavailable"
 msgstr "دعم الأشكال الهندسية غير متاح"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a divider to your dashboard."
 msgstr "تمت إضافة فاصل إلى لوحة المعلومات."
 
@@ -10858,7 +10867,7 @@ msgstr "لا تزال الصفوف غير المُعيّنة محتسبة ضمن
 msgid "Get an average of the values"
 msgstr "احصل على متوسط القيم"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a table to your dashboard."
 msgstr "تمت إضافة جدول إلى لوحة المعلومات."
 
@@ -11841,7 +11850,7 @@ msgstr "هذه مجموعة البيانات كبيرة، لذا قمنا بتط
 msgid "Pick the code list this entry uses."
 msgstr "اختر قائمة الرموز التي يستخدمها هذا الإدخال."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط مبعثر."
 
@@ -11908,7 +11917,7 @@ msgstr "يجب أن يكون كل من خط العرض وخط الطول رقم�
 msgid "Delete dataset"
 msgstr "حذف مجموعة البيانات"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I can only add that to a dashboard. Open a dashboard and ask me again "
 "there."
 msgstr "لا يمكنني إضافة ذلك إلا إلى لوحة معلومات. افتح لوحة معلومات واطلب مني "
@@ -12200,6 +12209,7 @@ msgid "Shares one code list with {sharedList}."
 msgstr "تشارك قائمة رموز واحدة مع {sharedList}."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
 msgstr "تعذّر العثور على لوحة معلومات قابلة للتحرير لإضافة هذه الخريطة إليها. "
@@ -12337,7 +12347,7 @@ msgstr "تصبح قيم المصدر قيمًا هدفية"
 msgid "Every value needs a source value."
 msgstr "تحتاج كل قيمة إلى قيمة مصدر."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
 "cloud chat."
 msgstr "تعذّر إنشاء SQL دون اتصال. حاول إعادة الصياغة أو أعد الاتصال لاستخدام "
@@ -12357,7 +12367,7 @@ msgstr "{count, plural, one {إخفاء # عمود بلا تطابق} other {إ�
 msgid "Name and type · {percent}"
 msgstr "الاسم والنوع · {percent}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "This question is too long for the offline models. Try a shorter "
 "question, or turn offline mode off to use online chat."
 msgstr "هذا السؤال طويل جدًا بالنسبة إلى النماذج غير المتصلة. حاول طرح سؤال "
@@ -13250,7 +13260,7 @@ msgstr "تعذّر حذف القاموس. يُرجى المحاولة مرة أ�
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "لا ترى مخططاته سوى صفوف المخطط الذي ترسمه"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a paragraph to your dashboard."
 msgstr "تمت إضافة فقرة إلى لوحة المعلومات."
 
@@ -13430,6 +13440,7 @@ msgid "Sign in with a different account"
 msgstr "تسجيل الدخول باستخدام حساب مختلف"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
 msgstr "الخريطة جاهزة للإضافة إلى لوحة المعلومات. أكّد البطاقة أدناه لحفظها."
@@ -13479,7 +13490,7 @@ msgid "Switch Workspace"
 msgstr "تبديل مساحة العمل"
 
 #. placeholder {0}: cardBlock.title
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a card: \"{0}\"."
 msgstr "تمت إضافة بطاقة: \"{0}\"."
 
@@ -13501,7 +13512,7 @@ msgstr "{totalCount, plural, one {# معلم} other {# معالم}} في {layerN
 msgid "Admin"
 msgstr "مدير"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a code block to your dashboard."
 msgstr "تمت إضافة كتلة تعليمات برمجية إلى لوحة المعلومات."
 
@@ -13979,6 +13990,12 @@ msgstr "لا توجد طبقة حدود على هذه الخريطة للبحث 
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 msgid "Order"
 msgstr "الترتيب"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not create those case types. Try choosing again or describing "
+"what you want."
+msgstr "لم أتمكن من إنشاء أنواع الحالات هذه. جرّب الاختيار مرة أخرى أو صِف ما "
+"تريده."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Add at least one series to draw this chart."
@@ -14533,7 +14550,7 @@ msgstr "لم يُحفظ القاموس. تحقّق من الحقول الممي�
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
 msgstr "تمت إضافة الخريطة إلى لوحة المعلومات (من دون حفظ). احفظ لوحة المعلومات "
@@ -14681,7 +14698,7 @@ msgstr "المطالبة"
 msgid "{datasetName} (converted)"
 msgstr "{datasetName} (محوّلة)"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I ran the query, but no data matched it."
 msgstr "شغّلت الاستعلام، لكن لم تتطابق معه أي بيانات."
 
@@ -14955,7 +14972,7 @@ msgstr "لننقل هذه النتائج إلى لوحة معلومات"
 msgid "Value"
 msgstr "قيمة"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "I ran the query. Your results are ready."
 msgstr "شغّلت الاستعلام. نتائجك جاهزة."
 
@@ -15060,6 +15077,11 @@ msgstr "يرجى المحاولة مرة أخرى. لا تزال لوحة الم
 msgid "Red"
 msgstr "أحمر"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "Here is a draft \"{caseTypeName}\" case type. Tweak anything below, then "
+"create it."
+msgstr "إليك مسودة نوع الحالة \"{caseTypeName}\". عدّل ما تشاء أدناه، ثم أنشئه."
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesGroup.tsx
 msgid "Add a series to choose which numeric column drives the chart."
 msgstr "أضف سلسلة لاختيار العمود الرقمي الذي يقود الرسم البياني."
@@ -15125,7 +15147,7 @@ msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "لم تتم إعادة تطبيق {dictionaryName} على {datasetName}. يُرجى المحاولة "
 "مرة أخرى."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added a quote to your dashboard."
 msgstr "تمت إضافة اقتباس إلى لوحة المعلومات."
 
@@ -15448,7 +15470,7 @@ msgid "{0, plural, one {# column gets a description from a dictionary.} other "
 msgstr "{0, plural, one {يحصل العمود # على وصف من قاموس.} other {تحصل الأعمدة # "
 "على أوصاف من القواميس.}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "(Message not sent.)"
 msgstr "(لم تُرسل الرسالة.)"
 
@@ -15600,7 +15622,7 @@ msgstr "اختر عمود القيم لرسم هذا المخطط."
 msgid "Entry name"
 msgstr "اسم الإدخال"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
 msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخطط دائري."
 
@@ -16560,7 +16582,7 @@ msgstr "تم تثبيت {pluginName}"
 msgid "keeps the version it was given"
 msgstr "يحتفظ بالإصدار الذي مُنح له"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "The assistant could not answer that. Try again in a moment."
 msgstr "تعذر على المساعد الإجابة عن ذلك. حاول مرة أخرى بعد قليل."
 

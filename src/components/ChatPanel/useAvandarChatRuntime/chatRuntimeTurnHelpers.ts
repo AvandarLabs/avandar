@@ -6,8 +6,14 @@ import type { User } from "$/models/User/User";
 import type { ChatRetryContext } from "$/types/chat.types";
 import type { OfflineChatPipelineCopy } from "$/types/offlineChat.types";
 
-/** Translated strings the chat adapter interpolates into assistant turns. */
-export type ChatRuntimeCopy = OfflineChatPipelineCopy & {
+/**
+ * The fixed sentences the assistant says in a chat, in the language of the
+ * conversation. Built by `makeChatReplyCopyFromI18n`.
+ */
+export type ChatReplyCopy = Pick<
+  OfflineChatPipelineCopy,
+  "noSql" | "metadataQuery"
+> & {
   messageNotSent: string;
   offlineModelRequired: string;
   sqlApprovalRequired: string;
@@ -29,10 +35,6 @@ export type ChatRuntimeCopy = OfflineChatPipelineCopy & {
   formatDashboardBlockAdded: (
     block: NonNullable<ChatResponse.T["dashboardBlock"]>,
   ) => string;
-  fallbackTitle: string;
-  fallbackMessage: string;
-  /** The button that answers the failed message offline. */
-  fallbackAction: string;
   contextWindowExceeded: string;
   /** The agent's reply when the proxy refuses the user's role. */
   agentAccessDenied: string;
@@ -40,7 +42,40 @@ export type ChatRuntimeCopy = OfflineChatPipelineCopy & {
   agentUnavailable: string;
   /** The agent's reply when a dashboard chart's query kept failing. */
   chartNotBuilt: string;
+  /** A saved map was added to the open dashboard. */
+  mapAdded: string;
+  /** A card below the reply asks to confirm adding a saved map. */
+  mapReadyToConfirm: string;
+  /** A network failure stopped the check that the map can be opened. */
+  mapAccessUnverified: string;
+  /** No dashboard is open or named to add the map to. */
+  mapNeedsDashboard: string;
+  /** The named dashboard is missing or cannot be edited. */
+  mapDashboardNotFound: string;
+  /** A saved map was asked for on the offline models. */
+  mapsUnavailableOffline: string;
+  /** The saved map is gone or cannot be opened. */
+  mapUnavailable: string;
+  /** The hosted model wrote no query and no text. */
+  queryNotGenerated: string;
+  /** The hosted model made no case type and wrote no text. */
+  caseTypesNotCreated: string;
+  /** Introduces the draft card of a case type with this name. */
+  formatCaseTypeDraftReady: (caseTypeName: string) => string;
 };
+
+/**
+ * Translated strings of the chat runtime. The assistant's sentences follow
+ * the conversation. The progress labels and the offline fallback dialog
+ * follow the app's language.
+ */
+export type ChatRuntimeCopy = OfflineChatPipelineCopy &
+  ChatReplyCopy & {
+    fallbackTitle: string;
+    fallbackMessage: string;
+    /** The button that answers the failed message offline. */
+    fallbackAction: string;
+  };
 
 /**
  * Computes a stable key for a `messages` array so we can tell whether
