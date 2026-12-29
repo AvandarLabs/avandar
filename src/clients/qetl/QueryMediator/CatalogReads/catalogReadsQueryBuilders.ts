@@ -275,10 +275,15 @@ async function _runFoundBuilderQueryFn(
   });
 }
 
-function _createExplicitRefetchBehavior<Data>(): CatalogQuery<Data>["behavior"] {
+function _createExplicitRefetchBehavior<
+  Data,
+>(): CatalogQuery<Data>["behavior"] {
   return {
     onFetch: (context, query) => {
-      const isExplicitRefetch = context.fetchOptions !== undefined;
+      const isExplicitRefetch =
+        context.fetchOptions !== undefined ||
+        ("refetchOnMount" in context.options &&
+          context.options.refetchOnMount === "always");
       const originalFetchFn = context.fetchFn;
       context.fetchFn = () => {
         LocationSnapshots.setExplicitRefetch({
@@ -330,7 +335,7 @@ function _buildSharedCatalogQuery<Data>(
   };
 }
 
-/** Builds the guarded TanStack query options for a dataset's location settings. */
+/** Builds guarded TanStack query options for a dataset's location settings. */
 export function buildGeocodingBindingQuery(
   options: Readonly<{
     datasetId: Dataset.Id;
@@ -348,7 +353,7 @@ export function buildGeocodingBindingQuery(
   });
 }
 
-/** Builds the guarded TanStack query options for a dataset's found locations. */
+/** Builds guarded TanStack query options for a dataset's found locations. */
 export function buildFoundLocationsQuery(
   options: Readonly<{
     datasetId: Dataset.Id;

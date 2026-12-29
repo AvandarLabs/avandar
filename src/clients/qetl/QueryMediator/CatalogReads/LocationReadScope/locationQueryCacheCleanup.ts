@@ -1,8 +1,9 @@
 /**
  * QueryCache scope records and synchronous cache cleanup helpers for
  * `LocationReadScope`: cancels in-flight reads without reverting, resets
- * observer data to `undefined`, removes location prefixes, and invalidates
- * authorization and column prefixes on owner changes.
+ * observer data to `undefined`, clears observed queries in place while
+ * removing unobserved location entries, and invalidates authorization and
+ * column prefixes on owner changes.
  */
 
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -58,15 +59,17 @@ export function runWithAuthorizingLocationQuery<Result>(
 
 function _resetQueryObserverState(query: Query): void {
   void query.cancel({ revert: false, silent: true });
-  query.reset();
-  if (query.state.data !== undefined) {
-    query.setState({
-      ...query.state,
-      data: undefined,
-      dataUpdatedAt: 0,
-      status: "pending",
-    });
-  }
+  query.setState({
+    ...query.state,
+    data: undefined,
+    dataUpdatedAt: 0,
+    error: null,
+    fetchFailureCount: 0,
+    fetchFailureReason: null,
+    status: "pending",
+    fetchStatus: "idle",
+    isInvalidated: true,
+  });
 }
 
 function _removeLocationQuery(options: {
@@ -91,7 +94,9 @@ function _removeLocationQuery(options: {
     return;
   }
   _resetQueryObserverState(options.query);
-  options.queryClient.getQueryCache().remove(options.query);
+  if (options.query.getObserversCount() === 0) {
+    options.queryClient.getQueryCache().remove(options.query);
+  }
 }
 
 function _whereClauseMatchesDatasetId(
@@ -219,8 +224,8 @@ export function hasMatchingLocationQueryScope(
 }
 
 /**
- * Cancels, resets observer state, clears scope records, and removes matching
- * location queries from `queryClient`.
+ * Cancels, resets observer state, clears scope records, and removes unobserved
+ * matching location queries from `queryClient`.
  */
 export function cancelResetAndRemoveLocationQueries(
   options: Readonly<{
@@ -316,7 +321,10 @@ export function evictUnownedLocationEntry(
   return true;
 }
 
-/** Removes any location query whose scope record is missing or no longer current. */
+/**
+ * Purges location queries whose scope record is stale or missing, sparing empty
+ * active in-flight queries when no scope change occurred.
+ */
 export function purgeUnownedLocationQueries(
   options: Readonly<{
     queryClient: QueryClient;
@@ -327,8 +335,12 @@ export function purgeUnownedLocationQueries(
     queryClient: options.queryClient,
     predicate: (query) => {
       const record = scopeRecordByQuery.get(query);
+      if (record === undefined) {
+        return (
+          query.state.data !== undefined || query.state.fetchStatus === "idle"
+        );
+      }
       return (
-        record === undefined ||
         record.dataUpdateCount !== query.state.dataUpdateCount ||
         !options.isTicketCurrent(record.ticket)
       );

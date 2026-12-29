@@ -99,10 +99,7 @@ function _readFreshVerifiedSnapshot<Data>(
     isSnapshotProofFreshByTime({ queryClient, query: prepared, proof })
   ) {
     LocationReadScope.assertCurrent(ticket);
-    return {
-      hit: true,
-      value: proof.snapshotValue as Data,
-    };
+    return { hit: true, value: proof.snapshotValue as Data };
   }
   return { hit: false };
 }
@@ -168,9 +165,14 @@ function _createSingleUseRunnerQueryFn<Data>(
 ): (context: QueryFunctionContext) => Promise<Data> {
   const { queryClient, queryKey, executeFetch, buildDatasetQuery } = options;
   let runnerInvocationConsumed = false;
+  let runnerSignal: AbortSignal | undefined;
   return async (context) => {
-    if (!runnerInvocationConsumed) {
+    if (
+      !runnerInvocationConsumed ||
+      (runnerSignal !== undefined && context.signal === runnerSignal)
+    ) {
       runnerInvocationConsumed = true;
+      runnerSignal = context.signal;
       return await executeFetch(context);
     }
     const liveQuery = (context.client ?? queryClient)
@@ -189,14 +191,7 @@ function _createSingleUseRunnerQueryFn<Data>(
 async function _readScopedLocationSnapshot<Data>(
   options: TicketReadOptions<Data>,
 ): Promise<Data> {
-  const {
-    queryClient,
-    queryKey,
-    kind,
-    ticket,
-    executeFetch,
-    buildDatasetQuery,
-  } = options;
+  const { queryClient, queryKey, kind, ticket, buildDatasetQuery } = options;
   LocationReadScope.assertCurrent(ticket);
   LocationSnapshots.ensureObserved(queryClient);
   const fresh = _readFreshVerifiedSnapshot<Data>(options);
@@ -206,7 +201,7 @@ async function _readScopedLocationSnapshot<Data>(
   const guardedQueryFn = _createSingleUseRunnerQueryFn({
     queryClient,
     queryKey,
-    executeFetch,
+    executeFetch: options.executeFetch,
     buildDatasetQuery,
   });
   try {
@@ -215,6 +210,7 @@ async function _readScopedLocationSnapshot<Data>(
       meta: { persist: false },
       structuralSharing: false,
       staleTime: Number.NEGATIVE_INFINITY,
+      retry: false,
       queryFn: guardedQueryFn,
     });
     _assertLiveProofAfterFetch(options);
