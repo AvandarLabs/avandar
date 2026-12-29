@@ -174,7 +174,7 @@ async function _runGetById(
   if (reply.kind !== "rows" || reply.rows.length > 1) {
     throw new BackgroundJobClientError("transient");
   }
-  if (reply.rows[0] === undefined) {
+  if (reply.rows.length === 0) {
     return undefined;
   }
   const job = _parseJobRow(reply.rows[0]);
@@ -227,6 +227,9 @@ async function _runWake(options: ScopedOp): Promise<void> {
       caught instanceof SessionExpiredError
     ) {
       throw caught;
+    }
+    if (!JobSession.isCurrent(options.ticket.scope, options.ticket.revision)) {
+      throw new BackgroundJobClientError("stale");
     }
     throw new JobWakeError(0);
   }
@@ -314,7 +317,7 @@ export function forJobSession(
 
 /**
  * Scoped domain client for background job reads, cancellation, and wake.
- * Direct calls capture the active `JobSession` ticket synchronously; async
+ * Direct calls capture the active `JobSession` ticket synchronously. Async
  * consumers capture a ticket up front and call `forJobSession`.
  */
 export const BackgroundJobClient = {
