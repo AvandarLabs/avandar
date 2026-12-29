@@ -17,6 +17,7 @@ import type {
 import type {
   DefaultError,
   Query,
+  QueryBehavior,
   QueryClient,
   QueryFunctionContext,
   QueryKey,
@@ -34,6 +35,7 @@ export type CatalogQuery<Data> = Readonly<{
   structuralSharing: false;
   staleTime: (query: Query<Data, DefaultError, Data, QueryKey>) => number;
   select: (data: Data) => Data | undefined;
+  behavior: QueryBehavior<Data, DefaultError, Data, QueryKey>;
 }>;
 
 /** Test dependency overrides accepted by `CatalogReads.setDependenciesForTest`. */
@@ -66,6 +68,7 @@ export type CatalogQueryBuilderRuntime = Readonly<{
     options: Readonly<{
       ticket: Readonly<LocationReadScopeTicket>;
       queryClient: QueryClient;
+      excludeFoundQuery?: Query;
     }>,
   ) => Promise<DatasetGeocodingBinding.T | null>;
 }>;

@@ -91,12 +91,14 @@ function _rethrowMembershipDenial(
   options: Readonly<{
     error: unknown;
     workspaceId: Workspace.Id;
+    datasetId: Dataset.Id;
     callbacks: AuthorizeDatasetReadCallbacks;
   }>,
 ): never {
   if (options.error instanceof WorkspaceMembershipDeniedError) {
     if (options.error.code === "not-a-member") {
       options.callbacks.revokeWorkspace(options.workspaceId);
+      options.callbacks.revokeDatasetForDenial(options.datasetId);
     } else {
       options.callbacks.revokeSessionForDenial();
     }
@@ -154,6 +156,7 @@ async function _authorizeMembershipStep(
     _rethrowMembershipDenial({
       error,
       workspaceId: authorizeOptions.workspaceId,
+      datasetId: authorizeOptions.datasetId,
       callbacks: guard.callbacks,
     });
   }

@@ -8,8 +8,7 @@ import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodi
 import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import {
   authorizeDatasetOnlyLocationRead,
-  getEffectiveDefaultStaleTime,
-  hasFreshDatasetOnlyAuthorization,
+  isSnapshotProofFreshByTime,
 } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsAuthorization";
 import {
   executeBindingRead,
@@ -30,26 +29,20 @@ import type {
 } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
 import type { DatasetOnlyAuthorizationDependencies } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsAuthorization";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import type { LocationBuilderDiscardGuard } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
-
-type BuilderStaleTimeOptions = Readonly<{
-  queryClient: QueryClient;
-  query: Query;
-  kind: "binding" | "found";
-  datasetId: Dataset.Id;
-  authDependencies: DatasetOnlyAuthorizationDependencies;
-}>;
 
 type AuthorizeQueryFnOptions = Readonly<{
   datasetId: Dataset.Id;
   queryClient: QueryClient;
   liveQuery: Query | undefined;
   kind: "binding" | "found";
+  builderGuard: LocationBuilderDiscardGuard;
   authDependencies: DatasetOnlyAuthorizationDependencies;
 }>;
 
 type TryReuseFreshOptions = Readonly<{
-  wasAuthReverify: boolean;
+  isExplicitRefetch: boolean;
   liveQuery: Query | undefined;
   queryClient: QueryClient;
   queryKey: QueryKey;
@@ -67,6 +60,14 @@ type RunBuilderQueryFnOptions = Readonly<{
   runtime: CatalogQueryBuilderRuntime;
 }>;
 
+type ReadBindingForFoundOptions = Readonly<{
+  ticket: Readonly<LocationReadScopeTicket>;
+  activeClient: QueryClient;
+  liveQuery: Query | undefined;
+  builderGuard: LocationBuilderDiscardGuard;
+  runtime: CatalogQueryBuilderRuntime;
+}>;
+
 type BuildSharedCatalogQueryOptions<Data> = Readonly<{
   datasetId: Dataset.Id;
   queryKey: QueryKey;
@@ -74,66 +75,6 @@ type BuildSharedCatalogQueryOptions<Data> = Readonly<{
   runtime: CatalogQueryBuilderRuntime;
   runQueryFn: (options: RunBuilderQueryFnOptions) => Promise<Data>;
 }>;
-
-function _isBindingFreshForFoundQuery(
-  options: Readonly<{ queryClient: QueryClient; datasetId: Dataset.Id }>,
-): boolean {
-  const { queryClient, datasetId } = options;
-  const bindingQuery = queryClient.getQueryCache().find({
-    queryKey: DatasetGeocodingBindingClient.QueryKeys.getByDatasetId({
-      datasetId,
-    }),
-  });
-  return (
-    bindingQuery !== undefined &&
-    LocationSnapshots.hasValidObserverProof({
-      queryClient,
-      query: bindingQuery,
-      kind: "binding",
-      datasetId,
-    }) &&
-    !bindingQuery.isStaleByTime(
-      getEffectiveDefaultStaleTime({ queryClient, query: bindingQuery }),
-    )
-  );
-}
-
-function _computeBuilderStaleTime(options: BuilderStaleTimeOptions): number {
-  const { queryClient, query, kind, datasetId, authDependencies } = options;
-  LocationSnapshots.ensureObserved(queryClient);
-  if (
-    !LocationSnapshots.hasValidObserverProof({
-      queryClient,
-      query,
-      kind,
-      datasetId,
-    })
-  ) {
-    return Number.NEGATIVE_INFINITY;
-  }
-  const defaultStaleTime = getEffectiveDefaultStaleTime({ queryClient, query });
-  if (
-    kind === "found" &&
-    !_isBindingFreshForFoundQuery({ queryClient, datasetId })
-  ) {
-    return Number.NEGATIVE_INFINITY;
-  }
-  const proof = LocationSnapshots.getProof(query);
-  if (
-    proof !== undefined &&
-    !hasFreshDatasetOnlyAuthorization({
-      queryClient,
-      proof,
-      dependencies: authDependencies,
-    })
-  ) {
-    if (!query.isStaleByTime(defaultStaleTime)) {
-      LocationSnapshots.markPendingAuthReverify(query);
-    }
-    return Number.NEGATIVE_INFINITY;
-  }
-  return defaultStaleTime;
-}
 
 async function _authorizeInsideQueryFn(
   options: AuthorizeQueryFnOptions,
@@ -146,18 +87,23 @@ async function _authorizeInsideQueryFn(
       dependencies: options.authDependencies,
     });
   } catch (error) {
-    LocationSnapshots.discardOnUnsafeFailure({ query: options.liveQuery });
+    LocationSnapshots.discardBuilderOnUnsafeFailure(options.builderGuard);
     throw LocationSnapshots.normalizeError({ error, kind: options.kind });
   }
 }
 
 function _tryReuseFreshSnapshot<
   Value extends DatasetGeocodingBinding.T | null | GeocodedAddress.T[],
->(options: TryReuseFreshOptions): Value | undefined {
-  const { wasAuthReverify, liveQuery, queryClient, kind, ticket } = options;
+>(
+  options: TryReuseFreshOptions,
+): Readonly<{ hit: true; value: Value } | { hit: false }> {
+  const { isExplicitRefetch, liveQuery, queryClient, kind, ticket } = options;
+  if (isExplicitRefetch || liveQuery === undefined) {
+    return { hit: false };
+  }
+  const proof = LocationSnapshots.getProof(liveQuery);
   if (
-    !wasAuthReverify ||
-    liveQuery === undefined ||
+    proof === undefined ||
     !LocationSnapshots.hasMatchingProof({
       queryClient,
       query: liveQuery,
@@ -165,22 +111,23 @@ function _tryReuseFreshSnapshot<
       ticket,
       bindingRevision: options.bindingRevision,
     }) ||
-    liveQuery.isStaleByTime(
-      getEffectiveDefaultStaleTime({ queryClient, query: liveQuery }),
-    )
+    !isSnapshotProofFreshByTime({ queryClient, query: liveQuery, proof })
   ) {
-    return undefined;
+    return { hit: false };
   }
-  const proof = LocationSnapshots.getProof(liveQuery)!;
-  return reuseVerifiedFreshSnapshot({
-    queryClient,
-    queryKey: options.queryKey,
-    kind,
-    ticket,
-    bindingRevision: options.bindingRevision ?? proof.bindingRevision,
-    value: proof.snapshotValue as Value,
-    signal: options.signal,
-  });
+  return {
+    hit: true,
+    value: reuseVerifiedFreshSnapshot({
+      queryClient,
+      queryKey: options.queryKey,
+      kind,
+      ticket,
+      bindingRevision: options.bindingRevision ?? proof.bindingRevision,
+      fetchedAt: proof.fetchedAt,
+      value: proof.snapshotValue as Value,
+      signal: options.signal,
+    }),
+  };
 }
 
 async function _prepareAndAuthorizeBuilderQuery(
@@ -190,27 +137,35 @@ async function _prepareAndAuthorizeBuilderQuery(
   const liveQuery = options.activeClient.getQueryCache().find({
     queryKey: options.queryKey,
   });
-  const wasAuthReverify =
+  const isExplicitRefetch =
     liveQuery !== undefined &&
-    LocationSnapshots.consumePendingAuthReverify(liveQuery);
+    LocationSnapshots.consumeExplicitRefetch(liveQuery);
+  const builderGuard = LocationSnapshots.captureBuilderDiscardGuard({
+    queryClient: options.activeClient,
+    queryKey: options.queryKey,
+    liveQuery,
+    kind: options.kind,
+    datasetId: options.datasetId,
+  });
   const ticket = await _authorizeInsideQueryFn({
     datasetId: options.datasetId,
     queryClient: options.activeClient,
     liveQuery,
     kind: options.kind,
+    builderGuard,
     authDependencies: options.runtime.getAuthDependencies(),
   });
-  return { liveQuery, wasAuthReverify, ticket };
+  return { liveQuery, isExplicitRefetch, builderGuard, ticket };
 }
 
 async function _runBindingBuilderQueryFn(
   options: RunBuilderQueryFnOptions,
 ): Promise<DatasetGeocodingBinding.T | null> {
   const { queryKey, activeClient, signal, runtime } = options;
-  const { liveQuery, wasAuthReverify, ticket } =
+  const { liveQuery, isExplicitRefetch, ticket } =
     await _prepareAndAuthorizeBuilderQuery({ ...options, kind: "binding" });
   const reused = _tryReuseFreshSnapshot<DatasetGeocodingBinding.T | null>({
-    wasAuthReverify,
+    isExplicitRefetch,
     liveQuery,
     queryClient: activeClient,
     queryKey,
@@ -218,33 +173,34 @@ async function _runBindingBuilderQueryFn(
     ticket,
     signal,
   });
-  return (
-    reused ??
-    (await executeBindingRead({
-      queryClient: activeClient,
-      queryKey,
-      ticket,
-      signal,
-      dependencies: runtime.getExecutorDependencies(),
-    }))
-  );
+  if (reused.hit) {
+    return reused.value;
+  }
+  return await executeBindingRead({
+    queryClient: activeClient,
+    queryKey,
+    ticket,
+    signal,
+    dependencies: runtime.getExecutorDependencies(),
+  });
 }
 
 async function _readBindingForFoundBuilder(
-  options: Readonly<{
-    ticket: Readonly<LocationReadScopeTicket>;
-    activeClient: QueryClient;
-    liveQuery: Query | undefined;
-    runtime: CatalogQueryBuilderRuntime;
-  }>,
+  options: ReadBindingForFoundOptions,
 ): Promise<DatasetGeocodingBinding.T | null> {
   try {
-    return await options.runtime.readGeocodingBindingWithClient({
-      ticket: options.ticket,
-      queryClient: options.activeClient,
+    return await LocationSnapshots.runWithFoundBuilderBootstrap({
+      query: options.liveQuery,
+      run: () => {
+        return options.runtime.readGeocodingBindingWithClient({
+          ticket: options.ticket,
+          queryClient: options.activeClient,
+          excludeFoundQuery: options.liveQuery,
+        });
+      },
     });
   } catch (error) {
-    LocationSnapshots.discardOnUnsafeFailure({ query: options.liveQuery });
+    LocationSnapshots.discardBuilderOnUnsafeFailure(options.builderGuard);
     throw error;
   }
 }
@@ -253,12 +209,13 @@ async function _runFoundBuilderQueryFn(
   options: RunBuilderQueryFnOptions,
 ): Promise<GeocodedAddress.T[]> {
   const { queryKey, activeClient, signal, runtime } = options;
-  const { liveQuery, wasAuthReverify, ticket } =
+  const { liveQuery, isExplicitRefetch, builderGuard, ticket } =
     await _prepareAndAuthorizeBuilderQuery({ ...options, kind: "found" });
   const binding = await _readBindingForFoundBuilder({
     ticket,
     activeClient,
     liveQuery,
+    builderGuard,
     runtime,
   });
   if (binding === null) {
@@ -270,7 +227,7 @@ async function _runFoundBuilderQueryFn(
     });
   }
   const reused = _tryReuseFreshSnapshot<GeocodedAddress.T[]>({
-    wasAuthReverify,
+    isExplicitRefetch,
     liveQuery,
     queryClient: activeClient,
     queryKey,
@@ -279,17 +236,33 @@ async function _runFoundBuilderQueryFn(
     bindingRevision: getGeocodingBindingRevision(binding),
     signal,
   });
-  return (
-    reused ??
-    (await executeFoundLocationsRead({
-      queryClient: activeClient,
-      queryKey,
-      ticket,
-      binding,
-      signal,
-      dependencies: runtime.getExecutorDependencies(),
-    }))
-  );
+  if (reused.hit) {
+    return reused.value;
+  }
+  return await executeFoundLocationsRead({
+    queryClient: activeClient,
+    queryKey,
+    ticket,
+    binding,
+    signal,
+    dependencies: runtime.getExecutorDependencies(),
+  });
+}
+
+function _createExplicitRefetchBehavior<Data>(): CatalogQuery<Data>["behavior"] {
+  return {
+    onFetch: (context, query) => {
+      const isExplicitRefetch = context.fetchOptions !== undefined;
+      const originalFetchFn = context.fetchFn;
+      context.fetchFn = () => {
+        LocationSnapshots.setExplicitRefetch({
+          query,
+          isExplicitRefetch,
+        });
+        return originalFetchFn();
+      };
+    },
+  };
 }
 
 function _buildSharedCatalogQuery<Data>(
@@ -302,15 +275,13 @@ function _buildSharedCatalogQuery<Data>(
     queryKey,
     meta: { persist: false },
     structuralSharing: false,
-    staleTime: (query) => {
-      return _computeBuilderStaleTime({
-        queryClient: activeClient,
-        query,
-        kind,
-        datasetId,
-        authDependencies: runtime.getAuthDependencies(),
-      });
+    // Always run `queryFn` so dataset-only readers verify live session,
+    // membership, and per-relation access before reusing any fresh snapshot.
+    staleTime: () => {
+      LocationSnapshots.ensureObserved(activeClient);
+      return Number.NEGATIVE_INFINITY;
     },
+    behavior: _createExplicitRefetchBehavior<Data>(),
     select: (data) => {
       return LocationSnapshots.selectVerifiedSnapshot({
         queryClient: activeClient,

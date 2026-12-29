@@ -238,7 +238,10 @@ export function advanceSessionGeneration(
   if (options.preserveAdoptedSyncTransition !== true) {
     scopeState.lastAdoptedSyncTransition = undefined;
   }
-  cancelResetAndRemoveLocationQueries({ queryClient: dependencies.queryClient });
+  cancelResetAndRemoveLocationQueries({
+    queryClient: dependencies.queryClient,
+    preserveAuthorizingDenial: true,
+  });
   if (options.invalidateAuthAndColumns) {
     cancelAndInvalidateAuthAndColumnQueries(dependencies.queryClient);
   }
@@ -272,7 +275,7 @@ export function revokeDatasetScope(
   cancelResetAndRemoveLocationQueries({
     queryClient: dependencies.queryClient,
     datasetId,
-    preserveAuthorizingDenial: reason === "relation-denied",
+    preserveAuthorizingDenial: true,
   });
   invalidateAndQueueDatasetCleanup({
     datasetId,

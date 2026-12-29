@@ -9,10 +9,12 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { ensureLocationSnapshotCacheObserver } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCacheObserver";
 import {
-  advanceDatasetFoundEpoch,
-  advanceDatasetSnapshotEpoch,
   cancelAndRemoveFoundQueriesForDataset,
   cancelResetAndRemoveLocationQuery,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCleanup";
+import {
+  advanceDatasetFoundEpoch,
+  advanceDatasetSnapshotEpoch,
   getDatasetFoundEpoch,
   getDatasetSnapshotEpoch,
   getInFlightRequest,
@@ -112,9 +114,10 @@ function _applyBindingTransitionOnPublish(
     queryClient: QueryClient;
     token: LocationSnapshotRequestToken;
     bindingRevision: string | null;
+    excludeFoundQuery?: Query;
   }>,
 ): Readonly<{ snapshotEpoch: number; foundEpoch: number }> {
-  const { queryClient, token, bindingRevision } = options;
+  const { queryClient, token, bindingRevision, excludeFoundQuery } = options;
   let snapshotEpoch = token.snapshotEpoch;
   let foundEpoch = token.foundEpoch;
   const previousRevision =
@@ -127,7 +130,7 @@ function _applyBindingTransitionOnPublish(
     cancelAndRemoveFoundQueriesForDataset({
       queryClient,
       datasetId: token.ticket.datasetId,
-      preserveEmptyBootstrapFetch: !revisionChanged,
+      excludeQuery: excludeFoundQuery,
     });
     if (revisionChanged) {
       snapshotEpoch = advanceDatasetSnapshotEpoch(token.ticket.datasetId);
@@ -331,15 +334,25 @@ export function stageLocationSnapshotPublication<
     token: LocationSnapshotRequestToken;
     snapshotValue: Value;
     bindingRevision: string | null;
+    fetchedAt?: number;
+    excludeFoundQuery?: Query;
   }>,
 ): Value {
-  const { queryClient, token, snapshotValue, bindingRevision } = options;
+  const {
+    queryClient,
+    token,
+    snapshotValue,
+    bindingRevision,
+    fetchedAt,
+    excludeFoundQuery,
+  } = options;
   const nextEpochs =
     token.kind === "binding"
       ? _applyBindingTransitionOnPublish({
           queryClient,
           token,
           bindingRevision,
+          excludeFoundQuery,
         })
       : { snapshotEpoch: token.snapshotEpoch, foundEpoch: token.foundEpoch };
 
@@ -353,6 +366,7 @@ export function stageLocationSnapshotPublication<
       foundEpoch: nextEpochs.foundEpoch,
       bindingRevision,
       requestId: token.requestId,
+      fetchedAt: fetchedAt ?? Date.now(),
       snapshotValue,
     },
   });

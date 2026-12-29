@@ -10,7 +10,7 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import type { Query, QueryKey } from "@tanstack/react-query";
+import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 
 /** Identifies which location catalog entity a snapshot proof protects. */
 export type LocationSnapshotKind = "binding" | "found";
@@ -36,6 +36,7 @@ export type LocationSnapshotProof = Readonly<{
   bindingRevision: string | null;
   dataUpdateCount: number;
   requestId: number;
+  fetchedAt: number;
   snapshotValue: LocationSnapshotValue;
 }>;
 
@@ -48,6 +49,7 @@ export type PendingLocationSnapshot = Readonly<{
   foundEpoch: number;
   bindingRevision: string | null;
   requestId: number;
+  fetchedAt: number;
   snapshotValue: LocationSnapshotValue;
 }>;
 
@@ -74,4 +76,16 @@ export type LocationSnapshotRequestToken = Readonly<{
   foundEpoch: number;
   bindingRevision: string | null;
   priorValidProof: LocationSnapshotProof | undefined;
+}>;
+
+/** Pre-token guard checked before discarding a dataset-only builder Query. */
+export type LocationBuilderDiscardGuard = Readonly<{
+  queryClient: QueryClient;
+  queryKey: QueryKey;
+  liveQuery: Query | undefined;
+  kind: LocationSnapshotKind;
+  datasetId: Dataset.Id;
+  guardRequestId: number;
+  snapshotEpoch: number;
+  foundEpoch: number;
 }>;

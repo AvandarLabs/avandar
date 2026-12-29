@@ -4,7 +4,7 @@ import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
 import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
-import { getEffectiveDefaultStaleTime } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsAuthorization";
+import { isSnapshotProofFreshByTime } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsAuthorization";
 import {
   executeBindingRead,
   executeFoundLocationsRead,
@@ -34,6 +34,7 @@ import type {
 } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type {
+  Query,
   QueryClient,
   QueryFunctionContext,
   QueryKey,
@@ -98,8 +99,11 @@ function _readFreshVerifiedSnapshot<Data>(
   const { queryClient, kind, ticket, bindingRevision } = options;
   const prepared = LocationSnapshots.prepareQueryBeforeFetch(options);
   const expectedRevision = kind === "found" ? bindingRevision : undefined;
+  const proof =
+    prepared !== undefined ? LocationSnapshots.getProof(prepared) : undefined;
   if (
     prepared !== undefined &&
+    proof !== undefined &&
     LocationSnapshots.hasMatchingProof({
       queryClient,
       query: prepared,
@@ -107,14 +111,12 @@ function _readFreshVerifiedSnapshot<Data>(
       ticket,
       bindingRevision: expectedRevision,
     }) &&
-    !prepared.isStaleByTime(
-      getEffectiveDefaultStaleTime({ queryClient, query: prepared }),
-    )
+    isSnapshotProofFreshByTime({ queryClient, query: prepared, proof })
   ) {
     LocationReadScope.assertCurrent(ticket);
     return {
       hit: true,
-      value: LocationSnapshots.getProof(prepared)!.snapshotValue as Data,
+      value: proof.snapshotValue as Data,
     };
   }
   return { hit: false };
@@ -161,14 +163,17 @@ async function _readScopedLocationSnapshot<Data>(
       meta: { persist: false },
       structuralSharing: false,
       staleTime: (query) => {
-        return LocationSnapshots.hasMatchingProof({
-          queryClient,
-          query,
-          kind,
-          ticket,
-          bindingRevision: expectedRevision,
-        })
-          ? getEffectiveDefaultStaleTime({ queryClient, query })
+        const proof = LocationSnapshots.getProof(query);
+        return proof !== undefined &&
+          LocationSnapshots.hasMatchingProof({
+            queryClient,
+            query,
+            kind,
+            ticket,
+            bindingRevision: expectedRevision,
+          }) &&
+          isSnapshotProofFreshByTime({ queryClient, query, proof })
+          ? Number.POSITIVE_INFINITY
           : Number.NEGATIVE_INFINITY;
       },
       queryFn: executeFetch,
@@ -187,9 +192,10 @@ async function _readGeocodingBindingWithClient(
   options: Readonly<{
     ticket: Readonly<LocationReadScopeTicket>;
     queryClient: QueryClient;
+    excludeFoundQuery?: Query;
   }>,
 ): Promise<DatasetGeocodingBinding.T | null> {
-  const { ticket, queryClient } = options;
+  const { ticket, queryClient, excludeFoundQuery } = options;
   const queryKey = DatasetGeocodingBindingClient.QueryKeys.getByDatasetId({
     datasetId: ticket.datasetId,
   });
@@ -205,6 +211,7 @@ async function _readGeocodingBindingWithClient(
         queryKey,
         ticket,
         signal: context.signal,
+        excludeFoundQuery,
         dependencies: _getExecutorDependencies(),
       });
     },

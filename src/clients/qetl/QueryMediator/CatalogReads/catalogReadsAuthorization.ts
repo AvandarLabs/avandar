@@ -1,11 +1,11 @@
 /**
- * Dataset-only authorization helpers for `CatalogReads` query builders:
- * resolves workspace via authenticated `DatasetClient.getById`, verifies
- * returned dataset ID, membership, and per-dataset relation access, and
- * checks whether cached authorization lists are still fresh.
+ * Dataset-only authorization and original-fetch freshness helpers for
+ * `CatalogReads` query builders and ticket-scoped readers: resolves workspace
+ * via authenticated `DatasetClient.getById`, verifies returned dataset ID,
+ * membership, and per-dataset relation access, and evaluates snapshot
+ * freshness against original transport `fetchedAt`.
  */
 
-import { where } from "@avandar/utils";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import {
@@ -14,7 +14,6 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { runWithAuthorizingLocationQuery } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
 import { revokeDatasetScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
-import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
@@ -23,7 +22,7 @@ import type {
   LocationReadScopeTicket,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { LocationSnapshotProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
-import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 
 /** Authorization dependencies used by dataset-only `CatalogReads` builders. */
 export type DatasetOnlyAuthorizationDependencies = Readonly<{
@@ -48,67 +47,28 @@ export function getEffectiveDefaultStaleTime(
   return typeof resolved === "number" ? resolved : 0;
 }
 
-function _isQueryFreshInCache(
-  options: Readonly<{ queryClient: QueryClient; queryKey: QueryKey }>,
-): boolean {
-  const query = options.queryClient.getQueryCache().find({
-    queryKey: options.queryKey,
-  });
-  if (
-    query === undefined ||
-    query.state.status !== "success" ||
-    query.state.isInvalidated
-  ) {
-    return false;
-  }
-  const defaultStaleTime = getEffectiveDefaultStaleTime({
-    queryClient: options.queryClient,
-    query,
-  });
-  return !query.isStaleByTime(defaultStaleTime);
-}
-
 /**
- * Checks whether all three authorization queries backing a dataset-only
- * location proof are present, non-invalidated, and fresh in `queryClient`.
- * Returns `false` when custom auth overrides are installed so the builder
- * always runs its injected authorization checks before reusing cache.
+ * Reports whether `proof` is still fresh under `queryClient`'s effective
+ * `staleTime`, measured strictly from its original transport `fetchedAt`.
  */
-export function hasFreshDatasetOnlyAuthorization(
+export function isSnapshotProofFreshByTime(
   options: Readonly<{
     queryClient: QueryClient;
+    query: Query;
     proof: LocationSnapshotProof;
-    dependencies: DatasetOnlyAuthorizationDependencies;
   }>,
 ): boolean {
-  const { queryClient, proof, dependencies } = options;
-  if (
-    dependencies.getDatasetById !== undefined ||
-    dependencies.assertMembershipFn !== undefined ||
-    dependencies.assertRelationsFn !== undefined
-  ) {
-    return false;
-  }
-  const datasetByIdKey = DatasetClient.QueryKeys?.getById?.({
-    id: proof.datasetId,
+  const defaultStaleTime = getEffectiveDefaultStaleTime({
+    queryClient: options.queryClient,
+    query: options.query,
   });
-  const workspacesKey =
-    WorkspaceClient.QueryKeys?.getWorkspacesOfCurrentUser?.();
-  const workspaceDatasetsKey = DatasetClient.QueryKeys?.getAll?.(
-    where("workspace_id", "eq", proof.workspaceId),
-  );
-  if (
-    datasetByIdKey === undefined ||
-    workspacesKey === undefined ||
-    workspaceDatasetsKey === undefined
-  ) {
+  if (defaultStaleTime === Number.POSITIVE_INFINITY) {
+    return true;
+  }
+  if (defaultStaleTime <= 0) {
     return false;
   }
-  return (
-    _isQueryFreshInCache({ queryClient, queryKey: datasetByIdKey }) &&
-    _isQueryFreshInCache({ queryClient, queryKey: workspacesKey }) &&
-    _isQueryFreshInCache({ queryClient, queryKey: workspaceDatasetsKey })
-  );
+  return Date.now() - options.proof.fetchedAt < defaultStaleTime;
 }
 
 function _assertAuthBoundaryUnchanged(

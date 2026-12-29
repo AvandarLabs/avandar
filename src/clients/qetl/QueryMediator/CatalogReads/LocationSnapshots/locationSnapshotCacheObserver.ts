@@ -7,11 +7,14 @@
 
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
+  cancelAndClearQueryData,
+  cancelAndRemoveFoundQueriesForDataset,
+  clearStaleDataOnQueryError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCleanup";
+import {
   advanceAllTrackedSnapshotEpochs,
   advanceDatasetFoundEpoch,
   advanceDatasetSnapshotEpoch,
-  cancelAndClearQueryData,
-  cancelAndRemoveFoundQueriesForDataset,
   clearAllMetadataForQuery,
   clearKnownBindingRevision,
   clearLatestRequestId,
@@ -29,7 +32,6 @@ import {
   isLatestRequestId,
   setKnownBindingRevision,
   setProofForQuery,
-  withInternalQueryUpdate,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotState";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
@@ -199,6 +201,7 @@ function _buildProofFromPending(
     bindingRevision: pending.bindingRevision,
     dataUpdateCount: query.state.dataUpdateCount,
     requestId: pending.requestId,
+    fetchedAt: pending.fetchedAt,
     snapshotValue: pending.snapshotValue,
   };
 }
@@ -304,7 +307,7 @@ function _onLocationQueryUpdated(
       manual: action.manual === true,
     });
   } else if (action.type === "error") {
-    cancelAndClearQueryData({ query, markInvalidated: true, cancelFetch: false });
+    clearStaleDataOnQueryError(query);
   } else if (action.type === "setState") {
     _advanceEpochsAndInvalidate({
       datasetIds: _getAffectedDatasetIds(query),
@@ -329,16 +332,7 @@ function _onObserverAdded(
   ) {
     return;
   }
-  clearAllMetadataForQuery(query);
-  withInternalQueryUpdate(query, () => {
-    query.setState({
-      ...query.state,
-      data: undefined,
-      dataUpdatedAt: 0,
-      status: "pending",
-      isInvalidated: true,
-    });
-  });
+  cancelAndClearQueryData({ query, markInvalidated: true, cancelFetch: false });
 }
 
 function _onQueryCacheEvent(

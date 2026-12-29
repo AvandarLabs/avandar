@@ -105,6 +105,46 @@ describe.each(MODES)(
       });
       expect(await harness.readBinding(mode)).toEqual(binding);
       expect(await harness.readFound(mode)).toEqual(warmFound);
+
+      // Explicit invalidation retires warm fallback so offline loss fails cold.
+      await harness.queryClient.invalidateQueries({
+        queryKey: DatasetGeocodingBindingClient.QueryKeys.getByDatasetId({
+          datasetId: CATALOG_DATASET_1,
+        }),
+        refetchType: "none",
+      });
+      harness.setOnline(false);
+      harness.setBindingResult(async () => {
+        throw new TypeError(`Failed to fetch ${FICTION.addressText}`);
+      });
+      const postInvBindingErr = await catchRejection(harness.readBinding(mode));
+      expect((postInvBindingErr as Error).message).toBe(
+        "Failed to read location settings",
+      );
+      harness.assertNoMarkersInError(postInvBindingErr);
+
+      // Re-warm and explicitly invalidate only found locations -> cold failure offline.
+      harness.setOnline(true);
+      harness.setBindingResult(async () => {
+        return binding;
+      });
+      harness.setFoundClientOptions({ pages: [[ROW_1, ROW_2], []] });
+      expect(await harness.readFound(mode)).toEqual(warmFound);
+      await harness.queryClient.invalidateQueries({
+        queryKey: GeocodedAddressClient.QueryKeys.getAllByDatasetId({
+          datasetId: CATALOG_DATASET_1,
+        }),
+        refetchType: "none",
+      });
+      harness.setOnline(false);
+      harness.setFoundClientOptions({
+        webError: new TypeError(`Failed to fetch ${FICTION.matchedLabel}`),
+      });
+      const postInvFoundErr = await catchRejection(harness.readFound(mode));
+      expect((postInvFoundErr as Error).message).toBe(
+        "Failed to read found locations",
+      );
+      harness.assertNoMarkersInError(postInvFoundErr);
     });
 
     it.each([

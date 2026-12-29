@@ -4,6 +4,12 @@ import {
   promotePendingPublicationIfValid,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCacheObserver";
 import {
+  cancelAndRemoveFoundQueriesForDataset,
+  captureBuilderDiscardGuard,
+  discardBuilderQueryIfOwned,
+  discardLocationQueryIfOwned,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCleanup";
+import {
   assertLocationSnapshotRequestCurrent,
   beginLocationSnapshotRequest,
   hasMatchingSnapshotProof,
@@ -11,14 +17,13 @@ import {
   stageLocationSnapshotPublication,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotGuards";
 import {
-  cancelAndClearQueryData,
-  cancelAndRemoveFoundQueriesForDataset,
-  consumePendingAuthReverify,
+  consumeExplicitRefetchForQuery,
   deleteInFlightRequest,
   getInFlightRequest,
   getProofForQuery,
-  markPendingAuthReverify,
   resetLocationSnapshotStateForTest,
+  runWithFoundBuilderBootstrap,
+  setExplicitRefetchForQuery,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotState";
 import {
   getGeocodingBindingRevision,
@@ -31,13 +36,14 @@ import type {
   LocationSnapshotKind,
   LocationSnapshotRequestToken,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
-import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 export {
   EMPTY_FOUND_LOCATIONS,
   getGeocodingBindingRevision,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotValidation";
 export type {
+  LocationBuilderDiscardGuard,
   LocationSnapshotKind,
   LocationSnapshotProof,
   LocationSnapshotRequestToken,
@@ -102,19 +108,18 @@ export const LocationSnapshots = {
   assertRequestCurrent: assertLocationSnapshotRequestCurrent,
   /** Stages a verified frozen snapshot for synchronous promotion on `setData`. */
   stagePublication: stageLocationSnapshotPublication,
-  /** Discards stale cached data and proofs on an unsafe failure. */
-  discardOnUnsafeFailure: (
-    options: Readonly<{ query: Query | undefined }>,
-  ): void => {
-    if (options.query === undefined) {
-      return;
-    }
-    cancelAndClearQueryData({
-      query: options.query,
-      markInvalidated: true,
-      cancelFetch: false,
-    });
-  },
+  /** Discards stale cached data and proofs only if `token` still owns the Query. */
+  discardOnUnsafeFailure: discardLocationQueryIfOwned,
+  /** Discards stale data on pre-token builder failure only if `guard` still owns the Query. */
+  discardBuilderOnUnsafeFailure: discardBuilderQueryIfOwned,
+  /** Captures a pre-token monotone guard for a dataset-only builder attempt. */
+  captureBuilderDiscardGuard,
+  /** Runs a binding lookup while protecting an active found query from bootstrap cleanup. */
+  runWithFoundBuilderBootstrap,
+  /** Records whether an upcoming builder fetch on `query` is an explicit refetch. */
+  setExplicitRefetch: setExplicitRefetchForQuery,
+  /** Consumes and returns whether the current builder fetch is an explicit refetch. */
+  consumeExplicitRefetch: consumeExplicitRefetchForQuery,
   /** Removes any mismatched found query when a dataset is confirmed unbound. */
   clearFoundQueriesForUnboundDataset: (
     options: Readonly<{ queryClient: QueryClient; datasetId: Dataset.Id }>,
@@ -128,10 +133,6 @@ export const LocationSnapshots = {
       deleteInFlightRequest(token.liveQuery);
     }
   },
-  /** Flags a fresh query for dataset-only auth verification before reuse. */
-  markPendingAuthReverify,
-  /** Consumes a pending auth re-verification flag inside `queryFn`. */
-  consumePendingAuthReverify,
   /** Resets module snapshot state between tests. */
   resetForTest: resetLocationSnapshotStateForTest,
 };

@@ -1,7 +1,8 @@
 /**
- * Shared transport, validation, transient offline fallback, and unsafe-failure
- * discard executors backing both ticket-scoped and dataset-only `CatalogReads`
- * entry points without recursive `fetchQuery` calls.
+ * Shared transport, validation, transient offline fallback, and guarded
+ * unsafe-failure discard executors backing both ticket-scoped and
+ * dataset-only `CatalogReads` entry points without recursive `fetchQuery`
+ * calls.
  */
 
 import {
@@ -19,7 +20,7 @@ import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocoding
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { LocationSnapshotRequestToken } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 
 /** Transport collaborators invoked by the shared location read executors. */
 export type LocationExecutorDependencies = Readonly<{
@@ -38,6 +39,7 @@ export type ExecuteBindingReadOptions = Readonly<{
   queryKey: QueryKey;
   ticket: Readonly<LocationReadScopeTicket>;
   signal?: AbortSignal;
+  excludeFoundQuery?: Query;
   dependencies: LocationExecutorDependencies;
 }>;
 
@@ -51,7 +53,7 @@ export type ExecuteFoundLocationsReadOptions = Readonly<{
   dependencies: LocationExecutorDependencies;
 }>;
 
-/** Inputs for re-staging a verified fresh snapshot after auth re-check. */
+/** Inputs for re-staging a verified fresh snapshot after auth verification. */
 export type ReuseVerifiedSnapshotOptions<
   Value extends DatasetGeocodingBinding.T | null | GeocodedAddress.T[],
 > = Readonly<{
@@ -60,6 +62,7 @@ export type ReuseVerifiedSnapshotOptions<
   kind: "binding" | "found";
   ticket: Readonly<LocationReadScopeTicket>;
   bindingRevision: string | null;
+  fetchedAt: number;
   value: Value;
   signal?: AbortSignal;
 }>;
@@ -70,20 +73,22 @@ type FallbackOrThrowOptions = Readonly<{
   token: LocationSnapshotRequestToken;
   signal: AbortSignal | undefined;
   isTransientTransportError: boolean;
+  excludeFoundQuery?: Query;
 }>;
 
 function _attachAbortCleanup(
   options: Readonly<{
+    queryClient: QueryClient;
     signal: AbortSignal | undefined;
     token: LocationSnapshotRequestToken;
   }>,
 ): () => void {
-  const { signal, token } = options;
+  const { queryClient, signal, token } = options;
   if (signal === undefined) {
     return () => {};
   }
   const onAbort = () => {
-    LocationSnapshots.discardOnUnsafeFailure({ query: token.liveQuery });
+    LocationSnapshots.discardOnUnsafeFailure({ queryClient, token });
   };
   if (signal.aborted) {
     onAbort();
@@ -116,17 +121,19 @@ function _canFallbackAfterError(options: FallbackOrThrowOptions): boolean {
 function _fallbackOrThrowUnsafe<
   Value extends DatasetGeocodingBinding.T | null | GeocodedAddress.T[],
 >(options: FallbackOrThrowOptions): Value {
-  const { error, queryClient, token } = options;
+  const { error, queryClient, token, excludeFoundQuery } = options;
   if (_canFallbackAfterError(options)) {
-    const priorValue = token.priorValidProof!.snapshotValue as Value;
+    const prior = token.priorValidProof!;
     return LocationSnapshots.stagePublication({
       queryClient,
       token,
-      snapshotValue: priorValue,
-      bindingRevision: token.priorValidProof!.bindingRevision,
+      snapshotValue: prior.snapshotValue as Value,
+      bindingRevision: prior.bindingRevision,
+      fetchedAt: prior.fetchedAt,
+      excludeFoundQuery,
     });
   }
-  LocationSnapshots.discardOnUnsafeFailure({ query: token.liveQuery });
+  LocationSnapshots.discardOnUnsafeFailure({ queryClient, token });
   if (!LocationReadScope.isCurrent(token.ticket)) {
     LocationReadScope.assertCurrent(token.ticket);
   }
@@ -153,7 +160,14 @@ async function _fetchAndStageBinding(
   options: ExecuteBindingReadOptions &
     Readonly<{ token: LocationSnapshotRequestToken }>,
 ): Promise<DatasetGeocodingBinding.T | null> {
-  const { queryClient, token, signal, dependencies, ticket } = options;
+  const {
+    queryClient,
+    token,
+    signal,
+    dependencies,
+    ticket,
+    excludeFoundQuery,
+  } = options;
   LocationSnapshots.assertRequestCurrent({ queryClient, token, signal });
   const raw = await dependencies.readBindingByDatasetId({
     datasetId: ticket.datasetId,
@@ -168,6 +182,8 @@ async function _fetchAndStageBinding(
     token,
     snapshotValue: frozen,
     bindingRevision: getGeocodingBindingRevision(frozen),
+    fetchedAt: Date.now(),
+    excludeFoundQuery,
   });
 }
 
@@ -179,7 +195,7 @@ async function _fetchAndStageBinding(
 export async function executeBindingRead(
   options: ExecuteBindingReadOptions,
 ): Promise<DatasetGeocodingBinding.T | null> {
-  const { queryClient, queryKey, ticket, signal, dependencies } = options;
+  const { queryClient, queryKey, ticket, signal, excludeFoundQuery } = options;
   const token = LocationSnapshots.beginRequest({
     queryClient,
     queryKey,
@@ -187,7 +203,7 @@ export async function executeBindingRead(
     ticket,
     bindingRevision: null,
   });
-  const detachAbort = _attachAbortCleanup({ signal, token });
+  const detachAbort = _attachAbortCleanup({ queryClient, signal, token });
   try {
     return await _fetchAndStageBinding({ ...options, token });
   } catch (error) {
@@ -196,10 +212,11 @@ export async function executeBindingRead(
       queryClient,
       token,
       signal,
+      excludeFoundQuery,
       isTransientTransportError: _isTransientBindingTransportLoss({
         ticket,
         error,
-        isOnline: dependencies.isOnline,
+        isOnline: options.dependencies.isOnline,
       }),
     });
   } finally {
@@ -230,11 +247,16 @@ export function executeUnboundFoundLocationsRead(
   });
   try {
     LocationSnapshots.assertRequestCurrent({ queryClient, token, signal });
+    const fetchedAt =
+      token.priorValidProof?.bindingRevision === null
+        ? token.priorValidProof.fetchedAt
+        : Date.now();
     return LocationSnapshots.stagePublication({
       queryClient,
       token,
       snapshotValue: EMPTY_FOUND_LOCATIONS,
       bindingRevision: null,
+      fetchedAt,
     });
   } finally {
     LocationSnapshots.finishRequest(token);
@@ -266,6 +288,7 @@ async function _fetchAndStageFoundRows(
     token,
     snapshotValue: frozenRows,
     bindingRevision: options.bindingRevision,
+    fetchedAt: Date.now(),
   });
 }
 
@@ -290,7 +313,7 @@ export async function executeFoundLocationsRead(
     ticket,
     bindingRevision,
   });
-  const detachAbort = _attachAbortCleanup({ signal, token });
+  const detachAbort = _attachAbortCleanup({ queryClient, signal, token });
   try {
     return await _fetchAndStageFoundRows({
       ...options,
@@ -315,14 +338,23 @@ export async function executeFoundLocationsRead(
 }
 
 /**
- * Re-stages an already verified, fresh snapshot after a dataset-only auth
- * re-verification succeeds without performing a duplicate network request.
+ * Re-stages an already verified, fresh snapshot after dataset-only
+ * authorization succeeds without performing a duplicate network request or
+ * extending the original transport `fetchedAt` timestamp.
  */
 export function reuseVerifiedFreshSnapshot<
   Value extends DatasetGeocodingBinding.T | null | GeocodedAddress.T[],
 >(options: ReuseVerifiedSnapshotOptions<Value>): Value {
-  const { queryClient, queryKey, kind, ticket, bindingRevision, value, signal } =
-    options;
+  const {
+    queryClient,
+    queryKey,
+    kind,
+    ticket,
+    bindingRevision,
+    fetchedAt,
+    value,
+    signal,
+  } = options;
   const token = LocationSnapshots.beginRequest({
     queryClient,
     queryKey,
@@ -337,6 +369,7 @@ export function reuseVerifiedFreshSnapshot<
       token,
       snapshotValue: value,
       bindingRevision,
+      fetchedAt,
     });
   } finally {
     LocationSnapshots.finishRequest(token);

@@ -1,6 +1,6 @@
 /**
- * WeakMap-backed proof storage, per-dataset snapshot epochs, request IDs,
- * and query cleanup primitives backing `LocationSnapshots`.
+ * WeakMap-backed proof storage, per-dataset snapshot epochs, monotone request
+ * watermarks, and builder-bootstrap tracking backing `LocationSnapshots`.
  */
 
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -13,7 +13,7 @@ import type {
   LocationSnapshotProof,
   PendingLocationSnapshot,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
-import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
+import type { Query, QueryKey } from "@tanstack/react-query";
 
 const BINDING_CLIENT_PREFIX = "DatasetGeocodingBindingClient";
 const FOUND_CLIENT_PREFIX = "GeocodedAddressClient";
@@ -22,13 +22,15 @@ const COLUMN_CLIENT_PREFIX = "DatasetColumnClient";
 const proofByQuery = new WeakMap<Query, LocationSnapshotProof>();
 const pendingPublicationByQuery = new WeakMap<Query, PendingLocationSnapshot>();
 const inFlightRequestByQuery = new WeakMap<Query, InFlightLocationRequest>();
-const pendingAuthReverifyByQuery = new WeakSet<Query>();
+const explicitRefetchByQuery = new WeakMap<Query, boolean>();
+const activeFoundBuilderBootstrapQueries = new WeakSet<Query>();
 const internalStateUpdates = new WeakSet<Query>();
 
 const datasetSnapshotEpochById = new Map<Dataset.Id, number>();
 const datasetFoundEpochById = new Map<Dataset.Id, number>();
 const knownBindingRevisionByDatasetId = new Map<Dataset.Id, string | null>();
 const latestRequestIdBySlot = new Map<string, number>();
+const latestBuilderAttemptIdBySlot = new Map<string, number>();
 
 let requestSequence = 0;
 
@@ -140,6 +142,7 @@ export function advanceAllTrackedSnapshotEpochs(): void {
   });
   knownBindingRevisionByDatasetId.clear();
   latestRequestIdBySlot.clear();
+  latestBuilderAttemptIdBySlot.clear();
 }
 
 /** Allocates a monotonically increasing request ID for location reads. */
@@ -159,6 +162,13 @@ export function setLatestRequestId(
   latestRequestIdBySlot.set(_slotKey(options), options.requestId);
 }
 
+/** Returns the latest recorded executor request ID for `(kind, datasetId)`. */
+export function getLatestRequestId(
+  options: Readonly<{ kind: LocationSnapshotKind; datasetId: Dataset.Id }>,
+): number | undefined {
+  return latestRequestIdBySlot.get(_slotKey(options));
+}
+
 /** Reports whether `requestId` still matches the latest request watermark. */
 export function isLatestRequestId(
   options: Readonly<{
@@ -170,11 +180,31 @@ export function isLatestRequestId(
   return latestRequestIdBySlot.get(_slotKey(options)) === options.requestId;
 }
 
-/** Clears any recorded active request ID for `(kind, datasetId)`. */
+/** Records the latest pre-token builder attempt ID for `(kind, datasetId)`. */
+export function setLatestBuilderAttemptId(
+  options: Readonly<{
+    kind: LocationSnapshotKind;
+    datasetId: Dataset.Id;
+    requestId: number;
+  }>,
+): void {
+  latestBuilderAttemptIdBySlot.set(_slotKey(options), options.requestId);
+}
+
+/** Returns the latest pre-token builder attempt ID for `(kind, datasetId)`. */
+export function getLatestBuilderAttemptId(
+  options: Readonly<{ kind: LocationSnapshotKind; datasetId: Dataset.Id }>,
+): number | undefined {
+  return latestBuilderAttemptIdBySlot.get(_slotKey(options));
+}
+
+/** Clears any recorded active request and builder IDs for `(kind, datasetId)`. */
 export function clearLatestRequestId(
   options: Readonly<{ kind: LocationSnapshotKind; datasetId: Dataset.Id }>,
 ): void {
-  latestRequestIdBySlot.delete(_slotKey(options));
+  const key = _slotKey(options);
+  latestRequestIdBySlot.delete(key);
+  latestBuilderAttemptIdBySlot.delete(key);
 }
 
 /** Returns the binding revision currently cached for `datasetId`, if any. */
@@ -235,7 +265,7 @@ export function clearAllMetadataForQuery(query: Query): void {
   proofByQuery.delete(query);
   pendingPublicationByQuery.delete(query);
   inFlightRequestByQuery.delete(query);
-  pendingAuthReverifyByQuery.delete(query);
+  explicitRefetchByQuery.delete(query);
   LocationReadScope.clearQueryScope(query);
 }
 
@@ -277,102 +307,38 @@ export function deleteInFlightRequest(query: Query): void {
   inFlightRequestByQuery.delete(query);
 }
 
-/** Marks that `query` needs auth verification even though its snapshot is fresh. */
-export function markPendingAuthReverify(query: Query): void {
-  pendingAuthReverifyByQuery.add(query);
-}
-
-/** Consumes and returns whether `query` was flagged for auth re-verification. */
-export function consumePendingAuthReverify(query: Query): boolean {
-  const hadFlag = pendingAuthReverifyByQuery.has(query);
-  pendingAuthReverifyByQuery.delete(query);
-  return hadFlag;
-}
-
-/** Cancels any active fetch and clears data/proofs without removing `query`. */
-export function cancelAndClearQueryData(
-  options: Readonly<{
-    query: Query;
-    markInvalidated: boolean;
-    cancelFetch: boolean;
-  }>,
+/** Records whether the upcoming builder invocation on `query` is an explicit refetch. */
+export function setExplicitRefetchForQuery(
+  options: Readonly<{ query: Query; isExplicitRefetch: boolean }>,
 ): void {
-  const { query, markInvalidated, cancelFetch } = options;
-  clearAllMetadataForQuery(query);
-  withInternalQueryUpdate(query, () => {
-    if (cancelFetch && query.state.fetchStatus !== "idle") {
-      void query.cancel({ revert: false, silent: true });
-    }
-    if (
-      query.state.data !== undefined ||
-      (cancelFetch && query.state.fetchStatus !== "idle")
-    ) {
-      query.setState({
-        ...query.state,
-        data: undefined,
-        dataUpdatedAt: 0,
-        status: "pending",
-        isInvalidated: markInvalidated ? true : query.state.isInvalidated,
-        fetchStatus: cancelFetch ? "idle" : query.state.fetchStatus,
-      });
-    }
-  });
+  explicitRefetchByQuery.set(options.query, options.isExplicitRefetch);
 }
 
-/** Cancels, clears, and removes `query` from `queryClient`'s cache. */
-export function cancelResetAndRemoveLocationQuery(
-  options: Readonly<{ queryClient: QueryClient; query: Query }>,
-): void {
-  const { queryClient, query } = options;
-  clearAllMetadataForQuery(query);
-  withInternalQueryUpdate(query, () => {
-    void query.cancel({ revert: false, silent: true });
-    query.setState({
-      ...query.state,
-      data: undefined,
-      dataUpdatedAt: 0,
-      status: "pending",
-      fetchStatus: "idle",
-    });
-  });
-  queryClient.getQueryCache().remove(query);
+/** Consumes and returns whether the active builder fetch is an explicit refetch. */
+export function consumeExplicitRefetchForQuery(query: Query): boolean {
+  const isExplicitRefetch = explicitRefetchByQuery.get(query) === true;
+  explicitRefetchByQuery.delete(query);
+  return isExplicitRefetch;
 }
 
-/** Cancels and removes matching found-location queries for `datasetId`. */
-export function cancelAndRemoveFoundQueriesForDataset(
-  options: Readonly<{
-    queryClient: QueryClient;
-    datasetId?: Dataset.Id;
-    preserveEmptyBootstrapFetch?: boolean;
-  }>,
-): void {
-  const { queryClient, datasetId, preserveEmptyBootstrapFetch } = options;
-  queryClient
-    .getQueryCache()
-    .findAll({ queryKey: [FOUND_CLIENT_PREFIX] })
-    .filter((query) => {
-      if (
-        preserveEmptyBootstrapFetch === true &&
-        query.state.fetchStatus !== "idle" &&
-        query.state.data === undefined &&
-        inFlightRequestByQuery.get(query) === undefined
-      ) {
-        return false;
-      }
-      if (datasetId === undefined) {
-        return true;
-      }
-      const keyIds = getDatasetIdsFromQueryKey(query.queryKey);
-      const proofDatasetId = proofByQuery.get(query)?.datasetId;
-      return (
-        proofDatasetId === datasetId ||
-        keyIds.length === 0 ||
-        keyIds.includes(datasetId)
-      );
-    })
-    .forEach((query) => {
-      cancelResetAndRemoveLocationQuery({ queryClient, query });
-    });
+/** Marks an active found query while it resolves its binding inside a builder. */
+export async function runWithFoundBuilderBootstrap<T>(
+  options: Readonly<{ query: Query | undefined; run: () => Promise<T> }>,
+): Promise<T> {
+  if (options.query === undefined) {
+    return await options.run();
+  }
+  activeFoundBuilderBootstrapQueries.add(options.query);
+  try {
+    return await options.run();
+  } finally {
+    activeFoundBuilderBootstrapQueries.delete(options.query);
+  }
+}
+
+/** Reports whether `query` is currently bootstrapping its binding inside a found builder. */
+export function isActiveFoundBuilderBootstrapQuery(query: Query): boolean {
+  return activeFoundBuilderBootstrapQueries.has(query);
 }
 
 /** Resets all snapshot epoch and revision tracking between unit tests. */
@@ -381,5 +347,6 @@ export function resetLocationSnapshotStateForTest(): void {
   datasetFoundEpochById.clear();
   knownBindingRevisionByDatasetId.clear();
   latestRequestIdBySlot.clear();
+  latestBuilderAttemptIdBySlot.clear();
   requestSequence = 0;
 }
