@@ -136,4 +136,17 @@ describe("propNotEq", () => {
     // @ts-expect-error -- a string never equals a number
     rows.filter(propNotEq("items.0.name", 1));
   });
+
+  it("narrows a union of a literal and an object", () => {
+    type Row = { k: "a"; a: 1 } | { k: { z: number }; b: 2 };
+    const rows: Row[] = [
+      { k: "a", a: 1 },
+      { k: { z: 1 }, b: 2 },
+    ];
+
+    const others = rows.filter(propNotEq("k", "a"));
+
+    expect(others).toEqual([{ k: { z: 1 }, b: 2 }]);
+    expectTypeOf(others).toEqualTypeOf<Array<{ k: { z: number }; b: 2 }>>();
+  });
 });

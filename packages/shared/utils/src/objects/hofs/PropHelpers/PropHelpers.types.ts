@@ -1,6 +1,6 @@
 import type { ObjectPaths } from "@utils/objects/ObjectPaths/ObjectPaths.types.ts";
 import type { IsSingleLiteral } from "@utils/types/IsSingleLiteral/IsSingleLiteral.types.ts";
-import type { IsAny } from "type-fest";
+import type { IsAny, Primitive } from "type-fest";
 
 declare const MISSING_PATH: unique symbol;
 type MissingPath = { readonly [MISSING_PATH]: true };
@@ -145,6 +145,15 @@ type SamePrimitiveKind<A, B> = [A] extends [string]
           : false
         : false;
 
+/** True when a primitive is compared with an object that is not a brand. */
+type IsPrimitiveAgainstObject<P, Value> = [Value] extends [Primitive]
+  ? [P] extends [Primitive]
+    ? false
+    : [P] extends [object]
+      ? true
+      : false
+  : false;
+
 type CanOverlap<P, Value> = true extends (
   P extends unknown
     ? IsAny<P> extends true
@@ -167,7 +176,9 @@ type CanOverlap<P, Value> = true extends (
                     : false
                   : false
                 : false
-              : true
+              : IsPrimitiveAgainstObject<P, Value> extends true
+                ? false
+                : true
     : never
 )
   ? true

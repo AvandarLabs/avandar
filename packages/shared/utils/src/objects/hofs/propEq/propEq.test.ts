@@ -153,4 +153,23 @@ describe("propEq", () => {
     // @ts-expect-error -- a string never equals a number
     rows.filter(propEq("items.0.name", 1));
   });
+
+  it("narrows a union of a literal and an object", () => {
+    type Row =
+      | { k: "a"; a: 1 }
+      | { k: { z: number }; b: 2 }
+      | { k: Date; c: 3 };
+    const rows: Row[] = [
+      { k: "a", a: 1 },
+      { k: { z: 1 }, b: 2 },
+    ];
+    const sized: Array<{ k: "a"; a: 1 } | { k: { length: number }; b: 2 }> = [];
+
+    const matches = rows.filter(propEq("k", "a"));
+
+    expect(matches).toEqual([{ k: "a", a: 1 }]);
+    expectTypeOf(matches).toEqualTypeOf<Array<{ k: "a"; a: 1 }>>();
+    // A string has a length, so the second member can hold "a" too.
+    expectTypeOf(sized.filter(propEq("k", "a"))).toEqualTypeOf<typeof sized>();
+  });
 });
