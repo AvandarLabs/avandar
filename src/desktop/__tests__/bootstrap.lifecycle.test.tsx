@@ -20,6 +20,7 @@ import {
   makeDeferred,
   makeHostSnapshot,
   makeMockDesktopHost,
+  makeRetryablePartError,
   makeSinglePartState,
   mountStyleNonceElement,
   resetDesktopDom,
@@ -50,15 +51,9 @@ const hostController = makeMockDesktopHost();
 async function _bootDesktop(
   snapshot: HostSnapshot = makeHostSnapshot({ seq: 1 }),
 ): Promise<void> {
-  hostController.setSnapshotHandler(async () => {
-    return snapshot;
-  });
-  await act(async () => {
-    await startDesktop();
-  });
-  await waitFor(() => {
-    expect(screen.getByRole("main")).toBeInTheDocument();
-  });
+  hostController.setSnapshotHandler(async () => { return snapshot; });
+  await act(async () => { await startDesktop(); });
+  await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
 }
 
 async function _emitClose(options: {
@@ -89,9 +84,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => {
-    stopDesktop();
-  });
+  await act(async () => { stopDesktop(); });
   await activateLocale("en");
   resetDesktopDom();
 });
@@ -186,7 +179,13 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
       part: "database",
       state: "failed",
     });
-    await _bootDesktop(makeHostSnapshot({ seq: 1, parts: failedParts }));
+    await _bootDesktop(
+      makeHostSnapshot({
+        seq: 1,
+        parts: failedParts,
+        partErrors: { database: makeRetryablePartError() },
+      }),
+    );
 
     const browserButton = screen.getByRole("button", {
       name: "Continue in your browser",
@@ -222,7 +221,7 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
     });
     expect(retryButton).toHaveFocus();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Local storage could not start",
+      "Could not open local storage",
     );
   });
 

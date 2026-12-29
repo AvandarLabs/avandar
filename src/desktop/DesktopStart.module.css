@@ -155,12 +155,6 @@
   background-color: var(--mantine-primary-color, #1563fe);
 }
 
-.diagnosticCode {
-  font-family: ui-monospace, monospace;
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
-
 @keyframes desktop-slate-enter {
   from {
     opacity: 0;

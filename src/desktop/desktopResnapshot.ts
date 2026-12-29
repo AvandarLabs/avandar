@@ -1,19 +1,21 @@
 /**
- * Bounded resnapshot retry helper for `bootstrap.ts` when incoming host events
- * skip sequence numbers or a snapshot request transiently fails.
+ * Bounded resnapshot retry and gap-event deferral helpers for `bootstrap.ts`
+ * when incoming host events skip sequence numbers or snapshots fail.
  */
 
+import { syncDesktopPartDiagnosticsFromSnapshot } from "./desktopDiagnostics";
 import { fetchValidatedHostSnapshot } from "./desktopHostRuntime";
 import {
   applyHostSnapshot,
-  getRetainedPartErrorCodesFromSnapshot,
+  getRetainedPartRetryStatesFromSnapshot,
 } from "./hostEventReconciler";
 import type {
-  DesktopDiagnosticCode,
   HostReconcilerState,
+  PartRetryUiState,
 } from "./hostEventReconciler";
 import type {
   HostClosePayload,
+  HostEvent,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
 
@@ -22,9 +24,10 @@ export type DesktopResnapshotSession = {
   disposed: boolean;
   reconciler?: HostReconcilerState;
   pendingClose?: HostClosePayload;
+  hasCloseReplyError: boolean;
   deferredGapClose?: HostClosePayload;
   hasDeferredGapAbout: boolean;
-  partErrorCodes: Partial<Record<Part, DesktopDiagnosticCode>>;
+  partRetryStates: Partial<Record<Part, PartRetryUiState>>;
   isResnapshotting: boolean;
   hasPendingResnapshot: boolean;
   resnapshotRetryCount: number;
@@ -41,6 +44,7 @@ const RESNAPSHOT_BACKOFF_MS = 10;
 function _flushDeferredGapIntents(session: DesktopResnapshotSession): void {
   if (session.deferredGapClose !== undefined) {
     session.pendingClose = session.deferredGapClose;
+    session.hasCloseReplyError = false;
     session.deferredGapClose = undefined;
   }
   if (session.hasDeferredGapAbout) {
@@ -67,6 +71,37 @@ function _scheduleResnapshotRetry(session: DesktopResnapshotSession): void {
   }, RESNAPSHOT_BACKOFF_MS * attempt);
 }
 
+function _applyResnapshotResult(options: {
+  session: DesktopResnapshotSession;
+  previousLastSeq: number;
+  result: ReturnType<typeof applyHostSnapshot>;
+}): ResnapshotOutcome {
+  const { session, previousLastSeq, result } = options;
+  session.reconciler = result.state;
+  const advanced = result.applied && result.state.lastSeq > previousLastSeq;
+  session.partRetryStates = advanced
+    ? {}
+    : getRetainedPartRetryStatesFromSnapshot({
+        partRetryStates: session.partRetryStates,
+        snapshot: result.state.snapshot,
+      });
+  if (result.applied) {
+    syncDesktopPartDiagnosticsFromSnapshot(result.state.snapshot);
+  }
+  if (!result.needsResnapshot) {
+    session.resnapshotRetryCount = 0;
+    _flushDeferredGapIntents(session);
+    session.renderStart?.();
+    return "settled";
+  }
+  session.renderStart?.();
+  if (result.state.lastSeq > previousLastSeq) {
+    session.resnapshotRetryCount = 0;
+    return "immediate";
+  }
+  return "backoff";
+}
+
 async function _attemptResnapshotFetch(
   session: DesktopResnapshotSession,
 ): Promise<ResnapshotOutcome> {
@@ -83,21 +118,13 @@ async function _attemptResnapshotFetch(
       state: session.reconciler,
       snapshot: freshSnapshot,
     });
-    session.reconciler = result.state;
-    session.partErrorCodes = getRetainedPartErrorCodesFromSnapshot({
-      partErrorCodes: session.partErrorCodes,
-      snapshot: result.state.snapshot,
+    const outcome = _applyResnapshotResult({
+      session,
+      previousLastSeq,
+      result,
     });
-    if (!result.needsResnapshot) {
-      session.resnapshotRetryCount = 0;
-      _flushDeferredGapIntents(session);
-      session.renderStart?.();
-      return "settled";
-    }
-    session.renderStart?.();
-    if (result.state.lastSeq > previousLastSeq) {
-      session.resnapshotRetryCount = 0;
-      return "immediate";
+    if (outcome !== "backoff") {
+      return outcome;
     }
   } catch {
     // Fall through to bounded backoff retry below.
@@ -115,6 +142,44 @@ export function clearDesktopResnapshotTimer(
   if (session.resnapshotTimer !== undefined) {
     clearTimeout(session.resnapshotTimer);
     session.resnapshotTimer = undefined;
+  }
+}
+
+/** Resets all reconciler, close, retry, and resnapshot fields on `session`. */
+export function resetDesktopResnapshotState(
+  session: DesktopResnapshotSession,
+): void {
+  clearDesktopResnapshotTimer(session);
+  session.reconciler = undefined;
+  session.pendingClose = undefined;
+  session.hasCloseReplyError = false;
+  session.deferredGapClose = undefined;
+  session.hasDeferredGapAbout = false;
+  session.isResnapshotting = false;
+  session.hasPendingResnapshot = false;
+  session.resnapshotRetryCount = 0;
+  session.partRetryStates = {};
+  session.renderStart = undefined;
+}
+
+/** Defers a gapped close or About event and starts or queues a resnapshot. */
+export function deferGapEventAndResnapshot(options: {
+  session: DesktopResnapshotSession;
+  event: HostEvent;
+}): void {
+  const { session, event } = options;
+  if (event.kind === "close") {
+    session.deferredGapClose = event.payload;
+  } else if (event.kind === "menu" && event.payload.action === "about") {
+    session.hasDeferredGapAbout = true;
+  }
+  if (session.isResnapshotting) {
+    session.hasPendingResnapshot = true;
+    return;
+  }
+  if (session.resnapshotTimer === undefined) {
+    session.resnapshotRetryCount = 0;
+    void runDesktopResnapshot(session);
   }
 }
 

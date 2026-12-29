@@ -8,7 +8,9 @@ import { vi } from "vitest";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
 import type {
   HostCloseReplyRequest,
+  HostError,
   HostEvent,
+  HostPartErrors,
   HostParts,
   HostSnapshot,
   MenuLabels,
@@ -65,23 +67,28 @@ type HostHandlersState = {
 };
 
 const EXPECTED_PART_COPY: Record<Part, string> = {
-  session: "Account session could not start",
-  database: "Local storage could not start",
-  query: "Local query engine could not start",
+  session: "Could not start your account session",
+  database: "Could not open local storage",
+  query: "Could not start local queries",
 };
 
-const EXPECTED_PART_CODES: Record<Part, string> = {
-  session: "desktop_session_failed",
-  database: "desktop_database_failed",
-  query: "desktop_query_failed",
+const EXPECTED_MANUAL_PART_COPY: Record<Part, string> = {
+  session: "Check your computer's keychain or credential permissions",
+  database: "Check that Avandar has permission to use its app data folder",
+  query: "Close other apps using heavy memory and restart Avandar",
 };
+
+const FORBIDDEN_VISIBLE_CODES: readonly string[] = [
+  "Diagnostic code", "desktop_session_failed", "desktop_database_failed",
+  "desktop_query_failed", "host_unavailable", "invalid_snapshot",
+  "retry_failed", "internal_error", "part_not_retryable",
+  "unauthorized_origin", "unauthorized_webview", "subframe_denied",
+  "close_reply_unknown",
+];
 
 const ZERO_WEB_COUNTERS: WebServiceCounters = {
-  mainImports: 0,
-  serviceWorkerCalls: 0,
-  webAuthCalls: 0,
-  dexieCalls: 0,
-  persistedCacheCalls: 0,
+  mainImports: 0, serviceWorkerCalls: 0, webAuthCalls: 0,
+  dexieCalls: 0, persistedCacheCalls: 0,
 };
 
 function _makeDefaultHandlers(): HostHandlersState {
@@ -97,14 +104,7 @@ function _makeDefaultHandlers(): HostHandlersState {
 }
 
 function _resetHandlers(handlers: HostHandlersState): void {
-  const defaults = _makeDefaultHandlers();
-  handlers.snapshot = defaults.snapshot;
-  handlers.retry = defaults.retry;
-  handlers.setMenu = defaults.setMenu;
-  handlers.closeReply = defaults.closeReply;
-  handlers.listen = defaults.listen;
-  handlers.unlisten = defaults.unlisten;
-  handlers.listeners.clear();
+  Object.assign(handlers, _makeDefaultHandlers());
 }
 
 type MockHostState = {
@@ -207,22 +207,49 @@ export function makeHostParts(overrides: Partial<HostParts> = {}): HostParts {
   };
 }
 
-/** Builds a valid `HostSnapshot` with optional sequence and part overrides. */
+/** Builds a retryable typed `HostError` for failed desktop part tests. */
+export function makeRetryablePartError(): HostError {
+  return { code: "internal_error", retryable: true, details: {} };
+}
+
+/** Builds a non-retryable typed `HostError` for failed desktop part tests. */
+export function makeNonRetryablePartError(): HostError {
+  return { code: "internal_error", retryable: false, details: {} };
+}
+
+/** Builds a valid `HostSnapshot` with optional sequence, parts, and errors. */
 export function makeHostSnapshot(
-  options: { seq?: number; parts?: Partial<HostParts> } = {},
+  options: {
+    seq?: number;
+    parts?: Partial<HostParts>;
+    partErrors?: HostPartErrors;
+  } = {},
 ): HostSnapshot {
-  const { seq = 1, parts = {} } = options;
+  const { seq = 1, parts = {}, partErrors } = options;
+  if (partErrors && Object.keys(partErrors).length > 0) {
+    return { seq, platform: "desktop", parts: makeHostParts(parts), partErrors };
+  }
   return { seq, platform: "desktop", parts: makeHostParts(parts) };
 }
 
-/** Returns the expected user-facing English copy fragment for a failed part. */
+/** Returns the expected user-facing English title for a failed part. */
 export function getExpectedFailureCopyForPart(part: Part): string {
   return EXPECTED_PART_COPY[part];
 }
 
-/** Returns the safe static diagnostic code expected for a failed part. */
-export function getExpectedDiagnosticCodeForPart(part: Part): string {
-  return EXPECTED_PART_CODES[part];
+/** Returns the expected manual recovery instruction fragment for a part. */
+export function getExpectedManualCopyForPart(part: Part): string {
+  return EXPECTED_MANUAL_PART_COPY[part];
+}
+
+/** Asserts that no allowlisted technical diagnostic code renders in `el`. */
+export function expectNoVisibleErrorCodes(element: HTMLElement): void {
+  const text = element.textContent ?? "";
+  FORBIDDEN_VISIBLE_CODES.forEach((code) => {
+    if (text.includes(code)) {
+      throw new Error(`Unexpected visible diagnostic code "${code}" in alert`);
+    }
+  });
 }
 
 /** Builds a `HostParts` record with a single part set to the given state. */
@@ -239,6 +266,15 @@ export function makeSinglePartState(options: {
   };
 }
 
+function _resetMockHostState(state: MockHostState): void {
+  state.order.length = 0;
+  state.retried.length = 0;
+  state.menuUpdates.length = 0;
+  state.closeReplies.length = 0;
+  state.snapshotCalls = 0;
+  state.unlistenCalls = 0;
+}
+
 /** Creates an isolated mock Tauri host controller for bootstrap tests. */
 export function makeMockDesktopHost(): MockDesktopHost {
   const handlers = _makeDefaultHandlers();
@@ -253,17 +289,11 @@ export function makeMockDesktopHost(): MockDesktopHost {
   const invokeMock = _makeInvokeMock({ host: state, handlers });
   const listenMock = _makeListenMock({ host: state, handlers });
   const reset = () => {
-    state.order.length = 0;
-    state.retried.length = 0;
-    state.menuUpdates.length = 0;
-    state.closeReplies.length = 0;
-    state.snapshotCalls = 0;
-    state.unlistenCalls = 0;
+    _resetMockHostState(state);
     invokeMock.mockClear();
     listenMock.mockClear();
     _resetHandlers(handlers);
   };
-
   return {
     order: state.order,
     retried: state.retried,
@@ -271,12 +301,12 @@ export function makeMockDesktopHost(): MockDesktopHost {
     closeReplies: state.closeReplies,
     get snapshotCalls() { return state.snapshotCalls; },
     get unlistenCalls() { return state.unlistenCalls; },
-    setSnapshotHandler: (handler) => { handlers.snapshot = handler; },
-    setRetryHandler: (handler) => { handlers.retry = handler; },
-    setMenuHandler: (handler) => { handlers.setMenu = handler; },
-    setCloseReplyHandler: (handler) => { handlers.closeReply = handler; },
-    setListenHandler: (handler) => { handlers.listen = handler; },
-    setUnlistenHandler: (handler) => { handlers.unlisten = handler; },
+    setSnapshotHandler: (h) => { handlers.snapshot = h; },
+    setRetryHandler: (h) => { handlers.retry = h; },
+    setMenuHandler: (h) => { handlers.setMenu = h; },
+    setCloseReplyHandler: (h) => { handlers.closeReply = h; },
+    setListenHandler: (h) => { handlers.listen = h; },
+    setUnlistenHandler: (h) => { handlers.unlisten = h; },
     emitHostEvent: (event) => {
       handlers.listeners.forEach((listener) => {
         listener({ payload: event });
@@ -298,9 +328,7 @@ export function resetDesktopDom(): void {
   delete desktopWindow.__AVA_PLATFORM__;
   document
     .querySelectorAll("style[data-ava-style-nonce], style[data-mantine-styles]")
-    .forEach((element) => {
-      element.remove();
-    });
+    .forEach((element) => { element.remove(); });
 }
 
 /** Inserts a Tauri-style nonce placeholder element into `document.head`. */
@@ -310,25 +338,6 @@ export function mountStyleNonceElement(nonce: string): HTMLStyleElement {
   nonceStyle.setAttribute("nonce", nonce);
   document.head.append(nonceStyle);
   return nonceStyle;
-}
-
-/** Builds a sequential snapshot handler for gap + stale snapshot testing. */
-export function makeGapSnapshotHandler(options: {
-  initialSeq: number;
-  staleSnap: Deferred<HostSnapshot>;
-  freshSnap: Deferred<HostSnapshot>;
-}): () => Promise<HostSnapshot> {
-  const { initialSeq, staleSnap, freshSnap } = options;
-  let callCount = 0;
-  return () => {
-    callCount += 1;
-    if (callCount === 1) {
-      return Promise.resolve(
-        makeHostSnapshot({ seq: initialSeq, parts: READY_HOST_PARTS }),
-      );
-    }
-    return callCount === 2 ? staleSnap.promise : freshSnap.promise;
-  };
 }
 
 /** Captures Node `unhandledRejection` events during a test step. */
@@ -346,45 +355,5 @@ export function startUnhandledRejectionCapture(): {
     stop: () => {
       process.off("unhandledRejection", onRejection);
     },
-  };
-}
-
-/** Builds a snapshot handler that fails via `firstResnap` then recovers. */
-export function makeTransientResnapshotHandler(options: {
-  initialSeq: number;
-  firstResnap: Deferred<HostSnapshot>;
-  recoveredSeq: number;
-}): () => Promise<HostSnapshot> {
-  const { initialSeq, firstResnap, recoveredSeq } = options;
-  let calls = 0;
-  return () => {
-    calls += 1;
-    if (calls === 1) {
-      return Promise.resolve(
-        makeHostSnapshot({ seq: initialSeq, parts: READY_HOST_PARTS }),
-      );
-    }
-    if (calls === 2) {
-      return firstResnap.promise;
-    }
-    return Promise.resolve(
-      makeHostSnapshot({ seq: recoveredSeq, parts: READY_HOST_PARTS }),
-    );
-  };
-}
-
-/** Builds a snapshot handler whose initial call succeeds and retries fail. */
-export function makePermanentFailureResnapshotHandler(
-  initialSeq: number,
-): () => Promise<HostSnapshot> {
-  let calls = 0;
-  return () => {
-    calls += 1;
-    if (calls === 1) {
-      return Promise.resolve(
-        makeHostSnapshot({ seq: initialSeq, parts: READY_HOST_PARTS }),
-      );
-    }
-    return Promise.reject(new Error("permanent_fail"));
   };
 }

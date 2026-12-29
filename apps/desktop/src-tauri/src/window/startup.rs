@@ -1,10 +1,14 @@
 //! Injected desktop subsystem startup boundary and single-instance focus helpers.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager, Runtime};
 
-use crate::host::{HostParts, HostState, MAIN_WINDOW_LABEL, Part, PartState, TrustedOriginPolicy};
+use crate::host::{
+    HostError, HostErrorCode, HostParts, HostState, MAIN_WINDOW_LABEL, Part, PartState,
+    PartTransition, TrustedOriginPolicy,
+};
 
 /// Result of launching or retrying one native desktop subsystem.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -55,25 +59,74 @@ pub const fn part_state_from_outcome(outcome: PartLaunchOutcome) -> PartState {
     }
 }
 
-/// Launches every native desktop subsystem independently via `launcher`.
+/// Maps a [`PartLaunchOutcome`] to its optional typed wire [`HostError`].
+///
+/// Only failed outcomes carry a [`HostError`]: temporary failures emit `retryable: true`,
+/// whereas action-required failures emit `retryable: false`.
 #[must_use]
-pub fn bootstrap_host_parts<L: PartLauncher>(launcher: &L) -> HostParts {
-    HostParts {
-        session: part_state_from_outcome(launcher.launch(Part::Session)),
-        database: part_state_from_outcome(launcher.launch(Part::Database)),
-        query: part_state_from_outcome(launcher.launch(Part::Query)),
+pub const fn part_error_from_outcome(outcome: PartLaunchOutcome) -> Option<HostError> {
+    match outcome {
+        PartLaunchOutcome::Ready | PartLaunchOutcome::Inactive => None,
+        PartLaunchOutcome::RetryableFailure => {
+            Some(HostError::simple(HostErrorCode::InternalError, true))
+        }
+        PartLaunchOutcome::ActionRequiredFailure => {
+            Some(HostError::simple(HostErrorCode::InternalError, false))
+        }
     }
 }
 
-/// Builds a [`HostState`] initialized from `launcher` with retry wired to `launcher`.
+/// Maps a [`PartLaunchOutcome`] to a [`PartTransition`] preserving typed errors.
+#[must_use]
+pub const fn part_transition_from_outcome(outcome: PartLaunchOutcome) -> PartTransition {
+    PartTransition {
+        state: part_state_from_outcome(outcome),
+        error: part_error_from_outcome(outcome),
+    }
+}
+
+/// Launches every native desktop subsystem independently via `launcher`, preserving both
+/// part states and typed [`HostError`] values for any failed part.
+#[must_use]
+pub fn bootstrap_host_parts_with_errors<L: PartLauncher>(
+    launcher: &L,
+) -> (HostParts, BTreeMap<Part, HostError>) {
+    let mut part_errors = BTreeMap::new();
+    let session_outcome = launcher.launch(Part::Session);
+    if let Some(error) = part_error_from_outcome(session_outcome) {
+        part_errors.insert(Part::Session, error);
+    }
+    let database_outcome = launcher.launch(Part::Database);
+    if let Some(error) = part_error_from_outcome(database_outcome) {
+        part_errors.insert(Part::Database, error);
+    }
+    let query_outcome = launcher.launch(Part::Query);
+    if let Some(error) = part_error_from_outcome(query_outcome) {
+        part_errors.insert(Part::Query, error);
+    }
+    let parts = HostParts {
+        session: part_state_from_outcome(session_outcome),
+        database: part_state_from_outcome(database_outcome),
+        query: part_state_from_outcome(query_outcome),
+    };
+    (parts, part_errors)
+}
+
+/// Launches every native desktop subsystem independently via `launcher`.
+#[must_use]
+pub fn bootstrap_host_parts<L: PartLauncher>(launcher: &L) -> HostParts {
+    bootstrap_host_parts_with_errors(launcher).0
+}
+
+/// Builds a [`HostState`] initialized from `launcher` with typed errors and retry wired.
 #[must_use]
 pub fn build_host_state<L: PartLauncher>(
     launcher: Arc<L>,
     policy: TrustedOriginPolicy,
 ) -> HostState {
-    let parts = bootstrap_host_parts(launcher.as_ref());
-    let mut state = HostState::new(parts, policy);
-    state.set_retry_handler(move |part| part_state_from_outcome(launcher.retry(part)));
+    let (parts, part_errors) = bootstrap_host_parts_with_errors(launcher.as_ref());
+    let mut state = HostState::with_part_errors(parts, part_errors, policy);
+    state.set_retry_handler(move |part| part_transition_from_outcome(launcher.retry(part)));
     state
 }
 

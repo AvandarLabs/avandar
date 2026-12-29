@@ -1,5 +1,7 @@
 //! Strict wire protocol contracts, bounds, and JSON parsers for the desktop host.
 
+use std::collections::BTreeMap;
+
 use serde::de::Error as DeError;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -70,7 +72,7 @@ pub enum HostPlatform {
 }
 
 /// Native desktop subsystem whose startup readiness is reported to the UI.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Part {
     /// Native session and credential store subsystem.
@@ -89,7 +91,7 @@ pub enum PartState {
     Starting,
     /// Subsystem initialized and is ready for use.
     Ready,
-    /// Subsystem failed to initialize and may be retried.
+    /// Subsystem failed to initialize; retry is safe only with a retryable [`HostError`].
     Failed,
     /// Subsystem is not active yet.
     #[default]
@@ -108,8 +110,20 @@ pub struct HostParts {
     pub query: PartState,
 }
 
+impl HostParts {
+    /// Returns the recorded [`PartState`] for `part`.
+    #[must_use]
+    pub const fn state_of(self, part: Part) -> PartState {
+        match part {
+            Part::Session => self.session,
+            Part::Database => self.database,
+            Part::Query => self.query,
+        }
+    }
+}
+
 /// Ordered readiness snapshot returned by `host_snapshot`.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HostSnapshot {
     /// Monotonic sequence number corresponding to this snapshot.
@@ -119,6 +133,77 @@ pub struct HostSnapshot {
     pub platform: HostPlatform,
     /// Current state of every native subsystem.
     pub parts: HostParts,
+    /// Optional typed errors explaining failed subsystems.
+    #[serde(
+        default,
+        rename = "partErrors",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub part_errors: BTreeMap<Part, HostError>,
+}
+
+impl HostSnapshot {
+    /// Validates that every `part_errors` entry belongs to a failed subsystem.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`super::HostErrorCode::InvalidPayload`] if a non-failed subsystem
+    /// carries an error entry.
+    pub fn validate(&self) -> Result<(), HostError> {
+        validate_part_errors(self.parts, &self.part_errors)
+    }
+}
+
+/// Payload for a host `parts` readiness update event.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HostPartsPayload {
+    /// Session subsystem state.
+    pub session: PartState,
+    /// Database subsystem state.
+    pub database: PartState,
+    /// Query engine subsystem state.
+    pub query: PartState,
+    /// Optional typed errors explaining failed subsystems.
+    #[serde(
+        default,
+        rename = "partErrors",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub part_errors: BTreeMap<Part, HostError>,
+}
+
+impl HostPartsPayload {
+    /// Builds a `parts` event payload from subsystem states and optional typed errors.
+    #[must_use]
+    pub const fn new(parts: HostParts, part_errors: BTreeMap<Part, HostError>) -> Self {
+        Self {
+            session: parts.session,
+            database: parts.database,
+            query: parts.query,
+            part_errors,
+        }
+    }
+
+    /// Returns the flat [`HostParts`] view without per-part errors.
+    #[must_use]
+    pub const fn parts(&self) -> HostParts {
+        HostParts {
+            session: self.session,
+            database: self.database,
+            query: self.query,
+        }
+    }
+
+    /// Validates that every `part_errors` entry belongs to a failed subsystem.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`super::HostErrorCode::InvalidPayload`] if a non-failed subsystem
+    /// carries an error entry.
+    pub fn validate(&self) -> Result<(), HostError> {
+        validate_part_errors(self.parts(), &self.part_errors)
+    }
 }
 
 /// Reason a close confirmation was requested.
@@ -250,10 +335,10 @@ pub enum HostEventKind {
 }
 
 /// Per-kind validated payload carried inside [`HostEvent`].
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum HostEventPayload {
-    /// Full subsystem readiness map.
-    Parts(HostParts),
+    /// Full subsystem readiness map with optional typed part errors.
+    Parts(HostPartsPayload),
     /// Close confirmation request.
     Close(HostClosePayload),
     /// Menu action trigger.
@@ -273,7 +358,7 @@ impl HostEventPayload {
 }
 
 /// Ordered event emitted from the desktop host to the main window.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct HostEvent {
     /// Strictly positive, monotonically increasing event sequence number.
     pub seq: u64,
@@ -287,13 +372,13 @@ impl Serialize for HostEvent {
         S: Serializer,
     {
         #[derive(Serialize)]
-        struct WireEvent<T> {
+        struct WireEvent<'a, T> {
             seq: u64,
             kind: HostEventKind,
-            payload: T,
+            payload: &'a T,
         }
 
-        match self.payload {
+        match &self.payload {
             HostEventPayload::Parts(parts) => WireEvent {
                 seq: self.seq,
                 kind: HostEventKind::Parts,
@@ -388,7 +473,9 @@ pub struct HostCloseReplyRequest {
 /// Returns [`super::HostErrorCode::PayloadTooLarge`] or [`super::HostErrorCode::InvalidPayload`].
 pub fn parse_snapshot_json(raw: &str) -> Result<HostSnapshot, HostError> {
     ensure_payload_size(raw.len())?;
-    parse_strict_json(raw)
+    let snapshot: HostSnapshot = parse_strict_json(raw)?;
+    snapshot.validate()?;
+    Ok(snapshot)
 }
 
 /// Parses and validates a wire JSON [`HostEvent`].
@@ -398,7 +485,11 @@ pub fn parse_snapshot_json(raw: &str) -> Result<HostSnapshot, HostError> {
 /// Returns [`super::HostErrorCode::PayloadTooLarge`] or [`super::HostErrorCode::InvalidPayload`].
 pub fn parse_event_json(raw: &str) -> Result<HostEvent, HostError> {
     ensure_payload_size(raw.len())?;
-    parse_strict_json(raw)
+    let event: HostEvent = parse_strict_json(raw)?;
+    if let HostEventPayload::Parts(parts) = &event.payload {
+        parts.validate()?;
+    }
+    Ok(event)
 }
 
 /// Parses and validates a wire JSON [`HostRetryRequest`].
@@ -445,6 +536,20 @@ where
     T: for<'de> Deserialize<'de>,
 {
     serde_json::from_str(raw).map_err(|_| HostError::invalid_payload())
+}
+
+fn validate_part_errors(
+    parts: HostParts,
+    part_errors: &BTreeMap<Part, HostError>,
+) -> Result<(), HostError> {
+    if part_errors
+        .keys()
+        .all(|part| parts.state_of(*part) == PartState::Failed)
+    {
+        Ok(())
+    } else {
+        Err(HostError::invalid_payload())
+    }
 }
 
 fn is_valid_menu_label(label: &str) -> bool {

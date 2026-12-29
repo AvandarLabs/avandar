@@ -6,9 +6,10 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use avandar_desktop::host::{
-    CallerContext, CloseReason, HostCloseReplyRequest, HostErrorCode, HostEvent, HostEventPayload,
-    HostParts, HostRequest, HostRetryRequest, HostSetMenuRequest, HostState, MAIN_WEBVIEW_LABEL,
-    MAIN_WINDOW_LABEL, ManagedHost, MenuAction, MenuLabels, Part, PartState, TrustedOriginPolicy,
+    CallerContext, CloseReason, HostCloseReplyRequest, HostError, HostErrorCode, HostErrorDetail,
+    HostEvent, HostEventPayload, HostParts, HostRequest, HostResponse, HostRetryRequest,
+    HostSetMenuRequest, HostState, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, ManagedHost, MenuAction,
+    MenuLabels, Part, PartState, TrustedOriginPolicy,
 };
 use avandar_desktop::window::{
     APP_IDENTIFIER, AboutDeliveryState, CleanupOutcome, CloseAction, CloseExitMode,
@@ -622,6 +623,10 @@ fn forced_part_launch_failure_via_injected_doubles_recovers_independently() {
         let policy = TrustedOriginPolicy::for_runtime(None, false, true);
         let mut host = build_host_state(Arc::clone(&temporary_double), policy.clone());
         assert_eq!(host.snapshot().parts, expected_initial);
+        assert_eq!(
+            host.snapshot().part_errors.get(&failing_part),
+            Some(&HostError::simple(HostErrorCode::InternalError, true))
+        );
 
         host.dispatch(
             &main_frame(),
@@ -636,37 +641,51 @@ fn forced_part_launch_failure_via_injected_doubles_recovers_independently() {
                 query: PartState::Ready,
             }
         );
+        assert!(host.snapshot().part_errors.is_empty());
 
-        // Action-required failure stays failed until prerequisite clears, then recovers.
-        let persistent_double = Arc::new(InjectedPartLauncher::new(
+        // Retry transitioning to ActionRequiredFailure updates part_errors to retryable: false
+        // and rejects any further host_retry until external recovery clears the part.
+        let escalating_double = Arc::new(InjectedPartLauncher::new(
             failing_part,
-            vec![
-                PartLaunchOutcome::ActionRequiredFailure,
-                PartLaunchOutcome::Ready,
-            ],
+            vec![PartLaunchOutcome::ActionRequiredFailure],
         ));
-        let mut action_host = build_host_state(persistent_double, policy);
+        let mut action_host = build_host_state(escalating_double, policy);
         action_host
             .dispatch(
                 &main_frame(),
                 HostRequest::Retry(HostRetryRequest { part: failing_part }),
             )
-            .expect("first retry still returns ack with updated failed state");
-        assert_eq!(action_host.snapshot().parts, expected_initial);
-
-        action_host
-            .dispatch(
-                &main_frame(),
-                HostRequest::Retry(HostRetryRequest { part: failing_part }),
-            )
-            .expect("second retry after user action must recover");
+            .expect("first retry from RetryableFailure returns ack and updates error");
+        let after_escalation = action_host.snapshot();
+        assert_eq!(after_escalation.parts, expected_initial);
         assert_eq!(
-            action_host.snapshot().parts,
-            HostParts {
-                session: PartState::Ready,
-                database: PartState::Ready,
-                query: PartState::Ready,
-            }
+            after_escalation.part_errors.get(&failing_part),
+            Some(&HostError::simple(HostErrorCode::InternalError, false))
+        );
+
+        let rejected = action_host
+            .dispatch(
+                &main_frame(),
+                HostRequest::Retry(HostRetryRequest { part: failing_part }),
+            )
+            .expect_err("second retry after ActionRequiredFailure must be rejected");
+        assert_eq!(rejected.code, HostErrorCode::PartNotRetryable);
+        assert_eq!(
+            rejected.details.get("is_failed"),
+            Some(&HostErrorDetail::Boolean(true))
+        );
+
+        // Resnapshot continues to preserve the non-retryable HostError.
+        let resnap = match action_host
+            .dispatch(&main_frame(), HostRequest::Snapshot)
+            .expect("resnapshot must succeed")
+        {
+            HostResponse::Snapshot(snapshot) => snapshot,
+            HostResponse::Ack => panic!("expected Snapshot response"),
+        };
+        assert_eq!(
+            resnap.part_errors.get(&failing_part),
+            Some(&HostError::simple(HostErrorCode::InternalError, false))
         );
     }
 }
@@ -784,7 +803,7 @@ fn same_thread_menu_sync_and_close_reply_do_not_deadlock() {
 
     let mut emitted_about = Vec::<HostEvent>::new();
     let flushed = flush_deferred_about_with(&host, &window_state, |event| -> Result<(), ()> {
-        emitted_about.push(*event);
+        emitted_about.push(event.clone());
         Ok(())
     })
     .expect("post-unlock deferred About flush must succeed without deadlocking");
@@ -1000,4 +1019,69 @@ fn debounced_geometry_writer_coalesces_skips_maximized_and_handles_windows_mixed
         first_pos < first_size,
         "restore_window_geometry must call set_position before set_size"
     );
+}
+
+struct ActionRequiredPartLauncher {
+    failing_part: Part,
+}
+
+impl PartLauncher for ActionRequiredPartLauncher {
+    fn launch(&self, part: Part) -> PartLaunchOutcome {
+        if part == self.failing_part {
+            PartLaunchOutcome::ActionRequiredFailure
+        } else {
+            PartLaunchOutcome::Ready
+        }
+    }
+}
+
+#[test]
+fn action_required_launch_failure_refuses_retry_and_keeps_other_parts_ready() {
+    let policy = TrustedOriginPolicy::for_runtime(None, false, true);
+    let expected_error = HostError::simple(HostErrorCode::InternalError, false);
+    for failing_part in [Part::Session, Part::Database, Part::Query] {
+        let launcher = Arc::new(ActionRequiredPartLauncher { failing_part });
+        let mut host = build_host_state(launcher, policy.clone());
+        let initial = host.snapshot();
+        assert_eq!(
+            initial.part_errors.get(&failing_part),
+            Some(&expected_error)
+        );
+        assert_eq!(initial.part_errors.len(), 1);
+
+        let err = host
+            .dispatch(
+                &main_frame(),
+                HostRequest::Retry(HostRetryRequest { part: failing_part }),
+            )
+            .expect_err("ActionRequiredFailure must reject host_retry");
+        assert_eq!(err.code, HostErrorCode::PartNotRetryable);
+        assert_eq!(
+            err.details.get("is_failed"),
+            Some(&HostErrorDetail::Boolean(true))
+        );
+
+        let _ = host
+            .enqueue_menu_action(MenuAction::About)
+            .expect("unrelated event must enqueue");
+        let resnapshot = match host
+            .dispatch(&main_frame(), HostRequest::Snapshot)
+            .expect("resnapshot must succeed")
+        {
+            HostResponse::Snapshot(snapshot) => snapshot,
+            HostResponse::Ack => panic!("expected Snapshot response"),
+        };
+        assert_eq!(
+            resnapshot.part_errors.get(&failing_part),
+            Some(&expected_error)
+        );
+        for part in [Part::Session, Part::Database, Part::Query] {
+            let state = resnapshot.parts.state_of(part);
+            if part == failing_part {
+                assert_eq!(state, PartState::Failed);
+            } else {
+                assert_eq!(state, PartState::Ready);
+            }
+        }
+    }
 }

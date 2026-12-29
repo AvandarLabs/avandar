@@ -32,5 +32,6 @@ pub use shutdown::{
 };
 pub use startup::{
     DefaultPartLauncher, FocusableWindow, PartLaunchOutcome, PartLauncher, bootstrap_host_parts,
-    build_host_state, focus_main_window, part_state_from_outcome, restore_and_focus_window,
+    bootstrap_host_parts_with_errors, build_host_state, focus_main_window, part_error_from_outcome,
+    part_state_from_outcome, part_transition_from_outcome, restore_and_focus_window,
 };

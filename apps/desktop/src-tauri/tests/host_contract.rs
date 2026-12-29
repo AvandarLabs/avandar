@@ -7,15 +7,16 @@ use std::sync::{Arc, Mutex};
 use avandar_desktop::host::{
     Action, CallerContext, CloseReason, EventReconciler, HOST_EVENT_CHANNEL,
     HOST_EVENT_QUEUE_CAPACITY, HostCloseReplyRequest, HostError, HostErrorCode, HostErrorDetail,
-    HostEvent, HostEventPayload, HostEventQueue, HostMenuPayload, HostParts, HostPlatform,
-    HostRequest, HostResponse, HostRetryRequest, HostSetMenuRequest, HostSnapshot, HostState,
-    MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, MAX_ERROR_DETAIL_ENTRIES, MAX_MENU_LABEL_LENGTH,
-    MAX_PAYLOAD_BYTES, MAX_SAFE_WIRE_INT, ManagedHost, MenuAction, MenuLabels, Part, PartState,
-    REVIEWED_HOST_COMMANDS, REVIEWED_HOST_PERMISSION_IDENTIFIERS,
-    REVIEWED_MAIN_CAPABILITY_PERMISSIONS, TrustedOriginPolicy, authorize_caller,
-    caller_context_from_parts, csp_disallows_child_frames, next_action,
-    parse_close_reply_request_json, parse_error_json, parse_event_json, parse_retry_request_json,
-    parse_set_menu_request_json, parse_snapshot_json, serialize_bounded_json_body,
+    HostEvent, HostEventPayload, HostEventQueue, HostMenuPayload, HostParts, HostPartsPayload,
+    HostPlatform, HostRequest, HostResponse, HostRetryRequest, HostSetMenuRequest, HostSnapshot,
+    HostState, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, MAX_ERROR_DETAIL_ENTRIES,
+    MAX_MENU_LABEL_LENGTH, MAX_PAYLOAD_BYTES, MAX_SAFE_WIRE_INT, ManagedHost, MenuAction,
+    MenuLabels, Part, PartState, PartTransition, REVIEWED_HOST_COMMANDS,
+    REVIEWED_HOST_PERMISSION_IDENTIFIERS, REVIEWED_MAIN_CAPABILITY_PERMISSIONS,
+    TrustedOriginPolicy, authorize_caller, caller_context_from_parts, csp_disallows_child_frames,
+    next_action, parse_close_reply_request_json, parse_error_json, parse_event_json,
+    parse_retry_request_json, parse_set_menu_request_json, parse_snapshot_json,
+    serialize_bounded_json_body,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -340,6 +341,7 @@ fn sequence_reconciliation_and_bounded_event_queue_enforce_order() {
         seq: 10,
         platform: HostPlatform::Desktop,
         parts: HostParts::default(),
+        part_errors: BTreeMap::new(),
     };
     reconciler.apply_snapshot(&fresh_snapshot);
     assert!(!reconciler.needs_resnapshot());
@@ -370,8 +372,8 @@ fn sequence_reconciliation_and_bounded_event_queue_enforce_order() {
 fn host_state_uses_typed_part_states_and_validates_retry_and_close_reply() {
     let mut host = HostState::default();
     let failed_event = host
-        .set_part_state(Part::Query, PartState::Failed)
-        .expect("setting query part failed must succeed");
+        .set_part_failed(Part::Query, HostError::internal())
+        .expect("setting query part failed with retryable error must succeed");
     assert_eq!(failed_event.seq, 1);
 
     let snapshot_response = host
@@ -387,6 +389,7 @@ fn host_state_uses_typed_part_states_and_validates_retry_and_close_reply() {
                 database: PartState::Inactive,
                 query: PartState::Failed,
             },
+            part_errors: BTreeMap::from([(Part::Query, HostError::internal())]),
         })
     );
 
@@ -406,8 +409,9 @@ fn host_state_uses_typed_part_states_and_validates_retry_and_close_reply() {
         &main_frame(),
         HostRequest::Retry(HostRetryRequest { part: Part::Query }),
     )
-    .expect("failed part retry must succeed");
+    .expect("retryable failed part retry must succeed");
     assert_eq!(host.snapshot().parts.query, PartState::Starting);
+    assert!(host.snapshot().part_errors.is_empty());
     assert_eq!(host.snapshot().seq, 2);
 
     let close_event = host
@@ -1173,6 +1177,7 @@ fn stale_snapshot_after_gap_does_not_clear_resnapshot_requirement() {
         seq: 8,
         platform: HostPlatform::Desktop,
         parts: HostParts::default(),
+        part_errors: BTreeMap::new(),
     };
     reconciler.apply_snapshot(&stale_snapshot_8);
     assert!(reconciler.needs_resnapshot());
@@ -1182,6 +1187,7 @@ fn stale_snapshot_after_gap_does_not_clear_resnapshot_requirement() {
         seq: 9,
         platform: HostPlatform::Desktop,
         parts: HostParts::default(),
+        part_errors: BTreeMap::new(),
     };
     reconciler.apply_snapshot(&stale_snapshot_9);
     assert!(reconciler.needs_resnapshot());
@@ -1193,6 +1199,7 @@ fn stale_snapshot_after_gap_does_not_clear_resnapshot_requirement() {
         seq: 11,
         platform: HostPlatform::Desktop,
         parts: HostParts::default(),
+        part_errors: BTreeMap::new(),
     };
     reconciler.apply_snapshot(&fresh_snapshot_11);
     assert!(!reconciler.needs_resnapshot());
@@ -1266,9 +1273,9 @@ fn managed_host_serializes_event_emission_and_records_emit_failure() {
 fn host_state_retry_and_menu_handlers_preserve_atomicity_on_failure() {
     let mut host = HostState::default();
     let _ = host
-        .set_part_state(Part::Session, PartState::Failed)
+        .set_part_failed(Part::Session, HostError::internal())
         .expect("setting session failed must succeed");
-    host.set_retry_handler(|_| PartState::Ready);
+    host.set_retry_handler(|_| PartTransition::from_state(PartState::Ready));
 
     host.dispatch(
         &main_frame(),
@@ -1278,6 +1285,7 @@ fn host_state_retry_and_menu_handlers_preserve_atomicity_on_failure() {
     )
     .expect("retry with custom handler must succeed");
     assert_eq!(host.snapshot().parts.session, PartState::Ready);
+    assert!(host.snapshot().part_errors.is_empty());
 
     let fail_menu = Arc::new(AtomicBool::new(true));
     let fail_menu_flag = Arc::clone(&fail_menu);
@@ -1478,4 +1486,125 @@ fn tauri_config_enforces_strict_csp_and_windows_https_scheme() {
     assert_eq!(main_window["decorations"].as_bool(), Some(true));
     assert_eq!(main_window["titleBarStyle"].as_str(), Some("Visible"));
     assert_eq!(main_window["hiddenTitle"].as_bool(), Some(false));
+}
+
+#[test]
+fn bare_failed_part_never_implies_retry_is_safe() {
+    let mut host_from_new = HostState::new(
+        HostParts {
+            session: PartState::Failed,
+            database: PartState::Ready,
+            query: PartState::Ready,
+        },
+        TrustedOriginPolicy::for_runtime(None, false, true),
+    );
+    let err_from_new = host_from_new
+        .dispatch(
+            &main_frame(),
+            HostRequest::Retry(HostRetryRequest {
+                part: Part::Session,
+            }),
+        )
+        .expect_err("bare failed state from HostState::new must refuse retry");
+    assert_eq!(err_from_new.code, HostErrorCode::PartNotRetryable);
+    assert_eq!(
+        err_from_new.details.get("is_failed"),
+        Some(&HostErrorDetail::Boolean(true))
+    );
+    assert_eq!(host_from_new.snapshot().parts.session, PartState::Failed);
+
+    let mut host_from_setter = HostState::default();
+    let _ = host_from_setter
+        .set_part_state(Part::Query, PartState::Failed)
+        .expect("bare failed part state update must succeed");
+    let err_from_setter = host_from_setter
+        .dispatch(
+            &main_frame(),
+            HostRequest::Retry(HostRetryRequest { part: Part::Query }),
+        )
+        .expect_err("bare failed state from set_part_state must refuse retry");
+    assert_eq!(err_from_setter.code, HostErrorCode::PartNotRetryable);
+    assert_eq!(
+        err_from_setter.details.get("is_failed"),
+        Some(&HostErrorDetail::Boolean(true))
+    );
+    assert_eq!(host_from_setter.snapshot().parts.query, PartState::Failed);
+    let bare_json =
+        serde_json::to_string(&host_from_setter.snapshot()).expect("bare snapshot must serialize");
+    assert!(
+        !bare_json.contains("partErrors"),
+        "empty part_errors must be omitted from wire JSON: {bare_json}"
+    );
+}
+
+#[test]
+fn typed_part_errors_preserve_retryability_across_events_and_resnapshot() {
+    let retryable_err = HostError::simple(HostErrorCode::InternalError, true);
+    let manual_err = HostError::simple(HostErrorCode::InternalError, false);
+    let mut host = HostState::default();
+
+    let session_event = host
+        .set_part_failed(Part::Session, retryable_err.clone())
+        .expect("retryable session failure must enqueue");
+    assert_eq!(
+        session_event.payload,
+        HostEventPayload::Parts(HostPartsPayload::new(
+            HostParts {
+                session: PartState::Failed,
+                database: PartState::Inactive,
+                query: PartState::Inactive,
+            },
+            BTreeMap::from([(Part::Session, retryable_err.clone())]),
+        ))
+    );
+
+    let db_event = host
+        .set_part_failed(Part::Database, manual_err.clone())
+        .expect("non-retryable database failure must enqueue");
+    let db_event_json = serde_json::to_string(&db_event).expect("parts event must serialize");
+    assert!(db_event_json.contains("\"partErrors\""));
+    let round_tripped_event =
+        parse_event_json(&db_event_json).expect("serialized parts event must round-trip");
+    assert_eq!(round_tripped_event, db_event);
+
+    // Non-retryable part refuses host_retry even though it is Failed.
+    let manual_retry_err = host
+        .dispatch(
+            &main_frame(),
+            HostRequest::Retry(HostRetryRequest {
+                part: Part::Database,
+            }),
+        )
+        .expect_err("non-retryable part must reject host_retry");
+    assert_eq!(manual_retry_err.code, HostErrorCode::PartNotRetryable);
+    assert_eq!(
+        manual_retry_err.details.get("is_failed"),
+        Some(&HostErrorDetail::Boolean(true))
+    );
+
+    // Simulate missed events followed by a resnapshot: both typed errors persist.
+    let _ = host
+        .enqueue_menu_action(MenuAction::About)
+        .expect("menu action must enqueue");
+    let resnapshot = match host
+        .dispatch(&main_frame(), HostRequest::Snapshot)
+        .expect("resnapshot must succeed")
+    {
+        HostResponse::Snapshot(snapshot) => snapshot,
+        HostResponse::Ack => panic!("expected Snapshot response"),
+    };
+    assert_eq!(
+        resnapshot.part_errors.get(&Part::Session),
+        Some(&retryable_err)
+    );
+    assert_eq!(
+        resnapshot.part_errors.get(&Part::Database),
+        Some(&manual_err)
+    );
+    assert!(!resnapshot.part_errors.contains_key(&Part::Query));
+    let snap_json = serde_json::to_string(&resnapshot).expect("snapshot must serialize");
+    assert_eq!(
+        parse_snapshot_json(&snap_json).expect("resnapshot must round-trip"),
+        resnapshot
+    );
 }

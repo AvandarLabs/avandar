@@ -351,7 +351,85 @@ describe("HostContracts malformed samples", () => {
           });
         },
       });
+      _expectRedactedFailure({
+        marker,
+        action: () => {
+          HostContracts.parseSnapshot({
+            seq: 1,
+            platform: "desktop",
+            parts: {
+              session: "ready",
+              database: "ready",
+              query: "failed",
+            },
+            partErrors: {
+              query: {
+                code: "internal_error",
+                retryable: false,
+                details: { leak: marker },
+              },
+            },
+          });
+        },
+      });
+      _expectRedactedFailure({
+        marker,
+        action: () => {
+          HostContracts.parseEvent({
+            seq: 1,
+            kind: "parts",
+            payload: {
+              session: "ready",
+              database: "failed",
+              query: "ready",
+              partErrors: {
+                [marker]: {
+                  code: "internal_error",
+                  retryable: true,
+                  details: {},
+                },
+              },
+            },
+          });
+        },
+      });
     });
+  });
+
+  it("distinguishes retryable, non-retryable, and bare failed parts", () => {
+    const bare = HostContracts.parseSnapshot({
+      seq: 1,
+      platform: "desktop",
+      parts: { session: "ready", database: "failed", query: "ready" },
+    });
+    const retryable = HostContracts.parseSnapshot({
+      seq: 2,
+      platform: "desktop",
+      parts: { session: "ready", database: "failed", query: "ready" },
+      partErrors: {
+        database: { code: "internal_error", retryable: true, details: {} },
+      },
+    });
+    const nonRetryable = HostContracts.parseSnapshot({
+      seq: 3,
+      platform: "desktop",
+      parts: { session: "ready", database: "failed", query: "ready" },
+      partErrors: {
+        database: { code: "internal_error", retryable: false, details: {} },
+      },
+    });
+    expect(
+      (bare as { partErrors?: Record<string, { retryable: boolean }> })
+        .partErrors?.database?.retryable,
+    ).toBeUndefined();
+    expect(
+      (retryable as { partErrors?: Record<string, { retryable: boolean }> })
+        .partErrors?.database?.retryable,
+    ).toBe(true);
+    expect(
+      (nonRetryable as { partErrors?: Record<string, { retryable: boolean }> })
+        .partErrors?.database?.retryable,
+    ).toBe(false);
   });
 });
 

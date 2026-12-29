@@ -10,21 +10,90 @@ import { DesktopHandshakeRecovery } from "../DesktopHandshakeRecovery";
 import { DesktopStart } from "../DesktopStart";
 import {
   ALL_FAILED_HOST_PARTS,
+  expectNoVisibleErrorCodes,
   getExpectedFailureCopyForPart,
   makeDeferred,
-  makeGapSnapshotHandler,
   makeHostSnapshot,
-  makePermanentFailureResnapshotHandler,
+  makeRetryablePartError,
   makeSinglePartState,
-  makeTransientResnapshotHandler,
   READY_HOST_PARTS,
 } from "./bootstrap.fixtures";
+import { getDesktopDiagnostics } from "../desktopDiagnostics";
 import {
   applyHostSnapshot,
   makeReconcilerFromSnapshot,
 } from "../hostEventReconciler";
-import type { MockDesktopHost } from "./bootstrap.fixtures";
-import type { HostParts, HostSnapshot } from "$/platform/ipc/contracts/HostContracts";
+import type { Deferred, MockDesktopHost } from "./bootstrap.fixtures";
+import type {
+  HostPartErrors,
+  HostParts,
+  HostSnapshot,
+  Part,
+} from "$/platform/ipc/contracts/HostContracts";
+
+function _makeGapSnapshotHandler(options: {
+  initialSeq: number;
+  staleSnap: Deferred<HostSnapshot>;
+  freshSnap: Deferred<HostSnapshot>;
+}): () => Promise<HostSnapshot> {
+  const { initialSeq, staleSnap, freshSnap } = options;
+  let callCount = 0;
+  return () => {
+    callCount += 1;
+    if (callCount === 1) {
+      const init = makeHostSnapshot({
+        seq: initialSeq,
+        parts: READY_HOST_PARTS,
+      });
+      return Promise.resolve(init);
+    }
+    return callCount === 2 ? staleSnap.promise : freshSnap.promise;
+  };
+}
+
+function _makeTransientResnapshotHandler(options: {
+  initialSeq: number;
+  firstResnap: Deferred<HostSnapshot>;
+  recoveredSeq: number;
+}): () => Promise<HostSnapshot> {
+  const { initialSeq, firstResnap, recoveredSeq } = options;
+  let calls = 0;
+  return () => {
+    calls += 1;
+    if (calls === 1) {
+      const init = makeHostSnapshot({
+        seq: initialSeq,
+        parts: READY_HOST_PARTS,
+      });
+      return Promise.resolve(init);
+    }
+    if (calls === 2) {
+      return firstResnap.promise;
+    }
+    const recovered = makeHostSnapshot({
+      seq: recoveredSeq,
+      parts: READY_HOST_PARTS,
+    });
+    return Promise.resolve(recovered);
+  };
+}
+
+function _makePermanentFailureResnapshotHandler(
+  initialSeq: number,
+): () => Promise<HostSnapshot> {
+  let calls = 0;
+  return () => {
+    calls += 1;
+    if (calls === 1) {
+      const init = makeHostSnapshot({
+        seq: initialSeq,
+        parts: READY_HOST_PARTS,
+      });
+      return Promise.resolve(init);
+    }
+    return Promise.reject(new Error("permanent_fail"));
+  };
+}
 
 /** Exercises rejecting `retry` and `onRetry` props on desktop UI components. */
 export async function triggerRejectingComponentRetries(): Promise<void> {
@@ -33,6 +102,7 @@ export async function triggerRejectingComponentRetries(): Promise<void> {
   });
   const failedSnap = makeHostSnapshot({
     parts: makeSinglePartState({ part: "query", state: "failed" }),
+    partErrors: { query: makeRetryablePartError() },
   });
 
   const startView = render(
@@ -49,7 +119,8 @@ export async function triggerRejectingComponentRetries(): Promise<void> {
   const recoveryView = render(
     <DesktopAppFrame>
       <DesktopHandshakeRecovery
-        diagnosticCode="host_unavailable"
+        failureReason="temporary"
+        canRetry
         onRetry={failingRetry}
       />
     </DesktopAppFrame>,
@@ -162,7 +233,7 @@ export async function expectStaleGapReconciliation(options: {
   const staleSnap = makeDeferred<HostSnapshot>();
   const freshSnap = makeDeferred<HostSnapshot>();
   hostController.setSnapshotHandler(
-    makeGapSnapshotHandler({ initialSeq: 7, staleSnap, freshSnap }),
+    _makeGapSnapshotHandler({ initialSeq: 7, staleSnap, freshSnap }),
   );
   await act(async () => { await startDesktop(); });
   await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
@@ -204,7 +275,7 @@ export async function expectConcurrentGapAndRetryBounds(options: {
 }): Promise<void> {
   const { hostController, startDesktop, emitParts } = options;
   const firstResnap = makeDeferred<HostSnapshot>();
-  const handler = makeTransientResnapshotHandler({
+  const handler = _makeTransientResnapshotHandler({
     initialSeq: 7,
     firstResnap,
     recoveredSeq: 10,
@@ -226,10 +297,102 @@ export async function expectConcurrentGapAndRetryBounds(options: {
   });
 
   hostController.reset();
-  hostController.setSnapshotHandler(makePermanentFailureResnapshotHandler(1));
+  hostController.setSnapshotHandler(_makePermanentFailureResnapshotHandler(1));
   await act(async () => { await startDesktop(); });
   await emitParts({ seq: 3, parts: { ...READY_HOST_PARTS, query: "failed" } });
   await waitFor(() => { expect(hostController.snapshotCalls).toBe(5); });
   await new Promise((done) => { setTimeout(done, 80); });
   expect(hostController.snapshotCalls).toBe(5);
+}
+
+async function _expectLateRetryRejectionDropped(options: {
+  hostController: MockDesktopHost;
+  lateRetry: Deferred<undefined>;
+  emitParts: (params: {
+    seq: number;
+    parts: HostParts;
+    partErrors?: HostPartErrors;
+  }) => Promise<void>;
+}): Promise<void> {
+  const { hostController, lateRetry, emitParts } = options;
+  await emitParts({
+    seq: 2,
+    parts: makeSinglePartState({ part: "query", state: "failed" }),
+    partErrors: { query: makeRetryablePartError() },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  await waitFor(() => {
+    expect(hostController.retried).toHaveLength(3);
+  });
+  await emitParts({
+    seq: 3,
+    parts: makeSinglePartState({ part: "query", state: "ready" }),
+  });
+  await waitFor(() => {
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+  await act(async () => {
+    lateRetry.reject(new Error("late_failure"));
+  });
+  await emitParts({
+    seq: 4,
+    parts: makeSinglePartState({ part: "query", state: "failed" }),
+  });
+  await waitFor(() => {
+    expect(getDesktopDiagnostics().parts.query).toBe("desktop_query_failed");
+  });
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+}
+
+/** Verifies retry error redaction, non-retryable downgrade, and late drops. */
+export async function expectRetryRedactionAndLateRejection(options: {
+  hostController: MockDesktopHost;
+  startWithFailure: (
+    part: Part,
+    opts?: { retryable?: boolean },
+  ) => Promise<void>;
+  emitParts: (params: {
+    seq: number;
+    parts: HostParts;
+    partErrors?: HostPartErrors;
+  }) => Promise<void>;
+}): Promise<void> {
+  const { hostController, startWithFailure, emitParts } = options;
+  const lateRetry = makeDeferred<undefined>();
+  let mode: "raw" | "host" | "late" = "raw";
+  hostController.setRetryHandler(async () => {
+    if (mode === "raw") {
+      throw new Error("MARKER_RETRY_SECRET_99");
+    }
+    if (mode === "host") {
+      throw {
+        code: "part_not_retryable",
+        retryable: false,
+        details: { is_failed: true },
+      };
+    }
+    return await lateRetry.promise;
+  });
+  await startWithFailure("query", { retryable: true });
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => {
+    expect(getDesktopDiagnostics().parts.query).toBe("retry_failed");
+  });
+  expectNoVisibleErrorCodes(screen.getByRole("alert"));
+  expect(document.body.textContent).not.toContain("MARKER_RETRY_SECRET_99");
+  expect(JSON.stringify(getDesktopDiagnostics())).not.toContain(
+    "MARKER_RETRY_SECRET_99",
+  );
+  mode = "host";
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+  expect(getDesktopDiagnostics().parts.query).toBe("part_not_retryable");
+  mode = "late";
+  await _expectLateRetryRejectionDropped({
+    hostController,
+    lateRetry,
+    emitParts,
+  });
 }

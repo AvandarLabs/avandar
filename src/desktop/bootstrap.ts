@@ -1,11 +1,21 @@
+/**
+ * Desktop boot orchestration: marks the platform synchronously, subscribes to
+ * ordered host events before fetching and validating `host_snapshot`, records
+ * redacted internal diagnostics, and mounts `DesktopRoot` or local recovery.
+ */
+
 import {
   dispatchDesktopAboutEvent,
   resetDesktopAboutEvents,
 } from "./desktopAboutEvents";
 import {
-  clearDesktopResnapshotTimer,
-  runDesktopResnapshot,
-} from "./desktopResnapshot";
+  clearDesktopHandshakeDiagnostic,
+  recordDesktopCloseDiagnostic,
+  recordDesktopHandshakeDiagnostic,
+  recordDesktopPartRetryDiagnostic,
+  resetDesktopDiagnostics,
+  syncDesktopPartDiagnosticsFromSnapshot,
+} from "./desktopDiagnostics";
 import {
   fetchValidatedHostSnapshot,
   invokeHostCloseReply,
@@ -20,20 +30,22 @@ import {
   subscribeToValidatedHostEvents,
 } from "./desktopHostRuntime";
 import {
-  getHandshakeDiagnosticCodeFromError,
-  getPartErrorCodesWithoutPart,
-  getRetainedPartErrorCodesFromSnapshot,
-  getSafeDiagnosticCodeFromError,
+  deferGapEventAndResnapshot,
+  resetDesktopResnapshotState,
+} from "./desktopResnapshot";
+import {
+  getCloseReplyFailureFromError,
+  getHandshakeFailureFromError,
+  getPartRetryFailureFromError,
+  getPartRetryStatesWithoutPart,
+  getRetainedPartRetryStatesFromSnapshot,
+  isPartRetryable,
   makeReconcilerFromSnapshot,
   reconcileHostEvent,
 } from "./hostEventReconciler";
 import type { StartDesktopOptions } from "./desktopHostRuntime";
+import type { DesktopResnapshotSession } from "./desktopResnapshot";
 import type {
-  DesktopDiagnosticCode,
-  HostReconcilerState,
-} from "./hostEventReconciler";
-import type {
-  HostClosePayload,
   HostCloseReplyRequest,
   HostEvent,
   HostSnapshot,
@@ -43,23 +55,11 @@ import type { Root } from "react-dom/client";
 
 export type { StartDesktopOptions } from "./desktopHostRuntime";
 
-type DesktopSession = {
-  disposed: boolean;
+type DesktopSession = DesktopResnapshotSession & {
   isHandshaking: boolean;
   unlisten?: () => unknown;
   reactRoot?: Root;
-  reconciler?: HostReconcilerState;
   pendingEvents: HostEvent[];
-  pendingClose?: HostClosePayload;
-  deferredGapClose?: HostClosePayload;
-  hasDeferredGapAbout: boolean;
-  partErrorCodes: Partial<Record<Part, DesktopDiagnosticCode>>;
-  isResnapshotting: boolean;
-  hasPendingResnapshot: boolean;
-  resnapshotRetryCount: number;
-  resnapshotTimer?: ReturnType<typeof setTimeout>;
-  renderStart?: () => void;
-  onDeferredAbout?: () => void;
 };
 
 const MAX_BUFFERED_EVENTS = 64;
@@ -69,27 +69,32 @@ let _activeCleanup: (() => void) | undefined;
 function _resetTransportState(session: DesktopSession): void {
   safeCallUnlisten(session.unlisten);
   session.unlisten = undefined;
-  clearDesktopResnapshotTimer(session);
-  session.reconciler = undefined;
   session.pendingEvents.length = 0;
-  session.pendingClose = undefined;
-  session.deferredGapClose = undefined;
-  session.hasDeferredGapAbout = false;
-  session.isResnapshotting = false;
-  session.hasPendingResnapshot = false;
-  session.resnapshotRetryCount = 0;
-  session.partErrorCodes = {};
-  session.renderStart = undefined;
+  resetDesktopResnapshotState(session);
 }
 
-function _bufferEvent(options: {
-  pendingEvents: HostEvent[];
+function _applyReconciledEvent(options: {
+  session: DesktopSession;
   event: HostEvent;
+  snapshot: HostSnapshot;
 }): void {
-  if (options.pendingEvents.length >= MAX_BUFFERED_EVENTS) {
-    options.pendingEvents.shift();
+  const { session, event, snapshot } = options;
+  if (event.kind === "close") {
+    session.pendingClose = event.payload;
+    session.hasCloseReplyError = false;
+  } else if (event.kind === "menu" && event.payload.action === "about") {
+    dispatchDesktopAboutEvent();
   }
-  options.pendingEvents.push(options.event);
+  if (event.kind === "parts") {
+    session.partRetryStates = {};
+    syncDesktopPartDiagnosticsFromSnapshot(snapshot);
+  } else {
+    session.partRetryStates = getRetainedPartRetryStatesFromSnapshot({
+      partRetryStates: session.partRetryStates,
+      snapshot,
+    });
+  }
+  session.renderStart?.();
 }
 
 function _processHostEvent(options: {
@@ -101,40 +106,53 @@ function _processHostEvent(options: {
     return;
   }
   if (!session.reconciler) {
-    _bufferEvent({ pendingEvents: session.pendingEvents, event });
+    if (session.pendingEvents.length >= MAX_BUFFERED_EVENTS) {
+      session.pendingEvents.shift();
+    }
+    session.pendingEvents.push(event);
     return;
   }
   const reconciled = reconcileHostEvent({ state: session.reconciler, event });
   session.reconciler = reconciled.state;
-
   if (reconciled.action === "apply") {
-    if (event.kind === "close") {
-      session.pendingClose = event.payload;
-    } else if (event.kind === "menu" && event.payload.action === "about") {
-      dispatchDesktopAboutEvent();
-    }
-    session.partErrorCodes = getRetainedPartErrorCodesFromSnapshot({
-      partErrorCodes: session.partErrorCodes,
+    _applyReconciledEvent({
+      session,
+      event,
       snapshot: reconciled.state.snapshot,
     });
-    session.renderStart?.();
     return;
   }
   if (reconciled.action === "resnapshot") {
-    if (event.kind === "close") {
-      session.deferredGapClose = event.payload;
-    } else if (event.kind === "menu" && event.payload.action === "about") {
-      session.hasDeferredGapAbout = true;
-    }
-    if (session.isResnapshotting) {
-      session.hasPendingResnapshot = true;
-      return;
-    }
-    if (session.resnapshotTimer === undefined) {
-      session.resnapshotRetryCount = 0;
-      void runDesktopResnapshot(session);
-    }
+    deferGapEventAndResnapshot({ session, event });
   }
+}
+
+function _recordRetryFailure(options: {
+  session: DesktopSession;
+  part: Part;
+  startSeq: number;
+  error: unknown;
+}): void {
+  const { session, part, startSeq, error } = options;
+  if (
+    session.disposed ||
+    !session.reconciler ||
+    session.reconciler.snapshot.parts[part] !== "failed" ||
+    session.reconciler.lastSeq !== startSeq
+  ) {
+    return;
+  }
+  const failure = getPartRetryFailureFromError(error);
+  recordDesktopPartRetryDiagnostic({
+    part,
+    code: failure.code,
+    retryable: failure.retryable,
+  });
+  session.partRetryStates = {
+    ...session.partRetryStates,
+    [part]: { retryable: failure.retryable, hasFailedAttempt: true },
+  };
+  session.renderStart?.();
 }
 
 async function _retryPart(options: {
@@ -142,32 +160,30 @@ async function _retryPart(options: {
   part: Part;
 }): Promise<void> {
   const { session, part } = options;
-  if (session.disposed) {
+  if (session.disposed || !session.reconciler) {
     return;
   }
+  const isAllowed = isPartRetryable({
+    snapshot: session.reconciler.snapshot,
+    part,
+    retryState: session.partRetryStates[part],
+  });
+  if (!isAllowed) {
+    return;
+  }
+  const startSeq = session.reconciler.lastSeq;
   try {
     await invokeHostPartRetry(part);
     if (session.disposed) {
       return;
     }
-    session.partErrorCodes = getPartErrorCodesWithoutPart({
-      partErrorCodes: session.partErrorCodes,
+    session.partRetryStates = getPartRetryStatesWithoutPart({
+      partRetryStates: session.partRetryStates,
       part,
     });
     session.renderStart?.();
   } catch (error) {
-    if (
-      session.disposed ||
-      session.reconciler?.snapshot.parts[part] !== "failed"
-    ) {
-      return;
-    }
-    const code = getSafeDiagnosticCodeFromError({
-      error,
-      fallback: "retry_failed",
-    });
-    session.partErrorCodes = { ...session.partErrorCodes, [part]: code };
-    session.renderStart?.();
+    _recordRetryFailure({ session, part, startSeq, error });
   }
 }
 
@@ -182,9 +198,11 @@ async function _replyClose(options: {
   const clearIfMatching = () => {
     if (session.pendingClose?.id === reply.id) {
       session.pendingClose = undefined;
+      session.hasCloseReplyError = false;
       session.renderStart?.();
     }
   };
+  session.hasCloseReplyError = false;
   try {
     await invokeHostCloseReply(reply);
     if (!session.disposed) {
@@ -194,12 +212,15 @@ async function _replyClose(options: {
     if (session.disposed) {
       return;
     }
-    const code = getSafeDiagnosticCodeFromError({
-      error,
-      fallback: "host_unavailable",
-    });
-    if (code === "close_reply_unknown") {
+    const failure = getCloseReplyFailureFromError(error);
+    recordDesktopCloseDiagnostic(failure);
+    if (failure.code === "close_reply_unknown") {
       clearIfMatching();
+      return;
+    }
+    if (session.pendingClose?.id === reply.id) {
+      session.hasCloseReplyError = true;
+      session.renderStart?.();
     }
   }
 }
@@ -217,13 +238,9 @@ async function _mountDesktopStart(options: {
   if (session.disposed) {
     return;
   }
+  clearDesktopHandshakeDiagnostic();
+  syncDesktopPartDiagnosticsFromSnapshot(initialSnapshot);
   session.reconciler = makeReconcilerFromSnapshot(initialSnapshot);
-  const onRetryPart = (part: Part): Promise<void> => {
-    return _retryPart({ session, part });
-  };
-  const onReplyClose = (reply: HostCloseReplyRequest): Promise<void> => {
-    return _replyClose({ session, reply });
-  };
   const renderRoot = (): void => {
     if (session.disposed || !session.reconciler) {
       return;
@@ -233,10 +250,15 @@ async function _mountDesktopStart(options: {
       runtime,
       child: runtime.createElement(DesktopRoot, {
         snapshot: session.reconciler.snapshot,
-        retry: onRetryPart,
-        partErrorCodes: session.partErrorCodes,
+        retry: (part: Part) => {
+          return _retryPart({ session, part });
+        },
+        partRetryStates: session.partRetryStates,
         pendingClose: session.pendingClose,
-        onReplyClose,
+        hasCloseReplyError: session.hasCloseReplyError,
+        onReplyClose: (reply: HostCloseReplyRequest) => {
+          return _replyClose({ session, reply });
+        },
         syncMenu: invokeHostSetMenu,
       }),
     });
@@ -254,7 +276,11 @@ async function _mountHandshakeRecovery(options: {
   bootOptions?: StartDesktopOptions;
 }): Promise<void> {
   const { session, error, bootOptions } = options;
-  const diagnosticCode = getHandshakeDiagnosticCodeFromError(error);
+  const failure = getHandshakeFailureFromError(error);
+  recordDesktopHandshakeDiagnostic({
+    code: failure.code,
+    retryable: failure.retryable,
+  });
   const loadRecovery =
     bootOptions?.loadHandshakeRecovery ?? loadDefaultHandshakeRecovery;
   const [runtime, { DesktopHandshakeRecovery }] = await Promise.all([
@@ -271,8 +297,9 @@ async function _mountHandshakeRecovery(options: {
     existingRoot: session.reactRoot,
     runtime,
     child: runtime.createElement(DesktopHandshakeRecovery, {
-      diagnosticCode,
-      onRetry: onRetryHandshake,
+      failureReason: failure.reason,
+      canRetry: failure.retryable,
+      onRetry: failure.retryable ? onRetryHandshake : undefined,
     }),
   });
 }
@@ -287,7 +314,6 @@ async function _runHandshakeAttempt(params: {
   }
   session.isHandshaking = true;
   _resetTransportState(session);
-
   try {
     const unlisten = await subscribeToValidatedHostEvents((event) => {
       _processHostEvent({ session, event });
@@ -322,8 +348,9 @@ function _makeDesktopSession(): DesktopSession {
     disposed: false,
     isHandshaking: false,
     pendingEvents: [],
+    hasCloseReplyError: false,
     hasDeferredGapAbout: false,
-    partErrorCodes: {},
+    partRetryStates: {},
     isResnapshotting: false,
     hasPendingResnapshot: false,
     resnapshotRetryCount: 0,
@@ -333,6 +360,7 @@ function _makeDesktopSession(): DesktopSession {
     session.disposed = true;
     _resetTransportState(session);
     resetDesktopAboutEvents();
+    resetDesktopDiagnostics();
     session.reactRoot?.unmount();
     session.reactRoot = undefined;
   };

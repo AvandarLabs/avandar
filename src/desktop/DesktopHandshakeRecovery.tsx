@@ -1,30 +1,64 @@
-import { Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { DesktopAlertCard } from "./DesktopAlertCard";
 import { DesktopShellLayout } from "./DesktopShellLayout";
-import type { DesktopDiagnosticCode } from "./hostEventReconciler";
+import type { DesktopHandshakeFailureReason } from "./hostEventReconciler";
+import type { MessageDescriptor } from "@lingui/core";
 import type { ReactNode } from "react";
 
+type HandshakeFailureCopy = {
+  title: MessageDescriptor;
+  description: MessageDescriptor;
+};
+
 type Props = {
-  diagnosticCode: DesktopDiagnosticCode;
-  onRetry: () => Promise<void>;
+  failureReason: DesktopHandshakeFailureReason;
+  canRetry: boolean;
+  onRetry?: () => Promise<void>;
+};
+
+const HANDSHAKE_FAILURE_COPY: Record<
+  DesktopHandshakeFailureReason,
+  HandshakeFailureCopy
+> = {
+  temporary: {
+    title: msg`Could not connect to Avandar Desktop`,
+    description: msg`Avandar could not finish starting its local desktop services because of a temporary startup problem. Select Retry to try connecting again.`,
+  },
+  invalid_snapshot: {
+    title: msg`Could not start Avandar Desktop`,
+    description: msg`Avandar received an unexpected startup response from the desktop app, so retrying will not fix this automatically. Restart Avandar. If this keeps happening, reinstall Avandar Desktop or contact support.`,
+  },
+  unauthorized: {
+    title: msg`Could not open Avandar Desktop in this window`,
+    description: msg`This window is not allowed to connect to local desktop services, so retrying will not fix this. Close this window and reopen Avandar Desktop from your Applications folder or Start menu. If this keeps happening, reinstall Avandar Desktop or contact support.`,
+  },
+  manual: {
+    title: msg`Could not start Avandar Desktop`,
+    description: msg`Avandar could not start its local desktop services, and retrying will not fix this automatically. Restart Avandar. If this keeps happening, reinstall Avandar Desktop or contact support.`,
+  },
 };
 
 /**
  * Renders the local recovery surface when the initial desktop host handshake
- * fails, allowing a local retry without importing `DesktopStart` or web auth.
+ * fails, offering a local Retry only for temporary failures and manual next
+ * steps otherwise without importing `DesktopStart` or web auth.
  *
  * Dynamically imported by `startDesktop` inside `DesktopAppFrame` only on
  * handshake failure.
  */
 export function DesktopHandshakeRecovery({
-  diagnosticCode,
+  failureReason,
+  canRetry,
   onRetry,
 }: Props): ReactNode {
+  const { i18n } = useLingui();
   const [isRetrying, setIsRetrying] = useState(false);
+  const copy = HANDSHAKE_FAILURE_COPY[failureReason];
 
   const onRetryClick = () => {
-    if (isRetrying) {
+    if (isRetrying || !onRetry) {
       return;
     }
     setIsRetrying(true);
@@ -43,16 +77,10 @@ export function DesktopHandshakeRecovery({
   return (
     <DesktopShellLayout>
       <DesktopAlertCard
-        title={<Trans>Desktop services could not be reached</Trans>}
-        description={
-          <Trans>
-            Avandar could not finish starting local desktop services. Retry to
-            connect again.
-          </Trans>
-        }
-        diagnosticCode={diagnosticCode}
+        title={i18n._(copy.title)}
+        description={i18n._(copy.description)}
         isRetrying={isRetrying}
-        onRetry={onRetryClick}
+        onRetry={canRetry && onRetry ? onRetryClick : undefined}
       />
     </DesktopShellLayout>
   );

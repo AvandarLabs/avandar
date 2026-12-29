@@ -45,6 +45,63 @@
           "database": "ready",
           "query": "ready"
         }
+      },
+      {
+        "seq": 43,
+        "platform": "desktop",
+        "parts": {
+          "session": "ready",
+          "database": "ready",
+          "query": "failed"
+        },
+        "partErrors": {
+          "query": {
+            "code": "internal_error",
+            "retryable": true,
+            "details": {}
+          }
+        }
+      },
+      {
+        "seq": 44,
+        "platform": "desktop",
+        "parts": {
+          "session": "ready",
+          "database": "failed",
+          "query": "ready"
+        },
+        "partErrors": {
+          "database": {
+            "code": "internal_error",
+            "retryable": false,
+            "details": {}
+          }
+        }
+      },
+      {
+        "seq": 45,
+        "platform": "desktop",
+        "parts": {
+          "session": "failed",
+          "database": "failed",
+          "query": "failed"
+        },
+        "partErrors": {
+          "session": {
+            "code": "internal_error",
+            "retryable": true,
+            "details": {
+              "attempt": 1
+            }
+          },
+          "database": {
+            "code": "internal_error",
+            "retryable": false,
+            "details": {
+              "attempt": 1
+            }
+          }
+        }
       }
     ],
     "events": [
@@ -55,6 +112,38 @@
           "session": "ready",
           "database": "starting",
           "query": "failed"
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "parts",
+        "payload": {
+          "session": "ready",
+          "database": "ready",
+          "query": "failed",
+          "partErrors": {
+            "query": {
+              "code": "internal_error",
+              "retryable": true,
+              "details": {}
+            }
+          }
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "parts",
+        "payload": {
+          "session": "ready",
+          "database": "failed",
+          "query": "ready",
+          "partErrors": {
+            "database": {
+              "code": "internal_error",
+              "retryable": false,
+              "details": {}
+            }
+          }
         }
       },
       {
@@ -116,6 +205,13 @@
         "retryable": false,
         "details": {
           "is_failed": false
+        }
+      },
+      {
+        "code": "part_not_retryable",
+        "retryable": false,
+        "details": {
+          "is_failed": true
         }
       },
       {
@@ -289,6 +385,98 @@
             "query": "ready"
           }
         }
+      },
+      {
+        "name": "part_errors_unknown_part_key",
+        "value": {
+          "seq": 1,
+          "platform": "desktop",
+          "parts": {
+            "session": "failed",
+            "database": "ready",
+            "query": "ready"
+          },
+          "partErrors": {
+            "updater": {
+              "code": "internal_error",
+              "retryable": true,
+              "details": {}
+            }
+          }
+        }
+      },
+      {
+        "name": "part_errors_non_failed_part",
+        "value": {
+          "seq": 1,
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "ready",
+            "query": "ready"
+          },
+          "partErrors": {
+            "session": {
+              "code": "internal_error",
+              "retryable": true,
+              "details": {}
+            }
+          }
+        }
+      },
+      {
+        "name": "part_errors_malformed_error_message",
+        "value": {
+          "seq": 1,
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "ready",
+            "query": "failed"
+          },
+          "partErrors": {
+            "query": {
+              "code": "internal_error",
+              "retryable": true,
+              "details": {},
+              "message": "Bearer MARKER_SECRET_TOKEN_001"
+            }
+          }
+        }
+      },
+      {
+        "name": "part_errors_string_detail",
+        "value": {
+          "seq": 1,
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "failed",
+            "query": "ready"
+          },
+          "partErrors": {
+            "database": {
+              "code": "internal_error",
+              "retryable": false,
+              "details": {
+                "path": "/Users/private/avandar.db"
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "part_errors_null",
+        "value": {
+          "seq": 1,
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "ready",
+            "query": "failed"
+          },
+          "partErrors": null
+        }
       }
     ],
     "events": [
@@ -352,6 +540,65 @@
           "seq": 1,
           "kind": "parts",
           "payload": { "id": 1, "reason": "quit" }
+        }
+      },
+      {
+        "name": "parts_payload_unknown_part_error_key",
+        "value": {
+          "seq": 1,
+          "kind": "parts",
+          "payload": {
+            "session": "ready",
+            "database": "ready",
+            "query": "failed",
+            "partErrors": {
+              "updater": {
+                "code": "internal_error",
+                "retryable": true,
+                "details": {}
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "parts_payload_non_failed_part_error",
+        "value": {
+          "seq": 1,
+          "kind": "parts",
+          "payload": {
+            "session": "ready",
+            "database": "ready",
+            "query": "ready",
+            "partErrors": {
+              "query": {
+                "code": "internal_error",
+                "retryable": true,
+                "details": {}
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "parts_payload_malformed_part_error",
+        "value": {
+          "seq": 1,
+          "kind": "parts",
+          "payload": {
+            "session": "ready",
+            "database": "failed",
+            "query": "ready",
+            "partErrors": {
+              "database": {
+                "code": "internal_error",
+                "retryable": false,
+                "details": {
+                  "token": "Bearer MARKER_SECRET_TOKEN_001"
+                }
+              }
+            }
+          }
         }
       },
       {

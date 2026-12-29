@@ -8,8 +8,9 @@ import { DesktopShellLayout } from "./DesktopShellLayout";
 import { DesktopSignedOutAction } from "./DesktopSignedOutAction";
 import { DesktopStatusList } from "./DesktopStatusList";
 import css from "./DesktopStart.module.css";
+import { isPartRetryable } from "./hostEventReconciler";
 import { windowMenu } from "./windowMenu";
-import type { DesktopDiagnosticCode } from "./hostEventReconciler";
+import type { PartRetryUiState } from "./hostEventReconciler";
 import type {
   HostClosePayload,
   HostCloseReplyRequest,
@@ -23,8 +24,9 @@ import type { ReactNode } from "react";
 type Props = {
   snapshot: HostSnapshot;
   retry: (part: Part) => Promise<void>;
-  partErrorCodes?: Partial<Record<Part, DesktopDiagnosticCode>>;
+  partRetryStates?: Partial<Record<Part, PartRetryUiState>>;
   pendingClose?: HostClosePayload;
+  hasCloseReplyError?: boolean;
   onReplyClose?: (options: HostCloseReplyRequest) => Promise<void>;
   syncMenu?: (labels: MenuLabels) => Promise<void>;
 };
@@ -87,8 +89,9 @@ function _runSettledCloseReply(options: {
 export function DesktopStart({
   snapshot,
   retry,
-  partErrorCodes,
+  partRetryStates,
   pendingClose,
+  hasCloseReplyError = false,
   onReplyClose,
   syncMenu,
 }: Props): ReactNode {
@@ -184,6 +187,7 @@ export function DesktopStart({
     <DesktopCloseDialog
       request={pendingClose}
       isSubmitting={submittingCloseId === pendingClose.id}
+      hasReplyError={hasCloseReplyError}
       onStay={onStay}
       onConfirm={onConfirmClose}
     />
@@ -229,11 +233,14 @@ export function DesktopStart({
       {failedParts.length > 0 ? (
         <Stack gap="sm">
           {failedParts.map((part) => {
+            const retryState = partRetryStates?.[part];
+            const canRetry = isPartRetryable({ snapshot, part, retryState });
             return (
               <DesktopPartAlert
                 key={part}
                 part={part}
-                diagnosticCode={partErrorCodes?.[part]}
+                canRetry={canRetry}
+                hasFailedRetryAttempt={Boolean(retryState?.hasFailedAttempt)}
                 isRetrying={Boolean(retryingParts[part])}
                 onRetry={onRetryPart}
               />

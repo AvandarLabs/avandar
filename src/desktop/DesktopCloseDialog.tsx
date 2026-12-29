@@ -19,6 +19,7 @@ type CloseReasonCopy = {
 type Props = {
   request: HostClosePayload;
   isSubmitting: boolean;
+  hasReplyError?: boolean;
   onStay: () => void;
   onConfirm: () => void;
 };
@@ -103,6 +104,7 @@ function _getCurrentActiveElement(): Element | null {
 export function DesktopCloseDialog({
   request,
   isSubmitting,
+  hasReplyError = false,
   onStay,
   onConfirm,
 }: Props): ReactNode {
@@ -173,6 +175,14 @@ export function DesktopCloseDialog({
             <Text id={descriptionId} size="sm" c="dimmed">
               {i18n._(copy.description)}
             </Text>
+            {hasReplyError ? (
+              <Text size="sm" c="danger" role="alert">
+                <Trans>
+                  Could not send your choice to Avandar Desktop. Select Stay or
+                  try closing again.
+                </Trans>
+              </Text>
+            ) : null}
           </Stack>
           <Group justify="flex-end" gap="sm">
             <Button

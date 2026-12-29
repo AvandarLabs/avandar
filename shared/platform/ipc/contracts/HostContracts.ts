@@ -11,11 +11,23 @@ export type PartState = "starting" | "ready" | "failed" | "inactive";
 /** Readiness map for every native desktop subsystem. */
 export type HostParts = Record<Part, PartState>;
 
+/** Optional map of typed errors explaining why failed subsystems failed. */
+export type HostPartErrors = Partial<Record<Part, HostError>>;
+
 /** Ordered snapshot of desktop host readiness returned by `host_snapshot`. */
 export type HostSnapshot = {
   seq: number;
   platform: "desktop";
   parts: HostParts;
+  partErrors?: HostPartErrors;
+};
+
+/** Payload for a host `parts` readiness update event. */
+export type HostPartsPayload = {
+  session: PartState;
+  database: PartState;
+  query: PartState;
+  partErrors?: HostPartErrors;
 };
 
 /** Trigger that caused the desktop host to ask before closing. */
@@ -60,7 +72,7 @@ export type HostEventKind = "parts" | "close" | "menu";
 
 /** Ordered event emitted from the desktop host to the main window. */
 export type HostEvent =
-  | { seq: number; kind: "parts"; payload: HostParts }
+  | { seq: number; kind: "parts"; payload: HostPartsPayload }
   | { seq: number; kind: "close"; payload: HostClosePayload }
   | { seq: number; kind: "menu"; payload: HostMenuPayload };
 
@@ -141,17 +153,101 @@ const PartStateSchema: z.ZodType<PartState> = z.enum([
   "inactive",
 ]);
 
+const HostErrorCodeSchema: z.ZodType<HostErrorCode> = z.enum([
+  "unauthorized_origin",
+  "unauthorized_webview",
+  "subframe_denied",
+  "unknown_operation",
+  "invalid_payload",
+  "payload_too_large",
+  "part_not_retryable",
+  "close_reply_unknown",
+  "internal_error",
+]);
+
+const HostErrorDetailValueSchema: z.ZodType<HostErrorDetailValue> = z.union([
+  z.number().finite().min(-MAX_SAFE_INTEGER).max(MAX_SAFE_INTEGER),
+  z.boolean(),
+]);
+
+const HostErrorDetailsSchema = z
+  .record(
+    z.string().regex(ERROR_DETAIL_KEY_PATTERN),
+    HostErrorDetailValueSchema,
+  )
+  .refine(
+    (details) => {
+      return Object.keys(details).length <= MAX_ERROR_DETAIL_ENTRIES;
+    },
+    { message: "Host error details exceed entry budget" },
+  );
+
+const HostErrorSchema: z.ZodType<HostError> = z.strictObject({
+  code: HostErrorCodeSchema,
+  retryable: z.boolean(),
+  details: HostErrorDetailsSchema,
+});
+
+const HostPartErrorsSchema: z.ZodType<HostPartErrors> = z.strictObject({
+  session: HostErrorSchema.optional(),
+  database: HostErrorSchema.optional(),
+  query: HostErrorSchema.optional(),
+});
+
+const ALL_PARTS: readonly Part[] = ["session", "database", "query"];
+
+function _arePartErrorsConsistentWithParts(options: {
+  parts: HostParts;
+  partErrors?: HostPartErrors;
+}): boolean {
+  const { parts, partErrors } = options;
+  if (!partErrors) {
+    return true;
+  }
+  return ALL_PARTS.every((part) => {
+    return partErrors[part] === undefined || parts[part] === "failed";
+  });
+}
+
 const HostPartsSchema: z.ZodType<HostParts> = z.strictObject({
   session: PartStateSchema,
   database: PartStateSchema,
   query: PartStateSchema,
 });
 
-const HostSnapshotSchema: z.ZodType<HostSnapshot> = z.strictObject({
-  seq: NonNegativeSafeIntSchema,
-  platform: z.literal("desktop"),
-  parts: HostPartsSchema,
-});
+const HostSnapshotSchema: z.ZodType<HostSnapshot> = z
+  .strictObject({
+    seq: NonNegativeSafeIntSchema,
+    platform: z.literal("desktop"),
+    parts: HostPartsSchema,
+    partErrors: HostPartErrorsSchema.optional(),
+  })
+  .refine(
+    (snapshot) => {
+      return _arePartErrorsConsistentWithParts({
+        parts: snapshot.parts,
+        partErrors: snapshot.partErrors,
+      });
+    },
+    { message: "Host partErrors entries require matching failed parts" },
+  );
+
+const HostPartsPayloadSchema: z.ZodType<HostPartsPayload> = z
+  .strictObject({
+    session: PartStateSchema,
+    database: PartStateSchema,
+    query: PartStateSchema,
+    partErrors: HostPartErrorsSchema.optional(),
+  })
+  .refine(
+    (payload) => {
+      return _arePartErrorsConsistentWithParts({
+        parts: payload,
+        partErrors: payload.partErrors,
+      });
+    },
+    { message: "Host partErrors entries require matching failed parts" },
+  );
 
 const CloseReasonSchema: z.ZodType<CloseReason> = z.enum([
   "window",
@@ -202,7 +298,7 @@ const HostEventSchema: z.ZodType<HostEvent> = z.discriminatedUnion("kind", [
   z.strictObject({
     seq: PositiveSafeIntSchema,
     kind: z.literal("parts"),
-    payload: HostPartsSchema,
+    payload: HostPartsPayloadSchema,
   }),
   z.strictObject({
     seq: PositiveSafeIntSchema,
@@ -220,41 +316,6 @@ const HostEventSchema: z.ZodType<HostEvent> = z.discriminatedUnion("kind", [
     }),
   }),
 ]);
-
-const HostErrorCodeSchema: z.ZodType<HostErrorCode> = z.enum([
-  "unauthorized_origin",
-  "unauthorized_webview",
-  "subframe_denied",
-  "unknown_operation",
-  "invalid_payload",
-  "payload_too_large",
-  "part_not_retryable",
-  "close_reply_unknown",
-  "internal_error",
-]);
-
-const HostErrorDetailValueSchema: z.ZodType<HostErrorDetailValue> = z.union([
-  z.number().finite().min(-MAX_SAFE_INTEGER).max(MAX_SAFE_INTEGER),
-  z.boolean(),
-]);
-
-const HostErrorDetailsSchema = z
-  .record(
-    z.string().regex(ERROR_DETAIL_KEY_PATTERN),
-    HostErrorDetailValueSchema,
-  )
-  .refine(
-    (details) => {
-      return Object.keys(details).length <= MAX_ERROR_DETAIL_ENTRIES;
-    },
-    { message: "Host error details exceed entry budget" },
-  );
-
-const HostErrorSchema: z.ZodType<HostError> = z.strictObject({
-  code: HostErrorCodeSchema,
-  retryable: z.boolean(),
-  details: HostErrorDetailsSchema,
-});
 
 const HostSnapshotRequestSchema: z.ZodType<HostSnapshotRequest> =
   z.strictObject({});

@@ -1,29 +1,25 @@
 import { Trans } from "@lingui/react/macro";
 import { Alert, Button, Group, Stack, Text } from "@mantine/core";
 import { IconAlertCircle, IconRefresh } from "@tabler/icons-react";
-import css from "./DesktopStart.module.css";
-import type { DesktopDiagnosticCode } from "./hostEventReconciler";
 import type { ReactNode } from "react";
 
 type Props = {
   title: ReactNode;
   description: ReactNode;
-  diagnosticCode: DesktopDiagnosticCode;
-  isRetrying: boolean;
-  onRetry: () => void;
+  isRetrying?: boolean;
+  onRetry?: () => void;
 };
 
 /**
- * Renders a localized desktop failure alert with a safe diagnostic code and a
- * Retry action button.
+ * Renders a localized desktop failure alert with plain-language guidance and
+ * an optional Retry button shown only for temporary failures.
  *
  * Used by `DesktopPartAlert` and `DesktopHandshakeRecovery`.
  */
 export function DesktopAlertCard({
   title,
   description,
-  diagnosticCode,
-  isRetrying,
+  isRetrying = false,
   onRetry,
 }: Props): ReactNode {
   return (
@@ -37,27 +33,21 @@ export function DesktopAlertCard({
     >
       <Stack gap="sm">
         <Text size="sm">{description}</Text>
-        <Group justify="space-between" align="center" wrap="wrap" gap="sm">
-          <Text size="xs" c="dimmed">
-            <Trans>
-              Diagnostic code:{" "}
-              <span dir="ltr" className={css.diagnosticCode}>
-                {diagnosticCode}
-              </span>
-            </Trans>
-          </Text>
-          <Button
-            type="button"
-            variant="default"
-            size="xs"
-            radius="sm"
-            loading={isRetrying}
-            leftSection={<IconRefresh size={14} aria-hidden="true" />}
-            onClick={onRetry}
-          >
-            <Trans>Retry</Trans>
-          </Button>
-        </Group>
+        {onRetry ? (
+          <Group justify="flex-start" align="center" wrap="wrap" gap="sm">
+            <Button
+              type="button"
+              variant="default"
+              size="xs"
+              radius="sm"
+              loading={isRetrying}
+              leftSection={<IconRefresh size={14} aria-hidden="true" />}
+              onClick={onRetry}
+            >
+              <Trans>Retry</Trans>
+            </Button>
+          </Group>
+        ) : null}
       </Stack>
     </Alert>
   );

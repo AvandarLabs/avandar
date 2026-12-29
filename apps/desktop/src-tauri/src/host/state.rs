@@ -1,13 +1,13 @@
 //! Pure desktop host state machine, request dispatcher, and redacted diagnostic log.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 use super::commands::serialize_bounded_json_body;
 use super::error::{HostError, HostErrorCode};
 use super::policy::{CallerContext, TrustedOriginPolicy, authorize_caller};
 use super::protocol::{
     CloseReason, HOST_EVENT_QUEUE_CAPACITY, HostClosePayload, HostCloseReplyRequest, HostEvent,
-    HostEventPayload, HostMenuPayload, HostParts, HostPlatform, HostRetryRequest,
+    HostEventPayload, HostMenuPayload, HostParts, HostPartsPayload, HostPlatform, HostRetryRequest,
     HostSetMenuRequest, HostSnapshot, HostSnapshotRequest, MAX_SAFE_WIRE_INT, MenuAction,
     MenuLabels, Part, PartState, ensure_payload_size, parse_close_reply_request_json,
     parse_retry_request_json, parse_set_menu_request_json, parse_strict_json,
@@ -50,7 +50,7 @@ pub enum HostRequest {
 }
 
 /// Typed host operation response returned by [`HostState::dispatch`].
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum HostResponse {
     /// Ordered readiness snapshot.
     Snapshot(HostSnapshot),
@@ -58,13 +58,40 @@ pub enum HostResponse {
     Ack,
 }
 
-type RetryHandler = Box<dyn Fn(Part) -> PartState + Send + Sync>;
+/// Resulting state and optional typed error produced when retrying a subsystem.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PartTransition {
+    /// New lifecycle state for the retried subsystem.
+    pub state: PartState,
+    /// Optional typed [`HostError`] when `state` is [`PartState::Failed`].
+    pub error: Option<HostError>,
+}
+
+impl PartTransition {
+    /// Creates a transition to `state` with no attached [`HostError`].
+    #[must_use]
+    pub const fn from_state(state: PartState) -> Self {
+        Self { state, error: None }
+    }
+
+    /// Creates a failed transition carrying a typed [`HostError`].
+    #[must_use]
+    pub const fn failed(error: HostError) -> Self {
+        Self {
+            state: PartState::Failed,
+            error: Some(error),
+        }
+    }
+}
+
+type RetryHandler = Box<dyn Fn(Part) -> PartTransition + Send + Sync>;
 type MenuHandler = Box<dyn Fn(&MenuLabels) -> Result<(), HostError> + Send + Sync>;
 type CloseReplyHandler = Box<dyn Fn(u64, bool) -> Result<(), HostError> + Send + Sync>;
 
 /// Pure, testable desktop host state machine, dispatcher, and bounded event sequencer.
 pub struct HostState {
     parts: HostParts,
+    part_errors: BTreeMap<Part, HostError>,
     queue: HostEventQueue,
     menu_labels: Option<MenuLabels>,
     pending_close_id: Option<u64>,
@@ -86,10 +113,30 @@ impl Default for HostState {
 
 impl HostState {
     /// Creates host state with explicit initial part readiness and trusted origin policy.
+    ///
+    /// Any failed part initialized without a typed error is treated as a bare failed state
+    /// and cannot be retried.
     #[must_use]
     pub fn new(parts: HostParts, policy: TrustedOriginPolicy) -> Self {
+        Self::with_part_errors(parts, BTreeMap::new(), policy)
+    }
+
+    /// Creates host state with explicit initial part readiness, typed part errors, and policy.
+    ///
+    /// Retains error entries only for subsystems currently in [`PartState::Failed`].
+    #[must_use]
+    pub fn with_part_errors(
+        parts: HostParts,
+        part_errors: BTreeMap<Part, HostError>,
+        policy: TrustedOriginPolicy,
+    ) -> Self {
+        let filtered_errors = part_errors
+            .into_iter()
+            .filter(|(part, _)| parts.state_of(*part) == PartState::Failed)
+            .collect();
         Self {
             parts,
+            part_errors: filtered_errors,
             queue: HostEventQueue::with_capacity(HOST_EVENT_QUEUE_CAPACITY),
             menu_labels: None,
             pending_close_id: None,
@@ -104,7 +151,7 @@ impl HostState {
     /// Registers a custom retry transition handler for subsystem recovery or test doubles.
     pub fn set_retry_handler<F>(&mut self, handler: F)
     where
-        F: Fn(Part) -> PartState + Send + Sync + 'static,
+        F: Fn(Part) -> PartTransition + Send + Sync + 'static,
     {
         self.retry_handler = Some(Box::new(handler));
     }
@@ -149,27 +196,61 @@ impl HostState {
         }
     }
 
-    /// Returns the current ordered readiness snapshot.
+    /// Returns the current ordered readiness snapshot, preserving typed part errors.
     #[must_use]
-    pub const fn snapshot(&self) -> HostSnapshot {
+    pub fn snapshot(&self) -> HostSnapshot {
         HostSnapshot {
             seq: self.queue.current_seq(),
             platform: HostPlatform::Desktop,
             parts: self.parts,
+            part_errors: self.part_errors.clone(),
         }
     }
 
-    /// Atomically transitions one native part's state and enqueues an ordered `parts` event.
+    /// Atomically transitions one native part's state, clears any prior error for that part,
+    /// and enqueues an ordered `parts` event.
+    ///
+    /// Setting [`PartState::Failed`] through this method produces a bare failed state with no
+    /// typed [`HostError`], which is never retryable. Use [`Self::set_part_failed`] to attach a
+    /// typed [`HostError`].
     ///
     /// # Errors
     ///
     /// Returns [`HostErrorCode::InternalError`] if the event sequence overflows [`MAX_SAFE_WIRE_INT`],
-    /// leaving `parts` unchanged.
+    /// leaving `parts` and `part_errors` unchanged.
     pub fn set_part_state(&mut self, part: Part, state: PartState) -> Result<HostEvent, HostError> {
         let candidate_parts = with_updated_part(self.parts, part, state);
-        let event = self.queue.push(HostEventPayload::Parts(candidate_parts))?;
+        let mut candidate_errors = self.part_errors.clone();
+        candidate_errors.remove(&part);
+        let payload = HostPartsPayload::new(candidate_parts, candidate_errors.clone());
+        let event = self.queue.push(HostEventPayload::Parts(payload))?;
         self.parts = candidate_parts;
+        self.part_errors = candidate_errors;
         self.record_diagnostic("part_state_changed", None, Some(event.seq), None);
+        Ok(event)
+    }
+
+    /// Atomically marks one native part failed with a typed [`HostError`] and enqueues an
+    /// ordered `parts` event carrying the updated `partErrors`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`HostErrorCode::InternalError`] if the event sequence overflows [`MAX_SAFE_WIRE_INT`],
+    /// leaving `parts` and `part_errors` unchanged.
+    pub fn set_part_failed(
+        &mut self,
+        part: Part,
+        error: HostError,
+    ) -> Result<HostEvent, HostError> {
+        let candidate_parts = with_updated_part(self.parts, part, PartState::Failed);
+        let mut candidate_errors = self.part_errors.clone();
+        let error_code = error.code;
+        candidate_errors.insert(part, error);
+        let payload = HostPartsPayload::new(candidate_parts, candidate_errors.clone());
+        let event = self.queue.push(HostEventPayload::Parts(payload))?;
+        self.parts = candidate_parts;
+        self.part_errors = candidate_errors;
+        self.record_diagnostic("part_failed", Some(error_code), Some(event.seq), None);
         Ok(event)
     }
 
@@ -353,18 +434,36 @@ impl HostState {
     }
 
     fn handle_retry(&mut self, request: HostRetryRequest) -> Result<HostEvent, HostError> {
-        if self.read_part_state(request.part) != PartState::Failed {
-            let error = HostError::part_not_retryable();
+        let is_failed = self.read_part_state(request.part) == PartState::Failed;
+        let is_retryable = is_failed
+            && self
+                .part_errors
+                .get(&request.part)
+                .is_some_and(|error| error.retryable);
+        if !is_retryable {
+            let error = HostError::part_not_retryable_with_failed(is_failed);
             self.record_diagnostic("retry_rejected", Some(error.code), None, None);
             return Err(error);
         }
-        let next_state = self
-            .retry_handler
-            .as_ref()
-            .map_or(PartState::Starting, |handler| handler(request.part));
-        let candidate_parts = with_updated_part(self.parts, request.part, next_state);
-        let event = self.queue.push(HostEventPayload::Parts(candidate_parts))?;
+        let transition = self.retry_handler.as_ref().map_or_else(
+            || PartTransition::from_state(PartState::Starting),
+            |handler| handler(request.part),
+        );
+        let candidate_parts = with_updated_part(self.parts, request.part, transition.state);
+        let mut candidate_errors = self.part_errors.clone();
+        if transition.state == PartState::Failed {
+            if let Some(error) = transition.error {
+                candidate_errors.insert(request.part, error);
+            } else {
+                candidate_errors.remove(&request.part);
+            }
+        } else {
+            candidate_errors.remove(&request.part);
+        }
+        let payload = HostPartsPayload::new(candidate_parts, candidate_errors.clone());
+        let event = self.queue.push(HostEventPayload::Parts(payload))?;
         self.parts = candidate_parts;
+        self.part_errors = candidate_errors;
         self.record_diagnostic("host_retry", None, Some(event.seq), None);
         Ok(event)
     }
@@ -469,12 +568,15 @@ mod tests {
 
     #[test]
     fn queue_overflow_leaves_parts_and_pending_close_unchanged() {
-        let mut host = HostState::new(
+        let mut part_errors = BTreeMap::new();
+        part_errors.insert(Part::Session, HostError::internal());
+        let mut host = HostState::with_part_errors(
             HostParts {
                 session: PartState::Failed,
                 database: PartState::Inactive,
                 query: PartState::Inactive,
             },
+            part_errors,
             TrustedOriginPolicy::for_runtime(None, false, true),
         );
         host.queue = HostEventQueue::with_capacity_and_seq(4, MAX_SAFE_WIRE_INT);
@@ -499,6 +601,10 @@ mod tests {
             HostErrorCode::InternalError
         );
         assert_eq!(host.snapshot().parts.session, PartState::Failed);
+        assert_eq!(
+            host.snapshot().part_errors.get(&Part::Session),
+            Some(&HostError::internal())
+        );
 
         assert_eq!(
             host.enqueue_close_request(7, CloseReason::Quit)

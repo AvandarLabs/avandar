@@ -172,7 +172,7 @@ impl HostEventQueue {
             let _ = self.events.pop_front();
             self.dropped_count = self.dropped_count.saturating_add(1);
         }
-        self.events.push_back(event);
+        self.events.push_back(event.clone());
         Ok(event)
     }
 

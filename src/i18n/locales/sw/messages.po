@@ -264,6 +264,13 @@ msgstr "Thamani zinazojumuisha tarakimu pekee huongezewa sufuri mwanzoni hadi "
 msgid "Could not refresh this dataset"
 msgstr "Imeshindikana kuonyesha upya mkusanyiko huu wa data"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "The local query engine still could not start on the last attempt. Select "
+"Retry again in a moment, or restart Avandar if this keeps happening."
+msgstr "Injini ya hoja ya ndani bado haikuweza kuanza katika jaribio la mwisho. "
+"Chagua Jaribu tena baada ya muda mfupi, au anzisha upya Avandar ikiwa "
+"tatizo litaendelea."
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is not on"
 msgstr "haipo kwenye"
@@ -934,6 +941,13 @@ msgid "These statuses changed somewhere else. Close this window and try again."
 msgstr "Hali hizi zimebadilishwa mahali pengine. Funga dirisha hili na ujaribu "
 "tena."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Your account session still could not start on the last attempt. Select "
+"Retry again in a moment, or restart Avandar if this keeps happening."
+msgstr "Kipindi chako cha akaunti bado hakikuweza kuanza katika jaribio la "
+"mwisho. Chagua Jaribu tena baada ya muda mfupi, au anzisha upya Avandar "
+"ikiwa tatizo litaendelea."
+
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorActions.tsx
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/PastePairsModal.tsx
 msgid "Paste a list"
@@ -1037,6 +1051,14 @@ msgstr "Imehifadhiwa kama \"{0}\"."
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "These values are fractions, so type a percent such as 95."
 msgstr "Thamani hizi ni sehemu, kwa hivyo andika asilimia kama vile 95."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot open or save local workspace data right now because local "
+"storage hit a temporary startup problem. Select Retry to try opening it "
+"again."
+msgstr "Huwezi kufungua au kuhifadhi data ya ndani ya eneo la kazi sasa hivi "
+"kwa sababu hifadhi ya ndani imepata tatizo la muda wakati wa kuanza. "
+"Chagua Jaribu tena ili ujaribu kuifungua tena."
 
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This server requires SSL. Set SSL mode to \"Require\" and try again."
@@ -2295,10 +2317,6 @@ msgstr "CSV"
 msgid "Preset"
 msgstr "Kuweka awali"
 
-#: src/desktop/DesktopAlertCard.tsx
-msgid "Diagnostic code: <0>{diagnosticCode}</0>"
-msgstr "Msimbo wa uchunguzi: <0>{diagnosticCode}</0>"
-
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeNote.tsx
 msgid "Reading a sample of this dataset to confirm its columns and their types. "
 "The list below may change."
@@ -2973,6 +2991,17 @@ msgid "Value axis {0} to {1}, {scaleLabel}, fits {2} ticks (max error "
 msgstr "Mhimili wa thamani {0} hadi {1}, {scaleLabel}, unatoshea alama {2} "
 "(kosa la juu zaidi {residual} pt)"
 
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "This window is not allowed to connect to local desktop services, so "
+"retrying will not fix this. Close this window and reopen Avandar Desktop "
+"from your Applications folder or Start menu. If this keeps happening, "
+"reinstall Avandar Desktop or contact support."
+msgstr "Dirisha hili haliruhusiwi kuunganishwa na huduma za ndani za desktop, "
+"kwa hivyo kujaribu tena hakutatatua tatizo hili. Funga dirisha hili na "
+"ufungue upya Avandar Desktop kutoka folda ya Programu au menyu ya Anza. "
+"Ikiwa tatizo litaendelea, sakinisha upya Avandar Desktop au wasiliana "
+"na timu ya usaidizi."
+
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairOptions.tsx
 msgid "Remove {valueName}"
 msgstr "Ondoa {valueName}"
@@ -3555,12 +3584,6 @@ msgstr "Panga kwa"
 msgid "Please select a file to import"
 msgstr "Tafadhali chagua faili ya kuagiza"
 
-#: src/desktop/DesktopPartAlert.tsx
-msgid "Avandar could not start the local desktop query engine. Retry to start "
-"it again."
-msgstr "Avandar haikuweza kuanzisha injini ya hoja ya ndani ya kompyuta. Bofya "
-"Jaribu tena ili kuianzisha tena."
-
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 msgid "Role for everyone in the workspace"
 msgstr "Jukumu kwa kila mtu katika eneo la kazi"
@@ -3697,6 +3720,17 @@ msgstr "Andika fomula, au chagua njia nyingine ya kujaza safu hii."
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ConvertControl.tsx
 msgid "Read as a date"
 msgstr "Soma kama tarehe"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot open or save local workspace data right now, and retrying "
+"will not fix this automatically. Check that Avandar has permission to "
+"use its app data folder and that disk space is available, then restart "
+"Avandar. If this keeps happening, contact support."
+msgstr "Huwezi kufungua au kuhifadhi data ya ndani ya eneo la kazi sasa hivi, "
+"na kujaribu tena hakutatatua tatizo hili kiotomatiki. Hakikisha Avandar "
+"ina ruhusa ya kutumia folda yake ya data ya programu na kwamba kuna "
+"nafasi ya kutosha kwenye diski, kisha anzisha upya Avandar. Ikiwa "
+"tatizo litaendelea, wasiliana na timu ya usaidizi."
 
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Default value (optional)"
@@ -4299,6 +4333,14 @@ msgstr "Rekebisha URL maalum kabla ya kuchapisha."
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "Sign in again to search for an address."
 msgstr "Ingia tena ili utafute anwani."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot run local queries or analyze local data right now because the "
+"local query engine hit a temporary startup problem. Select Retry to try "
+"starting it again."
+msgstr "Huwezi kuendesha hoja za ndani au kuchambua data ya ndani sasa hivi kwa "
+"sababu injini ya hoja ya ndani imepata tatizo la muda wakati wa kuanza. "
+"Chagua Jaribu tena ili ujaribu kuianzisha tena."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
@@ -4958,6 +5000,15 @@ msgstr "{0, plural, one {ya safu wima #} other {ya safu wima #}}"
 msgid "Back to layer settings"
 msgstr "Rudi kwenye mipangilio ya safu"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot sign in right now, and retrying will not fix this "
+"automatically. Check your computer's keychain or credential permissions, "
+"then restart Avandar. If this keeps happening, contact support."
+msgstr "Huwezi kuingia sasa hivi, na kujaribu tena hakutatatua tatizo hili "
+"kiotomatiki. Kagua ruhusa za hifadhi ya funguo au vitambulisho vya "
+"kompyuta yako, kisha anzisha upya Avandar. Ikiwa tatizo litaendelea, "
+"wasiliana na timu ya usaidizi."
+
 #: src/components/VisualizationContainer/VizSettingsForm/NumericSeriesCardShell.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCardHeaderRow.tsx
 msgid "Remove series"
@@ -5611,6 +5662,13 @@ msgstr "{listCount, plural, one {{doneCount} kati ya # imekamilika} other "
 msgid "The offline models are on this computer."
 msgstr "Modeli za nje ya mtandao ziko kwenye kompyuta hii."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local storage still could not open on the last attempt. Select Retry "
+"again in a moment, or restart Avandar if this keeps happening."
+msgstr "Hifadhi ya ndani bado haikuweza kufunguka katika jaribio la mwisho. "
+"Chagua Jaribu tena baada ya muda mfupi, au anzisha upya Avandar ikiwa "
+"tatizo litaendelea."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
 msgstr "{pluginName} itaacha kuzisoma hadi mtu achague rekodi tena."
@@ -6206,10 +6264,6 @@ msgstr "Hakuna dashibodi za kuonyesha"
 msgid "Column source"
 msgstr "Chanzo cha safu"
 
-#: src/desktop/DesktopPartAlert.tsx
-msgid "Local storage could not start"
-msgstr "Hifadhi ya ndani haikuweza kuanza"
-
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from these {regionCount} regions"
 msgstr "Mistari kutoka kwenye maeneo haya {regionCount}"
@@ -6431,10 +6485,6 @@ msgstr "Tafadhali angalia barua yako pepe"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
 msgid "Add them too"
 msgstr "Ongeza pia"
-
-#: src/desktop/DesktopHandshakeRecovery.tsx
-msgid "Desktop services could not be reached"
-msgstr "Huduma za kompyuta hazikupatikana"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Pick columns and add row constraints (enum, number range, date range)."
@@ -7762,6 +7812,12 @@ msgstr "URL"
 msgid "db.example.org"
 msgstr "db.example.org"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Could not send your choice to Avandar Desktop. Select Stay or try "
+"closing again."
+msgstr "Haikuweza kutuma chaguo lako kwa Avandar Desktop. Chagua Baki au jaribu "
+"kufunga tena."
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsStep.tsx
 msgid "Add the datasets to combine first."
 msgstr "Ongeza kwanza seti za data za kuunganisha."
@@ -8409,6 +8465,17 @@ msgid "WHERE clause compares \"{columnName}\" against a non-literal expression."
 msgstr "Kifungu cha WHERE kinalinganisha \"{columnName}\" na usemi usio wa "
 "thamani halisi."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot run local queries or analyze local data right now, and "
+"retrying will not fix this automatically. Close other apps using heavy "
+"memory and restart Avandar. If this keeps happening, reinstall Avandar "
+"Desktop or contact support."
+msgstr "Huwezi kuendesha hoja za ndani au kuchambua data ya ndani sasa hivi, na "
+"kujaribu tena hakutatatua tatizo hili kiotomatiki. Funga programu "
+"nyingine zinazotumia kumbukumbu nyingi na uanzishe upya Avandar. Ikiwa "
+"tatizo litaendelea, sakinisha upya Avandar Desktop au wasiliana na timu "
+"ya usaidizi."
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryColumnControls/GeometryEncodingSelect.tsx
 msgid "WKB"
 msgstr "WKB"
@@ -8904,6 +8971,10 @@ msgstr "Eneo linalohusika limetumika"
 msgid "Loading categories..."
 msgstr "Inapakia kategoria..."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Could not start local queries"
+msgstr "Haikuweza kuanzisha hoja za ndani"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
 msgstr "Ndiyo / hapana"
@@ -8971,6 +9042,10 @@ msgstr "Pakua PDF"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useColumnNameError.ts
 msgid "Enter a name."
 msgstr "Weka jina."
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Could not connect to Avandar Desktop"
+msgstr "Haikuweza kuunganishwa na Avandar Desktop"
 
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "From {dictionaryName} › {entryName}. Attached as reference. The values "
@@ -9680,6 +9755,10 @@ msgid "This is the data explorer. Ask a question in your own words, like \"how "
 msgstr "Hiki ni kichunguzi cha data. Uliza swali kwa maneno yako mwenyewe, kama "
 "vile \"ni watu wangapi walihudumiwa na programu zetu\"."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Could not start your account session"
+msgstr "Haikuweza kuanzisha kipindi chako cha akaunti"
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "Context"
 msgstr "Muktadha"
@@ -10282,10 +10361,6 @@ msgstr "Urefu"
 msgid "You wrote:"
 msgstr "Umeandika:"
 
-#: src/desktop/DesktopPartAlert.tsx
-msgid "Local query engine could not start"
-msgstr "Injini ya hoja ya ndani haikuweza kuanza"
-
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkNoAccess.tsx
 msgid "You can't edit crosswalks"
 msgstr "Huwezi kuhariri majabala"
@@ -10498,12 +10573,6 @@ msgstr "Baadhi ya data inapaswa kuingizwa kwa mikono"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Not bound"
 msgstr "Haijaunganishwa"
-
-#: src/desktop/DesktopPartAlert.tsx
-msgid "Avandar could not open the local desktop database. Retry to open it "
-"again."
-msgstr "Avandar haikuweza kufungua hifadhidata ya ndani ya kompyuta. Bofya "
-"Jaribu tena ili kuifungua tena."
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeToggle.tsx
 msgid "Running offline"
@@ -10968,10 +11037,6 @@ msgstr "Mpangilio chaguomsingi"
 msgid "This {resource} is shared with: "
 msgstr "Hii {resource} inashirikiwa na: "
 
-#: src/desktop/DesktopPartAlert.tsx
-msgid "Account session could not start"
-msgstr "Kipindi cha akaunti hakikuweza kuanza"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionRadioGroup.tsx
 msgid "What to do with {value} in {columnName}"
 msgstr "Cha kufanya na {value} katika {columnName}"
@@ -11194,6 +11259,13 @@ msgstr "Aina za safu zimeboreshwa"
 #: src/views/DashboardApp/DashboardListView/DashboardCard/BadgeRow.tsx
 msgid "Partially offline"
 msgstr "Sehemu ya mtandaoni"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "You cannot sign in right now because your account session hit a "
+"temporary startup problem. Select Retry to try starting it again."
+msgstr "Huwezi kuingia sasa hivi kwa sababu kipindi chako cha akaunti kimepata "
+"tatizo la muda wakati wa kuanza. Chagua Jaribu tena ili ujaribu "
+"kukianzisha tena."
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeBusyButton.tsx
 msgid "Downloading offline models: {percent}%"
@@ -11568,6 +11640,10 @@ msgstr "Kiungo hiki cha Dropbox ni cha folda. Bandika kiungo cha faili moja."
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "{entryName} · {codeListText}"
 msgstr "{entryName} · {codeListText}"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Could not start Avandar Desktop"
+msgstr "Haikuweza kuanzisha Avandar Desktop"
 
 #: src/components/CheckoutSuccessContent.tsx
 msgid "Your checkout was successful!"
@@ -12073,12 +12149,6 @@ msgstr "Thamani zinazobadilishwa"
 msgid "Data processing failed"
 msgstr "Usindikaji wa data umeshindwa"
 
-#: src/desktop/DesktopHandshakeRecovery.tsx
-msgid "Avandar could not finish starting local desktop services. Retry to "
-"connect again."
-msgstr "Avandar haikuweza kumaliza kuanzisha huduma za ndani za kompyuta. Bofya "
-"Jaribu tena ili kuunganisha tena."
-
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "Na"
@@ -12386,12 +12456,6 @@ msgid "The file is hosted on a different site from the one that lists it, so "
 "Avandar doesn't download it."
 msgstr "Faili imepangishwa kwenye tovuti tofauti na ile inayoiorodhesha, kwa "
 "hivyo Avandar haipakui."
-
-#: src/desktop/DesktopPartAlert.tsx
-msgid "Avandar could not prepare your desktop account session. Retry to start "
-"it again."
-msgstr "Avandar haikuweza kuandaa kipindi cha akaunti yako ya kompyuta. Bofya "
-"Jaribu tena ili kukianzisha tena."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Filled from this dataset"
@@ -12982,6 +13046,15 @@ msgstr "Unda kamusi kutoka kwenye seti hii ya data"
 msgid "Keep on this computer only"
 msgstr "Hifadhi kwenye kompyuta hii pekee"
 
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar received an unexpected startup response from the desktop app, so "
+"retrying will not fix this automatically. Restart Avandar. If this keeps "
+"happening, reinstall Avandar Desktop or contact support."
+msgstr "Avandar ilipokea jibu lisilotarajiwa la kuanza kutoka kwa programu ya "
+"desktop, kwa hivyo kujaribu tena hakutatatua tatizo hili kiotomatiki. "
+"Anzisha upya Avandar. Ikiwa tatizo litaendelea, sakinisha upya Avandar "
+"Desktop au wasiliana na timu ya usaidizi."
+
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferFilterTargetPicker.tsx
 msgid "Pick a point layer"
 msgstr "Chagua tabaka la pointi"
@@ -13194,6 +13267,13 @@ msgstr "Kwa data inayoandika thamani zilezile kwa njia nyingine, kama M na F "
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryConfirmDropdown.tsx
 msgid "Suggest and rewrite"
 msgstr "Pendekeza na uandike upya"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not finish starting its local desktop services because of "
+"a temporary startup problem. Select Retry to try connecting again."
+msgstr "Avandar haikuweza kukamilisha kuanzisha huduma zake za ndani za desktop "
+"kwa sababu ya tatizo la muda wakati wa kuanza. Chagua Jaribu tena ili "
+"ujaribu kuunganisha tena."
 
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportFeedback/PdfAwaitingSelectionSection.tsx
 msgid "Choose what to read"
@@ -13999,6 +14079,15 @@ msgstr "Jina la mtumiaji au nenosiri halikukubaliwa. Kagua vitambulisho na "
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanCardHeader.tsx
 msgid "Current Plan"
 msgstr "Mpango wa Sasa"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not start its local desktop services, and retrying will "
+"not fix this automatically. Restart Avandar. If this keeps happening, "
+"reinstall Avandar Desktop or contact support."
+msgstr "Avandar haikuweza kuanzisha huduma zake za ndani za desktop, na "
+"kujaribu tena hakutatatua tatizo hili kiotomatiki. Anzisha upya "
+"Avandar. Ikiwa tatizo litaendelea, sakinisha upya Avandar Desktop au "
+"wasiliana na timu ya usaidizi."
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "We couldn’t reach address search. Try again or choose a point on the "
@@ -16578,6 +16667,10 @@ msgstr "Shiriki"
 msgid "Learned from"
 msgstr "Imejifunza kutoka"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Could not open local storage"
+msgstr "Haikuweza kufungua hifadhi ya ndani"
+
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Whole dataset"
 msgstr "Dataset nzima"
@@ -16642,6 +16735,10 @@ msgstr "Futa mahali"
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 msgid "Bottom left"
 msgstr "Chini kushoto"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Could not open Avandar Desktop in this window"
+msgstr "Haikuweza kufungua Avandar Desktop katika dirisha hili"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Page title"

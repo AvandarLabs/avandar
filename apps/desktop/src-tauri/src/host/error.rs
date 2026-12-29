@@ -29,7 +29,7 @@ pub enum HostErrorCode {
     InvalidPayload,
     /// Serialized payload exceeded [`super::MAX_PAYLOAD_BYTES`].
     PayloadTooLarge,
-    /// Requested subsystem is not in [`super::PartState::Failed`].
+    /// Requested subsystem is not in a retryable failed state.
     PartNotRetryable,
     /// Close reply did not match an active close confirmation request.
     CloseReplyUnknown,
@@ -122,11 +122,18 @@ impl HostError {
         }
     }
 
-    /// Builds a non-retryable-part error.
+    /// Builds a non-retryable-part error for a part that is not in [`super::PartState::Failed`].
     #[must_use]
     pub fn part_not_retryable() -> Self {
+        Self::part_not_retryable_with_failed(false)
+    }
+
+    /// Builds a non-retryable-part error recording whether the target part was in
+    /// [`super::PartState::Failed`] without a retryable [`HostError`].
+    #[must_use]
+    pub fn part_not_retryable_with_failed(is_failed: bool) -> Self {
         let mut details = BTreeMap::new();
-        details.insert("is_failed".to_owned(), HostErrorDetail::Boolean(false));
+        details.insert("is_failed".to_owned(), HostErrorDetail::Boolean(is_failed));
         Self {
             code: HostErrorCode::PartNotRetryable,
             retryable: false,

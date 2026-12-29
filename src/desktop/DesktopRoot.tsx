@@ -1,5 +1,5 @@
 import { DesktopStart } from "./DesktopStart";
-import type { DesktopDiagnosticCode } from "./hostEventReconciler";
+import type { PartRetryUiState } from "./hostEventReconciler";
 import type {
   HostClosePayload,
   HostCloseReplyRequest,
@@ -12,8 +12,9 @@ import type { ReactNode } from "react";
 type Props = {
   snapshot: HostSnapshot;
   retry: (part: Part) => Promise<void>;
-  partErrorCodes?: Partial<Record<Part, DesktopDiagnosticCode>>;
+  partRetryStates?: Partial<Record<Part, PartRetryUiState>>;
   pendingClose?: HostClosePayload;
+  hasCloseReplyError?: boolean;
   onReplyClose?: (options: HostCloseReplyRequest) => Promise<void>;
   syncMenu?: (labels: MenuLabels) => Promise<void>;
 };
@@ -25,8 +26,9 @@ type Props = {
 export function DesktopRoot({
   snapshot,
   retry,
-  partErrorCodes,
+  partRetryStates,
   pendingClose,
+  hasCloseReplyError,
   onReplyClose,
   syncMenu,
 }: Props): ReactNode {
@@ -34,8 +36,9 @@ export function DesktopRoot({
     <DesktopStart
       snapshot={snapshot}
       retry={retry}
-      partErrorCodes={partErrorCodes}
+      partRetryStates={partRetryStates}
       pendingClose={pendingClose}
+      hasCloseReplyError={hasCloseReplyError}
       onReplyClose={onReplyClose}
       syncMenu={syncMenu}
     />

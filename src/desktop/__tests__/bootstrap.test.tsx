@@ -5,19 +5,23 @@
  */
 
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { isDesktop } from "$/platform/isDesktop";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
 import { activateLocale } from "@/i18n/i18n";
 import { startDesktop, stopDesktop } from "../bootstrap";
+import { getDesktopDiagnostics } from "../desktopDiagnostics";
 import { getDesktopStyleNonce } from "../desktopStyleNonce";
 import {
   ALL_FAILED_HOST_PARTS,
-  getExpectedDiagnosticCodeForPart,
+  expectNoVisibleErrorCodes,
   getExpectedFailureCopyForPart,
+  getExpectedManualCopyForPart,
   makeDeferred,
   makeHostSnapshot,
   makeMockDesktopHost,
+  makeNonRetryablePartError,
+  makeRetryablePartError,
   makeSinglePartState,
   makeZeroWebServiceCounters,
   mountStyleNonceElement,
@@ -36,11 +40,13 @@ import {
   expectConcurrentGapAndRetryBounds,
   expectPreSnapshotDuplicateAndReplay,
   expectPreSnapshotGapResnapshot,
+  expectRetryRedactionAndLateRejection,
   expectStaleGapReconciliation,
   triggerRejectingComponentRetries,
 } from "./bootstrap.scenarios.fixtures";
 import type { WebServiceCounters } from "./bootstrap.fixtures";
 import type {
+  HostPartErrors,
   HostParts,
   HostSnapshot,
   Part,
@@ -52,11 +58,8 @@ const mockHost = vi.hoisted(() => {
 });
 const webCounts: WebServiceCounters = vi.hoisted(() => {
   return {
-    mainImports: 0,
-    serviceWorkerCalls: 0,
-    webAuthCalls: 0,
-    dexieCalls: 0,
-    persistedCacheCalls: 0,
+    mainImports: 0, serviceWorkerCalls: 0, webAuthCalls: 0,
+    dexieCalls: 0, persistedCacheCalls: 0,
   };
 });
 
@@ -71,24 +74,37 @@ vi.mock("@tauri-apps/api/event", () => {
 });
 vi.mock("@/main", () => { webCounts.mainImports += 1; return {}; });
 vi.mock("@/lib/offline/registerOfflineServiceWorker/registerOfflineServiceWorker", () => {
-  const registerOfflineServiceWorker = () => {
-    webCounts.serviceWorkerCalls += 1;
+  return {
+    registerOfflineServiceWorker: () => {
+      webCounts.serviceWorkerCalls += 1;
+    },
   };
-  return { registerOfflineServiceWorker };
 });
 vi.mock("@/clients/AuthClient/AuthClient", () => {
-  const registerSessionExpiredHandler = () => { webCounts.webAuthCalls += 1; };
-  return { AuthClient: { registerSessionExpiredHandler } };
+  return {
+    AuthClient: {
+      registerSessionExpiredHandler: () => {
+        webCounts.webAuthCalls += 1;
+      },
+    },
+  };
 });
 vi.mock("@/db/dexie/AvaDexie", () => {
-  return { AvaDexie: { syncDBVersion: () => { webCounts.dexieCalls += 1; } } };
+  return {
+    AvaDexie: {
+      syncDBVersion: () => {
+        webCounts.dexieCalls += 1;
+      },
+    },
+  };
 });
 vi.mock("@/components/providers/AvandarQueryClientProvider/AvandarQueryClientProvider", () => {
-  const AvandarQueryClientProvider = () => {
-    webCounts.persistedCacheCalls += 1;
-    return null;
+  return {
+    AvandarQueryClientProvider: () => {
+      webCounts.persistedCacheCalls += 1;
+      return null;
+    },
   };
-  return { AvandarQueryClientProvider };
 });
 
 const hostController = makeMockDesktopHost();
@@ -100,23 +116,41 @@ async function _startWithSnapshot(snapshot: HostSnapshot): Promise<void> {
   await act(async () => { await startDesktop(); });
   await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
 }
-async function _startWithFailure(part: Part): Promise<void> {
+async function _startWithFailure(
+  part: Part,
+  options: { retryable?: boolean } = {},
+): Promise<void> {
   const parts = makeSinglePartState({ part, state: "failed" });
-  await _startWithSnapshot(makeHostSnapshot({ seq: 1, parts }));
+  const partErrors: HostPartErrors | undefined =
+    options.retryable === undefined
+      ? undefined
+      : {
+          [part]: options.retryable
+            ? makeRetryablePartError()
+            : makeNonRetryablePartError(),
+        };
+  await _startWithSnapshot(makeHostSnapshot({ seq: 1, parts, partErrors }));
 }
-
 async function _emitParts(options: {
   seq: number;
   parts: HostParts;
+  partErrors?: HostPartErrors;
 }): Promise<void> {
+  const payload = options.partErrors
+    ? { ...options.parts, partErrors: options.partErrors }
+    : options.parts;
   await act(async () => {
-    hostController.emitHostEvent({
-      seq: options.seq,
-      kind: "parts",
-      payload: options.parts,
-    });
+    hostController.emitHostEvent({ seq: options.seq, kind: "parts", payload });
   });
 }
+
+beforeAll(async () => {
+  await Promise.all([
+    import("../DesktopAppFrame"),
+    import("../DesktopRoot"),
+    import("../DesktopHandshakeRecovery"),
+  ]);
+}, 15_000);
 
 beforeEach(() => {
   hostController.reset();
@@ -142,10 +176,11 @@ describe("desktop bootstrap", () => {
   it.each(["session", "database", "query"] as const)(
     "recovers only %s without starting web auth",
     async (part) => {
-      await _startWithFailure(part);
+      await _startWithFailure(part, { retryable: true });
       const alert = screen.getByRole("alert");
       expect(alert).toHaveTextContent(getExpectedFailureCopyForPart(part));
-      expect(alert).toHaveTextContent(getExpectedDiagnosticCodeForPart(part));
+      expectNoVisibleErrorCodes(alert);
+      expect(getDesktopDiagnostics().parts[part]).toBe("internal_error");
       fireEvent.click(screen.getByRole("button", { name: "Retry" }));
       await waitFor(() => { expect(hostController.retried).toEqual([part]); });
       _expectNoWebServicesInitialized();
@@ -159,8 +194,27 @@ describe("desktop bootstrap", () => {
     },
   );
 
+  it("explains the next step without Retry when another attempt cannot help", async () => {
+    await _startWithFailure("database", { retryable: false });
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(getExpectedFailureCopyForPart("database"));
+    expect(alert).toHaveTextContent(getExpectedManualCopyForPart("database"));
+    expectNoVisibleErrorCodes(alert);
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(hostController.retried).toEqual([]);
+    _expectNoWebServicesInitialized();
+  });
+
   it("retries only the chosen part when all subsystems fail", async () => {
-    const snap = makeHostSnapshot({ seq: 1, parts: ALL_FAILED_HOST_PARTS });
+    const snap = makeHostSnapshot({
+      seq: 1,
+      parts: ALL_FAILED_HOST_PARTS,
+      partErrors: {
+        session: makeRetryablePartError(),
+        database: makeRetryablePartError(),
+        query: makeRetryablePartError(),
+      },
+    });
     await _startWithSnapshot(snap);
     const alerts = screen.getAllByRole("alert");
     expect(alerts).toHaveLength(3);
@@ -210,62 +264,19 @@ describe("desktop bootstrap", () => {
   });
 
   it("buffers pre-snapshot events for duplicate drop, in-order replay, and gap resnapshot", async () => {
-    await expectPreSnapshotDuplicateAndReplay({
-      hostController,
-      startDesktop,
-      emitParts: _emitParts,
-    });
-    await expectPreSnapshotGapResnapshot({
-      hostController,
-      startDesktop,
-      emitParts: _emitParts,
-    });
+    const args = { hostController, startDesktop, emitParts: _emitParts };
+    await expectPreSnapshotDuplicateAndReplay(args);
+    await expectPreSnapshotGapResnapshot(args);
   });
 
   it("holds gapped events through stale snapshots and ignores older snapshots", async () => {
-    await expectStaleGapReconciliation({
-      hostController,
-      startDesktop,
-      emitParts: _emitParts,
-    });
+    const args = { hostController, startDesktop, emitParts: _emitParts };
+    await expectStaleGapReconciliation(args);
   });
 
   it("recovers from concurrent gap during failing resnapshot and bounds broken hosts", async () => {
-    await expectConcurrentGapAndRetryBounds({
-      hostController,
-      startDesktop,
-      emitParts: _emitParts,
-    });
-  });
-
-  it("classifies malformed snapshots as invalid_snapshot and transport TypeErrors as host_unavailable", async () => {
-    let rootLoaded = false;
-    let mode: "malformed" | "typeerror" | "ok" = "malformed";
-    hostController.setSnapshotHandler(async () => {
-      if (mode === "malformed") { return { seq: -1, platform: "web", secret: "MARKER_BAD_SNAP_77" }; }
-      if (mode === "typeerror") { throw new TypeError("MARKER_TYPE_ERR_88"); }
-      return makeHostSnapshot({ seq: 1 });
-    });
-    await act(async () => {
-      await startDesktop({
-        loadDesktopRoot: async () => { rootLoaded = true; return await import("../DesktopRoot"); },
-      });
-    });
-    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("invalid_snapshot"); });
-    expect(rootLoaded).toBe(false);
-    expect(document.body.textContent).not.toContain("MARKER_BAD_SNAP_77");
-    _expectNoWebServicesInitialized();
-
-    mode = "typeerror";
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("host_unavailable"); });
-    expect(document.body.textContent).not.toContain("MARKER_TYPE_ERR_88");
-
-    mode = "ok";
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => { expect(rootLoaded).toBe(true); });
-    await waitFor(() => { expect(screen.queryByRole("alert")).not.toBeInTheDocument(); });
-    _expectNoWebServicesInitialized();
+    const args = { hostController, startDesktop, emitParts: _emitParts };
+    await expectConcurrentGapAndRetryBounds(args);
   });
 
   it("keeps handshake recovery mounted while retrying and preserves Arabic RTL across retry", async () => {
@@ -276,7 +287,8 @@ describe("desktop bootstrap", () => {
       return calls === 1 ? Promise.reject(new Error("down")) : retryDeferred.promise;
     });
     await act(async () => { await startDesktop(); });
-    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("host_unavailable"); });
+    expectNoVisibleErrorCodes(await screen.findByRole("alert"));
+    expect(getDesktopDiagnostics().handshake?.code).toBe("host_unavailable");
 
     await act(async () => { await activateLocale("ar"); });
     await waitFor(() => { expect(document.documentElement.dir).toBe("rtl"); });
@@ -294,36 +306,21 @@ describe("desktop bootstrap", () => {
       retryDeferred.resolve(arabicSnap);
       await retryDeferred.promise;
     });
-    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("desktop_session_failed"); });
+    await waitFor(() => {
+      expect(getDesktopDiagnostics().parts.session).toBe("desktop_session_failed");
+    });
+    expectNoVisibleErrorCodes(screen.getByRole("alert"));
     expect(document.documentElement.dir).toBe("rtl");
     expect(document.documentElement.lang).toBe("ar");
     expect(screen.queryByRole("button", { name: "Continue in your browser" })).not.toBeInTheDocument();
   });
 
-  it("redacts raw retry errors, shows HostError codes, and drops late rejections after recovery", async () => {
-    const lateRetry = makeDeferred<undefined>();
-    let mode: "raw" | "host" | "late" = "raw";
-    hostController.setRetryHandler(async () => {
-      if (mode === "raw") { throw new Error("MARKER_RETRY_SECRET_99"); }
-      if (mode === "host") { throw { code: "part_not_retryable", retryable: false, details: {} }; }
-      return await lateRetry.promise;
+  it("redacts retry errors, hides Retry on non-retryable HostError, and ignores late rejections", async () => {
+    await expectRetryRedactionAndLateRejection({
+      hostController,
+      startWithFailure: _startWithFailure,
+      emitParts: _emitParts,
     });
-    await _startWithFailure("query");
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("retry_failed"); });
-    expect(document.body.textContent).not.toContain("MARKER_RETRY_SECRET_99");
-
-    mode = "host";
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("part_not_retryable"); });
-
-    mode = "late";
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await _emitParts({ seq: 2, parts: makeSinglePartState({ part: "query", state: "ready" }) });
-    await waitFor(() => { expect(screen.queryByRole("alert")).not.toBeInTheDocument(); });
-    await act(async () => { lateRetry.reject(new Error("late_failure")); });
-    await _emitParts({ seq: 3, parts: makeSinglePartState({ part: "query", state: "failed" }) });
-    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("desktop_query_failed"); });
   });
 
   it("handles rejecting async unlisten and rejecting retry props without unhandled rejections", async () => {
@@ -341,7 +338,7 @@ describe("desktop bootstrap", () => {
   });
 
   it("reveals signed-out note on click and supports keyboard focus without web auth", async () => {
-    await _startWithFailure("database");
+    await _startWithFailure("database", { retryable: true });
     const browserButton = screen.getByRole("button", { name: "Continue in your browser" });
     expect(browserButton).toBeVisible();
     expect(browserButton).toHaveAttribute("aria-expanded", "false");
