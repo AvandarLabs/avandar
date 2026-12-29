@@ -42,11 +42,6 @@ function _makeSlant(angle: number): Slant {
   };
 }
 
-/** Height a slanted label takes beyond the height of its text. */
-function _getSlantedMargin({ halfLineY }: Readonly<Slant>): number {
-  return TICK_OFFSET + SLANTED_LABEL_OFFSET + halfLineY + EDGE_GAP;
-}
-
 function _getSlantedPadding({
   context,
   angle,
@@ -66,7 +61,7 @@ function _getSlantedPadding({
   const edgePadding = clamp({
     value: angle < 0 ? reach - leftRoom : reach,
     low: minPadding,
-    high: geometry.plotWidth * MAX_PADDING_SHARE,
+    high: Math.max(0, geometry.plotWidth) * MAX_PADDING_SHARE,
   });
   return angle < 0
     ? { left: edgePadding, right: minPadding }
@@ -106,10 +101,10 @@ export function makeSlantedLayoutFromContext({
 }: Readonly<{ context: LayoutContext; angle: number }>): CategoryAxisLayout {
   const { geometry, labels, maxHeight, measureText } = context;
   const slant = _makeSlant(angle);
-  const margin = _getSlantedMargin(slant);
+  const margin = TICK_OFFSET + SLANTED_LABEL_OFFSET + slant.halfLineY + EDGE_GAP;
   const maxLength = Math.min(
     (maxHeight - margin) / slant.sin,
-    geometry.plotWidth * 2 * MAX_PADDING_SHARE,
+    Math.max(0, geometry.plotWidth) * 2 * MAX_PADDING_SHARE,
   );
   const padding = _getSlantedPadding({ context, angle, slant, maxLength });
   const shortenedLabels = shortenLabels({
@@ -129,12 +124,14 @@ export function makeSlantedLayoutFromContext({
     SLANTED_LINE_PITCH / slant.sin,
     (longestLabel + LABEL_GAP) / slant.cos,
   );
+  const slotWidth = getSlotWidthFromLayoutContext({ context, padding });
 
   return {
     angle,
-    everyNth: Math.ceil(
-      minTickDistance / getSlotWidthFromLayoutContext({ context, padding }),
-    ),
+    everyNth:
+      slotWidth > 0
+        ? Math.max(1, Math.ceil(minTickDistance / slotWidth))
+        : Math.max(1, labels.length),
     height: clamp({
       value: Math.ceil(margin + longestLabel * slant.sin),
       low: MIN_AXIS_HEIGHT,

@@ -223,6 +223,32 @@ describe("makeCategoryAxisLayoutFromLabels: fixed angle", () => {
     });
     expect(layout.angle).toBe(-90);
   });
+
+  it("falls back to automatic layout when fixedAngle is NaN", () => {
+    const layout = _makeLayout({ fixedAngle: Number.NaN });
+    expect(layout.angle).toBe(-45);
+    expect(Number.isFinite(layout.height)).toBe(true);
+    expect(Number.isFinite(layout.everyNth)).toBe(true);
+    expect(Number.isFinite(layout.padding.left)).toBe(true);
+    expect(Number.isFinite(layout.padding.right)).toBe(true);
+  });
+
+  it("returns finite layout values when plotWidth is zero", () => {
+    const zeroWidth: PlotGeometry = {
+      chartHeight: 260,
+      plotLeft: 64,
+      plotWidth: 0,
+    };
+    [undefined, 0, -45].forEach((fixedAngle) => {
+      const layout = _makeLayout({ geometry: zeroWidth, fixedAngle });
+      expect(Number.isFinite(layout.angle)).toBe(true);
+      expect(Number.isFinite(layout.height)).toBe(true);
+      expect(Number.isInteger(layout.everyNth)).toBe(true);
+      expect(layout.everyNth).toBeGreaterThanOrEqual(1);
+      expect(Number.isFinite(layout.padding.left)).toBe(true);
+      expect(Number.isFinite(layout.padding.right)).toBe(true);
+    });
+  });
 });
 
 describe("makeCategoryAxisLayoutFromLabels: labels always fit", () => {

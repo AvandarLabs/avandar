@@ -46,7 +46,7 @@ function _makeContext(
     leftRoom: Math.min(geometry.plotLeft, Y_AXIS_WIDTH),
     minPadding: Math.min(
       X_AXIS_PADDING.left,
-      geometry.plotWidth * MAX_PADDING_SHARE,
+      Math.max(0, geometry.plotWidth) * MAX_PADDING_SHARE,
     ),
   };
 }
@@ -110,7 +110,7 @@ function _makeFlatLayout({
   const doAllFit = room >= minWidth;
   const labelWidth = doAllFit
     ? Math.min(widestLabel, room)
-    : Math.min(minWidth, geometry.plotWidth * 2 * MAX_PADDING_SHARE);
+    : Math.min(minWidth, Math.max(0, geometry.plotWidth) * 2 * MAX_PADDING_SHARE);
   const padding = _getFlatPadding({
     context,
     labelWidth,
@@ -124,10 +124,15 @@ function _makeFlatLayout({
     }),
     measureText,
   });
+  const everyNth = doAllFit
+    ? 1
+    : slotWidth > 0
+      ? Math.max(1, Math.ceil((labelWidth + LABEL_GAP) / slotWidth))
+      : Math.max(1, labels.length);
 
   return {
     angle: 0,
-    everyNth: doAllFit ? 1 : Math.ceil((labelWidth + LABEL_GAP) / slotWidth),
+    everyNth,
     height: MIN_AXIS_HEIGHT,
     padding,
     labels: shortenedLabels.map(({ text, isShortened }, index) => {
@@ -143,11 +148,13 @@ function _makeWrappedLayout(
   const extraLines = Math.floor(
     (maxHeight - MIN_AXIS_HEIGHT) / LABEL_LINE_HEIGHT,
   );
+  const maxWidth = _getFlatLabelRoom(context);
+  const maxLines = Math.min(MAX_WRAPPED_LINES, 1 + extraLines);
   const wrappedLabels = labels.map((text) => {
     return wrapLabel({
       text,
-      maxWidth: _getFlatLabelRoom(context),
-      maxLines: Math.min(MAX_WRAPPED_LINES, 1 + extraLines),
+      maxWidth,
+      maxLines,
       measureText,
     });
   });
@@ -188,19 +195,23 @@ export function makeCategoryAxisLayoutFromLabels(
   options: Readonly<CategoryAxisLayoutOptions>,
 ): CategoryAxisLayout {
   const { fixedAngle, isOrdered } = options;
+  const finiteFixedAngle =
+    fixedAngle !== undefined && Number.isFinite(fixedAngle)
+      ? fixedAngle
+      : undefined;
   const context = _makeContext(options);
   const { widestLabel } = context;
 
-  if (fixedAngle !== undefined && fixedAngle !== 0) {
+  if (finiteFixedAngle !== undefined && finiteFixedAngle !== 0) {
     return makeSlantedLayoutFromContext({
       context,
-      angle: clamp({ value: fixedAngle, low: -90, high: 90 }),
+      angle: clamp({ value: finiteFixedAngle, low: -90, high: 90 }),
     });
   }
   if (isOrdered || _getFlatLabelRoom(context) >= widestLabel) {
     return _makeFlatLayout({ context, minWidth: widestLabel });
   }
-  if (fixedAngle === 0) {
+  if (finiteFixedAngle === 0) {
     return _makeFlatLayout({
       context,
       minWidth: Math.min(widestLabel, MIN_FLAT_LABEL_WIDTH),
