@@ -268,9 +268,7 @@ describe("a blank reply above a pending clarification", () => {
     );
 
     expect(await screen.findByText("How many?")).toBeVisible();
-    expect(
-      screen.queryByText(/Avandar could not answer this time/),
-    ).toBeNull();
+    expect(screen.queryByText(/Avandar could not answer this time/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
@@ -281,7 +279,7 @@ describe("a blank reply above a pending clarification", () => {
           { role: "user", content: [{ type: "text", text: "How many?" }] },
           _reply(""),
           ChatViewEvent.makeThreadMessageLikeFromSnapshot({
-            pageContext: { app: "other" },
+            app: "other",
             route: "/acme",
           }),
         ]}
@@ -290,9 +288,7 @@ describe("a blank reply above a pending clarification", () => {
     );
 
     expect(await screen.findByText("How many?")).toBeVisible();
-    expect(
-      screen.queryByText(/Avandar could not answer this time/),
-    ).toBeNull();
+    expect(screen.queryByText(/Avandar could not answer this time/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });
