@@ -418,18 +418,9 @@ describe("HostContracts malformed samples", () => {
         database: { code: "internal_error", retryable: false, details: {} },
       },
     });
-    expect(
-      (bare as { partErrors?: Record<string, { retryable: boolean }> })
-        .partErrors?.database?.retryable,
-    ).toBeUndefined();
-    expect(
-      (retryable as { partErrors?: Record<string, { retryable: boolean }> })
-        .partErrors?.database?.retryable,
-    ).toBe(true);
-    expect(
-      (nonRetryable as { partErrors?: Record<string, { retryable: boolean }> })
-        .partErrors?.database?.retryable,
-    ).toBe(false);
+    expect(bare.partErrors?.database?.retryable).toBeUndefined();
+    expect(retryable.partErrors?.database?.retryable).toBe(true);
+    expect(nonRetryable.partErrors?.database?.retryable).toBe(false);
   });
 });
 

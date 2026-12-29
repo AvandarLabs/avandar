@@ -7812,12 +7812,6 @@ msgstr "URL"
 msgid "db.example.org"
 msgstr "db.example.org"
 
-#: src/desktop/DesktopCloseDialog.tsx
-msgid "Could not send your choice to Avandar Desktop. Select Stay or try "
-"closing again."
-msgstr "Haikuweza kutuma chaguo lako kwa Avandar Desktop. Chagua Baki au jaribu "
-"kufunga tena."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsStep.tsx
 msgid "Add the datasets to combine first."
 msgstr "Ongeza kwanza seti za data za kuunganisha."
@@ -16034,6 +16028,12 @@ msgstr "Bofya ramani"
 msgid "No maps yet"
 msgstr "Bado hakuna ramani"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Could not confirm your choice with Avandar Desktop. Select Stay or try "
+"again."
+msgstr "Haikuweza kuthibitisha chaguo lako na Avandar Desktop. Chagua Baki au "
+"jaribu tena."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change the records for {slotTitle}"
 msgstr "Badilisha rekodi za {slotTitle}"
@@ -16800,6 +16800,12 @@ msgstr "Nukuu"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "Orodha mpya ya misimbo"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not reach its local desktop services. Select Retry to try "
+"connecting again."
+msgstr "Avandar haikuweza kufikia huduma zake za ndani za desktop. Chagua "
+"Jaribu tena ili ujaribu kuunganisha tena."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

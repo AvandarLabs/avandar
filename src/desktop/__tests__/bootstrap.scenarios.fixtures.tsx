@@ -318,7 +318,9 @@ async function _expectLateRetryRejectionDropped(options: {
   await emitParts({
     seq: 2,
     parts: makeSinglePartState({ part: "query", state: "failed" }),
-    partErrors: { query: makeRetryablePartError() },
+    partErrors: {
+      query: { code: "internal_error", retryable: true, details: { attempt: 2 } },
+    },
   });
   fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
   await waitFor(() => {

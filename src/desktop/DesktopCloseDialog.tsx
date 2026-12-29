@@ -178,8 +178,8 @@ export function DesktopCloseDialog({
             {hasReplyError ? (
               <Text size="sm" c="danger" role="alert">
                 <Trans>
-                  Could not send your choice to Avandar Desktop. Select Stay or
-                  try closing again.
+                  Could not confirm your choice with Avandar Desktop. Select
+                  Stay or try again.
                 </Trans>
               </Text>
             ) : null}

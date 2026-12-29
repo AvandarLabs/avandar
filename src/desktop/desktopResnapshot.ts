@@ -7,15 +7,14 @@ import { syncDesktopPartDiagnosticsFromSnapshot } from "./desktopDiagnostics";
 import { fetchValidatedHostSnapshot } from "./desktopHostRuntime";
 import {
   applyHostSnapshot,
-  getRetainedPartRetryStatesFromSnapshot,
+  reconcilePartRetryStates,
 } from "./hostEventReconciler";
-import type {
-  HostReconcilerState,
-  PartRetryUiState,
-} from "./hostEventReconciler";
+import type { PartRetryUiState } from "./desktopErrorClassification";
+import type { HostReconcilerState } from "./hostEventReconciler";
 import type {
   HostClosePayload,
   HostEvent,
+  HostSnapshot,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
 
@@ -74,18 +73,18 @@ function _scheduleResnapshotRetry(session: DesktopResnapshotSession): void {
 function _applyResnapshotResult(options: {
   session: DesktopResnapshotSession;
   previousLastSeq: number;
+  previousSnapshot: HostSnapshot;
   result: ReturnType<typeof applyHostSnapshot>;
 }): ResnapshotOutcome {
-  const { session, previousLastSeq, result } = options;
+  const { session, previousLastSeq, previousSnapshot, result } = options;
   session.reconciler = result.state;
   const advanced = result.applied && result.state.lastSeq > previousLastSeq;
-  session.partRetryStates = advanced
-    ? {}
-    : getRetainedPartRetryStatesFromSnapshot({
-        partRetryStates: session.partRetryStates,
-        snapshot: result.state.snapshot,
-      });
-  if (result.applied) {
+  session.partRetryStates = reconcilePartRetryStates({
+    partRetryStates: session.partRetryStates,
+    previousSnapshot,
+    nextSnapshot: result.state.snapshot,
+  });
+  if (advanced) {
     syncDesktopPartDiagnosticsFromSnapshot(result.state.snapshot);
   }
   if (!result.needsResnapshot) {
@@ -95,7 +94,7 @@ function _applyResnapshotResult(options: {
     return "settled";
   }
   session.renderStart?.();
-  if (result.state.lastSeq > previousLastSeq) {
+  if (advanced) {
     session.resnapshotRetryCount = 0;
     return "immediate";
   }
@@ -110,6 +109,7 @@ async function _attemptResnapshotFetch(
   }
   try {
     const previousLastSeq = session.reconciler.lastSeq;
+    const previousSnapshot = session.reconciler.snapshot;
     const freshSnapshot = await fetchValidatedHostSnapshot();
     if (session.disposed || !session.reconciler) {
       return "settled";
@@ -121,6 +121,7 @@ async function _attemptResnapshotFetch(
     const outcome = _applyResnapshotResult({
       session,
       previousLastSeq,
+      previousSnapshot,
       result,
     });
     if (outcome !== "backoff") {
@@ -143,6 +144,22 @@ export function clearDesktopResnapshotTimer(
     clearTimeout(session.resnapshotTimer);
     session.resnapshotTimer = undefined;
   }
+}
+
+/** Creates default mutable fields for a fresh `DesktopResnapshotSession`. */
+export function makeInitialResnapshotSession(
+  onDeferredAbout: () => void,
+): DesktopResnapshotSession {
+  return {
+    disposed: false,
+    hasCloseReplyError: false,
+    hasDeferredGapAbout: false,
+    partRetryStates: {},
+    isResnapshotting: false,
+    hasPendingResnapshot: false,
+    resnapshotRetryCount: 0,
+    onDeferredAbout,
+  };
 }
 
 /** Resets all reconciler, close, retry, and resnapshot fields on `session`. */

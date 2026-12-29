@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { DesktopAlertCard } from "./DesktopAlertCard";
 import { DesktopShellLayout } from "./DesktopShellLayout";
-import type { DesktopHandshakeFailureReason } from "./hostEventReconciler";
+import type { DesktopHandshakeFailureReason } from "./desktopErrorClassification";
 import type { MessageDescriptor } from "@lingui/core";
 import type { ReactNode } from "react";
 
@@ -22,6 +22,10 @@ const HANDSHAKE_FAILURE_COPY: Record<
   DesktopHandshakeFailureReason,
   HandshakeFailureCopy
 > = {
+  unavailable: {
+    title: msg`Could not connect to Avandar Desktop`,
+    description: msg`Avandar could not reach its local desktop services. Select Retry to try connecting again.`,
+  },
   temporary: {
     title: msg`Could not connect to Avandar Desktop`,
     description: msg`Avandar could not finish starting its local desktop services because of a temporary startup problem. Select Retry to try connecting again.`,

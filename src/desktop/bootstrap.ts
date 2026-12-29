@@ -17,6 +17,11 @@ import {
   syncDesktopPartDiagnosticsFromSnapshot,
 } from "./desktopDiagnostics";
 import {
+  getCloseReplyFailureFromError,
+  getHandshakeFailureFromError,
+  getPartRetryFailureFromError,
+} from "./desktopErrorClassification";
+import {
   fetchValidatedHostSnapshot,
   invokeHostCloseReply,
   invokeHostPartRetry,
@@ -31,17 +36,15 @@ import {
 } from "./desktopHostRuntime";
 import {
   deferGapEventAndResnapshot,
+  makeInitialResnapshotSession,
   resetDesktopResnapshotState,
 } from "./desktopResnapshot";
 import {
-  getCloseReplyFailureFromError,
-  getHandshakeFailureFromError,
-  getPartRetryFailureFromError,
   getPartRetryStatesWithoutPart,
-  getRetainedPartRetryStatesFromSnapshot,
   isPartRetryable,
   makeReconcilerFromSnapshot,
   reconcileHostEvent,
+  reconcilePartRetryStates,
 } from "./hostEventReconciler";
 import type { StartDesktopOptions } from "./desktopHostRuntime";
 import type { DesktopResnapshotSession } from "./desktopResnapshot";
@@ -60,6 +63,7 @@ type DesktopSession = DesktopResnapshotSession & {
   unlisten?: () => unknown;
   reactRoot?: Root;
   pendingEvents: HostEvent[];
+  retryingParts: Set<Part>;
 };
 
 const MAX_BUFFERED_EVENTS = 64;
@@ -70,29 +74,30 @@ function _resetTransportState(session: DesktopSession): void {
   safeCallUnlisten(session.unlisten);
   session.unlisten = undefined;
   session.pendingEvents.length = 0;
+  session.retryingParts.clear();
   resetDesktopResnapshotState(session);
 }
 
 function _applyReconciledEvent(options: {
   session: DesktopSession;
   event: HostEvent;
+  previousSnapshot: HostSnapshot;
   snapshot: HostSnapshot;
 }): void {
-  const { session, event, snapshot } = options;
+  const { session, event, previousSnapshot, snapshot } = options;
   if (event.kind === "close") {
     session.pendingClose = event.payload;
     session.hasCloseReplyError = false;
   } else if (event.kind === "menu" && event.payload.action === "about") {
     dispatchDesktopAboutEvent();
   }
+  session.partRetryStates = reconcilePartRetryStates({
+    partRetryStates: session.partRetryStates,
+    previousSnapshot,
+    nextSnapshot: snapshot,
+  });
   if (event.kind === "parts") {
-    session.partRetryStates = {};
     syncDesktopPartDiagnosticsFromSnapshot(snapshot);
-  } else {
-    session.partRetryStates = getRetainedPartRetryStatesFromSnapshot({
-      partRetryStates: session.partRetryStates,
-      snapshot,
-    });
   }
   session.renderStart?.();
 }
@@ -112,12 +117,14 @@ function _processHostEvent(options: {
     session.pendingEvents.push(event);
     return;
   }
+  const previousSnapshot = session.reconciler.snapshot;
   const reconciled = reconcileHostEvent({ state: session.reconciler, event });
   session.reconciler = reconciled.state;
   if (reconciled.action === "apply") {
     _applyReconciledEvent({
       session,
       event,
+      previousSnapshot,
       snapshot: reconciled.state.snapshot,
     });
     return;
@@ -130,15 +137,15 @@ function _processHostEvent(options: {
 function _recordRetryFailure(options: {
   session: DesktopSession;
   part: Part;
-  startSeq: number;
+  startPartVersion: number;
   error: unknown;
 }): void {
-  const { session, part, startSeq, error } = options;
+  const { session, part, startPartVersion, error } = options;
   if (
     session.disposed ||
     !session.reconciler ||
     session.reconciler.snapshot.parts[part] !== "failed" ||
-    session.reconciler.lastSeq !== startSeq
+    session.reconciler.partVersions[part] !== startPartVersion
   ) {
     return;
   }
@@ -160,18 +167,16 @@ async function _retryPart(options: {
   part: Part;
 }): Promise<void> {
   const { session, part } = options;
-  if (session.disposed || !session.reconciler) {
+  const reconciler = session.reconciler;
+  if (session.disposed || !reconciler || session.retryingParts.has(part)) {
     return;
   }
-  const isAllowed = isPartRetryable({
-    snapshot: session.reconciler.snapshot,
-    part,
-    retryState: session.partRetryStates[part],
-  });
-  if (!isAllowed) {
+  const retryState = session.partRetryStates[part];
+  if (!isPartRetryable({ snapshot: reconciler.snapshot, part, retryState })) {
     return;
   }
-  const startSeq = session.reconciler.lastSeq;
+  const startPartVersion = reconciler.partVersions[part];
+  session.retryingParts.add(part);
   try {
     await invokeHostPartRetry(part);
     if (session.disposed) {
@@ -183,7 +188,9 @@ async function _retryPart(options: {
     });
     session.renderStart?.();
   } catch (error) {
-    _recordRetryFailure({ session, part, startSeq, error });
+    _recordRetryFailure({ session, part, startPartVersion, error });
+  } finally {
+    session.retryingParts.delete(part);
   }
 }
 
@@ -202,7 +209,10 @@ async function _replyClose(options: {
       session.renderStart?.();
     }
   };
-  session.hasCloseReplyError = false;
+  if (session.hasCloseReplyError) {
+    session.hasCloseReplyError = false;
+    session.renderStart?.();
+  }
   try {
     await invokeHostCloseReply(reply);
     if (!session.disposed) {
@@ -345,16 +355,10 @@ async function _runHandshakeAttempt(params: {
 
 function _makeDesktopSession(): DesktopSession {
   const session: DesktopSession = {
-    disposed: false,
+    ...makeInitialResnapshotSession(dispatchDesktopAboutEvent),
     isHandshaking: false,
     pendingEvents: [],
-    hasCloseReplyError: false,
-    hasDeferredGapAbout: false,
-    partRetryStates: {},
-    isResnapshotting: false,
-    hasPendingResnapshot: false,
-    resnapshotRetryCount: 0,
-    onDeferredAbout: dispatchDesktopAboutEvent,
+    retryingParts: new Set(),
   };
   _activeCleanup = () => {
     session.disposed = true;
@@ -367,10 +371,7 @@ function _makeDesktopSession(): DesktopSession {
   return session;
 }
 
-/**
- * Unmounts the active desktop UI root and unsubscribes from host IPC events.
- * Called automatically before restarting a session or during test teardown.
- */
+/** Unmounts the active desktop root and unsubscribes from host events. */
 export function stopDesktop(): void {
   const cleanup = _activeCleanup;
   _activeCleanup = undefined;
@@ -378,12 +379,9 @@ export function stopDesktop(): void {
 }
 
 /**
- * Boots the local desktop window before importing application UI.
- *
- * Sets the desktop platform marker synchronously, subscribes to ordered host
- * events before requesting `host_snapshot`, validates the snapshot against
- * `HostContracts`, and dynamically imports the desktop start shell only after
- * validation succeeds. Handshake failures stay in local recovery.
+ * Boots the local desktop window before importing application UI, marking the
+ * platform synchronously, subscribing before `host_snapshot`, and keeping
+ * handshake failures in local recovery.
  */
 export async function startDesktop(
   options?: StartDesktopOptions,

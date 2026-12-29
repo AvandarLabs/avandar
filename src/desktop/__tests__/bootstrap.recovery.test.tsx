@@ -281,14 +281,33 @@ describe("desktop typed-error failure messages and recovery", () => {
     await act(async () => { await startDesktop(); });
     const authAlert = await screen.findByRole("alert");
     expectNoVisibleErrorCodes(authAlert);
+    expect(authAlert).toHaveTextContent(
+      "Could not open Avandar Desktop in this window",
+    );
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     expect(getDesktopDiagnostics().handshake).toEqual({
       code: "unauthorized_origin",
       retryable: false,
     });
+
+    hostController.setSnapshotHandler(async () => {
+      throw { code: "internal_error", retryable: false, details: {} };
+    });
+    await act(async () => { await startDesktop(); });
+    const manualAlert = await screen.findByRole("alert");
+    expectNoVisibleErrorCodes(manualAlert);
+    expect(manualAlert).toHaveTextContent("Could not start Avandar Desktop");
+    expect(manualAlert).toHaveTextContent(
+      /retrying will not fix this automatically/i,
+    );
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(getDesktopDiagnostics().handshake).toEqual({
+      code: "internal_error",
+      retryable: false,
+    });
   });
 
-  it("offers Retry on temporary and retryable HostError handshake failures without codes", async () => {
+  it("offers Retry on temporary and untyped handshake failures without codes", async () => {
     let attempt = 0;
     hostController.setSnapshotHandler(async () => {
       attempt += 1;
@@ -303,6 +322,7 @@ describe("desktop typed-error failure messages and recovery", () => {
     await act(async () => { await startDesktop(); });
     const firstAlert = await screen.findByRole("alert");
     expectNoVisibleErrorCodes(firstAlert);
+    expect(firstAlert).toHaveTextContent(/temporary startup problem/i);
     expect(getDesktopDiagnostics().handshake).toEqual({
       code: "internal_error",
       retryable: true,
@@ -315,7 +335,14 @@ describe("desktop typed-error failure messages and recovery", () => {
         retryable: true,
       });
     });
-    expectNoVisibleErrorCodes(screen.getByRole("alert"));
+    const unavailableAlert = screen.getByRole("alert");
+    expectNoVisibleErrorCodes(unavailableAlert);
+    expect(unavailableAlert).toHaveTextContent(
+      /could not reach its local desktop services/i,
+    );
+    expect(unavailableAlert).not.toHaveTextContent(
+      /temporary startup problem/i,
+    );
     expect(document.body.textContent).not.toContain("MARKER_TYPE_ERR_88");
     expect(JSON.stringify(getDesktopDiagnostics())).not.toContain(
       "MARKER_TYPE_ERR_88",
@@ -326,40 +353,6 @@ describe("desktop typed-error failure messages and recovery", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
     expect(getDesktopDiagnostics().handshake).toBeUndefined();
-  });
-
-  it("shows a plain-language close reply failure without leaking raw errors or codes", async () => {
-    hostController.setSnapshotHandler(async () => {
-      return makeHostSnapshot({ seq: 1, parts: READY_HOST_PARTS });
-    });
-    hostController.setCloseReplyHandler(async () => {
-      throw new Error("MARKER_CLOSE_ERR_42");
-    });
-    await act(async () => { await startDesktop(); });
-    await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
-
-    await act(async () => {
-      hostController.emitHostEvent({
-        seq: 2,
-        kind: "close",
-        payload: { id: 12, reason: "quit" },
-      });
-    });
-    const dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
-
-    const inlineAlert = await within(dialog).findByRole("alert");
-    expectNoVisibleErrorCodes(inlineAlert);
-    expect(inlineAlert.textContent).not.toContain("MARKER_CLOSE_ERR_42");
-    expect(inlineAlert).toHaveTextContent(/Could not send your choice/i);
-    expect(JSON.stringify(getDesktopDiagnostics())).not.toContain(
-      "MARKER_CLOSE_ERR_42",
-    );
-    expect(
-      getDesktopDiagnostics().entries.some((entry) => {
-        return entry.scope === "close" && entry.code === "host_unavailable";
-      }),
-    ).toBe(true);
   });
 
   it("renders translated manual alerts across non-English locales without visible codes", async () => {

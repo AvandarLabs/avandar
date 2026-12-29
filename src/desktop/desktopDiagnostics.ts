@@ -4,8 +4,8 @@
  * for diagnostics tooling and behavioral tests.
  */
 
-import { getDefaultDiagnosticCodeFromPart } from "./hostEventReconciler";
-import type { DesktopDiagnosticCode } from "./hostEventReconciler";
+import { getDefaultDiagnosticCodeFromPart } from "./desktopErrorClassification";
+import type { DesktopDiagnosticCode } from "./desktopErrorClassification";
 import type {
   HostSnapshot,
   Part,
@@ -35,10 +35,16 @@ export type DesktopDiagnosticsSnapshot = {
   entries: DesktopDiagnosticEntry[];
 };
 
+type DesktopPartDiagnosticState = {
+  code: DesktopDiagnosticCode;
+  retryable: boolean;
+};
+
 const ALL_PARTS: readonly Part[] = ["session", "database", "query"];
 const MAX_DESKTOP_DIAGNOSTIC_ENTRIES = 128;
 
 let _handshake: DesktopHandshakeDiagnostic | undefined;
+let _snapshotPartStates: Partial<Record<Part, DesktopPartDiagnosticState>> = {};
 let _partCodes: Partial<Record<Part, DesktopDiagnosticCode>> = {};
 const _entries: DesktopDiagnosticEntry[] = [];
 
@@ -47,6 +53,18 @@ function _pushEntry(entry: Readonly<DesktopDiagnosticEntry>): void {
     _entries.shift();
   }
   _entries.push({ ...entry });
+}
+
+function _isSamePartDiagnostic(options: {
+  previous?: DesktopPartDiagnosticState;
+  next: DesktopPartDiagnosticState;
+}): boolean {
+  const { previous, next } = options;
+  return (
+    previous !== undefined &&
+    previous.code === next.code &&
+    previous.retryable === next.retryable
+  );
 }
 
 /** Records a redacted handshake failure for internal desktop diagnostics. */
@@ -66,23 +84,40 @@ export function clearDesktopHandshakeDiagnostic(): void {
   _handshake = undefined;
 }
 
-/** Syncs active per-part diagnostic codes from a validated `HostSnapshot`. */
+/**
+ * Syncs per-part diagnostics from a validated `HostSnapshot`, recording code
+ * or retryability changes while preserving retry codes on unchanged parts.
+ */
 export function syncDesktopPartDiagnosticsFromSnapshot(
   snapshot: Readonly<HostSnapshot>,
 ): void {
+  const nextSnapshotStates: Partial<Record<Part, DesktopPartDiagnosticState>> =
+    {};
   const nextPartCodes: Partial<Record<Part, DesktopDiagnosticCode>> = {};
   ALL_PARTS.forEach((part) => {
     if (snapshot.parts[part] !== "failed") {
       return;
     }
     const partError = snapshot.partErrors?.[part];
-    const code = partError?.code ?? getDefaultDiagnosticCodeFromPart(part);
-    const retryable = partError?.retryable === true;
-    nextPartCodes[part] = code;
-    if (_partCodes[part] !== code) {
-      _pushEntry({ scope: "part", part, code, retryable });
+    const nextState: DesktopPartDiagnosticState = {
+      code: partError?.code ?? getDefaultDiagnosticCodeFromPart(part),
+      retryable: partError?.retryable === true,
+    };
+    const previousState = _snapshotPartStates[part];
+    nextSnapshotStates[part] = nextState;
+    if (_isSamePartDiagnostic({ previous: previousState, next: nextState })) {
+      nextPartCodes[part] = _partCodes[part] ?? nextState.code;
+      return;
     }
+    nextPartCodes[part] = nextState.code;
+    _pushEntry({
+      scope: "part",
+      part,
+      code: nextState.code,
+      retryable: nextState.retryable,
+    });
   });
+  _snapshotPartStates = nextSnapshotStates;
   _partCodes = nextPartCodes;
 }
 
@@ -128,6 +163,7 @@ export function getDesktopDiagnostics(): DesktopDiagnosticsSnapshot {
 /** Clears all retained internal desktop diagnostics during teardown. */
 export function resetDesktopDiagnostics(): void {
   _handshake = undefined;
+  _snapshotPartStates = {};
   _partCodes = {};
   _entries.length = 0;
 }

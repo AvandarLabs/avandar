@@ -7468,11 +7468,6 @@ msgstr "URL"
 msgid "db.example.org"
 msgstr "db.example.org"
 
-#: src/desktop/DesktopCloseDialog.tsx
-msgid "Could not send your choice to Avandar Desktop. Select Stay or try "
-"closing again."
-msgstr "無法將您的選擇傳送至 Avandar 桌面版。請選取「留下」或再次嘗試關閉。"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsStep.tsx
 msgid "Add the datasets to combine first."
 msgstr "請先新增要合併的資料集。"
@@ -15341,6 +15336,11 @@ msgstr "點擊地圖"
 msgid "No maps yet"
 msgstr "尚無地圖"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Could not confirm your choice with Avandar Desktop. Select Stay or try "
+"again."
+msgstr "無法向 Avandar 桌面版確認您的選擇。請選取「留下」或重試。"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change the records for {slotTitle}"
 msgstr "變更 {slotTitle} 的記錄"
@@ -16082,6 +16082,11 @@ msgstr "引用"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "新增代碼清單"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not reach its local desktop services. Select Retry to try "
+"connecting again."
+msgstr "Avandar 無法連線至本機桌面服務。請選取「重試」以再次嘗試連線。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

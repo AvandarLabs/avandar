@@ -7711,12 +7711,6 @@ msgstr "URL"
 msgid "db.example.org"
 msgstr "db.example.org"
 
-#: src/desktop/DesktopCloseDialog.tsx
-msgid "Could not send your choice to Avandar Desktop. Select Stay or try "
-"closing again."
-msgstr "Could not send your choice to Avandar Desktop. Select Stay or try "
-"closing again."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsStep.tsx
 msgid "Add the datasets to combine first."
 msgstr "Add the datasets to combine first."
@@ -15845,6 +15839,12 @@ msgstr "Click the map"
 msgid "No maps yet"
 msgstr "No maps yet"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Could not confirm your choice with Avandar Desktop. Select Stay or try "
+"again."
+msgstr "Could not confirm your choice with Avandar Desktop. Select Stay or try "
+"again."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change the records for {slotTitle}"
 msgstr "Change the records for {slotTitle}"
@@ -16603,6 +16603,12 @@ msgstr "Quote"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "New code list"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not reach its local desktop services. Select Retry to try "
+"connecting again."
+msgstr "Avandar could not reach its local desktop services. Select Retry to try "
+"connecting again."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

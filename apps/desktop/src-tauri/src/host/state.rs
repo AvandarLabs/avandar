@@ -512,11 +512,7 @@ impl HostState {
     }
 
     const fn read_part_state(&self, part: Part) -> PartState {
-        match part {
-            Part::Session => self.parts.session,
-            Part::Database => self.parts.database,
-            Part::Query => self.parts.query,
-        }
+        self.parts.state_of(part)
     }
 
     fn record_diagnostic(

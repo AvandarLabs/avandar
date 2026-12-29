@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
-import { InvalidHostSnapshotError } from "./hostEventReconciler";
+import { InvalidHostSnapshotError } from "./desktopErrorClassification";
 import type {
   HostCloseReplyRequest,
   HostEvent,

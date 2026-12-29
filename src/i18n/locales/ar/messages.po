@@ -7708,12 +7708,6 @@ msgstr "URL"
 msgid "db.example.org"
 msgstr "db.example.org"
 
-#: src/desktop/DesktopCloseDialog.tsx
-msgid "Could not send your choice to Avandar Desktop. Select Stay or try "
-"closing again."
-msgstr "تعذّر إرسال اختيارك إلى Avandar لسطح المكتب. اختر البقاء أو حاول "
-"الإغلاق مرة أخرى."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsStep.tsx
 msgid "Add the datasets to combine first."
 msgstr "أضف مجموعات البيانات المراد دمجها أولًا."
@@ -15823,6 +15817,12 @@ msgstr "انقر على الخريطة"
 msgid "No maps yet"
 msgstr "لا توجد خرائط بعد"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Could not confirm your choice with Avandar Desktop. Select Stay or try "
+"again."
+msgstr "تعذّر تأكيد اختيارك مع Avandar لسطح المكتب. اختر البقاء أو حاول مرة "
+"أخرى."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change the records for {slotTitle}"
 msgstr "تغيير السجلات الخاصة بـ {slotTitle}"
@@ -16582,6 +16582,12 @@ msgstr "اقتباس"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "قائمة رموز جديدة"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not reach its local desktop services. Select Retry to try "
+"connecting again."
+msgstr "تعذّر على Avandar الوصول إلى خدمات سطح المكتب المحلية. اختر إعادة "
+"المحاولة للاتصال مرة أخرى."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

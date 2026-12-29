@@ -1,5 +1,5 @@
 import { DesktopStart } from "./DesktopStart";
-import type { PartRetryUiState } from "./hostEventReconciler";
+import type { PartRetryUiState } from "./desktopErrorClassification";
 import type {
   HostClosePayload,
   HostCloseReplyRequest,

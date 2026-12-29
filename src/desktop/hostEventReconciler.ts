@@ -1,11 +1,12 @@
 /**
- * Host event sequence reconciliation, typed error classification, and
- * retryability helpers for desktop startup and recovery.
+ * Host event sequence reconciliation and per-part retryability state helpers
+ * for desktop startup and recovery.
  */
 
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
+import type { PartRetryUiState } from "./desktopErrorClassification";
 import type {
-  HostErrorCode,
+  HostError,
   HostEvent,
   HostParts,
   HostPartsPayload,
@@ -14,72 +15,75 @@ import type {
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
 
-/** Safe static diagnostic codes kept internally for desktop diagnostics. */
-export type DesktopDiagnosticCode =
-  | HostErrorCode
-  | "host_unavailable"
-  | "invalid_snapshot"
-  | "retry_failed"
-  | "desktop_session_failed"
-  | "desktop_database_failed"
-  | "desktop_query_failed";
-
 /** Sequence reconciliation state for the renderer host event subscriber. */
 export type HostReconcilerState = {
   snapshot: HostSnapshot;
   lastSeq: number;
   resnapshotTargetSeq: number | null;
+  partVersions: Record<Part, number>;
 };
-
-/** Fallback codes used when an error does not match a structured HostError. */
-export type DesktopDiagnosticFallback =
-  | "host_unavailable"
-  | "invalid_snapshot"
-  | "retry_failed";
-
-/** High-level cause selecting localized handshake recovery copy. */
-export type DesktopHandshakeFailureReason =
-  | "temporary"
-  | "invalid_snapshot"
-  | "unauthorized"
-  | "manual";
-
-/** Classified handshake failure carrying an internal code and retryability. */
-export type DesktopHandshakeFailure = {
-  code: DesktopDiagnosticCode;
-  retryable: boolean;
-  reason: DesktopHandshakeFailureReason;
-};
-
-/** Classified part retry failure carrying an internal code and retryability. */
-export type PartRetryFailure = {
-  code: DesktopDiagnosticCode;
-  retryable: boolean;
-};
-
-/** UI-safe retry outcome flags for a failed subsystem (contains no codes). */
-export type PartRetryUiState = {
-  retryable: boolean;
-  hasFailedAttempt: boolean;
-};
-
-/**
- * Sentinel error thrown exclusively when `HostContracts.parseSnapshot` rejects
- * a snapshot payload, distinguishing schema rejection from transport errors.
- */
-export class InvalidHostSnapshotError extends Error {
-  constructor() {
-    super("Invalid host snapshot");
-  }
-}
 
 const ALL_PARTS: readonly Part[] = ["session", "database", "query"];
 
-const DEFAULT_PART_DIAGNOSTIC_CODES: Record<Part, DesktopDiagnosticCode> = {
-  session: "desktop_session_failed",
-  database: "desktop_database_failed",
-  query: "desktop_query_failed",
-};
+function _areHostErrorsEqual(options: {
+  left?: HostError;
+  right?: HostError;
+}): boolean {
+  const { left, right } = options;
+  if (left === right) {
+    return true;
+  }
+  if (!left || !right) {
+    return false;
+  }
+  if (left.code !== right.code || left.retryable !== right.retryable) {
+    return false;
+  }
+  const leftKeys = Object.keys(left.details);
+  const rightKeys = Object.keys(right.details);
+  if (leftKeys.length !== rightKeys.length) {
+    return false;
+  }
+  return leftKeys.every((key) => {
+    return (
+      Object.hasOwn(right.details, key) &&
+      left.details[key] === right.details[key]
+    );
+  });
+}
+
+function _didPartChange(options: {
+  previousSnapshot: HostSnapshot;
+  nextSnapshot: HostSnapshot;
+  part: Part;
+}): boolean {
+  const { previousSnapshot, nextSnapshot, part } = options;
+  return (
+    previousSnapshot.parts[part] !== nextSnapshot.parts[part] ||
+    !_areHostErrorsEqual({
+      left: previousSnapshot.partErrors?.[part],
+      right: nextSnapshot.partErrors?.[part],
+    })
+  );
+}
+
+function _advancePartVersions(options: {
+  previousVersions: Record<Part, number>;
+  previousSnapshot: HostSnapshot;
+  nextSnapshot: HostSnapshot;
+}): Record<Part, number> {
+  const { previousVersions, previousSnapshot, nextSnapshot } = options;
+  return ALL_PARTS.reduce<Record<Part, number>>(
+    (nextVersions, part) => {
+      const changed = _didPartChange({ previousSnapshot, nextSnapshot, part });
+      return {
+        ...nextVersions,
+        [part]: changed ? previousVersions[part] + 1 : previousVersions[part],
+      };
+    },
+    { ...previousVersions },
+  );
+}
 
 function _makeSnapshotFromPartsPayload(options: {
   snapshot: HostSnapshot;
@@ -103,21 +107,19 @@ function _makeSnapshotFromPartsPayload(options: {
   return { seq, platform: snapshot.platform, parts };
 }
 
-function _getHandshakeReasonFromCode(options: {
-  code: HostErrorCode;
-  retryable: boolean;
-}): DesktopHandshakeFailureReason {
-  if (options.retryable) {
-    return "temporary";
+function _reconcileDuringGap(options: {
+  state: HostReconcilerState;
+  event: HostEvent;
+}): { state: HostReconcilerState; action: HostSequenceAction } {
+  const { state, event } = options;
+  if (event.seq <= state.lastSeq) {
+    return { state, action: "ignore" };
   }
-  if (
-    options.code === "unauthorized_origin" ||
-    options.code === "unauthorized_webview" ||
-    options.code === "subframe_denied"
-  ) {
-    return "unauthorized";
-  }
-  return "manual";
+  const targetSeq = Math.max(state.resnapshotTargetSeq ?? event.seq, event.seq);
+  return {
+    state: { ...state, resnapshotTargetSeq: targetSeq },
+    action: "resnapshot",
+  };
 }
 
 /**
@@ -131,21 +133,7 @@ export function makeReconcilerFromSnapshot(
     snapshot,
     lastSeq: snapshot.seq,
     resnapshotTargetSeq: null,
-  };
-}
-
-function _reconcileDuringGap(options: {
-  state: HostReconcilerState;
-  event: HostEvent;
-}): { state: HostReconcilerState; action: HostSequenceAction } {
-  const { state, event } = options;
-  if (event.seq <= state.lastSeq) {
-    return { state, action: "ignore" };
-  }
-  const targetSeq = Math.max(state.resnapshotTargetSeq ?? event.seq, event.seq);
-  return {
-    state: { ...state, resnapshotTargetSeq: targetSeq },
-    action: "resnapshot",
+    partVersions: { session: 0, database: 0, query: 0 },
   };
 }
 
@@ -179,11 +167,20 @@ export function reconcileHostEvent(options: {
           payload: event.payload,
         })
       : { ...state.snapshot, seq: event.seq };
+  const partVersions =
+    event.kind === "parts"
+      ? _advancePartVersions({
+          previousVersions: state.partVersions,
+          previousSnapshot: state.snapshot,
+          nextSnapshot: updatedSnapshot,
+        })
+      : state.partVersions;
   return {
     state: {
       snapshot: updatedSnapshot,
       lastSeq: event.seq,
       resnapshotTargetSeq: null,
+      partVersions,
     },
     action: "apply",
   };
@@ -209,17 +206,21 @@ export function applyHostSnapshot(options: {
       needsResnapshot: state.resnapshotTargetSeq !== null,
     };
   }
-
   const clearsGap =
     state.resnapshotTargetSeq !== null &&
     snapshot.seq >= state.resnapshotTargetSeq;
   const remainingTargetSeq = clearsGap ? null : state.resnapshotTargetSeq;
-
+  const partVersions = _advancePartVersions({
+    previousVersions: state.partVersions,
+    previousSnapshot: state.snapshot,
+    nextSnapshot: snapshot,
+  });
   return {
     state: {
       snapshot,
       lastSeq: snapshot.seq,
       resnapshotTargetSeq: remainingTargetSeq,
+      partVersions,
     },
     applied: true,
     needsResnapshot: remainingTargetSeq !== null,
@@ -248,29 +249,24 @@ export function isPartRetryable(
   return retryState?.retryable !== false;
 }
 
-/** Returns the default safe diagnostic code for a failed desktop part. */
-export function getDefaultDiagnosticCodeFromPart(
-  part: Part,
-): DesktopDiagnosticCode {
-  return DEFAULT_PART_DIAGNOSTIC_CODES[part];
-}
-
 /**
- * Keeps per-part retry outcome flags only for subsystems still in the failed
- * state after a newer snapshot or `parts` event arrives.
+ * Reconciles per-part retry UI states across snapshot transitions, clearing a
+ * part only when it leaves `"failed"` or its typed error entry changes.
  */
-export function getRetainedPartRetryStatesFromSnapshot(options: {
+export function reconcilePartRetryStates(options: {
   partRetryStates: Partial<Record<Part, PartRetryUiState>>;
-  snapshot: HostSnapshot;
+  previousSnapshot: HostSnapshot;
+  nextSnapshot: HostSnapshot;
 }): Partial<Record<Part, PartRetryUiState>> {
-  const { partRetryStates, snapshot } = options;
+  const { partRetryStates, previousSnapshot, nextSnapshot } = options;
   return ALL_PARTS.reduce<Partial<Record<Part, PartRetryUiState>>>(
     (retained, part) => {
       const state = partRetryStates[part];
-      if (state && snapshot.parts[part] === "failed") {
-        return { ...retained, [part]: state };
+      if (!state || nextSnapshot.parts[part] !== "failed") {
+        return retained;
       }
-      return retained;
+      const changed = _didPartChange({ previousSnapshot, nextSnapshot, part });
+      return changed ? retained : { ...retained, [part]: state };
     },
     {},
   );
@@ -292,90 +288,4 @@ export function getPartRetryStatesWithoutPart(options: {
     },
     {},
   );
-}
-
-/**
- * Extracts a safe allowlisted diagnostic code from an unknown host failure so
- * raw error messages and sensitive tokens never reach desktop diagnostics.
- */
-export function getSafeDiagnosticCodeFromError(options: {
-  error: unknown;
-  fallback: DesktopDiagnosticFallback;
-}): DesktopDiagnosticCode {
-  try {
-    return HostContracts.parseError(options.error).code;
-  } catch {
-    return options.fallback;
-  }
-}
-
-/**
- * Classifies a `host_retry` rejection into an allowlisted internal code and
- * retryability flag, honoring typed `HostError.retryable` when present.
- */
-export function getPartRetryFailureFromError(error: unknown): PartRetryFailure {
-  try {
-    const parsed = HostContracts.parseError(error);
-    return { code: parsed.code, retryable: parsed.retryable };
-  } catch {
-    return { code: "retry_failed", retryable: true };
-  }
-}
-
-/**
- * Classifies a `host_close_reply` rejection into an allowlisted internal code
- * and retryability flag, defaulting unknown errors to `host_unavailable`.
- */
-export function getCloseReplyFailureFromError(
-  error: unknown,
-): PartRetryFailure {
-  try {
-    const parsed = HostContracts.parseError(error);
-    return { code: parsed.code, retryable: parsed.retryable };
-  } catch {
-    return { code: "host_unavailable", retryable: true };
-  }
-}
-
-/**
- * Classifies a desktop handshake failure into an allowlisted internal code,
- * retryability flag, and high-level reason for localized recovery copy.
- */
-export function getHandshakeFailureFromError(
-  error: unknown,
-): DesktopHandshakeFailure {
-  if (error instanceof InvalidHostSnapshotError) {
-    return {
-      code: "invalid_snapshot",
-      retryable: false,
-      reason: "invalid_snapshot",
-    };
-  }
-  try {
-    const parsed = HostContracts.parseError(error);
-    return {
-      code: parsed.code,
-      retryable: parsed.retryable,
-      reason: _getHandshakeReasonFromCode({
-        code: parsed.code,
-        retryable: parsed.retryable,
-      }),
-    };
-  } catch {
-    return {
-      code: "host_unavailable",
-      retryable: true,
-      reason: "temporary",
-    };
-  }
-}
-
-/**
- * Returns only the allowlisted internal diagnostic code for a desktop handshake
- * failure.
- */
-export function getHandshakeDiagnosticCodeFromError(
-  error: unknown,
-): DesktopDiagnosticCode {
-  return getHandshakeFailureFromError(error).code;
 }

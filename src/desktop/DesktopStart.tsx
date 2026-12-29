@@ -10,7 +10,7 @@ import { DesktopStatusList } from "./DesktopStatusList";
 import css from "./DesktopStart.module.css";
 import { isPartRetryable } from "./hostEventReconciler";
 import { windowMenu } from "./windowMenu";
-import type { PartRetryUiState } from "./hostEventReconciler";
+import type { PartRetryUiState } from "./desktopErrorClassification";
 import type {
   HostClosePayload,
   HostCloseReplyRequest,
@@ -102,6 +102,7 @@ export function DesktopStart({
     number | undefined
   >(undefined);
   const lastSyncedMenuKeyRef = useRef<string | undefined>(undefined);
+  const retryingPartsRef = useRef<Set<Part>>(new Set());
   const failedParts = _getFailedParts(snapshot.parts);
 
   useEffect(() => {
@@ -133,10 +134,15 @@ export function DesktopStart({
   }, []);
 
   const onRetryPart = (part: Part) => {
+    if (retryingPartsRef.current.has(part)) {
+      return;
+    }
+    retryingPartsRef.current.add(part);
     setRetryingParts((current) => {
       return _withPartRetrying({ current, part, isRetrying: true });
     });
     const onDone = () => {
+      retryingPartsRef.current.delete(part);
       setRetryingParts((current) => {
         return _withPartRetrying({ current, part, isRetrying: false });
       });
