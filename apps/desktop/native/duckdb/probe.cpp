@@ -94,7 +94,7 @@ bool parse_sql_file(const std::string &sql_path,
                     std::string &error_out) {
   std::ifstream input(sql_path);
   if (!input.is_open()) {
-    error_out = "Unable to open SQL file: " + sql_path;
+    error_out = "Unable to open SQL workload file";
     return false;
   }
 
@@ -143,54 +143,24 @@ bool parse_sql_file(const std::string &sql_path,
   return true;
 }
 
-struct ProjCheck {
-  std::string path;
-  bool exists = false;
-  bool valid_sqlite = false;
-  uint64_t bytes = 0;
-  std::string error;
-};
-
-ProjCheck check_proj_data_env() {
-  ProjCheck result;
-  const char *proj_env = std::getenv("PROJ_DATA");
-  if (proj_env == nullptr || std::strlen(proj_env) == 0) {
-    result.error = "PROJ_DATA environment variable is unset or empty";
-    return result;
+std::string classify_denial_reason(const std::string &error) {
+  if (error.find("disabled through a compile time flag") != std::string::npos) {
+    return "compile_time_disabled";
   }
-  result.path = proj_env;
-  std::string proj_db_path = result.path + "/proj.db";
-
-  std::ifstream file(proj_db_path, std::ios::binary | std::ios::ate);
-  if (!file.is_open()) {
-    result.error = "Unable to open bundled proj.db at " + proj_db_path;
-    return result;
+  if (error.find("configuration has been locked") != std::string::npos) {
+    return "configuration_locked";
   }
-  result.exists = true;
-
-  const auto size = file.tellg();
-  if (size <= 16) {
-    result.error = "Bundled proj.db is unexpectedly small";
-    return result;
+  if (error.find("file system operations are disabled by configuration") !=
+          std::string::npos ||
+      error.find("disabled through configuration") != std::string::npos) {
+    return "external_access_disabled";
   }
-  result.bytes = static_cast<uint64_t>(size);
-
-  file.seekg(0, std::ios::beg);
-  char header[16] = {0};
-  file.read(header, 16);
-  const char sqlite_magic[16] = {'S', 'Q', 'L', 'i', 't', 'e', ' ', 'f',
-                                 'o', 'r', 'm', 'a', 't', ' ', '3', '\0'};
-  if (std::memcmp(header, sqlite_magic, 16) != 0) {
-    result.error = "Bundled proj.db does not have a valid SQLite header";
-    return result;
-  }
-  result.valid_sqlite = true;
-  return result;
+  return "other_error";
 }
 
 struct DenialResult {
   bool denied = false;
-  std::string error;
+  std::string reason_code = "not_tested";
 };
 
 DenialResult assert_query_denied(duckdb::Connection &con,
@@ -199,12 +169,19 @@ DenialResult assert_query_denied(duckdb::Connection &con,
   DenialResult outcome;
   if (res->HasError()) {
     outcome.denied = true;
-    outcome.error = res->GetError();
+    outcome.reason_code = classify_denial_reason(res->GetError());
   } else {
     outcome.denied = false;
-    outcome.error = "";
+    outcome.reason_code = "not_denied";
   }
   return outcome;
+}
+
+std::string json_denial(const DenialResult &result) {
+  std::ostringstream out;
+  out << "{\"denied\": " << (result.denied ? "true" : "false")
+      << ", \"reasonCode\": " << json_escape(result.reason_code) << "}";
+  return out.str();
 }
 
 duckdb::unique_ptr<duckdb::MaterializedQueryResult>
@@ -212,8 +189,7 @@ run_checked_query(duckdb::Connection &con, const std::string &name,
                   const std::string &sql) {
   auto res = con.Query(sql);
   if (res->HasError()) {
-    std::cerr << "CALCULATION_ERROR: query '" << name
-              << "' failed: " << res->GetError() << "\n";
+    std::cerr << "CALCULATION_ERROR: query '" << name << "' failed\n";
     std::exit(20);
   }
   return res;
@@ -238,17 +214,21 @@ int main(int argc, char **argv) {
 
   std::string sql_path;
   std::string parquet_path;
+  std::string dummy_ext_path;
   for (int i = 1; i < argc; ++i) {
     std::string arg(argv[i]);
     if (arg == "--sql" && i + 1 < argc) {
       sql_path = argv[++i];
     } else if (arg == "--parquet" && i + 1 < argc) {
       parquet_path = argv[++i];
+    } else if (arg == "--dummy-ext" && i + 1 < argc) {
+      dummy_ext_path = argv[++i];
     } else if (arg == "--help" || arg == "-h") {
-      std::cout << "Usage: probe --sql <probe.sql> --parquet <fixture.parquet>\n";
+      std::cout << "Usage: probe --sql <probe.sql> --parquet "
+                   "<fixture.parquet> [--dummy-ext <dummy.duckdb_extension>]\n";
       return 0;
     } else {
-      std::cerr << "CALCULATION_ERROR: unknown argument: " << arg << "\n";
+      std::cerr << "CALCULATION_ERROR: unknown argument\n";
       return 2;
     }
   }
@@ -258,14 +238,14 @@ int main(int argc, char **argv) {
     return 2;
   }
   if (parquet_path.find('\'') != std::string::npos) {
-    std::cerr << "CALCULATION_ERROR: parquet path must not contain single quotes\n";
+    std::cerr
+        << "CALCULATION_ERROR: parquet path must not contain single quotes\n";
     return 2;
   }
-
-  const ProjCheck proj_check = check_proj_data_env();
-  if (!proj_check.valid_sqlite) {
-    std::cerr << "PROJ_DATA_ERROR: " << proj_check.error << "\n";
-    return 10;
+  if (dummy_ext_path.find('\'') != std::string::npos) {
+    std::cerr << "CALCULATION_ERROR: dummy extension path must not contain "
+                 "single quotes\n";
+    return 2;
   }
 
   std::map<std::string, std::string> queries;
@@ -315,27 +295,48 @@ int main(int argc, char **argv) {
     loaded_extensions.push_back(ext_res->GetValue(0, i).ToString());
   }
 
+  // Test compile-time DISABLE_EXTENSION_LOAD before disabling external access,
+  // so INSTALL and LOAD refusals prove compile-time disabling rather than
+  // filesystem lockdown.
   const auto lockdown_start = Clock::now();
+  const DenialResult pre_excel_install =
+      assert_query_denied(con, "INSTALL excel");
+  const DenialResult pre_excel_load = assert_query_denied(con, "LOAD excel");
+  const DenialResult pre_httpfs_install =
+      assert_query_denied(con, "INSTALL httpfs");
+  const DenialResult pre_httpfs_load = assert_query_denied(con, "LOAD httpfs");
+  DenialResult pre_path_load;
+  if (!dummy_ext_path.empty()) {
+    pre_path_load =
+        assert_query_denied(con, "LOAD '" + dummy_ext_path + "'");
+  }
+
   run_checked_query(con, "disable_external_access",
                     "SET enable_external_access = false");
   run_checked_query(con, "lock_configuration",
                     "SET lock_configuration = true");
 
-  const DenialResult config_lock =
+  const DenialResult post_config_lock =
       assert_query_denied(con, "SET enable_external_access = true");
-  const DenialResult external_access = assert_query_denied(
+  const DenialResult post_external_access = assert_query_denied(
       con, "SELECT COUNT(*) FROM read_parquet('" + parquet_path + "')");
-  const DenialResult excel_install =
+  const DenialResult post_excel_install =
       assert_query_denied(con, "INSTALL excel");
-  const DenialResult excel_load = assert_query_denied(con, "LOAD excel");
-  const DenialResult httpfs_install =
+  const DenialResult post_excel_load = assert_query_denied(con, "LOAD excel");
+  const DenialResult post_httpfs_install =
       assert_query_denied(con, "INSTALL httpfs");
-  const DenialResult httpfs_load = assert_query_denied(con, "LOAD httpfs");
+  const DenialResult post_httpfs_load = assert_query_denied(con, "LOAD httpfs");
   const auto lockdown_end = Clock::now();
 
   const auto queries_start = Clock::now();
   auto version_res = run_checked_query(con, "version", "SELECT version()");
   const std::string duckdb_version = version_res->GetValue(0, 0).ToString();
+
+  auto xlsx_res = run_checked_query(
+      con, "xlsx_driver_check",
+      "SELECT COUNT(*) FROM ST_Drivers() WHERE upper(short_name) = 'XLSX'");
+  const bool xlsx_driver_registered =
+      xlsx_res->GetValue(0, 0).GetValue<int64_t>() > 0;
 
   auto json_res =
       run_checked_query(con, "json_extract_rows", queries["json_extract_rows"]);
@@ -395,6 +396,8 @@ int main(int argc, char **argv) {
   out << "{\n";
   out << "  \"duckdbVersion\": " << json_escape(duckdb_version) << ",\n";
   out << "  \"parquetFixtureBytes\": " << parquet_bytes << ",\n";
+  out << "  \"xlsxDriverRegistered\": "
+      << (xlsx_driver_registered ? "true" : "false") << ",\n";
   out << "  \"env\": {\n";
   out << "    \"homeSet\": "
       << ((home_env != nullptr && std::strlen(home_env) > 0) ? "true" : "false")
@@ -405,12 +408,7 @@ int main(int argc, char **argv) {
       << "\n";
   out << "  },\n";
   out << "  \"projData\": {\n";
-  out << "    \"path\": " << json_escape(proj_check.path) << ",\n";
-  out << "    \"projDbExists\": " << (proj_check.exists ? "true" : "false")
-      << ",\n";
-  out << "    \"projDbValidSqlite\": "
-      << (proj_check.valid_sqlite ? "true" : "false") << ",\n";
-  out << "    \"projDbBytes\": " << proj_check.bytes << ",\n";
+  out << "    \"source\": \"embedded_memvfs\",\n";
   out << "    \"projVersion\": " << json_escape(proj_version) << ",\n";
   out << "    \"projCompiledVersion\": " << json_escape(proj_compiled_version)
       << "\n";
@@ -463,31 +461,28 @@ int main(int argc, char **argv) {
       << (disjoint_intersects ? "true" : "false") << ",\n";
   out << "  \"bufferArea\": " << json_double(buffer_area) << ",\n";
   out << "  \"denials\": {\n";
-  out << "    \"configLockDenied\": " << (config_lock.denied ? "true" : "false")
-      << ",\n";
-  out << "    \"configLockError\": " << json_escape(config_lock.error) << ",\n";
-  out << "    \"externalAccessDenied\": "
-      << (external_access.denied ? "true" : "false") << ",\n";
-  out << "    \"externalAccessError\": " << json_escape(external_access.error)
-      << ",\n";
-  out << "    \"unselectedExtensions\": {\n";
+  out << "    \"preLockdown\": {\n";
   out << "      \"excel\": {\n";
-  out << "        \"installDenied\": "
-      << (excel_install.denied ? "true" : "false") << ",\n";
-  out << "        \"installError\": " << json_escape(excel_install.error)
-      << ",\n";
-  out << "        \"loadDenied\": " << (excel_load.denied ? "true" : "false")
-      << ",\n";
-  out << "        \"loadError\": " << json_escape(excel_load.error) << "\n";
+  out << "        \"install\": " << json_denial(pre_excel_install) << ",\n";
+  out << "        \"load\": " << json_denial(pre_excel_load) << "\n";
   out << "      },\n";
   out << "      \"httpfs\": {\n";
-  out << "        \"installDenied\": "
-      << (httpfs_install.denied ? "true" : "false") << ",\n";
-  out << "        \"installError\": " << json_escape(httpfs_install.error)
+  out << "        \"install\": " << json_denial(pre_httpfs_install) << ",\n";
+  out << "        \"load\": " << json_denial(pre_httpfs_load) << "\n";
+  out << "      },\n";
+  out << "      \"pathLoad\": " << json_denial(pre_path_load) << "\n";
+  out << "    },\n";
+  out << "    \"postLockdown\": {\n";
+  out << "      \"configLock\": " << json_denial(post_config_lock) << ",\n";
+  out << "      \"externalAccess\": " << json_denial(post_external_access)
       << ",\n";
-  out << "        \"loadDenied\": " << (httpfs_load.denied ? "true" : "false")
-      << ",\n";
-  out << "        \"loadError\": " << json_escape(httpfs_load.error) << "\n";
+  out << "      \"excel\": {\n";
+  out << "        \"install\": " << json_denial(post_excel_install) << ",\n";
+  out << "        \"load\": " << json_denial(post_excel_load) << "\n";
+  out << "      },\n";
+  out << "      \"httpfs\": {\n";
+  out << "        \"install\": " << json_denial(post_httpfs_install) << ",\n";
+  out << "        \"load\": " << json_denial(post_httpfs_load) << "\n";
   out << "      }\n";
   out << "    }\n";
   out << "  },\n";
