@@ -134,9 +134,11 @@ describe("runGeocodeDataset final-sweep cached-write replanning", () => {
       }),
     ).toEqual([["Miss Addr 0"], [SHARED_REGION_TEXT]]);
     expect(harness.ledger.addressesByKey.has("k-blocked")).toBe(false);
-    expect(["k0", "k1", "k2", "k3"].every((key) => {
-      return harness.ledger.addressesByKey.has(key);
-    })).toBe(true);
+    expect(
+      ["k0", "k1", "k2", "k3"].every((key) => {
+        return harness.ledger.addressesByKey.has(key);
+      }),
+    ).toBe(true);
   });
 
   it("rejects with sanitized rpc_failed when cached-write churn exceeds the replan bound", async () => {
