@@ -1,0 +1,125 @@
+/**
+ * Shared test helpers for auth and column query cancellation integration tests:
+ * two-attempt deferred handlers, stall-guarded promise racers, and mounted
+ * `DatasetClient` `QueryObserver` helpers.
+ */
+
+import { QueryObserver } from "@tanstack/react-query";
+import {
+  CATALOG_USER_B,
+  createDeferred,
+} from "@/clients/__tests__/locationCatalog.fixtures";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { QueryClient } from "@tanstack/react-query";
+
+/** Outcome of racing a promise against a short stall guard timer. */
+export type RaceSettlement =
+  | Readonly<{ outcome: "resolved"; value: unknown }>
+  | Readonly<{ outcome: "rejected"; error: unknown }>
+  | Readonly<{ outcome: "stalled" }>;
+
+/** Transitions that cancel and idle active auth observers without restart. */
+export type NonRestartTrigger =
+  | "SIGNED_OUT"
+  | "missing-identity"
+  | "account-switch"
+  | "revokeWorkspace";
+
+/** Races `promise` against a 60ms timer so hangs report `"stalled"`. */
+export function raceWithStallGuard(
+  promise: Promise<unknown>,
+): Promise<RaceSettlement> {
+  return Promise.race<RaceSettlement>([
+    promise.then(
+      (value) => {
+        return { outcome: "resolved", value };
+      },
+      (error) => {
+        return { outcome: "rejected", error };
+      },
+    ),
+    new Promise<RaceSettlement>((resolve) => {
+      setTimeout(() => {
+        resolve({ outcome: "stalled" });
+      }, 60);
+    }),
+  ]);
+}
+
+/** Creates a two-call async handler backed by independent deferred promises. */
+export function createTwoAttemptDeferred<Result>() {
+  const startedFirst = createDeferred<void>();
+  const first = createDeferred<Result>();
+  const startedSecond = createDeferred<void>();
+  const second = createDeferred<Result>();
+  let calls = 0;
+  const handler = () => {
+    calls += 1;
+    if (calls === 1) {
+      startedFirst.resolve();
+      return first.promise;
+    }
+    startedSecond.resolve();
+    return second.promise;
+  };
+  return {
+    startedFirst,
+    first,
+    startedSecond,
+    second,
+    handler,
+    resolveBoth: (value: Result) => {
+      first.resolve(value);
+      second.resolve(value);
+    },
+  };
+}
+
+/** Yields one macrotask tick so cancelled microtasks finish draining. */
+export function flushMacrotask(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+/** Swallows expected rejection on a background test promise during cleanup. */
+export function ignoreRejection(promise: Promise<unknown>): Promise<void> {
+  return promise.then(
+    () => {},
+    () => {},
+  );
+}
+
+/** Mounts a subscribed `DatasetClient` `QueryObserver` with reconnect off. */
+export function mountDatasetObserver<Row>(
+  options: Readonly<{
+    queryClient: QueryClient;
+    workspaceId: Workspace.Id;
+    queryFn: () => Promise<Row[]>;
+  }>,
+) {
+  const queryKey = ["DatasetClient", "getAll", options.workspaceId] as const;
+  const observer = new QueryObserver<Row[]>(options.queryClient, {
+    queryKey,
+    queryFn: options.queryFn,
+    refetchOnReconnect: false,
+  });
+  const unsub = observer.subscribe(() => {});
+  return { queryKey, observer, unsub };
+}
+
+/** Fires an auth or workspace revocation that must not restart queries. */
+export function fireNonRestartTrigger(
+  options: Readonly<{ kind: NonRestartTrigger; workspaceId: Workspace.Id }>,
+): void {
+  if (options.kind === "SIGNED_OUT") {
+    LocationReadScope.onAuthChange("SIGNED_OUT", null);
+  } else if (options.kind === "missing-identity") {
+    LocationReadScope.onAuthChange("USER_UPDATED", "   ");
+  } else if (options.kind === "account-switch") {
+    LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_B);
+  } else {
+    LocationReadScope.revokeWorkspace(options.workspaceId);
+  }
+}

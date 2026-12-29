@@ -6,22 +6,37 @@
 
 import { where } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
+function _isSessionGenerationStale(generationBefore: number): boolean {
+  return (
+    LocationReadScope.isSignedOut() ||
+    LocationReadScope.getSessionGeneration() !== generationBefore
+  );
+}
+
 async function _fetchOrCachedOrdinary<Row>(
   options: Readonly<{
     queryClient: QueryClient;
     queryKey: QueryKey;
+    generationBefore: number;
     fetch: () => Promise<Row[]>;
   }>,
-): Promise<Row[]> {
+): Promise<Row[] | undefined> {
   try {
-    return await options.fetch();
+    const rows = await options.fetch();
+    return _isSessionGenerationStale(options.generationBefore)
+      ? undefined
+      : rows;
   } catch (error) {
+    if (_isSessionGenerationStale(options.generationBefore)) {
+      throw error;
+    }
     const cachedRows = options.queryClient.getQueryData<Row[]>(
       options.queryKey,
     );
@@ -47,12 +62,14 @@ export async function readDatasetColumnsWithFallback(
     return [];
   }
   LocationSnapshots.ensureObserved(queryClient);
+  const generationBefore = LocationReadScope.getSessionGeneration();
   const params = where("dataset_id", "in", datasetIds);
   const queryKey = DatasetColumnClient.QueryKeys.getAll(params);
   try {
     return await _fetchOrCachedOrdinary({
       queryClient,
       queryKey,
+      generationBefore,
       fetch: () => {
         return readOverride !== undefined
           ? queryClient.fetchQuery({

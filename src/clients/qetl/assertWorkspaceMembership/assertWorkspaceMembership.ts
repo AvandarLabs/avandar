@@ -72,7 +72,7 @@ function _syncSessionOwnerBeforeMembershipRead(
   if (workspacesKey !== undefined) {
     void AvaQueryClient.cancelQueries(
       { queryKey: workspacesKey },
-      { revert: false, silent: true },
+      { revert: true, silent: false },
     );
     void AvaQueryClient.invalidateQueries({
       queryKey: workspacesKey,
@@ -163,6 +163,9 @@ export async function assertWorkspaceMembership(
     });
   }
 
+  const workspaceEpochBefore = LocationReadScope.getWorkspaceEpoch(
+    options.workspaceId,
+  );
   const workspaces = await _readCurrentUserWorkspaces(options.workspaceId);
 
   // An empty list is an answer (deny), never a cache miss worth retrying.
@@ -174,6 +177,12 @@ export async function assertWorkspaceMembership(
       code: "not-a-member",
       workspaceId: options.workspaceId,
     });
+  }
+  if (
+    LocationReadScope.getWorkspaceEpoch(options.workspaceId) !==
+    workspaceEpochBefore
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
 
   return authenticatedUserId;

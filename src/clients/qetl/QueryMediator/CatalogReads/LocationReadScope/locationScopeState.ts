@@ -81,8 +81,7 @@ const defaultDependencies: LocationScopeDependencies = {
   onCleanupError: undefined,
 };
 
-/** Shared mutable state for `LocationReadScope`. */
-export const scopeState: LocationScopeState = {
+const INITIAL_SCOPE_STATE: Readonly<LocationScopeState> = {
   sessionGeneration: 1,
   signOutSequence: 0,
   authenticatedUserId: undefined,
@@ -92,6 +91,9 @@ export const scopeState: LocationScopeState = {
   currentPlatform: undefined,
   lastAdoptedSyncTransition: undefined,
 };
+
+/** Shared mutable state for `LocationReadScope`. */
+export const scopeState: LocationScopeState = { ...INITIAL_SCOPE_STATE };
 
 let dependencies: LocationScopeDependencies = { ...defaultDependencies };
 
@@ -245,7 +247,14 @@ export function advanceSessionGeneration(
     preserveAuthorizingDenial: options.preserveAuthorizingDenial === true,
   });
   if (options.invalidateAuthAndColumns) {
-    cancelAndInvalidateAuthAndColumnQueries(dependencies.queryClient);
+    cancelAndInvalidateAuthAndColumnQueries({
+      queryClient: dependencies.queryClient,
+      restartActiveFetching:
+        !scopeState.isSignedOut &&
+        scopeState.authenticatedUserId !== undefined &&
+        (options.reason === "token-refreshed" ||
+          options.reason === "reconnect"),
+    });
   }
   invalidateAndQueueSessionCleanup({
     obsoleteGeneration,
@@ -372,14 +381,7 @@ export function revokeWorkspaceScope(
 
 /** Resets all state and dependency overrides between tests. */
 export function resetScopeStateForTest(): void {
-  scopeState.sessionGeneration = 1;
-  scopeState.signOutSequence = 0;
-  scopeState.authenticatedUserId = undefined;
-  scopeState.lastAuthenticatedUserId = undefined;
-  scopeState.isSignedOut = false;
-  scopeState.hasObservedNonInitialAuthEvent = false;
-  scopeState.currentPlatform = undefined;
-  scopeState.lastAdoptedSyncTransition = undefined;
+  Object.assign(scopeState, INITIAL_SCOPE_STATE);
   datasetEpochByDatasetId.clear();
   workspaceEpochByWorkspaceId.clear();
   datasetIdsByWorkspaceId.clear();

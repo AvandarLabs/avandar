@@ -10,18 +10,28 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
+type RelationsEpochCheckOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  referencedIds: readonly Dataset.Id[];
+  generationBefore: number;
+  workspaceEpochBefore: number;
+  epochsBefore: readonly number[];
+}>;
+
 function _assertRelationsEpochUnchanged(
-  options: Readonly<{
-    referencedIds: readonly Dataset.Id[];
-    generationBefore: number;
-    epochsBefore: readonly number[];
-  }>,
+  options: RelationsEpochCheckOptions,
 ): void {
   if (LocationReadScope.isSignedOut()) {
     throw new LocationReadScopeError("not-authenticated");
   }
   if (LocationReadScope.getSessionGeneration() !== options.generationBefore) {
     throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  if (
+    LocationReadScope.getWorkspaceEpoch(options.workspaceId) !==
+    options.workspaceEpochBefore
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
   const hasRevokedDataset = options.referencedIds.some((datasetId, index) => {
     return (
@@ -41,6 +51,9 @@ async function _readWorkspaceDatasetIdSet(
   }>,
 ): Promise<Set<Dataset.Id>> {
   const generationBefore = LocationReadScope.getSessionGeneration();
+  const workspaceEpochBefore = LocationReadScope.getWorkspaceEpoch(
+    options.workspaceId,
+  );
   const epochsBefore = options.referencedIds.map(
     LocationReadScope.getDatasetEpoch,
   );
@@ -52,8 +65,10 @@ async function _readWorkspaceDatasetIdSet(
     ).map(prop("id")),
   );
   _assertRelationsEpochUnchanged({
+    workspaceId: options.workspaceId,
     referencedIds: options.referencedIds,
     generationBefore,
+    workspaceEpochBefore,
     epochsBefore,
   });
   return workspaceDatasetIds;

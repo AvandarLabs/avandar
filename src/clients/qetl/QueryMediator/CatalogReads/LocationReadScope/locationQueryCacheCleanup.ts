@@ -252,22 +252,66 @@ export function cancelResetAndRemoveLocationQueries(
     });
 }
 
-/**
- * Cancels in-flight reads and marks cached authorization and column entries
- * invalidated so the next read fetches fresh data for the new owner.
- */
-export function cancelAndInvalidateAuthAndColumnQueries(
-  queryClient: QueryClient,
+function _findActiveFetchingQueries(
+  options: Readonly<{
+    queryClient: QueryClient;
+    prefixes: readonly string[];
+  }>,
+): Query[] {
+  const queryCache = options.queryClient.getQueryCache();
+  return options.prefixes.flatMap((prefix) => {
+    return queryCache.findAll({ queryKey: [prefix] }).filter((query) => {
+      return query.isActive() && query.state.fetchStatus !== "idle";
+    });
+  });
+}
+
+function _cancelAndInvalidateQueryPrefixes(
+  options: Readonly<{
+    queryClient: QueryClient;
+    prefixes: readonly string[];
+    restartActiveFetching?: boolean;
+  }>,
 ): void {
-  AUTH_AND_COLUMN_QUERY_PREFIXES.forEach((prefix) => {
+  const { queryClient, prefixes, restartActiveFetching = false } = options;
+  const interruptedActiveQueries = restartActiveFetching
+    ? _findActiveFetchingQueries({ queryClient, prefixes })
+    : [];
+  prefixes.forEach((prefix) => {
     void queryClient.cancelQueries(
       { queryKey: [prefix] },
-      { revert: false, silent: true },
+      { revert: true, silent: false },
     );
     void queryClient.invalidateQueries({
       queryKey: [prefix],
       refetchType: "none",
     });
+  });
+  interruptedActiveQueries.forEach((query) => {
+    void queryClient.refetchQueries({
+      queryKey: query.queryKey,
+      exact: true,
+      type: "active",
+    });
+  });
+}
+
+/**
+ * Cancels in-flight reads and marks cached authorization and column entries
+ * invalidated so the next read fetches fresh data for the active owner.
+ * When `restartActiveFetching` is true, restarts only active queries that
+ * were already fetching so same-user refresh or reconnect never stalls UI.
+ */
+export function cancelAndInvalidateAuthAndColumnQueries(
+  options: Readonly<{
+    queryClient: QueryClient;
+    restartActiveFetching?: boolean;
+  }>,
+): void {
+  _cancelAndInvalidateQueryPrefixes({
+    queryClient: options.queryClient,
+    prefixes: AUTH_AND_COLUMN_QUERY_PREFIXES,
+    restartActiveFetching: options.restartActiveFetching,
   });
 }
 
@@ -278,15 +322,9 @@ export function cancelAndInvalidateAuthAndColumnQueries(
 export function cancelAndInvalidateWorkspaceAuthQueries(
   queryClient: QueryClient,
 ): void {
-  WORKSPACE_AUTH_QUERY_PREFIXES.forEach((prefix) => {
-    void queryClient.cancelQueries(
-      { queryKey: [prefix] },
-      { revert: false, silent: true },
-    );
-    void queryClient.invalidateQueries({
-      queryKey: [prefix],
-      refetchType: "none",
-    });
+  _cancelAndInvalidateQueryPrefixes({
+    queryClient,
+    prefixes: WORKSPACE_AUTH_QUERY_PREFIXES,
   });
 }
 
