@@ -29,11 +29,21 @@ function _mountLifecycle(queryClient: QueryClient) {
   });
 }
 
+function _createNoGcQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: { gcTime: Infinity },
+      mutations: { gcTime: Infinity },
+    },
+  });
+}
+
 describe("useBackgroundJobLifecycle", () => {
   beforeEach(resetLifecycleSingletons);
   afterEach(() => {
     resetLifecycleSingletons();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it("synchronously retires scope queries, mutations, leases, and panel entries on sign-out without a mounted shell", async () => {
@@ -188,5 +198,131 @@ describe("useBackgroundJobLifecycle", () => {
 
     expect(WatchedBackgroundJobsStore.activeIds(scopeA)).toEqual([]);
     secondMount.unmount();
+  });
+
+  it("subscribes passively so expired web and offline-cached desktop sessions avoid forced refresh and timers while sign-out clears scope", async () => {
+    vi.useFakeTimers();
+    const now = 10_000;
+    const webTarget = new EventTarget();
+    const webRefresh = vi.fn(async () => {
+      return { kind: "failed" as const };
+    });
+    JobSession.__configureForTests({
+      now: () => {
+        return now;
+      },
+      isOnline: () => {
+        return true;
+      },
+      eventTarget: webTarget,
+      waitForPlatform: async () => {
+        return "web";
+      },
+      isDesktopHost: () => {
+        return false;
+      },
+      readWebSession: async () => {
+        return { kind: "session", userId: USER_A, expiresAt: now - 1_000 };
+      },
+      refreshWebSession: webRefresh,
+    });
+    const queryClient = _createNoGcQueryClient();
+    const hook = _mountLifecycle(queryClient);
+    const detachRoot = JobSession.attachRoot({
+      onBootstrapRetry: async () => {},
+    });
+
+    await act(async () => {
+      JobSession.observe("SIGNED_IN", USER_A);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const webScope = JobSession.getSnapshot().scope!;
+    expect(JobSession.getSnapshot().state).toBe("suspended");
+    expect(webRefresh).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+      webTarget.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(webRefresh).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+
+    seedLifecycleScopeData({ queryClient, scope: webScope });
+    act(() => {
+      JobSession.observe("SIGNED_OUT", undefined);
+    });
+    expect(WatchedBackgroundJobsStore.activeIds(webScope)).toEqual([]);
+    expect(getScopeCacheCounts({ queryClient, scope: webScope })).toEqual({
+      queries: 0,
+      mutations: 0,
+    });
+    detachRoot();
+    hook.unmount();
+
+    // Desktop offline-cached session with lifecycle mounted and no shell.
+    resetLifecycleSingletons();
+    const desktopTarget = new EventTarget();
+    const recoverCalls: string[] = [];
+    JobSession.__configureForTests({
+      now: () => {
+        return now;
+      },
+      isOnline: () => {
+        return true;
+      },
+      eventTarget: desktopTarget,
+      waitForPlatform: async () => {
+        return "desktop";
+      },
+      isDesktopHost: () => {
+        return true;
+      },
+      callDesktopSession: async (request) => {
+        if (request.kind === "recover") {
+          recoverCalls.push(request.kind);
+        }
+        return {
+          kind: "session",
+          owner: { userId: USER_A, generation: 1 },
+          mode: "offline-cached",
+          expiresAt: now + 60_000,
+        };
+      },
+    });
+    const desktopClient = _createNoGcQueryClient();
+    const desktopHook = _mountLifecycle(desktopClient);
+    const detachDesktopRoot = JobSession.attachRoot({
+      onBootstrapRetry: async () => {},
+    });
+    await act(async () => {
+      JobSession.observe("SIGNED_IN", USER_A);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const desktopScope = JobSession.getSnapshot().scope!;
+    expect(JobSession.getSnapshot().state).toBe("suspended");
+    expect(recoverCalls).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+      desktopTarget.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(recoverCalls).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+
+    seedLifecycleScopeData({ queryClient: desktopClient, scope: desktopScope });
+    act(() => {
+      JobSession.observe("SIGNED_OUT", undefined);
+    });
+    expect(WatchedBackgroundJobsStore.activeIds(desktopScope)).toEqual([]);
+    expect(
+      getScopeCacheCounts({ queryClient: desktopClient, scope: desktopScope }),
+    ).toEqual({ queries: 0, mutations: 0 });
+    detachDesktopRoot();
+    desktopHook.unmount();
+    vi.useRealTimers();
   });
 });

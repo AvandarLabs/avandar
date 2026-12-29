@@ -68,7 +68,7 @@ async function _verifyCurrentOwner(options: {
   state.activeCheckController = controller;
   try {
     const platform = await deps.waitForPlatform(controller.signal);
-    if (state.authEpoch !== startEpoch) {
+    if (controller.signal.aborted || state.authEpoch !== startEpoch) {
       return;
     }
     if (!deps.isOnline()) {
@@ -84,7 +84,7 @@ async function _verifyCurrentOwner(options: {
       platform,
     });
   } catch {
-    if (state.authEpoch === startEpoch) {
+    if (!controller.signal.aborted && state.authEpoch === startEpoch) {
       _suspendOnVerifyFailure({ runtime, expectedUserId });
     }
   } finally {
@@ -131,8 +131,11 @@ async function _runPendingBootstrap(
     const shouldForceRefresh =
       allowForcedRefresh ||
       isForcedRefreshRequested() ||
-      state.listeners.size > 0;
-    await runtime.runCoalescedCheck(shouldForceRefresh);
+      state.activeListeners.size > 0;
+    await runtime.runCoalescedCheck({
+      allowForcedRefresh: shouldForceRefresh,
+      consumerDriven: false,
+    });
   }
   return true;
 }
@@ -200,8 +203,11 @@ function _tryReuseSameUser(options: {
       runtime.getDeps().isDesktopHost()
   ) {
     state.rootUserId = userId;
-    if (current.state === "suspended" && state.listeners.size > 0) {
-      runtime.scheduleDeferredCheck(true);
+    if (current.state === "suspended" && state.activeListeners.size > 0) {
+      runtime.scheduleDeferredCheck({
+        allowForcedRefresh: true,
+        consumerOnly: true,
+      });
     }
     return true;
   }
@@ -210,7 +216,9 @@ function _tryReuseSameUser(options: {
     current.state === "checking" &&
     state.rootUserId === userId
   ) {
-    runtime.scheduleDeferredCheck(state.listeners.size > 0);
+    runtime.scheduleDeferredCheck({
+      allowForcedRefresh: state.activeListeners.size > 0,
+    });
     return true;
   }
   return false;
@@ -238,7 +246,9 @@ function _resetForNewUser(options: {
     });
     runtime.notify();
   }
-  runtime.scheduleDeferredCheck(state.listeners.size > 0);
+  runtime.scheduleDeferredCheck({
+    allowForcedRefresh: state.activeListeners.size > 0,
+  });
 }
 
 function _observe(options: {

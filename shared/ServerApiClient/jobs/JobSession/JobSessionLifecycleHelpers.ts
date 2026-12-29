@@ -7,11 +7,19 @@ import type {
 
 const RECOVERY_INTERVAL_MS = 30_000;
 
+/** Registered `JobSession` listener entry distinguishing passive hooks. */
+export type SessionListenerEntry = Readonly<{
+  listener: () => void;
+  passive: boolean;
+}>;
+
 /** Active coalesced verification flight scoped to one `authEpoch`. */
 export type InFlightCheck = {
   epoch: number;
   allowForcedRefresh: boolean;
-  requestedForcedRefresh: boolean;
+  consumerDriven: boolean;
+  requestedConsumerRefresh: boolean;
+  requestedExplicitRefresh: boolean;
   promise: Promise<void>;
 };
 
@@ -23,7 +31,8 @@ export type RootBootstrapEntry = {
 /** Internal singleton state shared by `JobSession` and lifecycle helpers. */
 export type MutableSessionState = {
   snapshot: JobSessionSnapshot;
-  listeners: Set<() => void>;
+  listeners: Set<SessionListenerEntry>;
+  activeListeners: Set<SessionListenerEntry>;
   rootUserId: string | undefined;
   rootKnown: boolean;
   inTransition: boolean;
@@ -46,6 +55,7 @@ function _createInitialState(): MutableSessionState {
   return {
     snapshot: Object.freeze({ state: "checking", revision: 0 }),
     listeners: new Set(),
+    activeListeners: new Set(),
     rootUserId: undefined,
     rootKnown: false,
     inTransition: false,
@@ -103,7 +113,7 @@ function _shouldRunRecoveryTimer(options: {
     return true;
   }
   return (
-    state.listeners.size > 0 &&
+    state.activeListeners.size > 0 &&
     state.rootUserId !== undefined &&
     (state.snapshot.state === "suspended" ||
       state.snapshot.state === "checking")
@@ -142,7 +152,8 @@ function _syncWindowListeners(
   }>,
 ): void {
   const { state, deps, onOnline, onOffline } = options;
-  const needsListeners = state.rootEntries.size > 0 || state.listeners.size > 0;
+  const needsListeners =
+    state.rootEntries.size > 0 || state.activeListeners.size > 0;
   const target = deps.eventTarget;
   if (!needsListeners || target === undefined) {
     if (state.attachedEventTarget !== undefined) {
@@ -200,6 +211,74 @@ function _observeDelayedDesktopMarker(options: {
   state.markerObserver = observer;
 }
 
+function _abortConsumerCheckIfIdle(state: MutableSessionState): void {
+  if (
+    state.activeListeners.size === 0 &&
+    state.inFlightCheck?.consumerDriven
+  ) {
+    state.inFlightCheck = undefined;
+    _abortActiveCheck(state);
+  }
+}
+
+function _applyOnlineEvent(options: {
+  state: MutableSessionState;
+  deps: Readonly<JobSessionDeps>;
+  onCheck: (checkOptions: {
+    allowForcedRefresh: boolean;
+    consumerDriven: boolean;
+  }) => void;
+}): void {
+  const { state, deps, onCheck } = options;
+  if (!deps.isOnline() || state.inTransition) {
+    return;
+  }
+  _clearRecoveryTimer(state);
+  const hasActive = state.activeListeners.size > 0;
+  if (state.rootBootstrapPending) {
+    onCheck({ allowForcedRefresh: hasActive, consumerDriven: false });
+    return;
+  }
+  if (state.rootUserId === undefined || state.snapshot.state === "ready") {
+    return;
+  }
+  if (state.snapshot.state === "suspended" && state.requiresForcedRefresh) {
+    if (hasActive) {
+      onCheck({ allowForcedRefresh: true, consumerDriven: true });
+    }
+    return;
+  }
+  onCheck({
+    allowForcedRefresh: hasActive,
+    consumerDriven: hasActive && state.rootEntries.size === 0,
+  });
+}
+
+function _applyOfflineEvent(options: {
+  state: MutableSessionState;
+  notify: () => void;
+}): void {
+  const { state, notify } = options;
+  _clearRecoveryTimer(state);
+  const current = state.snapshot;
+  if (
+    current.scope === undefined ||
+    (current.state !== "ready" && current.state !== "suspended")
+  ) {
+    return;
+  }
+  state.authEpoch += 1;
+  _abortActiveCheck(state);
+  state.requiresForcedRefresh = true;
+  state.revision += 1;
+  state.snapshot = Object.freeze({
+    scope: current.scope,
+    state: "suspended",
+    revision: state.revision,
+  });
+  notify();
+}
+
 function _suspendMatchingOwner(options: {
   state: MutableSessionState;
   expectedUserId: string;
@@ -227,8 +306,14 @@ export const JobSessionLifecycleHelpers = {
   getBootstrapRetry: _getBootstrapRetry,
   /** Aborts any active platform wait or desktop IPC verification flight. */
   abortActiveCheck: _abortActiveCheck,
+  /** Aborts a consumer-driven check when no active consumers remain. */
+  abortConsumerCheckIfIdle: _abortConsumerCheckIfIdle,
   /** Clears the shared recovery timer if one is currently scheduled. */
   clearRecoveryTimer: _clearRecoveryTimer,
+  /** Clears recovery timer and invokes `onCheck` if eligible on `online`. */
+  applyOnlineEvent: _applyOnlineEvent,
+  /** Suspends an active or suspended owner synchronously on `offline`. */
+  applyOfflineEvent: _applyOfflineEvent,
   /** Disconnects the delayed desktop marker `MutationObserver` if active. */
   disconnectMarkerObserver: _disconnectMarkerObserver,
   /** Schedules or cancels the single 30 s recovery timer from current state. */

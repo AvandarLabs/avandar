@@ -282,14 +282,16 @@ describe("BackgroundJobsReattacher isolation and teardown", () => {
     });
     let sessionListeners = 0;
     const origSessionSub = JobSession.subscribe;
-    vi.spyOn(JobSession, "subscribe").mockImplementation((listener) => {
-      sessionListeners += 1;
-      const unsub = origSessionSub(listener);
-      return () => {
-        sessionListeners -= 1;
-        unsub();
-      };
-    });
+    vi.spyOn(JobSession, "subscribe").mockImplementation(
+      (listener, options) => {
+        sessionListeners += 1;
+        const unsub = origSessionSub(listener, options);
+        return () => {
+          sessionListeners -= 1;
+          unsub();
+        };
+      },
+    );
     let progressListeners = 0;
     const origProgressSub = JobProgressStore.subscribe;
     vi.spyOn(JobProgressStore, "subscribe").mockImplementation((listener) => {

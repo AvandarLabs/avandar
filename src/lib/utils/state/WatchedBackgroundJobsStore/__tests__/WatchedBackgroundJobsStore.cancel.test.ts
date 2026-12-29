@@ -265,4 +265,50 @@ describe("WatchedBackgroundJobsStore cancellation leases", () => {
     WatchedBackgroundJobsStore.abandonCancel(lease2);
     expect(WatchedBackgroundJobsStore.getVersion()).toBe(versionAfterRelease);
   });
+
+  it("blocks beginCancel after suspended-to-ready recovery until a fresh active read confirms the new revision", async () => {
+    const scope = await _activateWebSession("user-a");
+    _startActiveWatch({ scope, subscriber: "sub-1" });
+    const snap1 = JobSession.getSnapshot();
+
+    // A normal poll in flight on the same revision still permits cancel.
+    WatchedBackgroundJobsStore.beginRead(scope, JOB_ID);
+    const sameRevLease = WatchedBackgroundJobsStore.beginCancel(scope, JOB_ID);
+    expect(sameRevLease?.revision).toBe(snap1.revision);
+    WatchedBackgroundJobsStore.settleCancel(sameRevLease!, "stale");
+    const confirmSameRev = WatchedBackgroundJobsStore.beginRead(scope, JOB_ID)!;
+    WatchedBackgroundJobsStore.acceptRead(
+      confirmSameRev,
+      _makeJob({ status: "running" }),
+    );
+
+    // Suspend -> ready retains the pre-suspension row without authorizing send.
+    JobSession.suspend({ scope, revision: snap1.revision });
+    await JobSession.recheck();
+    const snap3 = JobSession.getSnapshot();
+    expect(snap3.state).toBe("ready");
+    expect(snap3.revision).toBeGreaterThan(snap1.revision);
+    expect(WatchedBackgroundJobsStore.get(scope, JOB_ID)?.lastRow?.status).toBe(
+      "running",
+    );
+    expect(
+      WatchedBackgroundJobsStore.beginCancel(scope, JOB_ID),
+    ).toBeUndefined();
+
+    // Pending post-recovery read still blocks cancel until accepted.
+    const rev3Read = WatchedBackgroundJobsStore.beginRead(scope, JOB_ID)!;
+    expect(
+      WatchedBackgroundJobsStore.beginCancel(scope, JOB_ID),
+    ).toBeUndefined();
+
+    WatchedBackgroundJobsStore.acceptRead(
+      rev3Read,
+      _makeJob({ status: "running" }),
+    );
+    const recoveredCancel = WatchedBackgroundJobsStore.beginCancel(
+      scope,
+      JOB_ID,
+    );
+    expect(recoveredCancel?.revision).toBe(snap3.revision);
+  });
 });

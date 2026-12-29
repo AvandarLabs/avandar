@@ -51,33 +51,21 @@ describe("BackgroundJobsReattacher recovery and retry", () => {
   });
 
   it("disables controls while suspended, preserves confirmed rows across failed refresh, coalesces reconnect to one list, and re-reads omitted runs", async () => {
-    let listReply: JobReply = {
-      kind: "rows",
-      rows: [
-        makeRow({ id: FIRST_JOB_ID, status: "running" }),
-        makeRow({ id: SECOND_JOB_ID, status: "running" }),
-      ],
-    };
-    let firstDetail: JobReply = {
-      kind: "rows",
-      rows: [
-        makeRow({
-          id: FIRST_JOB_ID,
-          progress_current: 3,
-          progress_total: 10,
-        }),
-      ],
-    };
-    let secondDetail: JobReply = {
-      kind: "rows",
-      rows: [
-        makeRow({
-          id: SECOND_JOB_ID,
-          progress_current: 5,
-          progress_total: 10,
-        }),
-      ],
-    };
+    const row1 = makeRow({ id: FIRST_JOB_ID, status: "running" });
+    const row2 = makeRow({ id: SECOND_JOB_ID, status: "running" });
+    const detailRow1 = makeRow({
+      id: FIRST_JOB_ID,
+      progress_current: 3,
+      progress_total: 10,
+    });
+    const detailRow2 = makeRow({
+      id: SECOND_JOB_ID,
+      progress_current: 5,
+      progress_total: 10,
+    });
+    let listReply: JobReply = { kind: "rows", rows: [row1, row2] };
+    let firstDetail: JobReply = { kind: "rows", rows: [detailRow1] };
+    let secondDetail: JobReply = { kind: "rows", rows: [detailRow2] };
     const ctx = createReattacherContext({
       initialUnfinished: () => {
         return listReply;
@@ -119,16 +107,12 @@ describe("BackgroundJobsReattacher recovery and retry", () => {
     // Reconnect succeeds while creator list is now empty; first finished,
     // second lost RLS visibility. Repeated online/auth events emit 1 list.
     listReply = { kind: "rows", rows: [] };
-    firstDetail = {
-      kind: "rows",
-      rows: [
-        makeRow({
-          id: FIRST_JOB_ID,
-          status: "succeeded",
-          result: { foundCount: 10, notFoundCount: 0 },
-        }),
-      ],
-    };
+    const doneRow = makeRow({
+      id: FIRST_JOB_ID,
+      status: "succeeded",
+      result: { foundCount: 10, notFoundCount: 0 },
+    });
+    firstDetail = { kind: "rows", rows: [doneRow] };
     secondDetail = { kind: "rows", rows: [] };
     ctx.state.sessionMode = "online";
     const listsBeforeReconnect = ctx.counts.unfinished;
@@ -303,5 +287,52 @@ describe("BackgroundJobsReattacher recovery and retry", () => {
       FIRST_JOB_ID,
     ]);
     detachRev3();
+  });
+
+  it("keeps cancel absent and beginCancel blocked after recovery until post-recovery getById resolves", async () => {
+    const recoveryRead = makeDeferred<JobReply>();
+    let byIdCalls = 0;
+    const runningRow = makeRow({ id: FIRST_JOB_ID, status: "running" });
+    const ctx = createReattacherContext({
+      initialUnfinished: () => {
+        return { kind: "rows", rows: [runningRow] };
+      },
+      initialById: () => {
+        byIdCalls += 1;
+        return byIdCalls === 2
+          ? recoveryRead.promise
+          : { kind: "rows", rows: [runningRow] };
+      },
+    });
+    const rendered = render(<ctx.ShellTree />);
+    const scopeA = await ctx.activateUser({ userId: USER_A_ID });
+    const cancelQuery = { name: "Cancel Finding locations" };
+    expect(screen.getByRole("button", cancelQuery)).toBeInTheDocument();
+
+    act(() => {
+      ctx.state.online = false;
+      ctx.eventTarget.dispatchEvent(new Event("offline"));
+    });
+    expect(screen.queryByRole("button", cancelQuery)).toBeNull();
+
+    ctx.state.online = true;
+    await act(async () => {
+      ctx.eventTarget.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(JobSession.getSnapshot().state).toBe("ready");
+    expect(byIdCalls).toBe(2);
+    expect(screen.queryByRole("button", cancelQuery)).toBeNull();
+    expect(
+      WatchedBackgroundJobsStore.beginCancel(scopeA, FIRST_JOB_ID),
+    ).toBeUndefined();
+
+    await act(async () => {
+      recoveryRead.resolve({ kind: "rows", rows: [runningRow] });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByRole("button", cancelQuery)).toBeInTheDocument();
+    expect(ctx.onError).not.toHaveBeenCalled();
+    rendered.unmount();
   });
 });

@@ -146,6 +146,7 @@ function _makeCancelSyncKey(
     incarnation,
     localId,
     readSequence,
+    confirmedRevision,
     hasTransientReadFailure,
     cancellation,
   } = watch;
@@ -153,6 +154,7 @@ function _makeCancelSyncKey(
     incarnation,
     localId ?? "",
     readSequence,
+    confirmedRevision ?? "",
     hasTransientReadFailure,
     cancellation.status,
     cancellation.awaitingConfirmation,

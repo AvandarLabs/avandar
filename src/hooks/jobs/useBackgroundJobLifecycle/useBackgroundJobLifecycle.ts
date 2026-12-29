@@ -234,9 +234,12 @@ function _installListeners(options: {
 }): void {
   const { queryClient, runtime } = options;
   _onSessionChange({ queryClient, runtime });
-  runtime.unsubscribeSession = JobSession.subscribe(() => {
-    _onSessionChange({ queryClient, runtime });
-  });
+  runtime.unsubscribeSession = JobSession.subscribe(
+    () => {
+      _onSessionChange({ queryClient, runtime });
+    },
+    { passive: true },
+  );
   runtime.unsubscribeProgress =
     WatchedBackgroundJobsStore.observeProgressStore();
 }

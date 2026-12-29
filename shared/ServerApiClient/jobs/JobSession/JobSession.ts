@@ -11,6 +11,7 @@ import type {
 import type {
   InFlightCheck,
   RootBootstrapEntry,
+  SessionListenerEntry,
 } from "$/ServerApiClient/jobs/JobSession/JobSessionLifecycleHelpers.ts";
 import type { SessionRuntime } from "$/ServerApiClient/jobs/JobSession/JobSessionStateHelpers.ts";
 import type { AuthChangeEvent } from "@supabase/supabase-js";
@@ -40,8 +41,8 @@ function _buildDefaultDeps(): JobSessionDeps {
 }
 
 function _notify(): void {
-  Array.from(state.listeners).forEach((listener) => {
-    listener();
+  Array.from(state.listeners).forEach((entry) => {
+    entry.listener();
   });
 }
 
@@ -50,50 +51,27 @@ function _syncTimer(): void {
     state,
     deps,
     onRecoveryTick: () => {
-      void _runCoalescedCheck(state.listeners.size > 0);
+      const hasActive = state.activeListeners.size > 0;
+      void _runCoalescedCheck({
+        allowForcedRefresh: hasActive,
+        consumerDriven: hasActive && !state.rootBootstrapPending,
+      });
     },
   });
 }
 
 function _onOnlineEvent(): void {
-  if (!deps.isOnline() || state.inTransition) {
-    return;
-  }
-  JobSessionLifecycleHelpers.clearRecoveryTimer(state);
-  if (state.rootBootstrapPending) {
-    void _runCoalescedCheck(state.listeners.size > 0);
-    return;
-  }
-  if (state.rootUserId === undefined || state.snapshot.state === "ready") {
-    return;
-  }
-  if (state.snapshot.state === "suspended" && state.requiresForcedRefresh) {
-    if (state.listeners.size > 0) {
-      void _runCoalescedCheck(true);
-    }
-    return;
-  }
-  void _runCoalescedCheck(state.listeners.size > 0);
+  JobSessionLifecycleHelpers.applyOnlineEvent({
+    state,
+    deps,
+    onCheck: (checkOptions) => {
+      void _runCoalescedCheck(checkOptions);
+    },
+  });
 }
 
 function _onOfflineEvent(): void {
-  JobSessionLifecycleHelpers.clearRecoveryTimer(state);
-  const current = state.snapshot;
-  if (
-    current.scope !== undefined &&
-    (current.state === "ready" || current.state === "suspended")
-  ) {
-    state.authEpoch += 1;
-    JobSessionLifecycleHelpers.abortActiveCheck(state);
-    state.requiresForcedRefresh = true;
-    state.revision += 1;
-    state.snapshot = Object.freeze({
-      scope: current.scope,
-      state: "suspended",
-      revision: state.revision,
-    });
-    _notify();
-  }
+  JobSessionLifecycleHelpers.applyOfflineEvent({ state, notify: _notify });
 }
 
 function _syncListeners(): void {
@@ -105,21 +83,29 @@ function _syncListeners(): void {
   });
 }
 
-function _scheduleDeferredCheck(allowForcedRefresh: boolean): void {
-  if (state.rootEntries.size === 0 && state.listeners.size === 0) {
+function _scheduleDeferredCheck(options: {
+  allowForcedRefresh: boolean;
+  consumerOnly?: boolean;
+}): void {
+  const { allowForcedRefresh, consumerOnly = false } = options;
+  if (
+    (consumerOnly && state.activeListeners.size === 0) ||
+    (state.rootEntries.size === 0 && state.activeListeners.size === 0)
+  ) {
     return;
   }
   const scheduledEpoch = state.authEpoch;
   void Promise.resolve().then(() => {
+    const hasActive = state.activeListeners.size > 0;
     if (
       state.authEpoch !== scheduledEpoch ||
       state.inTransition ||
-      (state.rootEntries.size === 0 && state.listeners.size === 0)
+      (consumerOnly && !hasActive) ||
+      (state.rootEntries.size === 0 && !hasActive)
     ) {
       return;
     }
-    const effectiveAllowForcedRefresh =
-      allowForcedRefresh && state.listeners.size > 0;
+    const effectiveAllowForcedRefresh = allowForcedRefresh && hasActive;
     if (
       !effectiveAllowForcedRefresh &&
       state.snapshot.state === "suspended" &&
@@ -127,7 +113,10 @@ function _scheduleDeferredCheck(allowForcedRefresh: boolean): void {
     ) {
       return;
     }
-    void _runCoalescedCheck(effectiveAllowForcedRefresh);
+    void _runCoalescedCheck({
+      allowForcedRefresh: effectiveAllowForcedRefresh,
+      consumerDriven: consumerOnly,
+    });
   });
 }
 
@@ -148,31 +137,45 @@ function _coalesceExistingCheck(options: {
   existing: InFlightCheck;
   startEpoch: number;
   allowForcedRefresh: boolean;
+  consumerDriven: boolean;
 }): Promise<void> {
-  const { existing, startEpoch, allowForcedRefresh } = options;
+  const { existing, startEpoch, allowForcedRefresh, consumerDriven } = options;
   if (allowForcedRefresh) {
-    existing.requestedForcedRefresh = true;
+    if (consumerDriven) {
+      existing.requestedConsumerRefresh = true;
+    } else {
+      existing.requestedExplicitRefresh = true;
+    }
+  }
+  if (!consumerDriven) {
+    existing.consumerDriven = false;
   }
   if (existing.allowForcedRefresh || !allowForcedRefresh) {
     return existing.promise;
   }
   return existing.promise.then(() => {
+    const allowed = !consumerDriven || state.activeListeners.size > 0;
     if (
+      allowed &&
       state.authEpoch === startEpoch &&
       state.snapshot.state === "suspended" &&
       state.requiresForcedRefresh
     ) {
-      return _runCoalescedCheck(true);
+      return _runCoalescedCheck({ allowForcedRefresh: true, consumerDriven });
     }
     return undefined;
   });
 }
 
-function _runCoalescedCheck(allowForcedRefresh: boolean): Promise<void> {
+function _runCoalescedCheck(options: {
+  allowForcedRefresh: boolean;
+  consumerDriven: boolean;
+}): Promise<void> {
+  const { allowForcedRefresh, consumerDriven } = options;
   const startEpoch = state.authEpoch;
   const existing = state.inFlightCheck;
   if (existing !== undefined && existing.epoch === startEpoch) {
-    return _coalesceExistingCheck({ existing, startEpoch, allowForcedRefresh });
+    return _coalesceExistingCheck({ existing, startEpoch, ...options });
   }
   JobSessionLifecycleHelpers.clearRecoveryTimer(state);
   let check!: InFlightCheck;
@@ -181,7 +184,10 @@ function _runCoalescedCheck(allowForcedRefresh: boolean): Promise<void> {
     startEpoch,
     allowForcedRefresh,
     isForcedRefreshRequested: () => {
-      return check.requestedForcedRefresh;
+      return (
+        check.requestedExplicitRefresh ||
+        (check.requestedConsumerRefresh && state.activeListeners.size > 0)
+      );
     },
   }).finally(() => {
     if (state.inFlightCheck?.promise === promise) {
@@ -192,33 +198,48 @@ function _runCoalescedCheck(allowForcedRefresh: boolean): Promise<void> {
   check = {
     epoch: startEpoch,
     allowForcedRefresh,
-    requestedForcedRefresh: allowForcedRefresh,
+    consumerDriven,
+    requestedConsumerRefresh: allowForcedRefresh && consumerDriven,
+    requestedExplicitRefresh: allowForcedRefresh && !consumerDriven,
     promise,
   };
   state.inFlightCheck = check;
   return promise;
 }
 
-function _subscribe(listener: () => void): () => void {
-  state.listeners.add(listener);
-  _syncListeners();
-  if (
-    !state.inTransition &&
-    state.rootUserId !== undefined &&
-    deps.isOnline() &&
-    (state.snapshot.state === "suspended" ||
-      state.snapshot.state === "checking")
-  ) {
-    _scheduleDeferredCheck(true);
+function _subscribe(
+  listener: () => void,
+  options?: Readonly<{ passive?: boolean }>,
+): () => void {
+  const passive = options?.passive === true;
+  const entry: SessionListenerEntry = { listener, passive };
+  state.listeners.add(entry);
+  if (!passive) {
+    state.activeListeners.add(entry);
+    _syncListeners();
+    if (
+      !state.inTransition &&
+      state.rootUserId !== undefined &&
+      deps.isOnline() &&
+      (state.snapshot.state === "suspended" ||
+        state.snapshot.state === "checking")
+    ) {
+      _scheduleDeferredCheck({ allowForcedRefresh: true, consumerOnly: true });
+    }
+    _syncTimer();
   }
-  _syncTimer();
   let active = true;
   return () => {
     if (!active) {
       return;
     }
     active = false;
-    state.listeners.delete(listener);
+    state.listeners.delete(entry);
+    if (passive) {
+      return;
+    }
+    state.activeListeners.delete(entry);
+    JobSessionLifecycleHelpers.abortConsumerCheckIfIdle(state);
     _syncListeners();
     _syncTimer();
   };
@@ -266,7 +287,10 @@ function _markRootBootstrapPending(
     deps,
     onReady: () => {
       if (state.rootBootstrapPending) {
-        void _runCoalescedCheck(state.listeners.size > 0);
+        void _runCoalescedCheck({
+          allowForcedRefresh: state.activeListeners.size > 0,
+          consumerDriven: false,
+        });
       }
     },
   });
@@ -297,7 +321,7 @@ export const JobSession = {
   getSnapshot: (): JobSessionSnapshot => {
     return state.snapshot;
   },
-  /** Subscribes to snapshot changes and returns an idempotent cleanup hook. */
+  /** Subscribes to snapshot changes; `{ passive: true }` skips recovery. */
   subscribe: _subscribe,
   /** Synchronously fences work when manual sign-in or sign-out starts. */
   beginTransition: (): void => {
@@ -309,7 +333,10 @@ export const JobSession = {
   },
   /** Coalesces and runs live platform and session verification or recovery. */
   recheck: (): Promise<void> => {
-    return _runCoalescedCheck(true);
+    return _runCoalescedCheck({
+      allowForcedRefresh: true,
+      consumerDriven: false,
+    });
   },
   /** Suspends the active owner when `ticket` matches the current revision. */
   suspend: (ticket: Readonly<JobTicket>): void => {

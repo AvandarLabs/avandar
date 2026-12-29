@@ -62,6 +62,7 @@ function _createWatchRecord(options: {
     remoteId: id,
     status: "active",
     lastRow: undefined,
+    confirmedRevision: undefined,
     hasBeenActive: false,
     hasTransientReadFailure: false,
     readSequence: 0,
@@ -239,6 +240,7 @@ function _applyTerminalRow(options: {
     !bucket.localIds.has(idKey);
   watch.status = "settled";
   watch.lastRow = job;
+  watch.confirmedRevision = undefined;
   watch.hasTransientReadFailure = false;
   watch.cancelLease = undefined;
   watch.cancelReconcileAfterSequence = undefined;
@@ -272,6 +274,7 @@ function _acceptRow(
   }
   if (BackgroundJobPolling.isActive(job)) {
     watch.lastRow = job;
+    watch.confirmedRevision = lease.revision;
     watch.hasBeenActive = true;
     watch.hasTransientReadFailure = false;
     watch.verifiedLease = lease;

@@ -67,6 +67,7 @@ export type WatchedBackgroundJob = Readonly<{
   status: "active" | "settled";
   localId: JobId | undefined;
   lastRow: BackgroundJob.T | undefined;
+  confirmedRevision: number | undefined;
   hasTransientReadFailure: boolean;
   readSequence: number;
   incarnation: number;
@@ -95,6 +96,7 @@ export type MutableWatchedJob = {
   remoteId: BackgroundJob.Id;
   status: "active" | "settled";
   lastRow: BackgroundJob.T | undefined;
+  confirmedRevision: number | undefined;
   hasBeenActive: boolean;
   hasTransientReadFailure: boolean;
   readSequence: number;

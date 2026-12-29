@@ -200,9 +200,9 @@ export function trackLifecycleListeners(eventTarget: EventTarget): {
     },
   );
   const origSub = JobSession.subscribe;
-  vi.spyOn(JobSession, "subscribe").mockImplementation((listener) => {
+  vi.spyOn(JobSession, "subscribe").mockImplementation((listener, options) => {
     counts.session += 1;
-    const unsub = origSub(listener);
+    const unsub = origSub(listener, options);
     return () => {
       counts.session -= 1;
       unsub();

@@ -52,12 +52,19 @@ function _isCancelSessionFencedOut(lease: Readonly<CancelLease>): boolean {
   );
 }
 
-function _canBeginCancel(watch: MutableWatchedJob | undefined): boolean {
+function _canBeginCancel(options: {
+  watch: MutableWatchedJob;
+  revision: number;
+}): boolean {
+  const { watch, revision } = options;
+  const confirmedForRevision =
+    WatchedBackgroundJobsStoreScopeHelpers.isSessionUninitialized() ||
+    watch.confirmedRevision === revision;
   return (
-    watch !== undefined &&
     watch.status === "active" &&
     watch.owner !== undefined &&
     watch.lastRow !== undefined &&
+    confirmedForRevision &&
     BackgroundJobPolling.isActive(watch.lastRow) &&
     !watch.hasTransientReadFailure &&
     watch.cancellation.status === "idle" &&
@@ -74,14 +81,14 @@ function _beginCancel(options: {
   const scopeHelpers = WatchedBackgroundJobsStoreScopeHelpers;
   const bucket = scopeHelpers.getBucket({ state, scope });
   const watch = bucket?.watches.get(scopeHelpers.normalizeJobId(id));
-  const revision =
-    bucket !== undefined && _canBeginCancel(watch)
-      ? scopeHelpers.pickLeaseRevision({
-          bucketScope: bucket.scope,
-          explicitRevision: undefined,
-        })
-      : undefined;
-  if (bucket === undefined || watch === undefined || revision === undefined) {
+  if (bucket === undefined || watch === undefined) {
+    return { lease: undefined, changed: false };
+  }
+  const revision = scopeHelpers.pickLeaseRevision({
+    bucketScope: bucket.scope,
+    explicitRevision: undefined,
+  });
+  if (revision === undefined || !_canBeginCancel({ watch, revision })) {
     return { lease: undefined, changed: false };
   }
   watch.cancelAttempt += 1;

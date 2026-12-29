@@ -18,6 +18,7 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
   };
 });
 
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { useCancelBackgroundJob } from "@/hooks/jobs/useBackgroundJob/useCancelBackgroundJob";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
@@ -33,9 +34,12 @@ import {
   advanceTimers,
   JOB_1_ID,
   JOB_2_ID,
+  makeDeferred,
   resetAllJobTestSingletons,
+  settleDeferred,
 } from "./useBackgroundJob.fixtures";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 
 describe("useBackgroundJob cancel gating and offline safety", () => {
   beforeEach(() => {
@@ -169,5 +173,53 @@ describe("useBackgroundJob cancel gating and offline safety", () => {
     expect(onError).not.toHaveBeenCalled();
     retargetHook.unmount();
     standby.unmount();
+  });
+
+  it("keeps cancel disabled after suspended-to-ready recovery while post-recovery getById is pending", async () => {
+    const recoveryRead = makeDeferred<JobReply>();
+    let reads = 0;
+    const { state, onError, activateUser, mountJob } =
+      createCancelTestContext();
+    state.onById = ({ defaultRead }) => {
+      reads += 1;
+      return reads === 2 ? recoveryRead.promise : defaultRead();
+    };
+
+    const scope = await activateUser({ userId: CREATOR_NO_DATASET_ID });
+    const snap1 = JobSession.getSnapshot();
+    const hook = mountJob(JOB_1_ID);
+    await advanceTimers(0);
+    expect(cancelButton()).not.toBeNull();
+
+    // Suspend -> ready with post-recovery getById still in flight.
+    act(() => {
+      JobSession.suspend({ scope, revision: snap1.revision });
+    });
+    expect(cancelButton()).toBeNull();
+
+    await act(async () => {
+      await JobSession.recheck();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(JobSession.getSnapshot().state).toBe("ready");
+    expect(reads).toBe(2);
+    expect(cancelButton()).toBeNull();
+    expect(
+      WatchedBackgroundJobsStore.beginCancel(scope, JOB_1_ID),
+    ).toBeUndefined();
+    expect(state.cancelCalls).toEqual([]);
+
+    // Once fresh rev-3 getById confirms active, cancel is offered again.
+    await settleDeferred(recoveryRead, {
+      kind: "rows",
+      rows: [state.rows.get(JOB_1_ID.toLowerCase())!],
+    });
+    expect(cancelButton()).not.toBeNull();
+
+    clickCancelTwice();
+    await advanceTimers(0);
+    expect(state.cancelCalls).toEqual([{ p_job_id: JOB_1_ID }]);
+    expect(onError).not.toHaveBeenCalled();
+    hook.unmount();
   });
 });

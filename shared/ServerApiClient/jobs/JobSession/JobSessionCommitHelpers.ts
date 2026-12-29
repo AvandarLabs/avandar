@@ -13,8 +13,14 @@ export type SessionRuntime = {
   getDeps: () => JobSessionDeps;
   notify: () => void;
   syncTimer: () => void;
-  runCoalescedCheck: (allowForcedRefresh: boolean) => Promise<void>;
-  scheduleDeferredCheck: (allowForcedRefresh: boolean) => void;
+  runCoalescedCheck: (options: {
+    allowForcedRefresh: boolean;
+    consumerDriven: boolean;
+  }) => Promise<void>;
+  scheduleDeferredCheck: (options: {
+    allowForcedRefresh: boolean;
+    consumerOnly?: boolean;
+  }) => void;
 };
 
 /** Parameters for building a `JobSessionVerifyContext` for one check. */
@@ -105,12 +111,13 @@ function _commitSignedOut(runtime: Readonly<SessionRuntime>): void {
 function _makeVerifyCallbacks(options: {
   runtime: Readonly<SessionRuntime>;
   startEpoch: number;
+  signal: AbortSignal;
 }): VerifyCallbacks {
-  const { runtime, startEpoch } = options;
+  const { runtime, startEpoch, signal } = options;
   const state = runtime.getState();
   return {
     isEpochCurrent: () => {
-      return state.authEpoch === startEpoch;
+      return state.authEpoch === startEpoch && !signal.aborted;
     },
     getCurrentSnapshot: () => {
       return state.snapshot;
@@ -154,7 +161,7 @@ function _buildVerifyContext(
     expectedUserId,
     allowForcedRefresh,
     signal,
-    ..._makeVerifyCallbacks({ runtime, startEpoch }),
+    ..._makeVerifyCallbacks({ runtime, startEpoch, signal }),
   };
 }
 

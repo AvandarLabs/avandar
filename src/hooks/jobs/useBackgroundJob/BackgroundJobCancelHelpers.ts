@@ -115,9 +115,12 @@ function _canOfferCancel(options: {
     scope === undefined ||
     jobId === undefined ||
     !isOnline ||
-    !_isOnlineNow() ||
-    BackgroundJobReadExecHelpers.captureReadyTicket(scope) === undefined
+    !_isOnlineNow()
   ) {
+    return false;
+  }
+  const ticket = BackgroundJobReadExecHelpers.captureReadyTicket(scope);
+  if (ticket === undefined) {
     return false;
   }
   const watch = WatchedBackgroundJobsStore.get(scope, jobId);
@@ -126,6 +129,7 @@ function _canOfferCancel(options: {
     watch.status === "active" &&
     watch.owner !== undefined &&
     watch.lastRow !== undefined &&
+    watch.confirmedRevision === ticket.revision &&
     BackgroundJobPolling.isActive(watch.lastRow) &&
     !watch.hasTransientReadFailure &&
     watch.cancellation.status === "idle" &&
