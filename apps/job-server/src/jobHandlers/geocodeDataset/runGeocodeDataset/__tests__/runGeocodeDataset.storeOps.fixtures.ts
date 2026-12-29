@@ -10,6 +10,7 @@ import {
   sumFakeAcceptedLookups,
   sumFakeHeldLookups,
 } from "@job-server/jobHandlers/geocodeDataset/runGeocodeDataset/__tests__/runGeocodeDataset.storeHelpers.fixtures";
+import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type {
   GeocodeCoveredChain,
   GeocodeDatasetPayload,
@@ -30,6 +31,7 @@ const MAX_BATCH_SIZE = 1_000;
 
 type FakeLedgerStateFields = {
   addressesByKey: Map<string, FakeAddressRow>;
+  savedResultsByText: Map<string, GeocodeLookupResult>;
   activeClaimId: string;
   isStale: boolean;
   isPayloadDeleted: boolean;
@@ -201,6 +203,8 @@ function _reserveAfterScopeAndCoverage(
   const { uncoveredByLevel, firstRefs } = makeFakeRefCoverage({
     chains: ctx.payload.chains,
     addressesByKey: ctx.ledger.addressesByKey,
+    submissions: ctx.ledger.submissions,
+    savedResultsByText: ctx.ledger.savedResultsByText,
     dict: ctx.dict,
   });
   const uncoveredSet = uncoveredByLevel.get(params.level) ?? new Set<number>();
@@ -256,6 +260,8 @@ function _isReservedSubmissionStillValid(
   const { uncoveredByLevel, firstRefs } = makeFakeRefCoverage({
     chains: ctx.payload.chains,
     addressesByKey: ctx.ledger.addressesByKey,
+    submissions: ctx.ledger.submissions,
+    savedResultsByText: ctx.ledger.savedResultsByText,
     dict: ctx.dict,
   });
   const uncoveredSet = uncoveredByLevel.get(sub.level) ?? new Set<number>();

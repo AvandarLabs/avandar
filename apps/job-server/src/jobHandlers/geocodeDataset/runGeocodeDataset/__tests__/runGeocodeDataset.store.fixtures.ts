@@ -14,9 +14,13 @@ import {
   inspectFakeClaim,
   reserveFakeClaim,
 } from "@job-server/jobHandlers/geocodeDataset/runGeocodeDataset/__tests__/runGeocodeDataset.storeOps.fixtures";
-import type { ResolvedGeocodeAddress } from "$/utils/geocoding/geocodeResolution.types";
+import type {
+  GeocodeLookupResult,
+  ResolvedGeocodeAddress,
+} from "$/utils/geocoding/geocodeResolution.types";
 import type {
   GeocodeDatasetPayload,
+  GeocodeDatasetState,
   GeocodeDatasetStore,
   GeocodeReceiptSink,
   GeocodeStoreAuthorizeOutcome,
@@ -60,6 +64,7 @@ type FakeStoreOptions = {
   initialDailyUsed?: number;
   initialAddresses?: readonly FakeAddressRow[];
   initialSubmissions?: readonly GeocodeSubmissionRecord[];
+  initialResultsByText?: Readonly<Record<string, GeocodeLookupResult>>;
   activeClaimId?: string;
   hooks?: FakeGeocodeStoreHooks;
 };
@@ -69,6 +74,7 @@ type ManualLocationInput = Omit<FakeAddressRow, "source">;
 /** Controllable in-memory ledger and dataset location store for tests. */
 export type FakeGeocodeLedger = {
   addressesByKey: Map<string, FakeAddressRow>;
+  savedResultsByText: Map<string, GeocodeLookupResult>;
   submissions: GeocodeSubmissionRecord[];
   events: string[];
   reconcileEvents: Array<{
@@ -86,6 +92,7 @@ export type FakeGeocodeLedger = {
   usageCharges: number;
   hooks: FakeGeocodeStoreHooks;
   setManualLocation: (options: Readonly<ManualLocationInput>) => void;
+  recordSavedState: (state: Readonly<GeocodeDatasetState>) => void;
   bindClaim: (
     options: Readonly<{ claimId: string; onLost?: () => void }>,
   ) => GeocodeDatasetStore;
@@ -245,12 +252,18 @@ function _bindClaimStore(
 
 function _makeBaseLedgerState(
   options: Readonly<FakeStoreOptions>,
-): Omit<FakeGeocodeLedger, "setManualLocation" | "reconcile" | "bindClaim"> {
+): Omit<
+  FakeGeocodeLedger,
+  "setManualLocation" | "recordSavedState" | "reconcile" | "bindClaim"
+> {
   return {
     addressesByKey: new Map<string, FakeAddressRow>(
       (options.initialAddresses ?? []).map((row) => {
         return [row.addressKey, { ...row }];
       }),
+    ),
+    savedResultsByText: new Map<string, GeocodeLookupResult>(
+      Object.entries(structuredClone(options.initialResultsByText ?? {})),
     ),
     submissions: (options.initialSubmissions ?? []).map((sub) => {
       return { ...sub, textRefs: [...sub.textRefs] };
@@ -285,6 +298,11 @@ export function createFakeGeocodeLedger(
         ...manual,
         source: "manual",
       });
+    },
+    recordSavedState: (state) => {
+      ledger.savedResultsByText = new Map<string, GeocodeLookupResult>(
+        Object.entries(structuredClone(state.resultsByText)),
+      );
     },
     reconcile: async ({ submissionId, verdict, batchId }) => {
       ledger.reconcileEvents.push({ submissionId, verdict, batchId });

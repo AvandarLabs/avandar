@@ -1,4 +1,8 @@
-import type { ResolvedGeocodeAddress } from "$/utils/geocoding/geocodeResolution.types";
+import { resolveGeocodeChain } from "$/utils/geocoding/resolveGeocodeChain/resolveGeocodeChain";
+import type {
+  GeocodeLookupResult,
+  ResolvedGeocodeAddress,
+} from "$/utils/geocoding/geocodeResolution.types";
 /**
  * Pure dictionary, quota, and settlement helpers backing the in-memory
  * compare-and-set fake `GeocodeDatasetStore` used in `runGeocodeDataset` tests.
@@ -36,6 +40,20 @@ export type FakeLedgerCounters = {
   usageCharges: number;
 };
 
+type FakeCoverageInput = {
+  chains: readonly GeocodeChain[];
+  addressesByKey: ReadonlyMap<string, FakeAddressRow>;
+  submissions: readonly GeocodeSubmissionRecord[];
+  savedResultsByText: ReadonlyMap<string, GeocodeLookupResult>;
+  dict: FakeDictEntry;
+};
+
+type SettleSubInput = {
+  counters: FakeLedgerCounters;
+  sub: GeocodeSubmissionRecord;
+  batchId?: string;
+};
+
 /** Builds the SQL-equivalent `min(flat_ordinal)` dictionary for fake stores. */
 export function makeFakeDictionaryFromChains(
   chains: readonly GeocodeChain[],
@@ -55,20 +73,54 @@ export function makeFakeDictionaryFromChains(
   return { refByText, textByRef };
 }
 
-/** Computes uncovered text refs per level and first-lookup refs. */
-export function makeFakeRefCoverage(
+function _collectAcceptedRefSet(
+  submissions: readonly GeocodeSubmissionRecord[],
+): Set<number> {
+  return new Set(
+    submissions.flatMap((sub) => {
+      return sub.status === "accepted" ? sub.textRefs : [];
+    }),
+  );
+}
+
+function _hasFailedPriorLevels(
   options: Readonly<{
-    chains: readonly GeocodeChain[];
-    addressesByKey: ReadonlyMap<string, FakeAddressRow>;
+    chain: GeocodeChain;
+    position: number;
+    acceptedRefs: ReadonlySet<number>;
+    savedResultsByText: ReadonlyMap<string, GeocodeLookupResult>;
     dict: FakeDictEntry;
   }>,
+): boolean {
+  if (options.position === 0) {
+    return true;
+  }
+  const priorLevels = options.chain.levels.slice(0, options.position);
+  const allAccepted = priorLevels.every((prior) => {
+    const priorRef = options.dict.refByText.get(prior.text);
+    return priorRef !== undefined && options.acceptedRefs.has(priorRef);
+  });
+  if (!allAccepted) {
+    return false;
+  }
+  const resolved = resolveGeocodeChain({
+    chain: { ...options.chain, levels: priorLevels },
+    resultsByText: options.savedResultsByText,
+  });
+  return (
+    resolved.kind === "resolved" && resolved.address.status === "not_found"
+  );
+}
+
+/** Computes eligible uncovered text refs per level and first-lookup refs. */
+export function makeFakeRefCoverage(
+  options: Readonly<FakeCoverageInput>,
 ): { uncoveredByLevel: Map<number, Set<number>>; firstRefs: Set<number> } {
   const uncoveredByLevel = new Map<number, Set<number>>([
-    [0, new Set()],
-    [1, new Set()],
-    [2, new Set()],
+    [0, new Set()], [1, new Set()], [2, new Set()],
   ]);
   const firstRefs = new Set<number>();
+  const acceptedRefs = _collectAcceptedRefSet(options.submissions);
   options.chains.forEach((chain) => {
     if (options.addressesByKey.has(chain.addressKey)) {
       return;
@@ -78,9 +130,19 @@ export function makeFakeRefCoverage(
       if (ref === undefined) {
         return;
       }
-      uncoveredByLevel.get(entry.level)?.add(ref);
       if (position === 0) {
         firstRefs.add(ref);
+      }
+      if (
+        _hasFailedPriorLevels({
+          chain,
+          position,
+          acceptedRefs,
+          savedResultsByText: options.savedResultsByText,
+          dict: options.dict,
+        })
+      ) {
+        uncoveredByLevel.get(entry.level)?.add(ref);
       }
     });
   });
@@ -169,11 +231,7 @@ export function hasFakeUnresolvedDispatch(
 }
 
 function _commitAcceptedRow(
-  options: Readonly<{
-    counters: FakeLedgerCounters;
-    sub: GeocodeSubmissionRecord;
-    batchId: string;
-  }>,
+  options: Readonly<SettleSubInput & { batchId: string }>,
 ): GeocodeSettlementOutcome {
   const { counters, sub, batchId } = options;
   sub.status = "accepted";
@@ -190,11 +248,7 @@ function _commitAcceptedRow(
 }
 
 function _settleAccepted(
-  options: Readonly<{
-    counters: FakeLedgerCounters;
-    sub: GeocodeSubmissionRecord;
-    batchId?: string;
-  }>,
+  options: Readonly<SettleSubInput>,
 ): GeocodeSettlementOutcome {
   const { counters, sub, batchId } = options;
   if (batchId === undefined || batchId.trim().length === 0) {
@@ -240,28 +294,25 @@ function _settleRefused(
 }
 
 function _settleAmbiguous(
-  options: Readonly<{
-    counters: FakeLedgerCounters;
-    sub: GeocodeSubmissionRecord;
-    batchId?: string;
-  }>,
+  options: Readonly<SettleSubInput>,
 ): GeocodeSettlementOutcome {
   const { counters, sub, batchId } = options;
   if (sub.status === "dispatching") {
     sub.status = "ambiguous";
     return { kind: "geocoding_reconciliation_required" };
   }
-  if (sub.status === "accepted") {
-    return batchId !== undefined && batchId !== sub.providerBatchId
-      ? { kind: "geocoding_reconciliation_required" }
-      : {
-          kind: "accepted",
-          batchId: sub.providerBatchId!,
-          deadlineAt: sub.deadlineAt!,
-          lookupCount: sumFakeAcceptedLookups(counters.submissions),
-        };
+  if (sub.status !== "accepted") {
+    return { kind: "geocoding_reconciliation_required" };
   }
-  return { kind: "geocoding_reconciliation_required" };
+  if (batchId !== undefined && batchId !== sub.providerBatchId) {
+    return { kind: "geocoding_reconciliation_required" };
+  }
+  return {
+    kind: "accepted",
+    batchId: sub.providerBatchId!,
+    deadlineAt: sub.deadlineAt!,
+    lookupCount: sumFakeAcceptedLookups(counters.submissions),
+  };
 }
 
 /** Applies SQL-equivalent settlement transitions on one fake ledger row. */
@@ -273,27 +324,20 @@ export function settleFakeLedgerRow(
     batchId?: string;
   }>,
 ): GeocodeSettlementOutcome {
-  const sub = options.counters.submissions.find((entry) => {
-    return entry.submissionId === options.submissionId;
+  const { counters, submissionId, verdict, batchId } = options;
+  const sub = counters.submissions.find((entry) => {
+    return entry.submissionId === submissionId;
   });
   if (sub === undefined) {
     return { kind: "geocoding_reconciliation_required" };
   }
-  if (options.verdict === "accepted") {
-    return _settleAccepted({
-      counters: options.counters,
-      sub,
-      batchId: options.batchId,
-    });
+  if (verdict === "accepted") {
+    return _settleAccepted({ counters, sub, batchId });
   }
-  if (options.verdict === "refused") {
-    return _settleRefused({ sub, batchId: options.batchId });
+  if (verdict === "refused") {
+    return _settleRefused({ sub, batchId });
   }
-  return _settleAmbiguous({
-    counters: options.counters,
-    sub,
-    batchId: options.batchId,
-  });
+  return _settleAmbiguous({ counters, sub, batchId });
 }
 
 /** Applies fake `claimReadRetry` on `submissions` against `now`. */
@@ -307,13 +351,13 @@ export function claimFakeReadRetryRow(
   const sub = options.submissions.find((entry) => {
     return entry.submissionId === options.submissionId;
   });
-  if (
-    sub === undefined ||
-    sub.status !== "accepted" ||
-    sub.retryUsed ||
-    sub.deadlineAt === undefined ||
-    options.now() >= Date.parse(sub.deadlineAt)
-  ) {
+  const isRetryable =
+    sub !== undefined &&
+    sub.status === "accepted" &&
+    !sub.retryUsed &&
+    sub.deadlineAt !== undefined &&
+    options.now() < Date.parse(sub.deadlineAt);
+  if (!isRetryable) {
     return { kind: "exhausted" };
   }
   sub.retryUsed = true;

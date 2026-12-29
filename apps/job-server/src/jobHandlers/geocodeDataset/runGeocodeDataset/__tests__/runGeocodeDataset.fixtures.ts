@@ -249,11 +249,16 @@ function _buildHarnessContext(
           progressReports.push({ ...progress });
           return !shutdownController.signal.aborted;
         }),
-      saveState:
-        harnessOptions.saveState ??
-        (async (state) => {
+      saveState: async (state) => {
+        if (harnessOptions.saveState !== undefined) {
+          await harnessOptions.saveState(state);
+        } else {
           savedStates.push(structuredClone(state));
-        }),
+        }
+        if (!shutdownController.signal.aborted) {
+          ledger.recordSavedState(state);
+        }
+      },
       shutdownSignal: shutdownController.signal,
       ...(harnessOptions.omitStore ? {} : { geocodeStore: store }),
     },
@@ -277,6 +282,7 @@ function _makeHarnessCollaborators(
       initialDailyUsed: harnessOptions.initialDailyUsed,
       initialAddresses: harnessOptions.initialAddresses,
       initialSubmissions: harnessOptions.initialSubmissions,
+      initialResultsByText: harnessOptions.initialState?.resultsByText,
       activeClaimId: CLAIM_ID_A,
       hooks: harnessOptions.storeHooks,
     }),

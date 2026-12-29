@@ -242,7 +242,7 @@ values
 -- unaffected by local session timezone.
 set local timezone to 'America/Lima';
 
-select plan (74);
+select plan (84);
 
 -- ============================================================================
 -- 1. Privilege, overload, and non-existence checks (1 - 10)
@@ -296,7 +296,7 @@ select is (
     from unnest(
       array[
         'public.background_jobs__lock_geocode_run(uuid, uuid)',
-        'public.geocoding_submissions__payload_dictionary(uuid, jsonb)',
+        'public.geocoding_submissions__payload_dictionary(uuid, uuid, jsonb, jsonb)',
         'public.geocoding_submissions__quota_room(uuid, integer, uuid)',
         'public.geocoding_submissions__settle_locked(uuid, uuid, text, text)'
       ]
@@ -668,6 +668,53 @@ select pg_temp.seed_running_job (
   ]'::jsonb
 );
 
+-- Seed accepted level-0 lookups and non-matching checkpoint results for S0 and
+-- S2 so Section 3 exercises genuine eligible fallbacks rather than blocked
+-- chains. Usage for ws2 is already accounted in workspaces__geocoding_usage.
+insert into public.geocoding_submissions (
+  job_id,
+  dataset_id,
+  workspace_id,
+  sequence_no,
+  level,
+  text_refs,
+  lookup_count,
+  first_count,
+  status,
+  authorized_at,
+  accepted_at,
+  deadline_at,
+  usage_date,
+  provider_batch_id
+)
+values (
+  'f1700002-0000-4000-8000-000000000002'::uuid,
+  'f1400002-0000-4000-8000-000000000002'::uuid,
+  'f1100002-0000-4000-8000-000000000002'::uuid,
+  0,
+  0,
+  array[0, 5],
+  2,
+  2,
+  'accepted',
+  clock_timestamp() - interval '1 minute',
+  clock_timestamp() - interval '1 minute',
+  clock_timestamp() + interval '29 minutes',
+  (clock_timestamp() at time zone 'UTC')::date,
+  'batch_ws2_l0_seed'
+);
+
+update public.background_jobs__payloads
+set state = jsonb_build_object(
+  'level', 1,
+  'batches', '[]'::jsonb,
+  'resultsByText', jsonb_build_object(
+    'S0', jsonb_build_object('text', 'S0', 'isFound', false),
+    'S2', jsonb_build_object('text', 'S2', 'isFound', false)
+  )
+)
+where job_id = 'f1700002-0000-4000-8000-000000000002'::uuid;
+
 -- 27. Monthly room is 0: mixed text [1] blocks with allowance_reached.
 select is (
   pg_temp.call_service_jsonb (
@@ -770,8 +817,104 @@ select is (
   'accepted pure fallback is counted once in workspaces__geocoding_usage'
 );
 
--- 33. With daily_ceiling = 512 (global used today = 12 + 500 = 512),
--- daily_room = 0: even pure fallback [2] returns daily_capacity_reached.
+-- 33 - 34: Coverage drift on mixed text between reserve and authorize!
+-- Temporarily lower ws2 usage to 499 (monthly_room = 1), reserve [1] (mixed
+-- text, first_count = 1 because chain c1 is uncovered), then cover chain c1
+-- manually so [1] becomes pure fallback (recomputed first_count = 0 != 1 while
+-- chain c0 still keeps [1] eligible). Authorize must release and return
+-- refresh.
+update public.workspaces__geocoding_usage
+set lookup_count = 499
+where workspace_id = 'f1100002-0000-4000-8000-000000000002'::uuid;
+
+insert into counting_state
+values (
+  'res_mixed_drift',
+  pg_temp.call_service_jsonb (
+    $$select public.geocoding_submissions__reserve ('f1700002-0000-4000-8000-000000000002'::uuid, 'f1800002-0000-4000-8000-000000000002'::uuid, 1::smallint, array[1], 2400)$$
+  )
+);
+
+insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, latitude, longitude, matched_label, source)
+values ('f1100002-0000-4000-8000-000000000002'::uuid, 'f1400002-0000-4000-8000-000000000002'::uuid, 'c1', 'C1', 'found', -12.0, -77.0, 'Lima', 'manual');
+
+-- 33.
+select is (
+  pg_temp.call_service_jsonb (
+    format(
+      $$select public.geocoding_submissions__authorize ('f1700002-0000-4000-8000-000000000002'::uuid, 'f1800002-0000-4000-8000-000000000002'::uuid, %L::uuid, 2400)$$,
+      (select j ->> 'submissionId' from counting_state where k = 'res_mixed_drift')
+    )
+  ),
+  '{"kind": "refresh"}'::jsonb,
+  'authorize releases reservation when covering a chain changes recomputed first_count'
+);
+
+-- 34.
+select is (
+  (
+    select gs.status
+    from public.geocoding_submissions gs
+    where gs.submission_id = (select (j ->> 'submissionId')::uuid from counting_state where k = 'res_mixed_drift')
+  ),
+  'released',
+  'first_count drift transitions the undispatched reservation to released'
+);
+
+-- Seed accepted level-1 submission and non-matching checkpoint result for
+-- MixedL1 so chain c0 makes PureL2 ([2]) a genuine eligible level-2 fallback.
+insert into public.geocoding_submissions (
+  job_id,
+  dataset_id,
+  workspace_id,
+  sequence_no,
+  level,
+  text_refs,
+  lookup_count,
+  first_count,
+  status,
+  authorized_at,
+  accepted_at,
+  deadline_at,
+  usage_date,
+  provider_batch_id
+)
+values (
+  'f1700002-0000-4000-8000-000000000002'::uuid,
+  'f1400002-0000-4000-8000-000000000002'::uuid,
+  'f1100002-0000-4000-8000-000000000002'::uuid,
+  (
+    select coalesce(max(gs.sequence_no), -1) + 1
+    from public.geocoding_submissions gs
+    where gs.job_id = 'f1700002-0000-4000-8000-000000000002'::uuid
+  ),
+  1,
+  array[1],
+  1,
+  0,
+  'accepted',
+  clock_timestamp() - interval '30 seconds',
+  clock_timestamp() - interval '30 seconds',
+  clock_timestamp() + interval '29 minutes',
+  (clock_timestamp() at time zone 'UTC')::date,
+  'batch_ws2_l1_mixed_seed'
+);
+
+update public.background_jobs__payloads
+set state = jsonb_set(
+  state,
+  '{resultsByText,MixedL1}',
+  jsonb_build_object('text', 'MixedL1', 'isFound', false)
+)
+where job_id = 'f1700002-0000-4000-8000-000000000002'::uuid;
+
+-- 35. With ws2 usage at 500 and daily_ceiling = 512 (global used today =
+-- 12 + 500 = 512), daily_room = 0: even eligible pure fallback [2] returns
+-- daily_capacity_reached.
+update public.workspaces__geocoding_usage
+set lookup_count = 500
+where workspace_id = 'f1100002-0000-4000-8000-000000000002'::uuid;
+
 select is (
   pg_temp.call_service_jsonb (
     $$select public.geocoding_submissions__reserve ('f1700002-0000-4000-8000-000000000002'::uuid, 'f1800002-0000-4000-8000-000000000002'::uuid, 2::smallint, array[2], 512)$$
@@ -780,7 +923,7 @@ select is (
   'zero daily room blocks pure fallback with daily_capacity_reached'
 );
 
--- 34 - 36: First-before-fallback priority in same batch:
+-- 36 - 39: First-before-fallback priority in same batch:
 -- Lower ws2 usage to 499 (monthly_room = 1). Global used = 12 + 499 = 511.
 -- Set daily_ceiling = 512 (daily_room = 1). Request [2 (pure fallback),
 -- 7 (sparse level-2 first)]. First text [7] must be admitted BEFORE [2].
@@ -796,14 +939,14 @@ values (
   )
 );
 
--- 34.
+-- 36.
 select is (
   (select j -> 'textRefs' from counting_state where k = 'res_priority'),
   '[7]'::jsonb,
   'first text [7] is admitted before pure fallback [2] when only 1 daily slot remains'
 );
 
--- 35.
+-- 37.
 select is (
   (
     select row(gs.lookup_count, gs.first_count)::text
@@ -814,7 +957,7 @@ select is (
   'sparse level-2 first reservation records lookup_count = 1 and first_count = 1'
 );
 
--- 36. Plan/room shrinkage before authorize: if daily_ceiling drops to 511
+-- 38. Plan/room shrinkage before authorize: if daily_ceiling drops to 511
 -- (daily_room excluding own hold = 0), authorize releases the reserved row
 -- and returns refresh.
 select is (
@@ -828,7 +971,7 @@ select is (
   'authorize releases reservation and returns refresh when daily room shrank'
 );
 
--- 37.
+-- 39.
 select is (
   (
     select gs.status
@@ -837,44 +980,6 @@ select is (
   ),
   'released',
   'failed authorize revalidation marks the undispatched reservation released'
-);
-
--- 38 - 39: Coverage drift on mixed text between reserve and authorize!
--- Reserve [1] (mixed text, first_count = 1 because chain c1 is uncovered).
--- Then cover chain c1 manually so [1] becomes pure fallback
--- (recomputed first_count = 0 != 1). Authorize must release and return refresh.
-insert into counting_state
-values (
-  'res_mixed_drift',
-  pg_temp.call_service_jsonb (
-    $$select public.geocoding_submissions__reserve ('f1700002-0000-4000-8000-000000000002'::uuid, 'f1800002-0000-4000-8000-000000000002'::uuid, 1::smallint, array[1], 2400)$$
-  )
-);
-
-insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, latitude, longitude, matched_label, source)
-values ('f1100002-0000-4000-8000-000000000002'::uuid, 'f1400002-0000-4000-8000-000000000002'::uuid, 'c1', 'C1', 'found', -12.0, -77.0, 'Lima', 'manual');
-
--- 38.
-select is (
-  pg_temp.call_service_jsonb (
-    format(
-      $$select public.geocoding_submissions__authorize ('f1700002-0000-4000-8000-000000000002'::uuid, 'f1800002-0000-4000-8000-000000000002'::uuid, %L::uuid, 2400)$$,
-      (select j ->> 'submissionId' from counting_state where k = 'res_mixed_drift')
-    )
-  ),
-  '{"kind": "refresh"}'::jsonb,
-  'authorize releases reservation when covering a chain changes recomputed first_count'
-);
-
--- 39.
-select is (
-  (
-    select gs.status
-    from public.geocoding_submissions gs
-    where gs.submission_id = (select (j ->> 'submissionId')::uuid from counting_state where k = 'res_mixed_drift')
-  ),
-  'released',
-  'first_count drift transitions the undispatched reservation to released'
 );
 
 -- ============================================================================
@@ -1625,6 +1730,321 @@ select is (
   ),
   '22023:reservation_invalid',
   'requesting 10,001 refs is rejected with 22023:reservation_invalid'
+);
+
+-- ============================================================================
+-- 7. Fallback chain eligibility at reserve and authorize (75 - 84)
+-- ============================================================================
+
+-- Seed four isolated datasets on ws5 (active basic plan = 5,000/mo) so each
+-- eligibility scenario runs independently.
+insert into public.datasets (id, workspace_id, owner_id, owner_profile_id, name, source_type, is_restricted)
+values
+  ('f1400061-0000-4000-8000-000000000061'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'f1000002-0000-4000-8000-000000000002'::uuid, 'f1300005-0000-4000-8000-000000000005'::uuid, 'DS6A', 'csv_file', false),
+  ('f1400062-0000-4000-8000-000000000062'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'f1000002-0000-4000-8000-000000000002'::uuid, 'f1300005-0000-4000-8000-000000000005'::uuid, 'DS6B', 'csv_file', false),
+  ('f1400063-0000-4000-8000-000000000063'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'f1000002-0000-4000-8000-000000000002'::uuid, 'f1300005-0000-4000-8000-000000000005'::uuid, 'DS6C', 'csv_file', false),
+  ('f1400064-0000-4000-8000-000000000064'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'f1000002-0000-4000-8000-000000000002'::uuid, 'f1300005-0000-4000-8000-000000000005'::uuid, 'DS6D', 'csv_file', false);
+
+insert into public.dataset_columns (id, dataset_id, workspace_id, original_name, name, original_data_type, detected_data_type, data_type, column_idx)
+values
+  ('f1561001-0000-4000-8000-000000000001'::uuid, 'f1400061-0000-4000-8000-000000000061'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'addr', 'addr', 'VARCHAR', 'VARCHAR', 'varchar', 0),
+  ('f1561002-0000-4000-8000-000000000002'::uuid, 'f1400061-0000-4000-8000-000000000061'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'latitude', 'latitude', 'DOUBLE', 'DOUBLE', 'double', 1),
+  ('f1561003-0000-4000-8000-000000000003'::uuid, 'f1400061-0000-4000-8000-000000000061'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'longitude', 'longitude', 'DOUBLE', 'DOUBLE', 'double', 2),
+  ('f1561004-0000-4000-8000-000000000004'::uuid, 'f1400061-0000-4000-8000-000000000061'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 3),
+
+  ('f1562001-0000-4000-8000-000000000001'::uuid, 'f1400062-0000-4000-8000-000000000062'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'addr', 'addr', 'VARCHAR', 'VARCHAR', 'varchar', 0),
+  ('f1562002-0000-4000-8000-000000000002'::uuid, 'f1400062-0000-4000-8000-000000000062'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'latitude', 'latitude', 'DOUBLE', 'DOUBLE', 'double', 1),
+  ('f1562003-0000-4000-8000-000000000003'::uuid, 'f1400062-0000-4000-8000-000000000062'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'longitude', 'longitude', 'DOUBLE', 'DOUBLE', 'double', 2),
+  ('f1562004-0000-4000-8000-000000000004'::uuid, 'f1400062-0000-4000-8000-000000000062'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 3),
+
+  ('f1563001-0000-4000-8000-000000000001'::uuid, 'f1400063-0000-4000-8000-000000000063'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'addr', 'addr', 'VARCHAR', 'VARCHAR', 'varchar', 0),
+  ('f1563002-0000-4000-8000-000000000002'::uuid, 'f1400063-0000-4000-8000-000000000063'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'latitude', 'latitude', 'DOUBLE', 'DOUBLE', 'double', 1),
+  ('f1563003-0000-4000-8000-000000000003'::uuid, 'f1400063-0000-4000-8000-000000000063'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'longitude', 'longitude', 'DOUBLE', 'DOUBLE', 'double', 2),
+  ('f1563004-0000-4000-8000-000000000004'::uuid, 'f1400063-0000-4000-8000-000000000063'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 3),
+
+  ('f1564001-0000-4000-8000-000000000001'::uuid, 'f1400064-0000-4000-8000-000000000064'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'addr', 'addr', 'VARCHAR', 'VARCHAR', 'varchar', 0),
+  ('f1564002-0000-4000-8000-000000000002'::uuid, 'f1400064-0000-4000-8000-000000000064'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'latitude', 'latitude', 'DOUBLE', 'DOUBLE', 'double', 1),
+  ('f1564003-0000-4000-8000-000000000003'::uuid, 'f1400064-0000-4000-8000-000000000064'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'longitude', 'longitude', 'DOUBLE', 'DOUBLE', 'double', 2),
+  ('f1564004-0000-4000-8000-000000000004'::uuid, 'f1400064-0000-4000-8000-000000000064'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'location_match', 'location_match', 'VARCHAR', 'VARCHAR', 'varchar', 3);
+
+insert into public.datasets__geocoding_bindings (id, workspace_id, dataset_id, address_column_ids, country_code, language, latitude_column_id, longitude_column_id, match_column_id, consented_by, consented_at, updated_at)
+values
+  ('f1600061-0000-4000-8000-000000000061'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'f1400061-0000-4000-8000-000000000061'::uuid, array['f1561001-0000-4000-8000-000000000001']::uuid[], 'pe', 'es', 'f1561002-0000-4000-8000-000000000002'::uuid, 'f1561003-0000-4000-8000-000000000003'::uuid, 'f1561004-0000-4000-8000-000000000004'::uuid, 'f1000002-0000-4000-8000-000000000002'::uuid, '2026-12-20T10:01:01.123456Z'::timestamptz, '2026-12-20T10:01:01.123456Z'::timestamptz),
+  ('f1600062-0000-4000-8000-000000000062'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'f1400062-0000-4000-8000-000000000062'::uuid, array['f1562001-0000-4000-8000-000000000001']::uuid[], 'pe', 'es', 'f1562002-0000-4000-8000-000000000002'::uuid, 'f1562003-0000-4000-8000-000000000003'::uuid, 'f1562004-0000-4000-8000-000000000004'::uuid, 'f1000002-0000-4000-8000-000000000002'::uuid, '2026-12-20T10:01:02.123456Z'::timestamptz, '2026-12-20T10:01:02.123456Z'::timestamptz),
+  ('f1600063-0000-4000-8000-000000000063'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'f1400063-0000-4000-8000-000000000063'::uuid, array['f1563001-0000-4000-8000-000000000001']::uuid[], 'pe', 'es', 'f1563002-0000-4000-8000-000000000002'::uuid, 'f1563003-0000-4000-8000-000000000003'::uuid, 'f1563004-0000-4000-8000-000000000004'::uuid, 'f1000002-0000-4000-8000-000000000002'::uuid, '2026-12-20T10:01:03.123456Z'::timestamptz, '2026-12-20T10:01:03.123456Z'::timestamptz),
+  ('f1600064-0000-4000-8000-000000000064'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 'f1400064-0000-4000-8000-000000000064'::uuid, array['f1564001-0000-4000-8000-000000000001']::uuid[], 'pe', 'es', 'f1564002-0000-4000-8000-000000000002'::uuid, 'f1564003-0000-4000-8000-000000000003'::uuid, 'f1564004-0000-4000-8000-000000000004'::uuid, 'f1000002-0000-4000-8000-000000000002'::uuid, '2026-12-20T10:01:04.123456Z'::timestamptz, '2026-12-20T10:01:04.123456Z'::timestamptz);
+
+-- 75 - 76: Manual correction of chain A before reserve leaves only blocked
+-- chain B sharing SharedA -> reserve returns refresh with zero rows created.
+select pg_temp.seed_running_job (
+  'f1700061-0000-4000-8000-000000000061'::uuid,
+  'f1800061-0000-4000-8000-000000000061'::uuid,
+  'f1100005-0000-4000-8000-000000000005'::uuid,
+  'f1400061-0000-4000-8000-000000000061'::uuid,
+  'f1000002-0000-4000-8000-000000000002'::uuid,
+  '[
+    {"addressKey":"ea","addressText":"EA","levels":[{"level":0,"text":"A0"},{"level":1,"text":"SharedA"}]},
+    {"addressKey":"eb","addressText":"EB","levels":[{"level":0,"text":"B0"},{"level":1,"text":"SharedA"}]}
+  ]'::jsonb
+);
+
+insert into public.geocoding_submissions (job_id, dataset_id, workspace_id, sequence_no, level, text_refs, lookup_count, first_count, status, authorized_at, accepted_at, deadline_at, usage_date, provider_batch_id)
+values ('f1700061-0000-4000-8000-000000000061'::uuid, 'f1400061-0000-4000-8000-000000000061'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 0, 0, array[0], 1, 1, 'accepted', clock_timestamp(), clock_timestamp(), clock_timestamp() + interval '30 minutes', (clock_timestamp() at time zone 'UTC')::date, 'batch_elig_61_l0');
+
+update public.background_jobs__payloads
+set state = jsonb_build_object(
+  'level', 1,
+  'batches', '[]'::jsonb,
+  'resultsByText', jsonb_build_object('A0', jsonb_build_object('text', 'A0', 'isFound', false))
+)
+where job_id = 'f1700061-0000-4000-8000-000000000061'::uuid;
+
+insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, latitude, longitude, matched_label, source)
+values ('f1100005-0000-4000-8000-000000000005'::uuid, 'f1400061-0000-4000-8000-000000000061'::uuid, 'ea', 'EA', 'found', -12.0, -77.0, 'Manual A', 'manual');
+
+-- 75.
+select is (
+  pg_temp.call_service_jsonb (
+    $$select public.geocoding_submissions__reserve ('f1700061-0000-4000-8000-000000000061'::uuid, 'f1800061-0000-4000-8000-000000000061'::uuid, 1::smallint, array[1], 10000)$$
+  ),
+  '{"kind": "refresh"}'::jsonb,
+  'manual correction before reserve rejects fallback when only an untried chain shares the text'
+);
+
+-- 76.
+select is (
+  (
+    select count(*)::integer
+    from public.geocoding_submissions gs
+    where gs.job_id = 'f1700061-0000-4000-8000-000000000061'::uuid and gs.level = 1
+  ),
+  0,
+  'ineligible fallback reserve creates zero level-1 submission rows'
+);
+
+-- 77 - 79: Low-confidence (< 0.4) level-0 result enables reserve, then manual
+-- correction before authorize releases reservation and returns refresh.
+select pg_temp.seed_running_job (
+  'f1700062-0000-4000-8000-000000000062'::uuid,
+  'f1800062-0000-4000-8000-000000000062'::uuid,
+  'f1100005-0000-4000-8000-000000000005'::uuid,
+  'f1400062-0000-4000-8000-000000000062'::uuid,
+  'f1000002-0000-4000-8000-000000000002'::uuid,
+  '[
+    {"addressKey":"ea","addressText":"EA","levels":[{"level":0,"text":"A0"},{"level":1,"text":"SharedB"}]},
+    {"addressKey":"eb","addressText":"EB","levels":[{"level":0,"text":"B0"},{"level":1,"text":"SharedB"}]}
+  ]'::jsonb
+);
+
+insert into public.geocoding_submissions (job_id, dataset_id, workspace_id, sequence_no, level, text_refs, lookup_count, first_count, status, authorized_at, accepted_at, deadline_at, usage_date, provider_batch_id)
+values ('f1700062-0000-4000-8000-000000000062'::uuid, 'f1400062-0000-4000-8000-000000000062'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 0, 0, array[0], 1, 1, 'accepted', clock_timestamp(), clock_timestamp(), clock_timestamp() + interval '30 minutes', (clock_timestamp() at time zone 'UTC')::date, 'batch_elig_62_l0');
+
+update public.background_jobs__payloads
+set state = jsonb_build_object(
+  'level', 1,
+  'batches', '[]'::jsonb,
+  'resultsByText', jsonb_build_object(
+    'A0', jsonb_build_object('text', 'A0', 'isFound', true, 'latitude', -12.0, 'longitude', -77.0, 'confidence', 0.35)
+  )
+)
+where job_id = 'f1700062-0000-4000-8000-000000000062'::uuid;
+
+insert into counting_state
+values (
+  'res_elig_62',
+  pg_temp.call_service_jsonb (
+    $$select public.geocoding_submissions__reserve ('f1700062-0000-4000-8000-000000000062'::uuid, 'f1800062-0000-4000-8000-000000000062'::uuid, 1::smallint, array[1], 10000)$$
+  )
+);
+
+-- 77.
+select is (
+  (select j ->> 'kind' from counting_state where k = 'res_elig_62'),
+  'reserved',
+  'level-0 low-confidence result (< 0.4) authorizes fallback reservation'
+);
+
+insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, latitude, longitude, matched_label, source)
+values ('f1100005-0000-4000-8000-000000000005'::uuid, 'f1400062-0000-4000-8000-000000000062'::uuid, 'ea', 'EA', 'found', -12.0, -77.0, 'Manual A', 'manual');
+
+-- 78.
+select is (
+  pg_temp.call_service_jsonb (
+    format(
+      $$select public.geocoding_submissions__authorize ('f1700062-0000-4000-8000-000000000062'::uuid, 'f1800062-0000-4000-8000-000000000062'::uuid, %L::uuid, 10000)$$,
+      (select j ->> 'submissionId' from counting_state where k = 'res_elig_62')
+    )
+  ),
+  '{"kind": "refresh"}'::jsonb,
+  'manual correction between reserve and authorize returns refresh when only untried chain remains'
+);
+
+-- 79.
+select is (
+  (
+    select gs.status
+    from public.geocoding_submissions gs
+    where gs.submission_id = (select (j ->> 'submissionId')::uuid from counting_state where k = 'res_elig_62')
+  ),
+  'released',
+  'authorize marks fallback reservation released when no eligible uncovered chain remains'
+);
+
+-- 80 - 82: Malformed state fails closed without 22P02, acceptable 0.4 match
+-- blocks fallback, and genuinely eligible second chain C still dispatches once.
+select pg_temp.seed_running_job (
+  'f1700063-0000-4000-8000-000000000063'::uuid,
+  'f1800063-0000-4000-8000-000000000063'::uuid,
+  'f1100005-0000-4000-8000-000000000005'::uuid,
+  'f1400063-0000-4000-8000-000000000063'::uuid,
+  'f1000002-0000-4000-8000-000000000002'::uuid,
+  '[
+    {"addressKey":"ea","addressText":"EA","levels":[{"level":0,"text":"A0"},{"level":1,"text":"SharedC"}]},
+    {"addressKey":"eb","addressText":"EB","levels":[{"level":0,"text":"B0"},{"level":1,"text":"SharedC"}]},
+    {"addressKey":"ec","addressText":"EC","levels":[{"level":0,"text":"C0"},{"level":1,"text":"SharedC"}]}
+  ]'::jsonb
+);
+
+insert into public.geocoding_submissions (job_id, dataset_id, workspace_id, sequence_no, level, text_refs, lookup_count, first_count, status, authorized_at, accepted_at, deadline_at, usage_date, provider_batch_id)
+values ('f1700063-0000-4000-8000-000000000063'::uuid, 'f1400063-0000-4000-8000-000000000063'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 0, 0, array[0, 4], 2, 2, 'accepted', clock_timestamp(), clock_timestamp(), clock_timestamp() + interval '30 minutes', (clock_timestamp() at time zone 'UTC')::date, 'batch_elig_63_l0');
+
+update public.background_jobs__payloads
+set state = jsonb_build_object(
+  'level', 1,
+  'batches', '[]'::jsonb,
+  'resultsByText', jsonb_build_object(
+    'A0', jsonb_build_object('text', 'A0', 'isFound', true, 'confidence', 'not-a-number'),
+    'C0', jsonb_build_object('text', 'C0', 'isFound', true, 'confidence', 'not-a-number')
+  )
+)
+where job_id = 'f1700063-0000-4000-8000-000000000063'::uuid;
+
+-- 80.
+select is (
+  pg_temp.call_service_jsonb (
+    $$select public.geocoding_submissions__reserve ('f1700063-0000-4000-8000-000000000063'::uuid, 'f1800063-0000-4000-8000-000000000063'::uuid, 1::smallint, array[1], 10000)$$
+  ),
+  '{"kind": "refresh"}'::jsonb,
+  'malformed non-numeric confidence in checkpoint state fails closed as refresh without cast error'
+);
+
+update public.background_jobs__payloads
+set state = jsonb_build_object(
+  'level', 1,
+  'batches', '[]'::jsonb,
+  'resultsByText', jsonb_build_object(
+    'A0', jsonb_build_object('text', 'A0', 'isFound', true, 'latitude', -12.0, 'longitude', -77.0, 'confidence', 0.4),
+    'C0', jsonb_build_object('text', 'C0', 'isFound', true, 'latitude', -12.0, 'longitude', -77.0, 'confidence', 0.4)
+  )
+)
+where job_id = 'f1700063-0000-4000-8000-000000000063'::uuid;
+
+-- 81.
+select is (
+  pg_temp.call_service_jsonb (
+    $$select public.geocoding_submissions__reserve ('f1700063-0000-4000-8000-000000000063'::uuid, 'f1800063-0000-4000-8000-000000000063'::uuid, 1::smallint, array[1], 10000)$$
+  ),
+  '{"kind": "refresh"}'::jsonb,
+  'acceptable level-0 confidence (>= 0.4) is not eligible for level-1 fallback'
+);
+
+update public.background_jobs__payloads
+set state = jsonb_build_object(
+  'level', 1,
+  'batches', '[]'::jsonb,
+  'resultsByText', jsonb_build_object(
+    'A0', jsonb_build_object('text', 'A0', 'isFound', false),
+    'C0', jsonb_build_object('text', 'C0', 'isFound', false)
+  )
+)
+where job_id = 'f1700063-0000-4000-8000-000000000063'::uuid;
+
+insert into counting_state
+values (
+  'res_elig_63',
+  pg_temp.call_service_jsonb (
+    $$select public.geocoding_submissions__reserve ('f1700063-0000-4000-8000-000000000063'::uuid, 'f1800063-0000-4000-8000-000000000063'::uuid, 1::smallint, array[1], 10000)$$
+  )
+);
+
+insert into public.datasets__geocoded_addresses (workspace_id, dataset_id, address_key, address_text, status, latitude, longitude, matched_label, source)
+values ('f1100005-0000-4000-8000-000000000005'::uuid, 'f1400063-0000-4000-8000-000000000063'::uuid, 'ea', 'EA', 'found', -12.0, -77.0, 'Manual A', 'manual');
+
+-- 82.
+select is (
+  pg_temp.call_service_jsonb (
+    format(
+      $$select public.geocoding_submissions__authorize ('f1700063-0000-4000-8000-000000000063'::uuid, 'f1800063-0000-4000-8000-000000000063'::uuid, %L::uuid, 10000)$$,
+      (select j ->> 'submissionId' from counting_state where k = 'res_elig_63')
+    )
+  ) ->> 'kind',
+  'dispatch',
+  'genuinely eligible second chain C still dispatches SharedC once after chain A is covered'
+);
+
+-- 83 - 84: Mixed-first accounting preserves is_first = true across uncovered
+-- chains at level_pos = 0 alongside eligible fallback chains.
+select pg_temp.seed_running_job (
+  'f1700064-0000-4000-8000-000000000064'::uuid,
+  'f1800064-0000-4000-8000-000000000064'::uuid,
+  'f1100005-0000-4000-8000-000000000005'::uuid,
+  'f1400064-0000-4000-8000-000000000064'::uuid,
+  'f1000002-0000-4000-8000-000000000002'::uuid,
+  '[
+    {"addressKey":"ea","addressText":"EA","levels":[{"level":0,"text":"A0"},{"level":1,"text":"MixedD"}]},
+    {"addressKey":"eb","addressText":"EB","levels":[{"level":1,"text":"MixedD"}]},
+    {"addressKey":"ec","addressText":"EC","levels":[{"level":0,"text":"C0"},{"level":1,"text":"MixedD"}]}
+  ]'::jsonb
+);
+
+insert into public.geocoding_submissions (job_id, dataset_id, workspace_id, sequence_no, level, text_refs, lookup_count, first_count, status, authorized_at, accepted_at, deadline_at, usage_date, provider_batch_id)
+values ('f1700064-0000-4000-8000-000000000064'::uuid, 'f1400064-0000-4000-8000-000000000064'::uuid, 'f1100005-0000-4000-8000-000000000005'::uuid, 0, 0, array[0], 1, 1, 'accepted', clock_timestamp(), clock_timestamp(), clock_timestamp() + interval '30 minutes', (clock_timestamp() at time zone 'UTC')::date, 'batch_elig_64_l0');
+
+update public.background_jobs__payloads
+set state = jsonb_build_object(
+  'level', 1,
+  'batches', '[]'::jsonb,
+  'resultsByText', jsonb_build_object('A0', jsonb_build_object('text', 'A0', 'isFound', false))
+)
+where job_id = 'f1700064-0000-4000-8000-000000000064'::uuid;
+
+insert into counting_state
+values (
+  'res_elig_64',
+  pg_temp.call_service_jsonb (
+    $$select public.geocoding_submissions__reserve ('f1700064-0000-4000-8000-000000000064'::uuid, 'f1800064-0000-4000-8000-000000000064'::uuid, 1::smallint, array[1], 10000)$$
+  )
+);
+
+-- 83.
+select is (
+  (
+    select row(gs.lookup_count, gs.first_count)::text
+    from public.geocoding_submissions gs
+    where gs.submission_id = (select (j ->> 'submissionId')::uuid from counting_state where k = 'res_elig_64')
+  ),
+  '(1,1)',
+  'mixed-first level-1 ref preserves is_first = true (first_count = 1) alongside eligible fallback'
+);
+
+-- Cancel ws5 basic subscription so free allowance (500) <= used (500) =>
+-- monthly_room = 0, then verify releasing res_elig_64 and re-reserving blocks
+-- with allowance_reached because MixedD keeps is_first = true.
+update public.geocoding_submissions
+set status = 'released'
+where submission_id = (select (j ->> 'submissionId')::uuid from counting_state where k = 'res_elig_64');
+
+update public.subscriptions
+set subscription_status = 'canceled'::public.subscriptions__status
+where id = 'f1350005-0000-4000-8000-000000000005'::uuid;
+
+-- 84.
+select is (
+  pg_temp.call_service_jsonb (
+    $$select public.geocoding_submissions__reserve ('f1700064-0000-4000-8000-000000000064'::uuid, 'f1800064-0000-4000-8000-000000000064'::uuid, 1::smallint, array[1], 10000)$$
+  ),
+  '{"kind": "allowance_reached"}'::jsonb,
+  'mixed-first level-1 ref blocks with allowance_reached at zero monthly room even with eligible fallback'
 );
 
 select * from finish ();

@@ -150,6 +150,18 @@ function _buildLifecycleCollaborators(
       return ledger.bindClaim({ claimId: boundClaimId, onLost });
     },
   });
+  const baseSaveState = jobStore.saveState;
+  jobStore.saveState = async (saveOptions) => {
+    await baseSaveState(saveOptions);
+    if (
+      saveOptions.claimId === ledger.activeClaimId &&
+      !ledger.isPayloadDeleted
+    ) {
+      ledger.recordSavedState(
+        GeocodeDatasetJobParsers.parseState(saveOptions.state),
+      );
+    }
+  };
   return {
     ledger,
     fakeProvider,

@@ -4414,9 +4414,14 @@ export type Database = {
         Returns: Json
       }
       geocoding_submissions__payload_dictionary: {
-        Args: { p_dataset_id: string; p_payload: Json }
+        Args: {
+          p_dataset_id: string
+          p_job_id: string
+          p_payload: Json
+          p_state: Json
+        }
         Returns: {
-          has_uncovered: boolean
+          has_eligible_uncovered: boolean
           is_first: boolean
           level: number
           text_ref: number

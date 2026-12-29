@@ -30,9 +30,10 @@ declare
   v_dataset_id uuid;
   v_workspace_id uuid;
   v_payload jsonb;
+  v_state jsonb;
   v_sub public.geocoding_submissions;
   v_matched_count integer;
-  v_uncovered_count integer;
+  v_eligible_count integer;
   v_recomputed_first integer;
   v_has_accepted_overlap boolean;
   v_valid_ceiling boolean;
@@ -46,8 +47,8 @@ begin
     return jsonb_build_object('kind', v_lock_status);
   end if;
 
-  select j.dataset_id, j.workspace_id, p.payload
-  into strict v_dataset_id, v_workspace_id, v_payload
+  select j.dataset_id, j.workspace_id, p.payload, p.state
+  into strict v_dataset_id, v_workspace_id, v_payload, v_state
   from public.background_jobs j
   join public.background_jobs__payloads p on p.job_id = j.id
   where j.id = p_job_id;
@@ -98,11 +99,11 @@ begin
 
   select
     count(*)::integer,
-    coalesce(count(*) filter (where d.has_uncovered), 0)::integer,
+    coalesce(count(*) filter (where d.has_eligible_uncovered), 0)::integer,
     coalesce(count(*) filter (where d.is_first), 0)::integer
-  into v_matched_count, v_uncovered_count, v_recomputed_first
+  into v_matched_count, v_eligible_count, v_recomputed_first
   from unnest(v_sub.text_refs) as req (text_ref)
-  join public.geocoding_submissions__payload_dictionary (v_dataset_id, v_payload) as d
+  join public.geocoding_submissions__payload_dictionary (p_job_id, v_dataset_id, v_payload, v_state) as d
     on d.text_ref = req.text_ref
    and d.level = v_sub.level;
 
@@ -133,7 +134,7 @@ begin
 
   if not v_valid_ceiling or
     v_matched_count <> v_sub.lookup_count or
-    v_uncovered_count <> v_sub.lookup_count or
+    v_eligible_count <> v_sub.lookup_count or
     v_recomputed_first <> v_sub.first_count or
     v_has_accepted_overlap or
     v_sub.lookup_count > v_daily_room or

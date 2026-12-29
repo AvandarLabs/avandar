@@ -32,15 +32,16 @@ declare
   v_dataset_id uuid;
   v_workspace_id uuid;
   v_payload jsonb;
+  v_state jsonb;
   v_req_count integer;
   v_distinct_req_count integer;
   v_matched_count integer;
-  v_uncovered_count integer;
+  v_eligible_count integer;
   v_first_candidates integer[];
   v_fallback_candidates integer[];
   v_existing_reserved public.geocoding_submissions;
   v_existing_matched integer;
-  v_existing_uncovered integer;
+  v_existing_eligible integer;
   v_existing_first integer;
   v_eligible_requested integer[];
   v_daily_room integer;
@@ -61,8 +62,8 @@ begin
     return jsonb_build_object('kind', v_lock_status);
   end if;
 
-  select j.dataset_id, j.workspace_id, p.payload
-  into strict v_dataset_id, v_workspace_id, v_payload
+  select j.dataset_id, j.workspace_id, p.payload, p.state
+  into strict v_dataset_id, v_workspace_id, v_payload, v_state
   from public.background_jobs j
   join public.background_jobs__payloads p on p.job_id = j.id
   where j.id = p_job_id;
@@ -120,22 +121,22 @@ begin
   -- and pure-fallback candidates in a single payload dictionary scan.
   select
     count(*)::integer,
-    coalesce(count(*) filter (where d.has_uncovered), 0)::integer,
+    coalesce(count(*) filter (where d.has_eligible_uncovered), 0)::integer,
     coalesce(
-      array_agg(req.text_ref order by req.ord) filter (where d.has_uncovered and d.is_first),
+      array_agg(req.text_ref order by req.ord) filter (where d.has_eligible_uncovered and d.is_first),
       '{}'::integer[]
     ),
     coalesce(
-      array_agg(req.text_ref order by req.ord) filter (where d.has_uncovered and not d.is_first),
+      array_agg(req.text_ref order by req.ord) filter (where d.has_eligible_uncovered and not d.is_first),
       '{}'::integer[]
     )
   into
     v_matched_count,
-    v_uncovered_count,
+    v_eligible_count,
     v_first_candidates,
     v_fallback_candidates
   from unnest(p_text_refs) with ordinality as req (text_ref, ord)
-  join public.geocoding_submissions__payload_dictionary (v_dataset_id, v_payload) as d
+  join public.geocoding_submissions__payload_dictionary (p_job_id, v_dataset_id, v_payload, v_state) as d
     on d.text_ref = req.text_ref
    and d.level = p_level;
 
@@ -145,7 +146,7 @@ begin
   end if;
 
   -- Reuse an existing valid reserved row idempotently when it belongs to this
-  -- level, remains fully uncovered with matching first_count, and is a subset
+  -- level, remains fully eligible with matching first_count, and is a subset
   -- of the requested eligible refs. Otherwise ask the caller to refresh.
   select *
   into v_existing_reserved
@@ -162,11 +163,11 @@ begin
 
     select
       count(*)::integer,
-      coalesce(count(*) filter (where d.has_uncovered), 0)::integer,
+      coalesce(count(*) filter (where d.has_eligible_uncovered), 0)::integer,
       coalesce(count(*) filter (where d.is_first), 0)::integer
-    into v_existing_matched, v_existing_uncovered, v_existing_first
+    into v_existing_matched, v_existing_eligible, v_existing_first
     from unnest(v_existing_reserved.text_refs) as er (text_ref)
-    join public.geocoding_submissions__payload_dictionary (v_dataset_id, v_payload) as d
+    join public.geocoding_submissions__payload_dictionary (p_job_id, v_dataset_id, v_payload, v_state) as d
       on d.text_ref = er.text_ref
      and d.level = v_existing_reserved.level;
 
@@ -183,7 +184,7 @@ begin
     );
 
     if v_existing_matched = v_existing_reserved.lookup_count and
-      v_existing_uncovered = v_existing_reserved.lookup_count and
+      v_existing_eligible = v_existing_reserved.lookup_count and
       v_existing_first = v_existing_reserved.first_count and
       v_existing_reserved.text_refs <@ v_eligible_requested then
       return jsonb_build_object(
@@ -197,8 +198,8 @@ begin
   end if;
 
   -- Prevent reserving any reference that was already accepted for this job or
-  -- no longer has an uncovered chain at p_level.
-  if v_uncovered_count <> v_req_count or
+  -- no longer has an eligible uncovered chain at p_level.
+  if v_eligible_count <> v_req_count or
     exists (
       select 1
       from public.geocoding_submissions acc

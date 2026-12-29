@@ -294,37 +294,58 @@ after delete on public.background_jobs__payloads for each row
 execute function public.background_jobs__payloads__release_reserved_submissions ();
 
 /**
- * Derives the immutable text dictionary and current per-level coverage from
- * a locked `geocode_dataset` payload without trimming, recasing, or
- * normalizing any address text.
+ * Derives the immutable text dictionary and current per-level eligibility from
+ * a locked `geocode_dataset` payload and checkpoint state without trimming,
+ * recasing, or normalizing any address text.
  *
  * Flattens `p_payload -> 'chains'` in `(chain_idx asc, level_pos asc)` order,
  * assigns each flattened entry a zero-based `flat_ordinal`, and assigns each
- * distinct exact text `text_ref = min(flat_ordinal)`. A text is marked
+ * distinct exact text `text_ref = min(flat_ordinal)`. An entry on an uncovered
+ * chain is eligible when `level_pos = 0` or every earlier entry of that chain
+ * appears in an `accepted` submission for `p_job_id` with a non-matching
+ * lookup result in `p_state -> 'resultsByText'`. A text is marked
  * `is_first = true` when any still-uncovered chain has that text at
  * `level_pos = 0`, even if another chain also uses it as a fallback.
  *
  * SECURITY DEFINER and owner-only: called exclusively by geocoding submission
  * service RPCs after the job and payload locks are held.
  *
+ * @param p_job_id Locked background job id.
  * @param p_dataset_id Locked dataset id.
  * @param p_payload Locked canonical `geocode_dataset` payload.
+ * @param p_state Locked `geocode_dataset` checkpoint state.
  */
-create or replace function public.geocoding_submissions__payload_dictionary (p_dataset_id uuid, p_payload jsonb) returns table (
+create or replace function public.geocoding_submissions__payload_dictionary (
+  p_job_id uuid,
+  p_dataset_id uuid,
+  p_payload jsonb,
+  p_state jsonb
+) returns table (
   text_ref integer,
   level smallint,
-  has_uncovered boolean,
+  has_eligible_uncovered boolean,
   is_first boolean
 ) language plpgsql security definer stable
 set
   search_path = '' as $$
+declare
+  v_results_by_text jsonb;
 begin
-  if p_dataset_id is null or
+  if p_job_id is null or
+    p_dataset_id is null or
     p_payload is null or
     jsonb_typeof(p_payload) <> 'object' or
     jsonb_typeof(p_payload -> 'chains') <> 'array' then
     return;
   end if;
+
+  v_results_by_text := case
+    when p_state is not null and
+      jsonb_typeof(p_state) = 'object' and
+      jsonb_typeof(p_state -> 'resultsByText') = 'object' then
+      p_state -> 'resultsByText'
+    else '{}'::jsonb
+  end;
 
   return query
   with chains as (
@@ -363,28 +384,85 @@ begin
     from flattened f
     group by f.text_val
   ),
-  first_refs as (
-    select distinct d.canonical_ref
+  accepted_refs as (
+    select distinct ref.text_ref
+    from public.geocoding_submissions gs
+    cross join lateral unnest(gs.text_refs) as ref (text_ref)
+    where
+      gs.job_id = p_job_id and
+      gs.status = 'accepted'
+  ),
+  evaluated as (
+    select
+      f.chain_idx,
+      f.is_uncovered,
+      f.level_pos,
+      f.entry_level,
+      d.canonical_ref,
+      (
+        ar.text_ref is not null and
+        case
+          when jsonb_typeof(v_results_by_text -> f.text_val) <> 'object' then false
+          when jsonb_typeof((v_results_by_text -> f.text_val) -> 'isFound') <> 'boolean' then false
+          when ((v_results_by_text -> f.text_val) ->> 'isFound') = 'false' then true
+          when f.entry_level = 0 and ((v_results_by_text -> f.text_val) ->> 'isFound') = 'true' then
+            case
+              when not ((v_results_by_text -> f.text_val) ? 'confidence') or
+                jsonb_typeof((v_results_by_text -> f.text_val) -> 'confidence') = 'null' then true
+              when jsonb_typeof((v_results_by_text -> f.text_val) -> 'confidence') = 'number' then
+                (((v_results_by_text -> f.text_val) ->> 'confidence')::numeric < 0.4 or
+                 ((v_results_by_text -> f.text_val) ->> 'confidence')::numeric > 1)
+              else false
+            end
+          else false
+        end
+      ) as entry_failed
     from flattened f
     join dict d on d.text_val = f.text_val
-    where f.is_uncovered and f.level_pos = 0
+    left join accepted_refs ar on ar.text_ref = d.canonical_ref
+  ),
+  eligible_rows as (
+    select
+      e.chain_idx,
+      e.level_pos,
+      e.entry_level,
+      e.canonical_ref,
+      (
+        e.is_uncovered and
+        (
+          e.level_pos = 0 or
+          coalesce(
+            bool_and(e.entry_failed) over (
+              partition by e.chain_idx
+              order by e.level_pos
+              rows between unbounded preceding and 1 preceding
+            ),
+            false
+          )
+        )
+      ) as is_eligible
+    from evaluated e
+  ),
+  first_refs as (
+    select distinct e.canonical_ref
+    from evaluated e
+    where e.is_uncovered and e.level_pos = 0
   )
   select
-    d.canonical_ref as text_ref,
-    f.entry_level as level,
-    bool_or(f.is_uncovered) as has_uncovered,
+    er.canonical_ref as text_ref,
+    er.entry_level as level,
+    bool_or(er.is_eligible) as has_eligible_uncovered,
     (fr.canonical_ref is not null) as is_first
-  from flattened f
-  join dict d on d.text_val = f.text_val
-  left join first_refs fr on fr.canonical_ref = d.canonical_ref
-  where f.entry_level is not null
-  group by d.canonical_ref, f.entry_level, fr.canonical_ref;
+  from eligible_rows er
+  left join first_refs fr on fr.canonical_ref = er.canonical_ref
+  where er.entry_level is not null
+  group by er.canonical_ref, er.entry_level, fr.canonical_ref;
 end;
 $$;
 
 -- Owner-only internal helper: no Data API role may invoke it directly.
 revoke
-execute on function public.geocoding_submissions__payload_dictionary (uuid, jsonb)
+execute on function public.geocoding_submissions__payload_dictionary (uuid, uuid, jsonb, jsonb)
 from
   public,
   anon,
