@@ -108,7 +108,9 @@ describe("native DuckDB recipe and toolchain helpers", () => {
       workDir: "/tmp/work",
     });
     assert.ok(
-      common.includes("-DCMAKE_C_FLAGS=-ffile-prefix-map=/tmp/work=/duckdb-kit"),
+      common.includes(
+        "-DCMAKE_C_FLAGS=-ffile-prefix-map=/tmp/work=/duckdb-kit",
+      ),
     );
     assert.ok(
       common.includes(
@@ -333,7 +335,9 @@ describe("native DuckDB recipe and toolchain helpers", () => {
   });
 
   it("computes hashes, validates targets, and runs subprocess helpers", async (t) => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-toolchain-test-"));
+    const tmp = fs.mkdtempSync(
+      path.join(os.tmpdir(), "duckdb-toolchain-test-"),
+    );
     t.after(() => {
       fs.rmSync(tmp, { recursive: true, force: true });
     });

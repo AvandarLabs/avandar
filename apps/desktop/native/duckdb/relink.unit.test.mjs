@@ -272,7 +272,10 @@ describe("relink safety guards, flag parity, validation, and artifact-backed cle
     const sentinelPath = path.join(occupiedDir, "important-user-file.txt");
     const existingGeosPath = path.join(occupiedDir, "libgeos_c.a");
     const sentinelBytes = Buffer.from("do-not-delete-me-12345\n", "utf8");
-    const existingGeosBytes = Buffer.from("existing-working-geos-archive", "utf8");
+    const existingGeosBytes = Buffer.from(
+      "existing-working-geos-archive",
+      "utf8",
+    );
     fs.writeFileSync(sentinelPath, sentinelBytes);
     fs.writeFileSync(existingGeosPath, existingGeosBytes);
 
@@ -472,13 +475,7 @@ describe("relink safety guards, flag parity, validation, and artifact-backed cle
     fs.writeFileSync(kitPath, `${JSON.stringify(tamperedKit, null, 2)}\n`);
     const tamperedCliRun = spawnSync(
       process.execPath,
-      [
-        RELINK_CLI_PATH,
-        "--kit",
-        kitPath,
-        "--geos",
-        path.dirname(kit.library),
-      ],
+      [RELINK_CLI_PATH, "--kit", kitPath, "--geos", path.dirname(kit.library)],
       { encoding: "utf8" },
     );
     assert.notEqual(tamperedCliRun.status, 0);
@@ -528,9 +525,7 @@ describe("relink safety guards, flag parity, validation, and artifact-backed cle
     };
     const staleComparison = compareCleanBuilds(staleKitA, staleKitB);
     assert.equal(staleComparison.matches, false);
-    assert.ok(
-      staleComparison.differences.some((entry) => /geos/i.test(entry)),
-    );
+    assert.ok(staleComparison.differences.some((entry) => /geos/i.test(entry)));
 
     // Deleting one object member from libgdal.a in kitB must fail comparison.
     const gdalBPath = kitB.linkFlags.find(

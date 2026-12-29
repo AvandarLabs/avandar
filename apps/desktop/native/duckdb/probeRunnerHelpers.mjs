@@ -109,7 +109,9 @@ function _collectRedactedPathVariants(redactedPaths) {
     });
   });
 
-  return [...new Set(variants)].sort((left, right) => right.length - left.length);
+  return [...new Set(variants)].sort(
+    (left, right) => right.length - left.length,
+  );
 }
 
 /**
@@ -496,10 +498,10 @@ export function sanitizeDiagnosticText(text, redactedPaths = []) {
 }
 
 /**
- * Executes a signed probe binary inside macOS `sandbox-exec` using `offline.sb`,
- * an isolated empty `HOME` and `TMPDIR`, an empty `PROJ_DATA` directory (to
- * prove embedded PROJ transforms), and a dummy extension path for pre-lockdown
- * path-`LOAD` refusal checks.
+ * Executes a signed probe binary inside macOS `sandbox-exec` using
+ * `offline.sb`, an isolated empty `HOME` and `TMPDIR`, an empty `PROJ_DATA`
+ * directory (to prove embedded PROJ transforms), and a dummy extension path
+ * for pre-lockdown path-`LOAD` refusal checks.
  */
 export async function runSandboxedProbe(options) {
   const {

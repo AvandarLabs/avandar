@@ -491,8 +491,7 @@ function _assertLinkFlagsAndArchives(kit, kitDir) {
     kit.linkFlags.length !== expectedLinkFlags.length ||
     mismatchIndex !== -1
   ) {
-    const idx =
-      mismatchIndex === -1 ? expectedLinkFlags.length : mismatchIndex;
+    const idx = mismatchIndex === -1 ? expectedLinkFlags.length : mismatchIndex;
     throw new Error(
       `Kit linkFlags order mismatch at index ${idx}: expected '${expectedLinkFlags[idx] ?? "end"}', got '${kit.linkFlags[idx] ?? "missing"}'`,
     );

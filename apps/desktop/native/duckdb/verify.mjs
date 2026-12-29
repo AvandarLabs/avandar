@@ -658,7 +658,8 @@ export function makeSafeProbeReport(report, redactedPaths = []) {
     projDbValidSqlite: Boolean(rawProj.projDbValidSqlite),
     requiredCrsPresent: Boolean(rawProj.requiredCrsPresent),
     projDbBytes: Number(rawProj.projDbBytes ?? 0),
-    projVersion: typeof rawProj.projVersion === "string" ? rawProj.projVersion : "",
+    projVersion:
+      typeof rawProj.projVersion === "string" ? rawProj.projVersion : "",
     projCompiledVersion:
       typeof rawProj.projCompiledVersion === "string"
         ? rawProj.projCompiledVersion
@@ -802,10 +803,7 @@ export async function runSignedProbeVerification(options) {
       binaryInfo.nonSystemDylibs,
     );
 
-    if (
-      binaryInfo.archs.length !== 1 ||
-      binaryInfo.archs[0] !== expectedArch
-    ) {
+    if (binaryInfo.archs.length !== 1 || binaryInfo.archs[0] !== expectedArch) {
       failures.codesign.push(
         `Probe architecture mismatch: expected '${expectedArch}', got '${binaryInfo.archs.join(" ")}'`,
       );

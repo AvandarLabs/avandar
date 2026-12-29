@@ -67,7 +67,11 @@ function _makeMachOArchive(target) {
     `${"stub.o".padEnd(16, " ")}${"0".padEnd(12, " ")}${"0".padEnd(6, " ")}${"0".padEnd(6, " ")}${"100644".padEnd(8, " ")}${String(header.length).padEnd(10, " ")}\`\n`,
     "ascii",
   );
-  return Buffer.concat([Buffer.from("!<arch>\n", "ascii"), memberHeader, header]);
+  return Buffer.concat([
+    Buffer.from("!<arch>\n", "ascii"),
+    memberHeader,
+    header,
+  ]);
 }
 
 function _walkFilesRelative(rootDir, currentDir = rootDir) {
@@ -114,10 +118,7 @@ function _writeValidProjDb(projDbPath) {
 }
 
 function _makeFixtureKit(rootDir, options = {}) {
-  const {
-    target = "aarch64-apple-darwin",
-    junkProjDb = false,
-  } = options;
+  const { target = "aarch64-apple-darwin", junkProjDb = false } = options;
 
   const includeDir = path.join(rootDir, "include");
   const libDir = path.join(rootDir, "lib");
@@ -280,7 +281,9 @@ function _compileStubProbeBinary(workDir, options = {}) {
     ...(linkDylibPath ? ["extern int dep_fn(void);"] : []),
     "int main(void) {",
     ...(linkDylibPath ? ["  volatile int v = dep_fn(); (void)v;"] : []),
-    ...(stderrText.length > 0 ? [`  fprintf(stderr, "%s\\n", ${escapedStderr});`] : []),
+    ...(stderrText.length > 0
+      ? [`  fprintf(stderr, "%s\\n", ${escapedStderr});`]
+      : []),
     ...(exitCode === 0 ? [`  printf("%s\\n", ${escapedStdout});`] : []),
     `  return ${exitCode};`,
     "}",
@@ -406,7 +409,10 @@ describe("verifyKit validation, compile-time denials, post-sign sizing, and reda
     );
     assert.notEqual(mismatchRun.status, 0);
     assert.match(mismatchRun.stderr, /target/i);
-    assert.equal(mismatchRun.stderr.includes("sentinel-verify-privacy-xyz"), false);
+    assert.equal(
+      mismatchRun.stderr.includes("sentinel-verify-privacy-xyz"),
+      false,
+    );
     assert.equal(mismatchRun.stderr.includes(os.homedir()), false);
 
     fs.writeFileSync(
@@ -420,7 +426,10 @@ describe("verifyKit validation, compile-time denials, post-sign sizing, and reda
     );
     assert.notEqual(tamperedRun.status, 0);
     assert.match(tamperedRun.stderr, /digest/i);
-    assert.equal(tamperedRun.stderr.includes("sentinel-verify-privacy-xyz"), false);
+    assert.equal(
+      tamperedRun.stderr.includes("sentinel-verify-privacy-xyz"),
+      false,
+    );
     assert.equal(tamperedRun.stderr.includes(os.homedir()), false);
   });
 
@@ -452,7 +461,9 @@ describe("verifyKit validation, compile-time denials, post-sign sizing, and reda
   });
 
   it("fails with denial_bypass when pre-lockdown INSTALL is not compile_time_disabled or when XLSX is registered", async (t) => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-verify-denials-"));
+    const tmp = fs.mkdtempSync(
+      path.join(os.tmpdir(), "duckdb-verify-denials-"),
+    );
     t.after(() => {
       fs.rmSync(tmp, { recursive: true, force: true });
     });

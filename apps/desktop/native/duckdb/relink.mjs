@@ -19,10 +19,7 @@ import {
   sanitizeDiagnosticText,
   signAndInspectProbe,
 } from "./probeRunnerHelpers.mjs";
-import {
-  makeBuildEnvFromHost,
-  makeGeosCmakeArgs,
-} from "./recipeHelpers.mjs";
+import { makeBuildEnvFromHost, makeGeosCmakeArgs } from "./recipeHelpers.mjs";
 import {
   detectToolchain,
   extractGeosCapiVersionFromArchive,
@@ -103,9 +100,7 @@ function _extractEmbeddedVersionFromArchive(archiveName, archivePath) {
 
   if (archiveName === "libduckdb_static.a") {
     const matches = [
-      ...new Set(
-        Array.from(rawStrings.matchAll(pattern), (entry) => entry[1]),
-      ),
+      ...new Set(Array.from(rawStrings.matchAll(pattern), (entry) => entry[1])),
     ].sort(_compareSemver);
     if (matches.length === 0) {
       throw new Error(
@@ -777,10 +772,7 @@ export function compareCleanBuilds(kitA, kitB, options = {}) {
     artifactsRight.map((entry) => [entry.name, entry]),
   );
   const allArtifactNames = [
-    ...new Set([
-      ...leftArtifactsByName.keys(),
-      ...rightArtifactsByName.keys(),
-    ]),
+    ...new Set([...leftArtifactsByName.keys(), ...rightArtifactsByName.keys()]),
   ].sort();
 
   allArtifactNames.forEach((archiveName) => {

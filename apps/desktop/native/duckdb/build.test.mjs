@@ -15,11 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import {
-  buildKit,
-  loadAndValidateKitFromPath,
-  validateKit,
-} from "./build.mjs";
+import { buildKit, loadAndValidateKitFromPath, validateKit } from "./build.mjs";
 import {
   getExpectedLicenseEntriesFromInputs,
   KIT_STATIC_ARCHIVES,

@@ -179,7 +179,9 @@ export const SQLITE_PUBLIC_DOMAIN_NOTICE = [
 
 function _replaceRequiredPatternsInFile(filePath, replacements) {
   if (!fs.existsSync(filePath)) {
-    throw new Error(`Expected source file not found for prefix rewrite: ${filePath}`);
+    throw new Error(
+      `Expected source file not found for prefix rewrite: ${filePath}`,
+    );
   }
   const original = fs.readFileSync(filePath, "utf8");
   const updated = replacements.reduce((content, rule) => {
