@@ -36,11 +36,11 @@ function _makeSubmission(
   };
 }
 
-function _makeSharedChain(key: string, addrText: string) {
+function _makeSharedChain(options: { key: string; addrText: string }) {
   return makeChain({
-    addressKey: key,
+    addressKey: options.key,
     levels: [
-      { level: 0, text: addrText },
+      { level: 0, text: options.addrText },
       { level: 1, text: "Shared District" },
     ],
   });
@@ -80,8 +80,8 @@ describe("runGeocodeDataset fallback eligibility and checkpoint evidence", () =>
   it("stops with 1 charge when manual correction covers chain A before authorize under allowance 1", async () => {
     const harness = createRunGeocodeDatasetHarness({
       chains: [
-        _makeSharedChain("k-a", "Addr A"),
-        _makeSharedChain("k-b", "Addr B"),
+        _makeSharedChain({ key: "k-a", addrText: "Addr A" }),
+        _makeSharedChain({ key: "k-b", addrText: "Addr B" }),
       ],
       monthlyAllowance: 1,
       resultsByText: new Map<string, GeocodeLookupResult>([
@@ -120,9 +120,9 @@ describe("runGeocodeDataset fallback eligibility and checkpoint evidence", () =>
   it("still dispatches shared fallback once for eligible chain C under allowance 2", async () => {
     const harness = createRunGeocodeDatasetHarness({
       chains: [
-        _makeSharedChain("k-a", "Addr A"),
-        _makeSharedChain("k-c", "Addr C"),
-        _makeSharedChain("k-b", "Addr B"),
+        _makeSharedChain({ key: "k-a", addrText: "Addr A" }),
+        _makeSharedChain({ key: "k-c", addrText: "Addr C" }),
+        _makeSharedChain({ key: "k-b", addrText: "Addr B" }),
       ],
       monthlyAllowance: 2,
       resultsByText: new Map<string, GeocodeLookupResult>([
@@ -227,7 +227,7 @@ describe("runGeocodeDataset fallback eligibility and checkpoint evidence", () =>
 
   it("reuses complete saved checkpoints without re-polling level 0 before level-1 reserve", async () => {
     const harness = createRunGeocodeDatasetHarness({
-      chains: [_makeSharedChain("k1", "Addr 0")],
+      chains: [_makeSharedChain({ key: "k1", addrText: "Addr 0" })],
       initialState: {
         level: 1,
         batches: [],
@@ -256,7 +256,7 @@ describe("runGeocodeDataset fallback eligibility and checkpoint evidence", () =>
   it("re-polls and saves missing level-0 results before level-1 reserve or resumed hold authorize", async () => {
     const reserveSaved: boolean[] = [];
     const noHoldHarness = createRunGeocodeDatasetHarness({
-      chains: [_makeSharedChain("k1", "Addr 0")],
+      chains: [_makeSharedChain({ key: "k1", addrText: "Addr 0" })],
       initialState: { level: 0, batches: [], resultsByText: {} },
       initialSubmissions: [_makeSubmission({ textRefs: [0] })],
       resultsByText: new Map([
@@ -266,21 +266,30 @@ describe("runGeocodeDataset fallback eligibility and checkpoint evidence", () =>
       storeHooks: {
         onReserve: (params) => {
           if (params.level === 1) {
-            reserveSaved.push(noHoldHarness.ledger.savedResultsByText.has("Addr 0"));
+            reserveSaved.push(
+              noHoldHarness.ledger.savedResultsByText.has("Addr 0"),
+            );
           }
           return undefined;
         },
       },
     });
-    noHoldHarness.fakeProvider.batchTextsById.set("batch_l0_persisted", ["Addr 0"]);
+    noHoldHarness.fakeProvider.batchTextsById.set("batch_l0_persisted", [
+      "Addr 0",
+    ]);
 
-    await expect(noHoldHarness.run()).resolves.toMatchObject({ status: "succeeded" });
+    await expect(noHoldHarness.run()).resolves.toMatchObject({
+      status: "succeeded",
+    });
     expect(reserveSaved).toEqual([true]);
-    expect(noHoldHarness.fakeProvider.readBatchIds).toEqual(["batch_l0_persisted", "batch_1"]);
+    expect(noHoldHarness.fakeProvider.readBatchIds).toEqual([
+      "batch_l0_persisted",
+      "batch_1",
+    ]);
 
     const holdSaved: boolean[] = [];
     const holdHarness = createRunGeocodeDatasetHarness({
-      chains: [_makeSharedChain("k1", "Addr 0")],
+      chains: [_makeSharedChain({ key: "k1", addrText: "Addr 0" })],
       initialState: { level: 0, batches: [], resultsByText: {} },
       initialSubmissions: [
         _makeSubmission({ textRefs: [0] }),
@@ -306,17 +315,24 @@ describe("runGeocodeDataset fallback eligibility and checkpoint evidence", () =>
         },
       },
     });
-    holdHarness.fakeProvider.batchTextsById.set("batch_l0_persisted", ["Addr 0"]);
+    holdHarness.fakeProvider.batchTextsById.set("batch_l0_persisted", [
+      "Addr 0",
+    ]);
 
-    await expect(holdHarness.run()).resolves.toMatchObject({ status: "succeeded" });
+    await expect(holdHarness.run()).resolves.toMatchObject({
+      status: "succeeded",
+    });
     expect(holdSaved).toEqual([true]);
-    expect(holdHarness.fakeProvider.readBatchIds).toEqual(["batch_l0_persisted", "batch_1"]);
+    expect(holdHarness.fakeProvider.readBatchIds).toEqual([
+      "batch_l0_persisted",
+      "batch_1",
+    ]);
   });
 
   it("stops with zero level-1 reserve or authorize calls on false progress before saving level-0 results", async () => {
     let progressCalls = 0;
     const harness = createRunGeocodeDatasetHarness({
-      chains: [_makeSharedChain("k1", "Addr 0")],
+      chains: [_makeSharedChain({ key: "k1", addrText: "Addr 0" })],
       resultsByText: new Map([
         ["Addr 0", makeMissLookup("Addr 0")],
         ["Shared District", makeFoundLookup("Shared District")],
@@ -335,7 +351,7 @@ describe("runGeocodeDataset fallback eligibility and checkpoint evidence", () =>
 
   it("stops with zero level-1 reserve or authorize calls when saveState fails or aborts before saving resultsByText", async () => {
     const failingHarness = createRunGeocodeDatasetHarness({
-      chains: [_makeSharedChain("k1", "Addr 0")],
+      chains: [_makeSharedChain({ key: "k1", addrText: "Addr 0" })],
       resultsByText: new Map([
         ["Addr 0", makeMissLookup("Addr 0")],
         ["Shared District", makeFoundLookup("Shared District")],
@@ -352,7 +368,7 @@ describe("runGeocodeDataset fallback eligibility and checkpoint evidence", () =>
     expect(_getLevel1Ops(failingHarness.ledger.events)).toEqual([]);
 
     const abortedHarness = createRunGeocodeDatasetHarness({
-      chains: [_makeSharedChain("k1", "Addr 0")],
+      chains: [_makeSharedChain({ key: "k1", addrText: "Addr 0" })],
       resultsByText: new Map([
         ["Addr 0", makeMissLookup("Addr 0")],
         ["Shared District", makeFoundLookup("Shared District")],
@@ -365,7 +381,9 @@ describe("runGeocodeDataset fallback eligibility and checkpoint evidence", () =>
         abortedHarness.savedStates.push(structuredClone(state));
       },
     });
-    await expect(abortedHarness.run()).resolves.toEqual({ status: "cancelled" });
+    await expect(abortedHarness.run()).resolves.toEqual({
+      status: "cancelled",
+    });
     expect(abortedHarness.ledger.savedResultsByText.size).toBe(0);
     expect(_getLevel1Ops(abortedHarness.ledger.events)).toEqual([]);
   });

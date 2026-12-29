@@ -152,7 +152,13 @@ describe("createGeoapifyBatchProvider response byte limits", () => {
     expect(readBody.length).toBeLessThanOrEqual(90);
     expect(Buffer.byteLength(readBody, "utf8")).toBeGreaterThan(90);
 
-    const makeFallbackResponse = (body: string, status: number) => {
+    const makeFallbackResponse = ({
+      body,
+      status,
+    }: {
+      body: string;
+      status: number;
+    }) => {
       const response = new Response(null, { status });
       vi.spyOn(response, "text").mockResolvedValue(body);
       return response;
@@ -163,7 +169,7 @@ describe("createGeoapifyBatchProvider response byte limits", () => {
       baseUrl: BASE_URL,
       maxSubmitResponseBytes: 90,
       fetchFn: vi.fn<typeof fetch>(async () => {
-        return makeFallbackResponse(submitBody, 202);
+        return makeFallbackResponse({ body: submitBody, status: 202 });
       }),
     });
     const readProvider = createGeoapifyBatchProvider({
@@ -171,7 +177,7 @@ describe("createGeoapifyBatchProvider response byte limits", () => {
       baseUrl: BASE_URL,
       maxReadResponseBytes: 90,
       fetchFn: vi.fn<typeof fetch>(async () => {
-        return makeFallbackResponse(readBody, 200);
+        return makeFallbackResponse({ body: readBody, status: 200 });
       }),
     });
 

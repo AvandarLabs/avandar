@@ -142,9 +142,19 @@ describe("runGeocodeDataset sequence-ordered accepted batch draining", () => {
 
     expect(outcome).toEqual({
       status: "succeeded",
-      result: { foundCount: 2, notFoundCount: 0, lookupCount: 3, remainingCount: 0 },
+      result: {
+        foundCount: 2,
+        notFoundCount: 0,
+        lookupCount: 3,
+        remainingCount: 0,
+      },
     });
-    expect(order).toEqual(["get:batch_l1_0", "reserve:L0", "post:Addr 1", "get:batch_new_l0"]);
+    expect(order).toEqual([
+      "get:batch_l1_0",
+      "reserve:L0",
+      "post:Addr 1",
+      "get:batch_new_l0",
+    ]);
   });
 
   it("fails closed as provider_unavailable with zero GETs and zero POST replays when level-1 deadline expired", async () => {

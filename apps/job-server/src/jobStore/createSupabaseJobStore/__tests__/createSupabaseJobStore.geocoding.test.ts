@@ -337,10 +337,13 @@ describe("createSupabaseJobStore claim-scoped geocoding store", () => {
       return { data: outcomes.shift(), error: undefined };
     });
     const scopedStore = bindSupabaseGeocodeStore({ client: fake.client });
-    const reconcile = (
-      verdict: "accepted" | "refused" | "ambiguous",
-      batchId?: string,
-    ) => {
+    const reconcile = ({
+      verdict,
+      batchId,
+    }: {
+      verdict: "accepted" | "refused" | "ambiguous";
+      batchId?: string;
+    }) => {
       return reconcileGeocodeSubmission({
         supabaseAdminClient: fake.client,
         submissionId: SUBMISSION_ID,
@@ -357,18 +360,20 @@ describe("createSupabaseJobStore claim-scoped geocoding store", () => {
         batchId: VALID_BATCH_ID,
       }),
     ).resolves.toEqual(acceptedReceipt);
-    await expect(reconcile("accepted", VALID_BATCH_ID)).resolves.toEqual(
-      acceptedReceipt,
-    );
-    await expect(reconcile("refused")).resolves.toEqual({ kind: "refused" });
-    await expect(reconcile("ambiguous")).resolves.toEqual({
+    await expect(
+      reconcile({ verdict: "accepted", batchId: VALID_BATCH_ID }),
+    ).resolves.toEqual(acceptedReceipt);
+    await expect(reconcile({ verdict: "refused" })).resolves.toEqual({
+      kind: "refused",
+    });
+    await expect(reconcile({ verdict: "ambiguous" })).resolves.toEqual({
       kind: "geocoding_reconciliation_required",
     });
 
     // Deleted payload / post-cancellation reconciliation needs no claim or job.
-    await expect(reconcile("accepted", VALID_BATCH_ID)).resolves.toEqual(
-      acceptedReceipt,
-    );
+    await expect(
+      reconcile({ verdict: "accepted", batchId: VALID_BATCH_ID }),
+    ).resolves.toEqual(acceptedReceipt);
 
     const reconcileCalls = fake.calls.slice(1);
     expect(reconcileCalls[0]).toMatchObject({

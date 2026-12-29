@@ -214,7 +214,10 @@ async function _inspectInitialRun(
     initialState: run.context.state,
   });
   if (reconciled === "reconciliationRequired") {
-    return await _buildOutcomeForLevelStop({ run, levelOutcome: "reconciliationRequired" });
+    return await _buildOutcomeForLevelStop({
+      run,
+      levelOutcome: "reconciliationRequired",
+    });
   }
   if (run.coveredByChainIndex.size >= run.context.payload.chains.length) {
     return _finishSucceededRun({ run });
@@ -223,7 +226,10 @@ async function _inspectInitialRun(
     run.dependencies.provider === undefined ||
     run.dependencies.submitAuthorized === undefined
   ) {
-    return await _buildOutcomeForLevelStop({ run, levelOutcome: "providerUnavailable" });
+    return await _buildOutcomeForLevelStop({
+      run,
+      levelOutcome: "providerUnavailable",
+    });
   }
   return undefined;
 }
@@ -237,7 +243,10 @@ async function _dispatchAndPollReservedBatch(
 ): Promise<JobHandlerOutcome | undefined> {
   const dispatched = await dispatchAndSettleAuthorizedBatch(options);
   if (dispatched.kind === "stop") {
-    return await _buildOutcomeForLevelStop({ run: options.run, levelOutcome: dispatched.outcome });
+    return await _buildOutcomeForLevelStop({
+      run: options.run,
+      levelOutcome: dispatched.outcome,
+    });
   }
   const polled = await pollAndPersistAcceptedBatch({
     run: options.run,
@@ -245,7 +254,10 @@ async function _dispatchAndPollReservedBatch(
   });
   return polled === "ok"
     ? undefined
-    : await _buildOutcomeForLevelStop({ run: options.run, levelOutcome: polled });
+    : await _buildOutcomeForLevelStop({
+        run: options.run,
+        levelOutcome: polled,
+      });
 }
 
 async function _reconcileResumedReservedHold(
@@ -263,7 +275,10 @@ async function _reconcileResumedReservedHold(
     submissionId: reserved.submissionId,
   });
   if (authorized.kind === "stop") {
-    return await _buildOutcomeForLevelStop({ run, levelOutcome: authorized.outcome });
+    return await _buildOutcomeForLevelStop({
+      run,
+      levelOutcome: authorized.outcome,
+    });
   }
   if (authorized.kind === "refresh") {
     const refreshed = await refreshGeocodeRunInspect(run);

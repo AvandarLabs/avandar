@@ -83,14 +83,16 @@ function _collectAcceptedRefSet(
   );
 }
 
+type HasFailedPriorLevelsOptions = {
+  chain: GeocodeChain;
+  position: number;
+  acceptedRefs: ReadonlySet<number>;
+  savedResultsByText: ReadonlyMap<string, GeocodeLookupResult>;
+  dict: FakeDictEntry;
+};
+
 function _hasFailedPriorLevels(
-  options: Readonly<{
-    chain: GeocodeChain;
-    position: number;
-    acceptedRefs: ReadonlySet<number>;
-    savedResultsByText: ReadonlyMap<string, GeocodeLookupResult>;
-    dict: FakeDictEntry;
-  }>,
+  options: Readonly<HasFailedPriorLevelsOptions>,
 ): boolean {
   if (options.position === 0) {
     return true;
@@ -113,11 +115,14 @@ function _hasFailedPriorLevels(
 }
 
 /** Computes eligible uncovered text refs per level and first-lookup refs. */
-export function makeFakeRefCoverage(
-  options: Readonly<FakeCoverageInput>,
-): { uncoveredByLevel: Map<number, Set<number>>; firstRefs: Set<number> } {
+export function makeFakeRefCoverage(options: Readonly<FakeCoverageInput>): {
+  uncoveredByLevel: Map<number, Set<number>>;
+  firstRefs: Set<number>;
+} {
   const uncoveredByLevel = new Map<number, Set<number>>([
-    [0, new Set()], [1, new Set()], [2, new Set()],
+    [0, new Set()],
+    [1, new Set()],
+    [2, new Set()],
   ]);
   const firstRefs = new Set<number>();
   const acceptedRefs = _collectAcceptedRefSet(options.submissions);

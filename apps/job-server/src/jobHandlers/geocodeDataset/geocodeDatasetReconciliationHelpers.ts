@@ -288,8 +288,7 @@ export function reconcileGeocodeRunWithInspect(
       _isCheckpointConsistentWithLedger({
         stateBatches: initialState.batches,
         acceptedById,
-      }) &&
-      _reconcileInitialResultsByText({ run, initialState, acceptedById });
+      }) && _reconcileInitialResultsByText({ run, initialState, acceptedById });
     if (!checkpointMatches) {
       return "reconciliationRequired";
     }

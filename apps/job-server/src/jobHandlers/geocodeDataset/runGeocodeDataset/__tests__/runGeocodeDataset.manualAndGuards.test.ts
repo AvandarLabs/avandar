@@ -11,7 +11,13 @@ import {
 import { describe, expect, it } from "vitest";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 
-function _makeManualRow(addressKey: string, label: string) {
+function _makeManualRow({
+  addressKey,
+  label,
+}: {
+  addressKey: string;
+  label: string;
+}) {
   return {
     addressKey,
     status: "found" as const,
@@ -71,8 +77,8 @@ describe("runGeocodeDataset covered reuse, manual precedence, and pre-work guard
     const harness = createRunGeocodeDatasetHarness({
       chains,
       initialAddresses: [
-        _makeManualRow("k1", "Manual Pin 1"),
-        _makeManualRow("k2", "Manual Pin 2"),
+        _makeManualRow({ addressKey: "k1", label: "Manual Pin 1" }),
+        _makeManualRow({ addressKey: "k2", label: "Manual Pin 2" }),
       ],
       reportProgress: async () => {
         return false;
@@ -214,16 +220,24 @@ describe("runGeocodeDataset covered reuse, manual precedence, and pre-work guard
 
   it("replans level 0 when a manually covered chain is cleared while level 1 runs", async () => {
     const chains = [
-      makeChain({ addressKey: "k-manual", levels: [{ level: 0, text: "Manual Addr" }] }),
+      makeChain({
+        addressKey: "k-manual",
+        levels: [{ level: 0, text: "Manual Addr" }],
+      }),
       makeChain({
         addressKey: "k-fallback",
-        levels: [{ level: 0, text: "Miss 0" }, { level: 1, text: "Dist 1" }],
+        levels: [
+          { level: 0, text: "Miss 0" },
+          { level: 1, text: "Dist 1" },
+        ],
       }),
     ];
     let didClear = false;
     const harness = createRunGeocodeDatasetHarness({
       chains,
-      initialAddresses: [_makeManualRow("k-manual", "Manual Pin")],
+      initialAddresses: [
+        _makeManualRow({ addressKey: "k-manual", label: "Manual Pin" }),
+      ],
       resultsByText: new Map([
         ["Miss 0", makeMissLookup("Miss 0")],
         ["Dist 1", makeFoundLookup("Dist 1")],
@@ -244,29 +258,45 @@ describe("runGeocodeDataset covered reuse, manual precedence, and pre-work guard
 
     expect(outcome).toEqual({
       status: "succeeded",
-      result: { foundCount: 2, notFoundCount: 0, lookupCount: 3, remainingCount: 0 },
+      result: {
+        foundCount: 2,
+        notFoundCount: 0,
+        lookupCount: 3,
+        remainingCount: 0,
+      },
     });
-    expect(harness.fakeProvider.submittedBatches.map((batch) => batch.texts)).toEqual([
-      ["Miss 0"],
-      ["Dist 1"],
-      ["Manual Addr"],
-    ]);
+    expect(
+      harness.fakeProvider.submittedBatches.map((batch) => {
+        return batch.texts;
+      }),
+    ).toEqual([["Miss 0"], ["Dist 1"], ["Manual Addr"]]);
   });
 
   it("stops cleanly after a mid-run manual clear when monthly allowance was already exhausted on level 0", async () => {
     const chains = [
-      makeChain({ addressKey: "k-manual", levels: [{ level: 0, text: "Manual Addr" }] }),
+      makeChain({
+        addressKey: "k-manual",
+        levels: [{ level: 0, text: "Manual Addr" }],
+      }),
       makeChain({
         addressKey: "k-fallback",
-        levels: [{ level: 0, text: "Miss 0" }, { level: 1, text: "Dist 1" }],
+        levels: [
+          { level: 0, text: "Miss 0" },
+          { level: 1, text: "Dist 1" },
+        ],
       }),
-      makeChain({ addressKey: "k-blocked", levels: [{ level: 0, text: "Blocked Addr" }] }),
+      makeChain({
+        addressKey: "k-blocked",
+        levels: [{ level: 0, text: "Blocked Addr" }],
+      }),
     ];
     let didClear = false;
     const harness = createRunGeocodeDatasetHarness({
       chains,
       monthlyAllowance: 1,
-      initialAddresses: [_makeManualRow("k-manual", "Manual Pin")],
+      initialAddresses: [
+        _makeManualRow({ addressKey: "k-manual", label: "Manual Pin" }),
+      ],
       resultsByText: new Map([
         ["Miss 0", makeMissLookup("Miss 0")],
         ["Dist 1", makeFoundLookup("Dist 1")],
@@ -295,27 +325,36 @@ describe("runGeocodeDataset covered reuse, manual precedence, and pre-work guard
         stoppedReason: "allowance_reached",
       },
     });
-    expect(harness.fakeProvider.submittedBatches.map((batch) => batch.texts)).toEqual([
-      ["Miss 0"],
-      ["Dist 1"],
-    ]);
+    expect(
+      harness.fakeProvider.submittedBatches.map((batch) => {
+        return batch.texts;
+      }),
+    ).toEqual([["Miss 0"], ["Dist 1"]]);
   });
 
   it("rejects with sanitized rpc_failed when continuous mid-run clears exceed the replan bound", async () => {
     const chains = Array.from({ length: 5 }, (_unused, index) => {
       return makeChain({
         addressKey: `k-fb-${index}`,
-        levels: [{ level: 0, text: `Miss ${index}` }, { level: 1, text: `Dist ${index}` }],
+        levels: [
+          { level: 0, text: `Miss ${index}` },
+          { level: 1, text: `Dist ${index}` },
+        ],
       });
     });
     const resultsByText = new Map<string, GeocodeLookupResult>(
-      chains.flatMap((_chain, index) => [
-        [`Miss ${index}`, makeMissLookup(`Miss ${index}`)] as const,
-        [`Dist ${index}`, makeFoundLookup(`Dist ${index}`)] as const,
-      ]),
+      chains.flatMap((_chain, index) => {
+        return [
+          [`Miss ${index}`, makeMissLookup(`Miss ${index}`)] as const,
+          [`Dist ${index}`, makeFoundLookup(`Dist ${index}`)] as const,
+        ];
+      }),
     );
     const initialAddresses = [1, 2, 3, 4].map((index) => {
-      return _makeManualRow(`k-fb-${index}`, `Manual ${index}`);
+      return _makeManualRow({
+        addressKey: `k-fb-${index}`,
+        label: `Manual ${index}`,
+      });
     });
     let clearIndex = 0;
     const harness = createRunGeocodeDatasetHarness({

@@ -149,6 +149,23 @@ function _pumpStreamChunks(options: Readonly<PumpStreamOptions>): void {
   readChunk();
 }
 
+function _settleStreamRead(
+  options: Readonly<{
+    reader: ReadableStreamDefaultReader<Uint8Array>;
+    outcome: string | Error;
+    resolve: (text: string) => void;
+    reject: (error: Error) => void;
+  }>,
+): void {
+  if (typeof options.outcome === "string") {
+    _releaseReaderLockSafely(options.reader);
+    options.resolve(options.outcome);
+    return;
+  }
+  _abortReaderSafely(options.reader);
+  options.reject(options.outcome);
+}
+
 function _readStreamText(
   options: Readonly<{
     body: ReadableStream<Uint8Array>;
@@ -169,18 +186,14 @@ function _readStreamText(
       }
       isSettled = true;
       options.deadline.signal.removeEventListener("abort", onFailure);
-      if (typeof outcome === "string") {
-        _releaseReaderLockSafely(reader);
-        resolve(outcome);
-        return;
-      }
-      _abortReaderSafely(reader);
-      reject(outcome);
+      _settleStreamRead({ reader, outcome, resolve, reject });
     };
     const onFailure = () => {
       finish(new Error("stream_failed"));
     };
-    options.deadline.signal.addEventListener("abort", onFailure, { once: true });
+    options.deadline.signal.addEventListener("abort", onFailure, {
+      once: true,
+    });
     _pumpStreamChunks({
       reader,
       deadline: options.deadline,
@@ -305,6 +318,25 @@ export function makeGeoapifyFailureFromAbortCause(
   });
 }
 
+function _buildResponseReadFailure(
+  options: Readonly<{
+    error: unknown;
+    deadline: BatchRequestDeadline;
+    classification: PostDispatchClassification;
+  }>,
+): GeocodeBatchProviderError {
+  if (options.error === BODY_SIZE_EXCEEDED_ERROR) {
+    return createGeocodeBatchProviderError({
+      code: "geoapify_invalid_response",
+      classification: options.classification,
+    });
+  }
+  return makeGeoapifyFailureFromAbortCause({
+    abortCause: options.deadline.getAbortCause(),
+    classification: options.classification,
+  });
+}
+
 /**
  * Reads a response body as bounded UTF-8 text under the shared request
  * deadline, cancelling unread bytes on abort or byte-cap overflow.
@@ -337,16 +369,7 @@ export async function readGeoapifyResponseText(
     if (!usesStreamReader) {
       cancelGeoapifyResponseBody(response);
     }
-    if (error === BODY_SIZE_EXCEEDED_ERROR) {
-      throw createGeocodeBatchProviderError({
-        code: "geoapify_invalid_response",
-        classification,
-      });
-    }
-    throw makeGeoapifyFailureFromAbortCause({
-      abortCause: deadline.getAbortCause(),
-      classification,
-    });
+    throw _buildResponseReadFailure({ error, deadline, classification });
   }
   if (raced.aborted || deadline.isExpiredOrAborted()) {
     if (!usesStreamReader) {
