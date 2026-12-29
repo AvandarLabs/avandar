@@ -1,4 +1,5 @@
 import { freezeDeep } from "./freezeDeep/freezeDeep";
+import { makeContentIds } from "./makeContentIds/makeContentIds";
 import { setBoundedCacheEntry } from "./setBoundedCacheEntry/setBoundedCacheEntry";
 import {
   TEXT_METRICS_ALGORITHM_VERSION,
@@ -24,21 +25,10 @@ function _replaceFontRecords(key: string, value: unknown): unknown {
   return id;
 }
 
-/**
- * Serialized text styles. One style measures every label of a frame, so it is
- * only read again when it is another object.
- */
-const STYLE_KEYS = new WeakMap<object, string>();
-
-function _getKeyFromStyle(style: object): string {
-  const known = STYLE_KEYS.get(style);
-  if (known !== undefined) {
-    return known;
-  }
-  const key = JSON.stringify(style, _replaceFontRecords);
-  STYLE_KEYS.set(style, key);
-  return key;
-}
+/** Stands for a whole style, so looking up a label hashes a short key. */
+const getStyleId = makeContentIds((style) => {
+  return JSON.stringify(style, _replaceFontRecords);
+});
 
 function _getKeyFromInput(input: unknown): string {
   if (input === null || typeof input !== "object" || !("style" in input)) {
@@ -47,7 +37,7 @@ function _getKeyFromInput(input: unknown): string {
   const { style, ...rest } = input;
   return style === null || typeof style !== "object"
     ? JSON.stringify(input, _replaceFontRecords)
-    : `${_getKeyFromStyle(style)} ${JSON.stringify(rest, _replaceFontRecords)}`;
+    : `${getStyleId(style)} ${JSON.stringify(rest, _replaceFontRecords)}`;
 }
 
 /** Disposable bounded caches of frozen values, which callers share. */
