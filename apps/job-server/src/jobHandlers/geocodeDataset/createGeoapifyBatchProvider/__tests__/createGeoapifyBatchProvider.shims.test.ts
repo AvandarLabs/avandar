@@ -23,7 +23,7 @@ describe("createGeoapifyBatchProvider response shims and direct request guards",
   it("falls back to response.text() and maps results when response.body is undefined", async () => {
     const response = new Response(
       JSON.stringify([
-        { query: { text: SECRET_ADDRESS }, status: "not_found" },
+        { query: { text: SECRET_ADDRESS }, lat: -12.04, lon: -77.04 },
       ]),
       { status: 200 },
     );
@@ -41,9 +41,9 @@ describe("createGeoapifyBatchProvider response shims and direct request guards",
     ).resolves.toEqual([
       {
         text: SECRET_ADDRESS,
-        isFound: false,
-        latitude: undefined,
-        longitude: undefined,
+        isFound: true,
+        latitude: -12.04,
+        longitude: -77.04,
         label: undefined,
         confidence: undefined,
         resultType: undefined,
@@ -188,7 +188,7 @@ describe("createGeoapifyBatchProvider response shims and direct request guards",
 
   it("resolves cleanly with zero unhandled rejections if reader.releaseLock() throws", async () => {
     const payload = JSON.stringify([
-      { query: { text: SECRET_ADDRESS }, status: "not_found" },
+      { query: { text: SECRET_ADDRESS }, lat: -12.04, lon: -77.04 },
     ]);
     const bytes = new TextEncoder().encode(payload);
     let wasRead = false;
@@ -229,9 +229,9 @@ describe("createGeoapifyBatchProvider response shims and direct request guards",
     expect(results).toEqual([
       {
         text: SECRET_ADDRESS,
-        isFound: false,
-        latitude: undefined,
-        longitude: undefined,
+        isFound: true,
+        latitude: -12.04,
+        longitude: -77.04,
         label: undefined,
         confidence: undefined,
         resultType: undefined,

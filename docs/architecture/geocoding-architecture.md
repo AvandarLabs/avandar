@@ -499,7 +499,11 @@ so the following remain **unverified** against the live provider:
 
 Because provider idempotency and authoritative reconciliation by
 submission identity are unverified, automatic POST replay remains
-disallowed. Receipt reconciliation (`geocoding_submissions__settle` or
+disallowed. Until live wire semantics are verified,
+`parseGeoapifyBatchReadBody` fails closed (`read_failed`) on unverified
+negative or no-match wire shapes (such as empty `results` lists or flat
+`not_found` items) and on error-bearing read items or candidates. Receipt
+reconciliation (`geocoding_submissions__settle` or
 `geocoding_submissions__reconcile`) requires verified proof: either a
 verified provider acceptance `batchId` (a bounded opaque printable ASCII
 token of 1 to 256 characters with no whitespace, path, query, fragment, or

@@ -120,6 +120,73 @@ describe("createGeoapifyBatchProvider readBatch fail-closed errors", () => {
       status: 200,
       body: [{ query: { text: SECRET_ADDRESS }, results: null }],
     },
+    {
+      label: "unverified empty wrapped results",
+      status: 200,
+      body: [{ query: { text: SECRET_ADDRESS }, results: [] }],
+    },
+    {
+      label: "unverified empty wrapped results with not_found status",
+      status: 200,
+      body: [
+        { query: { text: SECRET_ADDRESS }, results: [], status: "not_found" },
+      ],
+    },
+    {
+      label: "empty wrapped results carrying error field",
+      status: 200,
+      body: [
+        { query: { text: SECRET_ADDRESS }, results: [], error: "rate_limited" },
+      ],
+    },
+    {
+      label: "unverified flat not_found item",
+      status: 200,
+      body: [{ query: { text: SECRET_ADDRESS }, status: "not_found" }],
+    },
+    {
+      label: "flat not_found item carrying error field",
+      status: 200,
+      body: [
+        {
+          query: { text: SECRET_ADDRESS },
+          status: "not_found",
+          error: "upstream_failed",
+        },
+      ],
+    },
+    {
+      label: "flat coordinate item carrying error field",
+      status: 200,
+      body: [
+        {
+          query: { text: SECRET_ADDRESS },
+          lat: -12.04,
+          lon: -77.04,
+          error: "partial",
+        },
+      ],
+    },
+    {
+      label: "HTTP 200 pending payload carrying error field",
+      status: 200,
+      body: { status: "pending", error: "upstream_error" },
+    },
+    {
+      label: "HTTP 202 pending payload carrying error field",
+      status: 202,
+      body: { status: "pending", error: "upstream_error" },
+    },
+    {
+      label: "wrapped candidate carrying error field",
+      status: 200,
+      body: [
+        {
+          query: { text: SECRET_ADDRESS },
+          results: [{ lat: -12.04, lon: -77.04, error: "corrupt" }],
+        },
+      ],
+    },
   ])("fails closed with read_failed on $label", async ({ status, body }) => {
     const provider = createGeoapifyBatchProvider({
       apiKey: SECRET_API_KEY,

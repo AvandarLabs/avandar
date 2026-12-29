@@ -267,4 +267,95 @@ describe("runGeocodeDataset crash recovery and transport-loss handling", () => {
     expect(harness.fakeProvider.readBatchIds).toEqual([]);
     expect(postCount).toBe(1);
   });
+
+  it.each([
+    {
+      label: "single empty wrapped results item",
+      chains: [
+        makeChain({
+          addressKey: "k1",
+          levels: [
+            { level: 0, text: "Addr 0" },
+            { level: 1, text: "Dist 1" },
+          ],
+        }),
+      ],
+      readBody: [{ query: { text: "Addr 0" }, results: [] }],
+      expectedLookups: 1,
+    },
+    {
+      label: "mixed match and empty wrapped results item",
+      chains: [
+        makeChain({
+          addressKey: "k1",
+          levels: [
+            { level: 0, text: "Addr 0" },
+            { level: 1, text: "Dist 1" },
+          ],
+        }),
+        makeChain({
+          addressKey: "k2",
+          levels: [
+            { level: 0, text: "Addr 2" },
+            { level: 1, text: "Dist 2" },
+          ],
+        }),
+      ],
+      readBody: [
+        {
+          query: { text: "Addr 0" },
+          lat: -12.04,
+          lon: -77.04,
+          rank: { confidence: 0.9 },
+        },
+        { query: { text: "Addr 2" }, results: [] },
+      ],
+      expectedLookups: 2,
+    },
+  ])(
+    "fails closed without writing misses or issuing fallback POSTs on $label",
+    async ({ chains, readBody, expectedLookups }) => {
+      let postCount = 0;
+      let getCount = 0;
+      const realProvider = createGeoapifyBatchProvider({
+        apiKey: SECRET_API_KEY,
+        baseUrl: BASE_URL,
+        fetchFn: async (_url, init) => {
+          if (init?.method === "POST") {
+            postCount += 1;
+            return makeJsonResponse({
+              body: { id: "batch_unverified_miss", status: "pending" },
+              status: 202,
+            });
+          }
+          getCount += 1;
+          return makeJsonResponse({ body: readBody, status: 200 });
+        },
+      });
+      const harness = createRunGeocodeDatasetHarness({
+        chains,
+        providerOverrides: {
+          submitBatch: realProvider.submitBatch,
+          readBatch: realProvider.readBatch,
+        },
+      });
+
+      const outcome = await harness.run();
+
+      expect(outcome).toEqual({
+        status: "failed",
+        errorCode: "provider_unavailable",
+        result: {
+          foundCount: 0,
+          notFoundCount: 0,
+          lookupCount: expectedLookups,
+          remainingCount: expectedLookups,
+        },
+      });
+      expect(postCount).toBe(1);
+      expect(getCount).toBe(2);
+      expect(harness.ledger.addressesByKey.size).toBe(0);
+      expect(harness.savedStates.at(-1)?.resultsByText).toEqual({});
+    },
+  );
 });

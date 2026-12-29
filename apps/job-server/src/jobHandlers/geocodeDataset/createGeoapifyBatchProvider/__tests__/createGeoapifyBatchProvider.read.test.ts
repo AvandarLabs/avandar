@@ -278,52 +278,13 @@ describe("createGeoapifyBatchProvider readBatch validation and mapping", () => {
     ]);
   });
 
-  it("maps explicit empty results lists and flat not_found markers to verified misses", async () => {
-    const provider = createGeoapifyBatchProvider({
-      apiKey: SECRET_API_KEY,
-      baseUrl: BASE_URL,
-      fetchFn: vi.fn<typeof fetch>(async () => {
-        return makeJsonResponse({
-          body: [
-            { query: { text: "Nonexistent Plaza, Lima" }, results: [] },
-            { query: { text: SECRET_ADDRESS }, status: "not_found" },
-          ],
-          status: 200,
-        });
-      }),
-    });
-
-    await expect(
-      provider.readBatch({ batchId: SECRET_BATCH_ID }),
-    ).resolves.toEqual([
-      {
-        text: "Nonexistent Plaza, Lima",
-        isFound: false,
-        latitude: undefined,
-        longitude: undefined,
-        label: undefined,
-        confidence: undefined,
-        resultType: undefined,
-      },
-      {
-        text: SECRET_ADDRESS,
-        isFound: false,
-        latitude: undefined,
-        longitude: undefined,
-        label: undefined,
-        confidence: undefined,
-        resultType: undefined,
-      },
-    ]);
-  });
-
   it("accepts non-breaking space U+00A0 as correlated query.text and rejects ASCII blanks", async () => {
     const nbspProvider = createGeoapifyBatchProvider({
       apiKey: SECRET_API_KEY,
       baseUrl: BASE_URL,
       fetchFn: vi.fn<typeof fetch>(async () => {
         return makeJsonResponse({
-          body: [{ query: { text: "\u00A0" }, status: "not_found" }],
+          body: [{ query: { text: "\u00A0" }, lat: -12.04, lon: -77.04 }],
           status: 200,
         });
       }),
@@ -334,9 +295,9 @@ describe("createGeoapifyBatchProvider readBatch validation and mapping", () => {
     ).resolves.toEqual([
       {
         text: "\u00A0",
-        isFound: false,
-        latitude: undefined,
-        longitude: undefined,
+        isFound: true,
+        latitude: -12.04,
+        longitude: -77.04,
         label: undefined,
         confidence: undefined,
         resultType: undefined,
@@ -348,7 +309,7 @@ describe("createGeoapifyBatchProvider readBatch validation and mapping", () => {
       baseUrl: BASE_URL,
       fetchFn: vi.fn<typeof fetch>(async () => {
         return makeJsonResponse({
-          body: [{ query: { text: "\t\r\n\v\f " }, status: "not_found" }],
+          body: [{ query: { text: "\t\r\n\v\f " }, lat: -12.04, lon: -77.04 }],
           status: 200,
         });
       }),

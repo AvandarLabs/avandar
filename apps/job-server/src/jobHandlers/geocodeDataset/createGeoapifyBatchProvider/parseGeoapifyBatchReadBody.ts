@@ -1,3 +1,4 @@
+import { hasContradictoryGeoapifyErrorFields } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
 import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import { isNonBlankGeocodeText } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
@@ -19,6 +20,7 @@ function _invalidReadError(): GeocodeBatchProviderError {
 function _isPendingPayload(body: unknown): boolean {
   return (
     _isPlainRecord(body) &&
+    !hasContradictoryGeoapifyErrorFields(body) &&
     Object.hasOwn(body, "status") &&
     body.status === "pending" &&
     !Object.hasOwn(body, "results")
@@ -85,18 +87,6 @@ function _extractOptionalEvidence(record: Readonly<Record<string, unknown>>): {
   return { label, confidence, resultType };
 }
 
-function _makeNotFoundResult(text: string): GeocodeLookupResult {
-  return {
-    text,
-    isFound: false,
-    latitude: undefined,
-    longitude: undefined,
-    label: undefined,
-    confidence: undefined,
-    resultType: undefined,
-  };
-}
-
 function _parseFoundCandidate(
   options: Readonly<{
     text: string;
@@ -128,23 +118,21 @@ function _parseWrappedItem(
   const { text, item } = options;
   if (
     !Array.isArray(item.results) ||
+    item.results.length === 0 ||
     Object.hasOwn(item, "lat") ||
     Object.hasOwn(item, "lon")
   ) {
     throw _invalidReadError();
   }
   const status = Object.hasOwn(item, "status") ? item.status : undefined;
-  if (item.results.length === 0) {
-    if (status !== undefined && status !== "not_found") {
-      throw _invalidReadError();
-    }
-    return _makeNotFoundResult(text);
-  }
   if (status !== undefined && status !== "ok" && status !== "found") {
     throw _invalidReadError();
   }
   const candidates = item.results.map((rawCandidate) => {
-    if (!_isPlainRecord(rawCandidate)) {
+    if (
+      !_isPlainRecord(rawCandidate) ||
+      hasContradictoryGeoapifyErrorFields(rawCandidate)
+    ) {
       throw _invalidReadError();
     }
     return _parseFoundCandidate({ text, candidate: rawCandidate });
@@ -159,26 +147,23 @@ function _parseFlatItem(
   }>,
 ): GeocodeLookupResult {
   const { text, item } = options;
-  const hasLat = Object.hasOwn(item, "lat");
-  const hasLon = Object.hasOwn(item, "lon");
   const status = Object.hasOwn(item, "status") ? item.status : undefined;
-  if (status === "not_found") {
-    if (hasLat || hasLon) {
-      throw _invalidReadError();
-    }
-    return _makeNotFoundResult(text);
-  }
-  if (!hasLat || !hasLon) {
-    throw _invalidReadError();
-  }
-  if (status !== undefined && status !== "ok" && status !== "found") {
+  if (
+    !Object.hasOwn(item, "lat") ||
+    !Object.hasOwn(item, "lon") ||
+    (status !== undefined && status !== "ok" && status !== "found")
+  ) {
     throw _invalidReadError();
   }
   return _parseFoundCandidate({ text, candidate: item });
 }
 
 function _parseReadItem(rawItem: unknown): GeocodeLookupResult {
-  if (!_isPlainRecord(rawItem) || !Object.hasOwn(rawItem, "query")) {
+  if (
+    !_isPlainRecord(rawItem) ||
+    hasContradictoryGeoapifyErrorFields(rawItem) ||
+    !Object.hasOwn(rawItem, "query")
+  ) {
     throw _invalidReadError();
   }
   const query = rawItem.query;
