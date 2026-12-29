@@ -275,7 +275,6 @@ function _applyOfflineEvent(options: {
   }
   state.authEpoch += 1;
   _abortActiveCheck(state);
-  state.requiresForcedRefresh = true;
   state.revision += 1;
   state.snapshot = Object.freeze({
     scope: current.scope,
