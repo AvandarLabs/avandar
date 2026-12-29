@@ -9,15 +9,37 @@ import assert from "node:assert/strict";
 import { $, browser } from "@wdio/globals";
 import {
   captureSessionScreenshot,
+  CONTINUE_BROWSER_TESTID,
   detectReachableLaunchState,
   DISPOSABLE_CHECK_EMAIL,
+  findDisplayedElementBySelector,
   findVisibleButtonByText,
   getSessionWaitforTimeoutMs,
+  HANDOFF_CANCEL_TESTID,
   isSelectorFocused,
+  readDisplayedAlertOrStatusText,
   readVisibleText,
   recordSessionPhase,
 } from "./driverSessionHelpers";
 import type { ReachableLaunchState } from "./driverSessionHelpers";
+
+async function _findDisplayedContinueButton(): Promise<
+  WebdriverIO.Element | undefined
+> {
+  return (
+    (await findDisplayedElementBySelector(CONTINUE_BROWSER_TESTID)) ??
+    (await findVisibleButtonByText("continue in your browser"))
+  );
+}
+
+async function _findDisplayedCancelButton(): Promise<
+  WebdriverIO.Element | undefined
+> {
+  return (
+    (await findDisplayedElementBySelector(HANDOFF_CANCEL_TESTID)) ??
+    (await findVisibleButtonByText("cancel"))
+  );
+}
 
 async function _exerciseWebSignInRoute(
   options: Readonly<{ selector: string; timeoutMs: number }>,
@@ -43,10 +65,7 @@ async function _exerciseWebSignInRoute(
 }
 
 async function _clickCancelAndVerifySettled(timeoutMs: number): Promise<string> {
-  const cancelByTestId = await $('[data-testid="desktop-handoff-cancel"]');
-  const cancelButton = (await cancelByTestId.isExisting())
-    ? cancelByTestId
-    : await findVisibleButtonByText("cancel");
+  const cancelButton = await _findDisplayedCancelButton();
   assert.ok(cancelButton !== undefined, "Expected a visible Cancel button");
   await cancelButton.waitForClickable({ timeout: timeoutMs });
   const beforeCancelText = await readVisibleText("body");
@@ -55,35 +74,51 @@ async function _clickCancelAndVerifySettled(timeoutMs: number): Promise<string> 
     "Expected browser handoff confirmation text before cancel",
   );
   await cancelButton.click();
-  await browser.waitUntil(
+  const settledText = await browser.waitUntil(
     async () => {
-      const text = await readVisibleText("body");
-      return text.length > 0;
+      const currentText = await readVisibleText("body");
+      if (currentText.length === 0) {
+        return undefined;
+      }
+      const cancelStillVisible =
+        (await _findDisplayedCancelButton()) !== undefined;
+      const continueVisible =
+        (await _findDisplayedContinueButton()) !== undefined;
+      if (
+        !cancelStillVisible ||
+        continueVisible ||
+        currentText !== beforeCancelText
+      ) {
+        return currentText;
+      }
+      return undefined;
     },
     {
       timeout: timeoutMs,
       interval: 200,
-      timeoutMsg: "Expected desktop shell to remain responsive after cancel",
+      timeoutMsg:
+        "Timed out waiting for browser handoff cancel to dismiss or update view",
     },
   );
-  return (await readVisibleText("body")).slice(0, 200);
+  return settledText.slice(0, 200);
 }
 
 async function _waitForSignedOutClickOutcome(
-  options: Readonly<{ beforeText: string; timeoutMs: number }>,
+  options: Readonly<{
+    beforeText: string;
+    beforeAlertText: string;
+    timeoutMs: number;
+  }>,
 ): Promise<{ kind: "handoff" } | { kind: "explanatory"; text: string }> {
   return browser.waitUntil(
     async () => {
-      const cancelControl = await findVisibleButtonByText("cancel");
+      const cancelControl = await _findDisplayedCancelButton();
       if (cancelControl !== undefined) {
         return { kind: "handoff" as const };
       }
-      const alertEl = await $('[role="alert"], [role="status"]');
-      if ((await alertEl.isExisting()) && (await alertEl.isDisplayed())) {
-        const alertText = (await alertEl.getText()).trim();
-        if (alertText.length > 0) {
-          return { kind: "explanatory" as const, text: alertText };
-        }
+      const alertText = await readDisplayedAlertOrStatusText();
+      if (alertText.length > 0 && alertText !== options.beforeAlertText) {
+        return { kind: "explanatory" as const, text: alertText };
       }
       const currentText = await readVisibleText("body");
       if (currentText !== options.beforeText && currentText.length > 0) {
@@ -103,20 +138,21 @@ async function _waitForSignedOutClickOutcome(
 async function _exerciseSignedOutDesktopShell(
   timeoutMs: number,
 ): Promise<{ activeState: string; observedText: string }> {
-  const continueByTestId = await $('[data-testid="desktop-continue-browser"]');
-  const continueButton = (await continueByTestId.isExisting())
-    ? continueByTestId
-    : await findVisibleButtonByText("continue in your browser");
+  const continueButton = await _findDisplayedContinueButton();
   assert.ok(
     continueButton !== undefined,
     'Expected visible "Continue in your browser" button',
   );
   await continueButton.waitForClickable({ timeout: timeoutMs });
-  const beforeText = await readVisibleText("body");
+  const [beforeText, beforeAlertText] = await Promise.all([
+    readVisibleText("body"),
+    readDisplayedAlertOrStatusText(),
+  ]);
   await recordSessionPhase({ phase: "interact" });
   await continueButton.click();
   const outcome = await _waitForSignedOutClickOutcome({
     beforeText,
+    beforeAlertText,
     timeoutMs,
   });
   if (outcome.kind === "handoff") {

@@ -1,8 +1,9 @@
 /*
- * Evidence types, env var keys, secret/path sanitization, and atomic report
- * persistence shared by the desktop driver runner, WDIO config, and specs.
+ * Evidence types, env var keys, secret/SQL/path sanitization, and atomic
+ * report persistence shared across desktop driver modules.
  */
 
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -33,6 +34,9 @@ export const PROCESS_LOG_FILENAME = "process.log";
 
 /** Default filename for captured WebDriver screenshots. */
 export const DEFAULT_SCREENSHOT_FILENAME = "screenshot.png";
+
+/** Filename for screenshots captured on test failure in WDIO hooks. */
+export const FAILURE_SCREENSHOT_FILENAME = "failure.png";
 
 /** Lifecycle phases recorded in order during a desktop driver run. */
 export type DriverRunPhase =
@@ -75,16 +79,46 @@ export type InitialEvidenceOptions = {
   port: number;
 };
 
+/** Outcome of decoding, validating, and saving a PNG screenshot payload. */
+export type SavedScreenshotResult = {
+  screenshotFile?: string;
+  screenshotBytes: number;
+  screenshotReason?: string;
+};
+
+const COOKIE_HEADER_PATTERN = /\b((?:Set-)?Cookie\s*:\s*)[^\r\n]+/gi;
 const AUTH_HEADER_PATTERN =
   /\b(Authorization\s*:\s*)(?:(?:Bearer|Basic)\s+)?[^\s"',;\r\n]+/gi;
 const BEARER_OR_BASIC_PATTERN = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{4,}/gi;
-const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b/g;
+const JWT_PATTERN =
+  /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b/g;
 const CREDENTIALED_URL_PATTERN =
   /(\b(?:https?|wss?|postgres(?:ql)?|ftp):\/\/)[^/\s:@]+:[^/\s@]+@/gi;
 const SENSITIVE_QUERY_PATTERN =
   /([?&](?:token|access_token|refresh_token|id_token|apikey|api_key|secret|password|passwd|code|key|client_secret)=)[^&\s"'#]+/gi;
-const SENSITIVE_PAIR_PATTERN =
-  /((?:"|')?(?:password|passwd|secret|client_secret|access_token|refresh_token|session_token|api_key|apikey|anon_key|service_role_key|token|cookie|set-cookie)(?:"|')?\s*[:=]\s*(?:"|')?)([^"'\s,;}\]]+)/gi;
+const SENSITIVE_KEY_LIST =
+  "password|passwd|secret|client_secret|access_token|refresh_token|session_token|api_key|apikey|anon_key|service_role_key|token|cookie|set-cookie";
+const DOUBLE_QUOTED_SECRET_PATTERN = new RegExp(
+  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*")((?:\\\\.|[^"\\\\\\r\\n])+)(")`,
+  "gi",
+);
+const SINGLE_QUOTED_SECRET_PATTERN = new RegExp(
+  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*')((?:\\\\.|[^'\\\\\\r\\n])+)(')`,
+  "gi",
+);
+const UNQUOTED_SECRET_PATTERN = new RegExp(
+  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*)([^"'\\s,;}\\]\\r\\n]+)`,
+  "gi",
+);
+const SQL_STATEMENT_PATTERNS: readonly RegExp[] = [
+  /\bWITH\s+(?:RECURSIVE\s+)?[`"[\w.]+\s+AS\s*\([^\r\n;]+;?/gi,
+  /\bSELECT\s+[^\r\n;]+?\bFROM\s+[^\r\n;]+;?/gi,
+  /\b(?:INSERT(?:\s+OR\s+\w+)?|REPLACE)\s+INTO\s+[^\r\n;]+;?/gi,
+  /\bUPDATE\s+[`"[\w.]+\s+SET\s+[^\r\n;]+;?/gi,
+  /\bDELETE\s+FROM\s+[^\r\n;]+;?/gi,
+  /\b(?:CREATE|ALTER|DROP)\s+(?:TEMP(?:ORARY)?\s+)?(?:TABLE|INDEX|VIEW|TRIGGER|SCHEMA|FUNCTION|POLICY)\b[^\r\n;]*;?/gi,
+  /\bPRAGMA\s+[A-Za-z0-9_.]+\s*(?:=|\()[^\r\n;]*;?/gi,
+];
 const MAC_OR_LINUX_HOME_PATTERN = /\/(?:Users|home)\/[^/\s"'\\:]+/g;
 const WINDOWS_HOME_PATTERN = /[A-Za-z]:\\Users\\[^\\\s"':]+/g;
 const REGEX_META_PATTERN = /[.*+?^${}()|[\]\\]/g;
@@ -107,6 +141,12 @@ function _redactLiteralValues(
     const matcher = new RegExp(_escapeRegExp(candidate), "g");
     return current.replace(matcher, options.replacement);
   }, options.text);
+}
+
+function _redactSqlStatements(text: string): string {
+  return SQL_STATEMENT_PATTERNS.reduce((current, pattern) => {
+    return current.replace(pattern, "[REDACTED_SQL]");
+  }, text);
 }
 
 function _sanitizeOptionalText(
@@ -148,7 +188,7 @@ function _sanitizeEvidenceRecord(
   };
 }
 
-/** Strips tokens, credentials, and private home paths from diagnostic text. */
+/** Strips tokens, credentials, SQL, and private home paths from log text. */
 export function sanitizeDriverText(
   text: string,
   options: Readonly<{
@@ -157,7 +197,7 @@ export function sanitizeDriverText(
   }> = {},
 ): string {
   const activeHome = options.homeDir ?? homedir();
-  const withHomeRedacted = _redactLiteralValues({
+  const withPathsRedacted = _redactLiteralValues({
     text,
     values: [activeHome],
     replacement: "<home>",
@@ -165,17 +205,21 @@ export function sanitizeDriverText(
     .replace(MAC_OR_LINUX_HOME_PATTERN, "<home>")
     .replace(WINDOWS_HOME_PATTERN, "<home>");
   const withExtrasRedacted = _redactLiteralValues({
-    text: withHomeRedacted,
+    text: withPathsRedacted,
     values: options.extraRedactions ?? [],
     replacement: "[REDACTED]",
   });
-  return withExtrasRedacted
+  const withSecretsRedacted = withExtrasRedacted
+    .replace(COOKIE_HEADER_PATTERN, "$1[REDACTED]")
     .replace(AUTH_HEADER_PATTERN, "$1[REDACTED]")
     .replace(BEARER_OR_BASIC_PATTERN, "$1 [REDACTED]")
     .replace(JWT_PATTERN, "[REDACTED_JWT]")
     .replace(CREDENTIALED_URL_PATTERN, "$1[REDACTED]@")
     .replace(SENSITIVE_QUERY_PATTERN, "$1[REDACTED]")
-    .replace(SENSITIVE_PAIR_PATTERN, "$1[REDACTED]");
+    .replace(DOUBLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]$3")
+    .replace(SINGLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]$3")
+    .replace(UNQUOTED_SECRET_PATTERN, "$1[REDACTED]");
+  return _redactSqlStatements(withSecretsRedacted);
 }
 
 /** Appends a lifecycle phase while preserving unique chronological order. */
@@ -246,7 +290,7 @@ export async function writeEvidenceReport(
   const targetPath = join(options.evidenceDir, EVIDENCE_REPORT_FILENAME);
   const tempPath = join(
     options.evidenceDir,
-    `.evidence.${process.pid}.${Date.now()}.tmp`,
+    `.evidence.${process.pid}.${randomUUID()}.tmp`,
   );
   await writeFile(
     tempPath,
@@ -282,15 +326,14 @@ export async function updateEvidenceReport(
     options.patch.finalPhase ??
     mergedPhases[mergedPhases.length - 1] ??
     "launch";
-  const nextEvidence: DriverRunEvidence = {
-    ...existing,
-    ...options.patch,
-    phases: mergedPhases,
-    finalPhase,
-  };
   return writeEvidenceReport({
     evidenceDir: options.evidenceDir,
-    evidence: nextEvidence,
+    evidence: {
+      ...existing,
+      ...options.patch,
+      phases: mergedPhases,
+      finalPhase,
+    },
     homeDir: options.homeDir,
   });
 }

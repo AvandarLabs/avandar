@@ -3,8 +3,6 @@
  * reused across desktop launch and inspect specs.
  */
 
-import { mkdir, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
 import { $, $$, browser } from "@wdio/globals";
 import {
   DEFAULT_SCREENSHOT_FILENAME,
@@ -12,9 +10,11 @@ import {
   sanitizeDriverText,
   updateEvidenceReport,
 } from "../scripts/driver/driverEvidenceHelpers";
+import { decodeAndSavePngScreenshot } from "../scripts/driver/driverScreenshotHelpers";
 import type {
   DriverRunEvidence,
   DriverRunPhase,
+  SavedScreenshotResult,
 } from "../scripts/driver/driverEvidenceHelpers";
 
 /** Disposable non-credential email typed into anonymous sign-in inputs. */
@@ -22,6 +22,13 @@ export const DISPOSABLE_CHECK_EMAIL = "driver-check@example.invalid";
 
 /** Disposable non-credential email used by default during inspect runs. */
 export const DISPOSABLE_INSPECT_EMAIL = "driver-inspect@example.invalid";
+
+/** Test ID selector for the signed-out desktop continue button. */
+export const CONTINUE_BROWSER_TESTID =
+  '[data-testid="desktop-continue-browser"]';
+
+/** Test ID selector for the browser handoff cancel button. */
+export const HANDOFF_CANCEL_TESTID = '[data-testid="desktop-handoff-cancel"]';
 
 /** Interactive target detected on an anonymous desktop window. */
 export type ReachableLaunchState =
@@ -49,18 +56,6 @@ function _getEvidenceDir(): string {
 
 function _normalizeText(text: string): string {
   return text.replace(/\s+/g, " ").trim().toLowerCase();
-}
-
-async function _isSelectorDisplayed(selector: string): Promise<boolean> {
-  try {
-    const element = await $(selector);
-    if (!(await element.isExisting())) {
-      return false;
-    }
-    return await element.isDisplayed();
-  } catch {
-    return false;
-  }
 }
 
 async function _findFirstMatchingElement(
@@ -111,44 +106,40 @@ export async function recordSessionPhase(
   });
 }
 
-/** Captures a PNG screenshot into the evidence dir and updates evidence. */
+/** Captures a validated PNG screenshot into the evidence dir. */
 export async function captureSessionScreenshot(
   filename: string = DEFAULT_SCREENSHOT_FILENAME,
-): Promise<{
-  screenshotFile?: string;
-  screenshotBytes: number;
-  screenshotReason?: string;
-}> {
+): Promise<SavedScreenshotResult> {
   const evidenceDir = _getEvidenceDir();
-  const safeName = basename(filename).endsWith(".png")
-    ? basename(filename)
-    : `${basename(filename)}.png`;
   try {
     const base64Png = await browser.takeScreenshot();
-    const pngBytes = Buffer.from(base64Png, "base64");
-    if (pngBytes.length === 0) {
-      throw new Error("WebDriver returned empty screenshot bytes");
-    }
+    const saved = await decodeAndSavePngScreenshot({
+      base64Png,
+      evidenceDir: evidenceDir.length > 0 ? evidenceDir : undefined,
+      filename,
+    });
     if (evidenceDir.length > 0) {
-      await mkdir(evidenceDir, { recursive: true });
-      await writeFile(join(evidenceDir, safeName), pngBytes);
       await updateEvidenceReport({
         evidenceDir,
         patch: {
-          screenshotFile: safeName,
-          screenshotBytes: pngBytes.length,
-          screenshotReason: undefined,
+          screenshotFile: saved.screenshotFile,
+          screenshotBytes: saved.screenshotBytes,
+          screenshotReason: saved.screenshotReason,
         },
       });
     }
-    return { screenshotFile: safeName, screenshotBytes: pngBytes.length };
+    return saved;
   } catch (error: unknown) {
     const detail = error instanceof Error ? error.message : String(error);
     const reason = sanitizeDriverText(`Failed to capture screenshot: ${detail}`);
     if (evidenceDir.length > 0) {
       await updateEvidenceReport({
         evidenceDir,
-        patch: { screenshotBytes: 0, screenshotReason: reason },
+        patch: {
+          screenshotFile: undefined,
+          screenshotBytes: 0,
+          screenshotReason: reason,
+        },
       });
     }
     return { screenshotBytes: 0, screenshotReason: reason };
@@ -161,6 +152,46 @@ export async function readVisibleText(selector: string): Promise<string> {
   await element.waitForExist({ timeout: getSessionWaitforTimeoutMs() });
   const text = await element.getText();
   return text.replace(/\s+/g, " ").trim();
+}
+
+/** Returns an element only when it exists in the DOM and is displayed. */
+export async function findDisplayedElementBySelector(
+  selector: string,
+): Promise<WebdriverIO.Element | undefined> {
+  try {
+    const element = await $(selector);
+    if (!(await element.isExisting())) {
+      return undefined;
+    }
+    if (!(await element.isDisplayed())) {
+      return undefined;
+    }
+    return element;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Reads concatenated visible text from all displayed alert/status regions. */
+export async function readDisplayedAlertOrStatusText(): Promise<string> {
+  const regions = await $$('[role="alert"], [role="status"]').getElements();
+  const texts = await Promise.all(
+    regions.map(async (region) => {
+      try {
+        if (!(await region.isDisplayed())) {
+          return "";
+        }
+        return (await region.getText()).replace(/\s+/g, " ").trim();
+      } catch {
+        return "";
+      }
+    }),
+  );
+  return texts
+    .filter((entry) => {
+      return entry.length > 0;
+    })
+    .join(" | ");
 }
 
 /** Finds the first visible `<button>` whose label contains `textFragment`. */
@@ -198,33 +229,28 @@ export async function isSelectorFocused(selector: string): Promise<boolean> {
 export async function detectReachableLaunchState(): Promise<
   ReachableLaunchState | undefined
 > {
-  const hasHandoffCancel = await _isSelectorDisplayed(
-    '[data-testid="desktop-handoff-cancel"]',
-  );
-  if (hasHandoffCancel) {
+  if ((await findDisplayedElementBySelector(HANDOFF_CANCEL_TESTID)) !== undefined) {
     return { kind: "desktop-browser-handoff", buttonText: CANCEL_TEXT };
   }
-  const hasContinueTestId = await _isSelectorDisplayed(
-    '[data-testid="desktop-continue-browser"]',
-  );
-  if (hasContinueTestId) {
+  if (
+    (await findDisplayedElementBySelector(CONTINUE_BROWSER_TESTID)) !==
+    undefined
+  ) {
     return {
       kind: "desktop-signed-out",
       buttonText: CONTINUE_IN_BROWSER_TEXT,
     };
   }
-  const continueButton = await findVisibleButtonByText(CONTINUE_IN_BROWSER_TEXT);
-  if (continueButton !== undefined) {
+  if ((await findVisibleButtonByText(CONTINUE_IN_BROWSER_TEXT)) !== undefined) {
     return {
       kind: "desktop-signed-out",
       buttonText: CONTINUE_IN_BROWSER_TEXT,
     };
   }
-  if (await _isSelectorDisplayed(EMAIL_INPUT_SELECTOR)) {
+  if ((await findDisplayedElementBySelector(EMAIL_INPUT_SELECTOR)) !== undefined) {
     return { kind: "web-signin", selector: EMAIL_INPUT_SELECTOR };
   }
-  const cancelButton = await findVisibleButtonByText(CANCEL_TEXT);
-  if (cancelButton !== undefined) {
+  if ((await findVisibleButtonByText(CANCEL_TEXT)) !== undefined) {
     const bodyText = _normalizeText(await readVisibleText("body"));
     if (bodyText.includes("browser") || bodyText.includes("sign in")) {
       return { kind: "desktop-browser-handoff", buttonText: CANCEL_TEXT };

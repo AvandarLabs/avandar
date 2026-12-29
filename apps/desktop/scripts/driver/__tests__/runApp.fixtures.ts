@@ -8,6 +8,85 @@ import { mkdir, mkdtemp, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { DRIVER_RUN_ENV } from "../driverEvidenceHelpers";
+import { runApp, runAppCli } from "../runApp";
+import type { RunAppOptions } from "../runApp";
+
+/** Synthetic workspace paths created by `createSyntheticDesktopWorkspace`. */
+export type SyntheticDesktopWorkspace = {
+  workspaceDir: string;
+  desktopDir: string;
+  testsDir: string;
+  evidenceDir: string;
+  launchSpecPath: string;
+};
+
+/** Builds a valid WDIO env map pointing at the given evidence directory. */
+export function makeTestWdioEnv(evidenceDir: string): NodeJS.ProcessEnv {
+  return {
+    [DRIVER_RUN_ENV.binaryPath]: "/tmp/app/Avandar",
+    [DRIVER_RUN_ENV.port]: "45123",
+    [DRIVER_RUN_ENV.specPath]: "/tmp/tests/launch.spec.ts",
+    [DRIVER_RUN_ENV.userDir]: "/tmp/run/user",
+    [DRIVER_RUN_ENV.wdioLogDir]: "/tmp/run/wdio-logs",
+    [DRIVER_RUN_ENV.evidenceDir]: evidenceDir,
+  };
+}
+
+/** Runs `runApp` against a local Node stub script in a synthetic workspace. */
+export async function runStubDesktopSpec(
+  options: Readonly<{
+    workspace: SyntheticDesktopWorkspace;
+    scriptPath: string;
+    runTimeoutMs?: number;
+    overrides?: Readonly<Partial<RunAppOptions>>;
+  }>,
+): Promise<number> {
+  return runApp("aarch64-apple-darwin", "tests/launch.spec.ts", {
+    repoRoot: options.workspace.workspaceDir,
+    evidenceDir: options.workspace.evidenceDir,
+    runTimeoutMs: options.runTimeoutMs ?? 5000,
+    buildDriver: async () => join(options.workspace.workspaceDir, "Avandar"),
+    runnerCommand: process.execPath,
+    runnerArgs: [options.scriptPath],
+    ...options.overrides,
+  });
+}
+
+/** Runs `runAppCli` against a stub script and captures stdout/stderr. */
+export async function runStubDesktopCli(
+  options: Readonly<{
+    workspace: SyntheticDesktopWorkspace;
+    argv: readonly string[];
+    scriptPath: string;
+  }>,
+): Promise<{ exitCode: number; stdout: string; stderr: string }> {
+  const stdoutChunks: string[] = [];
+  const stderrChunks: string[] = [];
+  const exitCode = await runAppCli(options.argv, {
+    repoRoot: options.workspace.workspaceDir,
+    writeStdout: (text) => {
+      stdoutChunks.push(text);
+    },
+    writeStderr: (text) => {
+      stderrChunks.push(text);
+    },
+    runAppFn: (target, spec, opts) => {
+      return runApp(target, spec, {
+        ...opts,
+        buildDriver: async () => join(options.workspace.workspaceDir, "Avandar"),
+        runnerCommand: process.execPath,
+        runnerArgs: [options.scriptPath],
+      });
+    },
+  });
+  return {
+    exitCode,
+    stdout: stdoutChunks.join(""),
+    stderr: stderrChunks.join(""),
+  };
+}
+
 /** Valid 1x1 PNG pixel encoded as base64 for WebDriver screenshot responses. */
 export const SAMPLE_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aU6QAAAAASUVORK5CYII=";
@@ -30,13 +109,7 @@ export async function createSyntheticDesktopWorkspace(): Promise<{
     mkdir(evidenceDir, { recursive: true }),
   ]);
   await writeFile(launchSpecPath, "export {};\n", "utf8");
-  return {
-    workspaceDir,
-    desktopDir,
-    testsDir,
-    evidenceDir,
-    launchSpecPath,
-  };
+  return { workspaceDir, desktopDir, testsDir, evidenceDir, launchSpecPath };
 }
 
 /** Writes a symlink inside `testsDir` targeting a file outside `testsDir`. */
@@ -76,6 +149,48 @@ export async function writeCrashBeforeConnectScript(
   return scriptPath;
 }
 
+/** Writes a script emitting split-chunk secrets, UTF-8, and huge WDIO logs. */
+export async function writeSplitChunkAndHugeLogScript(
+  dir: string,
+): Promise<string> {
+  const scriptPath = join(dir, "split-chunk-runner.mjs");
+  const source = [
+    'import { mkdirSync, writeFileSync } from "node:fs";',
+    'import { join } from "node:path";',
+    'const logDir = process.env.AVANDAR_DRIVER_WDIO_LOG_DIR;',
+    'mkdirSync(logDir, { recursive: true });',
+    'writeFileSync(join(logDir, "huge.log"), "A".repeat(400000), "utf8");',
+    'const utf8Bytes = Buffer.from("café ", "utf8");',
+    'process.stdout.write(utf8Bytes.subarray(0, 4));',
+    'setTimeout(() => {',
+    '  process.stdout.write(utf8Bytes.subarray(4));',
+    '  process.stdout.write("Authorization: Bear");',
+    '  setTimeout(() => {',
+    '    process.stdout.write("er split_secret_98765\\n");',
+    '    process.exit(1);',
+    '  }, 20);',
+    '}, 20);',
+  ].join("\n");
+  await writeFile(scriptPath, `${source}\n`, "utf8");
+  return scriptPath;
+}
+
+/** Writes a script that exits while a grandchild holds stdout open briefly. */
+export async function writeLeakedStdioExitScript(
+  dir: string,
+): Promise<string> {
+  const scriptPath = join(dir, "leaked-stdio-runner.mjs");
+  const source = [
+    'import { spawn } from "node:child_process";',
+    'const holder = spawn(process.execPath, ["-e", "setTimeout(() => {}, 5000)"], { stdio: ["ignore", 1, 2] });',
+    'holder.unref();',
+    'process.stdout.write("flushed-before-exit\\n");',
+    'process.exit(7);',
+  ].join("\n");
+  await writeFile(scriptPath, `${source}\n`, "utf8");
+  return scriptPath;
+}
+
 /** Writes a script that starts an HTTP WebDriver stub and stalls forever. */
 export async function writeStalledWebDriverScript(
   options: Readonly<{
@@ -95,7 +210,7 @@ export async function writeStalledWebDriverScript(
   const grandchildSnippet =
     options.grandchildPidFile !== undefined
       ? [
-          `const sleeper = spawn(process.execPath, ["-e", "setInterval(() => {}, 10000)"], { stdio: "ignore" });`,
+          'const sleeper = spawn(process.execPath, ["-e", "setInterval(() => {}, 10000)"], { stdio: "ignore" });',
           `writeFileSync(${JSON.stringify(options.grandchildPidFile)}, String(sleeper.pid), "utf8");`,
         ]
       : [];

@@ -8,8 +8,10 @@ import assert from "node:assert/strict";
 import { $, browser } from "@wdio/globals";
 import {
   captureSessionScreenshot,
+  CONTINUE_BROWSER_TESTID,
   detectReachableLaunchState,
   DISPOSABLE_INSPECT_EMAIL,
+  findDisplayedElementBySelector,
   findVisibleButtonByText,
   getInspectConfigFromEnv,
   getSessionWaitforTimeoutMs,
@@ -38,7 +40,9 @@ async function _runClickStep(
     return "clicked:web-signin-email";
   }
   if (detected?.kind === "desktop-signed-out") {
-    const button = await findVisibleButtonByText("continue in your browser");
+    const button =
+      (await findDisplayedElementBySelector(CONTINUE_BROWSER_TESTID)) ??
+      (await findVisibleButtonByText("continue in your browser"));
     if (button !== undefined) {
       await button.waitForClickable({ timeout: options.timeoutMs });
       await button.click();
@@ -80,7 +84,8 @@ describe("packaged desktop inspect", () => {
       {
         timeout: timeoutMs,
         interval: 250,
-        timeoutMsg: "Timed out waiting for visible content in the desktop window",
+        timeoutMsg:
+          "Timed out waiting for visible content in the desktop window",
       },
     );
     await recordSessionPhase({ phase: "ready" });

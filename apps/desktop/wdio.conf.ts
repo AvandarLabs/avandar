@@ -3,20 +3,26 @@
  * embedded WebDriver provider and per-run isolated environment variables.
  */
 
-import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { browser } from "@wdio/globals";
 import {
-  DEFAULT_SCREENSHOT_FILENAME,
   DRIVER_RUN_ENV,
-  readEvidenceReport,
+  FAILURE_SCREENSHOT_FILENAME,
   sanitizeDriverText,
   updateEvidenceReport,
 } from "./scripts/driver/driverEvidenceHelpers";
+import { decodeAndSavePngScreenshot } from "./scripts/driver/driverScreenshotHelpers";
 import type {
   TauriCapabilities,
   TauriServiceOptions,
 } from "@wdio/tauri-service";
+
+/** Minimal browser commands used by WDIO lifecycle hooks. */
+export type WdioHookBrowser = {
+  getWindowHandle: () => Promise<string>;
+  switchToWindow: (handle: string) => Promise<void>;
+  takeScreenshot: () => Promise<string>;
+};
 
 /** Subset of the WDIO testrunner configuration used for desktop driver runs. */
 export type DesktopWdioConfig = {
@@ -40,6 +46,7 @@ export type DesktopWdioConfig = {
   connectionRetryCount: number;
   onPrepare: () => Promise<void>;
   before: () => Promise<void>;
+  beforeTest: () => Promise<void>;
   afterTest: (
     test: unknown,
     context: unknown,
@@ -146,58 +153,6 @@ function _buildIsolatedAppEnv(userDir: string): Record<string, string> {
   };
 }
 
-async function _captureFailureEvidence(
-  options: Readonly<{ evidenceDir: string; error: unknown }>,
-): Promise<void> {
-  const existing = await readEvidenceReport(options.evidenceDir);
-  const errorMessage =
-    options.error instanceof Error
-      ? options.error.message
-      : String(options.error ?? "Test failed");
-  if ((existing?.screenshotBytes ?? 0) > 0) {
-    await updateEvidenceReport({
-      evidenceDir: options.evidenceDir,
-      patch: { status: "failed", error: errorMessage },
-    });
-    return;
-  }
-  try {
-    const base64Png = await browser.takeScreenshot();
-    const pngBytes = Buffer.from(base64Png, "base64");
-    await mkdir(options.evidenceDir, { recursive: true });
-    await writeFile(
-      join(options.evidenceDir, DEFAULT_SCREENSHOT_FILENAME),
-      pngBytes,
-    );
-    await updateEvidenceReport({
-      evidenceDir: options.evidenceDir,
-      patch: {
-        status: "failed",
-        screenshotFile: DEFAULT_SCREENSHOT_FILENAME,
-        screenshotBytes: pngBytes.length,
-        screenshotReason: undefined,
-        error: errorMessage,
-      },
-    });
-  } catch (captureError: unknown) {
-    const reason =
-      captureError instanceof Error
-        ? captureError.message
-        : String(captureError);
-    await updateEvidenceReport({
-      evidenceDir: options.evidenceDir,
-      patch: {
-        status: "failed",
-        screenshotBytes: 0,
-        screenshotReason: sanitizeDriverText(
-          `Screenshot unavailable after failure: ${reason}`,
-        ),
-        error: errorMessage,
-      },
-    });
-  }
-}
-
 function _makeServiceOptions(
   parsed: Readonly<ParsedWdioRunEnv>,
 ): TauriServiceOptions {
@@ -214,35 +169,99 @@ function _makeServiceOptions(
   };
 }
 
+async function _captureFailureEvidence(
+  options: Readonly<{
+    evidenceDir: string;
+    error: unknown;
+    sessionBrowser: Readonly<WdioHookBrowser>;
+  }>,
+): Promise<void> {
+  const errorMessage =
+    options.error instanceof Error
+      ? options.error.message
+      : String(options.error ?? "Test failed");
+  try {
+    const base64Png = await options.sessionBrowser.takeScreenshot();
+    const saved = await decodeAndSavePngScreenshot({
+      base64Png,
+      evidenceDir: options.evidenceDir,
+      filename: FAILURE_SCREENSHOT_FILENAME,
+      fallbackFilename: FAILURE_SCREENSHOT_FILENAME,
+    });
+    await updateEvidenceReport({
+      evidenceDir: options.evidenceDir,
+      patch: {
+        status: "failed",
+        screenshotFile: saved.screenshotFile,
+        screenshotBytes: saved.screenshotBytes,
+        screenshotReason: saved.screenshotReason,
+        error: errorMessage,
+      },
+    });
+  } catch (captureError: unknown) {
+    const reason =
+      captureError instanceof Error
+        ? captureError.message
+        : String(captureError);
+    await updateEvidenceReport({
+      evidenceDir: options.evidenceDir,
+      patch: {
+        status: "failed",
+        screenshotFile: undefined,
+        screenshotBytes: 0,
+        screenshotReason: sanitizeDriverText(
+          `Screenshot unavailable after failure: ${reason}`,
+        ),
+        error: errorMessage,
+      },
+    });
+  }
+}
+
 function _makeWdioHooks(
-  parsed: Readonly<ParsedWdioRunEnv>,
-): Pick<DesktopWdioConfig, "onPrepare" | "before" | "afterTest"> {
+  options: Readonly<{
+    parsed: Readonly<ParsedWdioRunEnv>;
+    sessionBrowser: Readonly<WdioHookBrowser>;
+  }>,
+): Pick<DesktopWdioConfig, "onPrepare" | "before" | "beforeTest" | "afterTest"> {
+  let windowFocusPinned = false;
   return {
     onPrepare: async () => {
-      _assertRequiredRunEnv(parsed);
+      _assertRequiredRunEnv(options.parsed);
       await updateEvidenceReport({
-        evidenceDir: parsed.evidenceDir,
+        evidenceDir: options.parsed.evidenceDir,
         addPhase: "launch",
         patch: {},
       });
     },
     before: async () => {
-      if (parsed.evidenceDir.length === 0) {
+      if (options.parsed.evidenceDir.length === 0) {
         return;
       }
       await updateEvidenceReport({
-        evidenceDir: parsed.evidenceDir,
+        evidenceDir: options.parsed.evidenceDir,
         addPhase: "connect",
         patch: { connected: true },
       });
     },
+    beforeTest: async () => {
+      if (windowFocusPinned) {
+        return;
+      }
+      // Pin the active window handle once so tauri-service suppresses its
+      // per-command focus probe when the optional JS bridge plugin is absent.
+      const handle = await options.sessionBrowser.getWindowHandle();
+      await options.sessionBrowser.switchToWindow(handle);
+      windowFocusPinned = true;
+    },
     afterTest: async (_test, _context, result) => {
-      if (result.passed || parsed.evidenceDir.length === 0) {
+      if (result.passed || options.parsed.evidenceDir.length === 0) {
         return;
       }
       await _captureFailureEvidence({
-        evidenceDir: parsed.evidenceDir,
+        evidenceDir: options.parsed.evidenceDir,
         error: result.error,
+        sessionBrowser: options.sessionBrowser,
       });
     },
   };
@@ -251,8 +270,14 @@ function _makeWdioHooks(
 /** Builds a per-run WDIO configuration from isolated runner env variables. */
 export function makeWdioConfig(
   env: Readonly<NodeJS.ProcessEnv>,
+  options: Readonly<{ sessionBrowser?: Readonly<WdioHookBrowser> }> = {},
 ): DesktopWdioConfig {
   const parsed = _readWdioRunEnv(env);
+  const sessionBrowser = options.sessionBrowser ?? {
+    getWindowHandle: () => browser.getWindowHandle(),
+    switchToWindow: (handle: string) => browser.switchToWindow(handle),
+    takeScreenshot: () => browser.takeScreenshot(),
+  };
   return {
     runner: "local",
     specs: parsed.specPath.length > 0 ? [parsed.specPath] : [],
@@ -274,7 +299,7 @@ export function makeWdioConfig(
     waitforTimeout: parsed.waitforTimeoutMs,
     connectionRetryTimeout: Math.min(parsed.startTimeoutMs, 15000),
     connectionRetryCount: 1,
-    ..._makeWdioHooks(parsed),
+    ..._makeWdioHooks({ parsed, sessionBrowser }),
   };
 }
 

@@ -4,9 +4,11 @@
  */
 
 import { realpath, stat } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { getMacArchFromTarget } from "./driverCacheHelpers";
+import { sanitizeDriverText } from "./driverEvidenceHelpers";
 import { isPathWithinDirectory } from "./driverFileHelpers";
+import type { DriverRunEvidence } from "./driverEvidenceHelpers";
 import type {
   DriverBuildFlavor,
   DriverTargetTriple,
@@ -241,6 +243,66 @@ export function getHostDriverTarget(
   throw new Error(
     `Unsupported host CPU architecture "${arch}" for macOS desktop driver`,
   );
+}
+
+const CLI_FAILURE_LOG_TAIL_LINES = 20;
+
+function _formatDisplayPath(
+  options: Readonly<{ targetPath: string; repoRoot: string }>,
+): string {
+  const rel = relative(resolve(options.repoRoot), resolve(options.targetPath));
+  if (rel.length > 0 && !rel.startsWith("..") && !isAbsolute(rel)) {
+    return rel.split(sep).join("/");
+  }
+  return sanitizeDriverText(options.targetPath);
+}
+
+/** Formats a concise sanitized CLI report from a completed run's evidence. */
+export function formatCliRunSummary(
+  options: Readonly<{
+    evidence: DriverRunEvidence | undefined;
+    exitCode: number;
+    evidenceDir: string;
+    repoRoot: string;
+  }>,
+): string {
+  const displayEvidenceDir = _formatDisplayPath({
+    targetPath: options.evidenceDir,
+    repoRoot: options.repoRoot,
+  });
+  const ev = options.evidence;
+  const status = options.exitCode === 0 ? "passed" : "failed";
+  const lines = [
+    `desktop-driver ${status} (exit=${options.exitCode})`,
+    `target: ${ev?.target ?? "unknown"} | spec: ${ev?.spec ?? "unknown"} | phase: ${ev?.finalPhase ?? "launch"}`,
+    `evidence: ${displayEvidenceDir}`,
+  ];
+  if (ev?.activeState !== undefined) {
+    lines.push(`state: ${ev.activeState}`);
+  }
+  if (ev?.observedText !== undefined && ev.observedText.length > 0) {
+    lines.push(`text: ${ev.observedText}`);
+  }
+  if (
+    ev !== undefined &&
+    ev.screenshotBytes > 0 &&
+    ev.screenshotFile !== undefined
+  ) {
+    const shotPath = _formatDisplayPath({
+      targetPath: join(options.evidenceDir, ev.screenshotFile),
+      repoRoot: options.repoRoot,
+    });
+    lines.push(`screenshot: ${shotPath} (${ev.screenshotBytes} bytes)`);
+  } else if (ev?.screenshotReason !== undefined) {
+    lines.push(`screenshot: none (${ev.screenshotReason})`);
+  }
+  if (ev?.error !== undefined) {
+    lines.push(`error: ${ev.error}`);
+  }
+  if (options.exitCode !== 0 && ev !== undefined && ev.logs.length > 0) {
+    lines.push("logs (tail):", ...ev.logs.slice(-CLI_FAILURE_LOG_TAIL_LINES));
+  }
+  return `${sanitizeDriverText(lines.join("\n"))}\n`;
 }
 
 /** Parses CLI arguments for `driver:run` and `driver:inspect`. */
