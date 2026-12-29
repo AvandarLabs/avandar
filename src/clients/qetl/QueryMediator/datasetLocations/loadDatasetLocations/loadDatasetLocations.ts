@@ -77,6 +77,13 @@ type DatasetLocationEntry = Readonly<{
 
 type DegradedLocationState = "unread-settings" | "broken" | "unread-rows";
 
+const FATAL_AUTH_ERROR_CODES: ReadonlySet<string> = new Set([
+  "42501",
+  "PGRST301",
+  "PGRST302",
+  "PGRST303",
+]);
+
 type BatchAbortGuard = Readonly<{
   recordFatalError: (error: unknown) => void;
   assertCurrent: () => void;
@@ -111,15 +118,28 @@ function _createBatchAbortGuard(
   };
 }
 
-function _rethrowIfAborted(
-  options: Readonly<{ error: unknown; batchGuard: BatchAbortGuard }>,
-): void {
-  const { error, batchGuard } = options;
+function _isFatalLocationError(error: unknown): boolean {
   if (
     error instanceof LocationReadScopeError ||
     error instanceof WorkspaceMembershipDeniedError ||
     error instanceof WorkspaceRelationsDeniedError
   ) {
+    return true;
+  }
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string" &&
+    FATAL_AUTH_ERROR_CODES.has(error.code)
+  );
+}
+
+function _rethrowIfAborted(
+  options: Readonly<{ error: unknown; batchGuard: BatchAbortGuard }>,
+): void {
+  const { error, batchGuard } = options;
+  if (_isFatalLocationError(error)) {
     batchGuard.recordFatalError(error);
     throw error;
   }
@@ -220,13 +240,11 @@ async function _loadBoundDatasetLocation(
   options: LoadBoundDatasetLocationOptions,
 ): Promise<DatasetLocationEntry> {
   const { datasetId, ticket, binding, columns, batchGuard } = options;
-  batchGuard.assertCurrent();
   const matchedColumns =
     columns === undefined
       ? undefined
       : getDatasetLocationColumns({ binding, columns });
   if (matchedColumns === undefined) {
-    batchGuard.assertCurrent();
     _logSkippedJoin({ datasetId, state: "broken" });
     return { datasetId, state: "broken", binding };
   }
@@ -259,6 +277,7 @@ async function _loadSingleDatasetLocation(
   }>,
 ): Promise<DatasetLocationEntry> {
   const { datasetId, ticket, columns, batchGuard } = options;
+  batchGuard.assertCurrent();
   let binding: DatasetGeocodingBinding.T | null;
   try {
     binding = await CatalogReads.readGeocodingBinding(ticket);

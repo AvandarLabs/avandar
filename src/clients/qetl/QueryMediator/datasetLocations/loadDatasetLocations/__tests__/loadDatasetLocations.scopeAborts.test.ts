@@ -279,11 +279,14 @@ describe("loadDatasetLocations authorization denials and mid-flight aborts", () 
     expect(harness.foundCalls).toEqual([]);
     expect(logSpy.getRecordedText()).toBe("");
 
+    harness.queryClient.clear();
+    let revokedSiblingBindingReadStarted = false;
     const deferredRevokedSibling = createDeferred<
       DatasetGeocodingBinding.T | undefined
     >();
     harness.getBindingMock.mockImplementation(({ datasetId }) => {
       if (datasetId === SECOND_BOUND_DATASET_ID) {
+        revokedSiblingBindingReadStarted = true;
         return deferredRevokedSibling.promise;
       }
       return Promise.resolve(undefined);
@@ -306,6 +309,7 @@ describe("loadDatasetLocations authorization denials and mid-flight aborts", () 
       setTimeout(resolve, 0);
     });
 
+    expect(revokedSiblingBindingReadStarted).toBe(true);
     expect(harness.foundCalls).toEqual([]);
     expect(logSpy.getRecordedText()).toBe("");
   });
