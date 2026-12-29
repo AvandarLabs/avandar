@@ -1,3 +1,16 @@
+import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
+import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
+
+export {
+  KNOWN_BACKGROUND_JOB_ERROR_CODES,
+  UNKNOWN_BACKGROUND_JOB_ERROR_CODE,
+} from "$/platform/ipc/contracts/BackgroundJobRowHelpers.ts";
+export type {
+  KnownBackgroundJobErrorCode,
+  SafeBackgroundJobErrorCode,
+} from "$/platform/ipc/contracts/BackgroundJobRowHelpers.ts";
+
 /**
  * Non-secret identity of an authenticated desktop session instance.
  *
@@ -30,3 +43,85 @@ export type DesktopSession =
       mode: "online" | "offline-cached";
       expiresAt: number;
     };
+
+/**
+ * The four fixed background job operations permitted over desktop IPC and
+ * direct authenticated HTTP.
+ */
+export type JobOp =
+  | { kind: "byId"; jobId: string }
+  | { kind: "unfinished" }
+  | { kind: "cancel"; jobId: string }
+  | { kind: "wake" };
+
+/**
+ * Sanitized failure reasons returned by background job HTTP and desktop IPC
+ * operations without leaking server text, URLs, or exception messages.
+ */
+export type JobFailureReason =
+  | "http"
+  | "network"
+  | "session"
+  | "stale"
+  | "cancel_not_allowed"
+  | "invalid";
+
+/**
+ * Sanitized reply union returned by `JobHttp.send` and
+ * `BackgroundJobContracts.execute`.
+ *
+ * - `rows`: validated metadata-only `background_jobs` DB rows.
+ * - `rpcAccepted`: void cancel RPC returned 2xx (says nothing about final run
+ *   status).
+ * - `accepted`: wake edge function returned HTTP 204.
+ * - `failure`: categorized failure with sanitized integer status and null data.
+ */
+export type JobReply =
+  | { kind: "rows"; rows: BackgroundJob.T<"DBRead">[] }
+  | { kind: "rpcAccepted"; data: null }
+  | { kind: "accepted"; status: 204; data: null }
+  | {
+      kind: "failure";
+      reason: JobFailureReason;
+      status: number;
+      data: null;
+    };
+
+/**
+ * Request payload for `BackgroundJobContracts.session`: either a side-effect-
+ * free snapshot inspection or an explicit owner-fenced recovery refresh.
+ */
+export type BackgroundJobSessionRequest =
+  | { kind: "inspect" }
+  | { kind: "recover"; owner: Owner };
+
+/**
+ * Request payload for `BackgroundJobContracts.execute`: the caller's expected
+ * session owner paired with one fixed {@link JobOp}.
+ */
+export type BackgroundJobExecuteRequest = {
+  owner: Owner;
+  op: JobOp;
+};
+
+/**
+ * Desktop IPC contracts for authenticated background job session management
+ * and fixed operations (`byId`, `unfinished`, `cancel`, `wake`).
+ */
+export const BackgroundJobContracts = {
+  /** Inspects or explicitly recovers the desktop background job session. */
+  session: {
+    ...defineIpcContract<BackgroundJobSessionRequest, DesktopSession>(
+      "backgroundJobs.session",
+    ),
+    parseResponse: BackgroundJobWire.parseDesktopSession,
+  },
+
+  /** Runs one fixed, owner-fenced background job operation in Bun main. */
+  execute: {
+    ...defineIpcContract<BackgroundJobExecuteRequest, JobReply>(
+      "backgroundJobs.execute",
+    ),
+    parseResponse: BackgroundJobWire.parseJobReply,
+  },
+} as const;

@@ -154,7 +154,7 @@ const ipcServer = createIpcServer(ipcTransport);
 
 registerRdbHandlers(ipcServer, sqliteDb);
 registerDuckDbHandlers(ipcServer, duckdbSvc);
-registerAuthHandlers({
+const jobAuth = registerAuthHandlers({
   server: ipcServer,
   keychain,
   authState,
@@ -212,6 +212,7 @@ registerServerApiHandlers(ipcServer, {
   supabaseUrl: process.env.VITE_SUPABASE_API_URL ?? "",
   supabaseAnonKey: process.env.VITE_SUPABASE_ANON_KEY ?? "",
   authState,
+  jobAuth,
 });
 
 console.log(`[avandar-desktop] ipc handlers registered`);

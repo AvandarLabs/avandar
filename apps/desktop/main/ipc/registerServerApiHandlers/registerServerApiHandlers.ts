@@ -1,7 +1,11 @@
 import { ServerApiContracts } from "../../../../../shared/platform/ipc/contracts/ServerApiContracts";
 import { GeocodeRequestError } from "../../../../../shared/ServerApiClient/GeocodeRequestError";
+import { BackgroundJobHandlers } from "./BackgroundJobHandlers";
 import type { IpcServer } from "../createIpcServer/createIpcServer";
-import type { AuthState } from "../registerAuthHandlers/registerAuthHandlers";
+import type {
+  AuthState,
+  JobAuth,
+} from "../registerAuthHandlers/registerAuthHandlers";
 
 /**
  * Config for {@link registerServerApiHandlers}. The Supabase URL and
@@ -13,11 +17,14 @@ export type ServerApiHandlerOptions = {
   supabaseUrl: string;
   supabaseAnonKey: string;
   authState: AuthState;
+  jobAuth: JobAuth;
   /**
    * Injection seam: defaults to `globalThis.fetch` (Bun's native).
    * The integration test passes a fake to capture request shape.
    */
   fetchImpl?: typeof fetch;
+  /** Optional clock override for deterministic token-expiry tests. */
+  now?: () => number;
 };
 
 function _interpolateRoute({
@@ -104,6 +111,9 @@ async function _runRpcRequest(
   }>,
 ): Promise<unknown> {
   const { context, request } = options;
+  if (BackgroundJobHandlers.isBlockedGenericRpc(request.name)) {
+    throw new Error("Direct background job RPC calls are not allowed.");
+  }
   const { fetchImpl } = context;
   const url = `${context.supabaseUrl}/rest/v1/rpc/${encodeURIComponent(request.name)}`;
   const response = await fetchImpl(url, {
@@ -177,6 +187,14 @@ async function _invokeEdgeFunctionRequest(
     route: request.route,
     pathParams: request.pathParams,
   });
+  if (
+    BackgroundJobHandlers.isBlockedGenericEdgeRoute({
+      route: request.route,
+      interpolated,
+    })
+  ) {
+    throw new Error("Direct background job function calls are not allowed.");
+  }
   const query = _buildQueryString(request.queryParams);
   const url = `${context.supabaseUrl}/functions/v1/${interpolated}${query}`;
   const hasBody =
@@ -249,5 +267,15 @@ export function registerServerApiHandlers(
 
   server.handle(ServerApiContracts.invokeFunction, (request) => {
     return _invokeEdgeFunctionRequest({ context, request });
+  });
+
+  BackgroundJobHandlers.register({
+    server,
+    supabaseUrl: context.supabaseUrl,
+    supabaseAnonKey: context.supabaseAnonKey,
+    authState: context.authState,
+    jobAuth: options.jobAuth,
+    fetchImpl: context.fetchImpl,
+    now: options.now ?? Date.now,
   });
 }
