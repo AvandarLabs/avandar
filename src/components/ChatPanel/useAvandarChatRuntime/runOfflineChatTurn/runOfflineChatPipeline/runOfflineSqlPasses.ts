@@ -137,6 +137,7 @@ export async function runSqlGenerationPass({
           resolvedDataset: options.resolvedDataset,
           lastSql: args.lastSql,
           lastError: args.lastError,
+          languageInstruction: args.languageInstruction,
         }),
       },
       { role: "user", content: args.lastUserPrompt },

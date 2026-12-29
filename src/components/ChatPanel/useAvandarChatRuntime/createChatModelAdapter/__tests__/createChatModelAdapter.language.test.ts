@@ -12,15 +12,19 @@ import {
 import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
 import type { ChatModelAdapter } from "@assistant-ui/react";
 
-const { apiPostMock, isAgentEnabledMock, runDataAgentTurnMock } = vi.hoisted(
-  () => {
-    return {
-      apiPostMock: vi.fn(),
-      isAgentEnabledMock: vi.fn(),
-      runDataAgentTurnMock: vi.fn(),
-    };
-  },
-);
+const {
+  apiPostMock,
+  isAgentEnabledMock,
+  runDataAgentTurnMock,
+  runOfflineChatTurnMock,
+} = vi.hoisted(() => {
+  return {
+    apiPostMock: vi.fn(),
+    isAgentEnabledMock: vi.fn(),
+    runDataAgentTurnMock: vi.fn(),
+    runOfflineChatTurnMock: vi.fn(),
+  };
+});
 
 vi.mock("@/clients/APIClient", () => {
   return { APIClient: { post: apiPostMock } };
@@ -48,6 +52,13 @@ vi.mock(
 );
 
 vi.mock(
+  "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatTurn",
+  () => {
+    return { runOfflineChatTurn: runOfflineChatTurnMock };
+  },
+);
+
+vi.mock(
   "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
   () => {
     return {
@@ -71,6 +82,7 @@ describe("createChatModelAdapter language", () => {
       .mockReset()
       .mockResolvedValue(Model.make("ChatResponse", { assistantText: "Hi" }));
     runDataAgentTurnMock.mockReset().mockResolvedValue({ content: [] });
+    runOfflineChatTurnMock.mockReset().mockResolvedValue({ assistantText: "" });
   });
 
   afterEach(() => {
@@ -135,5 +147,23 @@ describe("createChatModelAdapter language", () => {
     });
     expect(wizardBody.appLocale).toBe("en");
     expect(chatBody).not.toHaveProperty("appLocale");
+  });
+
+  it("tells the offline pipeline which language to write in", async () => {
+    OfflineModeStore.setOn(true);
+
+    await askSimple(
+      _createWizardAdapter(),
+      "Quiero registrar a los voluntarios del barrio",
+    );
+    await askSimple(_createWizardAdapter(), "I want to track the volunteers");
+
+    const [spanish, english] = runOfflineChatTurnMock.mock.calls.map(
+      ([args]) => {
+        return args.languageInstruction;
+      },
+    );
+    expect(spanish).toContain("in Spanish.");
+    expect(english).toBeUndefined();
   });
 });

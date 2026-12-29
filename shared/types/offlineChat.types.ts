@@ -109,6 +109,8 @@ export type OfflineChatPipelineArgs = {
   lastSql?: string;
   lastError?: string;
   copy: OfflineChatPipelineCopy;
+  /** Which language to write in. Absent when the model should use English. */
+  languageInstruction?: string;
   executeSql?: (
     sql: string,
   ) => Promise<{ ok: true } | { ok: false; error: string }>;

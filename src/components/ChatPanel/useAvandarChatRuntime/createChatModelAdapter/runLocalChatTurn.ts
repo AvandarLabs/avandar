@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { getOfflineLanguageInstructionFromMessages } from "@/components/ChatPanel/conversationLanguage/getOfflineLanguageInstructionFromMessages/getOfflineLanguageInstructionFromMessages";
 import { createGenerationAwareExecuteSql } from "@/components/ChatPanel/useAvandarChatRuntime/createGenerationAwareExecuteSql/createGenerationAwareExecuteSql";
 import { offlineChatOverflowAssistantText } from "@/components/ChatPanel/useAvandarChatRuntime/offlineChatOverflow";
 import { runOfflineChatTurn } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatTurn";
@@ -43,6 +44,9 @@ async function _runOfflinePipelineTurn(
     messages: options.pipelineMessages,
     navigatorOnLine: navigator.onLine,
     copy: options.copy,
+    languageInstruction: getOfflineLanguageInstructionFromMessages(
+      options.pipelineMessages,
+    ),
     executeSql:
       pageContext.app === "data-explorer"
         ? createGenerationAwareExecuteSql(

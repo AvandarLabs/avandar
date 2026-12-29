@@ -147,13 +147,24 @@ function formatSqlOutputInstruction(pageContext: ChatPageContext.T): string {
   return "Output ONLY one DuckDB SELECT inside a ```sql fence. No explanations or markdown outside the fence.";
 }
 
+/** Puts the language instruction, when there is one, last in a prompt. */
+function _appendLanguageInstruction(options: {
+  prompt: string;
+  languageInstruction: string | undefined;
+}): string {
+  return [options.prompt, options.languageInstruction]
+    .filter(isDefined)
+    .join("\n\n");
+}
+
 /** Builds offline analyze prompt. */
 export function buildOfflineAnalyzePrompt(options: {
   schema: OfflineChatSchema;
   pageContext: ChatPageContext.T;
   lastUserPrompt: string;
+  languageInstruction?: string;
 }): string {
-  return `You are Avandar's offline assistant. [View changed] client messages in the thread tell you the active app, route, open dataset, and dashboard. SQL generation tools are available.
+  const prompt = `You are Avandar's offline assistant. [View changed] client messages in the thread tell you the active app, route, open dataset, and dashboard. SQL generation tools are available.
 
 ${formatSchema(options.schema)}
 
@@ -170,6 +181,10 @@ Respond with ONLY valid JSON (no markdown fence):
   "clarifyQuestion": "optional, under 25 words",
   "clarifyOptions": ["optional", "2-6", "short strings"]
 }`;
+  return _appendLanguageInstruction({
+    prompt,
+    languageInstruction: options.languageInstruction,
+  });
 }
 
 type BuildOfflineSqlPromptArgs = {
@@ -180,6 +195,7 @@ type BuildOfflineSqlPromptArgs = {
   resolvedDataset?: OfflineChatSchemaDataset;
   lastSql?: string;
   lastError?: string;
+  languageInstruction?: string;
 };
 
 /** Builds offline SQL prompt. */
@@ -192,7 +208,7 @@ export function buildOfflineSqlPrompt(args: BuildOfflineSqlPromptArgs): string {
       })
     : "";
 
-  return `You are a DuckDB SQL generator for Avandar offline chat.
+  const prompt = `You are a DuckDB SQL generator for Avandar offline chat.
 
 ${formatOpenDatasetHint({ pageContext: args.pageContext, schema: args.schema })}${resolvedBlock}Analysis:
 ${args.analysisSummary}
@@ -208,6 +224,10 @@ ${args.lastUserPrompt}${formatSqlTurnContext({
     lastUserPrompt: args.lastUserPrompt,
   })}
 ${formatSqlOutputInstruction(args.pageContext)}`;
+  return _appendLanguageInstruction({
+    prompt,
+    languageInstruction: args.languageInstruction,
+  });
 }
 
 type BuildOfflineFixSqlPromptArgs = {
