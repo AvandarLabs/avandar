@@ -4,6 +4,46 @@ import { dragBlock, dragMouse, getPointIn } from "./helpers/dataPageLayout";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 
 test.describe("Data page: column gaps, callouts, and menus", () => {
+  [
+      { type: "container" as const, id: "box", surface: "info" as const, blocks: [{ type: "paragraph" as const, id: "inside", content: [{ type: "text" as const, text: "Inside" }] }] },
+      { type: "paragraph" as const, id: "first", content: [{ type: "text" as const, text: "First" }] },
+    ].forEach((first) => {
+    test(`shows a WCAG AA focus outline on the opening-line trigger while hovered: ${first.type}`, async ({ page, e2eWorkerDb }) => {
+      await openDevDataPage(page, { e2eWorkerDb, blocks: [first] });
+      const button = page.getByRole("button", { name: "Write above the first block" });
+      await page.getByRole("textbox", { name: "Page title" }).focus();
+      await button.hover();
+      await page.keyboard.press("Tab");
+      await expect(button).toBeFocused();
+      const originalScheme = await page.locator("html").getAttribute("data-mantine-color-scheme");
+      try {
+        for (const scheme of ["light", "dark"]) {
+          await page.locator("html").evaluate((el, value) => { el.setAttribute("data-mantine-color-scheme", value); }, scheme);
+          const result = await button.evaluate((el) => {
+            const parse = (color: string) => { return color.match(/[\d.]+/g)!.map(Number); };
+            const blend = (front: number[], back: number[]) => { const alpha = front[3] ?? 1; return front.slice(0, 3).map((value, index) => { return value * alpha + back[index]! * (1 - alpha); }); };
+            const backgrounds: number[][] = [];
+            let current: Element | null = el;
+            while (current) { backgrounds.push(parse(getComputedStyle(current).backgroundColor)); current = current.parentElement; }
+            const background = backgrounds.reverse().reduce((back, front) => { return blend(front, back); }, [255, 255, 255]);
+            const style = getComputedStyle(el);
+            const outline = blend(parse(style.outlineColor), background);
+            const luminance = (rgb: number[]) => { return rgb.reduce((sum, value, index) => { const channel = value / 255; const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4; return sum + linear * [0.2126, 0.7152, 0.0722][index]!; }, 0); };
+            const values = [luminance(outline), luminance(background)].sort((a, b) => { return b - a; });
+            return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), contrast: (values[0]! + 0.05) / (values[1]! + 0.05) };
+          });
+          expect(result.style).toBe("solid");
+          expect(result.width).toBeGreaterThanOrEqual(2);
+          expect(result.contrast).toBeGreaterThanOrEqual(3);
+        }
+      } finally {
+        await page.locator("html").evaluate((el, value) => { if (value === null) { el.removeAttribute("data-mantine-color-scheme"); } else { el.setAttribute("data-mantine-color-scheme", value); } }, originalScheme);
+      }
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("textbox", { name: "Opening line" })).toBeVisible();
+    });
+  });
+
   test("adds visible space above the first block of a callout", async ({
     page,
     e2eWorkerDb,

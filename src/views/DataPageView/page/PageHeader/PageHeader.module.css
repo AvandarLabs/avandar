@@ -20,7 +20,7 @@
 
 .pageHeaderSpace[data-writable]:focus-visible {
   border-radius: var(--mantine-radius-xs);
-  outline: 2px solid var(--ava-border-focus);
+  outline: 2px solid var(--mantine-color-neutral-palette-7);
   outline-offset: 2px;
 }
 
