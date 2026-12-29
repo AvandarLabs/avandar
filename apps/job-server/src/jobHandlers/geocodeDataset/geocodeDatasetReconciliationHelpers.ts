@@ -158,6 +158,46 @@ function _isCheckpointConsistentWithLedger(
   });
 }
 
+function _reconcileInitialResultsByText(
+  options: Readonly<{
+    run: GeocodeDatasetRun;
+    initialState: Readonly<GeocodeDatasetState>;
+    acceptedById: ReadonlyMap<string, ValidatedAcceptedEntry>;
+  }>,
+): boolean {
+  const { run, initialState, acceptedById } = options;
+  const acceptedTexts = new Set<string>();
+  const completeAcceptedTexts = new Set<string>();
+  acceptedById.forEach(({ texts }) => {
+    texts.forEach((text) => {
+      acceptedTexts.add(text);
+    });
+    const isComplete = texts.every((text) => {
+      return Object.hasOwn(initialState.resultsByText, text);
+    });
+    if (isComplete) {
+      texts.forEach((text) => {
+        completeAcceptedTexts.add(text);
+      });
+    }
+  });
+  const hasOnlyAcceptedKeys = Object.keys(initialState.resultsByText).every(
+    (text) => {
+      return acceptedTexts.has(text);
+    },
+  );
+  if (!hasOnlyAcceptedKeys) {
+    run.resultsByText = new Map();
+    return false;
+  }
+  run.resultsByText = new Map(
+    Object.entries(initialState.resultsByText).filter(([text]) => {
+      return completeAcceptedTexts.has(text);
+    }),
+  );
+  return true;
+}
+
 function _buildUncoveredTextSet(run: Readonly<GeocodeDatasetRun>): Set<string> {
   const uncoveredTexts = new Set<string>();
   run.context.payload.chains.forEach((chain, chainIndex) => {
@@ -241,14 +281,16 @@ export function reconcileGeocodeRunWithInspect(
   if (acceptedById === undefined) {
     return "reconciliationRequired";
   }
-  if (
-    initialState !== undefined &&
-    !_isCheckpointConsistentWithLedger({
-      stateBatches: initialState.batches,
-      acceptedById,
-    })
-  ) {
-    return "reconciliationRequired";
+  if (initialState !== undefined) {
+    const checkpointMatches =
+      _isCheckpointConsistentWithLedger({
+        stateBatches: initialState.batches,
+        acceptedById,
+      }) &&
+      _reconcileInitialResultsByText({ run, initialState, acceptedById });
+    if (!checkpointMatches) {
+      return "reconciliationRequired";
+    }
   }
   run.activeBatches = _buildPendingBatchRecords({ run, acceptedById });
   return "ok";
