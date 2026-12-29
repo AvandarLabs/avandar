@@ -4,8 +4,9 @@ import { prop } from "@avandar/utils";
  * the record, and the walk that explains one of its values. Import it after
  * both kinds of test hooks.
  */
-import { JSDOM } from "jsdom";
 import recordStudy from "../../../../storyboards/explainers/study-record-to-relationships.json";
+import { cacheByMarkup } from "../../../../tests/helpers/cacheByMarkup/cacheByMarkup";
+import { parseThemedMarkup } from "../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import {
   readTraversalInk,
   type TraversalInk,
@@ -36,9 +37,6 @@ type RecordWalk = {
   /** The names in the route summary, or undefined while it does not show. */
   summary?: string;
 };
-
-/** One parser for every frame, because each JSDOM window keeps its memory. */
-const PARSER = new new JSDOM().window.DOMParser();
 
 /** The record study under a theme, with a variant's changes. */
 export function makeRecordScene(
@@ -98,23 +96,24 @@ export function listRecordTags({
   });
 }
 
-/** Reads the walk on a frame of its beat. */
-export function readRecordWalk({
-  scene,
-  beatFrame,
-}: Readonly<{ scene: StudyScene; beatFrame: number }>): RecordWalk {
-  const markup = drawDiagram({ scene, beatIndex: 1, beatFrame });
-  const document = PARSER.parseFromString(markup, "text/html");
-  const nodes = getWalkInput(scene).nodes.map((_node, index) => {
-    return document.querySelector(`[data-traversal-node="${index}"]`)!;
-  });
+/** Reads the walk a drawn diagram shows, with its nodes by their index. */
+const _readDrawnWalk = cacheByMarkup((markup) => {
+  const document = parseThemedMarkup(markup);
+  const nodes = Array.from(document.querySelectorAll("[data-traversal-node]"));
   const marker = document.querySelector("[data-active-marker]")!;
   const summary = document.querySelector("[data-route-summary]");
   return {
-    nodes: nodes.map(prop("outerHTML")),
-    visited: nodes.map((node) => {
-      return node.getAttribute("data-visited") === "true";
-    }),
+    nodes: Object.fromEntries(
+      nodes.map((node) => {
+        return [
+          node.getAttribute("data-traversal-node")!,
+          {
+            markup: node.outerHTML,
+            isVisited: node.getAttribute("data-visited") === "true",
+          },
+        ];
+      }),
+    ),
     marker: {
       x: Number(marker.getAttribute("cx")),
       y: Number(marker.getAttribute("cy")),
@@ -123,6 +122,27 @@ export function readRecordWalk({
       Number(summary?.getAttribute("opacity") ?? 0) > 0
         ? (summary?.getAttribute("data-route-summary") ?? undefined)
         : undefined,
+  };
+});
+
+/** Reads the walk on a frame of its beat. */
+export function readRecordWalk({
+  scene,
+  beatFrame,
+}: Readonly<{ scene: StudyScene; beatFrame: number }>): RecordWalk {
+  const drawn = _readDrawnWalk(drawDiagram({ scene, beatIndex: 1, beatFrame }));
+  const nodes = getWalkInput(scene).nodes.map((_node, index) => {
+    const node = drawn.nodes[index];
+    if (!node) {
+      throw new Error(`Node ${index} is not on this frame`);
+    }
+    return node;
+  });
+  return {
+    nodes: nodes.map(prop("markup")),
+    visited: nodes.map(prop("isVisited")),
+    marker: drawn.marker,
+    summary: drawn.summary,
   };
 }
 

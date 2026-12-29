@@ -409,6 +409,18 @@ SKILL file.
   other. This phase judges *where logic lives and why*, never naming,
   file layout, or syntax shape.
 
+### Phase: error messages
+
+- **Gate:** the diff adds or changes what a user sees after a failure, or
+  the code that decides it: an error toast, alert, field error, or error
+  page, or a `catch` block or `onError` handler that feeds one. Skip it for
+  code with no user interface.
+- **Reference:**
+  [`docs/code-reviews/error-messages-checklist.md`](docs/code-reviews/error-messages-checklist.md)
+- **Covers:** keeping technical text in the logs; saying what failed, why,
+  and how to fix it; choosing the message from an error code; and offering
+  a one-click fix when, and only when, one is possible.
+
 ### Phase: React components
 
 - **Gate:** the diff includes at least one `.tsx` file with a React

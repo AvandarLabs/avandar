@@ -20,6 +20,8 @@ const CURVE_PIECES = 24;
 const CIRCLE_PIECES = 72;
 /** SVG cuts a corner off flat once its miter is this much longer. */
 const MITER_LIMIT = 4;
+/** Keeps rounding from deciding what is too far away to look at. */
+const SLACK = 1.001;
 
 type PointPair = { from: PaintPoint; to: PaintPoint };
 
@@ -199,6 +201,11 @@ function _isInMiter({
   half: number;
   point: PaintPoint;
 }>): boolean {
+  const relative = _getOffset({ from: corner, to: point });
+  // Most points are farther away than any tip reaches.
+  if (Math.hypot(relative.x, relative.y) > half * MITER_LIMIT * SLACK) {
+    return false;
+  }
   const [into, out] = [
     _getDirection({ from: before, to: corner }),
     _getDirection({ from: corner, to: after }),
@@ -210,7 +217,6 @@ function _isInMiter({
   ) {
     return false;
   }
-  const relative = _getOffset({ from: corner, to: point });
   const isPastEnds =
     _getHeadway({ relative, direction: into }) >= 0 &&
     _getHeadway({ relative, direction: out }) <= 0;
@@ -231,6 +237,16 @@ function _isOnPiece({
   half: number;
   point: PaintPoint;
 }>): boolean {
+  const reach = half * SLACK;
+  // Most pieces lie far off to one side of the point.
+  if (
+    point.x < Math.min(start.x, end.x) - reach ||
+    point.x > Math.max(start.x, end.x) + reach ||
+    point.y < Math.min(start.y, end.y) - reach ||
+    point.y > Math.max(start.y, end.y) + reach
+  ) {
+    return false;
+  }
   const direction = _getDirection({ from: start, to: end });
   const relative = _getOffset({ from: start, to: point });
   const along = _getHeadway({ relative, direction });
@@ -254,12 +270,14 @@ export function isOnStroke({
       const end = points[(index + 1) % points.length];
       return _isOnPiece({ start, end, half, point });
     });
-    const corners = isClosed ? points : points.slice(1, -1);
+    const lastCorner = points.length - (isClosed ? 1 : 2);
     return (
       isOnEdge ||
       (hasRoundCap && [points[0], points[points.length - 1]].some(isNear)) ||
-      corners.some((corner) => {
-        const index = points.indexOf(corner);
+      points.some((corner, index) => {
+        if (index > lastCorner || (index === 0 && !isClosed)) {
+          return false;
+        }
         const before = points[(index - 1 + points.length) % points.length];
         const after = points[(index + 1) % points.length];
         return hasRoundJoin

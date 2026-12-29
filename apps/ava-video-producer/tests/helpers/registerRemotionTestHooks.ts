@@ -1,4 +1,4 @@
-import { register } from "node:module";
+import { registerHooks } from "node:module";
 
 /**
  * Remotion's frame hook needs a registered composition, and Node cannot load
@@ -93,56 +93,49 @@ export const StrikeThrough = Mark;
 export const CrossedOff = Mark;
 export const Underline = Mark;
 `;
-const TEST_HOOKS = `
-const REMOTION_STUB_URL = ${JSON.stringify(
-  `data:text/javascript,${encodeURIComponent(REMOTION_STUB)}`,
-)};
-const CURSOR_STUB_URL = ${JSON.stringify(
-  `data:text/javascript,${encodeURIComponent(CURSOR_STUB)}`,
-)};
-const MOTION_BLUR_STUB_URL = ${JSON.stringify(
-  `data:text/javascript,${encodeURIComponent(MOTION_BLUR_STUB)}`,
-)};
-const ROUGH_NOTATION_STUB_URL = ${JSON.stringify(
-  `data:text/javascript,${encodeURIComponent(ROUGH_NOTATION_STUB)}`,
-)};
-const TRANSITIONS_STUB_URL = ${JSON.stringify(
-  `data:text/javascript,${encodeURIComponent(TRANSITIONS_STUB)}`,
-)};
-export async function resolve(specifier, context, nextResolve) {
-  const parent = context.parentURL ?? "";
-  if (specifier === "@remotion/mac-cursors") {
-    return { url: CURSOR_STUB_URL, shortCircuit: true };
-  }
-  if (specifier === "@remotion/rough-notation") {
-    return { url: ROUGH_NOTATION_STUB_URL, shortCircuit: true };
-  }
-  if (specifier === "@remotion/motion-blur") {
-    return { url: MOTION_BLUR_STUB_URL, shortCircuit: true };
-  }
-  const isAppSource =
-    parent.startsWith("file:") && !parent.includes("/node_modules/");
-  if (specifier === "remotion" && isAppSource) {
-    return { url: REMOTION_STUB_URL, shortCircuit: true };
-  }
-  if (specifier === "@remotion/transitions" && isAppSource) {
-    return { url: TRANSITIONS_STUB_URL, shortCircuit: true };
-  }
-  return nextResolve(specifier, context);
+
+function _makeModuleUrlFromSource(source: string): string {
+  return `data:text/javascript,${encodeURIComponent(source)}`;
 }
-export async function load(url, context, nextLoad) {
-  if (url.endsWith(".css")) {
-    return {
-      format: "module",
-      shortCircuit: true,
-      source: "export default new Proxy({}, { get: (_, key) => String(key) });",
-    };
-  }
-  return nextLoad(url, context);
-}`;
+
+/** Stubs every importer gets. */
+const STUB_URLS = new Map([
+  ["@remotion/mac-cursors", _makeModuleUrlFromSource(CURSOR_STUB)],
+  ["@remotion/motion-blur", _makeModuleUrlFromSource(MOTION_BLUR_STUB)],
+  ["@remotion/rough-notation", _makeModuleUrlFromSource(ROUGH_NOTATION_STUB)],
+]);
+
+/** Stubs of packages that other packages, and the stubs, need for real. */
+const APP_STUB_URLS = new Map([
+  ["@remotion/transitions", _makeModuleUrlFromSource(TRANSITIONS_STUB)],
+  ["remotion", _makeModuleUrlFromSource(REMOTION_STUB)],
+]);
+
 /**
  * Registers the hooks. Import this module before any composition, then load
  * compositions with a dynamic `import()`, and set `globalThis.__testFrame`
  * before each render.
  */
-register(`data:text/javascript,${encodeURIComponent(TEST_HOOKS)}`);
+registerHooks({
+  resolve: (specifier, context, nextResolve) => {
+    const parent = context.parentURL ?? "";
+    const isAppSource =
+      parent.startsWith("file:") && !parent.includes("/node_modules/");
+    const url =
+      STUB_URLS.get(specifier) ??
+      (isAppSource ? APP_STUB_URLS.get(specifier) : undefined);
+    return url === undefined
+      ? nextResolve(specifier, context)
+      : { url, shortCircuit: true };
+  },
+  load: (url, context, nextLoad) => {
+    return url.endsWith(".css")
+      ? {
+          format: "module",
+          shortCircuit: true,
+          source:
+            "export default new Proxy({}, { get: (_, key) => String(key) });",
+        }
+      : nextLoad(url, context);
+  },
+});
