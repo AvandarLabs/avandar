@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import {
   getMapBadgePlaces,
   type MapBadgePlaces,
@@ -11,9 +10,9 @@ type MapPoint = ReturnType<typeof getMapPointFromPosition>;
 
 /**
  * Where the sites lie on the stage, and where their numbers stand. They only
- * depend on the input, so they are worked out once for all frames.
+ * depend on the input.
  */
-export function useSitePlaces({
+export function getSitePlaces({
   sites,
   strata,
 }: Readonly<Pick<Input, "sites" | "strata">>): MapBadgePlaces & {
@@ -25,14 +24,12 @@ export function useSitePlaces({
   const borders = strata.map(({ polygon }) => {
     return polygon.map(getMapPointFromPosition);
   });
-  const geography = JSON.stringify({ points, borders });
-  const places = useMemo(() => {
-    return getMapBadgePlaces({
-      ...JSON.parse(geography),
-      area: MAP.card,
-      badgeRadius: BADGE.room,
-      pointRadius: BADGE.halo,
-    });
-  }, [geography]);
+  const places = getMapBadgePlaces({
+    points,
+    borders,
+    area: MAP.card,
+    badgeRadius: BADGE.room,
+    pointRadius: BADGE.halo,
+  });
   return { ...places, points };
 }
