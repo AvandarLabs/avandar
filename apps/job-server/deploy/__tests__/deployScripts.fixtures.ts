@@ -29,11 +29,13 @@ export const FLY_ENV = {
 };
 
 /** Runs a deploy script with a cleaned environment and captured stdio. */
-export function runDeployScript(options: {
-  script: string;
-  args: string[];
-  env: Record<string, string>;
-}): SpawnSyncReturns<string> {
+export function runDeployScript(
+  options: Readonly<{
+    script: string;
+    args: readonly string[];
+    env: Readonly<Record<string, string>>;
+  }>,
+): SpawnSyncReturns<string> {
   return spawnSync(options.script, options.args, {
     encoding: "utf8",
     env: { PATH: process.env.PATH ?? "", NO_COLOR: "1", ...options.env },
@@ -48,11 +50,13 @@ export function createTempDir(tempDirs: string[]): string {
 }
 
 /** Writes a deploy env file from the given key/value map. */
-export function writeEnvFile(options: {
-  dir: string;
-  fileName: string;
-  values: Record<string, string>;
-}): string {
+export function writeEnvFile(
+  options: Readonly<{
+    dir: string;
+    fileName: string;
+    values: Readonly<Record<string, string>>;
+  }>,
+): string {
   const envFile = join(options.dir, options.fileName);
   const content = Object.entries(options.values)
     .map(([name, value]) => {
@@ -68,10 +72,12 @@ export function writeEnvFile(options: {
  * Writes a fake `fly` binary that logs calls, records token presence, and
  * copies the rendered config. Used by `deploy-job-server.sh` tests.
  */
-export function createFakeFly(options: {
-  tempDirs: string[];
-  authExitCode?: number;
-}): {
+export function createFakeFly(
+  options: Readonly<{
+    tempDirs: string[];
+    authExitCode?: number;
+  }>,
+): {
   fakeBin: string;
   logPath: string;
   tokenLogPath: string;

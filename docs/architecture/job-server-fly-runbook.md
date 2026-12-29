@@ -210,7 +210,9 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    curl -sS -o /dev/null -w "%{http_code}\n" \
      -X POST "<supabase project URL>/functions/v1/jobs/wake" \
      -H "Authorization: Bearer <signed-in user JWT>" \
-     -H "apikey: <supabase publishable key>"
+     -H "apikey: <supabase publishable key>" \
+     -H "Content-Type: application/json" \
+     -d '{}'
    # Expected before setting secrets: 503
    ```
 
@@ -266,7 +268,9 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       curl -sS -o /dev/null -w "%{http_code} %{time_total}s\n" \
         -X POST "<supabase project URL>/functions/v1/jobs/wake" \
         -H "Authorization: Bearer <signed-in user JWT>" \
-        -H "apikey: <supabase publishable key>"
+        -H "apikey: <supabase publishable key>" \
+        -H "Content-Type: application/json" \
+        -d '{}'
       ```
 
       Confirm the response is HTTP `204` and `time_total` finishes comfortably
@@ -357,6 +361,13 @@ Never commit it and never reuse a token across staging and production:
 ```bash
 fly tokens create deploy --app "$FLY_APP_NAME"
 ```
+
+`deploy-job-server.sh` unsets any inherited `FLY_API_TOKEN` from the calling
+shell so credentials from one environment cannot leak into another, and reads
+`FLY_API_TOKEN` only from the deploy env file (`.env.job-server.<environment>`
+by default). A CI job should either write `FLY_API_TOKEN` into a temporary
+deploy env file and pass its path via `AVA_JOB_SERVER_DEPLOY_ENV_FILE`, or run
+`render-fly-config.sh` and `fly deploy` directly.
 
 ### Rolling back
 
