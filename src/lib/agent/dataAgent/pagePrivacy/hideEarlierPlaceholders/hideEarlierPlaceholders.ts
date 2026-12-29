@@ -16,15 +16,21 @@ export const EARLIER_DASHBOARD_TEXT = "[earlier dashboard]";
 export const RESERVED_DASHBOARD_TOKENS =
   /\[\s*(?:earlier\s+dashboard|earlier\s+value|dashboard)\s*\]/gi;
 
+/**
+ * Numbered dashboard references (`[dashboard 1]`, in any case or spacing).
+ * `maskRegisteredDashboardNames` keeps them intact inside the text it masks,
+ * and `hideEarlierDashboardRefs` neutralizes them in a closed conversation.
+ */
+export const NUMERIC_DASHBOARD_REF_TOKENS = /\[\s*dashboard\s+\d+\s*\]/gi;
+
 const EVERY_PLACEHOLDER_LIKE = new RegExp(PLACEHOLDER_LIKE.source, "gi");
-const EVERY_DASHBOARD_REF = /\[\s*dashboard\s+\d+\s*\]/gi;
 
 /**
  * Neutralizes dashboard references before a new conversation reads stored
  * history, so its fresh alias numbers cannot select an earlier target.
  */
 export function hideEarlierDashboardRefs(text: string): string {
-  return text.replace(EVERY_DASHBOARD_REF, EARLIER_DASHBOARD_TEXT);
+  return text.replace(NUMERIC_DASHBOARD_REF_TOKENS, EARLIER_DASHBOARD_TEXT);
 }
 
 /**
