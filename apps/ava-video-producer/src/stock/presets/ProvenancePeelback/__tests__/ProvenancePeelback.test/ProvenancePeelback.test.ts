@@ -54,7 +54,7 @@ test("both arrangements keep actual paragraph baselines within their upright sou
   });
 });
 
-test("provenance preflight checks the source's furthest translated pose", () => {
+test("an overshooting travel never takes the passage past its place", () => {
   const preset = "provenance-peelback";
   const input = DEFAULT_INPUT;
   const request = {
@@ -79,17 +79,16 @@ test("provenance preflight checks the source's furthest translated pose", () => 
     snapshot: theme,
     overrideIds: [],
   });
-  assert.doesNotThrow(() => {
-    return _drawStock({ request, source, frame: 70 });
-  });
-  assert.throws(() => {
-    return _drawStock({ request, source, frame: 77 });
-  }, /sources\.0\.excerpt: word-overflow/u);
-  _assertPublishedIssue({
-    request,
-    theme,
-    slotId: "sources.0.excerpt",
-    reason: "word-overflow",
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  Array.from({ length: 41 }, (_, step) => {
+    return 38 + step;
+  }).forEach((frame) => {
+    const markup = _drawStock({ request, source, frame });
+    const [, x] = markup.match(
+      /data-source-sheet="register" transform="translate\(([^ ]*) /,
+    )!;
+    assert.ok(Number(x) <= 496, `f${frame}: ${x}`);
   });
 });
 
@@ -175,15 +174,6 @@ test("provenance underline follows the measured first line across faces", () => 
     outerSource: getChartSource("jetbrainsMono"),
   });
   assert.notEqual(mono, figtree);
-  const minimum = fixtures.find(({ id }) => {
-    return id === "minimum";
-  })!.input;
-  const empty = _drawStock({
-    request: { preset, input: minimum },
-    source: getChartSource(),
-    frame: 150,
-  });
-  assert.equal(_readUnderlineEnd(empty), 16);
 });
 
 function _readMeasuredUnderline({

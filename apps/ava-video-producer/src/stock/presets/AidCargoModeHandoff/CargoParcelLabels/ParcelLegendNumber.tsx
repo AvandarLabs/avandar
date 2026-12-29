@@ -1,19 +1,29 @@
 import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useCargoGrounds } from "../cargoLook/useCargoGrounds";
+import { useNumberColor } from "../cargoLook/useNumberColor";
 import type { ReactNode } from "react";
 
 type Props = {
+  /** Which parcel it is, from 0. */
   index: number;
+  /** The baseline it shares with the name of the parcel. */
+  y: number;
+  fontSize: number;
   accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-/** The number badge that labels a parcel with its one-based position. */
+/** The number of a parcel in front of its name. */
 export function ParcelLegendNumber({
   index,
+  y,
+  fontSize,
   accent,
-  tokens,
 }: Readonly<Props>): ReactNode {
+  const { secondary } = GraphicThemeHooks.useGraphicTokens().text.graphic;
+  const { fontFamily, fontWeight } = secondary;
+  const grounds = useCargoGrounds();
+  const fill = useNumberColor({ color: accent, grounds });
   return (
     <MeasuredSvgText
       role="secondary"
@@ -24,11 +34,11 @@ export function ParcelLegendNumber({
     >
       <text
         x={40 + index * 230}
-        y={505}
-        fill={accent}
-        fontFamily={tokens.text.graphic.secondary.fontFamily}
-        fontWeight={tokens.text.graphic.secondary.fontWeight}
-        fontSize={tokens.text.graphic.secondary.fontSize}
+        y={y}
+        fill={fill}
+        fontFamily={fontFamily}
+        fontWeight={fontWeight}
+        fontSize={fontSize}
       >
         {index + 1}
       </text>

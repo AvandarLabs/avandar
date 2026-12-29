@@ -1,71 +1,64 @@
 import { ConflictCandidateLabel } from "./ConflictCandidateLabel";
+import { ConflictDecisionLabel } from "./ConflictDecisionLabel";
 import { ConflictLiteral } from "./ConflictLiteral";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./FieldConflictChoice.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  sourceLabel: string;
-  sourceIndex: number;
+  source: Input["sources"][number] & { index: number };
   fieldIndex: number;
   candidateIndex: number;
   container: TextFitContainer;
   value: string;
   labels: Input["labels"];
-  x: number;
-  top: number;
-  isChosen: boolean;
-  isResolved: boolean;
-  progress: number;
+  /** What the decision makes of this value. */
+  role: "result" | "alternatives";
+  /** How visible that is. Undefined when this value is given no role. */
+  decided: number | undefined;
 };
 
-function _getValueFit({
+/** The source and its value, and from the decision on what became of it. */
+export function ConflictCandidateCopy({
+  source,
   fieldIndex,
   candidateIndex,
   container,
-}: Readonly<Props>) {
-  return {
-    slotId: `fields.${fieldIndex}.candidates.${candidateIndex}`,
-    fieldPath: ["fields", fieldIndex, "candidates", candidateIndex, "value"],
-    container,
-  };
-}
-/** Result or alternative headings stay attached to the actual source value. */
-export function ConflictCandidateCopy(props: Readonly<Props>): ReactNode {
-  const { x, top, progress, isResolved } = props;
-  const fit = _getValueFit(props);
-  const heading = props.isChosen ? "result" : "alternatives";
+  value,
+  labels,
+  role,
+  decided,
+}: Readonly<Props>): ReactNode {
+  const { left, top } = container;
+  const path = ["fields", fieldIndex, "candidates", candidateIndex];
+  const valuePath = [...path, "value"];
+  const sourcePath = ["sources", source.index, "label"];
+  const slotId = path.join(".");
+  const x = left + 12;
   return (
     <g>
-      {isResolved && progress > 0 ? (
-        <g opacity={progress}>
-          <ConflictCandidateLabel
-            text={props.labels[heading]}
-            x={x + 12}
-            y={top + 14}
-            fit={{
-              ...fit,
-              slotId: `${fit.slotId}.heading`,
-              fieldPath: ["labels", heading],
-            }}
-          />
-        </g>
-      ) : undefined}
-      <ConflictCandidateLabel
-        text={props.sourceLabel}
-        x={x + 12}
-        y={top + 31}
+      <ConflictDecisionLabel
+        text={labels[role]}
+        x={x}
+        y={top + 14}
+        opacity={decided}
         fit={{
-          ...fit,
-          slotId: `${fit.slotId}.source`,
-          fieldPath: ["sources", props.sourceIndex, "label"],
+          container,
+          slotId: `${slotId}.heading`,
+          fieldPath: ["labels", role],
         }}
       />
+      <ConflictCandidateLabel
+        text={source.label}
+        x={x}
+        y={top + 31}
+        fit={{ container, slotId: `${slotId}.source`, fieldPath: sourcePath }}
+      />
       <ConflictLiteral
-        value={props.value}
-        x={x + 12}
+        value={value}
+        x={x}
         y={top + 54}
-        fit={{ ...fit, slotId: `${fit.slotId}.value` }}
+        fit={{ container, slotId: `${slotId}.value`, fieldPath: valuePath }}
       />
     </g>
   );

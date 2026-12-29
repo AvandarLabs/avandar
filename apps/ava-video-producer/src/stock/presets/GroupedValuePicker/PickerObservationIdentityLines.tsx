@@ -1,4 +1,5 @@
 import { prop } from "@avandar/utils";
+import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
 import { PickerLiteral } from "./PickerLiteral";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./GroupedValuePicker.schema";
@@ -22,6 +23,7 @@ export function PickerObservationIdentityLines({
   index,
   container,
 }: Readonly<Props>): ReactNode {
+  const color = useCardInk("surface");
   return Array.from(GRAPHEMES.segment(observation.id), prop("segment"))
     .reduce<string[]>((lines, segment, graphemeIndex) => {
       const lineIndex = Math.floor(graphemeIndex / 6);
@@ -38,6 +40,7 @@ export function PickerObservationIdentityLines({
             container,
           }}
           value={line}
+          color={color}
           x={x + 8}
           y={180 + lineIndex * 16}
         />

@@ -1,0 +1,9 @@
+/*
+ * A case's fields have longer names than the rail's own narrow label track
+ * holds. The product widens it around them in the same way, in `.detailsBand`
+ * of `SingleIndividualView.module.css`, so a name never runs into its value.
+ */
+.recordDetailFacts dl > div {
+  column-gap: var(--mantine-spacing-lg);
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
+}

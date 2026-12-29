@@ -83,7 +83,7 @@ function _getVisibleTexts({
 }: Readonly<{ input: Input; frame: number }>): string[] {
   return [
     input.copy.context,
-    frame >= 140 ? input.copy.after : input.copy.before,
+    frame >= 139 ? input.copy.after : input.copy.before,
     input.labels.derived,
     input.labels.human,
     ...input.records.flatMap((record) => {

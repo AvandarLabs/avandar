@@ -1,39 +1,32 @@
 import { MissingRoutes } from "./MissingRoutes";
 import { RequestedRoutes } from "./RequestedRoutes";
-import type { getCacheSceneFromFrame } from "../getCacheSceneFromFrame";
+import type { CacheScene } from "../cacheSceneHelpers";
 import type { Input } from "../QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  scene: ReturnType<typeof getCacheSceneFromFrame>;
-  frame: number;
-  accent: string;
-};
+type Props = { id: string; input: Input; scene: CacheScene; accent: string };
 
-/**
- * Actual requested column identities own the coverage and missing-column
- * routes.
- */
+/** The route of whichever request is being answered now. */
 export function CacheRequestRoutes({
+  id,
   input,
   scene,
-  frame,
   accent,
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      {frame < 61 ? (
+      {scene.requestProgress === undefined ? undefined : (
         <RequestedRoutes
+          id={id}
           input={input}
-          scene={scene}
-          frame={frame}
+          original={scene.original}
+          progress={scene.requestProgress}
           accent={accent}
         />
-      ) : undefined}
-      {frame >= 61 && frame < 139 ? (
-        <MissingRoutes missingIds={scene.missingIds} />
-      ) : undefined}
+      )}
+      {scene.missingProgress === undefined ? undefined : (
+        <MissingRoutes id={id} scene={scene} progress={scene.missingProgress} />
+      )}
     </g>
   );
 }

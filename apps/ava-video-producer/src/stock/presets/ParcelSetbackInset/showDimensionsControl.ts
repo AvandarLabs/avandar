@@ -10,6 +10,6 @@ export const SHOW_DIMENSIONS_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.parcel-setback-inset.controls.showDimensions.help",
     message:
-      "Show parcel, inset and footprint dimension ticks. Boolean; clearance band and original parcel outline remain visible.",
+      "Show the sizes of plots, of what is left and of the building, and the lines that measure the distance. Boolean; outlines, hatch, names, the distance and the words for an empty plot stay visible.",
   },
 };

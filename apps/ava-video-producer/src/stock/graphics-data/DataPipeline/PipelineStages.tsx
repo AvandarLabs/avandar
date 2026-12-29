@@ -1,34 +1,52 @@
 import { PipelineConnector } from "./PipelineConnector";
+import { PipelineMarker } from "./PipelineMarker";
 import { PipelineStage } from "./PipelineStage/PipelineStage";
+import { useStageTextSizes } from "./PipelineStage/useStageTextSizes";
 import type { Drawing } from "./DataPipeline.types";
 import type { ReactNode } from "react";
 
 type Props = Drawing;
 
-/** Renders the pipeline stages layer for DataPipeline. */
+/**
+ * The connectors, the one traveling marker and the cards of `DataPipeline`.
+ * Every part is keyed by its place, because two stages may share a name.
+ */
 export function PipelineStages(props: Readonly<Props>): ReactNode {
+  const { stageXs } = props.layout;
+  const textSizes = useStageTextSizes(props.input.stages);
   return (
     <>
-      {props.stages.slice(0, -1).map((stage, stageIndex) => {
+      {stageXs.slice(0, -1).map((x, stageIndex) => {
         return (
           <PipelineConnector
-            key={stage.label}
-            {...{ ...props, stage, stageIndex }}
+            key={x}
+            frame={props.frame}
+            stageIndex={stageIndex}
+            stageX={x}
           />
         );
       })}
-      {props.stages.map((stage, stageIndex) => {
+      {stageXs.map((x, stageIndex) => {
         return (
           <PipelineStage
-            key={stage.label}
-            stage={stage}
+            key={x}
+            stage={{ ...props.input.stages[stageIndex], x }}
             index={stageIndex}
             frame={props.frame}
             accent={props.accent}
-            active={Math.min(1, Math.max(0, props.progress - stageIndex))}
+            state={props.state.stages[stageIndex]}
+            textSizes={textSizes}
           />
         );
       })}
+      {props.state.transfer ? (
+        <PipelineMarker
+          frame={props.frame}
+          accent={props.accent}
+          transfer={props.state.transfer}
+          stageX={stageXs[props.state.transfer.stageIndex]}
+        />
+      ) : null}
     </>
   );
 }

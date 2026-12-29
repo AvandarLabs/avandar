@@ -38,7 +38,11 @@ export function ExplorerSqlEditor({
             />
           </div>
         ) : (
-          <Paper p="sm" className={sqlCss.sqlPaper}>
+          <Paper
+            p="sm"
+            className={sqlCss.sqlPaper}
+            data-video-target="explorer-sql-readonly"
+          >
             <SqlEditor
               value={sql}
               catalog={EXPLORER_SQL_CATALOG}

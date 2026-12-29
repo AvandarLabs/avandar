@@ -7,6 +7,7 @@ import { Destination } from "./Destination";
 import { MergeNode } from "./MergeNode";
 import { OutputEdge } from "./OutputEdge";
 import { SourceMergeHeading } from "./SourceMergeHeading";
+import { useMergeLayout } from "./useMergeLayout";
 import type { Props } from "./SourceMerge.types";
 import type { ReactNode } from "react";
 
@@ -17,19 +18,20 @@ export function SourceMerge({
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { margin } = useMergeLayout();
   return (
     <g>
+      <MergeNode frame={frame} accent={accent} />
       <SourceMergeHeading {...{ input, frame, accent, tokens }} />
       <OutputEdge
         frame={frame}
         accent={accent}
         showPackets={input.showPackets}
       />
-      <MergeNode frame={frame} accent={accent} />
       <Destination input={input} frame={frame} accent={accent} />
       <Text
         role="pill"
-        x={GRAPHIC_WIDTH - tokens.layout.graphic.margin}
+        x={GRAPHIC_WIDTH - margin}
         y={552}
         anchor="end"
         fit={{

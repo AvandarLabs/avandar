@@ -1,59 +1,65 @@
 import { Motion } from "../../../../motion";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ClassroomBoardText } from "../ClassroomBoardText";
-import type { Input } from "../ClassroomAccessRearrangement.schema";
+import { BOARD } from "../classroomRoom.constants";
+import { ClassroomBoardText } from "./ClassroomBoardText";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  frame: number;
-  hasBoard: boolean;
+  text: string;
+  /** Whether the board changes to large print at all. */
+  hasLargePrint: boolean;
+  /** How far that change is, from 0 to 1. */
   progress: number;
   accent: string;
 };
-/** The board, outlined more heavily as a large-print adaptation lands. */
+
+/**
+ * The board on the wall. It stays in the background of the crowded room, and
+ * gets a heavier line as its words turn into large print.
+ */
 export function ClassroomBoard({
-  input,
-  frame,
-  hasBoard,
+  text,
+  hasLargePrint,
   progress,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { color, corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const bounds = { x: 340, y: 100, width: 350, height: 105 };
-  const radius = scales.corner(tokens.corner.cell);
-  const strokeWidth = scales.stroke(
-    Motion.mix({
-      t: progress,
-      from: tokens.stroke.hairline,
-      to: tokens.stroke.emphasis,
-    }),
-  );
+  const hairline = useCappedStroke("hairline");
+  const emphasis = useCappedStroke("emphasis");
+  const radius = scales.corner(corner.cell);
+  const strokeWidth = Motion.mix({ t: progress, from: hairline, to: emphasis });
   return (
-    <>
-      <StockRect
-        data-board-adaptation={hasBoard}
-        {...bounds}
+    <g data-board-adaptation={hasLargePrint}>
+      <SteadyRect
+        {...BOARD}
         rx={radius}
-        fill={tokens.color.surface}
-        stroke={hasBoard ? accent : tokens.color.line}
-        strokeWidth={strokeWidth}
+        fill={color.surface}
+        stroke={color.line}
+        strokeWidth={hairline}
       />
+      {progress > 0 ? (
+        <SteadyRect
+          {...{ ...BOARD, strokeWidth }}
+          rx={radius}
+          fill="none"
+          stroke={accent}
+          opacity={progress}
+        />
+      ) : null}
       <ClassroomBoardText
-        input={input}
-        frame={frame}
-        hasBoard={hasBoard}
+        {...{ text, hasLargePrint, progress }}
         container={{
-          left: bounds.x,
-          top: bounds.y,
-          width: bounds.width,
-          height: bounds.height,
+          left: BOARD.x,
+          top: BOARD.y,
+          width: BOARD.width,
+          height: BOARD.height,
           radius,
           stroke: strokeWidth / 2,
         }}
       />
-    </>
+    </g>
   );
 }

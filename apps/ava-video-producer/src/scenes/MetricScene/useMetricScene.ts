@@ -1,4 +1,5 @@
 import { Motion } from "../../motion";
+import { getSteadyProgress } from "../../stock/primitives/getSteadyProgress/getSteadyProgress";
 import { useVideoMotion } from "../../videoTheme/useVideoMotion";
 import { useVideoShapeScales } from "../../videoTheme/useVideoShapeScales";
 import {
@@ -7,6 +8,7 @@ import {
 } from "../../videoTheme/videoThemeHelpers";
 import { SceneGeometry } from "../layout/SceneGeometry";
 import { TextLayout } from "../layout/TextLayout";
+import { getMetricInksFromScene } from "./getMetricInksFromScene";
 import { MetricLayout } from "./MetricLayout";
 import type { MetricSceneProps as Props } from "../scenes.types";
 import type { MetricCard } from "./MetricCard/MetricCard";
@@ -22,6 +24,7 @@ type ResolvedMetricInput = Props &
       | "precision"
       | "countAtFrame"
       | "countDurationInFrames"
+      | "settled"
     >
   >;
 /** Fits the metric stack and samples its displayed figure. */
@@ -53,9 +56,23 @@ function _makeMetricStateFromScene({
     scales,
     lineHeights,
     scene: tokens.color.scene,
+    inks: getMetricInksFromScene({
+      scene: tokens.color.scene,
+      isSettled: input.settled,
+    }),
     bounds,
     layout,
     display,
+    // Room for every value of the count, so what stands beside it stays put.
+    widestDisplay: input.settled
+      ? TextLayout.getCounterRangeEnvelope({
+          from: input.from,
+          to: input.value,
+          precision: input.precision,
+          fontSize: layout.numberSize,
+          role: tokens.text.stage.figure,
+        }).widestText
+      : undefined,
   };
 }
 
@@ -94,26 +111,46 @@ type GetMetricDisplayFromFrameArgs = {
   from: number;
   value: number;
   precision: number;
+  settled: boolean;
 };
 
-/** Formats the interpolated metric value at one frame. */
-function _getMetricDisplayFromFrame({
+/**
+ * How far the count has come. A settled number goes one way and stops at its
+ * end also on a theme curve that turns back or swings past.
+ */
+function _getCountProgress({
   frame,
   countAtFrame,
   countDurationInFrames,
   motion,
+  settled,
+}: Readonly<
+  Pick<
+    GetMetricDisplayFromFrameArgs,
+    "frame" | "countAtFrame" | "countDurationInFrames" | "motion" | "settled"
+  >
+>): number {
+  const { easing } = motion.reveal;
+  return settled
+    ? getSteadyProgress({
+        frame,
+        from: countAtFrame,
+        to: countAtFrame + countDurationInFrames,
+        easing,
+      })
+    : motion.ramp(frame, countAtFrame, countDurationInFrames, easing);
+}
+
+/** Formats the interpolated metric value at one frame. */
+function _getMetricDisplayFromFrame({
   from,
   value,
   precision,
+  ...count
 }: Readonly<GetMetricDisplayFromFrameArgs>): string {
   return TextLayout.formatMetric({
     value: Motion.mix({
-      t: motion.ramp(
-        frame,
-        countAtFrame,
-        countDurationInFrames,
-        motion.reveal.easing,
-      ),
+      t: _getCountProgress(count),
       from,
       to: value,
     }),

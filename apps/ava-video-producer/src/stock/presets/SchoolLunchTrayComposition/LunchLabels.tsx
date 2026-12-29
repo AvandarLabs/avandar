@@ -1,48 +1,36 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LunchLegend } from "./LunchLegend";
-import { LunchTally } from "./LunchTally";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { LUNCH_PLACES } from "./lunchPlaces.constants";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
+import type { LunchType } from "./useLunchType";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; accent: string; frame: number };
-/** The named plan legend remains visible when direct compartment names hide. */
+type Props = { input: Input; type: LunchType };
+
+const LINE = { x: LUNCH_PLACES.left, width: 880, maxLines: 1 };
+
+/** The title over the plan, and the note at the bottom. */
 export function LunchLabels({
-  input,
-  accent,
-  frame,
+  input: { caption, labels },
+  type,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const complete = input.trays.filter((tray) => {
-    return tray.componentIds.length === input.plannedComponents.length;
-  }).length;
   return (
-    <g>
-      <FitText
-        text={input.labels.plan}
+    <>
+      <LabelInRoom
+        {...LINE}
+        y={32 + type.title.drop}
+        bottom={44}
+        text={labels.plan}
+        fontSize={type.title.fontSize}
         fit={{ slotId: "labels.plan", fieldPath: ["labels", "plan"] }}
-        x={48}
-        y={34}
-        width={864}
-        fontSize={20}
-        maxLines={1}
-        breakLongWords
-        normalizeWhitespace
       />
-      <LunchLegend input={input} accent={accent} />
-      <LunchTally input={input} frame={frame} complete={complete} />
-      <FitText
-        text={input.caption}
+      <LabelInRoom
+        {...LINE}
+        y={588 + type.caption.drop}
+        bottom={598}
+        text={caption}
+        fontSize={type.caption.fontSize}
         fit={{ slotId: "caption", fieldPath: ["caption"] }}
-        x={48}
-        y={589}
-        width={864}
-        fontSize={12}
-        maxLines={1}
-        color={tokens.color.textMuted}
-        breakLongWords
-        normalizeWhitespace
       />
-    </g>
+    </>
   );
 }

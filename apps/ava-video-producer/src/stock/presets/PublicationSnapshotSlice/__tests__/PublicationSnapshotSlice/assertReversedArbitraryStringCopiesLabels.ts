@@ -19,7 +19,7 @@ export function assertReversedArbitraryStringCopiesLabels({
   assert.equal(labels.map(prop("text")).join(""), column.label);
   input.table.rows
     .filter((row) => {
-      return row.id === "first" || frame > 74;
+      return frame >= (row.id === "second" ? 65 : 87);
     })
     .forEach((row) => {
       const value = paint.find((item) => {

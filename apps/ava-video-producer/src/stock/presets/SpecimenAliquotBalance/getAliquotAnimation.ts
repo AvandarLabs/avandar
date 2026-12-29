@@ -1,4 +1,9 @@
-import { STOCK_LOOP_FRAMES } from "../../registry/legacyStockEntry";
+import { prop } from "@avandar/utils";
+import {
+  getAliquotSchedule,
+  getTransferProgress,
+  type AliquotSchedule,
+} from "./aliquotScheduleHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 
@@ -10,67 +15,87 @@ export type AnimatedVolume = {
 };
 
 type TransferAnimation = {
+  schedule: AliquotSchedule;
   aliquots: readonly AnimatedVolume[];
   transferred: AnimatedVolume;
   remainder: AnimatedVolume;
 };
 
-type Options = { input: Input; frame: number; motion: VideoMotion };
-
-function _getVolumesAtFrame({ input, frame, motion }: Readonly<Options>) {
-  const aliquots = input.aliquots.map(({ volume }, index) => {
-    return (
-      volume *
-      motion.ramp(
-        frame,
-        36 + index * motion.scaleStagger(12),
-        motion.scale(24),
-        motion.entrance.easing,
-      )
-    );
-  });
-  const transferred = aliquots.reduce((total, volume) => {
-    return total + volume;
+function _getSum(values: readonly number[]): number {
+  return values.reduce((total, value) => {
+    return total + value;
   }, 0);
+}
+
+function _getFigure(tenths: number): string {
+  return (tenths / 10).toFixed(1);
+}
+
+/** A volume with every figure its label passes between two readings. */
+function _getAnimatedVolume({
+  value,
+  tenths,
+  range: [from, to],
+}: Readonly<{
+  value: number;
+  tenths: number;
+  range: readonly [number, number];
+}>): AnimatedVolume {
   return {
-    aliquots,
-    transferred,
-    remainder: input.parent.volume - transferred,
+    value,
+    text: _getFigure(tenths),
+    witnesses: Array.from({ length: to - from + 1 }, (_, index) => {
+      return _getFigure(from + index);
+    }),
   };
 }
 
-/** Resolves volumes and label witnesses for SpecimenAliquotBalance. */
-export function getAliquotAnimation(
-  options: Readonly<Options>,
-): TransferAnimation {
-  const current = _getVolumesAtFrame(options);
-  const poses = Array.from({ length: STOCK_LOOP_FRAMES }, (_unused, frame) => {
-    return _getVolumesAtFrame({ ...options, frame });
+/**
+ * Levels and figures of every tube at one frame, with the schedule they
+ * follow, for `SpecimenAliquotBalance`. The levels keep the exact volumes.
+ * The figures all come from the children's volumes rounded to tenths, so the
+ * sum and the remainder that are painted always add up.
+ */
+export function getAliquotAnimation({
+  input,
+  frame,
+  motion,
+}: Readonly<{
+  input: Input;
+  frame: number;
+  motion: VideoMotion;
+}>): TransferAnimation {
+  const schedule = getAliquotSchedule({
+    numChildren: input.aliquots.length,
+    motion,
   });
-  const getAnimatedVolume = (
-    getVolume: (pose: typeof current) => number,
-  ): AnimatedVolume => {
-    const value = getVolume(current);
-    const witnesses = poses.map((pose) => {
-      return getVolume(pose).toFixed(1);
-    });
-    return {
-      value,
-      text: value.toFixed(1),
-      witnesses: [...new Set(witnesses)],
-    };
-  };
+  const values = input.aliquots.map(({ volume }, index) => {
+    const transfer = schedule.transfers[index];
+    return volume * getTransferProgress({ transfer, frame, motion });
+  });
+  const tenths = values.map((value) => {
+    return Math.round(value * 10);
+  });
+  const parentTenths = input.parent.volume * 10;
+  const allTenths = 10 * _getSum(input.aliquots.map(prop("volume")));
   return {
-    aliquots: current.aliquots.map((_volume, index) => {
-      return getAnimatedVolume(({ aliquots }) => {
-        return aliquots[index];
+    schedule,
+    aliquots: input.aliquots.map(({ volume }, index) => {
+      return _getAnimatedVolume({
+        value: values[index],
+        tenths: tenths[index],
+        range: [0, volume * 10],
       });
     }),
-    transferred: getAnimatedVolume(({ transferred }) => {
-      return transferred;
+    transferred: _getAnimatedVolume({
+      value: _getSum(values),
+      tenths: _getSum(tenths),
+      range: [0, allTenths],
     }),
-    remainder: getAnimatedVolume(({ remainder }) => {
-      return remainder;
+    remainder: _getAnimatedVolume({
+      value: Math.max(0, input.parent.volume - _getSum(values)),
+      tenths: parentTenths - _getSum(tenths),
+      range: [parentTenths - allTenths, parentTenths],
     }),
   };
 }

@@ -3,7 +3,9 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { getSourceCopyBounds } from "../ProvenanceSource/getSourceCopyBounds";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitText } from "../../../primitives/FitText/FitText";
-import type { Input } from "../ProvenancePeelback.schema.ts";
+import type { LabelRoom } from "../../../primitives/LabelInRoom/getRoomyLabelSlot";
+import type { TextFitHint } from "../../../textFit/textFit.types";
+import type { Input } from "../ProvenancePeelback.schema";
 import type { SourceCopySheet } from "../ProvenanceSource/getSourceCopyBounds";
 import type { ComponentProps } from "react";
 
@@ -17,10 +19,25 @@ type Options = {
 };
 
 type LabelProps = ComponentProps<typeof FitText>;
+type FittedLabelProps = LabelProps & { fit: TextFitHint };
+
+/** The room each part of the copy has: it ends above the part under it. */
+const ROOMS = {
+  title: { y: 26, fontSize: 14, maxLines: 2, bottom: 48 },
+  locator: { y: 64, fontSize: 12, maxLines: 1, bottom: 68 },
+  excerpt: { fontSize: 14, maxLines: 8 },
+} as const;
+/** Sheet left bare under its excerpt. */
+const SHEET_PADDING = 8;
+
+type RoomyLabelProps = FittedLabelProps &
+  Pick<LabelRoom, "bottom" | "maxLines">;
 
 type Presentation = {
-  headings: LabelProps[];
-  excerpt: LabelProps;
+  title: RoomyLabelProps;
+  /** Undefined when the input hides locators. */
+  locator: RoomyLabelProps | undefined;
+  excerpt: RoomyLabelProps;
 };
 
 function _withSourceCopyFit({
@@ -28,10 +45,10 @@ function _withSourceCopyFit({
   sheet,
   role,
 }: Readonly<{
-  label: LabelProps;
+  label: FittedLabelProps;
   sheet: SourceCopySheet;
   role: ResolvedTypeStyle;
-}>): LabelProps {
+}>): FittedLabelProps {
   const wrapping = { breakLongWords: true, normalizeWhitespace: true };
   const slot = getWrappedSlotFromHint({
     ...label,
@@ -57,12 +74,15 @@ function _createSourceCopyLabel({
   options: Readonly<Options>;
   role: ResolvedTypeStyle;
   field: "title" | "locator" | "excerpt";
-  props: Pick<LabelProps, "y" | "fontSize" | "maxLines" | "color">;
-}>): LabelProps {
+  props: Pick<LabelProps, "y" | "color"> &
+    Pick<LabelRoom, "bottom" | "fontSize" | "maxLines">;
+}>): RoomyLabelProps {
   const { source, index, sheet } = options;
-  return _withSourceCopyFit({
+  const { bottom, maxLines, ...label } = props;
+  const fitted = _withSourceCopyFit({
     label: {
-      ...props,
+      ...label,
+      maxLines,
       text: source[field],
       x: 16,
       width: 368,
@@ -74,42 +94,37 @@ function _createSourceCopyLabel({
     sheet,
     role,
   });
+  return { ...fitted, bottom, maxLines };
 }
 
 /** Supplies the labels SourcePassageCopy paints inside one source sheet. */
 export function useSourcePassageCopyPresentation(
   options: Readonly<Options>,
 ): Presentation {
-  const { selected, showLocators, accent } = options;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const role = tokens.text.graphic.data;
+  const { selected, showLocators, accent, sheet } = options;
+  const { color, text } = GraphicThemeHooks.useGraphicTokens();
+  const role = text.graphic.data;
   const title = _createSourceCopyLabel({
     options,
     role,
     field: "title",
-    props: {
-      y: 26,
-      fontSize: 14,
-      maxLines: 2,
-      color: selected ? accent : tokens.color.text,
-    },
+    props: { ...ROOMS.title, color: selected ? accent : color.text },
   });
   const locator = _createSourceCopyLabel({
     options,
     role,
     field: "locator",
-    props: {
-      y: 64,
-      fontSize: 12,
-      maxLines: 1,
-      color: tokens.color.textMuted,
-    },
+    props: { ...ROOMS.locator, color: color.textMuted },
   });
   const excerpt = _createSourceCopyLabel({
     options,
     role,
     field: "excerpt",
-    props: { y: selected ? 92 : 82, fontSize: 14, maxLines: 8 },
+    props: {
+      ...ROOMS.excerpt,
+      y: selected ? 92 : 82,
+      bottom: sheet.height - SHEET_PADDING,
+    },
   });
-  return { headings: showLocators ? [title, locator] : [title], excerpt };
+  return { title, locator: showLocators ? locator : undefined, excerpt };
 }

@@ -1,8 +1,14 @@
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { HeldBracket } from "./HeldBracket";
+import { RegisterHeading } from "./RegisterHeading";
 import { ReleaseArtifact } from "./ReleaseArtifact/ReleaseArtifact";
+import { ReleaseDispositionLabel } from "./ReleaseDispositionLabel";
 import { ReleaseRecipientBay } from "./ReleaseRecipientBay";
-import { RepairRegisterAndHeldBracket } from "./RepairRegisterAndHeldBracket";
-import { useReleaseRepairObligationsPresentation } from "./useReleaseRepairObligationsPresentation";
+import { SETUP_CUE } from "./releaseScheduleHelpers";
+import { RegisterLines } from "./RepairRegister/RegisterLines";
+import { RepairRegister } from "./RepairRegister/RepairRegister";
+import { useReleaseScene } from "./useReleaseScene";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ReleaseRepairObligations.schema";
 import type { ReactNode } from "react";
@@ -10,33 +16,39 @@ import type { ReactNode } from "react";
 type Props = GraphicProps & { input: Input };
 
 /**
- * A physical release gate preserves every unresolved limitation and commitment.
+ * A page may go out although a point on it is open, as long as that point has
+ * an owner and a date. A point that blocks it keeps it here.
  */
-export function ReleaseRepairObligations(props: Readonly<Props>): ReactNode {
-  const presentation = useReleaseRepairObligationsPresentation(props);
-
+export function ReleaseRepairObligations({
+  input,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { artifact, issueMarks, labels, recipientLabel } = input;
+  const scene = useReleaseScene({ frame, input });
+  const { artifactX, followUps, isHeld, linesExit, markScale } = scene;
   return (
     <g>
-      <ReleaseRecipientBay {...presentation} />
-      <g opacity={presentation.motion.reveal(props.frame, 12)}>
-        <LabelSlots
-          fits={[
-            { slotId: "labels.resolved", fieldPath: ["labels", "resolved"] },
-            { slotId: "labels.open", fieldPath: ["labels", "open"] },
-          ]}
-          labels={[
-            [props.input.labels.resolved, 60, 35, 200, 12, 3],
-            [props.input.labels.open, 300, 35, 200, 12, 3],
-          ]}
-        />
-      </g>
+      <ReleaseRecipientBay {...{ recipientLabel, frame, accent }} />
+      <CueFadeIn frame={frame} {...SETUP_CUE}>
+        <RegisterHeading text={labels.register} />
+      </CueFadeIn>
       <ReleaseArtifact
-        input={props.input}
-        frame={props.frame}
-        accent={props.accent}
-        artifactX={presentation.artifactX}
+        pageWords={scene.pageWords}
+        {...{ artifact, issueMarks, artifactX, markScale, frame, accent }}
       />
-      <RepairRegisterAndHeldBracket props={props} presentation={presentation} />
+      <RepairRegister
+        {...{ followUps, markScale, issueMarks, frame, accent }}
+      />
+      <RegisterLines
+        {...{ followUps, artifactX, linesExit, issueMarks, frame, accent }}
+      />
+      {isHeld ? <HeldBracket frame={frame} /> : undefined}
+      <ReleaseDispositionLabel {...{ isHeld, followUps, labels, frame }} />
+      <LabelSlots
+        labels={[[labels.example, 60, 594, 840, 12, 1]]}
+        fits={[{ slotId: "labels.example", fieldPath: ["labels", "example"] }]}
+      />
     </g>
   );
 }

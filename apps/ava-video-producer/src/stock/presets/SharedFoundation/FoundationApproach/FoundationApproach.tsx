@@ -1,57 +1,30 @@
-import { Motion } from "../../../../motion";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CARD_LIFT } from "../getCardX";
 import { ApproachFrameAndLabel } from "./ApproachFrameAndLabel";
 import type { Input } from "../SharedFoundation.schema";
+import type { FoundationPhases } from "../useFoundationPhases";
 import type { ReactNode } from "react";
 
 type Props = {
-  frame: number;
   accent: string;
   approach: Input["approaches"][number];
   index: number;
   showTrait: boolean;
+  phases: FoundationPhases;
 };
 
-/** Samples the approach vertical offset for the current authored frame. */
-function _getApproachVerticalOffset({
-  lift,
-  arrival,
-}: Readonly<{ lift: number; arrival: number }>): number {
-  return (
-    Motion.mix({
-      t: lift,
-      from: 0,
-      to: -40,
-    }) +
-    Motion.mix({
-      t: arrival,
-      from: 12,
-      to: 0,
-    })
-  );
-}
+/** How far under its place a card comes in. */
+const ENTRANCE_DISTANCE = 12;
 
-/**
- * Each distinct identity lifts independently while keeping its authored trait.
- */
+/** One approach's card, which keeps its name and trait on its way up. */
 export function FoundationApproach({
-  frame,
   accent,
   approach,
   index,
   showTrait,
+  phases,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const x = 80 + index * 440;
-  const lift = motion.ramp(frame, 36, motion.scale(36), motion.travel.easing);
-  const arrival = motion.ramp(
-    frame,
-    12 + index * motion.scaleStagger(6),
-    motion.hero,
-  );
-  const offsetY = _getApproachVerticalOffset({ lift, arrival });
+  const arrival = phases.arrivals[index];
+  const offsetY = ENTRANCE_DISTANCE * (1 - arrival) - CARD_LIFT * phases.lift;
   return (
     <g
       data-approach={approach.id}
@@ -59,15 +32,8 @@ export function FoundationApproach({
       transform={`translate(0 ${offsetY})`}
     >
       <ApproachFrameAndLabel
-        frame={frame}
-        accent={accent}
-        approach={approach}
-        index={index}
-        showTrait={showTrait}
-        tokens={tokens}
-        scales={scales}
-        x={x}
-        offsetY={offsetY}
+        {...{ accent, approach, index, offsetY }}
+        traitOpacity={showTrait ? 1 : 1 - phases.traitExit}
       />
     </g>
   );

@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCodeListLookups } from "@/lib/crosswalks/buildCodeListLookups/buildCodeListLookups";
-import { fireEvent, render, screen } from "@/test-utils";
+import { act, fireEvent, render, screen } from "@/test-utils";
 import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
 import {
   CASE_ID_COLUMN,
@@ -287,6 +287,38 @@ describe("MappingPane fills, suggestions, and column settings", () => {
     expect(remove).toBeDisabled();
     fireEvent.click(remove);
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("can't remove a column while a layout is hidden", () => {
+    const dispatch = renderMappingPane({
+      column: ONSET_COLUMN,
+      draft: makeDraft({ hiddenLayoutCount: 1 }),
+    });
+    const removeButton = screen.getByRole("button", {
+      name: "Remove column rash_onset_date",
+    });
+
+    expect(removeButton).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(removeButton);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("explains blocked column removal when the button receives focus", async () => {
+    renderMappingPane({
+      column: ONSET_COLUMN,
+      draft: makeDraft({ hiddenLayoutCount: 1 }),
+    });
+
+    const removeButton = screen.getByRole("button", {
+      name: "Remove column rash_onset_date",
+    });
+    act(() => {
+      removeButton.focus();
+    });
+
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "can't be removed",
+    );
   });
 
   it("keeps showing the entry that governs a column even when it has no code list", () => {

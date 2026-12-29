@@ -1,46 +1,51 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
+import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { useLocalDeviceFrame } from "./useLocalDeviceFrame";
+import { ExecutionRoutes } from "./ExecutionRoutes";
+import { PLAN_PANELS } from "./planLayout.constants";
 import type { ReactNode } from "react";
-/**
- * Stable device and planner boundaries separate retained rows from messages.
- */
-export function ExecutionBoundaries(): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+
+type Props = { accent: string };
+
+/** The device, the planner, and the border with a way each way between them. */
+export function ExecutionBoundaries({ accent }: Readonly<Props>): ReactNode {
+  const { color, corner, sketch } = GraphicThemeHooks.useGraphicTokens();
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const local = useLocalDeviceFrame();
+  const hairline = useCappedStroke("hairline");
+  const strokeWidth = useCappedStroke("default");
+  const borderColor = useQuietLineColor({ accent, on: "ground" });
+  const panel = {
+    rx: scales.corner(corner.panel),
+    fill: color.surface,
+    stroke: color.line,
+  };
   return (
     <g>
-      <StockRect
+      <SteadyRect
         data-local-boundary="true"
-        x={local.x}
-        y={local.y}
-        width={local.width}
-        height={local.height}
-        rx={local.rx}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
-        strokeWidth={local.strokeWidth}
+        {...PLAN_PANELS.local}
+        {...panel}
+        strokeWidth={strokeWidth}
       />
-      <StockRect
+      <SteadyRect
         data-remote-boundary="true"
-        x={618}
-        y={95}
-        width={310}
-        height={455}
-        rx={scales.corner(tokens.corner.panel)}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
+        {...PLAN_PANELS.remote}
+        {...panel}
+        strokeWidth={hairline}
       />
-      <SketchedShape
-        shape={{ kind: "path", d: "M594 90 V552" }}
-        profile={tokens.sketch.shape}
-        data-network-boundary="true"
-        stroke={tokens.color.inactive}
-        strokeDasharray={atomic.dash.long.join(" ")}
-      />
+      <g data-network-boundary="true">
+        <SteadyShape
+          shape={{ kind: "path", d: "M594 90 V552" }}
+          profile={sketch.shape}
+          stroke={borderColor}
+          strokeWidth={hairline}
+          strokeDasharray={atomic.dash.long.join(" ")}
+        />
+      </g>
+      <ExecutionRoutes accent={accent} />
     </g>
   );
 }

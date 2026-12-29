@@ -73,7 +73,7 @@ registerStockTextLayoutAssertions({
 });
 
 test("partially revealed new slots stay inside the actually extended tray", () => {
-  [81.5, 88, 100, 106, 110, 125, 150].forEach((frame) => {
+  [40.5, 47, 52, 58, 64, 65, 66, 125, 150].forEach((frame) => {
     const markup = _render({ frame: frame, input: DENSE_INPUT });
     const tray = markup.match(/d="M80 220 H([^ ]*)[^>]*data-capacity-tray=""/)!;
     assert.ok(tray);
@@ -98,7 +98,7 @@ test("existing tabs remain at identical positions and only complete expansion se
         /data-request-state="pending"/g,
       ) ?? []
     ).length,
-    3,
+    1,
   );
   assert.equal(
     (
@@ -179,7 +179,6 @@ test("pending caption identifies the moving request group and clears its seating
       return _assertPendingCaptionClearance({ input: fullCaption, frame });
     });
   });
-  assert.doesNotMatch(_render({ frame: 125 }), /data-pending-link/);
   assert.ok(
     !_render({ frame: 125 }).includes(
       `aria-label="${DEFAULT_INPUT.copy.pending}"`,

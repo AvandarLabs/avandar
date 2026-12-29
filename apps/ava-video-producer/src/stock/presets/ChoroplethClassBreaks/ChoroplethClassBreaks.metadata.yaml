@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.choropleth-class-breaks.description
   message:
-    The same zone values move between two authored classification schemes. Legend
-    thresholds slide while the zones recolor, showing that the visual impression can
-    change without any value changing.
+    Zones keep their values while the border between two classes moves from one
+    authored scheme to another. A zone changes its color exactly when the border
+    passes its value, so the map changes although no value does.
 category:
   id: motionAtlas.choropleth-class-breaks.category
   message: Thematic classification
@@ -23,11 +23,13 @@ creativeDirection:
   id: motionAtlas.choropleth-class-breaks.creativeDirection
   message:
     React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-50 align four zone tiles with one common value ruler and initial break markers.
-    Frames 51-110 slide markers to the second scheme and recolor each zone only as its
-    fixed value crosses a threshold. Frames 111-139 hold both labeled legends and
-    unchanged zone numbers. Hold at frames 140-165; fade to the same opaque ground at
+    This is schematic local geography with no real basemap. Frames 0-11 open on
+    the headings. Frames 12-46 show the zones with their values, the first scheme
+    as the current one, and its border with its number on the scale. In frames
+    47-101 the border moves, half way on frame 84. Mark, number, the two colors of
+    the scale and the class of every zone come from the same border on each frame,
+    and a zone that changes is outlined for a moment. From frame 102 the second
+    scheme is the current one. Hold to frame 165; fade to the same opaque ground at
     frames 166-179 for an editorial loop.
 intent:
   id: motionAtlas.choropleth-class-breaks.intent
@@ -89,33 +91,30 @@ notFor:
       constraints, without classifying natural-language claims.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 11
     description:
       id: motionAtlas.choropleth-class-breaks.motionBeats.0
-      message: Reveal the schematic scene.
-  - startFrame: 13
-    endFrame: 50
+      message: Open on the headings.
+  - startFrame: 12
+    endFrame: 46
     description:
       id: motionAtlas.choropleth-class-breaks.motionBeats.1
-      message:
-        The same zone values move between two authored classification schemes. Legend
-        thresholds slide while the zones recolor, showing that the visual impression can
-        change without any value changing.
-  - startFrame: 51
-    endFrame: 110
+      message: Show the zones with their values, the first scheme as current, and its border on the scale.
+  - startFrame: 47
+    endFrame: 83
     description:
       id: motionAtlas.choropleth-class-breaks.motionBeats.2
-      message: Expose the cartographic effect of classification choices.
-  - startFrame: 111
-    endFrame: 139
+      message: The border leaves the first scheme. Its number moves with it, and every zone keeps its class until the border reaches its value.
+  - startFrame: 84
+    endFrame: 101
     description:
       id: motionAtlas.choropleth-class-breaks.motionBeats.3
-      message: Resolve the authored relationship without changing source data.
-  - startFrame: 140
+      message: Half way, the zone whose value the border has reached changes its color and is outlined for a moment.
+  - startFrame: 102
     endFrame: 165
     description:
       id: motionAtlas.choropleth-class-breaks.motionBeats.4
-      message: Hold the complete resolved relationship.
+      message: Hold the second scheme as the current one, over the same values.
   - startFrame: 166
     endFrame: 179
     description:

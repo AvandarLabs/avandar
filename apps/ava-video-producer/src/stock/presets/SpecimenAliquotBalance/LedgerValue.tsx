@@ -1,5 +1,6 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { AliquotVolume } from "./AliquotVolume";
+import { ALIQUOT_COLUMNS } from "./useAliquotTypes";
+import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { AnimatedVolume } from "./getAliquotAnimation";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 import type { ReactNode } from "react";
@@ -11,36 +12,24 @@ export type LedgerRow = {
   fieldPath: ReadonlyArray<string | number>;
 };
 
-type Props = { row: LedgerRow; y: number };
+type Props = { row: LedgerRow; x: number; y: number; fontSize: FitTextSize };
 
 /** Paints a static or animated number for AliquotLedger. */
-export function LedgerValue({ row, y }: Readonly<Props>): ReactNode {
-  const placement = {
-    x: 740,
-    y,
-    width: 65,
-    anchor: "end",
-  } as const;
-  const fittedSize = 18;
-  const fit = {
-    slotId: `ledger.${row.field}`,
-    fieldPath: row.fieldPath,
-  };
-  return typeof row.value !== "number" ? (
+export function LedgerValue({
+  row: { field, value, fieldPath },
+  ...placement
+}: Readonly<Props>): ReactNode {
+  return (
     <AliquotVolume
       {...placement}
-      fittedSize={fittedSize}
-      value={row.value}
-      fit={fit}
-    />
-  ) : (
-    <FitText
-      {...placement}
-      fontSize={fittedSize}
-      text={String(row.value)}
-      maxLines={1}
-      normalizeWhitespace
-      fit={fit}
+      width={ALIQUOT_COLUMNS.ledgerValue.width}
+      anchor="end"
+      value={
+        typeof value === "number"
+          ? { text: String(value), witnesses: [String(value)] }
+          : value
+      }
+      fit={{ slotId: `ledger.${field}`, fieldPath }}
     />
   );
 }

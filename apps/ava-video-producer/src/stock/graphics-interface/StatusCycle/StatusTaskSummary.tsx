@@ -10,11 +10,14 @@ type Props = Drawing;
 
 /** Renders the status task summary layer for StatusCycle. */
 export function StatusTaskSummary({
-  progress,
+  percent,
   accent,
-}: Readonly<Pick<Props, "progress" | "accent">>): ReactNode {
+  showProgress,
+}: Readonly<
+  Pick<Props, "percent" | "accent"> & { showProgress: boolean }
+>): ReactNode {
   const panelFit = useStatusPanelFit();
-  const progressText = `${Math.round(progress * 100)}%`;
+  const progressText = showProgress ? `${percent}%` : undefined;
   const progressFit = useStatusProgressFit(progressText, panelFit);
   return (
     <>

@@ -1,6 +1,6 @@
 import { getScalarTextFromChildren } from "../../graphics-common/getScalarTextFromChildren";
 import { PaintedSvgText } from "../../graphics-common/PaintedSvgText/PaintedSvgText";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";

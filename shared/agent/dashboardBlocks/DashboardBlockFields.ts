@@ -1,11 +1,12 @@
+import { z } from "zod";
 import { cleanLlmGeneratedSql } from "$/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import type {
   ChatDashboardVizType,
   ChatGeneratedDashboardBlock,
 } from "$/types/chat.types.ts";
 
-/** Every block kind a model may add to a dashboard. */
-export const DASHBOARD_BLOCK_KINDS = [
+/** Block kinds the v6 `add_dashboard_block` schema accepts. Map is absent. */
+export const DASHBOARD_BLOCK_KINDS_V6 = [
   "DataViz",
   "HeadingBlock",
   "ParagraphBlock",
@@ -17,6 +18,14 @@ export const DASHBOARD_BLOCK_KINDS = [
   "TableBlock",
   "Card",
 ] as const;
+
+/** Every block kind a model may add to a dashboard. */
+export const DASHBOARD_BLOCK_KINDS = [
+  ...DASHBOARD_BLOCK_KINDS_V6,
+  "Map",
+] as const;
+
+const MAP_ID_SCHEMA = z.uuid();
 
 /** One dashboard block kind. */
 export type DashboardBlockKind = (typeof DASHBOARD_BLOCK_KINDS)[number];
@@ -194,6 +203,13 @@ function _parseCard(fields: BlockFields): DashboardBlockParse {
     : _invalid("Card needs title.");
 }
 
+function _parseMap(fields: BlockFields): DashboardBlockParse {
+  const parsed = MAP_ID_SCHEMA.safeParse(fields.mapId);
+  return parsed.success
+    ? _valid({ kind: "Map", mapId: parsed.data })
+    : _invalid("Map needs a valid UUID mapId.");
+}
+
 const PARSERS: Readonly<
   Record<DashboardBlockKind, (fields: BlockFields) => DashboardBlockParse>
 > = {
@@ -209,28 +225,33 @@ const PARSERS: Readonly<
   CodeBlock: _parseCode,
   TableBlock: _parseTable,
   Card: _parseCard,
+  Map: _parseMap,
 };
 
-/**
- * Checks a dashboard block's fields as a model sent them, keeping only
- * allowed optional values. A block with no `kind` (or a non-string `kind`)
- * but a `prompt` and `sql` is read as a chart. An invalid block comes back
- * with a reason written for the model.
- *
- * Use it wherever a model's tool call adds a block to a dashboard, such as
- * the chat edge function or the browser agent.
- */
-export function parseDashboardBlockFields(raw: unknown): DashboardBlockParse {
+function getDashboardBlockKindFromRaw(raw: unknown): string | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return undefined;
+  }
+  const { kind } = raw as BlockFields;
+  return typeof kind === "string" ? kind.trim() : undefined;
+}
+
+function isMapDashboardBlockInput(raw: unknown): boolean {
+  return getDashboardBlockKindFromRaw(raw)?.toLowerCase() === "map";
+}
+
+function parseDashboardBlockFields(raw: unknown): DashboardBlockParse {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     return _invalid("block must be an object.");
   }
   const fields = raw as BlockFields;
+  const rawKind = getDashboardBlockKindFromRaw(raw);
   const isUntypedChart =
-    typeof fields.kind !== "string" &&
+    rawKind === undefined &&
     typeof fields.sql === "string" &&
     typeof fields.prompt === "string";
   const kind =
-    _oneOf({ options: DASHBOARD_BLOCK_KINDS, value: fields.kind }) ??
+    _oneOf({ options: DASHBOARD_BLOCK_KINDS, value: rawKind }) ??
     (isUntypedChart ? "DataViz" : undefined);
   return kind
     ? PARSERS[kind](fields)
@@ -243,15 +264,14 @@ type BlockTextMappers = Readonly<{
   mapText: (text: string) => string;
 }>;
 
-/**
- * A copy of the block with its SQL passed through `mapSql` and every string
- * it shows passed through `mapText`. Used to restore page placeholders on
- * the device before the block is shown or saved.
- */
-export function mapDashboardBlockText(
-  block: ChatGeneratedDashboardBlock,
-  { mapSql, mapText }: BlockTextMappers,
+function mapDashboardBlockText(
+  options: Readonly<{
+    block: ChatGeneratedDashboardBlock;
+    mapSql: BlockTextMappers["mapSql"];
+    mapText: BlockTextMappers["mapText"];
+  }>,
 ): ChatGeneratedDashboardBlock {
+  const { block, mapSql, mapText } = options;
   switch (block.kind) {
     case "DataViz":
       return {
@@ -283,6 +303,47 @@ export function mapDashboardBlockText(
     case "Card":
       return { ...block, title: mapText(block.title) };
     case "DividerBlock":
+    case "Map":
       return block;
   }
 }
+
+/**
+ * Parses, classifies, and rewrites dashboard-block payloads from model tool
+ * calls. Use it wherever a chat turn adds a block to a dashboard, for
+ * example a hosted parser or a browser agent Map-attempt check.
+ */
+export const DashboardBlockFields = {
+  /**
+   * Returns the trimmed `kind` string from a raw dashboard-block payload, or
+   * undefined when the payload is not an object with a string kind. Use it
+   * when a version guard or Map-tool check must ignore padding, for example
+   * before deciding whether a failed dashboard-block call was a Map attempt.
+   */
+  getDashboardBlockKindFromRaw,
+
+  /**
+   * True when a raw model block payload targets `Map` after trimming and
+   * lowercasing, so version guards and failure handlers match whitespace-padded
+   * or malformed Map tool calls consistently.
+   */
+  isMapDashboardBlockInput,
+
+  /**
+   * Checks a dashboard block's fields as a model sent them, keeping only
+   * allowed optional values. A block with no `kind` (or a non-string `kind`)
+   * but a `prompt` and `sql` is read as a chart. An invalid block comes back
+   * with a reason written for the model.
+   *
+   * Use it wherever a model's tool call adds a block to a dashboard, such as
+   * the chat edge function or the browser agent.
+   */
+  parseDashboardBlockFields,
+
+  /**
+   * A copy of the block with its SQL passed through `mapSql` and every string
+   * it shows passed through `mapText`. Used to restore page placeholders on
+   * the device before the block is shown or saved.
+   */
+  mapDashboardBlockText,
+};

@@ -2,7 +2,7 @@
   "version": 1,
   "id": "graphic-match",
   "title": "Aligned-layout dissolve",
-  "description": "Keep heading and stage layout fixed while introducing another representation with a short dissolve.",
+  "description": "Hold one title and one stage rectangle still while a short dissolve replaces a network of names with a table of matching fields.",
   "sourceNotes": [
     "Extracted from ontology-motion; uses the same continuity renderer and typed content contracts.",
     "Reusable geometry, timing and editorial relationships. Product state remains scripted demonstration data."
@@ -28,8 +28,8 @@
         "beats": [
           {
             "id": "example-0",
-            "title": "Give the structure a name.",
-            "subtitle": "A fictional health example makes the grammar concrete.",
+            "title": "Describe a case in two ways.",
+            "subtitle": "A fictional example: first its relationships, then its source fields.",
             "content": {
               "kind": "stock",
               "request": {
@@ -90,6 +90,10 @@
                 }
               },
               "settleFrame": 150,
+              "clock": {
+                "holdFrame": 28,
+                "releaseAt": 0
+              },
               "camera": [
                 {
                   "at": 0,
@@ -106,41 +110,37 @@
                   "ease": "glide"
                 },
                 {
-                  "at": 81,
+                  "at": 105,
                   "x": 480,
-                  "y": 300,
-                  "zoom": 2.1,
-                  "ease": "push"
-                },
-                {
-                  "at": 136,
-                  "x": 480,
-                  "y": 300,
-                  "zoom": 2.1,
+                  "y": 282,
+                  "zoom": 1.12,
                   "ease": "glide"
                 },
                 {
-                  "at": 150,
-                  "x": 650,
-                  "y": 370,
-                  "zoom": 2.1,
-                  "ease": "whip"
-                },
-                {
-                  "at": 198,
-                  "x": 650,
-                  "y": 370,
-                  "zoom": 2.1,
+                  "at": 132,
+                  "x": 480,
+                  "y": 282,
+                  "zoom": 1.12,
                   "ease": "glide"
                 },
                 {
-                  "at": 226,
+                  "at": 180,
+                  "x": 480,
+                  "y": 300,
+                  "zoom": 1,
+                  "ease": "glide"
+                },
+                {
+                  "at": 239,
                   "x": 480,
                   "y": 300,
                   "zoom": 1,
                   "ease": "glide"
                 }
-              ]
+              ],
+              "cameraOptions": {
+                "shutterAngle": 0
+              }
             },
             "duration": 240,
             "transition": {
@@ -150,8 +150,8 @@
           },
           {
             "id": "example-1",
-            "title": "Map the source into that vocabulary.",
-            "subtitle": "Correspondence connects existing fields to shared meanings.",
+            "title": "Describe a case in two ways.",
+            "subtitle": "A fictional example: first its relationships, then its source fields.",
             "content": {
               "kind": "stock",
               "request": {
@@ -190,53 +190,28 @@
                   "ease": "glide"
                 },
                 {
-                  "at": 57,
-                  "x": 480,
-                  "y": 300,
-                  "zoom": 1,
-                  "ease": "glide"
-                },
-                {
-                  "at": 81,
-                  "x": 290,
-                  "y": 315,
-                  "zoom": 1.7,
-                  "ease": "push"
-                },
-                {
-                  "at": 136,
-                  "x": 290,
-                  "y": 315,
-                  "zoom": 1.7,
-                  "ease": "glide"
-                },
-                {
-                  "at": 150,
-                  "x": 660,
-                  "y": 315,
-                  "zoom": 1.7,
-                  "ease": "whip"
-                },
-                {
-                  "at": 198,
-                  "x": 660,
-                  "y": 315,
-                  "zoom": 1.7,
-                  "ease": "glide"
-                },
-                {
-                  "at": 226,
+                  "at": 96,
                   "x": 480,
                   "y": 300,
                   "zoom": 1,
                   "ease": "glide"
                 }
-              ]
+              ],
+              "clock": {
+                "holdFrame": 150,
+                "releaseAt": 0
+              }
             },
             "duration": 240,
             "transition": {
               "kind": "dissolve",
-              "frames": 24
+              "frames": 24,
+              "scope": "body",
+              "title": "held",
+              "ink": {
+                "outBy": 0.6,
+                "inFrom": 0.625
+              }
             }
           }
         ]
@@ -249,7 +224,7 @@
       "shotId": "explanation",
       "startFrame": 15,
       "endFrame": 205,
-      "text": "Keep a meaningful object or relationship in view.",
+      "text": "The network names the relationships.",
       "beatId": "example-0"
     },
     {
@@ -257,7 +232,7 @@
       "shotId": "explanation",
       "startFrame": 39,
       "endFrame": 205,
-      "text": "Let the next scene continue the explanation.",
+      "text": "The table shows how source fields map.",
       "beatId": "example-1"
     }
   ],

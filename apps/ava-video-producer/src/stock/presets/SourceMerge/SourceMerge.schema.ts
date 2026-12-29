@@ -32,6 +32,7 @@ export const sourceMergeInputSchema: z.ZodObject<
         kind: createLabelSchema({
           maxLength: 3,
         }),
+        /** The second source ignores it and always takes the accent. */
         color: contentColorSchema,
       }),
     )

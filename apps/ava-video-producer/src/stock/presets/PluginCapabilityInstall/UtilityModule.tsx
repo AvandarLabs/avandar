@@ -1,64 +1,47 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../primitives/StockRect";
+import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
+import { useCopyFill } from "../../primitives/RoomyLabel/useCopyFill";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { TextFitHint } from "../../textFit/textFit.types";
+import { TOOL } from "./installPlaces";
 import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; y: number; accent: string };
-function _createUtilityLabelFits(
-  container: TextFitHint["container"],
-): TextFitHint[] {
-  return [
-    {
-      slotId: "utility.label",
-      fieldPath: ["utility", "label"],
-      container,
-    },
-    {
-      slotId: "utility.operationLabel",
-      fieldPath: ["utility", "operationLabel"],
-      container,
-    },
-  ];
-}
 
-/** A single named count utility with a fixed operation. */
+/** The one tool, with its name and what it does. */
 export function UtilityModule({
-  input,
+  input: { utility },
   y,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const radius = scales.corner(tokens.corner.label);
-  const container = {
-    left: 508,
-    top: y,
-    width: 379,
-    height: 100,
-    radius,
-    stroke: 0.5,
-  };
+  const strokeWidth = useCappedStroke("hairline");
+  // The edge of its place must not show through it on the way in.
+  const fill = useCopyFill();
+  const words = { x: TOOL.x + 14, width: 352, card: "copy" } as const;
   return (
-    <g>
-      {" "}
-      <StockRect
-        data-utility-body=""
-        x={508}
-        y={y}
-        width={379}
-        height={100}
-        rx={radius}
-        fill={tokens.color.surface}
+    <g data-utility-body="">
+      <SteadyRect
+        {...{ x: TOOL.x, y, width: TOOL.width, height: TOOL.height }}
+        {...{ fill, strokeWidth }}
+        rx={scales.corner(corner.label)}
         stroke={accent}
       />
-      <LabelSlots
-        fits={_createUtilityLabelFits(container)}
-        labels={[
-          [input.utility.label, 522, y + 22, 350, 14, 3],
-          [input.utility.operationLabel, 522, y + 76, 350, 12, 2],
-        ]}
+      <FittedLabel
+        {...words}
+        text={utility.label}
+        fieldPath={["utility", "label"]}
+        step="xs"
+        {...{ y: y + 21, bottom: y + 55, maxLines: 3 }}
+      />
+      <FittedLabel
+        {...words}
+        text={utility.operationLabel}
+        fieldPath={["utility", "operationLabel"]}
+        step="3xs"
+        {...{ y: y + 69, bottom: y + 88, maxLines: 2 }}
       />
     </g>
   );

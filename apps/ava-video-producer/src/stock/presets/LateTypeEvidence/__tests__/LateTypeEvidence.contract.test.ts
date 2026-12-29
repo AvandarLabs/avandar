@@ -51,13 +51,20 @@ function _assertFourArrivedSourceValues(): void {
 
 function _assertThreeEarlySourceValues(): void {
   assert.equal(
-    _values({ markup: _render({ frame: 55 }), attribute: "data-source-value" })
+    _values({ markup: _render({ frame: 48 }), attribute: "data-source-value" })
       .length,
     3,
   );
 }
 
 function _assertReviewBracketTracksArrival(): void {
+  assert.equal(
+    _tags({
+      markup: _render({ frame: 57 }),
+      attribute: "data-review-bracket",
+    }).length,
+    0,
+  );
   assert.notEqual(
     _tags({
       markup: _render({ frame: 60 }),
@@ -79,7 +86,7 @@ registerStockPresetAssertions({
   render: _render,
   excludedTextFields: EXCLUSIONS,
   getVisibleTexts: _getVisibleTexts,
-  textFrames: [36, 150],
+  textFrames: [36, 90, 150],
 });
 
 registerStockDefaultTextAssertions({
@@ -168,7 +175,7 @@ test("late cell physically appends and review bracket opens before values move t
   _assertThreeEarlySourceValues();
   _assertFourArrivedSourceValues();
   const entering = _tags({
-      markup: _render({ frame: 72 }),
+      markup: _render({ frame: 50 }),
       attribute: "data-late-cell",
     })[0],
     arrived = _tags({
@@ -176,40 +183,23 @@ test("late cell physically appends and review bracket opens before values move t
       attribute: "data-late-cell",
     })[0];
   _assertLateCellMovesVertically({ entering, arrived });
-  const initial = _tags({
-      markup: _render({
-        frame: 101,
-        input: { ...DEFAULT_INPUT, showOriginalStrings: false },
-      }),
-      attribute: "data-literal-value",
-    })[0],
-    moving = _tags({
-      markup: _render({
-        frame: 120,
-        input: { ...DEFAULT_INPUT, showOriginalStrings: false },
-      }),
-      attribute: "data-literal-value",
-    })[0],
-    hold = _tags({
-      markup: _render({
-        frame: 150,
-        input: { ...DEFAULT_INPUT, showOriginalStrings: false },
-      }),
-      attribute: "data-literal-value",
-    })[0];
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({ attributes: moving, name: "x" }) >
-      SvgAttributes.getNumberFromMarkup({ attributes: initial, name: "x" }),
-  );
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({ attributes: moving, name: "x" }) <
-      SvgAttributes.getNumberFromMarkup({ attributes: hold, name: "x" }),
-  );
+  const [initial, moving, hold] = [101, 106, 150].map((frame) => {
+    const markup = _render({
+      frame,
+      input: { ...DEFAULT_INPUT, showOriginalStrings: false },
+    });
+    return SvgAttributes.getNumberFromMarkup({
+      attributes: _tags({ markup, attribute: "data-output-value" })[0],
+      name: "x",
+    });
+  });
+  assert.ok(moving > initial);
+  assert.ok(moving < hold);
   _assertReviewBracketTracksArrival();
 });
 
 test("all preserved cells and source-state headings avoid dense foreground overprint", () => {
-  [36, 72, 101, 120, 150].forEach((frame) => {
+  [36, 52, 72, 101, 108, 120, 150].forEach((frame) => {
     const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
       _render({ frame: frame, input: fixtures[2].input }),
     );
@@ -249,7 +239,7 @@ test("hidden originals preserve whitespace and whole-grapheme late evidence in v
 
 test("dense late and long numeric glyphs avoid the actual review-bracket strokes during both policy transfers", () => {
   ["widen-to-text", "hold-for-review"].forEach((policy) => {
-    return [124, 125, 128].forEach((frame) => {
+    return [105, 112, 124, 125, 128].forEach((frame) => {
       const input = inputSchema.parse({
         ...fixtures[2].input,
         values: ["-1234567890.0000", ...fixtures[2].input.values.slice(1)],
@@ -285,7 +275,7 @@ test("dense late and long numeric glyphs avoid the actual review-bracket strokes
 
 test("opaque moving cells shield dense late and long numeric glyphs from source and destination border strokes", () => {
   ["widen-to-text", "hold-for-review"].forEach((policy) => {
-    return [124, 125, 128].forEach((frame) => {
+    return [105, 112, 124, 125, 128].forEach((frame) => {
       const input = inputSchema.parse({
         ...fixtures[2].input,
         values: ["-1234567890.0000", ...fixtures[2].input.values.slice(1)],

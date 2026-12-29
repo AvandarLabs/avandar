@@ -258,6 +258,15 @@ describe("loadDataAgentDatasets", () => {
     ]);
   });
 
+  it("omits repeated datasets in a snapshot cached before deduplication", async () => {
+    DataAgentDatasetCache.write(WORKSPACE_ID, [DATASET, DATASET]);
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+
+    await expect(loadDataAgentDatasets(WORKSPACE_ID)).resolves.toEqual([
+      DATASET,
+    ]);
+  });
+
   it("does not call the server while the browser is offline", async () => {
     DataAgentDatasetCache.write(WORKSPACE_ID, [DATASET]);
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);

@@ -146,7 +146,7 @@ test("both proposal halves write beneath one moving latch before one atomic stam
   assert.ok(y(80) > y(56) && y(80) < y(110));
   assert.equal(
     (_render({ frame: 139 }).match(/data-commit-stamp=/g) ?? []).length,
-    2,
+    1,
   );
 });
 /**
