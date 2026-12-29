@@ -11,6 +11,11 @@ The query engine keeps rows in DuckDB tables for the open tab and in Parquet
 files in IndexedDB. The IndexedDB key for a derived dataset includes its own
 SQL. The query cache holds the virtual dataset record separately.
 
+When loading Parquet into DuckDB,
+[`loadParquetIntoDuckDb`](../../src/clients/DuckDbClient/duckDbParquetLoad.ts)
+disables DuckDB's external file cache across relation view creation and
+filters column replacements to columns present in the file.
+
 ## Publishing
 
 [`WorkspaceQuerySession.runQuery`](../../src/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession.ts)
@@ -25,14 +30,37 @@ Each rebuilding query reads its required virtual records directly from the
 server and updates matching query-cache entries. Unrelated cached SQL remains
 available. Shared dependencies reuse a Parquet promise within the execution.
 Queries with assertions keep separate promises for each root derived dataset.
+Circular derived dependencies throw
+[`CircularVirtualDatasetDependencyError`](../../src/clients/qetl/QueryMediator/CircularVirtualDatasetDependencyError.ts),
+whose raw dataset IDs are omitted from the publish failure notice.
 
 Each rebuilding query reads the workspace dataset and case-type lists directly.
-Nested queries share those readers and a per-execution catalog of columns,
-convert bindings, and live code lists. Successful reads update the query cache.
-Catalog read errors reject the rebuild. Ordinary queries use cached catalog
-records offline. Map-free dashboards skip map catalog work, and whole
-physical-file copies skip snapshot queries. A failed chart build or public map
-compilation aborts publication without a snapshot commit.
+Nested queries share those readers and a per-execution
+[`FreshColumnCatalog`](../../src/lib/dataDictionaries/loadColumnReplacements/createFreshColumnCatalog.ts)
+for column mappings, convert bindings, and live code lists through
+[`loadColumnReplacements`](../../src/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements.ts).
+Successful reads update the query cache. Missing live code lists and other
+catalog read errors reject the rebuild; a publish stopped by a missing live
+code list surfaces the error diagnostic with its IDs in the publish notice.
+Ordinary queries read cached column mappings, convert bindings, code lists,
+and virtual definitions through
+[`getVirtualRelationDefinitions`](../../src/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions.ts)
+when offline.
+[`prepareMapSnapshots`](../../src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots.ts)
+skips map catalog work on map-free dashboards, and whole physical-file copies
+skip snapshot queries. A failed chart build or public map compilation aborts
+publication without a snapshot commit.
+
+## Published chart reloads
+
+[`PublicQuerySession`](../../src/clients/qetl/PublicQuerySession/PublicQuerySession.ts)
+reloads snapshot tables inside the query's held `DatasetDuckDbLease` before
+verifying snapshot ownership on workspace and public pages.
+[`LocalPublicDatasetRawDataClient`](../../src/clients/datasets/LocalPublicDatasetRawDataClient/LocalPublicDatasetRawDataClient.ts)
+clears live column metadata through
+[`QueryableRelationColumns`](../../src/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns.ts),
+replaces DuckDB tables owned by live workspace queries or another snapshot,
+and settles all parallel dataset loads before releasing the lease.
 
 ## Saving
 
@@ -41,11 +69,16 @@ runs after saving edits in Data Explorer, saving map places, or saving a
 combined dataset. It clears cached rows for the saved dataset and its derived
 dependents in the saving browser. It invalidates queries for chart data,
 dataset previews, and map layers.
+[`DataExplorerSaveMenu`](../../src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveMenu.tsx)
+keeps its save action pending until the cache-clearing pass completes.
 
 [`forgetVirtualDatasetRecords`](../../src/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords.ts)
 waits for active reads matching the saved dataset or workspace and removes their
 cached records. Unrelated and paused records remain cached. Offline calls retain
 records unless the caller supplies local records.
+[`syncCachedVirtualDatasetRecords`](../../src/clients/datasets/source-datasets/syncCachedVirtualDatasetRecords/syncCachedVirtualDatasetRecords.ts)
+writes the saved virtual record into matching single-ID and workspace query
+cache entries, including paused queries.
 
 A cold ordinary read over a case type retries once with the required concept
 leases when its nested plan names an uncovered spine. The first attempt releases
