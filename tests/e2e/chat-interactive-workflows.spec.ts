@@ -281,11 +281,14 @@ test.describe("chat interactive workflows", () => {
       workspaceSlug: e2eWorkerDb.workspaceSlug,
       message: "show deaths for california",
     });
-    await page.getByRole("button", { name: "Try a different lookup" }).click();
+    await page.getByRole("button", { name: "Search a different way" }).click();
 
     await expect(page.getByText("Different lookup ready.")).toBeVisible({
       timeout: MEDIUM_WAIT,
     });
+    await expect(page.getByTestId("chat-action-record")).toHaveText(
+      "You asked to search your data a different way",
+    );
     expect(lastUserMessage).toContain("different column or lookup query");
   });
 
