@@ -381,8 +381,9 @@ fn start_bounded_shutdown<R: Runtime>(app: &AppHandle<R>) {
         return;
     };
 
-    if let Some(main_window) = app.get_webview_window(MAIN_WINDOW_LABEL)
-        && let Some(rect) = capture_window_geometry(&main_window)
+    if let Some(rect) = app
+        .get_webview_window(MAIN_WINDOW_LABEL)
+        .and_then(|main_window| capture_window_geometry(&main_window))
     {
         window_state.record_geometry(rect);
     }
@@ -405,10 +406,10 @@ fn start_bounded_shutdown<R: Runtime>(app: &AppHandle<R>) {
             }
         });
 
-    if spawn_result.is_err()
-        && let Some(reason) = window_state.mark_close_permitted()
-    {
-        execute_single_close(app, reason);
+    if spawn_result.is_err() {
+        if let Some(reason) = window_state.mark_close_permitted() {
+            execute_single_close(app, reason);
+        }
     }
 }
 
@@ -546,9 +547,10 @@ pub fn handle_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) 
             if let (Some(main_window), Some(window_state)) = (
                 app.get_webview_window(MAIN_WINDOW_LABEL),
                 app.try_state::<ManagedWindowState>(),
-            ) && let Some(rect) = capture_window_geometry(&main_window)
-            {
-                window_state.record_geometry(rect);
+            ) {
+                if let Some(rect) = capture_window_geometry(&main_window) {
+                    window_state.record_geometry(rect);
+                }
             }
         }
         WindowEvent::CloseRequested { api, .. } => {

@@ -167,9 +167,7 @@ impl ShutdownCoordinator {
 
     /// Rolls back a pending close confirmation if delivering the prompt to the renderer failed.
     pub const fn cancel_pending(&mut self, id: u64) {
-        if let ShutdownPhase::Pending(pending) = self.phase
-            && pending.id == id
-        {
+        if matches!(self.phase, ShutdownPhase::Pending(pending) if pending.id == id) {
             self.phase = ShutdownPhase::Idle;
         }
     }

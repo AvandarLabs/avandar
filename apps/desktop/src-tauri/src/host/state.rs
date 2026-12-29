@@ -473,11 +473,11 @@ impl HostState {
             self.record_diagnostic("menu_rejected", Some(error.code), None, None);
             return Err(error);
         }
-        if let Some(handler) = &self.menu_handler
-            && let Err(error) = handler(&request.labels)
-        {
-            self.record_diagnostic("menu_handler_failed", Some(error.code), None, None);
-            return Err(error);
+        if let Some(handler) = &self.menu_handler {
+            if let Err(error) = handler(&request.labels) {
+                self.record_diagnostic("menu_handler_failed", Some(error.code), None, None);
+                return Err(error);
+            }
         }
         self.menu_labels = Some(request.labels);
         self.record_diagnostic("host_set_menu", None, Some(self.queue.current_seq()), None);
@@ -495,16 +495,16 @@ impl HostState {
             self.record_diagnostic("close_reply_rejected", Some(error.code), None, None);
             return Err(error);
         }
-        if let Some(handler) = &self.close_reply_handler
-            && let Err(error) = handler(request.id, request.allow)
-        {
-            self.record_diagnostic(
-                "close_reply_handler_failed",
-                Some(error.code),
-                None,
-                Some(request.id),
-            );
-            return Err(error);
+        if let Some(handler) = &self.close_reply_handler {
+            if let Err(error) = handler(request.id, request.allow) {
+                self.record_diagnostic(
+                    "close_reply_handler_failed",
+                    Some(error.code),
+                    None,
+                    Some(request.id),
+                );
+                return Err(error);
+            }
         }
         self.pending_close_id = None;
         self.record_diagnostic("host_close_reply", None, None, Some(request.id));

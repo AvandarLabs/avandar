@@ -68,8 +68,7 @@ impl EventReconciler {
     pub const fn apply_snapshot(&mut self, snapshot: &HostSnapshot) {
         if snapshot.seq >= self.last_seq {
             self.last_seq = snapshot.seq;
-            if let Some(target_seq) = self.resnapshot_target_seq
-                && snapshot.seq >= target_seq
+            if matches!(self.resnapshot_target_seq, Some(target_seq) if snapshot.seq >= target_seq)
             {
                 self.resnapshot_target_seq = None;
             }

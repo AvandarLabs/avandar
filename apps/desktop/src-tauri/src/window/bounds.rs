@@ -430,9 +430,7 @@ impl Drop for DebouncedGeometryWriter {
             guard.stopped = true;
             condvar.notify_all();
         }
-        if let Ok(mut worker_guard) = self.worker.lock()
-            && let Some(handle) = worker_guard.take()
-        {
+        if let Some(handle) = self.worker.lock().ok().and_then(|mut guard| guard.take()) {
             let _ = handle.join();
         }
     }
@@ -542,8 +540,8 @@ pub fn collect_available_work_areas<R: Runtime>(window: &WebviewWindow<R>) -> Ve
 
     if let Ok(monitors) = window.available_monitors() {
         for monitor in &monitors {
-            if let Some(rect) = monitor_work_area_to_rect(monitor)
-                && !areas.contains(&rect)
+            if let Some(rect) =
+                monitor_work_area_to_rect(monitor).filter(|rect| !areas.contains(rect))
             {
                 areas.push(rect);
             }
