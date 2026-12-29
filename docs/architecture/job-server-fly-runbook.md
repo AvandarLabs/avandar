@@ -564,21 +564,52 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 8. **Live wake-from-stopped and idle-stop acceptance (required in staging
    before production).**
 
-   a. Before the idle cycle starts, record `CYCLE_START_UTC` in your shell so
-      the verifier inspects only the current cycle:
+   a. First ensure the machine is `stopped` before capturing `CYCLE_START_UTC`,
+      because a machine still `started` from step 5 or step 6 already began its
+      cycle before the baseline. Set `MACHINE_ID` from
+      `fly machine list --app "$FLY_APP_NAME"`, inspect
+      `fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json` (or
+      `fly status`), and if it is still `started`, either wait for it to idle
+      out or let the block below stop it cleanly with `--wait-timeout 60s`.
+      Once `stopped`, record `CYCLE_START_UTC` in your shell and start one
+      controlled cycle with `fly machine start --wait`:
 
       ```bash
-      CYCLE_START_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      (
+        set -eu
+        : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+        : "${MACHINE_ID:?Set MACHINE_ID from fly machine list}"
+        status_json="$(fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json)"
+        machine_state="$(printf '%s' "$status_json" | node -e '
+          const fs = require("node:fs");
+          const status = JSON.parse(fs.readFileSync(0, "utf8"));
+          if (status === null || typeof status !== "object" || typeof status.state !== "string") {
+            console.error("Expected machine status JSON with string state.");
+            process.exit(1);
+          }
+          console.log(status.state);
+        ')"
+        if [ "$machine_state" = "started" ]; then
+          fly machine stop "$MACHINE_ID" --app "$FLY_APP_NAME" --wait-timeout 60s
+          sleep 1
+        elif [ "$machine_state" != "stopped" ]; then
+          printf 'Expected machine state stopped or started, got: %s\n' "$machine_state" >&2
+          exit 1
+        fi
+      ) &&
+        CYCLE_START_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)" &&
+        fly machine start "$MACHINE_ID" --app "$FLY_APP_NAME" --wait
       ```
 
       Wait roughly 6 minutes (longer than the 5-minute
-      `JOB_SERVER_IDLE_EXIT_MS`) with no queued jobs. Set `MACHINE_ID` from
-      `fly machine list --app "$FLY_APP_NAME"`, then verify the machine stopped
-      cleanly in this cycle with zero restarts, clean exit metadata (exit code
-      `0`, no signals, no OOM kill, no requested stop), an app idle shutdown
-      log, and zero error-level app runtime logs (a broken `claimNext` RPC
-      still logs an error and exits `0` on idle, and an HTTP close failure logs
-      an error after `"Shutting down."` and exits `1`):
+      `JOB_SERVER_IDLE_EXIT_MS`) with no queued jobs, then verify this single
+      post-baseline cycle stopped cleanly with zero restarts, clean exit
+      metadata (exit code `0`, no signals, no OOM kill, no requested stop), an
+      app idle shutdown log, and zero error-level app runtime logs (a broken
+      `claimNext` RPC still logs an error and exits `0` on idle, and an HTTP
+      close failure logs an error after `"Shutting down."` and exits `1`).
+      Passing this check proves a clean idle stop and leaves the machine
+      naturally `stopped` for step 8b:
 
       ```bash
       (
@@ -599,14 +630,31 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       )
       ```
 
-   b. **Do not prewarm `/healthz`.** Local checks do not prove Fly cold-start
-      latency: live staging step 8b (against an un-prewarmed stopped machine) is
-      required before production rollout. First capture a fresh
-      `CYCLE_START_UTC` in your shell right before sending the cold wake so
-      step 8d scopes its verification strictly to this wake-and-idle cycle:
+   b. **Do not prewarm `/healthz` and do not run `fly machine start`.** Keep
+      steps 8b through 8d strictly separate from step 8a, starting from the
+      naturally `stopped` state left by step 8a. Local checks do not prove Fly
+      cold-start latency: live staging step 8b (against an un-prewarmed
+      `stopped` machine) is required before production rollout. First confirm
+      the machine is `stopped` and capture a fresh `CYCLE_START_UTC` in your
+      shell right before sending the cold wake so step 8d scopes its
+      verification strictly to this wake-and-idle cycle:
 
       ```bash
-      CYCLE_START_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      (
+        set -eu
+        : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+        : "${MACHINE_ID:?Set MACHINE_ID from fly machine list}"
+        status_json="$(fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json)"
+        printf '%s' "$status_json" | node -e '
+          const fs = require("node:fs");
+          const status = JSON.parse(fs.readFileSync(0, "utf8"));
+          if (status === null || typeof status !== "object" || status.state !== "stopped") {
+            console.error(`Expected stopped machine before cold wake, got: ${String(status?.state ?? "unknown")}`);
+            process.exit(1);
+          }
+        '
+      ) &&
+        CYCLE_START_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
       ```
 
       Then send a real signed-in `POST /functions/v1/jobs/wake` request
@@ -658,8 +706,9 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 
    d. Wait roughly 6 minutes again with no queued work, then re-run the step 8a
       `verify-idle-acceptance.mjs` check (using the `CYCLE_START_UTC` captured
-      right before step 8b) to confirm the machine returned cleanly to `stopped`
-      with `"Shutting down."` `"reason":"idle"` and zero errors in this cycle.
+      right before step 8b) to confirm this single post-baseline cycle returned
+      cleanly to `stopped` with `"Shutting down."` `"reason":"idle"` and zero
+      errors.
 
    e. **Redeploy-while-stopped check (separate from step 8b):** While the
       machine is `stopped`, run `pnpm deploy:job-server "$ENVIRONMENT"` from a

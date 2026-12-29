@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Read-only verifier for Fly machine status and logs JSON files produced during
- * idle-stop acceptance checks. Validates the latest start-to-exit cycle at or
+ * idle-stop acceptance checks. Validates a single start-to-exit cycle at or
  * after `--since`, enforcing clean exit metadata and app idle shutdown logs.
  */
 import { readFileSync } from "node:fs";
@@ -67,16 +67,67 @@ function _parseCliArgs(argv) {
   return { statusPath, logsPath, sinceMs: _parseSinceMs(values.since) };
 }
 
+function _normalizeSignal({ raw, field }) {
+  if (raw === undefined || raw === 0 || raw === -1) {
+    return 0;
+  }
+  if (typeof raw === "number" && Number.isSafeInteger(raw) && raw > 0) {
+    return raw;
+  }
+  throw new Error(`Malformed ${field} in exit_event: ${String(raw)}`);
+}
+
+function _normalizeExitCode({ raw, field }) {
+  if (raw === undefined) {
+    return 0;
+  }
+  if (typeof raw === "number" && Number.isSafeInteger(raw)) {
+    return raw;
+  }
+  throw new Error(`Malformed ${field} in exit_event: ${String(raw)}`);
+}
+
+function _normalizeBool({ raw, field }) {
+  if (raw === undefined) {
+    return false;
+  }
+  if (typeof raw === "boolean") {
+    return raw;
+  }
+  throw new Error(`Malformed ${field} in exit_event: ${String(raw)}`);
+}
+
 function _normalizeExitEvent(raw) {
   return {
-    exit_code: raw.exit_code ?? 0,
-    guest_exit_code: raw.guest_exit_code ?? 0,
-    guest_signal: raw.guest_signal ?? 0,
-    signal: raw.signal ?? 0,
-    oom_killed: raw.oom_killed ?? false,
-    requested_stop: raw.requested_stop ?? false,
-    restarting: raw.restarting ?? false,
+    exit_code: _normalizeExitCode({ raw: raw.exit_code, field: "exit_code" }),
+    guest_exit_code: _normalizeExitCode({
+      raw: raw.guest_exit_code,
+      field: "guest_exit_code",
+    }),
+    guest_signal: _normalizeSignal({
+      raw: raw.guest_signal,
+      field: "guest_signal",
+    }),
+    signal: _normalizeSignal({ raw: raw.signal, field: "signal" }),
+    oom_killed: _normalizeBool({ raw: raw.oom_killed, field: "oom_killed" }),
+    requested_stop: _normalizeBool({
+      raw: raw.requested_stop,
+      field: "requested_stop",
+    }),
+    restarting: _normalizeBool({ raw: raw.restarting, field: "restarting" }),
   };
+}
+
+function _isUncleanExit(exitData) {
+  return (
+    exitData.exit_code !== 0 ||
+    exitData.guest_exit_code !== 0 ||
+    exitData.guest_signal !== 0 ||
+    exitData.signal !== 0 ||
+    exitData.oom_killed !== false ||
+    exitData.requested_stop !== false ||
+    exitData.restarting !== false
+  );
 }
 
 function _validateExitEvent(exitEvent) {
@@ -89,9 +140,11 @@ function _validateExitEvent(exitEvent) {
   if (monitorExit === undefined && directExit === undefined) {
     throw new Error("Missing exit_event payload on machine exit event.");
   }
-  if (monitorExit !== undefined && directExit !== undefined) {
-    const normMonitor = _normalizeExitEvent(monitorExit);
-    const normDirect = _normalizeExitEvent(directExit);
+  const normMonitor =
+    monitorExit !== undefined ? _normalizeExitEvent(monitorExit) : undefined;
+  const normDirect =
+    directExit !== undefined ? _normalizeExitEvent(directExit) : undefined;
+  if (normMonitor !== undefined && normDirect !== undefined) {
     const disagrees = EXIT_FIELDS.some((field) => {
       return normMonitor[field] !== normDirect[field];
     });
@@ -101,32 +154,25 @@ function _validateExitEvent(exitEvent) {
       );
     }
   }
-  const resolved = _normalizeExitEvent(monitorExit ?? directExit);
-  const unclean =
-    resolved.exit_code !== 0 ||
-    resolved.guest_exit_code !== 0 ||
-    resolved.guest_signal !== 0 ||
-    resolved.signal !== 0 ||
-    resolved.oom_killed !== false ||
-    resolved.requested_stop !== false ||
-    resolved.restarting !== false;
-  if (unclean) {
-    throw new Error(`Unclean machine exit: ${JSON.stringify(resolved)}`);
+  const finalExit = normMonitor ?? normDirect;
+  if (_isUncleanExit(finalExit)) {
+    throw new Error(`Unclean machine exit: ${JSON.stringify(finalExit)}`);
   }
 }
 
-function _assertCleanCycleEvents(cycleEvents) {
-  cycleEvents.forEach((ev) => {
+function _assertCleanCycleEvents(recentEvents) {
+  recentEvents.forEach((ev) => {
     if (ev.type === "restart") {
-      throw new Error("Unexpected machine restart event in latest cycle.");
+      throw new Error("Unexpected machine restart event after --since.");
     }
-    const restartCount = _asRecord(ev.request)?.restart_count ?? 0;
+    const rawRestartCount = _asRecord(ev.request)?.restart_count;
     if (
-      typeof restartCount !== "number" ||
-      !Number.isFinite(restartCount) ||
-      restartCount > 0
+      rawRestartCount !== undefined &&
+      (typeof rawRestartCount !== "number" ||
+        !Number.isSafeInteger(rawRestartCount) ||
+        rawRestartCount !== 0)
     ) {
-      throw new Error(`Unexpected restart_count: ${String(restartCount)}`);
+      throw new Error(`Unexpected restart_count: ${String(rawRestartCount)}`);
     }
   });
 }
@@ -152,40 +198,48 @@ function _parseSortedEvents(rawEvents) {
     });
 }
 
-function _findLatestCycle({ status, sinceMs }) {
+function _findSinglePostBaselineCycle({ status, sinceMs }) {
   if (status.state !== "stopped") {
     throw new Error(`Expected stopped state, got: ${String(status.state)}`);
   }
   const recent = _parseSortedEvents(status.events).filter((ev) => {
     return ev.timestamp >= sinceMs;
   });
-  const lastStartIdx = recent.findLastIndex((ev) => ev.type === "start");
-  const lastExitIdx = recent.findLastIndex((ev) => ev.type === "exit");
-  if (lastStartIdx < 0 || lastExitIdx < 0 || lastStartIdx > lastExitIdx) {
+  _assertCleanCycleEvents(recent);
+  const starts = recent.filter((ev) => ev.type === "start");
+  const exits = recent.filter((ev) => ev.type === "exit");
+  if (starts.length !== 1 || exits.length !== 1) {
     throw new Error(
-      "Missing completed start-to-exit cycle at or after --since.",
+      `Expected 1 start and 1 exit at or after --since, got ${starts.length} start(s) and ${exits.length} exit(s).`,
     );
   }
-  const cycleEvents = recent.slice(lastStartIdx, lastExitIdx + 1);
-  _assertCleanCycleEvents(cycleEvents);
-  const startEv = cycleEvents[0];
-  const exitEv = cycleEvents.at(-1);
+  const [startEv] = starts;
+  const [exitEv] = exits;
+  if (startEv.timestamp > exitEv.timestamp) {
+    throw new Error("Machine exit occurred before start after --since.");
+  }
   _validateExitEvent(exitEv);
   return { cycleStartMs: startEv.timestamp, cycleExitMs: exitEv.timestamp };
 }
 
+function _advanceStringChar({ ch, state }) {
+  if (state.esc) {
+    state.esc = false;
+  } else if (ch === "\\") {
+    state.esc = true;
+  } else if (ch === '"') {
+    state.inStr = false;
+  }
+}
+
 function _parseJsonStream(rawText) {
   const items = [];
-  const state = { depth: 0, inStr: false, esc: false, start: -1 };
-  Array.from(rawText).forEach((ch, idx) => {
+  const state = { depth: 0, inStr: false, esc: false, start: -1, offset: 0 };
+  Array.from(rawText).forEach((ch) => {
+    const idx = state.offset;
+    state.offset += ch.length;
     if (state.inStr) {
-      if (state.esc) {
-        state.esc = false;
-      } else if (ch === "\\") {
-        state.esc = true;
-      } else if (ch === '"') {
-        state.inStr = false;
-      }
+      _advanceStringChar({ ch, state });
       return;
     }
     if (ch === '"') {
@@ -199,8 +253,11 @@ function _parseJsonStream(rawText) {
       state.depth += 1;
     } else if (ch === "}") {
       state.depth -= 1;
+      if (state.depth < 0) {
+        throw new Error("Unexpected closing brace in fly logs output.");
+      }
       if (state.depth === 0 && state.start >= 0) {
-        items.push(JSON.parse(rawText.slice(state.start, idx + 1)));
+        items.push(JSON.parse(rawText.slice(state.start, idx + ch.length)));
         state.start = -1;
       }
     }
@@ -244,7 +301,7 @@ function _getLogProvider(entry) {
 }
 
 function _verifyCycleLogs({ entries, sinceMs, cycleStartMs, cycleExitMs }) {
-  const windowStart = Math.max(sinceMs, cycleStartMs - 1000);
+  const idleWindowStart = Math.max(sinceMs, cycleStartMs - 1000);
   const windowEnd = cycleExitMs + 5000;
   let sawIdleShutdown = false;
   entries.forEach((rawEntry) => {
@@ -253,7 +310,7 @@ function _verifyCycleLogs({ entries, sinceMs, cycleStartMs, cycleExitMs }) {
       return;
     }
     const ts = Date.parse(String(entry.timestamp ?? ""));
-    if (!Number.isFinite(ts) || ts < windowStart || ts > windowEnd) {
+    if (!Number.isFinite(ts) || ts < sinceMs || ts > windowEnd) {
       return;
     }
     const provider = _getLogProvider(entry);
@@ -265,7 +322,7 @@ function _verifyCycleLogs({ entries, sinceMs, cycleStartMs, cycleExitMs }) {
         `Error-level Fly app log entry: ${String(entry.message ?? "")}`,
       );
     }
-    if (_inspectAppLogMessage(entry.message)) {
+    if (_inspectAppLogMessage(entry.message) && ts >= idleWindowStart) {
       sawIdleShutdown = true;
     }
   });
@@ -282,7 +339,10 @@ function _main() {
   if (status === undefined) {
     throw new Error("Machine status JSON must be an object.");
   }
-  const { cycleStartMs, cycleExitMs } = _findLatestCycle({ status, sinceMs });
+  const { cycleStartMs, cycleExitMs } = _findSinglePostBaselineCycle({
+    status,
+    sinceMs,
+  });
   const entries = _parseJsonStream(readFileSync(logsPath, "utf8"));
   _verifyCycleLogs({ entries, sinceMs, cycleStartMs, cycleExitMs });
 }
