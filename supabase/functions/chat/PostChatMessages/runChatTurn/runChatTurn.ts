@@ -13,6 +13,7 @@ import {
 import { getLastUserPromptFromMessages } from "@sbfn/chat/PostChatMessages/prompt/getLastUserPromptFromMessages.ts";
 import { makeChatToolConfigFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatToolConfigFromOptions.ts";
 import { makeChatTurnSuffixFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatTurnSuffixFromOptions.ts";
+import { ReplyLanguageRules } from "@sbfn/chat/PostChatMessages/prompt/ReplyLanguageRules/ReplyLanguageRules.ts";
 import { runChatAttemptsWithEscalation } from "@sbfn/chat/PostChatMessages/runChatAttemptsWithEscalation/runChatAttemptsWithEscalation.ts";
 import { buildSqlSystemPrompt } from "@sbfn/chat/utils/buildSqlSystemPrompt/buildSqlSystemPrompt.ts";
 import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
@@ -65,7 +66,7 @@ function _buildSystemContent(
     includeSpatialDocumentation: false,
     includeColumnTypes: formattedMapsText !== undefined,
   });
-  const basePrompt = `${unifiedSystemPrefix}\n\n${sqlSystemPrompt}`;
+  const basePrompt = `${unifiedSystemPrefix}\n\n${ReplyLanguageRules.chat}\n\n${sqlSystemPrompt}`;
   return formattedMapsText
     ? `${basePrompt}\n\n${dashboardMapCapableAddendum}\n\n${formattedMapsText}`
     : basePrompt;

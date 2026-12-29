@@ -1,7 +1,7 @@
 /**
- * Which of the server's own English sentences a hosted turn names for the
- * browser to translate. Mocks only `sendOpenRouterRequest`, so prompt building
- * and parsing run together.
+ * Which language a hosted turn asks the model for, and which of the server's
+ * own English sentences it names for the browser to translate. Mocks only
+ * `sendOpenRouterRequest`, so prompt building and parsing run together.
  */
 import { Model } from "@avandar/models";
 import { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
@@ -82,11 +82,28 @@ async function _runSpanishTurn(context: ChatPageContext.T) {
   });
 }
 
+function _getSystemPrompt(): string {
+  const [request] = sendOpenRouterRequestMock.mock.calls[0]!;
+  return request.requestBody.messages[0]!.content;
+}
+
 beforeEach(() => {
   sendOpenRouterRequestMock.mockReset();
 });
 
 describe("runChatTurn language", () => {
+  it("asks the unified chat to follow the user's last typed message", async () => {
+    _mockReply({ text: "Hay 12 casos." });
+
+    const { result } = await _runSpanishTurn(DATA_EXPLORER);
+
+    expect(_getSystemPrompt()).toContain(
+      "Write in the language of the last message the user typed.",
+    );
+    expect(result.assistantText).toBe("Hay 12 casos.");
+    expect(result.fixedReply).toBeUndefined();
+  });
+
   it.each([
     ["query_not_generated", DATA_EXPLORER, undefined],
     ["case_types_not_created", CASE_MANAGER, undefined],
