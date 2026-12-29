@@ -91,6 +91,34 @@ function _createChannelBridge(): {
   };
 }
 
+function _createEchoBridge(options: {
+  label: string;
+  sendSpy: ReturnType<typeof vi.fn>;
+}): IpcBridge {
+  const { label, sendSpy } = options;
+  const listeners = new Map<string, (msg: unknown) => void>();
+  return {
+    once: (channel, cb, requestId) => {
+      const key = `${channel}:${requestId ?? ""}`;
+      listeners.set(key, cb);
+      return () => {
+        listeners.delete(key);
+      };
+    },
+    send: (channel, message) => {
+      sendSpy(channel, message);
+      const env = message as RequestEnvelope;
+      queueMicrotask(() => {
+        listeners.get(`${channel}.reply:${env.id}`)?.({
+          id: env.id,
+          ok: true,
+          result: { from: label },
+        } satisfies ReplyEnvelope);
+      });
+    },
+  };
+}
+
 describe("callIpc", () => {
   const sendMock = vi.fn();
   const onceMock = vi.fn();
@@ -234,39 +262,12 @@ describe("callIpc", () => {
     );
     const bridgeASend = vi.fn();
     const bridgeBSend = vi.fn();
-    const makeEchoBridge = (
-      label: string,
-      sendSpy: ReturnType<typeof vi.fn>,
-    ) => {
-      const listeners = new Map<string, (msg: unknown) => void>();
-      return {
-        once: (
-          channel: string,
-          cb: (msg: unknown) => void,
-          requestId?: string,
-        ) => {
-          const key = `${channel}:${requestId ?? ""}`;
-          listeners.set(key, cb);
-          return () => {
-            listeners.delete(key);
-          };
-        },
-        send: (channel: string, message: unknown) => {
-          sendSpy(channel, message);
-          const env = message as RequestEnvelope;
-          queueMicrotask(() => {
-            listeners.get(`${channel}.reply:${env.id}`)?.({
-              id: env.id,
-              ok: true,
-              result: { from: label },
-            } satisfies ReplyEnvelope);
-          });
-        },
-      } satisfies IpcBridge;
-    };
 
     const host = globalThis as { electrobun?: unknown };
-    host.electrobun = makeEchoBridge("bridge-a", bridgeASend);
+    host.electrobun = _createEchoBridge({
+      label: "bridge-a",
+      sendSpy: bridgeASend,
+    });
     expect(isIpcBridgeAvailable()).toBe(true);
     await expect(callIpc(contract, { v: 1 })).resolves.toEqual({
       from: "bridge-a",
@@ -287,7 +288,10 @@ describe("callIpc", () => {
     );
     expect(bridgeASend).toHaveBeenCalledTimes(1);
 
-    host.electrobun = makeEchoBridge("bridge-b", bridgeBSend);
+    host.electrobun = _createEchoBridge({
+      label: "bridge-b",
+      sendSpy: bridgeBSend,
+    });
     expect(isIpcBridgeAvailable()).toBe(true);
     await expect(callIpc(contract, { v: 4 })).resolves.toEqual({
       from: "bridge-b",
