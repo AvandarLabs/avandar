@@ -1,0 +1,219 @@
+/*
+ * Cargo dependency graph and text-pattern auditors used by the desktop release
+ * guard to reject driver crates, test markers, ACL leaks, and dev addresses.
+ */
+
+import { access, readFile } from "node:fs/promises";
+
+/** Non-routable RFC 2606 stand-in env vars for local release verification. */
+export const RELEASE_FRONTEND_STANDIN_ENV: Readonly<Record<string, string>> = {
+  VITE_SUPABASE_API_URL: "https://supabase.standin.invalid",
+  VITE_APP_URL: "https://app.standin.invalid/",
+  VITE_SUPABASE_ANON_KEY: "standin-release-check-key",
+  VITE_TURNSTILE_SITE_KEY: "",
+  VITE_GOOGLE_PICKER_API_KEY: "",
+  VITE_GOOGLE_PICKER_APP_ID: "",
+  VITE_OFFLINE_CHAT_MOCK: "",
+  VITE_AVA_DATA_AGENT: "",
+  VITE_FEATURE_FLAGS: "",
+  VITE_HIDE_DEV_TOOLS: "true",
+};
+
+/** Pattern matching test-only bundle identifiers rejected in releases. */
+export const TEST_IDENTIFIER_PATTERN =
+  /(?:^|[.-])(?:test|debug|dev|wdio|driver)(?:$|[.-])/i;
+
+const FORBIDDEN_CRATE_PATTERNS: readonly RegExp[] = [
+  /tauri[-_]plugin[-_]wdio/i,
+  /tauri[-_]driver/i,
+  /\bwdio\b/i,
+  /webdriver/i,
+  /test[-_]?driver/i,
+];
+
+const FORBIDDEN_TEXT_DRIVER_PATTERNS: readonly RegExp[] = [
+  /tauri[-_]plugin[-_]wdio/i,
+  /wdio[-_]webdriver/i,
+  /wdio:(?:default|allow-)/i,
+  /\/wdio\/eval/i,
+  /TAURI_WEBDRIVER_PORT/,
+  /WDIO_EMBEDDED_SERVER/,
+  /__WDIO__/,
+  /wdioTauri/,
+  /__wdio_mocks__/,
+  /__wdio_element_events/,
+  /avandar-driver:/,
+];
+
+const FORBIDDEN_DEV_ADDRESS_PATTERNS: readonly RegExp[] = [
+  /"devUrl"\s*:\s*"[^"]+"/i,
+  /\bdevUrl\b\s*[:=]\s*["'`][^"'`]+["'`]/i,
+  /(?:https?|wss?):\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?(?:[/?#"'\s]|$)/i,
+  /(?:https?|wss?):\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.local(?::\d+)?(?:[/?#"'\s]|$)/i,
+  /(?<![a-z0-9.-])(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]):\d+/i,
+];
+
+const FORBIDDEN_ACL_HOST_PATTERNS: readonly RegExp[] = [
+  /(?<!tauri\.|ipc\.|asset\.)\blocalhost\b/i,
+  /\b127\.0\.0\.1\b/,
+  /\b0\.0\.0\.0\b/,
+  /\[?::1\]?/,
+  /[a-z0-9-]+\.local\b/i,
+];
+
+function _isForbiddenCrateName(crateName: string): boolean {
+  return FORBIDDEN_CRATE_PATTERNS.some((pattern) => {
+    return pattern.test(crateName);
+  });
+}
+
+function _extractResolveNodeIds(resolveValue: unknown): string[] {
+  if (
+    typeof resolveValue !== "object" ||
+    resolveValue === null ||
+    Array.isArray(resolveValue)
+  ) {
+    return [];
+  }
+  const nodes = (resolveValue as Record<string, unknown>).nodes;
+  if (!Array.isArray(nodes)) {
+    return [];
+  }
+  return nodes.flatMap((node) => {
+    if (typeof node !== "object" || node === null || Array.isArray(node)) {
+      return [];
+    }
+    const nodeId = (node as Record<string, unknown>).id;
+    return typeof nodeId === "string" ? [nodeId] : [];
+  });
+}
+
+function _inspectCargoMetadataJson(rawJson: string): string[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return ["missing or malformed Cargo graph JSON evidence"];
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return ["missing Cargo graph object evidence"];
+  }
+  const record = parsed as Record<string, unknown>;
+  const packages = record.packages;
+  if (!Array.isArray(packages) || packages.length === 0) {
+    return ["missing resolved packages in Cargo graph evidence"];
+  }
+  const packageNames = packages.flatMap((entry) => {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      return [];
+    }
+    const name = (entry as Record<string, unknown>).name;
+    return typeof name === "string" && name.length > 0 ? [name] : [];
+  });
+  if (packageNames.length === 0) {
+    return ["missing named packages in Cargo graph evidence"];
+  }
+  const allCrateRefs = [
+    ...new Set([...packageNames, ..._extractResolveNodeIds(record.resolve)]),
+  ];
+  return allCrateRefs
+    .filter((crateRef) => {
+      return _isForbiddenCrateName(crateRef);
+    })
+    .map((crateRef) => {
+      return `forbidden test driver crate in Cargo graph: ${crateRef}`;
+    });
+}
+
+function _inspectCargoTreeText(rawTree: string): string[] {
+  const lines = rawTree
+    .split(/\r?\n/)
+    .map((line) => {
+      return line.trim();
+    })
+    .filter((line) => {
+      return line.length > 0;
+    });
+  const hasCrateVersion = lines.some((line) => {
+    return /\bv\d+\.\d+\.\d+\b/.test(line);
+  });
+  if (!hasCrateVersion) {
+    return ["missing valid cargo tree evidence"];
+  }
+  return lines
+    .filter((line) => {
+      return _isForbiddenCrateName(line);
+    })
+    .map((line) => {
+      return `forbidden test driver crate in Cargo tree: ${line}`;
+    });
+}
+
+async function _loadGraphEvidence(
+  graphInput: string,
+): Promise<{ content: string } | { violation: string }> {
+  const trimmed = graphInput.trim();
+  if (trimmed.length === 0) {
+    return { violation: "missing Cargo graph evidence" };
+  }
+  const looksLikeInlineContent =
+    trimmed.startsWith("{") || trimmed.includes("\n");
+  if (looksLikeInlineContent) {
+    return { content: trimmed };
+  }
+  try {
+    await access(trimmed);
+    const fileContent = (await readFile(trimmed, "utf8")).trim();
+    if (fileContent.length === 0) {
+      return { violation: `missing Cargo graph contents in ${trimmed}` };
+    }
+    return { content: fileContent };
+  } catch {
+    if (/\bv\d+\.\d+\.\d+\b/.test(trimmed)) {
+      return { content: trimmed };
+    }
+    return { violation: `missing Cargo graph file: ${trimmed}` };
+  }
+}
+
+/** Audits `cargo metadata` JSON or `cargo tree` text for driver crates. */
+export async function inspectCargoGraph(graph: string): Promise<string[]> {
+  const loaded = await _loadGraphEvidence(graph);
+  if ("violation" in loaded) {
+    return [loaded.violation];
+  }
+  if (loaded.content.startsWith("{")) {
+    return _inspectCargoMetadataJson(loaded.content);
+  }
+  return _inspectCargoTreeText(loaded.content);
+}
+
+/** Scans text content for driver markers, ACL leaks, and dev addresses. */
+export function inspectTextForForbiddenPatterns(
+  options: Readonly<{
+    label: string;
+    content: string;
+    isAclFile: boolean;
+  }>,
+): string[] {
+  const driverViolations = FORBIDDEN_TEXT_DRIVER_PATTERNS.filter((pattern) => {
+    return pattern.test(options.content);
+  }).map((pattern) => {
+    return `forbidden test driver marker (${pattern.source}) in ${options.label}`;
+  });
+  const devAddressViolations = FORBIDDEN_DEV_ADDRESS_PATTERNS.filter(
+    (pattern) => {
+      return pattern.test(options.content);
+    },
+  ).map((pattern) => {
+    return `forbidden development address (${pattern.source}) in ${options.label}`;
+  });
+  const aclViolations = options.isAclFile
+    ? FORBIDDEN_ACL_HOST_PATTERNS.filter((pattern) => {
+        return pattern.test(options.content);
+      }).map((pattern) => {
+        return `forbidden development address host in ACL ${options.label}: ${pattern.source}`;
+      })
+    : [];
+  return [...driverViolations, ...devAddressViolations, ...aclViolations];
+}

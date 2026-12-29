@@ -1,0 +1,351 @@
+import { realpathSync } from "node:fs";
+import { access, readdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+  assertLipoArchsMatchTarget,
+  cacheKey,
+  collectDriverCacheInputs,
+  getMacArchFromTarget,
+  parseBuildDriverCliArgs,
+  verifyExecutableLipoArch,
+} from "./driverCacheHelpers";
+import {
+  copyHostTreeForStage,
+  getDriverStagePaths,
+  runCheckedCommand,
+} from "./driverFileHelpers";
+import {
+  DRIVER_FRONTEND_STANDIN_ENV,
+  makeStandinProcessEnv,
+  patchCapabilityForDriver,
+  patchCargoManifestForDriver,
+  patchLibRsForDriver,
+  patchTauriConfigForDriver,
+} from "./driverStageHelpers";
+import type {
+  CollectCacheInputsOptions,
+  DriverCacheInputs,
+} from "./driverCacheHelpers";
+import type { DriverStagePaths } from "./driverFileHelpers";
+import type {
+  DriverBuildFlavor,
+  DriverTargetTriple,
+  StagedTauriConfigResult,
+} from "./driverStageHelpers";
+
+export {
+  assertLipoArchsMatchTarget,
+  cacheKey,
+  collectDriverCacheInputs,
+  getMacArchFromTarget,
+  parseBuildDriverCliArgs,
+};
+export type {
+  CollectCacheInputsOptions,
+  DriverBuildFlavor,
+  DriverCacheInputs,
+  DriverTargetTriple,
+};
+
+/** Options controlling a staged desktop driver build. */
+export type BuildDriverOptions = {
+  flavor?: DriverBuildFlavor;
+  forceRebuild?: boolean;
+  repoRoot?: string;
+};
+
+type CachedDriverMetadata = {
+  cacheKey: string;
+  executablePath: string;
+  target: DriverTargetTriple;
+  flavor: DriverBuildFlavor;
+};
+
+function _getDefaultRepoRoot(): string {
+  const currentFileDir = dirname(fileURLToPath(import.meta.url));
+  return resolve(currentFileDir, "../../../..");
+}
+
+function _isDirectCliExecution(): boolean {
+  const invokedPath = process.argv[1];
+  if (invokedPath === undefined || invokedPath.length === 0) {
+    return false;
+  }
+  try {
+    return (
+      realpathSync(fileURLToPath(import.meta.url)) === realpathSync(invokedPath)
+    );
+  } catch {
+    return import.meta.url === pathToFileURL(resolve(invokedPath)).href;
+  }
+}
+
+async function _readCachedExecutableIfValid(
+  options: Readonly<{
+    cacheMetaPath: string;
+    expectedKey: string;
+    target: DriverTargetTriple;
+    flavor: DriverBuildFlavor;
+  }>,
+): Promise<string | undefined> {
+  try {
+    const raw = await readFile(options.cacheMetaPath, "utf8");
+    const parsed = JSON.parse(raw) as Partial<CachedDriverMetadata>;
+    if (
+      parsed.cacheKey !== options.expectedKey ||
+      parsed.target !== options.target ||
+      parsed.flavor !== options.flavor ||
+      typeof parsed.executablePath !== "string" ||
+      parsed.executablePath.length === 0
+    ) {
+      return undefined;
+    }
+    await access(parsed.executablePath);
+    await verifyExecutableLipoArch({
+      target: options.target,
+      executablePath: parsed.executablePath,
+    });
+    return parsed.executablePath;
+  } catch {
+    return undefined;
+  }
+}
+
+async function _findBuiltAppExecutable(
+  options: Readonly<{
+    cargoTargetDir: string;
+    target: DriverTargetTriple;
+  }>,
+): Promise<string> {
+  const macOsBundleDir = resolve(
+    options.cargoTargetDir,
+    options.target,
+    "debug/bundle/macos",
+  );
+  const entries = await readdir(macOsBundleDir, { withFileTypes: true });
+  const appBundles = entries.filter((entry) => {
+    return entry.isDirectory() && entry.name.endsWith(".app");
+  });
+  if (appBundles.length !== 1) {
+    throw new Error(
+      `Expected one staged .app bundle in ${macOsBundleDir}, found ${appBundles.length}`,
+    );
+  }
+  const bundlePath = join(macOsBundleDir, appBundles[0].name);
+  const plist = await readFile(join(bundlePath, "Contents/Info.plist"), "utf8");
+  const execMatch =
+    /<key>CFBundleExecutable<\/key>\s*<string>([^<]+)<\/string>/.exec(plist);
+  if (execMatch === null || execMatch[1].trim().length === 0) {
+    throw new Error(
+      `Staged bundle Info.plist is missing CFBundleExecutable in ${bundlePath}`,
+    );
+  }
+  const executablePath = resolve(
+    bundlePath,
+    "Contents/MacOS",
+    execMatch[1].trim(),
+  );
+  await access(executablePath);
+  return executablePath;
+}
+
+async function _applyStagedPatches(
+  options: Readonly<{
+    paths: Readonly<DriverStagePaths>;
+    stagedConfig: Readonly<StagedTauriConfigResult>;
+    flavor: DriverBuildFlavor;
+  }>,
+): Promise<void> {
+  const { stageSrcTauriDir } = options.paths;
+  const manifestPath = join(stageSrcTauriDir, "Cargo.toml");
+  const libRsPath = join(stageSrcTauriDir, "src/lib.rs");
+  const tauriConfigPath = join(stageSrcTauriDir, "tauri.conf.json");
+  const [manifestToml, libRsSource] = await Promise.all([
+    readFile(manifestPath, "utf8"),
+    readFile(libRsPath, "utf8"),
+  ]);
+  await Promise.all([
+    writeFile(manifestPath, patchCargoManifestForDriver(manifestToml), "utf8"),
+    writeFile(
+      libRsPath,
+      patchLibRsForDriver({ libRsSource, flavor: options.flavor }),
+      "utf8",
+    ),
+    writeFile(tauriConfigPath, options.stagedConfig.configJson, "utf8"),
+  ]);
+  const capNames =
+    options.stagedConfig.capabilityNames.length > 0
+      ? options.stagedConfig.capabilityNames
+      : ["main"];
+  const capDir = join(stageSrcTauriDir, "capabilities");
+  await Promise.all(
+    capNames.map(async (capabilityName) => {
+      const capPath = join(capDir, `${capabilityName}.json`);
+      const rawCap = await readFile(capPath, "utf8");
+      await writeFile(capPath, patchCapabilityForDriver(rawCap), "utf8");
+    }),
+  );
+}
+
+async function _compileStagedDriverBundle(
+  options: Readonly<{
+    paths: Readonly<DriverStagePaths>;
+    stagedConfig: Readonly<StagedTauriConfigResult>;
+    standinEnv: NodeJS.ProcessEnv;
+    target: DriverTargetTriple;
+    flavor: DriverBuildFlavor;
+  }>,
+): Promise<string> {
+  await copyHostTreeForStage({
+    hostSrcTauriDir: options.paths.hostSrcTauriDir,
+    stageSrcTauriDir: options.paths.stageSrcTauriDir,
+  });
+  await _applyStagedPatches({
+    paths: options.paths,
+    stagedConfig: options.stagedConfig,
+    flavor: options.flavor,
+  });
+  const tauriBin = resolve(options.paths.desktopDir, "node_modules/.bin/tauri");
+  await runCheckedCommand({
+    command: tauriBin,
+    args: [
+      "build",
+      "--debug",
+      "--target",
+      options.target,
+      "--bundles",
+      "app",
+      "--no-sign",
+    ],
+    cwd: options.paths.stageProjectDir,
+    env: {
+      ...options.standinEnv,
+      CARGO_TARGET_DIR: options.paths.cargoTargetDir,
+    },
+  });
+  const executablePath = await _findBuiltAppExecutable({
+    cargoTargetDir: options.paths.cargoTargetDir,
+    target: options.target,
+  });
+  await verifyExecutableLipoArch({
+    target: options.target,
+    executablePath,
+  });
+  return executablePath;
+}
+
+async function _prepareFrontendAndCacheKey(
+  options: Readonly<{
+    paths: Readonly<DriverStagePaths>;
+    repoRoot: string;
+    target: DriverTargetTriple;
+    flavor: DriverBuildFlavor;
+    standinEnv: NodeJS.ProcessEnv;
+  }>,
+): Promise<{
+  stagedConfig: StagedTauriConfigResult;
+  expectedKey: string;
+}> {
+  const hostConfigJson = await readFile(
+    join(options.paths.hostSrcTauriDir, "tauri.conf.json"),
+    "utf8",
+  );
+  const stagedConfig = patchTauriConfigForDriver({
+    hostConfigJson,
+    hostSrcTauriDir: options.paths.hostSrcTauriDir,
+    stagedSrcTauriDir: options.paths.stageSrcTauriDir,
+    flavor: options.flavor,
+  });
+  if (stagedConfig.beforeBuildCommand.length > 0) {
+    await runCheckedCommand({
+      command: stagedConfig.beforeBuildCommand,
+      args: [],
+      cwd: options.paths.hostSrcTauriDir,
+      env: options.standinEnv,
+      useShell: true,
+    });
+  }
+  const cacheInputs = await collectDriverCacheInputs({
+    repoRoot: options.repoRoot,
+    target: options.target,
+    flavor: options.flavor,
+    frontendDistDir: stagedConfig.resolvedFrontendDist,
+  });
+  return { stagedConfig, expectedKey: cacheKey(cacheInputs) };
+}
+
+async function _runCliFromArgv(argv: readonly string[]): Promise<void> {
+  const parsedArgs = parseBuildDriverCliArgs(argv);
+  const executablePath = await buildDriver(parsedArgs.target, {
+    flavor: parsedArgs.flavor,
+    forceRebuild: parsedArgs.forceRebuild,
+  });
+  process.stdout.write(`${executablePath}\n`);
+}
+
+/**
+ * Stages the real desktop host crate in a gitignored directory, injects only
+ * the embedded WebDriver plugin and test ACL into the staged copy, builds a
+ * debug `.app` with packaged frontend assets and no dev server, verifies the
+ * binary architecture with `lipo -archs`, and returns the executable path.
+ *
+ * Used by the `driver:build` CLI and desktop WebdriverIO launch runners so the
+ * checked-in `apps/desktop/src-tauri` release tree stays unmodified.
+ */
+export async function buildDriver(
+  target: string,
+  options: Readonly<BuildDriverOptions> = {},
+): Promise<string> {
+  getMacArchFromTarget(target);
+  const typedTarget = target as DriverTargetTriple;
+  const flavor = options.flavor ?? "driver";
+  const repoRoot = options.repoRoot ?? _getDefaultRepoRoot();
+  const paths = getDriverStagePaths({ repoRoot, target: typedTarget, flavor });
+  const standinEnv = makeStandinProcessEnv(DRIVER_FRONTEND_STANDIN_ENV);
+  const { stagedConfig, expectedKey } = await _prepareFrontendAndCacheKey({
+    paths,
+    repoRoot,
+    target: typedTarget,
+    flavor,
+    standinEnv,
+  });
+  if (options.forceRebuild !== true) {
+    const cachedExecutable = await _readCachedExecutableIfValid({
+      cacheMetaPath: paths.cacheMetaPath,
+      expectedKey,
+      target: typedTarget,
+      flavor,
+    });
+    if (cachedExecutable !== undefined) {
+      return cachedExecutable;
+    }
+  }
+  const executablePath = await _compileStagedDriverBundle({
+    paths,
+    stagedConfig,
+    standinEnv,
+    target: typedTarget,
+    flavor,
+  });
+  const metadata: CachedDriverMetadata = {
+    cacheKey: expectedKey,
+    executablePath,
+    target: typedTarget,
+    flavor,
+  };
+  await writeFile(
+    paths.cacheMetaPath,
+    `${JSON.stringify(metadata, undefined, 2)}\n`,
+    "utf8",
+  );
+  return executablePath;
+}
+
+if (_isDirectCliExecution()) {
+  _runCliFromArgv(process.argv.slice(2)).catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`${message}\n`);
+    process.exitCode = 1;
+  });
+}

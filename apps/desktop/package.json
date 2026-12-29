@@ -15,7 +15,8 @@
     "cargo:check": "cargo check --manifest-path src-tauri/Cargo.toml --all-targets",
     "cargo:fmt": "cargo fmt --manifest-path src-tauri/Cargo.toml --check",
     "cargo:test": "cargo test --manifest-path src-tauri/Cargo.toml",
-    "cargo:clippy": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings"
+    "cargo:clippy": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
+    "driver:build": "tsx scripts/driver/buildDriver.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "catalog:",
@@ -24,8 +25,16 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.11.4",
+    "@wdio/cli": "9.31.9",
+    "@wdio/globals": "9.31.3",
+    "@wdio/local-runner": "9.31.9",
+    "@wdio/mocha-framework": "9.31.9",
+    "@wdio/spec-reporter": "9.31.2",
+    "@wdio/tauri-service": "1.5.1",
+    "tsx": "4.23.16",
     "typescript": "catalog:",
     "vitest": "catalog:",
+    "webdriverio": "9.31.9",
     "yaml": "2.9.0"
   },
   "engines": {

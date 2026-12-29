@@ -1,0 +1,285 @@
+/*
+ * Pure staging transforms and safe stand-in environment helpers for isolated
+ * desktop driver builds.
+ */
+
+import { relative, resolve } from "node:path";
+
+/** Supported macOS Rust target triples for the desktop driver build. */
+export type DriverTargetTriple =
+  | "aarch64-apple-darwin"
+  | "x86_64-apple-darwin";
+
+/** Supported staged build flavors for the desktop test driver. */
+export type DriverBuildFlavor = "driver" | "driver-crash";
+
+/** Result of transforming the host Tauri config for a staged driver build. */
+export type StagedTauriConfigResult = {
+  configJson: string;
+  beforeBuildCommand: string;
+  resolvedFrontendDist: string;
+  capabilityNames: string[];
+};
+
+/** Embedded WebDriver plugin crate added only to the staged Cargo manifest. */
+export const DRIVER_CRATE_NAME = "tauri-plugin-wdio-webdriver";
+
+/** Exact crate version pinned in the staged Cargo manifest. */
+export const DRIVER_CRATE_VERSION = "=1.5.1";
+
+/** Capability permission appended only to staged test capabilities. */
+export const DRIVER_ACL_PERMISSION = "wdio-webdriver:default";
+
+/** Single builder expression replaced in the staged `src/lib.rs` copy. */
+export const DRIVER_BUILDER_ANCHOR = "tauri::Builder::default()";
+
+/** Loopback stand-in Vite env preventing driver builds from reaching prod. */
+export const DRIVER_FRONTEND_STANDIN_ENV: Readonly<Record<string, string>> = {
+  VITE_SUPABASE_API_URL: "http://127.0.0.1:1",
+  VITE_APP_URL: "http://127.0.0.1:1/",
+  VITE_SUPABASE_ANON_KEY: "standin-local-test-key",
+  VITE_TURNSTILE_SITE_KEY: "",
+  VITE_GOOGLE_PICKER_API_KEY: "",
+  VITE_GOOGLE_PICKER_APP_ID: "",
+  VITE_OFFLINE_CHAT_MOCK: "true",
+  VITE_AVA_DATA_AGENT: "",
+  VITE_FEATURE_FLAGS: "",
+  VITE_HIDE_DEV_TOOLS: "true",
+};
+
+const RUST_TOKEN_PATTERN =
+  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|tauri::Builder::default\(\)/g;
+
+function _toRecord(
+  options: Readonly<{ value: unknown; label: string }>,
+): Record<string, unknown> {
+  if (
+    typeof options.value !== "object" ||
+    options.value === null ||
+    Array.isArray(options.value)
+  ) {
+    throw new Error(`${options.label} must be a JSON object`);
+  }
+  return options.value as Record<string, unknown>;
+}
+
+function _toOptionalRecord(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return {};
+  }
+  return value as Record<string, unknown>;
+}
+
+function _buildDriverAnchorSnippet(flavor: DriverBuildFlavor): string {
+  if (flavor === "driver-crash") {
+    return [
+      "{",
+      "    let builder = tauri::Builder::default()",
+      "        .plugin(tauri_plugin_wdio_webdriver::init());",
+      "    if std::process::id() != 0 {",
+      '        eprintln!("avandar-driver: injected startup crash");',
+      "        std::process::exit(42);",
+      "    }",
+      "    builder",
+      "}",
+    ].join("\n");
+  }
+  return [
+    "{",
+    "    let builder = tauri::Builder::default();",
+    '    if std::env::var_os("TAURI_WEBDRIVER_PORT").is_some() {',
+    "        builder.plugin(tauri_plugin_wdio_webdriver::init())",
+    "    } else {",
+    "        builder",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+function _getCapabilityNamesFromConfig(
+  appConfig: Readonly<Record<string, unknown>>,
+): string[] {
+  const security = _toOptionalRecord(appConfig.security);
+  const rawCapabilities = security.capabilities;
+  if (!Array.isArray(rawCapabilities)) {
+    return [];
+  }
+  return rawCapabilities.filter((entry): entry is string => {
+    return typeof entry === "string" && entry.length > 0;
+  });
+}
+
+function _getStagedVersionValue(
+  options: Readonly<{
+    version: unknown;
+    hostSrcTauriDir: string;
+    stagedSrcTauriDir: string;
+  }>,
+): unknown {
+  if (
+    typeof options.version === "string" &&
+    options.version.endsWith(".json")
+  ) {
+    return relative(
+      options.stagedSrcTauriDir,
+      resolve(options.hostSrcTauriDir, options.version),
+    );
+  }
+  return options.version;
+}
+
+/** Builds a child env stripping ambient `VITE_*` and applying overrides. */
+export function makeStandinProcessEnv(
+  overrides: Readonly<Record<string, string>>,
+): NodeJS.ProcessEnv {
+  const sanitizedEntries = Object.entries(process.env).filter(([key]) => {
+    return !key.startsWith("VITE_");
+  });
+  return {
+    ...Object.fromEntries(sanitizedEntries),
+    ...overrides,
+  };
+}
+
+/** Derives a staged `Cargo.toml` pinning the embedded WebDriver plugin. */
+export function patchCargoManifestForDriver(manifestToml: string): string {
+  if (manifestToml.includes(DRIVER_CRATE_NAME)) {
+    throw new Error(
+      `Host Cargo.toml must not already contain ${DRIVER_CRATE_NAME}`,
+    );
+  }
+  const depsHeaderPattern = /^\[dependencies\]\s*$/m;
+  const match = depsHeaderPattern.exec(manifestToml);
+  if (match === null || match.index === undefined) {
+    throw new Error("Host Cargo.toml is missing a [dependencies] section");
+  }
+  const insertAt = match.index + match[0].length;
+  const pinnedLine = `\n${DRIVER_CRATE_NAME} = "${DRIVER_CRATE_VERSION}"`;
+  return `${manifestToml.slice(0, insertAt)}${pinnedLine}${manifestToml.slice(insertAt)}`;
+}
+
+/** Injects driver setup at the single `tauri::Builder::default()` anchor. */
+export function patchLibRsForDriver(
+  options: Readonly<{
+    libRsSource: string;
+    flavor: DriverBuildFlavor;
+  }>,
+): string {
+  const matches = Array.from(
+    options.libRsSource.matchAll(RUST_TOKEN_PATTERN),
+  ).filter((tokenMatch) => {
+    return tokenMatch[0] === DRIVER_BUILDER_ANCHOR;
+  });
+  if (matches.length === 0) {
+    throw new Error(
+      `Failed to locate ${DRIVER_BUILDER_ANCHOR} anchor in staged src/lib.rs`,
+    );
+  }
+  if (matches.length > 1) {
+    throw new Error(
+      `Expected one ${DRIVER_BUILDER_ANCHOR} anchor in staged src/lib.rs, found ${matches.length}`,
+    );
+  }
+  const startIndex = matches[0].index;
+  if (startIndex === undefined) {
+    throw new Error(
+      `Unable to compute offset for ${DRIVER_BUILDER_ANCHOR} in staged src/lib.rs`,
+    );
+  }
+  const endIndex = startIndex + DRIVER_BUILDER_ANCHOR.length;
+  const replacement = _buildDriverAnchorSnippet(options.flavor);
+  return `${options.libRsSource.slice(0, startIndex)}${replacement}${options.libRsSource.slice(endIndex)}`;
+}
+
+/** Appends only the embedded WebDriver test ACL entry to a capability. */
+export function patchCapabilityForDriver(capabilityJson: string): string {
+  const parsed = _toRecord({
+    value: JSON.parse(capabilityJson),
+    label: "Capability file",
+  });
+  const permissions = parsed.permissions;
+  if (
+    !Array.isArray(permissions) ||
+    !permissions.every((entry) => {
+      return typeof entry === "string";
+    })
+  ) {
+    throw new Error("Capability file must declare a string permissions array");
+  }
+  if (permissions.includes(DRIVER_ACL_PERMISSION)) {
+    throw new Error(
+      `Host capability must not already grant ${DRIVER_ACL_PERMISSION}`,
+    );
+  }
+  const updated = {
+    ...parsed,
+    permissions: [...permissions, DRIVER_ACL_PERMISSION],
+  };
+  return `${JSON.stringify(updated, undefined, 2)}\n`;
+}
+
+/** Derives staged `tauri.conf.json` for packaged assets with no dev server. */
+export function patchTauriConfigForDriver(
+  options: Readonly<{
+    hostConfigJson: string;
+    hostSrcTauriDir: string;
+    stagedSrcTauriDir: string;
+    flavor: DriverBuildFlavor;
+  }>,
+): StagedTauriConfigResult {
+  const parsed = _toRecord({
+    value: JSON.parse(options.hostConfigJson),
+    label: "tauri.conf.json",
+  });
+  const identifier = parsed.identifier;
+  if (typeof identifier !== "string" || identifier.length === 0) {
+    throw new Error("Host tauri.conf.json must define a non-empty identifier");
+  }
+  const hostBuild = _toRecord({
+    value: parsed.build,
+    label: "tauri.conf.json build",
+  });
+  const frontendDist = hostBuild.frontendDist;
+  if (typeof frontendDist !== "string" || frontendDist.length === 0) {
+    throw new Error(
+      "Host tauri.conf.json must define a non-empty build.frontendDist",
+    );
+  }
+  const beforeBuildCommand =
+    typeof hostBuild.beforeBuildCommand === "string"
+      ? hostBuild.beforeBuildCommand
+      : "";
+  const resolvedFrontendDist = resolve(options.hostSrcTauriDir, frontendDist);
+  const identifierSuffix =
+    options.flavor === "driver-crash" ? "test.crash" : "test";
+  const stagedBuildEntries = Object.entries(hostBuild).filter(([key]) => {
+    return key !== "devUrl";
+  });
+  const stagedConfig = {
+    ...parsed,
+    version: _getStagedVersionValue({
+      version: parsed.version,
+      hostSrcTauriDir: options.hostSrcTauriDir,
+      stagedSrcTauriDir: options.stagedSrcTauriDir,
+    }),
+    identifier: `${identifier}.${identifierSuffix}`,
+    build: {
+      ...Object.fromEntries(stagedBuildEntries),
+      beforeBuildCommand: "",
+      frontendDist: relative(options.stagedSrcTauriDir, resolvedFrontendDist),
+    },
+    bundle: {
+      ..._toOptionalRecord(parsed.bundle),
+      active: true,
+      targets: ["app"],
+    },
+  };
+  return {
+    configJson: `${JSON.stringify(stagedConfig, undefined, 2)}\n`,
+    beforeBuildCommand,
+    resolvedFrontendDist,
+    capabilityNames: _getCapabilityNamesFromConfig(
+      _toOptionalRecord(parsed.app),
+    ),
+  };
+}
