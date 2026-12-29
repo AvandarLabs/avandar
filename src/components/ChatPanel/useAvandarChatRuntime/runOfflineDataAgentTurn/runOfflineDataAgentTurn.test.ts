@@ -1,14 +1,16 @@
 import "fake-indexeddb/auto";
-import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
 import { runOfflineDataAgentTurn } from "./runOfflineDataAgentTurn";
+import {
+  createOfflineTurnTestOptions as _createTurnOptions,
+  makeOfflineTurnTestPage as _page,
+  makeOfflineTurnTestProgress as _makeProgress,
+} from "./runOfflineDataAgentTurn.testHelpers";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
-import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
-import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { CreateOfflineDataAgentOptions } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 
 const {
@@ -90,41 +92,6 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
 vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
   return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
 });
-
-function _createTurnOptions(
-  overrides: Partial<DataAgentTurnOptions> = {},
-): DataAgentTurnOptions {
-  return {
-    apiMessages: [{ role: "user", content: "How many cases?" }],
-    workspaceId: "workspace-1",
-    currentUser: { id: "user-1" },
-    chatGeneration: 0,
-    parseSqlRef: { current: vi.fn() },
-    dataExplorerDispatch: {},
-    chatPanelDispatch: { setPendingClarification: vi.fn() },
-    ...overrides,
-  } as DataAgentTurnOptions;
-}
-
-function _makeProgress(
-  overrides: Partial<ChatTurnProgressReporter>,
-): ChatTurnProgressReporter {
-  return {
-    report: vi.fn(),
-    setWaitingForUser: vi.fn(),
-    setLoadingOfflineAssistant: vi.fn(),
-    finish: vi.fn(),
-    ...overrides,
-  };
-}
-
-function _page(): AgentPageInputs {
-  return {
-    pathname: "/acme/page",
-    chatPageContext: Model.make("ChatPageContext", { app: "other" }),
-    dashboardEditorState: {} as never,
-  };
-}
 
 /** Makes the page read return `pageContext` for the next turn. */
 function _onPage(pageContext: AgentPageContext): AgentPageInputs {

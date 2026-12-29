@@ -1,11 +1,6 @@
 import { createExternalStore } from "@/lib/utils/state/createExternalStore";
 import type { ChatTurnStep } from "@/components/ChatPanel/ChatTurnProgress/ChatTurnStep.types";
 
-type ChatTurnProgressState = {
-  stepsByMessageId: Map<string, ChatTurnStep>;
-  openingShownAtByMessageId: Map<string, number>;
-};
-
 /**
  * The step each running chat reply is on, by the reply's message id. Written
  * by `createChatTurnProgressReporter` and read by `AssistantProgress`. It
@@ -16,7 +11,10 @@ export const ChatTurnProgressStore = createExternalStore({
     stepsByMessageId: new Map<string, ChatTurnStep>(),
     openingShownAtByMessageId: new Map<string, number>(),
   },
-  builder: (state: ChatTurnProgressState) => {
+  builder: (state: {
+    stepsByMessageId: Map<string, ChatTurnStep>;
+    openingShownAtByMessageId: Map<string, number>;
+  }) => {
     return {
       getters: {
         /** The reply's step, or undefined before its turn reports one. */

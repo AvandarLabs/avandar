@@ -18,45 +18,37 @@ import type {
   AssistantRuntime,
   ChatModelAdapter,
   ChatModelRunResult,
+  ThreadMessageLike,
 } from "@assistant-ui/react";
 import type { ReactNode } from "react";
 
 const REPLY_ID = "reply-1";
 
-function RunningReply(): ReactNode {
-  const runtime = useLocalRuntime(
-    { run: vi.fn() },
-    {
-      initialMessages: [
-        { role: "user", content: [{ type: "text", text: "How many?" }] },
-        {
-          id: REPLY_ID,
-          role: "assistant",
-          content: [],
-          status: { type: "running" },
-        },
-      ],
-    },
-  );
-  return (
-    <ChatSessionContext.Provider value={undefined}>
-      <AssistantRuntimeProvider runtime={runtime}>
-        <ThreadPrimitive.Messages
-          components={{ UserMessage, AssistantMessage }}
-        />
-      </AssistantRuntimeProvider>
-    </ChatSessionContext.Provider>
-  );
-}
+const RUNNING_REPLY_MESSAGES: ThreadMessageLike[] = [
+  { role: "user", content: [{ type: "text", text: "How many?" }] },
+  {
+    id: REPLY_ID,
+    role: "assistant",
+    content: [],
+    status: { type: "running" },
+  },
+];
 
-function LiveThread(props: {
-  adapter: ChatModelAdapter;
-  onRuntime: (runtime: AssistantRuntime) => void;
-}): ReactNode {
-  const runtime = useLocalRuntime(props.adapter);
+function ProgressTestThread({
+  adapter,
+  initialMessages,
+  onRuntime,
+}: Readonly<{
+  adapter?: ChatModelAdapter;
+  initialMessages?: ThreadMessageLike[];
+  onRuntime?: (runtime: AssistantRuntime) => void;
+}>): ReactNode {
+  const runtime = useLocalRuntime(adapter ?? { run: vi.fn() }, {
+    initialMessages,
+  });
   useEffect(() => {
-    props.onRuntime(runtime);
-  }, [props.onRuntime, runtime]);
+    onRuntime?.(runtime);
+  }, [onRuntime, runtime]);
   return (
     <ChatSessionContext.Provider value={undefined}>
       <AssistantRuntimeProvider runtime={runtime}>
@@ -70,7 +62,9 @@ function LiveThread(props: {
 
 /** The runtime draws its first messages a moment after it mounts. */
 async function _renderRunningReply(): Promise<ReturnType<typeof render>> {
-  const rendered = render(<RunningReply />);
+  const rendered = render(
+    <ProgressTestThread initialMessages={RUNNING_REPLY_MESSAGES} />,
+  );
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
   });
@@ -204,7 +198,7 @@ describe("AssistantProgress", () => {
     };
 
     render(
-      <LiveThread
+      <ProgressTestThread
         adapter={adapter}
         onRuntime={(runtime) => {
           liveRuntime = runtime;
@@ -264,7 +258,7 @@ describe("AssistantProgress", () => {
     };
 
     render(
-      <LiveThread
+      <ProgressTestThread
         adapter={adapter}
         onRuntime={(runtime) => {
           liveRuntime = runtime;

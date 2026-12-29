@@ -1,5 +1,3 @@
-import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
-import { createChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import {
   createApplyResponseIfCurrent,
   makeDataAgentTurnOptionsFromDispatch,
@@ -13,10 +11,13 @@ import {
   resolveModeAndLogTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnPreflight";
 import {
+  buildPluginAiToolsGetter,
+  captureTurnSnapshot,
+} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapterHelpers";
+import {
   PendingHostedConsent,
   type PendingHostedConsentEntry,
 } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
-import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -114,129 +115,6 @@ export type TurnContextSnapshot = {
   /** Absent when the runtime gives the reply no message id. */
   progress: ChatTurnProgressReporter | undefined;
 };
-
-type TurnChatPanelDispatchParams = {
-  options: Readonly<CreateChatModelAdapterOptions>;
-  isTurnAbandoned: () => boolean;
-  workspaceId: Workspace.Id;
-  userId: string | undefined;
-  sessionId: string | undefined;
-  assistantMessageId: string | undefined;
-};
-
-function _buildTurnChatPanelDispatch(
-  params: Readonly<TurnChatPanelDispatchParams>,
-): CreateChatModelAdapterOptions["chatPanelDispatch"] {
-  const {
-    options,
-    isTurnAbandoned,
-    workspaceId,
-    userId,
-    sessionId,
-    assistantMessageId,
-  } = params;
-  return {
-    ...options.chatPanelDispatch,
-    setPendingClarification: (clarification) => {
-      if (isTurnAbandoned()) {
-        return;
-      }
-      const next =
-        clarification && assistantMessageId
-          ? { ...clarification, assistantMessageId }
-          : clarification;
-      const activeSnapshot = options.activeSessionSnapshotRef?.current;
-      const isMatchingSession =
-        activeSnapshot === undefined ||
-        (activeSnapshot.workspaceId === workspaceId &&
-          activeSnapshot.userId === userId &&
-          activeSnapshot.sessionId === sessionId);
-      if (isMatchingSession) {
-        if (options.pendingClarificationRef) {
-          options.pendingClarificationRef.current = next;
-        }
-        if (options.activeSessionSnapshotRef && activeSnapshot) {
-          options.activeSessionSnapshotRef.current = {
-            ...activeSnapshot,
-            pendingClarification: next,
-          };
-        }
-      }
-      options.chatPanelDispatch.setPendingClarification(next);
-    },
-  };
-}
-
-function _buildPluginAiToolsGetter(
-  activePluginsRef: MutableRefObject<readonly ActivePlugin[]> | undefined,
-): () => readonly PluginAiToolDeclaration[] {
-  return () => {
-    const activePluginIds = new Set(
-      (activePluginsRef?.current ?? []).map((plugin) => {
-        return plugin.entry.id;
-      }),
-    );
-    return PLUGIN_AI_TOOLS.filter((tool) => {
-      return activePluginIds.has(tool.pluginId);
-    });
-  };
-}
-
-function _captureTurnSnapshot(
-  params: Readonly<{
-    options: Readonly<CreateChatModelAdapterOptions>;
-    abortSignal: AbortSignal;
-    assistantMessageId: string | undefined;
-  }>,
-): TurnContextSnapshot {
-  const { options, abortSignal, assistantMessageId } = params;
-  const generation = options.chatGenerationRef.current;
-  const isGenerationStale = (): boolean => {
-    return options.chatGenerationRef.current !== generation;
-  };
-  const isTurnAbandoned = (): boolean => {
-    return Boolean(abortSignal?.aborted) || isGenerationStale();
-  };
-  const sessionKind = options.sessionKindRef.current;
-  const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
-  const workspaceId = options.workspaceIdRef.current;
-  const currentUser = options.userRef.current;
-  const sessionId = options.activeSessionIdRef.current;
-  return {
-    generation,
-    isGenerationStale,
-    isTurnAbandoned,
-    finishIfCurrent: (result) => {
-      return isTurnAbandoned() ? { content: [] } : result;
-    },
-    workspaceId,
-    workspaceSlug: options.workspaceRef.current.slug,
-    currentUser,
-    currentPageContext: options.pageContextRef.current,
-    currentPathname: options.pathnameRef.current,
-    currentDashboardEditorState: options.dashboardEditorStateRef.current,
-    sessionKind,
-    sessionId,
-    isAgentTurn,
-    attachedRefs: isAgentTurn ? options.contextTrayRef.current : [],
-    chatPanelDispatch: _buildTurnChatPanelDispatch({
-      options,
-      isTurnAbandoned,
-      workspaceId,
-      userId: currentUser?.id,
-      sessionId,
-      assistantMessageId,
-    }),
-    progress:
-      assistantMessageId === undefined
-        ? undefined
-        : createChatTurnProgressReporter({
-            messageId: assistantMessageId,
-            isAbandoned: isTurnAbandoned,
-            signal: abortSignal,
-          }),
-  };
-}
 
 function _createOfflineTurnRunner(params: {
   turnArgs: DispatchTurnArgs;
@@ -393,7 +271,7 @@ function _startTurnTracker(
 async function _runChatModelTurn(
   params: RunChatModelTurnParams,
 ): Promise<ChatModelRunResult> {
-  const snapshot = _captureTurnSnapshot(params);
+  const snapshot = captureTurnSnapshot(params);
   if (snapshot.isTurnAbandoned()) {
     snapshot.progress?.finish();
     return { content: [] };
@@ -443,7 +321,7 @@ async function _runChatModelTurn(
 export function createChatModelAdapter(
   options: Readonly<CreateChatModelAdapterOptions>,
 ): ChatModelAdapter {
-  const getPluginAiTools = _buildPluginAiToolsGetter(options.activePluginsRef);
+  const getPluginAiTools = buildPluginAiToolsGetter(options.activePluginsRef);
   const conversationScope = {};
   const fallbackPending = new Map<string, PendingHostedConsentEntry>();
   return {

@@ -1,0 +1,177 @@
+import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
+import { createChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
+import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
+import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
+import type {
+  CreateChatModelAdapterOptions,
+  TurnContextSnapshot,
+} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
+import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
+import type { MutableRefObject } from "react";
+
+type TurnChatPanelDispatchParams = {
+  options: Readonly<CreateChatModelAdapterOptions>;
+  isTurnAbandoned: () => boolean;
+  workspaceId: Workspace.Id;
+  userId: string | undefined;
+  sessionId: string | undefined;
+  assistantMessageId: string | undefined;
+};
+
+/**
+ * Wraps the chat panel dispatch for a single turn so clarification updates
+ * attach the assistant message id and sync active session refs safely.
+ */
+export function buildTurnChatPanelDispatch(
+  params: Readonly<TurnChatPanelDispatchParams>,
+): CreateChatModelAdapterOptions["chatPanelDispatch"] {
+  const {
+    options,
+    isTurnAbandoned,
+    workspaceId,
+    userId,
+    sessionId,
+    assistantMessageId,
+  } = params;
+  return {
+    ...options.chatPanelDispatch,
+    setPendingClarification: (clarification) => {
+      if (isTurnAbandoned()) {
+        return;
+      }
+      const nextClarification =
+        clarification && assistantMessageId
+          ? { ...clarification, assistantMessageId }
+          : clarification;
+      const activeSnapshot = options.activeSessionSnapshotRef?.current;
+      const isMatchingSession =
+        activeSnapshot === undefined ||
+        (activeSnapshot.workspaceId === workspaceId &&
+          activeSnapshot.userId === userId &&
+          activeSnapshot.sessionId === sessionId);
+      if (isMatchingSession) {
+        if (options.pendingClarificationRef) {
+          options.pendingClarificationRef.current = nextClarification;
+        }
+        if (options.activeSessionSnapshotRef && activeSnapshot) {
+          options.activeSessionSnapshotRef.current = {
+            ...activeSnapshot,
+            pendingClarification: nextClarification,
+          };
+        }
+      }
+      options.chatPanelDispatch.setPendingClarification(nextClarification);
+    },
+  };
+}
+
+/**
+ * Returns a getter that resolves the AI tool declarations for currently active
+ * workspace plugins.
+ */
+export function buildPluginAiToolsGetter(
+  activePluginsRef: MutableRefObject<readonly ActivePlugin[]> | undefined,
+): () => readonly PluginAiToolDeclaration[] {
+  return () => {
+    const activePluginIds = new Set(
+      (activePluginsRef?.current ?? []).map((plugin) => {
+        return plugin.entry.id;
+      }),
+    );
+    return PLUGIN_AI_TOOLS.filter((tool) => {
+      return activePluginIds.has(tool.pluginId);
+    });
+  };
+}
+
+/**
+ * Creates a turn progress reporter when the runtime supplied an assistant
+ * message id.
+ */
+export function createOptionalTurnProgressReporter(
+  options: Readonly<{
+    assistantMessageId: string | undefined;
+    isAbandoned: () => boolean;
+    signal: AbortSignal;
+  }>,
+): ChatTurnProgressReporter | undefined {
+  if (options.assistantMessageId === undefined) {
+    return undefined;
+  }
+  return createChatTurnProgressReporter({
+    messageId: options.assistantMessageId,
+    isAbandoned: options.isAbandoned,
+    signal: options.signal,
+  });
+}
+
+function _createAbandonmentGuards(
+  options: Readonly<{
+    chatGenerationRef: MutableRefObject<number>;
+    abortSignal: AbortSignal;
+  }>,
+) {
+  const generation = options.chatGenerationRef.current;
+  const isGenerationStale = (): boolean => {
+    return options.chatGenerationRef.current !== generation;
+  };
+  const isTurnAbandoned = (): boolean => {
+    return Boolean(options.abortSignal?.aborted) || isGenerationStale();
+  };
+  return {
+    generation,
+    isGenerationStale,
+    isTurnAbandoned,
+    finishIfCurrent: <TResult>(result: TResult): TResult | { content: [] } => {
+      return isTurnAbandoned() ? { content: [] } : result;
+    },
+  };
+}
+
+/** Captures per-turn refs, guards, dispatch, and progress reporter. */
+export function captureTurnSnapshot(
+  params: Readonly<{
+    options: Readonly<CreateChatModelAdapterOptions>;
+    abortSignal: AbortSignal;
+    assistantMessageId: string | undefined;
+  }>,
+): TurnContextSnapshot {
+  const { options, abortSignal, assistantMessageId } = params;
+  const guards = _createAbandonmentGuards({
+    chatGenerationRef: options.chatGenerationRef,
+    abortSignal,
+  });
+  const sessionKind = options.sessionKindRef.current;
+  const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
+  const workspaceId = options.workspaceIdRef.current;
+  const currentUser = options.userRef.current;
+  const sessionId = options.activeSessionIdRef.current;
+  return {
+    ...guards,
+    workspaceId,
+    workspaceSlug: options.workspaceRef.current.slug,
+    currentUser,
+    currentPageContext: options.pageContextRef.current,
+    currentPathname: options.pathnameRef.current,
+    currentDashboardEditorState: options.dashboardEditorStateRef.current,
+    sessionKind,
+    sessionId,
+    isAgentTurn,
+    attachedRefs: isAgentTurn ? options.contextTrayRef.current : [],
+    chatPanelDispatch: buildTurnChatPanelDispatch({
+      options,
+      isTurnAbandoned: guards.isTurnAbandoned,
+      workspaceId,
+      userId: currentUser?.id,
+      sessionId,
+      assistantMessageId,
+    }),
+    progress: createOptionalTurnProgressReporter({
+      assistantMessageId,
+      isAbandoned: guards.isTurnAbandoned,
+      signal: abortSignal,
+    }),
+  };
+}

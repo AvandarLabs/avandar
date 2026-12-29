@@ -22,8 +22,12 @@ function _findNextNonViewMessage(
   }>,
 ): TranscriptMessage | undefined {
   const { messages, startIndex } = options;
-  // oxlint-disable-next-line avandar/require-imperative-reason -- Avoids copying the thread suffix per assistant row
-  for (let nextIndex = startIndex; nextIndex < messages.length; nextIndex += 1) {
+  // oxlint-disable-next-line avandar/require-imperative-reason -- Avoid copy
+  for (
+    let nextIndex = startIndex;
+    nextIndex < messages.length;
+    nextIndex += 1
+  ) {
     const message = messages[nextIndex]!;
     if (!ChatViewEvent.isViewChange(message)) {
       return message;

@@ -3,34 +3,20 @@
  * unfinished assistant status across immediate run-end storage writes, failed
  * follow-ups, and mid-run session switches.
  */
-import {
-  AssistantRuntimeProvider,
-  ThreadPrimitive,
-  useLocalRuntime,
-} from "@assistant-ui/react";
 import { Model } from "@avandar/models";
 import { act, waitFor } from "@testing-library/react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import { ChatSessionContext } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
-import { AssistantMessage } from "@/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage";
-import { UserMessage } from "@/components/ChatPanel/ChatThread/UserMessage/UserMessage";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
-import { buildChatSessionRuntimeKey } from "@/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers";
-import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import {
-  useChatRuntimeRefs,
-  type ChatRuntimeDependencies,
-} from "@/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeRefs";
-import { useChatSessionLifecycle } from "@/components/ChatPanel/useAvandarChatRuntime/useChatSessionLifecycle";
+  CLARIFY_USER_ID as USER_ID,
+  CLARIFY_WORKSPACE_ID as WORKSPACE_ID,
+  ClarificationLifecycleRuntimeHarness as SessionRuntimeInner,
+} from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/ClarificationLifecycleRuntimeHarness";
+import { buildChatSessionRuntimeKey } from "@/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers";
 import { render, screen } from "@/test-utils";
 import type { ChatClarifyRequest } from "$/types/chat.types";
-import type { User } from "$/models/User/User";
-import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
-import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type { AssistantRuntime } from "@assistant-ui/react";
 
 const { apiPostMock, recordClarificationShownMock } = vi.hoisted(() => {
@@ -75,8 +61,6 @@ vi.mock(
   },
 );
 
-const WORKSPACE_ID = "ws-clarify-lifecycle";
-const USER_ID = "user-clarify-1";
 const FAILED_REPLY =
   "Avandar could not answer this time. Try again in a moment.";
 
@@ -90,127 +74,12 @@ const CLARIFICATION: ChatClarifyRequest = {
   turnNumber: 1,
 };
 
-type HarnessProps = {
-  sessionId: string;
-  onRuntime: (runtime: AssistantRuntime) => void;
-};
-
-function _makeSessions(selectedId: string): ChatSessionActions {
-  const ids = ["s1", "s2"];
-  return {
-    index: {
-      selectedId,
-      openIds: ids,
-      archivedIds: [],
-      sessions: Object.fromEntries(
-        ids.map((id) => {
-          return [id, { id, kind: "data" as const, titleIsPlaceholder: true }];
-        }),
-      ),
-    },
-    startDataSession: vi.fn(),
-    startCaseDesignSession: vi.fn(),
-    selectSession: vi.fn(),
-    archiveSession: vi.fn(),
-    reopenSession: vi.fn(),
-    deleteArchivedSession: vi.fn(),
-    setSessionTitle: vi.fn(),
-  };
-}
-
-function SessionRuntimeInner(props: Readonly<HarnessProps>): ReactNode {
-  const { sessionId, onRuntime } = props;
-  const chatPanelState = ChatPanelStateManager.useState();
-  const chatPanelDispatch = ChatPanelStateManager.useDispatch();
-  const workspace = useMemo(() => {
-    return createPartialDoubleForTest<Workspace.T>({
-      id: WORKSPACE_ID,
-      slug: WORKSPACE_ID,
-    });
-  }, []);
-  const user = useMemo(() => {
-    return createPartialDoubleForTest<User.T>({ id: USER_ID });
-  }, []);
-  const sessions = useMemo(() => {
-    return _makeSessions(sessionId);
-  }, [sessionId]);
-  const [initialMessages] = useState(() => {
-    return ChatThreadStore.readRecord({
-      workspaceId: WORKSPACE_ID,
-      userId: USER_ID,
-      sessionId,
-    }).messages;
-  });
-  const deps = useMemo(() => {
-    return createPartialDoubleForTest<ChatRuntimeDependencies>({
-      workspace,
-      user,
-      pageContext: Model.make("ChatPageContext", { app: "other" }),
-      pathname: `/${WORKSPACE_ID}/settings`,
-      dashboardEditorState: {},
-      parseSql: vi.fn(),
-      contextTray: chatPanelState.contextTray,
-      pendingClarification: chatPanelState.pendingClarification,
-      pendingCaseTypeDraft: chatPanelState.pendingCaseTypeDraft,
-      sessions,
-      activePlugins: [],
-      copy: {
-        messageNotSent: "(Not sent.)",
-        agentUnavailable: "Unavailable.",
-        sqlResultsReady: "Done.",
-        sqlResultsEmpty: "No rows.",
-        sqlQueryFailed: "Query failed.",
-        sqlQueryApplied: "Applied.",
-      },
-      titleRequestCopy: {
-        locale: "en",
-        placeholders: { data: "New chat", "case-design": "New case type" },
-      },
-    });
-  }, [
-    chatPanelState.contextTray,
-    chatPanelState.pendingCaseTypeDraft,
-    chatPanelState.pendingClarification,
-    sessions,
-    user,
-    workspace,
-  ]);
-  const refs = useChatRuntimeRefs(deps);
-  const adapter = useMemo(() => {
-    return createChatModelAdapter(
-      createPartialDoubleForTest<CreateChatModelAdapterOptions>({
-        ...refs,
-        dataExplorerDispatch: {},
-        dashboardEditorDispatch: {},
-        chatPanelDispatch,
-      }),
-    );
-  }, [chatPanelDispatch, refs]);
-  const runtime = useLocalRuntime(adapter, { initialMessages });
-  useChatSessionLifecycle({
-    runtime,
-    refs,
-    workspaceId: workspace.id,
-    user,
-    sessions,
-    contextTray: chatPanelState.contextTray,
-    chatPanelDispatch,
-  });
-  useEffect(() => {
-    onRuntime(runtime);
-  }, [onRuntime, runtime]);
-  return (
-    <ChatSessionContext.Provider value={sessions}>
-      <AssistantRuntimeProvider runtime={runtime}>
-        <ThreadPrimitive.Messages
-          components={{ UserMessage, AssistantMessage }}
-        />
-      </AssistantRuntimeProvider>
-    </ChatSessionContext.Provider>
-  );
-}
-
-function HarnessShell(props: Readonly<HarnessProps>): ReactNode {
+function HarnessShell(
+  props: Readonly<{
+    sessionId: string;
+    onRuntime: (runtime: AssistantRuntime) => void;
+  }>,
+): ReactNode {
   const key = buildChatSessionRuntimeKey({
     workspaceId: WORKSPACE_ID,
     userId: USER_ID,
@@ -260,11 +129,14 @@ function _mountHarness(sessionId = "s1"): {
   };
 }
 
-function _appendUserText(runtime: AssistantRuntime, text: string): void {
+function _appendUserText(options: {
+  runtime: AssistantRuntime;
+  text: string;
+}): void {
   act(() => {
-    runtime.thread.append({
+    options.runtime.thread.append({
       role: "user",
-      content: [{ type: "text", text }],
+      content: [{ type: "text", text: options.text }],
     });
   });
 }
@@ -273,12 +145,10 @@ describe("clarification persistence and card ownership lifecycle", () => {
   beforeEach(() => {
     window.localStorage.clear();
     apiPostMock.mockReset();
-    recordClarificationShownMock
-      .mockReset()
-      .mockImplementation(async () => {
-        await Promise.resolve();
-        return "audit-1";
-      });
+    recordClarificationShownMock.mockReset().mockImplementation(async () => {
+      await Promise.resolve();
+      return "audit-1";
+    });
   });
 
   afterEach(() => {
@@ -298,7 +168,10 @@ describe("clarification persistence and card ownership lifecycle", () => {
     });
 
     const harness = _mountHarness("s1");
-    _appendUserText(harness.getRuntime(), "How many cases?");
+    _appendUserText({
+      runtime: harness.getRuntime(),
+      text: "How many cases?",
+    });
 
     await waitFor(() => {
       const state = harness.getRuntime().thread.getState();
@@ -343,7 +216,7 @@ describe("clarification persistence and card ownership lifecycle", () => {
     });
 
     const harness = _mountHarness("s1");
-    _appendUserText(harness.getRuntime(), "First question");
+    _appendUserText({ runtime: harness.getRuntime(), text: "First question" });
 
     await waitFor(() => {
       const state = harness.getRuntime().thread.getState();
@@ -429,7 +302,7 @@ describe("clarification persistence and card ownership lifecycle", () => {
     });
 
     const harness = _mountHarness("s1");
-    _appendUserText(harness.getRuntime(), "First question");
+    _appendUserText({ runtime: harness.getRuntime(), text: "First question" });
 
     await waitFor(() => {
       const state = harness.getRuntime().thread.getState();
@@ -437,7 +310,10 @@ describe("clarification persistence and card ownership lifecycle", () => {
       expect(state.isRunning).toBe(false);
     });
 
-    _appendUserText(harness.getRuntime(), "Second in-flight question");
+    _appendUserText({
+      runtime: harness.getRuntime(),
+      text: "Second in-flight question",
+    });
 
     await waitFor(() => {
       expect(chatPostCount).toBe(2);
@@ -494,7 +370,7 @@ describe("clarification persistence and card ownership lifecycle", () => {
     });
 
     const harness = _mountHarness("s1");
-    _appendUserText(harness.getRuntime(), "First question");
+    _appendUserText({ runtime: harness.getRuntime(), text: "First question" });
 
     await waitFor(() => {
       expect(recordClarificationShownMock).toHaveBeenCalledTimes(1);

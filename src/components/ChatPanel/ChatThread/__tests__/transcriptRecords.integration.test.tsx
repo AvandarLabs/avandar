@@ -3,20 +3,11 @@
  * reads: a record for each answered question, the question once, and a
  * reply that failed.
  */
-import {
-  AssistantRuntimeProvider,
-  ThreadPrimitive,
-  useLocalRuntime,
-} from "@assistant-ui/react";
 import { act, waitFor } from "@testing-library/react";
-import { useEffect } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
-import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import { ChatSessionContext } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
+import { TranscriptTestHarness as Transcript } from "@/components/ChatPanel/ChatThread/__tests__/TranscriptTestHarness";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
-import { AssistantMessage } from "@/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage";
-import { UserMessage } from "@/components/ChatPanel/ChatThread/UserMessage/UserMessage";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { makeLikesFromThreadMessages } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers";
@@ -29,7 +20,6 @@ import type {
   ChatModelRunResult,
   ThreadMessageLike,
 } from "@assistant-ui/react";
-import type { ReactNode } from "react";
 
 const QUESTION = "Which region do you mean?";
 const WIRE_ANSWER = "[Clarification answer: North]";
@@ -44,41 +34,6 @@ const PENDING_CLARIFICATION: StoredPendingClarification = {
   },
   turnNumber: 1,
 };
-
-function Transcript(props: {
-  messages?: ThreadMessageLike[];
-  adapter?: ChatModelAdapter;
-  pendingClarification?: StoredPendingClarification;
-  onRuntime?: (runtime: AssistantRuntime) => void;
-}): ReactNode {
-  const runtime = useLocalRuntime(
-    props.adapter ?? { run: vi.fn() },
-    props.messages ? { initialMessages: props.messages } : undefined,
-  );
-  useEffect(() => {
-    props.onRuntime?.(runtime);
-  }, [props.onRuntime, runtime]);
-  return (
-    <ChatPanelStateManager.Provider
-      initialStateOverrides={{
-        isOpen: true,
-        isAvailable: true,
-        layout: "docked",
-        pendingClarification: props.pendingClarification,
-        pendingCaseTypeDraft: undefined,
-        contextTray: [],
-      }}
-    >
-      <ChatSessionContext.Provider value={undefined}>
-        <AssistantRuntimeProvider runtime={runtime}>
-          <ThreadPrimitive.Messages
-            components={{ UserMessage, AssistantMessage }}
-          />
-        </AssistantRuntimeProvider>
-      </ChatSessionContext.Provider>
-    </ChatPanelStateManager.Provider>
-  );
-}
 
 function _renderLiveTranscript(options: {
   result: ChatModelRunResult;
@@ -425,118 +380,5 @@ describe("live blank and data-part replies", () => {
 
     expect(await screen.findByRole("group")).toBeVisible();
     expect(screen.queryByText(FAILED_REPLY)).toBeNull();
-  });
-});
-
-describe("unfinished replies serialized alongside a pending clarification", () => {
-  it.each([
-    ["legacy card without assistantMessageId", PENDING_CLARIFICATION],
-    [
-      "owned card with assistantMessageId",
-      { ...PENDING_CLARIFICATION, assistantMessageId: "card-owner-id" },
-    ],
-  ])(
-    "keeps a failed reply visible after reset with a %s and strips status error text",
-    async (_label, pendingClarification) => {
-      let activeRuntime: AssistantRuntime | undefined;
-      const adapter: ChatModelAdapter = {
-        run: async () => {
-          throw new Error("secret backend error");
-        },
-      };
-      render(
-        <Transcript
-          adapter={adapter}
-          pendingClarification={pendingClarification}
-          onRuntime={(runtime) => {
-            activeRuntime = runtime;
-          }}
-        />,
-      );
-
-      await act(async () => {
-        activeRuntime!.thread.append({
-          role: "user",
-          content: [{ type: "text", text: "Retry this question" }],
-          startRun: false,
-        });
-      });
-
-      await waitFor(() => {
-        expect(activeRuntime!.thread.getState().messages).toHaveLength(1);
-      });
-
-      const parentId = activeRuntime!.thread.getState().messages[0]!.id;
-      await act(async () => {
-        await expect(
-          Promise.resolve(activeRuntime!.thread.startRun({ parentId })),
-        ).rejects.toThrow("secret backend error");
-      });
-
-      await waitFor(() => {
-        expect(activeRuntime!.thread.getState().isRunning).toBe(false);
-      });
-
-      const savedLikes = makeLikesFromThreadMessages(
-        activeRuntime!.thread.getState().messages,
-      );
-      const serialized = JSON.stringify(savedLikes);
-      expect(serialized).not.toContain("secret backend error");
-
-      const restored: ThreadMessageLike[] = JSON.parse(serialized);
-      await act(async () => {
-        activeRuntime!.thread.reset(restored);
-      });
-
-      expect(await screen.findByText(FAILED_REPLY)).toBeVisible();
-      expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
-    },
-  );
-
-  it("keeps a reply serialized while running visible after reset even with a pending clarification", async () => {
-    const deferred = Promise.withResolvers<ChatModelRunResult>();
-    let activeRuntime: AssistantRuntime | undefined;
-    const adapter: ChatModelAdapter = {
-      run: async () => {
-        return deferred.promise;
-      },
-    };
-    render(
-      <Transcript
-        adapter={adapter}
-        pendingClarification={PENDING_CLARIFICATION}
-        onRuntime={(runtime) => {
-          activeRuntime = runtime;
-        }}
-      />,
-    );
-
-    await act(async () => {
-      activeRuntime!.thread.append({
-        role: "user",
-        content: [{ type: "text", text: "Still running question" }],
-      });
-    });
-
-    await waitFor(() => {
-      expect(activeRuntime!.thread.getState().isRunning).toBe(true);
-    });
-
-    const savedLikes = makeLikesFromThreadMessages(
-      activeRuntime!.thread.getState().messages,
-    );
-    const restored: ThreadMessageLike[] = JSON.parse(
-      JSON.stringify(savedLikes),
-    );
-    await act(async () => {
-      activeRuntime!.thread.cancelRun();
-      deferred.resolve({ content: [{ type: "text", text: "Too late" }] });
-    });
-    await act(async () => {
-      activeRuntime!.thread.reset(restored);
-    });
-
-    expect(await screen.findByText(FAILED_REPLY)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 });

@@ -19,6 +19,50 @@ export type ChatTurnProgressReporter = {
   finish: () => void;
 };
 
+function _resolveActiveStep(
+  options: Readonly<{
+    isWaitingForUser: boolean;
+    isLoadingOfflineAssistant: boolean;
+    currentStep: ChatTurnStep | undefined;
+  }>,
+): ChatTurnStep | undefined {
+  if (options.isWaitingForUser) {
+    return "waiting-for-user";
+  }
+  if (options.isLoadingOfflineAssistant) {
+    return "loading-offline-assistant";
+  }
+  return options.currentStep;
+}
+
+function _syncProgressStep(
+  options: Readonly<{
+    messageId: string;
+    isWaitingForUser: boolean;
+    isLoadingOfflineAssistant: boolean;
+    currentStep: ChatTurnStep | undefined;
+  }>,
+): void {
+  const step = _resolveActiveStep(options);
+  if (step) {
+    ChatTurnProgressStore.setStep({ messageId: options.messageId, step });
+  } else {
+    ChatTurnProgressStore.clearStep(options.messageId);
+  }
+}
+
+function _createInitialReporterState(): {
+  currentStep: ChatTurnStep | undefined;
+  isWaitingForUser: boolean;
+  isLoadingOfflineAssistant: boolean;
+} {
+  return {
+    currentStep: undefined,
+    isWaitingForUser: false,
+    isLoadingOfflineAssistant: false,
+  };
+}
+
 /**
  * Creates the reporter for the turn that writes the reply `messageId`. It
  * ignores everything once the user left the turn or the turn finished, so a
@@ -32,9 +76,7 @@ export function createChatTurnProgressReporter(
   }>,
 ): ChatTurnProgressReporter {
   const { messageId, isAbandoned, signal } = options;
-  let currentStep: ChatTurnStep | undefined;
-  let isWaitingForUser = false;
-  let isLoadingOfflineAssistant = false;
+  const state = _createInitialReporterState();
   let isFinished = Boolean(signal?.aborted);
 
   const finish = (): void => {
@@ -42,38 +84,26 @@ export function createChatTurnProgressReporter(
     signal?.removeEventListener("abort", finish);
     ChatTurnProgressStore.clearStep(messageId);
   };
-
   if (signal && !signal.aborted) {
     signal.addEventListener("abort", finish, { once: true });
   }
-
   const publish = (): void => {
     if (isFinished || isAbandoned()) {
       return;
     }
-    const step = isWaitingForUser
-      ? "waiting-for-user"
-      : isLoadingOfflineAssistant
-        ? "loading-offline-assistant"
-        : currentStep;
-    if (step) {
-      ChatTurnProgressStore.setStep({ messageId, step });
-    } else {
-      ChatTurnProgressStore.clearStep(messageId);
-    }
+    _syncProgressStep({ messageId, ...state });
   };
-
   return {
     report: (step) => {
-      currentStep = step;
+      state.currentStep = step;
       publish();
     },
     setWaitingForUser: (isWaiting) => {
-      isWaitingForUser = isWaiting;
+      state.isWaitingForUser = isWaiting;
       publish();
     },
     setLoadingOfflineAssistant: (isLoading) => {
-      isLoadingOfflineAssistant = isLoading;
+      state.isLoadingOfflineAssistant = isLoading;
       publish();
     },
     finish,

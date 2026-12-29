@@ -1,10 +1,6 @@
 import { useEffect } from "react";
-import { match } from "ts-pattern";
 import { CaseDesignKickoff } from "@/components/ChatPanel/CaseDesignKickoff/CaseDesignKickoff";
-import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
-import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
-import { DiscoveryContinuationMessage } from "@/components/ChatPanel/DiscoveryContinuationMessage/DiscoveryContinuationMessage";
 import {
   detachActiveChatSession,
   EMPTY_ACTIVE_SESSION_SNAPSHOT,
@@ -15,6 +11,7 @@ import {
   writeSessionContextTray,
   type ChatSessionOwner,
 } from "@/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers";
+import { getTriggeringActionKind } from "@/components/ChatPanel/useAvandarChatRuntime/getTriggeringActionKind";
 import { PendingHostedConsent } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
 import { shouldPersistThreadOnRunEnd } from "@/components/ChatPanel/useAvandarChatRuntime/shouldPersistThreadOnRunEnd/shouldPersistThreadOnRunEnd";
@@ -133,38 +130,6 @@ function _getCurrentMatchingOwner(
   return matchesCurrentRefs ? owner : undefined;
 }
 
-function _getTriggeringActionKind(
-  messages: ReturnType<LocalRuntime["thread"]["getState"]>["messages"],
-): "consumes-card" | "keeps-card" | undefined {
-  if (messages.at(-1)?.role !== "assistant") {
-    return undefined;
-  }
-  const trigger = messages.slice(0, -1).findLast((message) => {
-    return !ChatViewEvent.isViewChange(message);
-  });
-  if (trigger?.role !== "user") {
-    return undefined;
-  }
-  if (DiscoveryContinuationMessage.isInternal(trigger.metadata)) {
-    return "consumes-card";
-  }
-  if (trigger.metadata?.custom?.actionRecord === undefined) {
-    return undefined;
-  }
-  const record = ChatActionRecord.getFromMessage(trigger);
-  if (!record) {
-    return undefined;
-  }
-  return match(record.kind)
-    .with("clarification-answer", "different-lookup", () => {
-      return "consumes-card" as const;
-    })
-    .with("fix-failed-query", () => {
-      return "keeps-card" as const;
-    })
-    .exhaustive();
-}
-
 function _persistActionRunStart(
   options: Readonly<{ refs: ChatRuntimeRefs; runtime: LocalRuntime }>,
 ): void {
@@ -173,7 +138,7 @@ function _persistActionRunStart(
   if (!owner) {
     return;
   }
-  const actionKind = _getTriggeringActionKind(
+  const actionKind = getTriggeringActionKind(
     runtime.thread.getState().messages,
   );
   if (!actionKind) {
