@@ -2,8 +2,16 @@ import { makeIdLookupRecord, promiseMap } from "@avandar/utils";
 import { coversColumns } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { ParquetLoadContext } from "@/clients/DuckDbClient/ParquetLoadContext/ParquetLoadContext";
-import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationProjectionKey } from "@/clients/qetl/QueryMediator/datasetLocations/LocationProjectionKey/LocationProjectionKey";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import {
+  assertQueryScopeCurrent,
+  retireObsoleteDatasetsUnderLease,
+} from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import { UNREAD_PROJECTION_KEY } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { writeStoredRelationBytes } from "@/clients/qetl/QueryMediator/relationLoading/storageRelationCacheOps";
 import { Logger } from "@/utils/Logger";
@@ -29,6 +37,7 @@ import type {
   AcquiredRelationBytes,
   ColumnReplacement,
   LoadedColumnReplacements,
+  WorkspaceRunnerAuthorization,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { ILogger } from "@avandar/logger";
 
@@ -46,6 +55,8 @@ export type LoadRelationBytesOptions = {
   locationReadScopeTicketsByDatasetId?: Readonly<
     Record<string, LocationReadScopeTicket>
   >;
+  /** Verified workspace session identity for mid-flight scope rechecks. */
+  workspaceAuthorization?: WorkspaceRunnerAuthorization;
   relations: readonly AcquiredRelationBytes[];
   relationsToStore: readonly AcquiredRelationBytes[];
   datasetDuckDbLease: DatasetDuckDbLease;
@@ -77,21 +88,45 @@ function _isReplacementInLoadedRelation(
 
 function _getRecordedProjectionKey(
   options: Readonly<{
-    columnReplacements: LoadedColumnReplacements | undefined;
+    coveredJoin: CoveredLocationJoin | undefined;
     datasetId: Dataset.Id;
+    loadOptions: Readonly<LoadRelationBytesOptions>;
     locationLoadStatus: DuckDbLocationLoadStatus | undefined;
   }>,
 ): string | undefined {
-  if (options.columnReplacements === undefined) {
+  const { coveredJoin, datasetId, loadOptions, locationLoadStatus } = options;
+  if (loadOptions.columnReplacements === undefined) {
     return undefined;
   }
-  if (options.locationLoadStatus === "missing-inputs") {
-    return UNREAD_PROJECTION_KEY;
+  const baseProjectionKey =
+    loadOptions.columnReplacements.projectionKeyByDatasetId[datasetId];
+  const locationState =
+    loadOptions.datasetLocations?.stateByDatasetId[datasetId];
+  if (locationState === undefined) {
+    return locationLoadStatus === "missing-inputs"
+      ? UNREAD_PROJECTION_KEY
+      : (baseProjectionKey ?? UNREAD_PROJECTION_KEY);
   }
-  return (
-    options.columnReplacements.projectionKeyByDatasetId[options.datasetId] ??
-    UNREAD_PROJECTION_KEY
-  );
+  const ticket = loadOptions.locationReadScopeTicketsByDatasetId?.[datasetId];
+  const workspaceEpoch =
+    loadOptions.workspaceAuthorization?.workspaceEpoch ??
+    (ticket === undefined
+      ? undefined
+      : LocationReadScope.getWorkspaceEpoch(ticket.workspaceId));
+  return LocationProjectionKey.fromDatasetSnapshot({
+    baseProjectionKey,
+    locationState,
+    binding: loadOptions.datasetLocations?.bindingByDatasetId[datasetId],
+    stamp: loadOptions.datasetLocations?.stampByDatasetId[datasetId],
+    ticket,
+    workspaceEpoch,
+    loadState:
+      locationLoadStatus === "missing-inputs"
+        ? "missing-inputs"
+        : coveredJoin !== undefined
+          ? "joined"
+          : "unjoined",
+  });
 }
 
 function _getCoveredLocationJoin(
@@ -225,10 +260,13 @@ function _recordLoadedRelation(
   }>,
 ): void {
   const { coveredJoin, loadOptions, locationLoadStatus, relation } = options;
+  const ticket =
+    loadOptions.locationReadScopeTicketsByDatasetId?.[relation.datasetId];
+  const locationState =
+    loadOptions.datasetLocations?.stateByDatasetId[relation.datasetId];
   _updateJoinedTracking({
     datasetId: relation.datasetId,
-    ticket:
-      loadOptions.locationReadScopeTicketsByDatasetId?.[relation.datasetId],
+    ticket,
     wasJoined:
       coveredJoin !== undefined && locationLoadStatus !== "missing-inputs",
   });
@@ -237,10 +275,15 @@ function _recordLoadedRelation(
     columns: relation.columns,
     staleAt: relation.staleAt,
     projectionKey: _getRecordedProjectionKey({
-      columnReplacements: loadOptions.columnReplacements,
+      coveredJoin,
       datasetId: relation.datasetId,
+      loadOptions,
       locationLoadStatus,
     }),
+    locationTicket:
+      locationState !== undefined && locationState !== "unbound"
+        ? ticket
+        : undefined,
   });
 }
 
@@ -248,14 +291,21 @@ async function _loadSingleRelation(
   options: Readonly<{
     loadOptions: Readonly<LoadRelationBytesOptions>;
     relation: AcquiredRelationBytes;
+    touchedDatasetIds: Set<Dataset.Id>;
   }>,
 ): Promise<readonly [Dataset.Id, DuckDbLocationLoadStatus | undefined]> {
-  const { loadOptions, relation } = options;
+  const { loadOptions, relation, touchedDatasetIds } = options;
+  const scopeGuard = {
+    workspaceAuthorization: loadOptions.workspaceAuthorization,
+    ticketsByDatasetId: loadOptions.locationReadScopeTicketsByDatasetId,
+  };
+  assertQueryScopeCurrent(scopeGuard);
   const coveredJoin = _getCoveredLocationJoin({
     datasetId: relation.datasetId,
     datasetLocations: loadOptions.datasetLocations,
     loadedColumns: relation.columns,
   });
+  touchedDatasetIds.add(relation.datasetId);
   const loadResult = await _runScopedParquetLoad({
     checkContext: _getParquetLoadCheckContext({
       coveredJoin,
@@ -270,6 +320,7 @@ async function _loadSingleRelation(
     }),
     tableName: relation.datasetId,
   });
+  assertQueryScopeCurrent(scopeGuard);
   const locationLoadStatus = loadResult?.locationLoadStatus;
   _recordLoadedRelation({
     coveredJoin,
@@ -283,20 +334,42 @@ async function _loadSingleRelation(
 /**
  * Writes newly acquired relations to the storage tier and loads every relation
  * into the queryable tier, attaching location joins only when physical bytes
- * cover every ordered address input column.
+ * cover every ordered address input column and retiring obsolete views under
+ * the existing lease if scope changes mid-flight.
  *
  * Called by `RelationLoading.loadRelationBytes` during query execution.
  */
 export async function loadRelationBytes(
   options: Readonly<LoadRelationBytesOptions>,
 ): Promise<Record<string, DuckDbLocationLoadStatus>> {
+  const scopeGuard = {
+    workspaceAuthorization: options.workspaceAuthorization,
+    ticketsByDatasetId: options.locationReadScopeTicketsByDatasetId,
+  };
+  assertQueryScopeCurrent(scopeGuard);
   await writeStoredRelationBytes({ ...options, logger: _relationLogger });
-  const statuses = await promiseMap(options.relations, (relation) => {
-    return _loadSingleRelation({ loadOptions: options, relation });
-  });
-  return Object.fromEntries(
-    statuses.flatMap(([datasetId, status]) => {
-      return status === undefined ? [] : [[datasetId, status] as const];
-    }),
-  );
+  const touchedDatasetIds = new Set<Dataset.Id>();
+  try {
+    const statuses = await promiseMap(options.relations, (relation) => {
+      return _loadSingleRelation({
+        loadOptions: options,
+        relation,
+        touchedDatasetIds,
+      });
+    });
+    return Object.fromEntries(
+      statuses.flatMap(([datasetId, status]) => {
+        return status === undefined ? [] : [[datasetId, status] as const];
+      }),
+    );
+  } catch (error: unknown) {
+    if (error instanceof LocationReadScopeError) {
+      await retireObsoleteDatasetsUnderLease({
+        ...scopeGuard,
+        datasetIds: Array.from(touchedDatasetIds),
+        datasetDuckDbLease: options.datasetDuckDbLease,
+      });
+    }
+    throw error;
+  }
 }

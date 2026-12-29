@@ -3,20 +3,22 @@ import {
   normalizeColumns,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { LocationProjectionKey } from "@/clients/qetl/QueryMediator/datasetLocations/LocationProjectionKey/LocationProjectionKey";
 import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
 
 /** The key of a dataset loaded with no renames, casts, or conversions. */
 const EMPTY_PROJECTION_KEY = getProjectionKey([]);
 
-const loadedRelationsByDatasetId = new Map<
-  string,
-  {
-    columns: readonly string[] | "all";
-    staleAt: number | undefined;
-    projectionKey: string | undefined;
-  }
->();
+type LoadedRelationRecord = Readonly<{
+  columns: readonly string[] | "all";
+  staleAt: number | undefined;
+  projectionKey: string | undefined;
+  locationTicket: LocationReadScopeTicket | undefined;
+}>;
+
+const loadedRelationsByDatasetId = new Map<string, LoadedRelationRecord>();
 
 const reloadRequiredDatasetIds = new Set<string>();
 
@@ -24,19 +26,21 @@ DatasetDuckDbCoordinator.onPublicSnapshotDatasetOwnerSet?.((datasetId) => {
   reloadRequiredDatasetIds.delete(datasetId);
 });
 
-function _remember(
-  options: Readonly<{
-    datasetId: Dataset.Id;
-    columns: readonly string[] | "all";
-    staleAt: number | undefined;
-    projectionKey?: string;
-  }>,
-): void {
+type RememberLoadedRelationOptions = Readonly<{
+  datasetId: Dataset.Id;
+  columns: readonly string[] | "all";
+  staleAt: number | undefined;
+  projectionKey?: string;
+  locationTicket?: LocationReadScopeTicket;
+}>;
+
+function _remember(options: RememberLoadedRelationOptions): void {
   reloadRequiredDatasetIds.delete(options.datasetId);
   loadedRelationsByDatasetId.set(options.datasetId, {
     columns: normalizeColumns(options.columns),
     staleAt: options.staleAt,
     projectionKey: options.projectionKey,
+    locationTicket: options.locationTicket,
   });
 }
 
@@ -74,6 +78,21 @@ function _isStale(
   return !isFreshAt({ staleAt, now: options.now });
 }
 
+function _getLocationTicket(
+  datasetId: Dataset.Id,
+): LocationReadScopeTicket | undefined {
+  return loadedRelationsByDatasetId.get(datasetId)?.locationTicket;
+}
+
+function _isLocationScoped(datasetId: Dataset.Id): boolean {
+  const loaded = loadedRelationsByDatasetId.get(datasetId);
+  return (
+    loaded !== undefined &&
+    (loaded.locationTicket !== undefined ||
+      LocationProjectionKey.isLocationKey(loaded.projectionKey))
+  );
+}
+
 function _isProjectionCurrent(
   options: Readonly<{ datasetId: Dataset.Id; projectionKey: string }>,
 ): boolean {
@@ -86,10 +105,10 @@ function _isProjectionCurrent(
     // loads the table as stored.
     return options.projectionKey === EMPTY_PROJECTION_KEY;
   }
-  return (
-    loaded.projectionKey === undefined ||
-    loaded.projectionKey === options.projectionKey
-  );
+  if (loaded.projectionKey === undefined) {
+    return !LocationProjectionKey.isLocationKey(options.projectionKey);
+  }
+  return loaded.projectionKey === options.projectionKey;
 }
 
 function _getEarliestStaleAt(
@@ -144,6 +163,20 @@ export const QueryableRelationColumns = {
    * when this process has not loaded it.
    */
   getColumns: _getColumns,
+
+  /**
+   * Returns the location scope ticket recorded when this dataset's located or
+   * degraded workspace view was loaded, or `undefined` for unbound or stored
+   * loads. Read by `probeRelationCache`.
+   */
+  getLocationTicket: _getLocationTicket,
+
+  /**
+   * Reports whether this dataset's loaded view carries a composed location
+   * projection or scope ticket, so `probeRelationCache` never skips projection
+   * comparison when a caller omits a key.
+   */
+  isLocationScoped: _isLocationScoped,
 
   /**
    * Whether the rows loaded into DuckDB for this dataset are stale at `now`,

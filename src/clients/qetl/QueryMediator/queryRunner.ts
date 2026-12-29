@@ -1,13 +1,18 @@
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
-import {
-  LocationReadScope,
-  LocationReadScopeError,
-} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations";
 import { getConceptSpineTableNameFromRef } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine";
 import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationRefs/expandRelationRefs";
 import { loadQueryRelations } from "@/clients/qetl/QueryMediator/queryRunnerRelationLoading";
+import {
+  assertDependencyTicketsCurrent,
+  assertQueryScopeCurrent,
+  assertWorkspaceAuthorizationCurrent,
+  createScopeLinkedQuerySignal,
+  getQueryScopeErrorIfObsolete,
+  retireObsoleteDatasetsUnderLease,
+} from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -22,31 +27,6 @@ import type {
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { UnknownObject } from "@avandar/utils";
 
-function _assertWorkspaceAuthorizationCurrent(
-  runnerOptions: Readonly<QetlRunnerOptions>,
-): void {
-  const auth = runnerOptions.workspaceAuthorization;
-  if (auth === undefined) {
-    return;
-  }
-  if (LocationReadScope.isSignedOut()) {
-    throw new LocationReadScopeError("not-authenticated");
-  }
-  const currentUserId = LocationReadScope.getAuthenticatedUserId();
-  if (currentUserId !== undefined && currentUserId !== auth.userId) {
-    throw new LocationReadScopeError("owner-mismatch");
-  }
-  if (LocationReadScope.getSessionGeneration() !== auth.sessionGeneration) {
-    throw new LocationReadScopeError("session-generation-mismatch");
-  }
-  if (
-    LocationReadScope.getWorkspaceEpoch(auth.workspaceId) !==
-    auth.workspaceEpoch
-  ) {
-    throw new LocationReadScopeError("workspace-epoch-mismatch");
-  }
-}
-
 function _captureDependencyTickets(
   options: Readonly<{
     runnerOptions: QetlRunnerOptions;
@@ -60,7 +40,7 @@ function _captureDependencyTickets(
   ) {
     return undefined;
   }
-  _assertWorkspaceAuthorizationCurrent(options.runnerOptions);
+  assertWorkspaceAuthorizationCurrent(auth);
   return Object.fromEntries(
     options.queryDependencies.map((datasetId) => {
       return [
@@ -73,17 +53,6 @@ function _captureDependencyTickets(
       ];
     }),
   );
-}
-
-function _assertDependencyTicketsCurrent(
-  tickets: Readonly<Record<string, LocationReadScopeTicket>> | undefined,
-): void {
-  if (tickets === undefined) {
-    return;
-  }
-  Object.values(tickets).forEach((ticket) => {
-    LocationReadScope.assertCurrent(ticket);
-  });
 }
 
 async function _validateExpandedDependencies(
@@ -106,6 +75,70 @@ async function _validateExpandedDependencies(
   return expandedOnlyIds;
 }
 
+async function _runFinalDuckDbQuery<RowObject extends UnknownObject>(
+  options: Readonly<{
+    runnerOptions: QetlRunnerOptions;
+    queryOptions: RunLeasedQueryOptions;
+    signal: AbortSignal | undefined;
+  }>,
+): Promise<Blob | QueryResult.T<RowObject>> {
+  const { runnerOptions, queryOptions, signal } = options;
+  const duckDbQueryOptions = {
+    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+    datasetTableReadMode: runnerOptions.duckDbReadMode,
+    publicSnapshotDuckDbOwner: runnerOptions.publicSnapshotDuckDbOwner,
+    signal,
+  };
+  return queryOptions.returnType === "parquet"
+    ? await DuckDbClient.runRawQuery(queryOptions.rawSql, {
+        ...duckDbQueryOptions,
+        returnType: "parquet",
+      })
+    : await DuckDbClient.runRawQuery<RowObject>(
+        queryOptions.rawSql,
+        duckDbQueryOptions,
+      );
+}
+
+async function _executeScopedFinalSql<RowObject extends UnknownObject>(
+  options: Readonly<{
+    runnerOptions: QetlRunnerOptions;
+    queryOptions: RunLeasedQueryOptions;
+  }>,
+): Promise<Blob | QueryResult.T<RowObject>> {
+  const { runnerOptions, queryOptions } = options;
+  const scopeGuard = {
+    workspaceAuthorization: runnerOptions.workspaceAuthorization,
+    ticketsByDatasetId: queryOptions.locationReadScopeTicketsByDatasetId,
+  };
+  const { signal, cleanup } = createScopeLinkedQuerySignal({
+    ...scopeGuard,
+    signal: queryOptions.signal,
+  });
+  try {
+    const result = await _runFinalDuckDbQuery<RowObject>({
+      runnerOptions,
+      queryOptions,
+      signal,
+    });
+    assertQueryScopeCurrent(scopeGuard);
+    return result;
+  } catch (error: unknown) {
+    const scopeError = getQueryScopeErrorIfObsolete(scopeGuard);
+    if (scopeError !== undefined) {
+      await retireObsoleteDatasetsUnderLease({
+        ...scopeGuard,
+        datasetIds: queryOptions.queryDependencies,
+        datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+      });
+      throw scopeError;
+    }
+    throw error;
+  } finally {
+    cleanup();
+  }
+}
+
 async function _runLeasedQuery<RowObject extends UnknownObject>(
   options: Readonly<{
     runnerOptions: QetlRunnerOptions;
@@ -114,10 +147,11 @@ async function _runLeasedQuery<RowObject extends UnknownObject>(
   }>,
 ): Promise<Blob | QueryResult.T<RowObject>> {
   const { runnerOptions, queryOptions } = options;
-  _assertWorkspaceAuthorizationCurrent(runnerOptions);
-  _assertDependencyTicketsCurrent(
-    queryOptions.locationReadScopeTicketsByDatasetId,
-  );
+  const scopeGuard = {
+    workspaceAuthorization: runnerOptions.workspaceAuthorization,
+    ticketsByDatasetId: queryOptions.locationReadScopeTicketsByDatasetId,
+  };
+  assertQueryScopeCurrent(scopeGuard);
   await runnerOptions.prepareDuckDbDatasets?.({
     datasetIds: queryOptions.queryDependencies,
     datasetDuckDbLease: queryOptions.datasetDuckDbLease,
@@ -129,25 +163,19 @@ async function _runLeasedQuery<RowObject extends UnknownObject>(
     conceptRelations: queryOptions.conceptRelations,
     datasetDuckDbLease: queryOptions.datasetDuckDbLease,
   });
-  _assertWorkspaceAuthorizationCurrent(runnerOptions);
-  _assertDependencyTicketsCurrent(
-    queryOptions.locationReadScopeTicketsByDatasetId,
-  );
-  const duckDbQueryOptions = {
-    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
-    datasetTableReadMode: runnerOptions.duckDbReadMode,
-    publicSnapshotDuckDbOwner: runnerOptions.publicSnapshotDuckDbOwner,
-    signal: queryOptions.signal,
-  };
-  return queryOptions.returnType === "parquet"
-    ? DuckDbClient.runRawQuery(queryOptions.rawSql, {
-        ...duckDbQueryOptions,
-        returnType: "parquet",
-      })
-    : DuckDbClient.runRawQuery<RowObject>(
-        queryOptions.rawSql,
-        duckDbQueryOptions,
-      );
+  const preSqlScopeError = getQueryScopeErrorIfObsolete(scopeGuard);
+  if (preSqlScopeError !== undefined) {
+    await retireObsoleteDatasetsUnderLease({
+      ...scopeGuard,
+      datasetIds: queryOptions.queryDependencies,
+      datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+    });
+    throw preSqlScopeError;
+  }
+  return await _executeScopedFinalSql<RowObject>({
+    runnerOptions,
+    queryOptions,
+  });
 }
 
 /**
@@ -254,32 +282,34 @@ async function _prepareAuthorizedQueryPlan(
     queryOptions: RunQetlQueryOptions;
   }>,
 ) {
-  options.queryOptions.signal?.throwIfAborted();
-  _assertWorkspaceAuthorizationCurrent(options.runnerOptions);
-  const namedDatasetIds = await options.runnerOptions.getQueryDependencies(
-    options.queryOptions.rawSql,
+  const { runnerOptions, queryOptions } = options;
+  const auth = runnerOptions.workspaceAuthorization;
+  queryOptions.signal?.throwIfAborted();
+  assertWorkspaceAuthorizationCurrent(auth);
+  const namedDatasetIds = await runnerOptions.getQueryDependencies(
+    queryOptions.rawSql,
   );
   // Capture tickets for direct dependencies immediately so a revocation during
   // concept planning cannot be masked by capturing at a post-revocation epoch.
   const namedTickets = _captureDependencyTickets({
-    runnerOptions: options.runnerOptions,
+    runnerOptions,
     queryDependencies: namedDatasetIds,
   });
   const conceptRelations = await _getConceptRelationPlans(options);
-  _assertWorkspaceAuthorizationCurrent(options.runnerOptions);
-  _assertDependencyTicketsCurrent(namedTickets);
+  assertWorkspaceAuthorizationCurrent(auth);
+  assertDependencyTicketsCurrent(namedTickets);
   const queryDependencies = _getExpandedQueryDependencies({
     datasetIds: namedDatasetIds,
     conceptRelations,
   });
   const expandedOnlyIds = await _validateExpandedDependencies({
-    runnerOptions: options.runnerOptions,
+    runnerOptions,
     namedDatasetIds,
     queryDependencies,
   });
-  _assertDependencyTicketsCurrent(namedTickets);
+  assertDependencyTicketsCurrent(namedTickets);
   const expandedTickets = _captureDependencyTickets({
-    runnerOptions: options.runnerOptions,
+    runnerOptions,
     queryDependencies: expandedOnlyIds,
   });
   const locationReadScopeTicketsByDatasetId =
@@ -310,7 +340,7 @@ async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
     : ((await options.runnerOptions.getDuckDbLeaseDatasetIds?.(
         queryDependencies,
       )) ?? queryDependencies);
-  _assertDependencyTicketsCurrent(locationReadScopeTicketsByDatasetId);
+  assertDependencyTicketsCurrent(locationReadScopeTicketsByDatasetId);
   return DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
     datasetIds: _getLeaseNames({
       datasetIds: leaseDatasetIds,

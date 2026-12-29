@@ -50,6 +50,7 @@ const {
   csvSourceGetAllMock,
   datasetColumnGetAllMock,
   datasetGetAllMock,
+  dropTableViewAndFileMock,
   foundLocationsGetAllByDatasetIdMock,
   getTableOrViewNamesMock,
   googleSheetsSourceGetAllMock,
@@ -66,6 +67,7 @@ const {
     csvSourceGetAllMock: vi.fn(),
     datasetColumnGetAllMock: vi.fn(),
     datasetGetAllMock: vi.fn(),
+    dropTableViewAndFileMock: vi.fn(),
     foundLocationsGetAllByDatasetIdMock: vi.fn(),
     getTableOrViewNamesMock: vi.fn(),
     googleSheetsSourceGetAllMock: vi.fn(),
@@ -94,7 +96,7 @@ function _cachedGetAll(getAll: unknown) {
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return {
     DuckDbClient: {
-      dropTableViewAndFile: vi.fn(),
+      dropTableViewAndFile: dropTableViewAndFileMock,
       getTableOrViewNames: getTableOrViewNamesMock,
       loadCsv: loadCsvMock,
       loadParquet: loadParquetMock,
@@ -281,6 +283,10 @@ export function resetLocatedCoverageTestState(): InMemoryRelationCache {
   QueryableRelationColumns.clear();
   LocationReadScope.resetForTest();
   CatalogReads.resetForTest();
+  dropTableViewAndFileMock.mockResolvedValue(undefined);
+  LocationReadScope.setDependenciesForTest({
+    duckDbClient: { dropTableViewAndFile: dropTableViewAndFileMock },
+  });
   LocationReadScope.onAuthChange("SIGNED_IN", LOCATED_USER_ID);
   const relationCache = createInMemoryRelationCache();
   getTableOrViewNamesMock.mockResolvedValue([]);
@@ -318,6 +324,7 @@ export {
   csvSourceGetAllMock,
   datasetColumnGetAllMock,
   datasetGetAllMock,
+  dropTableViewAndFileMock,
   foundLocationsGetAllByDatasetIdMock,
   getTableOrViewNamesMock,
   googleSheetsSourceGetAllMock,

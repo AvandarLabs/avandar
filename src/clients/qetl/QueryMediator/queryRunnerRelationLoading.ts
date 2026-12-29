@@ -1,9 +1,11 @@
 import { makeBucketRecord, prop } from "@avandar/utils";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   loadDatasetLocations,
   NO_DATASET_LOCATIONS,
 } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
+import { LocationProjectionKey } from "@/clients/qetl/QueryMediator/datasetLocations/LocationProjectionKey/LocationProjectionKey";
 import { getNeededColumnsFromQuery } from "@/clients/qetl/QueryMediator/getNeededColumnsFromQuery/getNeededColumnsFromQuery";
 import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/getParquetColumnNamesFromNeeded/getParquetColumnNamesFromNeeded";
 import {
@@ -11,6 +13,11 @@ import {
   probeRelationCache,
 } from "@/clients/qetl/QueryMediator/getRelationSources";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
+import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import {
+  assertQueryScopeCurrent,
+  retireObsoleteDatasetsUnderLease,
+} from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import { getVirtualRelationDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
 import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
@@ -253,6 +260,20 @@ async function _loadMissingRelations(
     runQuery: options.runQuery,
     runnerOptions: options.runnerOptions,
   });
+  const scopeGuard = {
+    workspaceAuthorization: options.runnerOptions.workspaceAuthorization,
+    ticketsByDatasetId: options.catalog.ticketsByDatasetId,
+  };
+  try {
+    assertQueryScopeCurrent(scopeGuard);
+  } catch (error) {
+    await retireObsoleteDatasetsUnderLease({
+      ...scopeGuard,
+      datasetIds: options.queryOptions.queryDependencies,
+      datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
+    });
+    throw error;
+  }
   await RelationLoading.loadRelationBytes({
     columnReplacements: options.catalog.columnReplacements,
     datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
@@ -265,7 +286,46 @@ async function _loadMissingRelations(
     relationCache: options.runnerOptions.relationCache,
     relations: cachedRelations.concat(fetchedRelationBytes),
     relationsToStore: fetchedRelationBytes,
+    workspaceAuthorization: options.runnerOptions.workspaceAuthorization,
   });
+}
+
+type ProbeMissingRelationsOptions = {
+  catalog: QueryCatalog;
+  datasetColumnSource: DatasetColumnSource;
+  neededByDatasetId: NeededColumnsByDatasetId;
+  queryOptions: RunLeasedQueryOptions;
+  runnerOptions: QetlRunnerOptions;
+};
+
+async function _probeMissingRelations(
+  options: Readonly<ProbeMissingRelationsOptions>,
+): Promise<Dataset.Id[]> {
+  const { catalog, datasetColumnSource, neededByDatasetId } = options;
+  const { queryOptions, runnerOptions } = options;
+  const probeKeys =
+    datasetColumnSource === "stored"
+      ? undefined
+      : LocationProjectionKey.fromCatalogForProbe({
+          columnReplacements: catalog.columnReplacements,
+          datasetIds: queryOptions.queryDependencies,
+          locations: catalog.locations,
+          ticketsByDatasetId: catalog.ticketsByDatasetId,
+          workspaceEpoch: runnerOptions.workspaceAuthorization?.workspaceEpoch,
+          getLoadedColumns: QueryableRelationColumns.getColumns,
+          getWorkspaceEpoch: LocationReadScope.getWorkspaceEpoch,
+        });
+  const notInQueryableTier = await probeRelationCache(
+    queryOptions.queryDependencies,
+    neededByDatasetId,
+    probeKeys,
+  );
+  _reportRelationsInHand({
+    datasetIds: queryOptions.queryDependencies,
+    exceptIds: notInQueryableTier,
+    onRelationFetched: queryOptions.onRelationFetched,
+  });
+  return notInQueryableTier;
 }
 
 /**
@@ -287,20 +347,21 @@ export async function loadQueryRelations(
     queryDependencies: queryOptions.queryDependencies,
     ticketsByDatasetId: queryOptions.locationReadScopeTicketsByDatasetId,
   });
+  assertQueryScopeCurrent({
+    workspaceAuthorization: runnerOptions.workspaceAuthorization,
+    ticketsByDatasetId: catalog.ticketsByDatasetId,
+  });
   const neededByDatasetId = _getNeededParquetColumnsForQuery({
     catalog,
     datasetColumnSource,
     queryOptions,
   });
-  const notInQueryableTier = await probeRelationCache(
-    queryOptions.queryDependencies,
+  const notInQueryableTier = await _probeMissingRelations({
+    catalog,
+    datasetColumnSource,
     neededByDatasetId,
-    catalog.columnReplacements?.projectionKeyByDatasetId,
-  );
-  _reportRelationsInHand({
-    datasetIds: queryOptions.queryDependencies,
-    exceptIds: notInQueryableTier,
-    onRelationFetched: queryOptions.onRelationFetched,
+    queryOptions,
+    runnerOptions,
   });
   await _loadMissingRelations({
     ...options,

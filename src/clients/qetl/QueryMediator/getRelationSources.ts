@@ -17,6 +17,7 @@ import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/Virtual
 import { XlsxFileDatasetClient } from "@/clients/datasets/source-datasets/XlsxFileDatasetClient";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { getRelationFreshnessNow } from "@/clients/qetl/RelationCache/getRelationFreshnessNow/getRelationFreshnessNow";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -43,11 +44,21 @@ function _isProjectionCurrent({
   datasetId: Dataset.Id;
   projectionKeyByDatasetId: Readonly<Record<string, string>> | undefined;
 }): boolean {
+  const locationTicket = QueryableRelationColumns.getLocationTicket(datasetId);
+  if (
+    locationTicket !== undefined &&
+    !LocationReadScope.isCurrent(locationTicket)
+  ) {
+    return false;
+  }
   const projectionKey = projectionKeyByDatasetId?.[datasetId];
-  return (
-    projectionKey === undefined ||
-    QueryableRelationColumns.isProjectionCurrent({ datasetId, projectionKey })
-  );
+  if (projectionKey === undefined) {
+    return !QueryableRelationColumns.isLocationScoped(datasetId);
+  }
+  return QueryableRelationColumns.isProjectionCurrent({
+    datasetId,
+    projectionKey,
+  });
 }
 
 /**

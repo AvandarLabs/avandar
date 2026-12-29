@@ -34,7 +34,7 @@ import {
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
-import { UNREAD_PROJECTION_KEY } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
+import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   DuckDbClientOperations,
@@ -370,11 +370,14 @@ describe("QueryMediator located view loads and physical coverage", () => {
     expect(LocationReadScope.getTrackedJoinedDatasetIds()).not.toContain(
       LOCATED_DATASET_ID,
     );
+    expect(QueryableRelationColumns.isLocationScoped(LOCATED_DATASET_ID)).toBe(
+      true,
+    );
     expect(
       QueryableRelationColumns.isProjectionCurrent({
         datasetId: LOCATED_DATASET_ID,
-        projectionKey: UNREAD_PROJECTION_KEY,
+        projectionKey: getProjectionKey([]),
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 });
