@@ -1,0 +1,296 @@
+/**
+ * Service-role ledger of batch geocoding submissions, holds, and provider
+ * receipts. Rows store immutable opaque identifiers with no foreign keys to
+ * ephemeral queue, dataset, or workspace rows so billing and reconciliation
+ * evidence survives cancellation, job cleanup, and dataset or workspace
+ * deletion. Address text, keys, labels, and coordinates are never stored here.
+ *
+ * Service role only: RLS is enabled with no policies, and `authenticated` and
+ * `anon` hold no grants.
+ */
+create table public.geocoding_submissions (
+  -- Stable submission identifier generated once on reservation
+  submission_id uuid primary key default gen_random_uuid(),
+  -- Immutable originating background job id (no FK so evidence survives)
+  job_id uuid not null,
+  -- Immutable dataset id (no FK so evidence survives dataset deletion)
+  dataset_id uuid not null,
+  -- Immutable workspace id (no FK so evidence survives workspace deletion)
+  workspace_id uuid not null,
+  -- Zero-based monotonic submission sequence within the job
+  sequence_no integer not null,
+  -- Fallback level represented by this batch (0 to 2)
+  level smallint not null,
+  -- Ordered distinct zero-based text dictionary ordinals in this batch
+  text_refs integer[] not null,
+  -- Total distinct lookup texts in this batch (1 to 1,000)
+  lookup_count integer not null,
+  -- Count of texts in this batch that serve as a missing chain's first lookup
+  first_count integer not null,
+  -- Lifecycle state: reserved, dispatching, ambiguous, accepted, refused, or
+  -- released
+  status text not null,
+  -- Wall-clock time when the reservation hold was recorded
+  reserved_at timestamptz not null default clock_timestamp(),
+  -- Wall-clock time when dispatch was authorized
+  authorized_at timestamptz,
+  -- Wall-clock time when provider acceptance was durably recorded
+  accepted_at timestamptz,
+  -- Original batch polling deadline set at authorization
+  deadline_at timestamptz,
+  -- Immutable UTC date under which accepted lookups are charged
+  usage_date date,
+  -- Bounded opaque provider batch identifier recorded on acceptance
+  provider_batch_id text,
+  -- Whether the single allowed known-ID read retry has been consumed
+  retry_used boolean not null default false,
+  -- Timestamp when the ledger row was created
+  created_at timestamptz not null default now(),
+  -- Timestamp when the ledger row was last updated
+  updated_at timestamptz not null default now(),
+  constraint geocoding_submissions__job_id_sequence_no_key unique (job_id, sequence_no),
+  constraint geocoding_submissions__sequence_no_non_negative check (sequence_no >= 0),
+  constraint geocoding_submissions__level_range check (level between 0 and 2),
+  -- Validates 1-D, 1-based, non-null, non-negative text references sized
+  -- 1 to 1,000; distinctness is enforced by the row validation trigger.
+  constraint geocoding_submissions__text_refs_valid check (
+    case
+      when array_ndims(text_refs) = 1 and
+        array_lower(text_refs, 1) = 1 and
+        cardinality(text_refs) between 1 and 1000 then
+        array_position(text_refs, null) is null and
+        0 <= all (text_refs)
+      else false
+    end
+  ),
+  constraint geocoding_submissions__lookup_count_matches check (
+    lookup_count between 1 and 1000 and
+    lookup_count = cardinality(text_refs)
+  ),
+  constraint geocoding_submissions__first_count_range check (
+    first_count between 0 and lookup_count
+  ),
+  constraint geocoding_submissions__status_valid check (
+    status in (
+      'reserved',
+      'dispatching',
+      'ambiguous',
+      'accepted',
+      'refused',
+      'released'
+    )
+  ),
+  -- Provider batch IDs must be bounded opaque nonblank ASCII tokens, never
+  -- URLs, paths, queries, fragments, or backslash-bearing strings.
+  constraint geocoding_submissions__provider_batch_id_valid check (
+    provider_batch_id is null or
+    (
+      length(provider_batch_id) between 1 and 256 and
+      provider_batch_id = btrim(provider_batch_id) and
+      provider_batch_id ~ '^[\x21-\x7e]+$' and
+      provider_batch_id !~ '[[:space:]/?#\\]' and
+      provider_batch_id !~* '^https?:'
+    )
+  ),
+  -- Keeps lifecycle state, timestamps, billing date, receipt ID, and retry
+  -- flag mutually consistent.
+  constraint geocoding_submissions__state_consistent check (
+    case status
+      when 'reserved' then
+        authorized_at is null and
+        accepted_at is null and
+        deadline_at is null and
+        usage_date is null and
+        provider_batch_id is null and
+        retry_used = false
+      when 'released' then
+        authorized_at is null and
+        accepted_at is null and
+        deadline_at is null and
+        usage_date is null and
+        provider_batch_id is null and
+        retry_used = false
+      when 'dispatching' then
+        authorized_at is not null and
+        deadline_at is not null and
+        accepted_at is null and
+        usage_date is null and
+        provider_batch_id is null and
+        retry_used = false
+      when 'ambiguous' then
+        authorized_at is not null and
+        deadline_at is not null and
+        accepted_at is null and
+        usage_date is null and
+        provider_batch_id is null and
+        retry_used = false
+      when 'accepted' then
+        authorized_at is not null and
+        deadline_at is not null and
+        accepted_at is not null and
+        usage_date is not null and
+        provider_batch_id is not null
+      when 'refused' then
+        authorized_at is not null and
+        accepted_at is null and
+        usage_date is null and
+        provider_batch_id is null and
+        retry_used = false
+      else false
+    end
+  )
+);
+
+-- At most one active pre-acceptance submission intent per job.
+create unique index geocoding_submissions__active_intent_job_id_idx on public.geocoding_submissions (job_id)
+where
+  status in ('reserved', 'dispatching', 'ambiguous');
+
+-- Each accepted provider batch ID belongs to at most one ledger row.
+create unique index geocoding_submissions__provider_batch_id_idx on public.geocoding_submissions (provider_batch_id)
+where
+  provider_batch_id is not null;
+
+-- Supports outstanding hold sums per workspace.
+create index geocoding_submissions__unsettled_workspace_id_idx on public.geocoding_submissions (workspace_id)
+where
+  status in ('reserved', 'dispatching', 'ambiguous');
+
+-- Supports unresolved dispatch checks per dataset.
+create index geocoding_submissions__unsettled_dataset_id_idx on public.geocoding_submissions (dataset_id)
+where
+  status in ('reserved', 'dispatching', 'ambiguous');
+
+-- Supports global daily accepted usage lookups across vanished workspaces.
+create index geocoding_submissions__accepted_usage_date_idx on public.geocoding_submissions (usage_date)
+where
+  status = 'accepted';
+
+alter table public.geocoding_submissions enable row level security;
+
+-- Service role only. No policies and no `authenticated` or `anon` grant.
+grant
+select
+,
+  insert,
+update,
+delete on table public.geocoding_submissions to service_role;
+
+/**
+ * Enforces distinct non-negative `text_refs` entries on insert and update,
+ * and keeps immutable submission identity and sizing columns unchanged after
+ * creation.
+ */
+create or replace function public.geocoding_submissions__validate_row () returns trigger language plpgsql
+set
+  search_path = '' as $$
+declare
+  v_distinct_count integer;
+begin
+  if new.text_refs is null or
+    array_ndims(new.text_refs) is distinct from 1 or
+    array_lower(new.text_refs, 1) is distinct from 1 or
+    cardinality(new.text_refs) not between 1 and 1000 or
+    array_position(new.text_refs, null) is not null or
+    not (0 <= all (new.text_refs)) then
+    raise exception 'Submission text references must be 1 to 1,000 distinct non-negative integers'
+      using errcode = '23514';
+  end if;
+
+  select count(distinct ref_idx)::integer
+  into v_distinct_count
+  from unnest(new.text_refs) as refs (ref_idx);
+
+  if v_distinct_count <> cardinality(new.text_refs) then
+    raise exception 'Submission text references must be distinct'
+      using errcode = '23514';
+  end if;
+
+  if tg_op = 'UPDATE' then
+    if new.submission_id is distinct from old.submission_id or
+      new.job_id is distinct from old.job_id or
+      new.dataset_id is distinct from old.dataset_id or
+      new.workspace_id is distinct from old.workspace_id or
+      new.sequence_no is distinct from old.sequence_no or
+      new.level is distinct from old.level or
+      new.text_refs is distinct from old.text_refs or
+      new.lookup_count is distinct from old.lookup_count or
+      new.first_count is distinct from old.first_count or
+      new.reserved_at is distinct from old.reserved_at then
+      raise exception 'Immutable submission ledger fields cannot be changed'
+        using errcode = '23514';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+-- Trigger-only. The trigger machinery does not consult EXECUTE, so no Data
+-- API role needs a grant for the trigger to fire.
+revoke
+execute on function public.geocoding_submissions__validate_row ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__geocoding_submissions__validate_row before insert or
+update on public.geocoding_submissions for each row
+execute function public.geocoding_submissions__validate_row ();
+
+create trigger tr__geocoding_submissions__set_updated_at before
+update on public.geocoding_submissions for each row
+execute function public.util__set_updated_at ();
+
+/**
+ * Releases provably undispatched `reserved` submission holds when a job's
+ * private payload is deleted (for example on cancellation, finish, or cascade
+ * deletion). Acquires the global geocoding quota advisory lock only when a
+ * `reserved` row exists for the deleted payload's job. Never deletes or
+ * releases `dispatching`, `ambiguous`, or `accepted` rows so in-flight
+ * dispatches remain protected until reconciled.
+ *
+ * SECURITY DEFINER so payload deletion releases undispatched reservations
+ * regardless of which role cancelled or deleted the job.
+ */
+create or replace function public.background_jobs__payloads__release_reserved_submissions () returns trigger language plpgsql security definer
+set
+  search_path = '' as $$
+begin
+  if not exists (
+    select 1
+    from public.geocoding_submissions gs
+    where
+      gs.job_id = old.job_id and
+      gs.status = 'reserved'
+  ) then
+    return old;
+  end if;
+
+  perform pg_advisory_xact_lock(840, 5);
+
+  update public.geocoding_submissions gs
+  set status = 'released'
+  where
+    gs.job_id = old.job_id and
+    gs.status = 'reserved';
+
+  return old;
+end;
+$$;
+
+-- Trigger-only. The trigger machinery does not consult EXECUTE, so no Data
+-- API role needs a grant for the trigger to fire.
+revoke
+execute on function public.background_jobs__payloads__release_reserved_submissions ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__background_jobs__payloads__release_reserved_submissions
+after delete on public.background_jobs__payloads for each row
+execute function public.background_jobs__payloads__release_reserved_submissions ();

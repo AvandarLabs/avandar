@@ -59,6 +59,7 @@ with public_tables as (
       -- Service role only: no `authenticated` grant at all.
       'background_jobs__claims',
       'background_jobs__payloads',
+      'geocoding_submissions',
       'pipeline_execution_scopes',
       'pipeline_executions',
       'pipeline_scope_checkpoints',

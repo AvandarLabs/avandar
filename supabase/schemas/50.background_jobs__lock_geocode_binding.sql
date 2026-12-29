@@ -1,0 +1,210 @@
+/**
+ * Locks a dataset's location settings row and all referenced input columns
+ * `FOR SHARE` and verifies that they match `p_expected_binding` exactly.
+ *
+ * Validates the expected binding JSON shape before casting so malformed input
+ * never raises a native PostgreSQL cast error quoting caller data. Locks
+ * input `dataset_columns` rows in deterministic `id` order while comparing
+ * `addressColumnIds` in its semantic order, and never locks output location
+ * columns so concurrent cascade deletions cannot deadlock.
+ *
+ * SECURITY DEFINER and owner-only: called exclusively by geocoding start and
+ * run-fencing functions after the workspace and dataset locks are held.
+ *
+ * @param p_dataset_id Locked dataset id.
+ * @param p_workspace_id Locked workspace id.
+ * @param p_expected_binding Snapshot of the settings used to build chains.
+ * @returns `'ok'`, `'no_binding'`, or `'geocoding_settings_changed'`.
+ */
+create or replace function public.background_jobs__lock_geocode_binding (
+  p_dataset_id uuid,
+  p_workspace_id uuid,
+  p_expected_binding jsonb
+) returns text language plpgsql security definer
+set
+  search_path = '' as $$
+declare
+  v_uuid_pattern constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+  v_iso_ts_pattern constant text := '^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?([Zz]|[+-][0-9]{2}(:?[0-9]{2})?)$';
+  v_binding public.datasets__geocoding_bindings;
+  v_expected_id_text text;
+  v_expected_dataset_id_text text;
+  v_expected_workspace_id_text text;
+  v_expected_updated_at_text text;
+  v_expected_country_code text;
+  v_expected_language text;
+  v_expected_cols_json jsonb;
+  v_expected_id uuid;
+  v_expected_dataset_id uuid;
+  v_expected_workspace_id uuid;
+  v_expected_updated_at timestamptz;
+  v_expected_col_ids uuid[];
+  v_expected_col_count integer;
+  v_valid_col_count integer;
+  v_distinct_col_count integer;
+  v_locked_col_count integer;
+  v_inputs_valid boolean;
+begin
+  select *
+  into v_binding
+  from public.datasets__geocoding_bindings b
+  where
+    b.dataset_id = p_dataset_id and
+    b.workspace_id = p_workspace_id
+  for share;
+
+  if not found then
+    return 'no_binding';
+  end if;
+
+  -- Require a JSON object with exact snapshot keys and expected JSON types
+  -- before any extraction or cast.
+  if p_expected_binding is null or
+    jsonb_typeof(p_expected_binding) <> 'object' or
+    not (
+      p_expected_binding ?& array[
+        'id',
+        'updatedAt',
+        'datasetId',
+        'workspaceId',
+        'addressColumnIds',
+        'countryCode',
+        'language'
+      ]
+    ) or
+    (
+      p_expected_binding - array[
+        'id',
+        'updatedAt',
+        'datasetId',
+        'workspaceId',
+        'addressColumnIds',
+        'countryCode',
+        'language'
+      ]
+    ) <> '{}'::jsonb then
+    return 'geocoding_settings_changed';
+  end if;
+
+  if jsonb_typeof(p_expected_binding -> 'id') <> 'string' or
+    jsonb_typeof(p_expected_binding -> 'updatedAt') <> 'string' or
+    jsonb_typeof(p_expected_binding -> 'datasetId') <> 'string' or
+    jsonb_typeof(p_expected_binding -> 'workspaceId') <> 'string' or
+    jsonb_typeof(p_expected_binding -> 'addressColumnIds') <> 'array' or
+    jsonb_typeof(p_expected_binding -> 'countryCode') <> 'string' or
+    jsonb_typeof(p_expected_binding -> 'language') <> 'string' then
+    return 'geocoding_settings_changed';
+  end if;
+
+  v_expected_id_text := p_expected_binding ->> 'id';
+  v_expected_dataset_id_text := p_expected_binding ->> 'datasetId';
+  v_expected_workspace_id_text := p_expected_binding ->> 'workspaceId';
+  v_expected_updated_at_text := p_expected_binding ->> 'updatedAt';
+  v_expected_country_code := p_expected_binding ->> 'countryCode';
+  v_expected_language := p_expected_binding ->> 'language';
+  v_expected_cols_json := p_expected_binding -> 'addressColumnIds';
+
+  if v_expected_id_text !~ v_uuid_pattern or
+    v_expected_dataset_id_text !~ v_uuid_pattern or
+    v_expected_workspace_id_text !~ v_uuid_pattern or
+    v_expected_updated_at_text !~ v_iso_ts_pattern or
+    v_expected_country_code !~ '^[a-z]{2}$' or
+    v_expected_language !~ '^[a-z]{2}$' then
+    return 'geocoding_settings_changed';
+  end if;
+
+  v_expected_col_count := jsonb_array_length(v_expected_cols_json);
+
+  if v_expected_col_count not between 1 and 6 then
+    return 'geocoding_settings_changed';
+  end if;
+
+  select
+    count(*)::integer,
+    count(distinct elem.val)::integer
+  into v_valid_col_count, v_distinct_col_count
+  from (
+    select
+      case
+        when jsonb_typeof(item.elem) = 'string' and
+          (item.elem #>> '{}') ~ v_uuid_pattern then lower(item.elem #>> '{}')
+        else null::text
+      end as val
+    from jsonb_array_elements(v_expected_cols_json) as item (elem)
+  ) as elem
+  where elem.val is not null;
+
+  if v_valid_col_count <> v_expected_col_count or
+    v_distinct_col_count <> v_expected_col_count then
+    return 'geocoding_settings_changed';
+  end if;
+
+  begin
+    v_expected_id := v_expected_id_text::uuid;
+    v_expected_dataset_id := v_expected_dataset_id_text::uuid;
+    v_expected_workspace_id := v_expected_workspace_id_text::uuid;
+    v_expected_updated_at := v_expected_updated_at_text::timestamptz;
+
+    select array_agg((item.elem #>> '{}')::uuid order by item.ord)
+    into v_expected_col_ids
+    from jsonb_array_elements(v_expected_cols_json) with ordinality as item (elem, ord);
+  exception
+    when data_exception then
+      return 'geocoding_settings_changed';
+  end;
+
+  if v_expected_id is distinct from v_binding.id or
+    v_expected_dataset_id is distinct from p_dataset_id or
+    v_expected_dataset_id is distinct from v_binding.dataset_id or
+    v_expected_workspace_id is distinct from p_workspace_id or
+    v_expected_workspace_id is distinct from v_binding.workspace_id or
+    v_expected_updated_at is distinct from v_binding.updated_at or
+    v_expected_country_code is distinct from v_binding.country_code or
+    v_expected_language is distinct from v_binding.language or
+    v_expected_col_ids is distinct from v_binding.address_column_ids then
+    return 'geocoding_settings_changed';
+  end if;
+
+  -- Lock all named input columns FOR SHARE in deterministic ID order so
+  -- concurrent removals or non-key dataset/workspace moves are observed,
+  -- without locking output columns behind a pending cascade delete.
+  select
+    count(*)::integer,
+    coalesce(
+      bool_and(
+        locked_cols.dataset_id = p_dataset_id and
+        locked_cols.workspace_id = p_workspace_id and
+        locked_cols.id not in (
+          v_binding.latitude_column_id,
+          v_binding.longitude_column_id,
+          v_binding.match_column_id
+        )
+      ),
+      false
+    )
+  into v_locked_col_count, v_inputs_valid
+  from (
+    select dc.id, dc.dataset_id, dc.workspace_id
+    from public.dataset_columns dc
+    where dc.id = any (v_binding.address_column_ids)
+    order by dc.id
+    for share
+  ) as locked_cols;
+
+  if v_locked_col_count <> cardinality(v_binding.address_column_ids) or
+    v_inputs_valid is not true then
+    return 'geocoding_settings_changed';
+  end if;
+
+  return 'ok';
+end;
+$$;
+
+-- Owner-only internal helper: no Data API role may invoke it directly.
+revoke
+execute on function public.background_jobs__lock_geocode_binding (uuid, uuid, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
