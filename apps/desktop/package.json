@@ -16,7 +16,9 @@
     "cargo:fmt": "cargo fmt --manifest-path src-tauri/Cargo.toml --check",
     "cargo:test": "cargo test --manifest-path src-tauri/Cargo.toml",
     "cargo:clippy": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
-    "driver:build": "tsx scripts/driver/buildDriver.ts"
+    "driver:build": "tsx scripts/driver/buildDriver.ts",
+    "driver:run": "tsx scripts/driver/runApp.ts",
+    "driver:inspect": "tsx scripts/driver/runApp.ts --inspect"
   },
   "dependencies": {
     "@supabase/supabase-js": "catalog:",
