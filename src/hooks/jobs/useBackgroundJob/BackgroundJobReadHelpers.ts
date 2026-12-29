@@ -143,36 +143,54 @@ function _getRefetchInterval(options: {
   return BACKGROUND_JOB_POLL_INTERVAL_MS;
 }
 
+function _runScopedOrIdleRead(options: {
+  scopedContext: BackgroundJobReadContext | undefined;
+  queryClient: QueryClient;
+  signal: AbortSignal;
+  trackingRef: RefObject<BackgroundJobReadTracking>;
+}): Promise<BackgroundJobReadQueryData> {
+  const { scopedContext, queryClient, signal, trackingRef } = options;
+  if (scopedContext) {
+    return BackgroundJobReadExecHelpers.executeScopedRead({
+      ...scopedContext,
+      signal,
+      trackingRef,
+    });
+  }
+  if (!signal.aborted) {
+    void queryClient.cancelQueries({ queryKey: IDLE_KEY, exact: true });
+  }
+  return Promise.resolve({ kind: "transient", sequence: 0 });
+}
+
 function _buildReadQueryOptions(options: {
   state: BackgroundJobReadState;
   context: BackgroundJobReadContext | undefined;
+  queryClient: QueryClient;
   trackingRef: RefObject<BackgroundJobReadTracking>;
 }): UseQueryOptions<
   BackgroundJobReadQueryData,
   BackgroundJobReadQueryData,
   BackgroundJobReadQueryKey
 > {
-  const { state, context, trackingRef } = options;
+  const { state, context, queryClient, trackingRef } = options;
+  const scopedContext =
+    context !== undefined && state.scopeAllowed ? context : undefined;
+  const { enabled } = state;
   return {
-    queryKey:
-      context && state.scopeAllowed
-        ? BackgroundJobKeys.byId(context.scope, context.id)
-        : IDLE_KEY,
+    queryKey: scopedContext
+      ? BackgroundJobKeys.byId(scopedContext.scope, scopedContext.id)
+      : IDLE_KEY,
     queryFn: ({ signal }) => {
-      return context
-        ? BackgroundJobReadExecHelpers.executeScopedRead({
-            ...context,
-            signal,
-            trackingRef,
-          })
-        : Promise.resolve({ kind: "transient", sequence: 0 });
+      const input = { scopedContext, queryClient, signal, trackingRef };
+      return _runScopedOrIdleRead(input);
     },
-    enabled: state.enabled,
+    enabled,
     meta: BACKGROUND_JOB_QUERY_META,
     retry: false,
     staleTime: 0,
     refetchInterval: ({ state: { data } }) => {
-      return _getRefetchInterval({ enabled: state.enabled, context, data });
+      return _getRefetchInterval({ enabled, context: scopedContext, data });
     },
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: false,
@@ -272,17 +290,22 @@ function _reconcileWatch(options: {
   if (!context || watch?.status !== "active" || watch.owner === undefined) {
     return;
   }
+  const queryKey = BackgroundJobKeys.byId(context.scope, context.id);
+  const observers = context.queryClient
+    .getQueryCache()
+    .find({ queryKey, exact: true })?.observers;
   if (watch.owner === context.subscriber) {
-    void refetch({ cancelRefetch: false });
+    const isAttached = observers?.some((obs) => {
+      return obs.refetch === refetch;
+    });
+    if (isAttached) {
+      void refetch({ cancelRefetch: false });
+    }
     return;
   }
-  const queryKey = BackgroundJobKeys.byId(context.scope, context.id);
-  const active = context.queryClient
-    .getQueryCache()
-    .find({ queryKey, exact: true })
-    ?.observers.find((obs) => {
-      return obs.options.enabled === true;
-    });
+  const active = observers?.find((obs) => {
+    return obs.options.enabled === true;
+  });
   void active?.refetch({ cancelRefetch: false });
 }
 

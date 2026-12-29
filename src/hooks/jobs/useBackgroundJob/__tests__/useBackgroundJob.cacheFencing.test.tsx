@@ -17,6 +17,7 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
   };
 });
 
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
 import { useBackgroundJobRead } from "@/hooks/jobs/useBackgroundJob/useBackgroundJobRead";
@@ -29,16 +30,21 @@ import {
   createJobTestContext,
   JOB_1_ID,
   JOB_2_ID,
+  makeDeferred,
   makeJobModel,
   makeJobRow,
   makeRunningRow,
   resetAllJobTestSingletons,
   rowsReply,
+  settleDeferred,
   USER_A_ID,
   USER_B_ID,
 } from "./useBackgroundJob.fixtures";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
+import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 
+const IDLE_KEY = ["BackgroundJobClient", "idle"] as const;
 const HEX_JOB_LOWER_ID =
   "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as BackgroundJob.Id;
 const HEX_JOB_UPPER_ID =
@@ -222,10 +228,10 @@ describe("useBackgroundJob cache fencing and casing regressions", () => {
       );
     };
     const upperHook = renderHook(
-      () => {
-        return useBackgroundJobRead(scope, HEX_JOB_UPPER_ID, "upper-owner");
+      (props: { id: BackgroundJob.Id }) => {
+        return useBackgroundJobRead(scope, props.id, "upper-owner");
       },
-      { wrapper },
+      { wrapper, initialProps: { id: HEX_JOB_UPPER_ID } },
     );
     const lowerHook = renderHook(
       () => {
@@ -251,8 +257,76 @@ describe("useBackgroundJob cache fencing and casing regressions", () => {
     expect(
       WatchedBackgroundJobsStore.get(scope, HEX_JOB_LOWER_ID)?.readSequence,
     ).toBe(2);
+    const pendingCase = makeDeferred<JobReply>();
+    harness.state.byIdHandler = () => {
+      return pendingCase.promise;
+    };
+    await advanceTimers(2_000);
+    const caseSignal = harness.byIdSignals.at(-1);
+    expect(caseSignal?.aborted).toBe(false);
+    upperHook.rerender({ id: HEX_JOB_LOWER_ID });
+    await advanceTimers(0);
+    expect(caseSignal?.aborted).toBe(false);
+    await settleDeferred(
+      pendingCase,
+      rowsReply(makeRunningRow({ id: HEX_JOB_LOWER_ID, progress_current: 5 })),
+    );
     expect(onError).not.toHaveBeenCalled();
     upperHook.unmount();
     lowerHook.unmount();
+  });
+
+  it("never caches data under IDLE_KEY on pre-commit reconcile", async () => {
+    const { queryClient, onError, harness, wrapper, mountJob } =
+      createJobTestContext({
+        initialById: () => {
+          return rowsReply(makeRunningRow({ progress_current: 4 }));
+        },
+      });
+    harness.signOut();
+    const idlePeer = mountJob(undefined);
+    const scopeA: JobScope = {
+      platform: "desktop",
+      userId: USER_A_ID,
+      generation: 1,
+      mainGeneration: 1,
+    };
+    const readHook = renderHook(
+      () => {
+        return useBackgroundJobRead(scopeA, JOB_1_ID, "shell-idle");
+      },
+      { wrapper },
+    );
+    const preCommitReconcile = readHook.result.current.reconcile;
+    let triggered = false;
+    const unsubscribe = JobSession.subscribe(() => {
+      if (!triggered && JobSession.getSnapshot().state === "ready") {
+        triggered = true;
+        WatchedBackgroundJobsStore.follow(scopeA, JOB_1_ID);
+        WatchedBackgroundJobsStore.claim(scopeA, JOB_1_ID, "shell-idle");
+        preCommitReconcile();
+      }
+    });
+
+    await harness.activateUser({ userId: USER_A_ID, mainGeneration: 1 });
+    unsubscribe();
+    await advanceTimers(0);
+    expect(triggered).toBe(true);
+    expect(queryClient.getQueryData(IDLE_KEY)).toBeUndefined();
+    await act(async () => {
+      const idleQuery = queryClient
+        .getQueryCache()
+        .find({ queryKey: IDLE_KEY, exact: true });
+      await idleQuery?.fetch().catch(() => {
+        return undefined;
+      });
+    });
+    expect(queryClient.getQueryData(IDLE_KEY)).toBeUndefined();
+    harness.signOut();
+    await advanceTimers(0);
+    expect(queryClient.getQueryData(IDLE_KEY)).toBeUndefined();
+    expect(onError).not.toHaveBeenCalled();
+    readHook.unmount();
+    idlePeer.unmount();
   });
 });

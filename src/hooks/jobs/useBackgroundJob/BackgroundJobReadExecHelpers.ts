@@ -148,11 +148,7 @@ function _declineRead(options: DeclineReadOptions): BackgroundJobReadQueryData {
     const queryKey = BackgroundJobKeys.byId(scope, _normalizeJobId(id));
     void queryClient.cancelQueries({ queryKey, exact: true });
   }
-  if (
-    !WatchedBackgroundJobsStoreScopeHelpers.isScopeAllowedByLiveSession(scope)
-  ) {
-    queryClient.removeQueries({ queryKey: BackgroundJobKeys.scope(scope) });
-  }
+  _removeScopeIfRevoked({ queryClient, scope });
   return { kind: "transient", sequence };
 }
 
@@ -309,7 +305,7 @@ async function _executeScopedRead(
 /**
  * Lease-fenced `getById` execution, declined-read cancellation, wake
  * scheduling, and dataset outcome invalidation helpers used exclusively by
- * `BackgroundJobReadHelpers`.
+ * `BackgroundJobReadHelpers` and `useBackgroundJobRead`.
  */
 export const BackgroundJobReadExecHelpers = {
   /** Normalizes a background job UUID to canonical lowercase casing. */

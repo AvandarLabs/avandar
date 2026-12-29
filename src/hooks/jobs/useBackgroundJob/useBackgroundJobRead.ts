@@ -2,6 +2,7 @@ import { useQuery } from "@avandar/query-hooks";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useSyncExternalStore } from "react";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import { BackgroundJobReadExecHelpers } from "@/hooks/jobs/useBackgroundJob/BackgroundJobReadExecHelpers";
 import { BackgroundJobReadHelpers } from "@/hooks/jobs/useBackgroundJob/BackgroundJobReadHelpers";
 import { useBackgroundJobReadEffects } from "@/hooks/jobs/useBackgroundJob/useBackgroundJobReadEffects";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
@@ -33,16 +34,19 @@ export function useBackgroundJobRead(
   const userId = scope?.userId;
   const gen = scope?.generation;
   const main = scope?.platform === "desktop" ? scope.mainGeneration : undefined;
+  const normId = id
+    ? BackgroundJobReadExecHelpers.normalizeJobId(id)
+    : undefined;
   const context = useMemo(() => {
     const scopeInput = { platform, userId, gen, main };
-    const input = { scopeInput, id, subscriber, queryClient };
+    const input = { scopeInput, id: normId, subscriber, queryClient };
     return BackgroundJobReadHelpers.buildContext(input);
-  }, [platform, userId, gen, main, id, subscriber, queryClient]);
+  }, [platform, userId, gen, main, normId, subscriber, queryClient]);
   const state = BackgroundJobReadHelpers.getReadState({
     context,
     sessionRevision: session.revision,
   });
-  const queryInput = { state, context, trackingRef };
+  const queryInput = { state, context, queryClient, trackingRef };
   const [data, , { fetchStatus, refetch }] = useQuery(
     BackgroundJobReadHelpers.buildReadQueryOptions(queryInput),
   );
