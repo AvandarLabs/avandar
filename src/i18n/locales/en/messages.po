@@ -164,6 +164,14 @@ msgstr "Run a query to see results."
 msgid "This changes {datasetName} for everyone in the workspace who uses it."
 msgstr "This changes {datasetName} for everyone in the workspace who uses it."
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "You're offline. Reconnect to the internet, then choose {saveMenuItem} "
+"from the Save menu again. This updates the same dataset, so it will not "
+"create a copy."
+msgstr "You're offline. Reconnect to the internet, then choose {saveMenuItem} "
+"from the Save menu again. This updates the same dataset, so it will not "
+"create a copy."
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Start (e.g. 2024-01-01)"
 msgstr "Start (e.g. 2024-01-01)"
@@ -594,14 +602,6 @@ msgstr "No filters yet. Add one to let viewers refine this chart without "
 #: src/views/DashboardApp/DashboardShareModal/DashboardMapAudienceAlert/DashboardMapAudienceAlert.tsx
 msgid "Not everyone can see every map"
 msgstr "Not everyone can see every map"
-
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-msgid "Your changes may not have been saved. Check your internet connection, "
-"then choose Save: {datasetName} from the Save menu again. This updates "
-"the same dataset, so it will not create a copy."
-msgstr "Your changes may not have been saved. Check your internet connection, "
-"then choose Save: {datasetName} from the Save menu again. This updates "
-"the same dataset, so it will not create a copy."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Match"
@@ -1199,7 +1199,9 @@ msgstr "Nothing has been created or shared with you yet. Create a dashboard to "
 "track key metrics and insights."
 
 #. placeholder {0}: openDataset.name
+#. placeholder {0}: options.datasetName
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Save: {0}"
 msgstr "Save: {0}"
 
@@ -4662,11 +4664,6 @@ msgstr "Delete"
 msgid "Nothing was added."
 msgstr "Nothing was added."
 
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-#~ msgid "Failed to save dataset: {0}"
-#~ msgstr "Failed to save dataset: {0}"
-
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
 "dashboard. Upgrade to our Starter or Impact plan to share as many "
@@ -6589,6 +6586,14 @@ msgstr "Detected column types for {changedCount} columns in \"{displayName}\" "
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "Google is rate limiting this request"
 msgstr "Google is rate limiting this request"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "You may not have permission to edit this dataset, or it may have been "
+"deleted. If it is still in Data Sources, ask a workspace admin for edit "
+"access."
+msgstr "You may not have permission to edit this dataset, or it may have been "
+"deleted. If it is still in Data Sources, ask a workspace admin for edit "
+"access."
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
@@ -8608,6 +8613,10 @@ msgstr "That map is no longer available in this workspace."
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
 msgstr "Celebrate"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "{datasetName} was not saved"
+msgstr "{datasetName} was not saved"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label"
@@ -15763,6 +15772,14 @@ msgid "It's time to create your first workspace. Don't think for too long; you "
 "can always change these later!"
 msgstr "It's time to create your first workspace. Don't think for too long; you "
 "can always change these later!"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "Your changes may not have been saved. Try choosing {saveMenuItem} from "
+"the Save menu again in a moment. This updates the same dataset, so it "
+"will not create a copy."
+msgstr "Your changes may not have been saved. Try choosing {saveMenuItem} from "
+"the Save menu again in a moment. This updates the same dataset, so it "
+"will not create a copy."
 
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
 msgid "Re-apply"

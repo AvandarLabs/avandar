@@ -168,6 +168,14 @@ msgid "This changes {datasetName} for everyone in the workspace who uses it."
 msgstr "Esto cambia {datasetName} para todas las personas del espacio de "
 "trabajo que lo usan."
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "You're offline. Reconnect to the internet, then choose {saveMenuItem} "
+"from the Save menu again. This updates the same dataset, so it will not "
+"create a copy."
+msgstr "Está sin conexión. Vuelva a conectarse a Internet y, luego, seleccione "
+"{saveMenuItem} nuevamente en el menú Guardar. Esto actualiza el mismo "
+"conjunto de datos, por lo que no creará una copia."
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Start (e.g. 2024-01-01)"
 msgstr "Inicio (por ejemplo, 2024-01-01)"
@@ -610,12 +618,6 @@ msgstr "Aún no hay filtros. Agrega uno para permitir que los espectadores "
 #: src/views/DashboardApp/DashboardShareModal/DashboardMapAudienceAlert/DashboardMapAudienceAlert.tsx
 msgid "Not everyone can see every map"
 msgstr "No todas las personas pueden ver todos los mapas"
-
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-msgid "Your changes may not have been saved. Check your internet connection, "
-"then choose Save: {datasetName} from the Save menu again. This updates "
-"the same dataset, so it will not create a copy."
-msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Match"
@@ -1223,7 +1225,9 @@ msgstr "Aún no se ha creado ni compartido nada con usted. Cree un dashboard "
 "para dar seguimiento a métricas e insights clave."
 
 #. placeholder {0}: openDataset.name
+#. placeholder {0}: options.datasetName
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Save: {0}"
 msgstr "Guardar: {0}"
 
@@ -4748,11 +4752,6 @@ msgstr "Eliminar"
 msgid "Nothing was added."
 msgstr "No se agregó nada."
 
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-#~ msgid "Failed to save dataset: {0}"
-#~ msgstr "Error al guardar el conjunto de datos: {0}"
-
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
 "dashboard. Upgrade to our Starter or Impact plan to share as many "
@@ -6708,6 +6707,14 @@ msgstr "Los tipos de columna detectados para {changedCount} columnas en "
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "Google is rate limiting this request"
 msgstr "Google está limitando la frecuencia de esta solicitud"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "You may not have permission to edit this dataset, or it may have been "
+"deleted. If it is still in Data Sources, ask a workspace admin for edit "
+"access."
+msgstr "Es posible que no tenga permiso para editar este conjunto de datos o "
+"que se haya eliminado. Si aún aparece en Fuentes de datos, solicite "
+"acceso de edición al administrador del espacio de trabajo."
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
@@ -8762,6 +8769,10 @@ msgstr "Ese mapa ya no está disponible en este espacio de trabajo."
 msgid "Celebrate"
 msgstr "Celebrar"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "{datasetName} was not saved"
+msgstr "No se guardó {datasetName}"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label"
 msgstr "Etiqueta del eje Y"
@@ -9313,7 +9324,7 @@ msgstr "Consentimiento"
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "We could not confirm that {datasetName} was saved"
-msgstr ""
+msgstr "No pudimos confirmar que {datasetName} se haya guardado"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 msgid "Tell us about where the {singularConceptName} data should come from..."
@@ -16038,6 +16049,14 @@ msgid "It's time to create your first workspace. Don't think for too long; you "
 "can always change these later!"
 msgstr "Es momento de crear su primer espacio de trabajo. ¡No lo piense "
 "demasiado; siempre puede cambiar estas opciones más adelante!"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "Your changes may not have been saved. Try choosing {saveMenuItem} from "
+"the Save menu again in a moment. This updates the same dataset, so it "
+"will not create a copy."
+msgstr "Es posible que sus cambios no se hayan guardado. Espere un momento y "
+"vuelva a seleccionar {saveMenuItem} en el menú Guardar. Esto actualiza "
+"el mismo conjunto de datos, por lo que no creará una copia."
 
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
 msgid "Re-apply"

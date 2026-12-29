@@ -1,5 +1,7 @@
+import { getIsOnline } from "@avandar/browser-utils";
 import { useMutation } from "@avandar/query-hooks";
 import { useLingui } from "@lingui/react/macro";
+import { isDesktop } from "$/platform/isDesktop";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -20,6 +22,23 @@ export type SaveOverDatasetOptions = {
   virtualDatasetId: VirtualDataset.Id;
   rawSql: string;
 };
+
+/**
+ * Database error codes for a save that was refused (42501) or that matched no
+ * row it may update (PGRST116), so the dataset is known not to be saved.
+ */
+const NOT_SAVED_ERROR_CODES = new Set(["42501", "PGRST116"]);
+
+/** Returns whether a failed save carries a code that means it was not saved. */
+function _isNotSavedError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string" &&
+    NOT_SAVED_ERROR_CODES.has(error.code)
+  );
+}
 
 /** Clears cached rows for a saved dataset and returns whether it succeeded. */
 async function _clearRows({
@@ -51,12 +70,44 @@ async function _clearRows({
   }
 }
 
+/** Returns a handler that logs a failed save and tells the user what to do. */
+function useNotifySaveOverDatasetError(): (
+  error: Error,
+  options: SaveOverDatasetOptions,
+) => void {
+  const { t } = useLingui();
+  return (error, options) => {
+    const { datasetName } = options;
+    Logger.error(error, { devMsg: "Saving over a dataset failed" });
+    if (_isNotSavedError(error)) {
+      notifyError({
+        title: t`${datasetName} was not saved`,
+        message: t`You may not have permission to edit this dataset, or it may have been deleted. If it is still in Data Sources, ask a workspace admin for edit access.`,
+      });
+      return;
+    }
+    // `options.datasetName`, not `datasetName`, extracts as the menu item's own
+    // `Save: {0}` message, so the label matches the menu exactly.
+    const saveMenuItem = t`Save: ${options.datasetName}`;
+    // A retry rewrites the same row's SQL, so it cannot create a copy.
+    // Desktop saves to this device, so being offline cannot cause it there.
+    notifyError({
+      title: t`We could not confirm that ${datasetName} was saved`,
+      message:
+        !isDesktop() && !getIsOnline()
+          ? t`You're offline. Reconnect to the internet, then choose ${saveMenuItem} from the Save menu again. This updates the same dataset, so it will not create a copy.`
+          : t`Your changes may not have been saved. Try choosing ${saveMenuItem} from the Save menu again in a moment. This updates the same dataset, so it will not create a copy.`,
+    });
+  };
+}
+
 /** Saves the Data Explorer SQL over the open dataset and clears cached rows. */
 export function useSaveOverDataset(): [
   saveOverDataset: (options: SaveOverDatasetOptions) => void,
   isSaving: boolean,
 ] {
   const { t } = useLingui();
+  const notifySaveError = useNotifySaveOverDatasetError();
   const user = useCurrentUser();
   const workspace = useCurrentWorkspace();
   const [saveOverDataset, isSaving] = useMutation({
@@ -81,14 +132,7 @@ export function useSaveOverDataset(): [
       }
       notifySuccess(t`Dataset saved.`);
     },
-    onError: (error: Error, { datasetName }) => {
-      Logger.error(error, { devMsg: "Saving over a dataset failed" });
-      // A retry rewrites the same row's SQL, so it cannot create a copy.
-      notifyError({
-        title: t`We could not confirm that ${datasetName} was saved`,
-        message: t`Your changes may not have been saved. Check your internet connection, then choose Save: ${datasetName} from the Save menu again. This updates the same dataset, so it will not create a copy.`,
-      });
-    },
+    onError: notifySaveError,
   });
   return [saveOverDataset, isSaving];
 }

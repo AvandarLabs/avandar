@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => {
     notifyError: vi.fn(),
     notifySuccess: vi.fn(),
     loggerError: vi.fn(),
+    online: true,
+    desktop: false,
   };
 });
 
@@ -50,6 +52,21 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
     },
   };
 });
+vi.mock("@avandar/browser-utils", async (importOriginal) => {
+  return {
+    ...(await importOriginal<typeof import("@avandar/browser-utils")>()),
+    getIsOnline: () => {
+      return mocks.online;
+    },
+  };
+});
+vi.mock("$/platform/isDesktop", () => {
+  return {
+    isDesktop: () => {
+      return mocks.desktop;
+    },
+  };
+});
 vi.mock("@/utils/Logger", () => {
   return { Logger: { error: mocks.loggerError } };
 });
@@ -83,7 +100,15 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.update.mockResolvedValue({ id: "virtual-1" });
   mocks.clearVirtualDatasetCaches.mockResolvedValue(undefined);
+  mocks.online = true;
+  mocks.desktop = false;
 });
+
+const UNCONFIRMED_TITLE =
+  "We could not confirm that Clinics by county was saved";
+
+const RETRY_MESSAGE =
+  "Your changes may not have been saved. Try choosing Save: Clinics by county from the Save menu again in a moment. This updates the same dataset, so it will not create a copy.";
 
 describe("useSaveOverDataset", () => {
   it("saves the SQL, then clears the cached rows", async () => {
@@ -130,19 +155,72 @@ describe("useSaveOverDataset", () => {
     expect(mocks.notifySuccess).not.toHaveBeenCalled();
   });
 
-  it("logs a failed save and tells the user it may not have worked, without the error text", async () => {
+  it("logs the original error when the save fails", async () => {
     const saveError = new Error("TypeError: Failed to fetch");
     mocks.update.mockRejectedValue(saveError);
     _save();
     await waitFor(() => {
-      expect(mocks.notifyError).toHaveBeenCalledWith({
-        title: "We could not confirm that Clinics by county was saved",
-        message:
-          "Your changes may not have been saved. Check your internet connection, then choose Save: Clinics by county from the Save menu again. This updates the same dataset, so it will not create a copy.",
+      expect(mocks.loggerError).toHaveBeenCalledWith(saveError, {
+        devMsg: "Saving over a dataset failed",
       });
     });
-    expect(mocks.loggerError).toHaveBeenCalledWith(saveError, {
-      devMsg: "Saving over a dataset failed",
+  });
+
+  it.each(["PGRST116", "42501"])(
+    "says the dataset was not saved and who can help when the database answers %s",
+    async (code) => {
+      const saveError = { code, message: "database error text" };
+      mocks.update.mockRejectedValue(saveError);
+      _save();
+      await waitFor(() => {
+        expect(mocks.notifyError).toHaveBeenCalledWith({
+          title: "Clinics by county was not saved",
+          message:
+            "You may not have permission to edit this dataset, or it may have been deleted. If it is still in Data Sources, ask a workspace admin for edit access.",
+        });
+      });
+      expect(mocks.loggerError).toHaveBeenCalledWith(saveError, {
+        devMsg: "Saving over a dataset failed",
+      });
+    },
+  );
+
+  it("tells an offline web user to reconnect, then save again", async () => {
+    mocks.online = false;
+    mocks.update.mockRejectedValue(new Error("TypeError: Failed to fetch"));
+    _save();
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith({
+        title: UNCONFIRMED_TITLE,
+        message:
+          "You're offline. Reconnect to the internet, then choose Save: Clinics by county from the Save menu again. This updates the same dataset, so it will not create a copy.",
+      });
+    });
+  });
+
+  it("names no cause when an online web save fails without a known code", async () => {
+    mocks.update.mockRejectedValue(
+      Object.assign(new Error("database error text"), { code: "XX000" }),
+    );
+    _save();
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith({
+        title: UNCONFIRMED_TITLE,
+        message: RETRY_MESSAGE,
+      });
+    });
+  });
+
+  it("does not mention the internet when an offline desktop save fails", async () => {
+    mocks.desktop = true;
+    mocks.online = false;
+    mocks.update.mockRejectedValue(new Error("update found no row"));
+    _save();
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith({
+        title: UNCONFIRMED_TITLE,
+        message: RETRY_MESSAGE,
+      });
     });
   });
 });

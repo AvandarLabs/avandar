@@ -163,6 +163,14 @@ msgstr "قم بتشغيل استعلام لرؤية النتائج."
 msgid "This changes {datasetName} for everyone in the workspace who uses it."
 msgstr "يؤدي هذا إلى تغيير {datasetName} للجميع في مساحة العمل الذين يستخدمونه."
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "You're offline. Reconnect to the internet, then choose {saveMenuItem} "
+"from the Save menu again. This updates the same dataset, so it will not "
+"create a copy."
+msgstr "أنت غير متصل بالإنترنت. أعد الاتصال بالإنترنت، ثم اختر {saveMenuItem} "
+"من قائمة الحفظ مرة أخرى. يؤدي ذلك إلى تحديث مجموعة البيانات نفسها، لذلك "
+"لن يتم إنشاء نسخة منها."
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Start (e.g. 2024-01-01)"
 msgstr "ابدأ (مثل 2024-01-01)"
@@ -590,12 +598,6 @@ msgstr "لا توجد فلاتر حتى الآن. أضف واحدة للسماح
 #: src/views/DashboardApp/DashboardShareModal/DashboardMapAudienceAlert/DashboardMapAudienceAlert.tsx
 msgid "Not everyone can see every map"
 msgstr "لا يمكن للجميع رؤية كل خريطة"
-
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-msgid "Your changes may not have been saved. Check your internet connection, "
-"then choose Save: {datasetName} from the Save menu again. This updates "
-"the same dataset, so it will not create a copy."
-msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Match"
@@ -1195,7 +1197,9 @@ msgstr "لم يتم إنشاء أي شيء أو مشاركته معك بعد. أ
 "المقاييس والرؤى الرئيسية."
 
 #. placeholder {0}: openDataset.name
+#. placeholder {0}: options.datasetName
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Save: {0}"
 msgstr "حفظ: {0}"
 
@@ -4659,11 +4663,6 @@ msgstr "حذف"
 msgid "Nothing was added."
 msgstr "لم تتم إضافة أي شيء."
 
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-#~ msgid "Failed to save dataset: {0}"
-#~ msgstr "فشل في حفظ مجموعة البيانات: {0}"
-
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
 "dashboard. Upgrade to our Starter or Impact plan to share as many "
@@ -6581,6 +6580,14 @@ msgstr "أنواع الأعمدة المكتشفة لـ {changedCount} عمود 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "Google is rate limiting this request"
 msgstr "يُقيّد Google معدل هذا الطلب"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "You may not have permission to edit this dataset, or it may have been "
+"deleted. If it is still in Data Sources, ask a workspace admin for edit "
+"access."
+msgstr "قد لا تملك الإذن لتحرير مجموعة البيانات هذه، أو ربما تم حذفها. إذا كانت "
+"لا تزال موجودة ضمن مصادر البيانات، فاطلب من مسؤول مساحة العمل منحك "
+"صلاحية التحرير."
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
@@ -8605,6 +8612,10 @@ msgstr "لم تعد هذه الخريطة متاحة في مساحة العمل 
 msgid "Celebrate"
 msgstr "احتفال"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "{datasetName} was not saved"
+msgstr "لم يتم حفظ {datasetName}"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label"
 msgstr "تسمية المحور Y"
@@ -9145,7 +9156,7 @@ msgstr "موافقة"
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "We could not confirm that {datasetName} was saved"
-msgstr ""
+msgstr "تعذّر علينا تأكيد حفظ {datasetName}"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 msgid "Tell us about where the {singularConceptName} data should come from..."
@@ -15739,6 +15750,14 @@ msgid "It's time to create your first workspace. Don't think for too long; you "
 "can always change these later!"
 msgstr "حان وقت إنشاء مساحة العمل الأولى. لا تفكر طويلًا؛ يمكنك دائمًا تغيير "
 "هذه الإعدادات لاحقًا!"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "Your changes may not have been saved. Try choosing {saveMenuItem} from "
+"the Save menu again in a moment. This updates the same dataset, so it "
+"will not create a copy."
+msgstr "ربما لم تُحفَظ تغييراتك. حاول اختيار {saveMenuItem} من قائمة الحفظ مرة "
+"أخرى بعد قليل. يؤدي ذلك إلى تحديث مجموعة البيانات نفسها، لذلك لن يتم "
+"إنشاء نسخة منها."
 
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
 msgid "Re-apply"

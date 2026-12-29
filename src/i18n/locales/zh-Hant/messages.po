@@ -158,6 +158,12 @@ msgstr "執行查詢以查看結果。"
 msgid "This changes {datasetName} for everyone in the workspace who uses it."
 msgstr "這會變更 {datasetName}，影響工作區中所有使用它的人。"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "You're offline. Reconnect to the internet, then choose {saveMenuItem} "
+"from the Save menu again. This updates the same dataset, so it will not "
+"create a copy."
+msgstr "您目前處於離線狀態。請重新連線至網際網路，然後再次從「儲存」選單選取 {saveMenuItem}。這會更新相同的資料集，因此不會建立副本。"
+
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Start (e.g. 2024-01-01)"
 msgstr "開始日期（例如：2024-01-01）"
@@ -573,12 +579,6 @@ msgstr "尚未添加過濾器。添加一個以讓觀眾在不影響其他圖表
 #: src/views/DashboardApp/DashboardShareModal/DashboardMapAudienceAlert/DashboardMapAudienceAlert.tsx
 msgid "Not everyone can see every map"
 msgstr "並非所有人都能查看每張地圖"
-
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-msgid "Your changes may not have been saved. Check your internet connection, "
-"then choose Save: {datasetName} from the Save menu again. This updates "
-"the same dataset, so it will not create a copy."
-msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Match"
@@ -1161,7 +1161,9 @@ msgid "Nothing has been created or shared with you yet. Create a dashboard to "
 msgstr "目前還沒有建立或與您分享任何內容。建立儀表板來追蹤重要指標與洞察。"
 
 #. placeholder {0}: openDataset.name
+#. placeholder {0}: options.datasetName
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Save: {0}"
 msgstr "儲存：{0}"
 
@@ -4519,11 +4521,6 @@ msgstr "刪除"
 msgid "Nothing was added."
 msgstr "未新增任何內容。"
 
-#. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-#~ msgid "Failed to save dataset: {0}"
-#~ msgstr "無法保存數據集：{0}"
-
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
 "dashboard. Upgrade to our Starter or Impact plan to share as many "
@@ -6378,6 +6375,12 @@ msgstr "在 \"{displayName}\" 中檢測到 {changedCount} 列的類型與匯入�
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "Google is rate limiting this request"
 msgstr "Google 正在限制此要求的頻率"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "You may not have permission to edit this dataset, or it may have been "
+"deleted. If it is still in Data Sources, ask a workspace admin for edit "
+"access."
+msgstr "您可能沒有編輯此資料集的權限，或資料集可能已遭刪除。如果它仍在「資料來源」中，請向工作區管理員要求編輯權限。"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
@@ -8337,6 +8340,10 @@ msgstr "該地圖已不再提供於此工作區。"
 msgid "Celebrate"
 msgstr "慶祝"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "{datasetName} was not saved"
+msgstr "未儲存 {datasetName}"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label"
 msgstr "Y 軸標籤"
@@ -8865,7 +8872,7 @@ msgstr "同意"
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "We could not confirm that {datasetName} was saved"
-msgstr ""
+msgstr "我們無法確認 {datasetName} 是否已儲存"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 msgid "Tell us about where the {singularConceptName} data should come from..."
@@ -15261,6 +15268,12 @@ msgstr "收合圖層面板"
 msgid "It's time to create your first workspace. Don't think for too long; you "
 "can always change these later!"
 msgstr "是時候建立您的第一個工作區了。不用想太久；之後隨時都可以變更這些設定！"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "Your changes may not have been saved. Try choosing {saveMenuItem} from "
+"the Save menu again in a moment. This updates the same dataset, so it "
+"will not create a copy."
+msgstr "您的變更可能尚未儲存。請稍候片刻，再次從「儲存」選單選取 {saveMenuItem}。這會更新相同的資料集，因此不會建立副本。"
 
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
 msgid "Re-apply"
