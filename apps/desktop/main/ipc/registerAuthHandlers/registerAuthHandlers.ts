@@ -243,7 +243,8 @@ async function _executeSignOut(
   } catch (error) {
     firstError = error;
   }
-  const finalError = firstError ?? (await deleteOutcome);
+  const deleteError = await deleteOutcome;
+  const finalError = firstError ?? deleteError;
   if (finalError !== undefined) {
     throw finalError;
   }
