@@ -1,13 +1,11 @@
 # DuckDB-only Excel import: design
 
 - **Issue:** AVA-356. Updates pull request #390 in place.
-- **Status:** Approved for implementation. Spec review: No. The writer
+- **Status:** Implemented in pull request #390. Spec review: No. The writer
   reviewed and approved this document. The user answered the design questions
   recorded under [Decisions](#decisions) and did not review this text.
 - **Replaces:** `docs/archive/2026-12-21-xlsx-column-types-design.md`, which
   the implementation deletes.
-- **When implemented:** move this file to `docs/archive/` in the same pull
-  request.
 
 ## Problem
 
