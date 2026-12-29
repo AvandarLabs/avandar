@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildChatSessionTitleExcerpt } from "$/agent/chatTitle/buildChatSessionTitleExcerpt.ts";
+import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage.ts";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken.ts";
 
 const DATASET_ID = "11111111-1111-4111-8111-111111111111";
@@ -45,6 +46,32 @@ describe("buildChatSessionTitleExcerpt", () => {
     });
 
     expect(excerpt).toBe("assistant: Here is a draft.");
+  });
+
+  it("omits an excluded earlier user turn instead of falling back to it after a picked option", () => {
+    const excerpt = buildChatSessionTitleExcerpt({
+      messages: [
+        {
+          role: "user",
+          content: "Why are women in rural areas poor?",
+        },
+        {
+          role: "assistant",
+          content: "(Message not sent.)",
+          metadata: HostedUserMessage.toExcludedMetadata(),
+        },
+        { role: "user", content: "[Clarification answer: Volunteer]" },
+        { role: "assistant", content: "Here is a draft." },
+      ],
+      mask: (text) => {
+        return text;
+      },
+      offlineAnswerText: OFFLINE_ANSWER,
+      getTypedText: _getTypedText,
+    });
+
+    expect(excerpt).toBe("assistant: Here is a draft.");
+    expect(excerpt).not.toContain("rural");
   });
 
   it("names a mention by type and masks the user text", () => {

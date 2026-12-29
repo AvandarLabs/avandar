@@ -192,4 +192,45 @@ describe("stored chat session titles", () => {
     });
     expect(apiPostMock).not.toHaveBeenCalled();
   });
+
+  it("omits an excluded earlier user turn when a later picked option is kept", async () => {
+    const messages: ThreadMessageLike[] = [
+      {
+        role: "user",
+        content: [{ type: "text", text: "Why are women in rural areas poor?" }],
+      },
+      {
+        role: "assistant",
+        content: [{ type: "text", text: "(Message not sent.)" }],
+        metadata: HostedUserMessage.toExcludedMetadata(),
+      },
+      {
+        role: "user",
+        content: [{ type: "text", text: "[Clarification answer: Volunteer]" }],
+      },
+      {
+        role: "assistant",
+        content: [{ type: "text", text: "Here is a draft." }],
+      },
+    ];
+
+    requestStoredSessionTitle({
+      messages,
+      mask: (text) => {
+        return text;
+      },
+      sessionId: "s1",
+      workspaceId: "ws-1",
+      sessions: _sessions(vi.fn()),
+      locale: "en",
+      placeholders: { data: "New chat", "case-design": "New case type" },
+    });
+
+    await vi.waitFor(() => {
+      expect(apiPostMock).toHaveBeenCalledOnce();
+    });
+    const excerpt = apiPostMock.mock.calls[0]![0].body.excerpt;
+    expect(excerpt).toBe("assistant: Here is a draft.");
+    expect(excerpt).not.toContain("rural");
+  });
 });

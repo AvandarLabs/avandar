@@ -1,8 +1,8 @@
 import { useThread } from "@assistant-ui/react";
+import { useLingui } from "@lingui/react";
 import { useEffect, useState } from "react";
 import { getConversationLocaleFromMessages } from "@/components/ChatPanel/conversationLanguage/getConversationLocaleFromMessages/getConversationLocaleFromMessages";
 import { loadConversationI18n } from "@/components/ChatPanel/conversationLanguage/loadConversationI18n/loadConversationI18n";
-import { i18n } from "@/i18n/i18n";
 import type { I18n } from "@lingui/core";
 
 /**
@@ -13,10 +13,11 @@ import type { I18n } from "@lingui/core";
  * ready before the click, so the click can send the message at once.
  */
 export function useConversationI18n(): I18n {
+  const { i18n: appI18n } = useLingui();
   const locale = useThread(({ messages }) => {
     return getConversationLocaleFromMessages({ messages });
   });
-  const [conversationI18n, setConversationI18n] = useState(i18n);
+  const [conversationI18n, setConversationI18n] = useState(appI18n);
   useEffect(
     function loadConversationLanguage() {
       let isCurrent = true;
@@ -29,7 +30,7 @@ export function useConversationI18n(): I18n {
         isCurrent = false;
       };
     },
-    [locale],
+    [locale, appI18n.locale],
   );
   return conversationI18n;
 }
