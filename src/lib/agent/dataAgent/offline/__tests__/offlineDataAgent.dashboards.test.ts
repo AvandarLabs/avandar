@@ -76,6 +76,12 @@ describe("offline dashboard requests", () => {
     ["Mostrar estos gráficos del tablero en dos columnas", true],
     ["Insert a heading at the top of the dashboard", true],
     ["Pin this chart to the dashboard", true],
+    ["How many users pinned this dashboard last week?", false],
+    [
+      "How many customers entered an invalid PIN this week on the card?",
+      false,
+    ],
+    ["How many PINs were reset on this card?", false],
   ])("enforces query or reply permission for %s", async (message, edit) => {
     const { llm, requests } = createLlm(
       edit
