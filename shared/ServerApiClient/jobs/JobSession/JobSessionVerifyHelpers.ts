@@ -232,22 +232,8 @@ function _needsDesktopRecovery(options: {
   inspected: Extract<DesktopSession, { kind: "session" }>;
 }): boolean {
   const { context, inspected } = options;
-  if (
-    inspected.mode !== "online" ||
-    inspected.expiresAt <= context.deps.now()
-  ) {
-    return true;
-  }
-  const snap = context.getCurrentSnapshot();
-  const sameMainScope =
-    snap.scope?.platform === "desktop" &&
-    snap.scope.userId === context.expectedUserId &&
-    snap.scope.mainGeneration === inspected.owner.generation &&
-    !context.needsFreshGeneration();
   return (
-    sameMainScope &&
-    snap.state === "suspended" &&
-    context.requiresForcedRefresh()
+    inspected.mode !== "online" || inspected.expiresAt <= context.deps.now()
   );
 }
 

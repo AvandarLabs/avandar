@@ -18,7 +18,8 @@ import type {
   WebSessionRefreshResult,
 } from "$/ServerApiClient/jobs/JobSession/JobSession.types.ts";
 
-const DESKTOP_SESSION_IPC_TIMEOUT_MS = 15_000;
+const DESKTOP_INSPECT_IPC_TIMEOUT_MS = 15_000;
+const DESKTOP_RECOVER_IPC_TIMEOUT_MS = 120_000;
 
 function _isSameScope(a: Readonly<JobScope>, b: Readonly<JobScope>): boolean {
   if (
@@ -156,9 +157,13 @@ async function _defaultCallDesktopSession(
   } else {
     signal?.addEventListener("abort", onParentAbort, { once: true });
   }
+  const timeoutMs =
+    request.kind === "recover"
+      ? DESKTOP_RECOVER_IPC_TIMEOUT_MS
+      : DESKTOP_INSPECT_IPC_TIMEOUT_MS;
   const timer = setTimeout(() => {
     controller.abort();
-  }, DESKTOP_SESSION_IPC_TIMEOUT_MS);
+  }, timeoutMs);
   try {
     return await callIpc(
       BackgroundJobContracts.session,
