@@ -228,4 +228,24 @@ describe("DiscoveryBody", () => {
     ).toBeVisible();
     expect(screen.getByText(DISCOVERY_PROPS.query)).toBeVisible();
   });
+
+  it("disables the different-lookup button when recovery is disabled", async () => {
+    const resolveDiscovery = vi
+      .fn()
+      .mockResolvedValue({ error: "catalog unavailable" });
+    render(
+      <DiscoveryBody
+        {...DISCOVERY_PROPS}
+        candidateValues={["California", "CA"]}
+        resolveDiscovery={resolveDiscovery}
+        onRequestDifferentDiscovery={vi.fn()}
+        isRequestDifferentDiscoveryDisabled
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Try a different lookup" }),
+    ).toBeDisabled();
+  });
 });

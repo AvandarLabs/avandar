@@ -1,7 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RegenerateErrorBanner } from "@/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
+import { activateLocale, loadLocaleI18n } from "@/i18n/i18n";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
+import { Logger } from "@/utils/Logger";
+import type { I18n } from "@lingui/core";
 
 const explorerState = vi.hoisted(() => {
   return {
@@ -16,6 +19,9 @@ const threadState = vi.hoisted(() => {
   };
 });
 const appendMock = vi.hoisted(() => {
+  return vi.fn();
+});
+const setLastQueryErrorMock = vi.hoisted(() => {
   return vi.fn();
 });
 
@@ -34,6 +40,13 @@ vi.mock("@assistant-ui/react", () => {
   };
 });
 
+vi.mock("@/i18n/i18n", async (importOriginal) => {
+  const original = await importOriginal<{
+    loadLocaleI18n: typeof loadLocaleI18n;
+  }>();
+  return { ...original, loadLocaleI18n: vi.fn(original.loadLocaleI18n) };
+});
+
 vi.mock(
   "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager",
   () => {
@@ -43,7 +56,7 @@ vi.mock(
           return explorerState;
         },
         useDispatch: () => {
-          return { setLastQueryError: vi.fn() };
+          return { setLastQueryError: setLastQueryErrorMock };
         },
       },
     };
@@ -51,6 +64,17 @@ vi.mock(
 );
 
 describe("RegenerateErrorBanner", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    threadState.isRunning = false;
+    threadState.messages = [];
+    await activateLocale("en");
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("explains a failed query in plain language instead of the raw error", () => {
     render(
       <AvandarAppProvider>
@@ -68,47 +92,105 @@ describe("RegenerateErrorBanner", () => {
 
   it("disables regeneration while another turn is running", () => {
     threadState.isRunning = true;
-    try {
-      render(
-        <AvandarAppProvider>
-          <RegenerateErrorBanner />
-        </AvandarAppProvider>,
-      );
-      expect(
-        screen.getByRole("button", { name: "Regenerate with the error" }),
-      ).toBeDisabled();
-    } finally {
-      threadState.isRunning = false;
-    }
+    render(
+      <AvandarAppProvider>
+        <RegenerateErrorBanner />
+      </AvandarAppProvider>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Regenerate with the error" }),
+    ).toBeDisabled();
   });
 
-  it("asks for a fix in the language of the conversation", async () => {
+  it("disables regeneration until a restored thread's catalog loads, then sends one Spanish prompt with English chrome", async () => {
+    const spanishI18n = await loadLocaleI18n("es");
+    vi.mocked(loadLocaleI18n).mockClear();
+    const deferred = Promise.withResolvers<I18n>();
+    vi.mocked(loadLocaleI18n).mockReturnValueOnce(deferred.promise);
+
     threadState.messages = [
       { role: "user", content: "cuantas solicitudes hubo?" },
     ];
-    try {
-      render(
-        <AvandarAppProvider>
-          <RegenerateErrorBanner />
-        </AvandarAppProvider>,
-      );
-      const button = screen.getByRole("button", {
-        name: "Regenerate with the error",
-      });
-      await waitFor(() => {
-        fireEvent.click(button);
-        expect(appendMock).toHaveBeenLastCalledWith({
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Esa consulta falló. Por favor, corrige el SQL y vuelve a intentarlo.",
-            },
-          ],
-        });
-      });
-    } finally {
-      threadState.messages = [];
-    }
+    render(
+      <AvandarAppProvider>
+        <RegenerateErrorBanner />
+      </AvandarAppProvider>,
+    );
+
+    expect(screen.getByText("That query failed")).toBeInTheDocument();
+    const button = screen.getByRole("button", {
+      name: "Regenerate with the error",
+    });
+    expect(button).toBeDisabled();
+
+    fireEvent.click(button);
+    expect(appendMock).not.toHaveBeenCalled();
+    expect(setLastQueryErrorMock).not.toHaveBeenCalled();
+
+    deferred.resolve(spanishI18n);
+
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+
+    fireEvent.click(button);
+
+    expect(setLastQueryErrorMock).toHaveBeenCalledTimes(1);
+    expect(setLastQueryErrorMock).toHaveBeenCalledWith(undefined);
+    expect(appendMock).toHaveBeenCalledTimes(1);
+    expect(appendMock).toHaveBeenCalledWith({
+      role: "user",
+      content: [
+        {
+          type: "text",
+          text: "Esa consulta falló. Por favor, corrige el SQL y vuelve a intentarlo.",
+        },
+      ],
+    });
+    expect(screen.getByText("That query failed")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Regenerate with the error" }),
+    ).toBeInTheDocument();
+  });
+
+  it("enables English fallback when the conversation catalog fails to load", async () => {
+    const deferred = Promise.withResolvers<I18n>();
+    vi.mocked(loadLocaleI18n).mockReturnValueOnce(deferred.promise);
+    vi.spyOn(Logger, "error").mockImplementation(() => {
+      return undefined;
+    });
+
+    threadState.messages = [
+      { role: "user", content: "cuantas solicitudes hubo?" },
+    ];
+    render(
+      <AvandarAppProvider>
+        <RegenerateErrorBanner />
+      </AvandarAppProvider>,
+    );
+
+    const button = screen.getByRole("button", {
+      name: "Regenerate with the error",
+    });
+    expect(button).toBeDisabled();
+
+    deferred.reject(new Error("offline"));
+
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+
+    fireEvent.click(button);
+
+    expect(appendMock).toHaveBeenCalledTimes(1);
+    expect(appendMock).toHaveBeenCalledWith({
+      role: "user",
+      content: [
+        {
+          type: "text",
+          text: "That query failed. Please fix the SQL and try again.",
+        },
+      ],
+    });
   });
 });

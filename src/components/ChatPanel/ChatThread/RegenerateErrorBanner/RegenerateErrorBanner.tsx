@@ -41,7 +41,8 @@ export function RegenerateErrorBanner(): React.ReactNode {
   const dispatch = DataExplorerStateManager.useDispatch();
   const aui = useAui();
   const isRunning = useThread(prop("isRunning"));
-  const conversationI18n = useConversationI18n();
+  const { i18n: conversationI18n, isPending: isLoadingLanguage } =
+    useConversationI18n();
   const explanation = useQueryErrorExplanation(lastQueryError);
 
   if (!lastQueryError || !rawSql) {
@@ -71,8 +72,11 @@ export function RegenerateErrorBanner(): React.ReactNode {
           size="compact-xs"
           variant="filled"
           color="danger"
-          disabled={isRunning}
+          disabled={isRunning || isLoadingLanguage}
           onClick={() => {
+            if (isRunning || isLoadingLanguage) {
+              return;
+            }
             _submitRegeneratePrompt({ dispatch, aui, text: promptText });
           }}
         >

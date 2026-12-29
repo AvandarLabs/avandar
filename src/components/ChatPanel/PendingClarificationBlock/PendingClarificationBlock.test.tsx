@@ -1,18 +1,21 @@
 import { useThreadRuntime } from "@assistant-ui/react";
 import { Model } from "@avandar/models";
-import { act } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ClarificationAuditEntryClient } from "@/clients/privacy/ClarificationAuditEntryClient/ClarificationAuditEntryClient";
 import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { activateLocale, loadLocaleI18n } from "@/i18n/i18n";
 import { render } from "@/test-utils";
+import { Logger } from "@/utils/Logger";
 import { PendingClarificationBlock } from "./PendingClarificationBlock";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatClarify.types";
 import type { ClarificationAnswerHandler } from "@/components/ChatPanel/ClarificationCard/ClarificationAnswerModule/ClarificationAnswer";
+import type { I18n } from "@lingui/core";
 
 const {
   appendMock,
@@ -21,6 +24,7 @@ const {
   setPendingClarificationMock,
   useStateMock,
   getThreadStateMock,
+  threadMessagesRef,
   clarificationCardHarness,
 } = vi.hoisted(() => {
   return {
@@ -30,9 +34,13 @@ const {
     setPendingClarificationMock: vi.fn(),
     useStateMock: vi.fn(),
     getThreadStateMock: vi.fn(),
+    threadMessagesRef: {
+      current: [] as Array<{ role: string; content: string }>,
+    },
     clarificationCardHarness: {
       onAnswer: undefined as ClarificationAnswerHandler | undefined,
       onRequestDifferentDiscovery: undefined as (() => void) | undefined,
+      isRequestDifferentDiscoveryDisabled: undefined as boolean | undefined,
     },
   };
 });
@@ -42,10 +50,17 @@ vi.mock("@assistant-ui/react", () => {
     useThread: (
       selector: (state: { messages: readonly unknown[] }) => unknown,
     ) => {
-      return selector({ messages: [] });
+      return selector({ messages: threadMessagesRef.current });
     },
     useThreadRuntime: vi.fn(),
   };
+});
+
+vi.mock("@/i18n/i18n", async (importOriginal) => {
+  const original = await importOriginal<{
+    loadLocaleI18n: typeof loadLocaleI18n;
+  }>();
+  return { ...original, loadLocaleI18n: vi.fn(original.loadLocaleI18n) };
 });
 
 vi.mock(
@@ -80,13 +95,17 @@ vi.mock("@/components/ChatPanel/ClarificationCard/ClarificationCard", () => {
     ClarificationCard: ({
       onAnswer,
       onRequestDifferentDiscovery,
+      isRequestDifferentDiscoveryDisabled,
     }: {
       onAnswer: ClarificationAnswerHandler;
       onRequestDifferentDiscovery?: () => void;
+      isRequestDifferentDiscoveryDisabled?: boolean;
     }) => {
       clarificationCardHarness.onAnswer = onAnswer;
       clarificationCardHarness.onRequestDifferentDiscovery =
         onRequestDifferentDiscovery;
+      clarificationCardHarness.isRequestDifferentDiscoveryDisabled =
+        isRequestDifferentDiscoveryDisabled;
       return <div>Clarification card</div>;
     },
   };
@@ -125,10 +144,13 @@ const pendingClarification = {
 } satisfies ChatClarifyRequestWithAudit;
 
 describe("PendingClarificationBlock", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
+    threadMessagesRef.current = [];
     clarificationCardHarness.onAnswer = undefined;
     clarificationCardHarness.onRequestDifferentDiscovery = undefined;
+    clarificationCardHarness.isRequestDifferentDiscoveryDisabled = undefined;
+    await activateLocale("en");
     getThreadStateMock.mockReturnValue({ isRunning: false });
     useStateMock.mockReturnValue({
       pendingClarification,
@@ -351,5 +373,114 @@ describe("PendingClarificationBlock", () => {
         custom: { isDiscoveryContinuation: true },
       },
     });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("blocks discovery recovery until a restored thread's catalog loads, then appends once in Spanish", async () => {
+    const spanishI18n = await loadLocaleI18n("es");
+    vi.mocked(loadLocaleI18n).mockClear();
+    const deferred = Promise.withResolvers<I18n>();
+    vi.mocked(loadLocaleI18n).mockReturnValueOnce(deferred.promise);
+
+    threadMessagesRef.current = [
+      { role: "user", content: "cuantas solicitudes hubo?" },
+    ];
+    useStateMock.mockReturnValue({
+      pendingClarification: {
+        ...pendingClarification,
+        responseShape: {
+          kind: "discovery",
+          query: 'SELECT DISTINCT "state" FROM "mortality"',
+          column: "state",
+          multi: false,
+          candidateValues: ["California", "CA"],
+        },
+      },
+    });
+    render(<PendingClarificationBlock />);
+
+    expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
+      true,
+    );
+
+    await act(async () => {
+      await clarificationCardHarness.onRequestDifferentDiscovery?.();
+    });
+    expect(setPendingClarificationMock).not.toHaveBeenCalled();
+    expect(appendMock).not.toHaveBeenCalled();
+    expect(recordOutcomeMock).not.toHaveBeenCalled();
+
+    deferred.resolve(spanishI18n);
+
+    await waitFor(() => {
+      expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
+        false,
+      );
+    });
+
+    await act(async () => {
+      await clarificationCardHarness.onRequestDifferentDiscovery?.();
+    });
+
+    expect(setPendingClarificationMock).toHaveBeenCalledTimes(1);
+    expect(setPendingClarificationMock).toHaveBeenCalledWith(undefined);
+    expect(recordOutcomeMock).toHaveBeenCalledTimes(1);
+    expect(recordOutcomeMock).toHaveBeenCalledWith({
+      id: pendingClarification.auditId,
+      outcome: "cancelled",
+    });
+    expect(appendMock).toHaveBeenCalledTimes(1);
+    expect(appendMock).toHaveBeenCalledWith(
+      "[La búsqueda de descubrimiento local falló. Prueba con otra columna o consulta de búsqueda sin pedirme que seleccione del catálogo que falló.]",
+    );
+  });
+
+  it("enables English fallback for discovery recovery when the catalog fails to load", async () => {
+    const deferred = Promise.withResolvers<I18n>();
+    vi.mocked(loadLocaleI18n).mockReturnValueOnce(deferred.promise);
+    vi.spyOn(Logger, "error").mockImplementation(() => {
+      return undefined;
+    });
+
+    threadMessagesRef.current = [
+      { role: "user", content: "cuantas solicitudes hubo?" },
+    ];
+    useStateMock.mockReturnValue({
+      pendingClarification: {
+        ...pendingClarification,
+        responseShape: {
+          kind: "discovery",
+          query: 'SELECT DISTINCT "state" FROM "mortality"',
+          column: "state",
+          multi: false,
+          candidateValues: ["California", "CA"],
+        },
+      },
+    });
+    render(<PendingClarificationBlock />);
+
+    expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
+      true,
+    );
+
+    deferred.reject(new Error("offline"));
+
+    await waitFor(() => {
+      expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
+        false,
+      );
+    });
+
+    await act(async () => {
+      await clarificationCardHarness.onRequestDifferentDiscovery?.();
+    });
+
+    expect(appendMock).toHaveBeenCalledTimes(1);
+    expect(appendMock).toHaveBeenCalledWith(
+      "[The local discovery lookup failed. Try a different column or lookup query without asking me to select from the failed catalog.]",
+    );
   });
 });

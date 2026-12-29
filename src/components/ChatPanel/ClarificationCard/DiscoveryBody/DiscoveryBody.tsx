@@ -13,6 +13,7 @@ type Props = {
   candidateGroups?: ReadonlyArray<readonly string[]>;
   resolveDiscovery: DiscoveryResolver | undefined;
   onRequestDifferentDiscovery?: () => void;
+  isRequestDifferentDiscoveryDisabled?: boolean;
   onSubmit: ClarificationAnswerHandler;
 };
 
@@ -26,6 +27,7 @@ export function DiscoveryBody({
   candidateGroups,
   resolveDiscovery,
   onRequestDifferentDiscovery,
+  isRequestDifferentDiscoveryDisabled,
   onSubmit,
 }: Readonly<Props>): React.ReactNode {
   const onUniqueMatch = useCallback(
@@ -55,6 +57,7 @@ export function DiscoveryBody({
       multi={multi}
       queryPreview={queryPreview}
       onRequestDifferentDiscovery={onRequestDifferentDiscovery}
+      isRequestDifferentDiscoveryDisabled={isRequestDifferentDiscoveryDisabled}
       onSubmit={onSubmit}
     />
   );

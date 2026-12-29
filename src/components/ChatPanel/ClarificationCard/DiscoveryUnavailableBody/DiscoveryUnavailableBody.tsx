@@ -11,6 +11,7 @@ type Props = {
   queryPreview: string;
   onRetry?: () => void;
   onRequestDifferentDiscovery?: () => void;
+  isRequestDifferentDiscoveryDisabled?: boolean;
   onSubmit: (answer: ClarificationSubmitAnswer) => void;
 };
 
@@ -25,6 +26,7 @@ export function DiscoveryUnavailableBody({
   queryPreview,
   onRetry,
   onRequestDifferentDiscovery,
+  isRequestDifferentDiscoveryDisabled,
   onSubmit,
 }: Readonly<Props>): React.ReactNode {
   return (
@@ -43,6 +45,9 @@ export function DiscoveryUnavailableBody({
         <DiscoveryRecoveryActions
           onRetry={onRetry}
           onRequestDifferentDiscovery={onRequestDifferentDiscovery}
+          isRequestDifferentDiscoveryDisabled={
+            isRequestDifferentDiscoveryDisabled
+          }
         />
       ) : null}
       <DiscoveryCustomFallback onSubmit={onSubmit} />
