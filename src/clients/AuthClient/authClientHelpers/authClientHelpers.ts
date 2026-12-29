@@ -48,7 +48,7 @@ async function _reprobeAfterFailedTransition(options: {
     return;
   }
   if (result.kind === "unavailable") {
-    JobSession.markRootBootstrapPending();
+    JobSession.markRootBootstrapPending({ fromFailedTransition: true });
     return;
   }
   if (result.session === undefined) {
@@ -58,6 +58,7 @@ async function _reprobeAfterFailedTransition(options: {
     }
     return;
   }
+  state.isManuallySignedOut = false;
   JobSession.observe("SIGNED_IN", result.session.user.id);
   if (isDesktopHost()) {
     state.onDesktopSessionSync?.("SIGNED_IN", result.session);
@@ -314,7 +315,6 @@ export async function signOutUser(state: AuthClientState): Promise<void> {
     }
   } catch (error) {
     if (state.transitionSequence === transitionSequence) {
-      state.isManuallySignedOut = false;
       void _reprobeAfterFailedTransition({ state, transitionSequence });
     }
     throw error;

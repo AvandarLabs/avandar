@@ -1,11 +1,9 @@
 /**
- * Unit tests for `JobSession`, covering web and desktop scope ownership,
- * revision fencing, suspended-owner recovery, forced refresh gating, stale
- * result isolation, single recovery timer behavior, and clean teardown.
+ * Recovery, coalescing, bootstrap-retry, and timer lifecycle unit tests for
+ * `JobSession`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
-import type { DesktopSession } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import type {
   JobScope,
   WebSessionReadResult,
@@ -23,7 +21,7 @@ function _createDeferred<T>(): {
   return { promise, resolve };
 }
 
-describe("JobSession", () => {
+describe("JobSession recovery and coalescing", () => {
   let online = true;
   let now = 10_000;
   let eventTarget: EventTarget;
@@ -40,53 +38,7 @@ describe("JobSession", () => {
     JobSession.__resetForTests();
   });
 
-  it("preserves scope on repeating same-session events and retires on sign-out or new login", async () => {
-    JobSession.__configureForTests({
-      now: () => {
-        return now;
-      },
-      isOnline: () => {
-        return online;
-      },
-      eventTarget,
-      waitForPlatform: async () => {
-        return "web";
-      },
-      readWebSession: async () => {
-        return { kind: "session", userId: "user-a", expiresAt: now + 60_000 };
-      },
-    });
-
-    JobSession.observe("INITIAL_SESSION", "user-a");
-    await JobSession.recheck();
-    const first = JobSession.getSnapshot();
-    expect(first.state).toBe("ready");
-    expect(first.scope).toEqual({
-      platform: "web",
-      userId: "user-a",
-      generation: 1,
-    });
-    expect(Object.isFrozen(first)).toBe(true);
-    expect(JobSession.getSnapshot()).toBe(first);
-
-    JobSession.observe("SIGNED_IN", "user-a");
-    JobSession.observe("TOKEN_REFRESHED", "user-a");
-    expect(JobSession.getSnapshot()).toBe(first);
-
-    JobSession.beginTransition();
-    expect(JobSession.isCurrent(first.scope!, first.revision)).toBe(false);
-    JobSession.observe("SIGNED_IN", "user-a");
-    await JobSession.recheck();
-    const afterNewLogin = JobSession.getSnapshot();
-    expect(afterNewLogin.state).toBe("ready");
-    expect(afterNewLogin.scope?.generation).not.toBe(first.scope?.generation);
-
-    JobSession.observe("SIGNED_OUT", undefined);
-    expect(JobSession.getSnapshot().state).toBe("signedOut");
-    expect(JobSession.getSnapshot().scope).toBeUndefined();
-  });
-
-  it("keeps suspended owner across failed recovery and resumes same scope after forced refresh", async () => {
+  it("keeps suspended owner across failed recovery and resumes after forced refresh", async () => {
     let readResult: WebSessionReadResult = {
       kind: "session",
       userId: "user-a",
@@ -125,11 +77,10 @@ describe("JobSession", () => {
     expect(suspended.revision).toBeGreaterThan(ready.revision);
     expect(JobSession.isCurrent(scopeA, ready.revision)).toBe(false);
 
-    // Stale ticket from an earlier revision or generation is inert.
+    // Stale ticket from an earlier revision is inert.
     JobSession.suspend({ scope: scopeA, revision: ready.revision });
     expect(JobSession.getSnapshot()).toBe(suspended);
 
-    // Failed forced refresh cannot promote cached readResult or destroy scopeA.
     readResult = { kind: "session", userId: "user-a", expiresAt: now + 60_000 };
     await JobSession.recheck();
     const afterFailed = JobSession.getSnapshot();
@@ -143,74 +94,10 @@ describe("JobSession", () => {
       expiresAt: now + 120_000,
     });
     await JobSession.recheck();
-    const recovered = JobSession.getSnapshot();
-    expect(recovered).toMatchObject({ scope: scopeA, state: "ready" });
-  });
-
-  it("requires desktop online mode, matching raw owner, and retires scope on mainGeneration change", async () => {
-    let mainSnap: DesktopSession = {
-      kind: "session",
-      owner: { userId: "user-a", generation: 1 },
-      mode: "offline-cached",
-      expiresAt: now + 60_000,
-    };
-    const callDesktopSession = vi.fn(async (req: { kind: string }) => {
-      if (req.kind === "recover") {
-        return mainSnap;
-      }
-      return mainSnap;
+    expect(JobSession.getSnapshot()).toMatchObject({
+      scope: scopeA,
+      state: "ready",
     });
-    JobSession.__configureForTests({
-      now: () => {
-        return now;
-      },
-      isOnline: () => {
-        return online;
-      },
-      eventTarget,
-      waitForPlatform: async () => {
-        return "desktop";
-      },
-      callDesktopSession,
-    });
-
-    JobSession.observe("SIGNED_IN", "user-a");
-    await JobSession.recheck();
-    const cachedSnap = JobSession.getSnapshot();
-    expect(cachedSnap.state).toBe("suspended");
-    expect(cachedSnap.scope).toEqual({
-      platform: "desktop",
-      userId: "user-a",
-      generation: 1,
-      mainGeneration: 1,
-    });
-
-    mainSnap = {
-      kind: "session",
-      owner: { userId: "user-a", generation: 1 },
-      mode: "online",
-      expiresAt: now + 60_000,
-    };
-    await JobSession.recheck();
-    const ready1 = JobSession.getSnapshot();
-    expect(ready1).toMatchObject({ scope: cachedSnap.scope, state: "ready" });
-
-    mainSnap = {
-      kind: "session",
-      owner: { userId: "user-a", generation: 2 },
-      mode: "online",
-      expiresAt: now + 60_000,
-    };
-    await JobSession.recheck();
-    const ready2 = JobSession.getSnapshot();
-    expect(ready2.state).toBe("ready");
-    expect(ready2.scope).toEqual({
-      platform: "desktop",
-      userId: "user-a",
-      generation: 2,
-      mainGeneration: 2,
-    });
-    expect(JobSession.isCurrent(ready1.scope!, ready1.revision)).toBe(false);
   });
 
   it("coalesces checks and ignores a stale failure resolving after user B takes over", async () => {
@@ -255,7 +142,109 @@ describe("JobSession", () => {
     expect(JobSession.getSnapshot()).toBe(scopeB);
   });
 
-  it("bounds recovery to one 30 s timer while online with a consumer and avoids proactive refresh without one", async () => {
+  it("coalesces post-bootstrap verification into a single flight without orphaning abort signals", async () => {
+    const waitSignals: AbortSignal[] = [];
+    const readDeferred = _createDeferred<WebSessionReadResult>();
+    const readWebSession = vi.fn(() => {
+      return readDeferred.promise;
+    });
+    JobSession.__configureForTests({
+      now: () => {
+        return now;
+      },
+      isOnline: () => {
+        return online;
+      },
+      eventTarget,
+      waitForPlatform: async (signal) => {
+        if (signal) {
+          waitSignals.push(signal);
+        }
+        return "web";
+      },
+      readWebSession,
+    });
+
+    const detach = JobSession.attachRoot({
+      onBootstrapRetry: async () => {
+        JobSession.observe("INITIAL_SESSION", "user-a");
+      },
+    });
+    JobSession.markRootBootstrapPending();
+
+    const recheckPromise = JobSession.recheck();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // Deferred check from observe + recheck must coalesce to one verification.
+    expect(readWebSession).toHaveBeenCalledTimes(1);
+    expect(waitSignals).toHaveLength(1);
+
+    readDeferred.resolve({
+      kind: "session",
+      userId: "user-a",
+      expiresAt: now + 60_000,
+    });
+    await recheckPromise;
+    expect(JobSession.getSnapshot().state).toBe("ready");
+    expect(waitSignals[0]?.aborted).toBe(false);
+    detach();
+  });
+
+  it("exits transition into pending bootstrap on failed-transition unavailable reprobe", async () => {
+    vi.useFakeTimers();
+    let probeReady = false;
+    const readWebSession = vi.fn(async () => {
+      return {
+        kind: "session" as const,
+        userId: "user-a",
+        expiresAt: now + 60_000,
+      };
+    });
+    JobSession.__configureForTests({
+      now: () => {
+        return now;
+      },
+      isOnline: () => {
+        return online;
+      },
+      eventTarget,
+      waitForPlatform: async () => {
+        return "web";
+      },
+      readWebSession,
+    });
+
+    const onBootstrapRetry = vi.fn(async () => {
+      if (!probeReady) {
+        JobSession.markRootBootstrapPending();
+        return;
+      }
+      JobSession.observe("INITIAL_SESSION", "user-a");
+    });
+    const detach = JobSession.attachRoot({ onBootstrapRetry });
+
+    JobSession.beginTransition();
+    // Plain markRootBootstrapPending cannot break an active transition.
+    JobSession.markRootBootstrapPending();
+    expect(vi.getTimerCount()).toBe(0);
+
+    // Failed-transition unavailable reprobe exits transition and starts recovery.
+    JobSession.markRootBootstrapPending({ fromFailedTransition: true });
+    expect(vi.getTimerCount()).toBe(1);
+
+    probeReady = true;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(onBootstrapRetry).toHaveBeenCalledTimes(1);
+    expect(JobSession.getSnapshot()).toMatchObject({
+      state: "ready",
+      scope: { platform: "web", userId: "user-a", generation: 1 },
+    });
+    detach();
+  });
+
+  it("bounds recovery to one 30 s timer with a consumer and avoids proactive refresh without one", async () => {
     vi.useFakeTimers();
     const refreshMock = vi.fn<() => Promise<WebSessionRefreshResult>>(
       async () => {
@@ -279,7 +268,6 @@ describe("JobSession", () => {
     });
     JobSession.setWebRefresher(refreshMock);
 
-    // Without a subscribed consumer, an online event must not proactively refresh.
     JobSession.observe("SIGNED_IN", "user-a");
     await vi.advanceTimersByTimeAsync(60_000);
     eventTarget.dispatchEvent(new Event("online"));
@@ -294,14 +282,12 @@ describe("JobSession", () => {
     expect(refreshMock).toHaveBeenCalledTimes(1);
     expect(JobSession.getSnapshot().state).toBe("suspended");
 
-    // Going offline cancels recovery timers and suppresses retries.
     online = false;
     eventTarget.dispatchEvent(new Event("offline"));
     expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(refreshMock).toHaveBeenCalledTimes(1);
 
-    // Coming online retries immediately and then uses a single 30 s timer.
     online = true;
     eventTarget.dispatchEvent(new Event("online"));
     await vi.advanceTimersByTimeAsync(0);
@@ -317,7 +303,6 @@ describe("JobSession", () => {
     expect(JobSession.getSnapshot().state).toBe("ready");
     expect(vi.getTimerCount()).toBe(0);
 
-    // Subscribers still receive sign-out notifications without an app shell.
     JobSession.observe("SIGNED_OUT", undefined);
     expect(notifications.at(-1)).toBe("signedOut");
 

@@ -63,6 +63,7 @@ async function _verifyCurrentOwner(options: {
   const { runtime, startEpoch, expectedUserId, allowForcedRefresh } = options;
   const state = runtime.getState();
   const deps = runtime.getDeps();
+  JobSessionLifecycleHelpers.abortActiveCheck(state);
   const controller = new AbortController();
   state.activeCheckController = controller;
   try {
@@ -107,12 +108,15 @@ async function _executeVerification(options: {
       return;
     }
     if (state.authEpoch !== startEpoch) {
-      if (state.rootUserId !== undefined && state.snapshot.state !== "ready") {
-        await _executeVerification({
-          runtime,
-          startEpoch: state.authEpoch,
-          allowForcedRefresh,
-        });
+      if (state.inFlightCheck?.epoch === startEpoch) {
+        state.inFlightCheck = undefined;
+      }
+      if (
+        !state.inTransition &&
+        state.rootUserId !== undefined &&
+        state.snapshot.state !== "ready"
+      ) {
+        await runtime.runCoalescedCheck(allowForcedRefresh);
       }
       return;
     }
@@ -158,7 +162,12 @@ function _tryReuseSameUser(options: {
   if (state.inTransition) {
     return false;
   }
-  if (current.scope !== undefined && current.scope.userId === userId) {
+  if (
+    current.scope !== undefined &&
+    current.scope.userId === userId &&
+    (current.scope.platform === "desktop") ===
+      runtime.getDeps().isDesktopHost()
+  ) {
     state.rootUserId = userId;
     if (current.state === "suspended" && state.listeners.size > 0) {
       runtime.scheduleDeferredCheck(true);
@@ -184,6 +193,15 @@ function _observe(options: {
   const { runtime, event, userId } = options;
   const state = runtime.getState();
   const normalizedUserId = JobSessionPlatformHelpers.normalizeUserId(userId);
+  if (state.inTransition) {
+    if (event === "SIGNED_OUT") {
+      JobSessionCommitHelpers.commitSignedOut(runtime);
+      return;
+    }
+    if (event !== "SIGNED_IN" || normalizedUserId === undefined) {
+      return;
+    }
+  }
   if (event === "SIGNED_OUT" || normalizedUserId === undefined) {
     JobSessionCommitHelpers.commitSignedOut(runtime);
     return;

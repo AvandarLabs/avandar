@@ -180,7 +180,7 @@ function _observeDelayedDesktopMarker(options: {
     return;
   }
   const observer = new MutationObserver(() => {
-    if (deps.isDesktop() && deps.isIpcBridgeAvailable()) {
+    if (deps.isDesktop()) {
       _disconnectMarkerObserver(state);
       onReady();
     }

@@ -23,18 +23,10 @@ const platformState = vi.hoisted(() => {
 const webAuthMocks = vi.hoisted(() => {
   return {
     db: vi.fn(),
-    getSession: vi.fn(async () => {
-      return { data: { session: null }, error: null };
-    }),
-    signInWithPassword: vi.fn(async () => {
-      throw new Error("AvaSupabase should not be called on desktop");
-    }),
-    signOut: vi.fn(async () => {
-      return { error: null };
-    }),
-    onAuthStateChange: vi.fn(() => {
-      return { data: { subscription: { unsubscribe: vi.fn() } } };
-    }),
+    getSession: vi.fn(),
+    signInWithPassword: vi.fn(),
+    signOut: vi.fn(),
+    onAuthStateChange: vi.fn(),
   };
 });
 
@@ -43,17 +35,7 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
     AvaSupabase: {
       db: () => {
         webAuthMocks.db();
-        return {
-          auth: {
-            getSession: webAuthMocks.getSession,
-            signInWithPassword: webAuthMocks.signInWithPassword,
-            signOut: webAuthMocks.signOut,
-            onAuthStateChange: webAuthMocks.onAuthStateChange,
-            resetPasswordForEmail: vi.fn(),
-            updateUser: vi.fn(),
-            signUp: vi.fn(),
-          },
-        };
+        return { auth: webAuthMocks };
       },
     },
   };
@@ -67,11 +49,15 @@ vi.mock("$/platform/isDesktop", () => {
   };
 });
 
-function _makeSignedInSession(email: string): PlatformSession {
+function _makeSignedInSession(
+  email: string,
+  userId = "user-1",
+  accessToken = "access-1",
+): PlatformSession {
   return {
-    userId: "user-1",
+    userId,
     email,
-    accessToken: "access-1",
+    accessToken,
     accessTokenExpiresAt: Date.now() + 3_600_000,
     mode: "online",
   };
@@ -154,16 +140,13 @@ describe("AuthClient (desktop polyfill)", () => {
   });
 
   it("getCurrentSession returns a Supabase-shaped session when keychain has one", async () => {
-    const platformSession: PlatformSession = {
-      userId: "user-42",
-      email: "pablo@avandarlabs.com",
-      accessToken: "tok-abc",
-      accessTokenExpiresAt: Date.now() + 60_000,
-      mode: "online",
-    };
+    const platformSession = _makeSignedInSession(
+      "pablo@avandarlabs.com",
+      "user-42",
+      "tok-abc",
+    );
     _installPlatformImpls(_createFakeAuthProvider(platformSession));
     const session = await AuthClient.getCurrentSession();
-    expect(session).toBeDefined();
     expect(session?.access_token).toBe("tok-abc");
     expect(session?.user.id).toBe("user-42");
     expect(session?.user.email).toBe("pablo@avandarlabs.com");
@@ -186,13 +169,7 @@ describe("AuthClient (desktop polyfill)", () => {
   });
 
   it("signOut clears the keychain and emits SIGNED_OUT", async () => {
-    const provider = _createFakeAuthProvider({
-      userId: "u",
-      email: "e",
-      accessToken: "t",
-      accessTokenExpiresAt: Date.now() + 60_000,
-      mode: "online",
-    });
+    const provider = _createFakeAuthProvider(_makeSignedInSession("e", "u"));
     _installPlatformImpls(provider);
     const events: Array<{ event: string; signed: boolean }> = [];
     const sub = AuthClient.onAuthStateChange((event, sess) => {
@@ -251,23 +228,10 @@ describe("AuthClient (desktop polyfill)", () => {
 
   it("re-probes and emits SIGNED_OUT when signOut fails after main already cleared credentials", async () => {
     let mainHasSession = true;
-    const provider = _createFakeAuthProvider({
-      userId: "user-a",
-      email: "a@example.com",
-      accessToken: "tok",
-      accessTokenExpiresAt: Date.now() + 60_000,
-      mode: "online",
-    });
+    const session = _makeSignedInSession("a@example.com", "user-a", "tok");
+    const provider = _createFakeAuthProvider(session);
     vi.mocked(provider.getSession).mockImplementation(async () => {
-      return mainHasSession
-        ? {
-            userId: "user-a",
-            email: "a@example.com",
-            accessToken: "tok",
-            accessTokenExpiresAt: Date.now() + 60_000,
-            mode: "online",
-          }
-        : undefined;
+      return mainHasSession ? session : undefined;
     });
     vi.mocked(provider.signOut).mockImplementationOnce(async () => {
       mainHasSession = false;
@@ -285,7 +249,72 @@ describe("AuthClient (desktop polyfill)", () => {
       expect(events).toContain("SIGNED_OUT");
       expect(JobSession.getSnapshot().state).toBe("signedOut");
     });
+    expect(AuthClient.isManuallySignedOut()).toBe(true);
     sub.unsubscribe();
+  });
+
+  it("unwedges recovery after failed signOut with unavailable reprobe", async () => {
+    vi.useFakeTimers();
+    let getSessionCalls = 0;
+    const activeSession = _makeSignedInSession(
+      "a@example.com",
+      "11111111-1111-4111-8111-111111111111",
+      "tok",
+    );
+    const provider = _createFakeAuthProvider(activeSession);
+    vi.mocked(provider.signOut).mockRejectedValueOnce(new Error("ipc error"));
+    vi.mocked(provider.getSession).mockImplementation(async () => {
+      getSessionCalls += 1;
+      if (getSessionCalls === 1) {
+        throw new Error("bridge offline");
+      }
+      return activeSession;
+    });
+    _installPlatformImpls(provider);
+    JobSession.__configureForTests({
+      waitForPlatform: async () => {
+        return "desktop";
+      },
+      callDesktopSession: async () => {
+        return {
+          kind: "session",
+          owner: { userId: activeSession.userId, generation: 2 },
+          mode: "online",
+          expiresAt: Date.now() + 600_000,
+        };
+      },
+    });
+    const detach = JobSession.attachRoot({
+      onBootstrapRetry: async () => {
+        const res = await AuthClient.readSessionForAuth();
+        if (res.kind === "known") {
+          JobSession.observe("INITIAL_SESSION", res.session?.user.id);
+        }
+      },
+    });
+
+    await expect(AuthClient.signOut()).rejects.toThrow(/ipc error/);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(vi.getTimerCount()).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(JobSession.getSnapshot().state).toBe("ready");
+    expect(JobSession.getSnapshot().scope?.userId).toBe(activeSession.userId);
+    detach();
+  });
+
+  it("clears manual sign-out flag when failed signOut reprobe confirms a live session", async () => {
+    const provider = _createFakeAuthProvider(
+      _makeSignedInSession("a@example.com", "user-a", "tok"),
+    );
+    vi.mocked(provider.signOut).mockRejectedValueOnce(new Error("still live"));
+    _installPlatformImpls(provider);
+
+    await expect(AuthClient.signOut()).rejects.toThrow(/still live/);
+    await vi.waitFor(() => {
+      expect(AuthClient.isManuallySignedOut()).toBe(false);
+    });
   });
 
   it("bounds lost desktop auth IPC replies and cleans up the bridge listener", async () => {

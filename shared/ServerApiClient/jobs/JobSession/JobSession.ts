@@ -209,8 +209,15 @@ function _attachRoot(
   };
 }
 
-function _markRootBootstrapPending(): void {
-  if (state.inTransition) {
+function _markRootBootstrapPending(
+  options?: Readonly<{ fromFailedTransition?: boolean }>,
+): void {
+  if (options?.fromFailedTransition) {
+    if (!state.inTransition) {
+      return;
+    }
+    state.inTransition = false;
+  } else if (state.inTransition) {
     return;
   }
   state.rootBootstrapPending = true;
