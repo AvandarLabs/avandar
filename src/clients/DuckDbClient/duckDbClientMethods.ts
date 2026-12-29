@@ -20,6 +20,7 @@ import { loadXlsxIntoDuckDb } from "@/clients/DuckDbClient/duckDbXlsxLoad";
 import { mergeParquetBlobs as mergeParquetBlobsWithClient } from "@/clients/DuckDbClient/mergeParquetBlobs/mergeParquetBlobs";
 import { previewParquetBlob as previewParquetBlobWithClient } from "@/clients/DuckDbClient/previewParquetBlob/previewParquetBlob";
 import { projectParquetBlob as projectParquetBlobWithClient } from "@/clients/DuckDbClient/projectParquetBlob/projectParquetBlob";
+import { readDistinctAddresses as readDistinctAddressesWithClient } from "@/clients/DuckDbClient/readDistinctAddresses/readDistinctAddresses";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
@@ -44,6 +45,8 @@ import type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad"
 import type { DuckDbLoadXlsxOptions } from "@/clients/DuckDbClient/duckDbXlsxLoad";
 
 export type {
+  DistinctAddresses,
+  DistinctAddressRow,
   DuckDbClientInstance,
   DuckDbLifecycleMethods,
   DuckDbLoadMethods,
@@ -221,7 +224,7 @@ export function createDuckDbLoadMethods(
   };
 }
 
-/** Builds Parquet projection, merge, preview, and export methods. */
+/** Builds Parquet projection, merge, preview, export, and address methods. */
 export function createDuckDbParquetMethods(
   getOperations: () => DuckDbClientOperations,
 ): DuckDbParquetMethods {
@@ -249,6 +252,12 @@ export function createDuckDbParquetMethods(
         client: getOperations(),
         conn,
         tableOrViewName,
+      });
+    },
+    readDistinctAddresses: async (options) => {
+      return await readDistinctAddressesWithClient({
+        ...options,
+        client: getOperations(),
       });
     },
   };
