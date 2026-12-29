@@ -6,9 +6,7 @@
 import { relative, resolve } from "node:path";
 
 /** Supported macOS Rust target triples for the desktop driver build. */
-export type DriverTargetTriple =
-  | "aarch64-apple-darwin"
-  | "x86_64-apple-darwin";
+export type DriverTargetTriple = "aarch64-apple-darwin" | "x86_64-apple-darwin";
 
 /** Supported staged build flavors for the desktop test driver. */
 export type DriverBuildFlavor = "driver" | "driver-crash";
@@ -243,7 +241,7 @@ export function patchLibRsForDriver(
       `Expected one ${DRIVER_BUILDER_ANCHOR} anchor in staged src/lib.rs, found ${matches.length}`,
     );
   }
-  const startIndex = matches[0].index;
+  const startIndex = matches[0]?.index;
   if (startIndex === undefined) {
     throw new Error(
       `Unable to compute offset for ${DRIVER_BUILDER_ANCHOR} in staged src/lib.rs`,
@@ -287,17 +285,14 @@ export function patchCapabilityForDriver(capabilityJson: string): string {
   return `${JSON.stringify(updated, undefined, 2)}\n`;
 }
 
-/** Derives staged `tauri.conf.json` for packaged assets with no dev server. */
-export function patchTauriConfigForDriver(
-  options: Readonly<{
-    hostConfigJson: string;
-    hostSrcTauriDir: string;
-    stagedSrcTauriDir: string;
-    flavor: DriverBuildFlavor;
-  }>,
-): StagedTauriConfigResult {
+function _readHostTauriConfig(hostConfigJson: string): {
+  parsed: Record<string, unknown>;
+  identifier: string;
+  hostBuild: Record<string, unknown>;
+  frontendDist: string;
+} {
   const parsed = _toRecord({
-    value: JSON.parse(options.hostConfigJson),
+    value: JSON.parse(hostConfigJson),
     label: "tauri.conf.json",
   });
   const identifier = parsed.identifier;
@@ -314,28 +309,41 @@ export function patchTauriConfigForDriver(
       "Host tauri.conf.json must define a non-empty build.frontendDist",
     );
   }
-  const { beforeBuildCommand, beforeBuildCwd } = _getBeforeBuildCommand({
-    rawCommand: hostBuild.beforeBuildCommand,
-    hostSrcTauriDir: options.hostSrcTauriDir,
-  });
-  const resolvedFrontendDist = resolve(options.hostSrcTauriDir, frontendDist);
-  const identifierSuffix =
-    options.flavor === "driver-crash" ? "test.crash" : "test";
+  return { parsed, identifier, hostBuild, frontendDist };
+}
+
+type PatchTauriConfigOptions = {
+  hostConfigJson: string;
+  hostSrcTauriDir: string;
+  stagedSrcTauriDir: string;
+  flavor: DriverBuildFlavor;
+};
+
+function _buildStagedTauriConfig(
+  options: Readonly<{
+    host: ReturnType<typeof _readHostTauriConfig>;
+    patch: Readonly<PatchTauriConfigOptions>;
+    resolvedFrontendDist: string;
+  }>,
+): Record<string, unknown> {
+  const { parsed, identifier, hostBuild } = options.host;
+  const { hostSrcTauriDir, stagedSrcTauriDir, flavor } = options.patch;
+  const identifierSuffix = flavor === "driver-crash" ? "test.crash" : "test";
   const stagedBuildEntries = Object.entries(hostBuild).filter(([key]) => {
     return key !== "devUrl";
   });
-  const stagedConfig = {
+  return {
     ...parsed,
     version: _getStagedVersionValue({
       version: parsed.version,
-      hostSrcTauriDir: options.hostSrcTauriDir,
-      stagedSrcTauriDir: options.stagedSrcTauriDir,
+      hostSrcTauriDir,
+      stagedSrcTauriDir,
     }),
     identifier: `${identifier}.${identifierSuffix}`,
     build: {
       ...Object.fromEntries(stagedBuildEntries),
       beforeBuildCommand: "",
-      frontendDist: relative(options.stagedSrcTauriDir, resolvedFrontendDist),
+      frontendDist: relative(stagedSrcTauriDir, options.resolvedFrontendDist),
     },
     bundle: {
       ..._toOptionalRecord(parsed.bundle),
@@ -343,13 +351,33 @@ export function patchTauriConfigForDriver(
       targets: ["app"],
     },
   };
+}
+
+/** Derives staged `tauri.conf.json` for packaged assets with no dev server. */
+export function patchTauriConfigForDriver(
+  options: Readonly<PatchTauriConfigOptions>,
+): StagedTauriConfigResult {
+  const host = _readHostTauriConfig(options.hostConfigJson);
+  const { beforeBuildCommand, beforeBuildCwd } = _getBeforeBuildCommand({
+    rawCommand: host.hostBuild.beforeBuildCommand,
+    hostSrcTauriDir: options.hostSrcTauriDir,
+  });
+  const resolvedFrontendDist = resolve(
+    options.hostSrcTauriDir,
+    host.frontendDist,
+  );
+  const stagedConfig = _buildStagedTauriConfig({
+    host,
+    patch: options,
+    resolvedFrontendDist,
+  });
   return {
     configJson: `${JSON.stringify(stagedConfig, undefined, 2)}\n`,
     beforeBuildCommand,
     beforeBuildCwd,
     resolvedFrontendDist,
     capabilityNames: _getCapabilityNamesFromConfig(
-      _toOptionalRecord(parsed.app),
+      _toOptionalRecord(host.parsed.app),
     ),
   };
 }

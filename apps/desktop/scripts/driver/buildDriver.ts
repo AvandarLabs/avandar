@@ -104,12 +104,13 @@ async function _findBuiltAppExecutable(
   const appBundles = entries.filter((entry) => {
     return entry.isDirectory() && entry.name.endsWith(".app");
   });
-  if (appBundles.length !== 1) {
+  const appBundle = appBundles[0];
+  if (appBundles.length !== 1 || appBundle === undefined) {
     throw new Error(
       `Expected one staged .app bundle in ${macOsBundleDir}, found ${appBundles.length}`,
     );
   }
-  const bundlePath = join(macOsBundleDir, appBundles[0].name);
+  const bundlePath = join(macOsBundleDir, appBundle.name);
   const executablePath = await readConfinedBundleExecutable(bundlePath);
   await access(executablePath);
   return executablePath;
@@ -153,14 +154,16 @@ async function _applyStagedPatches(
   );
 }
 
+type CompileStagedDriverBundleOptions = {
+  paths: Readonly<DriverStagePaths>;
+  stagedConfig: Readonly<StagedTauriConfigResult>;
+  standinEnv: NodeJS.ProcessEnv;
+  target: DriverTargetTriple;
+  flavor: DriverBuildFlavor;
+};
+
 async function _compileStagedDriverBundle(
-  options: Readonly<{
-    paths: Readonly<DriverStagePaths>;
-    stagedConfig: Readonly<StagedTauriConfigResult>;
-    standinEnv: NodeJS.ProcessEnv;
-    target: DriverTargetTriple;
-    flavor: DriverBuildFlavor;
-  }>,
+  options: Readonly<CompileStagedDriverBundleOptions>,
 ): Promise<string> {
   await copyHostTreeForStage({
     hostSrcTauriDir: options.paths.hostSrcTauriDir,
@@ -200,14 +203,16 @@ async function _compileStagedDriverBundle(
   return executablePath;
 }
 
+type PrepareFrontendAndCacheKeyOptions = {
+  paths: Readonly<DriverStagePaths>;
+  repoRoot: string;
+  target: DriverTargetTriple;
+  flavor: DriverBuildFlavor;
+  standinEnv: NodeJS.ProcessEnv;
+};
+
 async function _prepareFrontendAndCacheKey(
-  options: Readonly<{
-    paths: Readonly<DriverStagePaths>;
-    repoRoot: string;
-    target: DriverTargetTriple;
-    flavor: DriverBuildFlavor;
-    standinEnv: NodeJS.ProcessEnv;
-  }>,
+  options: Readonly<PrepareFrontendAndCacheKeyOptions>,
 ): Promise<{
   stagedConfig: StagedTauriConfigResult;
   expectedKey: string;
@@ -301,6 +306,28 @@ export async function readCachedExecutableIfValid(
   }
 }
 
+async function _compileAndCacheDriver(
+  options: Readonly<{
+    build: Readonly<CompileStagedDriverBundleOptions>;
+    expectedKey: string;
+  }>,
+): Promise<string> {
+  const { paths, target, flavor } = options.build;
+  const executablePath = await _compileStagedDriverBundle(options.build);
+  const metadata: CachedDriverMetadata = {
+    cacheKey: options.expectedKey,
+    executablePath,
+    target,
+    flavor,
+  };
+  await writeFile(
+    paths.cacheMetaPath,
+    `${JSON.stringify(metadata, undefined, 2)}\n`,
+    "utf8",
+  );
+  return executablePath;
+}
+
 /**
  * Stages the real desktop host crate in a gitignored directory, injects only
  * the embedded WebDriver plugin and test ACL into the staged copy, builds a
@@ -320,12 +347,10 @@ export async function buildDriver(
   const repoRoot = options.repoRoot ?? _getDefaultRepoRoot();
   const paths = getDriverStagePaths({ repoRoot, target: typedTarget, flavor });
   const standinEnv = makeStandinProcessEnv(DRIVER_FRONTEND_STANDIN_ENV);
+  const context = { paths, target: typedTarget, flavor, standinEnv };
   const { stagedConfig, expectedKey } = await _prepareFrontendAndCacheKey({
-    paths,
+    ...context,
     repoRoot,
-    target: typedTarget,
-    flavor,
-    standinEnv,
   });
   if (options.forceRebuild !== true) {
     const cachedExecutable = await readCachedExecutableIfValid({
@@ -339,25 +364,10 @@ export async function buildDriver(
       return cachedExecutable;
     }
   }
-  const executablePath = await _compileStagedDriverBundle({
-    paths,
-    stagedConfig,
-    standinEnv,
-    target: typedTarget,
-    flavor,
+  return _compileAndCacheDriver({
+    build: { ...context, stagedConfig },
+    expectedKey,
   });
-  const metadata: CachedDriverMetadata = {
-    cacheKey: expectedKey,
-    executablePath,
-    target: typedTarget,
-    flavor,
-  };
-  await writeFile(
-    paths.cacheMetaPath,
-    `${JSON.stringify(metadata, undefined, 2)}\n`,
-    "utf8",
-  );
-  return executablePath;
 }
 
 if (_isDirectCliExecution()) {

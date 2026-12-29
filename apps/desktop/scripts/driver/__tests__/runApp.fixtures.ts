@@ -1,13 +1,13 @@
 /*
  * Synthetic workspace, mock WebDriver server, and child-process script
- * fixtures for `runApp.test.ts`. Never runs Cargo, Tauri builds, or real apps.
+ * fixtures for the `runApp` tests. Never runs Cargo, Tauri builds, or real
+ * apps.
  */
 
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
 import { DRIVER_RUN_ENV } from "../driverEvidenceHelpers";
 import { runApp, runAppCli } from "../runApp";
 import type { RunAppOptions } from "../runApp";
@@ -46,7 +46,9 @@ export async function runStubDesktopSpec(
     repoRoot: options.workspace.workspaceDir,
     evidenceDir: options.workspace.evidenceDir,
     runTimeoutMs: options.runTimeoutMs ?? 5000,
-    buildDriver: async () => join(options.workspace.workspaceDir, "Avandar"),
+    buildDriver: async () => {
+      return join(options.workspace.workspaceDir, "Avandar");
+    },
     runnerCommand: process.execPath,
     runnerArgs: [options.scriptPath],
     ...options.overrides,
@@ -74,7 +76,9 @@ export async function runStubDesktopCli(
     runAppFn: (target, spec, opts) => {
       return runApp(target, spec, {
         ...opts,
-        buildDriver: async () => join(options.workspace.workspaceDir, "Avandar"),
+        buildDriver: async () => {
+          return join(options.workspace.workspaceDir, "Avandar");
+        },
         runnerCommand: process.execPath,
         runnerArgs: [options.scriptPath],
       });
@@ -92,14 +96,10 @@ export const SAMPLE_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aU6QAAAAASUVORK5CYII=";
 
 /** Creates a synthetic repo workspace containing `apps/desktop/tests/`. */
-export async function createSyntheticDesktopWorkspace(): Promise<{
-  workspaceDir: string;
-  desktopDir: string;
-  testsDir: string;
-  evidenceDir: string;
-  launchSpecPath: string;
-}> {
-  const workspaceDir = await mkdtemp(join(tmpdir(), "avandar-run-app-test-"));
+export async function createSyntheticDesktopWorkspace(
+  prefix: string = "avandar-run-app-test-",
+): Promise<SyntheticDesktopWorkspace> {
+  const workspaceDir = await mkdtemp(join(tmpdir(), prefix));
   const desktopDir = join(workspaceDir, "apps/desktop");
   const testsDir = join(desktopDir, "tests");
   const evidenceDir = join(workspaceDir, "evidence");
@@ -131,19 +131,19 @@ export async function writeCrashBeforeConnectScript(
   const source = [
     'import { writeFileSync, mkdirSync } from "node:fs";',
     'import { join } from "node:path";',
-    'const logDir = process.env.AVANDAR_DRIVER_WDIO_LOG_DIR;',
-    'if (logDir) {',
-    '  mkdirSync(logDir, { recursive: true });',
-    '  writeFileSync(',
+    "const logDir = process.env.AVANDAR_DRIVER_WDIO_LOG_DIR;",
+    "if (logDir) {",
+    "  mkdirSync(logDir, { recursive: true });",
+    "  writeFileSync(",
     '    join(logDir, "backend.log"),',
     '    "avandar-driver: injected startup crash token=super-secret-value\\n",',
     '    "utf8",',
-    '  );',
-    '}',
-    'process.stderr.write(',
+    "  );",
+    "}",
+    "process.stderr.write(",
     '  "Fatal crash at /Users/alice/private/repo Authorization: Bearer tok_secret_12345 https://user:pw_999@db.example.invalid/app?api_key=leak_key_88\\n",',
-    ');',
-    'process.exit(42);',
+    ");",
+    "process.exit(42);",
   ].join("\n");
   await writeFile(scriptPath, `${source}\n`, "utf8");
   return scriptPath;
@@ -157,39 +157,82 @@ export async function writeSplitChunkAndHugeLogScript(
   const source = [
     'import { mkdirSync, writeFileSync } from "node:fs";',
     'import { join } from "node:path";',
-    'const logDir = process.env.AVANDAR_DRIVER_WDIO_LOG_DIR;',
-    'mkdirSync(logDir, { recursive: true });',
+    "const logDir = process.env.AVANDAR_DRIVER_WDIO_LOG_DIR;",
+    "mkdirSync(logDir, { recursive: true });",
     'writeFileSync(join(logDir, "huge.log"), "A".repeat(400000), "utf8");',
     'const utf8Bytes = Buffer.from("café ", "utf8");',
-    'process.stdout.write(utf8Bytes.subarray(0, 4));',
-    'setTimeout(() => {',
-    '  process.stdout.write(utf8Bytes.subarray(4));',
+    "process.stdout.write(utf8Bytes.subarray(0, 4));",
+    "setTimeout(() => {",
+    "  process.stdout.write(utf8Bytes.subarray(4));",
     '  process.stdout.write("Authorization: Bear");',
-    '  setTimeout(() => {',
+    "  setTimeout(() => {",
     '    process.stdout.write("er split_secret_98765\\n");',
-    '    process.exit(1);',
-    '  }, 20);',
-    '}, 20);',
+    "    process.exit(1);",
+    "  }, 20);",
+    "}, 20);",
   ].join("\n");
   await writeFile(scriptPath, `${source}\n`, "utf8");
   return scriptPath;
 }
 
 /** Writes a script that exits while a grandchild holds stdout open briefly. */
-export async function writeLeakedStdioExitScript(
-  dir: string,
-): Promise<string> {
+export async function writeLeakedStdioExitScript(dir: string): Promise<string> {
   const scriptPath = join(dir, "leaked-stdio-runner.mjs");
   const source = [
     'import { spawn } from "node:child_process";',
     'const holder = spawn(process.execPath, ["-e", "setTimeout(() => {}, 5000)"], { stdio: ["ignore", 1, 2] });',
-    'holder.unref();',
+    "holder.unref();",
     'process.stdout.write("flushed-before-exit\\n");',
-    'process.exit(7);',
+    "process.exit(7);",
   ].join("\n");
   await writeFile(scriptPath, `${source}\n`, "utf8");
   return scriptPath;
 }
+
+const STALLED_STUB_SETUP_LINES: readonly string[] = [
+  'import { createServer } from "node:http";',
+  'import { spawn } from "node:child_process";',
+  'import { readFileSync, writeFileSync } from "node:fs";',
+  'import { join } from "node:path";',
+  "const port = Number(process.env.AVANDAR_DRIVER_PORT);",
+  'const evidencePath = join(process.env.AVANDAR_DRIVER_EVIDENCE_DIR, "evidence.json");',
+  "const updateConnectPhase = () => {",
+  '  const current = JSON.parse(readFileSync(evidencePath, "utf8"));',
+  '  const phases = current.phases.includes("connect") ? current.phases : [...current.phases, "connect"];',
+  '  writeFileSync(evidencePath, JSON.stringify({ ...current, phases, finalPhase: "connect", connected: true }, null, 2), "utf8");',
+  "};",
+];
+
+const STALLED_STUB_ROUTE_LINES: readonly string[] = [
+  "const server = createServer((req, res) => {",
+  '  res.setHeader("content-type", "application/json");',
+  '  if (req.method === "GET" && req.url === "/status") {',
+  "    res.end(JSON.stringify({ value: { ready: true } }));",
+  "    return;",
+  "  }",
+  '  if (req.method === "POST" && req.url === "/session") {',
+  '    res.end(JSON.stringify({ value: { sessionId: "stub-session", capabilities: {} } }));',
+  "    return;",
+  "  }",
+  '  if (req.method === "GET" && req.url === "/session/stub-session/screenshot") {',
+];
+
+const STALLED_STUB_TAIL_LINES: readonly string[] = [
+  "    return;",
+  "  }",
+  '  if (req.method === "DELETE" && req.url === "/session/stub-session") {',
+  "    res.end(JSON.stringify({ value: null }));",
+  "    return;",
+  "  }",
+  "  res.statusCode = 404;",
+  '  res.end(JSON.stringify({ value: { error: "unknown command" } }));',
+  "});",
+  'server.listen(port, "127.0.0.1", () => {',
+  "  updateConnectPhase();",
+  '  process.stdout.write("connected to embedded driver, waiting for interactive element\\n");',
+  "});",
+  "setInterval(() => {}, 10000);",
+];
 
 /** Writes a script that starts an HTTP WebDriver stub and stalls forever. */
 export async function writeStalledWebDriverScript(
@@ -215,44 +258,11 @@ export async function writeStalledWebDriverScript(
         ]
       : [];
   const source = [
-    'import { createServer } from "node:http";',
-    'import { spawn } from "node:child_process";',
-    'import { readFileSync, writeFileSync } from "node:fs";',
-    'import { join } from "node:path";',
-    'const port = Number(process.env.AVANDAR_DRIVER_PORT);',
-    'const evidencePath = join(process.env.AVANDAR_DRIVER_EVIDENCE_DIR, "evidence.json");',
-    'const updateConnectPhase = () => {',
-    '  const current = JSON.parse(readFileSync(evidencePath, "utf8"));',
-    '  const phases = current.phases.includes("connect") ? current.phases : [...current.phases, "connect"];',
-    '  writeFileSync(evidencePath, JSON.stringify({ ...current, phases, finalPhase: "connect", connected: true }, null, 2), "utf8");',
-    '};',
+    ...STALLED_STUB_SETUP_LINES,
     ...grandchildSnippet,
-    'const server = createServer((req, res) => {',
-    '  res.setHeader("content-type", "application/json");',
-    '  if (req.method === "GET" && req.url === "/status") {',
-    '    res.end(JSON.stringify({ value: { ready: true } }));',
-    '    return;',
-    '  }',
-    '  if (req.method === "POST" && req.url === "/session") {',
-    '    res.end(JSON.stringify({ value: { sessionId: "stub-session", capabilities: {} } }));',
-    '    return;',
-    '  }',
-    '  if (req.method === "GET" && req.url === "/session/stub-session/screenshot") {',
+    ...STALLED_STUB_ROUTE_LINES,
     `    ${screenshotHandler}`,
-    '    return;',
-    '  }',
-    '  if (req.method === "DELETE" && req.url === "/session/stub-session") {',
-    '    res.end(JSON.stringify({ value: null }));',
-    '    return;',
-    '  }',
-    '  res.statusCode = 404;',
-    '  res.end(JSON.stringify({ value: { error: "unknown command" } }));',
-    '});',
-    'server.listen(port, "127.0.0.1", () => {',
-    '  updateConnectPhase();',
-    '  process.stdout.write("connected to embedded driver, waiting for interactive element\\n");',
-    '});',
-    'setInterval(() => {}, 10000);',
+    ...STALLED_STUB_TAIL_LINES,
   ].join("\n");
   await writeFile(scriptPath, `${source}\n`, "utf8");
   return scriptPath;
@@ -264,30 +274,30 @@ export async function writePassingRunnerScript(dir: string): Promise<string> {
   const source = [
     'import { readFileSync, writeFileSync } from "node:fs";',
     'import { join } from "node:path";',
-    'const evidenceDir = process.env.AVANDAR_DRIVER_EVIDENCE_DIR;',
+    "const evidenceDir = process.env.AVANDAR_DRIVER_EVIDENCE_DIR;",
     'const evidencePath = join(evidenceDir, "evidence.json");',
     `const png = Buffer.from("${SAMPLE_PNG_BASE64}", "base64");`,
     'writeFileSync(join(evidenceDir, "launch.png"), png);',
     'const current = JSON.parse(readFileSync(evidencePath, "utf8"));',
-    'writeFileSync(',
-    '  evidencePath,',
-    '  JSON.stringify(',
-    '    {',
-    '      ...current,',
+    "writeFileSync(",
+    "  evidencePath,",
+    "  JSON.stringify(",
+    "    {",
+    "      ...current,",
     '      status: "passed",',
     '      phases: ["launch", "connect", "ready", "interact", "complete"],',
     '      finalPhase: "complete",',
-    '      connected: true,',
+    "      connected: true,",
     '      screenshotFile: "launch.png",',
-    '      screenshotBytes: png.length,',
+    "      screenshotBytes: png.length,",
     '      activeState: "web-signin",',
     '      observedText: "Welcome back!",',
-    '    },',
-    '    null,',
-    '    2,',
-    '  ),',
+    "    },",
+    "    null,",
+    "    2,",
+    "  ),",
     '  "utf8",',
-    ');',
+    ");",
     'process.stdout.write("launch spec passed\\n");',
   ].join("\n");
   await writeFile(scriptPath, `${source}\n`, "utf8");

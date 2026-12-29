@@ -36,6 +36,11 @@ type AwaitRunnerOutcomeOptions = {
   stderrBuffers: readonly Buffer[];
 };
 
+type RunnerExitResult = Pick<
+  RunnerOutcome,
+  "exitCode" | "timedOut" | "spawnError"
+>;
+
 const GROUP_EXIT_GRACE_MS = 1500;
 const GROUP_KILL_WAIT_MS = 500;
 const EXIT_STDIO_DRAIN_MS = 200;
@@ -103,15 +108,26 @@ function _attachOutputStreams(child: ChildProcess): {
   return { stdoutBuffers, stderrBuffers };
 }
 
+function _buildRunnerOutcome(
+  options: Readonly<{
+    result: Readonly<RunnerExitResult>;
+    output: Readonly<AwaitRunnerOutcomeOptions>;
+  }>,
+): RunnerOutcome {
+  return {
+    ...options.result,
+    stdoutText: Buffer.concat(options.output.stdoutBuffers).toString("utf8"),
+    stderrText: Buffer.concat(options.output.stderrBuffers).toString("utf8"),
+  };
+}
+
 function _awaitRunnerOutcome(
   options: Readonly<AwaitRunnerOutcomeOptions>,
 ): Promise<RunnerOutcome> {
   return new Promise<RunnerOutcome>((resolvePromise) => {
     let settled = false;
     let drainTimer: ReturnType<typeof setTimeout> | undefined;
-    const finish = (
-      result: Readonly<{ exitCode: number; timedOut: boolean; spawnError?: string }>,
-    ): void => {
+    const finish = (result: Readonly<RunnerExitResult>): void => {
       if (settled) {
         return;
       }
@@ -120,11 +136,7 @@ function _awaitRunnerOutcome(
       if (drainTimer !== undefined) {
         clearTimeout(drainTimer);
       }
-      resolvePromise({
-        ...result,
-        stdoutText: Buffer.concat(options.stdoutBuffers).toString("utf8"),
-        stderrText: Buffer.concat(options.stderrBuffers).toString("utf8"),
-      });
+      resolvePromise(_buildRunnerOutcome({ result, output: options }));
     };
     const timeoutId = setTimeout(() => {
       finish({ exitCode: TIMEOUT_EXIT_CODE, timedOut: true });
@@ -133,7 +145,10 @@ function _awaitRunnerOutcome(
       finish({ exitCode: 1, timedOut: false, spawnError: error.message });
     });
     options.child.once("close", (code, signal) => {
-      finish({ exitCode: _normalizeExitCode({ code, signal }), timedOut: false });
+      finish({
+        exitCode: _normalizeExitCode({ code, signal }),
+        timedOut: false,
+      });
     });
     options.child.once("exit", (code, signal) => {
       if (settled || drainTimer !== undefined) {

@@ -64,7 +64,9 @@ async function _exerciseWebSignInRoute(
   };
 }
 
-async function _clickCancelAndVerifySettled(timeoutMs: number): Promise<string> {
+async function _clickCancelAndVerifySettled(
+  timeoutMs: number,
+): Promise<string> {
   const cancelButton = await _findDisplayedCancelButton();
   assert.ok(cancelButton !== undefined, "Expected a visible Cancel button");
   await cancelButton.waitForClickable({ timeout: timeoutMs });

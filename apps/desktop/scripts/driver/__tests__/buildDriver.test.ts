@@ -1,0 +1,267 @@
+/*
+ * Unit tests for architecture-keyed driver caching (F5) and staged host
+ * patching. Uses synthetic fixtures only and never builds native code or
+ * launches the real desktop app.
+ */
+
+import { access, rm } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  assertLipoArchsMatchTarget,
+  cacheKey,
+  getMacArchFromTarget,
+  parseBuildDriverCliArgs,
+  readCachedExecutableIfValid,
+} from "../buildDriver";
+import { copyHostTreeForStage } from "../driverFileHelpers";
+import {
+  DRIVER_ACL_PERMISSION,
+  DRIVER_CRATE_NAME,
+  DRIVER_CRATE_VERSION,
+  makeStandinProcessEnv,
+  patchCapabilityForDriver,
+  patchCargoManifestForDriver,
+  patchLibRsForDriver,
+  patchTauriConfigForDriver,
+} from "../driverStageHelpers";
+import {
+  makeCacheInputs,
+  makeHostTauriConfigJson,
+  makeTempWorkspace,
+  writeHostStageFixture,
+} from "./releaseGuard.fixtures";
+import {
+  AMBIENT_ENV_WITH_DRIVER_KEYS,
+  makeMutatedCacheInputVariants,
+  writeEscapedCacheMetadata,
+} from "./releaseGuard.hardening.fixtures";
+
+const tempDirs: string[] = [];
+
+async function _makeWorkspace(): Promise<string> {
+  const dir = await makeTempWorkspace("avandar-release-guard-test-");
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(async () => {
+  const toRemove = tempDirs.splice(0, tempDirs.length);
+  await Promise.all(
+    toRemove.map(async (dir) => {
+      await rm(dir, { recursive: true, force: true });
+    }),
+  );
+});
+
+describe("buildDriver cacheKey, architecture guard (F5), and staging", () => {
+  it("rebuilds when the requested slice, cache input, or cache path escapes", async () => {
+    const arm = makeCacheInputs({ target: "aarch64-apple-darwin" });
+    const intel = makeCacheInputs({ target: "x86_64-apple-darwin" });
+    expect(cacheKey(arm)).not.toBe(cacheKey(intel));
+    expect(cacheKey(arm)).toBe(cacheKey(makeCacheInputs()));
+    makeMutatedCacheInputVariants().forEach((candidate) => {
+      expect(cacheKey(arm)).not.toBe(cacheKey(candidate));
+    });
+    const escaped = await writeEscapedCacheMetadata(await _makeWorkspace());
+    await expect(
+      readCachedExecutableIfValid({
+        ...escaped,
+        target: "aarch64-apple-darwin",
+        flavor: "driver",
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("rejects lipo architecture mismatches before returning a cached binary", () => {
+    const checkArch = ({
+      target,
+      lipoOutput,
+    }: {
+      target: string;
+      lipoOutput: string;
+    }) => {
+      return () => {
+        assertLipoArchsMatchTarget({
+          target,
+          lipoOutput,
+          executablePath: "/tmp/Avandar.app/Contents/MacOS/avandar-desktop",
+        });
+      };
+    };
+    expect(getMacArchFromTarget("aarch64-apple-darwin")).toBe("arm64");
+    expect(getMacArchFromTarget("x86_64-apple-darwin")).toBe("x86_64");
+    expect(
+      checkArch({ target: "aarch64-apple-darwin", lipoOutput: "arm64\n" }),
+    ).not.toThrow();
+    expect(
+      checkArch({ target: "aarch64-apple-darwin", lipoOutput: "x86_64\n" }),
+    ).toThrow(/mismatch/i);
+    expect(
+      checkArch({
+        target: "x86_64-apple-darwin",
+        lipoOutput: "x86_64 arm64\n",
+      }),
+    ).toThrow(/x86_64/i);
+  });
+
+  it("parses driver:build CLI args and strips ambient Vite/Tauri env vars", () => {
+    expect(
+      parseBuildDriverCliArgs(["--target", "x86_64-apple-darwin"]),
+    ).toEqual({
+      target: "x86_64-apple-darwin",
+      flavor: "driver",
+      forceRebuild: false,
+    });
+    const crashArgs = [
+      "--",
+      "--target=aarch64-apple-darwin",
+      "--flavor",
+      "driver-crash",
+      "--no-cache",
+    ];
+    expect(parseBuildDriverCliArgs(crashArgs)).toEqual({
+      target: "aarch64-apple-darwin",
+      flavor: "driver-crash",
+      forceRebuild: true,
+    });
+    expect(() => {
+      parseBuildDriverCliArgs([]);
+    }).toThrow(/--target/i);
+    expect(() => {
+      parseBuildDriverCliArgs(["--target", "x86_64-pc-windows-msvc"]);
+    }).toThrow(/unsupported/i);
+
+    const sanitized = makeStandinProcessEnv(
+      { VITE_APP_URL: "http://127.0.0.1:1/" },
+      AMBIENT_ENV_WITH_DRIVER_KEYS,
+    );
+    expect(sanitized).toEqual({
+      PATH: "/usr/bin",
+      VITE_APP_URL: "http://127.0.0.1:1/",
+    });
+  });
+
+  it("patches staged Cargo.toml, lib.rs anchor, ACL, and config failing closed", async () => {
+    const patchedToml = patchCargoManifestForDriver(
+      '[package]\nname = "avandar-desktop"\n\n[dependencies]\ntauri = "=2.11.5"\n',
+    );
+    expect(patchedToml).toContain(
+      `${DRIVER_CRATE_NAME} = "${DRIVER_CRATE_VERSION}"`,
+    );
+    expect(() => {
+      patchCargoManifestForDriver(patchedToml);
+    }).toThrow(/must not already contain/i);
+
+    const sampleLib =
+      "// Keep tauri::Builder::default() ignored\npub fn run() -> tauri::Result<()> {\n    tauri::Builder::default().run(tauri::generate_context!())\n}";
+    const patchLib = ({
+      libRsSource,
+      flavor,
+    }: {
+      libRsSource: string;
+      flavor: "driver" | "driver-crash";
+    }) => {
+      return patchLibRsForDriver({ libRsSource, flavor });
+    };
+    expect(patchLib({ libRsSource: sampleLib, flavor: "driver" })).toContain(
+      "tauri_plugin_wdio_webdriver::init()",
+    );
+    expect(
+      patchLib({ libRsSource: sampleLib, flavor: "driver-crash" }),
+    ).toContain("process::exit(42)");
+    expect(() => {
+      patchLib({ libRsSource: "pub fn run() {}", flavor: "driver" });
+    }).toThrow(/Failed to locate/i);
+    expect(() => {
+      patchLib({
+        libRsSource:
+          "fn a() { tauri::Builder::default(); tauri::Builder::default(); }",
+        flavor: "driver",
+      });
+    }).toThrow(/found 2/i);
+
+    const scopedPerm = {
+      identifier: "fs:allow-read",
+      allow: [{ path: "$APPDATA/*" }],
+    };
+    const patchedCap = patchCapabilityForDriver(
+      JSON.stringify({
+        identifier: "main",
+        permissions: ["core:default", scopedPerm],
+      }),
+    );
+    expect(JSON.parse(patchedCap).permissions).toEqual([
+      "core:default",
+      scopedPerm,
+      DRIVER_ACL_PERMISSION,
+    ]);
+    expect(() => {
+      patchCapabilityForDriver(
+        JSON.stringify({
+          identifier: "main",
+          permissions: [{ identifier: DRIVER_ACL_PERMISSION }],
+        }),
+      );
+    }).toThrow(/must not already grant/i);
+
+    const dir = await _makeWorkspace();
+    const hostDir = join(dir, "apps/desktop/src-tauri");
+    const stageDir = join(dir, "apps/desktop/build/stage/src-tauri");
+    const patchCfg = ({
+      frontendDist,
+      beforeCmd,
+    }: {
+      frontendDist: string;
+      beforeCmd?: unknown;
+    }) => {
+      return patchTauriConfigForDriver({
+        hostConfigJson: makeHostTauriConfigJson(frontendDist, beforeCmd),
+        hostSrcTauriDir: hostDir,
+        stagedSrcTauriDir: stageDir,
+        flavor: "driver",
+      });
+    };
+    const staged = patchCfg({ frontendDist: "../../../dist-desktop" });
+    const parsed = JSON.parse(staged.configJson) as {
+      identifier: string;
+      build: Record<string, unknown>;
+      bundle: Record<string, unknown>;
+    };
+    expect(staged.beforeBuildCwd).toBe(resolve(dir, "apps/desktop"));
+    expect(staged.resolvedFrontendDist).toBe(resolve(dir, "dist-desktop"));
+    expect(parsed.identifier).toBe("com.avandarlabs.desktop.test");
+    expect(parsed.build.devUrl).toBeUndefined();
+    expect(parsed.build.beforeBuildCommand).toBe("");
+    expect(resolve(stageDir, String(parsed.build.frontendDist))).toBe(
+      resolve(dir, "dist-desktop"),
+    );
+    expect(parsed.bundle).toMatchObject({
+      targets: ["app"],
+      icon: ["icons/icon.icns"],
+    });
+    const obj = patchCfg({
+      frontendDist: "../../../dist",
+      beforeCmd: {
+        script: "pnpm build",
+        cwd: "../..",
+      },
+    });
+    expect(obj.beforeBuildCommand).toBe("pnpm build");
+    expect(obj.beforeBuildCwd).toBe(resolve(hostDir, "../.."));
+    const nil = patchCfg({
+      frontendDist: "../../../dist",
+      beforeCmd: { script: "pnpm build", cwd: null },
+    });
+    expect(nil.beforeBuildCwd).toBe(resolve(dir, "apps/desktop"));
+
+    await writeHostStageFixture(hostDir);
+    const stageCopy = { hostSrcTauriDir: hostDir, stageSrcTauriDir: stageDir };
+    await copyHostTreeForStage(stageCopy);
+    await expect(
+      access(join(stageDir, "icons/icon.icns")),
+    ).resolves.toBeUndefined();
+    await expect(access(join(stageDir, "target"))).rejects.toThrow();
+    await expect(access(join(stageDir, "gen"))).rejects.toThrow();
+  });
+});

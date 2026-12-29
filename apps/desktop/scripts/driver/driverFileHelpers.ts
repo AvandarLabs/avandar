@@ -5,14 +5,7 @@
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-  copyFile,
-  mkdir,
-  readdir,
-  readFile,
-  rm,
-  stat,
-} from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import { createConnection, createServer } from "node:net";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import type {
@@ -279,19 +272,16 @@ export async function terminateChildProcess(
   }
   await new Promise<void>((resolvePromise) => {
     let settled = false;
-    let killTimer: ReturnType<typeof setTimeout> | undefined;
-    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    // `finish` may run before either timer exists, so both live in a list.
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
     const finish = (): void => {
       if (settled) {
         return;
       }
       settled = true;
-      if (killTimer !== undefined) {
-        clearTimeout(killTimer);
-      }
-      if (fallbackTimer !== undefined) {
-        clearTimeout(fallbackTimer);
-      }
+      timers.forEach((timer) => {
+        clearTimeout(timer);
+      });
       child.off("exit", finish);
       child.off("close", finish);
       resolvePromise();
@@ -302,13 +292,14 @@ export async function terminateChildProcess(
       finish();
       return;
     }
-    killTimer = setTimeout(() => {
+    const killTimer = setTimeout(() => {
       if (!_tryKillChild({ child, signal: "SIGKILL" })) {
         finish();
         return;
       }
-      fallbackTimer = setTimeout(finish, SIGKILL_FALLBACK_MS);
+      timers.push(setTimeout(finish, SIGKILL_FALLBACK_MS));
     }, CHILD_EXIT_GRACE_MS);
+    timers.push(killTimer);
   });
 }
 

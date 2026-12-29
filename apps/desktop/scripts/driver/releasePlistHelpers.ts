@@ -137,9 +137,10 @@ function _collectPlistViolations(
   ];
 }
 
-function _validatePlistFields(
-  plistXml: string,
-): { metadata: ParsedPlistMetadata | undefined; violations: string[] } {
+function _validatePlistFields(plistXml: string): {
+  metadata: ParsedPlistMetadata | undefined;
+  violations: string[];
+} {
   const strippedXml = _stripXmlComments(plistXml);
   const idExtraction = _extractUniquePlistStringValue({
     plistXml: strippedXml,
@@ -154,27 +155,24 @@ function _validatePlistFields(
     idExtraction,
     execExtraction,
   });
+  const bundleIdentifier = idExtraction.value;
+  const executableName = execExtraction.value;
   const hasValidMetadata =
     idExtraction.count === 1 &&
     execExtraction.count === 1 &&
-    idExtraction.value !== undefined &&
-    execExtraction.value !== undefined &&
-    isSafeBundleExecutableName(execExtraction.value);
+    bundleIdentifier !== undefined &&
+    executableName !== undefined &&
+    isSafeBundleExecutableName(executableName);
   return {
     metadata: hasValidMetadata
-      ? {
-          bundleIdentifier: idExtraction.value,
-          executableName: execExtraction.value,
-        }
+      ? { bundleIdentifier, executableName }
       : undefined,
     violations,
   };
 }
 
 /** Parses `Info.plist`, rejecting spoofing, duplicates, and test IDs. */
-export async function parseAndInspectInfoPlist(
-  plistPath: string,
-): Promise<{
+export async function parseAndInspectInfoPlist(plistPath: string): Promise<{
   metadata: ParsedPlistMetadata | undefined;
   violations: string[];
 }> {
@@ -200,7 +198,10 @@ export async function parseAndInspectInfoPlist(
 export async function readConfinedBundleExecutable(
   bundlePath: string,
 ): Promise<string> {
-  const plistXml = await readFile(join(bundlePath, "Contents/Info.plist"), "utf8");
+  const plistXml = await readFile(
+    join(bundlePath, "Contents/Info.plist"),
+    "utf8",
+  );
   const strippedXml = _stripXmlComments(plistXml);
   const execExtraction = _extractUniquePlistStringValue({
     plistXml: strippedXml,

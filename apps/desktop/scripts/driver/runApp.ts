@@ -18,15 +18,9 @@ import {
 import { allocateFreeLoopbackPort } from "./driverFileHelpers";
 import {
   createIsolatedRunDirs,
-  finalizeRunEvidence,
   makeRunnerEnvFromOptions,
 } from "./driverLifecycleHelpers";
-import {
-  registerDriverSignalGuards,
-  runBoundedRunnerProcess,
-  terminateProcessTree,
-} from "./driverRunHelpers";
-import { captureTimeoutShotIfMissing } from "./driverScreenshotHelpers";
+import { executeDriverSession } from "./executeDriverSession";
 import type { BuildDriverOptions } from "./buildDriver";
 import type {
   DriverInspectOptions,
@@ -35,15 +29,12 @@ import type {
 import type {
   DriverRunEvidence,
   DriverRunPhase,
-  SavedScreenshotResult,
 } from "./driverEvidenceHelpers";
 import type { IsolatedRunDirs } from "./driverLifecycleHelpers";
-import type { RunnerOutcome } from "./driverRunHelpers";
 import type {
   DriverBuildFlavor,
   DriverTargetTriple,
 } from "./driverStageHelpers";
-import type { ChildProcess } from "node:child_process";
 
 export {
   formatCliRunSummary,
@@ -94,14 +85,14 @@ export type RunAppCliOptions = {
   writeStderr?: (text: string) => void;
 };
 
-type ExecuteSessionOptions = {
+type PreparedRun = {
+  target: DriverTargetTriple;
+  flavor: DriverBuildFlavor;
   desktopDir: string;
-  runnerEnv: NodeJS.ProcessEnv;
+  validatedSpec: { absoluteSpecPath: string; relativeSpecPath: string };
+  binaryPath: string;
   port: number;
   evidenceDir: string;
-  dirs: Readonly<IsolatedRunDirs>;
-  initialEvidence: DriverRunEvidence;
-  runTimeoutMs: number;
   runOptions: Readonly<RunAppOptions>;
 };
 
@@ -139,133 +130,63 @@ function _isDirectCliExecution(): boolean {
   }
 }
 
-async function _finalizeOutcomeAndFallback(
-  options: Readonly<{
-    outcome: RunnerOutcome;
-    interruptedSignal: NodeJS.Signals | undefined;
-    port: number;
-    evidenceDir: string;
-  }>,
-): Promise<{ outcome: RunnerOutcome; fallbackShot?: SavedScreenshotResult }> {
-  if (options.interruptedSignal !== undefined) {
-    return {
-      outcome: {
-        ...options.outcome,
-        exitCode: options.interruptedSignal === "SIGINT" ? 130 : 143,
-      },
-    };
-  }
-  if (!options.outcome.timedOut) {
-    return { outcome: options.outcome };
-  }
-  const fallbackShot = await captureTimeoutShotIfMissing({
-    port: options.port,
-    evidenceDir: options.evidenceDir,
-  });
-  return { outcome: options.outcome, fallbackShot };
-}
-
-type SessionCleanupState = {
-  child: ChildProcess | undefined;
-  detached: boolean;
-  session: Readonly<ExecuteSessionOptions>;
-  outcome: RunnerOutcome;
-  fallbackShot?: SavedScreenshotResult;
-};
-
-async function _cleanupAndFinalizeSession(
-  options: Readonly<SessionCleanupState>,
-): Promise<void> {
-  try {
-    if (options.child !== undefined) {
-      await terminateProcessTree({
-        child: options.child,
-        detached: options.detached,
-      });
-    }
-  } finally {
-    await finalizeRunEvidence({
-      evidenceDir: options.session.evidenceDir,
-      wdioLogDir: options.session.dirs.wdioLogDir,
-      initialEvidence: options.session.initialEvidence,
-      outcome: options.outcome,
-      fallbackShot: options.fallbackShot,
-    });
-  }
-}
-
-function _spawnSessionProcess(
-  options: Readonly<{
-    session: Readonly<ExecuteSessionOptions>;
-    detached: boolean;
-    onChildCreated: (child: ChildProcess) => void;
-  }>,
-): Promise<{ child: ChildProcess; outcome: RunnerOutcome }> {
-  const { session } = options;
-  return runBoundedRunnerProcess({
-    command:
-      session.runOptions.runnerCommand ??
-      resolve(session.desktopDir, "node_modules/.bin/wdio"),
-    args: session.runOptions.runnerArgs ?? ["run", "wdio.conf.ts"],
-    cwd: session.desktopDir,
-    env: session.runnerEnv,
-    runTimeoutMs: session.runTimeoutMs,
-    detached: options.detached,
-    onChildCreated: options.onChildCreated,
-    onChildSpawned: session.runOptions.onChildSpawned,
-  });
-}
-
-const EMPTY_RUNNER_OUTCOME: RunnerOutcome = {
-  exitCode: 1,
-  timedOut: false,
-  stdoutText: "",
-  stderrText: "",
-};
-
-async function _executeDriverSession(
-  options: Readonly<ExecuteSessionOptions>,
+async function _startDriverSession(
+  options: Readonly<{ run: Readonly<PreparedRun>; dirs: IsolatedRunDirs }>,
 ): Promise<number> {
-  const detached = process.platform !== "win32";
-  let child: ChildProcess | undefined;
-  let interruptedSignal: NodeJS.Signals | undefined;
-  let outcome = EMPTY_RUNNER_OUTCOME;
-  let fallbackShot: SavedScreenshotResult | undefined;
-  const unregisterSignals = registerDriverSignalGuards({
-    getChild: () => child,
-    detached,
-    isolatedRootDir: options.dirs.isolatedRootDir,
-    onInterrupt: (signal) => {
-      interruptedSignal = signal;
-    },
+  const { run, dirs } = options;
+  const { desktopDir, port, evidenceDir, runOptions } = run;
+  runOptions.onUserDirCreated?.(dirs.userDataDir);
+  const runTimeoutMs = runOptions.runTimeoutMs ?? DEFAULT_RUN_TIMEOUT_MS;
+  const initialEvidence = makeInitialEvidence({
+    target: run.target,
+    flavor: run.flavor,
+    spec: run.validatedSpec.relativeSpecPath,
+    port,
   });
-  try {
-    const result = await _spawnSessionProcess({
-      session: options,
-      detached,
-      onChildCreated: (spawned) => {
-        child = spawned;
-      },
-    });
-    const finalized = await _finalizeOutcomeAndFallback({
-      outcome: result.outcome,
-      interruptedSignal,
-      port: options.port,
-      evidenceDir: options.evidenceDir,
-    });
-    outcome = finalized.outcome;
-    fallbackShot = finalized.fallbackShot;
-    return outcome.exitCode;
-  } finally {
-    unregisterSignals();
-    await _cleanupAndFinalizeSession({
-      child,
-      detached,
-      session: options,
-      outcome,
-      fallbackShot,
-    });
-  }
+  await writeEvidenceReport({ evidenceDir, evidence: initialEvidence });
+  const runnerEnv = makeRunnerEnvFromOptions({
+    baseEnv: runOptions.env ?? process.env,
+    binaryPath: run.binaryPath,
+    port,
+    absoluteSpecPath: run.validatedSpec.absoluteSpecPath,
+    userDataDir: dirs.userDataDir,
+    wdioLogDir: dirs.wdioLogDir,
+    evidenceDir,
+    startTimeoutMs: runOptions.startTimeoutMs ?? DEFAULT_START_TIMEOUT_MS,
+    waitforTimeoutMs: runOptions.waitforTimeoutMs ?? DEFAULT_WAITFOR_TIMEOUT_MS,
+    mochaTimeoutMs: Math.max(5000, runTimeoutMs - 5000),
+    inspect: runOptions.inspect,
+  });
+  return executeDriverSession({
+    desktopDir,
+    runnerEnv,
+    port,
+    evidenceDir,
+    dirs,
+    initialEvidence,
+    runTimeoutMs,
+    runOptions,
+  });
+}
+
+function _writeCliSummary(
+  options: Readonly<{
+    summary: string;
+    exitCode: number;
+    cli: Readonly<RunAppCliOptions>;
+  }>,
+): void {
+  const write =
+    options.exitCode === 0
+      ? (options.cli.writeStdout ??
+        ((text: string) => {
+          process.stdout.write(text);
+        }))
+      : (options.cli.writeStderr ??
+        ((text: string) => {
+          process.stderr.write(text);
+        }));
+  write(options.summary);
 }
 
 /**
@@ -304,11 +225,7 @@ export async function runAppCli(
     evidenceDir,
     repoRoot,
   });
-  if (exitCode === 0) {
-    (options.writeStdout ?? ((text) => process.stdout.write(text)))(summary);
-  } else {
-    (options.writeStderr ?? ((text) => process.stderr.write(text)))(summary);
-  }
+  _writeCliSummary({ summary, exitCode, cli: options });
   return exitCode;
 }
 
@@ -342,41 +259,24 @@ export async function runApp(
       : _makeDefaultEvidenceDir({ repoRoot, target: typedTarget, flavor });
   const dirs = await createIsolatedRunDirs();
   try {
-    options.onUserDirCreated?.(dirs.userDataDir);
-    const runTimeoutMs = options.runTimeoutMs ?? DEFAULT_RUN_TIMEOUT_MS;
-    const initialEvidence = makeInitialEvidence({
-      target: typedTarget,
-      flavor,
-      spec: validatedSpec.relativeSpecPath,
-      port,
-    });
-    await writeEvidenceReport({ evidenceDir, evidence: initialEvidence });
-    const runnerEnv = makeRunnerEnvFromOptions({
-      baseEnv: options.env ?? process.env,
-      binaryPath,
-      port,
-      absoluteSpecPath: validatedSpec.absoluteSpecPath,
-      userDataDir: dirs.userDataDir,
-      wdioLogDir: dirs.wdioLogDir,
-      evidenceDir,
-      startTimeoutMs: options.startTimeoutMs ?? DEFAULT_START_TIMEOUT_MS,
-      waitforTimeoutMs: options.waitforTimeoutMs ?? DEFAULT_WAITFOR_TIMEOUT_MS,
-      mochaTimeoutMs: Math.max(5000, runTimeoutMs - 5000),
-      inspect: options.inspect,
-    });
-    return await _executeDriverSession({
-      desktopDir,
-      runnerEnv,
-      port,
-      evidenceDir,
+    return await _startDriverSession({
+      run: {
+        target: typedTarget,
+        flavor,
+        desktopDir,
+        validatedSpec,
+        binaryPath,
+        port,
+        evidenceDir,
+        runOptions: options,
+      },
       dirs,
-      initialEvidence,
-      runTimeoutMs,
-      runOptions: options,
     });
   } finally {
     await rm(dirs.isolatedRootDir, { recursive: true, force: true }).catch(
-      () => undefined,
+      () => {
+        return undefined;
+      },
     );
   }
 }

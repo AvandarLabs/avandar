@@ -116,24 +116,22 @@ function _extractFlagAndValue(
     index: number;
     state: CliParseState;
   }>,
-): { flag: string; value: string } | undefined {
+): { handler: FlagHandler; value: string } | undefined {
   const eqIndex = options.token.indexOf("=");
-  if (eqIndex > 0) {
-    const flag = options.token.slice(0, eqIndex);
-    if (flag in VALUE_FLAG_HANDLERS) {
-      return { flag, value: options.token.slice(eqIndex + 1) };
-    }
+  const flag = eqIndex > 0 ? options.token.slice(0, eqIndex) : options.token;
+  const handler = VALUE_FLAG_HANDLERS[flag];
+  if (!(flag in VALUE_FLAG_HANDLERS) || handler === undefined) {
     return undefined;
   }
-  if (!(options.token in VALUE_FLAG_HANDLERS)) {
-    return undefined;
+  if (eqIndex > 0) {
+    return { handler, value: options.token.slice(eqIndex + 1) };
   }
   const nextValue = options.tokens[options.index + 1];
   if (nextValue === undefined) {
     throw new Error(`Missing value for ${options.token}`);
   }
   options.state.skipNext = true;
-  return { flag: options.token, value: nextValue };
+  return { handler, value: nextValue };
 }
 
 function _applyRunCliToken(
@@ -158,7 +156,7 @@ function _applyRunCliToken(
   }
   const matched = _extractFlagAndValue(options);
   if (matched !== undefined) {
-    VALUE_FLAG_HANDLERS[matched.flag]({ state, value: matched.value });
+    matched.handler({ state, value: matched.value });
     return;
   }
   throw new Error(`Unknown driver:run argument: ${token}`);
@@ -204,7 +202,9 @@ export async function validateDriverSpecPath(
     rawSpec,
     desktopDir: options.desktopDir,
   });
-  const specStats = await stat(candidatePath).catch(() => undefined);
+  const specStats = await stat(candidatePath).catch(() => {
+    return undefined;
+  });
   if (specStats === undefined || !specStats.isFile()) {
     throw new Error(`Driver spec file does not exist: ${rawSpec}`);
   }
@@ -257,14 +257,36 @@ function _formatDisplayPath(
   return sanitizeDriverText(options.targetPath);
 }
 
+type CliRunSummaryOptions = {
+  evidence: DriverRunEvidence | undefined;
+  exitCode: number;
+  evidenceDir: string;
+  repoRoot: string;
+};
+
+function _getScreenshotSummaryLine(
+  options: Readonly<CliRunSummaryOptions>,
+): string | undefined {
+  const ev = options.evidence;
+  if (
+    ev !== undefined &&
+    ev.screenshotBytes > 0 &&
+    ev.screenshotFile !== undefined
+  ) {
+    const shotPath = _formatDisplayPath({
+      targetPath: join(options.evidenceDir, ev.screenshotFile),
+      repoRoot: options.repoRoot,
+    });
+    return `screenshot: ${shotPath} (${ev.screenshotBytes} bytes)`;
+  }
+  return ev?.screenshotReason !== undefined
+    ? `screenshot: none (${ev.screenshotReason})`
+    : undefined;
+}
+
 /** Formats a concise sanitized CLI report from a completed run's evidence. */
 export function formatCliRunSummary(
-  options: Readonly<{
-    evidence: DriverRunEvidence | undefined;
-    exitCode: number;
-    evidenceDir: string;
-    repoRoot: string;
-  }>,
+  options: Readonly<CliRunSummaryOptions>,
 ): string {
   const displayEvidenceDir = _formatDisplayPath({
     targetPath: options.evidenceDir,
@@ -283,18 +305,9 @@ export function formatCliRunSummary(
   if (ev?.observedText !== undefined && ev.observedText.length > 0) {
     lines.push(`text: ${ev.observedText}`);
   }
-  if (
-    ev !== undefined &&
-    ev.screenshotBytes > 0 &&
-    ev.screenshotFile !== undefined
-  ) {
-    const shotPath = _formatDisplayPath({
-      targetPath: join(options.evidenceDir, ev.screenshotFile),
-      repoRoot: options.repoRoot,
-    });
-    lines.push(`screenshot: ${shotPath} (${ev.screenshotBytes} bytes)`);
-  } else if (ev?.screenshotReason !== undefined) {
-    lines.push(`screenshot: none (${ev.screenshotReason})`);
+  const screenshotLine = _getScreenshotSummaryLine(options);
+  if (screenshotLine !== undefined) {
+    lines.push(screenshotLine);
   }
   if (ev?.error !== undefined) {
     lines.push(`error: ${ev.error}`);
@@ -305,11 +318,7 @@ export function formatCliRunSummary(
   return `${sanitizeDriverText(lines.join("\n"))}\n`;
 }
 
-/** Parses CLI arguments for `driver:run` and `driver:inspect`. */
-export function parseRunAppCliArgs(
-  argv: readonly string[],
-  options: Readonly<{ arch?: NodeJS.Architecture }> = {},
-): ParsedRunAppCliArgs {
+function _parseCliState(argv: readonly string[]): CliParseState {
   const state: CliParseState = {
     mode: "run",
     target: undefined,
@@ -324,6 +333,15 @@ export function parseRunAppCliArgs(
   argv.forEach((token, index) => {
     _applyRunCliToken({ state, tokens: argv, token, index });
   });
+  return state;
+}
+
+/** Parses CLI arguments for `driver:run` and `driver:inspect`. */
+export function parseRunAppCliArgs(
+  argv: readonly string[],
+  options: Readonly<{ arch?: NodeJS.Architecture }> = {},
+): ParsedRunAppCliArgs {
+  const state = _parseCliState(argv);
   const targetValue =
     state.target ??
     (state.mode === "inspect" ? getHostDriverTarget(options.arch) : undefined);

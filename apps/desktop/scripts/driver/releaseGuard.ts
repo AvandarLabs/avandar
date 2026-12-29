@@ -100,12 +100,13 @@ async function _findSingleReleaseApp(macOsBundleDir: string): Promise<string> {
   ).filter((entry) => {
     return entry.isDirectory() && entry.name.endsWith(".app");
   });
-  if (appEntries.length !== 1) {
+  const appEntry = appEntries[0];
+  if (appEntries.length !== 1 || appEntry === undefined) {
     throw new Error(
       `Expected one release .app bundle in ${macOsBundleDir}, found ${appEntries.length}`,
     );
   }
-  return join(macOsBundleDir, appEntries[0].name);
+  return join(macOsBundleDir, appEntry.name);
 }
 
 async function _readLockedCargoGraph(hostSrcTauriDir: string): Promise<string> {
@@ -156,6 +157,22 @@ async function _buildPristineReleaseBundle(
   return _findSingleReleaseApp(
     resolve(releaseTargetDir, options.target, "release/bundle/macos"),
   );
+}
+
+function _buildProbeEnv(
+  options: Readonly<{ isolatedHome: string; driverPort: number }>,
+): NodeJS.ProcessEnv {
+  const { isolatedHome, driverPort } = options;
+  return {
+    ...makeStandinProcessEnv({}),
+    HOME: isolatedHome,
+    TMPDIR: isolatedHome,
+    XDG_CONFIG_HOME: join(isolatedHome, "config"),
+    XDG_DATA_HOME: join(isolatedHome, "data"),
+    XDG_CACHE_HOME: join(isolatedHome, "cache"),
+    TAURI_WEBDRIVER_PORT: String(driverPort),
+    WDIO_EMBEDDED_SERVER: "true",
+  };
 }
 
 /** Reads and resolves the host `tauri.conf.json` `build.frontendDist` path. */
@@ -236,18 +253,8 @@ export async function probeNoDriverListener(
 ): Promise<void> {
   const driverPort = await allocateFreeLoopbackPort();
   const isolatedHome = await mkdtemp(join(tmpdir(), "avandar-release-probe-"));
-  const childEnv: NodeJS.ProcessEnv = {
-    ...makeStandinProcessEnv({}),
-    HOME: isolatedHome,
-    TMPDIR: isolatedHome,
-    XDG_CONFIG_HOME: join(isolatedHome, "config"),
-    XDG_DATA_HOME: join(isolatedHome, "data"),
-    XDG_CACHE_HOME: join(isolatedHome, "cache"),
-    TAURI_WEBDRIVER_PORT: String(driverPort),
-    WDIO_EMBEDDED_SERVER: "true",
-  };
   const child = spawn(options.executablePath, [...(options.args ?? [])], {
-    env: childEnv,
+    env: _buildProbeEnv({ isolatedHome, driverPort }),
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.stdout?.resume();

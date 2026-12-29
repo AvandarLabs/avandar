@@ -58,7 +58,9 @@ async function _fetchJson(
     body: options.body,
     signal: AbortSignal.timeout(options.timeoutMs),
   });
-  const payload = (await response.json().catch(() => undefined)) as unknown;
+  const payload = (await response.json().catch(() => {
+    return undefined;
+  })) as unknown;
   return { ok: response.ok, status: response.status, payload };
 }
 
@@ -89,7 +91,11 @@ async function _openFallbackSession(
     value?: { sessionId?: string };
   };
   const sessionId = record?.value?.sessionId ?? record?.sessionId;
-  if (!sessionRes.ok || typeof sessionId !== "string" || sessionId.length === 0) {
+  if (
+    !sessionRes.ok ||
+    typeof sessionId !== "string" ||
+    sessionId.length === 0
+  ) {
     const detail =
       _extractWebDriverErrorMessage(sessionRes.payload) ??
       `HTTP ${sessionRes.status}`;
@@ -111,7 +117,11 @@ async function _readSessionScreenshot(
     timeoutMs: options.timeoutMs,
   });
   const base64Value = (shotRes.payload as { value?: unknown })?.value;
-  if (!shotRes.ok || typeof base64Value !== "string" || base64Value.length === 0) {
+  if (
+    !shotRes.ok ||
+    typeof base64Value !== "string" ||
+    base64Value.length === 0
+  ) {
     const detail =
       _extractWebDriverErrorMessage(shotRes.payload) ??
       `HTTP ${shotRes.status}`;
@@ -165,8 +175,7 @@ export async function decodeAndSavePngScreenshot(
   ) {
     return {
       screenshotBytes: 0,
-      screenshotReason:
-        "WebDriver returned invalid non-PNG screenshot bytes.",
+      screenshotReason: "WebDriver returned invalid non-PNG screenshot bytes.",
     };
   }
   const safeName = sanitizeScreenshotFilename(
@@ -234,7 +243,9 @@ export async function tryCaptureFallbackScreenshot(
         url: `${baseUrl}/session/${encodeURIComponent(sessionId)}`,
         method: "DELETE",
         timeoutMs: 800,
-      }).catch(() => undefined);
+      }).catch(() => {
+        return undefined;
+      });
     }
   }
 }

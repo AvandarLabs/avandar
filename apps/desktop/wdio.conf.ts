@@ -12,6 +12,7 @@ import {
   updateEvidenceReport,
 } from "./scripts/driver/driverEvidenceHelpers";
 import { decodeAndSavePngScreenshot } from "./scripts/driver/driverScreenshotHelpers";
+import type { SavedScreenshotResult } from "./scripts/driver/driverEvidenceHelpers";
 import type {
   TauriCapabilities,
   TauriServiceOptions,
@@ -31,7 +32,7 @@ export type DesktopWdioConfig = {
   maxInstances: number;
   maxInstancesPerCapability: number;
   capabilities: TauriCapabilities[];
-  services: [string, TauriServiceOptions][];
+  services: Array<[string, TauriServiceOptions]>;
   framework: "mocha";
   mochaOpts: {
     ui: "bdd";
@@ -81,14 +82,10 @@ function _parseEnvPositiveInt(
   return options.fallback;
 }
 
-function _readWdioRunEnv(
-  env: Readonly<NodeJS.ProcessEnv>,
-): ParsedWdioRunEnv {
+function _readWdioRunEnv(env: Readonly<NodeJS.ProcessEnv>): ParsedWdioRunEnv {
   const rawPort = Number(env[DRIVER_RUN_ENV.port]);
   const port =
-    Number.isInteger(rawPort) && rawPort >= 1 && rawPort <= 65535
-      ? rawPort
-      : 0;
+    Number.isInteger(rawPort) && rawPort >= 1 && rawPort <= 65535 ? rawPort : 0;
   return {
     binaryPath: env[DRIVER_RUN_ENV.binaryPath] ?? "",
     port,
@@ -169,6 +166,25 @@ function _makeServiceOptions(
   };
 }
 
+async function _recordFailureEvidence(
+  options: Readonly<{
+    evidenceDir: string;
+    errorMessage: string;
+    screenshot: Readonly<SavedScreenshotResult>;
+  }>,
+): Promise<void> {
+  await updateEvidenceReport({
+    evidenceDir: options.evidenceDir,
+    patch: {
+      status: "failed",
+      screenshotFile: options.screenshot.screenshotFile,
+      screenshotBytes: options.screenshot.screenshotBytes,
+      screenshotReason: options.screenshot.screenshotReason,
+      error: options.errorMessage,
+    },
+  });
+}
+
 async function _captureFailureEvidence(
   options: Readonly<{
     evidenceDir: string;
@@ -176,6 +192,7 @@ async function _captureFailureEvidence(
     sessionBrowser: Readonly<WdioHookBrowser>;
   }>,
 ): Promise<void> {
+  const { evidenceDir } = options;
   const errorMessage =
     options.error instanceof Error
       ? options.error.message
@@ -184,38 +201,48 @@ async function _captureFailureEvidence(
     const base64Png = await options.sessionBrowser.takeScreenshot();
     const saved = await decodeAndSavePngScreenshot({
       base64Png,
-      evidenceDir: options.evidenceDir,
+      evidenceDir,
       filename: FAILURE_SCREENSHOT_FILENAME,
       fallbackFilename: FAILURE_SCREENSHOT_FILENAME,
     });
-    await updateEvidenceReport({
-      evidenceDir: options.evidenceDir,
-      patch: {
-        status: "failed",
-        screenshotFile: saved.screenshotFile,
-        screenshotBytes: saved.screenshotBytes,
-        screenshotReason: saved.screenshotReason,
-        error: errorMessage,
-      },
+    await _recordFailureEvidence({
+      evidenceDir,
+      errorMessage,
+      screenshot: saved,
     });
   } catch (captureError: unknown) {
     const reason =
       captureError instanceof Error
         ? captureError.message
         : String(captureError);
-    await updateEvidenceReport({
-      evidenceDir: options.evidenceDir,
-      patch: {
-        status: "failed",
+    await _recordFailureEvidence({
+      evidenceDir,
+      errorMessage,
+      screenshot: {
         screenshotFile: undefined,
         screenshotBytes: 0,
         screenshotReason: sanitizeDriverText(
           `Screenshot unavailable after failure: ${reason}`,
         ),
-        error: errorMessage,
       },
     });
   }
+}
+
+function _makeWindowPinHook(
+  sessionBrowser: Readonly<WdioHookBrowser>,
+): () => Promise<void> {
+  let windowFocusPinned = false;
+  return async () => {
+    if (windowFocusPinned) {
+      return;
+    }
+    // Pin the active window handle once so tauri-service suppresses its
+    // per-command focus probe when the optional JS bridge plugin is absent.
+    const handle = await sessionBrowser.getWindowHandle();
+    await sessionBrowser.switchToWindow(handle);
+    windowFocusPinned = true;
+  };
 }
 
 function _makeWdioHooks(
@@ -223,8 +250,10 @@ function _makeWdioHooks(
     parsed: Readonly<ParsedWdioRunEnv>;
     sessionBrowser: Readonly<WdioHookBrowser>;
   }>,
-): Pick<DesktopWdioConfig, "onPrepare" | "before" | "beforeTest" | "afterTest"> {
-  let windowFocusPinned = false;
+): Pick<
+  DesktopWdioConfig,
+  "onPrepare" | "before" | "beforeTest" | "afterTest"
+> {
   return {
     onPrepare: async () => {
       _assertRequiredRunEnv(options.parsed);
@@ -244,16 +273,7 @@ function _makeWdioHooks(
         patch: { connected: true },
       });
     },
-    beforeTest: async () => {
-      if (windowFocusPinned) {
-        return;
-      }
-      // Pin the active window handle once so tauri-service suppresses its
-      // per-command focus probe when the optional JS bridge plugin is absent.
-      const handle = await options.sessionBrowser.getWindowHandle();
-      await options.sessionBrowser.switchToWindow(handle);
-      windowFocusPinned = true;
-    },
+    beforeTest: _makeWindowPinHook(options.sessionBrowser),
     afterTest: async (_test, _context, result) => {
       if (result.passed || options.parsed.evidenceDir.length === 0) {
         return;
@@ -274,9 +294,15 @@ export function makeWdioConfig(
 ): DesktopWdioConfig {
   const parsed = _readWdioRunEnv(env);
   const sessionBrowser = options.sessionBrowser ?? {
-    getWindowHandle: () => browser.getWindowHandle(),
-    switchToWindow: (handle: string) => browser.switchToWindow(handle),
-    takeScreenshot: () => browser.takeScreenshot(),
+    getWindowHandle: () => {
+      return browser.getWindowHandle();
+    },
+    switchToWindow: (handle: string) => {
+      return browser.switchToWindow(handle);
+    },
+    takeScreenshot: () => {
+      return browser.takeScreenshot();
+    },
   };
   return {
     runner: "local",

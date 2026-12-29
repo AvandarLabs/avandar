@@ -184,11 +184,23 @@ function _getWorkspacePackageIds(
   return ids;
 }
 
+function _extractDependencyRefs(dependencies: unknown): string[] {
+  if (!Array.isArray(dependencies)) {
+    return [];
+  }
+  return dependencies.flatMap((dep) => {
+    if (typeof dep !== "object" || dep === null || Array.isArray(dep)) {
+      return [];
+    }
+    const depRec = dep as Record<string, unknown>;
+    return [depRec.name, depRec.rename].filter((value): value is string => {
+      return typeof value === "string" && value.length > 0;
+    });
+  });
+}
+
 function _extractPackageRefs(
-  options: Readonly<{
-    entry: unknown;
-    workspaceIds: ReadonlySet<string>;
-  }>,
+  options: Readonly<{ entry: unknown; workspaceIds: ReadonlySet<string> }>,
 ): string[] {
   const { entry, workspaceIds } = options;
   if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
@@ -199,19 +211,7 @@ function _extractPackageRefs(
     typeof record.name === "string" && record.name.length > 0
       ? [record.name]
       : [];
-  const depRefs = Array.isArray(record.dependencies)
-    ? record.dependencies.flatMap((dep) => {
-        if (typeof dep !== "object" || dep === null || Array.isArray(dep)) {
-          return [];
-        }
-        const depRec = dep as Record<string, unknown>;
-        return [depRec.name, depRec.rename].filter(
-          (value): value is string => {
-            return typeof value === "string" && value.length > 0;
-          },
-        );
-      })
-    : [];
+  const depRefs = _extractDependencyRefs(record.dependencies);
   const shouldAuditFeatures =
     workspaceIds.size === 0 ||
     (typeof record.id === "string" && workspaceIds.has(record.id));

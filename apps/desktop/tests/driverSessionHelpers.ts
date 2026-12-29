@@ -60,15 +60,15 @@ function _normalizeText(text: string): string {
 
 async function _findFirstMatchingElement(
   options: Readonly<{
-    elements: readonly WebdriverIO.Element[];
+    elements: WebdriverIO.ElementArray;
     index: number;
     predicate: (element: WebdriverIO.Element) => Promise<boolean>;
   }>,
 ): Promise<WebdriverIO.Element | undefined> {
-  if (options.index >= options.elements.length) {
+  const current = options.elements[options.index];
+  if (current === undefined) {
     return undefined;
   }
-  const current = options.elements[options.index];
   if (await options.predicate(current)) {
     return current;
   }
@@ -131,7 +131,9 @@ export async function captureSessionScreenshot(
     return saved;
   } catch (error: unknown) {
     const detail = error instanceof Error ? error.message : String(error);
-    const reason = sanitizeDriverText(`Failed to capture screenshot: ${detail}`);
+    const reason = sanitizeDriverText(
+      `Failed to capture screenshot: ${detail}`,
+    );
     if (evidenceDir.length > 0) {
       await updateEvidenceReport({
         evidenceDir,
@@ -159,7 +161,7 @@ export async function findDisplayedElementBySelector(
   selector: string,
 ): Promise<WebdriverIO.Element | undefined> {
   try {
-    const element = await $(selector);
+    const element = await $(selector).getElement();
     if (!(await element.isExisting())) {
       return undefined;
     }
@@ -227,7 +229,9 @@ export async function isSelectorFocused(selector: string): Promise<boolean> {
 export async function detectReachableLaunchState(): Promise<
   ReachableLaunchState | undefined
 > {
-  if ((await findDisplayedElementBySelector(HANDOFF_CANCEL_TESTID)) !== undefined) {
+  if (
+    (await findDisplayedElementBySelector(HANDOFF_CANCEL_TESTID)) !== undefined
+  ) {
     return { kind: "desktop-browser-handoff", buttonText: CANCEL_TEXT };
   }
   if (
@@ -245,7 +249,9 @@ export async function detectReachableLaunchState(): Promise<
       buttonText: CONTINUE_IN_BROWSER_TEXT,
     };
   }
-  if ((await findDisplayedElementBySelector(EMAIL_INPUT_SELECTOR)) !== undefined) {
+  if (
+    (await findDisplayedElementBySelector(EMAIL_INPUT_SELECTOR)) !== undefined
+  ) {
     return { kind: "web-signin", selector: EMAIL_INPUT_SELECTOR };
   }
   if ((await findVisibleButtonByText(CANCEL_TEXT)) !== undefined) {

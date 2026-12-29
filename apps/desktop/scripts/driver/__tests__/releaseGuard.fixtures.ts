@@ -44,6 +44,22 @@ export function makeInfoPlistXml(
   ].join("\n");
 }
 
+async function _writeSyntheticExecutable(
+  options: Readonly<{
+    executablePath: string;
+    binaryPayload: Buffer | string | undefined;
+  }>,
+): Promise<void> {
+  const payload =
+    options.binaryPayload ??
+    Buffer.from(
+      "\xfe\xed\xfa\xcfclean-release-macho\0https://tauri.localhost\0",
+      "latin1",
+    );
+  await writeFile(options.executablePath, payload);
+  await chmod(options.executablePath, 0o755);
+}
+
 /** Creates a synthetic macOS `.app` bundle on disk with customizable parts. */
 export async function createSyntheticBundle(
   rootDir: string,
@@ -67,15 +83,10 @@ export async function createSyntheticBundle(
     );
   }
   if (options.includeExecutable !== false) {
-    const executablePath = join(macOsDir, executableName);
-    const payload =
-      options.binaryPayload ??
-      Buffer.from(
-        "\xfe\xed\xfa\xcfclean-release-macho\0https://tauri.localhost\0",
-        "latin1",
-      );
-    await writeFile(executablePath, payload);
-    await chmod(executablePath, 0o755);
+    await _writeSyntheticExecutable({
+      executablePath: join(macOsDir, executableName),
+      binaryPayload: options.binaryPayload,
+    });
   }
   if (options.includeResources !== false) {
     await mkdir(resourcesDir, { recursive: true });
@@ -203,14 +214,22 @@ export function makeUnresolvedCargoGraphs(): string[] {
   const noDepsMetadata = JSON.stringify({
     version: 1,
     packages: [
-      { name: "avandar-desktop", version: "0.0.0", id: "avandar-desktop 0.0.0" },
+      {
+        name: "avandar-desktop",
+        version: "0.0.0",
+        id: "avandar-desktop 0.0.0",
+      },
     ],
     resolve: null,
   });
   const emptyResolveMetadata = JSON.stringify({
     version: 1,
     packages: [
-      { name: "avandar-desktop", version: "0.0.0", id: "avandar-desktop 0.0.0" },
+      {
+        name: "avandar-desktop",
+        version: "0.0.0",
+        id: "avandar-desktop 0.0.0",
+      },
     ],
     resolve: {
       nodes: [{ id: "avandar-desktop 0.0.0", dependencies: [] }],
@@ -324,9 +343,7 @@ export async function writeCleanExternalReleaseDirs(
 }
 
 /** Writes tiny Node probe scripts for silent, listening, and crashing runs. */
-export async function writeDriverProbeScripts(
-  rootDir: string,
-): Promise<{
+export async function writeDriverProbeScripts(rootDir: string): Promise<{
   silentScript: string;
   listeningScript: string;
   crashingScript: string;

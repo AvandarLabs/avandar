@@ -94,23 +94,6 @@ function _toStringRecord(
   return record as Record<string, string>;
 }
 
-function _toStringArray(
-  options: Readonly<{
-    message: string;
-    value: unknown;
-  }>,
-): string[] {
-  if (
-    !Array.isArray(options.value) ||
-    !options.value.every((arrayValue) => {
-      return typeof arrayValue === "string";
-    })
-  ) {
-    throw new Error(options.message);
-  }
-  return options.value;
-}
-
 function _toWorkflowTarget(
   options: Readonly<{
     index: number;

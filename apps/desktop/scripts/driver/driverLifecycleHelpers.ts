@@ -79,7 +79,7 @@ function _buildInspectEnvEntries(
   if (inspect === undefined) {
     return {};
   }
-  const pairs: readonly [string, string | undefined][] = [
+  const pairs: ReadonlyArray<[string, string | undefined]> = [
     [DRIVER_RUN_ENV.inspectReadSelector, inspect.readSelector],
     [DRIVER_RUN_ENV.inspectClickSelector, inspect.clickSelector],
     [DRIVER_RUN_ENV.inspectTypeSelector, inspect.typeSelector],
@@ -99,7 +99,9 @@ async function _readCappedFileUtf8(
   if (options.maxBytes <= 0) {
     return { text: "", bytesRead: 0 };
   }
-  const handle = await open(options.filePath, "r").catch(() => undefined);
+  const handle = await open(options.filePath, "r").catch(() => {
+    return undefined;
+  });
   if (handle === undefined) {
     return { text: "", bytesRead: 0 };
   }
@@ -111,20 +113,19 @@ async function _readCappedFileUtf8(
       bytesRead,
     };
   } finally {
-    await handle.close().catch(() => undefined);
+    await handle.close().catch(() => {
+      return undefined;
+    });
   }
 }
 
 async function _readLogFilesBounded(
   options: Readonly<ReadLogFilesOptions>,
 ): Promise<string[]> {
-  if (
-    options.index >= options.names.length ||
-    options.remainingBytes <= 0
-  ) {
+  const name = options.names[options.index];
+  if (name === undefined || options.remainingBytes <= 0) {
     return [...options.collected];
   }
-  const name = options.names[options.index];
   const { text, bytesRead } = await _readCappedFileUtf8({
     filePath: join(options.wdioLogDir, name),
     maxBytes: options.remainingBytes,
@@ -144,7 +145,9 @@ async function _readLogFilesBounded(
 
 async function _collectWdioLogFiles(wdioLogDir: string): Promise<string[]> {
   const entries = await readdir(wdioLogDir, { withFileTypes: true }).catch(
-    () => [],
+    () => {
+      return [];
+    },
   );
   const names = entries
     .filter((entry) => {
@@ -235,6 +238,22 @@ async function _writeSanitizedProcessLog(
     });
 }
 
+function _pickFinalScreenshot(options: Readonly<BuildFinalEvidenceOptions>): {
+  screenshotFile: string | undefined;
+  screenshotBytes: number;
+} {
+  const { existing, fallbackShot } = options;
+  return existing.screenshotBytes > 0
+    ? {
+        screenshotFile: existing.screenshotFile,
+        screenshotBytes: existing.screenshotBytes,
+      }
+    : {
+        screenshotFile: fallbackShot?.screenshotFile,
+        screenshotBytes: fallbackShot?.screenshotBytes ?? 0,
+      };
+}
+
 function _buildFinalEvidenceRecord(
   options: Readonly<BuildFinalEvidenceOptions>,
 ): DriverRunEvidence {
@@ -242,14 +261,7 @@ function _buildFinalEvidenceRecord(
   const phases: DriverRunPhase[] = existing.phases.includes("launch")
     ? [...existing.phases]
     : ["launch", ...existing.phases];
-  const screenshotBytes =
-    existing.screenshotBytes > 0
-      ? existing.screenshotBytes
-      : (fallbackShot?.screenshotBytes ?? 0);
-  const screenshotFile =
-    existing.screenshotBytes > 0
-      ? existing.screenshotFile
-      : fallbackShot?.screenshotFile;
+  const { screenshotFile, screenshotBytes } = _pickFinalScreenshot(options);
   const defaultFailure = _buildDefaultFailureReason({
     connected: existing.connected,
     timedOut: outcome.timedOut,

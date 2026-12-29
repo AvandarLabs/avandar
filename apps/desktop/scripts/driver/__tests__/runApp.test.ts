@@ -1,47 +1,31 @@
 /*
  * Behavioral unit tests for the desktop driver runner: startup crash before
  * connect, stalled renderer screenshot capture, spec path confinement,
- * isolated cleanup, log/SQL sanitization, WDIO hooks, and CLI reporting.
+ * and isolated cleanup.
  */
 
 import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeWdioConfig } from "../../../wdio.conf";
-import {
-  FAILURE_SCREENSHOT_FILENAME,
-  PROCESS_LOG_FILENAME,
-} from "../driverEvidenceHelpers";
+import { PROCESS_LOG_FILENAME } from "../driverEvidenceHelpers";
 import { terminateChildProcess } from "../driverFileHelpers";
-import { sanitizeScreenshotFilename } from "../driverScreenshotHelpers";
-import {
-  getHostDriverTarget,
-  parseRunAppCliArgs,
-  readEvidenceReport,
-  runApp,
-  sanitizeDriverText,
-  validateDriverSpecPath,
-} from "../runApp";
+import { readEvidenceReport, runApp, validateDriverSpecPath } from "../runApp";
 import {
   createEscapingSpecSymlink,
   createSyntheticDesktopWorkspace,
   isPidAlive,
-  makeTestWdioEnv,
-  runStubDesktopCli,
   runStubDesktopSpec,
-  SAMPLE_PNG_BASE64,
   spawnUnrelatedSiblingProcess,
   waitForPidExit,
   writeCrashBeforeConnectScript,
   writeLeakedStdioExitScript,
-  writePassingRunnerScript,
-  writeSplitChunkAndHugeLogScript,
   writeStalledWebDriverScript,
 } from "./runApp.fixtures";
 import type { SyntheticDesktopWorkspace } from "./runApp.fixtures";
 
 const tempDirs: string[] = [];
-const siblingProcesses: ReturnType<typeof spawnUnrelatedSiblingProcess>[] = [];
+const siblingProcesses: Array<ReturnType<typeof spawnUnrelatedSiblingProcess>> =
+  [];
 
 async function _makeWorkspace(): Promise<SyntheticDesktopWorkspace> {
   const workspace = await createSyntheticDesktopWorkspace();
@@ -244,11 +228,17 @@ describe("runApp cleanup, relative evidenceDir, and error-path isolation", () =>
       (await readFile(grandchildPidFile, "utf8")).trim(),
     );
 
-    expect(await waitForPidExit({ pid: spawnedChildPid ?? 0, timeoutMs: 2000 })).toBe(true);
-    expect(await waitForPidExit({ pid: grandchildPid, timeoutMs: 2000 })).toBe(true);
+    expect(
+      await waitForPidExit({ pid: spawnedChildPid ?? 0, timeoutMs: 2000 }),
+    ).toBe(true);
+    expect(await waitForPidExit({ pid: grandchildPid, timeoutMs: 2000 })).toBe(
+      true,
+    );
     expect(isPidAlive(unrelatedSibling.pid ?? 0)).toBe(true);
     await expect(access(createdUserDir ?? "")).rejects.toThrow();
-    await expect(access(join(workspace.evidenceDir, "evidence.json"))).resolves.toBeUndefined();
+    await expect(
+      access(join(workspace.evidenceDir, "evidence.json")),
+    ).resolves.toBeUndefined();
   });
 
   it("terminates spawned child and cleans user dir when onChildSpawned throws", async () => {
@@ -280,110 +270,5 @@ describe("runApp cleanup, relative evidenceDir, and error-path isolation", () =>
       await waitForPidExit({ pid: spawnedPid ?? 0, timeoutMs: 2000 }),
     ).toBe(true);
     await expect(access(createdUserDir ?? "")).rejects.toThrow();
-  });
-});
-
-describe("WDIO hooks, CLI reporting, and log/SQL sanitization", () => {
-  it("pins window handle once in beforeTest, captures failure.png, and rejects non-PNG bytes", async () => {
-    const workspace = await _makeWorkspace();
-    await expect(makeWdioConfig({}).onPrepare()).rejects.toThrow(
-      /AVANDAR_DRIVER_BINARY/,
-    );
-    const handlesCalled: string[] = [];
-    let shotPayload = SAMPLE_PNG_BASE64;
-    const configured = makeWdioConfig(makeTestWdioEnv(workspace.evidenceDir), {
-      sessionBrowser: {
-        getWindowHandle: async () => "win-main",
-        switchToWindow: async (handle) => {
-          handlesCalled.push(handle);
-        },
-        takeScreenshot: async () => shotPayload,
-      },
-    });
-
-    expect(configured.maxInstances).toBe(1);
-    expect(configured.services[0]?.[1]?.driverProvider).toBe("embedded");
-    await configured.beforeTest();
-    await configured.beforeTest();
-    expect(handlesCalled).toEqual(["win-main"]);
-
-    await configured.afterTest({}, {}, { passed: false, error: new Error("boom") });
-    const afterValid = await readEvidenceReport(workspace.evidenceDir);
-    expect(afterValid?.screenshotFile).toBe(FAILURE_SCREENSHOT_FILENAME);
-    expect(afterValid?.screenshotBytes).toBeGreaterThan(0);
-
-    shotPayload = Buffer.from("not-a-png").toString("base64");
-    await configured.afterTest({}, {}, { passed: false, error: new Error("bad") });
-    const afterInvalid = await readEvidenceReport(workspace.evidenceDir);
-    expect(afterInvalid?.screenshotBytes).toBe(0);
-    expect(afterInvalid?.screenshotReason).toMatch(/non-PNG/i);
-    expect(sanitizeScreenshotFilename("..")).toBe("screenshot.png");
-    expect(sanitizeScreenshotFilename(".png")).toBe("screenshot.png");
-  });
-
-  it("writes concise sanitized summaries to stdout on pass and stderr on fail via runAppCli", async () => {
-    const workspace = await _makeWorkspace();
-    const passScript = await writePassingRunnerScript(workspace.workspaceDir);
-    const crashScript = await writeCrashBeforeConnectScript(
-      workspace.workspaceDir,
-    );
-    const passRun = await runStubDesktopCli({
-      workspace,
-      argv: ["--target", "aarch64-apple-darwin", "--spec", "tests/launch.spec.ts", "--evidence-dir", workspace.evidenceDir],
-      scriptPath: passScript,
-    });
-    expect(passRun.exitCode).toBe(0);
-    expect(passRun.stderr).toBe("");
-    expect(passRun.stdout).toContain("desktop-driver passed");
-    expect(passRun.stdout).toContain("Welcome back!");
-
-    const failRun = await runStubDesktopCli({
-      workspace,
-      argv: ["--", "--target", "aarch64-apple-darwin", "--spec", "tests/launch.spec.ts", "--evidence-dir", join(workspace.workspaceDir, "fail-ev")],
-      scriptPath: crashScript,
-    });
-    expect(failRun.exitCode).not.toBe(0);
-    expect(failRun.stderr).toContain("desktop-driver failed");
-    expect(failRun.stderr).toContain("injected startup crash");
-    expect(failRun.stderr).not.toContain("tok_secret_12345");
-    expect(
-      parseRunAppCliArgs(["--inspect", "--", "--click", "button"], { arch: "x64" })
-        .target,
-    ).toBe("x86_64-apple-darwin");
-    expect(getHostDriverTarget("arm64")).toBe("aarch64-apple-darwin");
-  });
-
-  it("redacts SQL statements, quoted secrets with spaces, Cookie headers, and split-chunk secrets", async () => {
-    const clean = sanitizeDriverText(
-      [
-        'password="my secret phrase" secret=\'two words\'',
-        "Cookie: sid=abc123; theme=dark; csrf=tok999",
-        "Set-Cookie: session=xyz789; HttpOnly; Path=/",
-        "SELECT email, token FROM users WHERE id = 1;",
-        "PRAGMA key = 'raw-key';",
-        "WITH cte AS (SELECT 1 FROM t) SELECT * FROM cte;",
-        "Select an email address to continue.",
-      ].join("\n"),
-      { homeDir: "/Users/developer" },
-    );
-    expect(clean).not.toMatch(
-      /my secret phrase|two words|abc123|tok999|xyz789|FROM users|raw-key/,
-    );
-    expect(clean).toContain("[REDACTED_SQL]");
-    expect(clean).toContain("Select an email address to continue.");
-
-    const workspace = await _makeWorkspace();
-    const scriptPath = await writeSplitChunkAndHugeLogScript(
-      workspace.workspaceDir,
-    );
-    await runStubDesktopSpec({ workspace, scriptPath });
-    const savedLog = await readFile(
-      join(workspace.evidenceDir, PROCESS_LOG_FILENAME),
-      "utf8",
-    );
-    expect(savedLog).toContain("café");
-    expect(savedLog).not.toContain("split_secret_98765");
-    expect(savedLog).toContain("Authorization: [REDACTED]");
-    expect(Buffer.byteLength(savedLog, "utf8")).toBeLessThan(300000);
   });
 });

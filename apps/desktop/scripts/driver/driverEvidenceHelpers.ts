@@ -10,19 +10,33 @@ import { join } from "node:path";
 
 /** Environment variable names passed per run from `runApp` to WDIO. */
 export const DRIVER_RUN_ENV = {
+  /** Path of the app executable the session launches. */
   binaryPath: "AVANDAR_DRIVER_BINARY",
+  /** Loopback port of the app's embedded WebDriver server. */
   port: "AVANDAR_DRIVER_PORT",
+  /** Path of the spec file the session runs. */
   specPath: "AVANDAR_DRIVER_SPEC",
+  /** Isolated user directory assigned to this run. */
   userDir: "AVANDAR_DRIVER_USER_DIR",
+  /** Directory where WDIO writes its logs. */
   wdioLogDir: "AVANDAR_DRIVER_WDIO_LOG_DIR",
+  /** Directory that receives the evidence report and screenshots. */
   evidenceDir: "AVANDAR_DRIVER_EVIDENCE_DIR",
+  /** Milliseconds allowed for the app to start. */
   startTimeoutMs: "AVANDAR_DRIVER_START_TIMEOUT_MS",
+  /** Default milliseconds for WDIO wait commands. */
   waitforTimeoutMs: "AVANDAR_DRIVER_WAITFOR_TIMEOUT_MS",
+  /** Milliseconds allowed for each Mocha test. */
   mochaTimeoutMs: "AVANDAR_DRIVER_MOCHA_TIMEOUT_MS",
+  /** Selector of the element whose text the inspect spec reads. */
   inspectReadSelector: "AVANDAR_INSPECT_READ_SELECTOR",
+  /** Selector of the element the inspect spec clicks. */
   inspectClickSelector: "AVANDAR_INSPECT_CLICK_SELECTOR",
+  /** Selector of the input the inspect spec types into. */
   inspectTypeSelector: "AVANDAR_INSPECT_TYPE_SELECTOR",
+  /** Text the inspect spec types into that input. */
   inspectTypeText: "AVANDAR_INSPECT_TYPE_TEXT",
+  /** Filename for the screenshot the inspect spec captures. */
   inspectScreenshotName: "AVANDAR_INSPECT_SCREENSHOT_NAME",
 } as const;
 

@@ -123,6 +123,17 @@ async function _collectAllFilesFailClosed(
   return _walkTreeWithSymlinks({ dirPath, visitedDirs: new Set<string>() });
 }
 
+async function _collectMacOsFiles(bundlePath: string): Promise<TreeCollection> {
+  try {
+    return await _collectAllFilesFailClosed(join(bundlePath, "Contents/MacOS"));
+  } catch {
+    return {
+      files: [],
+      violations: [`missing Contents/MacOS directory in ${bundlePath}`],
+    };
+  }
+}
+
 async function _inspectMacOsExecutables(
   options: Readonly<{
     bundlePath: string;
@@ -130,7 +141,6 @@ async function _inspectMacOsExecutables(
     bundleIdentifier: string;
   }>,
 ): Promise<string[]> {
-  const macOsDir = join(options.bundlePath, "Contents/MacOS");
   const violations: string[] = [];
   let primaryExecutable: string | undefined;
 
@@ -150,14 +160,9 @@ async function _inspectMacOsExecutables(
     violations.push(`invalid or missing primary executable: ${detail}`);
   }
 
-  let macOsFiles: string[] = [];
-  try {
-    const collected = await _collectAllFilesFailClosed(macOsDir);
-    macOsFiles = collected.files;
-    violations.push(...collected.violations);
-  } catch {
-    violations.push(`missing Contents/MacOS directory in ${options.bundlePath}`);
-  }
+  const collected = await _collectMacOsFiles(options.bundlePath);
+  const macOsFiles = collected.files;
+  violations.push(...collected.violations);
   const binariesToScan =
     primaryExecutable !== undefined && violations.length === 0
       ? [...new Set([primaryExecutable, ...macOsFiles])]

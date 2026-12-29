@@ -6,9 +6,12 @@
 
 import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  createSyntheticBundle,
+  makeCacheInputs,
+} from "./releaseGuard.fixtures";
 import type { DriverCacheInputs } from "../buildDriver";
 import type { VerifyReleaseOptions } from "../releaseGuard";
-import { createSyntheticBundle, makeCacheInputs } from "./releaseGuard.fixtures";
 
 /** Builds clean metadata with transitive `keyboard-types` webdriver feature. */
 export function makeCargoMetadataWithKeyboardTypesJson(): string {
@@ -160,20 +163,18 @@ async function _createSymlinkedExternalDirs(
   return { symlinkedCapsDir, symlinkedDistDir };
 }
 
-/** Builds spoofed plist, auxiliary binary, and symlink test failure cases. */
-export async function createHardeningRejectionCases(
-  options: Readonly<{ dir: string; cleanApp: string }>,
-): Promise<{
-  traversalApp: string;
-  cases: Array<{
-    bundle: string;
-    verifyOptions?: VerifyReleaseOptions;
-    error: RegExp;
-  }>;
+/** One synthetic bundle that `verifyRelease` must reject. */
+export type ReleaseRejectionCase = {
+  bundle: string;
+  verifyOptions?: VerifyReleaseOptions;
+  error: RegExp;
+};
+
+async function _createTamperedContentBundles(dir: string): Promise<{
+  helperWdioApp: string;
+  brokenLinkApp: string;
 }> {
-  const { traversalApp, commentedIdApp, duplicateIdApp } =
-    await _createSpoofedPlistBundles(options.dir);
-  const helperWdioApp = await createSyntheticBundle(options.dir, {
+  const helperWdioApp = await createSyntheticBundle(dir, {
     appName: "HelperWdio.app",
     extraFiles: {
       "Contents/Helpers/avandar-helper": Buffer.from(
@@ -182,12 +183,24 @@ export async function createHardeningRejectionCases(
       ),
     },
   });
-  const brokenLinkApp = await createSyntheticBundle(options.dir, {
+  const brokenLinkApp = await createSyntheticBundle(dir, {
     appName: "BrokenLink.app",
   });
   await symlink(
-    join(options.dir, "nonexistent-target.json"),
+    join(dir, "nonexistent-target.json"),
     join(brokenLinkApp, "Contents/Resources/dangling.json"),
+  );
+  return { helperWdioApp, brokenLinkApp };
+}
+
+/** Builds spoofed plist, auxiliary binary, and symlink test failure cases. */
+export async function createHardeningRejectionCases(
+  options: Readonly<{ dir: string; cleanApp: string }>,
+): Promise<{ traversalApp: string; cases: ReleaseRejectionCase[] }> {
+  const { traversalApp, commentedIdApp, duplicateIdApp } =
+    await _createSpoofedPlistBundles(options.dir);
+  const { helperWdioApp, brokenLinkApp } = await _createTamperedContentBundles(
+    options.dir,
   );
   const { symlinkedCapsDir, symlinkedDistDir } =
     await _createSymlinkedExternalDirs(options.dir);
@@ -249,9 +262,7 @@ export function makeMutatedCacheInputVariants(): DriverCacheInputs[] {
 }
 
 /** Creates a cache metadata file whose binary points outside `targetDir`. */
-export async function writeEscapedCacheMetadata(
-  dir: string,
-): Promise<{
+export async function writeEscapedCacheMetadata(dir: string): Promise<{
   cacheMetaPath: string;
   cargoTargetDir: string;
   expectedKey: string;
