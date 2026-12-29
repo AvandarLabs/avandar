@@ -115,9 +115,13 @@ and leaves it off where the import would fail or be circular:
 
 Without the option, and in JavaScript files, the rule keeps its current
 boundary: `map` and `filter` on a literal array of plain data, in a file that
-already imports the package. The coverage command's `literal-property-map` and
-`literal-property-equality` proofs run without the option, so they do not
-change, and the new shapes stay under `unsupported-shapes`.
+already imports the package.
+
+The coverage command proves `literal-property-map` and
+`literal-property-equality` under the root configuration. With the option on,
+both are proven in any TypeScript file, not only in one that imports the
+helper. JavaScript files keep today's result. The new shapes stay under
+`unsupported-shapes`.
 
 ### Which callbacks
 
@@ -181,8 +185,11 @@ packages/lint/docs/rules/property-helper-callbacks.md.
 `--fix` replaces the callback and makes sure the helper is imported:
 
 1. A helper the file already imports is reused, under its local name.
-2. Otherwise the name joins the file's named runtime `@avandar/utils` import.
-3. Otherwise a new import goes below the last import.
+2. Otherwise the name joins the file's named runtime `@avandar/utils` import. A
+   bare `import "@avandar/utils"` becomes a named one.
+3. Otherwise a new import goes below the last import. A file whose
+   `@avandar/utils` import is used only for types also gets a new import,
+   because another rule can turn that one into `import type` in the same pass.
 4. In a module without imports, it goes above the first statement and the
    comments attached to it, and below directives and file comments.
 
@@ -195,7 +202,8 @@ result. A second `--fix` changes nothing.
 A callback is reported without a fix when:
 
 - it contains a comment, which needs a new home;
-- the helper's name is already used for something else in the file;
+- the helper's name is already used for something else in the file, or the
+  helper is imported there only for its type;
 - the file is a script with neither imports nor exports, where an import would
   turn it into a module.
 
@@ -224,7 +232,7 @@ The rule stays at `error`, so every report is repaired in this pull request.
 | Group | Count | Repair |
 | --- | --- | --- |
 | Fixed by `--fix` | 1,994 | Automatic |
-| Fix does not type-check | 7, in 4 files | Keep the callback, with a one-line disable that gives the reason |
+| Fix does not type-check | 7, in 4 files | Keep the callback, with a disable comment that gives the reason |
 | Callback contains a comment | 4, in 3 files | Move the comment above the call, then use the helper |
 
 That is 2,005 callbacks in 1,165 files. The seven are three reads of a generic
@@ -251,7 +259,8 @@ again.
 - The prototype's `--fix` output and the new signatures were type-checked
   together, in memory, across the app, Node, video producer, producer tools,
   ETL and utils projects. Only the seven known callbacks failed, and no file
-  the fix had not touched gained an error.
+  the fix had not touched gained an error. With the 11 hand repairs applied, all
+  six projects have no errors and the rule has no reports.
 - With today's signatures the same conversion gives 117 type errors and 37
   results that silently become `never[]`.
 - `supabase/functions` was not type-checked. `pnpm type-check:deno` covers it.
@@ -266,8 +275,10 @@ again.
   method, shape, operand kind and import placement, with exact output, and a
   second `--fix` that changes nothing.
 - **Refusals:** one fixture per guard, which fails when that guard is removed.
-- **Existing suites:** the literal-row, coverage, native proof and rule page
-  tests keep passing.
+- **Existing suites:** the literal-row, native proof and rule page tests pass
+  unchanged. The coverage and combined-fix tests that expected no report
+  without an import now expect one in TypeScript, and gain a JavaScript case
+  for the old boundary.
 - **Converted code:** the tests of every package the conversion touches.
 
 ## 10. Documentation
