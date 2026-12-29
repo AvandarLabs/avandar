@@ -235,11 +235,19 @@ msgstr "(orthographe acceptée)"
 msgid "Delete comment?"
 msgstr "Supprimer le commentairef"
 
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Looking at your datasets…"
+msgstr "Consultation de vos jeux de données…"
+
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "This query uses a function, {functionName}, that the query engine "
 "doesn't support."
 msgstr "Cette requête utilise une fonction, {functionName}, qui n’est pas prise "
 "en charge par le moteur de requêtes."
+
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Nothing matched. Trying another way…"
+msgstr "Aucune correspondance. Nouvel essai d’une autre façon…"
 
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryForm.tsx
 msgid "What these values cover and where they come from"
@@ -1035,6 +1043,10 @@ msgstr "La couche {0} est réservée aux agrégats et ne peut pas être affiché
 msgid "When"
 msgstr "Quand"
 
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Working on your case type…"
+msgstr "Travail sur votre type de dossier…"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "That archive doesn't contain a CSV, Excel, or PDF file."
 msgstr "Cette archive ne contient aucun fichier CSV, Excel ou PDF."
@@ -1311,6 +1323,11 @@ msgstr "Laisser sans correspondance"
 msgid "← Back"
 msgstr "← Retour"
 
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Found a match in your data. Working on your answer…"
+msgstr "Une correspondance a été trouvée dans vos données. Préparation de votre "
+"réponse…"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "Changes:"
 msgstr "Modifications :"
@@ -1366,10 +1383,6 @@ msgstr "Stocké en ligne pour que vos coéquipiers et vos autres appareils "
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Portrait"
 msgstr "Portrait"
-
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
-msgid "Replying…"
-msgstr "Réponse en cours…"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "Remove the records for {slotTitle}"
@@ -1470,10 +1483,6 @@ msgstr "Cliquez plutôt pour la joindre comme référence uniquement."
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorAction.tsx
 msgid "Pick a sheet"
 msgstr "Choisissez une feuille"
-
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
-msgid "Fixing query…"
-msgstr "Correction de la requête…"
 
 #: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
 msgid "Only workspace admins can publish to the web."
@@ -2226,6 +2235,10 @@ msgstr "Ces ensembles de données sont répertoriés dans votre espace de travai
 msgid "Delete {dictionaryName} and all of its entries and code lists?"
 msgstr "Supprimer {dictionaryName} ainsi que toutes ses entrées et listes de codes\n"
 "?"
+
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Using your answer…"
+msgstr "Utilisation de votre réponse…"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/DictionaryCodeListsTab.tsx
 msgid "No code lists yet. A code list holds values such as 1 = Male, and any "
@@ -3144,6 +3157,10 @@ msgstr "Ce tableau de bord n’est plus disponible."
 msgid "Syncing online…"
 msgstr "Synchronisation en ligne…"
 
+#: src/components/ChatPanel/ChatThread/ChatActionRecordRow/ChatActionRecordRow.tsx
+msgid "You answered \"{answerText}\""
+msgstr "Vous avez répondu « {answerText} »"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Add a member or a user group to grant access. Use General access above "
 "to share more broadly."
@@ -3235,6 +3252,10 @@ msgid "Publish every column, all rows. Maximum flexibility for viewers, maximum 
 msgstr "Publiez chaque colonne, toutes les lignes. Flexibilité maximale pour "
 "les visualisateurs, exposition maximale."
 
+#: src/components/ChatPanel/ChatThread/AssistantMessage/EmptyReply.tsx
+msgid "Avandar could not answer this time. Try again in a moment."
+msgstr "Avandar n’a pas pu répondre cette fois. Réessayez dans un instant."
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeActionsMenu.tsx
 msgid "More case type actions"
 msgstr "Autres actions sur le type de dossier"
@@ -3307,6 +3328,10 @@ msgstr "Aucun champ de ce type"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/MultiplyControl.tsx
 msgid "Multiply by"
 msgstr "Multiplier par"
+
+#: src/components/ChatPanel/ChatThread/ChatActionRecordRow/ChatActionRecordRow.tsx
+msgid "You chose \"{answerText}\""
+msgstr "Vous avez choisi « {answerText} »"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
@@ -4344,10 +4369,6 @@ msgstr "{attachedCount, plural, one {# joint comme référence} other {# joints 
 msgid "Manual"
 msgstr "Manuel"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
-msgid "Understanding your question…"
-msgstr "Compréhension de votre question…"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Your plan's dataset limit is reached, so a linked dataset can't be "
 "added."
@@ -4584,10 +4605,6 @@ msgstr "Impossible de créer le jeu de données des lieux."
 msgid "Info"
 msgstr "Informations"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
-msgid "Writing query…"
-msgstr "Génération de la requête…"
-
 #: src/views/GisApp/panels/MapStatusCard/MapStatusContent.tsx
 msgid "Their contributor counts stay hidden because they are below the layer's "
 "minimum."
@@ -4620,6 +4637,10 @@ msgstr "Exportez ce tableau de bord en tant que PDF, ou esquissez-le d'abord. "
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 msgid "Audience"
 msgstr "Audience"
+
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Getting the results from your data…"
+msgstr "Obtention des résultats à partir de vos données…"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useSaveApply.ts
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
@@ -5026,6 +5047,10 @@ msgstr "Aucune modification"
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Measure"
 msgstr "Mesurer"
+
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Getting the offline assistant ready…"
+msgstr "Préparation de l’assistant hors ligne…"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "{sourceName} data can't be changed from Avandar yet, so a linked dataset "
@@ -5601,6 +5626,10 @@ msgstr "est inférieur ou égal à"
 msgid "Per year"
 msgstr "Par an"
 
+#: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
+msgid "Search a different way"
+msgstr "Chercher autrement"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is"
 msgstr "est"
@@ -5789,6 +5818,10 @@ msgstr "Publier"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveSummary.tsx
 msgid "Entries"
 msgstr "Entrées"
+
+#: src/components/ChatPanel/ChatThread/ChatActionRecordRow/ChatActionRecordRow.tsx
+msgid "You asked to search your data a different way"
+msgstr "Vous avez demandé de chercher autrement dans vos données"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Multiplied by {factor}"
@@ -7096,10 +7129,6 @@ msgstr "est postérieur ou égal à"
 msgid "Trim spaces"
 msgstr "Supprimer les espaces"
 
-#: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
-msgid "Try a different lookup"
-msgstr "Essayez une autre recherche"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
 msgstr "Cela ne concerne que votre session hors ligne, personne d’autre n’est "
@@ -8164,10 +8193,6 @@ msgstr "Nom de la colonne"
 msgid "View details for {0}"
 msgstr "Voir les détails de {0}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
-msgid "Generating SQL…"
-msgstr "Génération de SQL…"
-
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/RenameWarning.tsx
 msgid "Saved filters and dashboards find records by status name. Filters that "
 "use {renamedList} will stop finding records once you save."
@@ -8329,10 +8354,6 @@ msgstr "Nous ajouterons cette visualisation à votre nouveau tableau de bord."
 #: src/views/IndividualManagerApp/IndividualNavbar/StatusFilter/StatusFilter.tsx
 msgid "All statuses"
 msgstr "Tous les statuts"
-
-#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
-msgid "Repairing query…"
-msgstr "Réparation de la requête…"
 
 #: src/components/RichText/Gadget/GadgetActionsMenu/GadgetEmbedActions.tsx
 msgid "More actions"
@@ -8756,6 +8777,10 @@ msgstr "Libellé de l’axe Y"
 msgid "Quantile"
 msgstr "Quantile"
 
+#: src/components/ChatPanel/ChatThread/ChatActionRecordRow/ChatActionRecordRow.tsx
+msgid "You asked to fix the error"
+msgstr "Vous avez demandé de corriger l’erreur"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginsTabContent.tsx
 msgid "No plugins are available in this deployment."
 msgstr "Aucun plugin n’est disponible dans ce déploiement."
@@ -9145,10 +9170,6 @@ msgstr "Nouveau champ"
 msgid "Workspace created successfully!"
 msgstr "Espace de travail créé avec succès !"
 
-#: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
-msgid "Retry lookup"
-msgstr "Réessayer la recherche"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DescriptionOnlyDetails.tsx
 msgid "No description yet"
 msgstr "Aucune description pour le moment"
@@ -9389,6 +9410,10 @@ msgstr "Choisissez la valeur la plus fréquente"
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/useAnnotatedPdfExport.ts
 msgid "Please try again. The PDF was not created."
 msgstr "Veuillez réessayer. Le PDF n'a pas été créé."
+
+#: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
+msgid "Something went wrong with your results"
+msgstr "Un problème est survenu avec vos résultats"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/DateFormatControl.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/XlsxFormatControls.tsx
@@ -9688,6 +9713,10 @@ msgstr "Aucun champ n'a été ajouté"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetailBackButton.tsx
 msgid "All results"
 msgstr "Tous les résultats"
+
+#: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
+msgid "Search again"
+msgstr "Chercher à nouveau"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogRecommendedListings/CompanionStatus.tsx
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlField/FileUrlField.tsx
@@ -10026,10 +10055,6 @@ msgstr "Une valeur fixe"
 msgid "Edited"
 msgstr "Édité"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-msgid "Assistant is typing"
-msgstr "L'assistant est en train de taper"
-
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset saved successfully!"
 msgstr "Jeu de données enregistré avec succès !"
@@ -10140,6 +10165,10 @@ msgid "Either way, the code lists and descriptions are attached to "
 "{datasetName} for reference."
 msgstr "Dans tous les cas, les listes de codes et les descriptions sont "
 "associées à {datasetName} à titre de référence."
+
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Getting this ready for your dashboard…"
+msgstr "Préparation pour votre tableau de bord…"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/LabelValuesFooter.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
@@ -10937,6 +10966,10 @@ msgstr "Plugins"
 msgid "does not contain"
 msgstr "ne contient pas"
 
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Fixing the error…"
+msgstr "Correction de l’erreur…"
+
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "One filter is active on this layer. It may be excluding everything."
 msgstr "Un filtre est actif sur cette couche. Il peut exclure tous les "
@@ -11006,6 +11039,10 @@ msgstr "Empilé"
 msgid "Share this {resourceLabel}"
 msgstr "Partager ce {resourceLabel}"
 
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Working out how to answer…"
+msgstr "Réflexion sur la façon de répondre…"
+
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Default order"
 msgstr "Ordre par défaut"
@@ -11013,6 +11050,10 @@ msgstr "Ordre par défaut"
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid "This {resource} is shared with: "
 msgstr "Cette {resource} est partagée avec : "
+
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/StillWorkingNote.tsx
+msgid "Still working on this…"
+msgstr "Toujours en cours…"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionRadioGroup.tsx
 msgid "What to do with {value} in {columnName}"
@@ -11588,6 +11629,10 @@ msgstr "La latitude doit être comprise entre -90 et 90."
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 msgid "Neutral"
 msgstr "Neutre"
+
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Checking the values in your data…"
+msgstr "Vérification des valeurs dans vos données…"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/useCommentMutations.ts
 msgid "The comment could not be deleted. Try again."
@@ -12375,6 +12420,10 @@ msgstr "Ce tableau de bord est publié dans votre espace de travail. Seules les 
 msgid "Synced online"
 msgstr "Synchronisé en ligne"
 
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Waiting for your OK…"
+msgstr "En attente de votre accord…"
+
 #: src/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary.tsx
 msgid "Review before sending"
 msgstr "Vérifiez avant d'envoyer"
@@ -13140,6 +13189,10 @@ msgstr "Tolérance de simplification"
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "{0} et ses calques seront supprimés. Cette action est irréversible."
+
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Using one of your plugins…"
+msgstr "Utilisation d’un de vos plugins…"
 
 #. placeholder {0}: _formatCompanionNames(companions)
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
@@ -14337,6 +14390,10 @@ msgstr "Le jeu de données n’a pas pu être entièrement supprimé. Ses donné
 msgid "This map has no layers yet"
 msgstr "Cette carte ne comporte encore aucune couche"
 
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Looking through your data another way…"
+msgstr "Recherche dans vos données d’une autre façon…"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is not blank"
 msgstr "n’est pas vide"
@@ -14928,10 +14985,6 @@ msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 msgstr "La carte a été ajoutée à votre tableau de bord (non enregistré). "
 "Enregistrez le tableau de bord pour la conserver."
 
-#: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
-msgid "Regenerate with the error"
-msgstr "Régénérer avec l'erreur"
-
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 msgid "Add context, methodology, or a key takeaway."
 msgstr "Ajoutez du contexte, la méthodologie ou un point clé à retenir."
@@ -15153,6 +15206,10 @@ msgstr "Type de dossier"
 msgid "Loading preview..."
 msgstr "Chargement de l’aperçu..."
 
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "Working on your question…"
+msgstr "Travail sur votre question…"
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Dashboard tile"
 msgstr "Vignette du tableau de bord"
@@ -15218,6 +15275,10 @@ msgstr "données inchangées, toujours à jour"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogTechnicalDetails.tsx
 msgid "Indexed by"
 msgstr "Indexé par"
+
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+msgid "That did not work. Trying another way…"
+msgstr "Cela n’a pas fonctionné. Nouvel essai d’une autre façon…"
 
 #: src/components/ChatPanel/ClarificationCard/MultiOptionList.tsx
 #: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPickerHeader.tsx
@@ -15521,6 +15582,10 @@ msgstr "Le jeu de données combiné de cette table de correspondance a changé "
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Top"
 msgstr "Haut"
+
+#: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
+msgid "Fix the error"
+msgstr "Corriger l’erreur"
 
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
@@ -15932,10 +15997,6 @@ msgstr "{code} correspond à une réponse manquante"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
 msgid "The activity for this case failed to load"
 msgstr "Le chargement de l’activité de ce dossier a échoué"
-
-#: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
-msgid "That query failed"
-msgstr "Cette requête a échoué"
 
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/MapPBlockEmptyState.tsx
 msgid "Pick a map in this block's settings."
