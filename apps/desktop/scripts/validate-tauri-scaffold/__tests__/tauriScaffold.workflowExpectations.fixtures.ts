@@ -18,14 +18,6 @@ const EXPECTED_CI_TARGETS = [
   { runner: "windows-latest", target: "x86_64-pc-windows-msvc" },
 ] as const;
 
-const EXPECTED_CI_PATHS = [
-  ".github/workflows/desktop-tauri-spike.yaml",
-  "apps/desktop/**",
-  "package.json",
-  "pnpm-lock.yaml",
-  "vite.config.ts",
-] as const;
-
 const ALLOWED_WORKFLOW_ACTIONS = [
   "actions/checkout@v5",
   "actions/setup-node@v5",
@@ -235,11 +227,7 @@ function _expectNonPublishingJob(job: Readonly<WorkflowJob>): void {
 export function expectDesktopTauriWorkflow(workflowSource: string): void {
   const workflowDefinition = parseWorkflowDefinition(workflowSource);
 
-  expect(Object.keys(workflowDefinition.on)).toEqual([
-    "pull_request",
-    "workflow_dispatch",
-  ]);
-  expect(workflowDefinition.on.pull_request.paths).toEqual(EXPECTED_CI_PATHS);
+  expect(Object.keys(workflowDefinition.on)).toEqual(["workflow_dispatch"]);
   expect(workflowDefinition.on.workflow_dispatch).toBeNull();
   expect(workflowDefinition.env).toEqual({ NODE_VERSION: "24.15.0" });
   expect(workflowDefinition.permissions).toEqual({ contents: "read" });

@@ -176,32 +176,17 @@ describe("Tauri desktop scaffold", () => {
     }).toThrow("workflow run step contains forbidden executable: gh");
   });
 
-  it("rejects an extra push trigger", async () => {
+  it.each(["pull_request", "push"])("rejects a %s trigger", async (name) => {
     const workflow = await readDesktopTauriWorkflow();
-    const pushWorkflow = workflow.replace(
-      "on:\n  pull_request:",
-      "on:\n  push:\n    branches:\n      - develop\n  pull_request:",
+    const automaticWorkflow = workflow.replace(
+      "on:\n  workflow_dispatch:",
+      `on:\n  ${name}:\n    branches:\n      - develop\n  workflow_dispatch:`,
     );
-    expect(pushWorkflow).not.toBe(workflow);
+    expect(automaticWorkflow).not.toBe(workflow);
 
     expect(() => {
-      expectDesktopTauriWorkflow(pushWorkflow);
-    }).toThrow(
-      "workflow on must define exactly pull_request and workflow_dispatch",
-    );
-  });
-
-  it("rejects extra pull-request trigger configuration", async () => {
-    const workflow = await readDesktopTauriWorkflow();
-    const branchWorkflow = workflow.replace(
-      "  pull_request:\n    paths:",
-      "  pull_request:\n    branches:\n      - develop\n    paths:",
-    );
-    expect(branchWorkflow).not.toBe(workflow);
-
-    expect(() => {
-      expectDesktopTauriWorkflow(branchWorkflow);
-    }).toThrow("workflow pull_request must define only paths");
+      expectDesktopTauriWorkflow(automaticWorkflow);
+    }).toThrow("workflow on must define exactly workflow_dispatch");
   });
 
   it("rejects manual-dispatch inputs", async () => {
@@ -228,13 +213,6 @@ description: |
   - runner: windows-latest
     target: x86_64-pc-windows-msvc
 on:
-  pull_request:
-    paths:
-      - ".github/workflows/desktop-tauri-spike.yaml"
-      - "apps/desktop/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "vite.config.ts"
   workflow_dispatch:
 permissions:
   contents: read

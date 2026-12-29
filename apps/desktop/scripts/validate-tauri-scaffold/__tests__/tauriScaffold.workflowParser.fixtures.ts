@@ -28,7 +28,6 @@ type WorkflowDefinition = {
   env: Record<string, string>;
   jobs: Record<string, unknown> & { "compile-and-test": WorkflowJob };
   on: {
-    pull_request: { paths: string[] };
     workflow_dispatch: unknown;
   };
   permissions: Record<string, string>;
@@ -209,33 +208,15 @@ function _parseWorkflowTriggers(value: unknown): WorkflowDefinition["on"] {
     message: "workflow on must be a mapping",
     value,
   });
-  const pullRequest = _toRecord({
-    message: "workflow pull_request must be a mapping",
-    value: triggers.pull_request,
-  });
   _assertExactKeys({
-    expectedKeys: ["pull_request", "workflow_dispatch"],
-    message:
-      "workflow on must define exactly pull_request and workflow_dispatch",
+    expectedKeys: ["workflow_dispatch"],
+    message: "workflow on must define exactly workflow_dispatch",
     record: triggers,
-  });
-  _assertExactKeys({
-    expectedKeys: ["paths"],
-    message: "workflow pull_request must define only paths",
-    record: pullRequest,
   });
   if (triggers.workflow_dispatch !== null) {
     throw new Error("workflow workflow_dispatch must be empty");
   }
-  return {
-    pull_request: {
-      paths: _toStringArray({
-        message: "workflow pull_request.paths must contain strings",
-        value: pullRequest.paths,
-      }),
-    },
-    workflow_dispatch: triggers.workflow_dispatch,
-  };
+  return { workflow_dispatch: triggers.workflow_dispatch };
 }
 
 /** Parses the workflow YAML, and throws when a required part is malformed. */

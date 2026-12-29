@@ -1,13 +1,6 @@
 name: Desktop Tauri Spike
 
 on:
-  pull_request:
-    paths:
-      - ".github/workflows/desktop-tauri-spike.yaml"
-      - "apps/desktop/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "vite.config.ts"
   workflow_dispatch:
 
 permissions:
