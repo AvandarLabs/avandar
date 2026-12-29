@@ -19,7 +19,10 @@ import {
   runShellSnippet,
   writeMockCli,
 } from "./jobServerFlyRunbook.fixtures";
-import { installRecoveryClis } from "./jobServerFlyRunbook.recovery.fixtures";
+import {
+  installRecoveryClis,
+  writePriorSecretFile,
+} from "./jobServerFlyRunbook.recovery.fixtures";
 
 const BASE_ENV = {
   ENVIRONMENT: "staging",
@@ -158,6 +161,13 @@ function _readHistory(historyPath: string): HistoryRecord[] {
 
 describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
   const tempDirs: string[] = [];
+  const priorStdin = (values: readonly string[]) => {
+    return values
+      .map((value, idx) => {
+        return `${writePriorSecretFile({ tempDirs, name: `p-${idx}.secret`, value })}\n`;
+      })
+      .join("");
+  };
 
   afterEach(() => {
     tempDirs.splice(0).forEach((dir) => {
@@ -168,7 +178,7 @@ describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
   const runEdgeRestore = (
     options: Readonly<{
       priorKeys: readonly string[];
-      stdin: string;
+      priorValues: readonly string[];
       unsetRc?: number;
       setRc?: number;
     }>,
@@ -192,7 +202,7 @@ describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
       cwd: fixture.rootDir,
       code: block.code,
       env,
-      stdin: options.stdin,
+      stdin: priorStdin(options.priorValues),
     });
     return { cli, result };
   };
@@ -202,14 +212,14 @@ describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
       {
         label: "neither",
         priorKeys: ["OTHER_KEY"],
-        stdin: "",
+        priorValues: [] as string[],
         expectedOps: ["unset"],
         expectedFinal: {},
       },
       {
         label: "both",
         priorKeys: ["AVA_JOB_SERVER_URL", "AVA_JOB_SERVER_SECRET"],
-        stdin: "https://old.fly.dev\nOLD_SECRET_12345678\n",
+        priorValues: ["https://old.fly.dev", "OLD_SECRET_12345678"],
         expectedOps: ["set"],
         expectedFinal: {
           AVA_JOB_SERVER_URL: "https://old.fly.dev",
@@ -219,21 +229,21 @@ describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
       {
         label: "url-only",
         priorKeys: ["AVA_JOB_SERVER_URL"],
-        stdin: "https://old.fly.dev\n",
+        priorValues: ["https://old.fly.dev"],
         expectedOps: ["unset", "set"],
         expectedFinal: { AVA_JOB_SERVER_URL: "https://old.fly.dev" },
       },
       {
         label: "secret-only",
         priorKeys: ["AVA_JOB_SERVER_SECRET"],
-        stdin: "OLD_SECRET_12345678\n",
+        priorValues: ["OLD_SECRET_12345678"],
         expectedOps: ["unset", "set"],
         expectedFinal: { AVA_JOB_SERVER_SECRET: "OLD_SECRET_12345678" },
       },
     ])(
       "never exposes a mismatched URL/secret pair across steps for $label",
-      ({ label, priorKeys, stdin, expectedOps, expectedFinal }) => {
-        const { cli, result } = runEdgeRestore({ priorKeys, stdin });
+      ({ label, priorKeys, priorValues, expectedOps, expectedFinal }) => {
+        const { cli, result } = runEdgeRestore({ priorKeys, priorValues });
 
         expect(result.status).toBe(0);
         const history = _readHistory(cli.historyPath);
@@ -258,23 +268,23 @@ describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
       {
         label: "unset fails in url-only",
         priorKeys: ["AVA_JOB_SERVER_URL"],
-        stdin: "https://old.fly.dev\n",
+        priorValues: ["https://old.fly.dev"],
         unsetRc: 1,
         setRc: 0,
       },
       {
         label: "set fails in both",
         priorKeys: ["AVA_JOB_SERVER_URL", "AVA_JOB_SERVER_SECRET"],
-        stdin: "https://old.fly.dev\nOLD_SECRET_12345678\n",
+        priorValues: ["https://old.fly.dev", "OLD_SECRET_12345678"],
         unsetRc: 0,
         setRc: 1,
       },
     ])(
       "stops immediately on first call failure ($label)",
-      ({ priorKeys, stdin, unsetRc, setRc }) => {
+      ({ priorKeys, priorValues, unsetRc, setRc }) => {
         const { cli, result } = runEdgeRestore({
           priorKeys,
-          stdin,
+          priorValues,
           unsetRc,
           setRc,
         });
@@ -289,7 +299,7 @@ describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
     it("leaves a safe 503 state when set fails after unset in a mixed restore", () => {
       const { cli, result } = runEdgeRestore({
         priorKeys: ["AVA_JOB_SERVER_URL"],
-        stdin: "https://old.fly.dev\n",
+        priorValues: ["https://old.fly.dev"],
         setRc: 1,
       });
 
@@ -331,7 +341,7 @@ describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
           cwd: fixture.rootDir,
           code: block.code,
           env,
-          stdin: "https://prior.supabase.co\n",
+          stdin: priorStdin(["https://prior.supabase.co"]),
         });
 
         expect(result.status).toBeGreaterThan(0);
@@ -360,7 +370,7 @@ describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
         cwd: fixture.rootDir,
         code: block.code,
         env,
-        stdin: "https://prior.supabase.co\n",
+        stdin: priorStdin(["https://prior.supabase.co"]),
       });
 
       expect(result.status).toBe(0);

@@ -1,5 +1,5 @@
 /** Shared fake CLI helpers for Fly runbook recovery tests. */
-import { writeFileSync } from "node:fs";
+import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createTempDir } from "./deployScripts.fixtures";
 import {
@@ -370,4 +370,22 @@ export function installAcceptanceClis(
     }),
   });
   return { binDir, argvLog };
+}
+
+/**
+ * Writes exact prior-secret bytes into a `0600` file inside a `0700` temp dir
+ * without appending a trailing newline. Used by recovery runbook tests.
+ */
+export function writePriorSecretFile(
+  options: Readonly<{
+    tempDirs: string[];
+    name: string;
+    value: string | Buffer;
+  }>,
+): string {
+  const dir = createTempDir(options.tempDirs);
+  chmodSync(dir, 0o700);
+  const filePath = join(dir, options.name);
+  writeFileSync(filePath, options.value, { mode: 0o600 });
+  return filePath;
 }

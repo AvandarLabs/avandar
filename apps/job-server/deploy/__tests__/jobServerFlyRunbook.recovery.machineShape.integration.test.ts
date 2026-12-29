@@ -14,7 +14,10 @@ import {
   findRunbookBashBlock,
   runShellSnippet,
 } from "./jobServerFlyRunbook.fixtures";
-import { installRecoveryClis } from "./jobServerFlyRunbook.recovery.fixtures";
+import {
+  installRecoveryClis,
+  writePriorSecretFile,
+} from "./jobServerFlyRunbook.recovery.fixtures";
 
 const FLY_RESTORE_QUERY = {
   heading: "Steps per environment",
@@ -64,12 +67,17 @@ describe("job-server-fly-runbook.md Step 4 Fly restore machine shape", () => {
       extra: BASE_ENV,
     });
     _writeFlySnapshot(tmpDir);
+    const priorUrl = writePriorSecretFile({
+      tempDirs,
+      name: "fly-url.secret",
+      value: "https://prior.supabase.co",
+    });
     const result = runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: block.code,
       env,
-      stdin: "https://prior.supabase.co\n",
+      stdin: `${priorUrl}\n`,
     });
     return { cli, result };
   };

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Encodes a single `KEY='VALUE'` dotenv line from stdin for Fly and Supabase
- * secret files. Rejects empty, multiline, single-quoted, or trailing-backslash
- * values without echoing any secret bytes to stdout or stderr.
+ * secret files. Rejects empty, invalid UTF-8, NUL-byte, multiline,
+ * single-quoted, or trailing-backslash values without echoing secret bytes.
  */
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -25,9 +25,20 @@ function _parseKey(argv) {
   return key;
 }
 
+function _readUtf8Stdin(key) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(0));
+  } catch {
+    throw new Error(`Value for ${key} must be valid UTF-8.`);
+  }
+}
+
 function _assertSupportedValue({ key, value }) {
   if (value.trim().length === 0) {
     throw new Error(`Value for ${key} must be non-empty.`);
+  }
+  if (value.includes("\0")) {
+    throw new Error(`Value for ${key} cannot contain NUL bytes.`);
   }
   if (value.includes("\n") || value.includes("\r")) {
     throw new Error(`Value for ${key} cannot contain line breaks.`);
@@ -42,7 +53,7 @@ function _assertSupportedValue({ key, value }) {
 
 function _main() {
   const key = _parseKey(process.argv.slice(2));
-  const value = readFileSync(0, "utf8");
+  const value = _readUtf8Stdin(key);
   _assertSupportedValue({ key, value });
   process.stdout.write(`${key}='${value}'\n`);
 }

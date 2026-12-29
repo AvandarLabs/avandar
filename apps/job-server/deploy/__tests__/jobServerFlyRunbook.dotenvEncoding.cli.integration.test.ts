@@ -119,6 +119,11 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
         value: "trailing\\",
       },
       {
+        label: "NUL byte",
+        key: "AVA_JOB_SERVER_SECRET",
+        value: "bad\0byte",
+      },
+      {
         label: "invalid lowercase key",
         key: "bad_key",
         value: "valid-secret-99",
@@ -143,5 +148,21 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
         }
       },
     );
+
+    it("exits non-zero on invalid UTF-8 bytes without echoing input", () => {
+      const result = spawnSync(
+        process.execPath,
+        [ENCODER_SCRIPT, "--key", "AVA_JOB_SERVER_SECRET"],
+        {
+          encoding: "utf8",
+          input: Buffer.from([0xff, 0xfe]),
+        },
+      );
+
+      expect(result.status).toBeGreaterThan(0);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain("valid UTF-8");
+      expect(result.stderr).not.toContain("\ufffd");
+    });
   });
 });

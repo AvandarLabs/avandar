@@ -15,7 +15,10 @@ import {
   findRunbookBashBlock,
   runShellSnippet,
 } from "./jobServerFlyRunbook.fixtures";
-import { installRecoveryClis } from "./jobServerFlyRunbook.recovery.fixtures";
+import {
+  installRecoveryClis,
+  writePriorSecretFile,
+} from "./jobServerFlyRunbook.recovery.fixtures";
 
 const BASE_ENV = {
   ENVIRONMENT: "staging",
@@ -82,12 +85,17 @@ describe("job-server-fly-runbook.md structured secret snapshots", () => {
     });
     expect(snapRes.status).toBe(0);
 
+    const priorUrl = writePriorSecretFile({
+      tempDirs,
+      name: "fly-url.secret",
+      value: "https://prior.supabase.co",
+    });
     const restoreRes = runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: restoreBlock.code,
       env,
-      stdin: "https://prior.supabase.co\n",
+      stdin: `${priorUrl}\n`,
     });
     expect(restoreRes.status).toBe(0);
     expect(readFileSync(cli.payloadLog, "utf8")).toContain(
@@ -250,13 +258,18 @@ describe("job-server-fly-runbook.md structured secret snapshots", () => {
         }).status,
       ).toBeGreaterThan(0);
 
+      const priorExample = writePriorSecretFile({
+        tempDirs,
+        name: "prior-example.secret",
+        value: "https://prior.example",
+      });
       expect(
         runShellSnippet({
           shell: "bash",
           cwd: fixture.rootDir,
           code: restoreBlock.code,
           env: conflictRunEnv,
-          stdin: "https://prior.example\n",
+          stdin: `${priorExample}\n`,
         }).status,
       ).toBeGreaterThan(0);
     },

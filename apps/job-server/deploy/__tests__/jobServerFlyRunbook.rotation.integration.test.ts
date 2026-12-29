@@ -14,7 +14,10 @@ import {
   runShellSnippet,
   writeMockCli,
 } from "./jobServerFlyRunbook.fixtures";
-import { installAcceptanceClis } from "./jobServerFlyRunbook.recovery.fixtures";
+import {
+  installAcceptanceClis,
+  writePriorSecretFile,
+} from "./jobServerFlyRunbook.recovery.fixtures";
 
 const ROTATION_HEADING = "Rotating the shared secret";
 const BASE_ENV = {
@@ -196,12 +199,17 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
       binDir: recoverBin,
       extra: BASE_ENV,
     });
+    const priorFile = writePriorSecretFile({
+      tempDirs,
+      name: "prior-rotation.secret",
+      value: PRIOR_SECRET,
+    });
     const restoreRes = runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: restoreBlock.code,
       env: recoverEnv.env,
-      stdin: `${PRIOR_SECRET}\n`,
+      stdin: `${priorFile}\n`,
       traceOuter: true,
     });
 
@@ -271,12 +279,17 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
       binDir: recoverBin,
       extra: BASE_ENV,
     });
+    const priorFile = writePriorSecretFile({
+      tempDirs,
+      name: "prior-rotation.secret",
+      value: PRIOR_SECRET,
+    });
     const restoreRes = runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: restoreBlock.code,
       env: recoverEnv.env,
-      stdin: `${PRIOR_SECRET}\n`,
+      stdin: `${priorFile}\n`,
       traceOuter: true,
     });
 

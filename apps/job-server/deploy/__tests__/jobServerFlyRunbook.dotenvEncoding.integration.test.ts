@@ -16,7 +16,10 @@ import {
   installRecordingClis,
   runShellSnippet,
 } from "./jobServerFlyRunbook.fixtures";
-import { installRecoveryClis } from "./jobServerFlyRunbook.recovery.fixtures";
+import {
+  installRecoveryClis,
+  writePriorSecretFile,
+} from "./jobServerFlyRunbook.recovery.fixtures";
 
 const LITERAL_SECRET = "prior #keep $WORD literal";
 const EXPANSION_SENTINEL = "SHOULD_NOT_EXPAND";
@@ -196,32 +199,32 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
         query: STEP4_RESTORE_QUERY,
         kind: "fly" as const,
         secretNames: ["AVA_JOB_SERVER_SECRET"],
-        stdin: `${LITERAL_SECRET}\n`,
+        priorValues: [LITERAL_SECRET],
       },
       {
         label: "Step 7 Edge restore (secret-only mixed)",
         query: STEP7_RESTORE_QUERY,
         kind: "edge" as const,
         secretNames: ["AVA_JOB_SERVER_SECRET"],
-        stdin: `${LITERAL_SECRET}\n`,
+        priorValues: [LITERAL_SECRET],
       },
       {
         label: "Step 7 Edge restore (both keys existed)",
         query: STEP7_RESTORE_QUERY,
         kind: "edge" as const,
         secretNames: ["AVA_JOB_SERVER_URL", "AVA_JOB_SERVER_SECRET"],
-        stdin: `https://prior.fly.dev\n${LITERAL_SECRET}\n`,
+        priorValues: ["https://prior.fly.dev", LITERAL_SECRET],
       },
       {
         label: "Rotation recovery",
         query: ROTATE_RECOVERY_QUERY,
         kind: undefined,
         secretNames: [] as string[],
-        stdin: `${LITERAL_SECRET}\n`,
+        priorValues: [LITERAL_SECRET],
       },
     ])(
       "preserves literal prior secret without truncation or expansion in $label",
-      ({ query, kind, secretNames, stdin }) => {
+      ({ query, kind, secretNames, priorValues }) => {
         const block = findRunbookBashBlock(query);
         const fixture = createDeployCheckoutFixture({ tempDirs });
         const cli = installRecoveryClis({
@@ -237,6 +240,15 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
         if (kind !== undefined) {
           _writeSnapshot({ tmpDir, kind, secretNames });
         }
+        const stdin = `${priorValues
+          .map((value, idx) => {
+            return writePriorSecretFile({
+              tempDirs,
+              name: `prior-${idx}.secret`,
+              value,
+            });
+          })
+          .join("\n")}\n`;
 
         const result = runShellSnippet({
           shell: "bash",
@@ -318,12 +330,18 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
           });
         }
 
+        const badFile = writePriorSecretFile({
+          tempDirs,
+          name: "bad.secret",
+          value: badSecret,
+        });
+
         const result = runShellSnippet({
           shell: "bash",
           cwd: fixture.rootDir,
           code: block.code,
           env,
-          stdin: `${badSecret}\n`,
+          stdin: `${badFile}\n`,
           traceOuter: true,
         });
 
