@@ -101,6 +101,24 @@ const PLACED_FIXTURES: readonly PropertyHelperFixture[] = [
       "/** Row ids. */",
     ],
   },
+  {
+    name: "addsBelowShebang",
+    before: ["#!/usr/bin/env node"],
+    after: [
+      "#!/usr/bin/env node",
+      'import { prop } from "@avandar/utils";',
+      "",
+    ],
+  },
+  {
+    name: "addsBelowTripleSlash",
+    before: ['/// <reference types="node" />'],
+    after: [
+      '/// <reference types="node" />',
+      'import { prop } from "@avandar/utils";',
+      "",
+    ],
+  },
 ].map(({ name, before, after }) => {
   return createPropertyHelperFixture({
     path: `src/imports/${name}.ts`,

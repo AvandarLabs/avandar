@@ -31,6 +31,7 @@ const FILE_PRAGMA = new RegExp(
   ].join(""),
   "i",
 );
+const TRIPLE_SLASH = /^\/\s*<(?:reference|amd-)/;
 
 /** Returns the line a line-scoped directive applies to, if it is one. */
 function _getTargetLine(comment) {
@@ -50,6 +51,8 @@ function _getTargetLine(comment) {
  */
 function _isPinnedComment(comment) {
   return (
+    comment.type === "Shebang" ||
+    (comment.type === "Line" && TRIPLE_SLASH.test(comment.value)) ||
     FILE_PRAGMA.test(comment.value) ||
     (isToolOrLegalComment(comment) &&
       _getTargetLine(comment) === undefined &&
