@@ -16,12 +16,14 @@ use avandar_desktop::window::{
     DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DebouncedGeometryWriter, EditAction,
     FocusableWindow, GEOMETRY_FILENAME, ManagedWindowState, MenuDispatch, MenuItemId, MenuPlatform,
     PartLaunchOutcome, PartLauncher, Rect, ShutdownCoordinator, WindowAction, WindowWorkState,
-    bootstrap_host_parts, build_host_state, build_menu_spec, default_bootstrap_menu_labels,
-    default_bounds, deliver_close_request_with, dispatch_menu_id, dispatch_menu_item,
-    exit_mode_for_reason, flush_deferred_about_with, geometry_file_path, load_saved_geometry,
-    rect_from_physical, rect_from_virtual_desktop_physical, restore_and_focus_window,
-    restore_bounds, run_bounded_cleanup, save_geometry, scaled_default_bounds,
-    should_capture_window_geometry,
+    bootstrap_host_parts, build_host_state, build_menu_spec, content_area_within,
+    default_bootstrap_menu_labels, default_bounds, deliver_close_request_with, dispatch_menu_id,
+    dispatch_menu_item, exit_mode_for_reason, flush_deferred_about_with, geometry_file_path,
+    load_saved_geometry, outer_bounds_from_content, rect_from_physical,
+    rect_from_virtual_desktop_physical, restore_and_focus_window, restore_bounds,
+    restore_framed_bounds, run_bounded_cleanup, save_geometry, scaled_default_bounds,
+    scaled_default_framed_bounds, should_capture_window_geometry,
+    should_flush_geometry_on_run_event,
 };
 use tauri::menu::{HELP_SUBMENU_ID, WINDOW_SUBMENU_ID};
 use tempfile::TempDir;
@@ -1084,4 +1086,119 @@ fn action_required_launch_failure_refuses_retry_and_keeps_other_parts_ready() {
             }
         }
     }
+}
+
+#[test]
+fn windows_framed_bounds_fit_work_area_and_stay_stable_on_repeat_restore() {
+    // Saved 1280x800 content on a 1366x720 work area with Win32 frame + menu bar (16x59).
+    let laptop_area = Rect::new(0.0, 0.0, 1366.0, 720.0);
+    let saved = Rect::new(0.0, 0.0, 1280.0, 800.0);
+    let restored_laptop = restore_framed_bounds(saved, &[laptop_area], 16.0, 59.0);
+    assert!(restored_laptop.height + 59.0 <= laptop_area.height);
+    assert!(laptop_area.contains_rect(outer_bounds_from_content(restored_laptop, 16.0, 59.0)));
+
+    // 1280x720 work area: default launch, disconnected monitor restore, and repeat-restore stability.
+    let hd_area = Rect::new(0.0, 0.0, 1280.0, 720.0);
+    let default_hd = scaled_default_framed_bounds(&[hd_area], 1.0, 16.0, 59.0);
+    assert!(hd_area.contains_rect(outer_bounds_from_content(default_hd, 16.0, 59.0)));
+    assert_eq!(
+        restore_framed_bounds(default_hd, &[hd_area], 16.0, 59.0),
+        default_hd
+    );
+
+    let removed_monitor_saved = Rect::new(3000.0, 50.0, 1280.0, 800.0);
+    let recovered = restore_framed_bounds(removed_monitor_saved, &[hd_area], 16.0, 59.0);
+    assert!(hd_area.contains_rect(outer_bounds_from_content(recovered, 16.0, 59.0)));
+    assert_eq!(
+        restore_framed_bounds(recovered, &[hd_area], 16.0, 59.0),
+        recovered
+    );
+
+    // Mixed-DPI secondary monitor with larger frame (24x89).
+    let primary_area = Rect::new(0.0, 0.0, 1920.0, 1040.0);
+    let secondary_area = Rect::new(1920.0, 0.0, 1920.0, 1040.0);
+    let on_secondary = Rect::new(1940.0, 40.0, 1920.0, 1040.0);
+    let restored_secondary =
+        restore_framed_bounds(on_secondary, &[primary_area, secondary_area], 24.0, 89.0);
+    assert!(secondary_area.contains_rect(outer_bounds_from_content(
+        restored_secondary,
+        24.0,
+        89.0
+    )));
+    assert_eq!(
+        restore_framed_bounds(
+            restored_secondary,
+            &[primary_area, secondary_area],
+            24.0,
+            89.0
+        ),
+        restored_secondary
+    );
+
+    // Non-finite and negative frame extents sanitize to zero.
+    assert_eq!(content_area_within(hd_area, -10.0, f64::NAN), hd_area);
+    assert_eq!(
+        outer_bounds_from_content(hd_area, f64::INFINITY, -5.0),
+        hd_area
+    );
+}
+
+#[test]
+fn setup_installs_non_fatal_menu_before_window_restore_and_exit_flushes_geometry() {
+    let lib_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs");
+    let lib_source = fs::read_to_string(&lib_path).expect("lib.rs must exist");
+    let set_menu_pos = lib_source
+        .find("set_menu(")
+        .expect("lib.rs must attach the bootstrap menu");
+    let restore_pos = lib_source
+        .find("window::restore_main_window(")
+        .expect("lib.rs must restore the main window");
+    assert!(
+        set_menu_pos < restore_pos,
+        "lib.rs must install the bootstrap menu before restore_main_window"
+    );
+
+    for line in lib_source.lines() {
+        if line.contains("build_tauri_menu(") || line.contains("set_menu(") {
+            assert!(
+                !line.contains('?'),
+                "bootstrap menu setup must be non-fatal: {line}"
+            );
+        }
+    }
+
+    assert_eq!(lib_source.matches("tauri::Builder::default()").count(), 1);
+    let single_instance_pos = lib_source
+        .find("tauri_plugin_single_instance::init")
+        .expect("single-instance plugin must be registered");
+    let first_plugin_pos = lib_source
+        .find(".plugin(")
+        .expect("at least one plugin must be registered");
+    assert!(
+        first_plugin_pos < single_instance_pos
+            && !lib_source[first_plugin_pos..single_instance_pos].contains(").plugin("),
+        "single-instance plugin must remain first"
+    );
+
+    assert!(should_flush_geometry_on_run_event(&tauri::RunEvent::Exit));
+    assert!(!should_flush_geometry_on_run_event(&tauri::RunEvent::Ready));
+
+    let runtime_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/window/runtime.rs");
+    let runtime_source = fs::read_to_string(&runtime_path).expect("runtime.rs must exist");
+    let exit_arm_start = runtime_source
+        .find("RunEvent::Exit")
+        .expect("handle_run_event must match RunEvent::Exit");
+    let exit_arm_slice = &runtime_source[exit_arm_start..];
+    assert!(
+        exit_arm_slice.contains("flush_geometry()"),
+        "RunEvent::Exit must flush pending window geometry"
+    );
+
+    let temp = TempDir::new().expect("tempdir must create");
+    let path = geometry_file_path(temp.path(), APP_IDENTIFIER);
+    let state = ManagedWindowState::with_debounce(Some(path.clone()), Duration::from_secs(30));
+    let rect = Rect::new(140.0, 90.0, 1240.0, 760.0);
+    state.record_geometry(rect);
+    state.flush_geometry();
+    assert_eq!(load_saved_geometry(&path), Some(rect));
 }

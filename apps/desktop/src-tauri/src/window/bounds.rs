@@ -218,6 +218,80 @@ pub fn scaled_default_bounds(available: &[Rect], scale_factor: f64) -> Rect {
     )
 }
 
+const fn sanitize_frame_extent(value: f64) -> f64 {
+    if value.is_finite() && value > 0.0 {
+        value
+    } else {
+        0.0
+    }
+}
+
+/// Computes the usable content-area rectangle inside `area` after reserving non-client
+/// window frame extents `(frame_width, frame_height)`.
+#[must_use]
+pub fn content_area_within(area: Rect, frame_width: f64, frame_height: f64) -> Rect {
+    if !area.is_valid_area() {
+        return area;
+    }
+    let fw = sanitize_frame_extent(frame_width);
+    let fh = sanitize_frame_extent(frame_height);
+    let min_width = 1.0_f64.min(area.width);
+    let min_height = 1.0_f64.min(area.height);
+    Rect::new(
+        area.x,
+        area.y,
+        (area.width - fw).max(min_width),
+        (area.height - fh).max(min_height),
+    )
+}
+
+/// Expands a content-area rectangle by the window's non-client frame extents.
+#[must_use]
+pub fn outer_bounds_from_content(content: Rect, frame_width: f64, frame_height: f64) -> Rect {
+    let fw = sanitize_frame_extent(frame_width);
+    let fh = sanitize_frame_extent(frame_height);
+    Rect::new(
+        content.x,
+        content.y,
+        content.width + fw,
+        content.height + fh,
+    )
+}
+
+/// Restores saved content bounds so the full decorated outer footprint fits inside `available`.
+#[must_use]
+pub fn restore_framed_bounds(
+    saved: Rect,
+    available: &[Rect],
+    frame_width: f64,
+    frame_height: f64,
+) -> Rect {
+    let content_areas: Vec<Rect> = available
+        .iter()
+        .copied()
+        .filter(|area| area.is_valid_area())
+        .map(|area| content_area_within(area, frame_width, frame_height))
+        .collect();
+    restore_bounds(saved, &content_areas)
+}
+
+/// Computes scaled default content bounds so the full decorated outer footprint fits inside `available`.
+#[must_use]
+pub fn scaled_default_framed_bounds(
+    available: &[Rect],
+    scale_factor: f64,
+    frame_width: f64,
+    frame_height: f64,
+) -> Rect {
+    let content_areas: Vec<Rect> = available
+        .iter()
+        .copied()
+        .filter(|area| area.is_valid_area())
+        .map(|area| content_area_within(area, frame_width, frame_height))
+        .collect();
+    scaled_default_bounds(&content_areas, scale_factor)
+}
+
 /// Converts physical pixel coordinates to logical points under `scale_factor`.
 ///
 /// Returns `None` when `scale_factor` is non-finite or non-positive, or when
@@ -574,6 +648,20 @@ fn round_f64_to_u32(value: f64) -> u32 {
     format!("{clamped:.0}").parse::<u32>().unwrap_or(1)
 }
 
+#[cfg(target_os = "windows")]
+fn window_frame_extents<R: Runtime>(window: &WebviewWindow<R>) -> (u32, u32) {
+    let Ok(outer) = window.outer_size() else {
+        return (0, 0);
+    };
+    let Ok(inner) = window.inner_size() else {
+        return (0, 0);
+    };
+    (
+        outer.width.saturating_sub(inner.width),
+        outer.height.saturating_sub(inner.height),
+    )
+}
+
 /// Restores saved geometry onto `window` (or centers default `1280x800`), clamped into view.
 ///
 /// Applies position before size so moving onto a monitor with a different scale factor does
@@ -581,25 +669,32 @@ fn round_f64_to_u32(value: f64) -> u32 {
 pub fn restore_window_geometry<R: Runtime>(window: &WebviewWindow<R>, path: Option<&Path>) {
     let available = collect_available_work_areas(window);
     #[cfg(target_os = "windows")]
-    let target = {
+    {
+        let saved = path.and_then(load_saved_geometry);
         let primary_scale = window
             .primary_monitor()
             .ok()
             .flatten()
             .map_or(1.0, |monitor| monitor.scale_factor());
-        path.and_then(load_saved_geometry).map_or_else(
-            || scaled_default_bounds(&available, primary_scale),
-            |saved| restore_bounds(saved, &available),
-        )
-    };
-    #[cfg(not(target_os = "windows"))]
-    let target = path.and_then(load_saved_geometry).map_or_else(
-        || default_bounds(&available),
-        |saved| restore_bounds(saved, &available),
-    );
-
-    #[cfg(target_os = "windows")]
-    {
+        let initial_frame = window_frame_extents(window);
+        let target = saved.map_or_else(
+            || {
+                scaled_default_framed_bounds(
+                    &available,
+                    primary_scale,
+                    f64::from(initial_frame.0),
+                    f64::from(initial_frame.1),
+                )
+            },
+            |rect| {
+                restore_framed_bounds(
+                    rect,
+                    &available,
+                    f64::from(initial_frame.0),
+                    f64::from(initial_frame.1),
+                )
+            },
+        );
         let _ = window.set_position(Position::Physical(PhysicalPosition::new(
             round_f64_to_i32(target.x),
             round_f64_to_i32(target.y),
@@ -608,9 +703,50 @@ pub fn restore_window_geometry<R: Runtime>(window: &WebviewWindow<R>, path: Opti
             round_f64_to_u32(target.width),
             round_f64_to_u32(target.height),
         )));
+
+        let settled_frame = window_frame_extents(window);
+        let outer_fits = match (window.outer_position(), window.outer_size()) {
+            (Ok(position), Ok(size)) => {
+                rect_from_virtual_desktop_physical(position.x, position.y, size.width, size.height)
+                    .is_some_and(|outer| available.iter().any(|area| area.contains_rect(outer)))
+            }
+            _ => true,
+        };
+        if !available.is_empty() && (settled_frame != initial_frame || !outer_fits) {
+            let adjusted = saved.map_or_else(
+                || {
+                    scaled_default_framed_bounds(
+                        &available,
+                        primary_scale,
+                        f64::from(settled_frame.0),
+                        f64::from(settled_frame.1),
+                    )
+                },
+                |rect| {
+                    restore_framed_bounds(
+                        rect,
+                        &available,
+                        f64::from(settled_frame.0),
+                        f64::from(settled_frame.1),
+                    )
+                },
+            );
+            let _ = window.set_position(Position::Physical(PhysicalPosition::new(
+                round_f64_to_i32(adjusted.x),
+                round_f64_to_i32(adjusted.y),
+            )));
+            let _ = window.set_size(Size::Physical(PhysicalSize::new(
+                round_f64_to_u32(adjusted.width),
+                round_f64_to_u32(adjusted.height),
+            )));
+        }
     }
     #[cfg(not(target_os = "windows"))]
     {
+        let target = path.and_then(load_saved_geometry).map_or_else(
+            || default_bounds(&available),
+            |saved| restore_bounds(saved, &available),
+        );
         let _ = window.set_position(Position::Logical(LogicalPosition::new(target.x, target.y)));
         let _ = window.set_size(Size::Logical(LogicalSize::new(target.width, target.height)));
     }

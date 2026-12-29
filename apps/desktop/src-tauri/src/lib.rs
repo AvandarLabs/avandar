@@ -20,6 +20,12 @@ pub fn run() -> tauri::Result<()> {
         }))
         .plugin(host::guard_plugin())
         .setup(|app| {
+            let app_name = app.config().product_name.as_deref().unwrap_or("Avandar");
+            let initial_labels = window::default_bootstrap_menu_labels(app_name);
+            if let Ok(initial_menu) = window::build_tauri_menu(app.handle(), &initial_labels) {
+                let _ = app.set_menu(initial_menu);
+            }
+
             let geometry_path = app
                 .path()
                 .app_config_dir()
@@ -28,11 +34,6 @@ pub fn run() -> tauri::Result<()> {
             window::restore_main_window(app.handle(), geometry_path.as_deref());
             let window_state = window::ManagedWindowState::new(geometry_path);
             app.manage(window_state);
-
-            let app_name = app.config().product_name.as_deref().unwrap_or("Avandar");
-            let initial_labels = window::default_bootstrap_menu_labels(app_name);
-            let initial_menu = window::build_tauri_menu(app.handle(), &initial_labels)?;
-            let _ = app.set_menu(initial_menu)?;
 
             let policy = host::policy_from_config(app.config());
             let mut host_state =

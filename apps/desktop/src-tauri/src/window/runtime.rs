@@ -566,6 +566,12 @@ pub fn handle_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) 
     }
 }
 
+/// Returns `true` when `event` signals process exit and pending window geometry should flush.
+#[must_use]
+pub const fn should_flush_geometry_on_run_event(event: &RunEvent) -> bool {
+    matches!(event, RunEvent::Exit)
+}
+
 /// Handles application-level exit and macOS dock reopen events.
 pub fn handle_run_event<R: Runtime>(app: &AppHandle<R>, event: &RunEvent) {
     match event {
@@ -576,6 +582,11 @@ pub fn handle_run_event<R: Runtime>(app: &AppHandle<R>, event: &RunEvent) {
             if !permitted {
                 api.prevent_exit();
                 initiate_close(app, CloseReason::Quit);
+            }
+        }
+        RunEvent::Exit => {
+            if let Some(window_state) = app.try_state::<ManagedWindowState>() {
+                window_state.flush_geometry();
             }
         }
         #[cfg(target_os = "macos")]
