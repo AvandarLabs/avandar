@@ -4,6 +4,7 @@ import type {
   PageGeometry,
   TextItem,
 } from "../pdfSniff.types";
+import { prop, propGte, propLt } from "@avandar/utils";
 
 /** Only text in the top fraction of page one is considered title material. */
 const TITLE_BAND = 0.75;
@@ -67,9 +68,7 @@ function _isFileName(value: string): boolean {
 
 function _lineHeight(items: readonly TextItem[]): number {
   return Math.max(
-    ...items.map((item) => {
-      return item.height;
-    }),
+    ...items.map(prop("height")),
   );
 }
 
@@ -85,20 +84,14 @@ function _lineHeight(items: readonly TextItem[]): number {
  */
 function _titleFromPage(page: PageGeometry): string | null {
   const bandFloor = page.height * TITLE_BAND;
-  const bandLines = groupLines(page.textItems).filter((line) => {
-    return line.y >= bandFloor;
-  });
+  const bandLines = groupLines(page.textItems).filter(propGte("y", bandFloor));
   if (bandLines.length === 0) {
     return null;
   }
 
   const bodySizes = page.textItems
-    .filter((item) => {
-      return item.y < bandFloor;
-    })
-    .map((item) => {
-      return item.height;
-    })
+    .filter(propLt("y", bandFloor))
+    .map(prop("height"))
     .sort((a, b) => {
       return a - b;
     });
@@ -124,9 +117,7 @@ function _titleFromPage(page: PageGeometry): string | null {
   // in "SUDAN" over "Cholera Operational Update".
   return titleLines
     .slice(0, 3)
-    .map((line) => {
-      return line.text;
-    })
+    .map(prop("text"))
     .join(" ")
     .trim();
 }
@@ -174,9 +165,7 @@ export function extractDocumentMetadata(params: {
     typeof params.info.Author === "string" ? params.info.Author.trim() : "";
 
   const pageText = groupLines(params.page.textItems)
-    .map((line) => {
-      return line.text;
-    })
+    .map(prop("text"))
     .join(" ");
 
   const infoDate =

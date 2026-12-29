@@ -16,6 +16,7 @@ import {
   renderDraftEditor,
   STATE_COLUMN_ID,
 } from "./useCaseTypeDraftEditor.fixtures";
+import { propEq, prop } from "@avandar/utils";
 
 describe("useCaseTypeDraftEditor source datasets and columns", () => {
   it("removes a source dataset with its attributes", () => {
@@ -30,9 +31,7 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
     ]);
     // Leaving its attributes behind would point them at a source with no key.
     expect(
-      result.current.draft.attributes.every((attribute) => {
-        return attribute.datasetId === DATASET_ID;
-      }),
+      result.current.draft.attributes.every(propEq("datasetId", DATASET_ID)),
     ).toBe(true);
   });
 
@@ -64,9 +63,7 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
       { datasetId: HOSPITAL_DATASET_ID, primaryKeyColumnId: "" },
     ]);
     expect(
-      result.current.draft.attributes.every((attribute) => {
-        return attribute.datasetId === DATASET_ID;
-      }),
+      result.current.draft.attributes.every(propEq("datasetId", DATASET_ID)),
     ).toBe(true);
     expect(result.current.draft.labelColumnId).toBe(STATE_COLUMN_ID);
     expect(result.current.canCreate).toBe(false);
@@ -90,9 +87,7 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
     });
 
     expect(
-      result.current.draft.sourceDatasets.map((sourceDataset) => {
-        return sourceDataset.datasetId;
-      }),
+      result.current.draft.sourceDatasets.map(prop("datasetId")),
     ).toEqual([DATASET_ID, CENSUS_DATASET_ID]);
   });
 
@@ -143,9 +138,7 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
       primaryKeyColumnId: BEDS_COLUMN_ID,
     });
     expect(
-      result.current.draft.attributes.find((attribute) => {
-        return attribute.columnId === BEDS_COLUMN_ID;
-      }),
+      result.current.draft.attributes.find(propEq("columnId", BEDS_COLUMN_ID)),
     ).toMatchObject({
       datasetId: HOSPITAL_DATASET_ID,
       name: "Beds",
@@ -189,9 +182,7 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
     });
 
     expect(
-      result.current.draft.attributes.filter((attribute) => {
-        return attribute.columnId === STATE_COLUMN_ID;
-      }),
+      result.current.draft.attributes.filter(propEq("columnId", STATE_COLUMN_ID)),
     ).toEqual([
       expect.objectContaining({ columnId: STATE_COLUMN_ID, name: "State" }),
     ]);
@@ -212,9 +203,7 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
       CASES_COLUMN_ID,
     );
     expect(
-      result.current.draft.attributes.find((attribute) => {
-        return attribute.columnId === CASES_COLUMN_ID;
-      }),
+      result.current.draft.attributes.find(propEq("columnId", CASES_COLUMN_ID)),
     ).toMatchObject({
       name: "Cases",
       isIncluded: true,

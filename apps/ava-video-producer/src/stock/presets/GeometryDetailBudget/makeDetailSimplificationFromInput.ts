@@ -1,4 +1,5 @@
 import type { Input } from "./GeometryDetailBudget.schema";
+import { valGt } from "@avandar/utils";
 
 type Vertex = Input["vertices"][number];
 type Event = {
@@ -113,9 +114,7 @@ export function makeDetailSimplificationFromInput(input: Readonly<Input>): {
     if (kept.has(index)) {
       return [];
     }
-    const end = keptIndices.find((retained) => {
-      return retained > index;
-    })!;
+    const end = keptIndices.find(valGt(index))!;
     const start = keptIndices[keptIndices.indexOf(end) - 1];
     return [
       {

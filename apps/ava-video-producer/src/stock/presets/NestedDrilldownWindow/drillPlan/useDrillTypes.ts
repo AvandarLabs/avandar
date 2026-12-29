@@ -20,6 +20,7 @@ import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers
 import type { GroupNameType } from "../GroupName/groupNameTypeHelpers";
 import type { Input } from "../NestedDrilldownWindow.schema";
 import type { DrillPlan } from "./drillPlan.types";
+import { prop } from "@avandar/utils";
 
 /** The type sizes of a frame. No part of the motion changes any of them. */
 export type DrillTypes = {
@@ -136,9 +137,7 @@ export function useDrillTypes({
   });
   const names = useFittingSize({
     step: "xs",
-    texts: input.records.map(({ label }) => {
-      return label;
-    }),
+    texts: input.records.map(prop("label")),
     room: {
       width: plan.leastCardWidth - 2 * CARD.inset,
       height: plan.cardHeight - 2 * NAME_MARGIN,
@@ -148,9 +147,7 @@ export function useDrillTypes({
   const columns = [...plan.groups, ...plan.subgroups];
   const groups = getGroupNameType({
     theme,
-    names: columns.map(({ name }) => {
-      return name;
-    }),
+    names: columns.map(prop("name")),
     room: Math.min(
       PATH_ROOMS.level,
       ...columns.map(({ box }) => {

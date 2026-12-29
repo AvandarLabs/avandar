@@ -12,6 +12,7 @@ import {
 } from "./releaseStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import type { Input } from "../ReleaseRepairObligations.schema";
+import { prop, valNotEq, propEq } from "@avandar/utils";
 
 const { drawShot, getMarkedBox, getMarkedInk, getTheme, timingThemes } =
   releaseStage;
@@ -27,9 +28,7 @@ function _getOpacity(
 ): number {
   return Math.max(
     0,
-    ...getLabels(shot).map(({ opacity }) => {
-      return opacity;
-    }),
+    ...getLabels(shot).map(prop("opacity")),
   );
 }
 
@@ -48,9 +47,7 @@ function _getLines(shot: Readonly<Shot<Input>>) {
 }
 
 test("only the bare page and its place are there before f12, and no owner before f36", () => {
-  RELEASE_NAMES.filter((name) => {
-    return name !== "minimum";
-  }).forEach((name) => {
+  RELEASE_NAMES.filter(valNotEq("minimum")).forEach((name) => {
     const input = RELEASE_INPUTS[name];
     [0, 6, 11.75].forEach((frame) => {
       [input.artifact.label, input.recipientLabel].forEach((text) => {
@@ -77,17 +74,13 @@ test("the lines are traced from f36 on and join every follow-up at f66", () => {
   RELEASE_NAMES.forEach((name) => {
     const input = RELEASE_INPUTS[name];
     timingThemes.forEach((themeName) => {
-      const wanted = getFollowUps(input).map(({ id }) => {
-        return id;
-      });
+      const wanted = getFollowUps(input).map(prop("id"));
       [66, 74, 81, 94].forEach((frame) => {
         const shot = { frame, input, themeName };
         const where = `${name} ${themeName} f${frame}`;
         const lines = _getLines(shot);
         assert.deepEqual(
-          lines.map(({ id }) => {
-            return id;
-          }),
+          lines.map(prop("id")),
           wanted,
           where,
         );
@@ -309,9 +302,7 @@ test("a heading is there only with a mark under it, and moves with the page", ()
       },
       {
         text: labels.open,
-        marked: issues.filter(({ state }) => {
-          return state === "open";
-        }),
+        marked: issues.filter(propEq("state", "open")),
       },
     ].forEach(({ text, marked }) => {
       const where = `${name} ${text}`;

@@ -5,6 +5,7 @@ import {
 } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
+import { prop } from "@avandar/utils";
 
 /** Labels under each other in one place, and side by side in every row. */
 export type LabelStack = {
@@ -61,9 +62,7 @@ function _measure({
   return {
     numLines: labels.map((row) => {
       return Math.max(
-        ...row.map(({ numLines }) => {
-          return numLines;
-        }),
+        ...row.map(prop("numLines")),
       );
     }),
     isWhole: labels.flat().every(({ isWhole }) => {
@@ -132,9 +131,7 @@ function _arrangeAll({
     return _arrange({ ...options, stack });
   });
   return {
-    rooms: arranged.map(({ rooms }) => {
-      return rooms;
-    }),
+    rooms: arranged.map(prop("rooms")),
     isFitting: arranged.every(({ isFitting }) => {
       return isFitting;
     }),

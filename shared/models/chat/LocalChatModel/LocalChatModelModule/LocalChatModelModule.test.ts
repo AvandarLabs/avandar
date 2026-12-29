@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel.ts";
+import { prop } from "@avandar/utils";
 
 describe("LocalChatModel.OFFLINE_BUNDLE", () => {
   it("lists only models that are in the catalog", () => {
@@ -27,9 +28,7 @@ describe("LocalChatModel.OFFLINE_BUNDLE", () => {
 });
 
 describe("LocalChatModel bundle helpers", () => {
-  const catalogIds = LocalChatModel.Catalog.values.map((model) => {
-    return model.id;
-  });
+  const catalogIds = LocalChatModel.Catalog.values.map(prop("id"));
   const onlyId = catalogIds[0]!;
 
   it("counts a model used for several jobs once", () => {

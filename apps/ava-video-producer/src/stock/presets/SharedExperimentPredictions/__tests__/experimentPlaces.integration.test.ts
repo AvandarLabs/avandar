@@ -26,6 +26,7 @@ import {
   getPaintThemesForInput,
   getRulerX,
 } from "./experimentStage";
+import { propEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = experimentStage;
 const { default: usual, crowded, dense, farStop } = EXPERIMENT_INPUTS;
@@ -143,9 +144,7 @@ test("each end of the ruler has its own number", () => {
         { text: "0", x: 450 },
         { text: `${input.track.maximum} ${input.track.unit}`, x: 880 },
       ].forEach(({ text, x }) => {
-        const word = words.find(({ label }) => {
-          return label === text;
-        });
+        const word = words.find(propEq("label", text));
         const where = `${themeName} ${name} ${text}`;
         assert.ok(word, where);
         const end = { left: x, right: x, top, bottom };
@@ -171,9 +170,7 @@ test("the result stands by the stop, at both ends of the ruler too", () => {
       const words = getWordsFromMarkup(markup);
       const value = `${input.observationDistance} ${input.track.unit}`;
       [input.labels.observation, value].forEach((text) => {
-        const word = words.filter(({ label }) => {
-          return label === text;
-        });
+        const word = words.filter(propEq("label", text));
         const isBeside = word.some((box) => {
           // A theme may set the last letter apart from the leader too.
           return getDistance(box, leader) <= 18;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
@@ -86,9 +86,7 @@ function _getStrip({
 }
 
 function _getOrder(shot: Parameters<typeof _getStrip>[0]): string[] {
-  return _getStrip(shot).map(({ id }) => {
-    return id;
-  });
+  return _getStrip(shot).map(prop("id"));
 }
 
 function _hasLabel({
@@ -134,17 +132,13 @@ test("the strips ask in opposite orders until f61 and in one order from f85", ()
           );
         });
       });
-      const canonical = input.resources.map(({ id }) => {
-        return id;
-      });
+      const canonical = input.resources.map(prop("id"));
       const settled = [0, 1].map((operationIndex) => {
         return _getStrip({ input, frame: 85, themeName, operationIndex });
       });
       settled.forEach((strip) => {
         assert.deepEqual(
-          strip.map(({ id }) => {
-            return id;
-          }),
+          strip.map(prop("id")),
           canonical,
         );
         assert.ok(Math.abs(strip[0].top - strip[1].top) < 4, themeName);
@@ -171,9 +165,7 @@ test("the tile that is out of order leaves its row on f53 and is clear at f61", 
   timingThemes.forEach((themeName) => {
     const getTops = (frame: number): number[] => {
       return _getStrip({ frame, themeName, operationIndex: 1 }).map(
-        ({ top }) => {
-          return top;
-        },
+        prop("top"),
       );
     };
     assert.deepEqual(getTops(52.75), getTops(12), themeName);

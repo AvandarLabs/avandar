@@ -1,4 +1,4 @@
-import { propPasses, removeAtIndex } from "@avandar/utils";
+import { propPasses, removeAtIndex, prop } from "@avandar/utils";
 import { useCallback, useMemo } from "react";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -69,9 +69,7 @@ function _findNextUnusedNumericId({
   numericFields: readonly QueryResult.ColumnWithId[];
 }): QueryResult.ColumnWithId["id"] | undefined {
   const usedKeys = new Set(
-    series.map((item) => {
-      return item.key;
-    }),
+    series.map(prop("key")),
   );
   return numericFields.find((col) => {
     return !usedKeys.has(col.id);

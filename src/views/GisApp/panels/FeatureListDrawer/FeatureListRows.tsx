@@ -8,6 +8,7 @@ import { FeatureListTable } from "@/views/GisApp/panels/FeatureListDrawer/Featur
 import { makeCsvRowsFromFeatureList } from "@/views/GisApp/panels/FeatureListDrawer/makeCsvRowsFromFeatureList/makeCsvRowsFromFeatureList";
 import type { MapLayerFeatureList } from "@/clients/maps/MapLayerFeatureList/MapLayerFeatureList.types";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   list: MapLayerFeatureList;
@@ -21,9 +22,7 @@ type Props = {
  */
 function _getColumnsKey(list: MapLayerFeatureList): string {
   return JSON.stringify(
-    list.columns.map((column) => {
-      return column.key;
-    }),
+    list.columns.map(prop("key")),
   );
 }
 

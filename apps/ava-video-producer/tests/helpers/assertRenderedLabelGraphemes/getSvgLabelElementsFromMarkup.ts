@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 
 type SvgLabelElement = {
   tag: string;
@@ -42,9 +43,7 @@ export function getSvgLabelElementsFromMarkup(
           tag,
           openingTag: token,
           start: match.index + token.length,
-          ancestorOpeningTags: openElements.map((element) => {
-            return element.openingTag;
-          }),
+          ancestorOpeningTags: openElements.map(prop("openingTag")),
         });
       }
     },

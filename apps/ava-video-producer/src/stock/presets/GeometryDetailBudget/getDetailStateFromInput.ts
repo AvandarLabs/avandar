@@ -1,6 +1,7 @@
 import { DETAIL_CUES, TEST_SHARES } from "./detailCues.constants";
 import { makeDetailSimplificationFromInput } from "./makeDetailSimplificationFromInput";
 import type { Input } from "./GeometryDetailBudget.schema";
+import { propLte } from "@avandar/utils";
 
 type Simplification = ReturnType<typeof makeDetailSimplificationFromInput>;
 
@@ -60,12 +61,8 @@ export function getDetailStateFromInput({
   frame,
 }: Readonly<{ input: Input; frame: number }>): DetailState {
   const simplification = makeDetailSimplificationFromInput(input);
-  const tests = _getTests(simplification).filter(({ startsAt }) => {
-    return frame >= startsAt;
-  });
-  const decided = tests.filter(({ verdictAt }) => {
-    return frame >= verdictAt;
-  });
+  const tests = _getTests(simplification).filter(propLte("startsAt", frame));
+  const decided = tests.filter(propLte("verdictAt", frame));
   const vertexStates = input.vertices.map((_vertex, index): VertexState => {
     const isEnd = index === 0 || index === input.vertices.length - 1;
     const isKept = decided.some(({ split, farthest }) => {

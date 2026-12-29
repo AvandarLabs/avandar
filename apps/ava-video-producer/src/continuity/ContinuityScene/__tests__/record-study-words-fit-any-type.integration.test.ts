@@ -18,6 +18,7 @@ import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/Vid
 import type { StockThemeExtreme } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { Bounds, StudyScene } from "./bodyTransitionStudies.fixtures";
+import { prop } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { drawDiagram, getBodyBounds, getStagePaint, isWithin, toStageBounds } =
   await import("./bodyTransitionStudies.fixtures");
@@ -217,9 +218,7 @@ STUDIO_ROWS.forEach(({ name, themeId, patches }) => {
       const drawn = words.filter(({ label }) => {
         return nodeWords.includes(label);
       });
-      const names = drawn.map(({ label }) => {
-        return label;
-      });
+      const names = drawn.map(prop("label"));
       assert.deepEqual(names.sort(), nodeWords, `beat f${beatFrame}`);
       drawn.forEach((word) => {
         const where = `beat f${beatFrame}: ${JSON.stringify(word)}`;

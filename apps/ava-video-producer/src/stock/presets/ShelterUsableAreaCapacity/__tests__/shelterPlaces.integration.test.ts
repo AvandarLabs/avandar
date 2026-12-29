@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import {
   getPaintedInkFromMarkup,
   getUnion,
@@ -29,9 +29,7 @@ function _getWidth({ left, right }: Box): number {
 test("the ruler is as long as the usable share of the gross area", () => {
   SHELTER_INPUT_NAMES.forEach((name) => {
     const input = SHELTER_INPUTS[name];
-    const numSleeping = input.floorTiles.filter(({ role }) => {
-      return role === "sleeping";
-    }).length;
+    const numSleeping = input.floorTiles.filter(propEq("role", "sleeping")).length;
     const share = (FULL * numSleeping) / input.floorTiles.length;
     [69, 165].forEach((frame) => {
       const inks = getInkOf({
@@ -69,9 +67,7 @@ test("without a usable area nothing is painted under the plan", () => {
           return left < 440 && top > 330;
         });
         assert.deepEqual(
-          words.map(({ label }) => {
-            return label;
-          }),
+          words.map(prop("label")),
           frame < 69 ? [] : ["0", input.copy.usable, input.copy.areaUnit],
           where,
         );
@@ -233,9 +229,7 @@ test("the number beyond and the spare number each have a box of their own", () =
       const inside = texts.filter((text) => {
         return isOverlapping(text, box);
       });
-      const labels = inside.map(({ label }) => {
-        return label;
-      });
+      const labels = inside.map(prop("label"));
       const figure = field === "shortfall" ? "2" : "0";
       assert.deepEqual(labels.sort(), [figure, copy[field]].sort(), themeName);
       inside.forEach((text) => {

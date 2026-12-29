@@ -1,5 +1,6 @@
 import { PlanarPolygon } from "../../geography/PlanarPolygon/PlanarPolygon";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
+import { valEq } from "@avandar/utils";
 /** Data for getAssignmentsFromLocations. */
 type GetAssignmentsFromLocationsResult = {
   district: number;
@@ -25,9 +26,7 @@ export function getAssignmentsFromLocations(
     });
     return {
       ...location,
-      district: states.findIndex((state) => {
-        return state === "inside";
-      }),
+      district: states.findIndex(valEq("inside")),
       possible: states.flatMap((state, index) => {
         return state !== "outside" ? [index] : [];
       }),

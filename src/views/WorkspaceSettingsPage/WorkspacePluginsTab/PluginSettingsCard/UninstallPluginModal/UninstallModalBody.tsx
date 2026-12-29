@@ -14,6 +14,7 @@ import type {
   UninstallContentRow,
   UninstallContentRows,
 } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useUninstallContentRows/useUninstallContentRows";
+import { prop } from "@avandar/utils";
 
 type Props = Readonly<{
   pluginName: string;
@@ -65,9 +66,7 @@ function _listCheckedIdsInRowOrder({
     .filter((row) => {
       return row.canDelete && checkedIds.has(row.datasetId);
     })
-    .map((row) => {
-      return row.datasetId;
-    });
+    .map(prop("datasetId"));
 }
 
 /**

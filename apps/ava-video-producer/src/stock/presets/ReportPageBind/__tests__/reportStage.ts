@@ -21,6 +21,7 @@ import type {
   ResolvedTypeStyle,
   VideoThemeSource,
 } from "../../../../videoTheme/videoTheme.types";
+import { propEq } from "@avandar/utils";
 
 /** Wraps semantic video tokens as a patch of one built-in theme. */
 function _makeExtreme({
@@ -111,9 +112,7 @@ function _getSource(themeName: string): VideoThemeSource {
 }
 
 function _getFixture(fixtureId: string): Input {
-  const fixture = fixtures.find(({ id }) => {
-    return id === fixtureId;
-  });
+  const fixture = fixtures.find(propEq("id", fixtureId));
   return fixture?.input ?? DEFAULT_INPUT;
 }
 

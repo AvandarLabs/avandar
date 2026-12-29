@@ -1,6 +1,7 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { AliquotSchedule } from "./aliquotScheduleHelpers";
+import { propLte } from "@avandar/utils";
 
 /** The child that is filling or being read, and how strongly it is marked. */
 export type AliquotFocus = {
@@ -28,9 +29,7 @@ export function getAliquotFocus({
   motion: Pick<VideoMotion, "chip" | "exit">;
 }>): AliquotFocus | undefined {
   const child =
-    transfers.filter(({ start }) => {
-      return frame >= start;
-    }).length - 1;
+    transfers.filter(propLte("start", frame)).length - 1;
   if (child < 0) {
     return undefined;
   }

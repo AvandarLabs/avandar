@@ -8,6 +8,7 @@ import {
 } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
 import duckdb from "duckdb";
 import type { DuckDbSniffableDataType } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
+import { prop } from "@avandar/utils";
 
 type UnknownRow = Record<string, unknown>;
 
@@ -348,12 +349,8 @@ async function _summarizeParquetFile({
     typeof firstCount === "bigint"
       ? Number(firstCount)
       : Number(firstCount ?? 0);
-  const columnNames = describeRows.map((row) => {
-    return row.column_name;
-  });
-  const columnTypeDescriptions = describeRows.map((row) => {
-    return row.column_type;
-  });
+  const columnNames = describeRows.map(prop("column_name"));
+  const columnTypeDescriptions = describeRows.map(prop("column_type"));
   return { rowCount, columnNames, columnTypeDescriptions };
 }
 

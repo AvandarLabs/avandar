@@ -6,6 +6,7 @@ import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/Vid
 import { drawStock } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { DEFAULT_INPUT } from "./ProportionalSymbolArea.fixtures";
+import { propEq } from "@avandar/utils";
 
 const REQUEST = {
   preset: "proportional-symbol-area",
@@ -54,9 +55,7 @@ test("Proportional Symbol Area refuses curated text inside its rough circle", ()
     outerSource,
     frames: [150],
   });
-  const issue = exact.issues.find((candidate) => {
-    return candidate.slotId === "sites.0.number";
-  });
+  const issue = exact.issues.find(propEq("slotId", "sites.0.number"));
   assert.equal(issue?.field, "sketch.shape");
   assert.deepEqual(issue.fieldPath, ["sites", 0]);
   assert.throws(

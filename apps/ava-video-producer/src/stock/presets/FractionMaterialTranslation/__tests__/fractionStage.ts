@@ -10,6 +10,7 @@ import {
 } from "../FractionMaterialTranslation.fixtures";
 import { inputSchema, type Input } from "../FractionMaterialTranslation.schema";
 import type { Ink } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { prop } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const fractionStage = makeCardStage<Input>({
@@ -75,9 +76,7 @@ export function drawFraction({
 
 /** The texts of a frame. */
 export function listTexts(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(drawFraction(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(drawFraction(shot)).map(prop("label"));
 }
 
 /** Everything a frame paints under one mark, or under one value of it. */

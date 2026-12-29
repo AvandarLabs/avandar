@@ -25,6 +25,7 @@ import {
   getMarkedBox,
   getMarkedInk,
 } from "./carbonStage";
+import { propEq, prop } from "@avandar/utils";
 
 const { getTheme, paintThemes } = carbonStage;
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
@@ -152,9 +153,7 @@ test("the fill stays inside the vessel in both views", () => {
 test("physical amounts stand in their unit and accounts in theirs", () => {
   const labels = getWordsFromMarkup(drawCarbon({ frame: 150 }));
   const count = (text: string) => {
-    return labels.filter(({ label }) => {
-      return label === text;
-    }).length;
+    return labels.filter(propEq("label", text)).length;
   };
   const { copy } = CARBON_INPUTS.default;
   assert.equal(count(copy.massUnit), 3);
@@ -165,9 +164,7 @@ test("physical amounts stand in their unit and accounts in theirs", () => {
     .filter(({ label }) => {
       return label === copy.retained;
     })
-    .map(({ left }) => {
-      return left;
-    });
+    .map(prop("left"));
   assert.ok(first < 500 && second > 500);
 });
 

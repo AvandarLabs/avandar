@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq, valNotEq } from "@avandar/utils";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -38,9 +38,7 @@ function _getTextOpacity({
   text,
   ...shot
 }: Readonly<Shot & Readonly<{ text: string }>>): number {
-  const drawn = listDrawnTexts(shot).find(({ label }) => {
-    return label === text;
-  });
+  const drawn = listDrawnTexts(shot).find(propEq("label", text));
   return drawn
     ? (drawn.lines[0].opacity ?? 1) * (drawn.lines[0].fillOpacity ?? 1)
     : 0;
@@ -50,9 +48,7 @@ function _getBoardTextSize({
   text,
   ...shot
 }: Readonly<Shot & { text: string }>): number {
-  const board = listDrawnTexts(shot).find(({ label }) => {
-    return label === text;
-  });
+  const board = listDrawnTexts(shot).find(propEq("label", text));
   assert.ok(board, `no board text on f${shot.frame}`);
   return board.bottom - board.top;
 }
@@ -94,9 +90,7 @@ test("no label of the later room can be read while it is still crowded", () => {
     const input: Input = CLASSROOM_INPUTS[name];
     const later = [
       input.phaseLabels.after,
-      ...input.adaptations.map(({ label }) => {
-        return label;
-      }),
+      ...input.adaptations.map(prop("label")),
     ].filter((label) => {
       // The longest words are the same in every field.
       return label !== input.phaseLabels.before;
@@ -250,9 +244,7 @@ test("the learners wait until f82 and then go in one after another", () => {
         return at.y >= ENTRANCE_Y;
       },
     });
-    const others = input.learners.map(prop("id")).filter((id) => {
-      return id !== focusId;
-    });
+    const others = input.learners.map(prop("id")).filter(valNotEq(focusId));
     assert.deepEqual(entered, [focusId, ...others], name);
     // Never two of them on the threshold.
     drawn.forEach((learners) => {
@@ -282,9 +274,7 @@ test("the roster and the words on the board stay the same", () => {
       input.activity.label,
       input.activity.boardText,
       input.caption,
-      ...input.learners.map(({ label }) => {
-        return label;
-      }),
+      ...input.learners.map(prop("label")),
     ];
     [14, 41, 62.5, 70, 96, 120, 150].forEach((frame) => {
       const texts = listTexts({ frame, input });

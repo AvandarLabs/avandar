@@ -3,6 +3,7 @@ import { uuid } from "$/lib/uuid.ts";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.ts";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer.ts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
+import { prop } from "@avandar/utils";
 
 /** An area layer with a polygon geometry binding. */
 function _makePolygonLayer(): MapLayer.T {
@@ -131,18 +132,14 @@ describe("overlay updaters", () => {
       nextFeatures: [replacement],
     });
     expect(
-      split.annotations.features.map((feature) => {
-        return feature.id;
-      }),
+      split.annotations.features.map(prop("id")),
     ).toEqual([replacement.id, second.id]);
     expect(
       AvaMapConfig.withAnnotationFeaturesReplaced({
         config: split,
         featureId: replacement.id,
         nextFeatures: [],
-      }).annotations.features.map((feature) => {
-        return feature.id;
-      }),
+      }).annotations.features.map(prop("id")),
     ).toEqual([second.id]);
   });
 });

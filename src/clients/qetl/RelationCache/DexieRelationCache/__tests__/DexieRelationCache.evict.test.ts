@@ -14,6 +14,7 @@ import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
 } from "@/db/dexie/dexieVersions/dexieVersions";
+import { propEq, prop } from "@avandar/utils";
 
 const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
 
@@ -117,12 +118,8 @@ describe("DexieRelationCache.evictToBudget", () => {
     );
 
     const rows = await db.RelationCacheEntry.toArray();
-    const oldest = rows.find((row) => {
-      return row.tableName === DATASET_A;
-    })!;
-    const newest = rows.find((row) => {
-      return row.tableName === DATASET_B;
-    })!;
+    const oldest = rows.find(propEq("tableName", DATASET_A))!;
+    const newest = rows.find(propEq("tableName", DATASET_B))!;
     await db.RelationCacheEntry.update(oldest.identityKey, {
       lastQueriedAt: 1_000,
     });
@@ -134,9 +131,7 @@ describe("DexieRelationCache.evictToBudget", () => {
 
     const survivors = await db.RelationCacheEntry.toArray();
     expect(
-      survivors.map((row) => {
-        return row.tableName;
-      }),
+      survivors.map(prop("tableName")),
     ).toEqual([DATASET_B]);
 
     const survivingPayloads = await db.RelationCachePayload.toArray();
@@ -199,12 +194,8 @@ describe("DexieRelationCache.evictToBudget", () => {
     );
 
     const rows = await db.RelationCacheEntry.toArray();
-    const oldest = rows.find((row) => {
-      return row.tableName === DATASET_A;
-    })!;
-    const newest = rows.find((row) => {
-      return row.tableName === DATASET_B;
-    })!;
+    const oldest = rows.find(propEq("tableName", DATASET_A))!;
+    const newest = rows.find(propEq("tableName", DATASET_B))!;
     await db.RelationCacheEntry.update(oldest.identityKey, {
       lastQueriedAt: 1_000,
     });
@@ -216,9 +207,7 @@ describe("DexieRelationCache.evictToBudget", () => {
 
     const survivors = await db.RelationCacheEntry.toArray();
     expect(
-      survivors.map((row) => {
-        return row.identityKey;
-      }),
+      survivors.map(prop("identityKey")),
     ).toEqual([oldest.identityKey]);
   });
 
@@ -237,9 +226,7 @@ describe("DexieRelationCache.evictToBudget", () => {
     );
     const rows = await db.RelationCacheEntry.toArray();
     const allIdentityKeys = new Set(
-      rows.map((row) => {
-        return row.identityKey;
-      }),
+      rows.map(prop("identityKey")),
     );
 
     await expect(

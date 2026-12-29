@@ -13,6 +13,7 @@ import { resolveQueryPlan } from "@/lib/agent/dataAgent/queryPlan/compileQueryPl
 import type { QueryPlanTable } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/queryPlanSqlParts";
 import type { ResolvedQueryPlan } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/resolveQueryPlan";
 import type { QueryPlan } from "@/lib/agent/dataAgent/queryPlan/QueryPlan";
+import { propEq } from "@avandar/utils";
 
 export type { QueryPlanTable } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/queryPlanSqlParts";
 
@@ -75,9 +76,7 @@ function _buildMeasureCte({
       ? []
       : [`${buildTimeBucket(dateColumn, resolved.timeGrain)} AS ${PERIOD}`];
   const measures = resolved.measures
-    .filter((measure) => {
-      return measure.table === table;
-    })
+    .filter(propEq("table", table))
     .map(buildMeasureSelect);
   const select = [...bucket, ...quoteColumns(resolved.groupBy), ...measures];
   const conditions = [

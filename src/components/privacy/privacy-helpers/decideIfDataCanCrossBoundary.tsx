@@ -13,6 +13,7 @@ import type {
 } from "@/components/privacy/ConsentModal/ConsentModal";
 import type { BiasHit } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
 import type { PiiDetectionResult } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
+import { prop } from "@avandar/utils";
 
 /** Public type for cross boundary context. */
 export type CrossBoundaryContext =
@@ -172,12 +173,8 @@ function _extractLabels({
   biasHits: readonly BiasHit[];
 }): { pii: string[]; bias: string[] } {
   return {
-    pii: pii.hits.map((hit) => {
-      return hit.label;
-    }),
-    bias: biasHits.map((hit) => {
-      return hit.label;
-    }),
+    pii: pii.hits.map(prop("label")),
+    bias: biasHits.map(prop("label")),
   };
 }
 

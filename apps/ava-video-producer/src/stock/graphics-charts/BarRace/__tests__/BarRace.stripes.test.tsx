@@ -9,6 +9,7 @@ import {
 } from "./barRaceMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { BarInk, InkRun } from "./barRaceInk";
+import { prop } from "@avandar/utils";
 
 /** The least stripe a bar can be followed by. */
 const LEAST_STRIPE = 3;
@@ -29,9 +30,7 @@ function _getCutXs(bars: readonly BarInk[]): number[] {
   const corners = bars.flatMap(({ left, right, shown, hidden }) => {
     return [...shown, ...hidden]
       .flat()
-      .map(({ x }) => {
-        return x;
-      })
+      .map(prop("x"))
       .concat(left, right);
   });
   const [first, last] = [Math.min(...corners), Math.max(...corners)];
@@ -66,9 +65,7 @@ function _assertSharedByIndex({
         const middle = (run.top + run.bottom) / 2;
         return middle > edges[row] && middle < bottom;
       })
-      .flatMap(({ owners }) => {
-        return owners;
-      });
+      .flatMap(prop("owners"));
     assert.deepEqual(
       order,
       [...order].sort((first, second) => {

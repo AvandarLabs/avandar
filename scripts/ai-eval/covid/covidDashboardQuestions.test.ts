@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import { DASHBOARD_QUESTIONS } from "./covidDashboardQuestions";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { ExpectedDashboardWrite } from "../EvalQuestion";
+import { propEq, prop } from "@avandar/utils";
 
 function _expectedWriteOf(id: string): ExpectedDashboardWrite {
-  const expected = DASHBOARD_QUESTIONS.find((question) => {
-    return question.id === id;
-  })?.expectedWrite;
+  const expected = DASHBOARD_QUESTIONS.find(propEq("id", id))?.expectedWrite;
   if (expected === undefined || expected === "none") {
     throw new Error(`${id} expects no write`);
   }
@@ -20,9 +19,7 @@ function _chartBlock(
 }
 
 function _gradeMissingDashboardReply(reply: string): boolean {
-  const question = DASHBOARD_QUESTIONS.find((candidate) => {
-    return candidate.id === "D08";
-  });
+  const question = DASHBOARD_QUESTIONS.find(propEq("id", "D08"));
   if (question?.gradeText === undefined) {
     throw new Error("D08 has no gradeText");
   }
@@ -38,9 +35,7 @@ describe("DASHBOARD_QUESTIONS", () => {
   });
 
   it("keeps every question's ids unique", () => {
-    const ids = DASHBOARD_QUESTIONS.map((question) => {
-      return question.id;
-    });
+    const ids = DASHBOARD_QUESTIONS.map(prop("id"));
 
     expect(new Set(ids).size).toBe(ids.length);
   });

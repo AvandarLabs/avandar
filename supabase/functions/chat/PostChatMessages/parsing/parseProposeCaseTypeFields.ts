@@ -9,6 +9,7 @@ import type {
   ChatProposedCaseAttribute,
 } from "$/types/chat.types.ts";
 import type { DatasetColumn } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
+import { valEq } from "@avandar/utils";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -68,9 +69,7 @@ export function asUuid(value: unknown): string | undefined {
 function _asValuePickerRuleType(value: unknown): ChatCaseValuePickerRuleType {
   const text = asTrimmedString(value);
   return (
-    DatasetColumnMappings.ValuePickerTypes.find((rule) => {
-      return rule === text;
-    }) ?? ValuePickerRule.DEFAULT_RULE_TYPE
+    DatasetColumnMappings.ValuePickerTypes.find(valEq(text)) ?? ValuePickerRule.DEFAULT_RULE_TYPE
   );
 }
 
@@ -84,9 +83,7 @@ function _asValueShape(value: unknown): ChatCaseValueShape {
 
 function _asBucketGrain(value: unknown): ChatCaseBucketGrain | undefined {
   const text = asTrimmedString(value);
-  return ConceptAttribute.BUCKET_GRAINS.find((bucketGrain) => {
-    return bucketGrain === text;
-  });
+  return ConceptAttribute.BUCKET_GRAINS.find(valEq(text));
 }
 
 /**

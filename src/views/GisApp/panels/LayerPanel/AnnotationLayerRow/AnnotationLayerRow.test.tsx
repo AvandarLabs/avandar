@@ -10,6 +10,7 @@ import { LayerPanel } from "@/views/GisApp/panels/LayerPanel/LayerPanel";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 const sortableMock = vi.hoisted(() => {
   return {
@@ -196,9 +197,7 @@ describe("AnnotationLayerRow", () => {
 
     const names = within(screen.getByRole("list"))
       .getAllByRole("listitem")
-      .map((row) => {
-        return row.textContent;
-      });
+      .map(prop("textContent"));
 
     expect(names[0]).toContain("First layer");
     expect(names[1]).toContain("Annotations");

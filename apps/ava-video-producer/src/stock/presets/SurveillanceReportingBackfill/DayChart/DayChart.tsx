@@ -7,6 +7,7 @@ import { DayNames } from "./DayNames";
 import type { BackfillScene } from "../backfillScene/useBackfillScene";
 import type { Input } from "../SurveillanceReportingBackfill.schema";
 import type { ReactNode } from "react";
+import { propLte } from "@avandar/utils";
 
 type Props = {
   input: Input;
@@ -22,9 +23,7 @@ export function DayChart({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const numLanded = late.filter(({ landing }) => {
-    return frame >= landing;
-  }).length;
+  const numLanded = late.filter(propLte("landing", frame)).length;
   const columns = getDayColumns(eventBins.length);
   return (
     <g>

@@ -1,7 +1,7 @@
 /** Every tick, marker and label sits at its own value on one ruler. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import {
   getMarkedShapes,
   hasOverlap,
@@ -22,9 +22,7 @@ type Side = "above" | "below";
 /** Every text that shows one number, and its side of the ruler. */
 function _getNumbers({ value, ...options }: Options & { value: number }) {
   const { shapes, texts } = getUncertaintyInk(options);
-  const axisY = shapes.find(({ tag }) => {
-    return tag === "circle";
-  })!;
+  const axisY = shapes.find(propEq("tag", "circle"))!;
   return texts
     .filter(({ label }) => {
       return label === String(value);
@@ -117,9 +115,7 @@ test("nothing on the ruler is drawn at an angle", () => {
   Object.keys(INPUTS).forEach((inputName) => {
     [36, 60, 86, 99, 112, 150].forEach((frame) => {
       getUncertaintyInk({ frame, inputName })
-        .shapes.flatMap(({ lines }) => {
-          return lines;
-        })
+        .shapes.flatMap(prop("lines"))
         .forEach(([from, to]) => {
           assert.ok(
             Math.abs(from.x - to.x) < 1e-9 || Math.abs(from.y - to.y) < 1e-9,
@@ -167,9 +163,7 @@ test("equal anchors share one tick and one label that names both roles", () => {
       tolerance: 0.5,
       context: inputName,
     });
-    const names = getUncertaintyInk(options).texts.filter(({ label }) => {
-      return label === roles;
-    });
+    const names = getUncertaintyInk(options).texts.filter(propEq("label", roles));
     assert.equal(names.length, 1, inputName);
     assert.equal(names[0].lines.length, 1, inputName);
     assertNear({
@@ -180,9 +174,7 @@ test("equal anchors share one tick and one label that names both roles", () => {
     });
     // The estimate does not name a bound that has not opened yet.
     assert.ok(
-      getUncertaintyInk({ ...options, frame: 37 }).texts.every(({ label }) => {
-        return label !== roles;
-      }),
+      getUncertaintyInk({ ...options, frame: 37 }).texts.every(propNotEq("label", roles)),
     );
   });
 });

@@ -1,7 +1,7 @@
 /** When everything happens, from the parked load to the stop at the mark. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valLt } from "@avandar/utils";
 import { INPUTS } from "./cargoInputs";
 import {
   getFrames,
@@ -126,9 +126,7 @@ function _assertArrival({ themeName, input }: Readonly<TimedCase>): void {
   const hold = readFrame({ frame: settled, themeName, input });
   _assertAllOn({ drawn: hold, id: input.carriers.at(-1)!.id, at: "at rest" });
   [settled + 1, settled + 6, settled + 12, fade - 1, 165]
-    .filter((frame) => {
-      return frame < fade;
-    })
+    .filter(valLt(fade))
     .forEach((frame) => {
       const { markup } = readFrame({ frame, themeName, input });
       assert.equal(markup, hold.markup, `f${frame} still changes`);

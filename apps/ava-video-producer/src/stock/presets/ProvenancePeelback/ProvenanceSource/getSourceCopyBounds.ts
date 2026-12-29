@@ -5,6 +5,7 @@ import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import { prop } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 type Pose = Point & { angle: number };
@@ -126,9 +127,7 @@ export function getSourceCopyBounds(
     bottom: canvas.y + canvas.height,
   };
   const angles = new Set(
-    sheet.poses.map(({ angle }) => {
-      return angle;
-    }),
+    sheet.poses.map(prop("angle")),
   );
   const clipped = Array.from(angles).reduce((bounds, angle) => {
     return _clipToSheet({ bounds, corners, sheet, angle });

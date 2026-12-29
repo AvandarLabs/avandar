@@ -15,6 +15,7 @@ import {
   getThemeTokens,
   THEME_NAMES,
 } from "./themeStage";
+import { prop } from "@avandar/utils";
 
 /** The lines the document shows, read from the marker on its group. */
 function _getContent(markup: string): string | undefined {
@@ -37,16 +38,12 @@ function _getMarks(options: Parameters<typeof getRevisionInk>[0]) {
     ],
     colors: [
       ...new Set(
-        shapes.map(({ stroke }) => {
-          return stroke;
-        }),
+        shapes.map(prop("stroke")),
       ),
     ],
     opacities: [
       ...new Set(
-        shapes.map(({ opacity }) => {
-          return opacity;
-        }),
+        shapes.map(prop("opacity")),
       ),
     ],
   };

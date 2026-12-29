@@ -26,6 +26,7 @@ import type { ChatRetryContext } from "$/types/chat.types.ts";
 import type { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
 import type { ParsedAttempt } from "@sbfn/chat/PostChatMessages/parsing/parseOpenRouterResponse.ts";
 import type { WorkspaceChatSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
+import { prop } from "@avandar/utils";
 
 /** Everything one chat turn needs, after auth, consent, and schema loading. */
 export type RunChatTurnOptions = {
@@ -136,9 +137,7 @@ function _buildAssistantText({
   }
   if (parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0) {
     return parsed.createdCaseTypes
-      .map((caseType) => {
-        return caseType.name;
-      })
+      .map(prop("name"))
       .join(", ");
   }
   if (parsed.proposedCaseType) {

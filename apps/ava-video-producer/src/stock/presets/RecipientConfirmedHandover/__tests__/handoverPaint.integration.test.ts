@@ -169,9 +169,7 @@ function _assertClearText(markup: string): void {
 
 STAGE.themeNames.forEach((themeName) => {
   test(`handover settles four counting rows and a matched copy pair under ${themeName}`, () => {
-    const input = fixtures.find(({ id }) => {
-      return id === "all-four-counting-rows";
-    })!.input;
+    const input = fixtures.find(propEq("id", "all-four-counting-rows"))!.input;
     const draw = (frame: number) => {
       return STAGE.draw({ input, themeName, frame });
     };
@@ -234,9 +232,7 @@ test("five selected units keep a single carrier and clear the basket rim", () =>
 });
 
 test("the printed count clears contrast against its paper under built-in and light themes", () => {
-  const input = fixtures.find(({ id }) => {
-    return id === "all-four-counting-rows";
-  })!.input;
+  const input = fixtures.find(propEq("id", "all-four-counting-rows"))!.input;
   [
     "classic",
     "avandar",
@@ -340,17 +336,13 @@ STAGE.themeNames.forEach((themeName) => {
   test(`the widest initials are drawn whole, on the paper and clear of the words under ${themeName}`, () => {
     ["WWW", "MMM"].forEach((initialsText) => {
       const input = {
-        ...fixtures.find(({ id }) => {
-          return id === "dense-initials-hidden-list";
-        })!.input,
+        ...fixtures.find(propEq("id", "dense-initials-hidden-list"))!.input,
         initialsText,
       };
       const markup = STAGE.draw({ input, themeName, frame: 150 });
       _assertClearText(markup);
       const initials = getDrawnStockPaintFromMarkup(markup).texts.find(
-        ({ label }) => {
-          return label === initialsText;
-        },
+        propEq("label", initialsText),
       );
       // The paper runs from 690 to 930, with an outline up to 6 wide.
       assert.ok(

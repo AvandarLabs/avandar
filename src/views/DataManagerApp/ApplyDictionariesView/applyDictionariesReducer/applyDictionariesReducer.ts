@@ -9,6 +9,7 @@ import type {
   SaveTarget,
   ValueResolution,
 } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer.types";
+import { valNotEq } from "@avandar/utils";
 
 export type {
   ApplyDictionariesAction,
@@ -258,9 +259,7 @@ function _withoutDictionary({
   const resolutions = Object.fromEntries(
     Object.entries(state.resolutions).filter(isKept),
   );
-  const dictionaryIds = (state.dictionaryIds ?? []).filter((id) => {
-    return id !== dictionaryId;
-  });
+  const dictionaryIds = (state.dictionaryIds ?? []).filter(valNotEq(dictionaryId));
   return { ...state, dictionaryIds, picks, resolutions };
 }
 

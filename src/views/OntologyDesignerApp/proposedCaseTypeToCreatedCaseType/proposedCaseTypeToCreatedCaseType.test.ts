@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { proposedCaseTypeToCreatedCaseType } from "@/views/OntologyDesignerApp/proposedCaseTypeToCreatedCaseType/proposedCaseTypeToCreatedCaseType";
 import type { ChatProposedCaseType } from "$/types/chat.types";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 
 const DEATHS_DATASET_ID = "0f2c9f3e-aaaa-4bbb-8ccc-ddddeeeeffff";
 const CENSUS_DATASET_ID = "0f2c9f3e-bbbb-4bbb-8ccc-ddddeeeeffff";
@@ -94,9 +95,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
   it("keeps only the attributes the user left included", () => {
     const created = proposedCaseTypeToCreatedCaseType(makeDraft());
 
-    const names = created.attributes.map((attribute) => {
-      return attribute.name;
-    });
+    const names = created.attributes.map(prop("name"));
     expect(names).toEqual([
       "County code",
       "State",
@@ -108,9 +107,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
 
   it("keeps attributes from every contributing dataset", () => {
     const created = proposedCaseTypeToCreatedCaseType(makeDraft());
-    const population = created.attributes.find((attribute) => {
-      return attribute.name === "Population";
-    });
+    const population = created.attributes.find(propEq("name", "Population"));
 
     expect(population).toMatchObject({
       kind: "dataset_column",
@@ -139,9 +136,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
     const draft = makeDraft();
     const created = proposedCaseTypeToCreatedCaseType({
       ...draft,
-      attributes: draft.attributes.filter((attribute) => {
-        return attribute.datasetId !== CENSUS_DATASET_ID;
-      }),
+      attributes: draft.attributes.filter(propNotEq("datasetId", CENSUS_DATASET_ID)),
     });
 
     expect(created.identities).toEqual([
@@ -154,9 +149,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
 
   it("carries each value picker through to the insert payload", () => {
     const created = proposedCaseTypeToCreatedCaseType(makeDraft());
-    const state = created.attributes.find((attribute) => {
-      return attribute.name === "State";
-    });
+    const state = created.attributes.find(propEq("name", "State"));
 
     expect(state).toMatchObject({
       kind: "dataset_column",
@@ -176,9 +169,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
           : attribute;
       }),
     });
-    const population = created.attributes.find((attribute) => {
-      return attribute.name === "Population";
-    });
+    const population = created.attributes.find(propEq("name", "Population"));
 
     expect(population).toMatchObject({ valueShape: "list" });
     expect(population).not.toHaveProperty("valuePickerRuleType");
@@ -213,9 +204,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
     });
 
     expect(
-      labelled.map((attribute) => {
-        return attribute.name;
-      }),
+      labelled.map(prop("name")),
     ).toEqual(["State"]);
   });
 
@@ -234,9 +223,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
     });
 
     expect(
-      labelled.map((attribute) => {
-        return attribute.name;
-      }),
+      labelled.map(prop("name")),
     ).toEqual(["County code"]);
   });
 
@@ -285,9 +272,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
     );
 
     expect(
-      created.statuses?.map((status) => {
-        return status.name;
-      }),
+      created.statuses?.map(prop("name")),
     ).toEqual(["Suspected", "Confirmed"]);
     expect(created.defaultStatusName).toBe("Confirmed");
   });
@@ -316,9 +301,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
     });
 
     expect(
-      created.attributes.find((attribute) => {
-        return attribute.name === "Population";
-      }),
+      created.attributes.find(propEq("name", "Population")),
     ).toMatchObject({
       valueShape: "bucketed_list",
       bucketGrain: "year",

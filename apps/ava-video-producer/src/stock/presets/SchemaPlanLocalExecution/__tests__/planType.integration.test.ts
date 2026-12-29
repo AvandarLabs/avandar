@@ -9,6 +9,7 @@ import {
 import { SchemaPlanLocalExecution } from "../SchemaPlanLocalExecution";
 import { inputSchema, type Input } from "../SchemaPlanLocalExecution.schema";
 import { drawPlan, PLAN_INPUTS } from "./planStage";
+import { propEq } from "@avandar/utils";
 
 /** Small captions with letters and lines as far apart as a theme sets them. */
 const WIDEST = ["classic", "figtree-studio", "inter-studio"].map((themeId) => {
@@ -87,9 +88,7 @@ test("the widest small caption leaves the sign before the category", () => {
   WIDEST.forEach(({ name: themeName }) => {
     const markup = draw({ frame: 150, input: PLAN_INPUTS.default, themeName });
     const words = getWordsFromMarkup(markup);
-    const signIndex = words.findIndex(({ label }) => {
-      return label === "=";
-    });
+    const signIndex = words.findIndex(propEq("label", "="));
     const [sign, category] = words.slice(signIndex, signIndex + 2);
     assert.equal(category.label, PLAN_INPUTS.default.request.selectedCategory);
     assert.ok(sign.right <= category.left, themeName);

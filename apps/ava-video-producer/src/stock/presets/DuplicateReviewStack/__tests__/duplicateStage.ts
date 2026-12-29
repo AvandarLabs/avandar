@@ -16,6 +16,7 @@ import {
 import { DuplicateReviewStack } from "../DuplicateReviewStack";
 import { DEFAULT_INPUT, fixtures } from "../DuplicateReviewStack.fixtures";
 import { inputSchema, type Input } from "../DuplicateReviewStack.schema";
+import { propNotEq } from "@avandar/utils";
 
 /** The accent the stage draws with. */
 export const ACCENT = "#51a7ff";
@@ -206,9 +207,7 @@ function _getRest({ box, hole }: Readonly<{ box: Box; hole: Box }>): Box[] {
 function _getSeenTexts(part: string, depth: number): SeenText[] {
   const holes = _getHoles(part);
   return getDrawnStockPaintFromMarkup(`<svg>${_getBare(part)}</svg>`)
-    .texts.filter(({ label }) => {
-      return label !== "";
-    })
+    .texts.filter(propNotEq("label", ""))
     .map((text) => {
       const { left, top, right, bottom } = text;
       const pieces = holes.reduce<Box[]>(

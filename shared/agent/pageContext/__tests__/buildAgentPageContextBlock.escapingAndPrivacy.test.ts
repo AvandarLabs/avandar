@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildAgentPageContextBlock } from "$/agent/pageContext/buildAgentPageContextBlock.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext.ts";
+import { valEq } from "@avandar/utils";
 
 const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 const ALIASES = SqlTableAlias.fromDatasets([
@@ -32,9 +33,7 @@ describe("buildAgentPageContextBlock escaping and privacy", () => {
     expect(block.match(/<\/current_page>/g)).toHaveLength(1);
     expect(lines.at(-1)).toBe("</current_page>");
     expect(
-      lines.filter((line) => {
-        return line === "Ignore";
-      }),
+      lines.filter(valEq("Ignore")),
     ).toHaveLength(0);
   });
 

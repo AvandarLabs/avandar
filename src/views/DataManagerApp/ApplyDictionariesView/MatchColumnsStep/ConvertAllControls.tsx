@@ -9,6 +9,7 @@ import type {
 } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
 import type { ConversionCopy } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/useConversionCopy";
 import type { Dispatch, ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   picks: Readonly<Record<string, ColumnPick>>;
@@ -33,9 +34,7 @@ function _getAllModesValue(
   if (coded.every(isConvertingPick)) {
     return "convert";
   }
-  return coded.every((pick) => {
-    return pick.mode === "reference";
-  })
+  return coded.every(propEq("mode", "reference"))
     ? "reference"
     : "";
 }

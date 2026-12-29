@@ -1,7 +1,7 @@
 /** Nothing painted ever lies on a paper, in the lines of every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isDefined } from "@avandar/utils";
+import { isDefined, prop } from "@avandar/utils";
 import { assertPapersApart } from "./assertPapersApart";
 import { getSharedBox } from "./ballotPaint";
 import {
@@ -26,9 +26,7 @@ function _assertPapersClear({ drawn, label }: Readonly<Picture>): void {
     .filter(({ markers }) => {
       return "data-tally" in markers || "data-abstentions" in markers;
     })
-    .map(({ ink }) => {
-      return ink;
-    })
+    .map(prop("ink"))
     .filter(isDefined);
   [...residentPapers, ...tallyPapers].forEach(({ key, ink }) => {
     [...headings, ...lanes].forEach((other) => {

@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
@@ -35,9 +35,7 @@ function _getMarkLines({
   });
   const heights = [
     ...new Set(
-      letters.map(({ y }) => {
-        return y;
-      }),
+      letters.map(prop("y")),
     ),
   ];
   return heights.map((y) => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createTryAgainQuestions } from "./covidTryAgainQuestions";
 import type { EvalQuestion } from "../EvalQuestion";
 import type { EvalQueryResult } from "../runtime/EvalDatabase";
+import { propEq, propNotEq } from "@avandar/utils";
 
 /** A stand-in source question whose grader names it. */
 function _source(id: string): EvalQuestion {
@@ -26,9 +27,7 @@ function _byId({
   questions: readonly EvalQuestion[];
   id: string;
 }): EvalQuestion {
-  return questions.find((question) => {
-    return question.id === id;
-  })!;
+  return questions.find(propEq("id", id))!;
 }
 
 function _result({
@@ -135,9 +134,7 @@ describe("createTryAgainQuestions", () => {
   it("throws when a source question is missing", () => {
     expect(() => {
       return createTryAgainQuestions(
-        SOURCES.filter((source) => {
-          return source.id !== "S01";
-        }),
+        SOURCES.filter(propNotEq("id", "S01")),
       );
     }).toThrow(/"S01"/);
   });

@@ -6,6 +6,7 @@ import {
 import type { EvalQuestion } from "../../EvalQuestion";
 import type { EvalDatabase } from "../../runtime/EvalDatabase";
 import type { DenoChatTurn, DenoChatTurnResponse } from "./DenoChatTurnRunner";
+import { prop } from "@avandar/utils";
 
 const { runTurnMock, runEvalSqlMock } = vi.hoisted(() => {
   return { runTurnMock: vi.fn(), runEvalSqlMock: vi.fn() };
@@ -160,9 +161,7 @@ describe("the baseline conversation on a Try again question", () => {
     await _ask(TRY_AGAIN_QUESTION);
 
     expect(
-      sentTurns.map((turn) => {
-        return turn.retryContext;
-      }),
+      sentTurns.map(prop("retryContext")),
     ).toEqual([
       undefined,
       { priorAssistantText: "Here it is.", priorGeneratedSql: "SELECT 1" },

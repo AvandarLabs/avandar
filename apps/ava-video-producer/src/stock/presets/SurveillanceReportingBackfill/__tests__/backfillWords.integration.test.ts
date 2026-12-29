@@ -19,6 +19,7 @@ import {
   readWords,
 } from "./backfillStage";
 import type { Input } from "../SurveillanceReportingBackfill.schema";
+import { propEq, prop } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = backfillStage;
 
@@ -92,9 +93,7 @@ test("an ordinary label is set at the size it had before", () => {
   );
   const { newReports } = copy;
   const tray = getDrawnStockPaintFromMarkup(draw({ frame: 39 })).texts;
-  const heading = tray.find(({ label }) => {
-    return label === newReports;
-  });
+  const heading = tray.find(propEq("label", newReports));
   assert.equal(heading?.fontSize, 12);
 });
 
@@ -217,9 +216,7 @@ test("the row of a report lights up when the report is picked up", () => {
         .filter(({ left, right }) => {
           return right - left < 6;
         })
-        .map(({ color }) => {
-          return color;
-        });
+        .map(prop("color"));
       return colors[0];
     });
   };

@@ -13,6 +13,7 @@ import {
   QUESTION,
 } from "./PiHarness.fixtures";
 import type { EvalDatabase } from "../../../runtime/EvalDatabase";
+import { prop } from "@avandar/utils";
 
 const { runEvalSqlMock } = vi.hoisted(() => {
   return { runEvalSqlMock: vi.fn() };
@@ -179,9 +180,7 @@ describe("createPiConversation mentions", () => {
 
 describe("the mention questions", () => {
   it.each(
-    MENTION_QUESTIONS.map((question) => {
-      return question.id;
-    }),
+    MENTION_QUESTIONS.map(prop("id")),
   )("%s sends no token and no gadget id", async (id) => {
     const asked = await _askAll(id === "M03b" ? ["M03", id] : [id]);
 

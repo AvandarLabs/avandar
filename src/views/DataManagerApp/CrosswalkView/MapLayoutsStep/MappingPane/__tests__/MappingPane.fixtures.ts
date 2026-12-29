@@ -15,6 +15,7 @@ import {
 import { MappingPane } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/MappingPane";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
+import { propEq } from "@avandar/utils";
 
 /** Renders MappingPane for Queens layout and returns the mocked dispatch. */
 export function renderMappingPane(
@@ -35,9 +36,7 @@ export function renderMappingPane(
         status: options.status,
       })
     : baseDraft;
-  const layout = draft.layouts.find((candidate) => {
-    return candidate.id === QUEENS_LAYOUT_ID;
-  });
+  const layout = draft.layouts.find(propEq("id", QUEENS_LAYOUT_ID));
   const dispatch = vi.fn();
   render(
     createElement(MappingPane, {

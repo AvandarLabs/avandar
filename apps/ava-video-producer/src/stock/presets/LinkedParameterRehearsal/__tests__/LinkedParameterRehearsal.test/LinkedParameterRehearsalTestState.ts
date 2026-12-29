@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propNotEq } from "@avandar/utils";
+import { prop, propNotEq, valNotEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
@@ -21,9 +21,7 @@ function _assertRuleLineClearance({
     assert.ok(line.left >= 0 && line.right <= 960);
     assert.ok(line.top >= 0 && line.bottom <= 600);
     blocks
-      .filter((block) => {
-        return block !== rule;
-      })
+      .filter(valNotEq(rule))
       .flatMap(prop("lines"))
       .forEach((other) => {
         assert.ok(

@@ -1,4 +1,4 @@
-import { makeBucketMap, prop } from "@avandar/utils";
+import { makeBucketMap, prop, valNotEq, valEq } from "@avandar/utils";
 import {
   isCodedKind,
   normalizeKey,
@@ -194,9 +194,7 @@ export function parsePastedPairs(text: string): DataDictionaryCodeList.Pair[] {
     .map((line) => {
       return line.trim();
     })
-    .filter((line) => {
-      return line !== "";
-    })
+    .filter(valNotEq(""))
     .map((line) => {
       const match = PASTED_PAIR_PATTERN.exec(line);
       return {
@@ -218,7 +216,5 @@ export function toSaveErrorHint(
     return undefined;
   }
   const { hint } = error;
-  return SAVE_ERROR_HINTS.find((knownHint) => {
-    return knownHint === hint;
-  });
+  return SAVE_ERROR_HINTS.find(valEq(hint));
 }

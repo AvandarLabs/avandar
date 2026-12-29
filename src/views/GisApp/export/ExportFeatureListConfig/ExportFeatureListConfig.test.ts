@@ -93,9 +93,7 @@ describe("ExportFeatureListConfig", () => {
     };
 
     expect(
-      ExportFeatureListConfig.getEligibleLayers(config).map((layer) => {
-        return layer.name;
-      }),
+      ExportFeatureListConfig.getEligibleLayers(config).map(prop("name")),
     ).toEqual(["Top", "Bottom"]);
   });
 

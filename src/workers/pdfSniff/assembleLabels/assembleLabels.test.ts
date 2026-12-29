@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assembleLabels } from "./assembleLabels";
 import type { TextItem } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 function label({
   text,
@@ -59,9 +60,7 @@ describe("assembleLabels", () => {
     expect(merged).toHaveLength(2);
     expect(
       merged
-        .map((m) => {
-          return m.text;
-        })
+        .map(prop("text"))
         .sort(),
     ).toEqual(["KASSALA", "KHARTOUM"]);
   });

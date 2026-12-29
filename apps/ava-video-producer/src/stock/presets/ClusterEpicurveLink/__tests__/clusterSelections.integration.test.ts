@@ -13,6 +13,7 @@ import {
   getUnits,
   getWords,
 } from "./clusterStage";
+import { propEq, propGt } from "@avandar/utils";
 
 const { draw, timingThemes } = clusterStage;
 
@@ -38,9 +39,7 @@ test("the bracket comes in at f24 and holds the group and nobody else", () => {
       const markup = draw({ frame, themeName });
       const bracket = getBracket(frame);
       assert.ok(
-        bracket.every(({ opacity }) => {
-          return opacity === 1;
-        }),
+        bracket.every(propEq("opacity", 1)),
         `${themeName} f${frame}`,
       );
       const box = getUnion(bracket)!;
@@ -104,9 +103,7 @@ test("both cases of the day are ringed, and it is named as under its column", ()
       );
       const names = getWords({ markup, label: "Day 2" });
       assert.equal(names.length, 2, where);
-      const [under] = names.filter(({ left }) => {
-        return left > 310;
-      });
+      const [under] = names.filter(propGt("left", 310));
       assert.ok(Math.abs(getMiddle(under).x - getMiddle(column).x) < 4, where);
     });
   });
@@ -135,9 +132,7 @@ test("a chosen day without cases outlines its empty column and rings no pin", ()
     getInkOf({ markup, attribute: "data-focused-column" }),
   )!;
   const { label } = input.timeBins[1];
-  const [under] = getWords({ markup, label }).filter(({ left }) => {
-    return left > 310;
-  });
+  const [under] = getWords({ markup, label }).filter(propGt("left", 310));
   assert.ok(Math.abs(getMiddle(under).x - getMiddle(column).x) < 4);
   assert.equal(getWords({ markup, label }).length, 2);
 });

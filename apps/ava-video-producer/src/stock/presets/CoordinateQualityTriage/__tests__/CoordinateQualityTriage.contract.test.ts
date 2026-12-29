@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { getSvgAttributeMatchesFromMarkup } from "../../../../../tests/helpers/getSvgAttributeMatchesFromMarkup/getSvgAttributeMatchesFromMarkup";
 import { registerStockDefaultTextAssertions } from "../../../../../tests/helpers/registerStockDefaultTextAssertions";
 import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
@@ -309,9 +309,7 @@ function _getPaintFitProbe({
 }
 
 test("paint-measured triage refuses the unsupported row ID in report and drawing", () => {
-  const fixture = stockContracts[REVIEW_PRESET].fixtures.find(({ id }) => {
-    return id === "changed";
-  });
+  const fixture = stockContracts[REVIEW_PRESET].fixtures.find(propEq("id", "changed"));
   assert.ok(fixture);
   const request = {
     preset: REVIEW_PRESET,

@@ -14,6 +14,7 @@ import {
 import { renderSourceMerge } from "./sourceMergeMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { SourceMergeInput } from "../../../presets/SourceMerge/SourceMerge.schema";
+import { prop } from "@avandar/utils";
 
 /**
  * What a shape shows on Classic, at least, to be held to it. Below this it is
@@ -165,9 +166,7 @@ function _getOutputEnds(layers: readonly PaintLayer[]): [number, number] {
     hook: "data-merge-output-front",
   });
   const xs = layers[index].outlines.flatMap(({ points }) => {
-    return points.map(({ x }) => {
-      return x;
-    });
+    return points.map(prop("x"));
   });
   return [xs[0], xs[xs.length - 1]];
 }

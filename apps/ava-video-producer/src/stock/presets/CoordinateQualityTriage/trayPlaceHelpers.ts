@@ -1,6 +1,7 @@
 import { KEY, TRAY } from "./triagePlaces.constants";
 import type { Outcome } from "./getOutcomeFromRow";
 import type { Point } from "./mapPlaces/mapPlaces.types";
+import { valNotEq } from "@avandar/utils";
 
 /** A reason to turn a row down, which has a tray of its own. */
 export type Reason = Exclude<Outcome, "plotted">;
@@ -14,9 +15,7 @@ const REASONS: readonly Reason[] = ["missing", "nonNumeric", "range"];
 export function getTrayOrderFromOutcomes(
   outcomes: readonly Outcome[],
 ): Reason[] {
-  const needed = outcomes.filter((outcome) => {
-    return outcome !== "plotted";
-  });
+  const needed = outcomes.filter(valNotEq("plotted"));
   return [...new Set([...needed, ...REASONS])];
 }
 

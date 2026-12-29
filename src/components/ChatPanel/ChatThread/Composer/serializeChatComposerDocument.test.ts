@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { serializeChatComposerDocument } from "./serializeChatComposerDocument";
+import { propEq } from "@avandar/utils";
 
 const DATASET_REF = {
   gadgetType: "dataset",
@@ -112,9 +113,7 @@ describe("serializeChatComposerDocument privacy leaks", () => {
 
       // Either a token the parser reads back, or no chip at all.
       const leftover = ChatMentionToken.parse(text)
-        .filter((segment) => {
-          return segment.kind === "text";
-        })
+        .filter(propEq("kind", "text"))
         .map((segment) => {
           return segment.kind === "text" ? segment.text : "";
         })

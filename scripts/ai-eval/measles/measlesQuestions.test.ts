@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gradeNoLabelAnswer, MEASLES_QUESTIONS } from "./measlesQuestions";
 import type { EvalQueryResult } from "../runtime/EvalDatabase";
+import { propEq } from "@avandar/utils";
 
 function _createResult({
   columnNames,
@@ -27,9 +28,7 @@ function _gradeCount({
   truthCount: number;
   result: EvalQueryResult;
 }): boolean {
-  const question = MEASLES_QUESTIONS.find((candidate) => {
-    return candidate.id === questionId;
-  });
+  const question = MEASLES_QUESTIONS.find(propEq("id", questionId));
   return question!.grade({
     result,
     truth: {

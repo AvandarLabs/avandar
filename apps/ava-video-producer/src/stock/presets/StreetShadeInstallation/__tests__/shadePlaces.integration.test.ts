@@ -24,6 +24,7 @@ import {
   SHADE_INPUTS,
   shadeStage,
 } from "./shadeStage";
+import { propEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = shadeStage;
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
@@ -220,9 +221,7 @@ test("the word for the stage stands at the new strip of its site", () => {
           return label === copy[decision.stage];
         });
         zones.forEach(({ id, areaM2, existingShadeM2 }, site) => {
-          const { addedShadeM2 } = installations.find(({ zoneId }) => {
-            return zoneId === id;
-          })!;
+          const { addedShadeM2 } = installations.find(propEq("zoneId", id))!;
           const [ground] = getMarkedInk({
             markup,
             name: "data-ground",

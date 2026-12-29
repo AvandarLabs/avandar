@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupActivityByDay } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/groupActivityByDay";
+import { prop } from "@avandar/utils";
 
 describe("groupActivityByDay", () => {
   it("starts a new group whenever the local day changes, keeping order", () => {
@@ -10,9 +11,7 @@ describe("groupActivityByDay", () => {
     ]);
     expect(
       groups.map((group) => {
-        return group.entries.map((entry) => {
-          return entry.id;
-        });
+        return group.entries.map(prop("id"));
       }),
     ).toEqual([["a", "b"], ["c"]]);
   });

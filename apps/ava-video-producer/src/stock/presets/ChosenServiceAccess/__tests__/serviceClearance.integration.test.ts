@@ -13,6 +13,7 @@ import {
 } from "./servicePaint/serviceStage";
 import type { Input } from "../ChosenServiceAccess.schema";
 import type { ServiceInk } from "./servicePaint/getServiceInkFromMarkup";
+import { propEq } from "@avandar/utils";
 
 /** What a person goes on or stands in front of, and never runs into. */
 const GROUND_MARKS = [
@@ -212,9 +213,7 @@ Object.entries(JOURNEYS).forEach(([name, input]) => {
 
 test("the cleared block is parked off the staff, the doorway and the next door", () => {
   Object.values(JOURNEYS)
-    .filter(({ accessChange }) => {
-      return accessChange === "clear-entrance";
-    })
+    .filter(propEq("accessChange", "clear-entrance"))
     .forEach((input) => {
       [78, 116].forEach((frame) => {
         const ink = getInk({ input, frame });

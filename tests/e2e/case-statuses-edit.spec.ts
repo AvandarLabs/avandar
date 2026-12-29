@@ -5,7 +5,7 @@
  * records, and the member's role are seeded before sign-in. Everything the
  * user does goes through the UI.
  */
-import { makeObjectFromEntries } from "@avandar/utils";
+import { makeObjectFromEntries, prop } from "@avandar/utils";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { expect, test } from "./fixtures/e2eWithGlobalViewerMembership.fixture";
 import {
@@ -119,9 +119,7 @@ async function _expectSavedInDatabase(
     ])
     .throwOnError();
   expect(
-    movedRecords.map((record) => {
-      return record.status_id;
-    }),
+    movedRecords.map(prop("status_id")),
   ).toEqual([statusIdsByName.Escalated, statusIdsByName.Escalated]);
 }
 

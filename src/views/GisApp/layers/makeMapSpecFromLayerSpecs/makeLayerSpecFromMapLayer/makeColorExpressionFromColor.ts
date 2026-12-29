@@ -1,6 +1,7 @@
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ExpressionSpecification } from "maplibre-gl";
+import { prop } from "@avandar/utils";
 
 /** Makes color paint from flat or preclassified feature properties. */
 export function makeColorExpressionFromColor(
@@ -12,9 +13,7 @@ export function makeColorExpressionFromColor(
   const classColors =
     color.type === "graduated"
       ? color.ramp
-      : color.categories.map(({ color: categoryColor }) => {
-          return categoryColor;
-        });
+      : color.categories.map(prop("color"));
   const noDataColor = color.noData.color;
   const classPairs = classColors.flatMap((classColor, index) => {
     return [index, classColor];

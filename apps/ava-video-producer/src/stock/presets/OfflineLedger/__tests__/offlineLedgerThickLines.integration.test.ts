@@ -14,6 +14,7 @@ import { DEFAULT_INPUT, fixtures } from "../OfflineLedger.fixtures";
 import { renderLedger } from "./ledgerMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { Input } from "../OfflineLedger.schema";
+import { propEq } from "@avandar/utils";
 
 /** The stroke roles this preset reads. */
 const STROKES = ["default", "emphasis"] as const;
@@ -23,9 +24,7 @@ const CLASSIC: StockThemeExtreme = {
   themeId: "classic",
   patches: [],
 };
-const DENSE = fixtures.find(({ id }) => {
-  return id === "dense";
-})!.input;
+const DENSE = fixtures.find(propEq("id", "dense"))!.input;
 
 /** Classic at the heaviest line weight, with some widths at their most. */
 function _makeThickExtreme({

@@ -1,7 +1,7 @@
 /** Papers go one after another, and side by side, whatever the theme sets. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isDefined } from "@avandar/utils";
+import { isDefined, prop, propGt } from "@avandar/utils";
 import { FOLDED_PAPER, MOUTH_TOP } from "../ballotScene/ballotScene.constants";
 import {
   getBallotScheduleFromMotion,
@@ -103,9 +103,7 @@ function _assertPapersApart({
           [
             `f${frame}: ${other.ballot.id} is ${gap} from ${ballot.id}`,
             input.tallyArrangement,
-            input.ballots.map(({ id }) => {
-              return id;
-            }),
+            input.ballots.map(prop("id")),
           ].join(" "),
         );
       });
@@ -152,9 +150,7 @@ function _getPapersInSight(scene: Readonly<BallotScene>): Rect[] {
         : undefined;
     })
     .filter(isDefined)
-    .filter(({ height }) => {
-      return height > 0;
-    });
+    .filter(propGt("height", 0));
 }
 
 [
@@ -230,9 +226,7 @@ THEME_NAMES.forEach((themeName) => {
             frame: 100 + index,
             input,
             motion,
-          }).lanes.map(({ count }) => {
-            return count;
-          });
+          }).lanes.map(prop("count"));
         });
         const final = totals[totals.length - 1];
         const steps = totals.filter((counts, index) => {

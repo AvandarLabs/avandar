@@ -3,6 +3,7 @@ import {
   detectPii,
   isPersonalDataText,
 } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
+import { prop, propEq } from "@avandar/utils";
 
 describe("detectPii", () => {
   describe("clean cases", () => {
@@ -26,14 +27,10 @@ describe("detectPii", () => {
       expect(result.severity).toBe("critical");
       expect(result.isMedical).toBe(true);
       expect(
-        result.hits.map((h) => {
-          return h.label;
-        }),
+        result.hits.map(prop("label")),
       ).toContain("Contact");
       expect(
-        result.hits.map((h) => {
-          return h.label;
-        }),
+        result.hits.map(prop("label")),
       ).toContain("Medical");
     });
 
@@ -41,9 +38,7 @@ describe("detectPii", () => {
       const result = detectPii({ columnName: "name" });
       expect(result.severity).toBe("critical");
       expect(
-        result.hits.map((h) => {
-          return h.label;
-        }),
+        result.hits.map(prop("label")),
       ).toContain("Name");
     });
 
@@ -77,17 +72,13 @@ describe("detectPii", () => {
       const result = detectPii({ values: ["123-45-6789"] });
       expect(result.severity).toBe("critical");
       expect(
-        result.hits.map((h) => {
-          return h.label;
-        }),
+        result.hits.map(prop("label")),
       ).toContain("US SSN");
     });
 
     it("does not flag a card number that fails Luhn", () => {
       const result = detectPii({ values: ["1234567890123456"] });
-      const hasCreditCard = result.hits.some((h) => {
-        return h.label === "Credit card";
-      });
+      const hasCreditCard = result.hits.some(propEq("label", "Credit card"));
       expect(hasCreditCard).toBe(false);
     });
 
@@ -96,9 +87,7 @@ describe("detectPii", () => {
       const result = detectPii({ values: ["4111111111111111"] });
       expect(result.severity).toBe("critical");
       expect(
-        result.hits.map((h) => {
-          return h.label;
-        }),
+        result.hits.map(prop("label")),
       ).toContain("Credit card");
     });
 
@@ -110,9 +99,7 @@ describe("detectPii", () => {
       const result = detectPii({ values: ["01/15/1992"] });
       expect(result.severity).toBe("warning");
       expect(
-        result.hits.map((h) => {
-          return h.label;
-        }),
+        result.hits.map(prop("label")),
       ).toContain("Date of birth");
     });
   });

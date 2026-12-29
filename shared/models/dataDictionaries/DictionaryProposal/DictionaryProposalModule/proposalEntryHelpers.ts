@@ -4,6 +4,7 @@ import type {
   DictionaryProposalT,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
+import { prop, propEq } from "@avandar/utils";
 
 /** A listed value merged across columns, with the key it compares by. */
 type ValueSeen = ColumnProfile.Value & { key: string };
@@ -21,9 +22,7 @@ export function getColumnNames(
 ): string[] {
   return [
     ...new Set(
-      getColumns(entry).map((column) => {
-        return column.columnName;
-      }),
+      getColumns(entry).map(prop("columnName")),
     ),
   ];
 }
@@ -47,9 +46,7 @@ export function getDatasetIds(
   proposal: Readonly<DictionaryProposalT>,
 ): Dataset.Id[] {
   const datasetIds = proposal.entries.flatMap((entry) => {
-    return getColumns(entry).map((column) => {
-      return column.datasetId;
-    });
+    return getColumns(entry).map(prop("datasetId"));
   });
   return [...new Set(datasetIds)];
 }
@@ -88,9 +85,7 @@ function _addColumnValues({
     // The same spelling first, else the spelling with the most rows so far,
     // else the first by text, so the choice never rests on listing order.
     const slot =
-      candidates.find((candidate) => {
-        return candidate.value === value;
-      }) ?? _getBiggestSlot(candidates);
+      candidates.find(propEq("value", value)) ?? _getBiggestSlot(candidates);
     if (slot) {
       slot.rowCount += item.rowCount;
       takenByColumn.add(slot);
@@ -134,14 +129,10 @@ export function getNumberRange(
   }
   return {
     min: Math.min(
-      ...ranges.map((range) => {
-        return range.min;
-      }),
+      ...ranges.map(prop("min")),
     ),
     max: Math.max(
-      ...ranges.map((range) => {
-        return range.max;
-      }),
+      ...ranges.map(prop("max")),
     ),
   };
 }

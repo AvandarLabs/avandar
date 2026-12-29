@@ -12,6 +12,7 @@ import { createEtlEngine } from "@etl/EtlEngine/createEtlEngine/createEtlEngine"
 import { EtlRunOptionsError } from "@etl/EtlEngine/EtlRunOptionsError";
 import { describe, expect, it } from "vitest";
 import type { EtlScope } from "@etl/EtlEngine/EtlEngine.types";
+import { prop } from "@avandar/utils";
 
 function _twoScopes(): readonly EtlScope[] {
   return [{ key: "x" }, { key: "y" }];
@@ -91,9 +92,7 @@ describe("createEtlEngine (requested scopes and listScopes)", () => {
     );
 
     expect(
-      report.crawls.map((crawl) => {
-        return crawl.connectionsFetched;
-      }),
+      report.crawls.map(prop("connectionsFetched")),
     ).toEqual([3, 1]);
   });
 

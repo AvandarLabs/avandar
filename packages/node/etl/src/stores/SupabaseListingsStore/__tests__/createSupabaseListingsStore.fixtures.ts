@@ -8,6 +8,7 @@ import type {
   RelationColumnRow,
 } from "@etl/stores/EtlStores.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { prop } from "@avandar/utils";
 
 /** Listings table targeted by the Supabase listings-store integration tests. */
 export const LISTINGS_TABLE = "data_catalog_listings";
@@ -134,9 +135,7 @@ export async function readColumnNames(listingId: string): Promise<string[]> {
     .eq("catalog_listing_id", listingId)
     .order("display_order");
   expect(error).toBeNull();
-  return (data ?? []).map((column) => {
-    return column.column_name;
-  });
+  return (data ?? []).map(prop("column_name"));
 }
 
 /** Builds `count` distinct resource rows under one dataset id. */
@@ -186,9 +185,7 @@ export function registerFixtureCleanupHooks(): void {
         .in("api_base_url", [DRIVE, OTHER_DRIVE]),
     ]);
     expect(
-      sweeps.map(({ error }) => {
-        return error;
-      }),
+      sweeps.map(prop("error")),
     ).toEqual([null, null]);
   });
 

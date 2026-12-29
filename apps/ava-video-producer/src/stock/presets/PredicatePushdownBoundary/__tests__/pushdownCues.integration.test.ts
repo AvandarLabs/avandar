@@ -15,6 +15,7 @@ import {
   pushdownStage,
 } from "./pushdownStage";
 import type { Input } from "../PredicatePushdownBoundary.schema";
+import { prop } from "@avandar/utils";
 
 const { draw, makeElement, paintThemes, timingThemes } = pushdownStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -37,9 +38,7 @@ function _getValues({
 }
 
 function _getWords(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 /** The box around everything painted under one mark, or undefined. */

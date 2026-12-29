@@ -2,6 +2,7 @@ import {
   getPeopleFromMarkup,
   type PaintedPerson,
 } from "../../../primitives/PersonGlyph/__tests__/getPeopleFromMarkup";
+import { valNotEq } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 
@@ -88,9 +89,7 @@ function _joinStrokes({
     : [...joined].reverse();
   return _joinStrokes({
     line: [...line, ...onward],
-    strokes: strokes.filter((stroke) => {
-      return stroke !== joined;
-    }),
+    strokes: strokes.filter(valNotEq(joined)),
   });
 }
 

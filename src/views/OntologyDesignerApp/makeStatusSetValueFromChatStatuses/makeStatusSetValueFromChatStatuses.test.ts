@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { makeStatusSetValueFromChatStatuses } from "@/views/OntologyDesignerApp/makeStatusSetValueFromChatStatuses/makeStatusSetValueFromChatStatuses";
 import type { ChatCaseStatus } from "$/types/chat.types";
+import { prop } from "@avandar/utils";
 
 const WORKFLOW: ChatCaseStatus[] = [
   { name: "Suspected", description: "Reported, not tested.", color: "#fab005" },
@@ -49,9 +50,7 @@ describe("makeStatusSetValueFromChatStatuses", () => {
       defaultStatusName: undefined,
     });
 
-    const ids = value.statuses.map((status) => {
-      return status.id;
-    });
+    const ids = value.statuses.map(prop("id"));
     expect(new Set(ids).size).toBe(2);
   });
 
@@ -59,9 +58,7 @@ describe("makeStatusSetValueFromChatStatuses", () => {
     const value = makeStatusSetValueFromChatStatuses({});
 
     expect(
-      value.statuses.map((status) => {
-        return status.name;
-      }),
+      value.statuses.map(prop("name")),
     ).toEqual(["Active", "Inactive"]);
     expect(value.defaultStatusId).toBe(value.statuses[0]?.id);
   });

@@ -1,6 +1,7 @@
 import { useCombobox } from "@mantine/core";
 import { useState } from "react";
 import type { ComboboxStore } from "@mantine/core";
+import { valNotEq } from "@avandar/utils";
 
 function _normalize(value: string): string {
   return value.trim().toLowerCase();
@@ -57,9 +58,7 @@ export function useValuesFieldState(
     },
     removeValue: (removedValue) => {
       onChange(
-        value.filter((existing) => {
-          return existing !== removedValue;
-        }),
+        value.filter(valNotEq(removedValue)),
       );
     },
   };

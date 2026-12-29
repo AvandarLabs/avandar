@@ -14,6 +14,7 @@ import type {
   ConceptFormType,
   ConceptFormValues,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import { propEq } from "@avandar/utils";
 
 /** A text column of the Deaths dataset. */
 function _makeColumn(name: string): DatasetColumn.T {
@@ -166,9 +167,7 @@ describe("DatasetColumnAttributesBlock", () => {
     function _getFieldId(fieldName: string): ConceptAttribute.Id {
       const field = conceptForm
         .getValues()
-        .datasetColumnAttributes.find((attribute) => {
-          return attribute.name === fieldName;
-        });
+        .datasetColumnAttributes.find(propEq("name", fieldName));
       return field!.id;
     }
 
@@ -204,9 +203,7 @@ describe("DatasetColumnAttributesBlock", () => {
       fireEvent.click(screen.getByRole("radio", { name: "Every value" }));
       const districtIdx = conceptForm
         .getValues()
-        .datasetColumnAttributes.findIndex((attribute) => {
-          return attribute.name === "district";
-        });
+        .datasetColumnAttributes.findIndex(propEq("name", "district"));
       expect(
         conceptForm.getValues().datasetColumnAttributes[districtIdx]?.isArray,
       ).toBe(true);
@@ -225,9 +222,7 @@ describe("DatasetColumnAttributesBlock", () => {
       fireEvent.click(screen.getByRole("radio", { name: "Per period" }));
       const districtIdx = conceptForm
         .getValues()
-        .datasetColumnAttributes.findIndex((attribute) => {
-          return attribute.name === "district";
-        });
+        .datasetColumnAttributes.findIndex(propEq("name", "district"));
       act(() => {
         conceptForm.setFieldValue(
           `datasetColumnAttributes.${districtIdx}.mappings.datasetColumn.bucketColumnId`,
@@ -258,9 +253,7 @@ describe("DatasetColumnAttributesBlock", () => {
 
       expect(screen.getByRole("radio", { name: "One value" })).toBeChecked();
       expect(
-        conceptForm.getValues().datasetColumnAttributes.find((attribute) => {
-          return attribute.name === "district";
-        })?.isArray,
+        conceptForm.getValues().datasetColumnAttributes.find(propEq("name", "district"))?.isArray,
       ).toBe(false);
     });
 

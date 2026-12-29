@@ -1,5 +1,5 @@
 import { Modal } from "@avandar/ui";
-import { where } from "@avandar/utils";
+import { where, valNotEq, prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Stack } from "@mantine/core";
 import { useMemo, useState } from "react";
@@ -82,9 +82,7 @@ function usePickedIds(): {
   const toggle = (datasetId: Dataset.Id): void => {
     setPickedIds((current) => {
       return current.includes(datasetId)
-        ? current.filter((id) => {
-            return id !== datasetId;
-          })
+        ? current.filter(valNotEq(datasetId))
         : [...current, datasetId];
     });
   };
@@ -100,9 +98,7 @@ function usePickedIds(): {
 /** The ids of every dataset the crosswalk already holds. */
 function useInCrosswalkIds(draft: CrosswalkDraft.T): readonly Dataset.Id[] {
   return useMemo(() => {
-    return draft.layouts.flatMap((layout) => {
-      return layout.datasetIds;
-    });
+    return draft.layouts.flatMap(prop("datasetIds"));
   }, [draft.layouts]);
 }
 

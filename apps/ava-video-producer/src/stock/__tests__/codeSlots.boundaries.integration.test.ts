@@ -12,6 +12,7 @@ import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/ge
 import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
 import { getCodeSource } from "./codeSlots.fixtures";
 import type { StockRequest } from "../contracts/StockContract.types";
+import { propEq } from "@avandar/utils";
 
 test("code structural validation retains joined original UTF16 limits and highlight references", () => {
   const schema = stockContracts["code-focus"].inputSchema;
@@ -147,9 +148,7 @@ test("Code Focus keeps color ownership, source offsets and positions across a sp
 
 test("Classic Scan Lines uses the frozen Courier budget even with an Arial field role", () => {
   const preset = "scan-lines";
-  const budget = legacyTextBudgets.find((row) => {
-    return row.preset === preset;
-  });
+  const budget = legacyTextBudgets.find(propEq("preset", preset));
   assert.ok(budget);
   assert.deepEqual(budget.paths, ["fields.*"]);
   const input = stockContracts[preset].defaultInput;

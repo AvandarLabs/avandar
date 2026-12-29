@@ -5,6 +5,7 @@ import { getCategoricalColumnsFromLayer } from "@/views/GisApp/panels/LayerInspe
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ComboboxData } from "@mantine/core";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   layer: MapLayer.T;
@@ -57,9 +58,7 @@ export function CategoricalColumnSelect({
       // Not `onChange`, which stays silent when the shown option is picked.
       // Picking a suggested column confirms it, so that must be reported.
       onOptionSubmit={(nextColumnId) => {
-        const column = allColumns.find((candidate) => {
-          return candidate.id === nextColumnId;
-        });
+        const column = allColumns.find(propEq("id", nextColumnId));
         if (column) {
           onColumnChange(column);
         }

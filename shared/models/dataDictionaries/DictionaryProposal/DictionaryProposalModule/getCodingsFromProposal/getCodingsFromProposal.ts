@@ -6,6 +6,7 @@ import type {
   DictionaryProposalEntry,
   DictionaryProposalT,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
+import { prop } from "@avandar/utils";
 
 /** Two sets of codes are one coding when this share of the smaller overlaps. */
 const MIN_CODING_OVERLAP = 0.5;
@@ -178,9 +179,7 @@ function _makeCodeList(
   const base = _getBaseName({ builder, entryNames });
   const codes = sortedValues
     .slice(0, CODES_IN_NAME)
-    .map((item) => {
-      return item.value;
-    })
+    .map(prop("value"))
     .join("/");
   const more = sortedValues.length > CODES_IN_NAME ? "/..." : "";
   return {

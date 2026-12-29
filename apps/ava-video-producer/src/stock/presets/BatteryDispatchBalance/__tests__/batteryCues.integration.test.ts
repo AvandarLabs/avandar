@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { drawBattery, getQuarterFrames } from "./batteryStage";
 import { readBatteryFrame, type BatteryFrame } from "./readBatteryFrame";
+import { propEq, prop } from "@avandar/utils";
 
 function _read(frame: number): BatteryFrame {
   return readBatteryFrame(drawBattery({ frame }));
@@ -100,19 +101,13 @@ test("the whole account is written at f113 and not a frame before", () => {
 test("the two stored amounts are told apart as Initial and Final", () => {
   const { texts } = _read(150);
   const [initial, final] = ["Initial", "Final"].map((qualifier) => {
-    const drawn = texts.filter(({ label }) => {
-      return label === qualifier;
-    });
+    const drawn = texts.filter(propEq("label", qualifier));
     assert.equal(drawn.length, 1, qualifier);
     return drawn[0];
   });
-  const stored = texts.filter(({ label }) => {
-    return label === "Stored energy";
-  });
+  const stored = texts.filter(propEq("label", "Stored energy"));
   assert.deepEqual(
-    stored.map(({ left }) => {
-      return left;
-    }),
+    stored.map(prop("left")),
     [initial.left, final.left],
   );
   stored.forEach((label, index) => {

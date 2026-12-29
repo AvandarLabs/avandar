@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
@@ -70,9 +70,7 @@ function _assertFragmentReferencesResolveOnce({
 }>): void {
   [...markup.matchAll(/url\(#([^)]+)\)/g)].forEach(([, reference]) => {
     return assert.equal(
-      fragmentIds.filter((id) => {
-        return id === reference;
-      }).length,
+      fragmentIds.filter(valEq(reference)).length,
       1,
     );
   });

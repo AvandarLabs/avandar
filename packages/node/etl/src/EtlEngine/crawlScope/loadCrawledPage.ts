@@ -1,4 +1,4 @@
-import { promiseMapSequential } from "@avandar/utils";
+import { promiseMapSequential, prop } from "@avandar/utils";
 import { loadRelationsPage } from "@etl/EtlEngine/loadRelationsPage/loadRelationsPage";
 import { selectPageConnections } from "@etl/EtlEngine/selectPageConnections/selectPageConnections";
 import type {
@@ -32,9 +32,7 @@ function _assertRelationsNotNewer<
   }
   const connectionTime = getConnectionTimestamp(options.connection);
   const newerUpdate = options.relations
-    .map((relation) => {
-      return relation.sourceUpdatedAt;
-    })
+    .map(prop("sourceUpdatedAt"))
     .find((updatedAt) => {
       return (
         updatedAt !== undefined &&

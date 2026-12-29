@@ -43,9 +43,7 @@ function _getOwnerDisplayName(
   const { ownerId, members, userById, i18n } = options;
   return (
     userById[ownerId] ??
-    members?.find((member) => {
-      return member.userId === ownerId;
-    })?.email ??
+    members?.find(propEq("userId", ownerId))?.email ??
     i18n._(msg`Unknown user`)
   );
 }

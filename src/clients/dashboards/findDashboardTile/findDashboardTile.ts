@@ -1,4 +1,4 @@
-import { isPlainObject, isString, traverse } from "@avandar/utils";
+import { isPlainObject, isString, traverse, valEq, propEq } from "@avandar/utils";
 import { VizTypes } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 
@@ -33,9 +33,7 @@ function _readVizType(vizType: unknown): AvaVizConfig.Type | undefined {
   if (vizType === "plugin") {
     return "plugin";
   }
-  return VizTypes.find((knownType) => {
-    return knownType === vizType;
-  });
+  return VizTypes.find(valEq(vizType));
 }
 
 /** A DataViz block found in a dashboard config, with its raw props. */
@@ -88,9 +86,7 @@ export function findDashboardTile(
   dashboardConfig: unknown,
   tileId: string,
 ): DashboardTileSummary | undefined {
-  return _collectTiles(dashboardConfig).find((tile) => {
-    return tile.id === tileId;
-  });
+  return _collectTiles(dashboardConfig).find(propEq("id", tileId));
 }
 
 /**

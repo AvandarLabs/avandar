@@ -6,6 +6,7 @@ import { useChatContextSearch } from "@/components/ChatPanel/ChatThread/ChatCont
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { GadgetSearchResult } from "@/clients/gadgets/searchGadgets/searchGadgets";
 import type { ComboboxStore } from "@mantine/core";
+import { prop } from "@avandar/utils";
 
 /** Public type for picker listing. */
 export type PickerListing = {
@@ -50,9 +51,7 @@ function _buildListing(
   });
   const listedRefs = [
     ...pageRefs,
-    ...results.map((result) => {
-      return result.ref;
-    }),
+    ...results.map(prop("ref")),
   ];
   const refsByKey = new Map(
     listedRefs.map((ref) => {

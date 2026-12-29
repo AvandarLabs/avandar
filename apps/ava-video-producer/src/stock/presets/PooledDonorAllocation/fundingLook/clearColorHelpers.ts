@@ -1,5 +1,6 @@
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
 import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
+import { valGte } from "@avandar/utils";
 
 /** What stands out enough, as WCAG 2 contrast ratios. */
 export const LEAST_CONTRAST = {
@@ -61,9 +62,7 @@ export function getClearColor({
   const contrasts = mixes.map((mix) => {
     return getLeastContrast({ color: mix, grounds });
   });
-  const clear = contrasts.findIndex((contrast) => {
-    return contrast >= least;
-  });
+  const clear = contrasts.findIndex(valGte(least));
   return mixes[
     clear === -1 ? contrasts.indexOf(Math.max(...contrasts)) : clear
   ];

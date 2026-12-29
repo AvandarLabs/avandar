@@ -15,6 +15,7 @@ import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStoc
 import { getLiteralDataTextSlot } from "../primitives/LiteralDataText/getLiteralDataTextSlot";
 import { literalSlot, literalSource } from "./literalDataText.fixtures";
 import type { TextStyle } from "../../textMetrics/textMetrics.types";
+import { prop, propEq } from "@avandar/utils";
 
 test("literal representation keeps extended graphemes atomic and maps every ECMAScript whitespace marker", () => {
   const value = "é👩‍🔬 ́\r\n\t\v\f\u0085       　﻿";
@@ -34,9 +35,7 @@ test("literal representation keeps extended graphemes atomic and maps every ECMA
   assert.equal(
     segments
       .slice(5)
-      .map(({ text }) => {
-        return text;
-      })
+      .map(prop("text"))
       .join(""),
     "␣␣\u0085␣␣␣␣␣␣␣␣␣",
   );
@@ -44,9 +43,7 @@ test("literal representation keeps extended graphemes atomic and maps every ECMA
 
 test("every admitted primary weight closes the complete literal marker repertoire without implicit fallback", () => {
   CuratedFontInstances.all
-    .filter(({ role }) => {
-      return role === "primary";
-    })
+    .filter(propEq("role", "primary"))
     .forEach((instance) => {
       const style: TextStyle = {
         profile: "generic",
@@ -193,9 +190,7 @@ test("literal slot helper stays Node-only and preserves caller geometry and role
   );
   assert.deepEqual(
     Object.values(bundled.metafile!.inputs)
-      .flatMap(({ imports }) => {
-        return imports;
-      })
+      .flatMap(prop("imports"))
       .filter(({ external, path }) => {
         return (
           external && /^(react|react-dom|remotion|@remotion)(\/|$)/.test(path)

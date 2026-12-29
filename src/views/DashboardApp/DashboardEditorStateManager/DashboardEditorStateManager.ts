@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
 import { hasBlockIdInDocument } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/inspectDocumentForMapCardHelpers";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
@@ -158,9 +158,7 @@ function _mergePendingBlocks(options: {
       content.push(pending.block);
     }
   });
-  const appliedPendingIds = options.pendingBlocks.map((pending) => {
-    return pending.pendingId;
-  });
+  const appliedPendingIds = options.pendingBlocks.map(prop("pendingId"));
   return { content, appliedPendingIds };
 }
 

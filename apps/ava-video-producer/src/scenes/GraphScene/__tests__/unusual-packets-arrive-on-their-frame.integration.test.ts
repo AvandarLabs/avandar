@@ -16,6 +16,7 @@ import {
 import { makeGraphPlan, mapEdges } from "./ringedGraphPlans.fixtures";
 import type { Storyboard } from "../../../storyboard/schema/schema";
 import type { GraphEdge } from "../../scenes.types";
+import { prop } from "@avandar/utils";
 
 /** The study with the packets of its first edge only. */
 function _makePlan(packets: GraphEdge["packets"]): Storyboard {
@@ -27,9 +28,7 @@ function _makePlan(packets: GraphEdge["packets"]): Storyboard {
 }
 
 function _getKeys(root: Element): Array<string | undefined> {
-  return getPackets(root).map(({ key }) => {
-    return key;
-  });
+  return getPackets(root).map(prop("key"));
 }
 
 test("a packet of one frame is seen between its frames and arrives on the next", () => {

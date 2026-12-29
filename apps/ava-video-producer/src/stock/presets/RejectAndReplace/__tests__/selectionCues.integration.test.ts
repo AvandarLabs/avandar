@@ -1,7 +1,7 @@
 /** Nothing before its cue, one of each label, and the theme's own sizes. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { DEFAULT_INPUT } from "../RejectAndReplace.fixtures";
@@ -47,9 +47,7 @@ themeNames.forEach((themeName) => {
     test(`no label is ever painted twice under ${themeName}`, () => {
       getQuarterFrames({ from: 12, to: 150 }).forEach((frame) => {
         const { texts } = readFrame({ frame, input: DEFAULT_INPUT, themeName });
-        const labels = texts.map(({ label }) => {
-          return label;
-        });
+        const labels = texts.map(prop("label"));
         assert.equal(new Set(labels).size, labels.length, `f${frame}`);
       });
     });

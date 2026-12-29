@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { promiseMapSequential } from "@avandar/utils";
+import { promiseMapSequential, prop } from "@avandar/utils";
 import { buildListingRowFromRelation } from "@etl/EtlEngine/buildListingRowFromRelation/buildListingRowFromRelation";
 import { isListingRowUnchanged } from "@etl/EtlEngine/isListingRowUnchanged/isListingRowUnchanged";
 import {
@@ -286,9 +286,7 @@ export async function loadRelationsPage(options: {
   _throwOnRepeatedListingKey(relationsWithRows);
   const storedByKey = await context.metrics.time("loadReadMs", () => {
     return _readStoredRowsByKey({
-      rows: relationsWithRows.map(({ row }) => {
-        return row;
-      }),
+      rows: relationsWithRows.map(prop("row")),
       listings: context.stores.listings,
       writeThrottle: context.writeThrottle,
     });

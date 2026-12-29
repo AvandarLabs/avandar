@@ -7,6 +7,7 @@ import type {
   CkanDiscoveryClient,
 } from "$/connectors/open-data/CkanDiscoveryClient/CkanDiscoveryClient.types";
 import type { EtlRunWindow } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 
 const DRIVE = {
   baseUrl: "https://data.humdata.org",
@@ -142,9 +143,7 @@ async function _collect({
 }
 
 function _names(pages: readonly CkanPackage[][]): string[] {
-  return pages.flat().map((dataset) => {
-    return dataset.name;
-  });
+  return pages.flat().map(prop("name"));
 }
 
 function _silenceWarnings() {

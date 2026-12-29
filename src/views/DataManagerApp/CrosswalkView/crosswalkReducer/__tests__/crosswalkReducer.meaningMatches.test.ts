@@ -14,6 +14,7 @@ import { crosswalkReducer } from "@/views/DataManagerApp/CrosswalkView/crosswalk
 import { withLayoutMappings } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/prefillCrosswalkLayout";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { CrosswalkState } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
+import { valNotEq } from "@avandar/utils";
 
 /** `state` with a column's fill removed from a layout, status refreshed. */
 function _withoutFill({
@@ -150,9 +151,7 @@ describe("crosswalkReducer: meaning_matches_found", () => {
           return layout.id === kingsId
             ? {
                 ...layout,
-                columnNames: layout.columnNames.filter((name) => {
-                  return name !== "GENDER";
-                }),
+                columnNames: layout.columnNames.filter(valNotEq("GENDER")),
               }
             : layout;
         }),

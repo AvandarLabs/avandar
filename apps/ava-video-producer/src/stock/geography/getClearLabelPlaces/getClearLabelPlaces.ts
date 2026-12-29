@@ -1,3 +1,5 @@
+import { prop } from "@avandar/utils";
+
 type Point = { x: number; y: number };
 type Line = readonly [Readonly<Point>, Readonly<Point>];
 type Box = { left: number; top: number; right: number; bottom: number };
@@ -201,7 +203,5 @@ export function getClearLabelPlaces(
       const isClear = cover === 0;
       return [...placed, { label, place: { x, y, reach, isClear } }];
     }, [])
-    .map(({ place }) => {
-      return place;
-    });
+    .map(prop("place"));
 }

@@ -21,6 +21,7 @@ import {
   nearestStage,
 } from "./nearestStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
+import { valNotEq } from "@avandar/utils";
 
 const { drawShot, getMarkedBox, getMarkedInk, getTheme, paintThemes } =
   nearestStage;
@@ -243,9 +244,7 @@ test("every word is readable in any theme", () => {
 });
 
 test("the chosen name stands out and the other one never does", () => {
-  INK_THEMES.filter((themeName) => {
-    return themeName !== "clear-colors";
-  }).forEach((themeName) => {
+  INK_THEMES.filter(valNotEq("clear-colors")).forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     const getOutline = ({
       id,

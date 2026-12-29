@@ -44,9 +44,7 @@ test("wrapped text that fits returns its measured lines", () => {
   assert.equal(fitted?.profile, "generic");
   if (fitted?.profile === "generic") {
     assert.deepEqual(
-      fitted.layout.lines.map(({ text }) => {
-        return text;
-      }),
+      fitted.layout.lines.map(prop("text")),
       ["Hello", "world"],
     );
   }

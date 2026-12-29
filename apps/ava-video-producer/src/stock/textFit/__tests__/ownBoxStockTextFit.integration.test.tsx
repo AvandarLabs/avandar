@@ -19,6 +19,7 @@ import {
   getSourceWithThemePatch,
 } from "./ownBoxStockTextFitTestHelpers";
 import type { StockRequest } from "../../contracts/StockContract.types";
+import { propEq } from "@avandar/utils";
 
 const library = BUILT_IN_VIDEO_THEMES;
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
@@ -70,9 +71,7 @@ test("Decision Fork rejects canvas overflow in the selection label", () => {
 });
 test("Classic Decision Fork admits and draws the dense outcome under the sentinel theme", () => {
   const preset = "decision-fork";
-  const denseFixture = stockContracts[preset].fixtures.find(({ id }) => {
-    return id === "dense";
-  });
+  const denseFixture = stockContracts[preset].fixtures.find(propEq("id", "dense"));
   assert.ok(denseFixture);
   const request = { preset, input: denseFixture.input } as const;
   const theme = VideoThemeSnapshots.fromLibrary({
@@ -132,9 +131,7 @@ test("Figtree Decision Fork rejects an outcome over its card's line budget", () 
   });
   const report = getStockRequestTextFitReport({ request, theme });
   assert.equal(report.ok, false);
-  const issue = report.issues.find(({ slotId }) => {
-    return slotId === "branches.0.outcome";
-  });
+  const issue = report.issues.find(propEq("slotId", "branches.0.outcome"));
   assert.ok(issue, JSON.stringify(report.issues));
   assert.equal(issue.reason, "line-overflow");
   assert.deepEqual(issue.fieldPath, ["input", "branches", 0, "outcome"]);
@@ -293,9 +290,7 @@ test("curated Bar Race checks value positions between the default sample frames"
 });
 test("capability legend overflow fails preflight and direct drawing", () => {
   const preset = "capability-matrix";
-  const input = stockContracts[preset].fixtures.find(({ id }) => {
-    return id === "minimum";
-  })!.input;
+  const input = stockContracts[preset].fixtures.find(propEq("id", "minimum"))!.input;
   const request = {
     preset,
     input: {

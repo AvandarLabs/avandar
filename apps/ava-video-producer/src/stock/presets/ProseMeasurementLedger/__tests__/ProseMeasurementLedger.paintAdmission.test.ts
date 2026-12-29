@@ -8,6 +8,7 @@ import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitRep
 import { DEFAULT_INPUT } from "../ProseMeasurementLedger.fixtures";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../../../contracts/StockContract.types";
+import { propEq } from "@avandar/utils";
 
 const REQUEST = {
   preset: "prose-measurement-ledger",
@@ -74,9 +75,7 @@ function _assertCuratedRejection({
     overrideIds: [],
   });
   const published = getStockRequestTextFitReport({ request, theme });
-  const publishedIssue = published.issues.find((issue) => {
-    return issue.slotId === slotId;
-  });
+  const publishedIssue = published.issues.find(propEq("slotId", slotId));
   assert.equal(published.ok, false);
   assert.equal(publishedIssue?.reason, "unsupported-geometry");
   assert.deepEqual(publishedIssue.fieldPath, ["input", ...fieldPath]);
@@ -85,9 +84,7 @@ function _assertCuratedRejection({
     outerSource,
     frames: [frame],
   });
-  const exactIssue = exact.issues.find((issue) => {
-    return issue.slotId === slotId;
-  });
+  const exactIssue = exact.issues.find(propEq("slotId", slotId));
   assert.equal(exactIssue?.reason, "unsupported-geometry");
   assert.equal(exactIssue.field, themeField);
   assert.deepEqual(exactIssue.fieldPath, fieldPath);

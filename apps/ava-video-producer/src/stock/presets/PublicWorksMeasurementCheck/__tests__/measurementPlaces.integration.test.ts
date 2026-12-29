@@ -20,6 +20,7 @@ import {
   measurementStage,
 } from "./measurementStage";
 import type { Input } from "../PublicWorksMeasurementCheck.schema";
+import { prop } from "@avandar/utils";
 
 const { drawShot, getMarkedBox, getMarkedInk, getTheme, paintThemes } =
   measurementStage;
@@ -175,9 +176,7 @@ test("the described beats follow each other and name the real cues", () => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
   assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
+    beats.map(prop("startFrame")),
     [0, 36, 108, 123],
   );
 });

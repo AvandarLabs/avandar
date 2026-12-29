@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import {
@@ -133,9 +133,7 @@ export function getLanesFromMarkup(markup: string): Lane[] {
         return Math.abs(x - VALUE.x) < 0.5;
       })
       .map(prop("label"));
-    const isRounded = line.some(({ label }) => {
-      return label === "≈";
-    });
+    const isRounded = line.some(propEq("label", "≈"));
     return {
       id,
       y,

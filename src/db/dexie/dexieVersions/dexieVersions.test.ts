@@ -6,6 +6,7 @@ import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
 } from "./dexieVersions";
+import { prop } from "@avandar/utils";
 
 const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
 
@@ -259,9 +260,7 @@ describe("AvaDexie v10 schema", () => {
 
     expect(
       db.tables
-        .map(({ name }) => {
-          return name;
-        })
+        .map(prop("name"))
         .sort(),
     ).toEqual([...Object.keys(v10Schemas), "meta"].sort());
 
@@ -271,9 +270,7 @@ describe("AvaDexie v10 schema", () => {
 
         expect(table.schema.primKey.name).toBe(primaryKey);
         expect(
-          table.schema.indexes.map(({ name }) => {
-            return name;
-          }),
+          table.schema.indexes.map(prop("name")),
         ).toEqual(indexes);
       },
     );

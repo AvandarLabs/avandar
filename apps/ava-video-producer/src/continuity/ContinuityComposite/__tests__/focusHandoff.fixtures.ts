@@ -16,6 +16,7 @@ import type {
   VideoThemeSource,
 } from "../../../videoTheme/videoTheme.types";
 import type { ContinuityPlan } from "../../continuitySchema/continuitySchema";
+import { prop } from "@avandar/utils";
 
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { storyboardSchema } = await import("../../../storyboard/schema/schema");
@@ -310,16 +311,12 @@ export function getPointerSweep({
   const reached = keys.slice(Math.max(0, first - 1), last + 1);
   const [left, right] = [Math.min, Math.max].map((pick) => {
     return pick(
-      ...reached.map(({ x }) => {
-        return x;
-      }),
+      ...reached.map(prop("x")),
     );
   });
   const [top, bottom] = [Math.min, Math.max].map((pick) => {
     return pick(
-      ...reached.map(({ y }) => {
-        return y;
-      }),
+      ...reached.map(prop("y")),
     );
   });
   return {

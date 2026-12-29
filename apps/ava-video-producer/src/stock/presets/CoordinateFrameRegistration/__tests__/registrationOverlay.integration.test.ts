@@ -16,6 +16,7 @@ import {
   type OverlayLine,
 } from "./registrationStage";
 import type { Input } from "../CoordinateFrameRegistration.schema";
+import { propEq, valGte } from "@avandar/utils";
 
 const { draw, timingThemes } = registrationStage;
 
@@ -73,12 +74,8 @@ test("forty across and twenty down of B stand on twenty of A on f73", () => {
   assert.ok(Math.abs(places.get("x:40")! - 20) < 1e-6);
   assert.ok(Math.abs(places.get("y:20")! - 20) < 1e-6);
   const numbers = getTaggedTexts({ markup, name: "data-overlay-number" });
-  const across = numbers.find(({ tag }) => {
-    return tag === "x:40";
-  })!;
-  const down = numbers.find(({ tag }) => {
-    return tag === "y:20";
-  })!;
+  const across = numbers.find(propEq("tag", "x:40"))!;
+  const down = numbers.find(propEq("tag", "y:20"))!;
   assert.deepEqual([across.label, down.label], ["40", "20"]);
   assert.ok(Math.abs(across.x - (GRID_BOXES.source.left + 20 * UNIT)) < 1e-6);
   // The middle of the digits is on the line.
@@ -139,9 +136,7 @@ test("the second grid sets out as if both had the same numbers and never turns b
             return (place - places[index]) * way;
           });
           assert.ok(
-            steps.every((step) => {
-              return step >= -1e-6;
-            }),
+            steps.every(valGte(-1e-6)),
             `${where} ${axis}:${value} runs back`,
           );
         });

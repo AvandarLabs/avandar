@@ -55,6 +55,7 @@ import type { EvalHarness } from "./harnesses/EvalHarness";
 import type { PiEvalDefaultPage } from "./harnesses/pi/piEvalConfigs";
 import type { EvalQueryResult } from "./runtime/EvalDatabase";
 import type { GradedAnswer } from "./runtime/gradeEvalAnswer";
+import { valNotEq } from "@avandar/utils";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
 
@@ -144,9 +145,7 @@ async function _runAll({
 
 function _parseOptions() {
   const { values } = parseArgs({
-    args: process.argv.slice(2).filter((arg) => {
-      return arg !== "--";
-    }),
+    args: process.argv.slice(2).filter(valNotEq("--")),
     options: {
       harness: { type: "string", default: "baseline" },
       model: { type: "string", default: "anthropic/claude-sonnet-5" },

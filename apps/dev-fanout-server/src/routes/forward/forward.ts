@@ -1,4 +1,4 @@
-import { isArray, isDefined, objectValuesMap } from "@avandar/utils";
+import { isArray, isDefined, objectValuesMap, prop } from "@avandar/utils";
 import { NgrokDevUrlsManager } from "@fanout-server/NgrokDevUrlsManager";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
@@ -250,9 +250,7 @@ export async function onFanoutRequest(
 
     return await reply.send({
       received: true,
-      results: executions.map((execution) => {
-        return execution.result;
-      }),
+      results: executions.map(prop("result")),
     });
   } catch (error: unknown) {
     const message: string =

@@ -30,6 +30,7 @@ import {
   OBSERVATION_INPUTS,
   observationStage,
 } from "./observationStage";
+import { prop, propEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = observationStage;
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
@@ -167,9 +168,7 @@ test("a ring with its number stays in its cell, clear of the words", () => {
           return isOverlapping(word, ring);
         });
         assert.deepEqual(
-          inside.map(({ label }) => {
-            return label;
-          }),
+          inside.map(prop("label")),
           [String(index + 1)],
           where,
         );
@@ -253,13 +252,9 @@ test("an area stands next to its own name and far from the next key", () => {
     const words = getWordsFromMarkup(markup);
     const keys = getMarkedInk({ markup, name: "data-key" });
     const nextKeyLeft = Math.max(
-      ...keys.map(({ left }) => {
-        return left;
-      }),
+      ...keys.map(prop("left")),
     );
-    const [amount] = words.filter(({ label }) => {
-      return label === "4";
-    });
+    const [amount] = words.filter(propEq("label", "4"));
     const unit = words
       .filter(({ label }) => {
         return label === copy.areaUnit;
@@ -275,9 +270,7 @@ test("an area stands next to its own name and far from the next key", () => {
             left < amount.left && top > 410 && copy.observed.includes(label)
           );
         })
-        .map(({ right }) => {
-          return right;
-        }),
+        .map(prop("right")),
     );
     const gap = amount.left - nameRight;
     assert.ok(gap > 0 && gap < 30, `${themeName} ${gap}`);

@@ -1,4 +1,5 @@
 import { EtlTransientStoreError } from "@etl/stores/EtlTransientStoreError";
+import { valNotEq } from "@avandar/utils";
 
 /** The fields of a Supabase error the message is built from. */
 export type SupabaseErrorLike = Readonly<{
@@ -98,9 +99,7 @@ export function throwOnSupabaseError(options: {
     error.code ? `code ${error.code}` : "",
     error.details ? `details: ${error.details}` : "",
     error.hint ? `hint: ${error.hint}` : "",
-  ].filter((extra) => {
-    return extra !== "";
-  });
+  ].filter(valNotEq(""));
   const suffix = extras.length === 0 ? "" : ` (${extras.join("; ")})`;
   const message = `Supabase failed ${options.action}: ${_summarizeMessage({ message: error.message, status })}${suffix}`;
   const code = error.code === "" ? undefined : error.code;

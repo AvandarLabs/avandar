@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Copy } from "./thesisCases.fixtures";
 import type { Ink, Row } from "./thesisInk.fixtures";
+import { prop } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const {
   BUILT_IN_THEME_IDS,
@@ -66,9 +67,7 @@ test("no word of a long statement is lost", () => {
     const scene = makeThesisScene({ content, beat });
     scene.plan.beats.forEach(({ content: drawn }, index) => {
       assert.ok(drawn.kind === "thesis");
-      const words = readFinished(scene)[index].rows.map(({ text }) => {
-        return text;
-      });
+      const words = readFinished(scene)[index].rows.map(prop("text"));
       assert.equal(
         words.join("").replaceAll(" ", ""),
         [...drawn.lines, drawn.emphasis].join("").replaceAll(" ", ""),
@@ -80,9 +79,7 @@ test("no word of a long statement is lost", () => {
 test("text that fits keeps the theme's size, and longer text gets smaller", () => {
   const read = (copy: Readonly<Copy>) => {
     const scene = makeThesisScene(copy);
-    return readFinished(scene)[0].rows.map(({ fontSize }) => {
-      return fontSize;
-    });
+    return readFinished(scene)[0].rows.map(prop("fontSize"));
   };
   const [study, long, four, longest] = COPIES.map(read);
   assert.deepEqual([...new Set(study)], [30, 63]);
@@ -96,9 +93,7 @@ test("every row of a long takeaway gets its line, one after the other", () => {
   const scene = makeThesisScene({ content: { emphasis: LONGEST } });
   const read = (frame: number) => {
     const [statement] = readStatements(drawThesisMarkup({ scene, frame }));
-    return statement.marks.map(({ progress }) => {
-      return progress;
-    });
+    return statement.marks.map(prop("progress"));
   };
   const numRows = read(150).length;
   assert.ok(numRows === 2 || numRows === 3, `${numRows} rows`);
@@ -127,9 +122,7 @@ test("the roughest line strays no farther than it is thick", () => {
       ],
     });
     readFinished(scene)
-      .flatMap(({ rows }) => {
-        return rows;
-      })
+      .flatMap(prop("rows"))
       .forEach((row) => {
         if (!row.mark) {
           return;

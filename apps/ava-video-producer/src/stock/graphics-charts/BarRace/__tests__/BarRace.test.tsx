@@ -9,6 +9,7 @@ import {
   getPaintedOpacity,
   renderBarRace,
 } from "./barRaceMarkup";
+import { prop, propEq } from "@avandar/utils";
 
 /** From the frame the bars appear on to the last one before the loop fades. */
 const SHOWN_FRAMES = getFrames({ from: 12, to: 167 });
@@ -31,9 +32,7 @@ function _getValues(root: Element): number[] {
 /** What stands in the one place that names the period. */
 function _getPeriods(root: Element): Array<string | null> {
   return [...root.querySelectorAll(`text[x="896"][y="580"]`)].map(
-    ({ textContent }) => {
-      return textContent;
-    },
+    prop("textContent"),
   );
 }
 
@@ -46,9 +45,7 @@ function _getPeriods(root: Element): Array<string | null> {
       const values = _getValues(root).map((value) => {
         return String(Math.round(value));
       });
-      const names = input.bars.map(({ label }) => {
-        return label;
-      });
+      const names = input.bars.map(prop("label"));
       return [...names, ...values]
         .filter((text) => {
           return !texts.includes(text);
@@ -63,9 +60,7 @@ function _getPeriods(root: Element): Array<string | null> {
 
 test("both periods read as the input gives them", () => {
   const getCallouts = (frame: number) => {
-    return getCalloutTexts(renderBarRace({ frame })).map(({ text }) => {
-      return text;
-    });
+    return getCalloutTexts(renderBarRace({ frame })).map(prop("text"));
   };
   getFrames({ from: 28, to: 51 }).forEach((frame) => {
     assert.deepEqual(
@@ -86,9 +81,7 @@ test("both periods read as the input gives them", () => {
 test("bars grow from f12 and stand on the ranks of their period", () => {
   const getTops = (frame: number): number[] => {
     return getBarInk(getElementFromMarkup(renderBarRace({ frame }))).map(
-      ({ top }) => {
-        return top;
-      },
+      prop("top"),
     );
   };
   const before = getElementFromMarkup(renderBarRace({ frame: 11 }));
@@ -111,9 +104,7 @@ test("bars with one name keep a callout, a mark and a line each", () => {
   frames.forEach((frame) => {
     const markup = renderBarRace({ frame, input: BAR_RACE_INPUTS.equal });
     const root = getElementFromMarkup(markup);
-    const names = getCalloutTexts(markup).filter(({ text }) => {
-      return text === "Twin";
-    });
+    const names = getCalloutTexts(markup).filter(propEq("text", "Twin"));
     assert.equal(names.length, 4, `f${frame}`);
     const marks = ["origin", "callout", "legend"].map((place) => {
       const shapes = [
@@ -192,9 +183,7 @@ test("a bar at zero is one tick at the origin with its name and value", () => {
       [["line", "76", "76"]],
       `f${frame}`,
     );
-    const texts = getCalloutTexts(markup).map(({ text }) => {
-      return text;
-    });
+    const texts = getCalloutTexts(markup).map(prop("text"));
     assert.equal(texts[texts.indexOf(name) + 1], "0", `f${frame}`);
   });
 });

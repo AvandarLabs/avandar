@@ -5,6 +5,7 @@ import type {
   PaintedShape,
   PaintedText,
 } from "../../ResidentBudgetBallots/__tests__/ballotPaint";
+import { prop } from "@avandar/utils";
 
 /** One of the four ways energy moves in a cycle. */
 export type LegName = "charge" | "chargeLoss" | "delivery" | "dischargeLoss";
@@ -100,9 +101,7 @@ function _getEquation(texts: readonly PaintedText[]): string {
     .sort((first, second) => {
       return first.left - second.left;
     })
-    .map(({ label }) => {
-      return label;
-    })
+    .map(prop("label"))
     .join(" ");
 }
 

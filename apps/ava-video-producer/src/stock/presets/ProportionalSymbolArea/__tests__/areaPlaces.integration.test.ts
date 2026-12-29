@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -207,9 +207,7 @@ test("tiles that would leave the map stand in their row of the list", () => {
     return data["data-unit-tile"]?.startsWith("a:");
   });
   assert.ok(tiles.length > 0);
-  const name = getWordsFromMarkup(markup).find(({ label }) => {
-    return label === "#1 · Site A";
-  });
+  const name = getWordsFromMarkup(markup).find(propEq("label", "#1 · Site A"));
   assert.ok(name);
   tiles.forEach((tile) => {
     assert.ok(tile.left > 516 && tile.top > name.bottom, JSON.stringify(tile));
@@ -225,9 +223,7 @@ test("a value that its disc is too small for stands whole beside it", () => {
     const words = getWordsFromMarkup(markup).filter((word) => {
       return isInside(word, MAP);
     });
-    const [value, ...more] = words.filter(({ label }) => {
-      return label === "1";
-    });
+    const [value, ...more] = words.filter(propEq("label", "1"));
     assert.ok(value && more.length === 0, themeName);
     const gap = _getGap({ box: value, circle: disc });
     assert.ok(gap >= 2 && gap < 20, `${themeName} ${gap}`);

@@ -16,6 +16,7 @@ import {
   readSniffedColumns,
 } from "./makeApiResourceRelationsFromCkanPackage.fixtures";
 import type { CkanPackage } from "$/connectors/open-data/CkanClient/CkanClient.types";
+import { prop } from "@avandar/utils";
 
 describe("makeApiResourceRelationsFromCkanPackage (formats and scopes)", () => {
   it("builds one relation per readable resource of the scope's format, dated by metadata_modified", async () => {
@@ -108,9 +109,7 @@ describe("makeApiResourceRelationsFromCkanPackage (formats and scopes)", () => {
     });
 
     expect(
-      relations[0]?.columns.map((column) => {
-        return column.name;
-      }),
+      relations[0]?.columns.map(prop("name")),
     ).toEqual(["adm1", "year"]);
     expect(readFileColumns).not.toHaveBeenCalled();
   });

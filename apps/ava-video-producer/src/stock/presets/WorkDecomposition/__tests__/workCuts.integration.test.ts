@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -45,9 +45,7 @@ test("a cut starts once its parent cut is complete and ends on its cue", () => {
           (frame) => {
             const progresses = read(frame);
             assert.ok(
-              progresses.slice(0, index).every((progress) => {
-                return progress === 1;
-              }),
+              progresses.slice(0, index).every(valEq(1)),
               `${where} f${frame}`,
             );
             return progresses[index] ?? 0;

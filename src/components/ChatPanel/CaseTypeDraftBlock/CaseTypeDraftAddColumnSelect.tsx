@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
+import { propEq } from "@avandar/utils";
 
 type CatalogColumn = {
   id: string;
@@ -36,9 +37,7 @@ export function CaseTypeDraftAddColumnSelect(
       value={null}
       searchable
       onChange={(columnId) => {
-        const column = unusedColumns.find((candidate) => {
-          return candidate.id === columnId;
-        });
+        const column = unusedColumns.find(propEq("id", columnId));
         if (column) {
           props.onAddColumn({
             datasetId,

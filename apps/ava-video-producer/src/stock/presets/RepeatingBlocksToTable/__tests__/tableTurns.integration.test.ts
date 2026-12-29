@@ -20,6 +20,7 @@ import {
 } from "./tableStage";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { Input } from "../RepeatingBlocksToTable.schema";
+import { prop } from "@avandar/utils";
 
 const { draw, timingThemes } = tableStage;
 
@@ -57,9 +58,7 @@ test("one section at a time is on its way, and its values carry its name", () =>
       const said = getExpectedCells({ input, numDone: turn + 1 });
       travelers.forEach((box, key) => {
         const labels = getWordsInBox({ markup: group!, box }).map(
-          ({ label }) => {
-            return label;
-          },
+          prop("label"),
         );
         const { heading } = input.blocks[turn];
         assert.deepEqual(labels, [said[key], heading], `${where} ${key}`);
@@ -78,9 +77,7 @@ test("a value is there as soon as its section's turn starts", () => {
         });
         return Math.max(
           0,
-          ...inks.map(({ opacity }) => {
-            return opacity;
-          }),
+          ...inks.map(prop("opacity")),
         );
       };
       assert.ok(getShare(from) > 0, `${themeName} f${from}`);

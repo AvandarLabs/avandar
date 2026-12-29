@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, propLte } from "@avandar/utils";
 import { Motion } from "../../../../motion";
 import { SEED_CUES } from "../seedCues.constants";
 import { SEED_PLACES } from "../seedPlaces.constants";
@@ -334,9 +334,7 @@ export function getCultivatorPose({
     return { x: mat.x + band.fullWidth / 2 - REACH };
   }
   const moves = _getMoves({ ...parts, reserve, loss, sowing });
-  const started = moves.filter(({ from }) => {
-    return from <= frame;
-  });
+  const started = moves.filter(propLte("from", frame));
   const move = started.at(-1) ?? moves[0];
   return move.getPose(parts.getProgress(move));
 }

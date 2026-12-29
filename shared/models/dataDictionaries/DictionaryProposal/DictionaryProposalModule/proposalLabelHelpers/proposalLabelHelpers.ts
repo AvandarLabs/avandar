@@ -6,6 +6,7 @@ import type {
   DictionaryProposalLabelSuggestions,
   DictionaryProposalValueLabel,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
+import { prop, propGt } from "@avandar/utils";
 
 /** A value this long or longer, with a letter in it, reads as a label. */
 const MIN_LABEL_LENGTH = 4;
@@ -79,9 +80,7 @@ export function withDefaultLabels(
   codeLists: readonly DictionaryProposalCodeList[],
 ): DictionaryProposalLabels {
   const currentKeys = new Set(
-    codeLists.map((list) => {
-      return list.key;
-    }),
+    codeLists.map(prop("key")),
   );
   const defaults = codeLists.map((list) => {
     const current = labels[list.key];
@@ -255,15 +254,11 @@ export function getUnlabeledValues(
     }).length;
     return { name: list.name, count };
   });
-  const withUnlabeled = counts.filter((item) => {
-    return item.count > 0;
-  });
+  const withUnlabeled = counts.filter(propGt("count", 0));
   return {
     valueCount: withUnlabeled.reduce((sum, item) => {
       return sum + item.count;
     }, 0),
-    codeListNames: withUnlabeled.map((item) => {
-      return item.name;
-    }),
+    codeListNames: withUnlabeled.map(prop("name")),
   };
 }

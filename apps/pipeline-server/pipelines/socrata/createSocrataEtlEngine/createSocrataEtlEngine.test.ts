@@ -15,6 +15,7 @@ import type {
   EtlStores,
   PipelineConfig,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 
 const DRIVE = {
   baseUrl: "https://data.cityofnewyork.us",
@@ -282,9 +283,7 @@ describe("createSocrataEtlEngine", () => {
       vi.mocked(discovery.search).mock.calls.map(([params]) => {
         return [params.categories, params.tags];
       }),
-      listings.getRows().map((row) => {
-        return row.pipeline_scope_keys;
-      }),
+      listings.getRows().map(prop("pipeline_scope_keys")),
     ]).toEqual([
       [
         [["Education"], undefined],

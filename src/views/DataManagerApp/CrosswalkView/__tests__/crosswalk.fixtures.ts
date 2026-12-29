@@ -20,6 +20,7 @@ import type {
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { CrosswalkCatalog } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkCatalog/useCrosswalkCatalog";
 import type { CrosswalkFlow } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkFlow/useCrosswalkFlow";
+import { propEq, prop } from "@avandar/utils";
 
 /** The crosswalk every fixture belongs to. */
 export const CROSSWALK_ID =
@@ -208,9 +209,7 @@ export function getColumn(
   state: CrosswalkState,
   name: string,
 ): CrosswalkDraft.Column {
-  const column = state.draft.columns.find((candidate) => {
-    return candidate.name === name;
-  });
+  const column = state.draft.columns.find(propEq("name", name));
   if (!column) {
     throw new Error(`No column is named ${name}`);
   }
@@ -231,9 +230,7 @@ export function makeAddedState(): CrosswalkState {
   );
   const added = crosswalkReducer(empty, {
     type: "datasets_added",
-    datasetIds: STARTING_DATASETS.map((dataset) => {
-      return dataset.id;
-    }),
+    datasetIds: STARTING_DATASETS.map(prop("id")),
     context: CONTEXT,
   });
   return crosswalkReducer(added, {

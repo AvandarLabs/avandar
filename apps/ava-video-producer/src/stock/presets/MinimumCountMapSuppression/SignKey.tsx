@@ -4,6 +4,7 @@ import { CellSign } from "./CellSign/CellSign";
 import { CARD } from "./suppressionPlaces.constants";
 import type { Input } from "./MinimumCountMapSuppression.schema";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = Pick<Input, "labels">;
 
@@ -37,9 +38,7 @@ export function SignKey({ labels }: Readonly<Props>): ReactNode {
   });
   const type = useRoomyType({
     step: "3xs",
-    rooms: rows.map(({ room }) => {
-      return room;
-    }),
+    rooms: rows.map(prop("room")),
   });
   return (
     <g data-sign-key>

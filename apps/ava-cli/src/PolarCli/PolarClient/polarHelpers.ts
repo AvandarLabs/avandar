@@ -1,5 +1,6 @@
 import { getItemsFromListPage } from "@ava-cli/PolarCli/PolarClient/listUtils";
 import type { Polar } from "@polar-sh/sdk";
+import { propEq } from "@avandar/utils";
 
 /** Public type for polar customer. */
 export type PolarCustomer = Readonly<{
@@ -29,9 +30,7 @@ export type PolarProduct = Readonly<{
 
 function _isFreeProduct(product: PolarProduct): boolean {
   const featurePlanType = product.metadata["featurePlanType"];
-  const hasFreePrice = product.prices.some((price) => {
-    return price.amountType === "free";
-  });
+  const hasFreePrice = product.prices.some(propEq("amountType", "free"));
   return featurePlanType === "free" && hasFreePrice;
 }
 

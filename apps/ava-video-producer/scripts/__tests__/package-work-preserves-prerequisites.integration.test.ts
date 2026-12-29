@@ -7,6 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { LICENSE_FIXTURE, LicenseFixtures } from "../../tests/LicenseFixtures";
 import { SPAWN_TIME_LIMITS } from "../../tests/spawnTimeLimits.constants";
+import { valNotEq } from "@avandar/utils";
 
 const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -96,9 +97,7 @@ test("real test and typecheck work runs the licensed prerequisite before its chi
           .split("\n");
         assert.equal(events[0], "license");
         assert.deepEqual(
-          events.filter((event) => {
-            return event !== "license";
-          }),
+          events.filter(valNotEq("license")),
           command === "test"
             ? ["product-build", "tests"]
             : ["showcase-build", "typecheck", "typecheck"],
@@ -129,9 +128,7 @@ test("a failed test or typecheck prerequisite preserves its exit status and stop
           .split("\n");
         assert.equal(events[0], "license");
         assert.deepEqual(
-          events.filter((event) => {
-            return event !== "license";
-          }),
+          events.filter(valNotEq("license")),
           [command === "test" ? "product-build" : "showcase-build"],
         );
       } finally {

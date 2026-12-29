@@ -24,14 +24,13 @@ import { buildConceptViewSql } from "@/clients/qetl/QueryMediator/conceptRelatio
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import { withDuckDb } from "../../../../../../../tests/integration/queries/executedDuckDb";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
+import { prop } from "@avandar/utils";
 
 describe("buildConceptViewSql", () => {
   it("emits exactly one row per individual regardless of contributions", async () => {
     const rows = await queryConceptView([AGE, REGION]);
 
-    const ids = rows.map((row) => {
-      return row.external_id;
-    });
+    const ids = rows.map(prop("external_id"));
 
     expect(ids).toEqual(["p1", "p2", "p3"]);
   });
@@ -118,9 +117,7 @@ describe("buildConceptViewSql", () => {
     const rows = await queryConceptView([NOTES]);
 
     expect(
-      rows.map((row) => {
-        return row.notes;
-      }),
+      rows.map(prop("notes")),
     ).toEqual([[], [], []]);
   });
 
@@ -248,9 +245,7 @@ describe("buildConceptViewSql", () => {
     ]);
 
     expect(
-      rows.map((row) => {
-        return row.nicknames;
-      }),
+      rows.map(prop("nicknames")),
     ).toEqual([["Ada"], ["Bo"], []]);
   });
 });

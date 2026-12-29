@@ -3,6 +3,7 @@ import type {
   ChatCreatedCaseAttribute,
   ChatCreatedCaseType,
 } from "$/types/chat.types.ts";
+import { prop } from "@avandar/utils";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -111,9 +112,7 @@ function _withoutListJoinKeys(
   }>,
 ): ChatCreatedCaseAttribute[] {
   const joinKeyColumnIds = new Set(
-    options.identities.map((identity) => {
-      return identity.primaryKeyColumnId;
-    }),
+    options.identities.map(prop("primaryKeyColumnId")),
   );
   return options.attributes.map((attribute) => {
     if (
@@ -138,9 +137,7 @@ function _parseCaseType(raw: unknown): ChatCreatedCaseType | undefined {
     return undefined;
   }
   const datasetIds = new Set(
-    identities.map((identity) => {
-      return identity.datasetId;
-    }),
+    identities.map(prop("datasetId")),
   );
   const attributes = Array.isArray(record.attributes)
     ? record.attributes

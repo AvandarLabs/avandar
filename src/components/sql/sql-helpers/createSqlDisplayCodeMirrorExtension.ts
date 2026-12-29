@@ -9,6 +9,7 @@ import type {
 } from "@/components/sql/sql-helpers/sqlDisplay.types";
 import type { Extension } from "@codemirror/state";
 import type { DecorationSet, EditorView, ViewUpdate } from "@codemirror/view";
+import { prop } from "@avandar/utils";
 
 /** Public type for SQL pill click info. */
 export type SqlPillClickInfo =
@@ -160,9 +161,7 @@ function _buildDecorationSet({
   const segments = buildSqlDisplaySegments({ sql, catalog });
   const scope = computeSqlScope({ sql, catalog });
   const outOfScopeStarts = new Set(
-    scope.outOfScopeColumnTokens.map((token) => {
-      return token.start;
-    }),
+    scope.outOfScopeColumnTokens.map(prop("start")),
   );
   const builder = new RangeSetBuilder<Decoration>();
 

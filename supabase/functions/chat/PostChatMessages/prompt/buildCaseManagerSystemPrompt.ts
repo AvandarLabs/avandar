@@ -1,4 +1,5 @@
 import { avandarPersonaPrefix } from "@sbfn/chat/PostChatMessages/prompt/buildSystemPrompts.ts";
+import { propEq } from "@avandar/utils";
 
 type SchemaDataset = {
   id: string;
@@ -24,9 +25,7 @@ function _formatColumns({
   datasetId: string;
   columns: readonly SchemaColumn[];
 }): string {
-  const matching = columns.filter((column) => {
-    return column.dataset_id === datasetId;
-  });
+  const matching = columns.filter(propEq("dataset_id", datasetId));
   if (matching.length === 0) {
     return "  (no columns)";
   }

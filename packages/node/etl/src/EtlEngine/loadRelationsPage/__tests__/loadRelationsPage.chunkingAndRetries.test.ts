@@ -22,6 +22,7 @@ import { createInMemoryListingsStore } from "@etl/stores/InMemoryListingsStore/c
 import { describe, expect, it } from "vitest";
 import type { Relation } from "@etl/EtlEngine/EtlEngine.types";
 import type { ListingsStore } from "@etl/stores/EtlStores.types";
+import { prop } from "@avandar/utils";
 
 function _pageOf200Kib(count: number): Relation[] {
   return Array.from({ length: count }, (_, index) => {
@@ -65,13 +66,9 @@ describe("loadRelationsPage (chunking, batching, and retries)", () => {
       }),
     ).rejects.toThrow("second chunk failed");
     expect(
-      listings.getRows().map((row) => {
-        return row.external_dataset_id;
-      }),
+      listings.getRows().map(prop("external_dataset_id")),
     ).toEqual(
-      buildApiRelations(200).map((relation) => {
-        return relation.externalDatasetId;
-      }),
+      buildApiRelations(200).map(prop("externalDatasetId")),
     );
   });
 
@@ -92,9 +89,7 @@ describe("loadRelationsPage (chunking, batching, and retries)", () => {
 
     const listingId = listings.getRows()[0]?.id ?? "";
     expect(
-      listings.getRelationColumns(listingId)?.map((column) => {
-        return column.column_name;
-      }),
+      listings.getRelationColumns(listingId)?.map(prop("column_name")),
     ).toEqual(["a"]);
   });
 
@@ -114,9 +109,7 @@ describe("loadRelationsPage (chunking, batching, and retries)", () => {
         return batch.map(({ row, columns }) => {
           return [
             row.external_dataset_id,
-            columns.map((column) => {
-              return column.column_name;
-            }),
+            columns.map(prop("column_name")),
           ];
         });
       }),

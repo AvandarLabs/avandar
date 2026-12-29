@@ -1,7 +1,7 @@
 /** The plan and the clock of the count, without drawing them. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { FOLDED_PAPER } from "../ballotScene/ballotScene.constants";
 import {
   getBallotScheduleFromMotion,
@@ -61,9 +61,7 @@ test("every ballot gets one slot of its own, inside the lane it names", () => {
         return project?.id ?? null;
       }),
       [
-        ...input.projects.map(({ id }) => {
-          return id;
-        }),
+        ...input.projects.map(prop("id")),
         null,
       ],
     );
@@ -113,9 +111,7 @@ test("papers leave lane after lane, and row after row from the bottom", () => {
     }),
     ["r2", "r5", "r7", "r3", "r4", "r0", "r6", "r1"],
   );
-  const places = papers.map(({ waitingX }) => {
-    return waitingX;
-  });
+  const places = papers.map(prop("waitingX"));
   assert.equal(new Set(places).size, places.length, "no shared place");
 });
 

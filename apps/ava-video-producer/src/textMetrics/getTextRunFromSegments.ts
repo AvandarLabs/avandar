@@ -66,9 +66,7 @@ function _getRun({
   measured: readonly MeasuredGrapheme[];
 }>): TextRun {
   const { text, style } = options;
-  const graphemes = measured.map(({ grapheme }) => {
-    return grapheme;
-  });
+  const graphemes = measured.map(prop("grapheme"));
   return {
     originalText: text,
     text: graphemes.map(prop("text")).join(""),

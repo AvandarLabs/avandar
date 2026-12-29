@@ -22,6 +22,7 @@ import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
 } from "@/db/dexie/dexieVersions/dexieVersions";
+import { prop } from "@avandar/utils";
 
 const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
 
@@ -156,18 +157,12 @@ describe("LocalPublicDatasetRelationCache.probe", () => {
 
     expect(hits.length + misses.length).toBe(keys.length);
     const returnedKeys = new Set([
-      ...hits.map((hit) => {
-        return hit.key;
-      }),
-      ...misses.map((miss) => {
-        return miss.key;
-      }),
+      ...hits.map(prop("key")),
+      ...misses.map(prop("key")),
     ]);
     expect(returnedKeys).toEqual(new Set(keys));
     expect(
-      hits.map((hit) => {
-        return hit.key;
-      }),
+      hits.map(prop("key")),
     ).toEqual([hitKey]);
     misses.forEach((miss) => {
       expect(miss.growFrom).toBeUndefined();

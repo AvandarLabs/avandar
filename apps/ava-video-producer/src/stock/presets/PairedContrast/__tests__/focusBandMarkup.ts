@@ -12,6 +12,7 @@ import { PairedContrast } from "../PairedContrast";
 import { DEFAULT_INPUT } from "../PairedContrast.fixtures";
 import type { StockRequest } from "../../../contracts/StockContract.types";
 import type { Input } from "../PairedContrast.schema";
+import { prop } from "@avandar/utils";
 
 /** Renders the preset directly on the classic fallback for markup checks. */
 export function renderPairedContrast({
@@ -156,14 +157,10 @@ export function getCriterionInkFromMarkup({
   });
   return {
     top: Math.min(
-      ...bounds.map(({ top }) => {
-        return top;
-      }),
+      ...bounds.map(prop("top")),
     ),
     bottom: Math.max(
-      ...bounds.map(({ bottom }) => {
-        return bottom;
-      }),
+      ...bounds.map(prop("bottom")),
     ),
   };
 }
@@ -253,14 +250,10 @@ export function getStudioInkFromMarkup({
   assert.ok(boxes.length > 0, "studio ink boxes");
   return {
     top: Math.min(
-      ...boxes.map(({ yMin }) => {
-        return yMin;
-      }),
+      ...boxes.map(prop("yMin")),
     ),
     bottom: Math.max(
-      ...boxes.map(({ yMax }) => {
-        return yMax;
-      }),
+      ...boxes.map(prop("yMax")),
     ),
   };
 }

@@ -1,13 +1,12 @@
 import type { ServicePlace } from "./getServiceAccessLayout";
+import { propGte } from "@avandar/utils";
 
 /** The height of a floor that is drawn from left to right, at one place. */
 export function getServiceFloorYFromX({
   x,
   floor,
 }: Readonly<{ x: number; floor: readonly ServicePlace[] }>): number {
-  const nextIndex = floor.findIndex((corner) => {
-    return corner.x >= x;
-  });
+  const nextIndex = floor.findIndex(propGte("x", x));
   if (nextIndex <= 0) {
     return floor.at(nextIndex)!.y;
   }

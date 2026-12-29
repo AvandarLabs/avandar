@@ -9,6 +9,7 @@ import {
 import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { DEFAULT_INPUT } from "../CellNormalization.fixtures";
 import { CleanupRetainedValue } from "../CleanupRetainedValue";
+import { propEq } from "@avandar/utils";
 
 const FRAME = 151;
 const REQUEST = {
@@ -39,9 +40,7 @@ test("Cell Normalization preflight reports the authored fields inside rough rows
     { slotId: "rows.2.retained", fieldPath: ["rows", 2, "before"] },
   ];
   witnesses.forEach(({ slotId, fieldPath }) => {
-    const issue = report.issues.find((candidate) => {
-      return candidate.slotId === slotId;
-    });
+    const issue = report.issues.find(propEq("slotId", slotId));
     assert.equal(issue?.reason, "unsupported-geometry");
     assert.equal(issue.field, "sketch.box");
     assert.deepEqual(issue.fieldPath, fieldPath);

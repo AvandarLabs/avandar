@@ -6,6 +6,7 @@ import css from "@/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTa
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   draft: DataDictionary.Draft;
@@ -26,9 +27,7 @@ export function DictionaryCodeListsTab({
   onDraftChange,
 }: Readonly<Props>): ReactNode {
   const selected =
-    draft.codeLists.find((list) => {
-      return list.id === selectedCodeListId;
-    }) ?? draft.codeLists[0];
+    draft.codeLists.find(propEq("id", selectedCodeListId)) ?? draft.codeLists[0];
 
   return (
     <div className={css.dictionaryCodeListsTab}>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propGte } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import {
   getDistance,
@@ -97,9 +97,7 @@ test("the way back is the way there", () => {
     const { x, y } = getPlace(drawReturn({ frame }), SHEET)!;
     const endIndex = Math.max(
       1,
-      out.findIndex((place) => {
-        return place.x >= x;
-      }),
+      out.findIndex(propGte("x", x)),
     );
     const [from, to] = [out[endIndex - 1], out[endIndex]];
     const share = to.x === from.x ? 0 : (x - from.x) / (to.x - from.x);

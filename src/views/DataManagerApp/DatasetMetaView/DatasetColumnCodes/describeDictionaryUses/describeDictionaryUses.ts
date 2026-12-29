@@ -1,5 +1,6 @@
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import type { LinkedDataset } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
+import { prop, propEq } from "@avandar/utils";
 
 /** One way a dictionary reaches a dataset, as the dataset's rail says it. */
 export type DictionaryUseNote =
@@ -49,9 +50,7 @@ function _getPinnedNote(
     return undefined;
   }
   const appliedVersion = Math.min(
-    ...pinned.map((codes) => {
-      return codes.appliedDictionaryVersion;
-    }),
+    ...pinned.map(prop("appliedDictionaryVersion")),
   );
   return {
     kind: "converted_pinned",
@@ -72,9 +71,7 @@ function _getNotes({
   group: readonly ColumnCodes.T[];
   linkedDatasets: readonly LinkedDataset[];
 }): DictionaryUseNote[] {
-  const hasReference = group.some((codes) => {
-    return codes.mode === "reference";
-  });
+  const hasReference = group.some(propEq("mode", "reference"));
   const isConvertedLive = group.some((codes) => {
     return codes.mode === "convert" && !codes.isPinned;
   });

@@ -3,6 +3,7 @@ import { HttpClientFactory } from "$/utils/HttpClientFactory/HttpClientFactory";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types";
 import type { FetchLike } from "$/utils/HttpClientFactory/HttpClientFactory.types";
 import type { GhoEdmProperty } from "@pipelines/gho/ghoFactColumns/ghoFactColumns";
+import { propEq } from "@avandar/utils";
 
 /** GHO's base URL, as the fake API serves it. */
 export const FAKE_GHO_BASE_URL = "https://ghoapi.azureedge.net/api";
@@ -118,9 +119,7 @@ function _answer(
   if (dimension !== undefined) {
     return Response.json({ value: dimension.values ?? [] });
   }
-  const indicator = options.indicators.find((candidate) => {
-    return path === candidate.code;
-  });
+  const indicator = options.indicators.find(propEq("code", path));
   return indicator === undefined
     ? new Response("not found", { status: 404 })
     : Response.json(_buildProbeBody({ indicator, url: options.url }));

@@ -7,6 +7,7 @@ import type {
   MigrationCheckStatus,
   MigrationsSnapshot,
 } from "@ava-cli/SupabaseCli/SupabaseMigrationsCli/runMigrationChecks/runMigrationChecks.types";
+import { propEq } from "@avandar/utils";
 
 /** Icon and colour per status, so the terminal reads at a glance. */
 const STATUS_STYLES: Record<
@@ -56,12 +57,8 @@ function _printCheck({
 }
 
 function _printSummary(results: MigrationCheckResult[]): void {
-  const failed = results.filter((result) => {
-    return result.status === "fail";
-  });
-  const warned = results.filter((result) => {
-    return result.status === "warn";
-  });
+  const failed = results.filter(propEq("status", "fail"));
+  const warned = results.filter(propEq("status", "warn"));
   const passed = results.length - failed.length - warned.length;
 
   Acclimate.log("|gray|─────────────────────────────────────────────");
@@ -102,9 +99,7 @@ function _printAllChecks(snapshot: Readonly<MigrationsSnapshot>): boolean {
   });
   _printSummary(results);
 
-  return results.some((result) => {
-    return result.status === "fail";
-  });
+  return results.some(propEq("status", "fail"));
 }
 
 /**

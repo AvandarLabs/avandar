@@ -1,6 +1,7 @@
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
 import { getColorOver } from "../../primitives/getColorOver/getColorOver";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { valGte } from "@avandar/utils";
 
 /** The contrast from which WCAG 2 calls a shape that means something clear. */
 const DISTINCT = 3;
@@ -52,8 +53,6 @@ export function useFixedColor(): string {
   });
   const enough = Math.min(DISTINCT, Math.max(...contrasts));
   return colors[
-    contrasts.findIndex((contrast) => {
-      return contrast >= enough;
-    })
+    contrasts.findIndex(valGte(enough))
   ];
 }

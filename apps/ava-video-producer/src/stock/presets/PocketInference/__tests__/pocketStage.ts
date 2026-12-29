@@ -15,6 +15,7 @@ import {
 import { PocketInference } from "../PocketInference";
 import { DEFAULT_INPUT, fixtures } from "../PocketInference.fixtures";
 import { inputSchema, type Input } from "../PocketInference.schema";
+import { prop } from "@avandar/utils";
 
 /** Inputs every rule is checked on, by name. */
 export const INPUTS = {
@@ -126,9 +127,7 @@ export function getInkWithData({
 export function getOpacity(ink: ReadonlyArray<{ opacity: number }>): number {
   return Math.max(
     0,
-    ...ink.map(({ opacity }) => {
-      return opacity;
-    }),
+    ...ink.map(prop("opacity")),
   );
 }
 

@@ -1,7 +1,7 @@
 /** Semantic rendering tests for dose-cohort-return-paths. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valGte } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
@@ -91,9 +91,7 @@ function _assertRecordedVisitEndpoints({
           ? index
           : -1;
       })
-      .filter((index) => {
-        return index >= 0;
-      });
+      .filter(valGte(0));
     assert.equal(
       Number(
         expected.find(([id]) => {

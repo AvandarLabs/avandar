@@ -61,9 +61,7 @@ function _getGroupedSeriesDescriptors({
     seriesRenderAs === "radar" ? "radar" : seriesRenderAs;
   const allDescriptors = AvaVizConfigs.getDescriptors(
     sourceModuleVizType,
-  ).series.filter((descriptor) => {
-    return descriptor.appliesTo === seriesRenderAs;
-  });
+  ).series.filter(propEq("appliesTo", seriesRenderAs));
   const isComposed = !isRadarHost && seriesRenderAs !== hostVizType;
   const filtered = isComposed
     ? allDescriptors.filter((descriptor) => {

@@ -6,6 +6,7 @@ import {
 } from "./fundingInputs";
 import { TIMED_THEMES } from "./fundingStage";
 import type { Input } from "../PooledDonorAllocation.schema";
+import { propGt, valNotEq } from "@avandar/utils";
 
 /** The frames on which the credits go into the pool. */
 export const POUR = {
@@ -43,9 +44,7 @@ export function getBatches(input: Readonly<Input>): Batch[] {
       const numCredits = getNumCredits({ input, requestId: id });
       return { requestId: id, numCredits };
     })
-    .filter(({ numCredits }) => {
-      return numCredits > 0;
-    });
+    .filter(propGt("numCredits", 0));
   const windows = funded.length === 3 ? BATCHES.three : BATCHES.few;
   return funded.map((batch, index) => {
     return { ...batch, ...windows[index] };
@@ -82,9 +81,7 @@ export const TIMED_CASES: FundingCase[] = [
   ...Object.entries({ ...INPUTS, ...DRAWN_INPUTS }).map(([name, input]) => {
     return { themeName: "classic", input, name: `classic, ${name}` };
   }),
-  ...TIMED_THEMES.filter((themeName) => {
-    return themeName !== "classic";
-  }).flatMap((themeName) => {
+  ...TIMED_THEMES.filter(valNotEq("classic")).flatMap((themeName) => {
     return Object.entries(THEMED_INPUTS).map(([name, input]) => {
       return { themeName, input, name: `${themeName}, ${name}` };
     });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import {
@@ -25,9 +25,7 @@ function _draw({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 function _getLength(bytes: number): number {
@@ -45,9 +43,7 @@ function _assertComesWhole({
   assert.ok(!early.includes(label), `${where} is early`);
   const opacities = listWordOpacities(_draw({ ...shot, frame: cue }))
     .filter(propEq("label", label))
-    .map(({ opacity }) => {
-      return opacity;
-    });
+    .map(prop("opacity"));
   assert.ok(opacities.length > 0 && Math.min(...opacities) >= 0.9, where);
 }
 
@@ -83,12 +79,8 @@ test("both counts read 3 before any size is told", () => {
     [12, 14, 30, 45, 45.75].forEach((frame) => {
       const markup = _draw({ frame, themeName });
       const where = `${themeName} f${frame}`;
-      const labels = getWordsFromMarkup(markup).map(({ label }) => {
-        return label;
-      });
-      const numCounts = labels.filter((label) => {
-        return label === "3";
-      }).length;
+      const labels = getWordsFromMarkup(markup).map(prop("label"));
+      const numCounts = labels.filter(valEq("3")).length;
       assert.equal(numCounts, 2, where);
       ["100 B", "900 B", "600 B", "2200 B", "Collection total"].forEach(
         (label) => {
@@ -97,9 +89,7 @@ test("both counts read 3 before any size is told", () => {
       );
       const strips = getBarsFromMarkup({ markup, name: "data-byte-strip" });
       assert.ok(
-        strips.every(({ width }) => {
-          return width === 0;
-        }),
+        strips.every(propEq("width", 0)),
         where,
       );
     });
@@ -112,9 +102,7 @@ test("the sizes of all items grow on one scale from f46 to f87", () => {
     const getWidths = (frame: number) => {
       const markup = _draw({ frame, themeName });
       return getBarsFromMarkup({ markup, name: "data-byte-strip" }).map(
-        ({ width }) => {
-          return width;
-        },
+        prop("width"),
       );
     };
     assert.ok(Math.min(...getWidths(46)) > 0, themeName);

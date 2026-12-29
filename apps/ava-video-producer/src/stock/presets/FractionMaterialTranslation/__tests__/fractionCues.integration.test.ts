@@ -14,6 +14,7 @@ import {
   listTexts,
   type Shot,
 } from "./fractionStage";
+import { valEq } from "@avandar/utils";
 
 const { timingThemes } = fractionStage;
 const { default: usual, changed, notationOff, threeOfEight } = FRACTION_INPUTS;
@@ -74,9 +75,7 @@ test("each answer waits for the last chosen part", () => {
     [0, 14, 29, 41, 57, 70, 84.75].forEach((frame) => {
       const texts = listTexts({ frame, themeName });
       assert.equal(
-        texts.filter((text) => {
-          return text === "1 / 2";
-        }).length,
+        texts.filter(valEq("1 / 2")).length,
         1,
         `${themeName} f${frame} shows the lesson's fraction only`,
       );
@@ -84,9 +83,7 @@ test("each answer waits for the last chosen part", () => {
     [85, 97, 110, 150].forEach((frame) => {
       const texts = listTexts({ frame, themeName });
       assert.equal(
-        texts.filter((text) => {
-          return text === "1 / 2";
-        }).length,
+        texts.filter(valEq("1 / 2")).length,
         4,
         `${themeName} f${frame} shows an answer under each material`,
       );

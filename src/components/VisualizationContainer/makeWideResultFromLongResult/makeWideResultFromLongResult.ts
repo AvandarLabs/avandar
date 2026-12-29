@@ -1,6 +1,7 @@
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UnknownDataFrame } from "@avandar/utils";
+import { propEq } from "@avandar/utils";
 
 /** How many categories keep their own series before the rest join Other. */
 const MAX_NAMED_CATEGORIES = 8;
@@ -67,12 +68,8 @@ function _isXColumn({
 /** The one text column left besides the X and numeric columns, if any. */
 function _getCategoryColumnName(options: LongResult): string | undefined {
   const { columns, dateColumns, xColumnName, valueColumnName } = options;
-  const valueColumn = columns.find((column) => {
-    return column.name === valueColumnName;
-  });
-  const xColumn = columns.find((column) => {
-    return column.name === xColumnName;
-  });
+  const valueColumn = columns.find(propEq("name", valueColumnName));
+  const xColumn = columns.find(propEq("name", xColumnName));
   if (
     xColumnName === valueColumnName ||
     !_isXColumn({ column: xColumn, dateColumns }) ||

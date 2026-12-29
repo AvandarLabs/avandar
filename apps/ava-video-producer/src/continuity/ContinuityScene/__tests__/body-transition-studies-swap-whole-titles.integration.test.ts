@@ -13,6 +13,7 @@ import wipeStudy from "../../../../storyboards/explainers/study-occlusion-wipe.j
 import { mountInDom } from "../../../../tests/helpers/mountInDom";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type { StudyScene } from "./bodyTransitionStudies.fixtures";
+import { propGt } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { STUDY_OVERLAPS, makeSceneElement, makeStudyScene } =
   await import("./bodyTransitionStudies.fixtures");
@@ -56,9 +57,7 @@ function _assertWholeTitles(scene: Readonly<StudyScene>): void {
   });
   const until = scene.start + scene.overlap;
   listFrames({ from: scene.start - 12, until: until + 13 }).forEach((frame) => {
-    const visible = _getTitles({ scene, frame }).filter(({ opacity }) => {
-      return opacity > 0;
-    });
+    const visible = _getTitles({ scene, frame }).filter(propGt("opacity", 0));
     assert.ok(visible.length <= 1, `f${frame}: ${visible.length} titles`);
     const isOverlapping = frame >= scene.start && frame < until;
     visible.forEach(({ inLane, text }) => {

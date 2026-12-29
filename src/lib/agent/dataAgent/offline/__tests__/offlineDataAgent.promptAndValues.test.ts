@@ -15,6 +15,7 @@ import {
   findQuestionValues,
 } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
 import { profileOfflineDatasets } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
+import { prop } from "@avandar/utils";
 
 vi.mock(
   "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers",
@@ -87,9 +88,7 @@ describe("findQuestionValues", () => {
     });
 
     expect(
-      matches.map((match) => {
-        return match.storedValue;
-      }),
+      matches.map(prop("storedValue")),
     ).toEqual(["New York"]);
   });
 });
@@ -204,12 +203,8 @@ describe("offline prompt code-list limits", () => {
     });
 
     const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: coded.map(({ dataset }) => {
-        return dataset;
-      }),
-      profiles: coded.map(({ profile }) => {
-        return profile;
-      }),
+      datasets: coded.map(prop("dataset")),
+      profiles: coded.map(prop("profile")),
       today: "2026-11-12",
     });
 

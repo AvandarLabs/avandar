@@ -14,6 +14,7 @@ import {
 } from "./remedyStage";
 import type { Input } from "../GrievanceRemedyRetest.schema";
 import type { Shot } from "./makeMarkedStage";
+import { prop, propGt, propEq } from "@avandar/utils";
 
 const {
   drawShot,
@@ -25,9 +26,7 @@ const {
 } = remedyStage;
 
 function _getWords(shot: Readonly<Shot<Input>>): string[] {
-  return getWordsFromMarkup(drawShot(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(drawShot(shot)).map(prop("label"));
 }
 
 /** Where the handle or the switch is that the resident tries. */
@@ -224,9 +223,7 @@ test("the result comes with the second try and not before the hand is there", ()
       });
       if (input.object.kind === "desk-lamp") {
         assert.equal(
-          light.some(({ opacity }) => {
-            return opacity > 0;
-          }),
+          light.some(propGt("opacity", 0)),
           isWorking,
           `${where} light`,
         );
@@ -299,9 +296,7 @@ test("a solved complaint steps back, and an open one does not", () => {
       frame: 150,
       input,
       name: "data-complaint-marker",
-    }).map(({ color }) => {
-      return color;
-    });
+    }).map(prop("color"));
   };
   assert.ok(!getColors(REMEDY_INPUTS.default).includes(highlight));
   assert.ok(getColors(REMEDY_INPUTS.workingPending).includes(highlight));
@@ -310,9 +305,7 @@ test("a solved complaint steps back, and an open one does not", () => {
 test("the words of each step stand beside whoever acts", () => {
   const { labels } = REMEDY_INPUTS.default;
   const getWord = (text: string) => {
-    return getWordsFromMarkup(drawShot({ frame: 125 })).find(({ label }) => {
-      return label === text;
-    })!;
+    return getWordsFromMarkup(drawShot({ frame: 125 })).find(propEq("label", text))!;
   };
   const [resident, worker] = ["resident", "worker"].map((value) => {
     return getMarkedBox({ frame: 125, name: "data-person", value })!;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propGt } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
@@ -60,9 +60,7 @@ test("the opening stands by f33 and the picture holds from f112 to the fade", ()
     [ALIQUOT_INPUTS.default, ALIQUOT_INPUTS.fourChildren].forEach((input) => {
       const isPainted = (frame: number) => {
         return getPaintedInkFromMarkup(draw({ frame, input, themeName })).some(
-          ({ opacity }) => {
-            return opacity > 0;
-          },
+          propGt("opacity", 0),
         );
       };
       [11, 11.25, 11.5, 11.75].forEach((frame) => {

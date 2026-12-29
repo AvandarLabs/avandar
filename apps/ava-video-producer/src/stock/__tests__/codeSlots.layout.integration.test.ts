@@ -11,6 +11,7 @@ import { StockGraphic } from "../StockGraphic/StockGraphic";
 import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
+import { prop, propEq } from "@avandar/utils";
 
 function _figtreeSource(patch: VideoThemePatch) {
   const snapshot = VideoThemeSnapshots.fromLibrary({
@@ -189,12 +190,8 @@ test("rejected code window titles still expose issues from the body", () => {
       frames: [150],
     });
     const missingGlyphSlots = report.issues
-      .filter(({ reason }) => {
-        return reason === "missing-glyph";
-      })
-      .map(({ slotId }) => {
-        return slotId;
-      });
+      .filter(propEq("reason", "missing-glyph"))
+      .map(prop("slotId"));
     assert.deepEqual(
       missingGlyphSlots.sort(),
       [bodySlot, "title"],

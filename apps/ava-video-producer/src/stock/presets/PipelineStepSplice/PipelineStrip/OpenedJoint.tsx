@@ -3,6 +3,7 @@ import { JOINT_WIDTH } from "../getSpliceGeometryFromInputAndFrame";
 import { SpliceJoint } from "../SpliceJoint";
 import type { Input } from "../PipelineStepSplice.schema";
 import type { ReactNode } from "react";
+import { propGt } from "@avandar/utils";
 
 type Props = {
   /** The right edge of the card before the joint. */
@@ -39,9 +40,7 @@ export function OpenedJoint({
   const looks = [
     { color: tokens.color.inactive, opacity: 1 },
     { color: accent, opacity: emphasis },
-  ].filter(({ opacity }) => {
-    return opacity > 0;
-  });
+  ].filter(propGt("opacity", 0));
   return (
     <>
       {looks.map(({ color, opacity }) => {

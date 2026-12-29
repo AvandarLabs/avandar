@@ -1,4 +1,5 @@
 import type { Input } from "./PeerContributionRecognition.schema";
+import { propEq } from "@avandar/utils";
 
 /** A place on the stage. */
 export type Point = { x: number; y: number };
@@ -60,9 +61,7 @@ export function getChosenIndex({
   contributions,
   focusedContributionId,
 }: Readonly<Pick<Input, "contributions" | "focusedContributionId">>): number {
-  return contributions.findIndex(({ id }) => {
-    return id === focusedContributionId;
-  });
+  return contributions.findIndex(propEq("id", focusedContributionId));
 }
 
 /**

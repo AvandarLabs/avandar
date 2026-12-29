@@ -6,6 +6,7 @@ import {
 import { RetailShelfReplenishment } from "../RetailShelfReplenishment";
 import { DEFAULT_INPUT, fixtures } from "../RetailShelfReplenishment.fixtures";
 import { inputSchema, type Input } from "../RetailShelfReplenishment.schema";
+import { propEq } from "@avandar/utils";
 
 /** The text roles the shelf reads: exact data, and its counts. */
 const TEXT_ROLES = ["data", "secondary"] as const;
@@ -122,9 +123,7 @@ export function getSelectedIds(input: Input): string[] {
 
 /** One of the inputs above, by name. */
 export function getShelfInput(name: string): Input {
-  const entry = SHELF_INPUTS.find(({ id }) => {
-    return id === name;
-  });
+  const entry = SHELF_INPUTS.find(propEq("id", name));
   if (!entry) {
     throw new Error(`No shelf input named ${name}`);
   }

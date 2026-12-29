@@ -16,6 +16,7 @@ import {
   type ConflictFrame,
   type InputName,
 } from "./conflictStage";
+import { prop } from "@avandar/utils";
 
 const RETAINED: InputName = "right winners on a rail";
 
@@ -120,14 +121,10 @@ test("a passed card stays in view wherever the chosen one leaves it free", () =>
       const width =
         Math.max(
           0,
-          ...seen.map(({ right }) => {
-            return right;
-          }),
+          ...seen.map(prop("right")),
         ) -
         Math.min(
-          ...seen.map(({ left }) => {
-            return left;
-          }),
+          ...seen.map(prop("left")),
         );
       // The clip keeps up to 2 units beside the chosen card free.
       if (free > 4) {

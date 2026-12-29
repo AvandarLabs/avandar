@@ -5,6 +5,7 @@ import {
   SEX_129,
   SEX_MFU,
 } from "$/models/crosswalks/CrosswalkSql/CrosswalkSqlModule/__tests__/CrosswalkSqlModule.fixtures.ts";
+import { prop } from "@avandar/utils";
 
 describe("CrosswalkSql.getTranslationOutputs", () => {
   it("outputs each pair's own label when the list is the primary one", () => {
@@ -14,9 +15,7 @@ describe("CrosswalkSql.getTranslationOutputs", () => {
         primaryPairs: SEX_129,
         isPrimaryList: true,
         codesOutputAs: "labels",
-      }).map(({ output }) => {
-        return output;
-      }),
+      }).map(prop("output")),
     ).toEqual(["Male", "Female", "Unknown"]);
   });
 
@@ -33,9 +32,7 @@ describe("CrosswalkSql.getTranslationOutputs", () => {
     });
 
     expect(
-      outputs.map(({ output }) => {
-        return output;
-      }),
+      outputs.map(prop("output")),
     ).toEqual(["Male", "Female", "Other"]);
   });
 
@@ -46,9 +43,7 @@ describe("CrosswalkSql.getTranslationOutputs", () => {
         primaryPairs: SEX_129,
         isPrimaryList: false,
         codesOutputAs: "codes",
-      }).map(({ output }) => {
-        return output;
-      }),
+      }).map(prop("output")),
     ).toEqual(["1", "2", undefined]);
   });
 });
@@ -127,9 +122,7 @@ describe("CrosswalkSql.toTranslation", () => {
     });
 
     expect(
-      conversion.pairs.map((pair) => {
-        return pair.code;
-      }),
+      conversion.pairs.map(prop("code")),
     ).toEqual(["1"]);
     expect(conversion.overrides).toEqual([]);
   });

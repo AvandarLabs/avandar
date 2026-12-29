@@ -3,6 +3,7 @@ import { getForwardProgress } from "../../primitives/getForwardProgress/getForwa
 import { getEdgeOffsetFromEdges } from "./trimmedSegmentHelpers";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
 import type { TraversalHop } from "./getTraversalScheduleFromRoute";
+import { propLte } from "@avandar/utils";
 
 /** Where the walk stands on one frame: its prefix and its one marker. */
 export type TraversalState = {
@@ -82,9 +83,7 @@ export function getTraversalStateFromSchedule({
   frame,
   easing,
 }: Readonly<StateOptions>): TraversalState {
-  const completed = schedule.filter((hop) => {
-    return frame >= hop.dockFrame;
-  }).length;
+  const completed = schedule.filter(propLte("dockFrame", frame)).length;
   const prefixCount = completed + 1;
   const traveling = schedule[completed];
   const marker =

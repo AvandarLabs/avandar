@@ -8,6 +8,7 @@ import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDicti
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
+import { prop } from "@avandar/utils";
 
 const KINGS = "layout-kings" as CrosswalkLayout.Id;
 const QUEENS = "layout-queens" as CrosswalkLayout.Id;
@@ -300,9 +301,7 @@ describe("buildMappingCsvRows", () => {
     const bronxRows = _build().slice(9);
 
     expect(
-      bronxRows.map((row) => {
-        return row.status;
-      }),
+      bronxRows.map(prop("status")),
     ).toEqual(["skipped", "skipped", "skipped"]);
     expect(bronxRows[0]).toMatchObject({
       fillKind: "expression",

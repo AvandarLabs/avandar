@@ -15,6 +15,7 @@ import type {
   ExecutionStart,
   ExecutionStore,
 } from "@etl/stores/ExecutionStore.types";
+import { propEq } from "@avandar/utils";
 
 /**
  * Records one run as it goes. Every method resolves, even when recording
@@ -131,9 +132,7 @@ export function buildExecutionScopeFromCrawl(
 export function getRunExecutionStatus(
   crawls: readonly EtlCrawlReport[],
 ): Readonly<{ status: ExecutionFinalStatus; error: string | undefined }> {
-  const failedCrawls = crawls.filter((crawl) => {
-    return crawl.status === "failed";
-  });
+  const failedCrawls = crawls.filter(propEq("status", "failed"));
   if (failedCrawls.length === 0) {
     return { status: "succeeded", error: undefined };
   }

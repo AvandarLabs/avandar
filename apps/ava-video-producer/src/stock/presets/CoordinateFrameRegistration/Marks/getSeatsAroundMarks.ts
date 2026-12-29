@@ -1,4 +1,4 @@
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valNotEq } from "@avandar/utils";
 import { GRID, type GridName } from "../registrationPlaces.constants";
 import {
   getCandidateFromBox,
@@ -104,9 +104,7 @@ export function getSeatsAroundMarks({
   // The mark with the least choice chooses first.
   const choices = open
     .map((mark) => {
-      const others = marks.filter((other) => {
-        return other !== mark;
-      });
+      const others = marks.filter(valNotEq(mark));
       const options = _getCandidates({ mark, grid }).filter((candidate) => {
         return (
           isBoxClearOfMarks({ candidate, others: marks }) &&

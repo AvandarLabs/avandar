@@ -5,6 +5,7 @@ import type {
   RoomyType,
 } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
+import { prop } from "@avandar/utils";
 
 /** The sizes of all names and of all sizes on the tabs. */
 export type CountedItemTypes = { name: RoomyType; size: RoomyType };
@@ -22,15 +23,11 @@ export function useCountedItemTypes({
   return {
     name: useFittingType({
       step: "3xs",
-      rooms: rooms.map(({ name }) => {
-        return name;
-      }),
+      rooms: rooms.map(prop("name")),
     }),
     size: useFittingType({
       step: "3xs",
-      rooms: rooms.map(({ size }) => {
-        return size;
-      }),
+      rooms: rooms.map(prop("size")),
     }),
   };
 }

@@ -9,6 +9,7 @@ import { ProtectedWorkBoundary } from "../ProtectedWorkBoundary";
 import { DEFAULT_INPUT, fixtures } from "../ProtectedWorkBoundary.fixtures";
 import { inputSchema, type Input } from "../ProtectedWorkBoundary.schema";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { propGt } from "@avandar/utils";
 
 type Slot = Input["slots"][number];
 
@@ -219,9 +220,7 @@ export function listTexts(
     .texts.map(({ label, lines }) => {
       return { label, opacity: lines[0].opacity ?? 1 };
     })
-    .filter(({ opacity }) => {
-      return opacity > 0;
-    });
+    .filter(propGt("opacity", 0));
 }
 
 /** The words that say what came of the request. */

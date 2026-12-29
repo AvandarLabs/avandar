@@ -16,6 +16,7 @@ import type {
   CrosswalkSqlLayout,
   CrosswalkSqlOutput,
 } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql.types.ts";
+import { prop } from "@avandar/utils";
 
 /** The column each stacked dataset's name is selected as, then renamed. */
 const SOURCE_ALIAS = "__ava_source_dataset";
@@ -284,9 +285,7 @@ function _toBranch({
         ];
   const selectItems = [
     ...sourceItems,
-    ...fillSqls.map((fillSql) => {
-      return fillSql.sql;
-    }),
+    ...fillSqls.map(prop("sql")),
   ];
   const datasetsSql = _toDatasetsSql({
     layout,
@@ -294,9 +293,7 @@ function _toBranch({
   });
   return {
     sql: `SELECT ${selectItems.join(",\n  ")}\nFROM (\n  ${datasetsSql}\n)`,
-    codeListIds: fillSqls.flatMap((fillSql) => {
-      return fillSql.codeListIds;
-    }),
+    codeListIds: fillSqls.flatMap(prop("codeListIds")),
   };
 }
 
@@ -321,14 +318,10 @@ function _compile(input: Readonly<CrosswalkSqlInput>): CrosswalkSqlOutput {
   const branches = layouts.map((layout) => {
     return _toBranch({ layout, input });
   });
-  const usedCodeListIds = branches.flatMap((branch) => {
-    return branch.codeListIds;
-  });
+  const usedCodeListIds = branches.flatMap(prop("codeListIds"));
   return {
     sql: branches
-      .map((branch) => {
-        return branch.sql;
-      })
+      .map(prop("sql"))
       .join("\nUNION ALL BY NAME\n"),
     columns,
     usedCodeListIds: [...new Set(usedCodeListIds)].sort(_compareCodePoints),

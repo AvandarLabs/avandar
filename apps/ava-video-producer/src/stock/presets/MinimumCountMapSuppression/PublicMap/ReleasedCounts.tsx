@@ -5,6 +5,7 @@ import { getReleasePlace } from "./getReleasePlace";
 import { ReleaseMask } from "./ReleaseMask";
 import type { PublicCell } from "../makePublicCellsFromInput";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = { cells: readonly PublicCell[]; frame: number; id: string };
 
@@ -20,9 +21,7 @@ export function ReleasedCounts({
   const { travel } = GraphicThemeHooks.useGraphicMotion();
   const { fontSize, drop } = useCountType();
   const rise = FIGURE_MIDDLE * fontSize;
-  const released = cells.filter(({ status }) => {
-    return status === "released";
-  });
+  const released = cells.filter(propEq("status", "released"));
   return released.map(({ id: cellId, index, value = 0 }, order) => {
     const { x, middleY, hasLanded } = getReleasePlace({
       ...{ released, order, frame, easing: travel.easing },

@@ -21,6 +21,7 @@ import { buildSqlSystemPrompt } from "@sbfn/chat/utils/buildSqlSystemPrompt/buil
 import { describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
+import { prop } from "@avandar/utils";
 
 type Row = Record<string, unknown>;
 type RowFilter = (row: Row) => boolean;
@@ -172,9 +173,7 @@ describe("chat dataset context for a user in two workspaces", () => {
     // artifact of the fixture.
     const fake = _createRlsScopedClient(RLS_VISIBLE_ROWS);
     expect(
-      fake.selectUnfiltered("datasets").map((row) => {
-        return row.id;
-      }),
+      fake.selectUnfiltered("datasets").map(prop("id")),
     ).toEqual([ACTIVE_DATASET_ID, OTHER_DATASET_ID]);
   });
 
@@ -182,15 +181,11 @@ describe("chat dataset context for a user in two workspaces", () => {
     const { schema } = await _buildActiveWorkspaceChatContext();
 
     expect(
-      schema.datasets.map((dataset) => {
-        return dataset.id;
-      }),
+      schema.datasets.map(prop("id")),
     ).toEqual([ACTIVE_DATASET_ID]);
     expect(
       new Set(
-        schema.columns.map((column) => {
-          return column.dataset_id;
-        }),
+        schema.columns.map(prop("dataset_id")),
       ),
     ).toEqual(new Set([ACTIVE_DATASET_ID]));
   });

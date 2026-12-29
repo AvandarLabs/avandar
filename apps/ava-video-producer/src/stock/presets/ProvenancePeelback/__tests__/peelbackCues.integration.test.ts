@@ -19,6 +19,7 @@ import {
   themeNames,
   type InputName,
 } from "./peelbackStage";
+import { propEq, prop } from "@avandar/utils";
 
 const LINK = "data-citation-link";
 const UNDERLINE = "data-citation-underline";
@@ -39,9 +40,7 @@ function _getCue({
 function _getWordCue(word: string): number | undefined {
   return _getCue({
     isPainted: ({ sourceTexts }) => {
-      return sourceTexts.some(({ label }) => {
-        return label === word;
-      });
+      return sourceTexts.some(propEq("label", word));
     },
   });
 }
@@ -85,9 +84,7 @@ test("the claim stands in front with its quiet citation mark by f37", () => {
     assert.deepEqual(sourceTexts, [], name);
     assert.ok(getInk({ ink, name: "data-citation-mark" }).length > 0);
     assert.equal(
-      ink.filter(({ color }) => {
-        return color === ACCENT;
-      }).length,
+      ink.filter(propEq("color", ACCENT)).length,
       0,
       `${name}: accent before the citation is shown`,
     );
@@ -111,9 +108,7 @@ test("locators off takes away the locators and nothing else", () => {
   [79, 85, 99, 150].forEach((frame) => {
     const shown = readFrame({ name: "default", frame });
     const hidden = readFrame({ name: "locators off", frame });
-    const locators = INPUTS.default.sources.map(({ locator }) => {
-      return locator;
-    });
+    const locators = INPUTS.default.sources.map(prop("locator"));
     const getPlaces = (texts: typeof shown.sourceTexts) => {
       return texts.map(({ label, left, top }) => {
         return { label, left, top };

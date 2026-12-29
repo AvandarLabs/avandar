@@ -21,6 +21,7 @@ import {
   getTexts,
   listDraftClashes,
 } from "./draftStage";
+import { propNotEq } from "@avandar/utils";
 
 const { drawShot, getMarkedInk, getMarkedBox, getTheme, paintThemes } =
   draftStage;
@@ -314,9 +315,7 @@ test("a guide leads from under its phrase to its own card and past all others", 
           const lowest = getUnion(guide)!;
           const own = getCard({ ...shot, id })!;
           assert.ok(lowest.bottom >= own.top - 1.6, `${name} ${id}`);
-          const others = getItems(input).filter((item) => {
-            return item.id !== id;
-          });
+          const others = getItems(input).filter(propNotEq("id", id));
           guide.forEach((stretch) => {
             others.forEach((other) => {
               const card = getCard({ ...shot, id: other.id })!;

@@ -26,6 +26,7 @@ import {
   getInks,
 } from "./bufferStage";
 import type { Input } from "../DistanceBufferEnvelope.schema";
+import { prop } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = bufferStage;
 
@@ -209,9 +210,7 @@ test("an outline drawn by hand stays clear of the number in it", () => {
         const marks = markup.slice(markup.indexOf('<g data-plot-marks=""'));
         const reaches = [...marks.matchAll(/<path[^>]* d="([^"]*)"/g)]
           .flatMap(([, d]) => {
-            return getSegmentsFromPath(d).flatMap(({ points }) => {
-              return points;
-            });
+            return getSegmentsFromPath(d).flatMap(prop("points"));
           })
           .map(({ x, y }) => {
             return Math.hypot(x - center.x, y - center.y);

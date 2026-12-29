@@ -1,6 +1,7 @@
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { BBox, PathMark, PathPoint, RuleSegment } from "../pdfSniff.types";
 import type { PDFPageProxy } from "pdfjs-dist";
+import { prop } from "@avandar/utils";
 
 /**
  * A rule thinner than this many points is treated as a line rather than a
@@ -82,24 +83,16 @@ type PathWalkOptions = {
 function _markBBox(points: readonly PathPoint[]): BBox {
   return [
     Math.min(
-      ...points.map((point) => {
-        return point.x;
-      }),
+      ...points.map(prop("x")),
     ),
     Math.min(
-      ...points.map((point) => {
-        return point.y;
-      }),
+      ...points.map(prop("y")),
     ),
     Math.max(
-      ...points.map((point) => {
-        return point.x;
-      }),
+      ...points.map(prop("x")),
     ),
     Math.max(
-      ...points.map((point) => {
-        return point.y;
-      }),
+      ...points.map(prop("y")),
     ),
   ];
 }

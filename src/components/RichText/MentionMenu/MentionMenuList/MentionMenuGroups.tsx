@@ -5,6 +5,7 @@ import classes from "@/components/RichText/MentionMenu/MentionMenuList/MentionMe
 import { MentionMenuOption } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuOption";
 import type { MentionMenuGroup } from "@/components/RichText/MentionMenu/buildMentionMenuGroups/buildMentionMenuGroups";
 import type { ReactNode } from "react";
+import { propNotEq } from "@avandar/utils";
 
 type Props = {
   listboxId: string;
@@ -33,9 +34,7 @@ function _findRefreshingGroupKey({
   if (!isSearching) {
     return undefined;
   }
-  return groups.find((group) => {
-    return group.key !== "people";
-  })?.key;
+  return groups.find(propNotEq("key", "people"))?.key;
 }
 
 /**

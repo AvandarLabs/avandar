@@ -20,6 +20,7 @@ import {
   getPaintedTexts,
   isSamePicture,
 } from "./filmPicture.fixtures";
+import { propNotEq, prop } from "@avandar/utils";
 
 const PATH = "vocabulary/stepped-column-wipe";
 const plan = readPlan({ path: PATH });
@@ -124,9 +125,7 @@ test("under any theme each new shot has all its words on the frame its wipe ends
       before.forEach((frame) => {
         const { incoming } = getShotLayers(drawn.get(frame)!);
         assert.deepEqual(
-          getPaintedTexts(incoming).filter(({ text }) => {
-            return text !== FOOTNOTE;
-          }),
+          getPaintedTexts(incoming).filter(propNotEq("text", FOOTNOTE)),
           [],
           `${name}: f${frame}`,
         );
@@ -198,9 +197,7 @@ test("the wipes start bottom left, top right and bottom left", () => {
       { edge: 100, numColumns: 12 },
     ],
   );
-  const [first, second, third] = reaches.map(({ reach }) => {
-    return reach;
-  });
+  const [first, second, third] = reaches.map(prop("reach"));
   [first, [...second].reverse(), third].forEach((reach) => {
     assert.ok(reach[0] > 0.2);
     reach.slice(1).forEach((value, index) => {

@@ -18,6 +18,7 @@ import { OFFLINE_CHAT_CONTEXT_WINDOW_SIZE } from "@/stores/OfflineChatEngineStor
 import type { DictionarySuggestionsRequest } from "$/agent/dictionarySuggestions/dictionarySuggestionsPrompt";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import { prop, propEq } from "@avandar/utils";
 
 vi.mock(
   "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary",
@@ -40,9 +41,7 @@ describe("DictionarySuggestions requests", () => {
     const codeList = {
       ...getFirstCodeList(proposal),
       name: "n".repeat(300),
-      entryKeys: proposal.entries.map((entry) => {
-        return entry.key;
-      }),
+      entryKeys: proposal.entries.map(prop("key")),
     };
     const request = DictionarySuggestions.makeLabelsRequestFromCodeList({
       proposal,
@@ -246,9 +245,7 @@ function _sentValuesOfMatches(
   request: DictionarySuggestionsRequest | undefined,
 ): string[] {
   return request?.task === "matches"
-    ? request.columns.flatMap((column) => {
-        return column.values;
-      })
+    ? request.columns.flatMap(prop("values"))
     : ["not a matches request"];
 }
 
@@ -258,9 +255,7 @@ describe("DictionarySuggestions on a column that is unique per row", () => {
       _smallUniqueColumn("specimen"),
       makeTestColumnProfile("vax_status", ["Y", "N"], ERIE_ID),
     ]);
-    const patient = seed.entries.find((entry) => {
-      return entry.name === "specimen";
-    })!;
+    const patient = seed.entries.find(propEq("name", "specimen"))!;
     expect(patient.kind).not.toBe("categorical");
     const asked = DictionarySuggestions.makeMatchesRequestFromProposal({
       proposal: seed,
@@ -296,9 +291,7 @@ describe("DictionarySuggestions on a column that is unique per row", () => {
       key: "specimen",
       name: "specimen",
       isOrdered: false,
-      entryKeys: proposal.entries.map((entry) => {
-        return entry.key;
-      }),
+      entryKeys: proposal.entries.map(prop("key")),
       values: [{ value: "specimen-0", rowCount: 1 }],
     };
     expect(

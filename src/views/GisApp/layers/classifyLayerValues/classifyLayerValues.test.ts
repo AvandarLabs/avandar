@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { classifyLayerValues } from "./classifyLayerValues";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { prop } from "@avandar/utils";
 
 const ramp = ["#fee", "#fcc", "#f99", "#f66", "#f00"];
 const noData = { color: "#ccc", label: "" };
@@ -31,9 +32,7 @@ describe("classifyLayerValues", () => {
     });
 
     expect(
-      result.entries.map(({ label }) => {
-        return label;
-      }),
+      result.entries.map(prop("label")),
     ).toEqual(["Below 95%", "95% or above"]);
   });
 
@@ -55,9 +54,7 @@ describe("classifyLayerValues", () => {
     });
 
     expect(
-      result.entries.map(({ label }) => {
-        return label;
-      }),
+      result.entries.map(prop("label")),
     ).toEqual(["< 1.5", "≥ 1.5"]);
   });
 
@@ -80,9 +77,7 @@ describe("classifyLayerValues", () => {
       classification: { method, classCount: 3 },
     });
 
-    const upperBreaks = result.breaks.slice(0, -1).map(({ upper }) => {
-      return upper;
-    });
+    const upperBreaks = result.breaks.slice(0, -1).map(prop("upper"));
     expect(upperBreaks).toEqual(expectedCuts);
     expect(result.classIndexByFeatureId.size).toBe(6);
     expect(result.recommendation).toBe("classified");

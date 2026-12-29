@@ -14,6 +14,7 @@ import type {
   RegionGeometry,
   TextItem,
 } from "../../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 function _isAxisTick(entry: unknown): entry is AxisTick {
   return (
@@ -93,9 +94,7 @@ function _buildGraphicTable(params: {
     }),
   );
   const { pairs, unmatchedLabels, unmatchedValues } = pairByProximity({
-    values: quantities.map((quantity) => {
-      return quantity.item;
-    }),
+    values: quantities.map(prop("item")),
     labels: assembleLabels(labelItems),
     ambiguityThreshold,
   });

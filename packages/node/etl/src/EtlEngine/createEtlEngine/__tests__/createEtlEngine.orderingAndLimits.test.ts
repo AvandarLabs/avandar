@@ -12,6 +12,7 @@ import { EtlRunFailedError } from "@etl/EtlEngine/EtlRunFailedError";
 import { OutOfOrderConnectionError } from "@etl/EtlEngine/OutOfOrderConnectionError";
 import { createInMemoryListingsStore } from "@etl/stores/InMemoryListingsStore/createInMemoryListingsStore";
 import { describe, expect, it } from "vitest";
+import { propEq, prop } from "@avandar/utils";
 
 describe("createEtlEngine (ordering and limits)", () => {
   it("fails a drive whose source returns a connection out of order", async () => {
@@ -105,9 +106,7 @@ describe("createEtlEngine (ordering and limits)", () => {
       }),
     );
 
-    const storedC2 = listings.getRows().find((row) => {
-      return row.external_dataset_id === "c2";
-    });
+    const storedC2 = listings.getRows().find(propEq("external_dataset_id", "c2"));
     expect([recorder.transforms, storedC2?.date_of_last_update]).toEqual([
       ["c1", "c2", "c3", "c2"],
       atMinute(4).toISOString(),
@@ -129,9 +128,7 @@ describe("createEtlEngine (ordering and limits)", () => {
     );
 
     expect(
-      listings.getRows().map((row) => {
-        return row.api_base_url;
-      }),
+      listings.getRows().map(prop("api_base_url")),
     ).toEqual(["a", "b"]);
   });
 
@@ -158,9 +155,7 @@ describe("createEtlEngine (ordering and limits)", () => {
     );
 
     expect(
-      report.crawls.map((crawl) => {
-        return crawl.connectionsFetched;
-      }),
+      report.crawls.map(prop("connectionsFetched")),
     ).toEqual([3, 2]);
   });
 

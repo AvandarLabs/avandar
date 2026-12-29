@@ -10,6 +10,7 @@ import {
   isSymbolToken,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlTokens";
 import type { SqlToken } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.types";
+import { valLte } from "@avandar/utils";
 
 /**
  * Words that, right before `TABLE`, make it part of a statement's own syntax
@@ -161,9 +162,7 @@ function _endsSourceList(
     return false;
   }
   const statementStartIndex = getStatementStartIndexes(tokens).findLast(
-    (startIndex) => {
-      return startIndex <= index;
-    },
+    valLte(index),
   );
   return (
     statementStartIndex !== undefined &&

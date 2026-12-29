@@ -1,7 +1,7 @@
 /** A theme's line height is kept wherever a label has room for it. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -134,9 +134,7 @@ test("a two-line name keeps the baselines its theme asks for, card and cover", (
   [75.5, 97, 123].forEach((frame) => {
     const { texts } = _drawTexts({ frame, input: TWO_LINES, themeName });
     const baselines = texts
-      .filter(({ label }) => {
-        return label === NAME;
-      })
+      .filter(propEq("label", NAME))
       .map(({ lines }) => {
         return lines.map(({ baselineY }) => {
           return Number(baselineY?.toFixed(3));
@@ -185,9 +183,7 @@ function _getLimits({
     .filter(({ top, bottom }) => {
       return top > 90 && bottom < TRANSFER_LAYOUT.row.top;
     })
-    .map(({ top }) => {
-      return top;
-    });
+    .map(prop("top"));
   if (text.top < 60) {
     // Every caption of the upper row stops over the lower row.
     return captionTops;
@@ -199,9 +195,7 @@ function _getLimits({
   const isClosed = cover?.right === folio.right;
   const boxes = [
     ...(cover && isClosed ? [cover] : []),
-    ...[...(isClosed ? [] : copies), ...originals].map(({ card }) => {
-      return card;
-    }),
+    ...[...(isClosed ? [] : copies), ...originals].map(prop("card")),
   ].filter((box) => {
     const inner = { ...text, bottom: text.top };
     return isInside({ inner, outer: box });
@@ -210,12 +204,8 @@ function _getLimits({
     return top > text.top && left < text.right && right > text.left;
   });
   return [
-    ...boxes.map(({ bottom }) => {
-      return bottom;
-    }),
-    ...below.map(({ top }) => {
-      return top;
-    }),
+    ...boxes.map(prop("bottom")),
+    ...below.map(prop("top")),
   ];
 }
 

@@ -12,6 +12,7 @@ import {
 } from "./leakStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import type { Input } from "../RecurringLeakPrevention.schema";
+import { prop } from "@avandar/utils";
 
 const { getMarkedBox, getMarkedInk, getMarkedPoint, timingThemes } = leakStage;
 const JOINT = { x: 480, y: 260 };
@@ -317,9 +318,7 @@ test("only the dry pipe and the example's name are there before f12", () => {
     [28, 61].forEach((frame) => {
       ["data-pipe", "data-worker-part"].forEach((mark) => {
         const ink = getMarkedInk({ frame, input, name: mark });
-        const opacities = ink.map(({ opacity }) => {
-          return opacity;
-        });
+        const opacities = ink.map(prop("opacity"));
         assert.ok(Math.max(...opacities) >= 0.9, `${name} ${mark}`);
       });
     });

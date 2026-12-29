@@ -5,6 +5,7 @@ import type {
   SensitiveSqlLiterals,
   SqlLiteralDetectors,
 } from "@/lib/agent/dataAgent/pagePrivacy/findSensitiveSqlLiterals";
+import { prop } from "@avandar/utils";
 
 /** A placeholder's text inside its quotes, such as `<value 3>`. */
 const PLACEHOLDER_VALUE = /^<value ([1-9]\d*)>$/;
@@ -169,9 +170,7 @@ function _buildMaskPattern({
     .join("|");
   return {
     pattern: new RegExp(source, "giu"),
-    placeholders: alternatives.map((entry) => {
-      return entry.placeholder;
-    }),
+    placeholders: alternatives.map(prop("placeholder")),
   };
 }
 

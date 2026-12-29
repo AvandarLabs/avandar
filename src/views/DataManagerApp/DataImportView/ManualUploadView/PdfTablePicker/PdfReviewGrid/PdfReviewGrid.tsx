@@ -8,6 +8,7 @@ import type {
   PdfCellFlag,
 } from "@/workers/pdfSniff/pdfSniff.types";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   table: ExtractedTable;
@@ -55,9 +56,7 @@ function _splitReviewFlags(flags: readonly PdfCellFlag[]): {
   });
   const regionFlags = flags.filter(_isRegionFlag);
   const flaggedRowCount = new Set(
-    cellFlags.map((flag) => {
-      return flag.rowIndex;
-    }),
+    cellFlags.map(prop("rowIndex")),
   ).size;
   return { cellFlags, regionFlags, flaggedRowCount };
 }

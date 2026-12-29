@@ -1,4 +1,4 @@
-import { isDefined, makeBucketRecord, where } from "@avandar/utils";
+import { isDefined, makeBucketRecord, where, prop } from "@avandar/utils";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
@@ -72,9 +72,7 @@ async function _readLiveCodeLists(
         .filter((binding) => {
           return binding.pinnedPairs === undefined;
         })
-        .map((binding) => {
-          return binding.codeListId;
-        })
+        .map(prop("codeListId"))
         .filter(isDefined),
     ),
   ];

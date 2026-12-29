@@ -6,6 +6,7 @@ import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { RoleGroupWithMatrix } from "./createRoleGroupWithMatrixFromRow";
 import type { UserGroupRow } from "./PermissionsClient";
 import type { ILogger } from "@avandar/logger";
+import { prop } from "@avandar/utils";
 
 /** Creates an ad-hoc role group for the member role matrix. */
 async function _createRoleGroup({
@@ -97,9 +98,7 @@ export async function saveUserGroupMemberships({
     .select("id")
     .eq("workspace_id", workspaceId)
     .throwOnError();
-  const workspaceGroupIds = (workspaceGroups ?? []).map((g) => {
-    return g.id;
-  });
+  const workspaceGroupIds = (workspaceGroups ?? []).map(prop("id"));
   if (workspaceGroupIds.length > 0) {
     await dbClient
       .from("user_group_memberships")

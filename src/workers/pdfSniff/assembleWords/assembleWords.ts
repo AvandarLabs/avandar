@@ -1,4 +1,5 @@
 import type { TextItem } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 /**
  * A horizontal gap wider than this fraction of the font size is a word
@@ -35,25 +36,19 @@ function _mergeRun(run: readonly TextItem[]): TextItem {
   const last = run[run.length - 1]!;
   return {
     text: run
-      .map((item) => {
-        return item.text;
-      })
+      .map(prop("text"))
       .join(""),
     x: first.x,
     y: first.y,
     width: last.x + last.width - first.x,
     height: Math.max(
-      ...run.map((item) => {
-        return item.height;
-      }),
+      ...run.map(prop("height")),
     ),
     fontName: first.fontName,
     // The worst ratio in the run wins. Averaging would let one bad glyph in a
     // long word slip under the unreliable-text threshold.
     unmappedCharRatio: Math.max(
-      ...run.map((item) => {
-        return item.unmappedCharRatio;
-      }),
+      ...run.map(prop("unmappedCharRatio")),
     ),
   };
 }

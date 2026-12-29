@@ -14,6 +14,7 @@ import {
 } from "./servicePaint/serviceStage";
 import type { Input } from "../ChosenServiceAccess.schema";
 import type { ServiceInk } from "./servicePaint/getServiceInkFromMarkup";
+import { propNotEq } from "@avandar/utils";
 
 type Drawing = { input: Input; frame: number; themeName?: string };
 
@@ -195,9 +196,7 @@ SHAPE_THEMES.forEach((themeName) => {
         const ink = getInk({ input: NAMED_INPUTS[name], frame, themeName });
         const open = _getDoorContrast({ ink, id: chosenServiceId, ground });
         services
-          .filter(({ id }) => {
-            return id !== chosenServiceId;
-          })
+          .filter(propNotEq("id", chosenServiceId))
           .forEach(({ id }) => {
             const closed = _getDoorContrast({ ink, id, ground });
             assert.ok(

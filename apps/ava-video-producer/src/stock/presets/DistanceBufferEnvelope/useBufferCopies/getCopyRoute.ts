@@ -4,6 +4,7 @@ import {
   PLOT,
   type StagePoint,
 } from "../bufferLayout.constants";
+import { propGte } from "@avandar/utils";
 
 /** The free lanes between the plot, the table and the result. */
 const LANES = {
@@ -77,9 +78,7 @@ export function getCopyRoute({
     return { exit, room };
   });
   const { exit } =
-    exits.find(({ room }) => {
-      return room >= CLEARANCE;
-    }) ??
+    exits.find(propGte("room", CLEARANCE)) ??
     exits.reduce((widest, candidate) => {
       return candidate.room > widest.room ? candidate : widest;
     });

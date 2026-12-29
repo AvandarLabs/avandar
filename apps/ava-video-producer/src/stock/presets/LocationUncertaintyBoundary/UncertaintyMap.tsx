@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, propNotEq } from "@avandar/utils";
 import { BorderContacts } from "./BorderContacts";
 import { FocusedFootprint } from "./FocusedFootprint";
 import { FootprintCircle } from "./FootprintCircle";
@@ -21,9 +21,7 @@ export function UncertaintyMap({
   const { accent } = circle;
   const focus = locations.find(propEq("id", focusedLocationId))!;
   const others = showOtherFootprints
-    ? locations.filter(({ id }) => {
-        return id !== focusedLocationId;
-      })
+    ? locations.filter(propNotEq("id", focusedLocationId))
     : [];
   return (
     <g>

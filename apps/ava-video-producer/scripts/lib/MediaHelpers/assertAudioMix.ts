@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, propGt } from "@avandar/utils";
 import { audioPeak } from "./audioPeak";
 import { probe } from "./probe";
 import { videoHash } from "./videoHash";
@@ -27,9 +27,7 @@ export async function assertAudioMix({
     throw new Error("Audio assembly changed the video packets");
   }
   if (
-    tracks.some((track) => {
-      return track.volume > 0;
-    }) &&
+    tracks.some(propGt("volume", 0)) &&
     (await audioPeak({ filename: destination })) <= -80
   ) {
     throw new Error("Assembled audio is silent");

@@ -24,6 +24,7 @@ import {
   isCrosswalkDirty,
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer";
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
+import { propEq } from "@avandar/utils";
 
 describe("crosswalkReducer: fills and suggestions", () => {
   it("stores a set fill as confirmed and marks a filled layout for review", () => {
@@ -73,9 +74,7 @@ describe("crosswalkReducer: fills and suggestions", () => {
     expect(fillOf(rejected, kings.id, "sex")).toBeUndefined();
     expect(
       Object.values(allAccepted.draft.mappings[kings.id] ?? {}).every(
-        (mapping) => {
-          return mapping.status === "confirmed";
-        },
+        propEq("status", "confirmed"),
       ),
     ).toBe(true);
   });

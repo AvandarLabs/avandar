@@ -9,6 +9,7 @@ import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { CreateOfflineDataAgentOptions } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
+import { prop } from "@avandar/utils";
 
 const {
   askMock,
@@ -158,9 +159,7 @@ describe("runOfflineDataAgentTurn", () => {
     expect(options.llm).toBe(OfflineChatEngineStore);
     expect(options.workspaceSlug).toBe("acme");
     expect(
-      options.datasets.map((dataset) => {
-        return dataset.name;
-      }),
+      options.datasets.map(prop("name")),
     ).toEqual(["cases.csv"]);
   });
 

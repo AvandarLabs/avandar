@@ -5,6 +5,7 @@ import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/Colu
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
 import type { DictionaryProposalEntry } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
+import { propEq, prop } from "@avandar/utils";
 
 const BRONX_ID = uuid<Dataset.Id>();
 const ERIE_ID = uuid<Dataset.Id>();
@@ -100,9 +101,7 @@ describe("getCodingsFromProposal", () => {
       entries: [entry],
     });
     const names = (codeListKeysByEntryKey["k:GENDER"] ?? []).map((key) => {
-      return codeLists.find((list) => {
-        return list.key === key;
-      })?.name;
+      return codeLists.find(propEq("key", key))?.name;
     });
     expect(names).toEqual(["GENDER (1/2/9)", "GENDER (M/F/U)"]);
   });
@@ -250,9 +249,7 @@ describe("getCodingsFromProposal", () => {
     });
     expect(codeLists[0]?.isOrdered).toBe(true);
     expect(
-      codeLists[0]?.values.map((item) => {
-        return item.value;
-      }),
+      codeLists[0]?.values.map(prop("value")),
     ).toEqual(["1", "2", "3", "4"]);
   });
 
@@ -360,9 +357,7 @@ describe("getCodingsFromProposal", () => {
       });
       return codeLists.map((codeList) => {
         return codeList.values
-          .map((item) => {
-            return item.value;
-          })
+          .map(prop("value"))
           .sort()
           .join("/");
       });

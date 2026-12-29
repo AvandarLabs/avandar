@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assembleQuantities } from "./assembleQuantities";
 import type { TextItem } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 function item({
   text,
@@ -51,9 +52,7 @@ describe("assembleQuantities", () => {
     const { labelItems } = assembleQuantities(fundingBar());
 
     expect(
-      labelItems.map((textItem) => {
-        return textItem.text;
-      }),
+      labelItems.map(prop("text")),
     ).toEqual(["WASH"]);
   });
 
@@ -101,9 +100,7 @@ describe("assembleQuantities", () => {
 
     expect(quantities[0]!.value).toBe("3");
     expect(
-      labelItems.map((textItem) => {
-        return textItem.text;
-      }),
+      labelItems.map(prop("text")),
     ).toEqual(["M"]);
   });
 
@@ -169,9 +166,7 @@ describe("assembleQuantities", () => {
     ]);
 
     expect(
-      quantities.map((quantity) => {
-        return quantity.value;
-      }),
+      quantities.map(prop("value")),
     ).toEqual(["10", "500"]);
   });
 
@@ -187,14 +182,10 @@ describe("assembleQuantities", () => {
     ]);
 
     expect(
-      quantities.map((quantity) => {
-        return quantity.value;
-      }),
+      quantities.map(prop("value")),
     ).toEqual(["408", "200"]);
     expect(
-      labelItems.map((textItem) => {
-        return textItem.text;
-      }),
+      labelItems.map(prop("text")),
     ).toEqual(["KHARTOUM", "KASSALA"]);
   });
 

@@ -1,7 +1,7 @@
 /** Every step waits for its cause, on whole frames and between them. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valEq, propGt } from "@avandar/utils";
 import { getReportLayoutFromInput } from "../reportScene/getReportLayoutFromInput";
 import {
   getReportSceneFromLayout,
@@ -62,15 +62,11 @@ function _getSweeps(themeName: string): Array<Sweep & { inputName: string }> {
 }
 
 function _isAtRest(values: readonly number[]): boolean {
-  return values.every((value) => {
-    return value === 0;
-  });
+  return values.every(valEq(0));
 }
 
 function _isFinished(values: readonly number[]): boolean {
-  return values.every((value) => {
-    return value === 1;
-  });
+  return values.every(valEq(1));
 }
 
 /** Asserts that no effect of one frame shows before its cause is finished. */
@@ -131,9 +127,7 @@ THEME_NAMES.forEach((themeName) => {
         });
       });
       assert.ok(
-        scenes.some(({ contactOpacity }) => {
-          return contactOpacity > 0;
-        }),
+        scenes.some(propGt("contactOpacity", 0)),
         `${inputName}: the contact edge never lights`,
       );
     });
@@ -236,9 +230,7 @@ THEME_NAMES.forEach((themeName) => {
       const arrival = scenes.find(({ groupY }) => {
         return groupY === layout.travel;
       });
-      const contact = scenes.find(({ contactOpacity }) => {
-        return contactOpacity > 0;
-      });
+      const contact = scenes.find(propGt("contactOpacity", 0));
       assert.equal(arrival?.frame, contact?.frame, inputName);
       if (motion.tempo === 1) {
         const longest = motion.loopFade.graphic <= 30;

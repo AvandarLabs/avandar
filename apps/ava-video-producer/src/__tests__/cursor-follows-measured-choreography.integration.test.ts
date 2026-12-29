@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, propGt } from "@avandar/utils";
 import { measuredPath } from "../avandar/measuredPath";
 import { CursorMotionHelpers } from "../CursorMotionHelpers";
 
@@ -81,9 +81,7 @@ test("subframe motion and shutter remain deterministic, bounded, and stationary 
   [5, 10, 15].forEach((frame) => {
     const samples = CursorMotionHelpers.cursorShutter({ frame, path });
     assert.ok(
-      samples.some((s) => {
-        return s.opacity > 0;
-      }),
+      samples.some(propGt("opacity", 0)),
     );
     assert.ok(
       samples.every((s) => {

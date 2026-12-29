@@ -2,6 +2,7 @@ import type {
   MapLayerFeatureList,
   MapLayerFeatureListColumn,
 } from "@/clients/maps/MapLayerFeatureList/MapLayerFeatureList.types";
+import { propEq } from "@avandar/utils";
 
 /** A column whose name says it holds identifiers rather than names. */
 const CODE_COLUMN_PATTERN = /code|(^|_)(id|key|ref)$/i;
@@ -39,9 +40,7 @@ export function getFeatureListRowLabel(
   }>,
 ): string | undefined {
   const { row } = options;
-  const sourceColumns = options.columns.filter((column) => {
-    return column.kind === "source";
-  });
+  const sourceColumns = options.columns.filter(propEq("kind", "source"));
   const nameColumnText = sourceColumns
     .filter((column) => {
       return /name/i.test(column.key);

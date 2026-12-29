@@ -11,6 +11,7 @@ import type {
   ConceptFormValues,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import type { ReactNode } from "react";
+import { prop, propEq } from "@avandar/utils";
 
 /** The manual fields over a fresh form, with the title select below them. */
 function BlockHarness(): ReactNode {
@@ -51,9 +52,7 @@ function _addField(name: string): void {
 function _getTitleOptionLabels(): Array<string | null> {
   return within(getMantineSelectDropdown(/used as a Death's name/))
     .queryAllByRole("option", { hidden: true })
-    .map((option) => {
-      return option.textContent;
-    });
+    .map(prop("textContent"));
 }
 
 describe("ManualEntryAttributesBlock", () => {
@@ -82,16 +81,12 @@ describe("ManualEntryAttributesBlock", () => {
     render(<BlockHarness />);
     _addField("Age");
     _addField("Sex");
-    const removeAgeButton = screen.getAllByRole("button").find((button) => {
-      return button.textContent === "";
-    });
+    const removeAgeButton = screen.getAllByRole("button").find(propEq("textContent", ""));
 
     fireEvent.click(removeAgeButton!);
 
     expect(
-      _getNameInputs().map((input) => {
-        return input.value;
-      }),
+      _getNameInputs().map(prop("value")),
     ).toEqual(["Sex"]);
     expect(_getTitleOptionLabels()).toEqual(["Sex"]);
   });

@@ -24,6 +24,7 @@ import {
   returnStage,
 } from "./returnStage";
 import type { Input } from "../ReturningLearnerWorktable.schema";
+import { propGt, propEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = returnStage;
 const { default: usual, changed, crossed, dense } = RETURN_INPUTS;
@@ -118,9 +119,7 @@ test("both people have two arms, on the way and at work", () => {
 test("the teacher's arm passes beside their own head", () => {
   getQuarterFrames({ from: 92, to: 137 }).forEach((frame) => {
     const markup = drawReturn({ frame, input: changed });
-    const { place } = getPeopleFromMarkup(markup).find((person) => {
-      return person.place.y > 300;
-    })!;
+    const { place } = getPeopleFromMarkup(markup).find(propGt("place.y", 300))!;
     const arm = markup.match(/data-teacher-hand="true".*? d="([^"]+)"/s)!;
     const [x, y, handX, handY] = arm[1].match(/-?\d+(?:\.\d+)?/g)!.map(Number);
     const head = { height: 14 * place.scaleY, radius: 7 * place.scaleY };
@@ -133,9 +132,7 @@ test("the teacher's arm passes beside their own head", () => {
 
 /** The tasks of an input that go back to a sheet. */
 function _getReviews(input: Input): Input["returnActivities"] {
-  return input.returnActivities.filter(({ kind }) => {
-    return kind === "review";
-  });
+  return input.returnActivities.filter(propEq("kind", "review"));
 }
 
 test("a leader starts at its card and ends at its sheet", () => {
@@ -217,9 +214,7 @@ test("the words of a task stand under its own card", () => {
       return getUnion(getMarkedInk({ markup, name, value: id }))!;
     });
     crossed.returnActivities.forEach(({ label: name }, index) => {
-      const word = words.find(({ label }) => {
-        return label === name;
-      })!;
+      const word = words.find(propEq("label", name))!;
       const distances = cards.map((card) => {
         return getDistance(word, card);
       });

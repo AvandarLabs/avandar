@@ -1,7 +1,7 @@
 /** Every text of the transfer is whole, in its place and clear of the rest. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -228,9 +228,7 @@ BUILT_IN.forEach((themeName) => {
       return left >= folio.left && top >= folio.top && top < folio.bottom;
     });
     assert.deepEqual(
-      inside.map(({ label }) => {
-        return label;
-      }),
+      inside.map(prop("label")),
       input.artifacts.flatMap(({ id, label }) => {
         return [label, id];
       }),
@@ -321,9 +319,7 @@ test("authored text keeps its full size under classic", () => {
     });
     assert.ok(sizes.length > 0, text);
     assert.ok(
-      sizes.every((drawn) => {
-        return drawn === size;
-      }),
+      sizes.every(valEq(size)),
       `${text}: ${sizes.join(" ")}`,
     );
   });

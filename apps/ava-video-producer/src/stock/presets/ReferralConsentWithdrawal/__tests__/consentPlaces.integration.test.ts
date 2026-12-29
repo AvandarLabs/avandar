@@ -23,6 +23,7 @@ import {
   getMarkedBox,
   getMarkedInk,
 } from "./consentStage";
+import { prop } from "@avandar/utils";
 
 const { getTheme, paintThemes } = consentStage;
 /** The head of a person, seen from their shoulder. */
@@ -244,9 +245,7 @@ test("the described beats follow each other and name the real cues", () => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
   assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
+    beats.map(prop("startFrame")),
     [0, 36, 60, 118],
   );
 });

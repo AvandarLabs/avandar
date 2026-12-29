@@ -10,6 +10,7 @@ import type {
   TextRun,
   TextStyle,
 } from "./textMetrics.types";
+import { prop } from "@avandar/utils";
 
 /**
  * A measured unpositioned line, with mapped authored offsets for blank lines.
@@ -107,9 +108,7 @@ function _getOverflowGeometry({
     [
       layout.width,
       layout.height,
-      ...layout.lines.map(({ baseline }) => {
-        return baseline;
-      }),
+      ...layout.lines.map(prop("baseline")),
     ].every(Number.isFinite);
   return {
     invalid: !isFinite,
@@ -139,9 +138,7 @@ function _addOverflow({
   state.issues.push({
     reason: "word-overflow",
     word: segments
-      .map(({ text }) => {
-        return text;
-      })
+      .map(prop("text"))
       .join(""),
     start: segments[0]?.start,
     end: segments.at(-1)?.end,

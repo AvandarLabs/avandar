@@ -11,6 +11,7 @@ import { mountInDom } from "../../../../tests/helpers/mountInDom";
 import { STOCK_THEME_EXTREMES } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
+import { prop } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { makeSceneElement } = await import("./bodyTransitionStudies.fixtures");
 const { drawHandoff } = await import("./drawnHandoff.fixtures");
@@ -69,9 +70,7 @@ const CURVES = Object.entries({
     assert.ok(reached.indexOf(6) <= 224 - 12, "the end is held too briefly");
     const tags = listRecordTags({ scene, frame: LAST_FRAME });
     assert.deepEqual(
-      tags.map(({ opacity }) => {
-        return opacity;
-      }),
+      tags.map(prop("opacity")),
       [1],
     );
   });

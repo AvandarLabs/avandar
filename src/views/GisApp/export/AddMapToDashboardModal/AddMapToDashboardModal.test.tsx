@@ -10,6 +10,7 @@ import type { UserId } from "$/models/User/User.types";
 import type { UserProfileId } from "$/models/User/UserProfile.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactElement } from "react";
+import { prop } from "@avandar/utils";
 
 const { insertMock, updateMock, useGetAllMock } = vi.hoisted(() => {
   return {
@@ -131,9 +132,7 @@ describe("AddMapToDashboardModal", () => {
     const content = (data.config as { content: SavedPageItem[] }).content;
     expect(id).toBe(DASHBOARD.id);
     expect(
-      content.map(({ type }) => {
-        return type;
-      }),
+      content.map(prop("type")),
     ).toEqual(["HeadingBlock", "Map"]);
     expect(content.at(-1)).toMatchObject({ props: { mapId: MAP_ID } });
   });

@@ -10,6 +10,7 @@ import {
 } from "./revisionStage";
 import { hasOverlap, hasStrokeInBox } from "./SvgInk";
 import { getFrames, THEME_NAMES } from "./themeStage";
+import { propGt } from "@avandar/utils";
 
 type Options = Parameters<typeof getRevisionInk>[0];
 
@@ -19,9 +20,7 @@ const DOCUMENT_BOTTOM = 340;
 function _getHistory(options: Options) {
   const { shapes, texts } = getRevisionInk(options);
   return {
-    texts: texts.filter(({ top }) => {
-      return top > DOCUMENT_BOTTOM;
-    }),
+    texts: texts.filter(propGt("top", DOCUMENT_BOTTOM)),
     shapes: shapes.filter(({ top, markers }) => {
       return top > DOCUMENT_BOTTOM && !("data-restoring-id" in markers);
     }),

@@ -1,6 +1,7 @@
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
+import { propEq } from "@avandar/utils";
 
 /** A value the user named, matched against how the data stores it. */
 export type LookupMatch = {
@@ -70,7 +71,5 @@ export function findColumnCodes({
     .find((dataset) => {
       return dataset.id === alias.datasetId;
     })
-    ?.columns.find((column) => {
-      return column.name === columnName;
-    })?.codes;
+    ?.columns.find(propEq("name", columnName))?.codes;
 }

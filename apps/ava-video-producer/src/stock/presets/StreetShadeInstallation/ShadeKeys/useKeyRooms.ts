@@ -7,6 +7,7 @@ import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabel
 import type { ShadeRow } from "../getShadeLayoutFromInput";
 import type { Input } from "../StreetShadeInstallation.schema";
 import type { KeyPlaces } from "./getKeyPlacesFromWidths";
+import { prop } from "@avandar/utils";
 
 /** One line under a bar: an installation, and what it stands next to. */
 export type KeyRoom = KeyPlaces & {
@@ -27,9 +28,7 @@ export function useKeyRooms({
   const getWidth = useStackWidth();
   const { installations, copy, decision } = input;
   const stageText = copy[decision.stage];
-  const lines = rows.flatMap(({ keys }) => {
-    return keys;
-  });
+  const lines = rows.flatMap(prop("keys"));
   const names = lines.map(({ index, y }) => {
     const labels = [[installations[index].label]];
     return { rows: labels, width: nameWidth, y: y + 14, bottom: y + 31 };

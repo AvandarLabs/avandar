@@ -10,6 +10,7 @@ import type {
   Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { Input } from "../SavedSeedSeasonReturn.schema";
+import { propGt } from "@avandar/utils";
 
 /** The themes that draw lines and letters at their largest. */
 export const LARGEST_THEMES = [
@@ -45,9 +46,7 @@ function _listCarries({ crop }: Input): Carry[] {
       leaves: 124,
       lands: 144,
     },
-  ].filter(({ amount }) => {
-    return amount > 0;
-  });
+  ].filter(propGt("amount", 0));
 }
 
 /** Every input with its name. */

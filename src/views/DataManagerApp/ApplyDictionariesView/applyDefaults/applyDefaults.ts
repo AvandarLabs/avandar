@@ -9,6 +9,7 @@ import type {
   ColumnPick,
   ValueResolution,
 } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
+import { prop, propGt } from "@avandar/utils";
 
 type ApplyColumnRef = Readonly<{ id: DatasetColumn.Id; name: string }>;
 
@@ -86,15 +87,11 @@ function _rankDictionariesByPicks({
         count: counts.get(dictionary.id) ?? 0,
       };
     })
-    .filter((item) => {
-      return item.count > 0;
-    })
+    .filter(propGt("count", 0))
     .sort((itemA, itemB) => {
       return itemB.count - itemA.count || itemA.index - itemB.index;
     })
-    .map((item) => {
-      return item.id;
-    });
+    .map(prop("id"));
 }
 
 /** Where `id` sits in `rankedIds`, with unranked ids last. */
@@ -237,9 +234,7 @@ export function makeInitialSelection(
     ? [options.preselectedDictionaryId]
     : existingIds.length > 0
       ? []
-      : options.dictionaries.map((dictionary) => {
-          return dictionary.id;
-        });
+      : options.dictionaries.map(prop("id"));
   const firstDefaults = pickDefaultsForColumns({
     ...options,
     dictionaryIds: newIds,

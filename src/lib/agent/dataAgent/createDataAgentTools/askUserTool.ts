@@ -3,6 +3,7 @@ import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/c
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
+import { propEq } from "@avandar/utils";
 
 /** After this many questions in one answer, the agent chooses on its own. */
 const MAX_QUESTIONS_PER_ANSWER = 2;
@@ -88,9 +89,7 @@ async function _executeAskUser({
   options: AskUserToolOptions;
   params: AskUserParams;
 }>): Promise<AgentToolResult<undefined>> {
-  const askedCount = options.state.questions.filter((question) => {
-    return question.kind === "choice";
-  }).length;
+  const askedCount = options.state.questions.filter(propEq("kind", "choice")).length;
   if (askedCount >= MAX_QUESTIONS_PER_ANSWER) {
     return {
       content: [

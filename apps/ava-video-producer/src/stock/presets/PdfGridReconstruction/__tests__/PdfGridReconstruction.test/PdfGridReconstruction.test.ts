@@ -3,7 +3,7 @@ import { PdfGridReconstructionTestState } from "./PdfGridReconstructionTestState
 const { render: _render, options } = PdfGridReconstructionTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockDefaultTextAssertions } from "../../../../../../tests/helpers/registerStockDefaultTextAssertions";
@@ -143,9 +143,7 @@ test("dense repeated and empty cells retain their exact coordinates in all evide
 });
 
 test("Classic pdf-grid-reconstruction preserves dense header wrapping under tall line spacing", () => {
-  const dense = fixtures.find(({ id }) => {
-    return id === "dense";
-  });
+  const dense = fixtures.find(propEq("id", "dense"));
   assert.ok(dense);
   const input = dense.input;
   const patch = createGraphicTextPatch({ data: { lineHeight: 3 } });

@@ -5,6 +5,7 @@ import { createVersion6BufferJson } from "$/models/AvaMap/AvaMapConfig/AvaMapCon
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.ts";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer.ts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
+import { prop } from "@avandar/utils";
 
 function _makeSitesLayer(): MapLayer.T {
   return {
@@ -60,9 +61,7 @@ describe("AvaMapConfigSchema v7 spatial filters", () => {
     const parsed = AvaMapConfigSchema.fromJson(createVersion6BufferJson());
 
     expect(
-      parsed.layers.map((layer) => {
-        return layer.spatialFilter;
-      }),
+      parsed.layers.map(prop("spatialFilter")),
     ).toEqual([undefined, undefined]);
   });
 

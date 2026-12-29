@@ -1,4 +1,4 @@
-import { where } from "@avandar/utils";
+import { where, propEq } from "@avandar/utils";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
@@ -57,9 +57,7 @@ function useUrlSyncDataSourceLookup({
     if (!dsId) {
       return undefined;
     }
-    return [...(datasets ?? []), ...(concepts ?? [])].find((ds) => {
-      return ds.id === dsId;
-    });
+    return [...(datasets ?? []), ...(concepts ?? [])].find(propEq("id", dsId));
   }, [dsId, datasets, concepts]);
 
   const isDatasetSource = Boolean(

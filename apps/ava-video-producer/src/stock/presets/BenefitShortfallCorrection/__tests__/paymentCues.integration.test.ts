@@ -1,7 +1,7 @@
 /** Units and the hand can be seen from their cues on, and not before. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propLt } from "@avandar/utils";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -146,9 +146,7 @@ function _assertCountedOnArrival({
   way: { kind, steps },
   message,
 }: Readonly<{ way: Way; message: string }>): void {
-  const landing = steps.findIndex(({ distance }) => {
-    return distance < 1e-6;
-  });
+  const landing = steps.findIndex(propLt("distance", 1e-6));
   const { frame, isCounted } = steps[landing];
   const place = `${message}: ${kind} at f${frame}`;
   assert.ok(isCounted, `${place} is in, but does not count yet`);
@@ -194,13 +192,9 @@ test("the theme's curve still shapes a unit's way into its well", () => {
   // One curve sets out slowly, and the other one fast.
   const [slow, fast] = ["classic", "reversing-travel"].map((themeName) => {
     const way = _getCachedWays({ name: "default", themeName }).find(
-      ({ kind }) => {
-        return kind === "correction";
-      },
+      propEq("kind", "correction"),
     )!;
-    const early = way.steps.find(({ frame }) => {
-      return frame === 74;
-    })!;
+    const early = way.steps.find(propEq("frame", 74))!;
     return early.distance;
   });
   assert.ok(slow - fast > 2 * PIXEL, `${slow} against ${fast}`);

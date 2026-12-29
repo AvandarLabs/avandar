@@ -13,6 +13,7 @@ import type { Input } from "../ShelterUsableAreaCapacity.schema";
 import type { ShelterPaints } from "../useShelterPaints";
 import type { AreaShare } from "./getAreaShares";
 import type { ReactNode } from "react";
+import { propLte } from "@avandar/utils";
 
 type Props = {
   input: Input;
@@ -75,9 +76,7 @@ export function AreaRuler({
   const { rulerTop, used: fontSize } = layout;
   const isRough = sketch.box.roughness > 0;
   const parts = getRulerParts({ input, line: strokeWidth, isRough });
-  const numLanded = shares.filter(({ lands }) => {
-    return frame >= lands;
-  }).length;
+  const numLanded = shares.filter(propLte("lands", frame)).length;
   return (
     <g>
       {shares.map((share) => {

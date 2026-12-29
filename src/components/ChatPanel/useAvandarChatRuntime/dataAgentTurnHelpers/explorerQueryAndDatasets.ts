@@ -1,4 +1,4 @@
-import { makeMap, where } from "@avandar/utils";
+import { makeMap, where, prop } from "@avandar/utils";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import { VizTypes } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -30,9 +30,7 @@ function _getPreviewRows(options: {
   previewRowCount: number;
 }): ReadonlyArray<readonly unknown[]> {
   const { read, previewRowCount } = options;
-  const columnNames = (read.result?.columns ?? []).map((column) => {
-    return column.name;
-  });
+  const columnNames = (read.result?.columns ?? []).map(prop("name"));
   return (read.result?.data ?? []).slice(0, previewRowCount).map((row) => {
     return columnNames.map((name) => {
       return row[name];

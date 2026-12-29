@@ -9,6 +9,7 @@ import { useInsertCatalogListing } from "@/views/DataManagerApp/DataImportView/D
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import { prop } from "@avandar/utils";
 
 /** Adds catalog listings to the current workspace. */
 type CatalogListingAdder = {
@@ -74,9 +75,7 @@ function _formatCompanionNames(
   companions: readonly DataCatalogListing.ResolvedCompanion[],
 ): string {
   return companions
-    .map((companion) => {
-      return companion.displayName;
-    })
+    .map(prop("displayName"))
     .join(", ");
 }
 

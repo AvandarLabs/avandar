@@ -12,6 +12,7 @@ import type {
   OfflineColumnProfile,
   OfflineDatasetProfile,
 } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
+import { prop, propEq } from "@avandar/utils";
 
 /** The rule that makes every data question run a query. */
 const RUN_QUERY_RULE =
@@ -222,15 +223,11 @@ function _formatStoredValueLines({
 }>): string[] {
   const values = [
     ...new Set(
-      matches.map((match) => {
-        return match.storedValue;
-      }),
+      matches.map(prop("storedValue")),
     ),
   ];
   return values.map((value) => {
-    const places = matches.filter((match) => {
-      return match.storedValue === value;
-    });
+    const places = matches.filter(propEq("storedValue", value));
     const where = places
       .map((match) => {
         return `${aliasOf(match.datasetId)}."${match.column}"`;
@@ -269,15 +266,11 @@ function _formatCodeLines({
 }>): string[] {
   const terms = [
     ...new Set(
-      matches.map((match) => {
-        return match.term;
-      }),
+      matches.map(prop("term")),
     ),
   ].slice(0, MAX_CODE_MATCH_TERMS);
   return terms.map((term) => {
-    const places = matches.filter((match) => {
-      return match.term === term;
-    });
+    const places = matches.filter(propEq("term", term));
     const shown = places.slice(0, MAX_CODE_MATCH_PLACES).map((place) => {
       return _formatCodePlace({ match: place, aliasOf });
     });

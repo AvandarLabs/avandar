@@ -1,4 +1,5 @@
 import type { BBox, PathMark, RegionGeometry } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 /** Edges this close together are the same edge. */
 const EDGE_TOLERANCE = 1;
@@ -210,9 +211,7 @@ function _totalLength(family: BarFamily): number {
  * bars, so the caller can fall through to reading the text.
  */
 export function findBarFamily(region: RegionGeometry): BarFamily | undefined {
-  const boxes = region.marks.filter(_isRectangle).map((mark) => {
-    return mark.bbox;
-  });
+  const boxes = region.marks.filter(_isRectangle).map(prop("bbox"));
   const families = boxes.flatMap((seed) => {
     return (["bar", "column"] as const).flatMap((orientation) => {
       const family = _familyFrom({ seed, boxes, orientation });

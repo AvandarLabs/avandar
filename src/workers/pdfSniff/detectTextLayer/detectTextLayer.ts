@@ -1,4 +1,5 @@
 import type { PageGeometry } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 /**
  * Fraction of characters that may fail to map before we stop trusting the
@@ -42,9 +43,7 @@ export function detectTextLayer(
     return { status: "no_text_layer", scannedPageCount, totalPageCount };
   }
 
-  const allItems = pages.flatMap((page) => {
-    return page.textItems;
-  });
+  const allItems = pages.flatMap(prop("textItems"));
   const totalChars = allItems.reduce((sum, item) => {
     return sum + item.text.length;
   }, 0);

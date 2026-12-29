@@ -4,6 +4,7 @@ import {
   getStripsFromPoints,
 } from "./shapeMathUtils";
 import type { RacePoint, RaceSegment, RaceShape } from "./raceGeometry.types";
+import { propGte } from "@avandar/utils";
 
 /** The points a leader turns at, from its bar's end to its callout. */
 export type LeaderPath = readonly RacePoint[];
@@ -17,9 +18,7 @@ function _getHeightAt({
   path,
   x,
 }: Readonly<{ path: LeaderPath; x: number }>): number {
-  const place = path.findIndex((point) => {
-    return point.x >= x;
-  });
+  const place = path.findIndex(propGte("x", x));
   const [from, to] = [path[Math.max(0, place - 1)], path[Math.max(0, place)]];
   return to.x === from.x
     ? to.y

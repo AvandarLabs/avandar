@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propGt } from "@avandar/utils";
 import { ALL_ATLAS_CATEGORIES } from "../../../gallery/AtlasLayout/AtlasCategoryNav/AtlasCategoryNav";
 import { storyboardSchema } from "../../../storyboard/schema/schema";
 import { continuityBeatSchema } from "../../continuitySchema/continuitySchema";
@@ -103,9 +103,7 @@ test("the visible entries are the section's family, in the chosen category, matc
   );
   assert.ok(
     CompositionSelection.filterCompositionEntries(INITIAL_STATE).every(
-      (entry) => {
-        return entry.family === "films";
-      },
+      propEq("family", "films"),
     ),
   );
 });
@@ -116,14 +114,10 @@ test("each category counts only its own section's entries", () => {
     counts.reduce((total, category) => {
       return total + category.count;
     }, 0),
-    CONTINUITY_CATALOG.filter((entry) => {
-      return entry.family === "vocabulary";
-    }).length,
+    CONTINUITY_CATALOG.filter(propEq("family", "vocabulary")).length,
   );
   assert.ok(
-    counts.every((category) => {
-      return category.count > 0;
-    }),
+    counts.every(propGt("count", 0)),
   );
 });
 

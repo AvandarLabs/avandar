@@ -5,6 +5,7 @@ import {
 } from "../../../graphics-data/DataPipeline/__tests__/stockDrawing";
 import { DEFAULT_INPUT, fixtures } from "../CapabilityMatrix.fixtures";
 import type { Input } from "../CapabilityMatrix.schema";
+import { propEq } from "@avandar/utils";
 
 const STATES = ["included", "absent", "conditional", "unknown"] as const;
 
@@ -42,9 +43,7 @@ export const MATRIX_INPUTS: ReadonlyArray<readonly [string, Input]> = [
   ["default", DEFAULT_INPUT],
   [
     "changed",
-    fixtures.find(({ id }) => {
-      return id === "changed";
-    })!.input,
+    fixtures.find(propEq("id", "changed"))!.input,
   ],
   ["two rows", TWO_ROWS_INPUT],
   ["reordered", REORDERED_INPUT],

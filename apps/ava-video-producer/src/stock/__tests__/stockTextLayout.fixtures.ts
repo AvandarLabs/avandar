@@ -14,6 +14,7 @@ import type {
   TextSlot,
   WrappedTextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
+import { propEq } from "@avandar/utils";
 
 /** Builds a curated graphic data theme source for stockTextLayout tests. */
 export function createStockTextLayoutSource(
@@ -119,9 +120,7 @@ export function getGraphemeRangesFromLayout(
 ): number[][] {
   return layout.lines.flatMap((line) => {
     return line.run.graphemes
-      .filter((grapheme) => {
-        return grapheme.text === text;
-      })
+      .filter(propEq("text", text))
       .map(({ start, end }) => {
         return [start, end];
       });

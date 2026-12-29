@@ -5,6 +5,7 @@ import { DayRing } from "./DayRing";
 import type { Input } from "../ClusterEpicurveLink.schema";
 import type { ClusterScene } from "../clusterScene/makeClusterSceneFromInput";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = { input: Input; scene: ClusterScene; frame: number };
 
@@ -21,9 +22,7 @@ export function ChosenDay({
   if (focusedBinId === null || frame < CLUSTER_CUES.day) {
     return null;
   }
-  const index = timeBins.findIndex(({ id }) => {
-    return id === focusedBinId;
-  });
+  const index = timeBins.findIndex(propEq("id", focusedBinId));
   return (
     <g>
       <ChosenColumn chart={chart} index={index} />

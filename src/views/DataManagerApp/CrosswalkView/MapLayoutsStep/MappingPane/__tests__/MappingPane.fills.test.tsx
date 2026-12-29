@@ -24,6 +24,7 @@ import {
   renderMappingPane,
 } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/__tests__/MappingPane.fixtures";
 import { MappingPane } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/MappingPane";
+import { propEq } from "@avandar/utils";
 
 const { useFillExampleMock } = vi.hoisted(() => {
   return { useFillExampleMock: vi.fn() };
@@ -297,9 +298,7 @@ describe("MappingPane fills, suggestions, and column settings", () => {
     render(
       <MappingPane
         draft={draft}
-        layout={draft.layouts.find((layout) => {
-          return layout.id === QUEENS_LAYOUT_ID;
-        })!}
+        layout={draft.layouts.find(propEq("id", QUEENS_LAYOUT_ID))!}
         column={SEX_COLUMN}
         sourceColumns={DATASETS_BY_ID.get(QUEENS_MARCH_ID)!.columns}
         profilesBySourceColumn={QUEENS_PROFILES}

@@ -13,6 +13,7 @@ import {
   VISIBLE_OPACITY,
   type InputName,
 } from "./journalStage";
+import { propEq, prop } from "@avandar/utils";
 
 /** Whole frames from one to another, both included. */
 function _getFrames({
@@ -66,9 +67,7 @@ testUnderEveryTheme(
       const input = INPUTS[name];
       input.receipts.forEach(({ entryId }, index) => {
         const { dockAt } = getCues({ name, index, themeName });
-        const entry = input.entries.findIndex(({ id }) => {
-          return id === entryId;
-        });
+        const entry = input.entries.findIndex(propEq("id", entryId));
         const rises = _getFrames({ from: dockAt - 1, to: dockAt + 6 }).map(
           (frame) => {
             return readFrame({ frame, input, themeName }).rises[entry];
@@ -111,9 +110,7 @@ testUnderEveryTheme(
         assert.equal(markup, settled.markup, `${name} f${frame}`);
       });
       const closed = new Set(
-        input.receipts.map(({ entryId }) => {
-          return entryId;
-        }),
+        input.receipts.map(prop("entryId")),
       );
       assert.deepEqual(
         settled.rises,

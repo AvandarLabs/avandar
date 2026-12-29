@@ -9,7 +9,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { noop } from "@avandar/utils";
+import { noop, propEq } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -308,9 +308,7 @@ test("LiveMotionCardGraphic paints the default Argument Bridge under Figtree Stu
 test("LiveMotionCardGraphic shows a fit-blocked state when dense Argument Bridge first mounts", async () => {
   const harness = _createCardHarness();
   try {
-    const dense = stockContracts["argument-bridge"].fixtures.find(({ id }) => {
-      return id === "dense";
-    });
+    const dense = stockContracts["argument-bridge"].fixtures.find(propEq("id", "dense"));
     assert.ok(dense, "Argument Bridge has a dense fixture");
     await harness.renderCard({
       themeId: "figtree-studio",

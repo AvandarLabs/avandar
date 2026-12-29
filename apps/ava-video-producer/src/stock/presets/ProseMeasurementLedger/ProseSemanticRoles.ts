@@ -1,3 +1,5 @@
+import { valEq } from "@avandar/utils";
+
 const VALUES = [
   "subject",
   "metric",
@@ -14,8 +16,6 @@ export const ProseSemanticRoles = {
   values: VALUES,
   /** Whether a value names a semantic observation role. */
   isValid: (value: unknown): value is ProseSemanticRole => {
-    return VALUES.some((role) => {
-      return role === value;
-    });
+    return VALUES.some(valEq(value));
   },
 };

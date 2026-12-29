@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { SvgPaintAssertions } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
 import { SessionPaint } from "./SessionPaint";
 import { VaccinationSessionBalanceTestState } from "./VaccinationSessionBalanceTestState";
@@ -121,9 +121,7 @@ function _assertClearance(session: Session): void {
 function _assertUnusedUnitsAvoidUsedPanel(session: Session): void {
   [READY_FRAME, ...TRANSIT_FRAMES, HOLD_FRAME].forEach((frame) => {
     _paint({ session, frame })
-      .units.filter(({ outcome }) => {
-        return outcome !== "administered";
-      })
+      .units.filter(propNotEq("outcome", "administered"))
       .forEach((unit) => {
         assert.ok(
           SessionPaint.getBoxGap(unit, USED_PANEL) >= 0,
@@ -161,9 +159,7 @@ function _assertRecipientsReadable(session: Session): void {
     const lines = labels.filter(propEq("ariaLabel", label));
     assert.ok(
       lines.length > 0 &&
-        lines.every(({ opacity }) => {
-          return opacity === 1;
-        }),
+        lines.every(propEq("opacity", 1)),
       `${session.name}: ${label} is not fully readable at f${firstLanding - 6}`,
     );
   });

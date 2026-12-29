@@ -51,9 +51,7 @@ export function mergeStockFitEvaluations(
 ): StockFitEvaluation {
   return {
     layouts: Object.assign({}, ...parts.map(prop("layouts"))),
-    issues: parts.flatMap((part) => {
-      return part.issues;
-    }),
+    issues: parts.flatMap(prop("issues")),
   };
 }
 

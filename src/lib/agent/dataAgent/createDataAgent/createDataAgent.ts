@@ -30,6 +30,7 @@ import type {
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { AgentEvent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
+import { propEq } from "@avandar/utils";
 
 export {
   getDataAgentReplyFailureFromMessages,
@@ -80,9 +81,7 @@ const FALLBACK_ERROR_MESSAGE = "The assistant could not answer.";
 function _findLastAssistant(
   messages: Agent["state"]["messages"],
 ): AssistantMessage | undefined {
-  return [...messages].reverse().find((message) => {
-    return message.role === "assistant";
-  }) as AssistantMessage | undefined;
+  return [...messages].reverse().find(propEq("role", "assistant")) as AssistantMessage | undefined;
 }
 
 /**

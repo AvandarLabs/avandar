@@ -8,6 +8,7 @@ import type {
   ResolvedMeasure,
 } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/queryPlanSqlParts";
 import type { QueryPlan } from "@/lib/agent/dataAgent/queryPlan/QueryPlan";
+import { propEq, prop } from "@avandar/utils";
 
 /** At most this many measures, so a result stays readable. */
 const MAX_MEASURES = 3;
@@ -50,9 +51,7 @@ function _isNumberColumn({
   table: QueryPlanTable;
   name: string;
 }): boolean {
-  const column = table.columns.find((candidate) => {
-    return candidate.name === name;
-  });
+  const column = table.columns.find(propEq("name", name));
   const type = (column?.dataType ?? "").toLowerCase().replace(/\(.*$/, "");
   return NUMBER_TYPES.has(type);
 }
@@ -74,17 +73,13 @@ function _checkMeasureType({
     .filter((candidate) => {
       return _isNumberColumn({ table, name: candidate.name });
     })
-    .map((candidate) => {
-      return candidate.name;
-    });
+    .map(prop("name"));
   return `${table.alias}."${column}" is not a number column, so it cannot be added up. Number columns in ${table.alias}: ${numberColumns.join(", ")}.`;
 }
 
 function _columnNames(table: QueryPlanTable): string {
   return table.columns
-    .map((column) => {
-      return column.name;
-    })
+    .map(prop("name"))
     .join(", ");
 }
 
@@ -208,9 +203,7 @@ function _mergeFilterIntoAliasMap({
   // Two filters on one column mean "either": merged, not ANDed into
   // a filter nothing can pass.
   const list = filtersByAlias.get(table.alias) ?? [];
-  const existing = list.find((entry) => {
-    return entry.column === column;
-  });
+  const existing = list.find(propEq("column", column));
   if (existing) {
     existing.values = [...new Set([...existing.values, ...values])];
   } else {
@@ -351,9 +344,7 @@ export function resolveQueryPlan(
   }
   const tables = [
     ...new Set(
-      measures.value.map((measure) => {
-        return measure.table;
-      }),
+      measures.value.map(prop("table")),
     ),
   ];
   const period = _resolvePeriod(plan);

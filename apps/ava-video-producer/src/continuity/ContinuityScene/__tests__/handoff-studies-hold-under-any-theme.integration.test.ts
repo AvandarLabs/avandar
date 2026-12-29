@@ -16,6 +16,7 @@ import {
 } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type { StudyScene } from "./bodyTransitionStudies.fixtures";
+import { propGt } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { getBodyBounds, getStagePaint, makeSceneElement, makeStudyScene } =
   await import("./bodyTransitionStudies.fixtures");
@@ -97,9 +98,7 @@ HANDOFF_THEMES.forEach(({ name, themeId, patches }) => {
       const gap = incoming.shift - outgoing.shift - 1600;
       assert.ok(Math.abs(gap) < 0.01, `f${frame}: a gap of ${gap}`);
       assert.ok(incoming.shift <= before, `f${frame}: turns back`);
-      const visible = titles.filter(({ opacity }) => {
-        return opacity > 0;
-      });
+      const visible = titles.filter(propGt("opacity", 0));
       assert.ok(visible.length <= 1, `f${frame}: ${visible.length} titles`);
       assert.equal(token, undefined, `f${frame}: the question is still there`);
       return incoming.shift;

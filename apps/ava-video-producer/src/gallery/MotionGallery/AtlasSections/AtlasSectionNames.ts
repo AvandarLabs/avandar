@@ -1,3 +1,5 @@
+import { valEq } from "@avandar/utils";
+
 const VALUES = ["motions", "compositions", "films", "helpers"] as const;
 /** One top-level collection in the Motion Atlas. */
 export type AtlasSectionName = (typeof VALUES)[number];
@@ -7,8 +9,6 @@ export const AtlasSectionNames = {
   values: VALUES,
   /** Whether a value names an Atlas collection. */
   isValid: (value: unknown): value is AtlasSectionName => {
-    return VALUES.some((section) => {
-      return section === value;
-    });
+    return VALUES.some(valEq(value));
   },
 };

@@ -1,5 +1,5 @@
 import { makeSelectOptions, Select } from "@avandar/ui";
-import { makeBucketMap, prop, where } from "@avandar/utils";
+import { makeBucketMap, prop, where, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -270,9 +270,7 @@ export function QueryDataSourceSelect({
       value={state.currentDataSource?.id ?? null}
       onChange={(newDataSourceId) => {
         state.setCurrentDataSource(
-          state.dataSources.find((ds) => {
-            return ds.id === newDataSourceId;
-          }),
+          state.dataSources.find(propEq("id", newDataSourceId)),
         );
       }}
       disabled={disabledProp ?? state.dataSources.length === 0}

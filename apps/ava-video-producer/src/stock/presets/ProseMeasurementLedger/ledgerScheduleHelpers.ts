@@ -4,6 +4,7 @@ import { ProseSemanticRoles } from "./ProseSemanticRoles";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ProseMeasurementLedger.schema";
 import type { ProseSemanticRole } from "./ProseSemanticRoles";
+import { prop } from "@avandar/utils";
 
 /** When something fades in, as `CueFadeIn` takes it. */
 type FadeIn = {
@@ -45,9 +46,7 @@ export const NOTES_CUE = 114;
 /** The roles in the order the sentence names them. */
 function _getReadingOrder({ fragments }: Readonly<Input>): ProseSemanticRole[] {
   return fragments
-    .map(({ role }) => {
-      return role;
-    })
+    .map(prop("role"))
     .filter(ProseSemanticRoles.isValid);
 }
 

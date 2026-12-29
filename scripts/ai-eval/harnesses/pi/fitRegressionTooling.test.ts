@@ -6,6 +6,7 @@ import {
   publishFitRegressionResult,
   runEvalPluginAiTool,
 } from "./fitRegressionTooling";
+import { prop } from "@avandar/utils";
 
 const FIT = FIT_REGRESSION_QUESTIONS[0]!.fitRegression!;
 
@@ -22,9 +23,7 @@ describe("getEvalPluginAiTools", () => {
     publishFitRegressionResult(FIT);
 
     expect(
-      getEvalPluginAiTools().map((declaration) => {
-        return declaration.name;
-      }),
+      getEvalPluginAiTools().map(prop("name")),
     ).toEqual(["fitRegression"]);
   });
 });

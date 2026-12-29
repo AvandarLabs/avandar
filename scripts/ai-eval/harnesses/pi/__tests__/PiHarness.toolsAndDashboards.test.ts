@@ -10,6 +10,7 @@ import {
 } from "./PiHarness.fixtures";
 import type { EvalQuestion } from "../../../EvalQuestion";
 import type { EvalDatabase } from "../../../runtime/EvalDatabase";
+import { propEq } from "@avandar/utils";
 
 const { runEvalSqlMock } = vi.hoisted(() => {
   return { runEvalSqlMock: vi.fn() };
@@ -116,9 +117,7 @@ describe("createPiConversation store isolation", () => {
 
 describe("createPiConversation with dashboard questions", () => {
   const questionOf = (id: string): EvalQuestion => {
-    return DASHBOARD_QUESTIONS.find((question) => {
-      return question.id === id;
-    })!;
+    return DASHBOARD_QUESTIONS.find(propEq("id", id))!;
   };
 
   it("records an editor write for the open dashboard", async () => {

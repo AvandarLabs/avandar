@@ -13,6 +13,7 @@ import { getPointAggregateCellsAcross } from "@/clients/maps/MapLayerSpatialQuer
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { withDuckDb } from "../../../../../../tests/integration/queries/executedDuckDb";
 import type { DuckDBConnection } from "@duckdb/node-api";
+import { prop, propEq } from "@avandar/utils";
 
 /**
  * Two tight pairs about 11m apart within each pair, and a third point on
@@ -111,9 +112,7 @@ describe("compilePointAggregateSql executed", () => {
     // nothing else.
     expect(rows).toHaveLength(2);
     const counts = rows
-      .map((row) => {
-        return row.point_count;
-      })
+      .map(prop("point_count"))
       .sort();
     expect(counts).toEqual([2, 3]);
   });
@@ -122,9 +121,7 @@ describe("compilePointAggregateSql executed", () => {
     const rows = await _runAggregate({ cellsAcross: 100_000_000 });
     expect(rows).toHaveLength(MAPPABLE_ROW_COUNT);
     expect(
-      rows.every((row) => {
-        return row.point_count === 1;
-      }),
+      rows.every(propEq("point_count", 1)),
     ).toBe(true);
   });
 
@@ -138,9 +135,7 @@ describe("compilePointAggregateSql executed", () => {
 
   it("reports each cell at the mean coordinate of its rows", async () => {
     const rows = await _runAggregate({ cellsAcross: 32 });
-    const tightGroup = rows.find((row) => {
-      return row.point_count === 3;
-    });
+    const tightGroup = rows.find(propEq("point_count", 3));
     expect(tightGroup?.lat).toBeCloseTo(10.0001, 6);
     expect(tightGroup?.lon).toBeCloseTo(10.0001, 6);
   });
@@ -150,9 +145,7 @@ describe("compilePointAggregateSql executed", () => {
       cellsAcross: 32,
       valueColumnName: "deaths",
     });
-    const tightGroup = rows.find((row) => {
-      return row.point_count === 3;
-    });
+    const tightGroup = rows.find(propEq("point_count", 3));
     // 5 + 7 + 2: the cell's total, so symbol size still encodes the data
     // value rather than silently switching to encode a row count.
     expect(tightGroup?.deaths).toBe(14);
@@ -197,9 +190,7 @@ describe("compilePointAggregateSql executed", () => {
   it("keeps counts under a thousand unabbreviated", async () => {
     const rows = await _runAggregate({ cellsAcross: 32 });
     expect(
-      rows.map((row) => {
-        return row.point_count_abbreviated;
-      }),
+      rows.map(prop("point_count_abbreviated")),
     ).toEqual(expect.arrayContaining(["3", "2"]));
   });
 

@@ -19,6 +19,7 @@ import {
   STATE_COLUMN_ID,
 } from "./useCaseTypeDraftEditor.fixtures";
 import type { ChatProposedCaseType } from "$/types/chat.types";
+import { propEq, prop } from "@avandar/utils";
 
 describe("useCaseTypeDraftEditor", () => {
   it("switches a field to every value and back, keeping its value picker", () => {
@@ -27,17 +28,13 @@ describe("useCaseTypeDraftEditor", () => {
     act(() => {
       result.current.setAttributeValueShape(POPULATION_COLUMN_ID, "list");
     });
-    const listed = result.current.draft.attributes.find((attribute) => {
-      return attribute.columnId === POPULATION_COLUMN_ID;
-    });
+    const listed = result.current.draft.attributes.find(propEq("columnId", POPULATION_COLUMN_ID));
     expect(listed?.valueShape).toBe("list");
 
     act(() => {
       result.current.setAttributeValueShape(POPULATION_COLUMN_ID, "single");
     });
-    const single = result.current.draft.attributes.find((attribute) => {
-      return attribute.columnId === POPULATION_COLUMN_ID;
-    });
+    const single = result.current.draft.attributes.find(propEq("columnId", POPULATION_COLUMN_ID));
     expect(single).toMatchObject({
       valueShape: "single",
       valuePickerRuleType: "max",
@@ -55,9 +52,7 @@ describe("useCaseTypeDraftEditor", () => {
     });
 
     expect(
-      result.current.draft.attributes.find((attribute) => {
-        return attribute.columnId === POPULATION_COLUMN_ID;
-      })?.valueShape,
+      result.current.draft.attributes.find(propEq("columnId", POPULATION_COLUMN_ID))?.valueShape,
     ).toBe("single");
   });
 
@@ -75,9 +70,7 @@ describe("useCaseTypeDraftEditor", () => {
     });
 
     expect(
-      result.current.draft.attributes.find((attribute) => {
-        return attribute.columnId === POPULATION_COLUMN_ID;
-      })?.valueShape,
+      result.current.draft.attributes.find(propEq("columnId", POPULATION_COLUMN_ID))?.valueShape,
     ).toBe("single");
   });
 
@@ -89,9 +82,7 @@ describe("useCaseTypeDraftEditor", () => {
     });
 
     expect(
-      result.current.draft.attributes.find((attribute) => {
-        return attribute.columnId === STATE_COLUMN_ID;
-      })?.valueShape,
+      result.current.draft.attributes.find(propEq("columnId", STATE_COLUMN_ID))?.valueShape,
     ).toBe("single");
   });
 
@@ -159,9 +150,7 @@ describe("useCaseTypeDraftEditor", () => {
       result.current.sourceGroups.map((group) => {
         return [
           group.datasetId,
-          group.attributes.map((attribute) => {
-            return attribute.name;
-          }),
+          group.attributes.map(prop("name")),
         ];
       }),
     ).toEqual([

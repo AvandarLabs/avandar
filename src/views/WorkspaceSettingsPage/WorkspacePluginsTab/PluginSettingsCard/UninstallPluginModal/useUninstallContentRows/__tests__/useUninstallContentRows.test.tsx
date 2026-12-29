@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, TestProviders, waitFor } from "@/test-utils";
 import { useUninstallContentRows } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useUninstallContentRows/useUninstallContentRows";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 const mocks = vi.hoisted(() => {
   return {
@@ -116,9 +117,7 @@ describe("useUninstallContentRows", () => {
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
-    const names = result.current.rows.map((row) => {
-      return row.name;
-    });
+    const names = result.current.rows.map(prop("name"));
     expect(names).toHaveLength(2);
     expect(names).toContain("Provinces (renamed)");
   });
@@ -130,9 +129,7 @@ describe("useUninstallContentRows", () => {
       expect(result.current.isLoading).toBe(false);
     });
     expect(
-      result.current.rows.map((row) => {
-        return row.name;
-      }),
+      result.current.rows.map(prop("name")),
     ).toEqual(["Districts", "Provinces (renamed)"]);
   });
 

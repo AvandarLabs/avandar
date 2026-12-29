@@ -16,6 +16,7 @@ import type {
   ThreadMessageLike,
 } from "@assistant-ui/react";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
+import { propEq } from "@avandar/utils";
 
 /** Default single-dataset fixture for agent runtime integration tests. */
 export const DEFAULT_TEST_DATASETS = [
@@ -144,9 +145,7 @@ export function makeUserRunOptions(
 
 /** Extracts the last user message text from a `streamProxy` call context. */
 export function getProxyLastUserText(context: Parameters<StreamFn>[1]): string {
-  const userMessage = context.messages.findLast((message) => {
-    return message.role === "user";
-  });
+  const userMessage = context.messages.findLast(propEq("role", "user"));
   const content = userMessage?.content;
   return typeof content === "string"
     ? content

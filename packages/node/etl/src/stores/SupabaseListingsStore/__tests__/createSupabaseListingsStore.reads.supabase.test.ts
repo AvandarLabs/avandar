@@ -10,6 +10,7 @@ import {
   upsertFixtureRows,
 } from "@etl/stores/SupabaseListingsStore/__tests__/createSupabaseListingsStore.fixtures";
 import { describe, expect, it } from "vitest";
+import { prop } from "@avandar/utils";
 
 registerFixtureCleanupHooks();
 
@@ -105,9 +106,7 @@ describe("createSupabaseListingsStore (reads and round-trips)", () => {
     const stored = await listingsStore.readRowsMatching([wanted]);
 
     expect(
-      stored.map((row) => {
-        return row.parquet_file_name;
-      }),
+      stored.map(prop("parquet_file_name")),
     ).toEqual(["etl-fixture-a.parquet"]);
   });
 

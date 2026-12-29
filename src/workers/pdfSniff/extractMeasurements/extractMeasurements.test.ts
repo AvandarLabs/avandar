@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractMeasurements } from "./extractMeasurements";
+import { propEq } from "@avandar/utils";
 
 describe("extractMeasurements", () => {
   it("reads several measurements from one sentence", () => {
@@ -23,9 +24,7 @@ describe("extractMeasurements", () => {
 
     expect(found).toHaveLength(2);
     expect(
-      found.every((m) => {
-        return m.subject === "South Darfur";
-      }),
+      found.every(propEq("subject", "South Darfur")),
     ).toBe(true);
   });
 
@@ -40,9 +39,7 @@ describe("extractMeasurements", () => {
         "and 166 cases and 13 deaths in South Darfur.",
     );
     const subjectOf = (value: number) => {
-      return found.find((m) => {
-        return m.value === value;
-      })?.subject;
+      return found.find(propEq("value", value))?.subject;
     };
 
     // The sentence never says where the June totals happened, and with two
@@ -55,9 +52,7 @@ describe("extractMeasurements", () => {
 
     expect(subjectOf(166)).toBe("South Darfur");
     expect(
-      found.filter((m) => {
-        return m.subject === "South Darfur";
-      }),
+      found.filter(propEq("subject", "South Darfur")),
     ).toHaveLength(2);
   });
 

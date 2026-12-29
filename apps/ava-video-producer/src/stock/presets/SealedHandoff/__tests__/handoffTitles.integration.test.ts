@@ -11,6 +11,7 @@ import {
   type HandoffFrame,
 } from "./handoffStage";
 import type { Input } from "../SealedHandoff.schema";
+import { prop } from "@avandar/utils";
 
 /** The brief of these lines, with titles that tell each other apart. */
 function _getInput(lines: readonly string[]): Input {
@@ -34,9 +35,7 @@ function _getTitle(markup: string): string | undefined {
 }
 
 const WIDE = "W".repeat(36);
-const DEFAULT_LINES = INPUTS.default.brief.map(({ line }) => {
-  return line;
-});
+const DEFAULT_LINES = INPUTS.default.brief.map(prop("line"));
 
 /**
  * The first frame on which no pixel of a letter lies under a flap or its

@@ -9,6 +9,7 @@ import {
   INPUTS,
 } from "./ballotStage";
 import type { Input } from "../ResidentBudgetBallots.schema";
+import { prop } from "@avandar/utils";
 
 /** The first frame on which no resident may be linked to a paper. */
 const ANONYMOUS_FROM = 76;
@@ -88,9 +89,7 @@ test("an abstaining resident looks like any other until their paper leaves", () 
       .shapes.filter(({ markers }) => {
         return "data-resident" in markers;
       })
-      .map(({ attributes }) => {
-        return attributes;
-      });
+      .map(prop("attributes"));
   };
   assert.ok(getRow({ drawn: everyoneCasts, frame: 20 }).length > 0);
   getSampledFrames({ from: 0, to: 39 }).forEach((frame) => {

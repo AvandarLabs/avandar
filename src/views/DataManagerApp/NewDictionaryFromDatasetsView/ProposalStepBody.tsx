@@ -10,6 +10,7 @@ import type {
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { NewDictionaryFlow } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryFlow";
 import type { ComponentProps, Dispatch, ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   proposal: DictionaryProposal.T;
@@ -21,9 +22,7 @@ type Props = {
 
 function _getLearnedFromNames(proposal: DictionaryProposal.T): string[] {
   const names = proposal.entries.flatMap((entry) => {
-    return DictionaryProposal.getColumns(entry).map((column) => {
-      return column.datasetName;
-    });
+    return DictionaryProposal.getColumns(entry).map(prop("datasetName"));
   });
   return [...new Set(names)];
 }

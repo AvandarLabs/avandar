@@ -4,6 +4,7 @@ import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { dataPipelineChangedInput } from "../../../presets/DataPipeline/DataPipeline.fixtures";
 import { makeInput, readPipeline, summarize } from "./pipelineDrawing";
 import { getReactErrors, makeStockElement } from "./stockDrawing";
+import { propEq } from "@avandar/utils";
 
 test("a shorter pipeline is centered with its rail and both words", () => {
   [1, 2, 3, 4].forEach((count) => {
@@ -16,9 +17,7 @@ test("a shorter pipeline is centered with its rail and both words", () => {
     const rail = drawing.all("[data-pipeline-meter] rect")[0];
     assert.equal(Number(rail.getAttribute("x")), 480 - (count * 110 - 24));
     const [input, output] = ["INPUT", "OUTPUT"].map((word) => {
-      return drawing.all("text").find(({ textContent }) => {
-        return textContent === word;
-      })!;
+      return drawing.all("text").find(propEq("textContent", word))!;
     });
     assert.equal(input.getAttribute("x"), rail.getAttribute("x"));
     assert.equal(

@@ -5,6 +5,7 @@ import type {
   RuleSegment,
   TextItem,
 } from "../../pdfSniff.types";
+import { propEq } from "@avandar/utils";
 
 function item({
   text,
@@ -128,9 +129,7 @@ describe("extractLabelledGraphic", () => {
 
     expect(result.cells).toContainEqual(["ABYEI", ""]);
     expect(
-      result.flags.some((f) => {
-        return f.reason === "unmatched_label";
-      }),
+      result.flags.some(propEq("reason", "unmatched_label")),
     ).toBe(true);
   });
 
@@ -154,9 +153,7 @@ describe("extractLabelledGraphic", () => {
     );
 
     expect(
-      result.flags.filter((f) => {
-        return f.reason === "unmatched_value";
-      }),
+      result.flags.filter(propEq("reason", "unmatched_value")),
     ).toHaveLength(3);
   });
 
@@ -269,9 +266,7 @@ describe("extractLabelledGraphic", () => {
 
     expect(result.cells.slice(1)).toEqual([]);
     expect(
-      result.flags.filter((flag) => {
-        return flag.reason === "unmatched_value";
-      }),
+      result.flags.filter(propEq("reason", "unmatched_value")),
     ).toHaveLength(0);
   });
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getSqlMentionOptions } from "@/components/sql/sql-helpers/getSqlMentionOptions/getSqlMentionOptions";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { SqlDisplayCatalog } from "@/components/sql/sql-helpers/sqlDisplay.types";
+import { propEq } from "@avandar/utils";
 
 const DS_ID = "00000000-0000-4000-8000-000000000001" as DatasetId;
 
@@ -41,9 +42,7 @@ describe("getSqlMentionOptions", () => {
 
   it("dataset apply value is a quoted dataset id", () => {
     const options = getSqlMentionOptions(catalog, "");
-    const dataset = options.find((o) => {
-      return o.kind === "dataset";
-    });
+    const dataset = options.find(propEq("kind", "dataset"));
     expect(dataset?.insertText).toBe(`"${DS_ID}"`);
   });
 });

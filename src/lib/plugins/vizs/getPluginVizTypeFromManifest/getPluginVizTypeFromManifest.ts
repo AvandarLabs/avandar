@@ -2,6 +2,7 @@ import type {
   PluginManifest,
   PluginVizType,
 } from "@avandar/plugin-manifest/runtime";
+import { propEq } from "@avandar/utils";
 
 /**
  * Gets the chart type a plugin's manifest declares under `pluginVizId`, for
@@ -14,7 +15,5 @@ export function getPluginVizTypeFromManifest(options: {
   pluginVizId: string;
 }): PluginVizType | undefined {
   const { manifest, pluginVizId } = options;
-  return manifest.contributes.vizTypes.find((vizType) => {
-    return vizType.id === pluginVizId;
-  });
+  return manifest.contributes.vizTypes.find(propEq("id", pluginVizId));
 }

@@ -8,6 +8,7 @@ import {
   minimumInput,
 } from "../GisLayerIntersectionTally.fixtures";
 import { inputSchema, type Input } from "../GisLayerIntersectionTally.schema";
+import { prop } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const layerStage = makeCardStage<Input>({
@@ -45,9 +46,7 @@ const TOTALS_THEMES = [["6xl"], ["3xs", "xs", "6xl"]].flatMap((steps) => {
 });
 
 /** The names of the themes with large totals. */
-export const TOTALS_THEME_NAMES = TOTALS_THEMES.map(({ name }) => {
-  return name;
-});
+export const TOTALS_THEME_NAMES = TOTALS_THEMES.map(prop("name"));
 
 /** Draws the preset under the themes with large totals. */
 export const totalsStage = makePresetStage<Input>({

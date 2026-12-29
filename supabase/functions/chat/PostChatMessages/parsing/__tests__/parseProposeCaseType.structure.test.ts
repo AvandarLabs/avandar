@@ -11,6 +11,7 @@ import {
   SYMPTOMS_COLUMN_ID,
 } from "@sbfn/chat/PostChatMessages/parsing/__tests__/parseProposeCaseType.fixtures.ts";
 import { describe, expect, it } from "vitest";
+import { prop } from "@avandar/utils";
 
 describe("parseProposeCaseType", () => {
   it("parses a draft that joins columns from two datasets", () => {
@@ -96,9 +97,7 @@ describe("parseProposeCaseType", () => {
     );
 
     expect(
-      parsed?.attributes.map((attribute) => {
-        return attribute.name;
-      }),
+      parsed?.attributes.map(prop("name")),
     ).toEqual(["State"]);
   });
 
@@ -173,9 +172,7 @@ describe("parseProposeCaseType", () => {
     );
 
     expect(
-      parsed?.attributes.map((attribute) => {
-        return attribute.valueShape;
-      }),
+      parsed?.attributes.map(prop("valueShape")),
     ).toEqual(["single", "single"]);
   });
 
@@ -201,9 +198,7 @@ describe("parseProposeCaseType", () => {
     );
 
     expect(
-      parsed?.attributes.map((attribute) => {
-        return attribute.valueShape;
-      }),
+      parsed?.attributes.map(prop("valueShape")),
     ).toEqual(["single", "single", "list"]);
   });
 
@@ -290,9 +285,7 @@ describe("parseProposeCaseType", () => {
       }),
     );
 
-    const names = parsed?.attributes.map((attribute) => {
-      return attribute.name;
-    });
+    const names = parsed?.attributes.map(prop("name"));
     expect(names).toEqual(["Region"]);
   });
 

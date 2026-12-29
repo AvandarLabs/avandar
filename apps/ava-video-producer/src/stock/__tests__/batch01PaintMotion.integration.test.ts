@@ -7,6 +7,7 @@ import {
   exerciseBatch01Paint as _exercise,
 } from "./batch01Paint.fixtures";
 import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
+import { propEq } from "@avandar/utils";
 
 const ROUND_PANEL = {
   components: { Panel: { defaultProps: { radius: 140 } } },
@@ -51,9 +52,7 @@ test("Schema Mapping rejects titles that cross the actual curved panel edge", ()
   );
   _assertRejected(result, "sourceLabel");
   assert.ok(
-    result.report.issues.some((issue) => {
-      return issue.field === "input.targetLabel";
-    }),
+    result.report.issues.some(propEq("field", "input.targetLabel")),
   );
 });
 

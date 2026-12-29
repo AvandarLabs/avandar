@@ -105,9 +105,7 @@ themeNames.forEach((themeName) => {
       });
       INPUTS[name].sources.forEach(({ title, locator }, source) => {
         const own = sourceTexts.filter(propEq("source", source));
-        const [heading] = own.filter(({ label }) => {
-          return label === title;
-        });
+        const [heading] = own.filter(propEq("label", title));
         const [place] = own.filter(({ label, fontSize }) => {
           return label === locator && fontSize === 12;
         });

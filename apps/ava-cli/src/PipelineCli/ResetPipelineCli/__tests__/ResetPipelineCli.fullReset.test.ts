@@ -15,6 +15,7 @@ import {
   IN_USE_ROW,
   mockPostgrest,
 } from "./ResetPipelineCli.fixtures";
+import { propEq, prop } from "@avandar/utils";
 
 vi.mock("@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts", () => {
   return {
@@ -117,9 +118,7 @@ describe("resetPipelineCommand (full reset)", () => {
 
     await resetPipelineCommand({ name: "socrata" });
 
-    const lookup = requests.find((request) => {
-      return request.table === "datasets__open_data";
-    });
+    const lookup = requests.find(propEq("table", "datasets__open_data"));
     expect(lookup?.params.get("data_catalog_listings.pipeline_name")).toBe(
       "eq.socrata",
     );
@@ -172,9 +171,7 @@ describe("resetPipelineCommand (full reset)", () => {
 
     await resetPipelineCommand({ name: "world-bank__wdi" });
 
-    const listingsDelete = getDeletes(requests).find((request) => {
-      return request.table === "data_catalog_listings";
-    });
+    const listingsDelete = getDeletes(requests).find(propEq("table", "data_catalog_listings"));
     expect(listingsDelete?.params.toString()).toBe(
       "pipeline_name=eq.world-bank__wdi",
     );
@@ -195,9 +192,7 @@ describe("resetPipelineCommand (full reset)", () => {
     await resetPipelineCommand({ name: "socrata" });
 
     expect(
-      getDeletes(requests).map((request) => {
-        return request.table;
-      }),
+      getDeletes(requests).map(prop("table")),
     ).toEqual(["pipeline_scope_checkpoints", "data_catalog_listings"]);
   });
 

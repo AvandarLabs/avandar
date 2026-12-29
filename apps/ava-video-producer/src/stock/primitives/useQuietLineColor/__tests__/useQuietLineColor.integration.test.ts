@@ -19,6 +19,7 @@ import { StratifiedSpatialSample } from "../../../presets/StratifiedSpatialSampl
 import { fixtures as sampleFixtures } from "../../../presets/StratifiedSpatialSample/StratifiedSpatialSample.fixtures";
 import { inputSchema as sampleSchema } from "../../../presets/StratifiedSpatialSample/StratifiedSpatialSample.schema";
 import { getCardColorFromTheme } from "./getCardColorFromTheme";
+import { prop } from "@avandar/utils";
 
 /** Cards whose colors a line has to be told from, and not from the ground. */
 const themes = [
@@ -39,9 +40,7 @@ const themes = [
 ];
 const THEME_NAMES = [
   "classic",
-  ...themes.map(({ name }) => {
-    return name;
-  }),
+  ...themes.map(prop("name")),
 ];
 
 const catchment = makePresetStage({

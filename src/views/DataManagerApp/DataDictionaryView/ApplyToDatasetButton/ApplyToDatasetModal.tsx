@@ -1,5 +1,5 @@
 import { Modal } from "@avandar/ui";
-import { where } from "@avandar/utils";
+import { where, propEq } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack } from "@mantine/core";
 import { useNavigate } from "@tanstack/react-router";
@@ -85,9 +85,7 @@ function useEditableDatasetSelection(isOpen: boolean): {
   >(undefined);
   const selectableDatasetId = isLoading
     ? undefined
-    : options.find((option) => {
-        return option.value === selectedDatasetId;
-      })?.value;
+    : options.find(propEq("value", selectedDatasetId))?.value;
   return { options, isLoading, selectableDatasetId, setSelectedDatasetId };
 }
 

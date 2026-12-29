@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valGte } from "@avandar/utils";
 import {
   drawFrame,
   drawFrames,
@@ -141,9 +141,7 @@ test("under any curve a packet only goes forward and does not jump at the end", 
 test("under any theme the mark for an arrival lies on its card, off the words and the arrowhead", () => {
   GRAPH_THEME_ROWS.forEach(({ name, source }) => {
     const padding = Number.parseFloat(getTheme(source).mantine.spacing.xs);
-    const frames = TRIPS.map(({ arrival }) => {
-      return arrival;
-    });
+    const frames = TRIPS.map(prop("arrival"));
     const drawn = drawFrames({ plan, frames, source });
     TRIPS.forEach(({ key, arrival, card }) => {
       const root = drawn.get(arrival)!;
@@ -213,9 +211,7 @@ test("the marks before the last arrival fade out and leave the ports dark", () =
     const drawn = drawFrames({ plan, frames, source });
     TRIPS.slice(0, -1).forEach(({ key, arrival }) => {
       const opacities = frames
-        .filter((frame) => {
-          return frame >= arrival;
-        })
+        .filter(valGte(arrival))
         .map((frame) => {
           return getArrivals(drawn.get(frame)!).get(key)?.opacity ?? 0;
         });

@@ -5,6 +5,7 @@ import { getChartLabelSlot } from "./getChartLabelSlot";
 import { getMeasuredSizeFromSize } from "./getMeasuredSizeFromSize";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { ChartLabelRoom, GetChartLabelRoom } from "./chartLabels.types";
+import { valLt, valGt } from "@avandar/utils";
 
 /** Whether a label stays whole in its column, between its top and bottom. */
 function _isFitting({
@@ -48,12 +49,8 @@ export function getSizeFromRooms({
 }>): number {
   // Letters that a theme sets apart move closer before type gets smaller.
   const plain = { ...role, letterSpacing: undefined };
-  const smaller = FIT_TEXT_SIZES.filter((size) => {
-    return size < askedSize;
-  });
-  const larger = [askedSize, ...smaller.reverse()].filter((size) => {
-    return size > roomySize;
-  });
+  const smaller = FIT_TEXT_SIZES.filter(valLt(askedSize));
+  const larger = [askedSize, ...smaller.reverse()].filter(valGt(roomySize));
   return (
     larger.find((fontSize) => {
       return getRooms.every((getRoom) => {

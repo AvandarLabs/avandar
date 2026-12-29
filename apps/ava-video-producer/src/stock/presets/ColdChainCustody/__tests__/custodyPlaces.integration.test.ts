@@ -104,9 +104,7 @@ function _assertIdsStayInPlace({
     const drawn = readFrame({ frame, input, themeName });
     input.crates.forEach(({ id }, row) => {
       const { x, y } = drawn.containers[row];
-      const lines = drawn.texts.filter(({ label }) => {
-        return label === id;
-      });
+      const lines = drawn.texts.filter(propEq("label", id));
       assert.equal(lines.length, 1, `${inputName} f${frame}: ${id}`);
       const [text] = lines;
       const name = `${inputName} f${frame}: ${JSON.stringify(text)}`;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { matchLiteral, prop } from "@avandar/utils";
+import { matchLiteral, prop, valEq, propEq } from "@avandar/utils";
 import { getSvgAttributeMatchesFromMarkup } from "../getSvgAttributeMatchesFromMarkup/getSvgAttributeMatchesFromMarkup";
 import { SvgFrames } from "../SvgPaintAssertions/SvgFrames";
 import { getAccessibleTextFromLabelExpectation } from "./getAccessibleTextFromLabelExpectation";
@@ -107,9 +107,7 @@ function _matchesAsciiWhitespace({
   });
   return (
     element.tag === "text" &&
-    literalValues.every((value) => {
-      return value === text;
-    }) &&
+    literalValues.every(valEq(text)) &&
     _hasSameGraphemes({
       expected: _getGraphemes(expectedText),
       painted: element.body.split(/<[^>]*>/g).flatMap((chunk) => {
@@ -141,9 +139,7 @@ function _matchesLiteralGrid({
   element: SvgLabelElement;
   text: string;
 }>): boolean {
-  const lines = getSvgLabelElementsFromMarkup(element.body).filter((line) => {
-    return line.tag === "text";
-  });
+  const lines = getSvgLabelElementsFromMarkup(element.body).filter(propEq("tag", "text"));
   const values = lines.map((line) => {
     return getSvgAttributeMatchesFromMarkup({
       markup: line.openingTag,
@@ -273,9 +269,7 @@ function _matchesSourceGlyphRun({
   text,
 }: Readonly<{ element: SvgLabelElement; text: string }>): boolean {
   const glyphs = getSvgLabelElementsFromMarkup(element.body)
-    .filter((child) => {
-      return child.tag === "text";
-    })
+    .filter(propEq("tag", "text"))
     .map((child) => {
       return _getSourceGlyphPaint({
         ...child,

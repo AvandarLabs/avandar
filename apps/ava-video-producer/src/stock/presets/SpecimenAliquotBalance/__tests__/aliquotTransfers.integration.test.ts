@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valGt } from "@avandar/utils";
 import { getAliquotAnimation } from "../getAliquotAnimation";
 import {
   ALIQUOT_INPUTS,
@@ -70,9 +70,7 @@ function _assertBalanced({
     });
     assert.ok(parentChange <= 1e-9, `${where}: the parent only falls`);
     assert.ok(Math.min(...changes) >= -1e-9, `${where}: no child falls`);
-    const numRising = changes.filter((change) => {
-      return change > 1e-9;
-    }).length;
+    const numRising = changes.filter(valGt(1e-9)).length;
     assert.ok(numRising <= 1, `${where}: one child at a time`);
     assert.equal(_getSum(figures.map(_getTenths)), volume * 10, where);
   });

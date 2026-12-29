@@ -15,6 +15,7 @@ import {
   planStage,
   type PlanShot,
 } from "./planStage";
+import { prop } from "@avandar/utils";
 
 const { timingThemes, themeNames, makeElement } = planStage;
 
@@ -54,9 +55,7 @@ function _listLabels(shot: Readonly<PlanShot>): string[] {
         return opacity * fillOpacity >= 0.9;
       });
     })
-    .map(({ label }) => {
-      return label;
-    });
+    .map(prop("label"));
 }
 
 test("the question leaves on f28 and stands with the planner from f47", () => {

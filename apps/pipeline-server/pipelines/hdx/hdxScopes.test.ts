@@ -1,6 +1,7 @@
 import { HDX_SCOPES } from "@pipelines/hdx/hdxScopes";
 import { describe, expect, it } from "vitest";
 import { READABLE_FORMATS } from "$/connectors/open-data/getCkanResourceFromPackage";
+import { prop } from "@avandar/utils";
 
 describe("HDX_SCOPES", () => {
   it("keeps the keys the scope seed migration names", () => {
@@ -8,9 +9,7 @@ describe("HDX_SCOPES", () => {
     // checkpoints and listing keys under exactly these keys. Renaming one
     // starts that format's crawl over from the beginning.
     expect(
-      HDX_SCOPES.map((scope) => {
-        return scope.key;
-      }),
+      HDX_SCOPES.map(prop("key")),
     ).toEqual(["format:csv", "format:parquet", "format:other"]);
   });
 

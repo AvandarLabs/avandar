@@ -6,6 +6,7 @@ import {
   isRunAbove,
 } from "./barRunHelpers";
 import type { BarBox, BarRun, LeaderLane } from "./raceGeometry.types";
+import { prop } from "@avandar/utils";
 
 /** The runs from one upright line to the next one. */
 type Column = { from: number; runs: readonly BarRun[] };
@@ -49,9 +50,7 @@ function _getLaneFromRuns({
     return { height, y, distance: Math.abs(y - middle) };
   });
   const tallest = Math.max(
-    ...own.map(({ height }) => {
-      return height;
-    }),
+    ...own.map(prop("height")),
   );
   const [{ y, height }] = own
     .filter((run) => {

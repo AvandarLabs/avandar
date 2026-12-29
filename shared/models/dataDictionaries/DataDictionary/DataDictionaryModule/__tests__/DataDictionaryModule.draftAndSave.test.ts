@@ -12,6 +12,7 @@ import {
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.ts";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
 import type { DataDictionaryEntryCoding } from "$/models/dataDictionaries/DataDictionaryEntryCoding/DataDictionaryEntryCoding.ts";
+import { prop } from "@avandar/utils";
 
 describe("DataDictionary.toDraft", () => {
   it("orders entries by position and puts each entry's primary coding first", () => {
@@ -76,9 +77,7 @@ describe("DataDictionary.toDraft", () => {
     const draft = DataDictionary.toDraft({ entries, codeLists: [], codings });
 
     expect(
-      draft.entries.map((entry) => {
-        return entry.name;
-      }),
+      draft.entries.map(prop("name")),
     ).toEqual(["sex", "age"]);
     expect(draft.entries[0]?.codings).toEqual([
       { codeListId: listA, isPrimary: true },
@@ -131,9 +130,7 @@ describe("DataDictionary.toDraft coding tiebreak", () => {
     });
 
     expect(
-      draft.entries[0]?.codings.map((coding) => {
-        return coding.codeListId;
-      }),
+      draft.entries[0]?.codings.map(prop("codeListId")),
     ).toEqual([listA, listB]);
   });
 });
@@ -192,13 +189,9 @@ describe("DataDictionary.toDraft ordering", () => {
     });
 
     expect(
-      draft.codeLists.map((list) => {
-        return list.name;
-      }),
+      draft.codeLists.map(prop("name")),
     ).toEqual(["apple", "Zebra"]);
-    const ids = (draft.entries[0]?.codings ?? []).map((coding) => {
-      return coding.codeListId;
-    });
+    const ids = (draft.entries[0]?.codings ?? []).map(prop("codeListId"));
     expect(ids).toEqual([zebra.id, apple.id].sort());
   });
 });

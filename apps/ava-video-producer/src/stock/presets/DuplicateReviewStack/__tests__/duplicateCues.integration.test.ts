@@ -27,6 +27,7 @@ import {
   themeNames,
   type Card,
 } from "./duplicateStage";
+import { valNotEq, propEq, prop } from "@avandar/utils";
 
 /** Some markup without what paints nothing: names to find by, empty groups. */
 function _getPaint(markup: string): string {
@@ -74,15 +75,11 @@ test("nothing tells the retained record apart before f71", () => {
 });
 
 test("every value stands in one row of its card, in one column of a stack", () => {
-  INPUT_NAMES.filter((name) => {
-    return name !== "minimum";
-  }).forEach((name) => {
+  INPUT_NAMES.filter(valNotEq("minimum")).forEach((name) => {
     [42, 55, 70].forEach((frame) => {
       const { cards } = readFrame({ name, frame });
       INPUTS[name].groups.forEach(({ id }) => {
-        const own = cards.filter(({ group }) => {
-          return group === id;
-        });
+        const own = cards.filter(propEq("group", id));
         own.forEach((card) => {
           const isInLine = card.box.left === own[0].box.left;
           assert.equal(isInLine, STACKS.includes(name) || card === own[0]);
@@ -105,9 +102,7 @@ test("a line joins the first and the last value of a group, f43 to f70", () => {
           return mark.data["data-comparison-ruler"] === id && !_isBand(mark);
         }),
       )!;
-      const own = cards.filter(({ group }) => {
-        return group === id;
-      });
+      const own = cards.filter(propEq("group", id));
       const first = own[0].box;
       const last = own[own.length - 1].box;
       // A value's letters reach from about 67 to 78 under its card's top.
@@ -163,9 +158,7 @@ test("border and paint order show the outcome together on f71", () => {
       const { cards } = readFrame({ name, frame });
       const place = `${name} f${frame}`;
       INPUTS[name].groups.forEach(({ id, retainedId, records }) => {
-        const own = cards.filter(({ group }) => {
-          return group === id;
-        });
+        const own = cards.filter(propEq("group", id));
         const accented = own.flatMap((card) => {
           return card.isAccented ? [card.id] : [];
         });
@@ -271,9 +264,7 @@ test("in the pair view no card ever covers another and every value is whole", ()
         cards.slice(index + 1).forEach((other) => {
           assert.ok(getDistance(card.box, other.box) >= 4, name);
         });
-        const words = card.texts.map(({ label }) => {
-          return label;
-        });
+        const words = card.texts.map(prop("label"));
         const { records } = groups.find(({ id }) => {
           return id === card.group;
         })!;

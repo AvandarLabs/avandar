@@ -13,6 +13,7 @@ import {
 } from "./transferStage";
 import type { TransferScene } from "../getTransferSceneFromFrame";
 import type { InputName } from "./transferStage";
+import { prop } from "@avandar/utils";
 
 const THEME_NAMES = Object.keys(THEME_SOURCES);
 const SCENE_INPUTS: InputName[] = ["dense", "dense-awaiting", "one"];
@@ -131,9 +132,7 @@ THEME_NAMES.forEach((themeName) => {
       const scenes = _getScenes({ themeName, name });
       const isAccepted = INPUTS[name].transferState === "accepted";
       _assertNeverFalls({
-        values: scenes.map(({ folioX }) => {
-          return folioX;
-        }),
+        values: scenes.map(prop("folioX")),
         range: [300, 492],
         label: "folio",
       });

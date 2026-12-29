@@ -15,6 +15,7 @@ import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/Vi
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getOutlinesFromElement } from "../../SourceMerge/__tests__/paintOutlines";
 import type { StockRequest } from "../../../contracts/StockContract.types";
+import { prop } from "@avandar/utils";
 
 /** The painted box of something, strokes included. */
 export type InkBox = {
@@ -181,12 +182,8 @@ function _getShapeInk(shape: Element): InkBox {
     stroke && stroke !== "none"
       ? Number(shape.getAttribute("stroke-width") ?? 1) / 2
       : 0;
-  const xs = points.map(({ x }) => {
-    return x;
-  });
-  const ys = points.map(({ y }) => {
-    return y;
-  });
+  const xs = points.map(prop("x"));
+  const ys = points.map(prop("y"));
   const box = {
     left: Math.min(...xs),
     right: Math.max(...xs),

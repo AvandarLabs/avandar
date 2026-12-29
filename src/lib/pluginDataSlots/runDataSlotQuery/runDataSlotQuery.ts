@@ -5,6 +5,7 @@ import type {
   DataSlotSource,
   DataSlotSourceField,
 } from "@/lib/pluginDataSlots/DataSlotSource.types";
+import { prop } from "@avandar/utils";
 
 type RunDataSlotQueryOptions = {
   workspaceId: Workspace.Id;
@@ -40,9 +41,7 @@ export async function runDataSlotQuery(
         ? {
             [source.datasetId]: [
               ...new Set(
-                fields.map((field) => {
-                  return field.columnName;
-                }),
+                fields.map(prop("columnName")),
               ),
             ],
           }

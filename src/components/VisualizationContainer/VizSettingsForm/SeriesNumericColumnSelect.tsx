@@ -4,6 +4,7 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { ComboboxItem } from "@mantine/core";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   label: string;
@@ -37,9 +38,7 @@ export function SeriesNumericColumnSelect({
         if (nextColumnId === null) {
           return;
         }
-        const column = fields.find((field) => {
-          return field.id === nextColumnId;
-        });
+        const column = fields.find(propEq("id", nextColumnId));
         if (column) {
           onChange(column.id);
         }

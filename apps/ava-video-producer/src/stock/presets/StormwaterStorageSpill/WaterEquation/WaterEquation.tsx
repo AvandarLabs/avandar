@@ -13,6 +13,7 @@ import type { WaterBalance } from "../WaterBalance/getWaterBalance";
 import type { WaterColors } from "../WaterBalance/useWaterColors";
 import type { EquationTerm, PlacedEquationPart } from "./getEquationLines";
 import type { ReactNode } from "react";
+import { propLte } from "@avandar/utils";
 
 type Props = {
   frame: number;
@@ -89,9 +90,7 @@ function _getPlacedEquation({
   });
   const room = equation.bottom - equation.top;
   const { height, ...placed } =
-    equations.find((candidate) => {
-      return candidate.height <= room;
-    }) ?? equations[equations.length - 1];
+    equations.find(propLte("height", room)) ?? equations[equations.length - 1];
   const middle = equation.top + (room - height) / 2;
   const firstRow = Math.max(FIGURE_HEIGHT * placed.fontSize, 2 * KEY_RADIUS);
   return {

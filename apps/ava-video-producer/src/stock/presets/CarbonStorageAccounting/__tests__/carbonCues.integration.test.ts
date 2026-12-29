@@ -11,15 +11,14 @@ import {
   getMarkedInk,
   type Shot,
 } from "./carbonStage";
+import { prop, propLt, valEq } from "@avandar/utils";
 
 const { timingThemes } = carbonStage;
 
 /** The numbers and signs of a frame, in alphabetical order. */
 function _listFigures(shot: Readonly<Shot>): string {
   return getWordsFromMarkup(drawCarbon(shot))
-    .map(({ label }) => {
-      return label;
-    })
+    .map(prop("label"))
     .filter((label) => {
       return /^[-−=\d]/u.test(label);
     })
@@ -90,9 +89,7 @@ test("the operator's hand is on the wheel on f54 and never past it", () => {
         gap: Math.hypot(hand.x - wheel.x, hand.y - wheel.y),
       };
     });
-    const first = gaps.find(({ gap }) => {
-      return gap < 1e-6;
-    });
+    const first = gaps.find(propLt("gap", 1e-6));
     assert.equal(first?.frame, 54, themeName);
     gaps.slice(1).forEach(({ frame, gap }, index) => {
       const where = `${themeName} f${frame}`;
@@ -217,9 +214,7 @@ test("nothing stored or released has no pipe, and a trace keeps its number", () 
   const tiny = read("tinyStored");
   assert.ok(tiny.retained > 0);
   assert.equal(
-    tiny.figures.filter((figure) => {
-      return figure === "1e-7";
-    }).length,
+    tiny.figures.filter(valEq("1e-7")).length,
     2,
   );
   assert.ok(!tiny.figures.includes("0"));

@@ -8,6 +8,7 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { PERMISSION_INPUTS, permissionStage } from "./permissionStage";
 import type { Input } from "../EffectivePermissionGrants.schema";
+import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = permissionStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -33,9 +34,7 @@ function _getMarked({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 function _getReasons(shot: Readonly<Shot>): string[] {

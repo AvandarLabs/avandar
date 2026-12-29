@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valGt } from "@avandar/utils";
 import { getSvgAttributeMatchesFromMarkup } from "../../../../../tests/helpers/getSvgAttributeMatchesFromMarkup/getSvgAttributeMatchesFromMarkup";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
@@ -30,9 +30,7 @@ function _getRetainedGuideProjection({
     attributes: guide,
     name: "data-removed-index",
   });
-  const upper = kept.find((retained) => {
-    return retained > index;
-  })!;
+  const upper = kept.find(valGt(index))!;
   const lower = kept[kept.indexOf(upper) - 1];
   const [x, y] = input.vertices[index];
   const [ax, ay] = input.vertices[lower];

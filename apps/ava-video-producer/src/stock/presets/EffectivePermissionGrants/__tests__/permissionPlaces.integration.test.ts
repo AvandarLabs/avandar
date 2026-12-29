@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -100,9 +100,7 @@ test("the trace leads to the ring and strikes no grant on its way", () => {
     });
     const ring = _getBox({ ink, name: "data-result-marker", value: "true" });
     const end = Math.max(
-      ...traces.map(({ right }) => {
-        return right;
-      }),
+      ...traces.map(prop("right")),
     );
     assert.ok(end < ring.left && ring.left - end < 12, `${themeName}: ${end}`);
   });

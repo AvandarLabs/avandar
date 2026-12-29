@@ -14,6 +14,7 @@ import {
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { PAINT_THEMES, REFERRAL_INPUTS, referralStage } from "./referralStage";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
+import { propEq } from "@avandar/utils";
 
 const { draw } = referralStage;
 
@@ -260,9 +261,7 @@ test("the default's labels break only between words in any theme", () => {
       if (drawn.showLedger) {
         Object.values(input.copy).forEach((text) => {
           assert.ok(
-            labels.some(({ label }) => {
-              return label === text;
-            }),
+            labels.some(propEq("label", text)),
             `${themeName}: ${text}`,
           );
         });

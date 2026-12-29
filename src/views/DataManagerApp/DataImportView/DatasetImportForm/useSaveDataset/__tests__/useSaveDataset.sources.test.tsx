@@ -10,6 +10,7 @@ import {
   saveDatasetWrapper,
   TEST_WORKSPACE,
 } from "./useSaveDataset.fixtures";
+import { prop } from "@avandar/utils";
 
 const {
   insertGoogleSheetsDatasetMock,
@@ -228,9 +229,7 @@ describe("useSaveDataset (Google Sheets and PDF sources)", () => {
       columns: Array<{ name: string }>;
     };
     expect(
-      insertParams.columns.map((column) => {
-        return column.name;
-      }),
+      insertParams.columns.map(prop("name")),
     ).toEqual(["county", "residents"]);
   });
 

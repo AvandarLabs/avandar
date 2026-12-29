@@ -11,6 +11,7 @@ import type {
   VideoThemeSource,
 } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
+import { propEq } from "@avandar/utils";
 
 type BatchPaint = {
   report: ReturnType<typeof getStockRequestTextFitReport>;
@@ -56,9 +57,7 @@ export function assertBatch01Rejected(
   assert.equal(result.report.ok, false, JSON.stringify(result.report.issues));
   const inputPath = `input.${field}`;
   assert.ok(
-    result.report.issues.some((issue) => {
-      return issue.field === inputPath;
-    }),
+    result.report.issues.some(propEq("field", inputPath)),
     JSON.stringify(result.report.issues),
   );
   assert.throws(result.draw, (error) => {

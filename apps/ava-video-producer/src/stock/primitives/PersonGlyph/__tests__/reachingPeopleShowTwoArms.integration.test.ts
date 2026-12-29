@@ -10,6 +10,7 @@ import type {
   StockPresetId,
   StockRequest,
 } from "../../../contracts/StockContract.types";
+import { propGt } from "@avandar/utils";
 
 /** The presets that paint an arm of their own from a glyph's shoulder. */
 const REACHING_PRESETS: StockPresetId[] = [
@@ -78,9 +79,7 @@ REACHING_PRESETS.forEach((presetId) => {
   test(`everyone in ${presetId} shows two arms, reaching or not`, () => {
     const people = _getPeopleFromPreset(presetId);
     assert.ok(
-      people.some(({ addedArms }) => {
-        return addedArms > 0;
-      }),
+      people.some(propGt("addedArms", 0)),
       "somebody reaches with an arm that the preset paints",
     );
     assert.deepEqual(

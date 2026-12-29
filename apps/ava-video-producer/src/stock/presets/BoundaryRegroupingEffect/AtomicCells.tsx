@@ -3,6 +3,7 @@ import { AtomicCell } from "./AtomicCell";
 import { getCellRoomsFromCell } from "./getCellRoomsFromCell";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 /** The squares that both groupings divide among their zones. */
 export function AtomicCells({ input }: Readonly<{ input: Input }>): ReactNode {
@@ -10,15 +11,11 @@ export function AtomicCells({ input }: Readonly<{ input: Input }>): ReactNode {
   const types = {
     label: useFittingType({
       step: "3xs",
-      rooms: rooms.map(({ label }) => {
-        return label;
-      }),
+      rooms: rooms.map(prop("label")),
     }),
     values: useFittingType({
       step: "xs",
-      rooms: rooms.map(({ values }) => {
-        return values;
-      }),
+      rooms: rooms.map(prop("values")),
     }),
   };
   return (

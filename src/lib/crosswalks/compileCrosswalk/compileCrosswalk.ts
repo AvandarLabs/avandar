@@ -19,6 +19,7 @@ import type {
   CrosswalkDraftMapping,
   CrosswalkDraftT,
 } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 
 export type {
   CompileCrosswalkResult,
@@ -66,9 +67,7 @@ function _getLayoutMappings({
   draft: CrosswalkDraftT;
 }): Array<[string, CrosswalkDraftMapping]> {
   const columnIds = new Set<string>(
-    draft.columns.map((column) => {
-      return column.id;
-    }),
+    draft.columns.map(prop("id")),
   );
   return Object.entries(draft.mappings[layout.id] ?? {}).filter(
     ([columnId]) => {
@@ -177,9 +176,7 @@ function _countProblems({
     return sum + part.unconfirmedCount;
   }, 0);
   const skippedCount = draft.layouts
-    .filter((layout) => {
-      return layout.status === "skipped";
-    })
+    .filter(propEq("status", "skipped"))
     .reduce((sum, layout) => {
       return sum + layout.datasetIds.length;
     }, 0);
@@ -232,9 +229,7 @@ function _compileLayouts({
   codeListsById: CodeListsById;
 }): { sqlLayouts: CrosswalkSql.Layout[]; problems: CrosswalkProblem[] } {
   const parts = options.draft.layouts
-    .filter((layout) => {
-      return layout.status !== "skipped";
-    })
+    .filter(propNotEq("status", "skipped"))
     .map((layout) => {
       return _toLayoutPart({ layout, options, codeListsById });
     });
@@ -243,9 +238,7 @@ function _compileLayouts({
       return part.sqlLayout ? [part.sqlLayout] : [];
     }),
     problems: [
-      ...parts.flatMap((part) => {
-        return part.problems;
-      }),
+      ...parts.flatMap(prop("problems")),
       ..._countProblems({ draft: options.draft, parts }),
     ],
   };
@@ -296,9 +289,7 @@ export function compileCrosswalk(
     };
   }
   if (
-    problems.some((problem) => {
-      return problem.kind === "invalid_expression";
-    })
+    problems.some(propEq("kind", "invalid_expression"))
   ) {
     return { status: "blocked", problems };
   }
@@ -315,9 +306,7 @@ export function compileCrosswalk(
       codeListsById: codeLists.codeListsById,
     }),
     includedDatasetIds: sqlLayouts.flatMap((layout) => {
-      return layout.datasets.map((dataset) => {
-        return dataset.id;
-      });
+      return layout.datasets.map(prop("id"));
     }),
     problems,
   };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, propGt } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -233,13 +233,9 @@ test("the number of a title is right beside it", () => {
     getPaintThemesForInput(name).forEach((themeName) => {
       const input = READING_INPUTS[name];
       const markup = drawReading({ frame: 14, input, themeName });
-      const words = getWordsFromMarkup(markup).filter(({ top }) => {
-        return top > 436;
-      });
+      const words = getWordsFromMarkup(markup).filter(propGt("top", 436));
       input.readingGroups.forEach(({ bookId }, index) => {
-        const { label } = input.books.find(({ id }) => {
-          return id === bookId;
-        })!;
+        const { label } = input.books.find(propEq("id", bookId))!;
         const tableX = getTableX({ markup, bookId });
         const [number, title] = [String(index + 1), label].map((text) => {
           return words.filter(propEq("label", text)).sort((first, second) => {

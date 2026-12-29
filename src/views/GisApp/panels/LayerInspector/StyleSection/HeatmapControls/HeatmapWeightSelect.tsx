@@ -5,6 +5,7 @@ import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerU
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   weight: MapLayer.HeatmapSymbology["weight"];
@@ -32,9 +33,7 @@ export function HeatmapWeightSelect({
       })}
       value={weight ?? null}
       onChange={(columnId) => {
-        const column = columns.find(({ id }) => {
-          return id === columnId;
-        });
+        const column = columns.find(propEq("id", columnId));
         onLayerChange((current) => {
           return MapLayerUpdates.withHeatmapWeight({
             layer: current,

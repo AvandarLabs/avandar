@@ -1,5 +1,6 @@
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { GraphEdge, GraphNode } from "../../scenes.types";
+import { prop } from "@avandar/utils";
 
 /** Lands the entrance on its last frame in spite of rounding. */
 const ROUNDING = 1e-6;
@@ -50,9 +51,7 @@ export function getEntranceFrame({
   const { revealAtFrame } = entrance;
   const firstPacketFrame = Math.min(
     ...edges.flatMap(({ packets = [] }) => {
-      return packets.map(({ atFrame }) => {
-        return atFrame;
-      });
+      return packets.map(prop("atFrame"));
     }),
   );
   const needed = _getEntranceEnd(entrance) - revealAtFrame;

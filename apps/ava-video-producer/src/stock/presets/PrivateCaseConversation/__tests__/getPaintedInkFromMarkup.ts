@@ -4,6 +4,7 @@ import {
   getSegmentsFromPath,
   type PathSegment as Segment,
 } from "./getSegmentsFromPath";
+import { prop } from "@avandar/utils";
 
 /** An axis-aligned box in canvas units. */
 export type Box = { left: number; top: number; right: number; bottom: number };
@@ -100,24 +101,16 @@ export function getUnion(boxes: ReadonlyArray<Readonly<Box>>): Box | undefined {
     ? undefined
     : {
         left: Math.min(
-          ...boxes.map(({ left }) => {
-            return left;
-          }),
+          ...boxes.map(prop("left")),
         ),
         top: Math.min(
-          ...boxes.map(({ top }) => {
-            return top;
-          }),
+          ...boxes.map(prop("top")),
         ),
         right: Math.max(
-          ...boxes.map(({ right }) => {
-            return right;
-          }),
+          ...boxes.map(prop("right")),
         ),
         bottom: Math.max(
-          ...boxes.map(({ bottom }) => {
-            return bottom;
-          }),
+          ...boxes.map(prop("bottom")),
         ),
       };
 }

@@ -1,7 +1,7 @@
 /** When everything happens, and that every number says what is drawn. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valEq } from "@avandar/utils";
 import {
   getCount,
   getFrames,
@@ -138,9 +138,7 @@ function _getBatchOwners({
   const members = new Set(
     read(150)
       .credits.filter(propEq("request", requestId))
-      .map(({ id }) => {
-        return id;
-      }),
+      .map(prop("id")),
   );
   return getFrames({ from: from - 1, to: to + 1, step }).map((frame) => {
     const owners = new Set(
@@ -148,9 +146,7 @@ function _getBatchOwners({
         .credits.filter(({ id }) => {
           return members.has(id);
         })
-        .map(({ owner }) => {
-          return owner;
-        }),
+        .map(prop("owner")),
     );
     assert.equal(owners.size, 1, `a batch is torn apart on f${frame}`);
     return [...owners][0];
@@ -168,9 +164,7 @@ function _assertBatchesOnCue(timed: Readonly<FundingCase>): void {
       return owner !== owners[index - 1];
     });
     assert.deepEqual(order, ["pool", "coordinator", "request"]);
-    const carried = owners.filter((owner) => {
-      return owner === "coordinator";
-    });
+    const carried = owners.filter(valEq("coordinator"));
     const onItsWay = step * carried.length;
     assert.ok(onItsWay >= LEAST_WAY, `on its way for ${onItsWay} frames`);
     const { from, to, numCredits, requestId } = batch;

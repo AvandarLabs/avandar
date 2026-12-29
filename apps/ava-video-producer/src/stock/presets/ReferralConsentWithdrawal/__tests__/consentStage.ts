@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -188,7 +188,5 @@ export function getWordsOnCard({
         top < card.bottom
       );
     })
-    .map(({ label }) => {
-      return label;
-    });
+    .map(prop("label"));
 }

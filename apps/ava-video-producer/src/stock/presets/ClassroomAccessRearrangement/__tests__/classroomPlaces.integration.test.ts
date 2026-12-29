@@ -30,6 +30,7 @@ import {
   makeLongest,
 } from "./classroomStage";
 import type { Input } from "../ClassroomAccessRearrangement.schema";
+import { prop, propEq } from "@avandar/utils";
 
 const { default: usual, changed, crowded, dense, printOnly } = CLASSROOM_INPUTS;
 const { getTheme, paintThemes } = classroomStage;
@@ -105,9 +106,7 @@ test("every word can be read on what is painted under it", () => {
           .filter(({ lines }) => {
             return (lines[0].opacity ?? 1) < 1;
           })
-          .map(({ label }) => {
-            return label;
-          });
+          .map(prop("label"));
         assert.ok(frame === 60 || fading.length === 0, `f${frame} ${fading}`);
         assert.deepEqual(
           listFaintWords({ markup, ground }).filter(({ label }) => {
@@ -125,9 +124,7 @@ test("the words of the crowded room are never stronger than the later ones", () 
   INK_THEMES.forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     const read = ({ frame, text }: { frame: number; text: string }): number => {
-      const drawn = listDrawnTexts({ frame, themeName }).find(({ label }) => {
-        return label === text;
-      });
+      const drawn = listDrawnTexts({ frame, themeName }).find(propEq("label", text));
       assert.ok(drawn, text);
       const { fill, opacity } = drawn.lines[0];
       return getPaintedContrast({
@@ -153,9 +150,7 @@ function _getSize({
   input: Input;
   themeName?: string;
 }>): { size: number; numLines: number } {
-  const drawn = listDrawnTexts(shot).find(({ label }) => {
-    return label === text;
-  });
+  const drawn = listDrawnTexts(shot).find(propEq("label", text));
   assert.ok(drawn, `no ${text} on f${shot.frame}`);
   const [{ top, bottom }] = drawn.lines;
   return { size: bottom - top, numLines: drawn.lines.length };
@@ -176,9 +171,7 @@ test("large print is half as large again and stays on the board", () => {
       assert.ok(large.numLines <= 3, `${themeName}: ${large.numLines} lines`);
       getQuarterFrames({ from: 50, to: 71 }).forEach((frame) => {
         const drawn = listDrawnTexts({ frame, input, themeName }).find(
-          ({ label }) => {
-            return label === text;
-          },
+          propEq("label", text),
         );
         assert.ok(drawn && isInside(drawn, BOARD), `${themeName} f${frame}`);
       });
@@ -215,9 +208,7 @@ test("large print is larger than before at every size a theme names", () => {
           const markup = PRINT_STAGE.draw({ frame, input, themeName });
           const drawn = getDrawnStockPaintFromMarkup(
             getStraightMarkup(markup),
-          ).texts.find(({ label }) => {
-            return label === text;
-          });
+          ).texts.find(propEq("label", text));
           assert.ok(drawn, `no ${text} under ${themeName}`);
           return drawn;
         });
@@ -360,9 +351,7 @@ test("each learner carries their number of the roster, close to the head", () =>
         assert.ok(distance <= 26, `${themeName} f${frame}: ${distance}`);
       });
       const numbers = getWordsFromMarkup(getStraightMarkup(markup)).filter(
-        ({ label }) => {
-          return label === "1";
-        },
+        propEq("label", "1"),
       );
       assert.equal(numbers.length, 2, "one on the learner, one in the roster");
     });

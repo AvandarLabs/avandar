@@ -1,4 +1,4 @@
-import { omit } from "@avandar/utils";
+import { omit, valNotEq } from "@avandar/utils";
 import { VideoThemeError } from "../VideoThemeError";
 import { getExtendsChainFromThemeId } from "./getExtendsChainFromThemeId/getExtendsChainFromThemeId";
 import { mergeVideoThemePatches } from "./mergeVideoThemePatches/mergeVideoThemePatches";
@@ -56,9 +56,7 @@ export function mergeVideoThemeLayers({
   const layers: readonly VideoThemePatch[] = [
     ...[
       classic,
-      ...chain.filter((document) => {
-        return document !== classic;
-      }),
+      ...chain.filter(valNotEq(classic)),
     ].map(_toPatch),
     ...overrides,
     ...(scope.patches ?? []),

@@ -22,6 +22,7 @@ import {
 } from "./boundaryStage";
 import type { Input } from "../ProtectedWorkBoundary.schema";
 import type { Shot } from "./boundaryStage";
+import { prop } from "@avandar/utils";
 
 const { timingThemes } = boundaryStage;
 const { default: usual, rescheduledHatch } = BOUNDARY_INPUTS;
@@ -73,9 +74,7 @@ test("the plan with all its names comes at f12 and stands by f37", () => {
         .filter(({ opacity }) => {
           return frame < 12 || opacity >= READABLE;
         })
-        .map(({ label }) => {
-          return label;
-        });
+        .map(prop("label"));
     };
     const { workerLabel, labels, slots } = rescheduledHatch;
     const before = [workerLabel, labels.unit, labels.example];

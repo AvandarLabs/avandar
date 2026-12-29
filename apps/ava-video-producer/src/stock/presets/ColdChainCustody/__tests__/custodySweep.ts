@@ -13,6 +13,7 @@ import {
   type InputName,
 } from "./custodyStage";
 import type { Input } from "../ColdChainCustody.schema";
+import { propEq } from "@avandar/utils";
 
 /** The last frame of the last arrival, whatever the theme. */
 const LATEST_ARRIVAL = 115;
@@ -111,9 +112,7 @@ function _assertContainersRest({ input, name, frames }: Readonly<Sweep>): void {
   });
   // Both legs start on their cue, whatever curve the theme names.
   const getStart = (cue: number): number => {
-    return frames.find(({ frame }) => {
-      return frame === cue;
-    })!.drawn.containers[0].x;
+    return frames.find(propEq("frame", cue))!.drawn.containers[0].x;
   };
   assert.equal(getStart(35), PORTS[0]);
   assert.ok(getStart(36) > PORTS[0], "nothing moves on f36");

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getMapBadgePlaces } from "./getMapBadgePlaces";
+import { prop } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 type Options = Parameters<typeof getMapBadgePlaces>[0];
@@ -111,9 +112,7 @@ test("records on one point share a line and stand together, each apart", () => {
   const { badges, leaders } = _getPlaces({ points });
   assert.equal(leaders.length, 1);
   assert.ok(badges.includes(leaders[0].to));
-  const across = badges.map(({ x }) => {
-    return x;
-  });
+  const across = badges.map(prop("x"));
   assert.ok(Math.max(...across) - Math.min(...across) < 4 * 2 * RADIUS + 12);
 });
 

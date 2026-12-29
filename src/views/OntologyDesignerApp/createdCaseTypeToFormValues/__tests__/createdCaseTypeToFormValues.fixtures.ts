@@ -12,6 +12,7 @@ import type {
   ChatCreatedCaseType,
 } from "$/types/chat.types";
 import type { AttributeFormValues } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import { propEq } from "@avandar/utils";
 
 /** Primary test dataset id. */
 export const DATASET_ID = uuid<DatasetId>();
@@ -133,9 +134,7 @@ export function findAttribute(
   values: ReturnType<typeof createdCaseTypeToFormValues>,
   name: string,
 ): AttributeFormValues | undefined {
-  return values.attributes.find((attribute) => {
-    return attribute.name === name;
-  });
+  return values.attributes.find(propEq("name", name));
 }
 
 /** Converts a case type with one field, "Field", reading `columnId`. */
@@ -168,7 +167,5 @@ export function convertField(options: {
     workspaceId: WORKSPACE_ID,
     columns: COLUMNS,
   });
-  return formValues.attributes.find((attribute) => {
-    return attribute.name === "Field";
-  });
+  return formValues.attributes.find(propEq("name", "Field"));
 }

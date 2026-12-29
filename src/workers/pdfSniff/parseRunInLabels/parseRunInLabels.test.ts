@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseRunInLabels } from "./parseRunInLabels";
 import type { TextLine } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 function line({
   text,
@@ -78,9 +79,7 @@ describe("parseRunInLabels", () => {
     ]);
 
     expect(
-      blocks.map((b) => {
-        return b.number;
-      }),
+      blocks.map(prop("number")),
     ).toEqual([1, 2]);
   });
 

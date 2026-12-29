@@ -1,4 +1,4 @@
-import { isDefined, propEq } from "@avandar/utils";
+import { isDefined, propEq, prop } from "@avandar/utils";
 import { Combobox, useCombobox } from "@mantine/core";
 import { useEffect, useRef } from "react";
 import { computeSqlScope } from "@/components/sql/sql-helpers/computeSqlScope/computeSqlScope";
@@ -68,9 +68,7 @@ function _partitionOptions(options: readonly PillEditOption[]): {
   const groupNames = Array.from(
     new Set(
       options
-        .map((opt) => {
-          return opt.group;
-        })
+        .map(prop("group"))
         .filter(isDefined),
     ),
   );
@@ -78,9 +76,7 @@ function _partitionOptions(options: readonly PillEditOption[]): {
     groupNames.map((groupName) => {
       return [
         groupName,
-        options.filter((opt) => {
-          return opt.group === groupName;
-        }),
+        options.filter(propEq("group", groupName)),
       ];
     }),
   );

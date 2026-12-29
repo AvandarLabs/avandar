@@ -3,6 +3,7 @@ import { z } from "zod";
 import { SUPPORT_EMAIL } from "$/config/GlobalAppConfig.ts";
 import { HTTPResponseCodes } from "$/utils/http/HTTPResponseCodes.ts";
 import type { ErrorResponse as ResendError } from "resend";
+import { prop } from "@avandar/utils";
 
 /**
  * This is our custom error class that extends the built-in Error class.
@@ -68,9 +69,7 @@ export class AvaHTTPError extends Error {
   static fromZodError(error: z.ZodError): AvaHTTPError {
     return new AvaHTTPError(
       error.issues
-        .map((issue) => {
-          return issue.message;
-        })
+        .map(prop("message"))
         .join("\n"),
       HTTPResponseCodes.BAD_REQUEST,
     );

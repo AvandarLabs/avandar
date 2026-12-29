@@ -11,6 +11,7 @@ import {
 import { HouseholdMarketChoice } from "../HouseholdMarketChoice";
 import { DEFAULT_INPUT, fixtures } from "../HouseholdMarketChoice.fixtures";
 import { inputSchema } from "../HouseholdMarketChoice.schema";
+import { propEq } from "@avandar/utils";
 
 const STAGE = makePresetStage({
   presetId: "household-market-choice",
@@ -67,9 +68,7 @@ const STAGE = makePresetStage({
 
 STAGE.themeNames.forEach((themeName) => {
   test(`market settles a three-pick cash purchase with distinct groups under ${themeName}`, () => {
-    const input = fixtures.find(({ id }) => {
-      return id === "exact-spend-cash";
-    })!.input;
+    const input = fixtures.find(propEq("id", "exact-spend-cash"))!.input;
     const draw = (frame: number) => {
       return STAGE.draw({ input, themeName, frame });
     };
@@ -154,9 +153,7 @@ function _assertPaperClearance({
 ["wildest-lines", "overshooting-travel", "anticipating-travel"].forEach(
   (themeName) => {
     test(`the tender keeps one continuous path below the basket and checkout text under ${themeName}`, () => {
-      const input = fixtures.find(({ id }) => {
-        return id === "rightmost-selections";
-      })!.input;
+      const input = fixtures.find(propEq("id", "rightmost-selections"))!.input;
       let previous = 0;
       Array.from({ length: 81 }, (_, index) => {
         return 112 + index / 4;
@@ -195,9 +192,7 @@ function _assertPaperClearance({
 );
 
 test("the printed count clears contrast against its paper under built-in and light themes", () => {
-  const input = fixtures.find(({ id }) => {
-    return id === "exact-spend-cash";
-  })!.input;
+  const input = fixtures.find(propEq("id", "exact-spend-cash"))!.input;
   [
     "classic",
     "avandar",

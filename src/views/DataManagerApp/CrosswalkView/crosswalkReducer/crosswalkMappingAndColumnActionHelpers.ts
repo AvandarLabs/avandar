@@ -11,6 +11,7 @@ import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/Cros
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { LayoutMappings } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkLayoutHelpers";
 import type { CrosswalkAction } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
+import { propEq, propNotEq } from "@avandar/utils";
 
 type ActionOf<Type extends CrosswalkAction["type"]> = Extract<
   CrosswalkAction,
@@ -41,12 +42,8 @@ function _hasLayoutAndColumn({
   columnId: string;
 }>): boolean {
   return (
-    draft.layouts.some((layout) => {
-      return layout.id === layoutId;
-    }) &&
-    draft.columns.some((column) => {
-      return column.id === columnId;
-    })
+    draft.layouts.some(propEq("id", layoutId)) &&
+    draft.columns.some(propEq("id", columnId))
   );
 }
 
@@ -134,9 +131,7 @@ export function confirmLayout(
   draft: CrosswalkDraft.T,
   layoutId: CrosswalkLayout.Id,
 ): CrosswalkDraft.T {
-  const layout = draft.layouts.find((candidate) => {
-    return candidate.id === layoutId;
-  });
+  const layout = draft.layouts.find(propEq("id", layoutId));
   if (!layout || layout.isReference) {
     return draft;
   }
@@ -226,16 +221,12 @@ export function removeColumn(
   columnId: CrosswalkColumn.Id,
 ): CrosswalkDraft.T {
   if (
-    !draft.columns.some((column) => {
-      return column.id === columnId;
-    })
+    !draft.columns.some(propEq("id", columnId))
   ) {
     return draft;
   }
   const columns = draft.columns
-    .filter((column) => {
-      return column.id !== columnId;
-    })
+    .filter(propNotEq("id", columnId))
     .map((column, position) => {
       return { ...column, position };
     });

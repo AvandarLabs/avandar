@@ -18,6 +18,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PluginInstallation } from "$/models/PluginInstallation/PluginInstallation";
 import type { UninstallContentRow } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useUninstallContentRows/useUninstallContentRows";
 import type { QueryClient } from "@tanstack/react-query";
+import { prop } from "@avandar/utils";
 
 /** What an uninstall did, as the notification needs it. */
 type UninstallSummary = {
@@ -44,9 +45,7 @@ function _listRowNames(
     .filter((row) => {
       return options.datasetIds.includes(row.datasetId);
     })
-    .map((row) => {
-      return row.name;
-    });
+    .map(prop("name"));
 }
 
 /**

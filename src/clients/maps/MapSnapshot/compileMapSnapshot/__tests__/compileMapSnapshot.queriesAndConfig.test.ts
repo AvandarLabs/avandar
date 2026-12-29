@@ -23,6 +23,7 @@ import {
   OTHER_MAP_SALT,
   SCHOOL_ROW,
 } from "./compileMapSnapshot.testHelpers";
+import { prop } from "@avandar/utils";
 
 const { runQueryMock } = vi.hoisted(() => {
   return { runQueryMock: vi.fn() };
@@ -66,9 +67,7 @@ describe("compileMapSnapshot queries", () => {
     expect(getSentSql(runQueryMock)).toHaveLength(1);
     expect(getSentSql(runQueryMock)[0]).toContain("kept_features AS (");
     expect(
-      snapshot.layers.map((layer) => {
-        return layer.layerId;
-      }),
+      snapshot.layers.map(prop("layerId")),
     ).toEqual([schools.id]);
     expect(getFeatures(snapshot)).toHaveLength(1);
   });
@@ -241,9 +240,7 @@ describe("compileMapSnapshot public config", () => {
     ]);
 
     expect(
-      snapshot.config.layers.map((layer) => {
-        return layer.id;
-      }),
+      snapshot.config.layers.map(prop("id")),
     ).toEqual([schools.id]);
   });
 
@@ -282,13 +279,9 @@ describe("compileMapSnapshot public config", () => {
     ).config.layers[0]!;
 
     expect(
-      publicLayer.source.queryColumns.map((column) => {
-        return column.id;
-      }),
+      publicLayer.source.queryColumns.map(prop("id")),
     ).toEqual(
-      layer.source.queryColumns.map((column) => {
-        return column.id;
-      }),
+      layer.source.queryColumns.map(prop("id")),
     );
     expect(MapLayer.toPopupColumnNames(publicLayer)).toEqual(
       MapLayer.toPopupColumnNames(layer),

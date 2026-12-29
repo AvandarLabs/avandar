@@ -13,6 +13,7 @@ import type {
   ApplyFlow,
 } from "@/views/DataManagerApp/ApplyDictionariesView/useApplyFlow";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   flow: ApplyFlow;
@@ -26,9 +27,7 @@ type Props = {
 
 function _getDictionariesInUse(props: Readonly<Props>): DataDictionary.T[] {
   return (props.flow.state.dictionaryIds ?? []).flatMap((dictionaryId) => {
-    const dictionary = props.dictionaries.find((candidate) => {
-      return candidate.id === dictionaryId;
-    });
+    const dictionary = props.dictionaries.find(propEq("id", dictionaryId));
     return dictionary ? [dictionary] : [];
   });
 }

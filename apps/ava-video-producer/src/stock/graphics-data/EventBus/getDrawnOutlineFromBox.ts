@@ -1,6 +1,7 @@
 import { getSketchPathsFromShape } from "../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 import { getSteadySketchProfile } from "../../primitives/SteadyShape/getSteadySketchProfile/getSteadySketchProfile";
 import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
+import { propNotEq } from "@avandar/utils";
 
 /** A box of the bus, with the hand-drawn line around it. */
 export type DrawnBox = {
@@ -65,9 +66,7 @@ export function getDrawnOutlineFromBox({
     paint,
     profile: getSteadySketchProfile({ shape, profile, paint }),
   })
-    .filter(({ stroke }) => {
-      return stroke !== "none";
-    })
+    .filter(propNotEq("stroke", "none"))
     .flatMap(({ d }) => {
       return _getCurvesFromPath(d);
     })

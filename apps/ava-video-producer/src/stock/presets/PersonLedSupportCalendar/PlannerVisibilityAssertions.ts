@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
 import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
+import { propEq } from "@avandar/utils";
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -39,9 +40,7 @@ function _getCommitmentTextBoxes({
   const textElements =
     SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(markup);
   return labels.map((label) => {
-    const matches = textElements.filter((entry) => {
-      return entry.ariaLabel === label;
-    });
+    const matches = textElements.filter(propEq("ariaLabel", label));
     assert.equal(matches.length, 1, `One complete label for ${label}`);
     const match = matches[0];
     return {

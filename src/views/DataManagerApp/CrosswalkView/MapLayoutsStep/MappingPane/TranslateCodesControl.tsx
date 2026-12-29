@@ -4,6 +4,7 @@ import { TranslateHoldsControl } from "@/views/DataManagerApp/CrosswalkView/MapL
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 /** The list Select's value for "Don't translate". */
 const NO_TRANSLATION = "";
@@ -29,9 +30,7 @@ function _hasMissingCodeList({
 }>): boolean {
   return (
     codeListId !== undefined &&
-    !codeLists.some((codeList) => {
-      return codeList.id === codeListId;
-    })
+    !codeLists.some(propEq("id", codeListId))
   );
 }
 
@@ -65,9 +64,7 @@ export function TranslateCodesControl(props: Readonly<Props>): ReactNode {
           }),
         ]}
         onChange={(value) => {
-          const chosen = codeLists.find((codeList) => {
-            return codeList.id === value;
-          });
+          const chosen = codeLists.find(propEq("id", value));
           props.onChange({
             codeListId: chosen?.id,
             holdsLabels: chosen ? props.holdsLabels : false,

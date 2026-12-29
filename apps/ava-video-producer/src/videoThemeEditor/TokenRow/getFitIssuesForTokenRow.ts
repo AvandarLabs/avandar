@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { STOCK_CATALOG } from "../../stock/stockEntry";
 import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
 import { isRecord } from "../isRecord";
@@ -38,9 +38,7 @@ function _findMatchingFitIssues(
           candidate.value.family === reference
         );
       })
-      .map((candidate) => {
-        return candidate.path;
-      }),
+      .map(prop("path")),
   );
   return fitIssues.filter((issue) => {
     return linkedPaths.has(issue.tokenPath);

@@ -4,6 +4,7 @@ import type { Input } from "./ComponentMaterialReturn.schema";
 import type { MaterialBoard, MaterialZoneName } from "./materialBoardHelpers";
 import type { MaterialType } from "./useMaterialType";
 import type { ReactNode } from "react";
+import { propLte } from "@avandar/utils";
 
 type Props = {
   board: MaterialBoard;
@@ -34,9 +35,7 @@ export function MaterialQuantities({
   return (
     <g>
       {ZONES.map((zone) => {
-        const shown = totals[zone].filter(({ cue }) => {
-          return frame >= cue;
-        });
+        const shown = totals[zone].filter(propLte("cue", frame));
         const total = shown.at(-1);
         return total ? (
           <ZoneTotal

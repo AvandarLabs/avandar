@@ -4,6 +4,7 @@ import { CovidTruthSql as Sql } from "./covidTruthSql";
 import type { EvalQuestion, GradeContext } from "../EvalQuestion";
 import type { TruthRowSpec } from "../grading/ResultChecks";
 import type { Verdict } from "../grading/ResultMatchers";
+import { propEq } from "@avandar/utils";
 
 const US_STATE = `"Province_State"`;
 const GEORGIA_COUNTRY = `"Country/Region" = 'Georgia'`;
@@ -31,9 +32,7 @@ function _sourceById({
   sources: readonly EvalQuestion[];
   id: string;
 }): EvalQuestion {
-  const source = sources.find((question) => {
-    return question.id === id;
-  });
+  const source = sources.find(propEq("id", id));
   if (!source) {
     throw new Error(`The Try again questions need source question "${id}"`);
   }

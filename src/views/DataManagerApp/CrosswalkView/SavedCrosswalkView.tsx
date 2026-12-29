@@ -8,6 +8,7 @@ import { useCrosswalkCatalog } from "@/views/DataManagerApp/CrosswalkView/useCro
 import { useCrosswalkContents } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkContents/useCrosswalkContents";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   crosswalkId: Crosswalk.Id;
@@ -23,9 +24,7 @@ export function SavedCrosswalkView({
   const { t } = useLingui();
   const { status, contents } = useCrosswalkContents(crosswalkId);
   const datasetIds = useMemo(() => {
-    return (contents?.datasets ?? []).map((membership) => {
-      return membership.datasetId;
-    });
+    return (contents?.datasets ?? []).map(prop("datasetId"));
   }, [contents]);
   const catalog = useCrosswalkCatalog(datasetIds);
   const { datasetsById } = catalog.context;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, propGte, propGt } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getDistance,
@@ -46,9 +46,7 @@ test("the cases come one after another, and stand by f42", () => {
   timingThemes.forEach((themeName) => {
     const labels = (frame: number): number => {
       return listTexts({ frame, input: three, themeName }).filter(
-        ({ opacity }) => {
-          return opacity >= READABLE;
-        },
+        propGte("opacity", READABLE),
       ).length;
     };
     assert.equal(labels(11.75), 1, themeName);
@@ -57,9 +55,7 @@ test("the cases come one after another, and stand by f42", () => {
     assert.equal(labels(42), 1 + 3 * 6 - 1, themeName);
   });
   const count = (frame: number): number => {
-    const seen = listTexts({ frame, input: three }).filter(({ opacity }) => {
-      return opacity > 0;
-    });
+    const seen = listTexts({ frame, input: three }).filter(propGt("opacity", 0));
     return three.tests.filter(({ label }) => {
       return seen.some(propEq("label", label));
     }).length;

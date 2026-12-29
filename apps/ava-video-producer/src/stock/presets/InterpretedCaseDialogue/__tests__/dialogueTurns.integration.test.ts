@@ -14,6 +14,7 @@ import {
   type InputName,
   type Part,
 } from "./dialogueStage";
+import { propEq, valNotEq } from "@avandar/utils";
 
 const MOTION_THEMES = themeNames.filter((name) => {
   return !/line-height|lines|studio|avandar|corners|tracking/.test(name);
@@ -82,9 +83,7 @@ function _readArrival({
 
 MOTION_THEMES.forEach((themeName) => {
   test(`a link grows on every frame from its cue on under ${themeName}`, () => {
-    PARTS.filter(({ role }) => {
-      return role === "interpreted";
-    }).forEach(({ speaker, cue, end }) => {
+    PARTS.filter(propEq("role", "interpreted")).forEach(({ speaker, cue, end }) => {
       const turn = speaker === "participant" ? "0" : "1";
       const tips = getQuarterFrames({ from: cue + 0.25, to: end }).map(
         (frame) => {
@@ -144,9 +143,7 @@ MOTION_THEMES.forEach((themeName) => {
         assert.deepEqual(getGesturing(cue + later), [actor], `f${cue + later}`);
       });
       getQuarterFrames({ from: cue, to: end }).forEach((frame) => {
-        const others = getGesturing(frame).filter((gesturing) => {
-          return gesturing !== actor;
-        });
+        const others = getGesturing(frame).filter(valNotEq(actor));
         assert.deepEqual(others, [], `f${frame}`);
       });
       assert.deepEqual(getGesturing(end), [], `f${end}`);

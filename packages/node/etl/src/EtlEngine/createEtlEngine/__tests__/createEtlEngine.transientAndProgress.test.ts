@@ -25,6 +25,7 @@ import type {
 } from "@etl/EtlEngine/EtlEngine.types";
 import type { InMemoryCheckpointStore } from "@etl/stores/InMemoryCheckpointStore/createInMemoryCheckpointStore";
 import type { InMemoryListingsStore } from "@etl/stores/InMemoryListingsStore/createInMemoryListingsStore";
+import { propEq } from "@avandar/utils";
 
 function _noWaitClock(): EtlClock {
   return {
@@ -171,9 +172,7 @@ describe("createEtlEngine (transient store failures and progress)", () => {
         },
       );
 
-      const throttled = progress.filter((event) => {
-        return event.stage === "write_throttled";
-      });
+      const throttled = progress.filter(propEq("stage", "write_throttled"));
       expect(
         throttled.map((event) => {
           return [event.driveKey, event.throttle?.reason];

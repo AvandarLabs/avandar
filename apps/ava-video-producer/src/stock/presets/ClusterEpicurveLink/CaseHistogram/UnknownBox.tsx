@@ -4,6 +4,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { CHART } from "../clusterPlaces.constants";
 import type { ClusterChart } from "../clusterScene/getChartFromInput";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 /** The box is at least this many blocks high, also when it is empty. */
 const LEAST_UNITS = 3;
@@ -24,9 +25,7 @@ export function UnknownBox({
   const strokeWidth = useCappedStroke("hairline");
   const { x, width: columnWidth } = columns[columns.length - 1];
   const tallest = Math.min(
-    ...columns.map(({ top }) => {
-      return top;
-    }),
+    ...columns.map(prop("top")),
   );
   const { baseline } = CHART;
   const y = Math.min(tallest, baseline - LEAST_UNITS * unitPitch) - TOP_ROOM;

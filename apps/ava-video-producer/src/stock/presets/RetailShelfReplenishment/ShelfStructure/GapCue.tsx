@@ -5,6 +5,7 @@ import { SHELF_CUES } from "../shopMotion/shelfScheduleHelpers";
 import type { Input } from "../RetailShelfReplenishment.schema";
 import type { ShopLayout } from "../shopLayout/getShopLayout";
 import type { ReactNode } from "react";
+import { propGt } from "@avandar/utils";
 
 type Props = {
   goods: Input["goods"];
@@ -47,9 +48,7 @@ export function GapCue({
   if (frame < SHELF_CUES.gap || hidden >= 1) {
     return null;
   }
-  const row = goods.findIndex(({ incomingUnits }) => {
-    return incomingUnits > 0;
-  });
+  const row = goods.findIndex(propGt("incomingUnits", 0));
   const slot = layout.slots[row][goods[row].openingUnits];
   return (
     <SteadyRect

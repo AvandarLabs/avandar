@@ -1,4 +1,5 @@
 import type { Point } from "../../../graphics-common/graphicCommon.types";
+import { valGt } from "@avandar/utils";
 
 /** A rounded corner: a curve between two points that bends toward a third. */
 type Turn = { from: Point; corner: Point; to: Point };
@@ -111,9 +112,7 @@ export function getPointOnRoute({
   route: { steps, distances },
   distance,
 }: Readonly<{ route: Route; distance: number }>): Point {
-  const stepAhead = distances.findIndex((reached) => {
-    return reached > distance;
-  });
+  const stepAhead = distances.findIndex(valGt(distance));
   if (stepAhead === 0) {
     return steps[0];
   }

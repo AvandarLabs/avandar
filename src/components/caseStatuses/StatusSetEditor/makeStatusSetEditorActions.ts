@@ -1,4 +1,4 @@
-import { makeObjectFromEntries, objectEntries, prop } from "@avandar/utils";
+import { makeObjectFromEntries, objectEntries, prop, propNotEq, propEq } from "@avandar/utils";
 import { arrayMove } from "@dnd-kit/helpers";
 import { uuid } from "$/lib/uuid";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
@@ -33,9 +33,7 @@ function _removeStatus(options: {
   statusId: ConceptStatus.Id;
 }): ConceptStatus.SetValue {
   const { value, statusId } = options;
-  const statuses = value.statuses.filter((status) => {
-    return status.id !== statusId;
-  });
+  const statuses = value.statuses.filter(propNotEq("id", statusId));
   const keepsDefault = value.defaultStatusId !== statusId && _hasDefault(value);
   return {
     statuses,
@@ -49,9 +47,7 @@ function _moveStatus(options: {
   offset: -1 | 1;
 }): ConceptStatus.SetValue {
   const { value, statusId, offset } = options;
-  const fromIndex = value.statuses.findIndex((status) => {
-    return status.id === statusId;
-  });
+  const fromIndex = value.statuses.findIndex(propEq("id", statusId));
   const toIndex = fromIndex + offset;
   if (fromIndex === -1 || toIndex < 0 || toIndex >= value.statuses.length) {
     return value;

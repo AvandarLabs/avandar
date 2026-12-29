@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { makeMapSpecFromAnnotations } from "@/views/GisApp/layers/makeMapSpecFromAnnotations/makeMapSpecFromAnnotations";
@@ -104,9 +104,7 @@ describe("makeMapSpecFromAnnotations", () => {
     expect(kinds).toEqual(["text", "arrow", "freehand", "area"]);
     expect(ids).toEqual(features.map(prop("id")));
     expect(spec.layers.map(prop("type"))).toEqual(["fill", "line", "symbol"]);
-    const symbolLayer = spec.layers.find((layer) => {
-      return layer.type === "symbol";
-    });
+    const symbolLayer = spec.layers.find(propEq("type", "symbol"));
     expect(symbolLayer?.layout?.["text-field"]).toEqual(["get", "text"]);
     expect(symbolLayer?.layout?.["text-font"]).toEqual(["Noto Sans Regular"]);
   });

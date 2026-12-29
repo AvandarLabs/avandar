@@ -15,6 +15,7 @@ import {
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { Input } from "../ActorAttributionSplit.schema";
 import type { Shot } from "./attributionStage";
+import { prop, propEq, valGte } from "@avandar/utils";
 
 const { timingThemes } = attributionStage;
 const { default: usual, changed, swapped, dense } = ATTRIBUTION_INPUTS;
@@ -30,12 +31,8 @@ function _getTextOpacity({
   return Math.max(
     0,
     ...listTextOpacities(shot)
-      .filter(({ label }) => {
-        return label === text;
-      })
-      .map(({ opacity }) => {
-        return opacity;
-      }),
+      .filter(propEq("label", text))
+      .map(prop("opacity")),
   );
 }
 
@@ -56,9 +53,7 @@ function _listRows(shot: Readonly<Shot>): string[][] {
     });
     return texts.length > 0
       ? [
-          texts.map(({ label }) => {
-            return label;
-          }),
+          texts.map(prop("label")),
         ]
       : [];
   });
@@ -249,9 +244,7 @@ test("the shared stamp fades where it stands, and own stamps take over", () => {
     assert.deepEqual(own(77.75), [0, 0], themeName);
     [93, 110, 150].forEach((frame) => {
       assert.equal(shared(frame), 0, `${themeName} f${frame}`);
-      const isSeated = own(frame).every((opacity) => {
-        return opacity >= READABLE;
-      });
+      const isSeated = own(frame).every(valGte(READABLE));
       assert.ok(isSeated, `${themeName} f${frame}`);
     });
   });

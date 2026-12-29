@@ -3,6 +3,7 @@ import { createDefaultRegistry } from "@/clients/qetl/wrappers/createDefaultRegi
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { RelationRef } from "$/models/relations/RelationRef/RelationRef";
+import { prop } from "@avandar/utils";
 
 const DATASET_REF = {
   kind: "dataset",
@@ -45,9 +46,7 @@ describe("createDefaultRegistry", () => {
   it("registers only the dataset wrapper", () => {
     const names = _createRegistry()
       .wrappers()
-      .map((wrapper) => {
-        return wrapper.name;
-      });
+      .map(prop("name"));
 
     expect(names).toEqual(["dataset"]);
   });

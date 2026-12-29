@@ -5,6 +5,7 @@ import type {
   ChatProposedCaseAttribute,
   ChatProposedCaseType,
 } from "$/types/chat.types";
+import { propEq } from "@avandar/utils";
 
 /** Dataset ID for the primary `long-us-deaths.csv` fixture table. */
 export const DEATHS_DATASET_ID = "0f2c9f3e-aaaa-4bbb-8ccc-ddddeeeeffff";
@@ -172,9 +173,7 @@ export function makeDraft(): ChatProposedCaseType {
 export function getRuleInput(fieldName: string): HTMLElement {
   const input = screen
     .getAllByLabelText(`Value to keep for ${fieldName}`)
-    .find((element) => {
-      return element.tagName === "INPUT";
-    });
+    .find(propEq("tagName", "INPUT"));
   if (!input) {
     throw new Error(`No value to keep select for ${fieldName}`);
   }

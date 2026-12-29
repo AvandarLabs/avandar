@@ -21,6 +21,7 @@ import {
   getExpectedWord,
 } from "./expectationStage";
 import type { Input } from "../ExpectationOverlayCheck.schema";
+import { prop } from "@avandar/utils";
 
 const { getTheme, paintThemes } = expectationStage;
 const {
@@ -158,9 +159,7 @@ test("a value stays in its own slot, and an empty slot is dashed", () => {
           });
           const where = `${themeName} ${id} ${name}`;
           assert.deepEqual(
-            inside.map(({ label }) => {
-              return label;
-            }),
+            inside.map(prop("label")),
             value === null ? [] : [value],
             where,
           );

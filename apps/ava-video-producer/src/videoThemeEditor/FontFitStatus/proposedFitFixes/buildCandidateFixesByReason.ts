@@ -1,4 +1,4 @@
-import { capitalize } from "@avandar/utils";
+import { capitalize, prop } from "@avandar/utils";
 import { getValueAtPath } from "../../../videoTheme/getValueAtPath";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { CustomScaleKeys } from "../../CustomScaleKeys/CustomScaleKeys";
@@ -63,9 +63,7 @@ function _buildFontSwitchCandidates({
 }>): ProposedFixCandidate[] {
   const { merged, rolePaths, issues } = context;
   const activeFonts = new Set(
-    issues.map((issue) => {
-      return issue.fontId;
-    }),
+    issues.map(prop("fontId")),
   );
   const tokenPaths = findLinkedAtomicFontPaths({ merged, rolePaths });
   if (tokenPaths.length === 0) {

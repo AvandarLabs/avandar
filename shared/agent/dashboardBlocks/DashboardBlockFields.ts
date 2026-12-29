@@ -4,6 +4,7 @@ import type {
   ChatDashboardVizType,
   ChatGeneratedDashboardBlock,
 } from "$/types/chat.types.ts";
+import { valEq } from "@avandar/utils";
 
 /** Block kinds the v6 `add_dashboard_block` schema accepts. Map is absent. */
 export const DASHBOARD_BLOCK_KINDS_V6 = [
@@ -71,9 +72,7 @@ function _oneOf<Option extends string | number>({
   value: unknown;
 }): Option | undefined {
   const candidate = typeof value === "string" ? value.trim() : value;
-  return options.find((option) => {
-    return option === candidate;
-  });
+  return options.find(valEq(candidate));
 }
 
 function _valid(block: ChatGeneratedDashboardBlock): DashboardBlockParse {

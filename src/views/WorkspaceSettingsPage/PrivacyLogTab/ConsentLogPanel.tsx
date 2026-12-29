@@ -11,6 +11,7 @@ import { ConsentLogToolbar } from "./ConsentLogToolbar";
 import type { ConsentFilterValue } from "./ConsentLogToolbar";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
 import type { Dispatch, SetStateAction } from "react";
+import { propEq } from "@avandar/utils";
 
 /** Returns localized labels for consent decisions. */
 function useDecisionLabels(): Record<ConsentAuditEntry.T["decision"], string> {
@@ -117,9 +118,7 @@ function useConsentLogState(): ConsentLogState {
   const filtered = useMemo(() => {
     return filter === "all"
       ? entries
-      : entries.filter((entry) => {
-          return entry.decision === filter;
-        });
+      : entries.filter(propEq("decision", filter));
   }, [entries, filter]);
 
   return {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valEq, propGte } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
@@ -103,9 +103,7 @@ test("nothing shows before the opening and all of it stands by f33", () => {
 
 test("only a record that the count leaves out says so, from f34", () => {
   const getNumPolicies = (shot: { frame: number; input: Input }): number => {
-    return _getLabels(shot).filter((label) => {
-      return label === "exclude-from-mode";
-    }).length;
+    return _getLabels(shot).filter(valEq("exclude-from-mode")).length;
   };
   assert.equal(
     getNumPolicies({ frame: 33.75, input: PICKER_INPUTS.default }),
@@ -220,9 +218,7 @@ test("the value and how often it was recorded never read as one figure", () => {
   });
   [120, 150].forEach((frame) => {
     const { texts } = getDrawnStockPaintFromMarkup(draw({ frame, input }));
-    const inField = texts.filter(({ left }) => {
-      return left >= 645;
-    });
+    const inField = texts.filter(propGte("left", 645));
     const getBaseline = (label: string) => {
       const text = inField.find(propEq("label", label));
       assert.ok(text, `f${frame}: ${label}`);
@@ -232,9 +228,7 @@ test("the value and how often it was recorded never read as one figure", () => {
     assert.ok(getBaseline("4") < getBaseline("Unit:"));
     assert.equal(getBaseline("Unit:"), getBaseline("items"));
     // The count stands in the winning group, not in the field.
-    const count = texts.find(({ label }) => {
-      return label === "2 observations";
-    });
+    const count = texts.find(propEq("label", "2 observations"));
     assert.ok(count && count.right < 224);
   });
 });
@@ -267,9 +261,7 @@ test("missing wins as a group only when the count includes it", () => {
   assert.deepEqual(_getCounts({ frame: 83, input: wins }), { null: 2, 0: 1 });
   const field = getDrawnStockPaintFromMarkup(
     draw({ frame: 150, input: wins }),
-  ).texts.filter(({ left }) => {
-    return left >= 645;
-  });
+  ).texts.filter(propGte("left", 645));
   assert.deepEqual(field.map(prop("label")), [
     "Derived field",
     "Mode value",

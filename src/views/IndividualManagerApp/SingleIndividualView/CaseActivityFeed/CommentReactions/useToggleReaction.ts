@@ -10,6 +10,7 @@ import type { CommentReaction } from "$/models/comments/CommentReaction/CommentR
 import type { User } from "$/models/User/User";
 import type { CaseActivityFeedData } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { propNotEq, prop } from "@avandar/utils";
 
 /** One member's reaction change on one comment. */
 type ReactionChange = {
@@ -48,9 +49,7 @@ function _buildFeedDataWithReaction({
           if (entry.comment?.id !== commentId) {
             return entry;
           }
-          const otherReactions = entry.reactions.filter((existingReaction) => {
-            return existingReaction.userId !== userId;
-          });
+          const otherReactions = entry.reactions.filter(propNotEq("userId", userId));
           return {
             ...entry,
             reactions: reaction
@@ -120,9 +119,7 @@ async function _saveReaction(
     });
     if (savedReactions.length > 0) {
       await CommentReactionClient.bulkDelete({
-        ids: savedReactions.map((reaction) => {
-          return reaction.id;
-        }),
+        ids: savedReactions.map(prop("id")),
       });
     }
     return undefined;

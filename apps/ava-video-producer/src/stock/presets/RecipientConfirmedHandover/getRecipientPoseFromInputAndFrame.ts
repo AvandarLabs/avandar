@@ -5,6 +5,7 @@ import {
   type getHandoverSchedule,
 } from "./handoverScheduleHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { propLte } from "@avandar/utils";
 
 type PoseOptions = {
   selections: ReturnType<typeof getHandoverSchedule>;
@@ -76,9 +77,7 @@ export function getRecipientPoseFromInputAndFrame({
 } {
   const selection =
     selections
-      .filter((unit) => {
-        return unit.reach <= frame;
-      })
+      .filter(propLte("reach", frame))
       .at(-1) ?? selections[0];
   const unit = getHandoverPositionFromInputAndFrame({
     ...selection,

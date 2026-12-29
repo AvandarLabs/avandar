@@ -1,6 +1,6 @@
 import { promises as fs } from "node:fs";
 import process from "node:process";
-import { prop } from "@avandar/utils";
+import { prop, valNotEq } from "@avandar/utils";
 import { CatalogTranslator } from "./catalogTranslator";
 import { DEFAULT_MODEL, LOCALES_DIR, SOURCE_LOCALE } from "./config";
 import { TranslationCli } from "./translationCli";
@@ -46,9 +46,7 @@ async function _resolveTargetLocales(
       return directoryEntry.isDirectory();
     })
     .map(prop("name"))
-    .filter((locale) => {
-      return locale !== SOURCE_LOCALE;
-    });
+    .filter(valNotEq(SOURCE_LOCALE));
 
   if (requestedLocales.length > 0) {
     const unknown = requestedLocales.filter((locale) => {

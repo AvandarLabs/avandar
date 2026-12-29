@@ -10,6 +10,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetColumnRead } from "$/models/datasets/DatasetColumn/DatasetColumn.types";
 import type { ConceptId } from "$/models/ontology/Concept/Concept.types";
+import { prop } from "@avandar/utils";
 
 const CONCEPT_ID = uuid<ConceptId>();
 const DATASET = { id: uuid<Dataset.Id>() } as Dataset.T;
@@ -42,9 +43,7 @@ describe("keepKeyAndLabelFieldsSingle", () => {
     });
 
     expect(
-      fields.map((field) => {
-        return field.isArray;
-      }),
+      fields.map(prop("isArray")),
     ).toEqual([false, false]);
   });
 

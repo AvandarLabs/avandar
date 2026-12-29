@@ -1,4 +1,4 @@
-import { promiseMapSequential } from "@avandar/utils";
+import { promiseMapSequential, prop } from "@avandar/utils";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
 import { PluginInstallationClient } from "@/clients/plugins/PluginInstallationClient/PluginInstallationClient";
@@ -156,9 +156,7 @@ function _selectIdsByResult(
     .filter(({ result }) => {
       return result === options.wanted;
     })
-    .map(({ datasetId }) => {
-      return datasetId;
-    });
+    .map(prop("datasetId"));
 }
 
 /**

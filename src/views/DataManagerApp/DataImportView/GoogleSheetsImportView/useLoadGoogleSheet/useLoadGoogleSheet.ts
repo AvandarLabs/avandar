@@ -15,6 +15,7 @@ import type {
   GoogleSheetTabImportRequest,
   PickedGoogleSheet,
 } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/useLoadGoogleSheet.types";
+import { propEq } from "@avandar/utils";
 
 export type { GoogleSheetLoad } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/useLoadGoogleSheet.types";
 
@@ -37,9 +38,7 @@ function useProcessSelectedGoogleSheetTab(
     importGoogleSheetTab,
   } = options;
   return useCallback(() => {
-    const tab = availableTabs?.find((candidate) => {
-      return candidate.sheetId === selectedTabId;
-    });
+    const tab = availableTabs?.find(propEq("sheetId", selectedTabId));
     if (!pickedSheet || !tab || !availableTabs) {
       return;
     }

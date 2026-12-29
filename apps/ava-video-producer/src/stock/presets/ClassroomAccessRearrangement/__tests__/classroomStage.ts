@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { prop } from "@avandar/utils";
+import { prop, propLt, propEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -184,9 +184,7 @@ export function listDrawnTexts(shot: Readonly<Shot>): DrawnText[] {
 
 /** The words of a frame. */
 export function listTexts(shot: Readonly<Shot>): string[] {
-  return listDrawnTexts(shot).map(({ label }) => {
-    return label;
-  });
+  return listDrawnTexts(shot).map(prop("label"));
 }
 
 /** One learner as a frame paints them. */
@@ -211,9 +209,7 @@ export function listLearners(markup: string): DrawnLearner[] {
     name: "data-classroom-learner",
   });
   const words = getWordsFromMarkup(getStraightMarkup(markup)).filter(
-    ({ left }) => {
-      return left < ROSTER_LEFT;
-    },
+    propLt("left", ROSTER_LEFT),
   );
   return [...markup.matchAll(LEARNER)].map(([, id, x, y], index) => {
     const number = words.find(({ label }) => {
@@ -332,8 +328,6 @@ export function getOpening(
 
 /** The learner the approach is shown for. */
 export function getFocusId({ learners }: Input): string {
-  const wheeled = learners.find(({ movementIcon }) => {
-    return movementIcon === "wheeled";
-  });
+  const wheeled = learners.find(propEq("movementIcon", "wheeled"));
   return (wheeled ?? learners[0]).id;
 }

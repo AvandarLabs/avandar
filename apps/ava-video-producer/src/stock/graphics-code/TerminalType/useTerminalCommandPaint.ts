@@ -5,6 +5,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { PROMPT_SIZE } from "./TerminalType.constants";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Props as TerminalProps } from "./TerminalType.types";
+import { prop } from "@avandar/utils";
 
 type Options = {
   input: TerminalProps["input"];
@@ -65,9 +66,7 @@ export function useTerminalCommandPaint({
     "",
     ...[
       ...new Set(
-        groups.map(({ end }) => {
-          return end;
-        }),
+        groups.map(prop("end")),
       ),
     ].map((end) => {
       return input.command.slice(0, end);

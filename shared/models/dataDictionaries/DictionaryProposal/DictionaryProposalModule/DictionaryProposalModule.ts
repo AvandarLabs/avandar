@@ -30,6 +30,7 @@ import type {
   DictionaryProposalMeaningMatch,
   DictionaryProposalT,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
+import { propEq, prop } from "@avandar/utils";
 
 type EntryRef = { entryKey: string };
 
@@ -157,15 +158,11 @@ function keepApart(
   proposal: Readonly<DictionaryProposalT>,
   entryKey: string,
 ): DictionaryProposalT {
-  const entry = proposal.entries.find((current) => {
-    return current.key === entryKey;
-  });
+  const entry = proposal.entries.find(propEq("key", entryKey));
   if (!entry || entry.suggestedColumns.length === 0) {
     return { entries: [...proposal.entries] };
   }
-  const takenNames = proposal.entries.map((current) => {
-    return current.name;
-  });
+  const takenNames = proposal.entries.map(prop("name"));
   const split = makeProposalFromColumnProfiles(entry.suggestedColumns, {
     takenNames,
   }).entries;
@@ -198,9 +195,7 @@ function _sharesDataset({
   entryB: Readonly<DictionaryProposalEntry>;
 }): boolean {
   const datasetIds = new Set(
-    getColumns(entryA).map((column) => {
-      return column.datasetId;
-    }),
+    getColumns(entryA).map(prop("datasetId")),
   );
   return getColumns(entryB).some((column) => {
     return datasetIds.has(column.datasetId);

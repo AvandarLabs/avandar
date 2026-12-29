@@ -10,6 +10,7 @@ import {
 import { GROUPING_INPUTS, groupingStage } from "./groupingStage";
 import { listWordOpacities } from "./listWordOpacities";
 import type { Input } from "../BoundaryRegroupingEffect.schema";
+import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = groupingStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -22,9 +23,7 @@ function _draw({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 /** The painted borders of one grouping. */
@@ -61,9 +60,7 @@ test("both values of the next table can be read on the frame they come", () => {
         .filter(({ label }) => {
           return NEXT_VALUES.includes(label);
         })
-        .map(({ opacity }) => {
-          return opacity;
-        });
+        .map(prop("opacity"));
     };
     assert.deepEqual(listValues(88.75), [], themeName);
     const values = listValues(89);

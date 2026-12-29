@@ -8,6 +8,7 @@ import { LandBand } from "./LandBand";
 import type { Input } from "../HabitatCorridorReconnection.schema";
 import type { HabitatType } from "../useHabitatType";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   frame: number;
@@ -48,9 +49,7 @@ export function HabitatBalance({
         type={type.balance}
         unit={copy.areaUnit}
         total={landBoundaryHa}
-        parts={patches.map(({ areaHa }) => {
-          return areaHa;
-        })}
+        parts={patches.map(prop("areaHa"))}
         habitat={habitatBefore}
         other={balance.otherBefore}
       />

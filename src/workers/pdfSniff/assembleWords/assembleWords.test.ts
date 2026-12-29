@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assembleWords } from "./assembleWords";
 import type { TextItem } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 function glyph({
   text,
@@ -63,9 +64,7 @@ describe("assembleWords", () => {
     const words = assembleWords(items);
 
     expect(
-      words.map((w) => {
-        return w.text;
-      }),
+      words.map(prop("text")),
     ).toEqual(["Red", "Sea"]);
   });
 

@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, valGt, prop } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { makeJenksBreaksFromValues } from "./makeJenksBreaksFromValues/makeJenksBreaksFromValues";
 
@@ -152,9 +152,7 @@ function _findClassIndex({
   value: number;
   cuts: readonly number[];
 }): number {
-  const cutIndex = cuts.findIndex((cut) => {
-    return value < cut;
-  });
+  const cutIndex = cuts.findIndex(valGt(value));
   return cutIndex === -1 ? cuts.length : cutIndex;
 }
 
@@ -219,9 +217,7 @@ function _extractSortedFiniteValues(sourceValues: readonly LayerValue[]): {
     },
   );
   const sortedNumbers = finiteValues
-    .map(({ value }) => {
-      return value;
-    })
+    .map(prop("value"))
     .toSorted((left, right) => {
       return left - right;
     });

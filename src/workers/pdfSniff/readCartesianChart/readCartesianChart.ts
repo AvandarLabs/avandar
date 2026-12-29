@@ -17,6 +17,7 @@ import type {
   RegionGeometry,
   TextItem,
 } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 const BASELINE_TOLERANCE = 1;
 const MIN_SERIES_POINTS = 8;
@@ -122,9 +123,7 @@ function _chartAxis({
   calibration: AxisCalibration;
   ticks: readonly AxisTick[];
 }): ChartAxisFit {
-  const values = ticks.map((tick) => {
-    return tick.value;
-  });
+  const values = ticks.map(prop("value"));
   return {
     min: Math.min(...values),
     max: Math.max(...values),

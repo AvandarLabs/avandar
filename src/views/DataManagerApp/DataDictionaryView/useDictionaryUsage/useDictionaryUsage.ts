@@ -1,4 +1,4 @@
-import { prop, where } from "@avandar/utils";
+import { prop, where, propEq } from "@avandar/utils";
 import { useMemo } from "react";
 import { CrosswalkClient } from "@/clients/crosswalks/CrosswalkClient";
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
@@ -83,9 +83,7 @@ function _getHowApplied({
   dataset: Dataset.T;
   bindings: readonly DictionaryBinding.T[];
 }>): DictionaryUsageHow {
-  const isConverted = bindings.some((binding) => {
-    return binding.mode === "convert";
-  });
+  const isConverted = bindings.some(propEq("mode", "convert"));
   if (!isConverted) {
     return "reference";
   }

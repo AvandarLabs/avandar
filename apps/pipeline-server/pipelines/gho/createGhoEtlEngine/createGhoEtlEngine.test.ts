@@ -14,6 +14,7 @@ import type {
   FakeGhoDimension,
   FakeGhoIndicator,
 } from "@pipelines/gho/__tests__/ghoFakeApi.fixtures";
+import { prop } from "@avandar/utils";
 
 const OUTPUT = {
   listingsTable: "data_catalog_listings",
@@ -150,9 +151,7 @@ describe("createGhoEtlEngine", () => {
     expect([
       row?.date_column_type_last_verified,
       listings.getRelationColumns(row?.id ?? "")?.length,
-      row?.companion_listings.map((companion) => {
-        return companion.apiResourceId;
-      }),
+      row?.companion_listings.map(prop("apiResourceId")),
       row?.api_freshness_probe?.token.kind,
     ]).toEqual([
       CHECKED_AT.toISOString(),

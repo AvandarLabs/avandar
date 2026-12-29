@@ -1,5 +1,5 @@
 import { useQuery } from "@avandar/query-hooks";
-import { where } from "@avandar/utils";
+import { where, propEq } from "@avandar/utils";
 import { PluginDataSlotBindingClient } from "@/clients/plugins/PluginDataSlotBindingClient/PluginDataSlotBindingClient";
 import { getDataSlotBindingStatus } from "@/lib/pluginDataSlots/getDataSlotBindingStatus/getDataSlotBindingStatus";
 import { loadDataSlotSource } from "@/lib/pluginDataSlots/loadDataSlotSource/loadDataSlotSource";
@@ -75,9 +75,7 @@ export function useDataSlotStatusRows(options: {
     queryFn: () => {
       return Promise.all(
         Object.entries(manifest.dataSlots).map(([slotId, slot]) => {
-          const binding = bindings?.find((candidate) => {
-            return candidate.slotId === slotId;
-          });
+          const binding = bindings?.find(propEq("slotId", slotId));
           return _loadRow({ slotId, slot, binding });
         }),
       );

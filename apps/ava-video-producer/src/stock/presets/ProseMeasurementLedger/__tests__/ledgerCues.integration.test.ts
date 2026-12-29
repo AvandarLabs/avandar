@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   type Box,
@@ -137,9 +137,7 @@ test("marks stand under exactly the chosen letters, in reading order, f30-52", (
         assert.equal(words.replaceAll(" ", ""), content, `${name} ${role}`);
       });
       const starts = input.fragments
-        .filter(({ role }) => {
-          return role !== "connector";
-        })
+        .filter(propNotEq("role", "connector"))
         .map(({ role }) => {
           return getQuarterFrames({ from: 29, to: 53 }).find((frame) => {
             const mark = { name: "data-source-span", value: role };

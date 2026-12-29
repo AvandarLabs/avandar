@@ -7,6 +7,7 @@ import type { GoogleToken } from "@/lib/hooks/useGooglePickerAPI";
 import type { GPickerDocumentObject } from "@/lib/types/google-picker";
 import type { RenderOptions } from "@/test-utils";
 import type { ReactElement, ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 /**
  * One Avandar dataset is one tab, so the import path lists a workbook's tabs
@@ -294,9 +295,7 @@ export async function chooseTabIn(
   tabName: string,
 ): Promise<void> {
   const options = await getSelectOptions(name);
-  const option = options.find((candidate) => {
-    return candidate.textContent === tabName;
-  });
+  const option = options.find(propEq("textContent", tabName));
   if (!option) {
     throw new Error(`The tab selector does not offer "${tabName}".`);
   }

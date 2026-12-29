@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -148,9 +148,7 @@ function _getLink({
     markup.slice(markup.indexOf("data-criterion-link=")).split("</g></g>")[0],
   );
   const ys = drawn.flatMap(({ points }) => {
-    return points.map(({ y }) => {
-      return y;
-    });
+    return points.map(prop("y"));
   });
   return box && ys.length > 0 ? { ...box, bottom: Math.max(...ys) } : box;
 }

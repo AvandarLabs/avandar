@@ -1,4 +1,5 @@
 import { mixPoints } from "../../geometry/mixPoints/mixPoints";
+import { valGte } from "@avandar/utils";
 
 type Point = {
   /** From the canvas's left edge. */
@@ -88,9 +89,7 @@ function _getParameterFromLength({
   const target = share * lengths[NUM_STRETCHES];
   const stretchEnd = Math.max(
     1,
-    lengths.findIndex((length) => {
-      return length >= target;
-    }),
+    lengths.findIndex(valGte(target)),
   );
   const stretch = lengths[stretchEnd] - lengths[stretchEnd - 1];
   return (

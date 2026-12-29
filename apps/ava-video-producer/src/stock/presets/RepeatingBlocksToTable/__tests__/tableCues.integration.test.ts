@@ -17,6 +17,7 @@ import {
   TRAVELING_INPUTS,
 } from "./tableStage";
 import type { Input } from "../RepeatingBlocksToTable.schema";
+import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = tableStage;
 test("the sections are complete at f12 and unchanged until f165", () => {
@@ -180,9 +181,7 @@ test("shared columns are checked at f100 and rows at f114, once", () => {
         [cue, 128, 167].forEach((frame) => {
           assert.deepEqual(
             [...getMarks({ frame, mark }).keys()],
-            items.map(({ id }) => {
-              return id;
-            }),
+            items.map(prop("id")),
             `${where} ${mark} f${frame}`,
           );
         });

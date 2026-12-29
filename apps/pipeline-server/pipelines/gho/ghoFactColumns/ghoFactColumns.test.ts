@@ -4,6 +4,7 @@ import {
   hasGhoFactSchema,
 } from "@pipelines/gho/ghoFactColumns/ghoFactColumns";
 import { describe, expect, it } from "vitest";
+import { propNotEq } from "@avandar/utils";
 
 function _factProperties(): Array<{ name: string; edmType: string }> {
   return GHO_FACT_COLUMNS.map((column) => {
@@ -29,9 +30,7 @@ describe("getCatalogTypeFromEdmType", () => {
 describe("GHO_FACT_COLUMNS", () => {
   it("types the 25 fact columns from GHO's declared Edm types", () => {
     expect(
-      GHO_FACT_COLUMNS.filter((column) => {
-        return column.castDataType !== "VARCHAR";
-      }).map((column) => {
+      GHO_FACT_COLUMNS.filter(propNotEq("castDataType", "VARCHAR")).map((column) => {
         return [column.name, column.castDataType];
       }),
     ).toEqual([

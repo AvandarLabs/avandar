@@ -31,6 +31,7 @@ import type { DataAgentModelPolicy } from "@/lib/agent/dataAgent/createDataAgent
 import type { RunPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
+import { prop } from "@avandar/utils";
 
 /** The page state the adapter has when a turn starts. */
 export type { AgentPageInputs };
@@ -74,9 +75,7 @@ function _createProxyStreamFn(
     datasets: readonly DataAgentDataset[];
   }>,
 ): StreamFn {
-  const conversationDatasetIds = options.datasets.map((dataset) => {
-    return dataset.id;
-  });
+  const conversationDatasetIds = options.datasets.map(prop("id"));
   return async (model, context, streamOptions) => {
     const { data } = await runUntilAborted({
       signal: streamOptions?.signal,

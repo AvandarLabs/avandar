@@ -11,6 +11,7 @@ import type {
   CatalogMappableField,
   PipelineConfig,
 } from "@etl/EtlConfig/PipelineConfig.types";
+import { prop } from "@avandar/utils";
 
 /** What a mapper script receives besides the record. */
 export type CatalogFieldScriptContext = Readonly<{
@@ -297,9 +298,7 @@ function _compileDrive(options: {
         ];
   });
   const omittedPaths = [
-    ...fields.flatMap((compiled) => {
-      return compiled.consumedPaths;
-    }),
+    ...fields.flatMap(prop("consumedPaths")),
     ...(options.config.additionalSourceMetadata?.omit ?? []),
   ];
   return { fields, omittedPaths: [...new Set(omittedPaths)] };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -37,9 +37,7 @@ function _getEndNumbers(shot: Readonly<Shot<Input>>): string[] {
     .filter(({ top, bottom }) => {
       return top > 296 && bottom < 326;
     })
-    .map(({ label }) => {
-      return label;
-    });
+    .map(prop("label"));
 }
 
 test("the measured number and its mark come with the tape and not before", () => {
@@ -75,9 +73,7 @@ test("the measured number and its mark come with the tape and not before", () =>
 test("the source of the measurement is there from the start", () => {
   const { sourceLabel } = MEASUREMENT_INPUTS.default.observation;
   [12, 41, 150].forEach((frame) => {
-    const words = _getWords({ frame }).map(({ label }) => {
-      return label;
-    });
+    const words = _getWords({ frame }).map(prop("label"));
     assert.ok(words.includes(sourceLabel), `f${frame}`);
   });
 });
@@ -161,9 +157,7 @@ test("the bracket reaches from one end to the other, with the signed difference"
       const bracket = _getSpan({ ...shot, name: "data-difference-bracket" })!;
       assert.ok(Math.abs(bracket.left - from) < 3, where);
       assert.ok(Math.abs(bracket.right - to) < 3, where);
-      const word = _getWords(shot).find(({ label }) => {
-        return label === text;
-      })!;
+      const word = _getWords(shot).find(propEq("label", text))!;
       assert.ok(word, where);
       const middle = (word.left + word.right) / 2;
       assert.ok(Math.abs(middle - (from + to) / 2) < 2, `${where} over it`);
@@ -195,9 +189,7 @@ test("equal lengths have one mark, and zero only when the difference is on", () 
     );
     assert.equal(new Set(middles).size, 1, name);
     assert.equal(
-      _getWords(shot).some(({ label }) => {
-        return label === "0 Demo metres";
-      }),
+      _getWords(shot).some(propEq("label", "0 Demo metres")),
       isOn,
       name,
     );

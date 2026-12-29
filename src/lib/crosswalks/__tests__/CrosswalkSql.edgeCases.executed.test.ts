@@ -17,6 +17,7 @@ import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDicti
 import type { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import { prop } from "@avandar/utils";
 
 describe("space-padded column names on DuckDB", () => {
   const PADDED = "88888888-8888-4888-8888-888888888881";
@@ -120,9 +121,7 @@ describe("stacking datasets that type a column differently on DuckDB", () => {
           },
         ],
         fills: { "col-cnt": makeTestColumnFill("cnt") },
-        datasetIds: DATASETS.map((dataset) => {
-          return dataset.id;
-        }),
+        datasetIds: DATASETS.map(prop("id")),
         columnNames: ["cnt"],
       }),
       datasetsById: new Map(

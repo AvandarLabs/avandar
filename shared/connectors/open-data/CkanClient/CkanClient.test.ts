@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createCkanClient } from "$/connectors/open-data/CkanClient/CkanClient.ts";
 import { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors.ts";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types.ts";
+import { prop } from "@avandar/utils";
 
 const BASE_URL = "https://data.humdata.org";
 const DATASET_ID = "movement-range-maps";
@@ -119,9 +120,7 @@ describe("CkanClient.getPackage", () => {
     });
 
     expect(
-      ckanPackage.resources.map((resource) => {
-        return resource.id;
-      }),
+      ckanPackage.resources.map(prop("id")),
     ).toEqual([README_RESOURCE.id, CSV_RESOURCE.id]);
   });
 
@@ -170,9 +169,7 @@ describe("CkanClient.getPackage", () => {
     });
 
     expect(
-      ckanPackage.resources.map((resource) => {
-        return resource.fileHeaders;
-      }),
+      ckanPackage.resources.map(prop("fileHeaders")),
     ).toEqual([["year", "funding"], undefined]);
   });
 

@@ -18,9 +18,7 @@ const CONTACTS = [82, 100, 118];
 /** The words of a frame that start with a digit, in alphabetical order. */
 function _listFigures(shot: Readonly<Shot>): string {
   return getWordsFromMarkup(drawObservation(shot))
-    .map(({ label }) => {
-      return label;
-    })
+    .map(prop("label"))
     .filter((label) => {
       return /^-?\d/u.test(label);
     })
@@ -107,15 +105,11 @@ test("a value row belongs to its ring, whatever the order of the visits", () => 
   const input = OBSERVATION_INPUTS.reversed;
   assert.deepEqual(_listRings({ frame: 82, input }), ["visit-1"]);
   const words = getWordsFromMarkup(drawObservation({ frame: 82, input }));
-  const labels = words.map(({ label }) => {
-    return label;
-  });
+  const labels = words.map(prop("label"));
   assert.ok(labels.includes("Visit 1"));
   assert.ok(labels.includes("25 deg C"));
   assert.ok(!labels.includes("Visit 0"));
-  const numbers = words.filter(({ label }) => {
-    return label === "2";
-  });
+  const numbers = words.filter(propEq("label", "2"));
   assert.ok(numbers.length >= 2);
 });
 
@@ -208,9 +202,7 @@ test("a visit changes no cell, no reading and no area", () => {
 test("without totals no area is named, and the hatch keeps its key", () => {
   const input = { ...OBSERVATION_INPUTS.default, showCoverageTotals: false };
   const labels = getWordsFromMarkup(drawObservation({ frame: 150, input })).map(
-    ({ label }) => {
-      return label;
-    },
+    prop("label"),
   );
   const { copy } = input;
   assert.ok(labels.includes(copy.missing));

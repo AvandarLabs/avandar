@@ -1,4 +1,4 @@
-import { objectFilter } from "@avandar/utils";
+import { objectFilter, prop } from "@avandar/utils";
 import { structuredQueryToSql } from "$/models/queries/StructuredQuery/structuredQueryToSql/structuredQueryToSql";
 import { makePluginVizMemoryKey } from "@/lib/plugins/vizs/pluginVizOptionHelpers";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -41,9 +41,7 @@ function _makeRestoredPluginVizConfig(
     return rememberedConfig;
   }
   const resultColumnIds = new Set(
-    resultColumns.map((column) => {
-      return column.id;
-    }),
+    resultColumns.map(prop("id")),
   );
   const keptColumnSettings = objectFilter(
     rememberedConfig.columnSettings,

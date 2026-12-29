@@ -29,6 +29,7 @@ import { EMPTY_EXPLORER_URL_SEARCH } from "@/views/DataExplorerApp/DataExplorerU
 import type { DataExplorerBridge } from "@/lib/plugins/DataExplorerBridge.types";
 import type { DataExplorerToolbarContext } from "@avandar/plugin-sdk";
 import type { ReactNode } from "react";
+import { prop, propEq } from "@avandar/utils";
 
 const BASE_SQL = `SELECT "quarter", "revenue" FROM "sales"`;
 
@@ -309,9 +310,7 @@ afterEach(() => {
 function _getColumnIds(
   session: ReturnType<typeof _renderExplorer>,
 ): Array<string | undefined> {
-  return (session.result.current[0].lastResultColumns ?? []).map((column) => {
-    return column.id;
-  });
+  return (session.result.current[0].lastResultColumns ?? []).map(prop("id"));
 }
 
 it("runs the wrapped SQL and keeps the chart on the same columns", async () => {
@@ -325,9 +324,7 @@ it("runs the wrapped SQL and keeps the chart on the same columns", async () => {
 
   await waitFor(() => {
     expect(
-      session.result.current[0].lastResultColumns?.map((column) => {
-        return column.name;
-      }),
+      session.result.current[0].lastResultColumns?.map(prop("name")),
     ).toEqual(["quarter", "revenue", "double_revenue"]);
   });
   expect(session.result.current[0].rawSql).toBe(WRAPPED_SQL);
@@ -365,9 +362,7 @@ it("saves the wrapped SQL and the derived column's binding to a dashboard", asyn
     expect(session.result.current[0].lastResultColumns).toHaveLength(3);
   });
   const derivedColumnId = session.result.current[0].lastResultColumns?.find(
-    (column) => {
-      return column.name === "double_revenue";
-    },
+    propEq("name", "double_revenue"),
   )?.id;
 
   fireEvent.click(screen.getByRole("button", { name: "Save to dashboard" }));

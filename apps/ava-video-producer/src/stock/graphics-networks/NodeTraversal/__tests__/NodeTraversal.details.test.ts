@@ -8,6 +8,7 @@ import { drawTraversal } from "./traversalScenes";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
+import { prop } from "@avandar/utils";
 
 /** The width every node's detail has to itself. */
 const DETAIL_WIDTH = 170;
@@ -77,16 +78,12 @@ STUDIO_THEMES.forEach((themeId) => {
       FRAMES.forEach((frame) => {
         const details = _readDetails({ extreme, frame });
         const widest = Math.max(
-          ...details.map(({ width }) => {
-            return width;
-          }),
+          ...details.map(prop("width")),
         );
         assert.ok(widest <= DETAIL_WIDTH, `f${frame}: ${widest} units wide`);
         assert.ok(widest > DETAIL_WIDTH - 1, `f${frame}: only ${widest} wide`);
         // One graph has one size of detail, whichever of them is too wide.
-        const sizes = details.map(({ fontSize }) => {
-          return fontSize;
-        });
+        const sizes = details.map(prop("fontSize"));
         assert.deepEqual(sizes, Array(sizes.length).fill(sizes[0]));
       });
     });

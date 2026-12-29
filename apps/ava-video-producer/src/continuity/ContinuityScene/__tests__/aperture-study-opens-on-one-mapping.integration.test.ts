@@ -7,7 +7,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isDefined, prop } from "@avandar/utils";
+import { isDefined, prop, propGt, valLte, valGte } from "@avandar/utils";
 import study from "../../../../storyboards/explainers/study-aperture-detail.json";
 import {
   listFrames,
@@ -64,9 +64,7 @@ function _getPorts(
 
 function _assertFirstOpeningShowsArtwork(scene: Readonly<StudyScene>): void {
   const openings = listOpenings(scene);
-  const beatFrame = openings.findIndex(({ radius }) => {
-    return radius > 0;
-  });
+  const beatFrame = openings.findIndex(propGt("radius", 0));
   assert.ok(beatFrame >= 0 && beatFrame <= 1, `opens on f${beatFrame}`);
   const { labels } = getStagePaint({ scene, beatIndex: 1, beatFrame });
   assert.ok(
@@ -177,16 +175,12 @@ test("the three links are traced and checked in the open frame, then rest", () =
   // Nothing is traced while the circle is still opening.
   assert.equal(getLinks(216).markup, getLinks(240).markup);
   assert.ok(
-    getLinks(240).traced.every((share) => {
-      return share <= 0;
-    }),
+    getLinks(240).traced.every(valLte(0)),
   );
   // No route is ticked before it has reached its target.
   listFrames({ from: 241, until: 318 }).forEach((frame) => {
     const { traced, checks } = getLinks(frame);
-    const landed = traced.filter((share) => {
-      return share >= 1;
-    }).length;
+    const landed = traced.filter(valGte(1)).length;
     assert.ok(checks <= landed, `f${frame}: ${checks} ticks, ${landed} landed`);
   });
   const settled = getLinks(318);

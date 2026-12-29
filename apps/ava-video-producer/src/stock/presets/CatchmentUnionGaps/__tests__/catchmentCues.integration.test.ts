@@ -12,6 +12,7 @@ import {
   getMarkupWithoutMask,
 } from "./catchmentStage";
 import type { Input } from "../CatchmentUnionGaps.schema";
+import { prop, propGt, valEq } from "@avandar/utils";
 
 type Shot = { input?: Input; frame: number; themeName?: string };
 type Named = Shot & { name: string };
@@ -47,9 +48,7 @@ function _getIds(named: Readonly<Named>): string[] {
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 /** Stage frames from one to another, four to a frame. */
@@ -112,9 +111,7 @@ test("until the first area answers, every home looks alike and nothing is counte
       const homes = _getInk({ name: "data-map-home", frame, themeName });
       assert.equal(
         new Set(
-          homes.map(({ color }) => {
-            return color;
-          }),
+          homes.map(prop("color")),
         ).size,
         2,
         `${where} one card and one line color`,
@@ -252,25 +249,17 @@ test("three totals come whole on one frame, each with its unit", () => {
     [106, 120, 165].forEach((frame) => {
       const markup = _draw({ frame, themeName });
       assert.match(markup, /data-covered="3" data-denominator="4"/);
-      const totals = getWordsFromMarkup(markup).filter(({ top }) => {
-        return top > 484;
-      });
-      const labels = totals.map(({ label }) => {
-        return label;
-      });
+      const totals = getWordsFromMarkup(markup).filter(propGt("top", 484));
+      const labels = totals.map(prop("label"));
       const where = `${themeName} f${frame}`;
       ["3", "1", "4"].forEach((count) => {
         assert.ok(labels.includes(count), `${where} ${count}`);
       });
-      const units = labels.filter((label) => {
-        return label === "households";
-      });
+      const units = labels.filter(valEq("households"));
       assert.equal(units.length, 3, where);
     });
   });
-  const early = _getLabels({ frame: 105 }).filter((label) => {
-    return label === "households";
-  });
+  const early = _getLabels({ frame: 105 }).filter(valEq("households"));
   assert.deepEqual(early, []);
 });
 

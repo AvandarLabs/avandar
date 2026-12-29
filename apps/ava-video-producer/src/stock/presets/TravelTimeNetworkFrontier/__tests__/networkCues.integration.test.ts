@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
@@ -75,9 +75,7 @@ function _getExpectedStretches({
   const costs = getTravelCostsFromInput(input);
   return input.roads.map(({ fromId, toId, minutes }) => {
     const [first, second] = [fromId, toId].map((nodeId) => {
-      const { cost } = costs.find(({ id }) => {
-        return id === nodeId;
-      })!;
+      const { cost } = costs.find(propEq("id", nodeId))!;
       return Math.min(1, Math.max(0, (time - cost) / minutes));
     });
     const getText = ([start, end]: readonly [number, number]): string => {
@@ -316,9 +314,7 @@ test("before the network comes, only its title and the names of the stops stand"
   const input = NETWORK_INPUTS.default;
   [0, 1, 11.75].forEach((frame) => {
     const markup = _draw({ input, frame });
-    const words = getWordsFromMarkup(markup).map(({ label }) => {
-      return label;
-    });
+    const words = getWordsFromMarkup(markup).map(prop("label"));
     const names = input.nodes.flatMap(({ label }, index) => {
       return [String(index + 1), label];
     });

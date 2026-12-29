@@ -1,6 +1,7 @@
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText.ts";
 import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage.ts";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken.ts";
+import { prop } from "@avandar/utils";
 
 const EXCERPT_LIMIT = 2000;
 
@@ -28,9 +29,7 @@ function _textParts(content: unknown): string {
         typeof part.text === "string"
       );
     })
-    .map((part) => {
-      return part.text;
-    })
+    .map(prop("text"))
     .join("\n");
 }
 

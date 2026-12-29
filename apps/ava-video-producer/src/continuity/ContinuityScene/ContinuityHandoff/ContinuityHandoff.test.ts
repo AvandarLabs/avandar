@@ -12,6 +12,7 @@ import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import { PLAIN_DISSOLVE } from "../../__tests__/plainDissolve.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { ContinuityPlan } from "../../continuitySchema/continuitySchema";
+import { propGt } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { continuitySchema } =
   await import("../../continuitySchema/continuitySchema");
@@ -145,9 +146,7 @@ OVERLAPS.flatMap((overlap) => {
     const start = 240 - overlap;
     const incoming = plan.beats[1].title;
     listFrames({ from: start - 12, until: 252 }).forEach((frame) => {
-      const visible = _getTitles({ plan, frame }).filter(({ opacity }) => {
-        return opacity > 0;
-      });
+      const visible = _getTitles({ plan, frame }).filter(propGt("opacity", 0));
       assert.ok(visible.length <= 1, `f${frame}: ${visible.length} titles`);
       visible.forEach(({ text, inLane }) => {
         assert.equal(text === incoming, frame >= start, `f${frame} ${text}`);

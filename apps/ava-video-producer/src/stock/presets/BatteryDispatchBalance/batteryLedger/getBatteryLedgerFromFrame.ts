@@ -11,6 +11,7 @@ import {
 } from "./getEnergyBalanceFromInput";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "../BatteryDispatchBalance.schema";
+import { propGt } from "@avandar/utils";
 
 /** Where a time window stands: ahead, under way or over. */
 export type WindowState = "waiting" | "active" | "done";
@@ -199,9 +200,7 @@ function _getLegs({
     { key: "delivery", amountKwh: cycle.deliveredKwh, ...dispatch },
     { key: "dischargeLoss", amountKwh: cycle.dischargeLossKwh, ...dispatch },
   ];
-  return legs.filter(({ amountKwh }) => {
-    return amountKwh > 0;
-  });
+  return legs.filter(propGt("amountKwh", 0));
 }
 
 /**

@@ -23,6 +23,7 @@ import type {
   CrosswalkContext,
   ReferenceColumnBinding,
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
+import { prop, propEq, valNotEq, propNotEq } from "@avandar/utils";
 
 export {
   addColumn,
@@ -82,9 +83,7 @@ function _mergeGroups({
   createdLayoutIds: CrosswalkLayout.Id[];
 } {
   const existingKeys = new Set(
-    layouts.map((layout) => {
-      return layout.key;
-    }),
+    layouts.map(prop("key")),
   );
   const grownLayouts = layouts.map((layout) => {
     const group = groups.find((candidate) => {
@@ -107,9 +106,7 @@ function _mergeGroups({
     .map(_createLayout);
   return {
     layouts: [...grownLayouts, ...createdLayouts],
-    createdLayoutIds: createdLayouts.map((layout) => {
-      return layout.id;
-    }),
+    createdLayoutIds: createdLayouts.map(prop("id")),
   };
 }
 
@@ -170,9 +167,7 @@ export function addDatasets(
   });
   const prefilledDraft = mergedGroups.createdLayoutIds.reduce(
     (draftSoFar, layoutId) => {
-      const layout = draftSoFar.layouts.find((candidate) => {
-        return candidate.id === layoutId;
-      });
+      const layout = draftSoFar.layouts.find(propEq("id", layoutId));
       return layout && !layout.isReference
         ? prefillLayoutByNameAndType(draftSoFar, layout, context)
         : draftSoFar;
@@ -202,9 +197,7 @@ export function removeDataset(
   if (!layout) {
     return draft;
   }
-  const remainingDatasetIds = layout.datasetIds.filter((id) => {
-    return id !== datasetId;
-  });
+  const remainingDatasetIds = layout.datasetIds.filter(valNotEq(datasetId));
   if (remainingDatasetIds.length === 0 && !layout.isReference) {
     return {
       ...draft,
@@ -234,16 +227,12 @@ export function chooseReference(
   draft: CrosswalkDraft.T,
   layoutId: CrosswalkLayout.Id,
 ): CrosswalkDraft.T {
-  const newReferenceLayout = draft.layouts.find((layout) => {
-    return layout.id === layoutId;
-  });
+  const newReferenceLayout = draft.layouts.find(propEq("id", layoutId));
   if (!newReferenceLayout || newReferenceLayout.isReference) {
     return draft;
   }
   const otherLayouts = draft.layouts
-    .filter((layout) => {
-      return layout.id !== layoutId;
-    })
+    .filter(propNotEq("id", layoutId))
     .map((layout) => {
       return {
         ...layout,

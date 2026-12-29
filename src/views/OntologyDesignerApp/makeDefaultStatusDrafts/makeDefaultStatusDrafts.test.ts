@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeDefaultStatusDrafts } from "./makeDefaultStatusDrafts";
+import { prop } from "@avandar/utils";
 
 describe("makeDefaultStatusDrafts", () => {
   it("starts with Active as the default, then Inactive", () => {
@@ -20,9 +21,7 @@ describe("makeDefaultStatusDrafts", () => {
     const { statuses } = makeDefaultStatusDrafts();
 
     expect(
-      statuses.map((status) => {
-        return status.description;
-      }),
+      statuses.map(prop("description")),
     ).toEqual(["Open and being worked on.", "No longer being worked on."]);
   });
 

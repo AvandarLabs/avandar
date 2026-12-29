@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDataCatalogResolvedCompanions } from "@/clients/data-catalog-listings/createDataCatalogResolvedCompanions/createDataCatalogResolvedCompanions";
 import type { DataCatalogCompanionDBRow } from "@/clients/data-catalog-listings/createDataCatalogResolvedCompanions/createDataCatalogResolvedCompanions";
+import { prop } from "@avandar/utils";
 
 function _dbRow(
   overrides: Partial<DataCatalogCompanionDBRow> = {},
@@ -48,9 +49,7 @@ describe("createDataCatalogResolvedCompanions", () => {
     ]);
 
     expect(
-      companions.map((companion) => {
-        return companion.displayName;
-      }),
+      companions.map(prop("displayName")),
     ).toEqual(["Country", "Sex"]);
   });
 

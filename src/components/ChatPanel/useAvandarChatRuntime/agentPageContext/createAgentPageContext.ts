@@ -11,6 +11,7 @@ import type {
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { AgentPageRoute } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/parseAgentPageRoute";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import { propEq } from "@avandar/utils";
 
 /**
  * Loads names the page state does not hold, with the user's own access. The
@@ -52,9 +53,7 @@ function _findDataset(options: {
   id: string | undefined;
 }): AgentPageContext["dataset"] {
   const { datasets, id } = options;
-  const dataset = datasets.find((candidate) => {
-    return candidate.id === id;
-  });
+  const dataset = datasets.find(propEq("id", id));
   return dataset ? { id: dataset.id, name: dataset.name } : undefined;
 }
 

@@ -1,4 +1,5 @@
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
+import { valNotEq } from "@avandar/utils";
 
 /** For each entry on a shared code list, the other entries on it. */
 export function getSharedNamesByEntryKey(
@@ -16,9 +17,7 @@ export function getSharedNamesByEntryKey(
     })
     .forEach((codeList) => {
       codeList.entryKeys.forEach((entryKey) => {
-        const others = codeList.entryKeys.filter((other) => {
-          return other !== entryKey;
-        });
+        const others = codeList.entryKeys.filter(valNotEq(entryKey));
         shared.set(
           entryKey,
           others.flatMap((other) => {

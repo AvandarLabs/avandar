@@ -5,6 +5,7 @@ import { CodeListEditor } from "@/views/DataManagerApp/DataDictionaryView/CodeLi
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 /** jsdom has no `document.fonts`, which autosize textareas listen to. */
 beforeAll(() => {
@@ -177,9 +178,7 @@ describe("CodeListEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add 2 values" }));
 
     expect(
-      _lastDraft(onDraftChange).codeLists[0]?.pairs.map((pair) => {
-        return pair.label;
-      }),
+      _lastDraft(onDraftChange).codeLists[0]?.pairs.map(prop("label")),
     ).toEqual(["Male", "Female"]);
   });
 
@@ -260,9 +259,7 @@ describe("CodeListEditor", () => {
       altKey: true,
     });
     expect(
-      _lastDraft(onDraftChange).codeLists[0]?.pairs.map((pair) => {
-        return pair.label;
-      }),
+      _lastDraft(onDraftChange).codeLists[0]?.pairs.map(prop("label")),
     ).toEqual(["High", "Low"]);
   });
 

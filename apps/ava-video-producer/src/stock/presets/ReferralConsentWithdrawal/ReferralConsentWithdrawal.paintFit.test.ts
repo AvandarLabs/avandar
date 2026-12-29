@@ -6,6 +6,7 @@ import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/Vid
 import { stockContracts } from "../../registry/stockContracts";
 import { drawStock } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
+import { propEq } from "@avandar/utils";
 
 function _getTheme({
   themeId,
@@ -24,9 +25,7 @@ const PRESET = "referral-consent-withdrawal";
 const CONTRACT = stockContracts[PRESET];
 
 test("Consent Withdrawal preflights its moving withdrawn caption", () => {
-  const minimum = CONTRACT.fixtures.find(({ id }) => {
-    return id === "minimum";
-  })!;
+  const minimum = CONTRACT.fixtures.find(propEq("id", "minimum"))!;
   const input = {
     ...minimum.input,
     labels: { ...minimum.input.labels, withdrawn: "W".repeat(30) },

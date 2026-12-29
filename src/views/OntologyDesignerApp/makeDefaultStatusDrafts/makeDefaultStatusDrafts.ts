@@ -1,12 +1,10 @@
-import { assertIsDefined } from "@avandar/utils";
+import { assertIsDefined, propEq } from "@avandar/utils";
 import { t } from "@lingui/core/macro";
 import { uuid } from "$/lib/uuid";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 
 function _paletteHex(colorKey: ConceptStatus.ColorKey): string {
-  const entry = ConceptStatus.PALETTE.find((paletteEntry) => {
-    return paletteEntry.key === colorKey;
-  });
+  const entry = ConceptStatus.PALETTE.find(propEq("key", colorKey));
   assertIsDefined(entry, `The status palette has no ${colorKey} swatch`);
   return entry.hex;
 }

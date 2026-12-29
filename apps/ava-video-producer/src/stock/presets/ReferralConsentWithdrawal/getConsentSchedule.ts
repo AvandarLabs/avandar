@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getHeldContactsFromInput } from "./getHeldContactsFromInput";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ReferralConsentWithdrawal.schema";
@@ -60,17 +60,13 @@ export function getConsentSchedule({
 }: Readonly<{ input: Input; motion: VideoMotion }>): ConsentSchedule {
   return {
     turns: _getSpans({
-      ids: input.permissions.filter(propEq("withdrawn", true)).map(({ id }) => {
-        return id;
-      }),
+      ids: input.permissions.filter(propEq("withdrawn", true)).map(prop("id")),
       ...TURNS,
       duration: motion.chip,
       motion,
     }),
     slides: _getSpans({
-      ids: getHeldContactsFromInput(input).map(({ id }) => {
-        return id;
-      }),
+      ids: getHeldContactsFromInput(input).map(prop("id")),
       ...SLIDES,
       duration: motion.scale(SLIDES.gap),
       motion,

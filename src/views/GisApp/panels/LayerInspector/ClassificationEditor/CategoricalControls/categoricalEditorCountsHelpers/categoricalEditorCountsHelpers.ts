@@ -1,4 +1,4 @@
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valNotEq } from "@avandar/utils";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ColumnDistinctValuesResult } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.types";
 import type { CategoricalColor } from "@/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/categoricalControlsHelpers";
@@ -29,9 +29,7 @@ function _getTrimmedCategoryValues(color: CategoricalColor): string[] {
 
 /** Trimmed non-blank saved values, each listed once. */
 function _getCategoryValues(color: CategoricalColor): string[] {
-  return [...new Set(_getTrimmedCategoryValues(color))].filter((value) => {
-    return value !== "";
-  });
+  return [...new Set(_getTrimmedCategoryValues(color))].filter(valNotEq(""));
 }
 
 /**

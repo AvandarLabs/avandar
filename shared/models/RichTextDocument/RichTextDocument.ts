@@ -5,6 +5,7 @@ import {
   GadgetRefSchema,
 } from "$/models/gadgets/Gadget/Gadget.ts";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget.ts";
+import { valEq } from "@avandar/utils";
 
 /** A mark on a text node, such as bold or a link. */
 type RichTextMark = {
@@ -217,9 +218,7 @@ function _readChildren(node: Record<string, unknown>): readonly unknown[] {
 
 function _readGadgetNoun(node: Record<string, unknown>): string {
   const gadgetType = _isObject(node.attrs) ? node.attrs.gadgetType : undefined;
-  const knownType = GADGET_TYPES.find((type) => {
-    return type === gadgetType;
-  });
+  const knownType = GADGET_TYPES.find(valEq(gadgetType));
   return knownType === undefined
     ? "gadget"
     : GADGET_PLAIN_TEXT_NOUNS[knownType];

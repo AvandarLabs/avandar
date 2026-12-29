@@ -6,6 +6,7 @@ import {
   useAgentDashboardCardStatus,
 } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { renderHook } from "@/test-utils";
+import { prop } from "@avandar/utils";
 
 const IDENTITY = { workspaceId: "ws-1", userId: "user-1", sessionId: "s-1" };
 const CONFIRMED = {
@@ -52,9 +53,7 @@ describe("AgentDashboardCardStore", () => {
     });
 
     expect(
-      AgentDashboardCardStore.listUnreported(IDENTITY).map((entry) => {
-        return entry.cardId;
-      }),
+      AgentDashboardCardStore.listUnreported(IDENTITY).map(prop("cardId")),
     ).toEqual(["card-1", "card-3"]);
 
     AgentDashboardCardStore.markReported(IDENTITY, ["card-1", "card-3"]);

@@ -8,6 +8,7 @@ import { PluginDetailsSection } from "@/views/WorkspaceSettingsPage/WorkspacePlu
 import { useLocalizePluginText } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/useLocalizePluginText";
 import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
 import type { InstallWizardState } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/useInstallWizardState";
+import { propEq } from "@avandar/utils";
 
 type Props = Readonly<{
   manifestModule: PluginManifestModule;
@@ -40,9 +41,7 @@ export function ConfirmDataSlotsSummary({
     }
     const sources = draft.sourceType === "concept" ? concepts : datasets;
     const sourceId = draft.conceptId ?? draft.datasetId;
-    const name = sources.find((source) => {
-      return source.id === sourceId;
-    })?.name;
+    const name = sources.find(propEq("id", sourceId))?.name;
     return sourceLabels[draft.sourceType](name ?? t`unavailable`);
   };
   return (

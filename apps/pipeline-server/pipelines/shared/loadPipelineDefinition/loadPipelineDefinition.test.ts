@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { loadPipelineDefinition } from "@pipelines/shared/loadPipelineDefinition/loadPipelineDefinition";
 import { describe, expect, it } from "vitest";
+import { prop } from "@avandar/utils";
 
 describe("loadPipelineDefinition", () => {
   it("loads the shipped Socrata config and maps a recorded NYC result", async () => {
@@ -11,9 +12,7 @@ describe("loadPipelineDefinition", () => {
     );
 
     expect(
-      config.drives.map((drive) => {
-        return drive.baseUrl;
-      }),
+      config.drives.map(prop("baseUrl")),
     ).toEqual([
       "https://data.cityofnewyork.us",
       "https://data.ny.gov",
@@ -77,9 +76,7 @@ describe("loadPipelineDefinition", () => {
     );
 
     expect(
-      config.drives.map((drive) => {
-        return drive.baseUrl;
-      }),
+      config.drives.map(prop("baseUrl")),
     ).toEqual(["https://data.humdata.org"]);
     expect(
       mapper.mapFields(

@@ -11,11 +11,10 @@ import type {
   AvandarApi,
   DataExplorerToolbarContext,
 } from "@avandar/plugin-sdk";
+import { propEq } from "@avandar/utils";
 
 const FIT_REGRESSION_DECLARATION: PluginAiToolDeclaration | undefined =
-  PLUGIN_AI_TOOLS.find((declaration) => {
-    return declaration.name === "fitRegression";
-  });
+  PLUGIN_AI_TOOLS.find(propEq("name", "fitRegression"));
 
 /**
  * The plugin AI tools the eval offers: the epidemiology `fitRegression`

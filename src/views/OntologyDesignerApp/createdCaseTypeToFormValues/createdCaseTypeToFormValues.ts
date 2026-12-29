@@ -19,6 +19,7 @@ import type {
   AttributeFormValues,
   ConceptFormSubmitValues,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import { propEq, prop } from "@avandar/utils";
 
 type CatalogColumn = Pick<
   DatasetColumn.T,
@@ -32,9 +33,7 @@ function _findColumn({
   columns: readonly CatalogColumn[];
   columnId: string;
 }): CatalogColumn | undefined {
-  return columns.find((column) => {
-    return column.id === columnId;
-  });
+  return columns.find(propEq("id", columnId));
 }
 
 /**
@@ -300,9 +299,7 @@ function _attributesFromCaseType(options: {
 }): AttributeFormValues[] {
   const { caseType, conceptId, columns } = options;
   const primaryKeyColumnIds = new Set(
-    caseType.identities.map((identity) => {
-      return identity.primaryKeyColumnId;
-    }),
+    caseType.identities.map(prop("primaryKeyColumnId")),
   );
   const mapped = caseType.attributes.flatMap((attribute) => {
     if (attribute.kind === "manual_entry") {
@@ -383,12 +380,8 @@ export function createdCaseTypeToFormValues(options: {
       allowManualCreation: options.caseType.allowManualCreation,
       labelAttributeId: label?.id,
       sourceDatasets: [],
-      datasetColumnAttributes: attributes.filter((attribute) => {
-        return attribute.mappingType === "dataset_column";
-      }),
-      manualEntryAttributes: attributes.filter((attribute) => {
-        return attribute.mappingType === "manual_entry";
-      }),
+      datasetColumnAttributes: attributes.filter(propEq("mappingType", "dataset_column")),
+      manualEntryAttributes: attributes.filter(propEq("mappingType", "manual_entry")),
       statuses,
       defaultStatusId,
     }),

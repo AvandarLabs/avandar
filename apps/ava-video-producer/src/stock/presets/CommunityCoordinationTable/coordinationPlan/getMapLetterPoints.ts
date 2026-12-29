@@ -8,6 +8,7 @@ import {
 import { getRodFromMarker } from "./getRodFromMarker";
 import type { RodGrip, StagePoint } from "./coordinationPlan.types";
 import type { HeldRod } from "./getRodFromMarker";
+import { valNotEq } from "@avandar/utils";
 
 type Options = {
   /** The centers of all places, in authored order. */
@@ -170,9 +171,7 @@ export function getMapLetterPoints({
     return getRodFromMarker({ marker, grip });
   });
   return centers.reduce<readonly StagePoint[]>((taken, center, index) => {
-    const others = centers.filter((other) => {
-      return other !== center;
-    });
+    const others = centers.filter(valNotEq(center));
     const spots = LETTER_OFFSETS.map((offset, order) => {
       const letter = { x: center.x + offset.x, y: center.y + offset.y };
       const room = _getRoom({

@@ -20,6 +20,7 @@ import {
   PRODUCT_START,
   type Rect,
 } from "./focusHandoff.fixtures";
+import { prop } from "@avandar/utils";
 
 /** Both controls of the group, with room for an outline between others. */
 const GROUP = { x: 502, y: 233, width: 822, height: 107 };
@@ -100,9 +101,7 @@ function _countOnTop(drawn: Readonly<HandoffFrame>): number {
 /** What the drawn pictures say inside their crops. */
 function _readWords(drawn: Readonly<HandoffFrame>): string[] {
   return drawn.pictures.flatMap(({ element }) => {
-    return listCroppedTexts(element).map(({ words }) => {
-      return words;
-    });
+    return listCroppedTexts(element).map(prop("words"));
   });
 }
 

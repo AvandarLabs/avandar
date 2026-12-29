@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, prop, valNotEq } from "@avandar/utils";
 import { useState } from "react";
 import { getInstallWizardStepsFromManifest } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/getInstallWizardStepsFromManifest/getInstallWizardStepsFromManifest";
 import type { PluginDataSlotBinding } from "$/models/PluginDataSlotBinding/PluginDataSlotBinding";
@@ -74,17 +74,13 @@ function useChosenContentIds(
 ): Pick<InstallWizardState, "chosenContentIds" | "setIsContentChosen"> {
   const [chosenContentIds, setChosenContentIds] = useState<readonly string[]>(
     () => {
-      return manifest.contributes.content.map((item) => {
-        return item.id;
-      });
+      return manifest.contributes.content.map(prop("id"));
     },
   );
   return {
     chosenContentIds,
     setIsContentChosen: (contentId, isChosen) => {
-      const otherContentIds = chosenContentIds.filter((chosenContentId) => {
-        return chosenContentId !== contentId;
-      });
+      const otherContentIds = chosenContentIds.filter(valNotEq(contentId));
       setChosenContentIds(
         isChosen ? [...otherContentIds, contentId] : otherContentIds,
       );

@@ -6,6 +6,7 @@ import type {
   DataExplorerToolbarContext,
   DerivedColumn,
 } from "@avandar/plugin-sdk";
+import { prop } from "@avandar/utils";
 
 /** Why a stale or empty explorer rejects `addColumns`, for the plugin. */
 const STALE_RESULT_MESSAGE =
@@ -34,9 +35,7 @@ export function addColumnsForInvocation(
   }
   const { sql, columnNames } = makeDerivedColumnsSqlFromColumns({
     baseSql: bridge.baseSql,
-    existingColumnNames: context.columns.map((column) => {
-      return column.name;
-    }),
+    existingColumnNames: context.columns.map(prop("name")),
     columns,
   });
   if (!bridge.applyDerivedColumnsSql({ sql, columnNames })) {

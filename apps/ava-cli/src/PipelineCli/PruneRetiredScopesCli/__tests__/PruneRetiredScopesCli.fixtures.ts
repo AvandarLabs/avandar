@@ -2,6 +2,7 @@
 
 import { Acclimate } from "@avandar/acclimate";
 import { vi } from "vitest";
+import { prop, propEq } from "@avandar/utils";
 
 /** Local Supabase URL used in prune CLI tests. */
 export const API_URL = "http://127.0.0.1:54321";
@@ -108,12 +109,8 @@ export function mockScopeRpcs(
 /** Extracts all request bodies sent to the prune RPC. */
 export function getPruneCalls(posts: readonly RecordedPost[]): unknown[] {
   return posts
-    .filter((post) => {
-      return post.table === PRUNE_RPC;
-    })
-    .map((post) => {
-      return post.body;
-    });
+    .filter(propEq("table", PRUNE_RPC))
+    .map(prop("body"));
 }
 
 /** Extracts request bodies sent to a pipeline execution RPC step. */

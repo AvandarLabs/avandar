@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeWideResultFromLongResult } from "@/components/VisualizationContainer/makeWideResultFromLongResult/makeWideResultFromLongResult";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UnknownDataFrame } from "@avandar/utils";
+import { prop } from "@avandar/utils";
 
 const COLUMNS: readonly QueryResult.Column[] = [
   { name: "week", dataType: "date" },
@@ -30,9 +31,7 @@ function _split({
 }
 
 function _getWeeks(result: { data: UnknownDataFrame }): unknown[] {
-  return result.data.map((row) => {
-    return row.week;
-  });
+  return result.data.map(prop("week"));
 }
 
 const JAN_1_MS = Date.UTC(2024, 0, 1);
@@ -108,9 +107,7 @@ describe("makeWideResultFromLongResult", () => {
     });
 
     expect(
-      result.data.map((row) => {
-        return row.week;
-      }),
+      result.data.map(prop("week")),
     ).toEqual(["2024-01-01", "2024-01-08", "2024-01-15"]);
   });
 
@@ -133,9 +130,7 @@ describe("makeWideResultFromLongResult", () => {
     });
 
     expect(
-      result.data.map((row) => {
-        return row.quarter;
-      }),
+      result.data.map(prop("quarter")),
     ).toEqual(["Q3", "Q1"]);
   });
 

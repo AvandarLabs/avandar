@@ -9,6 +9,7 @@ import type {
 } from "@/components/RichText/MentionMenu/buildMentionMenuGroups/buildMentionMenuGroups";
 import type { MentionMenuVariant } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuList";
 import type { ReactNode } from "react";
+import { propNotEq } from "@avandar/utils";
 
 type Props = {
   listboxId: string;
@@ -23,9 +24,7 @@ type Props = {
 /** Dropdown contents for `MentionMenuList`: status row, groups, and footer. */
 export function MentionMenuDropdown(props: Readonly<Props>): ReactNode {
   const { visibleGroups, highlightedItem } = props;
-  const hasGadgetGroups = visibleGroups.some((group) => {
-    return group.key !== "people";
-  });
+  const hasGadgetGroups = visibleGroups.some(propNotEq("key", "people"));
 
   return (
     <Combobox.Dropdown className={classes.dropdown}>

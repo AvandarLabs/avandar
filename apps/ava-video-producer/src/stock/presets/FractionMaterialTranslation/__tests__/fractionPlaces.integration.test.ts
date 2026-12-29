@@ -25,6 +25,7 @@ import {
   getPaintThemesForInput,
   listCounters,
 } from "./fractionStage";
+import { propEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = fractionStage;
 const { default: usual, changed, threeOfEight } = FRACTION_INPUTS;
@@ -226,16 +227,12 @@ test("a name and an answer stand by their own material", () => {
   paintThemes.forEach((themeName) => {
     const markup = drawFraction({ frame: 150, themeName });
     const words = getWordsFromMarkup(markup);
-    const answers = words.filter(({ label }) => {
-      return label === "1 / 2";
-    });
+    const answers = words.filter(propEq("label", "1 / 2"));
     usual.representations.forEach(({ id: value, materialLabel }) => {
       const table = getUnion(
         getMarkedInk({ markup, name: "data-desk", value }),
       )!;
-      const name = words.find(({ label }) => {
-        return label === materialLabel;
-      })!;
+      const name = words.find(propEq("label", materialLabel))!;
       const where = `${themeName} ${value}`;
       const middle = (table.left + table.right) / 2;
       assert.ok(Math.abs((name.left + name.right) / 2 - middle) < 12, where);

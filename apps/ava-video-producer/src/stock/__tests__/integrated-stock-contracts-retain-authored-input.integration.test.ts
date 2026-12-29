@@ -7,12 +7,11 @@ import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { stockContracts } from "../registry/stockContracts";
 import { STOCK_IDS } from "../stockEntry";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
+import { valEq } from "@avandar/utils";
 
 test("the integrated additions preserve every independent accepted default", () => {
   acceptedAdditions.forEach(({ id, inputs }) => {
-    const preset = STOCK_IDS.find((candidate) => {
-      return candidate === id;
-    });
+    const preset = STOCK_IDS.find(valEq(id));
     assert.ok(preset, id);
     assert.deepEqual(
       stockContracts[preset].defaultInput,

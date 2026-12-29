@@ -12,6 +12,7 @@ import { useCrosswalkFlow } from "@/views/DataManagerApp/CrosswalkView/useCrossw
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { CrosswalkAction } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
+import { propEq, prop } from "@avandar/utils";
 
 const mocks = vi.hoisted(() => {
   return {
@@ -270,9 +271,7 @@ describe("useCrosswalkFlow", () => {
     const finalDraft = mocks.savedDrafts.at(-1);
     expect(finalDraft?.name).toBe("Renamed");
     expect(
-      finalDraft?.columns.some((column) => {
-        return column.id === columnId;
-      }),
+      finalDraft?.columns.some(propEq("id", columnId)),
     ).toBe(true);
     expect(isCrosswalkDirty(result.current.state)).toBe(false);
   });
@@ -324,9 +323,7 @@ describe("useCrosswalkFlow", () => {
     });
 
     expect(
-      mocks.savedDrafts.map((draft) => {
-        return draft.name;
-      }),
+      mocks.savedDrafts.map(prop("name")),
     ).toEqual(["First", "Second"]);
     expect(await saves[1]).toBe(true);
     expect(isCrosswalkDirty(result.current.state)).toBe(false);

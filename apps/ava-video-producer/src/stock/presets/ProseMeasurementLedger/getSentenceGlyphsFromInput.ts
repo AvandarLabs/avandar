@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propGt, propLt } from "@avandar/utils";
 import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
 import {
   SENTENCE_FONT_SIZE,
@@ -91,12 +91,8 @@ function _mapRangeToOriginal({
   displayStart: number;
   displayEnd: number;
 }>): { start: number; end: number } {
-  const first = offsets.find((entry) => {
-    return entry.displayEnd > displayStart;
-  });
-  const last = [...offsets].reverse().find((entry) => {
-    return entry.displayStart < displayEnd;
-  });
+  const first = offsets.find(propGt("displayEnd", displayStart));
+  const last = [...offsets].reverse().find(propLt("displayStart", displayEnd));
   return {
     start: first ? first.originalStart : displayStart,
     end: last ? last.originalEnd : displayEnd,

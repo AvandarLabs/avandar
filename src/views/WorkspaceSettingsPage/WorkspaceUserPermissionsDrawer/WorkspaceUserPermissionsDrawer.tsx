@@ -11,6 +11,7 @@ import type {
   RoleGroupWithMatrix,
   UserGroupRow,
 } from "@/clients/permissions/PermissionsClient";
+import { prop } from "@avandar/utils";
 
 type Props = {
   isOpen: boolean;
@@ -51,9 +52,7 @@ function useMemberPermissionsDrawerData({
   return {
     workspaceId: workspace.id,
     remoteMatrix,
-    initialTagIds: (member?.tags ?? []).map((tag) => {
-      return tag.id;
-    }),
+    initialTagIds: (member?.tags ?? []).map(prop("id")),
     userGroups,
     // `isFetching`, not `isLoading`: a restored persisted cache renders
     // immediately while the mount refetch is still in flight, and picking

@@ -2,12 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CONTINUITY_CATALOG } from "../../isSceneEntry";
 import { makeCompositionSearchTextFromEntry } from "../makeCompositionSearchTextFromEntry/makeCompositionSearchTextFromEntry";
+import { propEq } from "@avandar/utils";
 
 test("retrieval text normalizes semantic prose without including source or control paths", () => {
   const entry = {
-    ...CONTINUITY_CATALOG.filter((candidate) => {
-      return candidate.family === "vocabulary";
-    })[0]!,
+    ...CONTINUITY_CATALOG.filter(propEq("family", "vocabulary"))[0]!,
     title: "  Persistent\n object ",
     tags: ["identity   continuity"],
   };

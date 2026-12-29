@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { prop } from "@avandar/utils";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
@@ -69,15 +69,9 @@ function _attributes({
 function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
   return [
     input.sceneLabel,
-    ...input.sites.map(({ label }) => {
-      return label;
-    }),
-    ...input.slots.map(({ label }) => {
-      return label;
-    }),
-    ...input.people.map(({ label }) => {
-      return label;
-    }),
+    ...input.sites.map(prop("label")),
+    ...input.slots.map(prop("label")),
+    ...input.people.map(prop("label")),
     input.copy.map,
     input.copy.clinic,
     input.copy.people,
@@ -115,9 +109,7 @@ function _getLabelLineBoxes({
 }: Readonly<{ markup: string; label: string }>): ClearanceBox[] {
   const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
     markup,
-  ).find((entry) => {
-    return entry.ariaLabel === label;
-  });
+  ).find(propEq("ariaLabel", label));
   assert.ok(envelope, "Complete authored label remains present.");
   assert.equal(envelope.text.replace(/\s/g, ""), label.replace(/\s/g, ""));
   return envelope.lines.map(({ left, right, top, bottom }) => {
@@ -178,20 +170,14 @@ function _assertSiteLabelClearance({
     input.sceneLabel,
     input.copy.map,
     input.copy.clinic,
-    ...input.slots.map(({ label }) => {
-      return label;
-    }),
-    ...input.people.map(({ label }) => {
-      return label;
-    }),
+    ...input.slots.map(prop("label")),
+    ...input.people.map(prop("label")),
   ];
   input.sites.forEach(({ label }) => {
     const neighbors = [
       ...neighboringCopy,
       ...input.sites
-        .filter((site) => {
-          return site.label !== label;
-        })
+        .filter(propNotEq("label", label))
         .map(prop("label")),
     ].flatMap((text) => {
       return _getLabelLineBoxes({ markup: markup, label: text });

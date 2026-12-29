@@ -8,6 +8,7 @@ import type {
   ChatProposedCaseType,
   ChatProposedManualEntryAttribute,
 } from "$/types/chat.types";
+import { prop } from "@avandar/utils";
 
 function _toDatasetColumnAttribute(options: {
   attribute: ChatProposedCaseAttribute;
@@ -55,9 +56,7 @@ function _joinKeyColumnIdsFromSourceDatasets(
   sourceDatasets: readonly ChatCaseSourceDataset[],
 ): Set<string> {
   return new Set(
-    sourceDatasets.map((sourceDataset) => {
-      return sourceDataset.primaryKeyColumnId;
-    }),
+    sourceDatasets.map(prop("primaryKeyColumnId")),
   );
 }
 
@@ -105,9 +104,7 @@ function _contributingSourceDatasets(options: {
   included: readonly ChatProposedCaseAttribute[];
 }): ChatCaseSourceDataset[] {
   const contributingDatasetIds = new Set(
-    options.included.map((attribute) => {
-      return attribute.datasetId;
-    }),
+    options.included.map(prop("datasetId")),
   );
   return options.draft.sourceDatasets.filter((sourceDataset) => {
     return contributingDatasetIds.has(sourceDataset.datasetId);

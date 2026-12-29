@@ -14,6 +14,7 @@ import {
 } from "./reportScene.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../ReportPageBind.schema";
+import { prop } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 
@@ -187,9 +188,7 @@ function _getReportRows({
     return _getPageRows({ numLines, lineHeight });
   });
   const leastPageHeight = Math.max(
-    ...pages.map(({ height }) => {
-      return height;
-    }),
+    ...pages.map(prop("height")),
   );
   return {
     lineHeight,

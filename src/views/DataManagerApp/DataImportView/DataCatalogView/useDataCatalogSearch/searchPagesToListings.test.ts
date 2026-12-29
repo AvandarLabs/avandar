@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { searchPagesToListings } from "@/views/DataManagerApp/DataImportView/DataCatalogView/useDataCatalogSearch/searchPagesToListings";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
+import { prop } from "@avandar/utils";
 
 function _listing(id: string): DataCatalogListing.SearchResult {
   return {
@@ -26,9 +27,7 @@ describe("searchPagesToListings", () => {
     ]);
 
     expect(
-      listings.map((listing) => {
-        return listing.id;
-      }),
+      listings.map(prop("id")),
     ).toEqual(["a", "b", "c"]);
   });
 
@@ -39,9 +38,7 @@ describe("searchPagesToListings", () => {
     ]);
 
     expect(
-      listings.map((listing) => {
-        return listing.id;
-      }),
+      listings.map(prop("id")),
     ).toEqual(["a", "b", "c"]);
   });
 });

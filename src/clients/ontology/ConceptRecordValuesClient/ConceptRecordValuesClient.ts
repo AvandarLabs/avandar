@@ -17,6 +17,7 @@ import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/concep
 import type { ServiceClient } from "@avandar/clients";
 import type { ILogger, WithLogger } from "@avandar/logger";
 import type { WithQueryHooks } from "@avandar/query-hooks";
+import { prop } from "@avandar/utils";
 
 type ConceptRecordValuesClientQueries = {
   /**
@@ -53,9 +54,7 @@ function _assertColumnsMatch(
   const expectedNames = new Set([
     EXTERNAL_ID_COLUMN,
     ConceptStatusColumn.COLUMN_NAME,
-    ...options.attributeColumns.map((column) => {
-      return column.attributeName;
-    }),
+    ...options.attributeColumns.map(prop("attributeName")),
   ]);
   const resultNames = new Set(options.resultColumnNames);
   const hasSameColumns =
@@ -113,9 +112,7 @@ async function _fetchConceptRecordValues({
     }),
   ]);
   _assertColumnsMatch({
-    resultColumnNames: columns.map((column) => {
-      return column.name;
-    }),
+    resultColumnNames: columns.map(prop("name")),
     attributeColumns,
   });
   logger.log("Read record values", {

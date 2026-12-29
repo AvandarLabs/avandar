@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgPaintAssertions } from "../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
@@ -240,8 +240,6 @@ test("long summary captions, quantities and unit retain separate painted space",
     texts: paint.filter(({ kind, top }) => {
       return kind === "text" && top >= 470;
     }),
-    rectangles: paint.filter(({ kind }) => {
-      return kind === "rect";
-    }),
+    rectangles: paint.filter(propEq("kind", "rect")),
   });
 });

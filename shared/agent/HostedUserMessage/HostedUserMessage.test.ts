@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage.ts";
+import { prop } from "@avandar/utils";
 
 type TestMessage = {
   role: "user" | "assistant" | "system";
@@ -43,9 +44,7 @@ describe("HostedUserMessage", () => {
       ],
     });
     expect(
-      kept.map((entry) => {
-        return entry.text;
-      }),
+      kept.map(prop("text")),
     ).toEqual(["clean", "ok"]);
   });
 

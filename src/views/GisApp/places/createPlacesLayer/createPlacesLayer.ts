@@ -4,6 +4,7 @@ import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerU
 import { PLACE_ID_COLUMN_NAME } from "@/views/GisApp/places/withPlaceIdColumn/withPlaceIdColumn";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import { propEq } from "@avandar/utils";
 
 function _getSortedDatasetQueryColumns({
   datasetId,
@@ -13,9 +14,7 @@ function _getSortedDatasetQueryColumns({
   datasetColumns: readonly DatasetColumn.T[];
 }>): QueryColumn.T[] {
   return datasetColumns
-    .filter((column) => {
-      return column.datasetId === datasetId;
-    })
+    .filter(propEq("datasetId", datasetId))
     .sort((left, right) => {
       return left.columnIdx - right.columnIdx;
     })

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valGt } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -43,9 +43,7 @@ const {
 const TRACED = [usual, wheeledFirstHorseshoe, twoWalkers, wheeledLastOfSix];
 test("everybody ends on the floor, in another arrangement for each layout", () => {
   const read = (input: Input): Point[] => {
-    return listLearners(drawClassroom({ frame: 150, input })).map(({ at }) => {
-      return at;
-    });
+    return listLearners(drawClassroom({ frame: 150, input })).map(prop("at"));
   };
   EVERY_ROOM.forEach(({ name, input }) => {
     const markup = drawClassroom({ frame: 150, input });
@@ -224,9 +222,7 @@ test("nobody jumps, runs or steps back on the way", () => {
       });
       const longest = Math.max(...lengths);
       assert.ok(longest <= 30, `${id} makes a step of ${longest.toFixed(1)}`);
-      const moving = lengths.filter((length) => {
-        return length > 0.01;
-      });
+      const moving = lengths.filter(valGt(0.01));
       const [before, last] = moving.slice(-2);
       assert.ok(last <= 1.5 * before, `${id} lands with ${last.toFixed(1)}`);
       assert.ok(last <= 0.75 * longest, `${id} stops dead`);
@@ -246,9 +242,7 @@ test("everybody has two arms, on foot and on wheels", () => {
     [usual, wheeledLastOfSix].forEach((input) => {
       const { learners } = input;
       const markup = drawClassroom({ frame, input });
-      const numWalking = learners.filter(({ movementIcon }) => {
-        return movementIcon === "walking";
-      }).length;
+      const numWalking = learners.filter(propEq("movementIcon", "walking")).length;
       const people = getPeopleFromMarkup(markup);
       assert.equal(people.length, numWalking);
       people.forEach(({ hip, ownArms }) => {

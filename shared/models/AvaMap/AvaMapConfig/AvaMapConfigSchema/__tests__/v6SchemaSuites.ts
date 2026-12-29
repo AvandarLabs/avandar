@@ -5,6 +5,7 @@ import {
   createVersion5JsonWithGraduatedLayer,
 } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v5ToV8SchemaFixtures.ts";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.ts";
+import { prop } from "@avandar/utils";
 
 describe("AvaMapConfigSchema v6 class colors", () => {
   it("resamples a version 5 ramp to the lightest and darkest colors for two classes", () => {
@@ -33,9 +34,7 @@ describe("AvaMapConfigSchema v6 class colors", () => {
       createVersion5JsonWithGraduatedLayer(),
     );
 
-    const legendColors = parsed.layers[0]?.legend.entries.map((entry) => {
-      return entry.color;
-    });
+    const legendColors = parsed.layers[0]?.legend.entries.map(prop("color"));
     expect(legendColors).toEqual(["#eff3ff", "#08306b", "#ced4da"]);
   });
 

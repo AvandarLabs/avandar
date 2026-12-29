@@ -1,7 +1,7 @@
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Model } from "@avandar/models";
-import { makeIdLookupRecord } from "@avandar/utils";
+import { makeIdLookupRecord, prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { getParquetProjectionClauses } from "@/clients/DuckDbClient/duckDbSqlText";
 import {
@@ -106,9 +106,7 @@ async function _readThroughView(conversion: ColumnConversion.T): Promise<{
       `SELECT column_type FROM (DESCRIBE cases) WHERE column_name = 'GENDER'`,
     );
     return {
-      genders: rows.getRowObjects().map((row) => {
-        return row.GENDER;
-      }),
+      genders: rows.getRowObjects().map(prop("GENDER")),
       caseIds: rows.getRowObjects().map((row) => {
         return Number(row.case_id);
       }),

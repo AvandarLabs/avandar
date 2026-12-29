@@ -17,6 +17,7 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaBarChartVizConfig } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfig.types";
 import type { RenderHookResult } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 const COLUMNS: readonly QueryResult.ColumnWithId[] = [
   { id: "quarter" as QueryColumn.Id, name: "quarter", dataType: "varchar" },
@@ -194,9 +195,7 @@ describe("Data Explorer viz config memory", () => {
       .vizConfig as AvaBarChartVizConfig;
 
     // The missing selection remains owned until explicit repair.
-    const seriesKeys = restoredVizConfig.series.map((entry) => {
-      return entry.key;
-    });
+    const seriesKeys = restoredVizConfig.series.map(prop("key"));
     expect(seriesKeys).toEqual(["revenue"]);
 
     // These values prove the remembered config was retained: a fresh

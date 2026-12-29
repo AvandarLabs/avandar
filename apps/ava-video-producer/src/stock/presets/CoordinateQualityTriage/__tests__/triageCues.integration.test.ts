@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valGt } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getPaintedInkFromMarkup,
@@ -56,18 +56,14 @@ function _getExpectedTally({
 function _getLeastOpacity(ink: readonly Ink[]): number {
   assert.ok(ink.length > 0, "is painted");
   return Math.min(
-    ...ink.map(({ opacity }) => {
-      return opacity;
-    }),
+    ...ink.map(prop("opacity")),
   );
 }
 
 test("the columns are named, and nothing is counted or plotted, before any key leaves", () => {
   timingThemes.forEach((themeName) => {
     const markup = _draw({ frame: 45, themeName });
-    const labels = getWordsFromMarkup(markup).map(({ label }) => {
-      return label;
-    });
+    const labels = getWordsFromMarkup(markup).map(prop("label"));
     assert.ok(labels.includes("latitude ±90"), themeName);
     assert.ok(labels.includes("longitude ±180"), themeName);
     assert.deepEqual(Object.values(getTallies(markup)), [0, 0, 0, 0]);
@@ -276,9 +272,7 @@ test("a key never turns back, jumps or stops on its way", () => {
         assert.ok(x <= path[step].x + 1e-6, `${where} turns back`);
       });
       assert.ok(steps[steps.length - 1] < 40, `${where} jumps to its seat`);
-      const firstStep = steps.findIndex((step) => {
-        return step > 0;
-      });
+      const firstStep = steps.findIndex(valGt(0));
       steps.slice(firstStep).forEach((step, position) => {
         assert.ok(step > 0, `${where} stands still at ${position}`);
       });

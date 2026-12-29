@@ -5,6 +5,7 @@ import { DictionaryChip } from "@/views/DataManagerApp/ApplyDictionariesView/Mat
 import css from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/MatchColumnsStep.module.css";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   dictionaryIds: readonly DataDictionary.Id[];
@@ -43,9 +44,7 @@ export function DictionaryChips({
         </Text>
         {dictionaryIds.map((dictionaryId) => {
           const name =
-            dictionaries.find((dictionary) => {
-              return dictionary.id === dictionaryId;
-            })?.name ?? "";
+            dictionaries.find(propEq("id", dictionaryId))?.name ?? "";
           return (
             <DictionaryChip
               key={dictionaryId}

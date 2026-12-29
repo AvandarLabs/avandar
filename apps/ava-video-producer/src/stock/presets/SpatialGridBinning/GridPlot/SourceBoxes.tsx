@@ -5,6 +5,7 @@ import { PLOT } from "../gridPlaces.constants";
 import type { Input } from "../SpatialGridBinning.schema";
 import type { GridBox } from "../useGridScene/makeGridSceneFromInputAndFrame";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   grid: Input["grid"];
@@ -38,9 +39,7 @@ export function SourceBoxes({
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const answerWidth = useCappedStroke("emphasis");
   const answering = boxes.filter(({ members }) => {
-    return members.some(({ state }) => {
-      return state === "moving";
-    });
+    return members.some(propEq("state", "moving"));
   });
   return (
     <g>

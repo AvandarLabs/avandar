@@ -15,6 +15,7 @@ import {
   getPlaces,
 } from "./drillStage";
 import { listCardClashes } from "./listCardClashes";
+import { prop } from "@avandar/utils";
 
 const { draw } = drillStage;
 const FRAMES = getQuarterFrames({ from: 39, to: 125 });
@@ -70,14 +71,10 @@ test("when every record stays, every card keeps its place from the start", () =>
       });
     });
     const columns = new Set(
-      [...first.values()].map(({ left }) => {
-        return left;
-      }),
+      [...first.values()].map(prop("left")),
     );
     const rows = new Set(
-      [...first.values()].map(({ top }) => {
-        return top;
-      }),
+      [...first.values()].map(prop("top")),
     );
     assert.deepEqual([columns.size, rows.size], [2, 4], name);
   });

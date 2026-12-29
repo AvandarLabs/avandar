@@ -12,6 +12,7 @@ import type {
   DictionaryMatchColumn,
   DictionarySuggestionModel,
 } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
+import { prop } from "@avandar/utils";
 
 /** A layout column the model says means a combined-dataset column. */
 export type CrosswalkMeaningMatch = {
@@ -165,9 +166,7 @@ function _toCrosswalkRequest({
   targetColumns: ReadonlyArray<{ columnId: CrosswalkColumn.Id; name: string }>;
 }): CrosswalkMatchesRequest | undefined {
   const sentNames = new Set(
-    request.columns.map((column) => {
-      return column.name;
-    }),
+    request.columns.map(prop("name")),
   );
   const columnIdByName = new Map(
     targetColumns.flatMap((column) => {

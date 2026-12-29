@@ -25,6 +25,7 @@ import {
 } from "./getLinePiecesFromMarkup";
 import type { Input } from "../PooledDonorAllocation.schema";
 import type { FundingCase } from "./fundingTimes";
+import { propEq } from "@avandar/utils";
 
 const STAGE: Box = { left: 8, top: 8, right: 952, bottom: 594 };
 /** The farthest a sample or a count may be from the words that name it. */
@@ -127,9 +128,7 @@ function _getBoxOfWords({
   drawn,
   words,
 }: Readonly<{ drawn: FundingFrame; words: string }>): Box {
-  const text = drawn.texts.find(({ label }) => {
-    return label === words;
-  });
+  const text = drawn.texts.find(propEq("label", words));
   assert.ok(text, `${words} is not on screen`);
   return getLetterBoxFromDrawnText(text);
 }

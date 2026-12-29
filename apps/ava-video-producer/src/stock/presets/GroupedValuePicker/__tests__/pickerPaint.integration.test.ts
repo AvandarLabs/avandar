@@ -7,6 +7,7 @@ import {
 import { INK_THEMES } from "./makeCardStage";
 import { PICKER_INPUTS, pickerStage } from "./pickerStage";
 import type { Input } from "../GroupedValuePicker.schema";
+import { prop } from "@avandar/utils";
 
 function _getFrame(options: {
   frame: number;
@@ -51,9 +52,7 @@ test("a record left out never stands out more than one that counts", () => {
           .filter(({ left, top }) => {
             return top > 160 && top < 292 && left >= from && left < to;
           })
-          .map(({ contrast }) => {
-            return contrast;
-          }),
+          .map(prop("contrast")),
       );
     };
     assert.ok(

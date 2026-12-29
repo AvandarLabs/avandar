@@ -181,9 +181,7 @@ export function getExpectedCells({
   return Object.fromEntries(
     input.blocks.flatMap((block, blockIndex) => {
       return input.fields.map(({ id }) => {
-        const { text } = block.cells.find(({ fieldId }) => {
-          return fieldId === id;
-        })!;
+        const { text } = block.cells.find(propEq("fieldId", id))!;
         const said = text ?? input.missingLabel;
         return [`${block.id}:${id}`, blockIndex < numDone ? said : ""];
       });

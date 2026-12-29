@@ -29,6 +29,7 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { ChatModelRunResult } from "@assistant-ui/react";
+import { propEq } from "@avandar/utils";
 
 /** Re-exported for the chat model adapter, which builds each turn's options. */
 export type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
@@ -209,9 +210,7 @@ function _buildConversationPrompt(options: {
   const { apiMessages, lastAsk, shouldRecapThread } = options;
   if (!shouldRecapThread && lastAsk) {
     const unsentMessages = apiMessages
-      .filter((message) => {
-        return message.role === "user";
-      })
+      .filter(propEq("role", "user"))
       .slice(lastAsk.messageCount);
     if (unsentMessages.length > 1) {
       return _buildPromptText({

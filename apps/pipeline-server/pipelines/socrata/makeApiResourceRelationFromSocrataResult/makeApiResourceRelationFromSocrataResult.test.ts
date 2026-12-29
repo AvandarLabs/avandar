@@ -4,6 +4,7 @@ import type {
   SocrataDiscoveryColumn,
   SocrataDiscoveryResult,
 } from "$/connectors/open-data/SocrataDiscoveryClient/SocrataDiscoveryClient.types";
+import { prop } from "@avandar/utils";
 
 const DRIVE = {
   baseUrl: "https://data.cityofnewyork.us",
@@ -81,9 +82,7 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
         columns: [
           { fieldName: "created_date", name: "Created Date", dataType: "Text" },
         ],
-      }).columns.map((column) => {
-        return column.name;
-      }),
+      }).columns.map(prop("name")),
     ).toEqual(["created_date"]);
   });
 
@@ -123,9 +122,7 @@ describe("makeApiResourceRelationFromSocrataResult", () => {
             dataType: "Number",
           }),
         ],
-      }).columns.map((column) => {
-        return column.name;
-      }),
+      }).columns.map(prop("name")),
     ).toEqual(["borough"]);
   });
 

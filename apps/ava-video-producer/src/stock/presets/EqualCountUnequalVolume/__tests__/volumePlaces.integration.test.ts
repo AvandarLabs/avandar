@@ -41,12 +41,8 @@ test("there is one scale with one zero and one maximum", () => {
   [14, 60, 125].forEach((frame) => {
     const markup = draw({ input: VOLUME_INPUTS.default, frame });
     const words = getWordsFromMarkup(markup);
-    const [zero, ...otherZeros] = words.filter(({ label }) => {
-      return label === "0 B";
-    });
-    const [most, ...otherMost] = words.filter(({ label }) => {
-      return label === "2400 B";
-    });
+    const [zero, ...otherZeros] = words.filter(propEq("label", "0 B"));
+    const [most, ...otherMost] = words.filter(propEq("label", "2400 B"));
     assert.equal(otherZeros.length + otherMost.length, 0);
     assert.ok(Math.abs(zero.left - 440) < 2);
     assert.ok(Math.abs(most.right - 900) < 2);

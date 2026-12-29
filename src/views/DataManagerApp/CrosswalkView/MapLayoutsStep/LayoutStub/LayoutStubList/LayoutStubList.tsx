@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useId, useRef } from "react";
@@ -122,14 +122,10 @@ function _getActiveDescendantId(
   if (!activeLayoutId) {
     return undefined;
   }
-  const activeIndex = options.layouts.findIndex((layout) => {
-    return layout.id === activeLayoutId;
-  });
+  const activeIndex = options.layouts.findIndex(propEq("id", activeLayoutId));
   const isRendered =
     !virtualizer ||
-    virtualizer.getVirtualItems().some((item) => {
-      return item.index === activeIndex;
-    });
+    virtualizer.getVirtualItems().some(propEq("index", activeIndex));
   return isRendered ? options.getOptionId(activeLayoutId) : undefined;
 }
 

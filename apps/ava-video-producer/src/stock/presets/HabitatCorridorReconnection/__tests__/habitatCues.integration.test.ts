@@ -13,6 +13,7 @@ import {
   listTexts,
   type Shot,
 } from "./habitatStage";
+import { prop, propEq } from "@avandar/utils";
 
 const { timingThemes } = habitatStage;
 const { default: usual, implementedRoute, changed } = HABITAT_INPUTS;
@@ -79,9 +80,7 @@ test("words and the second band are whole on the frame they come", () => {
     });
     assert.ok(ink.length > 0);
     return Math.min(
-      ...ink.map(({ opacity }) => {
-        return opacity;
-      }),
+      ...ink.map(prop("opacity")),
     );
   };
   timingThemes.forEach((themeName) => {
@@ -137,9 +136,7 @@ test("the strip is laid from its real start to the other patch by f57", () => {
         assert.ok(route.length > 1, `${themeName} f${frame}`);
         assert.equal(route[0].x, start, `${themeName} f${frame}`);
         assert.ok(
-          route.every(({ y }) => {
-            return y === 300;
-          }),
+          route.every(propEq("y", 300)),
           `${themeName} f${frame} lies on the ground`,
         );
         return Math.abs(route.at(-1)!.x - start);

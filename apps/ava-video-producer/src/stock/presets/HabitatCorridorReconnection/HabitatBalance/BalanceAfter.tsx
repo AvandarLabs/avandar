@@ -7,6 +7,7 @@ import type { LandBalance } from "../getLandBalance";
 import type { Input } from "../HabitatCorridorReconnection.schema";
 import type { HabitatType } from "../useHabitatType";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   frame: number;
@@ -28,9 +29,7 @@ export function BalanceAfter({
   type,
 }: Readonly<Props>): ReactNode {
   const { compare, moved: known } = HABITAT_CUES;
-  const areas = patches.map(({ areaHa }) => {
-    return areaHa;
-  });
+  const areas = patches.map(prop("areaHa"));
   return frame < compare ? undefined : (
     <>
       <LandBand

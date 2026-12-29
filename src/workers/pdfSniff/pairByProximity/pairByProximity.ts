@@ -1,4 +1,5 @@
 import type { AssembledLabel, TextItem } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 /**
  * Above this best-to-runner-up distance ratio, a pair is flagged for review.
@@ -119,9 +120,7 @@ function _unmatchedLabelTexts({
     .filter((label) => {
       return !usedLabels.has(label);
     })
-    .map((label) => {
-      return label.text;
-    });
+    .map(prop("text"));
 }
 
 function _unmatchedValueTexts({
@@ -135,9 +134,7 @@ function _unmatchedValueTexts({
     .filter((item) => {
       return !usedValues.has(item);
     })
-    .map((item) => {
-      return item.text;
-    });
+    .map(prop("text"));
 }
 
 /**

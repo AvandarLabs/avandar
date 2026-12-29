@@ -15,6 +15,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import { prop } from "@avandar/utils";
 
 /** Loads what the agent may learn about mentioned and attached gadgets. */
 export type AgentGadgetContextLoader = {
@@ -111,9 +112,7 @@ async function _loadConcept(options: {
   return {
     kind: "concept",
     name: concept.name,
-    fieldNames: fields.map((field) => {
-      return field.name;
-    }),
+    fieldNames: fields.map(prop("name")),
   };
 }
 

@@ -1,5 +1,6 @@
 import { AREA_LIST, AREA_MAP } from "../areaPlaces.constants";
 import type { Input } from "../ProportionalSymbolArea.schema";
+import { valNotEq } from "@avandar/utils";
 
 /** The room a text takes. */
 type TextSize = { width: number; height: number };
@@ -283,9 +284,7 @@ export function getAreaSitePlaces({
     return _getSitePack({ site, areaPerUnit });
   });
   const inTheWay = packs.map((own) => {
-    const others = packs.filter((other) => {
-      return other !== own;
-    });
+    const others = packs.filter(valNotEq(own));
     return _isPackInTheWay({ own, others });
   });
   const texts = { packs, needsCallout, tagSize };

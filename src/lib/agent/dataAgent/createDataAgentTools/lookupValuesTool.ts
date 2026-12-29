@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, prop } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { LOOKUP_VALUES_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
@@ -169,9 +169,7 @@ async function _askUserToPick({
     lookup: {
       listQuery,
       column: context.column,
-      candidateValues: unmatched.map((lookup) => {
-        return lookup.named;
-      }),
+      candidateValues: unmatched.map(prop("named")),
     },
   });
   if (answer.kind === "deferred") {

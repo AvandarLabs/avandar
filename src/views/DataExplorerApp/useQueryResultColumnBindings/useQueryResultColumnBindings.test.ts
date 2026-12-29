@@ -5,6 +5,7 @@ import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 /** Execution identity gates publication without clearing loading state. */
 import { makeProjectionDescriptorsFromSql } from "$/models/queries/QueryResultColumnBindings/makeProjectionDescriptorsFromSql/makeProjectionDescriptorsFromSql";
 import { useQueryResultColumnBindings } from "@/views/DataExplorerApp/useQueryResultColumnBindings/useQueryResultColumnBindings";
+import { prop } from "@avandar/utils";
 
 type UseQueryResultColumnBindingsOptions = Parameters<
   typeof useQueryResultColumnBindings
@@ -147,9 +148,7 @@ describe("useQueryResultColumnBindings", () => {
     });
     const baseRegistry = result.current?.registry;
     const [boroughId, casesId] = (result.current?.columns ?? []).map(
-      (column) => {
-        return column.id;
-      },
+      prop("id"),
     );
 
     rerender({
@@ -160,9 +159,7 @@ describe("useQueryResultColumnBindings", () => {
       initialRegistry: baseRegistry && { ...baseRegistry, sqlKey: WRAPPED_SQL },
     });
 
-    const wrappedIds = result.current?.columns.map((column) => {
-      return column.id;
-    });
+    const wrappedIds = result.current?.columns.map(prop("id"));
     expect(wrappedIds?.slice(0, 2)).toEqual([boroughId, casesId]);
   });
 
@@ -174,9 +171,7 @@ describe("useQueryResultColumnBindings", () => {
       }),
     });
     const baseRegistry = result.current?.registry;
-    const baseIds = (result.current?.columns ?? []).map((column) => {
-      return column.id;
-    });
+    const baseIds = (result.current?.columns ?? []).map(prop("id"));
 
     rerender({
       ..._optionsFromSql({

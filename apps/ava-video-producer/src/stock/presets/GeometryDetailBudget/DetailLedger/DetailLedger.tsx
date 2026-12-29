@@ -6,6 +6,7 @@ import { LedgerTolerance } from "./LedgerTolerance";
 import type { Input } from "../GeometryDetailBudget.schema";
 import type { DetailState } from "../getDetailStateFromInput";
 import type { ReactNode } from "react";
+import { valEq } from "@avandar/utils";
 
 type Props = {
   input: Input;
@@ -26,9 +27,7 @@ export function DetailLedger({
 }: Readonly<Props>): ReactNode {
   const [keptCount, removedCount] = (["kept", "removed"] as const).map(
     (wanted) => {
-      return vertexStates.filter((state) => {
-        return state === wanted;
-      }).length;
+      return vertexStates.filter(valEq(wanted)).length;
     },
   );
   const { keptIndices, removed } = makeDetailSimplificationFromInput(input);

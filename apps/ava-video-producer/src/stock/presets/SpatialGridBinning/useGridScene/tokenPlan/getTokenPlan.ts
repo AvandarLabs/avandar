@@ -8,6 +8,7 @@ import type { Input } from "../../SpatialGridBinning.schema";
 import type { TokenTrack } from "./clearanceHelpers";
 import type { TokenWay } from "./getTokenWays";
 import type { PlannedToken } from "./plannedTokenHelpers";
+import { prop } from "@avandar/utils";
 
 type Draft = {
   tracks: readonly TokenTrack[];
@@ -152,7 +153,5 @@ export function getTokenPlan({
       ? draft
       : other;
   }, undefined);
-  return best!.tracks.map(({ token }) => {
-    return token;
-  });
+  return best!.tracks.map(prop("token"));
 }

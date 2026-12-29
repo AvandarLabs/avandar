@@ -21,6 +21,7 @@ import type {
   StockPresetId,
   StockRequest,
 } from "../../stock/contracts/StockContract.types";
+import { prop, propEq } from "@avandar/utils";
 
 function _makeStockEvaluator(
   options: Readonly<{
@@ -178,9 +179,7 @@ test("overflow errors propose 2 to 3 smaller font sizes that preserve sibling ty
   assert.ok(
     sizeFixes.length >= 2,
     JSON.stringify(
-      fixes.map((fix) => {
-        return fix.title;
-      }),
+      fixes.map(prop("title")),
     ),
   );
   const applied = DraftThemeResolution.makeDraftThemeResultFromDraft({
@@ -322,9 +321,7 @@ test("stage-only font capability errors format plainly, highlight the linked fon
     merged: resolved.merged,
     theme: baseResult.theme,
   });
-  const arialRow = rows.find((row) => {
-    return row.path === "atomic.fontFamily.arial";
-  });
+  const arialRow = rows.find(propEq("path", "atomic.fontFamily.arial"));
   assert.ok(arialRow);
   const linkedIssue = findLinkedCapabilityIssueForRow({
     row: arialRow,

@@ -2,6 +2,7 @@ import { StatusBadge } from "@/components/caseStatuses/StatusBadge/StatusBadge";
 import { RecordStatusMenu } from "@/views/IndividualManagerApp/SingleIndividualView/RecordStatusControl/RecordStatusMenu";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   /** The case type's statuses, in position order. */
@@ -27,9 +28,7 @@ export function RecordStatusControl({
   isSaving = false,
   onChange,
 }: Readonly<Props>): ReactNode {
-  const currentStatus = statuses.find((status) => {
-    return status.id === currentStatusId;
-  });
+  const currentStatus = statuses.find(propEq("id", currentStatusId));
   if (!currentStatus) {
     return null;
   }

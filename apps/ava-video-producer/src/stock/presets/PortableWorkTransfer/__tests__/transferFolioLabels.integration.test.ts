@@ -14,6 +14,7 @@ import {
 } from "./transferStage";
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import type { InputName } from "./transferStage";
+import { propGt } from "@avandar/utils";
 
 type Scene = { name: InputName; themeName: string };
 
@@ -84,9 +85,7 @@ function _getTextsOnFolio(markup: string): string[] {
 function _getTextsCutByCoverEdge(markup: string): string[] {
   const coverEdge = getTransferFrameFromMarkup(markup).cover?.right ?? 0;
   return getCoverTextsFromMarkup(markup)
-    .filter(({ text }) => {
-      return text.right > coverEdge;
-    })
+    .filter(propGt("text.right", coverEdge))
     .map(({ text }) => {
       return _getNumberedLabel(text);
     });

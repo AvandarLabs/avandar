@@ -9,6 +9,7 @@ import { useCircleProgress } from "./useCircleProgress";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
+import { propGte, propEq } from "@avandar/utils";
 
 /** Explicit authored scene props. */
 export type Props = GraphicProps & { input: Input };
@@ -25,12 +26,8 @@ export function LocationUncertaintyBoundary({
   const { copy, districts, focusedLocationId } = input;
   const progress = useCircleProgress(frame);
   const assignments = getAssignmentsFromLocations(input);
-  const definite = assignments.filter(({ district }) => {
-    return district >= 0;
-  }).length;
-  const focusIndex = assignments.findIndex(({ id }) => {
-    return id === focusedLocationId;
-  });
+  const definite = assignments.filter(propGte("district", 0)).length;
+  const focusIndex = assignments.findIndex(propEq("id", focusedLocationId));
   const focus = assignments[focusIndex];
   const total = assignments.length;
   return (

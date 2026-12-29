@@ -6,6 +6,7 @@ import {
 } from "@sbfn/chat/PostChatMessages/parsing/__tests__/parseProposeCaseType.fixtures.ts";
 import { parseProposeCaseType } from "@sbfn/chat/PostChatMessages/parsing/parseProposeCaseType.ts";
 import { describe, expect, it } from "vitest";
+import { prop } from "@avandar/utils";
 
 const WORKFLOW = [
   {
@@ -91,9 +92,7 @@ describe("parseProposeCaseType statuses", () => {
     });
 
     expect(
-      parsed?.statuses?.map((status) => {
-        return status.color;
-      }),
+      parsed?.statuses?.map(prop("color")),
     ).toEqual(["#fab005", "#637c95", "#40c057"]);
   });
 

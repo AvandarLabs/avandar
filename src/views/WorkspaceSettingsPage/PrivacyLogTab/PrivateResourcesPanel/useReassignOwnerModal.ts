@@ -5,6 +5,7 @@ import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
+import { propNotEq } from "@avandar/utils";
 
 type OwnerOption = { value: string; label: string };
 
@@ -29,9 +30,7 @@ function _buildOwnerOptions({
   fromUserId: string;
 }>): OwnerOption[] {
   return members
-    .filter((member) => {
-      return member.userId !== fromUserId;
-    })
+    .filter(propNotEq("userId", fromUserId))
     .map((member) => {
       return {
         value: member.userId,

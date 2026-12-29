@@ -4,6 +4,7 @@ import {
 } from "../assembleLabels/assembleLabels";
 import { normalizeCellValue } from "../normalizeCellValue/normalizeCellValue";
 import type { BBox, PdfValueUnit, TextItem } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 /**
  * A text item that is entirely numeric, and so can head a quantity.
@@ -126,14 +127,10 @@ function _scaled({
 function _runBBox(run: readonly TextItem[]): BBox {
   return [
     Math.min(
-      ...run.map((item) => {
-        return item.x;
-      }),
+      ...run.map(prop("x")),
     ),
     Math.min(
-      ...run.map((item) => {
-        return item.y;
-      }),
+      ...run.map(prop("y")),
     ),
     Math.max(
       ...run.map((item) => {

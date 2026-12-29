@@ -6,6 +6,7 @@ import type {
   ReplyEnvelope,
   RequestEnvelope,
 } from "$/platform/ipc/envelopes.ts";
+import { valNotEq } from "@avandar/utils";
 
 type ChannelListener = {
   callback: (message: unknown) => void;
@@ -24,9 +25,7 @@ function _registerListener(options: {
   return () => {
     listeners.set(
       channel,
-      (listeners.get(channel) ?? []).filter((entry) => {
-        return entry !== listener;
-      }),
+      (listeners.get(channel) ?? []).filter(valNotEq(listener)),
     );
   };
 }

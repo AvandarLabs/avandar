@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -66,9 +66,7 @@ test("the shelf opens with all books in a lane of its own, and no count", () => 
       const where = `${themeName} ${input.books.length}`;
       assert.deepEqual(
         _listBooks(markup),
-        input.readingGroups.map(({ bookId }) => {
-          return bookId;
-        }),
+        input.readingGroups.map(prop("bookId")),
         where,
       );
       const shelf = getMarkedInk({ markup, name: "data-reading-shelf" });
@@ -270,9 +268,7 @@ test("one page turns at each table, and its passage comes with it", () => {
   timingThemes.forEach((themeName) => {
     [usual, frontFour, sideFour, changed].forEach((input) => {
       const { turn, turned } = getTableFrames({ input, index: 0 });
-      const passages = input.books.map(({ pageLabel }) => {
-        return pageLabel;
-      });
+      const passages = input.books.map(prop("pageLabel"));
       const where = `${themeName} ${input.startingShelf}`;
       const readPages = (frame: number) => {
         return _listNamedGroups({

@@ -2,6 +2,7 @@ import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLa
 import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Database, Json } from "$/types/database.types";
+import { prop } from "@avandar/utils";
 
 /** How many datasets the measurement seeds. */
 export const MEASUREMENT_DATASET_COUNT = 100;
@@ -319,9 +320,7 @@ export function buildMeasurementSaveParams(
     };
   });
   const layouts = MEASUREMENT_LAYOUTS.map((layout, index) => {
-    const columnNames = layout.columns.map((column) => {
-      return column.name;
-    });
+    const columnNames = layout.columns.map(prop("name"));
     return {
       id: options.makeId(),
       key: layout.key,

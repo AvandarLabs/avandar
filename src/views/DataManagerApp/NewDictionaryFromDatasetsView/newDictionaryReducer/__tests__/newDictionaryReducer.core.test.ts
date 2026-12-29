@@ -15,6 +15,7 @@ import {
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ProposalReadId } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
+import { prop } from "@avandar/utils";
 
 const DATASET_ID = REDUCER_TEST_DATASET_ID;
 const READ_ID = REDUCER_TEST_READ_ID;
@@ -153,18 +154,14 @@ describe("newDictionaryReducer", () => {
       isIncluded: false,
     });
     expect(
-      leftOut.proposal?.entries.map((entry) => {
-        return entry.isIncluded;
-      }),
+      leftOut.proposal?.entries.map(prop("isIncluded")),
     ).toEqual([false, false]);
     const included = newDictionaryReducer(leftOut, {
       type: "set_all_entries_included",
       isIncluded: true,
     });
     expect(
-      included.proposal?.entries.map((entry) => {
-        return entry.isIncluded;
-      }),
+      included.proposal?.entries.map(prop("isIncluded")),
     ).toEqual([true, true]);
   });
 

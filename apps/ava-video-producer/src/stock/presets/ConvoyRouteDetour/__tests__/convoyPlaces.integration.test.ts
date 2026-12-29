@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
@@ -51,9 +51,7 @@ test("pins and legend count the places in the order of the journey", () => {
         .sort((first, second) => {
           return first.x - second.x;
         })
-        .map(({ text }) => {
-          return text;
-        });
+        .map(prop("text"));
     };
     assert.deepEqual(getAt(95), [
       "1",

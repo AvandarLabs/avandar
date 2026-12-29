@@ -9,6 +9,7 @@ import type { getShadeLayoutFromInput } from "../getShadeLayoutFromInput";
 import type { Input } from "../StreetShadeInstallation.schema";
 import type { ShadeAmount } from "./ShadeAmountRow";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Layout = ReturnType<typeof getShadeLayoutFromInput>;
 type Props = { input: Input; frame: number; layout: Layout };
@@ -56,9 +57,7 @@ export function ShadeAmounts({
   const lines = _getLines({ input, layout });
   const rooms = useLabelStacks(
     lines.map(({ amounts, ...place }) => {
-      const texts = amounts.map(({ text }) => {
-        return text;
-      });
+      const texts = amounts.map(prop("text"));
       return { ...place, rows: [texts] };
     }),
   );

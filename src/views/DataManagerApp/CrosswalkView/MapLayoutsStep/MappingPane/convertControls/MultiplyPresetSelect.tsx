@@ -7,6 +7,7 @@ import {
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { MultiplyPresetKey } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertDefaults/convertDefaults";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 const OWN_VALUE = "own";
 
@@ -39,9 +40,7 @@ export function MultiplyPresetSelect(props: Readonly<Props>): ReactNode {
         { value: OWN_VALUE, label: t`Another number` },
       ]}
       onChange={(value) => {
-        const chosen = MULTIPLY_PRESETS.find((item) => {
-          return item.key === value;
-        });
+        const chosen = MULTIPLY_PRESETS.find(propEq("key", value));
         props.onChooseOwn(chosen === undefined);
         if (chosen) {
           props.onChange({ kind: "multiply", factor: chosen.factor });

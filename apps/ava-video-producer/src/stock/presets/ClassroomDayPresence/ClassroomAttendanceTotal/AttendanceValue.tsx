@@ -5,6 +5,7 @@ import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ClassroomDayPresence.schema";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = { state: string; x: number; value: number; input: Input };
 
@@ -25,9 +26,7 @@ function _getDayTotals({
     const total =
       state === "roster"
         ? count
-        : day.records.filter((record) => {
-            return record.state === state;
-          }).length;
+        : day.records.filter(propEq("state", state)).length;
     return _formatTotal({ total, state, count });
   });
 }

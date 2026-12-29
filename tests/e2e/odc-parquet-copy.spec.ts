@@ -9,6 +9,7 @@ import { refreshCatalogFacetCounts } from "./helpers/refreshCatalogFacetCounts";
 import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import type { Page } from "@playwright/test";
+import { prop } from "@avandar/utils";
 
 type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
 
@@ -115,9 +116,7 @@ async function _deleteDatasetsAddedFromListings(
     .delete()
     .in(
       "id",
-      sources.map((source) => {
-        return source.dataset_id;
-      }),
+      sources.map(prop("dataset_id")),
     );
   if (datasetsError) {
     throw new Error(`e2e dataset delete: ${datasetsError.message}`);
@@ -141,9 +140,7 @@ async function _deleteFixtures(admin: AdminClient): Promise<void> {
   if (listings.length === 0) {
     return;
   }
-  const listingIds = listings.map((listing) => {
-    return listing.id;
-  });
+  const listingIds = listings.map(prop("id"));
   await _deleteDatasetsAddedFromListings({ admin, listingIds });
   for (const listing of listings) {
     if (listing.parquet_cache_folder_path !== null) {

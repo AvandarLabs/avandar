@@ -25,6 +25,7 @@ import {
   revenueStage,
 } from "./revenueStage";
 import type { Input } from "../TermLimitedRevenueShare.schema";
+import { propEq, prop, valEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = revenueStage;
 const {
@@ -114,9 +115,7 @@ test("the sign stands over the part it ends, and touches nothing", () => {
           input,
           themeName,
           index: 0,
-        }).find(({ portion }) => {
-          return portion === 1;
-        })!;
+        }).find(propEq("portion", 1))!;
         const middle = (shared.left + shared.right) / 2;
         const center = (sign.left + sign.right) / 2;
         assert.ok(Math.abs(center - middle) < 2, where);
@@ -152,9 +151,7 @@ test("each bar has its own zero and maximum under it", () => {
           );
         });
         assert.deepEqual(
-          under.map(({ label }) => {
-            return label;
-          }),
+          under.map(prop("label")),
           ["0", "100"],
           `${themeName} ${arrangementLayout}`,
         );
@@ -186,9 +183,7 @@ test("a zero is written like every other amount, and has no mark", () => {
       });
       const parts = listFilledParts({ ...shot, index: 1 });
       assert.deepEqual(
-        parts.map(({ portion }) => {
-          return portion;
-        }),
+        parts.map(prop("portion")),
         [0, 2],
       );
     });
@@ -260,9 +255,7 @@ test("words keep the size of the theme where they have room", () => {
     assert.equal(Math.min(...sizes), 12);
     assert.equal(Math.max(...sizes), 18);
     // Two names, the unit, the receipts and the words of the sign.
-    const usualSizes = sizes.filter((size) => {
-      return size === 14;
-    });
+    const usualSizes = sizes.filter(valEq(14));
     assert.ok(usualSizes.length === 5, String(usualSizes.length));
   });
 });

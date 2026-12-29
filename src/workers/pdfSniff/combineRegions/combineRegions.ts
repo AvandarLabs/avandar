@@ -5,6 +5,7 @@ import type {
   ExtractedTable,
   PdfCellFlag,
 } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 /** Public type for combined table. */
 export type CombinedTable = {
@@ -149,9 +150,7 @@ function _flaggedRows(flags: readonly PdfCellFlag[]): Set<number> {
         // not mark some row as needing review.
         return flag.rowIndex >= 0;
       })
-      .map((flag) => {
-        return flag.rowIndex;
-      }),
+      .map(prop("rowIndex")),
   );
 }
 

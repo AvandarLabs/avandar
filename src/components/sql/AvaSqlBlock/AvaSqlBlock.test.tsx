@@ -4,6 +4,7 @@ import { render, screen } from "@/test-utils";
 import { AvaSqlBlock } from "./AvaSqlBlock";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { SqlDisplayCatalog } from "@/components/sql/sql-helpers/sqlDisplay.types";
+import { prop } from "@avandar/utils";
 
 const DATASET_ID = "00000000-0000-4000-8000-000000000001" as DatasetId;
 
@@ -39,9 +40,7 @@ describe("AvaSqlBlock readOnly", () => {
     expect(datasetPills.length).toBe(1);
     expect(datasetPills[0]!.textContent).toBe("Cases");
     expect(columnPills.length).toBeGreaterThanOrEqual(2);
-    const labels = Array.from(columnPills).map((p) => {
-      return p.textContent;
-    });
+    const labels = Array.from(columnPills).map(prop("textContent"));
     expect(labels).toEqual(expect.arrayContaining(["Admin2", "count"]));
   });
 

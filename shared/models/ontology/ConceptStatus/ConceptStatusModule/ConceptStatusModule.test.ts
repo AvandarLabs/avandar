@@ -4,6 +4,7 @@ import { uuid } from "$/lib/uuid.ts";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus.ts";
 import type { Concept } from "$/models/ontology/Concept/Concept.ts";
 import type { Workspace } from "$/models/Workspace/Workspace.ts";
+import { prop } from "@avandar/utils";
 
 const CONCEPT_ID = uuid<Concept.Id>();
 const WORKSPACE_ID = uuid<Workspace.Id>();
@@ -47,9 +48,7 @@ describe("ConceptStatus.getNextFreeColor", () => {
   });
 
   it("wraps around the palette once every color is used", () => {
-    const allColors = ConceptStatus.PALETTE.map((entry) => {
-      return entry.hex;
-    });
+    const allColors = ConceptStatus.PALETTE.map(prop("hex"));
 
     expect(ConceptStatus.getNextFreeColor(allColors)).toBe("#637c95");
   });
@@ -74,9 +73,7 @@ describe("ConceptStatus.sortByPosition", () => {
     ]);
 
     expect(
-      sorted.map((status) => {
-        return status.name;
-      }),
+      sorted.map(prop("name")),
     ).toEqual(["Z", "A", "B"]);
   });
 });

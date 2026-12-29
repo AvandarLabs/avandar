@@ -15,6 +15,7 @@ import {
   type InputName,
 } from "./foundationStage";
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { propGt, prop } from "@avandar/utils";
 
 /** Half of the outline a card has under a theme. */
 function _getBorder(themeName: string): number {
@@ -112,15 +113,11 @@ testUnderEveryTheme("both cards are whole at f44", (themeName) => {
   cards.forEach((card, index) => {
     assert.ok(
       card.length > 0 &&
-        card.every(({ opacity }) => {
-          return opacity > 0.999;
-        }),
+        card.every(propGt("opacity", 0.999)),
       `card ${index}`,
     );
   });
-  const labels = texts.map(({ label }) => {
-    return label;
-  });
+  const labels = texts.map(prop("label"));
   INPUTS.default.approaches.forEach(({ label, distinction }) => {
     assert.ok(labels.includes(label) && labels.includes(distinction), label);
   });

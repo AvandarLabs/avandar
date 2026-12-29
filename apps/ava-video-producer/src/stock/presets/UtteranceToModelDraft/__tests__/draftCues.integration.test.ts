@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, propGt } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { METADATA } from "../UtteranceToModelDraft.metadata";
@@ -180,15 +180,11 @@ test("the reviewer, the note and the state stand whole at f131 and not before", 
           getMarkedInk({ ...shot, name: "data-acceptance" }),
           [],
         );
-        const low = getTexts(shot).filter(({ top }) => {
-          return top > 495;
-        });
+        const low = getTexts(shot).filter(propGt("top", 495));
         assert.deepEqual(low, [], `${where} f${frame}`);
       });
       const shot = { frame: 131, input, themeName };
-      const low = getTexts(shot).filter(({ top }) => {
-        return top > 495;
-      });
+      const low = getTexts(shot).filter(propGt("top", 495));
       assert.deepEqual(
         low.map(prop("label")),
         [

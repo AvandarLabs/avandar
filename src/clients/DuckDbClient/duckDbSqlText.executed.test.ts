@@ -8,6 +8,7 @@ import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DuckDbLoadParquetOptions } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DuckDBConnection } from "@duckdb/node-api";
+import { prop } from "@avandar/utils";
 
 /** Stored rows, as a dataset's Parquet file holds them. */
 const RAW_ROWS_SQL = `CREATE TABLE raw AS SELECT * FROM (VALUES
@@ -176,9 +177,7 @@ describe("getParquetProjectionClauses, executed", () => {
     );
 
     expect(
-      rows.map((row) => {
-        return row.sex;
-      }),
+      rows.map(prop("sex")),
     ).toEqual([1n, 2n, 1n, null, null, 9n, 2n]);
   });
 
@@ -206,9 +205,7 @@ describe("getParquetProjectionClauses, executed", () => {
     );
 
     expect(
-      rows.map((row) => {
-        return row.code_text;
-      }),
+      rows.map(prop("code_text")),
     ).toEqual(["Male", "Female", "Unknown", null, null, "Male", "Female"]);
   });
 
@@ -273,9 +270,7 @@ describe("getParquetProjectionClauses, executed", () => {
     );
 
     expect(
-      rows.map((row) => {
-        return row.hostile;
-      }),
+      rows.map(prop("hostile")),
     ).toEqual([...HOSTILE_LABELS, "7"]);
   });
 });

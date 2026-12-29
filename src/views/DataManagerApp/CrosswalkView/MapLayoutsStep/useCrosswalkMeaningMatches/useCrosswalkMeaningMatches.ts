@@ -27,6 +27,7 @@ import type {
   RequestSuggestionReply,
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
 import type { MeaningMatchStatus } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useMeaningMatches";
+import { prop } from "@avandar/utils";
 
 /**
  * Where the search for the selected layout stands. `not_sent` is a search
@@ -102,9 +103,7 @@ async function _requestMatches({
   if (reply === undefined) {
     return { wasSent: false, matches: [] };
   }
-  const names = request.request.columns.map((column) => {
-    return column.name;
-  });
+  const names = request.request.columns.map(prop("name"));
   const matches = parseDictionaryMeaningMatches(reply, names) ?? [];
   return {
     wasSent: true,

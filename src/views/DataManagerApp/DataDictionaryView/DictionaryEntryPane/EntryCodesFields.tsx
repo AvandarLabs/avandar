@@ -6,6 +6,7 @@ import { OtherCodeListsSelect } from "@/views/DataManagerApp/DataDictionaryView/
 import { PrimaryCodeListSelect } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/PrimaryCodeListSelect";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   draft: DataDictionary.Draft;
@@ -23,9 +24,7 @@ type Props = {
 export function EntryCodesFields(props: Readonly<Props>): ReactNode {
   const { draft, entry, canEdit, onDraftChange, onOpenCodeList } = props;
   const primaryId = DataDictionary.getPrimaryCodeListId(entry);
-  const primaryList = draft.codeLists.find((list) => {
-    return list.id === primaryId;
-  });
+  const primaryList = draft.codeLists.find(propEq("id", primaryId));
   const listName = primaryList?.name;
 
   return (

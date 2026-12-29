@@ -6,6 +6,7 @@ import { exerciseBatch01Paint as _exercise } from "./batch01Paint.fixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
+import { propEq } from "@avandar/utils";
 
 function _graphicPatch(graphic: Record<string, unknown>): VideoThemePatch {
   return { other: { video: { semantic: { text: { graphic } } } } };
@@ -166,9 +167,7 @@ MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
         179,
       );
       assert.ok(
-        result.report.issues.some(({ reason }) => {
-          return reason === "unsupported-geometry";
-        }),
+        result.report.issues.some(propEq("reason", "unsupported-geometry")),
       );
       assert.throws(result.draw, /unsupported-geometry/);
     },
@@ -177,9 +176,7 @@ MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
 
 test("changed Scan Lines paints only its authored slots in order with stable first and last rows", () => {
   const preset = "scan-lines";
-  const changed = stockContracts[preset].fixtures.find(({ id }) => {
-    return id === "changed";
-  });
+  const changed = stockContracts[preset].fixtures.find(propEq("id", "changed"));
   assert.ok(changed);
   const request = { preset, input: changed.input } as const;
   const fieldIds = changed.input.fields.map((_, index) => {

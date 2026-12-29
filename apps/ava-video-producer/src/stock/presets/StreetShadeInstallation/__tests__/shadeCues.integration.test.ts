@@ -10,14 +10,13 @@ import {
   shadeStage,
   type Shot,
 } from "./shadeStage";
+import { prop, valEq } from "@avandar/utils";
 
 const { timingThemes } = shadeStage;
 
 /** The words of a frame. */
 function _listWords(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(drawShade(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(drawShade(shot)).map(prop("label"));
 }
 
 /** The amounts and signs of a frame in reading order. */
@@ -29,9 +28,7 @@ function _listFigures(shot: Readonly<Shot>): string {
     .sort((first, second) => {
       return first.top - second.top || first.left - second.left;
     })
-    .map(({ label }) => {
-      return label;
-    })
+    .map(prop("label"))
     .join(" ");
 }
 
@@ -46,9 +43,7 @@ function _getStripWidths(shot: Readonly<Shot>): number[] {
     .sort((first, second) => {
       return first.index - second.index;
     })
-    .map(({ width }) => {
-      return width;
-    });
+    .map(prop("width"));
 }
 
 test("amounts wait for the last strip, and the total for the amounts", () => {
@@ -114,9 +109,7 @@ test("a sum of decimal amounts has no digits that nobody wrote", () => {
 test("each site says how large it is from the start", () => {
   timingThemes.forEach((themeName) => {
     const words = _listWords({ frame: 12, themeName });
-    const sizes = words.filter((label) => {
-      return label === "100 m2";
-    });
+    const sizes = words.filter(valEq("100 m2"));
     assert.equal(sizes.length, 2, themeName);
     assert.ok(words.includes("One authored sun position"), themeName);
   });
@@ -160,17 +153,13 @@ test("the stage word and the installations come with f30", () => {
   const { copy, installations } = SHADE_INPUTS.default;
   const named = [
     copy.proposal,
-    ...installations.map(({ label }) => {
-      return label;
-    }),
+    ...installations.map(prop("label")),
   ];
   timingThemes.forEach((themeName) => {
     const count = (frame: number) => {
       const words = _listWords({ frame, themeName });
       return named.map((text) => {
-        return words.filter((label) => {
-          return label === text;
-        }).length;
+        return words.filter(valEq(text)).length;
       });
     };
     assert.deepEqual(count(29.75), [0, 0, 0], themeName);

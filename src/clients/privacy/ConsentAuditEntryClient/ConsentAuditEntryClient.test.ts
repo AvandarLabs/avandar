@@ -4,6 +4,7 @@ import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { ConsentAuditEntryParsers } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntryParsers";
 import { ConsentAuditEntryClient } from "./ConsentAuditEntryClient";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
+import { prop } from "@avandar/utils";
 
 const NOW = new Date("2026-07-27T12:00:00.000Z").getTime();
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
@@ -157,9 +158,7 @@ describe("ConsentAuditEntryClient", () => {
     ]);
 
     expect(
-      (await ConsentAuditEntryClient.listConsentLog()).map((entry) => {
-        return entry.timestamp;
-      }),
+      (await ConsentAuditEntryClient.listConsentLog()).map(prop("timestamp")),
     ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
     expect(parserSpy).toHaveBeenCalledTimes(3);
   });

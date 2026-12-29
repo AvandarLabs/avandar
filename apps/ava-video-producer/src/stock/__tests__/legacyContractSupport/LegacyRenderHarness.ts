@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { stockRenderers } from "../../registry/stockRenderers/stockRenderers";
 import type { LEGACY_IDS } from "../../../../tests/fixtures/legacyStockIds";
+import { valNotEq } from "@avandar/utils";
 
 const BASELINE: {
   records: Array<{
@@ -30,9 +31,7 @@ const _normalizeSvgIds = (markup: string): string => {
     .replace(/<([a-zA-Z]+)((?:\s+[^\s=>]+="[^"]*")*)\s*(\/?)>/g, (...match) => {
       const [, tag, attributes, selfClosing] = match as string[];
       const sorted = (attributes.match(/[^\s=>]+="[^"]*"/g) ?? [])
-        .filter((attribute) => {
-          return attribute !== 'stroke-width="1"';
-        })
+        .filter(valNotEq('stroke-width="1"'))
         .sort();
       return `<${[tag, ...sorted].join(" ")}${selfClosing}>`;
     });

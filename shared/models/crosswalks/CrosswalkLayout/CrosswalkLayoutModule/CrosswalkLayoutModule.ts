@@ -5,6 +5,7 @@ import type {
   CrosswalkLayoutGroup,
   CrosswalkLayoutId,
 } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout.types.ts";
+import { prop } from "@avandar/utils";
 
 /** Separates column names in a layout key; no column name contains it. */
 const KEY_SEPARATOR = "\u001f";
@@ -59,9 +60,7 @@ function _compareDatasets(
 }
 
 function _getColumnNames(dataset: Readonly<CrosswalkLayoutDataset>): string[] {
-  return dataset.columns.map((column) => {
-    return column.name;
-  });
+  return dataset.columns.map(prop("name"));
 }
 
 /** A group of datasets sorted by name, named after its first dataset. */
@@ -79,9 +78,7 @@ function _toGroup({
     key,
     signature: buildSignature(columnNames),
     columnNames,
-    datasetIds: sortedDatasets.map((dataset) => {
-      return dataset.id;
-    }),
+    datasetIds: sortedDatasets.map(prop("id")),
   };
 }
 
@@ -113,9 +110,7 @@ function groupDatasetsByLayout(
         _compareCodePoints(rankA.group.key, rankB.group.key)
       );
     })
-    .map((rank) => {
-      return rank.group;
-    });
+    .map(prop("group"));
 }
 
 type NameScorer = ReturnType<typeof ColumnProfile.createNameScorer>;

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { splitSqlStatements } from "./splitSqlStatements";
+import { prop } from "@avandar/utils";
 
 /**
  * The splitter is the single parse both `db` tooling paths depend on: the
@@ -27,9 +28,7 @@ describe("splitSqlStatements", () => {
       "grant select on table public.t to authenticated;\nrevoke insert on table public.t from anon;\n",
     );
     expect(
-      statements.map((statement) => {
-        return statement.body;
-      }),
+      statements.map(prop("body")),
     ).toEqual([
       "grant select on table public.t to authenticated",
       "revoke insert on table public.t from anon",
@@ -48,9 +47,7 @@ describe("splitSqlStatements", () => {
       "select 'a;b';\n-- a comment; with a semicolon\n/* another; one */\nselect 2;\n",
     );
     expect(
-      statements.map((statement) => {
-        return statement.body;
-      }),
+      statements.map(prop("body")),
     ).toEqual(["select 'a;b'", "select 2"]);
   });
 
@@ -61,9 +58,7 @@ describe("splitSqlStatements", () => {
   it("treats an apostrophe inside a double-quoted identifier as text", () => {
     const sql =
       'create policy "Owner\'s rows" on public.t for select using (true);\ngrant select on table public.t to authenticated;\n';
-    const bodies = splitSqlStatements(sql).map((statement) => {
-      return statement.body;
-    });
+    const bodies = splitSqlStatements(sql).map(prop("body"));
     expect(bodies).toEqual([
       'create policy "Owner\'s rows" on public.t for select using (true)',
       "grant select on table public.t to authenticated",

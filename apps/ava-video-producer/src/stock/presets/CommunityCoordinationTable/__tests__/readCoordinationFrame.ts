@@ -7,6 +7,7 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getSegmentsFromPath } from "../../PrivateCaseConversation/__tests__/getSegmentsFromPath";
 import type { Input } from "../CommunityCoordinationTable.schema";
+import { propEq } from "@avandar/utils";
 
 /** A point on the 960 by 600 stage. */
 export type Point = { x: number; y: number };
@@ -57,9 +58,7 @@ export function getSlot({
   placeId,
   index,
 }: Readonly<{ input: Input; placeId: string; index: number }>): Point {
-  const place = input.places.find(({ id }) => {
-    return id === placeId;
-  });
+  const place = input.places.find(propEq("id", placeId));
   assert.ok(place);
   return {
     x: 340 + place.x * 270 + (index % 2 === 0 ? -8.5 : 8.5),

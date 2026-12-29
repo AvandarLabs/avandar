@@ -2,6 +2,7 @@ import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/Crossw
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
+import { prop } from "@avandar/utils";
 
 /** Where one row of the exported mapping stands. */
 export type MappingCsvStatus =
@@ -130,9 +131,7 @@ function _getLayoutRows(
     return [];
   }
   const layoutName = options.nameLayout(
-    datasets.map((dataset) => {
-      return dataset.id;
-    }),
+    datasets.map(prop("id")),
   );
   return datasets.flatMap((dataset) => {
     return draft.columns.map((column) => {

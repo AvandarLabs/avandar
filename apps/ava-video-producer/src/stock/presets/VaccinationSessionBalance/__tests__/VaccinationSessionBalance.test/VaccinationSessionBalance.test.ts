@@ -25,6 +25,7 @@ import { getTotalFontSizes } from "./getTotalFontSizes";
 import { mountSessionInDom } from "./mountSessionInDom";
 import { SessionRouteAssertions } from "./SessionRouteAssertions";
 import { sessionRouteInputs } from "./sessionRouteInputs";
+import { propNotEq } from "@avandar/utils";
 
 test("default vaccination hold frame retains authored dose and recipient counts", () => {
   const markup = _render({ frame: 150 });
@@ -222,9 +223,7 @@ test("recipients follow the theme's list stagger and are still ready in time", (
 });
 
 test("totals keep every size of the type scale that fits", () => {
-  SESSIONS.filter(({ name }) => {
-    return name !== "dense";
-  }).forEach((session) => {
+  SESSIONS.filter(propNotEq("name", "dense")).forEach((session) => {
     const { showEquation, showPeopleTotal } = session.input;
     const totals = [showEquation, showPeopleTotal].filter(Boolean);
     [8, 36, 40, 45].forEach((size) => {
@@ -363,9 +362,7 @@ test("settled labels are never covered, crossed or overprinted", () => {
   SESSIONS.forEach(SessionRouteAssertions.assertLabelsLegible);
   ["figtree-studio", "inter-studio"].forEach((themeId) => {
     // The studio fonts have no glyphs for the dense fixture's characters.
-    SESSIONS.filter(({ name }) => {
-      return name !== "dense";
-    }).forEach((session) => {
+    SESSIONS.filter(propNotEq("name", "dense")).forEach((session) => {
       SessionRouteAssertions.assertLabelsLegible({ ...session, themeId });
     });
   });

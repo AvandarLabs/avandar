@@ -56,9 +56,7 @@ export function getTextOpacity({
 }: Readonly<Shot<Input> & Readonly<{ text: string }>>): number {
   const drawn = getDrawnStockPaintFromMarkup(
     leakStage.drawShot(shot),
-  ).texts.filter(({ label }) => {
-    return label === text;
-  });
+  ).texts.filter(propEq("label", text));
   return Math.max(
     0,
     ...drawn.map(({ lines }) => {

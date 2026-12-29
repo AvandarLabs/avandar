@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildSqlDisplaySegments } from "@/components/sql/sql-helpers/buildSqlDisplaySegments/buildSqlDisplaySegments";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { SqlDisplayCatalog } from "@/components/sql/sql-helpers/sqlDisplay.types";
+import { prop, propEq } from "@avandar/utils";
 
 const DS_ID = "00000000-0000-4000-8000-000000000001" as DatasetId;
 
@@ -18,9 +19,7 @@ const catalog: SqlDisplayCatalog = {
 function segmentKinds(
   segments: ReturnType<typeof buildSqlDisplaySegments>,
 ): string[] {
-  return segments.map((s) => {
-    return s.kind;
-  });
+  return segments.map(prop("kind"));
 }
 
 describe("buildSqlDisplaySegments", () => {
@@ -33,9 +32,7 @@ describe("buildSqlDisplaySegments", () => {
   it("labels a quoted dataset id with the dataset name", () => {
     const sql = `SELECT * FROM "${DS_ID}" LIMIT 10`;
     const segments = buildSqlDisplaySegments({ sql, catalog });
-    const dataset = segments.find((s) => {
-      return s.kind === "dataset";
-    });
+    const dataset = segments.find(propEq("kind", "dataset"));
     expect(dataset).toMatchObject({
       kind: "dataset",
       datasetId: DS_ID,
@@ -50,9 +47,7 @@ describe("buildSqlDisplaySegments", () => {
       `SELECT "Admin2", SUM("daily_new_cases")::DOUBLE AS total ` +
       `FROM "${DS_ID}" GROUP BY "Admin2"`;
     const segments = buildSqlDisplaySegments({ sql, catalog });
-    const columns = segments.filter((s) => {
-      return s.kind === "column";
-    });
+    const columns = segments.filter(propEq("kind", "column"));
     expect(columns.length).toBeGreaterThanOrEqual(2);
     expect(
       columns.some((c) => {

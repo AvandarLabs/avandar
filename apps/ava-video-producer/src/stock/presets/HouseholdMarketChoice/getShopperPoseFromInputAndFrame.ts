@@ -6,6 +6,7 @@ import {
   type getMarketPicks,
 } from "./marketScheduleHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { propGte, propLte } from "@avandar/utils";
 
 type Pick = ReturnType<typeof getMarketPicks>[number];
 type Point = { x: number; y: number };
@@ -47,9 +48,7 @@ function _getBody({
   picks,
   payment,
 }: Readonly<PoseOptions>): Point {
-  const nextPick = picks.find(({ dock }) => {
-    return frame <= dock;
-  });
+  const nextPick = picks.find(propGte("dock", frame));
   const lastPick = picks[(nextPick?.ordinal ?? picks.length) - 1];
   const to = nextPick ? _getShoulder({ frame, motion, pick: nextPick }) : TILL;
   if (!lastPick) {
@@ -126,9 +125,7 @@ export function getShopperPoseFromInputAndFrame({
 }: Readonly<PoseOptions>): Point & { handX: number; handY: number } {
   const pick =
     picks
-      .filter((entry) => {
-        return entry.reach <= frame;
-      })
+      .filter(propLte("reach", frame))
       .at(-1) ?? picks[0];
   const product = getMarketProductPositionFromInputAndFrame({
     motion,

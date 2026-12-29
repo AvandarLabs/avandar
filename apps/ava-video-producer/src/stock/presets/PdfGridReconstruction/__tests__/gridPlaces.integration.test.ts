@@ -16,6 +16,7 @@ import {
   GRID_NAMES,
   gridStage,
 } from "./gridStage";
+import { valNotEq } from "@avandar/utils";
 
 const { drawShot, getMarkedInk, getTheme, paintThemes } = gridStage;
 /** The marks that stand for blanks belong to the words over them. */
@@ -128,9 +129,7 @@ test("every word is readable in any theme", () => {
 });
 
 test("the evidence can be seen, and steps back behind the table", () => {
-  INK_THEMES.filter((themeName) => {
-    return themeName !== "clear-colors";
-  }).forEach((themeName) => {
+  INK_THEMES.filter(valNotEq("clear-colors")).forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     (["default", "changed", "whitespace"] as const).forEach((name) => {
       const getStrongest = ({

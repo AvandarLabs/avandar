@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propGt } from "@avandar/utils";
 
 /**
  * Asserts opaque material bands remain disjoint and visible across
@@ -22,9 +23,7 @@ export function assertOpaqueMaterialBandsRemainBands(
     ) < 1e-9,
   );
   bands
-    .filter((band) => {
-      return band.w > 0;
-    })
+    .filter(propGt("w", 0))
     .forEach((a, index, nonempty) => {
       assert.ok(
         a.x >= 48 && a.x + a.w <= 928 && a.y >= 250 && a.y + a.h <= 410,

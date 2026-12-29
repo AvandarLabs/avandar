@@ -14,6 +14,7 @@ import {
   suppressionStage,
 } from "./suppressionStage";
 import type { Input } from "../MinimumCountMapSuppression.schema";
+import { prop, propEq } from "@avandar/utils";
 
 const { draw, getTheme, timingThemes } = suppressionStage;
 
@@ -27,9 +28,7 @@ function _draw({
 }
 
 function _getTexts(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 /** How far each gate is shut, from 0 to 1, where rects can be read. */
@@ -187,9 +186,7 @@ test("only released counts travel, straight from their gate", () => {
       );
       // The zero is part of its cell from the first frame on.
       const zeros = getWordsFromMarkup(getPublicMarkup(markup)).filter(
-        ({ label }) => {
-          return label === "0";
-        },
+        propEq("label", "0"),
       );
       assert.equal(zeros.length, 1, where);
       assert.ok(isInside(zeros[0], getCard({ index: 2, isPublic: true })));

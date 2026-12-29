@@ -7,6 +7,7 @@ import type {
   ListingDownloadColumn,
   ListingDownloadScript,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 
 /** Socrata's row id, which every dataset has and pages are ordered by. */
 const ROW_ID_COLUMN = ":id";
@@ -90,9 +91,7 @@ function _buildPageUrl(options: {
   pageRows: number;
   afterCursor: string | undefined;
 }): string {
-  const columnNames = options.columns.map((column) => {
-    return column.name;
-  });
+  const columnNames = options.columns.map(prop("name"));
   const query = [
     ["$select", [ROW_ID_COLUMN, ...columnNames].join(",")],
     ["$order", ROW_ID_COLUMN],

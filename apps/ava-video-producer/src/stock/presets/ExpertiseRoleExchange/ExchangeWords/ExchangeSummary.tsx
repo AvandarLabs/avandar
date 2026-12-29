@@ -6,6 +6,7 @@ import { ClosingLabel } from "./ClosingLabel";
 import type { Input } from "../ExpertiseRoleExchange.schema";
 import type { ExchangeScene } from "../useExchangeScene";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = Pick<ExchangeScene, "expertIndices"> & {
   input: Input;
@@ -92,9 +93,7 @@ export function ExchangeSummary({
   const rows = _getRows({ expertIndices, input });
   const type = useRoomyType({
     step: "xs",
-    rooms: rows.flatMap(({ cells }) => {
-      return cells;
-    }),
+    rooms: rows.flatMap(prop("cells")),
   });
   return (
     <CueFadeIn frame={frame} cue={SUMMARY_CUE} last={LAST} step="reveal">

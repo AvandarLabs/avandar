@@ -20,6 +20,7 @@ import type {
   Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { DrawnPart } from "./materialStage";
+import { prop } from "@avandar/utils";
 
 type Sweep = { input: keyof typeof MATERIAL_INPUTS; themeName: string };
 
@@ -134,9 +135,7 @@ test("every part is moved once it has its turn, and only then", () => {
       });
     assert.deepEqual(
       order,
-      states[0].parts.map(({ index }) => {
-        return index;
-      }),
+      states[0].parts.map(prop("index")),
       `${themeName} ${input}`,
     );
   });

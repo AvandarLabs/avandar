@@ -5,6 +5,7 @@ import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { createPublicMapConfigFromMapConfig } from "@/clients/maps/MapSnapshot/createPublicMapConfigFromMapConfig/createPublicMapConfigFromMapConfig";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
+import { prop } from "@avandar/utils";
 
 function _createConfig(layers: readonly MapLayer.T[]): AvaMapConfig.T {
   return layers.reduce((config, layer) => {
@@ -41,9 +42,7 @@ describe("createPublicMapConfigFromMapConfig", () => {
     });
 
     expect(
-      publicConfig.layers.map((layer) => {
-        return layer.id;
-      }),
+      publicConfig.layers.map(prop("id")),
     ).toEqual([published.id]);
   });
 

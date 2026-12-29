@@ -1,4 +1,4 @@
-import { omit } from "@avandar/utils";
+import { omit, propEq, propNotEq } from "@avandar/utils";
 import type {
   ChatCaseBucketGrain,
   ChatCaseValueShape,
@@ -53,9 +53,7 @@ export function isKeyOrLabelColumn(
 ): boolean {
   return (
     draft.labelColumnId === columnId ||
-    draft.sourceDatasets.some((sourceDataset) => {
-      return sourceDataset.primaryKeyColumnId === columnId;
-    })
+    draft.sourceDatasets.some(propEq("primaryKeyColumnId", columnId))
   );
 }
 
@@ -97,9 +95,7 @@ function _hasSourceDataset({
   draft: ChatProposedCaseType;
   datasetId: string;
 }): boolean {
-  return draft.sourceDatasets.some((sourceDataset) => {
-    return sourceDataset.datasetId === datasetId;
-  });
+  return draft.sourceDatasets.some(propEq("datasetId", datasetId));
 }
 
 function _withoutLabelFromColumns({
@@ -156,12 +152,8 @@ export function withoutSourceDataset(
   });
   return {
     ...withoutLabel,
-    sourceDatasets: withoutLabel.sourceDatasets.filter((sourceDataset) => {
-      return sourceDataset.datasetId !== datasetId;
-    }),
-    attributes: withoutLabel.attributes.filter((attribute) => {
-      return attribute.datasetId !== datasetId;
-    }),
+    sourceDatasets: withoutLabel.sourceDatasets.filter(propNotEq("datasetId", datasetId)),
+    attributes: withoutLabel.attributes.filter(propNotEq("datasetId", datasetId)),
   };
 }
 
@@ -255,9 +247,7 @@ export function withPrimaryKeyColumn(
   if (!_hasSourceDataset({ draft, datasetId })) {
     return draft;
   }
-  const hasAttribute = draft.attributes.some((attribute) => {
-    return attribute.columnId === columnId;
-  });
+  const hasAttribute = draft.attributes.some(propEq("columnId", columnId));
   if (!hasAttribute && columnName === undefined) {
     return draft;
   }
@@ -326,9 +316,7 @@ export function withAddedManualEntryAttribute(
   draft: ChatProposedCaseType,
   trimmedName: string,
 ): ChatProposedCaseType {
-  const isDuplicate = draft.manualEntryAttributes.some((attribute) => {
-    return attribute.name === trimmedName;
-  });
+  const isDuplicate = draft.manualEntryAttributes.some(propEq("name", trimmedName));
   if (isDuplicate) {
     return draft;
   }

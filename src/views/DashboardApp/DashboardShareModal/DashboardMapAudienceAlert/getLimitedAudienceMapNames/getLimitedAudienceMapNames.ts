@@ -1,14 +1,13 @@
 import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import { propEq } from "@avandar/utils";
 
 function _hasLimitedDataset(
   options: Readonly<{ avaMap: AvaMap.T; datasets: readonly Dataset.T[] }>,
 ): boolean {
   return getDatasetIdsFromMapConfig(options.avaMap.config).some((datasetId) => {
-    const dataset = options.datasets.find((candidate) => {
-      return candidate.id === datasetId;
-    });
+    const dataset = options.datasets.find(propEq("id", datasetId));
     return !dataset || dataset.isRestricted;
   });
 }
@@ -38,9 +37,7 @@ export function getLimitedAudienceMapNames(
   const mapNames: string[] = [];
   let numUnavailableMaps = 0;
   options.mapIds.forEach((mapId) => {
-    const avaMap = options.maps.find((candidate) => {
-      return candidate.id === mapId;
-    });
+    const avaMap = options.maps.find(propEq("id", mapId));
     if (!avaMap) {
       numUnavailableMaps += 1;
     } else if (

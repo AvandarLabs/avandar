@@ -18,6 +18,7 @@ import type {
   CrosswalkAction,
   CrosswalkContext,
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
+import { propEq } from "@avandar/utils";
 
 export {
   applyMeaningMatches,
@@ -195,9 +196,7 @@ function _chooseCodeListsFromValues({
   return Object.fromEntries(
     Object.entries(confirmed).map(([columnId, mapping]) => {
       const { fill } = mapping;
-      const column = draft.columns.find((candidate) => {
-        return candidate.id === columnId;
-      });
+      const column = draft.columns.find(propEq("id", columnId));
       const entry = column?.entryId
         ? action.context.entriesById.get(column.entryId)
         : undefined;

@@ -23,6 +23,7 @@ import type {
   TranscriptContext,
   Usage,
 } from "@earendil-works/pi-ai";
+import { prop } from "@avandar/utils";
 
 /** The Pi API id for models that run on the user's device. */
 export const LOCAL_MODEL_API = "avandar-local";
@@ -138,9 +139,7 @@ type FinishStreamOptions = {
 function _finishStream(options: Readonly<FinishStreamOptions>): void {
   const { stream, message, completion } = options;
   message.usage = _toUsage(completion);
-  const toolNames = options.tools.map((tool) => {
-    return tool.name;
-  });
+  const toolNames = options.tools.map(prop("name"));
   _pushAction({
     stream,
     message,

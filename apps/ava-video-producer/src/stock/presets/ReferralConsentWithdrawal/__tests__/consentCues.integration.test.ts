@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   CONSENT_INPUTS,
@@ -33,9 +33,7 @@ function _isAmber({
   ...shot
 }: Readonly<Shot & Readonly<{ name: string; value: string }>>): boolean {
   const { highlight } = getTheme(shot.themeName ?? "classic").semantic.color;
-  return getMarkedInk({ ...shot, name, value }).some(({ color }) => {
-    return color === highlight;
-  });
+  return getMarkedInk({ ...shot, name, value }).some(propEq("color", highlight));
 }
 
 test("nothing is amber, turned or set aside before the first slip turns", () => {
@@ -48,9 +46,7 @@ test("nothing is amber, turned or set aside before the first slip turns", () => 
           .flatMap((mark) => {
             return getMarkedInk({ frame, input, themeName, name: mark });
           })
-          .filter(({ color }) => {
-            return color === highlight;
-          });
+          .filter(propEq("color", highlight));
         assert.deepEqual(amber, [], `${name} ${themeName} f${frame}`);
       });
     });
@@ -109,9 +105,7 @@ test("every permission has one link that ends at each of its own contacts", () =
     [30, 68, 84, 150].forEach((frame) => {
       input.permissions.forEach(({ id }) => {
         const own = input.plannedContacts
-          .filter(({ permissionId }) => {
-            return permissionId === id;
-          })
+          .filter(propEq("permissionId", id))
           .map(prop("id"));
         assert.deepEqual(
           _getLinkEnds({ frame, input, id }),
@@ -273,9 +267,7 @@ test("the same key stands at a slip and at every contact that hangs on it", () =
         const own = keys.filter(([, permissionId]) => {
           return permissionId === id;
         });
-        const contacts = input.plannedContacts.filter(({ permissionId }) => {
-          return permissionId === id;
-        });
+        const contacts = input.plannedContacts.filter(propEq("permissionId", id));
         const numEnds = contacts.length > 0 ? 1 + contacts.length : 0;
         assert.equal(own.length, numEnds, `${name} ${id}`);
         const shapes = new Set(

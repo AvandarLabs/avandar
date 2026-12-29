@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -77,9 +77,7 @@ test("a leader touches only the point and the row it joins", () => {
         });
         lines.forEach((line) => {
           const row = line.data["data-leader"];
-          const { latitude, longitude } = input.rows.find(({ id }) => {
-            return id === row;
-          })!;
+          const { latitude, longitude } = input.rows.find(propEq("id", row))!;
           const isOfOtherPlace = (id: string): boolean => {
             const other = input.rows.find(propEq("id", id))!;
             return other.latitude !== latitude || other.longitude !== longitude;
@@ -134,12 +132,8 @@ test("one place, a corner too, always has its leader", () => {
       const plotted = getMarks({ ink, name: "data-point" });
       const leaders = getMarks({ ink, name: "data-leader" });
       assert.deepEqual(
-        leaders.map(({ row }) => {
-          return row;
-        }),
-        plotted.map(({ row }) => {
-          return row;
-        }),
+        leaders.map(prop("row")),
+        plotted.map(prop("row")),
         name,
       );
       assert.ok(leaders.length > 0, name);

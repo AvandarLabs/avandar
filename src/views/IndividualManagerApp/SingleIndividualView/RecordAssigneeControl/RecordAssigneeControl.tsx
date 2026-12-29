@@ -6,6 +6,7 @@ import { RecordAssigneeMenu } from "@/views/IndividualManagerApp/SingleIndividua
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   /** Every member of the workspace. `undefined` while they load. */
@@ -38,9 +39,7 @@ function useAssigneeLabel(
   if (members === undefined || isMembersError) {
     return t`Assignee unavailable`;
   }
-  const member = members.find((candidate) => {
-    return candidate.userId === assigneeId;
-  });
+  const member = members.find(propEq("userId", assigneeId));
   return member ? member.displayName : t`Former member`;
 }
 

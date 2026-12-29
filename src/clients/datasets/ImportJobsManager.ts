@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import { propEq } from "@avandar/utils";
 
 /**
  * In-memory registry of in-flight CSV / XLSX background parquet transcoding
@@ -191,9 +192,7 @@ export const ImportJobsManager = {
 
   /** Returns true while at least one job has `status === "running"`. */
   hasActiveJob: (): boolean => {
-    return Object.values(_state.current.byDatasetId).some((j) => {
-      return j.status === "running";
-    });
+    return Object.values(_state.current.byDatasetId).some(propEq("status", "running"));
   },
 
   /** Snapshot of every currently-tracked job. */

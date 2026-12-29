@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valNotEq, propLt, propEq } from "@avandar/utils";
 import { getMarkupWithoutHandDrawnLines } from "../../../../../tests/helpers/listStruckWords";
 import {
   getWordContrastsFromMarkup,
@@ -66,9 +66,7 @@ function _getPaint({
   value,
 }: Parameters<typeof getMarkedInk>[0]): { color: string; texture: string[] } {
   const [{ color }, ...others] = getMarkedInk({ markup, name, value });
-  const texture = others.map(prop("color")).filter((other) => {
-    return other !== color;
-  });
+  const texture = others.map(prop("color")).filter(valNotEq(color));
   return { color, texture: [...new Set(texture)] };
 }
 
@@ -107,9 +105,7 @@ test("the header ends over the heads of the people", () => {
         const markup = drawSeed({ frame, input, themeName });
         const head = getMarkedBox({ markup, name: "data-cultivator" })!.top;
         getWordsFromMarkup(markup)
-          .filter((word) => {
-            return word.top < head;
-          })
+          .filter(propLt("top", head))
           .forEach((word) => {
             const where = `${name} ${themeName} f${frame} ${word.label}`;
             assert.ok(word.bottom <= head, `${where} ${word.bottom}`);
@@ -124,9 +120,7 @@ test("no word is written twice in one frame before the bar splits the 4", () => 
     const input = SEED_INPUTS[name];
     FRAMES.slice(0, -1).forEach((frame) => {
       const labels = getWordsFromMarkup(drawSeed({ frame, input }))
-        .map(({ label }) => {
-          return label;
-        })
+        .map(prop("label"))
         .filter((label) => {
           return /[a-z]{4}/i.test(label) && !/\d/.test(label);
         });
@@ -175,9 +169,7 @@ test("the name of a place is quiet until the place holds seed", () => {
     return getWordContrastsFromMarkup({
       markup: drawSeed({ frame }),
       ground,
-    }).find(({ label }) => {
-      return label === name;
-    })!.contrast;
+    }).find(propEq("label", name))!.contrast;
   };
   (
     [

@@ -1,3 +1,5 @@
+import { propGt } from "@avandar/utils";
+
 /**
  * A linear (or log-linear) map from a PDF-space position to a tick value.
  *
@@ -61,9 +63,7 @@ function _fitLinear(ticks: readonly AxisTick[]): AxisCalibration | undefined {
 }
 
 function _fitLog(ticks: readonly AxisTick[]): AxisCalibration | undefined {
-  const positive = ticks.filter((tick) => {
-    return tick.value > 0;
-  });
+  const positive = ticks.filter(propGt("value", 0));
   const linearOfLog = _fitLinear(
     positive.map((tick) => {
       return { position: tick.position, value: Math.log(tick.value) };

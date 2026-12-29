@@ -28,6 +28,7 @@ import type { ApplyTarget } from "@/views/DataManagerApp/NewDictionaryFromDatase
 import type { ReadableDataset } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useReadDatasets";
 import type { SuggestDescriptions } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestDescriptions";
 import type { Dispatch, RefObject } from "react";
+import { propEq } from "@avandar/utils";
 
 /** What the create flow's steps can do beyond changing its state. */
 export type NewDictionaryFlow = {
@@ -65,9 +66,7 @@ function _getReadableDatasets({
   datasetIds: readonly Dataset.Id[];
 }): ReadableDataset[] {
   return datasetIds.flatMap((datasetId) => {
-    const dataset = sources.datasets.find((current) => {
-      return current.id === datasetId;
-    });
+    const dataset = sources.datasets.find(propEq("id", datasetId));
     const columns = sources.columnsByDatasetId.get(datasetId) ?? [];
     return dataset ? [{ dataset, columns }] : [];
   });
@@ -89,9 +88,7 @@ function _getApplyTargets({
     ? [state.originDatasetId]
     : state.pickedDatasetIds;
   return orderedIds.flatMap((datasetId) => {
-    const dataset = sources.datasets.find((current) => {
-      return current.id === datasetId;
-    });
+    const dataset = sources.datasets.find(propEq("id", datasetId));
     return dataset && readIds.includes(datasetId)
       ? [{ datasetId, name: dataset.name }]
       : [];

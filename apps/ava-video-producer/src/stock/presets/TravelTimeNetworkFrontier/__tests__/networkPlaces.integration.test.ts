@@ -27,6 +27,7 @@ import {
   networkStage,
 } from "./networkStage";
 import type { Input } from "../TravelTimeNetworkFrontier.schema";
+import { propEq, valNotEq } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = networkStage;
 
@@ -66,9 +67,7 @@ test("every word can be read on the ground in any theme", () => {
 function _listMiddles({ nodes, roads }: Input): Array<[number, number]> {
   return roads.map(({ fromId, toId }) => {
     const [from, to] = [fromId, toId].map((nodeId) => {
-      return nodes.find(({ id }) => {
-        return id === nodeId;
-      })!;
+      return nodes.find(propEq("id", nodeId))!;
     });
     return [48 + (from.x + to.x) * 2, 150 + (from.y + to.y) * 1.7];
   });
@@ -231,9 +230,7 @@ test("reached and not reached differ in shape, not only in color", () => {
         });
       };
       assert.ok(
-        getFills("true").some((color) => {
-          return color !== ground;
-        }),
+        getFills("true").some(valNotEq(ground)),
         `${themeName} ${name}`,
       );
       const outline = ink.filter(({ data, color }) => {

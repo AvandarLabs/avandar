@@ -17,6 +17,7 @@ import type {
   PdfRegionShape,
   RegionGeometry,
 } from "../pdfSniff/pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 /** Input payload for running extraction on already-sniffed PDF geometry. */
 export type ExtractRegionsParams = {
@@ -54,15 +55,9 @@ function _mergeRegionClips({
   return {
     pageIndex: firstClip.pageIndex,
     bbox: firstClip.bbox,
-    textItems: clipped.flatMap((clip) => {
-      return clip.textItems;
-    }),
-    rules: clipped.flatMap((clip) => {
-      return clip.rules;
-    }),
-    marks: clipped.flatMap((clip) => {
-      return clip.marks;
-    }),
+    textItems: clipped.flatMap(prop("textItems")),
+    rules: clipped.flatMap(prop("rules")),
+    marks: clipped.flatMap(prop("marks")),
   };
 }
 

@@ -21,6 +21,7 @@ import {
   themeNames,
   type InputName,
 } from "./conflictStage";
+import { propEq, prop } from "@avandar/utils";
 
 const MIXED: InputName = "open rows between";
 
@@ -42,9 +43,7 @@ function _getCue({
 /** The rows with accented paint at their height. */
 function _getAccentedRows({ ink }: ReturnType<typeof readFrame>): number[] {
   return ink
-    .filter(({ color }) => {
-      return color === ACCENT;
-    })
+    .filter(propEq("color", ACCENT))
     .map(({ top }) => {
       return Math.floor((top - 106) / 122);
     });
@@ -62,9 +61,7 @@ test("the two values of a row are equal until its decision", () => {
         assert.deepEqual([left.box.left, right.box.left], [44, 500]);
       });
       assert.deepEqual(
-        ink.filter(({ color }) => {
-          return color === ACCENT;
-        }),
+        ink.filter(propEq("color", ACCENT)),
         [],
         `${name} f${frame}: early accent`,
       );
@@ -107,9 +104,7 @@ test("resolved rows are decided 6 frames apart and open rows by f62", () => {
   const early = readFrame({ name: MIXED, frame: 62 });
   [settled, early].forEach(({ texts, ink }) => {
     const { unresolved } = INPUTS[MIXED].labels;
-    const statuses = texts.filter(({ label }) => {
-      return label === unresolved;
-    });
+    const statuses = texts.filter(propEq("label", unresolved));
     assert.equal(statuses.length, 2);
     const braces = ink.filter(({ data }) => {
       return "data-review-field" in data;
@@ -184,9 +179,7 @@ test("results are the authored values and hold from f104", () => {
       const { value } = fields[row].candidates.find(({ sourceId }) => {
         return sourceId === sources[side].id;
       })!;
-      const words = chosen?.texts.map(({ label }) => {
-        return label;
-      });
+      const words = chosen?.texts.map(prop("label"));
       assert.ok(words?.includes(labels.result), `${name} row ${row}`);
       assert.ok(value === "" || words?.includes(value), `${name} row ${row}`);
       assert.ok(markup.includes(`data-result-value="${value}"`));

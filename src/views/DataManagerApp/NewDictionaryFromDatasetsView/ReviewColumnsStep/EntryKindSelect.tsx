@@ -5,6 +5,7 @@ import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/use
 import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import type { NewDictionaryAction } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { Dispatch, ReactNode } from "react";
+import { valEq } from "@avandar/utils";
 
 type Props = {
   entry: DictionaryProposal.Entry;
@@ -29,9 +30,7 @@ export function EntryKindSelect({
         return { value: kind, label: copy.kindShortLabels[kind] };
       })}
       onChange={(value) => {
-        const kind = DataDictionary.ENTRY_KINDS.find((current) => {
-          return current === value;
-        });
+        const kind = DataDictionary.ENTRY_KINDS.find(valEq(value));
         if (kind) {
           dispatch({ type: "set_entry_kind", entryKey: entry.key, kind });
         }

@@ -10,6 +10,7 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import { propEq, prop, valNotEq } from "@avandar/utils";
 
 const NOW = "2026-11-09T00:00:00.000Z";
 const WORKSPACE_ID = uuid<Workspace.Id>();
@@ -55,16 +56,12 @@ function _columnName({
   layer: MapLayer.T;
   columnId: QueryColumn.Id | undefined;
 }>): string | undefined {
-  const column = layer.source.queryColumns.find((candidate) => {
-    return candidate.id === columnId;
-  });
+  const column = layer.source.queryColumns.find(propEq("id", columnId));
   return column ? QueryColumn.getDerivedColumnName(column) : undefined;
 }
 
 const ALL_COLUMNS = _createColumns(
-  PLACES_COLUMNS.map((column) => {
-    return column.name;
-  }),
+  PLACES_COLUMNS.map(prop("name")),
 );
 
 describe("createPlacesLayer", () => {
@@ -106,11 +103,7 @@ describe("createPlacesLayer", () => {
         return _columnName({ layer, columnId });
       }),
     ).toEqual(
-      PLACES_COLUMNS.map((column) => {
-        return column.name;
-      }).filter((name) => {
-        return name !== "place_id";
-      }),
+      PLACES_COLUMNS.map(prop("name")).filter(valNotEq("place_id")),
     );
   });
 

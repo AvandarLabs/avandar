@@ -7,6 +7,7 @@ import { RulerKeyEntry } from "./RulerKeyEntry";
 import { useAreKeyLabelsFitting } from "./useAreKeyLabelsFitting";
 import type { Input } from "../ChoroplethClassBreaks.schema";
 import type { ReactNode } from "react";
+import { valEq, prop } from "@avandar/utils";
 
 const { left, columnPitch, numColumns } = ZONE_GRID;
 const { y: middle, reach, pointRadius, pointPitch } = RULER;
@@ -17,9 +18,7 @@ const ROW_PITCH = 51;
 function _getTop(values: readonly number[]): number {
   const numShared = Math.max(
     ...values.map((value) => {
-      return values.filter((other) => {
-        return other === value;
-      }).length;
+      return values.filter(valEq(value)).length;
     }),
   );
   const lowestPoint = (numShared - 1) * pointPitch + pointRadius;
@@ -44,9 +43,7 @@ export function RulerKey({
     });
   const isFitting = useAreKeyLabelsFitting(entries);
   const top = _getTop(
-    entries.map(({ value }) => {
-      return value;
-    }),
+    entries.map(prop("value")),
   );
   return isFitting
     ? entries.map((entry, place) => {

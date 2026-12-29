@@ -1,5 +1,5 @@
 import { Select } from "@avandar/ui";
-import { where } from "@avandar/utils";
+import { where, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
@@ -33,9 +33,7 @@ export function MapPickerPField({
       disabled={readOnly}
       onChange={(selectedId) => {
         onChange(
-          avaMaps.find((avaMap) => {
-            return avaMap.id === selectedId;
-          })?.id,
+          avaMaps.find(propEq("id", selectedId))?.id,
         );
       }}
     />

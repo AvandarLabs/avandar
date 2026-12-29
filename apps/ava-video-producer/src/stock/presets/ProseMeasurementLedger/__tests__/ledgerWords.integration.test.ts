@@ -15,6 +15,7 @@ import {
   makeValuesInput,
 } from "./ledgerStage";
 import type { Input } from "../ProseMeasurementLedger.schema";
+import { valNotEq, propEq, prop } from "@avandar/utils";
 
 const THEMES = ["classic", "avandar", "figtree-studio", "inter-studio"];
 const SHORT: Record<ProseSemanticRole, string> = {
@@ -32,9 +33,7 @@ const LONG_WORDS = [
   "telecommunications",
   "internationalization",
 ];
-const WORD_ROLES = ProseSemanticRoles.values.filter((role) => {
-  return role !== "value";
-});
+const WORD_ROLES = ProseSemanticRoles.values.filter(valNotEq("value"));
 
 /** The pieces of the values that are drawn as less than a word of theirs. */
 function _listBrokenWords({
@@ -46,9 +45,7 @@ function _listBrokenWords({
   return input.fragments.flatMap(({ text, contentStart, contentEnd }) => {
     const value = text.slice(contentStart, contentEnd).trim();
     const words = value.split(/\s+/u);
-    const drawn = texts.filter(({ label }) => {
-      return label === value;
-    });
+    const drawn = texts.filter(propEq("label", value));
     assert.ok(drawn.length > 0, `${themeName} ${value}`);
     return drawn
       .flatMap(({ lines }) => {
@@ -67,9 +64,7 @@ function _assertWhole(input: Readonly<Input>): void {
   THEMES.forEach((themeName) => {
     const shot = { frame: 150, input, themeName };
     const where = `${themeName} ${input.fragments
-      .map(({ text }) => {
-        return text;
-      })
+      .map(prop("text"))
       .join("")}`;
     assert.deepEqual(_listBrokenWords({ input, themeName }), [], where);
     const markup = ledgerStage.drawShot(shot);

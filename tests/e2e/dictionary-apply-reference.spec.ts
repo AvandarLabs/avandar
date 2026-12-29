@@ -25,6 +25,7 @@ import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { SeedEntry } from "./helpers/seedDataDictionary";
 import type { Page } from "@playwright/test";
+import { prop } from "@avandar/utils";
 
 const DICTIONARY_NAME = "E2E line list codes to apply";
 
@@ -182,9 +183,7 @@ async function _getAlias({
     .eq("workspace_id", workspaceId)
     .throwOnError();
   const sortedIds = datasetRows
-    .map((datasetRow) => {
-      return datasetRow.id;
-    })
+    .map(prop("id"))
     .sort((left, right) => {
       return left.localeCompare(right);
     });
@@ -332,9 +331,7 @@ test.describe("applying a dictionary as reference", () => {
       .eq("dataset_id", datasetId)
       .throwOnError();
     expect(
-      bindings.map((binding) => {
-        return binding.mode;
-      }),
+      bindings.map(prop("mode")),
     ).toEqual(["reference", "reference", "reference"]);
   });
 

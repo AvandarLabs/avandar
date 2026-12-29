@@ -1,6 +1,7 @@
 import { MatcherText } from "./ResultMatchers";
 import type { EvalQueryResult } from "../runtime/EvalDatabase";
 import type { Verdict } from "./ResultMatchers";
+import { propEq } from "@avandar/utils";
 
 /** How a model's result is compared with a ground-truth result. */
 export type TruthRowSpec = {
@@ -35,9 +36,7 @@ function _toTruthRows({
   spec: TruthRowSpec;
 }): TruthRow[] {
   const indexOf = (name: string): number => {
-    const index = truth.columns.findIndex((column) => {
-      return column.name === name;
-    });
+    const index = truth.columns.findIndex(propEq("name", name));
     if (index < 0) {
       throw new Error(`Truth has no column "${name}"`);
     }

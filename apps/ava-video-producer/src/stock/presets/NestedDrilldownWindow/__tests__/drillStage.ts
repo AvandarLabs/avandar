@@ -26,9 +26,7 @@ const OWN_EXTREMES = makeStockTextExtremes({
   return !cardStage.themeNames.includes(name);
 });
 const ownStage = makePresetStage<Input>({ ...PARTS, themes: OWN_EXTREMES });
-const OWN_NAMES = OWN_EXTREMES.map(({ name }) => {
-  return name;
-});
+const OWN_NAMES = OWN_EXTREMES.map(prop("name"));
 
 /** Draws the preset under every theme its tests use. */
 export const drillStage: typeof cardStage = {
@@ -212,9 +210,7 @@ export function getMembers({
         return groups[level] === value;
       });
     })
-    .map(({ id }) => {
-      return id;
-    });
+    .map(prop("id"));
 }
 
 /** Everything painted under one `data-*` attribute. */

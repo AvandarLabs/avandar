@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -30,9 +30,7 @@ function _draw({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 /** Checks that a label comes on its cue frame, whole at once. */
@@ -46,9 +44,7 @@ function _assertComesWhole({
   assert.ok(!early.includes(label), `${where} is early`);
   const opacities = listWordOpacities(_draw({ ...shot, frame: cue }))
     .filter(propEq("label", label))
-    .map(({ opacity }) => {
-      return opacity;
-    });
+    .map(prop("opacity"));
   assert.ok(opacities.length > 0 && Math.min(...opacities) >= 0.9, where);
 }
 

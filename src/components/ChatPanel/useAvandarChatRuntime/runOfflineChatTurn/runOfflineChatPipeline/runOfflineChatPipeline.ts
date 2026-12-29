@@ -13,6 +13,7 @@ import type {
   OfflineChatPipelineResult,
   OfflineChatSchemaDataset,
 } from "$/types/offlineChat.types";
+import { propNotEq } from "@avandar/utils";
 
 const ANALYZE_MAX_TOKENS = 220;
 
@@ -31,9 +32,7 @@ async function _runPlainReplyPass({
         content:
           "You are Avandar offline assistant. Answer briefly in plain language.",
       },
-      ...args.messages.filter((message) => {
-        return message.role !== "system";
-      }),
+      ...args.messages.filter(propNotEq("role", "system")),
     ],
     maxTokens: 300,
   });

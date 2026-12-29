@@ -17,6 +17,7 @@ import {
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
+import { prop } from "@avandar/utils";
 
 const modelState = vi.hoisted(() => {
   return { windowSize: 8192 };
@@ -79,9 +80,7 @@ function _withExtraColumns(count: number): CrosswalkDraft.T {
 }
 
 function _names(draft?: CrosswalkDraft.T): string[] | undefined {
-  return _request(draft)?.request.columns.map((column) => {
-    return column.name;
-  });
+  return _request(draft)?.request.columns.map(prop("name"));
 }
 
 function _withFill({
@@ -260,9 +259,7 @@ describe("makeCrosswalkMatchesRequest on a wide crosswalk", () => {
 
   it("alternates the combined dataset's columns with the layout's", () => {
     const names = _request(_withExtraColumns(4))?.request.columns.map(
-      (column) => {
-        return column.name;
-      },
+      prop("name"),
     );
 
     expect(names?.slice(0, 4)).toEqual(["sex", "GENDER", "dob", "birth_date"]);

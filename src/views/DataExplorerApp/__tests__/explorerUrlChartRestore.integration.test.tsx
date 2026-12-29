@@ -19,6 +19,7 @@ import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/St
 import type { BarChartProps } from "./explorerUrlChartRestore.fixtures";
 import type { DataExplorerUrlSearch } from "@/views/DataExplorerApp/DataExplorerUrlState";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 const fixtures = vi.hoisted(() => {
   return {
@@ -298,9 +299,7 @@ it("binds a plugin chart restored from the URL to the reopened result's columns"
 
   await waitFor(() => {
     const quarterColumn = session.result.current[0].lastResultColumns?.find(
-      (column) => {
-        return column.name === "quarter";
-      },
+      propEq("name", "quarter"),
     );
     expect(getRenderedPluginVizConfig()).toEqual({
       vizType: "plugin",

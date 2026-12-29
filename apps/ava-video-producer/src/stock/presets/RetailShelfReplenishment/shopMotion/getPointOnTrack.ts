@@ -1,6 +1,7 @@
 import { getPointOnPath, type Point } from "./getPointOnPath";
 import { getTravelProgress } from "./shelfScheduleHelpers";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { propLte } from "@avandar/utils";
 
 /** One move of a hand or a body: from one frame to another along a path. */
 export type TrackLeg = {
@@ -27,9 +28,7 @@ export function getPointOnTrack({
   motion: VideoMotion;
 }>): Point {
   const leg = legs
-    .filter(({ from }) => {
-      return frame >= from;
-    })
+    .filter(propLte("from", frame))
     .at(-1);
   return leg
     ? getPointOnPath({

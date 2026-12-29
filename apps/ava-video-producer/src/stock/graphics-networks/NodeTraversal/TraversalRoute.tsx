@@ -6,6 +6,7 @@ import { getSpanProgress } from "./traversalBoxHelpers";
 import { getSegmentPartFromSpan } from "./trimmedSegmentHelpers";
 import type { TraversalRouteData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
+import { propLt } from "@avandar/utils";
 
 type Props = TraversalRouteData;
 
@@ -34,9 +35,7 @@ export function TraversalRoute(options: Readonly<Props>): ReactNode {
         return (
           <g key={hop.hopIndex} data-route-step={hop.hopIndex}>
             {edge.spans
-              .filter((span) => {
-                return progress > span.start;
-              })
+              .filter(propLt("start", progress))
               .map((span) => {
                 return (
                   <Route

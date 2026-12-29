@@ -12,6 +12,7 @@ import {
   LUNCH_INPUTS,
   lunchStage,
 } from "./lunchStage";
+import { prop } from "@avandar/utils";
 
 /**
  * Names in slots keep the line height of the theme, which another test of the
@@ -55,9 +56,7 @@ LUNCH_INPUT_NAMES.forEach((name) => {
   test(`no words run into words, lines or food: ${name}`, () => {
     const input = LUNCH_INPUTS[name];
     const names = new Set(
-      input.plannedComponents.map(({ label }) => {
-        return label;
-      }),
+      input.plannedComponents.map(prop("label")),
     );
     getPaintThemesForInput(name).forEach((themeName) => {
       const { lineHeight = 1 } =

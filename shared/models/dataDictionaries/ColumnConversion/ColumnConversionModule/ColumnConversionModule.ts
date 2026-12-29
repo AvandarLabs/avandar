@@ -5,6 +5,7 @@ import type {
   ColumnConversionOutputType,
   ColumnConversionT,
 } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion.types.ts";
+import { prop } from "@avandar/utils";
 
 /** A whole-number code of at most 18 digits, so it fits a BIGINT. */
 const INTEGER_CODE_REGEX = /^-?[0-9]{1,18}$/;
@@ -144,9 +145,7 @@ function getCases(
 /** An ordered list's non-blank labels in list order, each once. */
 function _getEnumLabels(conversion: Readonly<ColumnConversionT>): string[] {
   const labels = conversion.pairs
-    .map((pair) => {
-      return pair.label;
-    })
+    .map(prop("label"))
     .filter((label) => {
       return !_isBlank(label);
     });

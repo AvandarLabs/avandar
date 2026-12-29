@@ -3,6 +3,7 @@ import { createCkanDiscoveryClient } from "$/connectors/open-data/CkanDiscoveryC
 import { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors.ts";
 import { parseCkanTimestamp } from "$/connectors/open-data/parseCkanTimestamp/parseCkanTimestamp.ts";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types.ts";
+import { prop } from "@avandar/utils";
 
 const BASE_URL = "https://data.humdata.org";
 
@@ -253,9 +254,7 @@ describe("CkanDiscoveryClient.searchDatasets", () => {
     ).searchDatasets({ baseUrl: BASE_URL, rows: 1000 });
 
     expect({
-      datasets: page.datasets.map((dataset) => {
-        return dataset.name;
-      }),
+      datasets: page.datasets.map(prop("name")),
       skippedDatasets: page.skippedDatasets.map((skipped) => {
         return [skipped.name, skipped.metadataModified];
       }),

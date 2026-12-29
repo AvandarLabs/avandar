@@ -15,6 +15,7 @@ import {
   TRAVERSAL_SCENES,
 } from "./traversalScenes";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
+import { prop } from "@avandar/utils";
 
 /** A line this long reads as a line and not as a dot by its arrowhead. */
 const READABLE_LENGTH = 10;
@@ -112,9 +113,7 @@ test("a label that covers a whole edge leaves its line and its trail visible", (
     assert.deepEqual(
       [
         ...new Set(
-          shafts.map(({ owner }) => {
-            return owner;
-          }),
+          shafts.map(prop("owner")),
         ),
       ],
       ["0-1", "1-2", "2-3", "3-4", "4-5", "5-6"],

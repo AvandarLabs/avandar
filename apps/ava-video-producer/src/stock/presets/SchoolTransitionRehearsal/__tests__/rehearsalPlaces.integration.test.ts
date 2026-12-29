@@ -22,6 +22,7 @@ import {
 } from "./rehearsalStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import type { Input } from "../SchoolTransitionRehearsal.schema";
+import { valGte, prop } from "@avandar/utils";
 
 const { drawShot, getMarkedBox, getMarkedInk, getTheme, paintThemes } =
   rehearsalStage;
@@ -252,9 +253,7 @@ test("the inside of the open locker can be made out in any theme", () => {
     }).map(({ color, opacity }) => {
       return getPaintedContrast({ fill: color, opacity, ground });
     });
-    const seen = strengths.filter((strength) => {
-      return strength >= 1.5;
-    });
+    const seen = strengths.filter(valGte(1.5));
     assert.ok(seen.length >= 3, themeName);
   });
 });
@@ -283,9 +282,7 @@ test("the described beats follow each other and name the real cues", () => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
   assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
+    beats.map(prop("startFrame")),
     [0, 30, 76, 112],
   );
 });

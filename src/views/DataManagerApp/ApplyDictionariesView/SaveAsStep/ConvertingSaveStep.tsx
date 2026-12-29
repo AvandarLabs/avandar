@@ -18,6 +18,7 @@ import type { SaveBlocker } from "@/views/DataManagerApp/ApplyDictionariesView/S
 import type { ApplyFlow } from "@/views/DataManagerApp/ApplyDictionariesView/useApplyFlow";
 import type { ApplySaveRequest } from "@/views/DataManagerApp/ApplyDictionariesView/useSaveApply";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   dataset: Dataset.T;
@@ -42,9 +43,7 @@ function useSaveLabel({
     case "linked":
       return t`Create linked dataset`;
     case "in_place": {
-      const convertedCount = request.bindings.filter((binding) => {
-        return binding.mode === "convert";
-      }).length;
+      const convertedCount = request.bindings.filter(propEq("mode", "convert")).length;
       return plural(convertedCount, {
         one: "Change # column",
         other: "Change # columns",

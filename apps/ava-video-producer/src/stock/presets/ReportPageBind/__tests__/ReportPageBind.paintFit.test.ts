@@ -8,6 +8,7 @@ import { drawStock } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelp
 import { assertClearCopy } from "./assertClearCopy";
 import { getReportFrameFromMarkup } from "./ReportPaint";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
+import { propEq } from "@avandar/utils";
 
 const PRESET = "report-page-bind";
 const CONTRACT = stockContracts[PRESET];
@@ -31,9 +32,7 @@ function _getTheme(
 }
 
 test("Report Page Bind keeps translated header copy clear at every step", () => {
-  const { input } = CONTRACT.fixtures.find(({ id }) => {
-    return id === "minimum";
-  })!;
+  const { input } = CONTRACT.fixtures.find(propEq("id", "minimum"))!;
   const request = { preset: PRESET, input } as const;
   ["figtree-studio", "classic"].forEach((themeId) => {
     const theme = _getTheme(themeId);

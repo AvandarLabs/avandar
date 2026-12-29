@@ -9,6 +9,7 @@ import {
 import { getPointDistance } from "./segmentDistanceHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 import type { Input } from "../ClusterEpicurveLink.schema";
+import { prop } from "@avandar/utils";
 
 /**
  * Where the pins of a crowd are tried. The next one is only used when pins
@@ -76,9 +77,7 @@ function _findPlace({
 }>): ReturnType<typeof findPinPlace> {
   return findPinPlace({
     place: own.place,
-    places: pins.map(({ place }) => {
-      return place;
-    }),
+    places: pins.map(prop("place")),
     settled: pins.filter((other) => {
       return other.isSettled && other !== own;
     }),

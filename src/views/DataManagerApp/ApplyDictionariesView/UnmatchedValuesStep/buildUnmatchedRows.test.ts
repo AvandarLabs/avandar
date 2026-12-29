@@ -6,6 +6,7 @@ import {
   SEX_PICK,
 } from "@/views/DataManagerApp/ApplyDictionariesView/__tests__/applyFlow.fixtures";
 import { buildUnmatchedRows } from "@/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/buildUnmatchedRows";
+import { prop } from "@avandar/utils";
 
 const BLANK_LIST = {
   ...SEX_LIST,
@@ -64,9 +65,7 @@ describe("buildUnmatchedRows", () => {
     });
 
     expect(
-      rows.converted.map((row) => {
-        return row.item;
-      }),
+      rows.converted.map(prop("item")),
     ).toEqual([
       { value: "x", valueKey: "x", rowCount: 7 },
       { value: "Y", valueKey: "y", rowCount: 1 },
@@ -91,9 +90,7 @@ describe("buildUnmatchedRows", () => {
     });
 
     expect(
-      rows.converted.map((row) => {
-        return row.cannotStayAsText;
-      }),
+      rows.converted.map(prop("cannotStayAsText")),
     ).toEqual([true, false]);
   });
 
@@ -116,9 +113,7 @@ describe("buildUnmatchedRows", () => {
           ],
         ]),
       });
-      return rows.converted.map((row) => {
-        return row.cannotStayAsText;
-      });
+      return rows.converted.map(prop("cannotStayAsText"));
     };
 
     expect(toCannotStay("N/A")).toEqual([false, false]);

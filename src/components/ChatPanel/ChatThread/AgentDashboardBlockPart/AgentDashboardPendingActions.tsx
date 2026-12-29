@@ -9,6 +9,7 @@ import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDas
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 function useLiveConfirmRefs(
   options: Readonly<{
@@ -151,9 +152,7 @@ export function AgentDashboardPendingActions({
   const [pickedId, setPickedId] = useState<string | undefined>(
     card.candidates.length === 1 ? card.candidates[0]!.id : undefined,
   );
-  const dashboard = card.candidates.find((candidate) => {
-    return candidate.id === pickedId;
-  });
+  const dashboard = card.candidates.find(propEq("id", pickedId));
   const { isBusy, confirm } = useConfirmCard({ card, identity, dashboard });
   const cancel = (): void => {
     AgentDashboardCardStore.setStatus(identity, card.cardId, {

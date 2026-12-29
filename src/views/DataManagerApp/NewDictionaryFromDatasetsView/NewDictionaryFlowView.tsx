@@ -12,6 +12,7 @@ import { useNewDictionaryFlow } from "@/views/DataManagerApp/NewDictionaryFromDa
 import { useNewDictionarySources } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionarySources";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   originDatasetId: Dataset.Id | undefined;
@@ -31,9 +32,7 @@ export function NewDictionaryFlowView({
   );
   const sources = useNewDictionarySources();
   const flow = useNewDictionaryFlow({ state, dispatch, sources });
-  const originDataset = sources.datasets.find((dataset) => {
-    return dataset.id === originDatasetId;
-  });
+  const originDataset = sources.datasets.find(propEq("id", originDatasetId));
   // While datasets load, Cancel still heads for the dataset. Once they have
   // loaded without it, the dataset is gone, so Cancel goes to Data Sources.
   const isOriginAvailable = sources.isLoading || originDataset !== undefined;

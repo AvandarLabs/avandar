@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propNotEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { METADATA } from "../DocumentRegionDriftCheck.metadata";
@@ -264,9 +264,7 @@ test("the detector's number changes nothing but itself", () => {
       const shown = getTexts({ frame, input: at(4) });
       assert.equal(shown.length, hidden.length + 1, `${name} f${frame}`);
       assert.deepEqual(
-        shown.filter(({ label }) => {
-          return label !== "Detector table number: 4";
-        }),
+        shown.filter(propNotEq("label", "Detector table number: 4")),
         hidden,
         `${name} f${frame}`,
       );

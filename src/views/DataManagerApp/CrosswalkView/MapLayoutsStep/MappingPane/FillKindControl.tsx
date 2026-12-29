@@ -4,6 +4,7 @@ import { useId } from "react";
 import { FILL_KINDS } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/makeFillForKind/makeFillForKind";
 import type { FillKind } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/makeFillForKind/makeFillForKind";
 import type { ReactNode } from "react";
+import { valEq } from "@avandar/utils";
 
 type Props = {
   /** Undefined while the column has no fill. */
@@ -42,9 +43,7 @@ export function FillKindControl({
           return { value, label: labels[value] };
         })}
         onChange={(value) => {
-          const chosen = FILL_KINDS.find((candidate) => {
-            return candidate === value;
-          });
+          const chosen = FILL_KINDS.find(valEq(value));
           if (chosen) {
             onChange(chosen);
           }

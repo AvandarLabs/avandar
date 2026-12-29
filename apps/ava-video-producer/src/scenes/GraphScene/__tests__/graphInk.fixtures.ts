@@ -4,6 +4,7 @@
  */
 import { getAncestors } from "../../TiltedWindowScene/__tests__/windowFilm.fixtures";
 import type { Point } from "../../layout/SceneGeometry";
+import { prop } from "@avandar/utils";
 
 /** A box of paint on the canvas. */
 export type Ink = {
@@ -24,24 +25,16 @@ export function getNumber(
 export function getUnion(inks: readonly Ink[]): Ink {
   return {
     left: Math.min(
-      ...inks.map(({ left }) => {
-        return left;
-      }),
+      ...inks.map(prop("left")),
     ),
     top: Math.min(
-      ...inks.map(({ top }) => {
-        return top;
-      }),
+      ...inks.map(prop("top")),
     ),
     right: Math.max(
-      ...inks.map(({ right }) => {
-        return right;
-      }),
+      ...inks.map(prop("right")),
     ),
     bottom: Math.max(
-      ...inks.map(({ bottom }) => {
-        return bottom;
-      }),
+      ...inks.map(prop("bottom")),
     ),
   };
 }

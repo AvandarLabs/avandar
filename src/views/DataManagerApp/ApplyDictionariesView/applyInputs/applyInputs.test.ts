@@ -14,6 +14,7 @@ import {
   isConvertingPick,
 } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
 import type { UnmatchedValue } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
+import { prop } from "@avandar/utils";
 
 const UNMATCHED = new Map<string, readonly UnmatchedValue[]>([
   [
@@ -199,9 +200,7 @@ describe("applyInputs", () => {
     });
 
     expect(
-      draft.pairs.map((pair) => {
-        return pair.code;
-      }),
+      draft.pairs.map(prop("code")),
     ).toEqual(["1", "2", "9", "U"]);
     expect(draft.overrides).toHaveLength(2);
     expect(draft.outputDataType).toBe("varchar");

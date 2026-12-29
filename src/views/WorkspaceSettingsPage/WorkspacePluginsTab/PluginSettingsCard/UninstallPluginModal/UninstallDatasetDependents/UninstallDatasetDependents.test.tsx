@@ -7,6 +7,7 @@ import {
 } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useDependentsLoading/useDependentsLoading";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PluginInstallation } from "$/models/PluginInstallation/PluginInstallation";
+import { prop } from "@avandar/utils";
 
 const mocks = vi.hoisted(() => {
   return {
@@ -143,9 +144,7 @@ describe("UninstallDatasetDependents", () => {
     _renderDependents();
 
     expect(
-      screen.getAllByRole("listitem").map((item) => {
-        return item.textContent;
-      }),
+      screen.getAllByRole("listitem").map(prop("textContent")),
     ).toEqual([
       "Districts joined (linked dataset)",
       "Districts in the Mozambique plugin",

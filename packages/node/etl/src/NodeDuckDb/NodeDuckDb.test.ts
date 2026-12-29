@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { duckDbDescribeColumnTypeToSniffable } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
 import { createNodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { prop } from "@avandar/utils";
 
 describe("duckDbDescribeColumnTypeToSniffable", () => {
   it("maps catalog types to sniffable types", () => {
@@ -43,14 +44,10 @@ describe("NodeDuckDb.sniffCsv", () => {
     try {
       const columns = await db.sniffCsv({ csvPath });
       expect(
-        columns.map((c) => {
-          return c.name;
-        }),
+        columns.map(prop("name")),
       ).toEqual(["region", "amount", "ok"]);
       expect(
-        columns.map((c) => {
-          return c.type;
-        }),
+        columns.map(prop("type")),
       ).toEqual(["VARCHAR", "DOUBLE", "BOOLEAN"]);
     } finally {
       await db.close();

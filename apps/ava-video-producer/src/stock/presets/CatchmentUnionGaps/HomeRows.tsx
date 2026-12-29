@@ -5,6 +5,7 @@ import { HomeBadge } from "./HomeBadge";
 import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Home } from "./getHomesFromInput";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Row = { y: number; room: LabelRoom };
 type Props = {
@@ -30,9 +31,7 @@ export function HomeRows({
   const rows = homes.map(_getRow);
   const type = useRoomyType({
     step: "3xs",
-    rooms: rows.map(({ room }) => {
-      return room;
-    }),
+    rooms: rows.map(prop("room")),
   });
   return (
     <g>

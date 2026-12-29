@@ -13,6 +13,7 @@ import {
   subscriptionStage,
 } from "./subscriptionStage";
 import type { Input } from "../FilterSubscriptionScope.schema";
+import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = subscriptionStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -42,9 +43,7 @@ function _getWords({
   ...shot
 }: Readonly<Shot & { index: number }>): string[] {
   const markup = _draw({ input, ...shot });
-  return getViewWords({ markup, input, index }).map(({ label }) => {
-    return label;
-  });
+  return getViewWords({ markup, input, index }).map(prop("label"));
 }
 
 function _getMarked({

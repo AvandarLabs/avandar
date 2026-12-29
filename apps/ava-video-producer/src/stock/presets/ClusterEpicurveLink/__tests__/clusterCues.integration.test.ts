@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -152,9 +152,7 @@ function _assertLitOnCue(look: Readonly<Look>): void {
   const lit = _getColors({ ...look, frame: 150 });
   const links = _getLinks(CLUSTER_INPUTS[look.name]);
   const cues = new Set(
-    links.map(({ cue }) => {
-      return cue;
-    }),
+    links.map(prop("cue")),
   );
   const frames = [...cues].flatMap((cue) => {
     return [cue - 0.25, cue, cue + 8];
@@ -279,9 +277,7 @@ test("days carry their names, never a number", () => {
     });
     // From f120 on, the two totals are the only other figures.
     assert.deepEqual(
-      loose.map(({ label }) => {
-        return label;
-      }),
+      loose.map(prop("label")),
       frame < 120 ? [] : ["3", "5"],
       `f${frame}`,
     );

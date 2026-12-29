@@ -7,6 +7,7 @@ import type {
   LocalFilter,
 } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   columns: readonly QueryResult.ColumnWithId[];
@@ -39,9 +40,7 @@ export function LocalFilterColumnSelect({
       value={value}
       allowDeselect={false}
       onChange={(selectedId) => {
-        const column = columns.find((candidate) => {
-          return candidate.id === selectedId;
-        });
+        const column = columns.find(propEq("id", selectedId));
         if (column) {
           onUpdate(
             "columnId" in filter

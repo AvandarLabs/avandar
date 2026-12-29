@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import {
   draw,
   getInkByData,
@@ -30,9 +30,7 @@ function _hasText({
   themeName,
 }: Readonly<{ frame: number; text: string; themeName?: string }>): boolean {
   return readFrame({ frame, input: INPUTS.default, themeName }).texts.some(
-    ({ label }) => {
-      return label === text;
-    },
+    propEq("label", text),
   );
 }
 
@@ -158,9 +156,7 @@ CLOSINGS.forEach(({ name, themeName, partition }) => {
   test(`the ${partition} starts to close as soon as the supporter has arrived and sat down under ${themeName}`, () => {
     const passage = _getPassage({ name, themeName });
     const { separator: open } = passage[0];
-    const arrival = passage.find(({ supporterX }) => {
-      return supporterX === WAITING_X;
-    })!;
+    const arrival = passage.find(propEq("supporterX", WAITING_X))!;
     const closing = passage.find(({ separator }) => {
       return !isDeepStrictEqual(separator, open);
     })!;
@@ -174,9 +170,7 @@ CLOSINGS.forEach(({ name, themeName, partition }) => {
 CLOSINGS.forEach(({ name, themeName, partition }) => {
   test(`neither the supporter nor the ${partition} pauses once it moves under ${themeName}`, () => {
     const passage = _getPassage({ name, themeName });
-    const arrivalAt = passage.findIndex(({ supporterX }) => {
-      return supporterX === WAITING_X;
-    });
+    const arrivalAt = passage.findIndex(propEq("supporterX", WAITING_X));
     passage.slice(0, arrivalAt + 1).forEach(({ frame, supporterX }, index) => {
       const isWaiting =
         frame > 43 && supporterX <= passage[index - 1].supporterX;
@@ -219,9 +213,7 @@ CLOSINGS.forEach(({ name, themeName, partition }) => {
           const own = getInkByData({ ink, name: "data-person", value: "s" });
           return Math.max(
             0,
-            ...own.map(({ opacity }) => {
-              return opacity;
-            }),
+            ...own.map(prop("opacity")),
           );
         };
         const closingAt = getQuarterFrames({ from: 32, to: 112 }).find(

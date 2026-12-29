@@ -12,6 +12,7 @@ import {
 } from "./helpers/chatPanelFlow";
 import { dismissBlockingOverlays } from "./helpers/dataExplorerFlow";
 import { MEDIUM_WAIT, SHORT_WAIT } from "./helpers/timeouts";
+import { propEq } from "@avandar/utils";
 
 /**
  * E2E coverage for the chat clarification workflow, where the LLM asks a
@@ -133,9 +134,7 @@ test.describe("chat interactive workflows", () => {
         const messages = (
           body as { messages?: Array<{ role: string; content: string }> }
         ).messages;
-        const lastUser = [...(messages ?? [])].reverse().find((m) => {
-          return m.role === "user";
-        });
+        const lastUser = [...(messages ?? [])].reverse().find(propEq("role", "user"));
         lastUserMessage = lastUser?.content ?? "";
         return {
           assistantText: "Here is the SQL.",

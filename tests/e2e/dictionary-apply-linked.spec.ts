@@ -23,6 +23,7 @@ import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { SeedEntry } from "./helpers/seedDataDictionary";
 import type { Page } from "@playwright/test";
+import { prop } from "@avandar/utils";
 
 const DICTIONARY_NAME = "E2E line list codes to convert";
 
@@ -222,9 +223,7 @@ async function _deleteLinkedThenSource({
       .throwOnError();
     await _deleteEach({
       admin,
-      datasetIds: linked.map((row) => {
-        return row.dataset_id;
-      }),
+      datasetIds: linked.map(prop("dataset_id")),
       workspaceId,
     });
   } finally {

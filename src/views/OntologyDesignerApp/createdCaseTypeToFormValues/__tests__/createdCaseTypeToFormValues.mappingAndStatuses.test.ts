@@ -15,6 +15,7 @@ import {
   WORKSPACE_ID,
 } from "@/views/OntologyDesignerApp/createdCaseTypeToFormValues/__tests__/createdCaseTypeToFormValues.fixtures";
 import { createdCaseTypeToFormValues } from "@/views/OntologyDesignerApp/createdCaseTypeToFormValues/createdCaseTypeToFormValues";
+import { propEq, prop } from "@avandar/utils";
 
 describe("createdCaseTypeToFormValues mapping and statuses", () => {
   it("adds the identity column as an identifier when it is omitted from attributes", () => {
@@ -53,9 +54,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
     );
     expect(formValues.labelAttributeId).toBe(label?.id);
 
-    const notes = formValues.attributes.find((attribute) => {
-      return attribute.name === "Notes";
-    });
+    const notes = formValues.attributes.find(propEq("name", "Notes"));
     expect(notes?.mappingType).toBe("manual_entry");
   });
 
@@ -77,9 +76,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
       columns: COLUMNS,
     });
 
-    const status = formValues.attributes.find((attribute) => {
-      return attribute.name === "Case status";
-    });
+    const status = formValues.attributes.find(propEq("name", "Case status"));
     expect(status?.mappings.datasetColumn.valuePickerRuleType).toBe("max");
   });
 
@@ -90,9 +87,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
       columns: COLUMNS,
     });
 
-    const status = formValues.attributes.find((attribute) => {
-      return attribute.name === "Case status";
-    });
+    const status = formValues.attributes.find(propEq("name", "Case status"));
     expect(status?.mappings.datasetColumn.valuePickerRuleType).toBe(
       "most_frequent",
     );
@@ -129,9 +124,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
       columns: COLUMNS,
     });
 
-    const population = formValues.attributes.find((attribute) => {
-      return attribute.name === "Population";
-    });
+    const population = formValues.attributes.find(propEq("name", "Population"));
     expect(population?.mappings.datasetColumn.datasetId).toBe(
       CENSUS_DATASET_ID,
     );
@@ -214,9 +207,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
     });
 
     expect(
-      formValues.statuses.map((status) => {
-        return status.name;
-      }),
+      formValues.statuses.map(prop("name")),
     ).toEqual(["Active", "Inactive"]);
     expect(formValues.defaultStatusId).toBe(formValues.statuses[0]?.id);
   });
@@ -241,9 +232,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
 
     expect(
       formValues.attributes
-        .map((attribute) => {
-          return attribute.name;
-        })
+        .map(prop("name"))
         .filter((name) => {
           return name.toLowerCase().startsWith("status");
         }),
@@ -264,9 +253,7 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
     });
 
     expect(
-      formValues.statuses.map((status) => {
-        return status.name;
-      }),
+      formValues.statuses.map(prop("name")),
     ).toEqual(["Suspected", "Confirmed"]);
     expect(formValues.defaultStatusId).toBe(formValues.statuses[1]?.id);
   });

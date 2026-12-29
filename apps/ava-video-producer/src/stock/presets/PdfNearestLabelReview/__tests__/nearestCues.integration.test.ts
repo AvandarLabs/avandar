@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -215,9 +215,7 @@ test("the choice comes after the verdict and all of the result by f113", () => {
         input.figure.text,
         `≈ ${x.toPrecision(4)}, ${y.toPrecision(4)}`,
       ].forEach((text) => {
-        const seen = inPanel.find(({ label }) => {
-          return label === text;
-        });
+        const seen = inPanel.find(propEq("label", text));
         assert.ok(seen && seen.opacity >= 0.9, `${where} ${text}`);
       });
       assert.ok(
@@ -245,9 +243,7 @@ test("the line of the choice leaves the chosen name and ends at the result", () 
         frame: 113,
         input,
         name: "data-candidate-label",
-        value: input.labels.find((label) => {
-          return label.id !== id;
-        })!.id,
+        value: input.labels.find(propNotEq("id", id))!.id,
       })!;
       const panel = getMarkedBox({
         frame: 113,

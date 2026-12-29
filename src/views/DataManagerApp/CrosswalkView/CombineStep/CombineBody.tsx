@@ -10,6 +10,7 @@ import type { CompileCrosswalkResult } from "@/lib/crosswalks/compileCrosswalk/c
 import type { CrosswalkContext } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { CrosswalkFlow } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkFlow/useCrosswalkFlow";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 const NO_COLUMN_NAMES: readonly string[] = [];
 const NO_DATASET_IDS: readonly Dataset.Id[] = [];
@@ -29,9 +30,7 @@ export function CombineBody(props: Readonly<Props>): ReactNode {
   const ready = result.status === "ready" ? result : undefined;
   const columnNames = useMemo(() => {
     return (
-      ready?.columns.map((column) => {
-        return column.name;
-      }) ?? NO_COLUMN_NAMES
+      ready?.columns.map(prop("name")) ?? NO_COLUMN_NAMES
     );
   }, [ready]);
   const preview = useCombinedPreview({

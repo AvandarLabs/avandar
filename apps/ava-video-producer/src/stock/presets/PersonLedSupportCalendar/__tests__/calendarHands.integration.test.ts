@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CALENDAR_INPUTS, calendarStage } from "./calendarStage";
 import { getReach, readCalendar, readHands, type Shot } from "./readCalendar";
+import { valGt } from "@avandar/utils";
 
 /**
  * The stretches in which a hand has nothing in it, who moves then, and the
@@ -51,9 +52,7 @@ function _listSteps({
           const where = `${themeName} ${stretch.person} f${stretch.from}: ${steps.map(Math.round).join(" ")}`;
           const fastest = Math.max(...steps);
           assert.ok(fastest > 5 && fastest <= most, where);
-          const moving = steps.filter((step) => {
-            return step > 0.01;
-          });
+          const moving = steps.filter(valGt(0.01));
           assert.ok(moving[0] < fastest / 2, where);
           assert.ok(moving[moving.length - 1] < fastest / 2, where);
         });

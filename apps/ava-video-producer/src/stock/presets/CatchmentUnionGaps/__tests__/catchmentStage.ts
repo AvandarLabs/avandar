@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { makePresetStage } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { CatchmentUnionGaps } from "../CatchmentUnionGaps";
@@ -45,9 +45,7 @@ const TOTALS_THEMES = [["6xl"], ["3xs", "xs", "6xl"]].flatMap((steps) => {
 });
 
 /** The names of the themes with large totals. */
-export const TOTALS_THEME_NAMES = TOTALS_THEMES.map(({ name }) => {
-  return name;
-});
+export const TOTALS_THEME_NAMES = TOTALS_THEMES.map(prop("name"));
 
 /** Draws the preset under the themes with large totals. */
 export const totalsStage = makePresetStage<Input>({

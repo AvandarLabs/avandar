@@ -7,6 +7,7 @@ import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { getMapViewerPopupFromClick } from "@/views/GisApp/MapViewer/getMapViewerPopupFromClick/getMapViewerPopupFromClick";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import { prop } from "@avandar/utils";
 
 const NO_PLACES: ReadonlySet<Dataset.Id> = new Set();
 const NO_CATEGORY_VALUES: ReadonlyMap<MapLayer.Id, string> = new Map();
@@ -106,9 +107,7 @@ describe("getMapViewerPopupFromClick", () => {
     });
 
     expect(
-      popup?.rows.map((row) => {
-        return row.name;
-      }),
+      popup?.rows.map(prop("name")),
     ).toEqual(["school_name", "enrolled"]);
   });
 
@@ -173,9 +172,7 @@ describe("getMapViewerPopupFromClick", () => {
         renderedLayerId: MapLayerIds.toLayerId(layer.id),
         placesDatasetIds,
         categoryValueNames: NO_CATEGORY_VALUES,
-      })?.rows.map((row) => {
-        return row.name;
-      });
+      })?.rows.map(prop("name"));
     }
 
     it("hides bound lat/lng columns when the popup shows all fields", () => {

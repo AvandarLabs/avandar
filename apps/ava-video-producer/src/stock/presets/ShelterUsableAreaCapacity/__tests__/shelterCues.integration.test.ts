@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valEq } from "@avandar/utils";
 import { getDistance } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -68,9 +68,7 @@ function _countLabel({
 }
 
 test("f14 tells the gross area and no usable area, places or people", () => {
-  const texts = getTexts(draw({ frame: 14 })).map(({ label }) => {
-    return label;
-  });
+  const texts = getTexts(draw({ frame: 14 })).map(prop("label"));
   assert.ok(texts.includes("24"));
   assert.ok(texts.includes(copy.context));
   ["12", "6", "8", "0", copy.usable, copy.benchmark, copy.capacity].forEach(
@@ -80,9 +78,7 @@ test("f14 tells the gross area and no usable area, places or people", () => {
   );
   // The figure 2 is only the key of the second role: on its tile and its row.
   assert.equal(
-    texts.filter((label) => {
-      return label === "2";
-    }).length,
+    texts.filter(valEq("2")).length,
     2,
   );
 });
@@ -260,9 +256,7 @@ test("the other roles step back from f40 on and are quiet by f60", () => {
     const getColors = (frame: number): string[] => {
       const markup = draw({ frame, themeName });
       return getInkOf({ markup, attribute: "data-floor-tile" }).map(
-        ({ color }) => {
-          return color;
-        },
+        prop("color"),
       );
     };
     const first = getColors(12);

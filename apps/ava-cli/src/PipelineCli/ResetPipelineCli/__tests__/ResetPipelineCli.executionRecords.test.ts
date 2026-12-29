@@ -16,6 +16,7 @@ import {
   IN_USE_ROW,
   mockPostgrest,
 } from "./ResetPipelineCli.fixtures";
+import { prop } from "@avandar/utils";
 
 vi.mock("@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts", () => {
   return {
@@ -167,9 +168,7 @@ describe("resetPipelineCommand (execution records)", () => {
     ).resolves.toBeUndefined();
 
     expect([
-      getDeletes(requests).map((request) => {
-        return request.table;
-      }),
+      getDeletes(requests).map(prop("table")),
       getCombinedLogs(),
     ]).toEqual([
       ["pipeline_scope_checkpoints", "data_catalog_listings"],

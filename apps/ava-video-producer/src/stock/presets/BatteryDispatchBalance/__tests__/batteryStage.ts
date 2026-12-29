@@ -16,11 +16,10 @@ import { BatteryDispatchBalance } from "../BatteryDispatchBalance";
 import { DEFAULT_INPUT, fixtures } from "../BatteryDispatchBalance.fixtures";
 import { inputSchema, type Input } from "../BatteryDispatchBalance.schema";
 import type { VideoThemeSource } from "../../../../videoTheme/videoTheme.types";
+import { prop } from "@avandar/utils";
 
 const [, MINIMUM, DENSE, CHANGED, VERTICAL_DENSE, ALL_LOST, FRACTIONAL] =
-  fixtures.map(({ input }) => {
-    return input;
-  });
+  fixtures.map(prop("input"));
 
 /** Every label at its longest, in the widest letter a font has. */
 function _makeWideInput({

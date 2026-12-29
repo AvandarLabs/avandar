@@ -6,6 +6,7 @@ import { useImportedPluginContent } from "@/views/WorkspaceSettingsPage/Workspac
 import { useLookupState } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/useLookupState/useLookupState";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ImportedPluginContent } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/useImportedPluginContent/useImportedPluginContent";
+import { prop } from "@avandar/utils";
 
 /** One imported dataset as the uninstall modal lists it. */
 export type UninstallContentRow = {
@@ -131,9 +132,7 @@ function _listTrustedDatasetIds(imported: ImportedPluginContent): Dataset.Id[] {
   if (imported.isFetching || imported.isError) {
     return [];
   }
-  return Object.values(imported.importsByContentId).map((contentImport) => {
-    return contentImport.datasetId;
-  });
+  return Object.values(imported.importsByContentId).map(prop("datasetId"));
 }
 
 /**
@@ -185,9 +184,7 @@ export function useUninstallContentRows(
   const importedIds = _listTrustedDatasetIds(imported);
   const datasets = useReadableDatasets(importedIds);
   const access = useCanDeleteByDatasetId(
-    datasets.readable.map((dataset) => {
-      return dataset.id;
-    }),
+    datasets.readable.map(prop("id")),
   );
   const hasFailed =
     imported.hasFailed || datasets.hasFailed || access.hasFailed;

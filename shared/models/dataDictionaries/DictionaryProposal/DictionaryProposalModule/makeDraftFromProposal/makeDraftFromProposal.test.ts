@@ -14,6 +14,7 @@ import type {
   DictionaryProposalT,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
+import { prop } from "@avandar/utils";
 
 const BRONX_ID = uuid<Dataset.Id>();
 const ERIE_ID = uuid<Dataset.Id>();
@@ -101,16 +102,12 @@ describe("makeDraftFromProposal", () => {
       labels: _labelsFor(proposal),
     });
     expect(
-      draft.entries.map((entry) => {
-        return entry.name;
-      }),
+      draft.entries.map(prop("name")),
     ).toEqual(["GENDER", "case_id"]);
     const gender = draft.entries[0];
     expect(gender?.columnNames).toEqual(["sex"]);
     expect(
-      gender?.codings.map((coding) => {
-        return coding.isPrimary;
-      }),
+      gender?.codings.map(prop("isPrimary")),
     ).toEqual([true, false]);
   });
 

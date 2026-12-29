@@ -4,6 +4,7 @@ import { makeDataSlotSourceFromConcept } from "@/lib/pluginDataSlots/makeDataSlo
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
+import { prop } from "@avandar/utils";
 
 const CONCEPT = Model.make("Concept", {
   id: "concept_cases",
@@ -92,9 +93,7 @@ describe("makeDataSlotSourceFromConcept", () => {
     });
 
     expect(
-      source.fields.map((field) => {
-        return field.id;
-      }),
+      source.fields.map(prop("id")),
     ).toEqual(["attr_onset"]);
   });
 

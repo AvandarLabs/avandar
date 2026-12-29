@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { PipelineRunReportSchema } from "@ava-cli/PipelineCli/PipelineRunReport/PipelineRunReport.schemas";
 import type { CliInvocation } from "@ava-cli/PipelineCli/buildCliInvocation/buildCliInvocation";
 import type { PipelineRunRequestOptions } from "@ava-cli/PipelineCli/PipelineRunRequestOptions.types";
+import { valNotEq } from "@avandar/utils";
 
 /** The variable `scripts/runPipelineOnce.ts` reads the invocation from. */
 const _INVOCATION_ENV = "AVA_PIPELINE_INVOCATION";
@@ -102,9 +103,7 @@ function _buildFailedResult(options: {
   const hasReport = _isReportLine(lastLine);
   const output = hasReport ? earlierOutput : options.stdout;
   const combined = [options.stderr.trim(), output.trim()]
-    .filter((text) => {
-      return text !== "";
-    })
+    .filter(valNotEq(""))
     .join("\n");
   return {
     ok: false,

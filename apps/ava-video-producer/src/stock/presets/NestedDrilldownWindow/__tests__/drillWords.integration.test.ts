@@ -18,6 +18,7 @@ import {
   getInkOf,
 } from "./drillStage";
 import { getTextsFromMarkup } from "./getTextsFromMarkup";
+import { prop } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = drillStage;
 const SETTLED_FRAMES = [38, 66, 90, 124];
@@ -103,9 +104,7 @@ test("a group that was not chosen never stands out more than the chosen one", ()
       assert.ok(getEdge("South") <= getEdge("North") + 0.05, where);
     });
     assert.deepEqual(
-      _getGroupWords({ frame: 124, themeName }).map(({ label }) => {
-        return label;
-      }),
+      _getGroupWords({ frame: 124, themeName }).map(prop("label")),
       ["North", "South"],
       themeName,
     );
@@ -180,9 +179,7 @@ test("Classic keeps its type sizes, and no word is set smaller than 12", () => {
   );
   assert.equal(sizes.get(labels.title), 24);
   [
-    ...records.map(({ label }) => {
-      return label;
-    }),
+    ...records.map(prop("label")),
     ...dimensions,
     labels.root,
     labels.detail,
@@ -244,9 +241,7 @@ test("groups that only differ in the space at their end keep it", () => {
       .filter(({ data }) => {
         return data["data-parent-group"] !== undefined;
       })
-      .map(({ label }) => {
-        return label;
-      });
+      .map(prop("label"));
   };
   assert.deepEqual(getGroups(38), ["North", "North "]);
   assert.deepEqual(getGroups(165), ["North", "North "]);

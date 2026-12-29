@@ -10,6 +10,7 @@ import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/use
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
 import type { ReactNode } from "react";
+import { propEq, prop } from "@avandar/utils";
 
 type Props = {
   draft: DataDictionary.Draft;
@@ -85,14 +86,10 @@ function useEntriesTabState(
     });
   }, [draft.entries, query]);
   const selected =
-    draft.entries.find((entry) => {
-      return entry.id === selectedId;
-    }) ?? draft.entries[0];
+    draft.entries.find(propEq("id", selectedId)) ?? draft.entries[0];
   const addEntry = (): void => {
     const entry = DataDictionary.makeNewEntry(
-      draft.entries.map((current) => {
-        return current.name;
-      }),
+      draft.entries.map(prop("name")),
     );
     onDraftChange({ ...draft, entries: [...draft.entries, entry] });
     setSelectedId(entry.id);

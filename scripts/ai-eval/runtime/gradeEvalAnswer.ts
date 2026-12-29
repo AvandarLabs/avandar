@@ -3,6 +3,7 @@ import { isRepeatedAttempt } from "./isRepeatedAttempt";
 import type { EvalQuestion } from "../EvalQuestion";
 import type { EvalAnswer } from "../harnesses/EvalHarness";
 import type { EvalQueryResult } from "./EvalDatabase";
+import { prop } from "@avandar/utils";
 
 /** One graded question, as written to `results.jsonl`. */
 export type GradedAnswer = {
@@ -179,9 +180,7 @@ export function gradeEvalAnswer(
       : {}),
     answer: {
       ...answerWithoutResult,
-      resultColumns: result?.columns.map((column) => {
-        return column.name;
-      }),
+      resultColumns: result?.columns.map(prop("name")),
       resultRowCount: result?.rows.length,
       resultPreview: result?.rows.slice(0, 5),
     },

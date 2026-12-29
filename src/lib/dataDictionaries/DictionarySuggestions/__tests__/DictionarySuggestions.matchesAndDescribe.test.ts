@@ -12,6 +12,7 @@ import {
 } from "@/lib/dataDictionaries/DictionarySuggestions/__tests__/DictionarySuggestions.fixtures";
 import { DictionarySuggestions } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import { prop } from "@avandar/utils";
 
 vi.mock(
   "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary",
@@ -229,9 +230,7 @@ describe("DictionarySuggestions.makeMatchesRequestFromColumns", () => {
 
     expect(
       request?.task === "matches"
-        ? request.columns.map((column) => {
-            return column.name;
-          })
+        ? request.columns.map(prop("name"))
         : [],
     ).toEqual(["dob", "birth_date"]);
   });

@@ -6,6 +6,7 @@ import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
 import { SpatialFilterSelect } from "@/views/GisApp/panels/LayerInspector/FilterSection/SpatialFilterSelect";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
+import { prop } from "@avandar/utils";
 
 function _makePointLayer(name: string): MapLayer.T {
   return {
@@ -50,9 +51,7 @@ describe("SpatialFilterSelect", () => {
     );
 
     expect(
-      screen.getAllByRole("option", { hidden: true }).map((option) => {
-        return option.textContent;
-      }),
+      screen.getAllByRole("option", { hidden: true }).map(prop("textContent")),
     ).toEqual(["Buffer of Sites"]);
   });
 

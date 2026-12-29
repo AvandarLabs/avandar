@@ -4,6 +4,7 @@ import { MarketTender } from "./MarketTender/MarketTender";
 import type { Input } from "./HouseholdMarketChoice.schema";
 import type { getMarketPayment, getMarketPicks } from "./marketScheduleHelpers";
 import type { ReactNode } from "react";
+import { propLte } from "@avandar/utils";
 
 type Props = {
   input: Input;
@@ -32,9 +33,7 @@ export function MarketCheckout({
   const settledTotal = totals.at(-1)!;
   const basketTotal =
     totals[
-      picks.filter(({ dock }) => {
-        return frame >= dock;
-      }).length
+      picks.filter(propLte("dock", frame)).length
     ];
   const paid = frame >= payment.dock;
   return (

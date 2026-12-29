@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, valLte } from "@avandar/utils";
 import {
   FIT_TEXT_SIZES,
   type FitTextSize,
@@ -15,9 +15,7 @@ import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types"
  */
 function _getSizesFromThemeSize(themeSize: number): FitTextSize[] {
   const [smallest, ...larger] = FIT_TEXT_SIZES;
-  const allowed = larger.filter((size) => {
-    return size <= themeSize;
-  });
+  const allowed = larger.filter(valLte(themeSize));
   return [smallest, ...allowed].reverse();
 }
 

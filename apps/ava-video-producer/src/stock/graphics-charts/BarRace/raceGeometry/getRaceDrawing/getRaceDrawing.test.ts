@@ -3,6 +3,7 @@ import test from "node:test";
 import { getRaceDrawing } from "./getRaceDrawing";
 import type { RaceBar } from "../../BarRace.types";
 import type { BarDrawing } from "./getRaceDrawing";
+import { valNotEq } from "@avandar/utils";
 
 /** The least of a bar, and of a line at its bar, that can be followed. */
 const LEAST_SHOWN = 3;
@@ -33,9 +34,7 @@ function _getOrders(ranks: readonly number[]): number[][] {
   return ranks.length === 0
     ? [[]]
     : ranks.flatMap((first) => {
-        const others = ranks.filter((rank) => {
-          return rank !== first;
-        });
+        const others = ranks.filter(valNotEq(first));
         return _getOrders(others).map((order) => {
           return [first, ...order];
         });

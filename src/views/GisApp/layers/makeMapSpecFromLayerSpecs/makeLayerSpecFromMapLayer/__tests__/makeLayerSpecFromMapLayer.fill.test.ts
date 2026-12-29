@@ -3,6 +3,7 @@ import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { featureCollection } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/__tests__/makeLayerSpecFromMapLayer.fixtures";
 import { makeLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer";
+import { prop } from "@avandar/utils";
 
 describe("makeLayerSpecFromMapLayer fill and line paint", () => {
   it("renders line geometry with line paint", () => {
@@ -45,9 +46,7 @@ describe("makeLayerSpecFromMapLayer fill and line paint", () => {
     });
 
     expect(
-      spec.layers.map(({ type }) => {
-        return type;
-      }),
+      spec.layers.map(prop("type")),
     ).toEqual(["fill", "line"]);
     expect(spec.layers[0]?.paint).toMatchObject({
       "fill-color": "#123456",
@@ -82,9 +81,7 @@ describe("makeLayerSpecFromMapLayer fill and line paint", () => {
       }),
     ).toBe(false);
     expect(
-      spec.layers.map((layerSpec) => {
-        return layerSpec.type;
-      }),
+      spec.layers.map(prop("type")),
     ).toEqual(["fill", "line"]);
   });
 

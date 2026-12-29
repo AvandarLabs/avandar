@@ -12,6 +12,7 @@ import {
 } from "./servicePaint/serviceStage";
 import type { Input } from "../ChosenServiceAccess.schema";
 import type { ServiceInk } from "./servicePaint/getServiceInkFromMarkup";
+import { prop, valGte } from "@avandar/utils";
 
 /** The two kinds of entrance, each with the other kind of person. */
 const TIMED_INPUTS = ["default", "changed"] as const;
@@ -31,9 +32,7 @@ function _getPart({
 
 function _getShape(ink: readonly ServiceInk[]): string {
   return JSON.stringify(
-    ink.map(({ lines }) => {
-      return lines;
-    }),
+    ink.map(prop("lines")),
   );
 }
 
@@ -120,9 +119,7 @@ Object.entries(NAMED_INPUTS)
               );
             });
             assert.deepEqual(
-              crossing.map(({ source }) => {
-                return source;
-              }),
+              crossing.map(prop("source")),
               [],
               `something crosses the gap of ${JSON.stringify(id)} at f${frame}`,
             );
@@ -256,9 +253,7 @@ TIMINGS.forEach(({ name, input, themeName, loopFade }) => {
       return place - places[index];
     });
     assert.ok(
-      steps.every((step) => {
-        return step >= -1e-9;
-      }),
+      steps.every(valGte(-1e-9)),
       "the participant goes back",
     );
     assert.ok(steps[3] > 0 || steps[2] > 0, "nobody moves by f79");

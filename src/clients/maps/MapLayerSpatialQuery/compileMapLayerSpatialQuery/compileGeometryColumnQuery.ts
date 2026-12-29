@@ -1,4 +1,4 @@
-import { isDefined, prop } from "@avandar/utils";
+import { isDefined, prop, valNotEq } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import {
@@ -47,9 +47,7 @@ function _getPropertyColumnNames(options: {
       ? layer.source.queryColumns.map(prop("id"))
       : layer.popup.columnIds;
   const columnNames = selectedIds
-    .filter((columnId) => {
-      return columnId !== geometryColumnId;
-    })
+    .filter(valNotEq(geometryColumnId))
     .map((columnId) => {
       return metadata.sourceColumnNames.get(columnId);
     })

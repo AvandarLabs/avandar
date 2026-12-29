@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { STOCK_CATALOG } from "../../src/stock/stockEntry";
+import { prop } from "@avandar/utils";
 
 type Options = Readonly<{ page: Page; query: string }>;
 
@@ -17,9 +18,7 @@ function _getCatalogNamesFromQuery(query: string): string[] {
       .join(" ")
       .toLowerCase()
       .includes(query.toLowerCase().trim());
-  }).map((preset) => {
-    return preset.name;
-  });
+  }).map(prop("name"));
 }
 
 async function _getFilteredSnapshot({ page, query }: Options) {

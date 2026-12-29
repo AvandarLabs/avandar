@@ -9,6 +9,7 @@ import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/Cros
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { ConvertKind } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertDefaults/convertDefaults";
 import type { ReactNode } from "react";
+import { valEq } from "@avandar/utils";
 
 type Convert = CrosswalkMapping.Convert;
 type OnConvert = (convert: Convert | undefined) => void;
@@ -56,9 +57,7 @@ export function ConvertControl(props: Readonly<Props>): ReactNode {
           return { value: kind, label: labels[kind] };
         })}
         onChange={(value) => {
-          const kind = kinds.find((candidate) => {
-            return candidate === value;
-          });
+          const kind = kinds.find(valEq(value));
           if (kind) {
             props.onChange(
               makeConvertForKind({

@@ -20,6 +20,7 @@ import type {
   RegionGeometry,
 } from "../pdfSniff.types";
 import type { BarChartRow, TickSource, ValueScale } from "./readBarChartRows";
+import { prop } from "@avandar/utils";
 
 /**
  * How far a printed figure may sit from the length its own bar was drawn at
@@ -36,9 +37,7 @@ function _chartAxis({
   calibration: AxisCalibration;
   ticks: readonly AxisTick[];
 }): ChartAxisFit {
-  const values = ticks.map((tick) => {
-    return tick.value;
-  });
+  const values = ticks.map(prop("value"));
   return {
     min: Math.min(...values),
     max: Math.max(...values),

@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, valEq, prop } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 type Box = Point & { width: number; height: number };
@@ -327,18 +327,14 @@ function _getPlacedGroups({
     (placed, first) => {
       const group = _getBadgeGroup({
         point: { x: points[first].x, y: points[first].y },
-        numBadges: firstAtPoint.filter((index) => {
-          return index === first;
-        }).length,
+        numBadges: firstAtPoint.filter(valEq(first)).length,
         pitch: 2 * badgeRadius,
         area,
         obstacles: {
           points,
           pointRadius,
           borders,
-          boxes: placed.map(({ box }) => {
-            return box;
-          }),
+          boxes: placed.map(prop("box")),
           lines: placed.map(({ leader: { from, to } }): Segment => {
             return [from, to];
           }),
@@ -369,13 +365,9 @@ export function getMapBadgePlaces(options: Readonly<Options>): MapBadgePlaces {
   const groups = _getPlacedGroups(options);
   return {
     badges: firstAtPoint.map((first, index) => {
-      const place = firstAtPoint.slice(0, index).filter((other) => {
-        return other === first;
-      }).length;
+      const place = firstAtPoint.slice(0, index).filter(valEq(first)).length;
       return groups.find(propEq("first", first))!.badges[place];
     }),
-    leaders: groups.map(({ leader }) => {
-      return leader;
-    }),
+    leaders: groups.map(prop("leader")),
   };
 }

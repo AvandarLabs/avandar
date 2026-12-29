@@ -246,9 +246,7 @@ describe("offline map follow-ups targeting dashboard mention chips", () => {
     expect(live.addDashboardBlock).not.toHaveBeenCalled();
     expect(findQuestionValues).not.toHaveBeenCalled();
     expect(
-      liveFirst?.messages.findLast((message) => {
-        return message.role === "user";
-      })?.content,
+      liveFirst?.messages.findLast(propEq("role", "user"))?.content,
     ).toContain('Add it to @"County Map"');
 
     // Restored thread: map -> "Add it to [County Map dashboard chip]".

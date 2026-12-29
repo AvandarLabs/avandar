@@ -19,6 +19,7 @@ import {
 } from "./cargoStage";
 import { getNumbersOnParcels } from "./getNumbersOnParcels";
 import type { Ink } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { valNotEq, prop } from "@avandar/utils";
 
 type Colors = Record<string, unknown>;
 
@@ -197,9 +198,7 @@ THEMES.forEach(({ name: themeName, color, behind }) => {
 THEMES.forEach(({ name: themeName, color, behind }) => {
   test(`every number can be read: ${themeName}`, () => {
     const { surface = SURFACE } = color;
-    const grounds = behind.filter((painted) => {
-      return painted !== surface;
-    });
+    const grounds = behind.filter(valNotEq(surface));
     const faint = [24, 48, 100, 150].flatMap((frame) => {
       const drawn = _drawFrame({ frame, color });
       const legend = drawn.texts.filter(({ label, top }) => {
@@ -248,9 +247,7 @@ BUILT_IN_THEMES.forEach((themeName) => {
         assert.equal(color, text, `the number on ${id}`);
       });
       const colors = new Set(
-        drawn.equipment.map(({ color }) => {
-          return color;
-        }),
+        drawn.equipment.map(prop("color")),
       );
       [face, ground].forEach((fill) => {
         colors.delete(fill);

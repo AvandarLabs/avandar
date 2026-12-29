@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, valGt, prop } from "@avandar/utils";
 import { getOrInsertCacheEntry } from "../../../caching/getOrInsertCacheEntry";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -94,9 +94,7 @@ function _getStepLengths(path: readonly Step[]): number[] {
         assert.deepEqual(path[0], { frame: 47, ...source }, where);
         assert.equal(path.at(-1)!.frame, landing, where);
         const lengths = _getStepLengths(path);
-        const first = lengths.findIndex((length) => {
-          return length > 0;
-        });
+        const first = lengths.findIndex(valGt(0));
         const leaving = path[first + 1].frame;
         assert.ok(leaving >= 48 && leaving <= 76.25, `${where} ${leaving}`);
         // It never stands still on the way, and does not leap to its place.
@@ -204,15 +202,11 @@ test("a token that was just counted is never covered in a full box", () => {
     getQuarterFrames({ from: 77, to: last }).forEach((frame) => {
       const markup = draw({ frame, input });
       const travelers = _getTravelers({ markup, input, frame });
-      const counted = travelers.filter(({ state }) => {
-        return state === "counted";
-      });
+      const counted = travelers.filter(propEq("state", "counted"));
       const latest = Math.floor((frame - 77) / 4);
       const where = `${name} f${frame}`;
       assert.deepEqual(
-        counted.map(({ index }) => {
-          return index;
-        }),
+        counted.map(prop("index")),
         [latest],
         where,
       );

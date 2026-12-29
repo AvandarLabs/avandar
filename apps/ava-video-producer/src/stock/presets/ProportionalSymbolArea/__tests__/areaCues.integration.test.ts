@@ -13,6 +13,7 @@ import {
   getAreaMarks as _getMarks,
   type AreaShot as Shot,
 } from "./getAreaInk";
+import { prop } from "@avandar/utils";
 
 const { draw, getMotion, timingThemes } = areaStage;
 
@@ -24,9 +25,7 @@ function _draw({
 }
 
 function _getTexts(shot: Readonly<Shot>): string[] {
-  return getDrawnStockPaintFromMarkup(_draw(shot)).texts.map(({ label }) => {
-    return label;
-  });
+  return getDrawnStockPaintFromMarkup(_draw(shot)).texts.map(prop("label"));
 }
 
 /** The texts of a frame that compare the first two sites. */

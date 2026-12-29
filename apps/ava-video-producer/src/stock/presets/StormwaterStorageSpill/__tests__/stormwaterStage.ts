@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop, propGt } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -151,12 +151,8 @@ export function listLabels(shot: Readonly<Shot>): string[] {
     "",
   );
   return listWordOpacities(markup)
-    .filter(({ opacity }) => {
-      return opacity > 0;
-    })
-    .map(({ label }) => {
-      return label;
-    });
+    .filter(propGt("opacity", 0))
+    .map(prop("label"));
 }
 
 /** The y of the water's surface, or undefined while the basin is empty. */

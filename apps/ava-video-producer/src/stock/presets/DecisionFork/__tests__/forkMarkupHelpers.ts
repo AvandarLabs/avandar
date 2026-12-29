@@ -7,6 +7,7 @@ import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { DecisionForkInput } from "../DecisionFork.schema";
+import { valGt } from "@avandar/utils";
 
 /**
  * Markup readers shared by the decision-fork suites, so one frame is drawn
@@ -235,9 +236,7 @@ export function getBranchChunkFromMarkup({
     .map((id) => {
       return markup.indexOf(`data-branch="${id}"`, start + 1);
     })
-    .filter((index) => {
-      return index > start;
-    });
+    .filter(valGt(start));
   const end = later.length > 0 ? Math.min(...later) : markup.length;
   return markup.slice(start, end);
 }

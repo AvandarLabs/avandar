@@ -6,6 +6,7 @@ import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__
 import { ActorAttributionSplit } from "../ActorAttributionSplit";
 import { DEFAULT_INPUT, fixtures } from "../ActorAttributionSplit.fixtures";
 import { inputSchema, type Input } from "../ActorAttributionSplit.schema";
+import { propEq, prop } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const attributionStage = makeCardStage<Input>({
@@ -63,9 +64,7 @@ export function getExpectedAccount({
     event.phase === "shared"
       ? input.sharedAccountId
       : person?.individualAccountId;
-  const account = input.accounts.find(({ id }) => {
-    return id === accountId;
-  });
+  const account = input.accounts.find(propEq("id", accountId));
   assert.ok(account);
   return account.label;
 }
@@ -90,8 +89,6 @@ export function getMarkOpacity({
   const ink = getPaintedInkFromMarkup(drawAttribution(shot));
   return Math.max(
     0,
-    ...getMarkedInk({ ink, name, value }).map(({ opacity }) => {
-      return opacity;
-    }),
+    ...getMarkedInk({ ink, name, value }).map(prop("opacity")),
   );
 }

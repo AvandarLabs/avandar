@@ -7,6 +7,7 @@ import "./registerMarkHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DrawnStatement, ThesisScene } from "./thesisStudy.fixtures";
+import { valEq, prop } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const {
   BUILT_IN_THEME_IDS,
@@ -65,9 +66,7 @@ SCENES.forEach(({ themeId, scene }) => {
       const { strengths } = _readOnly({ scene, frame });
       assert.equal(strengths.length, 4);
       assert.ok(
-        strengths.every((strength) => {
-          return strength === 1;
-        }),
+        strengths.every(valEq(1)),
         `f${frame}: ${strengths}`,
       );
     });
@@ -195,9 +194,7 @@ test("the takeaway is the largest text of its statement", () => {
       leads: true,
     });
     assert.deepEqual(
-      rows.map(({ fontSize }) => {
-        return fontSize;
-      }),
+      rows.map(prop("fontSize")),
       [
         stage.thesisEmphasis.fontSize,
         stage.thesisEmphasis.fontSize,

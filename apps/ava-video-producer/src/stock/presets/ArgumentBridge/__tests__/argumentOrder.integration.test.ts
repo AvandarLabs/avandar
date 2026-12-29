@@ -13,6 +13,7 @@ import {
   type ArgumentFrame,
   type InputName,
 } from "./argumentStage";
+import { prop } from "@avandar/utils";
 
 const READ = new Map<string, ArgumentFrame>();
 const { requires: REQUIRES } = INPUTS;
@@ -57,9 +58,7 @@ function _getOpacity({
 
 themeNames.forEach((themeName) => {
   test(`the reasons are read before anything joins them under ${themeName}`, () => {
-    const labels = REQUIRES.premises.map(({ text }) => {
-      return text;
-    });
+    const labels = REQUIRES.premises.map(prop("text"));
     assert.deepEqual(getWords(_read({ frame: 11.75, themeName })), []);
     assert.ok(_getOpacity({ frame: 12, themeName, label: labels[0] }) >= 0.3);
     [36, 45, 45.75].forEach((frame) => {

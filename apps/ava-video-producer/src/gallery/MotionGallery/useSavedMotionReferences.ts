@@ -5,6 +5,7 @@ import {
 } from "./readSavedMotionReferences";
 import type { StockPresetId } from "../../stock/stockEntry";
 import type { MotionGalleryState } from "./useMotionGalleryState/useMotionGalleryState.types";
+import { valNotEq } from "@avandar/utils";
 /** Keeps the motion gallery's saved references available across visits. */
 export function useSavedMotionReferences(): Pick<
   MotionGalleryState,
@@ -26,9 +27,7 @@ export function useSavedMotionReferences(): Pick<
   const onSave = useCallback((id: StockPresetId) => {
     return setSaved((previous) => {
       return previous.includes(id)
-        ? previous.filter((value) => {
-            return value !== id;
-          })
+        ? previous.filter(valNotEq(id))
         : [...previous, id];
     });
   }, []);

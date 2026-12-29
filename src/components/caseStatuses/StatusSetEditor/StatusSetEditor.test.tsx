@@ -14,6 +14,7 @@ import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatu
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { StatusReplacements } from "@/components/caseStatuses/StatusSetEditor/StatusSetEditor.types";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 const ACTIVE_ID = "00000000-0000-4000-8000-0000000000a1" as ConceptStatus.Id;
 const INACTIVE_ID = "00000000-0000-4000-8000-0000000000a2" as ConceptStatus.Id;
@@ -190,9 +191,7 @@ describe("StatusSetEditor", () => {
     });
 
     expect(
-      _getLastValue(onValueChange).statuses.map((status) => {
-        return status.id;
-      }),
+      _getLastValue(onValueChange).statuses.map(prop("id")),
     ).toEqual([INACTIVE_ID, ACTIVE_ID]);
   });
 });

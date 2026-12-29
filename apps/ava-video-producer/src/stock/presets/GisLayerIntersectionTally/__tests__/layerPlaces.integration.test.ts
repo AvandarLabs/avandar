@@ -22,14 +22,13 @@ import {
   totalsStage,
 } from "./layerStage";
 import type { Input } from "../GisLayerIntersectionTally.schema";
+import { valNotEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = layerStage;
 /** Not every font of these themes has the letters of the dense input. */
 const NAMES = (
   Object.keys(LAYER_INPUTS) as Array<keyof typeof LAYER_INPUTS>
-).filter((name) => {
-  return name !== "dense";
-});
+).filter(valNotEq("dense"));
 
 function _draw(
   shot: Readonly<{ input: Input; frame: number; themeName?: string }>,

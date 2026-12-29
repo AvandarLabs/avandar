@@ -3,6 +3,8 @@
  * Lingui-generated `messages.po` catalogs under `src/i18n/locales/`.
  */
 
+import { valNotEq } from "@avandar/utils";
+
 /** Public type for po entry. */
 export type PoEntry = {
   /** Comment block + msgid header preceding the msgstr line. */
@@ -75,9 +77,7 @@ function _skipBlankLines({
   lines: string[];
   startIndex: number;
 }): number {
-  const nonBlankOffset = lines.slice(startIndex).findIndex((line) => {
-    return line !== "";
-  });
+  const nonBlankOffset = lines.slice(startIndex).findIndex(valNotEq(""));
   return nonBlankOffset === -1 ? lines.length : startIndex + nonBlankOffset;
 }
 

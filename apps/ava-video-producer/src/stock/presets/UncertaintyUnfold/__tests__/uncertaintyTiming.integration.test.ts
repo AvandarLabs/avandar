@@ -1,7 +1,7 @@
 /** Band, reference and interpretation follow each other at every tempo. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, propGt } from "@avandar/utils";
 import { makeVideoMotionFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { mountReportInDom } from "../../ReportPageBind/__tests__/mountReportInDom";
 import { getMarkedShapes } from "../../RevisionRestore/__tests__/SvgInk";
@@ -32,24 +32,16 @@ function _getBounds({ marker, ...options }: Options & { marker: string }) {
     ? undefined
     : {
         left: Math.min(
-          ...shapes.map(({ left }) => {
-            return left;
-          }),
+          ...shapes.map(prop("left")),
         ),
         right: Math.max(
-          ...shapes.map(({ right }) => {
-            return right;
-          }),
+          ...shapes.map(prop("right")),
         ),
         top: Math.min(
-          ...shapes.map(({ top }) => {
-            return top;
-          }),
+          ...shapes.map(prop("top")),
         ),
         bottom: Math.max(
-          ...shapes.map(({ bottom }) => {
-            return bottom;
-          }),
+          ...shapes.map(prop("bottom")),
         ),
       };
 }
@@ -116,9 +108,7 @@ function _assertOrder(themeName: string): void {
   const marker = "reference-blade";
   const opening = getUncertaintyInk({ frame: 38, themeName });
   opening.labels
-    .filter(({ opacity }) => {
-      return opacity > 0;
-    })
+    .filter(propGt("opacity", 0))
     .forEach(({ label, opacity }) => {
       assert.equal(opacity, 1, `${label} is still fading in at f38`);
     });
@@ -275,9 +265,7 @@ FINISHING_THEME_NAMES.forEach((themeName) => {
     ["default", "changed"].forEach((inputName) => {
       const options = { frame: 112, inputName, themeName };
       const { labels, shapes } = getUncertaintyInk(options);
-      const texts = labels.map(({ label }) => {
-        return label;
-      });
+      const texts = labels.map(prop("label"));
       assert.ok(texts.includes(INPUTS[inputName].interpretation), inputName);
       assert.ok(texts.includes(INPUTS[inputName].reference!.label), inputName);
       [...labels, ...shapes].forEach((ink) => {

@@ -52,9 +52,7 @@ export function getChartFromInput(
   const spans = _getColumnSpans(timeBins.length);
   const names = [...timeBins, { id: null, label: copy.unknown }];
   const getNumCases = (binId: string | null): number => {
-    return cases.filter(({ onsetBinId }) => {
-      return onsetBinId === binId;
-    }).length;
+    return cases.filter(propEq("onsetBinId", binId)).length;
   };
   const tallest = Math.max(
     ...names.map(({ id }) => {
@@ -69,9 +67,7 @@ export function getChartFromInput(
   });
   const width = Math.min(CHART.mostUnitWidth, spans[0].width - CHART.columnGap);
   const units = cases.map(({ onsetBinId }, index) => {
-    const column = columns.find(({ binId }) => {
-      return binId === onsetBinId;
-    });
+    const column = columns.find(propEq("binId", onsetBinId));
     const rank = cases
       .slice(0, index)
       .filter(propEq("onsetBinId", onsetBinId)).length;

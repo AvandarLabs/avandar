@@ -1,4 +1,5 @@
 import type { BBox, RegionGeometry, RuleSegment } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 /** Ends of an axis pair closer than this are treated as a corner. */
 const CORNER_TOLERANCE = 4;
@@ -225,9 +226,7 @@ function _gridlines({
           _length(rule) >= minLength
         );
       })
-      .map((rule) => {
-        return rule.position;
-      }),
+      .map(prop("position")),
   );
 }
 

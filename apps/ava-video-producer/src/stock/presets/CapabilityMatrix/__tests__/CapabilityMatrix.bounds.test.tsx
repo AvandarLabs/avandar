@@ -41,12 +41,8 @@ test("every mark stays in its cell, clear of its note", () => {
       const width = 606 / input.options.length;
       drawing.all("[data-cell]").forEach((cell) => {
         const [rowId, optionId] = cell.getAttribute("data-cell")!.split(":");
-        const row = input.capabilities.findIndex(({ id }) => {
-          return id === rowId;
-        });
-        const column = input.options.findIndex(({ id }) => {
-          return id === optionId;
-        });
+        const row = input.capabilities.findIndex(propEq("id", rowId));
+        const column = input.options.findIndex(propEq("id", optionId));
         const glyph = cell.querySelector("[data-state-glyph]")!;
         const ink = drawing.ink(glyph)!;
         assert.ok(ink.left > 302 + column * width + 3, label);

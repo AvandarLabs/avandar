@@ -7,6 +7,7 @@ import fs from "node:fs";
 import test from "node:test";
 import { storyboardSchema } from "../../../storyboard/schema/schema";
 import type { WindowSource } from "../../scenes.types";
+import { prop } from "@avandar/utils";
 
 const APP = new URL("../../../../", import.meta.url);
 
@@ -34,9 +35,7 @@ function _readPlacedSources(): WindowSource[] {
         ? [
             ...(shot.props.windows ?? []),
             ...(shot.props.secondary ? [shot.props.secondary] : []),
-            ...(shot.props.pair ?? []).map(({ window }) => {
-              return window;
-            }),
+            ...(shot.props.pair ?? []).map(prop("window")),
           ]
         : [];
     })

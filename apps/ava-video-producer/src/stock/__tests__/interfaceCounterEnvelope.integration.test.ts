@@ -16,6 +16,7 @@ import type { TextBounds } from "../../textMetrics/textMetrics.types";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
+import { prop } from "@avandar/utils";
 
 type CounterPreset = "dot-matrix" | "status-cycle";
 
@@ -76,24 +77,16 @@ function _getCounterChunks({
 
 function _unionBounds(bounds: readonly TextBounds[]): TextBounds {
   const xMin = Math.min(
-    ...bounds.map((bound) => {
-      return bound.xMin;
-    }),
+    ...bounds.map(prop("xMin")),
   );
   const xMax = Math.max(
-    ...bounds.map((bound) => {
-      return bound.xMax;
-    }),
+    ...bounds.map(prop("xMax")),
   );
   const yMin = Math.min(
-    ...bounds.map((bound) => {
-      return bound.yMin;
-    }),
+    ...bounds.map(prop("yMin")),
   );
   const yMax = Math.max(
-    ...bounds.map((bound) => {
-      return bound.yMax;
-    }),
+    ...bounds.map(prop("yMax")),
   );
   return { xMin, xMax, yMin, yMax, width: xMax - xMin, height: yMax - yMin };
 }

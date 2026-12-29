@@ -7,6 +7,7 @@ import type {
   ConfiguredDrive,
   SocrataScope,
 } from "@pipelines/socrata/configuredDrives/configuredDrives";
+import { prop } from "@avandar/utils";
 
 /** One Discovery API page. */
 export const SOCRATA_PAGE_SIZE = 1000;
@@ -190,9 +191,7 @@ async function _fetchPage(
     resultSetSize,
     matchKeys: new Set([
       ...results.map(_buildOverlapKey),
-      ...results.map((result) => {
-        return result.datasetId;
-      }),
+      ...results.map(prop("datasetId")),
       ...skippedIds,
     ]),
     overlapKeys: _getOverlapKeys({ results, skippedIds }),

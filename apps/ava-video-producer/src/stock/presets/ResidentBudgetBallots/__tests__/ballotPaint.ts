@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { isDefined, propEq } from "@avandar/utils";
+import { isDefined, propEq, prop } from "@avandar/utils";
 import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 
@@ -66,12 +66,8 @@ function _getAttributes(token: string): Record<string, string> {
 }
 
 function _getBoxFromPoints(points: readonly Point[]): Box {
-  const xs = points.map(({ x }) => {
-    return x;
-  });
-  const ys = points.map(({ y }) => {
-    return y;
-  });
+  const xs = points.map(prop("x"));
+  const ys = points.map(prop("y"));
   return {
     left: Math.min(...xs),
     top: Math.min(...ys),
@@ -311,9 +307,7 @@ export function getInkFromShapes(
   shapes: readonly PaintedShape[],
 ): Box | undefined {
   const inks = shapes
-    .map(({ ink }) => {
-      return ink;
-    })
+    .map(prop("ink"))
     .filter(isDefined);
   return inks.length === 0
     ? undefined

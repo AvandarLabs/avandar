@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, propLt } from "@avandar/utils";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { CoordinateQualityTriage } from "../CoordinateQualityTriage";
@@ -200,9 +200,7 @@ export function getTallies(markup: string): Record<Outcome, number> {
     });
     return [outcome, own?.count];
   });
-  const plotted = tallies.find(({ y }) => {
-    return y < 180;
-  })?.count;
+  const plotted = tallies.find(propLt("y", 180))?.count;
   return Object.fromEntries([["plotted", plotted], ...trays]);
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { describeDictionaryUses } from "@/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/describeDictionaryUses/describeDictionaryUses";
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import { prop } from "@avandar/utils";
 
 /** A column's codes, as `ColumnCodes.fromRows` returns them. */
 function makeCodes(overrides: Partial<ColumnCodes.T> = {}): ColumnCodes.T {
@@ -139,9 +140,7 @@ describe("describeDictionaryUses", () => {
     );
 
     expect(
-      uses.map((use) => {
-        return use.dictionaryName;
-      }),
+      uses.map(prop("dictionaryName")),
     ).toEqual(["NYS codes", "Zip codes", ""]);
   });
 });

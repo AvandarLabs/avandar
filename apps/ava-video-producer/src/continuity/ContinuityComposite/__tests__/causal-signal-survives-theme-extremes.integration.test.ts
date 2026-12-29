@@ -35,6 +35,7 @@ import {
   STILL_DIAGRAM_THEMES,
   type StillDiagramTheme,
 } from "./stillDiagramThemes.fixtures";
+import { propEq } from "@avandar/utils";
 
 /** A long unit, so that the tile's line is as wide as a real one gets. */
 const LONG_UNIT = "water purification kit";
@@ -314,9 +315,7 @@ function _getArrivedLine(theme: Omit<StillDiagramTheme, "name">): ShownLine {
 
 ["rough-lines", "wildest-lines"].forEach((rough) => {
   test(`a line drawn by hand keeps to its way under ${rough}`, () => {
-    const theme = THEMES.find(({ name }) => {
-      return name === rough;
-    })!;
+    const theme = THEMES.find(propEq("name", rough))!;
     const smooth = _getArrivedLine({ themeId: "classic", patches: [] });
     const drawn = _getArrivedLine(theme);
     const strays = drawn.points.map((point) => {

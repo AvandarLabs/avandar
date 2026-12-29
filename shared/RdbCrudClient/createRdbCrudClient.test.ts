@@ -5,6 +5,7 @@ import { z } from "zod";
 import { __setIpcBridgeForTests } from "$/platform/ipc/client.ts";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import type { RequestEnvelope } from "$/platform/ipc/envelopes.ts";
+import { valNotEq } from "@avandar/utils";
 
 type Widget = { id: string; name: string };
 
@@ -141,9 +142,7 @@ function _registerListener(options: {
   return () => {
     listeners.set(
       channel,
-      (listeners.get(channel) ?? []).filter((entry) => {
-        return entry !== listener;
-      }),
+      (listeners.get(channel) ?? []).filter(valNotEq(listener)),
     );
   };
 }

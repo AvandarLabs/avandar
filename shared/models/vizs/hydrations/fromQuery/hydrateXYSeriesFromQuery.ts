@@ -1,4 +1,4 @@
-import { isNonEmptyArray } from "@avandar/utils";
+import { isNonEmptyArray, prop } from "@avandar/utils";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types.ts";
 import type { RenderAs, AvaXYSeries } from "$/models/vizs/series.types.ts";
@@ -44,9 +44,7 @@ export function hydrateXYSeriesFromQuery<VConfig extends XYSeriesConfig>(
 
   if (nextXAxisKey === undefined && isNonEmptyArray(queryColumns)) {
     const seriesKeys = new Set(
-      nextSeries.map((s) => {
-        return s.key;
-      }),
+      nextSeries.map(prop("key")),
     );
     const firstNonSeries = queryColumns.find((col) => {
       return !seriesKeys.has(col.id);

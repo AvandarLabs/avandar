@@ -3,6 +3,7 @@ import { AliquotEquationTerm } from "./AliquotEquationTerm";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 import type { AliquotLayout } from "./useAliquotLayout";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   input: Input;
@@ -27,9 +28,7 @@ export function AliquotEquation({
   type,
   opacity,
 }: Readonly<Props>): ReactNode {
-  const volumes = input.aliquots.map(({ volume }) => {
-    return volume;
-  });
+  const volumes = input.aliquots.map(prop("volume"));
   const remainder = volumes.reduce((left, volume) => {
     return left - volume;
   }, input.parent.volume);

@@ -9,6 +9,7 @@ import { ValuesSeenCell } from "@/views/DataManagerApp/NewDictionaryFromDatasets
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { MeaningMatchStatus } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useMeaningMatches";
+import { propEq, prop } from "@avandar/utils";
 
 const BRONX_ID = uuid<Dataset.Id>();
 const ERIE_ID = uuid<Dataset.Id>();
@@ -94,9 +95,7 @@ function _keyOf({
   name: string;
 }): string {
   return (
-    proposal.entries.find((entry) => {
-      return entry.name === name;
-    })?.key ?? ""
+    proposal.entries.find(propEq("name", name))?.key ?? ""
   );
 }
 
@@ -105,9 +104,7 @@ describe("ReviewColumnsStep", () => {
     _renderStep();
     expect(screen.getAllByRole("table")).toHaveLength(1);
     expect(_entryNamesInOrder()).toEqual(
-      TWO_DATASETS.entries.map((entry) => {
-        return entry.name;
-      }),
+      TWO_DATASETS.entries.map(prop("name")),
     );
   });
 

@@ -6,6 +6,7 @@ import type {
   CrosswalkProblem,
 } from "./compileCrosswalk.types";
 import type { CrosswalkDraftLayout } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
+import { prop } from "@avandar/utils";
 
 /** The Ava types DuckDB stacks into one column, when they differ. */
 const STACKABLE_TYPE_GROUPS: ReadonlyArray<ReadonlySet<AvaDataType.T>> = [
@@ -111,9 +112,7 @@ export function splitCrosswalkDatasets(
   const changed = datasets.filter((dataset) => {
     return CrosswalkLayout.hasColumnsChanged({
       layoutKey: layout.key,
-      currentColumnNames: dataset.columns.map((column) => {
-        return column.name;
-      }),
+      currentColumnNames: dataset.columns.map(prop("name")),
     });
   });
   const intact = datasets.filter((dataset) => {

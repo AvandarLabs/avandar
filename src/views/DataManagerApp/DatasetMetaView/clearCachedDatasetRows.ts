@@ -23,9 +23,7 @@ async function _getLinkedDatasetIds(
     const linkedDatasets = await VirtualDatasetClient.withCache(AvaQueryClient)
       .withEnsureQueryData()
       .getAll(where("linked_source_dataset_id", "eq", datasetId));
-    return linkedDatasets.map((linkedDataset) => {
-      return linkedDataset.datasetId;
-    });
+    return linkedDatasets.map(prop("datasetId"));
   } catch (error) {
     Logger.error("Could not read the linked datasets to refresh", { error });
     return [];

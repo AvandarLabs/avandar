@@ -19,6 +19,7 @@ import type {
 } from "@etl/stores/EtlStores.types";
 import type { InMemoryCheckpointStore } from "@etl/stores/InMemoryCheckpointStore/createInMemoryCheckpointStore";
 import type { InMemoryListingsStore } from "@etl/stores/InMemoryListingsStore/createInMemoryListingsStore";
+import { prop } from "@avandar/utils";
 
 /** Synthetic connection yielded by a fake drive during engine tests. */
 export type FakeConnection = Readonly<{
@@ -273,9 +274,7 @@ export function getCheckpointValues(
 
 /** Returns sorted unique `external_dataset_id`s from an in-memory store. */
 export function getDatasetIds(listings: InMemoryListingsStore): string[] {
-  const ids = listings.getRows().map((row) => {
-    return row.external_dataset_id;
-  });
+  const ids = listings.getRows().map(prop("external_dataset_id"));
   return [...new Set(ids)].sort();
 }
 

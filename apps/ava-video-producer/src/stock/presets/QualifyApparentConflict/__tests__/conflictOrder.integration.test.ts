@@ -13,6 +13,7 @@ import {
   type ConflictFrame,
   type InputName,
 } from "./conflictStage";
+import { prop } from "@avandar/utils";
 
 const READ = new Map<string, ConflictFrame>();
 const { default: DEFAULT } = INPUTS;
@@ -68,9 +69,7 @@ themeNames.forEach((themeName) => {
       const read = _read({ frame, themeName });
       assert.equal(read.panels.length, 2, `f${frame}`);
       assert.deepEqual(
-        getWords(read).map(({ label }) => {
-          return label;
-        }),
+        getWords(read).map(prop("label")),
         [openingLabel],
       );
     });

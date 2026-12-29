@@ -10,6 +10,7 @@ import {
 } from "../SharedExperimentPredictions.fixtures";
 import { inputSchema, type Input } from "../SharedExperimentPredictions.schema";
 import type { Ink } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { prop } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const experimentStage = makeCardStage<Input>({
@@ -88,9 +89,7 @@ export function getRulerX({
 
 /** The texts of a frame. */
 export function listTexts(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(drawExperiment(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(drawExperiment(shot)).map(prop("label"));
 }
 
 /** Everything a frame paints under one mark, or under one value of it. */

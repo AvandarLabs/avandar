@@ -9,6 +9,7 @@ import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.
 import type { createFakeMap } from "@/views/GisApp/shell/MapToolCluster/AnnotateMapTool/annotateMapToolHarness";
 import type { MapToolMode } from "@/views/GisApp/tools/MapToolMode.types";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { propEq } from "@avandar/utils";
 
 type TextAnnotation = Extract<AvaMapConfig.AnnotationFeature, { kind: "text" }>;
 
@@ -144,9 +145,7 @@ function useAnnotateHarnessState(props: Readonly<Props>): AnnotateHarnessState {
     onEditingTextFeatureIdChange: setEditingTextFeatureId,
   });
   const activeId = selectedFeatureId ?? gestures.lastCreatedAnnotationId;
-  const selectedFeature = config.annotations.features.find((feature) => {
-    return feature.id === activeId;
-  });
+  const selectedFeature = config.annotations.features.find(propEq("id", activeId));
   return {
     config,
     setConfig,

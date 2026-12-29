@@ -9,6 +9,7 @@ import { PointAggregationControls } from "@/views/GisApp/panels/LayerInspector/D
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
+import { propEq } from "@avandar/utils";
 
 const DATASET_ID = uuid<Dataset.Id>();
 
@@ -140,9 +141,7 @@ function _getBoundColumnName({
   layer: MapLayer.T;
   columnId: string | undefined;
 }>): string | undefined {
-  return layer.source.queryColumns.find((column) => {
-    return column.id === columnId;
-  })?.baseColumn.name;
+  return layer.source.queryColumns.find(propEq("id", columnId))?.baseColumn.name;
 }
 
 function _getPoints(layer: MapLayer.T): MapLayer.PointBinding | undefined {

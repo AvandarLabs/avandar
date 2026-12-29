@@ -4,6 +4,7 @@ import { makeProposalFromColumnProfiles } from "$/models/dataDictionaries/Dictio
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import type { DictionaryProposalEntry } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
+import { prop } from "@avandar/utils";
 
 type DatasetRef = { datasetId: Dataset.Id; datasetName: string };
 
@@ -107,9 +108,7 @@ describe("makeProposalFromColumnProfiles", () => {
     expect(proposal.entries).toHaveLength(1);
     expect(entry?.suggestionReason).toBe("other_codes");
     expect(
-      entry?.suggestedColumns.map((column) => {
-        return column.columnName;
-      }),
+      entry?.suggestedColumns.map(prop("columnName")),
     ).toEqual(["sex"]);
   });
 
@@ -177,9 +176,7 @@ describe("makeProposalFromColumnProfiles", () => {
       _coded({ dataset: BRONX, columnName: "gender", codes: ["M", "F"] }),
     ]);
     expect(
-      proposal.entries.map((entry) => {
-        return entry.name;
-      }),
+      proposal.entries.map(prop("name")),
     ).toEqual(["gender", "gender_2"]);
   });
 

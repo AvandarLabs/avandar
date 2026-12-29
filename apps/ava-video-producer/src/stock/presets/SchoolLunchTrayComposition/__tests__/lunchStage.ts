@@ -10,6 +10,7 @@ import {
 } from "../SchoolLunchTrayComposition.fixtures";
 import { inputSchema, type Input } from "../SchoolLunchTrayComposition.schema";
 import type { Ink } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { prop } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const lunchStage = makeCardStage<Input>({
@@ -90,9 +91,7 @@ export function drawLunch({
 
 /** The texts of a frame. */
 export function listTexts(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(drawLunch(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(drawLunch(shot)).map(prop("label"));
 }
 
 /** Everything a frame paints under one mark, and under values of others. */

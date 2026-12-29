@@ -1,3 +1,5 @@
+import { prop } from "@avandar/utils";
+
 /** One hand-drawn line of a frame: its points and the room its ink takes. */
 export type HandDrawnInk = {
   /** Ends and control points, between which every curve of the line stays. */
@@ -23,12 +25,8 @@ export function getHandDrawnInkFromMarkup(markup: string): HandDrawnInk[] {
     const points = numbers.flatMap((x, index) => {
       return index % 2 === 0 ? [{ x, y: numbers[index + 1] }] : [];
     });
-    const xs = points.map(({ x }) => {
-      return x;
-    });
-    const ys = points.map(({ y }) => {
-      return y;
-    });
+    const xs = points.map(prop("x"));
+    const ys = points.map(prop("y"));
     const reach = Number(attributes.match(/stroke-width="([^"]*)"/)![1]) / 2;
     return {
       points,

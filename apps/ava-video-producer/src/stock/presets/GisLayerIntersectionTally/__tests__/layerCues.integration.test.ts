@@ -10,6 +10,7 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getMarkupWithoutClips, LAYER_INPUTS, layerStage } from "./layerStage";
 import type { Input } from "../GisLayerIntersectionTally.schema";
+import { prop, valEq } from "@avandar/utils";
 
 const { draw, getTheme, makeElement, timingThemes } = layerStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -22,9 +23,7 @@ function _draw({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 function _getAllInk(shot: Readonly<Shot>): Ink[] {
@@ -163,9 +162,7 @@ test("map and list ring the same homes on f80, with what each one adds", () => {
     { input: changed, ids: ["h1"], amounts: ["1"] },
     {
       input: dense,
-      ids: dense.households.map(({ id }) => {
-        return id;
-      }),
+      ids: dense.households.map(prop("id")),
       amounts: dense.households.map(() => {
         return "8";
       }),
@@ -203,16 +200,12 @@ test("both totals come whole on f100, each with its words and its unit", () => {
       assert.ok(!early.includes(label), `${themeName} ${label}`);
     });
     const words = listWordOpacities(_draw({ frame: 100, themeName }));
-    const labels = words.map(({ label }) => {
-      return label;
-    });
+    const labels = words.map(prop("label"));
     ["Selected", "All supplied", "8"].forEach((label) => {
       assert.ok(labels.includes(label), `${themeName} ${label}`);
     });
     // Over the amounts in the list, and beside each of the two totals.
-    const units = labels.filter((label) => {
-      return label === "people";
-    });
+    const units = labels.filter(valEq("people"));
     assert.equal(units.length, 3, themeName);
     words.forEach(({ label, opacity }) => {
       assert.ok(opacity >= 0.9, `${themeName} ${label}`);

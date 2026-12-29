@@ -7,6 +7,7 @@ import {
   SECOND_TRAVEL_FROM,
   TRAVEL_FROM,
 } from "../DecisionFork.constants";
+import { valGte } from "@avandar/utils";
 
 /** One point on a branch rail, in canvas units. */
 export type DecisionRoutePoint = { x: number; y: number };
@@ -123,9 +124,7 @@ export function getPointAtDistanceFromRoute({
       return total + length;
     }, 0);
   });
-  const found = ends.findIndex((end) => {
-    return target <= end;
-  });
+  const found = ends.findIndex(valGte(target));
   const segmentIndex = found === -1 ? lengths.length - 1 : found;
   const segmentStart = segmentIndex === 0 ? 0 : ends[segmentIndex - 1];
   const length = lengths[segmentIndex];

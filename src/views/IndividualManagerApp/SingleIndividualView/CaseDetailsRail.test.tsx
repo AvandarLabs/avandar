@@ -3,13 +3,12 @@ import { uuid } from "$/lib/uuid";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { CaseDetailsRail } from "@/views/IndividualManagerApp/SingleIndividualView/CaseDetailsRail";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
+import { prop } from "@avandar/utils";
 
 /** Returns the tag names directly inside the rail's fact list. */
 function getFactListChildTags(container: HTMLElement): string[] {
   const factList = container.querySelector("dl");
-  return [...(factList?.children ?? [])].map((child) => {
-    return child.tagName;
-  });
+  return [...(factList?.children ?? [])].map(prop("tagName"));
 }
 
 describe("CaseDetailsRail", () => {
@@ -67,9 +66,7 @@ describe("CaseDetailsRail", () => {
     expect(
       within(screen.getByRole("list", { name: "Sources of Borough" }))
         .getAllByRole("listitem")
-        .map((item) => {
-          return item.textContent;
-        }),
+        .map(prop("textContent")),
     ).toEqual(["Lab results", "Measles line list"]);
   });
 
@@ -267,9 +264,7 @@ describe("CaseDetailsRail", () => {
     expect(
       within(screen.getByRole("list", { name: "Daily new cases" }))
         .getAllByRole("listitem")
-        .map((item) => {
-          return item.textContent;
-        }),
+        .map(prop("textContent")),
     ).toEqual(["31", "48"]);
   });
 });

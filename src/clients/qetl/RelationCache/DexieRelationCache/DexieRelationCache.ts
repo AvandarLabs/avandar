@@ -18,6 +18,7 @@ import type {
   RelationCacheProbeResult,
   RelationCacheWrite,
 } from "$/models/relations/RelationCachePort/RelationCachePort.types";
+import { prop } from "@avandar/utils";
 
 function _normalizeColumns(
   columns: readonly string[] | "all",
@@ -56,9 +57,7 @@ function _getGrowFromCandidate(
   });
   if (growable.length > 1) {
     const duplicateIdentityKeys = growable
-      .map((entry) => {
-        return entry.identityKey;
-      })
+      .map(prop("identityKey"))
       .join(", ");
     throw new Error(
       `RelationCache §6.2 violation: more than one live entry for ` +
@@ -186,9 +185,7 @@ async function _getSupersededIdentityKeys(
         sibling.identityKey !== entry.identityKey
       );
     })
-    .map((sibling) => {
-      return sibling.identityKey;
-    });
+    .map(prop("identityKey"));
 }
 
 async function _writeOnce({

@@ -7,6 +7,7 @@ import type { Comment } from "$/models/comments/Comment/Comment";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction";
 import type { User } from "$/models/User/User";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   comment: Comment.T;
@@ -22,9 +23,7 @@ export function CommentReactions({
   currentUserId,
   getMemberName,
 }: Props): ReactNode {
-  const myReaction = reactions.find((reaction) => {
-    return reaction.userId === currentUserId;
-  });
+  const myReaction = reactions.find(propEq("userId", currentUserId));
   const summary = summarizeReactions(reactions, getMemberName);
   const { pickReaction, isSaving } = useToggleReaction({
     comment,

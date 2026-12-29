@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, propGt, propGte, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -143,9 +143,7 @@ test("the traced evidence holds while the side of the table is empty", () => {
       });
       const shot = { frame: 69, input, themeName };
       assert.ok(
-        getMarkedInk({ ...shot, name: "data-trace" }).every(({ opacity }) => {
-          return opacity > 0;
-        }),
+        getMarkedInk({ ...shot, name: "data-trace" }).every(propGt("opacity", 0)),
       );
       assert.doesNotMatch(held, /data-result|data-source-link/u);
       getTexts(shot).forEach(({ left, right, label, top }) => {
@@ -188,9 +186,7 @@ function _assertRowArrives({
   const filled = row.filter((value) => {
     return value.trim() !== "";
   });
-  const added = now.filter((text) => {
-    return text.top >= top;
-  });
+  const added = now.filter(propGte("top", top));
   assert.ok(added.length >= filled.length, where);
 }
 
@@ -341,9 +337,7 @@ test("the described beats follow each other and name the real cues", () => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
   assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
+    beats.map(prop("startFrame")),
     [12, 31, 69, 106, 140],
   );
 });

@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { selectEvalQuestions } from "./selectEvalQuestions";
+import { prop, propEq } from "@avandar/utils";
 
 function _ids(selector: string): string[] {
-  return selectEvalQuestions(selector).map((question) => {
-    return question.id;
-  });
+  return selectEvalQuestions(selector).map(prop("id"));
 }
 
 describe("selectEvalQuestions", () => {
@@ -39,9 +38,7 @@ describe("selectEvalQuestions", () => {
 
     expect(questions).toHaveLength(45);
     expect(
-      questions.filter((question) => {
-        return question.category === "try_again";
-      }),
+      questions.filter(propEq("category", "try_again")),
     ).toEqual([]);
   });
 });

@@ -24,6 +24,7 @@ import {
   type Box,
   type Ink,
 } from "./getPaintedInkFromMarkup";
+import { propEq } from "@avandar/utils";
 
 const SEATS = [
   { speech: "request", x: 220 },
@@ -187,9 +188,7 @@ test("long lines keep their size when they fit and shrink only when not", () => 
   const getSize = (name: InputName): number | undefined => {
     const { requestLabel } = INPUTS[name];
     return readFrame({ frame: 150, input: INPUTS[name] }).texts.find(
-      ({ label }) => {
-        return label === requestLabel;
-      },
+      propEq("label", requestLabel),
     )?.fontSize;
   };
   assert.equal(getSize("default"), 16);

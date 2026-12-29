@@ -8,6 +8,7 @@ import {
 } from "./getCustodyScheduleFromMotion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { CustodyLayout } from "./getCustodyLayoutFromInput";
+import { prop } from "@avandar/utils";
 
 /** One container on one frame. */
 export type CustodyRowState = {
@@ -73,9 +74,7 @@ function _getRowState({
   Options & { schedule: CustodySchedule; crate: number }
 >): CustodyRowState {
   const { facts, legs, rows } = schedule;
-  const ports = layout.stops.map(({ x }) => {
-    return x;
-  });
+  const ports = layout.stops.map(prop("x"));
   return {
     opacity: _getShown({ frame, motion, cue: rows[crate] }) ?? 0,
     containerX: legs[crate].reduce((x, leg, index) => {

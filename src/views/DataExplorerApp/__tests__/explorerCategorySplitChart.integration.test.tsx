@@ -15,6 +15,7 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type VisualizationProps = {
   columns: readonly QueryResult.ColumnWithId[];
@@ -214,9 +215,7 @@ it("keeps the line view's stored chart on the one cases series", async () => {
   });
 
   const state = explorer.result.current[0];
-  const casesColumn = state.lastResultColumns?.find((column) => {
-    return column.name === "cases";
-  });
+  const casesColumn = state.lastResultColumns?.find(propEq("name", "cases"));
   expect(state.vizConfig).toMatchObject({
     vizType: "line",
     series: [{ key: casesColumn?.id }],

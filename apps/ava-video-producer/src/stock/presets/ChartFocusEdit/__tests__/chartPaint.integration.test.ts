@@ -1,7 +1,7 @@
 /** Which colors and marks the chart paints, and what it leaves out. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { assertFollowsSentinelTheme } from "../../PrivateCaseConversation/__tests__/assertFollowsSentinelTheme";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -176,9 +176,7 @@ test("the guide shows on the cue of the first change and not before", () => {
           .ink.filter(({ data }) => {
             return "data-before-guide" in data;
           })
-          .map(({ opacity }) => {
-            return opacity;
-          });
+          .map(prop("opacity"));
       });
       assert.deepEqual(before, [], `${inputName}: guide before f${cue}`);
       assert.ok(first.length >= 5, `${inputName}: no guide on f${cue}`);

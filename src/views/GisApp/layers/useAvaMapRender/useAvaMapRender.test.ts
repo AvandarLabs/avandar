@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
@@ -165,14 +165,10 @@ describe("useAvaMapRender annotations", () => {
     });
 
     expect(
-      result.current.spec.layers.some((layerSpec) => {
-        return layerSpec.type === "circle";
-      }),
+      result.current.spec.layers.some(propEq("type", "circle")),
     ).toBe(false);
     expect(
-      result.current.spec.layers.map((layerSpec) => {
-        return layerSpec.type;
-      }),
+      result.current.spec.layers.map(prop("type")),
     ).toContain("symbol");
   });
 });

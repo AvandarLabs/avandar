@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -175,9 +175,7 @@ themeNames.forEach((themeName) => {
         frame,
         level: Math.max(
           0,
-          ...lit.map(({ opacity }) => {
-            return opacity;
-          }),
+          ...lit.map(prop("opacity")),
         ),
       };
     });

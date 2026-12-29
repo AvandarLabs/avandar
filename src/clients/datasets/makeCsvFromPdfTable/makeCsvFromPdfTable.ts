@@ -1,3 +1,5 @@
+import { valNotEq } from "@avandar/utils";
+
 /**
  * Serialises an extracted PDF table to CSV text so DuckDB's existing
  * `sniff_csv` can decide the column types.
@@ -33,9 +35,7 @@ function _buildColumnNames({
       .map((row) => {
         return row[columnIndex] ?? "";
       })
-      .filter((part) => {
-        return part !== "";
-      });
+      .filter(valNotEq(""));
 
     // A spanning header repeats its value across the columns it covers, so
     // strip consecutive duplicates before joining.

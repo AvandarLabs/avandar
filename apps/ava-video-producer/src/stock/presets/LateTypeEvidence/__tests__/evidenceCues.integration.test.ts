@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
 import {
@@ -54,9 +54,7 @@ test("only the numbers stand under the guess until f49", () => {
       const markup = draw({ input, frame: 48, themeName });
       const values = getPaintedValues(markup);
       assert.deepEqual(
-        values.map(({ value }) => {
-          return value;
-        }),
+        values.map(prop("value")),
         input.values.slice(0, -1),
         where,
       );
@@ -79,9 +77,7 @@ test("the word comes with its amber frame on f49 and reads by f57", () => {
       const where = `${themeName} ${name}`;
       const getWord = (frame: number) => {
         return getPaintedValues(draw({ input, frame, themeName })).find(
-          ({ value }) => {
-            return value === word;
-          },
+          propEq("value", word),
         );
       };
       const { highlight } = getTheme(themeName).semantic.color;

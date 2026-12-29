@@ -2,6 +2,7 @@ import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEven
 import { chatMessagesKey } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { AgentAskRecord } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import { propEq } from "@avandar/utils";
 
 /**
  * How a turn's user messages relate to those of the thread its conversation
@@ -16,9 +17,7 @@ export type AgentTurnKind = "first" | "continues" | "same_thread" | "rewound";
 function _userMessages(
   apiMessages: readonly ChatClientMessage.T[],
 ): ChatClientMessage.T[] {
-  return apiMessages.filter((message) => {
-    return message.role === "user";
-  });
+  return apiMessages.filter(propEq("role", "user"));
 }
 
 /**

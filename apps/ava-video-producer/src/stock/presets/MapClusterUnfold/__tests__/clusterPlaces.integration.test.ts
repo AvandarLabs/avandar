@@ -25,6 +25,7 @@ import {
   CLUSTER_INPUTS,
   clusterStage,
 } from "./clusterStage";
+import { prop } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = clusterStage;
 /** A studio font this large is refused for a count that may change. */
@@ -76,9 +77,7 @@ function _getReach({ word, circle }: Readonly<{ word: Box; circle: Circle }>) {
 /** The words on the map that are not whole in one circle or free of all. */
 function _listCutNumbers(markup: string): string[] {
   const circles = _getCircles(markup);
-  const texts = [...markup.matchAll(/<text /g)].map(({ index }) => {
-    return index;
-  });
+  const texts = [...markup.matchAll(/<text /g)].map(prop("index"));
   return getWordsFromMarkup(markup).flatMap((word: Word, wordIndex) => {
     const near = circles.filter((circle) => {
       return _getGap({ word, circle }) < 0;

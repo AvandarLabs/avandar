@@ -34,6 +34,7 @@ import type {
 import type { AgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { SqlLiteralDetectors } from "@/lib/agent/dataAgent/pagePrivacy/findSensitiveSqlLiterals";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import { prop } from "@avandar/utils";
 
 /** The page state the adapter has when a turn starts. */
 export type AgentPageInputs = {
@@ -117,9 +118,7 @@ function _gadgetSql(context: AgentGadgetContext | undefined): string[] {
   switch (context?.kind) {
     case "dashboard":
       return context.tiles
-        .map((tile) => {
-          return tile.sql;
-        })
+        .map(prop("sql"))
         .filter(Boolean);
     case "dashboard_tile":
       return [context.tile.sql].filter(Boolean);
@@ -275,9 +274,7 @@ function _dashboardCardInputs(
     onReplied: () => {
       AgentDashboardCardStore.markReported(
         identity,
-        unreported.map(({ cardId }) => {
-          return cardId;
-        }),
+        unreported.map(prop("cardId")),
       );
     },
   };

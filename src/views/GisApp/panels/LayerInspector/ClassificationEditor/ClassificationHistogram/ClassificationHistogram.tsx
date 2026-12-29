@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import css from "./ClassificationHistogram.module.css";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ReactNode } from "react";
+import { propEq, prop } from "@avandar/utils";
 
 type Props = {
   entries: readonly MapLayer.LegendEntry[];
@@ -14,14 +15,10 @@ export function ClassificationHistogram({
   isCategorical = false,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const values = entries.filter(({ type }) => {
-    return type === "value";
-  });
+  const values = entries.filter(propEq("type", "value"));
   const maximum = Math.max(
     1,
-    ...values.map(({ count }) => {
-      return count;
-    }),
+    ...values.map(prop("count")),
   );
   if (values.length === 0) {
     return <p>{t`No classified values are available yet.`}</p>;

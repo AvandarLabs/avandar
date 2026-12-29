@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valLt } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import {
@@ -44,9 +44,7 @@ test("the visit waits outside the calendar with its name inside it", () => {
 
 test("the visit's name stays inside its card on the whole way", () => {
   Object.values(CALENDAR_INPUTS).forEach((calendar) => {
-    const { label } = calendar.commitments.find(({ kind }) => {
-      return kind === "support";
-    })!;
+    const { label } = calendar.commitments.find(propEq("kind", "support"))!;
     listQuarters(12, 121).forEach((frame) => {
       const { words, visit } = readCalendar({ input: calendar, frame });
       const names = words.filter((word) => {
@@ -112,12 +110,8 @@ test("the agreed words can be read on the frame they come", () => {
   timingThemes.forEach((themeName) => {
     const listWords = (frame: number): number[] => {
       return listWordOpacities(draw({ input, frame, themeName }))
-        .filter(({ label }) => {
-          return label === "Time agreed";
-        })
-        .map(({ opacity }) => {
-          return opacity;
-        });
+        .filter(propEq("label", "Time agreed"))
+        .map(prop("opacity"));
     };
     assert.deepEqual(listWords(119.75), [], themeName);
     const words = listWords(120);
@@ -146,9 +140,7 @@ test("the visit gets on all the time and lands without a jump", () => {
         });
         const [before, last] = lengths.slice(-2);
         assert.ok(last <= 1.5 * before + 0.5, `${themeName} ${before} ${last}`);
-        const stops = lengths.slice(8, -8).filter((length) => {
-          return length < 0.01;
-        });
+        const stops = lengths.slice(8, -8).filter(valLt(0.01));
         assert.deepEqual(stops, [], `${themeName} f${from}`);
       });
     });
@@ -169,9 +161,7 @@ test("the first proposal leaves an empty outline, and only if asked for", () => 
   [CALENDAR_INPUTS.changed, CALENDAR_INPUTS.afternoonGhost].forEach(
     (calendar) => {
       const { words, visit } = readCalendar({ input: calendar, frame: 150 });
-      const names = words.filter(({ label }) => {
-        return label === "Planning visit";
-      });
+      const names = words.filter(propEq("label", "Planning visit"));
       assert.equal(names.length, 1);
       assert.ok(isInside(names[0], visit));
     },

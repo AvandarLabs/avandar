@@ -1,4 +1,5 @@
 import { CaptchaUnavailableError } from "@/lib/captcha/CaptchaUnavailableError";
+import { valNotEq } from "@avandar/utils";
 
 /**
  * Sits between the captcha widget, which produces tokens whenever it likes,
@@ -55,9 +56,7 @@ function _createTokenWaiterQueue(timeoutMs: number): {
 
   const removeTokenWaiter = (tokenWaiterToRemove: TokenWaiter) => {
     clearTimeout(tokenWaiterToRemove.timeoutId);
-    tokenWaiters = tokenWaiters.filter((waiter) => {
-      return waiter !== tokenWaiterToRemove;
-    });
+    tokenWaiters = tokenWaiters.filter(valNotEq(tokenWaiterToRemove));
   };
 
   return {

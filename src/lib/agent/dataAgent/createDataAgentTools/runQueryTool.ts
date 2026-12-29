@@ -10,6 +10,7 @@ import type {
 } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
+import { prop } from "@avandar/utils";
 
 /**
  * Queries one answer may run, counting dashboard chart checks. After this
@@ -27,9 +28,7 @@ export function describeQueryShape(
   rowCount: number,
 ): string {
   const names = columns
-    .map((column) => {
-      return column.name;
-    })
+    .map(prop("name"))
     .join(", ");
   return `${rowCount} rows; columns ${names}`;
 }
@@ -47,9 +46,7 @@ function _describePreview({
   rows: ReadonlyArray<readonly unknown[]>;
 }>): string {
   const header = columns
-    .map((column) => {
-      return column.name;
-    })
+    .map(prop("name"))
     .join(" | ");
   const lines = rows.map((row) => {
     return row.map(_formatCell).join(" | ");

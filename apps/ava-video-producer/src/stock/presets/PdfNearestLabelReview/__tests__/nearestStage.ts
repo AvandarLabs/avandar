@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   makeMarkedStage,
@@ -107,11 +107,7 @@ export function getOpacity({
   return Math.max(
     0,
     ...getTexts(shot)
-      .filter(({ label }) => {
-        return label === text;
-      })
-      .map(({ opacity }) => {
-        return opacity;
-      }),
+      .filter(propEq("label", text))
+      .map(prop("opacity")),
   );
 }

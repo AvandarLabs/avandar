@@ -8,6 +8,7 @@ import {
   listFilmFrames,
   makeHandoff,
 } from "./focusHandoff.fixtures";
+import { valGt } from "@avandar/utils";
 
 const RULE = { x: 502, y: 294.875, width: 822, height: 36 };
 const ONE_VALUE = { x: 514, y: 240, width: 50, height: 19 };
@@ -69,9 +70,7 @@ test("a picture of 36 frames is whole for all but its two fades", () => {
   assert.equal(shown.at(-1), 0);
   const present = shown.slice(1, -1);
   assert.ok(
-    present.every((opacity) => {
-      return opacity > 0;
-    }),
+    present.every(valGt(0)),
   );
   const whole = present.flatMap((opacity, index) => {
     return opacity === 1 ? [index] : [];

@@ -237,9 +237,7 @@ test("curated state-preserving-source-refresh reports both authored headings if 
   const report = getStockRequestTextFitReport({ request, theme });
   assert.deepEqual(
     report.issues
-      .map((issue) => {
-        return issue.field;
-      })
+      .map(prop("field"))
       .sort(),
     ["input.copy.after", "input.copy.before"],
   );

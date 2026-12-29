@@ -19,6 +19,7 @@ import {
   type DrawnLearner,
 } from "./classroomStage";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { prop } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 
@@ -91,9 +92,7 @@ function _listContacts({
       ...(isClose(BOARD) ? ["the board"] : []),
       ...(desks.some(isClose) ? ["a desk"] : []),
       ...(lines.some(isClose) ? ["the edge of the floor"] : []),
-      ...met.map(({ id }) => {
-        return id;
-      }),
+      ...met.map(prop("id")),
     ].map((other) => {
       return `${learner.id} at ${learner.at.x.toFixed(0)} ${learner.at.y.toFixed(0)} meets ${other}`;
     });

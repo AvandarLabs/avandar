@@ -11,6 +11,7 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { LOCATION_INPUTS, locationStage } from "./locationStage";
 import type { Input } from "../LocationUncertaintyBoundary.schema";
+import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = locationStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -23,9 +24,7 @@ function _draw({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 function _getInk({ name, ...shot }: Readonly<Shot & { name: string }>): Ink[] {

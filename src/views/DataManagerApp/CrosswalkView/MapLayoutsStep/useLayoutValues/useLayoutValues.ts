@@ -17,6 +17,7 @@ import type {
   CrosswalkContext,
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { Dispatch } from "react";
+import { propEq } from "@avandar/utils";
 
 /**
  * Where reading a layout's values has got to, and what was read. Both
@@ -70,9 +71,7 @@ function _planRead({
   layoutId: CrosswalkLayout.Id | undefined;
   datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
 }>): ReadPlan | undefined {
-  const layout = draft.layouts.find((candidate) => {
-    return candidate.id === layoutId;
-  });
+  const layout = draft.layouts.find(propEq("id", layoutId));
   const sourceId = layout?.datasetIds[0];
   const source = sourceId ? datasetsById.get(sourceId) : undefined;
   if (!layout || !source) {
@@ -303,9 +302,7 @@ function _isWaitingForCatalog({
   layoutId: CrosswalkLayout.Id | undefined;
   datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
 }>): boolean {
-  const layout = draft.layouts.find((candidate) => {
-    return candidate.id === layoutId;
-  });
+  const layout = draft.layouts.find(propEq("id", layoutId));
   const referenceId = CrosswalkDraft.getReferenceLayout(draft)?.datasetIds[0];
   return [layout?.datasetIds[0], layout ? referenceId : undefined].some(
     (datasetId) => {

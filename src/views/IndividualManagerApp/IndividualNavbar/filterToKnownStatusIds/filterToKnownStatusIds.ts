@@ -1,4 +1,5 @@
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
+import { prop } from "@avandar/utils";
 
 /**
  * The picked statuses the case type still has.
@@ -18,9 +19,7 @@ export function filterToKnownStatusIds(
   }>,
 ): ConceptStatus.Id[] {
   const knownIds = new Set(
-    options.statuses.map((status) => {
-      return status.id;
-    }),
+    options.statuses.map(prop("id")),
   );
   return options.statusIds.filter((statusId) => {
     return knownIds.has(statusId);

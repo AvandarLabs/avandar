@@ -1,6 +1,7 @@
 import { parseProposeCaseType } from "@sbfn/chat/PostChatMessages/parsing/parseProposeCaseType.ts";
 import { describe, expect, it } from "vitest";
 import type { ChatProposedCaseAttribute } from "$/types/chat.types.ts";
+import { propEq } from "@avandar/utils";
 
 const VISITS_DATASET_ID = "0f2c9f3e-cccc-4bbb-8ccc-ddddeeeeffff";
 const OTHER_DATASET_ID = "0f2c9f3e-dddd-4bbb-8ccc-ddddeeeeffff";
@@ -88,9 +89,7 @@ function _parseTemperature({
   columns?: Parameters<typeof parseProposeCaseType>[1]["columns"];
 }): ChatProposedCaseAttribute | undefined {
   return parseProposeCaseType(argsJson, { columns })?.attributes.find(
-    (attribute) => {
-      return attribute.columnId === TEMPERATURE_COLUMN_ID;
-    },
+    propEq("columnId", TEMPERATURE_COLUMN_ID),
   );
 }
 
@@ -126,9 +125,7 @@ describe("parseProposeCaseType per-period fields", () => {
         },
       }),
       { columns: VISITS_CATALOG },
-    )?.attributes.find((attribute) => {
-      return attribute.columnId === VISIT_NOTE_COLUMN_ID;
-    });
+    )?.attributes.find(propEq("columnId", VISIT_NOTE_COLUMN_ID));
 
     expect(note).toMatchObject({
       valueShape: "bucketed_list",
@@ -253,9 +250,7 @@ describe("parseProposeCaseType per-period fields", () => {
         },
       }),
       { columns: VISITS_CATALOG },
-    )?.attributes.filter((attribute) => {
-      return attribute.columnId === PATIENT_COLUMN_ID;
-    });
+    )?.attributes.filter(propEq("columnId", PATIENT_COLUMN_ID));
 
     expect(patient?.length).toBe(2);
     patient?.forEach((attribute) => {

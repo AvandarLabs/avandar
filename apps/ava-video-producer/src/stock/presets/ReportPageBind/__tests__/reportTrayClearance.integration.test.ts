@@ -9,6 +9,7 @@ import {
   INPUTS,
   WIDE_BODIES,
 } from "./reportStage";
+import { prop } from "@avandar/utils";
 
 function _isPageNumber({ markers }: PaintedText): boolean {
   return "data-page-number" in markers;
@@ -75,9 +76,7 @@ test("each page number stands clear of the accent line and the copy", () => {
       _isPageNumber,
     );
     assert.deepEqual(
-      numbers.map(({ text }) => {
-        return text;
-      }),
+      numbers.map(prop("text")),
       input.showPageNumbers
         ? input.sections.map((_, index) => {
             return String(index + 1);

@@ -1,6 +1,7 @@
 import { gzipSync, strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { readArchive } from "$/fileUrl/readArchive/readArchive.ts";
+import { prop, propEq } from "@avandar/utils";
 
 function _text(value: string): Uint8Array {
   return new TextEncoder().encode(value);
@@ -57,14 +58,10 @@ describe("readArchive", () => {
       return;
     }
     expect(
-      read.members.map((member) => {
-        return member.path;
-      }),
+      read.members.map(prop("path")),
     ).toEqual(["geo/vaccines.csv", "README.md", "tables/old.xlsx"]);
     expect(
-      read.members.map((member) => {
-        return member.role;
-      }),
+      read.members.map(prop("role")),
     ).toEqual(["data", "other", "data"]);
   });
 
@@ -78,9 +75,7 @@ describe("readArchive", () => {
     if (read.kind !== "archive") {
       return;
     }
-    const nested = read.members.find((member) => {
-      return member.path === "nested.zip";
-    });
+    const nested = read.members.find(propEq("path", "nested.zip"));
     expect(nested?.role).toBe("archive");
     expect(nested?.bytes).toEqual(inner);
   });

@@ -7,6 +7,7 @@ import type {
   NewDictionaryState,
   ProposalReadId,
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
+import { prop } from "@avandar/utils";
 
 /** Dataset id shared across `newDictionaryReducer` test files. */
 export const REDUCER_TEST_DATASET_ID = uuid<Dataset.Id>();
@@ -63,8 +64,6 @@ export function readTestProposalIntoState(
 /** Code list keys derived from `REDUCER_TEST_PROPOSAL`. */
 export function getTestProposalCodeListKeys(): string[] {
   return DictionaryProposal.getCodings(REDUCER_TEST_PROPOSAL).codeLists.map(
-    (codeList) => {
-      return codeList.key;
-    },
+    prop("key"),
   );
 }

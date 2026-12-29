@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { assertCastPapersRiseThroughBallot as _assertCastPapersRiseThroughBallot } from "./assertCastPapersRiseThroughBallot";
 import type {
   DEFAULT_INPUT,
@@ -15,9 +15,7 @@ export function assertCastPapersRiseThroughInput(
   >,
 ): void {
   const lanes = [
-    ...input.projects.map(({ id }) => {
-      return id;
-    }),
+    ...input.projects.map(prop("id")),
     null,
   ];
   // Papers come out in the order of their lanes, not of their residents.

@@ -24,6 +24,7 @@ import type {
   DictionarySuggestionsApproval,
   PostDictionarySuggestions,
 } from "./DictionarySuggestions.types";
+import { prop } from "@avandar/utils";
 
 export type {
   CompleteDictionarySuggestionsOnDevice,
@@ -62,9 +63,7 @@ async function approveRequest(
     request.task === "matches" ? request.columns : [request.column];
   const consent = await decideIfDataCanCrossBoundary({
     text,
-    values: columns.flatMap((column) => {
-      return column.values;
-    }),
+    values: columns.flatMap(prop("values")),
     sourceColumn: request.task === "matches" ? undefined : request.column.name,
     context: "dictionary_suggestions",
     workspaceId,

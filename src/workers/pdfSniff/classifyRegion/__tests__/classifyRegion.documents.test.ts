@@ -5,6 +5,7 @@ import { extractPageGeometry } from "../../extractPageGeometry/extractPageGeomet
 import { loadPdfDocument } from "../../loadPdfDocument/loadPdfDocument";
 import { classifyRegion } from "../classifyRegion";
 import type { BBox, PageGeometry } from "../../pdfSniff.types";
+import { propEq } from "@avandar/utils";
 
 /*
  * The classifier, run on real documents rather than on hand-built geometry.
@@ -80,9 +81,7 @@ describe("classifyRegion on real documents", () => {
     // borders, and reading them as a table's rules is what made the first
     // extraction after every drag return nothing.
     expect(
-      region.rules.filter((rule) => {
-        return rule.orientation === "horizontal";
-      }).length,
+      region.rules.filter(propEq("orientation", "horizontal")).length,
     ).toBeGreaterThanOrEqual(2);
     expect(result.shape).toBe("labelled_graphic");
     expect(result.evidence.join(" ")).toMatch(

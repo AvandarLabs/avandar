@@ -26,6 +26,7 @@ import {
 } from "./exchangeStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import type { Input } from "../ExpertiseRoleExchange.schema";
+import { prop } from "@avandar/utils";
 
 const {
   drawShot,
@@ -221,9 +222,7 @@ test("the described beats follow each other and name the real cues", () => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
   assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
+    beats.map(prop("startFrame")),
     [12, 35, 73, 107, 138],
   );
 });

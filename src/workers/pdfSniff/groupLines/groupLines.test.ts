@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { groupLines } from "./groupLines";
 import type { TextItem } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 function textItem({
   text,
@@ -32,9 +33,7 @@ describe("groupLines", () => {
 
     expect(lines).toHaveLength(1);
     expect(
-      lines[0]!.items.map((i) => {
-        return i.text;
-      }),
+      lines[0]!.items.map(prop("text")),
     ).toEqual(["District", "Cases", "Deaths"]);
   });
 
@@ -73,9 +72,7 @@ describe("groupLines", () => {
     ]);
 
     expect(
-      lines[0]!.items.map((i) => {
-        return i.text;
-      }),
+      lines[0]!.items.map(prop("text")),
     ).toEqual(["first", "second", "third"]);
   });
 

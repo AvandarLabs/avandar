@@ -4,6 +4,7 @@ import { renderHook, TestProviders } from "@/test-utils";
 import { EMPTY_CATALOG_LISTING_FILTERS } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
 import { useActiveCatalogFilters } from "@/views/DataManagerApp/DataImportView/DataCatalogView/useActiveCatalogFilters/useActiveCatalogFilters";
 import type { CatalogListingFilters } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
+import { prop } from "@avandar/utils";
 
 function _renderActiveFilterLabels(
   filters: Partial<CatalogListingFilters>,
@@ -17,9 +18,7 @@ function _renderActiveFilterLabels(
     },
     { wrapper: TestProviders },
   );
-  return result.current.map((activeFilter) => {
-    return activeFilter.label;
-  });
+  return result.current.map(prop("label"));
 }
 
 describe("useActiveCatalogFilters", () => {

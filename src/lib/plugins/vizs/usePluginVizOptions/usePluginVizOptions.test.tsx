@@ -6,6 +6,7 @@ import { renderHook, TestProviders } from "@/test-utils";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type { PluginVizOption } from "@/lib/plugins/vizs/usePluginVizOptions/usePluginVizOptions";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 const EPIDEMIOLOGY_ID = "avandar.epidemiology";
 const REGRESSION_ID = "avandar.regression";
@@ -71,9 +72,7 @@ describe("usePluginVizOptions", () => {
     ]);
 
     expect(
-      options.map(({ label }) => {
-        return label;
-      }),
+      options.map(prop("label")),
     ).toEqual(["Epicurve", "Rate plot"]);
   });
 
@@ -103,9 +102,7 @@ describe("usePluginVizOptions", () => {
     ]);
 
     expect(
-      options.map(({ value }) => {
-        return value;
-      }),
+      options.map(prop("value")),
     ).toEqual([
       "plugin:avandar.epidemiology/epicurve",
       "plugin:avandar.regression/trend-line",

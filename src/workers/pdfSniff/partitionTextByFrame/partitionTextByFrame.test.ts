@@ -12,6 +12,7 @@ import type {
   RegionGeometry,
   TextItem,
 } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 const OCHA =
   "public/test-data/pdf/gate/ocha-sudan-cholera-update-2025-07-03.pdf";
@@ -62,9 +63,7 @@ function textsOf({
   partition: ReturnType<typeof partitionTextByFrame>;
   role: keyof ReturnType<typeof partitionTextByFrame>;
 }): string[] {
-  return partition[role].map((entry) => {
-    return entry.text;
-  });
+  return partition[role].map(prop("text"));
 }
 
 async function pageOf({

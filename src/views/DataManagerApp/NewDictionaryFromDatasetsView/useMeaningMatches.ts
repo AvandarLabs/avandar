@@ -6,6 +6,7 @@ import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryPro
 import type { DictionarySuggestionModel } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
 import type { ProposalReadId } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { RequestSuggestionReply } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
+import { prop } from "@avandar/utils";
 
 /** Where the search for columns that mean the same thing stands. */
 export type MeaningMatchStatus = "idle" | "finding" | "done" | "failed";
@@ -26,9 +27,7 @@ async function _requestMatches(
   if (request?.task !== "matches") {
     return [];
   }
-  const names = request.columns.map((column) => {
-    return column.name;
-  });
+  const names = request.columns.map(prop("name"));
   const reply = await options.requestReply(request);
   if (reply === undefined) {
     return [];

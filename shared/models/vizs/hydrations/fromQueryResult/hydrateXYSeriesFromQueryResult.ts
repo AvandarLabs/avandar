@@ -2,6 +2,7 @@ import { VizHydrationColumns } from "$/models/vizs/hydrations/fromQueryResult/Vi
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult.ts";
 import type { RenderAs, AvaXYSeries } from "$/models/vizs/series.types.ts";
+import { prop } from "@avandar/utils";
 
 type XYSeriesConfig = {
   xAxisKey: QueryColumn.Id | undefined;
@@ -39,9 +40,7 @@ export function hydrateXYSeriesFromQueryResult<VConfig extends XYSeriesConfig>(
   let nextXAxisKey = currVizConfig.xAxisKey;
   if (nextXAxisKey === undefined && nextSeries.length > 0) {
     const seriesKeys = new Set(
-      nextSeries.map((s) => {
-        return s.key;
-      }),
+      nextSeries.map(prop("key")),
     );
     nextXAxisKey = VizHydrationColumns.getCategoryColumnId({
       columns,

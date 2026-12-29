@@ -10,6 +10,7 @@ import {
   gridStage,
 } from "./gridStage";
 import type { Input } from "../SpatialGridBinning.schema";
+import { prop, propEq } from "@avandar/utils";
 
 const { draw, getTheme, timingThemes } = gridStage;
 
@@ -23,9 +24,7 @@ function _draw({
 }
 
 function _getTexts(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 function _readAll({
@@ -58,9 +57,7 @@ function _getCounts(shot: Readonly<Shot>): string[] {
 /** The number between "Assigned" and "/ supplied", or "" without one. */
 function _getAssigned(shot: Readonly<Shot>): string {
   const words = getWordsFromMarkup(_draw(shot));
-  const from = words.find(({ label }) => {
-    return label === "Assigned";
-  });
+  const from = words.find(propEq("label", "Assigned"));
   const to = words.find(({ label }) => {
     return label.startsWith("/ supplied ");
   });
@@ -260,9 +257,7 @@ test("a full box shows one token and lists every key once", () => {
           /^\d+$/.test(word.label)
         );
       })
-      .map(({ label }) => {
-        return label;
-      });
+      .map(prop("label"));
   };
   assert.deepEqual(getKeys(76), []);
   assert.deepEqual(getKeys(77), ["1"]);
@@ -279,9 +274,7 @@ test("a full box shows one token and lists every key once", () => {
   assert.equal(_getAssigned({ frame: 121, input }), "12");
   const tokens = getTokensFromMarkup(_draw({ frame: 121, input }));
   assert.deepEqual(
-    tokens.map(({ id }) => {
-      return id;
-    }),
+    tokens.map(prop("id")),
     ["11"],
   );
 });

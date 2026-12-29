@@ -12,6 +12,7 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ValuePickerRule } from "$/models/ontology/ValuePickerRule/ValuePickerRule";
 import type { AttributeFormValues } from "./conceptFormTypes";
+import { prop } from "@avandar/utils";
 
 const CONCEPT_ID = uuid<Concept.Id>();
 // Fixtures carry only the fields `withFieldDataTypes` and
@@ -57,9 +58,7 @@ describe("getDefaultConceptFormValues", () => {
     const formValues = getDefaultConceptFormValues();
 
     expect(
-      formValues.statuses.map((status) => {
-        return status.name;
-      }),
+      formValues.statuses.map(prop("name")),
     ).toEqual(["Active", "Inactive"]);
     expect(formValues.defaultStatusId).toBe(formValues.statuses[0]?.id);
   });

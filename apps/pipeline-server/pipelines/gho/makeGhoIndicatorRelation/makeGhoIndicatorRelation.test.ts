@@ -6,6 +6,7 @@ import type {
   GhoIndicatorConnection,
   GhoIndicatorProbeRow,
 } from "@pipelines/gho/gho.types";
+import { prop } from "@avandar/utils";
 
 const BASE_URL = "https://ghoapi.azureedge.net/api";
 const CHECKED_AT = new Date("2026-11-09T06:00:00.000Z");
@@ -205,9 +206,7 @@ describe("makeGhoIndicatorRelation", () => {
 
   it("orders one column's dimensions by code, so row order never changes them", () => {
     const companionIds = (rows: readonly GhoIndicatorProbeRow[]) => {
-      return _make({ probeRows: rows }).companions?.map((companion) => {
-        return companion.externalDatasetId;
-      });
+      return _make({ probeRows: rows }).companions?.map(prop("externalDatasetId"));
     };
     const country = _probeRow({ SpatialDimType: "COUNTRY" });
     const region = _probeRow({ SpatialDimType: "REGION" });

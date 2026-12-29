@@ -5,6 +5,7 @@ import { ClarificationAuditEntryParsers } from "@/models/privacy/ClarificationAu
 import { ClarificationAuditEntryClient } from "./ClarificationAuditEntryClient";
 import type { ChatClarifyRequest } from "$/types/chat.types";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
+import { prop } from "@avandar/utils";
 
 const NOW = new Date("2026-07-27T12:00:00.000Z").getTime();
 
@@ -162,9 +163,7 @@ describe("ClarificationAuditEntryClient", () => {
     expect(
       (
         await ClarificationAuditEntryClient.listClarificationLog("workspace-1")
-      ).map((entry) => {
-        return entry.timestamp;
-      }),
+      ).map(prop("timestamp")),
     ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
     expect(parserSpy).toHaveBeenCalledTimes(3);
   });

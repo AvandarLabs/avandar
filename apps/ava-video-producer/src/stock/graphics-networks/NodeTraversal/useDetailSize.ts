@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, prop } from "@avandar/utils";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
@@ -26,9 +26,7 @@ export function useDetailSize(nodes: NodeTraversalInput["nodes"]): number {
     return role.fontSize;
   }
   const widths = nodes
-    .map(({ detail }) => {
-      return detail;
-    })
+    .map(prop("detail"))
     .filter(isDefined)
     .map((text) => {
       const measured = getTextFitInsideOwnBounds(

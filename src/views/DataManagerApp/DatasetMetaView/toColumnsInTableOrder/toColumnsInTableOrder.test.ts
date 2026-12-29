@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toColumnsInTableOrder } from "@/views/DataManagerApp/DatasetMetaView/toColumnsInTableOrder/toColumnsInTableOrder";
+import { prop } from "@avandar/utils";
 
 describe("toColumnsInTableOrder", () => {
   it("orders columns by their index, not the order they were read in", () => {
@@ -11,9 +12,7 @@ describe("toColumnsInTableOrder", () => {
     ];
 
     expect(
-      toColumnsInTableOrder(columns)?.map((column) => {
-        return column.name;
-      }),
+      toColumnsInTableOrder(columns)?.map(prop("name")),
     ).toEqual(["case_id", "GENDER", "county"]);
   });
 

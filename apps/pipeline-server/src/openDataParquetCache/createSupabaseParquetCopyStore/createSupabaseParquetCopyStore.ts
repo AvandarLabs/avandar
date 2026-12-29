@@ -5,6 +5,7 @@ import { DataCatalogListingJsonSchemas } from "$/models/data-catalog-listings/Da
 import type { Database } from "$/types/database.types";
 import type { ParquetCopyStore } from "@pipeline-server/openDataParquetCache/runParquetCopyBuild/runParquetCopyBuild";
 import type { PipelineSupabaseTarget } from "@pipelines/shared/PipelineRunOptions.types";
+import { prop } from "@avandar/utils";
 
 /** The content type every pipeline uploads Parquet with. */
 const PARQUET_CONTENT_TYPE = "application/vnd.apache.parquet";
@@ -71,9 +72,7 @@ async function _readColumnNames({
     .select("column_name")
     .eq("catalog_listing_id", catalogListingId);
   _throwIfError(error);
-  return (data ?? []).map((column) => {
-    return column.column_name;
-  });
+  return (data ?? []).map(prop("column_name"));
 }
 
 async function _readListing({

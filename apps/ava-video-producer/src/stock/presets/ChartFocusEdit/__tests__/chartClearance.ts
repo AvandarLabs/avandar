@@ -10,6 +10,7 @@ import {
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import type { Input } from "../ChartFocusEdit.schema";
 import type { ChartFrame } from "./chartStage";
+import { propNotEq } from "@avandar/utils";
 
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
 
@@ -66,9 +67,7 @@ function _assertLinesStandFree({
 /** No word or number leaves the picture or meets a line, bar or other text. */
 export function assertTextsStandFree({ drawn, name }: Readonly<Scene>): void {
   const letters = drawn.texts
-    .filter(({ label }) => {
-      return label !== "";
-    })
+    .filter(propNotEq("label", ""))
     .map((text) => {
       return { ...getLetterBoxFromDrawnText(text), label: text.label };
     });
@@ -115,9 +114,7 @@ export function assertTextsStandAtBars({
     const gap = left - drawn.bars.get(id)!.right;
     assert.ok(gap >= 6 && gap <= 12, `${name}: ${id} is ${gap} past its bar`);
   });
-  const named = input.categories.filter(({ label }) => {
-    return label !== "";
-  });
+  const named = input.categories.filter(propNotEq("label", ""));
   assert.equal(drawn.names.length, named.length, `${name}: names`);
   assert.equal(
     drawn.numbers.length,

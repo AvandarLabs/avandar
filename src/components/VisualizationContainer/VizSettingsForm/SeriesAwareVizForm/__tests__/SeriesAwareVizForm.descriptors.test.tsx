@@ -8,7 +8,7 @@
  * value. This is the safety net behind the "every setting actually
  * changes the viz" guarantee.
  */
-import { getValue } from "@avandar/utils";
+import { getValue, propNotEq, propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
@@ -88,15 +88,11 @@ function _valueForControl({
     case "switch":
       return !(currentValue === true);
     case "segmented": {
-      const nextOption = spec.options.find((option) => {
-        return option.value !== currentValue;
-      });
+      const nextOption = spec.options.find(propNotEq("value", currentValue));
       return nextOption?.value;
     }
     case "select": {
-      const nextOption = spec.options.find((option) => {
-        return option.value !== currentValue;
-      });
+      const nextOption = spec.options.find(propNotEq("value", currentValue));
       return nextOption?.value;
     }
     default:
@@ -174,9 +170,7 @@ function _driveOptionControl({
     fireEvent.click(option);
     return;
   }
-  const target = spec.options.find((option) => {
-    return option.value === nextValue;
-  });
+  const target = spec.options.find(propEq("value", nextValue));
   if (target === undefined) {
     throw new Error(`No option for ${spec.kind} control "${label}"`);
   }

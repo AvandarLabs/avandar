@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
@@ -26,9 +26,7 @@ function _draw({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 function _getInk({ mark, ...shot }: Readonly<Shot & { mark: string }>): Ink[] {
@@ -38,9 +36,7 @@ function _getInk({ mark, ...shot }: Readonly<Shot & { mark: string }>): Ink[] {
 }
 
 function _getOpacities(shot: Readonly<Shot & { mark: string }>): number[] {
-  return _getInk(shot).map(({ opacity }) => {
-    return opacity;
-  });
+  return _getInk(shot).map(prop("opacity"));
 }
 
 /** Every quarter frame from one frame to another. */
@@ -168,9 +164,7 @@ test("color, rates, scale, base and unit all come at f90 and then rest", () => {
     ["10", "30", normalizedLegend, "0 – 40"].forEach((label) => {
       assert.ok(labels.includes(label), `${themeName}: ${label}`);
     });
-    const units = labels.filter((label) => {
-      return label === UNIT;
-    });
+    const units = labels.filter(valEq(UNIT));
     assert.equal(units.length, 2, themeName);
     const mark = "data-zone-shade";
     const shades = _getOpacities({ frame: 90, themeName, mark });
@@ -249,9 +243,7 @@ test("with fractions off the count and its line leave at f118, nothing else", ()
       });
     });
     assert.deepEqual(
-      gone.map(({ label }) => {
-        return label;
-      }),
+      gone.map(prop("label")),
       ["4", "4"],
       themeName,
     );

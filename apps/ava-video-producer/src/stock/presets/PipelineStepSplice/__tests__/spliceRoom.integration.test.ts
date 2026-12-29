@@ -17,6 +17,7 @@ import {
   themeNames,
   type InputName,
 } from "./spliceStage";
+import { propEq } from "@avandar/utils";
 
 /** The themes with see-through cards, and with the widest lines. */
 const CLOSEST_THEMES = ["classic", "clear-colors", "thickest-lines"];
@@ -154,9 +155,7 @@ themeNames.forEach((themeName) => {
         const { texts } = getDrawnStockPaintFromMarkup(
           drawStock(request, source, 150),
         );
-        const drawn = texts.filter(({ label }) => {
-          return label === value;
-        });
+        const drawn = texts.filter(propEq("label", value));
         assert.equal(drawn.length, 2, place);
         drawn.forEach(({ left, right }) => {
           assert.ok(left >= PANEL.left && right <= PANEL.right, place);

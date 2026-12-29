@@ -8,6 +8,7 @@ import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/use
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   draft: DataDictionary.Draft;
@@ -78,9 +79,7 @@ function _getUsedByNames(
   return DataDictionary.getEntriesUsingCodeList(
     options.draft,
     options.listId,
-  ).map((entry) => {
-    return entry.name;
-  });
+  ).map(prop("name"));
 }
 
 function _getNameIssue(

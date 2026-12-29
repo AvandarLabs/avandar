@@ -12,6 +12,7 @@ import {
   makeTextAnnotationFeature,
 } from "@/views/GisApp/tools/makeAnnotationFeatureHelpers";
 import {} from "../AnnotateMapToolTestHelpers";
+import { propEq, prop } from "@avandar/utils";
 
 describe("AnnotateMapTool", () => {
   afterEach(() => {
@@ -197,14 +198,10 @@ describe("AnnotateMapTool", () => {
 
     expect(config.annotations.features).toHaveLength(2);
     expect(
-      config.annotations.features.every((feature) => {
-        return feature.kind === "freehand";
-      }),
+      config.annotations.features.every(propEq("kind", "freehand")),
     ).toBe(true);
     expect(
-      config.annotations.features.map((feature) => {
-        return feature.id;
-      }),
+      config.annotations.features.map(prop("id")),
     ).not.toContain(stroke.id);
   });
 

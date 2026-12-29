@@ -13,6 +13,7 @@ import {
 } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/__tests__/mapStep.fixtures";
 import { LayoutPane } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutPane/LayoutPane";
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
+import { propEq } from "@avandar/utils";
 
 const { useFillExampleMock } = vi.hoisted(() => {
   return { useFillExampleMock: vi.fn() };
@@ -86,9 +87,7 @@ function _pane({
   draft: ReturnType<typeof _draft>["draft"];
   selectedColumnId: CrosswalkColumn.Id | undefined;
 }>) {
-  const layout = draft.layouts.find((candidate) => {
-    return candidate.id === QUEENS_LAYOUT_ID;
-  })!;
+  const layout = draft.layouts.find(propEq("id", QUEENS_LAYOUT_ID))!;
   return (
     <LayoutPane
       draft={draft}

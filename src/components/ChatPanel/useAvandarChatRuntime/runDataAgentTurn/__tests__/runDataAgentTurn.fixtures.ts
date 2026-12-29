@@ -9,6 +9,7 @@ import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { AgentPageInputs } from "../runDataAgentTurn";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { AgentToolContext } from "@avandar/plugin-sdk";
+import { propEq } from "@avandar/utils";
 
 /** Dataset a available to run data agent turn tests. */
 export const DATASET_A = {
@@ -92,9 +93,7 @@ export const PLUGIN_TOOL_CONTEXT = {
 
 /** Fit regression declaration available to run data agent turn tests. */
 export const FIT_REGRESSION_DECLARATION = PLUGIN_AI_TOOLS.find(
-  (declaration) => {
-    return declaration.name === "fitRegression";
-  },
+  propEq("name", "fitRegression"),
 )!;
 
 /** The contexts by ref key, as the turn's loader returns them. */

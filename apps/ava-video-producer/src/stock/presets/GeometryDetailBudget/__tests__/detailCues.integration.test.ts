@@ -7,6 +7,7 @@ import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { DETAIL_INPUT_NAMES, DETAIL_INPUTS, detailStage } from "./detailStage";
 import type { Input } from "../GeometryDetailBudget.schema";
+import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = detailStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -111,9 +112,7 @@ test("each verdict changes the points, line, list and counts on one frame", () =
       assert.equal(after.removedCount, removed.length, where);
       assert.deepEqual(
         after.verdicts,
-        VERDICTS.slice(0, index + 1).map(({ verdict }) => {
-          return verdict;
-        }),
+        VERDICTS.slice(0, index + 1).map(prop("verdict")),
         where,
       );
       assert.equal(after.trace, _getTrace({ indices: kept }), where);

@@ -19,6 +19,7 @@ import {
   NO_PRUNE,
   PRUNE_RPC,
 } from "./ResetPipelineCli.fixtures";
+import { propEq } from "@avandar/utils";
 
 vi.mock("@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts", () => {
   return {
@@ -148,9 +149,7 @@ describe("resetPipelineCommand (with --scope)", () => {
 
     await resetPipelineCommand({ name: "hdx", scope: "format:parquet" });
 
-    const inUseLookup = requests.find((request) => {
-      return request.table === "datasets__open_data";
-    });
+    const inUseLookup = requests.find(propEq("table", "datasets__open_data"));
     expect([
       inUseLookup?.params.get("data_catalog_listings.pipeline_scope_keys"),
       getCatalogChanges(requests).map((request) => {

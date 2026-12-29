@@ -16,6 +16,7 @@ import {
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { METADATA } from "../GrievanceRemedyRetest.metadata";
 import { REMEDY_INPUTS, REMEDY_NAMES, remedyStage } from "./remedyStage";
+import { prop } from "@avandar/utils";
 
 const { drawShot, getMarkedBox, getMarkedInk, getTheme, paintThemes } =
   remedyStage;
@@ -192,9 +193,7 @@ test("the described beats follow each other and name the real cues", () => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
   assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
+    beats.map(prop("startFrame")),
     [0, 33, 80, 120],
   );
 });

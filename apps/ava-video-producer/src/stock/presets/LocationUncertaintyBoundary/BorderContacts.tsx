@@ -2,6 +2,7 @@ import { BorderContact } from "./BorderContact";
 import { getContactsFromDisk } from "./getContactsFromDisk";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   location: Input["locations"][number];
@@ -19,9 +20,7 @@ export function BorderContacts({
   const contacts = getContactsFromDisk({
     center: [x, y],
     radius: radius * progress,
-    polygons: districts.map(({ polygon }) => {
-      return polygon;
-    }),
+    polygons: districts.map(prop("polygon")),
   });
   return (
     <g>

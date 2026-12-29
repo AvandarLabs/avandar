@@ -19,6 +19,7 @@ import {
 } from "./quarantineStage";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../InvalidTableQuarantine.schema";
+import { propGt } from "@avandar/utils";
 
 /** Smooth lines: a mark's painted edges follow from its path and stroke. */
 const SMOOTH = ["classic", "avandar", "heavy-lines", "spaced-heavy"];
@@ -64,9 +65,7 @@ function _getTextSpan({
   label,
 }: Readonly<{ markup: string; label: "side" | "reload" }>): Span {
   const unclipped = markup.replaceAll(/ clip-path="[^"]*"/g, "");
-  const lane = getDrawnStockPaintFromMarkup(unclipped).texts.filter((text) => {
-    return text.left > 640;
-  });
+  const lane = getDrawnStockPaintFromMarkup(unclipped).texts.filter(propGt("left", 640));
   assert.equal(lane.length, 2, "one state and one reload label");
   return lane[label === "side" ? 0 : 1];
 }

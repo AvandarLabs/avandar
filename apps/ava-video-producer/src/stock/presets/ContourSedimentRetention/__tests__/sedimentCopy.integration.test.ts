@@ -188,9 +188,7 @@ test("a word is never broken in two while a smaller size keeps it whole", () => 
 
 test("copy shrinks only when it would not fit", () => {
   const { drawn } = getSedimentFacts({ frame: 150, input: INPUTS.dense });
-  const sizes = drawn.texts.map(({ fontSize }) => {
-    return fontSize;
-  });
+  const sizes = drawn.texts.map(prop("fontSize"));
   assert.ok(Math.min(...sizes) >= 12, `${sizes}`);
   assert.ok(Math.max(...sizes) <= 28, `${sizes}`);
 });

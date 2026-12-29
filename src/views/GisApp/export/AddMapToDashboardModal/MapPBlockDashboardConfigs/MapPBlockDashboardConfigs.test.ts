@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MapPBlockDashboardConfigs } from "@/views/GisApp/export/AddMapToDashboardModal/MapPBlockDashboardConfigs/MapPBlockDashboardConfigs";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import { prop } from "@avandar/utils";
 
 const MAP_ID = "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id;
 
@@ -27,9 +28,7 @@ describe("MapPBlockDashboardConfigs", () => {
     });
 
     expect(
-      updated.content.map((item) => {
-        return item.type;
-      }),
+      updated.content.map(prop("type")),
     ).toEqual(["HeadingBlock", "Map"]);
     expect(updated.content[1]?.props).toMatchObject({
       mapId: MAP_ID,

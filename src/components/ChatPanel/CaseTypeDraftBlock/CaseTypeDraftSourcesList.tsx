@@ -3,6 +3,7 @@ import { CaseTypeDraftSourceSection } from "./CaseTypeDraftSourceSection";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
+import { prop } from "@avandar/utils";
 
 type Props = {
   editor: CaseTypeDraftEditor;
@@ -56,9 +57,7 @@ function _collectUsedDatasetIds(
   sourceGroups: CaseTypeDraftEditor["sourceGroups"],
 ): ReadonlySet<string> {
   return new Set(
-    sourceGroups.map((group) => {
-      return group.datasetId;
-    }),
+    sourceGroups.map(prop("datasetId")),
   );
 }
 

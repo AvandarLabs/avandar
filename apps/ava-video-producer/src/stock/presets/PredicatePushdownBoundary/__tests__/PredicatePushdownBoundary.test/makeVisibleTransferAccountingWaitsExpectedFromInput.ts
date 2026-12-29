@@ -1,4 +1,5 @@
 import { type Input } from "../../PredicatePushdownBoundary.schema";
+import { valLte } from "@avandar/utils";
 
 /**
  * Makes fresh fixture state for visible transfer accounting waits for
@@ -20,9 +21,7 @@ export function makeVisibleTransferAccountingWaitsExpectedFromInput({
   // Copies land from f106 on, the last of several on f118.
   const numArrived = Array.from({ length: numSelected }, (_, index) => {
     return 106 + Math.round((12 * index) / Math.max(1, numSelected - 1));
-  }).filter((landing) => {
-    return frame >= landing;
-  }).length;
+  }).filter(valLte(frame)).length;
   return [
     { kind: "source", label: input.labels.source, value: input.rows.length },
     ...(frame >= 87

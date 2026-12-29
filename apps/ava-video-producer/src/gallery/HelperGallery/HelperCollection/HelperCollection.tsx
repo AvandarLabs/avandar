@@ -4,6 +4,7 @@ import { HelperPlaybackToggle } from "../HelperPlaybackToggle/HelperPlaybackTogg
 import { HelperResultCard } from "./HelperResultCard/HelperResultCard";
 import type { useHelperGallery } from "../useHelperGallery";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   gallery: ReturnType<typeof useHelperGallery>;
@@ -12,9 +13,7 @@ type Props = {
 };
 function _getCollectionHeading(category: string): string {
   return (
-    HELPER_CATEGORIES.find((item) => {
-      return item.id === category;
-    })?.label ?? "All helpers"
+    HELPER_CATEGORIES.find(propEq("id", category))?.label ?? "All helpers"
   );
 }
 

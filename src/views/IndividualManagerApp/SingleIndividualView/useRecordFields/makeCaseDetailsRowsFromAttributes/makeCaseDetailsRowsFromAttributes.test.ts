@@ -13,6 +13,7 @@ import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/Concep
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import { prop } from "@avandar/utils";
 
 const CONCEPT_ID = uuid<Concept.Id>();
 const WORKSPACE_ID = uuid<Workspace.Id>();
@@ -94,9 +95,7 @@ describe("makeCaseDetailsRowsFromAttributes", () => {
     });
 
     expect(
-      rows.map((row) => {
-        return row.name;
-      }),
+      rows.map(prop("name")),
     ).toEqual(["age", "measles", "zone"]);
   });
 
@@ -198,9 +197,7 @@ describe("makeCaseDetailsRowsFromAttributes", () => {
     });
 
     expect(
-      rows.map((row) => {
-        return row.value;
-      }),
+      rows.map(prop("value")),
     ).toEqual([41, null, undefined]);
   });
 

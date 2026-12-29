@@ -1,4 +1,5 @@
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
+import { propEq } from "@avandar/utils";
 
 /**
  * The create form's statuses as a status set value.
@@ -18,9 +19,7 @@ export function getStatusSetValueFromFormValues(
   }>,
 ): ConceptStatus.SetValue {
   const { statuses, defaultStatusId } = values;
-  const hasDefault = statuses.some((status) => {
-    return status.id === defaultStatusId;
-  });
+  const hasDefault = statuses.some(propEq("id", defaultStatusId));
   return {
     statuses,
     defaultStatusId: hasDefault ? defaultStatusId : undefined,

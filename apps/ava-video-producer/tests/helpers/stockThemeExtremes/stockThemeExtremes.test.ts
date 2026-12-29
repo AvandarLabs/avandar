@@ -8,6 +8,7 @@ import {
   STOCK_THEME_EXTREMES,
   type StockThemeExtreme,
 } from "./stockThemeExtremes";
+import { prop } from "@avandar/utils";
 
 const ROUGH = { roughness: 3, bowing: 1, seed: 17, randomness: 3 };
 const WILDEST = { roughness: 3, bowing: 10, seed: 5, randomness: 10 };
@@ -54,9 +55,7 @@ const ROWS: readonly StockThemeExtreme[] = [
 
 test("the table holds every extreme once, under its own name", () => {
   assert.deepEqual(
-    ROWS.map(({ name }) => {
-      return name;
-    }),
+    ROWS.map(prop("name")),
     Object.keys(EXPECTED_TOKENS),
   );
 });

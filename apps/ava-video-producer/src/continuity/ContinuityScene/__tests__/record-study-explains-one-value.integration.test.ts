@@ -6,7 +6,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, propGt } from "@avandar/utils";
 import fixtures from "../../../../avandar-adapter/fixtures.json";
 import study from "../../../../storyboards/explainers/study-record-to-relationships.json";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
@@ -113,9 +113,7 @@ test("every fact in the walk is in the case's fixture", () => {
     RECORD.case_id,
     "supply_kits_delivered",
     "sum of visits",
-    ...VISITS.map(({ visit_id }) => {
-      return visit_id;
-    }),
+    ...VISITS.map(prop("visit_id")),
     "Value",
   ]);
   route.slice(1).forEach((to, index) => {
@@ -132,9 +130,7 @@ THEMES.forEach((themeId) => {
   test(`one tag names the case from f200 to the end in ${themeId}`, () => {
     const scene = makeRecordScene({ themeId });
     listFrames({ from: 0, until: 200 }).forEach((frame) => {
-      const visible = listRecordTags({ scene, frame }).filter(({ opacity }) => {
-        return opacity > 0;
-      });
+      const visible = listRecordTags({ scene, frame }).filter(propGt("opacity", 0));
       assert.equal(visible.length, 0, `f${frame}: the tag is early`);
     });
     const [settled] = listRecordTags({ scene, frame: 300 });
@@ -204,9 +200,7 @@ THEMES.forEach((themeId) => {
       .forEach((frame) => {
         const beatFrame = _toBeatFrame(frame);
         const { labels } = getStagePaint({ scene, beatIndex: 1, beatFrame });
-        const words = labels.map(({ label }) => {
-          return label;
-        });
+        const words = labels.map(prop("label"));
         getWalkInput(scene).nodes.forEach(({ label, detail }) => {
           assert.ok(words.includes(label) && words.includes(detail!), label);
         });

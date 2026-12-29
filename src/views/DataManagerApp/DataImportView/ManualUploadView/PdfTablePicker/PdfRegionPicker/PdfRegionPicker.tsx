@@ -16,6 +16,7 @@ import type {
   PdfRegion,
 } from "@/workers/pdfSniff/pdfSniff.types";
 import type { ReactNode } from "react";
+import { propEq, propNotEq } from "@avandar/utils";
 
 const PREVIEW_WIDTH = 420;
 
@@ -99,9 +100,7 @@ function usePdfPageHighlights(options: {
   return useMemo((): readonly Highlight[] => {
     const regionHighlights = regions.flatMap((region) => {
       return region.fragments
-        .filter((fragment) => {
-          return fragment.page === pageIndex;
-        })
+        .filter(propEq("page", pageIndex))
         .map((fragment) => {
           return {
             bbox: fragment.bbox,
@@ -154,9 +153,7 @@ function usePdfRegionMutations(options: {
     },
     removeRegion: (id) => {
       onRegionsChange(
-        regions.filter((other) => {
-          return other.id !== id;
-        }),
+        regions.filter(propNotEq("id", id)),
       );
     },
   };

@@ -3,6 +3,7 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { getMenuItemsFromActivePlugins } from "@/lib/plugins/getMenuItemsFromActivePlugins/getMenuItemsFromActivePlugins";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type { WhenCondition } from "@avandar/plugin-manifest/runtime";
+import { prop } from "@avandar/utils";
 
 const PLUGIN_ID = "avandar.epidemiology";
 const SLOT_ID = "dataExplorer.toolbar";
@@ -81,9 +82,7 @@ describe("getMenuItemsFromActivePlugins", () => {
     });
 
     expect(
-      items.map(({ commandId }) => {
-        return commandId;
-      }),
+      items.map(prop("commandId")),
     ).toEqual(["regression.linear"]);
   });
 

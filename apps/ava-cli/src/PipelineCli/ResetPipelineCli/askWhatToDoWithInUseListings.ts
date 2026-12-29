@@ -1,6 +1,7 @@
 import { promptForInUseListingsChoice } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
 import { printWarn } from "@ava-cli/utils/cliOutput/cliOutput";
 import type { InUseListing } from "@ava-cli/PipelineCli/ResetPipelineCli/pipelineListingsRest";
+import { prop } from "@avandar/utils";
 
 /**
  * Asks what to do with the listings workspaces use, and resolves to the ids
@@ -11,15 +12,11 @@ export async function askWhatToDoWithInUseListings(
 ): Promise<{ datasetIds: string[]; keepListingIds: string[] }> {
   const listingIds = [
     ...new Set(
-      inUseListings.map((row) => {
-        return row.catalog_listing_id;
-      }),
+      inUseListings.map(prop("catalog_listing_id")),
     ),
   ];
   const workspaceCount = new Set(
-    inUseListings.map((row) => {
-      return row.workspace_id;
-    }),
+    inUseListings.map(prop("workspace_id")),
   ).size;
   printWarn(
     `${listingIds.length} of these listings are used by ` +
@@ -33,9 +30,7 @@ export async function askWhatToDoWithInUseListings(
     return { datasetIds: [], keepListingIds: listingIds };
   }
   return {
-    datasetIds: inUseListings.map((row) => {
-      return row.dataset_id;
-    }),
+    datasetIds: inUseListings.map(prop("dataset_id")),
     keepListingIds: [],
   };
 }

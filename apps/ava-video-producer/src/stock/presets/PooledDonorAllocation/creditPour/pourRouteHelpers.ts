@@ -6,6 +6,7 @@ import {
 import { CREDIT, POOL, TRAY } from "../fundingStage.constants";
 import type { CreditSeat } from "../fundingPlan/getCreditSeatsFromInput";
 import type { DonorColumn } from "../fundingPlan/getDonorColumnsFromInput";
+import { propGte } from "@avandar/utils";
 
 /** How far down a credit is painted, from its middle. */
 export type CreditDepths = {
@@ -80,9 +81,7 @@ export function getPourRouteFromSeat({
     ],
   });
   const { points, distances } = route;
-  const indexInside = points.findIndex(({ y }) => {
-    return y >= contactY;
-  });
+  const indexInside = points.findIndex(propGte("y", contactY));
   const indexAbove = indexInside - 1;
   const [above, below] = [points[indexAbove], points[indexInside]];
   const share = (contactY - above.y) / (below.y - above.y);

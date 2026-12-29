@@ -9,6 +9,7 @@ import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type LegendState = { text: string; fieldPath: readonly string[] };
 type Props = {
@@ -59,9 +60,7 @@ function _getLegendSlot({
   return {
     ...slot,
     fieldPath: alternateFails ? alternate.fieldPath : active.fieldPath,
-    envelopeTexts: states.map(({ text }) => {
-      return text;
-    }),
+    envelopeTexts: states.map(prop("text")),
   };
 }
 

@@ -5,6 +5,7 @@ import {
   getLoadsFromGoods,
 } from "./shopMotion/shelfScheduleHelpers";
 import type { Input } from "./RetailShelfReplenishment.schema";
+import { prop } from "@avandar/utils";
 
 /**
  * Lists the counts each good's row shows in the course of the graphic, in the
@@ -14,12 +15,8 @@ import type { Input } from "./RetailShelfReplenishment.schema";
 export function getShelfQuantityEnvelopeTexts(input: Input): string[][] {
   const contacts = [
     0,
-    ...getLoadsFromGoods(input.goods).map(({ land }) => {
-      return land;
-    }),
-    ...getPicksFromGoods(input.goods).map(({ lift }) => {
-      return lift;
-    }),
+    ...getLoadsFromGoods(input.goods).map(prop("land")),
+    ...getPicksFromGoods(input.goods).map(prop("lift")),
   ];
   const quantities = contacts.map((frame) => {
     return getShelfQuantitiesFromUnits(

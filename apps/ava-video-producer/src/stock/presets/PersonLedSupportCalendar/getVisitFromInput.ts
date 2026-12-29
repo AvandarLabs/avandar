@@ -1,5 +1,6 @@
 import { PlannerPlaces, type PlannerBox } from "./plannerPlaces";
 import type { Input } from "./PersonLedSupportCalendar.schema";
+import { propEq } from "@avandar/utils";
 
 /** The one commitment that moves, and the places it is at. */
 export type Visit = {
@@ -16,9 +17,7 @@ export type Visit = {
 
 /** Finds the support visit and the three places it stands at. */
 export function getVisitFromInput(calendar: Readonly<Input>): Visit {
-  const index = calendar.commitments.findIndex(({ kind }) => {
-    return kind === "support";
-  });
+  const index = calendar.commitments.findIndex(propEq("kind", "support"));
   const commitment = calendar.commitments[index];
   const { initialDayId, initialBandId, agreedDayId, agreedBandId } = commitment;
   const [proposed, agreed] = [

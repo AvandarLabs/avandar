@@ -16,6 +16,7 @@ import {
   spineStage,
   type SpineShot,
 } from "./spineStage";
+import { prop, valEq, propEq } from "@avandar/utils";
 
 const { timingThemes, themeNames, makeElement } = spineStage;
 
@@ -61,9 +62,7 @@ function _listReadable(shot: Readonly<SpineShot>): string[] {
         return opacity * fillOpacity >= 0.9;
       });
     })
-    .map(({ label }) => {
-      return label;
-    });
+    .map(prop("label"));
 }
 
 test("rows and records stand still from f12 on, with every digit in place", () => {
@@ -113,9 +112,7 @@ test("copies set out on f33 beside their record and hold in their row f63 to f75
     });
     const labels = _listReadable({ frame: 63, themeName });
     ["2", "3", "4"].forEach((label) => {
-      const count = labels.filter((candidate) => {
-        return candidate === label;
-      }).length;
+      const count = labels.filter(valEq(label)).length;
       assert.equal(count, 2, `${themeName} ${label}`);
     });
   });
@@ -210,9 +207,7 @@ test("the word for nothing recorded comes whole after the sums have landed", () 
     [12, 75, 112, 134.75].forEach((frame) => {
       const words = getSpineWords({ frame, themeName });
       assert.ok(
-        !words.some(({ label }) => {
-          return label === missingLabel;
-        }),
+        !words.some(propEq("label", missingLabel)),
         `${themeName} f${frame}`,
       );
     });

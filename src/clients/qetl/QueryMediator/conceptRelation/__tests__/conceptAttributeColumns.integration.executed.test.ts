@@ -28,6 +28,7 @@ import {
 import { buildConceptViewSql } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
 import { makeConceptAttributeColumnsFromMetadata } from "@/clients/qetl/QueryMediator/conceptRelation/makeConceptAttributeColumnsFromMetadata";
 import { withDuckDb } from "../../../../../../tests/integration/queries/executedDuckDb";
+import { propEq, prop } from "@avandar/utils";
 
 describe("makeConceptAttributeColumnsFromMetadata", () => {
   it("reads every attribute against its own dataset and key column", async () => {
@@ -177,9 +178,7 @@ describe("makeConceptAttributeColumnsFromMetadata", () => {
 
     const tags = makeConceptAttributeColumnsFromMetadata(
       metadata,
-    ).attributeColumns.find((column) => {
-      return column.attributeName === "tags";
-    });
+    ).attributeColumns.find(propEq("attributeName", "tags"));
 
     expect(tags).toMatchObject({ kind: "dataset_column", valueShape: "list" });
     expect(tags).not.toHaveProperty("valuePickerRuleType");
@@ -249,9 +248,7 @@ describe("makeConceptAttributeColumnsFromMetadata", () => {
     const rows = await queryConceptMetadata(metadata);
 
     expect(
-      rows.map((row) => {
-        return row.tags;
-      }),
+      rows.map(prop("tags")),
     ).toEqual([["blue", "green"], ["red"], []]);
   });
 });

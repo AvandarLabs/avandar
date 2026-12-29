@@ -5,6 +5,7 @@ import { extractPageGeometry } from "../extractPageGeometry/extractPageGeometry"
 import { loadPdfDocument } from "../loadPdfDocument/loadPdfDocument";
 import { readCartesianChart } from "./readCartesianChart";
 import type { BBox, PageGeometry } from "../pdfSniff.types";
+import { propGte } from "@avandar/utils";
 
 const OCHA =
   "public/test-data/pdf/gate/ocha-sudan-cholera-update-2025-07-03.pdf";
@@ -94,9 +95,7 @@ describe("readCartesianChart", () => {
     });
     const withoutYTicks = {
       ...full,
-      textItems: full.textItems.filter((item) => {
-        return item.x >= 70;
-      }),
+      textItems: full.textItems.filter(propGte("x", 70)),
     };
 
     expect(

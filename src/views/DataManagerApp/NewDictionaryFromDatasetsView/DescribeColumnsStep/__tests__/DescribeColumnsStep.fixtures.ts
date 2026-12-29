@@ -7,6 +7,7 @@ import { DescribeColumnsStep } from "@/views/DataManagerApp/NewDictionaryFromDat
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DictionarySuggestionAvailability } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
+import { prop } from "@avandar/utils";
 
 /**
  * Mantine hides a popover's dropdown when its target has no size, which is
@@ -60,9 +61,7 @@ export const BASE_DESCRIBE_PROPOSAL = DictionaryProposal.fromColumnProfiles([
 
 /** Gender key available to describe columns step tests. */
 export const [GENDER_KEY = "", NOTES_KEY = "", SUMMARY_KEY = ""] =
-  BASE_DESCRIBE_PROPOSAL.entries.map((entry) => {
-    return entry.key;
-  });
+  BASE_DESCRIBE_PROPOSAL.entries.map(prop("key"));
 
 /** Returns `proposal` with a user-typed description on `entryKey`. */
 export function withTypedDescription(

@@ -10,6 +10,7 @@ import type {
   FakeGhoIndicator,
 } from "@pipelines/gho/__tests__/ghoFakeApi.fixtures";
 import type { GhoConnection, GhoScope } from "@pipelines/gho/gho.types";
+import { prop } from "@avandar/utils";
 
 const MEASLES: FakeGhoIndicator = {
   code: "WHS3_62",
@@ -135,9 +136,7 @@ describe("extractGhoDrive", () => {
 
     expect(
       pages.map((page) => {
-        return page.map((connection) => {
-          return connection.code;
-        });
+        return page.map(prop("code"));
       }),
     ).toEqual([["A", "B"], ["C"]]);
   });
@@ -191,9 +190,7 @@ describe("extractGhoDrive", () => {
 
     expect(maxInFlight).toBe(codes.length);
     expect(
-      pages.flat().map((connection) => {
-        return connection.code;
-      }),
+      pages.flat().map(prop("code")),
     ).toEqual(codes);
   });
 
@@ -249,9 +246,7 @@ describe("extractGhoDrive", () => {
     );
 
     expect([
-      pages.flat().map((connection) => {
-        return connection.code;
-      }),
+      pages.flat().map(prop("code")),
       String(warn.mock.calls[0]?.[0]),
     ]).toEqual([["WHS3_62"], expect.stringContaining("GONE")]);
   });

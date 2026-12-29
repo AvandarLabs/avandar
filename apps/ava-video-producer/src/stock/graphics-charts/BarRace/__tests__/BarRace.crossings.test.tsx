@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propNotEq } from "@avandar/utils";
 import {
   getBarInk,
   getInkRuns,
@@ -69,9 +69,7 @@ const CROSSING_INPUTS = [
 /** Upright lines on either side of every bar's end, and in between. */
 function _getCutXs(bars: readonly BarInk[]): number[] {
   const longest = Math.max(
-    ...bars.map(({ right }) => {
-      return right;
-    }),
+    ...bars.map(prop("right")),
   );
   return [
     ...bars.flatMap(({ left, right }) => {
@@ -102,9 +100,7 @@ type DrawnLine = { index: number; pieces: readonly LinePiece[] };
 
 function _assertLineEndsAtCallout({ pieces }: Readonly<DrawnLine>): void {
   const xs = pieces.flatMap(({ points }) => {
-    return points.map(({ x }) => {
-      return x;
-    });
+    return points.map(prop("x"));
   });
   const last = Math.max(0, ...xs);
   assert.ok(Math.abs(last - CALLOUT_LINE_END) < 2, `line ends at ${last}`);
@@ -114,9 +110,7 @@ function _assertLineClearsBars({
   line: { index, pieces },
   bars,
 }: Readonly<{ line: DrawnLine; bars: readonly BarInk[] }>): void {
-  const others = bars.filter((bar) => {
-    return bar.index !== index;
-  });
+  const others = bars.filter(propNotEq("index", index));
   pieces.flatMap(_getEdgePoints).forEach((point) => {
     const covered = others.find((bar) => {
       return isInkAt({ bar, point });

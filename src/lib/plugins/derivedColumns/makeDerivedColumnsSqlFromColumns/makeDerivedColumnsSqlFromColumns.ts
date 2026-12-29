@@ -5,6 +5,7 @@ import {
 } from "@avandar/utils/sql";
 import { assertSingleSqlExpression } from "@/lib/sql/assertSingleSqlExpression/assertSingleSqlExpression";
 import type { DerivedColumn } from "@avandar/plugin-sdk";
+import { prop } from "@avandar/utils";
 
 /** The names a derived column may take: lowercase snake case. */
 const COLUMN_NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
@@ -201,8 +202,6 @@ export function makeDerivedColumnsSqlFromColumns(
   ].join("\n");
   return {
     sql,
-    columnNames: addedColumns.map((addedColumn) => {
-      return addedColumn.name;
-    }),
+    columnNames: addedColumns.map(prop("name")),
   };
 }

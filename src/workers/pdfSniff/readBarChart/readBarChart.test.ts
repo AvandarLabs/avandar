@@ -13,6 +13,7 @@ import type {
   RuleSegment,
   TextItem,
 } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 const OCHA =
   "public/test-data/pdf/gate/ocha-sudan-cholera-update-2025-07-03.pdf";
@@ -248,9 +249,7 @@ describe("readBarChart", () => {
       ["", "15"],
     ]);
     expect(
-      table?.flags.map((flag) => {
-        return flag.reason;
-      }),
+      table?.flags.map(prop("reason")),
     ).toEqual(["high_residual", "unmatched_label", "unmatched_label"]);
   });
 

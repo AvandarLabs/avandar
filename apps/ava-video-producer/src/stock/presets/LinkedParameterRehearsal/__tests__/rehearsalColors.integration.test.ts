@@ -9,6 +9,7 @@ import {
 import { LinkedParameterRehearsal } from "../LinkedParameterRehearsal";
 import { inputSchema, type Input } from "../LinkedParameterRehearsal.schema";
 import { REHEARSAL_INPUTS } from "./rehearsalStage";
+import { propEq } from "@avandar/utils";
 
 const CLEAR = "#ffffff00";
 const DARK = "#0b1219";
@@ -69,9 +70,7 @@ function _getFixedMark({
   ringOpacity: number;
 } {
   const input = REHEARSAL_INPUTS.default;
-  const { id } = input.outputs.find(({ multiplier }) => {
-    return multiplier === 0;
-  })!;
+  const { id } = input.outputs.find(propEq("multiplier", 0))!;
   const markup = colorStage.draw({ frame, input, themeName });
   const pointer = new RegExp(`<circle data-output-id="${id}"[^>]*>`).exec(
     markup,

@@ -14,6 +14,7 @@ import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { PluginVizOption } from "@/lib/plugins/vizs/usePluginVizOptions/usePluginVizOptions";
 import type { SelectData, SelectOption } from "@avandar/ui";
 import type { ReactNode } from "react";
+import { propEq, valEq } from "@avandar/utils";
 
 type Props = {
   /**
@@ -73,9 +74,7 @@ function _makeSelectDataFromPluginVizOptions(options: {
   // picker never shows a blank type for the chart on screen.
   const isUnlistedPluginChart =
     getPluginVizSelectionFromOptionValue(selectedValue) !== undefined &&
-    !pluginOptions.some((option) => {
-      return option.value === selectedValue;
-    });
+    !pluginOptions.some(propEq("value", selectedValue));
   const groupItems = isUnlistedPluginChart
     ? [
         ...pluginOptions,
@@ -93,15 +92,11 @@ function _makeTargetFromOptionValue(options: {
   columns: readonly QueryResult.ColumnWithId[];
 }): AvaVizConfig.BuiltInType | AvaVizConfig.Plugin | undefined {
   const { optionValue, pluginVizOptions, columns } = options;
-  const builtInVizType = VizTypes.find((vizType) => {
-    return vizType === optionValue;
-  });
+  const builtInVizType = VizTypes.find(valEq(optionValue));
   if (builtInVizType !== undefined) {
     return builtInVizType;
   }
-  const pluginVizOption = pluginVizOptions.find((option) => {
-    return option.value === optionValue;
-  });
+  const pluginVizOption = pluginVizOptions.find(propEq("value", optionValue));
   return pluginVizOption === undefined
     ? undefined
     : AvaPluginVizConfigs.makeConfig({

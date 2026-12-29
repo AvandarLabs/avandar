@@ -8,6 +8,7 @@ import {
   readPeriods,
   SCORE_MONTHS,
 } from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/__tests__/buildBucketedListValueSql.fixtures";
+import { prop } from "@avandar/utils";
 
 describe("buildBucketedListValueSql", () => {
   it.each([
@@ -101,14 +102,10 @@ describe("buildBucketedListValueSql", () => {
   it("drops a row with no date instead of giving it a period", async () => {
     const periods = await readPeriods({ ruleType: "max" });
 
-    const buckets = (periods.p1 ?? []).map((period) => {
-      return period.bucket;
-    });
+    const buckets = (periods.p1 ?? []).map(prop("bucket"));
     expect(buckets).not.toContain(null);
     expect(
-      (periods.p1 ?? []).map((period) => {
-        return period.value;
-      }),
+      (periods.p1 ?? []).map(prop("value")),
     ).not.toContain(99);
   });
 
@@ -116,9 +113,7 @@ describe("buildBucketedListValueSql", () => {
     const periods = await readPeriods({ ruleType: "count" });
 
     expect(
-      (periods.p1 ?? []).map((period) => {
-        return period.bucket;
-      }),
+      (periods.p1 ?? []).map(prop("bucket")),
     ).toEqual(SCORE_MONTHS);
   });
 

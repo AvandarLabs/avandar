@@ -14,6 +14,7 @@ import { uuid } from "$/lib/uuid";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { ClaimNextResult } from "@job-server/jobStore/JobStore.types";
 import type { WorkLoop } from "@job-server/workLoop/createWorkLoop/createWorkLoop";
+import { valEq } from "@avandar/utils";
 
 describe("createWorkLoop lifecycle", () => {
   const activeLoops: WorkLoop[] = [];
@@ -253,9 +254,7 @@ describe("createWorkLoop lifecycle", () => {
     expect(startedIds).toEqual(jobIds);
     expect(getFinishedJobIdsFromStore(jobStore)).toEqual(jobIds);
     expect(
-      events.filter((event) => {
-        return event === "idle";
-      }),
+      events.filter(valEq("idle")),
     ).toEqual(["idle"]);
     expect(events.at(-1)).toBe("idle");
   });

@@ -13,6 +13,7 @@ import {
   triageStage,
   type Outcome,
 } from "./triageStage";
+import { prop } from "@avandar/utils";
 
 const { draw } = triageStage;
 
@@ -24,9 +25,7 @@ test("the trays stand in the order in which rows need them, empty ones last", ()
     assert.deepEqual(getTrays(settled), getTrays(markup), `${name} moves`);
     return [
       name,
-      getTrays(markup).map(({ outcome }) => {
-        return outcome;
-      }),
+      getTrays(markup).map(prop("outcome")),
     ];
   });
   assert.deepEqual(Object.fromEntries(orders), {
@@ -103,9 +102,7 @@ test("two rows at one place share one point, with both keys beside it", () => {
     );
     assert.deepEqual(
       digits
-        .map(({ label }) => {
-          return label;
-        })
+        .map(prop("label"))
         .sort(),
       ["1", "2"],
     );

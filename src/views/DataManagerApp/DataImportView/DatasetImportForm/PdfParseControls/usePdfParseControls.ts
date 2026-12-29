@@ -19,6 +19,7 @@ import type {
 } from "@/workers/pdfSniff/pdfSniff.types";
 import type { I18n } from "@lingui/core";
 import type { Dispatch, SetStateAction } from "react";
+import { prop, propEq } from "@avandar/utils";
 
 type FocusedProvenance = { page: number; bbox: BBox };
 
@@ -110,9 +111,7 @@ function _buildOutputModeState(options: {
     observationColumns: OBSERVATION_HEADER,
     graphicKind,
     isUserChosen,
-    regionNames: regions.map((region) => {
-      return region.label;
-    }),
+    regionNames: regions.map(prop("label")),
   });
   return { resolution, copy };
 }
@@ -147,9 +146,7 @@ export function usePdfParseControls(input: {
     setActiveRegionId,
     focusedProvenance,
     setFocusedProvenance,
-    activeTable: loadResult.tables.find((table) => {
-      return table.regionId === activeRegionId;
-    }),
+    activeTable: loadResult.tables.find(propEq("regionId", activeRegionId)),
     ...modeState,
     onRegionsChange: (nextRegions) => {
       reparseWithPatch({ regions: nextRegions });

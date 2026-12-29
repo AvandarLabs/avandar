@@ -1,4 +1,5 @@
 import type { StagePoint } from "./coordinationPlan.types";
+import { valGte } from "@avandar/utils";
 
 /** How many equal steps every carried path is divided into. */
 const PATH_STEPS = 320;
@@ -66,9 +67,7 @@ export function getEvenPath(
   const length = distances.at(-1) ?? 0;
   return Array.from({ length: PATH_STEPS + 1 }, (_unused, step) => {
     const distance = (step / PATH_STEPS) * length;
-    const found = distances.findIndex((reached) => {
-      return reached >= distance;
-    });
+    const found = distances.findIndex(valGte(distance));
     const index = found < 0 ? points.length - 1 : found;
     if (index === 0) {
       return points[0];

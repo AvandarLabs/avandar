@@ -1,7 +1,7 @@
 /** Nothing before its cue, one of each label, and the theme's own sizes. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valLte } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   draw,
@@ -41,9 +41,7 @@ function _getStubPaint({ ink, rail, markup }: Readonly<ArgumentFrame>): number {
     .filter(({ data, opacity }) => {
       return data["data-argument-stub"] === "connector" && opacity > 0.3;
     })
-    .map(({ top }) => {
-      return top;
-    });
+    .map(prop("top"));
   if (!rail || tops.length === 0) {
     return 0;
   }
@@ -62,9 +60,7 @@ function _getStubPaint({ ink, rail, markup }: Readonly<ArgumentFrame>): number {
   const painted = Array.from({ length: Math.max(0, steps) }, (_, index) => {
     const place = covered + (index + 0.5) * step + offset;
     return ((place % period) + period) % period;
-  }).filter((place) => {
-    return place <= dash;
-  });
+  }).filter(valLte(dash));
   return step * painted.length;
 }
 
@@ -105,9 +101,7 @@ themeNames.forEach((themeName) => {
       getQuarterFrames({ from: 12, to: 150 }).forEach((frame) => {
         const labels = getWords(
           readFrame({ frame, input: INPUTS.requires, themeName }),
-        ).map(({ label }) => {
-          return label;
-        });
+        ).map(prop("label"));
         assert.equal(new Set(labels).size, labels.length, `f${frame}`);
       });
     });

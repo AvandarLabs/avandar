@@ -1,7 +1,7 @@
 /** When containers move and arrive, and what appears because of it. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { PORTS } from "./custodyClearance";
 import {
   getFrames,
@@ -20,9 +20,7 @@ import type { Input } from "../ColdChainCustody.schema";
 function _getContainerXs(
   options: Readonly<{ frame: number; input: Input; themeName: string }>,
 ): number[] {
-  return readContainers(draw(options)).map(({ x }) => {
-    return x;
-  });
+  return readContainers(draw(options)).map(prop("x"));
 }
 
 /** Whether a frame has the arrival line or any count. */
@@ -165,9 +163,7 @@ themeNames.forEach((themeName) => {
         "c-vehicle",
       ]);
       const opacities = new Set(
-        lit.map(({ opacity }) => {
-          return opacity;
-        }),
+        lit.map(prop("opacity")),
       );
       assert.equal(opacities.size, 1, "one cell is brighter than another");
       assert.ok([...opacities][0] >= 0.2, `${[...opacities][0]} on f${frame}`);

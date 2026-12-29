@@ -9,6 +9,7 @@ import type {
   CatalogFacets,
   CatalogListingFilters,
 } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
+import { prop } from "@avandar/utils";
 
 const FACETS_WITH_AGENCIES: CatalogFacets = {
   ...EMPTY_CATALOG_FACETS,
@@ -192,9 +193,7 @@ describe("DataCatalogFilterRail", () => {
     expect(
       within(option!)
         .getAllByTestId("facet-search-match")
-        .map((match) => {
-          return match.textContent;
-        }),
+        .map(prop("textContent")),
     ).toEqual(["ty", "gov"]);
   });
 

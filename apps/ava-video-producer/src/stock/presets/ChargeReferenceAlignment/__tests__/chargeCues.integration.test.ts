@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import {
@@ -36,9 +36,7 @@ function _draw({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 /** Checks that a label is painted from its cue on, whole at once. */
@@ -50,9 +48,7 @@ function _assertComesWhole({
   const getOpacities = (frame: number) => {
     return listWordOpacities(_draw({ ...shot, frame }))
       .filter(propEq("label", label))
-      .map(({ opacity }) => {
-        return opacity;
-      });
+      .map(prop("opacity"));
   };
   const where = `${shot.themeName} ${label}`;
   assert.deepEqual(getOpacities(cue - 0.25), [], where);
@@ -194,9 +190,7 @@ test("cases that differ get two amounts and never a difference or review", () =>
           /data-difference|data-amount-ruler|data-amount-zero/,
           where,
         );
-        const labels = getWordsFromMarkup(markup).map(({ label }) => {
-          return label;
-        });
+        const labels = getWordsFromMarkup(markup).map(prop("label"));
         assert.ok(!labels.includes(input.copy.review), where);
         assert.ok(!labels.includes(input.copy.difference), where);
         assert.ok(!labels.includes(input.copy.matched), where);

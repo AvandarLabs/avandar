@@ -11,6 +11,7 @@ import {
 } from "./paintLayers";
 import { BUILT_IN_EXTREMES, renderSourceMerge } from "./sourceMergeMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { propEq, valNotEq } from "@avandar/utils";
 
 /** The hub label's baseline on every built-in theme. */
 const USUAL_BASELINE = 394;
@@ -97,15 +98,11 @@ const SETTINGS: ReadonlyArray<Readonly<Setting>> = [
 
 function _getLabel(markup: string): { label: DrawnText; others: DrawnText[] } {
   const { texts } = getDrawnStockPaintFromMarkup(markup);
-  const label = texts.find(({ text }) => {
-    return text === "MERGE";
-  });
+  const label = texts.find(propEq("text", "MERGE"));
   assert.ok(label, "the hub's label is drawn");
   return {
     label,
-    others: texts.filter((text) => {
-      return text !== label;
-    }),
+    others: texts.filter(valNotEq(label)),
   };
 }
 

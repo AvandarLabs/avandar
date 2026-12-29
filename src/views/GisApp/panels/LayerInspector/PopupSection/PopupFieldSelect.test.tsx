@@ -9,6 +9,7 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import { prop } from "@avandar/utils";
 
 const NOW = "2026-11-09T00:00:00.000Z";
 const WORKSPACE_ID = uuid<Workspace.Id>();
@@ -120,9 +121,7 @@ function _renderSelect(): void {
 /** The field names the picker offers, in order. */
 async function _getOfferedFieldNames(): Promise<Array<string | null>> {
   const options = await screen.findAllByRole("option", { hidden: true });
-  return options.map((option) => {
-    return option.textContent;
-  });
+  return options.map(prop("textContent"));
 }
 
 describe("PopupFieldSelect", () => {

@@ -3,6 +3,7 @@ import { PART_COLUMNS } from "./samplePlaces.constants";
 import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Site } from "./getSitesFromInput";
 import type { Input } from "./StratifiedSpatialSample.schema";
+import { propEq } from "@avandar/utils";
 
 /** One part of the map in the key: its name and what is known of its sites. */
 export type PartColumn = {
@@ -30,9 +31,7 @@ export function getPartColumns({
   frame: number;
 }>): PartColumn[] {
   return strata.map(({ id, label }, index) => {
-    const own = sites.filter(({ stratumId }) => {
-      return stratumId === id;
-    });
+    const own = sites.filter(propEq("stratumId", id));
     const numEligible = own.length;
     const numSelected = own.filter(({ isSelected }) => {
       return isSelected;

@@ -8,6 +8,7 @@ import {
   globeStage,
   TIMING_THEMES,
 } from "./globeStage";
+import { propGt } from "@avandar/utils";
 
 const { draw } = globeStage;
 
@@ -126,9 +127,7 @@ test("up to four beats follow each other down the list at full strength", () => 
       const peaks = Array.from({ length: numCases }, (_, index) => {
         const lit = Array.from({ length: 11 }, (_frame, offset) => {
           return { frame: 109 + offset, value: read(109 + offset)[index] };
-        }).filter(({ value }) => {
-          return value > 0;
-        });
+        }).filter(propGt("value", 0));
         assert.ok(lit.length >= 2, `${where}: ${index + 1} is lit too briefly`);
         const peak = lit.reduce((best, sample) => {
           return sample.value > best.value ? sample : best;

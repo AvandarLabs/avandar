@@ -1,5 +1,6 @@
 import { archiveMemberFromPath } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 import type { ArchiveMember } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
+import { valEq } from "@avandar/utils";
 
 function _memberFromHeader({
   header,
@@ -20,9 +21,7 @@ function _memberFromHeader({
 }
 
 function _isZeroBlock(header: Uint8Array): boolean {
-  return header.every((byte) => {
-    return byte === 0;
-  });
+  return header.every(valEq(0));
 }
 
 function _octal({

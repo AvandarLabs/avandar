@@ -17,6 +17,7 @@ import type {
   LayoutOptions,
   ShelterLayout,
 } from "./shelterLayout.types";
+import { prop } from "@avandar/utils";
 
 type SizedOptions = LayoutOptions &
   Readonly<{ sizes: FigureSizes; fontSize: FitTextSize }>;
@@ -133,9 +134,7 @@ function _placeAll({
   const rulerTop = Math.max(RULER.top, usableBottom + RULER.gap);
   const { isFitting: isTableFitting, ...rooms } = getAccountRooms({
     line,
-    wordHeights: words.accounts.map(({ height }) => {
-      return height;
-    }),
+    wordHeights: words.accounts.map(prop("height")),
   });
   return {
     isTableFitting,

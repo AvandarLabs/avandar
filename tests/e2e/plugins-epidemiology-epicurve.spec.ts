@@ -27,6 +27,7 @@ import type {
   Locator,
   Page,
 } from "@playwright/test";
+import { prop } from "@avandar/utils";
 
 /**
  * Twenty-one consecutive onset dates from Monday 2024-01-01. They fall in four
@@ -155,9 +156,7 @@ async function _deleteDashboardsNamed(
     .select("id")
     .eq("workspace_id", workspaceId)
     .eq("name", dashboardName);
-  const dashboardIds = (dashboards ?? []).map((dashboard) => {
-    return dashboard.id;
-  });
+  const dashboardIds = (dashboards ?? []).map(prop("id"));
   if (dashboardIds.length === 0) {
     return;
   }

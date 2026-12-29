@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PlaceRowEdits } from "@/clients/places/PlaceRowEdits/PlaceRowEdits";
 import type { PlaceInput, PlaceRow } from "@/clients/places/places.types";
+import { prop } from "@avandar/utils";
 
 const PLACE: PlaceInput = {
   name: "Clinic",
@@ -50,9 +51,7 @@ describe("PlaceRowEdits", () => {
     });
     expect(
       result.type === "ok"
-        ? result.rows.map((row) => {
-            return row.name;
-          })
+        ? result.rows.map(prop("name"))
         : [],
     ).toEqual(["Clinic", "Moved clinic", "Clinic"]);
   });

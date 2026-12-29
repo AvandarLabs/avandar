@@ -3,6 +3,7 @@ import { SegmentedControl, Stack, Text } from "@mantine/core";
 import { useId } from "react";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { ReactNode } from "react";
+import { valEq } from "@avandar/utils";
 
 const LETTER_CASES = ["keep", "lower", "upper"] as const;
 
@@ -34,9 +35,7 @@ export function LetterCaseControl(props: Readonly<Props>): ReactNode {
           return { value, label: labels[value] };
         })}
         onChange={(value) => {
-          const letterCase = LETTER_CASES.find((candidate) => {
-            return candidate === value;
-          });
+          const letterCase = LETTER_CASES.find(valEq(value));
           if (letterCase) {
             props.onChange({ kind: "trim_and_fix_case", letterCase });
           }

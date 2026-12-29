@@ -1,4 +1,5 @@
 import type { GradedAnswer } from "./gradeEvalAnswer";
+import { prop } from "@avandar/utils";
 
 /** Headline numbers for one harness configuration over the question set. */
 export type EvalRunSummary = {
@@ -170,9 +171,7 @@ export function summarizeEvalRun(
       .filter((answer) => {
         return !answer.pass;
       })
-      .map((answer) => {
-        return answer.id;
-      }),
+      .map(prop("id")),
   };
 }
 

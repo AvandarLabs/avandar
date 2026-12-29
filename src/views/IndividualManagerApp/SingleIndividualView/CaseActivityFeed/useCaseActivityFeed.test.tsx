@@ -15,6 +15,7 @@ import type {
   ActivityFeedPage,
 } from "@/clients/activity/ActivityEventClient";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 const INDIVIDUAL_ID = "i1" as Individual.Id;
 
@@ -117,9 +118,7 @@ describe("useCaseActivityFeed", () => {
     });
     await waitFor(() => {
       expect(
-        result.current.entries.map((entry) => {
-          return entry.id;
-        }),
+        result.current.entries.map(prop("id")),
       ).toEqual(["e2", "e3"]);
     });
     expect(result.current.hasEarlier).toBe(false);

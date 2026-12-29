@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propGte } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { makeThemePatchesFromTheme } from "../../../StoryFilm/makeThemePatchesFromTheme/makeThemePatchesFromTheme";
@@ -172,9 +172,7 @@ export function validateStoryboard(
     issue("Narration track starts after the film ends");
   }
   if (
-    plan.soundEffects.some((sound) => {
-      return sound.atFrame >= totalFrames;
-    })
+    plan.soundEffects.some(propGte("atFrame", totalFrames))
   ) {
     issue("Sound effect starts after the film ends");
   }

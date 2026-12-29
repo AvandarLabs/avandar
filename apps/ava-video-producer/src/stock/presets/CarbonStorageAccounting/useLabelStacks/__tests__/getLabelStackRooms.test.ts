@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { carbonStage } from "../../__tests__/carbonStage";
 import { getLabelStackRooms } from "../getLabelStackRooms";
+import { prop } from "@avandar/utils";
 
 /** A studio font, whose lines are broken with their letter spacing. */
 const { data } = carbonStage.getTheme("inter-studio").semantic.text.graphic;
@@ -18,9 +19,7 @@ function _listBaselines(letterSpacing: number): number[] {
       },
     ],
   });
-  return rooms.map(({ y }) => {
-    return y;
-  });
+  return rooms.map(prop("y"));
 }
 
 test("without room for the letter spacing, rows are those of unspaced words", () => {

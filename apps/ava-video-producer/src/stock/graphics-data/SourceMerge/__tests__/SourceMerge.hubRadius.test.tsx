@@ -10,6 +10,7 @@ import {
 } from "./paintLayers";
 import { renderSourceMerge } from "./sourceMergeMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { prop, propEq } from "@avandar/utils";
 
 const CANVAS_WIDTH = 960;
 const HUB = { x: 508, y: 323 };
@@ -92,9 +93,7 @@ function _draw({ size, frame }: Readonly<{ size: Size; frame: number }>): {
 
 function _getXs(layer: Readonly<PaintLayer>): number[] {
   return layer.outlines.flatMap(({ points }) => {
-    return points.map(({ x }) => {
-      return x;
-    });
+    return points.map(prop("x"));
   });
 }
 
@@ -234,9 +233,7 @@ test("the hub stays between its glyph and its label, with every port in sight, f
       `${name}: a hub of ${radius} cuts its glyph`,
     );
     const label = getDrawnStockPaintFromMarkup(markup).texts.find(
-      ({ text }) => {
-        return text === "MERGE";
-      },
+      propEq("text", "MERGE"),
     );
     assert.ok(label, `${name}: the hub's label is drawn`);
     const crossing = layers.find((layer) => {

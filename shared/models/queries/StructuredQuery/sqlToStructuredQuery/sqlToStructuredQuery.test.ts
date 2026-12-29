@@ -148,9 +148,7 @@ describe("sqlToStructuredQuery", () => {
     });
     expect(result.isFullyMapped).toBe(false);
     expect(
-      result.unmappedReasons.some((reason) => {
-        return reason.code === "fromCommaJoin";
-      }),
+      result.unmappedReasons.some(propEq("code", "fromCommaJoin")),
     ).toBe(true);
   });
 
@@ -170,9 +168,7 @@ describe("sqlToStructuredQuery", () => {
     });
     expect(distinctResult.isFullyMapped).toBe(false);
     expect(
-      distinctResult.unmappedReasons.some((reason) => {
-        return reason.code === "distinctUnsupported";
-      }),
+      distinctResult.unmappedReasons.some(propEq("code", "distinctUnsupported")),
     ).toBe(true);
   });
 
@@ -282,9 +278,7 @@ describe("sqlToStructuredQuery", () => {
     });
     expect(result.isFullyMapped).toBe(false);
     expect(
-      result.unmappedReasons.some((reason) => {
-        return reason.code === "joinNonEqualityOperator";
-      }),
+      result.unmappedReasons.some(propEq("code", "joinNonEqualityOperator")),
     ).toBe(true);
   });
 });

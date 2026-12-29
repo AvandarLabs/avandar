@@ -33,6 +33,7 @@ import {
 import { inputSchema } from "../../RetailShelfReplenishment.schema";
 import { readShelfFrame } from "../readShelfFrame";
 import { assertEveryPhysicalUnitStaysInput as _assertEveryPhysicalUnitStaysInput } from "./assertEveryPhysicalUnitStaysInput";
+import { propGt } from "@avandar/utils";
 
 test("closing shelf and basket conserve each authored product", () => {
   const markup = _render({ frame: 150 });
@@ -167,9 +168,7 @@ test("displayed quantity follows the actual shelf at every handoff frame", () =>
 
 test("retailer points to the actual first incoming shelf gap", () => {
   fixtures.forEach(({ input }) => {
-    const index = input.goods.findIndex((good) => {
-      return good.incomingUnits > 0;
-    });
+    const index = input.goods.findIndex(propGt("incomingUnits", 0));
     const numPlacesBefore = input.goods.slice(0, index).reduce((sum, good) => {
       return sum + good.openingUnits + good.incomingUnits;
     }, 0);

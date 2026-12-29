@@ -19,6 +19,7 @@ import {
 } from "./ledgerMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { Input } from "../OfflineLedger.schema";
+import { propEq } from "@avandar/utils";
 
 function _assertWriteCue({
   extreme,
@@ -57,9 +58,7 @@ function _assertWriteCue({
 }
 
 test("each write cue is painted on its frame at quarter frames on the built-in themes", () => {
-  const dense = fixtures.find(({ id }) => {
-    return id === "dense";
-  })!.input;
+  const dense = fixtures.find(propEq("id", "dense"))!.input;
   BUILT_IN_EXTREMES.forEach((extreme) => {
     [
       { id: "note-a", at: 44 },
@@ -177,9 +176,7 @@ test("wildest lines keep the drawer emphasis inside the stage with a themed stro
   const classicWidth = getEmphasisBounds(
     renderLedger({ frame: 116 }),
   ).strokeWidth;
-  const heavy = STOCK_THEME_EXTREMES.find(({ name }) => {
-    return name === "heavy-lines";
-  })!;
+  const heavy = STOCK_THEME_EXTREMES.find(propEq("name", "heavy-lines"))!;
   const heavyWidth = getEmphasisBounds(
     renderLedger({ frame: 116, extreme: heavy }),
   ).strokeWidth;
@@ -257,9 +254,7 @@ function _getDenseSeekCase(dense: Input): SeekCase {
 
 test("mounted seeks paint the same ledger cues as fresh draws at quarter frames", async (context) => {
   const tree = mountInDom(context);
-  const dense = fixtures.find(({ id }) => {
-    return id === "dense";
-  })!.input;
+  const dense = fixtures.find(propEq("id", "dense"))!.input;
   const cases = [..._getSeekCases(), _getDenseSeekCase(dense)];
   for (const { name, options, frames, read } of cases) {
     for (const frame of frames) {

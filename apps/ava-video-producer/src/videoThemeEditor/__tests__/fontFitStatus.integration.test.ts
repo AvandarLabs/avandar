@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { noop } from "@avandar/utils";
+import { noop, propEq } from "@avandar/utils";
 import { makeCompositionThemeStateFromReplies } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/makeCompositionThemeStateFromReplies";
 import { mergeCompositionAcknowledgement } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/receiveCompositionPlayerReply";
 import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -311,15 +311,9 @@ test("getFitIssuesForTokenRow highlights both the offending text style and its l
       available: 23.4,
     },
   ];
-  const primaryRow = rows.find((row) => {
-    return row.path === "atomic.fontFamily.primary";
-  })!;
-  const codeRow = rows.find((row) => {
-    return row.path === "atomic.fontFamily.code";
-  })!;
-  const labelRow = rows.find((row) => {
-    return row.path === "text.graphic.label";
-  })!;
+  const primaryRow = rows.find(propEq("path", "atomic.fontFamily.primary"))!;
+  const codeRow = rows.find(propEq("path", "atomic.fontFamily.code"))!;
+  const labelRow = rows.find(propEq("path", "text.graphic.label"))!;
   const primaryGuidance = getFitIssuesForTokenRow({
     row: primaryRow,
     rows,

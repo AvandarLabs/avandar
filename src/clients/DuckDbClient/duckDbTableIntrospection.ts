@@ -4,6 +4,7 @@ import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoo
 import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type * as arrow from "apache-arrow";
+import { prop } from "@avandar/utils";
 
 /** Reads the names of every base table or view in the `main` schema. */
 export async function getDuckDbRelationNames(
@@ -18,9 +19,7 @@ export async function getDuckDbRelationNames(
       FROM information_schema.tables
       WHERE table_schema = 'main' AND table_type = '${options.tableType}'
     `);
-  const relationNames: string[] = result.toArray().map((row) => {
-    return row.table_name;
-  });
+  const relationNames: string[] = result.toArray().map(prop("table_name"));
   await options.client.closeConnection(conn);
   return relationNames;
 }

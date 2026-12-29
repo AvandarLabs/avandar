@@ -4,6 +4,7 @@ import { buildParquetCachePartPaths } from "$/connectors/open-data/buildParquetC
 import { DuckDbDataTypes } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import type { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import type { createSupabaseAdminClient } from "./supabaseAdminClient";
+import { valEq, prop } from "@avandar/utils";
 
 type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
 
@@ -17,9 +18,7 @@ type ParquetShape = {
 
 /** Narrows a DuckDB type name to one a catalog column can be cast to. */
 function _toDuckDbDataType(typeName: string): DuckDbDataType {
-  const dataType = DuckDbDataTypes.find((knownType) => {
-    return knownType === typeName;
-  });
+  const dataType = DuckDbDataTypes.find(valEq(typeName));
   if (dataType === undefined) {
     throw new Error(`e2e Parquet column type is not supported: ${typeName}`);
   }
@@ -223,9 +222,7 @@ async function _deleteDatasetsAddedFromListings({
     .delete()
     .in(
       "id",
-      sources.map((source) => {
-        return source.dataset_id;
-      }),
+      sources.map(prop("dataset_id")),
     );
   if (error) {
     throw new Error(`e2e dataset delete: ${error.message}`);
@@ -252,9 +249,7 @@ export async function deleteOpenDataListingCopies(
   if (listings.length === 0) {
     return;
   }
-  const listingIds = listings.map((listing) => {
-    return listing.id;
-  });
+  const listingIds = listings.map(prop("id"));
   await _deleteDatasetsAddedFromListings({ admin, listingIds });
   for (const listing of listings) {
     if (listing.parquet_cache_folder_path !== null) {

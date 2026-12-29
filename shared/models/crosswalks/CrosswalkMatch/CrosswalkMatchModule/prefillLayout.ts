@@ -10,6 +10,7 @@ import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDicti
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
 import type { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch.ts";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
+import { prop } from "@avandar/utils";
 
 /** One column fill carried over from a similar layout. */
 export type CarriedFill = {
@@ -179,9 +180,7 @@ function _getMatchPrefills({
   helpers: PrefillLayoutHelpers;
 }): CrosswalkPrefill[] {
   const carriedIds = new Set(
-    carried.map((item) => {
-      return item.columnId;
-    }),
+    carried.map(prop("columnId")),
   );
   const usedSourceKeys = _getSourceKeysUsedBy(carried);
   const pool = {
@@ -213,9 +212,7 @@ export function prefillLayout(
   // confidence. A governed column's fill translates codes with
   // `chooseCodeList`; any other column's gets `suggestConvert`.
   const columnIds = new Set(
-    options.columns.map((column) => {
-      return column.id;
-    }),
+    options.columns.map(prop("id")),
   );
   const carried = (options.carriedOver ?? []).filter((item) => {
     return columnIds.has(item.columnId);

@@ -23,6 +23,7 @@ import {
   themeNames,
   type FundingFrame,
 } from "./fundingStage";
+import { propEq } from "@avandar/utils";
 
 type Colors = Record<string, unknown>;
 
@@ -334,9 +335,7 @@ test("an envelope answers the arrival and not before", () => {
   };
   const arrival = getFrames({ from: 65, to: 85, step: 0.25 }).find((frame) => {
     const { credits } = readFrame({ frame, input: INPUTS.default });
-    return credits.some(({ request }) => {
-      return request === "food";
-    });
+    return credits.some(propEq("request", "food"));
   })!;
   assert.deepEqual(read(arrival - 0.25), read(12), "it is early");
   assert.notDeepEqual(read(arrival), read(12), "it does not answer");

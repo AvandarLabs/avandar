@@ -6,6 +6,7 @@ import type { LabelRoom } from "../../../primitives/LabelInRoom/getRoomyLabelSlo
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../ReferralConsentWithdrawal.schema";
 import type { SlipPose } from "../useConsentScene";
+import { prop } from "@avandar/utils";
 
 type SlipLine = {
   name: string;
@@ -57,9 +58,7 @@ export function useSlipLabels({
   };
   const lines = _getSlipLines({ slip, input });
   const places = useStackedLabels({
-    labels: lines.map(({ texts }) => {
-      return texts;
-    }),
+    labels: lines.map(prop("texts")),
     width,
     top: top + CARD_PADDING,
     bottom: top + SLIP.height - CARD_PADDING,

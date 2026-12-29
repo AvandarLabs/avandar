@@ -10,6 +10,7 @@ import {
   SEX_MFU,
 } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatchModule/__tests__/DictionaryMatchModule.fixtures.ts";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
+import { prop } from "@avandar/utils";
 
 describe("DictionaryMatch.findColumnMatches", () => {
   const nysSex = makeEntry({
@@ -34,9 +35,7 @@ describe("DictionaryMatch.findColumnMatches", () => {
     ).get("GENDER");
 
     expect(
-      matches?.map((match) => {
-        return match.dictionaryId;
-      }),
+      matches?.map(prop("dictionaryId")),
     ).toEqual([CDC, NYS]);
   });
 
@@ -71,9 +70,7 @@ describe("DictionaryMatch.findColumnMatches", () => {
 
     expect(backward).toEqual(forward);
     expect(
-      forward.get("GENDER")?.map((match) => {
-        return match.entryId;
-      }),
+      forward.get("GENDER")?.map(prop("entryId")),
     ).toEqual(["entry-a", "entry-z", "entry-b", "entry-c"]);
   });
 

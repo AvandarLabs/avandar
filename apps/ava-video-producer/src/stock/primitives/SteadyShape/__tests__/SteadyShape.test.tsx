@@ -12,6 +12,7 @@ import { SteadyRect } from "../SteadyRect";
 import { SteadyShape } from "../SteadyShape";
 import { getHandDrawnInkFromMarkup } from "./getHandDrawnInkFromMarkup";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 const BOX = {
   x: 300,
@@ -30,9 +31,7 @@ function _draw({
   isWild,
 }: Readonly<{ children: ReactNode; isWild: boolean }>): string {
   const extreme = isWild
-    ? STOCK_THEME_EXTREMES.find(({ name }) => {
-        return name === "wildest-lines";
-      })!
+    ? STOCK_THEME_EXTREMES.find(propEq("name", "wildest-lines"))!
     : { name: "classic", themeId: "classic", patches: [] };
   return renderToStaticMarkup(
     <VideoThemeProvider

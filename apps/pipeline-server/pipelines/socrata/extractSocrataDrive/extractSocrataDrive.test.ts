@@ -9,6 +9,7 @@ import type {
   ConfiguredDrive,
   SocrataScope,
 } from "@pipelines/socrata/configuredDrives/configuredDrives";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 
 const DRIVE: ConfiguredDrive = {
   baseUrl: "https://data.cityofnewyork.us",
@@ -229,9 +230,7 @@ describe("extractSocrataDrive", () => {
     });
 
     expect(
-      pages.flat().map((result) => {
-        return result.datasetId;
-      }),
+      pages.flat().map(prop("datasetId")),
     ).toEqual(["ds-3", "ds-4"]);
   });
 
@@ -296,14 +295,10 @@ describe("extractSocrataDrive", () => {
       options: {
         changeCatalog: (catalog) => {
           const moved = moveFirst21(catalog);
-          const overlapDataset = moved.find((result) => {
-            return result.datasetId === "ds-990";
-          });
+          const overlapDataset = moved.find(propEq("datasetId", "ds-990"));
           const updatedAt = _at(2000).toISOString();
           return [
-            ...moved.filter((result) => {
-              return result.datasetId !== "ds-990";
-            }),
+            ...moved.filter(propNotEq("datasetId", "ds-990")),
             ...(overlapDataset ? [{ ...overlapDataset, updatedAt }] : []),
           ];
         },

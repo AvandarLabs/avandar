@@ -10,6 +10,7 @@ import {
   V6_INSTRUCTIONS_SHA256,
 } from "$/agent/dataAgent/__tests__/buildDataAgentSystemPrompt.fixtures.ts";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt.ts";
+import { propNotEq, prop } from "@avandar/utils";
 
 const PLUGIN_TOOL_SENTENCE =
   "A plugin tool, when one is listed with the others, runs on the user's device against the result already on screen. Follow that tool's description. You may state the numbers it returns, and the call leaves your turn open so you can explain them.";
@@ -31,12 +32,8 @@ describe("buildDataAgentSystemPrompt frozen versions", () => {
 
   it("keeps a conversation's aliases when one of its datasets is deleted", () => {
     const prompt = buildDataAgentSystemPrompt({
-      datasets: DATASETS.filter((dataset) => {
-        return dataset.name !== "deaths.csv";
-      }),
-      conversationDatasetIds: DATASETS.map((dataset) => {
-        return dataset.id;
-      }),
+      datasets: DATASETS.filter(propNotEq("name", "deaths.csv")),
+      conversationDatasetIds: DATASETS.map(prop("id")),
       today: "2026-12-15",
       promptId: "data-agent-v6",
     });

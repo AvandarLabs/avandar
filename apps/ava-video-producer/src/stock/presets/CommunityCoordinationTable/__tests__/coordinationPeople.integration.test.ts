@@ -19,6 +19,7 @@ import {
   readCoordinationFrame,
   type Point,
 } from "./readCoordinationFrame";
+import { prop, valGt } from "@avandar/utils";
 
 const { draw } = COORDINATION_STAGE;
 
@@ -42,9 +43,7 @@ test("the handler walks along the near edge without a jump", () => {
     });
     assert.equal(
       new Set(
-        handler.map(({ y }) => {
-          return y;
-        }),
+        handler.map(prop("y")),
       ).size,
       1,
       `${id}: the handler stays at the edge`,
@@ -140,9 +139,7 @@ test("the carried marker sets off and lands without a jump", () => {
       return Math.hypot(x - points[step].x, y - points[step].y);
     });
     const [before, last] = steps
-      .filter((step) => {
-        return step > 0;
-      })
+      .filter(valGt(0))
       .slice(-2);
     assert.ok(last <= before * 1.5 + 1e-9, `${id}: ${last} after ${before}`);
   });

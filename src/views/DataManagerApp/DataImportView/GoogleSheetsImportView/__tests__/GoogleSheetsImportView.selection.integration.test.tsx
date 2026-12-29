@@ -33,6 +33,7 @@ import {
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { APIReturnType } from "@/types/http-api.types";
+import { prop } from "@avandar/utils";
 
 describe("GoogleSheetsImportView", () => {
   beforeEach(() => {
@@ -220,9 +221,7 @@ describe("GoogleSheetsImportView", () => {
 
     const tabOptions = await getImportTabOptions();
     expect(
-      tabOptions.map((option) => {
-        return option.textContent;
-      }),
+      tabOptions.map(prop("textContent")),
     ).toEqual([FIRST_TAB, SECOND_TAB]);
   });
 

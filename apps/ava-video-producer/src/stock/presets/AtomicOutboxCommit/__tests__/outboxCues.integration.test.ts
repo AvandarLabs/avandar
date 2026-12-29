@@ -8,6 +8,7 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { OUTBOX_INPUTS, outboxStage } from "./outboxStage";
 import type { Input } from "../AtomicOutboxCommit.schema";
+import { prop, valEq } from "@avandar/utils";
 
 const { draw, getTheme, makeElement, timingThemes } = outboxStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -31,18 +32,14 @@ function _getMarked({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 function _count({
   label,
   ...shot
 }: Readonly<Shot & { label: string }>): number {
-  return _getLabels(shot).filter((other) => {
-    return other === label;
-  }).length;
+  return _getLabels(shot).filter(valEq(label)).length;
 }
 
 /** The painted box of the lines under both drafts. */
@@ -104,9 +101,7 @@ test("both drafts are written by f82 at every tempo, in whole letters", () => {
   const { after, before } = input.change;
   const segments = [
     ...new Intl.Segmenter("und", { granularity: "grapheme" }).segment(after),
-  ].map(({ segment }) => {
-    return segment;
-  });
+  ].map(prop("segment"));
   const prefixes = segments.map((_segment, index) => {
     return segments.slice(0, index + 1).join("");
   });

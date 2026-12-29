@@ -37,6 +37,7 @@ import process from "node:process";
 import { PROJECT_ROOT } from "../translateWithLlm/config";
 import { CatalogConflictMerge } from "./catalogConflictMerge";
 import type { CatalogSides } from "./catalogConflictMerge";
+import { valNotEq } from "@avandar/utils";
 
 const CATALOG_DIR = path.join("src", "i18n", "locales");
 
@@ -59,9 +60,7 @@ function _run({ command, args }: { command: string; args: string[] }): void {
 function _unmergedPaths(): string[] {
   return _git(["diff", "--name-only", "--diff-filter=U"])
     .split("\n")
-    .filter((line) => {
-      return line !== "";
-    });
+    .filter(valNotEq(""));
 }
 
 /**

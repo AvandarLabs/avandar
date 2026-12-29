@@ -7,7 +7,7 @@ const {
 } = PdfNearestLabelReviewTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valGt } from "@avandar/utils";
 import { registerStockDefaultTextAssertions } from "../../../../../../tests/helpers/registerStockDefaultTextAssertions";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
@@ -161,9 +161,7 @@ test("coincident candidate anchors share a ring, keep their own cards and positi
   );
   assert.equal(values.length, 3);
   assert.ok(
-    values.every((value) => {
-      return value > 0;
-    }),
+    values.every(valGt(0)),
   );
   assert.ok(values[0] < 1e-12 && values[1] < 1e-12);
   const guides = [

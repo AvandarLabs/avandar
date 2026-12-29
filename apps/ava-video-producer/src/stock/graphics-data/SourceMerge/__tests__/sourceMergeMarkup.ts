@@ -12,6 +12,7 @@ import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeE
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { SourceMergeInput } from "../../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactElement } from "react";
+import { propEq } from "@avandar/utils";
 
 /** The least paint that can be told from the empty ground. */
 export const VISIBLE_OPACITY = 0.15;
@@ -209,9 +210,7 @@ export const BUILT_IN_EXTREMES: StockThemeExtreme[] = [
 });
 
 /** The wildest hand-drawn lines a theme may name. */
-export const WILDEST_EXTREME = STOCK_THEME_EXTREMES.find(({ name }) => {
-  return name === "wildest-lines";
-})!;
+export const WILDEST_EXTREME = STOCK_THEME_EXTREMES.find(propEq("name", "wildest-lines"))!;
 
 /** The thickest legal merge rim: width 12 at stroke scale 3. */
 export const THICK_MERGE_EXTREME: StockThemeExtreme = {

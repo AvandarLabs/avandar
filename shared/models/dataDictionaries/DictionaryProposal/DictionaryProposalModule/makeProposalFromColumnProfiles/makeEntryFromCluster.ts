@@ -4,6 +4,7 @@ import type {
   DictionaryProposalEntry,
   DictionaryProposalSuggestionReason,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
+import { prop } from "@avandar/utils";
 
 /** A profile with what scoring reads from it worked out once. */
 export type Member = {
@@ -99,9 +100,7 @@ function _sortByInputOrder(members: readonly Member[]): Member[] {
 /** Where the cluster's first column or guess came in the input. */
 export function getFirstIndex(cluster: Readonly<Cluster>): number {
   return Math.min(
-    ...[...cluster.columns, ...cluster.suggested].map((member) => {
-      return member.index;
-    }),
+    ...[...cluster.columns, ...cluster.suggested].map(prop("index")),
   );
 }
 

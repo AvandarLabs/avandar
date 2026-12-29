@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeConceptRecordValuesFromRows } from "@/clients/ontology/ConceptRecordValuesClient/makeConceptRecordValuesFromRows/makeConceptRecordValuesFromRows";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
+import { prop } from "@avandar/utils";
 
 const AGE_ID = "attr-age" as ConceptAttribute.Id;
 const SECOND_AGE_ID = "attr-age-2" as ConceptAttribute.Id;
@@ -51,9 +52,7 @@ describe("makeConceptRecordValuesFromRows", () => {
     });
 
     expect(
-      records.map((record) => {
-        return record.externalId;
-      }),
+      records.map(prop("externalId")),
     ).toEqual(["p2", "p1"]);
   });
 
@@ -65,9 +64,7 @@ describe("makeConceptRecordValuesFromRows", () => {
     });
 
     expect(
-      records.map((record) => {
-        return record.externalId;
-      }),
+      records.map(prop("externalId")),
     ).toEqual(["p1"]);
   });
 

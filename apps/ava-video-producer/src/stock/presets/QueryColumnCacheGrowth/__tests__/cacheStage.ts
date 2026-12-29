@@ -18,6 +18,7 @@ import { QueryColumnCacheGrowth } from "../QueryColumnCacheGrowth";
 import { DEFAULT_INPUT, FIXTURES } from "../QueryColumnCacheGrowth.fixtures";
 import { inputSchema, type Input } from "../QueryColumnCacheGrowth.schema";
 import type { VideoThemeSource } from "../../../../videoTheme/videoTheme.types";
+import { prop } from "@avandar/utils";
 
 /** The parts of one drawn frame that the cache story is told with. */
 export type CacheFrame = {
@@ -87,9 +88,7 @@ export type InputName = keyof typeof INPUTS;
 /** The columns an input's second request adds, in the source's own order. */
 export function getMissingIdsFromInput(input: Input): string[] {
   return input.columns
-    .map(({ id }) => {
-      return id;
-    })
+    .map(prop("id"))
     .filter((id) => {
       return (
         input.requests[1].columnIds.includes(id) &&
@@ -292,19 +291,13 @@ export function getAddedOutlineInkFromMarkup(markup: string): InkBox[] {
   ).flatMap(({ points, left }) => {
     const reach =
       Math.min(
-        ...points.map(({ x }) => {
-          return x;
-        }),
+        ...points.map(prop("x")),
       ) - left;
     // Every stroke is one curve: its start, two control points and its end.
     return Array.from({ length: points.length / 4 }, (_, index) => {
       const curve = points.slice(4 * index, 4 * index + 4);
-      const xs = curve.map(({ x }) => {
-        return x;
-      });
-      const ys = curve.map(({ y }) => {
-        return y;
-      });
+      const xs = curve.map(prop("x"));
+      const ys = curve.map(prop("y"));
       return {
         left: Math.min(...xs) - reach,
         top: Math.min(...ys) - reach,

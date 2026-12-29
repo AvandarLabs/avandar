@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, valNotEq } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import {
   getOutlinesFromElement,
@@ -99,12 +99,8 @@ function _getBounds({
   strokeWidth,
 }: Pick<PaintLayer, "outlines" | "strokeWidth">): PaintLayer["bounds"] {
   const points = outlines.flatMap(prop("points"));
-  const xs = points.map(({ x }) => {
-    return x;
-  });
-  const ys = points.map(({ y }) => {
-    return y;
-  });
+  const xs = points.map(prop("x"));
+  const ys = points.map(prop("y"));
   // A miter reaches at most this many stroke widths: `MITER_LIMIT` halves.
   const reach = strokeWidth * 2;
   return {
@@ -236,9 +232,7 @@ export function getVisibleShare({
       bounds.bottom > layer.bounds.top
     );
   });
-  const others = nearby.filter((other) => {
-    return other !== layer;
-  });
+  const others = nearby.filter(valNotEq(layer));
   const points = _getInkPoints(layer);
   const seen = points.filter((point) => {
     const distance = getColorDistance({

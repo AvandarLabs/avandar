@@ -15,6 +15,7 @@ import type {
   EtlStores,
   PipelineParquetRelation,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 
 /** The pipeline's name, its `etl-input/` folder, and its one drive's key. */
 export const WDI_PIPELINE_NAME = "world-bank__wdi";
@@ -95,9 +96,7 @@ async function _transformWdiCsvFile(
     const yearCoverage = await getWdiYearCoverageFromCsv({
       db,
       csvPath: file.csvPath,
-      columnNames: csvColumns.map((column) => {
-        return column.name;
-      }),
+      columnNames: csvColumns.map(prop("name")),
     });
     return makeWdiParquetRelation({
       tableBaseName: file.tableBaseName,

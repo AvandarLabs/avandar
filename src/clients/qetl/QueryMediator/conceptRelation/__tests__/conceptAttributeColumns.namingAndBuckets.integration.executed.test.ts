@@ -26,6 +26,7 @@ import { makeConceptAttributeColumnsFromMetadata } from "@/clients/qetl/QueryMed
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetColumnMapping } from "$/models/ontology/AttributeMapping/DatasetColumnMapping/DatasetColumnMapping.types";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
+import { prop } from "@avandar/utils";
 
 describe("makeConceptAttributeColumnsFromMetadata naming and buckets", () => {
   it("suffixes a duplicate attribute name instead of emitting it twice", async () => {
@@ -138,9 +139,7 @@ describe("makeConceptAttributeColumnsFromMetadata naming and buckets", () => {
     const rows = await queryConceptMetadata(metadata);
 
     expect(
-      attributeColumns.map((column) => {
-        return column.attributeName;
-      }),
+      attributeColumns.map(prop("attributeName")),
     ).toEqual(["age", "EXTERNAL_ID_2"]);
     expect(rows[0]).toEqual({
       external_id: "101",
@@ -170,9 +169,7 @@ describe("makeConceptAttributeColumnsFromMetadata naming and buckets", () => {
     const rows = await queryConceptMetadata(metadata);
 
     expect(
-      attributeColumns.map((column) => {
-        return column.attributeName;
-      }),
+      attributeColumns.map(prop("attributeName")),
     ).toEqual(["age", "Age_2", "person_id"]);
     expect(rows[0]).toEqual({
       external_id: "101",

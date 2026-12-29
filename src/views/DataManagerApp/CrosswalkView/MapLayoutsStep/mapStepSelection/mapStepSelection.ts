@@ -1,6 +1,7 @@
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
+import { propEq } from "@avandar/utils";
 
 type Layouts = Pick<CrosswalkDraft.T, "layouts">;
 
@@ -17,9 +18,7 @@ export function chooseShownLayout(
   draft: Layouts,
   layoutId: string | undefined,
 ): CrosswalkDraft.Layout | undefined {
-  const named = draft.layouts.find((layout) => {
-    return layout.id === layoutId;
-  });
+  const named = draft.layouts.find(propEq("id", layoutId));
   const reference = draft.layouts.find((layout) => {
     return layout.isReference;
   });
@@ -35,9 +34,7 @@ export function findNextLayoutToMap(
   draft: Layouts,
   afterLayoutId: CrosswalkLayout.Id,
 ): CrosswalkLayout.Id | undefined {
-  const index = draft.layouts.findIndex((layout) => {
-    return layout.id === afterLayoutId;
-  });
+  const index = draft.layouts.findIndex(propEq("id", afterLayoutId));
   const ordered = [
     ...draft.layouts.slice(index + 1),
     ...draft.layouts.slice(0, Math.max(index, 0)),
@@ -55,9 +52,7 @@ export function chooseSelectedColumnId(
   layoutId: CrosswalkLayout.Id,
   chosenColumnId: CrosswalkColumn.Id | undefined,
 ): CrosswalkColumn.Id | undefined {
-  const isChosenPresent = draft.columns.some((column) => {
-    return column.id === chosenColumnId;
-  });
+  const isChosenPresent = draft.columns.some(propEq("id", chosenColumnId));
   if (isChosenPresent) {
     return chosenColumnId;
   }
@@ -74,7 +69,5 @@ export function hasSuggestions(
   draft: Pick<CrosswalkDraft.T, "mappings">,
   layoutId: CrosswalkLayout.Id,
 ): boolean {
-  return Object.values(draft.mappings[layoutId] ?? {}).some((mapping) => {
-    return mapping.status === "suggested";
-  });
+  return Object.values(draft.mappings[layoutId] ?? {}).some(propEq("status", "suggested"));
 }

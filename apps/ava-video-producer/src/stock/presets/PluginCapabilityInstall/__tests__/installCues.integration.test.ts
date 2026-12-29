@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, valEq, propLt } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
@@ -36,9 +36,7 @@ function _getOpacities({
 }: Readonly<Shot & { label: string }>): number[] {
   return listWordOpacities(_draw(shot))
     .filter(propEq("label", label))
-    .map(({ opacity }) => {
-      return opacity;
-    });
+    .map(prop("opacity"));
 }
 
 /** The painted box of everything that carries one kind of mark. */
@@ -116,14 +114,10 @@ test("no word of the result is there before f68 and all of them at f68", () => {
     [12, 14, 38.75, 60, 67, 67.75].forEach((frame) => {
       const where = `${themeName} f${frame}`;
       const markup = _draw({ frame, themeName });
-      const labels = getWordsFromMarkup(markup).map(({ label }) => {
-        return label;
-      });
+      const labels = getWordsFromMarkup(markup).map(prop("label"));
       assert.ok(!labels.includes("Records by category"), where);
       // Only the category of each row, and none under the tool.
-      const numBooks = labels.filter((label) => {
-        return label === "Books";
-      }).length;
+      const numBooks = labels.filter(valEq("Books")).length;
       assert.equal(numBooks, 3, where);
       assert.deepEqual(_getCounts(markup), [], where);
       assert.doesNotMatch(markup, /data-tally-category/, where);
@@ -154,9 +148,7 @@ test("each row adds one segment and one to its own number on one frame", () => {
         assert.deepEqual(_getCounts(markup), after, where);
         assert.deepEqual(
           _getSegments(markup),
-          input.records.slice(0, index + 1).map(({ id }) => {
-            return id;
-          }),
+          input.records.slice(0, index + 1).map(prop("id")),
           where,
         );
         listWordOpacities(markup).forEach(({ label, opacity }) => {
@@ -327,9 +319,7 @@ test("a deferred tool stays outside and nothing is counted", () => {
 test("the source rows never change and everything rests from f125", () => {
   const getRows = (shot: Readonly<Shot>): string[] => {
     return getWordsFromMarkup(_draw(shot))
-      .filter(({ left }) => {
-        return left < 470;
-      })
+      .filter(propLt("left", 470))
       .map(({ label, left, top }) => {
         return [label, left, top].join(" ");
       });

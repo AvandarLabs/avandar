@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
+import { prop } from "@avandar/utils";
 
 /** How many of a coded entry's values the cell spells out. */
 const MAX_SHOWN_VALUES = 6;
@@ -22,9 +23,7 @@ export function useValuesSeenSummary(entry: DictionaryProposal.Entry): string {
   if (values.length > 0) {
     const shown = values
       .slice(0, MAX_SHOWN_VALUES)
-      .map((item) => {
-        return item.value;
-      })
+      .map(prop("value"))
       .join(", ");
     const moreCount = values.length - MAX_SHOWN_VALUES;
     return moreCount > 0
@@ -41,9 +40,7 @@ export function useValuesSeenSummary(entry: DictionaryProposal.Entry): string {
   }
   const distinctCount = Math.max(
     0,
-    ...DictionaryProposal.getColumns(entry).map((column) => {
-      return column.distinctCount;
-    }),
+    ...DictionaryProposal.getColumns(entry).map(prop("distinctCount")),
   );
   return plural(distinctCount, {
     one: "# different value",

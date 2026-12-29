@@ -101,9 +101,7 @@ test("scene studies link a scene sample film and sit in adjacent category groups
       film?.frames,
     );
   });
-  const studies = CONTINUITY_CATALOG.filter((entry) => {
-    return entry.family === "vocabulary";
-  });
+  const studies = CONTINUITY_CATALOG.filter(propEq("family", "vocabulary"));
   const order = studies.map(prop("category")).filter((category, index, all) => {
     return category !== all[index - 1];
   });

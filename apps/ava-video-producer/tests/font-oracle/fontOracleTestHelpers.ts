@@ -3,7 +3,7 @@
  * used across the `tests/font-oracle/*.integration.test.ts` suites.
  */
 import assert from "node:assert/strict";
-import { promiseMapSequential, prop, propEq } from "@avandar/utils";
+import { promiseMapSequential, prop, propEq, propGt } from "@avandar/utils";
 import {
   FontOracle,
   type NativeMeasurement,
@@ -170,9 +170,7 @@ export async function assertOracleIdentity({
   run: TextRun;
   native?: NativeMeasurement;
 }>): Promise<void> {
-  const observed = (await FontOracle.fonts(index)).filter((font) => {
-    return font.glyphCount > 0;
-  });
+  const observed = (await FontOracle.fonts(index)).filter(propGt("glyphCount", 0));
   const expected = [
     ...new Set(
       run.graphemes.map((glyph) => {
@@ -196,9 +194,7 @@ export async function assertOracleIdentity({
   if (run.text.trim()) {
     expected.forEach((postScriptName) => {
       assert.ok(
-        observed.some((font) => {
-          return font.postScriptName === postScriptName;
-        }),
+        observed.some(propEq("postScriptName", postScriptName)),
         `${diagnostic} expected ${postScriptName}, browser=${JSON.stringify(observed)}`,
       );
     });

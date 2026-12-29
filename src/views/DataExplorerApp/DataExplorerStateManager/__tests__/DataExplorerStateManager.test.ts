@@ -19,6 +19,7 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaBarChartVizConfig } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfig.types";
 import type { DataExplorerAppState } from "../DataExplorerAppState.types";
+import { prop } from "@avandar/utils";
 
 function cols(
   pairs: ReadonlyArray<{
@@ -90,9 +91,7 @@ describe("Data Explorer state sync", () => {
     expect(afterRequery.vizConfig.vizType).toBe("bar");
     const bar = afterRequery.vizConfig as AvaBarChartVizConfig;
     expect(
-      bar.series.map((s) => {
-        return s.key;
-      }),
+      bar.series.map(prop("key")),
     ).toEqual(["count"]);
     expect(bar.xAxisKey).toBe("region");
   });
@@ -123,9 +122,7 @@ describe("Data Explorer state sync", () => {
 
     const bar = afterRequery.vizConfig as AvaBarChartVizConfig;
     expect(
-      bar.series.map((s) => {
-        return s.key;
-      }),
+      bar.series.map(prop("key")),
     ).toEqual(["b", "gone"]);
   });
 
@@ -171,9 +168,7 @@ describe("Data Explorer state sync", () => {
     const bar = afterRequery.vizConfig as AvaBarChartVizConfig;
     expect(bar.xAxisKey).toBe("Region");
     expect(
-      bar.series.map((s) => {
-        return s.key;
-      }),
+      bar.series.map(prop("key")),
     ).toEqual(["Count"]);
   });
 });

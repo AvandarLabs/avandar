@@ -18,6 +18,7 @@ import {
   makeClassicExtreme,
   THEME_ROWS,
 } from "./stockDrawing";
+import { propEq } from "@avandar/utils";
 
 /** Where films cut the last card out of the picture. */
 const APERTURE = { left: 723, top: 205, bottom: 412 };
@@ -132,14 +133,10 @@ test("every card's outline stays on its card under any theme", () => {
 });
 
 test("letters are measured in the face they are set in", () => {
-  const extreme = makeTrackedExtremes(["sm"]).find(({ name }) => {
-    return name === "font-step-sm-at-36";
-  })!;
+  const extreme = makeTrackedExtremes(["sm"]).find(propEq("name", "font-step-sm-at-36"))!;
   const letters = getLetters(readPipeline(150, makeInput(1), extreme));
   const [input, output] = ["INPUT", "OUTPUT"].map((word) => {
-    return letters.find(({ label }) => {
-      return label === word;
-    })!;
+    return letters.find(propEq("label", word))!;
   });
   assert.ok(Math.abs(input.right - input.left - 5 * 0.601 * 36) < 0.001);
   assert.ok(Math.abs(output.right - output.left - 6 * 0.601 * 36) < 0.001);
@@ -291,9 +288,7 @@ test("every part is plainly seen on the frame it appears on", () => {
       const drawing = read(frame);
       const [label] = drawing
         .all('[data-pipeline-stage="0"] text')
-        .filter(({ textContent }) => {
-          return textContent === "Collect";
-        });
+        .filter(propEq("textContent", "Collect"));
       return drawing.opacity(label);
     };
     assert.equal(getFirstLabel(15.75), 0, extreme.name);

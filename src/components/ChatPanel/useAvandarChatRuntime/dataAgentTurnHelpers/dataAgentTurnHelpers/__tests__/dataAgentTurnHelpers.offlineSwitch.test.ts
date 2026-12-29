@@ -185,9 +185,7 @@ describe("askConversationDataAgent offline conversation reconciliation across on
       false,
     );
     expect(addDashboardBlock).toHaveBeenCalledTimes(1);
-    const userPrompt = firstAfterSwitch?.messages.findLast((message) => {
-      return message.role === "user";
-    })?.content;
+    const userPrompt = firstAfterSwitch?.messages.findLast(propEq("role", "user"))?.content;
     expect(userPrompt).toContain("Show a bar chart of cases by state");
 
     // Turn 4 (contiguous offline): reuses rebuilt session, no sticky state.

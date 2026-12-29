@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { clipToRegion } from "./clipToRegion";
 import type { PageGeometry, TextItem } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 function textItem({
   text,
@@ -53,9 +54,7 @@ describe("clipToRegion", () => {
 
     expect(
       clipped.textItems
-        .map((i) => {
-          return i.text;
-        })
+        .map(prop("text"))
         .sort(),
     ).toEqual(["also-inside", "inside"]);
   });

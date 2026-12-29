@@ -1,4 +1,4 @@
-import { isNonNullish, prop } from "@avandar/utils";
+import { isNonNullish, prop, valEq } from "@avandar/utils";
 import { match } from "ts-pattern";
 import type { Input } from "./GroupedValuePicker.schema";
 
@@ -25,12 +25,8 @@ function _getMostFrequentPickerValue({
   ];
   return candidates.sort((first, second) => {
     const countDifference =
-      values.filter((value) => {
-        return value === second;
-      }).length -
-      values.filter((value) => {
-        return value === first;
-      }).length;
+      values.filter(valEq(second)).length -
+      values.filter(valEq(first)).length;
     return (
       countDifference ||
       (first === null ? 1 : second === null ? -1 : first - second)

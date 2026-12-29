@@ -14,6 +14,7 @@ import {
   CURRENT_AVA_DEXIE_VERSION,
 } from "@/db/dexie/dexieVersions/dexieVersions";
 import type { Concept } from "$/models/ontology/Concept/Concept";
+import { prop, propEq } from "@avandar/utils";
 
 const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
 
@@ -63,30 +64,18 @@ describe("DexieRelationCache.probe batching and isolation", () => {
 
     expect(hits.length + misses.length).toBe(keys.length);
     const returnedKeys = new Set([
-      ...hits.map((hit) => {
-        return hit.key;
-      }),
-      ...misses.map((miss) => {
-        return miss.key;
-      }),
+      ...hits.map(prop("key")),
+      ...misses.map(prop("key")),
     ]);
     expect(returnedKeys).toEqual(new Set(keys));
     expect(
-      hits.map((hit) => {
-        return hit.key;
-      }),
+      hits.map(prop("key")),
     ).toEqual([hitKey]);
     expect(
-      misses.map((miss) => {
-        return miss.key;
-      }),
+      misses.map(prop("key")),
     ).toEqual(expect.arrayContaining([growableMissKey, plainMissKey]));
-    const growableMiss = misses.find((miss) => {
-      return miss.key === growableMissKey;
-    });
-    const plainMiss = misses.find((miss) => {
-      return miss.key === plainMissKey;
-    });
+    const growableMiss = misses.find(propEq("key", growableMissKey));
+    const plainMiss = misses.find(propEq("key", plainMissKey));
     expect(growableMiss!.growFrom).toBeDefined();
     expect(plainMiss!.growFrom).toBeUndefined();
   });

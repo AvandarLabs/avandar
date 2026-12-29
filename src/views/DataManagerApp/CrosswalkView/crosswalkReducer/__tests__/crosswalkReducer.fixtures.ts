@@ -8,6 +8,7 @@ import {
 } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalk.fixtures";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { CrosswalkState } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
+import { prop } from "@avandar/utils";
 
 /** Reads a column's fill from `state` by layout id and column name. */
 export function fillOf(
@@ -28,9 +29,7 @@ export function expectedStatus(
   layoutId: string,
 ): CrosswalkLayout.Status {
   return CrosswalkLayout.getStatusAfterFill({
-    columnIds: state.draft.columns.map((column) => {
-      return column.id;
-    }),
+    columnIds: state.draft.columns.map(prop("id")),
     filledColumnIds: new Set(Object.keys(state.draft.mappings[layoutId] ?? {})),
   });
 }

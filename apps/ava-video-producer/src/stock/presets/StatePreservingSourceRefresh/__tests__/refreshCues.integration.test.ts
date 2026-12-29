@@ -8,6 +8,7 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { REFRESH_INPUTS, refreshStage } from "./refreshStage";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
+import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = refreshStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -31,9 +32,7 @@ function _getMarked({
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 /** The painted box of everything with a data attribute at a value. */

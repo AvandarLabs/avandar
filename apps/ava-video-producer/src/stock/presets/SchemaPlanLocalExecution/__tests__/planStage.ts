@@ -7,6 +7,7 @@ import { SchemaPlanLocalExecution } from "../SchemaPlanLocalExecution";
 import { DEFAULT_INPUT, FIXTURES } from "../SchemaPlanLocalExecution.fixtures";
 import { inputSchema } from "../SchemaPlanLocalExecution.schema";
 import type { Input } from "../SchemaPlanLocalExecution.schema";
+import { propGt } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const planStage = makeCardStage<Input>({
@@ -93,9 +94,7 @@ export function getPlanInk({
   const key = JSON.stringify([shot.input, shot.frame, shot.themeName]);
   const ink =
     INK.get(key) ??
-    getPaintedInkFromMarkup(drawPlan(shot)).filter(({ opacity }) => {
-      return opacity > 0;
-    });
+    getPaintedInkFromMarkup(drawPlan(shot)).filter(propGt("opacity", 0));
   INK.set(key, ink);
   return ink.filter(({ data }) => {
     return value === undefined

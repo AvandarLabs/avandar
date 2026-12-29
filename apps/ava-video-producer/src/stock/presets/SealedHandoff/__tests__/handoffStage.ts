@@ -17,6 +17,7 @@ import {
 import { SealedHandoff } from "../SealedHandoff";
 import { DEFAULT_INPUT, fixtures } from "../SealedHandoff.fixtures";
 import { inputSchema, type Input } from "../SealedHandoff.schema";
+import { propEq } from "@avandar/utils";
 
 const DENSE = fixtures[2].input;
 const CHANGED = fixtures[3].input;
@@ -213,9 +214,7 @@ export function getCutouts({
   assert.ok(flaps.includes("data-final-flap"), "the top flap is not cut");
   assert.ok(!flaps.includes("data-opaque-cover"), "the cover is cut");
   return getPaintedInkFromMarkup(content)
-    .filter(({ color }) => {
-      return color === "black";
-    })
+    .filter(propEq("color", "black"))
     .map(({ left, top, right, bottom, opacity }) => {
       return {
         box: {

@@ -9,6 +9,7 @@ import type {
   MaterialPlace,
   Point,
 } from "./materialBoardHelpers";
+import { propLt, propLte } from "@avandar/utils";
 
 /** Every part and the operator's hand on one frame. */
 export type MaterialScene = {
@@ -48,9 +49,7 @@ function _getPointOnTrip({
 }>): Point {
   const leg =
     legs
-      .filter(({ from }) => {
-        return frame > from;
-      })
+      .filter(propLt("from", frame))
       .at(-1) ?? legs[0];
   const { from, to, route } = leg;
   const progress = getSteadyProgress({ frame, from, to, easing });
@@ -154,9 +153,7 @@ export function getMaterialSceneFromFrame({
     const legs = _getPartLegs({ board, move, place: places[index] });
     return _getPointOnTrip({ frame, legs, easing });
   });
-  const numGripped = moves.filter(({ grip }) => {
-    return frame >= grip;
-  }).length;
+  const numGripped = moves.filter(propLte("grip", frame)).length;
   const activePart = Math.max(0, numGripped - 1);
   const { grip, release } = moves[activePart];
   const isHolding = frame >= grip && frame <= release;

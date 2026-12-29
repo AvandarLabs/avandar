@@ -10,6 +10,7 @@ import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDicti
 import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow";
 import type { CodePairActions } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRows";
 import type { ComponentProps, ReactNode } from "react";
+import { valEq } from "@avandar/utils";
 
 type Props = {
   list: DataDictionary.CodeListDraft;
@@ -39,9 +40,7 @@ function _reorderFromDragEnd(
     return pair ? [pair] : [];
   });
   const sourceId = event.operation.source?.id;
-  const movedToIndex = reorderedIds.findIndex((sortableId) => {
-    return sortableId === sourceId;
-  });
+  const movedToIndex = reorderedIds.findIndex(valEq(sourceId));
   return { pairs, movedToIndex: movedToIndex < 0 ? undefined : movedToIndex };
 }
 

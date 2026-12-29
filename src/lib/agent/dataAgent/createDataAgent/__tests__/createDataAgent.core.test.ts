@@ -20,6 +20,7 @@ import { runFitRegression } from "../../../../../../plugins/epidemiology/src/fit
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { AvandarApi, QueryHandle } from "@avandar/plugin-sdk";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
+import { propEq, prop } from "@avandar/utils";
 
 type Row = Readonly<Record<string, unknown>>;
 
@@ -32,9 +33,7 @@ const EXACT_LINE_ROWS: Row[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((x) => {
   return { x, y: 2 * x + 1 };
 });
 
-const EPIDEMIOLOGY_DECLARATION = PLUGIN_AI_TOOLS.find((declaration) => {
-  return declaration.name === "fitRegression";
-})!;
+const EPIDEMIOLOGY_DECLARATION = PLUGIN_AI_TOOLS.find(propEq("name", "fitRegression"))!;
 
 /** Just enough of the plugin API for `runFitRegression` to read `rows`. */
 function _avandarWithRows({
@@ -121,9 +120,7 @@ describe("createDataAgent", () => {
     await agent.ask({ message: "fit it" });
     expect(getPluginAiTools).toHaveBeenCalled();
     expect(
-      agent.agent.state.tools.map((tool) => {
-        return tool.name;
-      }),
+      agent.agent.state.tools.map(prop("name")),
     ).toContain("fitRegression");
 
     const planAgent = createDataAgent({
@@ -135,9 +132,7 @@ describe("createDataAgent", () => {
     });
     await planAgent.ask({ message: "fit it" });
     expect(
-      planAgent.agent.state.tools.map((tool) => {
-        return tool.name;
-      }),
+      planAgent.agent.state.tools.map(prop("name")),
     ).not.toContain("fitRegression");
   });
 
@@ -185,9 +180,7 @@ describe("createDataAgent", () => {
       const reply = await dataAgent.ask({ message: "Fit y on x." });
 
       expect(reply.text).toBe("The slope is 2.");
-      const toolResult = dataAgent.agent.state.messages.find((message) => {
-        return message.role === "toolResult";
-      });
+      const toolResult = dataAgent.agent.state.messages.find(propEq("role", "toolResult"));
       expect(JSON.parse(toolResultText(toolResult))).toMatchObject({
         slope: expect.closeTo(2),
         intercept: expect.closeTo(1),

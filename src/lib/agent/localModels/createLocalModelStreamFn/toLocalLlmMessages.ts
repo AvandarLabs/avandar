@@ -15,6 +15,7 @@ import type {
   Tool,
   TranscriptContext,
 } from "@earendil-works/pi-ai";
+import { propEq } from "@avandar/utils";
 
 /** The tools available at the end of the transcript, in the order added. */
 export function getActiveTools(context: TranscriptContext): Tool[] {
@@ -47,9 +48,7 @@ function _formatAssistant({
   message: AssistantMessage;
   rawOutputs: LocalRawOutputs;
 }): string {
-  const toolCall = message.content.find((block) => {
-    return block.type === "toolCall";
-  });
+  const toolCall = message.content.find(propEq("type", "toolCall"));
   const rawOutput =
     toolCall?.type === "toolCall" ? rawOutputs.get(toolCall.id) : undefined;
   if (rawOutput !== undefined) {

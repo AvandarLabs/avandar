@@ -1,7 +1,7 @@
 /** Cues, the case's travel, its name and contact under every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, propGt } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -62,9 +62,7 @@ function _getOpacities({
 }: Readonly<{ frame: number; themeName: string; label: string }>) {
   return getWords(_read({ frame, themeName }))
     .filter(propEq("label", label))
-    .map(({ opacity }) => {
-      return opacity;
-    });
+    .map(prop("opacity"));
 }
 
 themeNames.forEach((themeName) => {
@@ -200,18 +198,14 @@ function _getBorderAtCase(read: Readonly<DetourFrame>): number {
   const height = (top + bottom) / 2;
   const edges = getHandDrawnInkFromMarkup(card).flatMap(({ points, left }) => {
     const lowest = Math.min(
-      ...points.map(({ x }) => {
-        return x;
-      }),
+      ...points.map(prop("x")),
     );
     // Each side is drawn as a start and one curve, in two passes.
     return points.flatMap((_, index) => {
       const curve = points.slice(index, index + 4);
       if (
         index % 4 !== 0 ||
-        curve.some(({ x }) => {
-          return x > 750;
-        })
+        curve.some(propGt("x", 750))
       ) {
         return [];
       }
@@ -228,9 +222,7 @@ function _getBorderAtCase(read: Readonly<DetourFrame>): number {
         .filter(({ y }) => {
           return Math.abs(y - height) < 3;
         })
-        .map(({ x }) => {
-          return x;
-        });
+        .map(prop("x"));
     });
   });
   assert.ok(edges.length > 0);
@@ -271,9 +263,7 @@ themeNames.forEach((themeName) => {
       );
     });
     const getLeft = (frame: number): number => {
-      return getWords(_read({ frame, themeName })).find(({ label }) => {
-        return label === caseLabel;
-      })!.left;
+      return getWords(_read({ frame, themeName })).find(propEq("label", caseLabel))!.left;
     };
     // It names the case at the gate, and from contact on at the card.
     assert.ok(getLeft(117.75) < 420);

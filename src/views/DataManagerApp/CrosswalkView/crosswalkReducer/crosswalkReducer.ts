@@ -22,6 +22,7 @@ import type {
   CrosswalkAction,
   CrosswalkState,
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
+import { prop } from "@avandar/utils";
 
 type Handlers = {
   [Type in CrosswalkAction["type"]]: (
@@ -76,9 +77,7 @@ function _withDraft({
     return state;
   }
   const layoutIds = new Set(
-    draft.layouts.map((layout) => {
-      return layout.id;
-    }),
+    draft.layouts.map(prop("id")),
   );
   return {
     ...state,

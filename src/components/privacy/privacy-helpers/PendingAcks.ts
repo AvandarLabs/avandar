@@ -1,4 +1,5 @@
 import { SessionSecret } from "@/components/privacy/privacy-helpers/SessionSecret";
+import { propGte, propEq, propLte, valNotEq } from "@avandar/utils";
 
 /** Public type for pending ack. */
 export type PendingAck = {
@@ -47,9 +48,7 @@ function _buildQueueKey(
 function _gc(): void {
   const now = Date.now();
   QUEUE.forEach((entries, key) => {
-    const live = entries.filter((ack) => {
-      return now <= ack.expiresAt;
-    });
+    const live = entries.filter(propGte("expiresAt", now));
     if (live.length === 0) {
       QUEUE.delete(key);
       return;
@@ -72,13 +71,9 @@ function _findMatchingEntry(
     return undefined;
   }
   if (ackToken !== undefined) {
-    return entries.findLast((entry) => {
-      return entry.ackToken === ackToken;
-    });
+    return entries.findLast(propEq("ackToken", ackToken));
   }
-  return entries.findLast((entry) => {
-    return entry.sequence <= maxSequence;
-  });
+  return entries.findLast(propLte("sequence", maxSequence));
 }
 
 function _removeEntry(
@@ -89,9 +84,7 @@ function _removeEntry(
   if (!entries || !entries.includes(target)) {
     return false;
   }
-  const remaining = entries.filter((entry) => {
-    return entry !== target;
-  });
+  const remaining = entries.filter(valNotEq(target));
   if (remaining.length === 0) {
     QUEUE.delete(key);
   } else {

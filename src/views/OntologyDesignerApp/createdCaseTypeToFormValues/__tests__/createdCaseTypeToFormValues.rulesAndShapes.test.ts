@@ -22,6 +22,7 @@ import {
 } from "@/views/OntologyDesignerApp/createdCaseTypeToFormValues/__tests__/createdCaseTypeToFormValues.fixtures";
 import { createdCaseTypeToFormValues } from "@/views/OntologyDesignerApp/createdCaseTypeToFormValues/createdCaseTypeToFormValues";
 import type { DatasetColumnId } from "$/models/datasets/DatasetColumn/DatasetColumn.types";
+import { propEq, prop } from "@avandar/utils";
 
 describe("createdCaseTypeToFormValues rules and value shapes", () => {
   it("stores a count over a text column as a whole number", () => {
@@ -101,9 +102,7 @@ describe("createdCaseTypeToFormValues rules and value shapes", () => {
       workspaceId: WORKSPACE_ID,
       columns: COLUMNS,
     });
-    const population = formValues.attributes.find((attribute) => {
-      return attribute.name === "Population";
-    });
+    const population = formValues.attributes.find(propEq("name", "Population"));
 
     expect(population?.isArray).toBe(true);
     expect(population?.dataType).toBe("bigint");
@@ -135,9 +134,7 @@ describe("createdCaseTypeToFormValues rules and value shapes", () => {
     });
 
     expect(
-      formValues.attributes.map((attribute) => {
-        return attribute.isArray;
-      }),
+      formValues.attributes.map(prop("isArray")),
     ).toEqual([false, false]);
   });
 

@@ -1,3 +1,5 @@
+import { valLt } from "@avandar/utils";
+
 /** A point on the stage. */
 export type Point = { x: number; y: number };
 
@@ -64,9 +66,7 @@ export function getLinePart({
   const distance = Math.min(total, Math.max(headLength / 2, progress * total));
   // The first start is 0, so at least one of them is behind the front.
   const index =
-    starts.filter((start) => {
-      return start < distance;
-    }).length - 1;
+    starts.filter(valLt(distance)).length - 1;
   const { from, direction } = segments[index];
   const along = distance - starts[index];
   const head = index === lastIndex ? Math.min(1, along / headLength) : 0;

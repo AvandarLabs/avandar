@@ -1,4 +1,5 @@
 import { mixPoints } from "../../geometry/mixPoints/mixPoints";
+import { valGte } from "@avandar/utils";
 
 /** A place on the stage. */
 export type Point = { x: number; y: number };
@@ -87,9 +88,7 @@ export function getPointOnRoute({
   progress,
 }: Readonly<{ route: FundingRoute; progress: number }>): Point {
   const distance = progress * length;
-  const indexAhead = distances.findIndex((reached) => {
-    return reached >= distance;
-  });
+  const indexAhead = distances.findIndex(valGte(distance));
   if (progress >= 1 || indexAhead === -1) {
     return points[points.length - 1];
   }

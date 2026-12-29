@@ -6,6 +6,7 @@ import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/Crossw
 import type { CrosswalkDataset } from "$/models/crosswalks/CrosswalkDataset/CrosswalkDataset";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import { prop } from "@avandar/utils";
 
 const CROSSWALK_ID = "cccccccc-0000-4000-8000-000000000001" as Crosswalk.Id;
 const REFERENCE_ID =
@@ -153,9 +154,7 @@ describe("CrosswalkDraft.fromContents", () => {
 
   it("puts the reference first, then layouts by first dataset name, empty last", () => {
     expect(
-      draft.layouts.map((layout) => {
-        return layout.id;
-      }),
+      draft.layouts.map(prop("id")),
     ).toEqual([REFERENCE_ID, KINGS_LAYOUT_ID, EMPTY_LAYOUT_ID]);
   });
 

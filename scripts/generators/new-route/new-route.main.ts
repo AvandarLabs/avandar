@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { toPascalCase } from "@avandar/utils";
+import { toPascalCase, valEq } from "@avandar/utils";
 import { program } from "commander";
 import { format } from "oxfmt";
 import { z } from "zod";
@@ -57,9 +57,7 @@ function validateFileNameAndPath({
   }
 
   if (
-    pathParts.some((part) => {
-      return part === "";
-    })
+    pathParts.some(valEq(""))
   ) {
     console.error(
       `${RED}❌ One of your route parts is empty. This is the path we parsed:\n\n      ${pathParts.join("/")}\n\n${ROUTE_ESCAPE_HINT}`,

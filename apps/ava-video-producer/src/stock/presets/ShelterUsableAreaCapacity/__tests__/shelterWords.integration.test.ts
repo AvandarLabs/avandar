@@ -99,9 +99,7 @@ type Row = { field: string; words: string; figure: string };
 
 function _getRows(input: Input): Row[] {
   const { copy, floorTiles, areaPerTile, registeredPeople } = input;
-  const numSleeping = floorTiles.filter(({ role }) => {
-    return role === "sleeping";
-  }).length;
+  const numSleeping = floorTiles.filter(propEq("role", "sleeping")).length;
   const usable = Math.round(numSleeping * areaPerTile * 100) / 100;
   const places = Math.floor(
     Math.round(usable * 100) / Math.round(input.illustrativeAreaPerPlace * 100),

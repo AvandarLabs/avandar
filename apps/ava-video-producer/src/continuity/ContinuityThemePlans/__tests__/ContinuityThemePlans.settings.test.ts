@@ -16,6 +16,7 @@ import type {
 } from "../../../motion-components/MotionSettings/MotionSettings";
 import type { Storyboard } from "../../../storyboard/schema/schema";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
+import { propGt, propLte } from "@avandar/utils";
 
 const PRESETS = ["deliberate", "gentle", "balanced", "brisk", "whip"] as const;
 const CLASSIC = makeResolvedVideoThemeFromLibrary({
@@ -271,9 +272,7 @@ test("the theme's zoom limit keeps every camera key inside it and inside the dia
     other: { video: { atomic: { zoom: { max: 1.5 } } } },
   });
   assert.ok(
-    _cameraKeys(HANDOFF).some((key) => {
-      return key.zoom > 1.5;
-    }),
+    _cameraKeys(HANDOFF).some(propGt("zoom", 1.5)),
   );
   PLANS.forEach(({ id, plan }) => {
     const themed = ContinuityThemePlans.fromVideoTheme({
@@ -281,9 +280,7 @@ test("the theme's zoom limit keeps every camera key inside it and inside the dia
       theme,
     });
     assert.ok(
-      _cameraKeys(themed).every((key) => {
-        return key.zoom <= 1.5;
-      }),
+      _cameraKeys(themed).every(propLte("zoom", 1.5)),
       id,
     );
     assert.equal(storyboardSchema.safeParse(themed).success, true, id);

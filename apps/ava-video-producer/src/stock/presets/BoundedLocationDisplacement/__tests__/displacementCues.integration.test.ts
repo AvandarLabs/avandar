@@ -12,6 +12,7 @@ import {
   displacementStage,
 } from "./displacementStage";
 import type { Input } from "../BoundedLocationDisplacement.schema";
+import { prop, valEq } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = displacementStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -52,9 +53,7 @@ function _getFrames({
 }
 
 function _listLabels(shot: Readonly<Shot>): string[] {
-  return listWordOpacities(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return listWordOpacities(_draw(shot)).map(prop("label"));
 }
 
 /** Everything the display side draws, up to the end of its group. */
@@ -257,9 +256,7 @@ test("no display mark comes before its line has settled, and all are there at f1
         );
         assert.deepEqual(
           marks,
-          input.locations.slice(0, marks.length).map(({ id }) => {
-            return id;
-          }),
+          input.locations.slice(0, marks.length).map(prop("id")),
         );
       });
       assert.equal(list(109).marks.length, input.locations.length, where);
@@ -359,9 +356,7 @@ test("no circle shows the bound, on either map", () => {
 
 test("an unnamed location is told by its number alone", () => {
   const input = DISPLACEMENT_INPUTS.crowded;
-  const threes = _listLabels({ input, frame: 150 }).filter((label) => {
-    return label === "3";
-  });
+  const threes = _listLabels({ input, frame: 150 }).filter(valEq("3"));
   // On both maps and in both lists.
   assert.equal(threes.length, 4);
 });

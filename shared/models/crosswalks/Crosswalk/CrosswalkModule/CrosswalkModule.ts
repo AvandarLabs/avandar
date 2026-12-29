@@ -2,6 +2,7 @@ import type {
   CrosswalkCombineErrorHint,
   CrosswalkSaveErrorHint,
 } from "$/models/crosswalks/Crosswalk/Crosswalk.types.ts";
+import { valEq } from "@avandar/utils";
 
 const SAVE_ERROR_HINTS = {
   crosswalk_editor_required: true,
@@ -47,9 +48,7 @@ function _findKnownHint<Hint extends string>({
     return undefined;
   }
   const { hint } = error;
-  return (Object.keys(knownHints) as Hint[]).find((knownHint) => {
-    return knownHint === hint;
-  });
+  return (Object.keys(knownHints) as Hint[]).find(valEq(hint));
 }
 
 /**

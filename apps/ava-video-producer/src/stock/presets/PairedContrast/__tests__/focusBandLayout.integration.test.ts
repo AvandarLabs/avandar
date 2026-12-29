@@ -19,6 +19,7 @@ import {
   renderPairedContrast,
 } from "./focusBandMarkup";
 import type { Input } from "../PairedContrast.schema";
+import { propEq } from "@avandar/utils";
 
 /** Three rows at the longest schema-accepted Latin lengths. */
 const LONG_LATIN_INPUT: Input = {
@@ -252,9 +253,7 @@ test("reader focus follows its ID after reorder with brackets off", () => {
 });
 
 test("spaced wide rows keep band paint clear of neighbour brackets", () => {
-  const spaced = textRegressionInputs.find(({ id }) => {
-    return id === "attribute-spaced";
-  });
+  const spaced = textRegressionInputs.find(propEq("id", "attribute-spaced"));
   assert.ok(spaced, "attribute-spaced fixture");
   [spaced.input, { ...spaced.input, focusCriterionId: "reader" }].forEach(
     (input) => {
@@ -327,9 +326,7 @@ test("catalogue copy no longer promises an underline", () => {
 });
 
 test("band and bracket paint stays clear at line weight 1.25", () => {
-  const spaced = textRegressionInputs.find(({ id }) => {
-    return id === "attribute-spaced";
-  });
+  const spaced = textRegressionInputs.find(propEq("id", "attribute-spaced"));
   assert.ok(spaced, "attribute-spaced fixture");
   [FOUR_LINE_INPUT, spaced.input].forEach((input) => {
     const markup = drawStockThemed({

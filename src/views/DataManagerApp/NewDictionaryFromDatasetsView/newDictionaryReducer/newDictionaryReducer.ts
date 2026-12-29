@@ -12,6 +12,7 @@ import type {
   ProposalReadId,
   SuggestionConsent,
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer.types";
+import { valNotEq, prop } from "@avandar/utils";
 
 export type {
   NewDictionaryAction,
@@ -88,9 +89,7 @@ function _toggleDataset({
   datasetId: Dataset.Id;
 }): Dataset.Id[] {
   return datasetIds.includes(datasetId)
-    ? datasetIds.filter((current) => {
-        return current !== datasetId;
-      })
+    ? datasetIds.filter(valNotEq(datasetId))
     : [...datasetIds, datasetId];
 }
 
@@ -103,9 +102,7 @@ function _acceptAndSelectNext({
 }): NewDictionaryState {
   const keys = state.proposal
     ? DictionaryProposal.getCodings(state.proposal).codeLists.map(
-        (codeList) => {
-          return codeList.key;
-        },
+        prop("key"),
       )
     : [];
   return {

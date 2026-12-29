@@ -4,6 +4,7 @@ import { CoordinateRow } from "./CoordinateRow";
 import { getRowRooms } from "./getRowRooms";
 import type { TriagedRow } from "../makeCoordinateTriageFromInputAndFrame";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   rows: readonly TriagedRow[];
@@ -26,9 +27,7 @@ export function CoordinateRows({
   const types = {
     name: useRoomyType({
       step: "3xs",
-      rooms: rooms.map(({ name }) => {
-        return name;
-      }),
+      rooms: rooms.map(prop("name")),
     }),
     values: useRoomyType({
       step: "3xs",

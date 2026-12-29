@@ -22,6 +22,7 @@ import {
   getUnits,
   getWords,
 } from "./clusterStage";
+import { propEq, propGt } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = clusterStage;
 
@@ -85,15 +86,11 @@ test("each block stands over the name of its own day", () => {
       const markup = draw({ frame: 90, input, themeName });
       getUnits({ markup, input }).forEach((unit, index) => {
         const { onsetBinId } = input.cases[index];
-        const day = input.timeBins.find(({ id }) => {
-          return id === onsetBinId;
-        });
+        const day = input.timeBins.find(propEq("id", onsetBinId));
         const [word] = getWords({
           markup,
           label: day?.label ?? input.copy.unknown,
-        }).filter(({ left }) => {
-          return left > 292;
-        });
+        }).filter(propGt("left", 292));
         const away = Math.abs(getMiddle(word).x - getMiddle(unit).x);
         assert.ok(away < 5, `${themeName} ${name} ${index} ${away}`);
         assert.ok(word.top > unit.bottom, `${themeName} ${name} ${index}`);

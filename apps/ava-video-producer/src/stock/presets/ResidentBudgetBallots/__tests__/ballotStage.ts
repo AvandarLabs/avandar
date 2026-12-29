@@ -23,10 +23,9 @@ import {
   type PaintedText,
 } from "./ballotPaint";
 import type { VideoThemeSource } from "../../../../videoTheme/videoTheme.types";
+import { prop } from "@avandar/utils";
 
-const [, MINIMUM, DENSE, CHANGED] = fixtures.map(({ input }) => {
-  return input;
-});
+const [, MINIMUM, DENSE, CHANGED] = fixtures.map(prop("input"));
 
 /** Eight papers with an ID that takes every line it is allowed. */
 function _makeLongBallots(projectId: string | null): Input["ballots"] {

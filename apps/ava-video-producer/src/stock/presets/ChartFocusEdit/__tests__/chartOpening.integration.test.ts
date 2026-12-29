@@ -20,6 +20,7 @@ import {
 import { CHART_THEMES } from "./chartThemes";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { Input } from "../ChartFocusEdit.schema";
+import { prop } from "@avandar/utils";
 
 const READABLE = 4.5;
 const input: Input = INPUTS["long-rows"];
@@ -71,9 +72,7 @@ BUILT_IN_THEMES.forEach((themeName) => {
     const extreme = _makeShipped(themeName);
     const strengths = getFrames({ from: 1, to: 12, step: 0.5 }).map((frame) => {
       const texts = _readTexts({ frame, extreme });
-      const [title, ...others] = texts.map(({ opacity }) => {
-        return opacity;
-      });
+      const [title, ...others] = texts.map(prop("opacity"));
       // The title, the heading, both ends of the scale, the unit and the rows.
       assert.equal(others.length, 4 + 2 * categories.length, `f${frame}`);
       others.forEach((opacity) => {

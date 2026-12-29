@@ -3,6 +3,7 @@ import { uuid } from "$/lib/uuid.ts";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import { getNameScore } from "$/models/dataDictionaries/ColumnProfile/ColumnProfileModule/columnNameHelpers.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
+import { prop } from "@avandar/utils";
 
 const BRONX_ID = uuid<Dataset.Id>();
 const ERIE_ID = uuid<Dataset.Id>();
@@ -240,9 +241,7 @@ describe("ColumnProfile.sortValuesInScaleOrder", () => {
       }),
     );
     expect(
-      sorted.map((item) => {
-        return item.value;
-      }),
+      sorted.map(prop("value")),
     ).toEqual(["Low", "Medium", "High", "Unknown"]);
   });
 
@@ -253,9 +252,7 @@ describe("ColumnProfile.sortValuesInScaleOrder", () => {
       }),
     );
     expect(
-      sorted.map((item) => {
-        return item.value;
-      }),
+      sorted.map(prop("value")),
     ).toEqual(["1", "2", "10"]);
   });
 
@@ -266,9 +263,7 @@ describe("ColumnProfile.sortValuesInScaleOrder", () => {
       }),
     );
     expect(
-      sorted.map((item) => {
-        return item.value;
-      }),
+      sorted.map(prop("value")),
     ).toEqual(["B", "a", "b"]);
   });
 });

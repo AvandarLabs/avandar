@@ -3,6 +3,7 @@ import { BUILT_IN_VIDEO_THEMES } from "../../../../src/videoTheme/makeVideoTheme
 import { ThemeReferences } from "../../../../src/videoTheme/ThemeReferences/ThemeReferences";
 import { TokenCatalog } from "../../../../src/videoTheme/tokenCatalog/TokenCatalog/TokenCatalog";
 import type { VideoThemeDocument } from "../../../../src/videoTheme/videoTheme.types";
+import { prop } from "@avandar/utils";
 
 const PALETTE_GROUPS = [
   "sketch.profile",
@@ -11,9 +12,7 @@ const PALETTE_GROUPS = [
 ];
 
 const TOKEN_PATHS = TokenCatalog.listTokenDefinitions()
-  .map((entry) => {
-    return entry.path;
-  })
+  .map(prop("path"))
   .filter((tokenPath) => {
     return !TokenCatalog.isMantineTokenRoot(tokenPath.split(".")[0]);
   });

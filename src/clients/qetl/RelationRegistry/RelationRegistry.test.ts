@@ -10,6 +10,7 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { RelationCapabilities } from "$/models/relations/RelationCapabilities/RelationCapabilities.types";
 import type { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import type { SourceWrapper } from "$/models/relations/SourceWrapper/SourceWrapper.types";
+import { prop } from "@avandar/utils";
 
 // A source that can neither push down nor be acquired whole, so it needs no
 // optional method and the registration invariants have nothing to complain
@@ -149,9 +150,7 @@ describe("createRelationRegistry", () => {
     ]);
 
     expect(
-      registry.wrappers().map((wrapper) => {
-        return wrapper.name;
-      }),
+      registry.wrappers().map(prop("name")),
     ).toEqual(["fake-concept", "fake-dataset"]);
   });
 

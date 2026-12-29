@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getReferralTimeline } from "../getReferralTimeline";
@@ -145,9 +145,7 @@ test("each contact changes its own lane and only the count that names it", () =>
 test("Classic contacts stay in their windows with a still pause between", () => {
   const five = _getContacts(REFERRAL_INPUTS.fiveReturns);
   assert.deepEqual(
-    five.map(({ attended }) => {
-      return attended;
-    }),
+    five.map(prop("attended")),
     [66, 69, 72, 75, 78],
   );
   assert.ok(five[0].launched - five[4].attended >= 6);
@@ -240,9 +238,7 @@ test("nothing shows before its cue at any quarter frame in any theme", () => {
       const input = REFERRAL_INPUTS.fiveReturns;
       const ink = getPaintedInkFromMarkup(draw({ frame, input, themeName }));
       assert.ok(
-        ink.every(({ opacity }) => {
-          return opacity === 0;
-        }),
+        ink.every(propEq("opacity", 0)),
         `${themeName} f${frame}`,
       );
     });

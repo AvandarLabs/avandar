@@ -8,6 +8,7 @@ import type {
   ColumnPick,
 } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
 import type { UnmatchedValue } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
+import { prop } from "@avandar/utils";
 
 /** One value to resolve, with its column and how that column is applied. */
 export type UnmatchedRow = {
@@ -91,9 +92,7 @@ export function mergeByValueKey(
       topCount: isMoreCommon ? item.rowCount : found.topCount,
     });
   });
-  return [...merged.values()].map((entry) => {
-    return entry.item;
-  });
+  return [...merged.values()].map(prop("item"));
 }
 
 /**

@@ -3,6 +3,7 @@ import { selectPageConnections } from "@etl/EtlEngine/selectPageConnections/sele
 import { describe, expect, it } from "vitest";
 import type { EtlRunWindow } from "@etl/EtlEngine/EtlEngine.types";
 import type { ConnectionSelectionState } from "@etl/EtlEngine/selectPageConnections/selectPageConnections";
+import { prop } from "@avandar/utils";
 
 type Connection = Readonly<{ id: string; modifiedAt: Date }>;
 
@@ -57,9 +58,7 @@ function _select(options: {
 }
 
 function _ids(connections: readonly Connection[]): string[] {
-  return connections.map((connection) => {
-    return connection.id;
-  });
+  return connections.map(prop("id"));
 }
 
 describe("selectPageConnections", () => {

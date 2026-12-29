@@ -4,6 +4,7 @@ import { CONTINUITY_STAGE } from "../../../continuityStage";
 import { getLineFromPath } from "../lineLengthHelpers/lineLengthHelpers";
 import { getSignalRoute } from "./getSignalRoute";
 import type { LinePoint } from "../lineLengthHelpers/lineLengthHelpers";
+import { prop } from "@avandar/utils";
 
 const CARD = { x: 477, y: 542, width: 688, height: 234 };
 const CONTROL = { x: 502, y: 285, width: 822, height: 56 };
@@ -99,9 +100,7 @@ test("a line stays on the stage beside a control at its edge", () => {
       port: { ...RIGHT, x: CONTINUITY_STAGE.width - gap - SIZE.width },
     });
     // How far each point is from the edge of the stage beside the port.
-    const nearGaps = near.map(({ x }) => {
-      return x;
-    });
+    const nearGaps = near.map(prop("x"));
     const farGaps = far.map(({ x }) => {
       return CONTINUITY_STAGE.width - x;
     });
@@ -120,9 +119,7 @@ test("a line stays on the stage beside a control at its edge", () => {
 [0, 8, 30, 200].forEach((bend) => {
   test(`a bend of ${bend} gives round corners and no turn back`, () => {
     const line = _drawRoute({ bend });
-    const heights = line.map(({ y }) => {
-      return y;
-    });
+    const heights = line.map(prop("y"));
     assert.deepEqual(
       heights,
       [...heights].sort((first, second) => {

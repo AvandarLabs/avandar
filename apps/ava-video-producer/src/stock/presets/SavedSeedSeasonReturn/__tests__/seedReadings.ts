@@ -7,6 +7,7 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { Word } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import type { Input } from "../SavedSeedSeasonReturn.schema";
+import { propGt } from "@avandar/utils";
 
 /** The four places a kilogram can lie in, and the hand that carries it. */
 export const SEED_PLACES = ["used", "stored", "lost", "sown"] as const;
@@ -97,9 +98,7 @@ export function readSeedAmounts({
 }: Readonly<Frame>): SeedReading {
   const words = getWordsFromMarkup(markup);
   const amounts = listAmounts({ markup, input });
-  const placed = amounts.filter(({ top }) => {
-    return top > OVER_PLACES;
-  });
+  const placed = amounts.filter(propGt("top", OVER_PLACES));
   const onTheWay = amounts.find((amount) => {
     return !placed.includes(amount);
   });

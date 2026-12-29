@@ -13,6 +13,7 @@ import type {
   ResolvedVideoTheme,
 } from "../../videoTheme/videoTheme.types";
 import type { CSSProperties } from "react";
+import { valEq } from "@avandar/utils";
 
 const STAGE_TEXT_FIELDS = [
   "fontFamily",
@@ -133,9 +134,7 @@ export const StageTheme = {
   textFields: STAGE_TEXT_FIELDS,
   /** Whether a value names a CSS property a stage text role can supply. */
   isTextField: (value: unknown): value is StageTextField => {
-    return STAGE_TEXT_FIELDS.some((field) => {
-      return field === value;
-    });
+    return STAGE_TEXT_FIELDS.some(valEq(value));
   },
   /**
    * The `classic` theme, resolved once. Pure stage helpers that take the

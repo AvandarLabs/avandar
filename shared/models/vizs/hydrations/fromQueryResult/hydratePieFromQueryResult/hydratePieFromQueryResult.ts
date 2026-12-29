@@ -2,6 +2,7 @@ import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
 import { VizHydrationColumns } from "$/models/vizs/hydrations/fromQueryResult/VizHydrationColumns.ts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult.ts";
+import { propEq, propNotEq } from "@avandar/utils";
 
 type PieAxesConfig = {
   nameKey: QueryColumn.Id | undefined;
@@ -18,9 +19,7 @@ function _pickNameColumnId(
     others.find((col) => {
       return AvaDataType.isText(col.dataType);
     }) ??
-    others.find((col) => {
-      return col.dataType === "boolean";
-    }) ??
+    others.find(propEq("dataType", "boolean")) ??
     others[0];
   return preferred?.id;
 }
@@ -57,9 +56,7 @@ export function hydratePieFromQueryResult<VConfig extends PieAxesConfig>(
 
   if (nextConfig.nameKey === undefined) {
     const valueKey = nextConfig.valueKey;
-    const others = columns.filter((col) => {
-      return col.id !== valueKey;
-    });
+    const others = columns.filter(propNotEq("id", valueKey));
     const nameColumnId = _pickNameColumnId(others);
     if (nameColumnId !== undefined) {
       return { ...nextConfig, nameKey: nameColumnId };

@@ -5,6 +5,7 @@ import { StratumKeyColumn } from "./StratumKeyColumn";
 import type { Site } from "./getSitesFromInput";
 import type { Input } from "./StratifiedSpatialSample.schema";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   strata: Input["strata"];
@@ -27,12 +28,8 @@ export function StratumKey({
   identity,
 }: Readonly<Props>): ReactNode {
   const columns = getPartColumns({ strata, sites, frame });
-  const names = columns.map(({ name }) => {
-    return name;
-  });
-  const figures = columns.map(({ figure }) => {
-    return figure;
-  });
+  const names = columns.map(prop("name"));
+  const figures = columns.map(prop("figure"));
   const types = {
     name: useRoomyType({ step: "3xs", rooms: names }),
     figure: useRoomyType({ step: "2xl", rooms: figures }),

@@ -5,6 +5,7 @@ import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerU
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
+import { propEq } from "@avandar/utils";
 
 type Props = {
   layer: MapLayer.T;
@@ -30,15 +31,11 @@ function _buildSpatialFilterOptions(params: {
   });
   const isStale =
     currentFilterLayerId !== undefined &&
-    !candidates.some((candidate) => {
-      return candidate.id === currentFilterLayerId;
-    });
+    !candidates.some(propEq("id", currentFilterLayerId));
   if (!isStale) {
     return candidateOptions;
   }
-  const staleFilterLayer = layers.find((candidate) => {
-    return candidate.id === currentFilterLayerId;
-  });
+  const staleFilterLayer = layers.find(propEq("id", currentFilterLayerId));
   return [
     ...candidateOptions,
     {

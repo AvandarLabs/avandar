@@ -74,6 +74,7 @@ import {
   PLUGIN,
   SOURCE,
 } from "@/lib/plugins/dataSlots/makeDataSlotApiForInvocation/__tests__/makeDataSlotApiForInvocation.fixtures";
+import { prop } from "@avandar/utils";
 
 function _makeApi(): DataSlotInvocationApi {
   return makeDataSlotApiForInvocation({
@@ -221,9 +222,7 @@ describe("makeDataSlotApiForInvocation: lifecycle", () => {
       ]);
 
       expect(
-        results.map((result) => {
-          return result.status;
-        }),
+        results.map(prop("status")),
       ).toEqual(["rejected", "fulfilled"]);
     });
   });

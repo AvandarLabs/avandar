@@ -10,6 +10,7 @@ import {
 import { makeCoordinateTriageFromInputAndFrame } from "../makeCoordinateTriageFromInputAndFrame";
 import { getLanding, TRIAGE_INPUTS, triageStage } from "./triageStage";
 import type { Input } from "../CoordinateQualityTriage.schema";
+import { propGt, propNotEq } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 type Rows = Input["rows"];
@@ -104,12 +105,8 @@ function _listTouches(shots: ReturnType<typeof _getShots>): string[] {
       return hasLeft;
     });
     return moving.flatMap(({ index, key }) => {
-      const others = moving.filter((other) => {
-        return other.index > index;
-      });
-      const sources = rows.filter((other) => {
-        return other.index !== index;
-      });
+      const others = moving.filter(propGt("index", index));
+      const sources = rows.filter(propNotEq("index", index));
       return [
         ...others.map((other) => {
           return { row: other.index, at: other.key };

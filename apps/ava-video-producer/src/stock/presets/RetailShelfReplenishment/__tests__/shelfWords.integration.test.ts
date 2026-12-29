@@ -16,6 +16,7 @@ import {
   SHELF_INPUTS,
   SHELF_STAGE,
 } from "./shelfStage";
+import { prop } from "@avandar/utils";
 
 /** Before the carrier leaves, while it unloads, and the result. */
 const STILL_FRAMES = [24, 31, 61, 95, 150];
@@ -203,9 +204,7 @@ test("each count stands on the line of its good's name, in the row of its goods"
     const boards = getLinesFromMarkup({ markup, marker: "data-shelf-boards" });
     const rows = [
       ...new Set(
-        readShelfFrame(markup).slots.map(({ y }) => {
-          return y;
-        }),
+        readShelfFrame(markup).slots.map(prop("y")),
       ),
     ];
     input.goods.forEach(({ label }, row) => {

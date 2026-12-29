@@ -12,6 +12,7 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { valueColumnId } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/__tests__/makeLayerSpecFromMapLayer.fixtures";
 import { makeLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer";
+import { prop } from "@avandar/utils";
 
 /** A handful of aggregated cells, well under the auto-cluster threshold. */
 const AGGREGATED_CELLS: GeoJSON.FeatureCollection = {
@@ -68,9 +69,7 @@ describe("makeLayerSpecFromMapLayer with aggregated rows", () => {
       isAggregated: true,
     });
     expect(
-      spec.layers.map(({ type }) => {
-        return type;
-      }),
+      spec.layers.map(prop("type")),
     ).toEqual(["circle", "symbol", "circle"]);
   });
 

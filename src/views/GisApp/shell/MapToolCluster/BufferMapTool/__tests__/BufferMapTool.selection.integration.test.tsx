@@ -9,6 +9,7 @@ import {
   openBufferForm,
   spatialAvailability,
 } from "../BufferMapToolTestHelpers";
+import { prop } from "@avandar/utils";
 
 describe("BufferMapTool", () => {
   beforeEach(() => {
@@ -211,9 +212,7 @@ describe("BufferMapTool", () => {
     );
     const optionNames = screen
       .getAllByRole("option", { hidden: true })
-      .map((option) => {
-        return option.textContent;
-      });
+      .map(prop("textContent"));
 
     expect(optionNames).toContain("site_name");
     expect(optionNames).not.toContain("latitude");

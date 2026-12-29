@@ -54,12 +54,8 @@ const FIXTURES = [
     Object.values(stockContracts).flatMap((contract) => {
       return [
         contract.defaultInput,
-        ...contract.fixtures.map((fixture) => {
-          return fixture.input;
-        }),
-        ...contract.bindingExamples.map((fixture) => {
-          return fixture.input;
-        }),
+        ...contract.fixtures.map(prop("input")),
+        ...contract.bindingExamples.map(prop("input")),
       ].flatMap(_getStrings);
     }),
   ),

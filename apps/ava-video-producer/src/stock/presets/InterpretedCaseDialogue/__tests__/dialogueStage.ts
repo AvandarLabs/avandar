@@ -17,6 +17,7 @@ import {
 import { InterpretedCaseDialogue } from "../InterpretedCaseDialogue";
 import { defaultInput, fixtures } from "../InterpretedCaseDialogue.fixtures";
 import { inputSchema, type Input } from "../InterpretedCaseDialogue.schema";
+import { prop } from "@avandar/utils";
 
 const [, , { input: DENSE }, { input: CHANGED }] = fixtures;
 /** Words that only just fail to share a line, so texts take every line. */
@@ -268,13 +269,9 @@ function _readCard({
     ),
     opacity: Math.max(
       0,
-      ...outline.map(({ opacity }) => {
-        return opacity;
-      }),
+      ...outline.map(prop("opacity")),
     ),
-    labels: inside.map(({ label }) => {
-      return label;
-    }),
+    labels: inside.map(prop("label")),
   };
 }
 

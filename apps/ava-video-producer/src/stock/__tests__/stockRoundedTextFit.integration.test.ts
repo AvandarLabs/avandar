@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
 import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
+import { propEq } from "@avandar/utils";
 
 test("Metric Counter's panel radius constrains the title at its baseline", () => {
   const preset = "metric-counter";
@@ -18,9 +19,7 @@ test("Metric Counter's panel radius constrains the title at its baseline", () =>
   );
   const curated = exerciseBatch01Paint(request, [patch], 150, "figtree-studio");
   assert.partialDeepStrictEqual(
-    curated.report.issues.find((issue) => {
-      return issue.slotId === "label";
-    }),
+    curated.report.issues.find(propEq("slotId", "label")),
     { field: "input.label", reason: "word-overflow" },
   );
   assert.throws(curated.draw, /\/label: word-overflow/u);
@@ -43,9 +42,7 @@ test("Code Focus's window radius constrains the footer at its baseline", () => {
   );
   const curated = exerciseBatch01Paint(request, [patch], 150, "figtree-studio");
   assert.partialDeepStrictEqual(
-    curated.report.issues.find((issue) => {
-      return issue.slotId === "footer";
-    }),
+    curated.report.issues.find(propEq("slotId", "footer")),
     { field: "input.footer", reason: "word-overflow" },
   );
   assert.throws(curated.draw, /\/footer: word-overflow/u);
@@ -73,9 +70,7 @@ test("Decision Fork's curved outcome card refuses a wide line at the first basel
   );
   const curated = exerciseBatch01Paint(request, [patch], 150, "figtree-studio");
   assert.partialDeepStrictEqual(
-    curated.report.issues.find((issue) => {
-      return issue.slotId === "branches.0.outcome";
-    }),
+    curated.report.issues.find(propEq("slotId", "branches.0.outcome")),
     { field: "input.branches.0.outcome", reason: "word-overflow" },
   );
   assert.throws(curated.draw, /\/branches\.0\.outcome: word-overflow/u);
@@ -108,9 +103,7 @@ test("A painted Metric Counter badge must fit the pill's effective SVG ellipse",
   assert.ok(((ink.x - 822) / 74) ** 2 + ((ink.y - 59) / 15) ** 2 > 1);
   const curated = exerciseBatch01Paint(request, [patch], 150, "figtree-studio");
   assert.partialDeepStrictEqual(
-    curated.report.issues.find((issue) => {
-      return issue.slotId === "text.graphic.pill:FICTIONAL DATA";
-    }),
+    curated.report.issues.find(propEq("slotId", "text.graphic.pill:FICTIONAL DATA")),
     { field: "input", reason: "word-overflow" },
   );
   assert.throws(

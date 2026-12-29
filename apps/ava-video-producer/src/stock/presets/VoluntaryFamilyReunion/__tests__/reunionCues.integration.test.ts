@@ -16,6 +16,7 @@ import {
   reunionStage,
   type Shot,
 } from "./reunionStage";
+import { propEq, prop, valGt } from "@avandar/utils";
 
 const { timingThemes } = reunionStage;
 const { heading, acceptance } = REUNION_INPUTS.default.invitationLabels;
@@ -24,9 +25,7 @@ function _countWords({
   text,
   ...shot
 }: Shot & Readonly<{ text: string }>): number {
-  return getWordsFromMarkup(drawReunion(shot)).filter(({ label }) => {
-    return label === text;
-  }).length;
+  return getWordsFromMarkup(drawReunion(shot)).filter(propEq("label", text)).length;
 }
 
 function _countMarks(shot: Shot): number {
@@ -73,9 +72,7 @@ test("each card changes from the proposal to the answer on its own contact", () 
 test("an answer without words leaves the group's name and the check", () => {
   const input = REUNION_INPUTS.silent;
   const labels = getWordsFromMarkup(drawReunion({ frame: 150, input })).map(
-    ({ label }) => {
-      return label;
-    },
+    prop("label"),
   );
   assert.deepEqual(labels.sort(), [
     "Example community meeting place",
@@ -145,9 +142,7 @@ test("everybody walks forward and comes to rest without a jump", () => {
       });
       const where = `${themeName} person ${person}`;
       assert.ok(Math.min(...steps) >= -1e-9, where);
-      const taken = steps.filter((step) => {
-        return step > 1e-6;
-      });
+      const taken = steps.filter(valGt(1e-6));
       const [before, last] = taken.slice(-2);
       assert.ok(last <= 1.5 * before + 0.5, `${where} ${before} ${last}`);
     });

@@ -7,6 +7,7 @@ import { SuggestAllConfirmDropdown } from "@/views/DataManagerApp/NewDictionaryF
 import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import type { SuggestDescriptionsOptions } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestDescriptions";
 import type { ReactNode } from "react";
+import { prop, valNotEq } from "@avandar/utils";
 
 type Props = {
   /** The included entries, in the order they are listed. */
@@ -29,15 +30,11 @@ function _buildEntryKeysToSend({
         !hasWrittenDescription(entry) || rewritableEntryKeys.includes(entry.key)
       );
     })
-    .map((entry) => {
-      return entry.key;
-    });
+    .map(prop("key"));
 }
 
 function _toEntryKeys(entries: readonly DictionaryProposal.Entry[]): string[] {
-  return entries.map((entry) => {
-    return entry.key;
-  });
+  return entries.map(prop("key"));
 }
 
 function _toggleRewritableKey({
@@ -51,9 +48,7 @@ function _toggleRewritableKey({
 }): string[] {
   return isChecked
     ? [...current, entryKey]
-    : current.filter((key) => {
-        return key !== entryKey;
-      });
+    : current.filter(valNotEq(entryKey));
 }
 
 function useSuggestAllState({

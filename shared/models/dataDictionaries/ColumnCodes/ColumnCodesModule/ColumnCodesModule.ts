@@ -4,6 +4,7 @@ import type {
   ColumnCodesRows,
   ColumnCodesT,
 } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.types.ts";
+import { prop } from "@avandar/utils";
 
 /** The most pairs one column lists in a prompt before "and n more". */
 const MAX_PROMPT_PAIRS = 30;
@@ -175,19 +176,13 @@ function getRowIdsFromBindings<Binding extends ColumnCodesBindingRow>(
 } {
   return {
     dictionaryIds: _uniqueDefined(
-      bindings.map((binding) => {
-        return binding.dictionaryId;
-      }),
+      bindings.map(prop("dictionaryId")),
     ),
     entryIds: _uniqueDefined(
-      bindings.map((binding) => {
-        return binding.entryId;
-      }),
+      bindings.map(prop("entryId")),
     ),
     codeListIds: _uniqueDefined(
-      bindings.map((binding) => {
-        return binding.codeListId;
-      }),
+      bindings.map(prop("codeListId")),
     ),
   };
 }

@@ -119,12 +119,8 @@ function _distanceToSegment({
 
 test("the actual vehicle follows authored edges and never occupies the closed interior", () => {
   fixtures.forEach(({ input }) => {
-    const blocked = input.routes.find(({ role }) => {
-      return role === "blocked";
-    })!.points;
-    const detour = input.routes.find(({ role }) => {
-      return role === "detour";
-    })!.points;
+    const blocked = input.routes.find(propEq("role", "blocked"))!.points;
+    const detour = input.routes.find(propEq("role", "detour"))!.points;
     const start = blocked[input.obstruction.segmentIndex];
     const end = blocked[input.obstruction.segmentIndex + 1];
     Array.from({ length: 180 }, (_, index) => {

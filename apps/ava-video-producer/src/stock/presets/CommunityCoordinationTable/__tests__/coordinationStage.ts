@@ -11,6 +11,7 @@ import {
   fixtures,
 } from "../CommunityCoordinationTable.fixtures";
 import { inputSchema, type Input } from "../CommunityCoordinationTable.schema";
+import { propEq } from "@avandar/utils";
 
 type Place = Input["places"][number];
 
@@ -170,9 +171,7 @@ export const COORDINATION_INPUTS: ReadonlyArray<{ id: string; input: Input }> =
 
 /** Finds one of the inputs above by name. */
 export function getCoordinationInput(name: string): Input {
-  const entry = COORDINATION_INPUTS.find(({ id }) => {
-    return id === name;
-  });
+  const entry = COORDINATION_INPUTS.find(propEq("id", name));
   if (!entry) {
     throw new Error(`No coordination input named ${name}`);
   }

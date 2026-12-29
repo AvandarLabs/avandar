@@ -29,6 +29,7 @@ import { summarizePdfAssistRun } from "./summarizePdfAssistRun";
 import type { PdfAssistCase } from "./pdfAssistCases";
 import type { PdfAssistSetup } from "./pdfAssistSetups";
 import type { PdfAssistResult } from "./summarizePdfAssistRun";
+import { valNotEq } from "@avandar/utils";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 
@@ -70,9 +71,7 @@ async function _runCase({
 
 function _parseOptions() {
   const { values } = parseArgs({
-    args: process.argv.slice(2).filter((arg) => {
-      return arg !== "--";
-    }),
+    args: process.argv.slice(2).filter(valNotEq("--")),
     options: {
       setup: { type: "string", default: "chat-route" },
       model: { type: "string", default: "anthropic/claude-haiku-5.5" },

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExportPdfInput } from "@/views/GisApp/export/composeExportPdf/composeExportPdf";
 import type { ExportFeatureTable } from "@/views/GisApp/export/composeExportPdf/drawExportFeatureTable/drawExportFeatureTable";
 import type { ExportLegendEntry } from "@/views/GisApp/export/composeExportPdf/drawExportLegend/drawExportLegend";
+import { valEq } from "@avandar/utils";
 
 const { fakeDocument, jsPDFMock } = vi.hoisted(() => {
   const document = {
@@ -302,9 +303,7 @@ describe("composeExportPdf", () => {
       _options({ legendEntryCount: 60, featureRowCount: 100 }),
     );
     const pageCount = fakeDocument.addPage.mock.calls.length + 1;
-    const disclaimerCount = _writtenText().filter((line) => {
-      return line === "Boundaries are not authoritative.";
-    }).length;
+    const disclaimerCount = _writtenText().filter(valEq("Boundaries are not authoritative.")).length;
 
     expect(pageCount).toBeGreaterThan(3);
     expect(disclaimerCount).toBe(pageCount);

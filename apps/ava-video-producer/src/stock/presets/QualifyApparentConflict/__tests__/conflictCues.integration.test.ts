@@ -1,7 +1,7 @@
 /** Nothing before its cue, one of each label, and the theme's own sizes. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   draw,
@@ -65,9 +65,7 @@ themeNames.forEach((themeName) => {
       getQuarterFrames({ from: 12, to: 150 }).forEach((frame) => {
         const labels = getWords(
           readFrame({ frame, input: DEFAULT, themeName }),
-        ).map(({ label }) => {
-          return label;
-        });
+        ).map(prop("label"));
         assert.equal(new Set(labels).size, labels.length, `f${frame}`);
       });
     });

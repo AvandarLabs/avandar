@@ -9,6 +9,7 @@ import type { Edges } from "./bracketBoxHelpers";
 import type { CaseLink } from "./getCaseLinksFromInput";
 import type { ClusterChart } from "./getChartFromInput";
 import type { PinPlace } from "./pinPlaceHelpers";
+import { prop } from "@avandar/utils";
 
 /** Where everything stands. None of it moves. */
 export type ClusterScene = {
@@ -29,9 +30,7 @@ export function makeClusterSceneFromInput(
   const pins = getPinPlacesFromInput(input);
   const links = getCaseLinksFromInput(input);
   const heldIndexes = new Set(
-    links.map(({ index }) => {
-      return index;
-    }),
+    links.map(prop("index")),
   );
   const bracket = getBracketBox({
     held: pins.flatMap(({ place, pin }, index) => {

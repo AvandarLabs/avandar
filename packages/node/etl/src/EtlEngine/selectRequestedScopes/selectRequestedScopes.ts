@@ -1,6 +1,7 @@
 import { EtlRunOptionsError } from "@etl/EtlEngine/EtlRunOptionsError";
 import type { EtlScope } from "@etl/EtlEngine/EtlEngine.types";
 import type { ResolvedDrive } from "@etl/EtlEngine/resolveDriveScopes/resolveDriveScopes";
+import { prop } from "@avandar/utils";
 
 function _listDeclaredKeys<TDrive, TScope extends EtlScope>(
   resolvedDrives: ReadonlyArray<ResolvedDrive<TDrive, TScope>>,
@@ -8,9 +9,7 @@ function _listDeclaredKeys<TDrive, TScope extends EtlScope>(
   return new Set(
     resolvedDrives.flatMap((resolved) => {
       return resolved.isResolved
-        ? resolved.scopes.map((scope) => {
-            return scope.key;
-          })
+        ? resolved.scopes.map(prop("key"))
         : [];
     }),
   );

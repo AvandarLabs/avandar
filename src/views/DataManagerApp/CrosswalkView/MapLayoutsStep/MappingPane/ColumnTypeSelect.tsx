@@ -3,6 +3,7 @@ import { Select } from "@mantine/core";
 import { avaDataTypeLabel } from "$/copy/avaDataTypeLabel";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { ReactNode } from "react";
+import { valEq } from "@avandar/utils";
 
 type Props = {
   value: AvaDataType.T;
@@ -25,9 +26,7 @@ export function ColumnTypeSelect({
         return { value: dataType, label: avaDataTypeLabel(dataType) };
       })}
       onChange={(selected) => {
-        const dataType = AvaDataType.Types.find((candidate) => {
-          return candidate === selected;
-        });
+        const dataType = AvaDataType.Types.find(valEq(selected));
         if (dataType) {
           onChange(dataType);
         }

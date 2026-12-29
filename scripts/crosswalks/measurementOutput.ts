@@ -1,3 +1,5 @@
+import { valNotEq } from "@avandar/utils";
+
 /**
  * Terminal output for the crosswalk measurement scripts: progress,
  * results, and errors go to stderr, so stdout holds only a script's
@@ -69,9 +71,7 @@ export const MeasurementOutput = {
 export function shouldRunScript(
   options: Readonly<{ script: string; argv: readonly string[]; help: string }>,
 ): boolean {
-  const args = options.argv.filter((arg) => {
-    return arg !== "--";
-  });
+  const args = options.argv.filter(valNotEq("--"));
   if (args.includes("-h") || args.includes("--help")) {
     process.stdout.write(`${options.help}\n`);
     return false;

@@ -1,7 +1,7 @@
 /** What the titles, the address and the brief say, and when. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { propEq, prop, propNotEq } from "@avandar/utils";
 import {
   isInside,
   isOverlapping,
@@ -24,9 +24,7 @@ type Case = { name: InputName; themeName: string };
 function _getOpacity({ lines }: Readonly<DrawnText>): number {
   return Math.max(
     0,
-    ...lines.map(({ opacity }) => {
-      return opacity;
-    }),
+    ...lines.map(prop("opacity")),
   );
 }
 
@@ -67,9 +65,7 @@ function _assertSays({
   const { copy, brief } = INPUTS[name];
   const expected = [
     ...(hasBrief
-      ? brief.map(({ line }) => {
-          return line;
-        })
+      ? brief.map(prop("line"))
       : []),
     ...(hasAddress ? _getAddress(name) : []),
     copy[title],
@@ -80,9 +76,7 @@ function _assertSays({
   );
   assert.deepEqual(
     words
-      .map(({ label }) => {
-        return label;
-      })
+      .map(prop("label"))
       .sort(),
     expected.sort(),
     `${name} f${at}`,
@@ -259,9 +253,7 @@ testUnderEveryTheme(
     assert.ok(all.some(propEq("label", reference)));
     assert.deepEqual(
       read(false),
-      all.filter(({ label }) => {
-        return label !== reference;
-      }),
+      all.filter(propNotEq("label", reference)),
     );
   },
 );

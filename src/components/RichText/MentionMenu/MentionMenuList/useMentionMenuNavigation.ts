@@ -17,6 +17,7 @@ import type {
   MentionMenuSelection,
 } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuList";
 import type { Ref } from "react";
+import { propEq, prop } from "@avandar/utils";
 
 type KeyDownContext = {
   items: readonly MentionMenuItem[];
@@ -51,9 +52,7 @@ function _getHighlightedIndex({
   items: readonly MentionMenuItem[];
   highlightedId: string | undefined;
 }): number {
-  const index = items.findIndex((item) => {
-    return item.id === highlightedId;
-  });
+  const index = items.findIndex(propEq("id", highlightedId));
   return index === -1 ? 0 : index;
 }
 
@@ -173,9 +172,7 @@ function useHighlightedItem(items: readonly MentionMenuItem[]) {
     setHighlightedId(itemId);
   }, []);
   const firstItemId = items[0]?.id;
-  const isHighlightedIdShown = items.some((item) => {
-    return item.id === highlightedId;
-  });
+  const isHighlightedIdShown = items.some(propEq("id", highlightedId));
   useEffect(() => {
     if (firstItemId !== undefined && !isHighlightedIdShown) {
       highlightId(firstItemId);
@@ -197,9 +194,7 @@ function useVisibleGroups(
     });
   }, [groups, searchFailed]);
   const items = useMemo(() => {
-    return visibleGroups.flatMap((group) => {
-      return group.items;
-    });
+    return visibleGroups.flatMap(prop("items"));
   }, [visibleGroups]);
   return { visibleGroups, items };
 }
@@ -266,9 +261,7 @@ export function useMentionMenuNavigation(
     };
   }, [command, items, highlightId, highlightedIdRef]);
   const chooseItemById = (itemId: string): void => {
-    const chosenItem = items.find((item) => {
-      return item.id === itemId;
-    });
+    const chosenItem = items.find(propEq("id", itemId));
     if (chosenItem) {
       command(_buildSelection({ item: chosenItem, display: "link" }));
     }

@@ -17,6 +17,7 @@ import {
   VISIBLE_OPACITY,
 } from "./pocketStage";
 import type { InputName } from "./pocketStage";
+import { propEq, prop } from "@avandar/utils";
 
 /** The opacity a named group is painted with, 0 without paint. */
 function _getGroupOpacity({
@@ -178,9 +179,7 @@ testUnderEveryTheme(
         const frameRead = readFrame({ frame, input, themeName });
         const { ink, texts } = frameRead;
         const card = getInkWithData({ ink, name: "data-internal-response" });
-        const border = card.filter(({ color }) => {
-          return color === "#51a7ff";
-        });
+        const border = card.filter(propEq("color", "#51a7ff"));
         return { ...frameRead, border: getUnion(border), texts };
       };
       [60, 83, 84].forEach((frame) => {
@@ -201,9 +200,7 @@ testUnderEveryTheme(
       const whole = heights.at(-1)!;
       assert.ok(whole >= 142 && whole <= 147, `${name}: ${whole}`);
       const settled = read(103);
-      const labels = settled.texts.map(({ label }) => {
-        return label;
-      });
+      const labels = settled.texts.map(prop("label"));
       _getAnswer(name).forEach((word) => {
         assert.ok(labels.includes(word), `${name}: ${word}`);
       });

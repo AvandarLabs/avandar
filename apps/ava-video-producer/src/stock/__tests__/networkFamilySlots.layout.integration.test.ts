@@ -13,6 +13,7 @@ import { getNetworkFamilySource } from "./networkFamilySlots.fixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
 import type { StockTextRectangle } from "../contracts/stockTextLayout/stockTextLayout.types";
+import { propEq, prop } from "@avandar/utils";
 
 test("a generic fitted primitive annotates only an explicitly supplied slot identity", () => {
   const markup = renderToStaticMarkup(
@@ -94,9 +95,7 @@ test("Orbital System paints the measured baseline at each authored orbital pose"
 
 test("the JetBrains route summary reports its own card once and paints both arrow lines", () => {
   const preset = "node-traversal";
-  const dense = stockContracts[preset].fixtures.find(({ id }) => {
-    return id === "dense";
-  });
+  const dense = stockContracts[preset].fixtures.find(propEq("id", "dense"));
   assert.ok(dense);
   const request = {
     preset,
@@ -137,9 +136,7 @@ test("the JetBrains route summary reports its own card once and paints both arro
     "MMMMMMM4 → MMMMMMM5 → MMMMMMM6",
   ];
   assert.deepEqual(
-    measured.layout.lines.map(({ text }) => {
-      return text;
-    }),
+    measured.layout.lines.map(prop("text")),
     lines,
   );
   const markup = _draw({ request, source, frame: 120 });
@@ -161,9 +158,7 @@ test("the JetBrains route summary reports its own card once and paints both arro
   const settled = settledReport.layouts["header.route"];
   assert.ok(settled?.profile === "generic");
   assert.deepEqual(
-    settled.layout.lines.map(({ text }) => {
-      return text;
-    }),
+    settled.layout.lines.map(prop("text")),
     lines,
   );
   const settledMarkup = _draw({ request, source, frame: 150 });

@@ -6,6 +6,7 @@ import { DeviceFoot } from "./DeviceFoot";
 import { MaterialBoundaryShared } from "./MaterialBoundaryShared";
 import type { MaterialBoard, Point } from "../materialBoardHelpers";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   frame: number;
@@ -29,12 +30,8 @@ export function OutputShell({
   ...line
 }: Readonly<Props>): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const columns = parts.map(({ x }) => {
-    return x;
-  });
-  const rows = parts.map(({ y }) => {
-    return y;
-  });
+  const columns = parts.map(prop("x"));
+  const rows = parts.map(prop("y"));
   const left = Math.min(...columns) - MARGIN;
   const right = Math.max(...columns) + part.width + MARGIN;
   const top = Math.min(...rows) - MARGIN;

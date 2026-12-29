@@ -7,6 +7,7 @@ import {
   MEASUREMENT_LAYOUTS,
   toDatasetColumnInputs,
 } from "./crosswalkMeasurementPlan";
+import { prop } from "@avandar/utils";
 
 function _counter(): () => string {
   let count = 0;
@@ -31,9 +32,7 @@ describe("crosswalkMeasurementPlan", () => {
     expect(datasets[0]?.name).toBe("Crosswalk measurement kings 01");
     expect(
       new Set(
-        datasets.map((dataset) => {
-          return dataset.id;
-        }),
+        datasets.map(prop("id")),
       ).size,
     ).toBe(100);
   });
@@ -77,22 +76,16 @@ describe("crosswalkMeasurementPlan", () => {
     expect(referenceLayouts).toHaveLength(1);
     expect(
       new Set(
-        params.p_layouts.map((layout) => {
-          return layout.signature;
-        }),
+        params.p_layouts.map(prop("signature")),
       ).size,
     ).toBe(3);
     expect(params.p_mappings).toHaveLength(3 * params.p_columns.length);
     expect(params.p_datasets).toHaveLength(100);
     const layoutIds = new Set(
-      params.p_layouts.map((layout) => {
-        return layout.id;
-      }),
+      params.p_layouts.map(prop("id")),
     );
     const columnIds = new Set(
-      params.p_columns.map((column) => {
-        return column.id;
-      }),
+      params.p_columns.map(prop("id")),
     );
     params.p_mappings.forEach((mapping) => {
       expect(layoutIds.has(mapping.layout_id)).toBe(true);
@@ -115,9 +108,7 @@ describe("crosswalkMeasurementPlan", () => {
       .filter((mapping) => {
         return mapping.layout_id === queens.id;
       })
-      .map((mapping) => {
-        return mapping.fill;
-      });
+      .map(prop("fill"));
 
     expect(fills).toEqual(
       expect.arrayContaining([

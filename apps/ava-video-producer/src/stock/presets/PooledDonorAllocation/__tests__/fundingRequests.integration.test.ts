@@ -16,6 +16,7 @@ import {
 } from "./fundingStage";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { Input } from "../PooledDonorAllocation.schema";
+import { propEq, prop } from "@avandar/utils";
 
 /** The farthest a word may be from the tag it belongs to. */
 const NEAR = 24;
@@ -28,9 +29,7 @@ function _getBoxes({
   words,
 }: Readonly<{ drawn: FundingFrame; words: string }>): Box[] {
   return drawn.texts
-    .filter(({ label }) => {
-      return label === words;
-    })
+    .filter(propEq("label", words))
     .map(getLetterBoxFromDrawnText)
     .sort((first, second) => {
       return first.left - second.left;
@@ -127,9 +126,7 @@ BUILT_IN_THEMES.forEach((themeName) => {
 
 /** The area of a closed outline. Its sign tells which way around it runs. */
 function _getSignedArea(outline: string): number {
-  const points = getSegmentsFromPath(outline).flatMap(({ points: ends }) => {
-    return ends;
-  });
+  const points = getSegmentsFromPath(outline).flatMap(prop("points"));
   return points.reduce((area, { x, y }, index) => {
     const after = points[(index + 1) % points.length];
     return area + x * after.y - after.x * y;

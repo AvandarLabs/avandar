@@ -9,6 +9,7 @@ import {
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { SETBACK_INPUTS, setbackStage } from "./setbackStage";
 import type { Input } from "../ParcelSetbackInset.schema";
+import { prop, propEq, valEq } from "@avandar/utils";
 
 type Shot = { input?: Input; frame: number; themeName?: string };
 type Named = Shot & { name: string };
@@ -34,9 +35,7 @@ function _getInk({ name, ...shot }: Readonly<Named>): Ink[] {
 }
 
 function _getLabels(shot: Readonly<Shot>): string[] {
-  return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return getWordsFromMarkup(_draw(shot)).map(prop("label"));
 }
 
 function _getSizes(shot: Readonly<Shot>): string[] {
@@ -216,13 +215,9 @@ test("each plot gets its answer in its own row and turn", () => {
   });
   const words = getWordsFromMarkup(_draw({ frame: 102 }));
   ["Plot A", "Plot B"].forEach((plot, index) => {
-    const name = words.find(({ label }) => {
-      return label === plot;
-    })!;
+    const name = words.find(propEq("label", plot))!;
     const [before, after] = ["35 × 60", "27 × 52"].map((size) => {
-      return words.filter(({ label }) => {
-        return label === size;
-      })[index];
+      return words.filter(propEq("label", size))[index];
     });
     assert.ok(Math.abs(before.top - after.top) < 1, plot);
     assert.ok(before.top > name.top && before.top - name.top < 40, plot);
@@ -278,16 +273,12 @@ test("a plot without anything left keeps its outline, is hatched in full and say
   assert.ok(!_getLabels({ input, frame: 75.75 }).includes(EMPTY));
   const words = getWordsFromMarkup(_draw({ input, frame: 76 }));
   const [empty, rest, plotB] = [EMPTY, "0 × 52", "Plot B"].map((text) => {
-    return words.find(({ label }) => {
-      return label === text;
-    })!;
+    return words.find(propEq("label", text))!;
   });
   assert.ok(empty.top >= rest.bottom && empty.bottom < plotB.top);
   const labels = _getLabels({ input, frame: 165 });
   assert.equal(
-    labels.filter((label) => {
-      return label === EMPTY;
-    }).length,
+    labels.filter(valEq(EMPTY)).length,
     1,
   );
 });

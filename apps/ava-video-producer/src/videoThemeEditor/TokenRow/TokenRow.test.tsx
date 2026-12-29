@@ -9,6 +9,7 @@ import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResoluti
 import { EMPTY_THEME_DRAFT } from "../ThemeDrafts/ThemeDrafts";
 import { TokenEditorContext } from "../TokenEditorContext";
 import { TokenRows } from "../TokenRows/TokenRows";
+import { propEq } from "@avandar/utils";
 
 registerHooks({
   load(url, context, nextLoad) {
@@ -40,9 +41,7 @@ test("catalog failure highlights its token row and names its example", async () 
     merged: resolved.merged,
     theme: resolved.theme,
   });
-  const row = rows.find((entry) => {
-    return entry.path === "text.graphic.label";
-  });
+  const row = rows.find(propEq("path", "text.graphic.label"));
   assert.ok(row);
   const issue = {
     item: "decision-fork",

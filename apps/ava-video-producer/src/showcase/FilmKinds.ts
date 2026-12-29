@@ -1,3 +1,5 @@
+import { valEq } from "@avandar/utils";
+
 const VALUES = [
   "stock",
   "storyboard",
@@ -13,8 +15,6 @@ export const FilmKinds = {
   values: VALUES,
   /** Whether a value names a supported live film family. */
   isValid: (value: unknown): value is FilmKind => {
-    return VALUES.some((kind) => {
-      return kind === value;
-    });
+    return VALUES.some(valEq(value));
   },
 };

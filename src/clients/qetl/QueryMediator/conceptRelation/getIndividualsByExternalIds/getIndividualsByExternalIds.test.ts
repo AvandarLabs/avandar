@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getIndividualsByExternalIds } from "@/clients/qetl/QueryMediator/conceptRelation/getIndividualsByExternalIds/getIndividualsByExternalIds";
 import type { Concept } from "$/models/ontology/Concept/Concept";
+import { prop } from "@avandar/utils";
 
 const CONCEPT_ID = "cccccccc-3333-4333-8333-cccccccccccc" as Concept.Id;
 
@@ -95,9 +96,7 @@ describe("getIndividualsByExternalIds", () => {
     });
 
     expect(
-      records.map((record) => {
-        return record.externalId;
-      }),
+      records.map(prop("externalId")),
     ).toEqual(["p1", '5" pipe']);
   });
 

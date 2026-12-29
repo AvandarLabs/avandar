@@ -1,6 +1,7 @@
 import { COVID_QUESTIONS } from "./covid/covidQuestions";
 import { FIT_REGRESSION_QUESTIONS } from "./covid/fitRegressionQuestions";
 import type { EvalQuestion } from "./EvalQuestion";
+import { valNotEq } from "@avandar/utils";
 
 /** `--questions R` runs the fitRegression questions, outside the default 45. */
 const FIT_REGRESSION_SELECTOR = "R";
@@ -27,9 +28,7 @@ export function selectEvalQuestions(ids: string): readonly EvalQuestion[] {
   }
   const tokens = ids.split(",");
   const wanted = new Set(
-    tokens.filter((token) => {
-      return token !== FIT_REGRESSION_SELECTOR;
-    }),
+    tokens.filter(valNotEq(FIT_REGRESSION_SELECTOR)),
   );
   const covidQuestions = COVID_QUESTIONS.filter((question) => {
     return (

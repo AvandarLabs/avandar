@@ -6,6 +6,7 @@ import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/list
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { KERNEL_INPUT_NAMES, KERNEL_INPUTS, kernelStage } from "./kernelStage";
 import type { Input } from "../KernelDensitySpread.schema";
+import { prop, valEq } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = kernelStage;
 type Shot = { input?: Input; frame: number; themeName?: string };
@@ -29,9 +30,7 @@ function _listTags({
 }
 
 function _listLabels(shot: Readonly<Shot>): string[] {
-  return listWordOpacities(_draw(shot)).map(({ label }) => {
-    return label;
-  });
+  return listWordOpacities(_draw(shot)).map(prop("label"));
 }
 
 function _listIntensities(shot: Readonly<Shot>): number[] {
@@ -85,9 +84,7 @@ test("all points have added their part by f61, and nothing changes until f85", (
       });
       const early = _listIntensities({ input, frame: 34.75, themeName });
       assert.ok(
-        early.every((value) => {
-          return value === 0;
-        }),
+        early.every(valEq(0)),
         `${name} ${themeName}`,
       );
     });

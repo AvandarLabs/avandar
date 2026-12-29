@@ -6,6 +6,7 @@ import type {
   ProposedFitFixEvaluation,
   ProposedFixCandidate,
 } from "./proposedFitFixes.types";
+import { prop } from "@avandar/utils";
 
 const DEFAULT_MAX_FIXES = 3;
 
@@ -123,9 +124,7 @@ function _filterAndRankCandidates(
       return first.priority - second.priority;
     })
     .slice(0, maxFixes)
-    .map((entry) => {
-      return entry.fix;
-    });
+    .map(prop("fix"));
 }
 
 /**

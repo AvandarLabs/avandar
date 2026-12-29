@@ -6,14 +6,13 @@ import { COVID_DATASETS } from "./covidWorkspace";
 import type { GradeContext } from "../EvalQuestion";
 import type { TruthRowSpec } from "../grading/ResultChecks";
 import type { Verdict } from "../grading/ResultMatchers";
+import { propEq } from "@avandar/utils";
 
 const ALIASES = SqlTableAlias.fromDatasets(COVID_DATASETS);
 
 /** The table alias the app gives a COVID dataset, by its file name. */
 export function aliasOf(fileName: string): string {
-  const dataset = COVID_DATASETS.find((candidate) => {
-    return candidate.fileName === fileName;
-  });
+  const dataset = COVID_DATASETS.find(propEq("fileName", fileName));
   const alias = ALIASES.find((candidate) => {
     return candidate.name === dataset?.name;
   });
@@ -30,9 +29,7 @@ export const US_CASES = aliasOf("long-us-confirmed-cases.csv");
 
 /** The COVID dataset with this file name, as the page context names it. */
 export function datasetOf(fileName: string): { id: string; name: string } {
-  const dataset = COVID_DATASETS.find((candidate) => {
-    return candidate.fileName === fileName;
-  });
+  const dataset = COVID_DATASETS.find(propEq("fileName", fileName));
   if (!dataset) {
     throw new Error(`No COVID dataset named ${fileName}`);
   }

@@ -15,6 +15,7 @@ import {
   renderBarRace,
 } from "./barRaceMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { prop } from "@avandar/utils";
 
 const CLIP_END = 180;
 const READING_HOLD = 12;
@@ -195,9 +196,7 @@ function _assertCalloutsAreClear({
 
 /** The column of text stays free of bars and of the lines that lead to it. */
 function _assertInkStopsBeforeCallouts(root: Element): void {
-  const barEnds = getBarInk(root).map(({ right }) => {
-    return right;
-  });
+  const barEnds = getBarInk(root).map(prop("right"));
   const lineEnds = [...root.querySelectorAll("[data-bar-leader]")].flatMap(
     (_, index) => {
       return getLeaderPieces({ root, index }).flatMap(({ points, width }) => {
@@ -239,9 +238,7 @@ THEMES.forEach((extreme) => {
         .sort((first, second) => {
           return first.to - second.to;
         })
-        .map(({ label }) => {
-          return label;
-        });
+        .map(prop("label"));
       const frames =
         extreme.name === "classic"
           ? CALLOUT_FRAMES.classic

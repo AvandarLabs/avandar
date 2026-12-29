@@ -6,6 +6,7 @@ import type {
   RelationColumnRow,
   StoredListingRow,
 } from "@etl/stores/EtlStores.types";
+import { prop } from "@avandar/utils";
 
 const DRIVE = "https://data.cityofnewyork.us";
 
@@ -81,9 +82,7 @@ function _entry(options: {
 }
 
 function _columnNames(columns: readonly RelationColumnRow[] | undefined) {
-  return columns?.map((column) => {
-    return column.column_name;
-  });
+  return columns?.map(prop("column_name"));
 }
 
 function _findStoredRow(options: {
@@ -125,9 +124,7 @@ describe("createInMemoryListingsStore", () => {
     ]);
 
     expect(
-      matches.map((row) => {
-        return row.id;
-      }),
+      matches.map(prop("id")),
     ).toEqual(["b"]);
   });
 

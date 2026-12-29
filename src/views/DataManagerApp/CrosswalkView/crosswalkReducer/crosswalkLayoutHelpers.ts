@@ -5,6 +5,7 @@ import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictiona
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { CrosswalkContext } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
+import { prop } from "@avandar/utils";
 
 /** One layout's mappings, by column id. */
 export type LayoutMappings = Readonly<Record<string, CrosswalkDraft.Mapping>>;
@@ -24,9 +25,7 @@ export function getRefreshedStatus(
     return layout.status;
   }
   return CrosswalkLayout.getStatusAfterFill({
-    columnIds: draft.columns.map((column) => {
-      return column.id;
-    }),
+    columnIds: draft.columns.map(prop("id")),
     filledColumnIds: new Set(Object.keys(draft.mappings[layout.id] ?? {})),
   });
 }

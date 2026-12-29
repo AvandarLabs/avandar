@@ -19,6 +19,7 @@ import {
 } from "./materialStage";
 import type { Input } from "../ComponentMaterialReturn.schema";
 import type { Shot } from "./materialStage";
+import { propEq, prop, valLt } from "@avandar/utils";
 
 const { timingThemes } = materialStage;
 const {
@@ -37,9 +38,7 @@ function _getTextOpacity({
   ...shot
 }: Readonly<Shot & Readonly<{ text: string }>>): number {
   const drawn = getDrawnStockPaintFromMarkup(drawMaterial(shot)).texts.find(
-    ({ label }) => {
-      return label === text;
-    },
+    propEq("label", text),
   );
   return drawn ? (drawn.lines[0].opacity ?? 1) : 0;
 }
@@ -55,9 +54,7 @@ function _getMarkOpacity({
   });
   return Math.max(
     0,
-    ...ink.map(({ opacity }) => {
-      return opacity;
-    }),
+    ...ink.map(prop("opacity")),
   );
 }
 
@@ -197,9 +194,7 @@ test("no zone counts a part before that part lies in it", () => {
     Array.from({ length: 320 }, (_, index) => {
       return 30 + index / 4;
     })
-      .filter((frame) => {
-        return frame < 109;
-      })
+      .filter(valLt(109))
       .forEach((frame) => {
         const markup = drawMaterial({ frame, input });
         const counted = ["assembled", "recycle", "residue"].reduce(
@@ -328,12 +323,8 @@ test("the shell is drawn around the parts, for both kinds of device", () => {
         ...input.replacementInputs,
       ];
       assert.deepEqual(
-        inside.map(({ id }) => {
-          return id;
-        }),
-        assembled.map(({ id }) => {
-          return id;
-        }),
+        inside.map(prop("id")),
+        assembled.map(prop("id")),
       );
       const { left, right, top } = getUnion(inside)!;
       [left - shell.left, shell.right - right, top - shell.top].forEach(

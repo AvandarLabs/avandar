@@ -1,5 +1,6 @@
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
 import type { DataCatalogListingRead } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing.types";
+import { valNotEq } from "@avandar/utils";
 
 /**
  * How recently a listing must have been updated. The windows are cumulative:
@@ -117,9 +118,7 @@ export function removeCatalogFilterValue(
 ): CatalogListingFilters {
   return settleCatalogListingFilters({
     ...filters,
-    [key]: filters[key].filter((chosenValue) => {
-      return chosenValue !== value;
-    }),
+    [key]: filters[key].filter(valNotEq(value)),
   });
 }
 

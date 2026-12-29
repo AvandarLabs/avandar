@@ -1,3 +1,5 @@
+import { valEq } from "@avandar/utils";
+
 const VALUES = ["none", "viewer", "editor", "admin"] as const;
 /** The effective permission role, including the absence of grants. */
 export type PermissionRole = (typeof VALUES)[number];
@@ -15,8 +17,6 @@ export const PermissionRoles = {
   rank: RANK,
   /** Whether a value names an effective permission role. */
   isValid: (value: unknown): value is PermissionRole => {
-    return VALUES.some((role) => {
-      return role === value;
-    });
+    return VALUES.some(valEq(value));
   },
 };

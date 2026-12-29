@@ -25,6 +25,7 @@ import {
   totalsStage,
 } from "./catchmentStage";
 import type { Input } from "../CatchmentUnionGaps.schema";
+import { propEq, prop } from "@avandar/utils";
 
 const { getTheme, paintThemes } = catchmentStage;
 const NAMES = Object.keys(CATCHMENT_INPUTS) as Array<
@@ -306,9 +307,7 @@ test("Classic keeps the type sizes of the graphic", () => {
 });
 
 test("the dense fixture is drawn whole and clear under both studio themes", () => {
-  const { input } = fixtures.find(({ id }) => {
-    return id === "dense";
-  })!;
+  const { input } = fixtures.find(propEq("id", "dense"))!;
   ["figtree-studio", "inter-studio"].forEach((themeName) => {
     const refused = getRefusedFieldsFromRequest({
       request: { preset: "catchment-union-gaps", schemaVersion: 1, input },
@@ -320,9 +319,7 @@ test("the dense fixture is drawn whole and clear under both studio themes", () =
       const where = `${themeName} f${frame}`;
       assert.deepEqual(_listClashes({ markup, themeName }), [], where);
       const labels = getWordsFromMarkup(getMarkupWithoutMask(markup)).map(
-        ({ label }) => {
-          return label;
-        },
+        prop("label"),
       );
       input.households.forEach(({ label }, index) => {
         assert.ok(labels.includes(label), `${where} ${label}`);

@@ -13,6 +13,7 @@ import {
   themeNames,
   type InputName,
 } from "./spliceStage";
+import { propNotEq } from "@avandar/utils";
 
 const MODULE_WIDTH = 140;
 const MODULE_HEIGHT = 110;
@@ -54,9 +55,7 @@ test("only the joint that will open is accented at f38", () => {
     });
     const early = readFrame({ name, frame: 22.75 }).ink;
     assert.ok(
-      early.every(({ color }) => {
-        return color !== ACCENT;
-      }),
+      early.every(propNotEq("color", ACCENT)),
       `${name}: early accent`,
     );
   });
@@ -91,9 +90,7 @@ themeNames.forEach((themeName) => {
             );
             assert.ok(joint[0].opacity > 0.99, `${place}: faded`);
             assert.ok(
-              joint.every(({ color }) => {
-                return color !== ACCENT;
-              }),
+              joint.every(propNotEq("color", ACCENT)),
               `${place}: accented`,
             );
           });

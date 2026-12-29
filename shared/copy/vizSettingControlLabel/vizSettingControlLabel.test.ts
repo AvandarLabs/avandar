@@ -10,6 +10,7 @@ import {
   AvaVizConfigs,
   VizTypes,
 } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs.ts";
+import { prop } from "@avandar/utils";
 
 function collectRegistryLabels(): string[] {
   return VizTypes.flatMap((vizType) => {
@@ -19,9 +20,7 @@ function collectRegistryLabels(): string[] {
         const control = descriptor.control;
         const optionLabels =
           "options" in control
-            ? control.options.map((option) => {
-                return option.label;
-              })
+            ? control.options.map(prop("label"))
             : [];
         return [descriptor.label, ...optionLabels];
       },

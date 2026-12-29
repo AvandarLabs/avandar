@@ -10,6 +10,7 @@ import { DEFAULT_INPUT, FIXTURES } from "../EntitySpineAssembly.fixtures";
 import { inputSchema } from "../EntitySpineAssembly.schema";
 import type { Word } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import type { Input } from "../EntitySpineAssembly.schema";
+import { propGt } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const spineStage = makeCardStage<Input>({
@@ -113,9 +114,7 @@ export function getSpineInk({
   const markup = drawSpine(shot);
   const ink =
     INK.get(markup) ??
-    getPaintedInkFromMarkup(markup).filter(({ opacity }) => {
-      return opacity > 0;
-    });
+    getPaintedInkFromMarkup(markup).filter(propGt("opacity", 0));
   INK.set(markup, ink);
   return ink.filter(({ data }) => {
     return value === undefined

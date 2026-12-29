@@ -1,4 +1,4 @@
-import { prop, propEq } from "@avandar/utils";
+import { prop, propEq, valGt } from "@avandar/utils";
 import { CREDIT, ENVELOPE, POOL } from "../fundingStage.constants";
 import { getAllocationIdentitiesFromInput } from "../getAllocationIdentitiesFromInput";
 import { getEnvelopesFromInput } from "./getEnvelopesFromInput";
@@ -51,9 +51,7 @@ function _getNumCrossings(groups: readonly Group[]): number {
     return members.map(prop("donorIndex"));
   });
   return donors.reduce((sum, donor, index) => {
-    const numAhead = donors.slice(0, index).filter((other) => {
-      return other > donor;
-    }).length;
+    const numAhead = donors.slice(0, index).filter(valGt(donor)).length;
     return sum + numAhead;
   }, 0);
 }

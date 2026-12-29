@@ -11,6 +11,7 @@ import { useCaseTypeDraftEditor } from "./useCaseTypeDraftEditor/useCaseTypeDraf
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ChatProposedCaseType } from "$/types/chat.types";
 import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
+import { prop, propEq } from "@avandar/utils";
 
 function _makeNamesById(
   records: ReadonlyArray<{ id: string; name: string }> | undefined,
@@ -28,9 +29,7 @@ function _makeDateColumnOptionsByDatasetId(
 ): Readonly<Record<string, DateColumnOption[]>> {
   const datasetIds = [
     ...new Set(
-      (columns ?? []).map((column) => {
-        return column.datasetId;
-      }),
+      (columns ?? []).map(prop("datasetId")),
     ),
   ];
   return Object.fromEntries(
@@ -38,9 +37,7 @@ function _makeDateColumnOptionsByDatasetId(
       return [
         datasetId,
         makeDateColumnOptions(
-          (columns ?? []).filter((column) => {
-            return column.datasetId === datasetId;
-          }),
+          (columns ?? []).filter(propEq("datasetId", datasetId)),
         ),
       ];
     }),
@@ -59,9 +56,7 @@ function useDraftCatalog() {
   const [datasetsWithColumns] = DatasetClient.useGetAllDatasetsWithColumns();
   return useMemo(() => {
     const datasets = datasetsWithColumns ?? [];
-    const columns = datasets.flatMap((dataset) => {
-      return dataset.columns;
-    });
+    const columns = datasets.flatMap(prop("columns"));
     return {
       datasets: datasets.map((dataset) => {
         return { id: dataset.id, name: dataset.name };

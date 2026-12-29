@@ -6,6 +6,7 @@ import { CodeListNavItem } from "@/views/DataManagerApp/DataDictionaryView/Dicti
 import css from "@/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/DictionaryCodeListsTab.module.css";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   draft: DataDictionary.Draft;
@@ -25,9 +26,7 @@ export function CodeListNav({
 }: Readonly<Props>): ReactNode {
   const onAddCodeList = (): void => {
     const list = DataDictionary.makeNewCodeList(
-      draft.codeLists.map((current) => {
-        return current.name;
-      }),
+      draft.codeLists.map(prop("name")),
     );
     onDraftChange({ ...draft, codeLists: [...draft.codeLists, list] });
     onSelectCodeList(list.id);

@@ -14,6 +14,7 @@ import {
 import type { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
+import { prop } from "@avandar/utils";
 
 /** One single-value field over the typed dataset, and the type it reads. */
 type TypedField = Readonly<{
@@ -137,9 +138,7 @@ const TYPED_FIELDS: readonly TypedField[] = [
 ];
 
 const TYPED_COLUMNS: readonly ConceptAttributeColumn[] = TYPED_FIELDS.map(
-  (field) => {
-    return field.column;
-  },
+  prop("column"),
 );
 
 /** The typed view's DuckDB column types, by column name. */
@@ -265,9 +264,7 @@ describe("buildConceptViewSql value rule output types", () => {
     const rows = await _queryTypedView();
 
     expect(
-      rows.map((row) => {
-        return row.code_count;
-      }),
+      rows.map(prop("code_count")),
     ).toEqual(["2", "0", "0"]);
   });
 

@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, prop } from "@avandar/utils";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { IndividualId } from "$/models/ontology/Individual/Individual.types";
@@ -87,9 +87,7 @@ export function diffStagedIndividualsPage(options: {
     .filter((row) => {
       return existingByExternalId.has(row.external_id);
     })
-    .map((row) => {
-      return row.external_id;
-    });
+    .map(prop("external_id"));
 
   const rowsToWrite = stagedRows
     .map((row) => {

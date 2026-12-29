@@ -5,6 +5,7 @@ import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { StackRoom } from "../WordStack/wordStackHelpers";
 import type { ComponentProps, ReactNode } from "react";
+import { prop } from "@avandar/utils";
 
 type Props = {
   figure: Omit<ComponentProps<typeof Figure>, "middle">;
@@ -21,12 +22,8 @@ export function AccountRow({
   room,
 }: Readonly<Props>): ReactNode {
   const { width, fontSize } = words;
-  const texts = labels.map(({ text }) => {
-    return text;
-  });
-  const fits = labels.map(({ fit }) => {
-    return fit;
-  });
+  const texts = labels.map(prop("text"));
+  const fits = labels.map(prop("fit"));
   const { labels: places, middle } = useWordStack({
     ...{ texts, width, fontSize, room },
   });

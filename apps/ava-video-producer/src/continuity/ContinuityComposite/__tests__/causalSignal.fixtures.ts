@@ -13,6 +13,7 @@ import {
   makeHandoff,
   type Rect,
 } from "./focusHandoff.fixtures";
+import { prop, propEq } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 type Shown = Rect & Readonly<{ opacity: number }>;
@@ -119,9 +120,7 @@ function _listShownWords(picture: Element): string[] {
       const middle = { x: (left + right) / 2, y: (top + bottom) / 2 };
       return getDistance(middle, { x, y, width, height }) === 0;
     })
-    .map(({ label }) => {
-      return label;
-    });
+    .map(prop("label"));
 }
 
 function _readRect(element: Element): Shown {
@@ -155,12 +154,8 @@ function _readFrame({
   return {
     frame,
     drawn,
-    rows: pictures.find(({ preset }) => {
-      return preset === "rows";
-    }),
-    sum: pictures.find(({ preset }) => {
-      return preset === "sum";
-    }),
+    rows: pictures.find(propEq("preset", "rows")),
+    sum: pictures.find(propEq("preset", "sum")),
     line: _readLine(drawn.root),
     tile: tile && {
       ..._readRect(tile),
@@ -237,16 +232,12 @@ export function listLineBoxes({
   return [...pieces, ...(head.length ? [head] : [])].map((corners) => {
     const [left, right] = [Math.min, Math.max].map((pick) => {
       return pick(
-        ...corners.map(({ x }) => {
-          return x;
-        }),
+        ...corners.map(prop("x")),
       );
     });
     const [top, bottom] = [Math.min, Math.max].map((pick) => {
       return pick(
-        ...corners.map(({ y }) => {
-          return y;
-        }),
+        ...corners.map(prop("y")),
       );
     });
     return {

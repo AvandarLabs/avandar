@@ -9,6 +9,7 @@ import type {
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { ComboboxData } from "@mantine/core";
 import type { Dispatch, ReactNode } from "react";
+import { prop, propEq } from "@avandar/utils";
 
 /** The entry Select's value for "No code list". */
 const NO_ENTRY = "";
@@ -60,18 +61,14 @@ function useEntryOptions({
   const entries = _entriesToOffer({ context, currentEntryId });
   const dictionaryIds = [
     ...new Set(
-      entries.map((entry) => {
-        return entry.dictionaryId;
-      }),
+      entries.map(prop("dictionaryId")),
     ),
   ];
   const groups = dictionaryIds.map((dictionaryId) => {
     return {
       group: dictionaryNames.get(dictionaryId) ?? "",
       items: entries
-        .filter((entry) => {
-          return entry.dictionaryId === dictionaryId;
-        })
+        .filter(propEq("dictionaryId", dictionaryId))
         .map((entry) => {
           return { value: entry.entryId, label: entry.entryName };
         }),

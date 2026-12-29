@@ -15,6 +15,7 @@ import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictiona
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { CrosswalkState } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
+import { prop } from "@avandar/utils";
 
 /** A catalog dataset as the workspace's dataset list returns it. */
 export function toDatasetRecord(dataset: CrosswalkLayout.Dataset): Dataset.T {
@@ -54,9 +55,7 @@ function _layout({
   isReference: boolean;
   status: CrosswalkLayout.Status;
 }>): CrosswalkDraft.Layout {
-  const columnNames = (datasets[0]?.columns ?? []).map((column) => {
-    return column.name;
-  });
+  const columnNames = (datasets[0]?.columns ?? []).map(prop("name"));
   return {
     id,
     key: CrosswalkLayout.buildLayoutKey(columnNames),
@@ -64,9 +63,7 @@ function _layout({
     columnNames,
     isReference,
     status,
-    datasetIds: datasets.map((dataset) => {
-      return dataset.id;
-    }),
+    datasetIds: datasets.map(prop("id")),
   };
 }
 

@@ -10,6 +10,7 @@ import type {
   PathMark,
   RegionGeometry,
 } from "../pdfSniff.types";
+import { prop } from "@avandar/utils";
 
 const OCHA =
   "public/test-data/pdf/gate/ocha-sudan-cholera-update-2025-07-03.pdf";
@@ -83,9 +84,7 @@ describe("findBarFamily", () => {
     expect(family?.orientation).toBe("bar");
     expect(family?.baseline).toBe(10);
     expect(
-      family?.bars.map((bar) => {
-        return bar.freeEdge;
-      }),
+      family?.bars.map(prop("freeEdge")),
     ).toEqual([40, 70, 100]);
   });
 
@@ -103,9 +102,7 @@ describe("findBarFamily", () => {
     expect(family?.baseline).toBe(5);
     // Ordered along the category axis, which is x for a column chart.
     expect(
-      family?.bars.map((bar) => {
-        return bar.categoryCenter;
-      }),
+      family?.bars.map(prop("categoryCenter")),
     ).toEqual([15, 35, 55]);
   });
 

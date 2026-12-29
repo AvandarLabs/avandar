@@ -27,6 +27,7 @@ import type {
 } from "@etl/EtlEngine/EtlEngine.types";
 import type { RunExecutionRecorder } from "@etl/EtlEngine/recordRunExecution/createRunExecutionRecorder";
 import type { ResolvedDrive } from "@etl/EtlEngine/resolveDriveScopes/resolveDriveScopes";
+import { prop } from "@avandar/utils";
 
 function _assertValidScopeOptions(options: {
   pipelineName: string;
@@ -89,9 +90,7 @@ function _buildRunReport(args: _BuildRunReportArgs): EtlRunReport {
   return {
     pipelineRunId: args.pipelineRunId,
     mode: args.mode,
-    crawls: args.results.map((result) => {
-      return result.report;
-    }),
+    crawls: args.results.map(prop("report")),
     startedAt: args.startedAt,
     finishedAt: args.finishedAt,
     setupMs: args.setupMs,
@@ -114,9 +113,7 @@ function _throwWhenEveryCrawlFailed(options: {
   if (isEveryCrawlFailed) {
     throw new EtlRunFailedError({
       report: options.report,
-      errors: results.map((result) => {
-        return result.error;
-      }),
+      errors: results.map(prop("error")),
     });
   }
 }
@@ -240,9 +237,7 @@ async function _listLiveScopes<TDrive, TConnection, TScope extends EtlScope>(
     }
     return {
       driveKey: resolved.driveKey,
-      scopeKeys: resolved.scopes.map((scope) => {
-        return scope.key;
-      }),
+      scopeKeys: resolved.scopes.map(prop("key")),
     };
   });
 }

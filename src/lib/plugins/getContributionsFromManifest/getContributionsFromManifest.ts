@@ -1,4 +1,5 @@
 import type { PluginManifest } from "@avandar/plugin-manifest/runtime";
+import { prop, propEq } from "@avandar/utils";
 
 /**
  * One thing a plugin adds to the app, such as a toolbar command or a chart
@@ -31,15 +32,11 @@ export function getContributionsFromManifest(
   // A command can sit in the toolbar more than once under different `when`
   // conditions, but it is still one addition.
   const toolbarCommandIds = new Set(
-    (menus["dataExplorer.toolbar"] ?? []).map((menuEntry) => {
-      return menuEntry.command;
-    }),
+    (menus["dataExplorer.toolbar"] ?? []).map(prop("command")),
   );
   return {
     dataExplorerToolbarCommands: [...toolbarCommandIds].flatMap((commandId) => {
-      const command = commands.find((candidateCommand) => {
-        return candidateCommand.id === commandId;
-      });
+      const command = commands.find(propEq("id", commandId));
       return command === undefined
         ? []
         : [{ id: command.id, title: command.title }];

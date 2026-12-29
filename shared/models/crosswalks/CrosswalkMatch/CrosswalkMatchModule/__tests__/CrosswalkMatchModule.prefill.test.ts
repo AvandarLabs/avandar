@@ -14,6 +14,7 @@ import {
   TARGETS,
   ZIP,
 } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatchModule/__tests__/CrosswalkMatchModule.fixtures.ts";
+import { prop } from "@avandar/utils";
 
 describe("CrosswalkMatch.chooseCodeList", () => {
   it("picks M/F/U over 1/2/9 for a column holding M and F", () => {
@@ -235,9 +236,7 @@ describe("CrosswalkMatch.prefillLayout", () => {
     });
 
     expect(
-      prefills.map((prefill) => {
-        return prefill.columnId;
-      }),
+      prefills.map(prop("columnId")),
     ).toEqual([SEX, ONSET, ZIP]);
   });
 
@@ -253,9 +252,7 @@ describe("CrosswalkMatch.prefillLayout", () => {
     });
 
     expect(
-      prefills.map((prefill) => {
-        return prefill.columnId;
-      }),
+      prefills.map(prop("columnId")),
     ).toEqual([CASE]);
   });
 });

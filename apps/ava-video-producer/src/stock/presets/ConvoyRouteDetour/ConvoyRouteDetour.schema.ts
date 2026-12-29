@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getClosedInteriorEncounterFromSegments } from "./getClosedInteriorEncounterFromSegments";
 import type { StockSemanticRule } from "../../contracts/StockContract.types";
+import { propEq } from "@avandar/utils";
 /** Complete strict authored input and semantic constraints. */
 /** Structural input before authored cross-field validation. */
 const baseInputSchema = z.strictObject({
@@ -44,12 +45,8 @@ export const inputSchema = baseInputSchema.superRefine((input, context) => {
     return context.addIssue({ code: "custom", path: [path], message });
   };
 
-  const blocked = input.routes.find(({ role }) => {
-    return role === "blocked";
-  });
-  const detour = input.routes.find(({ role }) => {
-    return role === "detour";
-  });
+  const blocked = input.routes.find(propEq("role", "blocked"));
+  const detour = input.routes.find(propEq("role", "detour"));
   if (!blocked || !detour) {
     issue("routes", "Exactly one route per role is required.");
     return;

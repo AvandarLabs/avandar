@@ -3,6 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { Divider, ScrollArea, Stack, Text } from "@mantine/core";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { SegmentedControlItem } from "@mantine/core";
+import { valEq } from "@avandar/utils";
 
 type Props = {
   conceptName: string;
@@ -41,9 +42,7 @@ export function SelectedAttributesList({
             value={selectedAttributeId}
             onChange={(value) => {
               onSelectAttribute(
-                attributeIds.find((attributeId) => {
-                  return attributeId === value;
-                }),
+                attributeIds.find(valEq(value)),
               );
             }}
           />

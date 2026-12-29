@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { propEq, propNotEq, prop } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -196,18 +196,14 @@ function _readNewFrame({
     return left.replace(part, "");
   }, markup);
   const headings = getDrawnStockPaintFromMarkup(rest).texts.filter(
-    ({ label }) => {
-      return label !== "";
-    },
+    propNotEq("label", ""),
   );
   return {
     markup,
     ink: getPaintedInkFromMarkup(markup),
     texts: [
       ...headings,
-      ...cards.flatMap(({ texts }) => {
-        return texts;
-      }),
+      ...cards.flatMap(prop("texts")),
     ],
     cards,
   };
@@ -258,12 +254,8 @@ export function readPlaces({
     ),
   ].map(([, sourceId, fieldId, x]) => {
     return {
-      row: fields.findIndex(({ id }) => {
-        return id === fieldId;
-      }),
-      source: sources.findIndex(({ id }) => {
-        return id === sourceId;
-      }),
+      row: fields.findIndex(propEq("id", fieldId)),
+      source: sources.findIndex(propEq("id", sourceId)),
       x: Number(x),
     };
   });
@@ -283,8 +275,6 @@ export function getRow({
 export function getChosenSides(name: InputName): number[] {
   const { fields, sources } = INPUTS[name];
   return fields.map(({ chosenSourceId }) => {
-    return sources.findIndex(({ id }) => {
-      return id === chosenSourceId;
-    });
+    return sources.findIndex(propEq("id", chosenSourceId));
   });
 }

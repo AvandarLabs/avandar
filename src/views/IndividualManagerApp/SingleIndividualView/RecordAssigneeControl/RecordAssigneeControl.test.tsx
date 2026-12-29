@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@/test-utils";
 import { RecordAssigneeControl } from "@/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
+import { prop, propEq } from "@avandar/utils";
 
 function _makeMember({
   userId,
@@ -52,13 +53,9 @@ describe("RecordAssigneeControl", () => {
     );
     const options = await screen.findAllByRole("menuitem");
     expect(
-      options.map((option) => {
-        return option.textContent;
-      }),
+      options.map(prop("textContent")),
     ).toEqual(["Unassigned", "Alice", "Zoe"]);
-    const aliceOption = options.find((option) => {
-      return option.textContent === "Alice";
-    });
+    const aliceOption = options.find(propEq("textContent", "Alice"));
     if (aliceOption === undefined) {
       throw new Error("Expected an Alice menu item");
     }

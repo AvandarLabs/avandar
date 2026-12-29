@@ -8,6 +8,7 @@ import type {
   DictionaryMatchT,
 } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch.types.ts";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
+import { propEq } from "@avandar/utils";
 
 /** A code list fits a column when it covers at least this share of rows. */
 const FITS_SHARE = 0.5;
@@ -283,9 +284,7 @@ function pickDefaultMatch(
 ): DictionaryMatchT | undefined {
   const sorted = [...matches].sort(compareMatches);
   const fitting = sorted
-    .filter((match) => {
-      return match.fit === "fits";
-    })
+    .filter(propEq("fit", "fits"))
     .sort((matchA, matchB) => {
       return (
         (matchB.coverage ?? 0) - (matchA.coverage ?? 0) ||
@@ -294,9 +293,7 @@ function pickDefaultMatch(
     });
   return (
     fitting[0] ??
-    sorted.find((match) => {
-      return match.fit === "description";
-    })
+    sorted.find(propEq("fit", "description"))
   );
 }
 

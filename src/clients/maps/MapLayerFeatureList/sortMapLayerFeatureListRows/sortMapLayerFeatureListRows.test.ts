@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sortMapLayerFeatureListRows } from "./sortMapLayerFeatureListRows";
+import { prop } from "@avandar/utils";
 
 const ROWS = [
   { name: "P.S. 10", distance: 0.4 },
@@ -8,9 +9,7 @@ const ROWS = [
 ];
 
 function _getNames(rows: ReadonlyArray<Readonly<Record<string, unknown>>>) {
-  return rows.map((row) => {
-    return row.name;
-  });
+  return rows.map(prop("name"));
 }
 
 describe("sortMapLayerFeatureListRows", () => {

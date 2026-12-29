@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, valNotEq } from "@avandar/utils";
 import {
   makeStockTextExtremes,
   makeVideoThemeSourceFromStockThemeExtreme,
@@ -156,9 +156,7 @@ test("only the featured panel has a painted accent at contact", () => {
     });
   };
   assert.ok(
-    outlines(71.75).every((stroke) => {
-      return stroke !== accent;
-    }),
+    outlines(71.75).every(valNotEq(accent)),
   );
   assert.deepEqual(
     outlines(72).map((stroke) => {

@@ -22,6 +22,7 @@ import { METADATA } from "../RecurringLeakPrevention.metadata";
 import { LEAK_INPUTS, LEAK_NAMES, leakStage } from "./leakStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import type { Input } from "../RecurringLeakPrevention.schema";
+import { valNotEq, prop } from "@avandar/utils";
 
 const {
   drawShot,
@@ -231,9 +232,7 @@ test("every word is readable in any theme", () => {
 });
 
 test("pipe, water and tray can be made out in any theme", () => {
-  INK_THEMES.filter((themeName) => {
-    return themeName !== "clear-colors";
-  }).forEach((themeName) => {
+  INK_THEMES.filter(valNotEq("clear-colors")).forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     ["data-pipe", "data-outlet-flow", "data-catch-tray"].forEach((name) => {
       const strengths = getMarkedInk({ frame: 55, themeName, name }).map(
@@ -278,9 +277,7 @@ test("the described beats follow each other and name the real cues", () => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
   assert.deepEqual(
-    beats.map(({ startFrame }) => {
-      return startFrame;
-    }),
+    beats.map(prop("startFrame")),
     [12, 28, 62, 108, 146],
   );
 });
