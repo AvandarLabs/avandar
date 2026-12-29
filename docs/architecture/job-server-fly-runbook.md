@@ -226,14 +226,15 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      printf '%s' 'AVA_JOB_SERVER_SECRET: ' >&2
      IFS= read -r -s job_server_secret
      printf '\n' >&2
-     for val in "$SUPABASE_URL" "$sb_secret_key" "$job_server_secret"; do
-       if [ -z "$(printf '%s' "$val" | tr -d '[:space:]')" ]; then
-         printf 'All secret values must be non-empty.\n' >&2
-         exit 1
-       fi
-     done
-     printf 'SUPABASE_URL=%s\nSB_SECRET_KEY=%s\nAVA_JOB_SERVER_SECRET=%s\n' \
-       "$SUPABASE_URL" "$sb_secret_key" "$job_server_secret" > "$secrets_file"
+     printf '%s' "$SUPABASE_URL" | \
+       node apps/job-server/deploy/format-dotenv-entry.mjs --key SUPABASE_URL \
+       > "$secrets_file"
+     printf '%s' "$sb_secret_key" | \
+       node apps/job-server/deploy/format-dotenv-entry.mjs --key SB_SECRET_KEY \
+       >> "$secrets_file"
+     printf '%s' "$job_server_secret" | \
+       node apps/job-server/deploy/format-dotenv-entry.mjs --key AVA_JOB_SERVER_SECRET \
+       >> "$secrets_file"
      fly secrets import --app "$FLY_APP_NAME" --stage < "$secrets_file"
    )
    ```
@@ -251,10 +252,15 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    machine cardinality (`fly machine list --json`: `0` machines stages only, `1`
    machine stages and applies with `fly secrets deploy`, anything else fails
    closed before writing secrets). Then classify the keys against the
-   identity-bound snapshot, collect all prior values from stdin before any
-   mutating Fly call, restore pre-existing keys via stdin (`fly secrets import
-   --stage`), unset newly added keys (`fly secrets unset --stage`), deploy only
-   when cardinality is `1`, and verify with `fly secrets list`:
+   identity-bound snapshot, collect and literally encode all prior values with
+   `format-dotenv-entry.mjs` before any mutating Fly call, restore pre-existing
+   keys via stdin (`fly secrets import --stage`), unset newly added keys (`fly
+   secrets unset --stage`), deploy only when cardinality is `1`, and verify with
+   `fly secrets list`. If a pre-existing secret contains a single quote (`'`),
+   trailing backslash (`\`), or newline (rejected fail-closed before mutating
+   Fly), restore that key directly from raw stdin with
+   `fly secrets set <KEY>=- --app "$FLY_APP_NAME"` (adding `--stage` when
+   cardinality is `0`):
 
    ```bash
    (
@@ -303,11 +309,9 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
          printf 'Prior %s: ' "$key" >&2
          IFS= read -r -s prior_val
          printf '\n' >&2
-         if [ -z "$(printf '%s' "$prior_val" | tr -d '[:space:]')" ]; then
-           printf 'Prior value for %s is required from your password manager.\n' "$key" >&2
-           exit 1
-         fi
-         printf '%s=%s\n' "$key" "$prior_val" >> "$restore_file"
+         printf '%s' "$prior_val" | \
+           node apps/job-server/deploy/format-dotenv-entry.mjs --key "$key" \
+           >> "$restore_file"
        elif printf '%s\n' "$classified" | grep -Fxq "absent:${key}"; then
          set -- "$@" "$key"
        else
@@ -506,12 +510,12 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      printf '%s' 'AVA_JOB_SERVER_SECRET: ' >&2
      IFS= read -r -s job_server_secret
      printf '\n' >&2
-     if [ -z "$(printf '%s' "$job_server_secret" | tr -d '[:space:]')" ]; then
-       printf 'AVA_JOB_SERVER_SECRET must be non-empty.\n' >&2
-       exit 1
-     fi
-     printf 'AVA_JOB_SERVER_URL=https://%s.fly.dev\nAVA_JOB_SERVER_SECRET=%s\n' \
-       "$FLY_APP_NAME" "$job_server_secret" > "$edge_secrets_file"
+     printf 'https://%s.fly.dev' "$FLY_APP_NAME" | \
+       node apps/job-server/deploy/format-dotenv-entry.mjs --key AVA_JOB_SERVER_URL \
+       > "$edge_secrets_file"
+     printf '%s' "$job_server_secret" | \
+       node apps/job-server/deploy/format-dotenv-entry.mjs --key AVA_JOB_SERVER_SECRET \
+       >> "$edge_secrets_file"
      supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
        --env-file "$edge_secrets_file"
    )
@@ -531,6 +535,12 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      then restore prior `AVA_JOB_SERVER_URL` via `--env-file`.
    - Only `AVA_JOB_SERVER_SECRET` existed: unset `AVA_JOB_SERVER_URL` first,
      then restore prior `AVA_JOB_SERVER_SECRET` via `--env-file`.
+
+   Each prior value is encoded literally with `format-dotenv-entry.mjs` before
+   any `supabase` call. If a pre-existing edge secret contains a single quote
+   (`'`), trailing backslash (`\`), or newline (rejected fail-closed before
+   mutating Supabase), restore that exact value in the Supabase Dashboard
+   (`Edge Functions` -> `Secrets`).
 
    ```bash
    (
@@ -554,11 +564,9 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
          printf 'Prior %s: ' "$key" >&2
          IFS= read -r -s prior_val
          printf '\n' >&2
-         if [ -z "$(printf '%s' "$prior_val" | tr -d '[:space:]')" ]; then
-           printf 'Prior value for %s is required from your password manager.\n' "$key" >&2
-           exit 1
-         fi
-         printf '%s=%s\n' "$key" "$prior_val" >> "$restore_file"
+         printf '%s' "$prior_val" | \
+           node apps/job-server/deploy/format-dotenv-entry.mjs --key "$key" \
+           >> "$restore_file"
        elif printf '%s\n' "$classified" | grep -Fxq "absent:${key}"; then
          set -- "$@" "$key"
        else
@@ -836,14 +844,10 @@ openssl rand -hex 32
   printf '%s' 'New AVA_JOB_SERVER_SECRET: ' >&2
   IFS= read -r -s new_job_server_secret
   printf '\n' >&2
-  if [ -z "$(printf '%s' "$new_job_server_secret" | tr -d '[:space:]')" ]; then
-    printf 'New AVA_JOB_SERVER_SECRET must be non-empty.\n' >&2
-    exit 1
-  fi
-  printf 'AVA_JOB_SERVER_SECRET=%s\n' "$new_job_server_secret" \
+  printf '%s' "$new_job_server_secret" | \
+    node apps/job-server/deploy/format-dotenv-entry.mjs --key AVA_JOB_SERVER_SECRET \
     > "${rotate_dir}/fly.env"
-  printf 'AVA_JOB_SERVER_SECRET=%s\n' "$new_job_server_secret" \
-    > "${rotate_dir}/edge.env"
+  cp "${rotate_dir}/fly.env" "${rotate_dir}/edge.env"
   fly secrets import --app "$FLY_APP_NAME" < "${rotate_dir}/fly.env"
   supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
     --env-file "${rotate_dir}/edge.env"
@@ -854,7 +858,11 @@ If either `fly secrets import` or `supabase secrets set` fails (or exits
 ambiguously), inspect `fly secrets list --app "$FLY_APP_NAME" --json` and
 restore the prior `AVA_JOB_SERVER_SECRET` on **both** Fly (via stdin, clearing
 any staged secret and applying) and Supabase (via `--env-file`) so the two
-sides cannot remain unsynchronized:
+sides cannot remain unsynchronized. If the prior secret contains a single quote
+(`'`), trailing backslash (`\`), or newline (rejected fail-closed before
+invoking Fly or Supabase), restore it on Fly from raw stdin with
+`fly secrets set AVA_JOB_SERVER_SECRET=- --app "$FLY_APP_NAME"` and on Supabase
+in the Supabase Dashboard (`Edge Functions` -> `Secrets`):
 
 ```bash
 (
@@ -862,21 +870,17 @@ sides cannot remain unsynchronized:
   set -eu
   : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
   : "${SUPABASE_PROJECT_REF:?Set SUPABASE_PROJECT_REF for this environment}"
-  fly secrets list --app "$FLY_APP_NAME" --json > /dev/null
   umask 077
   restore_dir="$(mktemp -d "${TMPDIR:-/tmp}/job-server-rotate-restore.XXXXXX")"
   trap 'rm -rf "$restore_dir"' EXIT
   printf '%s' 'Prior AVA_JOB_SERVER_SECRET: ' >&2
   IFS= read -r -s prior_job_server_secret
   printf '\n' >&2
-  if [ -z "$(printf '%s' "$prior_job_server_secret" | tr -d '[:space:]')" ]; then
-    printf 'Prior AVA_JOB_SERVER_SECRET must be non-empty.\n' >&2
-    exit 1
-  fi
-  printf 'AVA_JOB_SERVER_SECRET=%s\n' "$prior_job_server_secret" \
+  printf '%s' "$prior_job_server_secret" | \
+    node apps/job-server/deploy/format-dotenv-entry.mjs --key AVA_JOB_SERVER_SECRET \
     > "${restore_dir}/fly.env"
-  printf 'AVA_JOB_SERVER_SECRET=%s\n' "$prior_job_server_secret" \
-    > "${restore_dir}/edge.env"
+  cp "${restore_dir}/fly.env" "${restore_dir}/edge.env"
+  fly secrets list --app "$FLY_APP_NAME" --json > /dev/null
   fly secrets import --app "$FLY_APP_NAME" < "${restore_dir}/fly.env"
   supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
     --env-file "${restore_dir}/edge.env"

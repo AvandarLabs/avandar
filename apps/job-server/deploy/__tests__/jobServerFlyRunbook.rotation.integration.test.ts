@@ -2,11 +2,12 @@
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createTempDir } from "./deployScripts.fixtures";
+import { createDeployCheckoutFixture, createTempDir } from "./deployScripts.fixtures";
 import {
   AVAILABLE_SHELLS,
   createRunbookTestEnv,
   findRunbookBashBlock,
+  PARSE_DOTENV_FIXTURE,
   runShellSnippet,
   writeMockCli,
 } from "./jobServerFlyRunbook.fixtures";
@@ -32,6 +33,7 @@ function _buildStatefulFlySource(
 ): string {
   return [
     'import { appendFileSync, readFileSync, writeFileSync } from "node:fs";',
+    `import { parseFlyDotenv } from ${JSON.stringify(PARSE_DOTENV_FIXTURE)};`,
     `const statePath = ${JSON.stringify(options.statePath)};`,
     `const argvLog = ${JSON.stringify(options.argvLog)};`,
     `const importRc = ${options.importRc};`,
@@ -44,11 +46,7 @@ function _buildStatefulFlySource(
     "  process.exit(0);",
     "}",
     'if (args[0] === "secrets" && args[1] === "import") {',
-    '  const raw = readFileSync(0, "utf8").trim();',
-    '  raw.split("\\n").filter(Boolean).forEach((line) => {',
-    '    const eq = line.indexOf("=");',
-    "    state[line.slice(0, eq)] = line.slice(eq + 1);",
-    "  });",
+    '  parseFlyDotenv(readFileSync(0, "utf8")).forEach(({ key, value }) => { state[key] = value; });',
     "  writeFileSync(statePath, JSON.stringify(state));",
     "  process.exit(importRc);",
     "}",
@@ -66,6 +64,7 @@ function _buildStatefulSupabaseSource(
 ): string {
   return [
     'import { appendFileSync, readFileSync, writeFileSync } from "node:fs";',
+    `import { parseGodotenvDotenv } from ${JSON.stringify(PARSE_DOTENV_FIXTURE)};`,
     `const statePath = ${JSON.stringify(options.statePath)};`,
     `const argvLog = ${JSON.stringify(options.argvLog)};`,
     `const setRc = ${options.setRc};`,
@@ -74,11 +73,8 @@ function _buildStatefulSupabaseSource(
     'const state = JSON.parse(readFileSync(statePath, "utf8"));',
     'if (args[0] === "secrets" && args[1] === "set") {',
     '  const idx = args.indexOf("--env-file");',
-    '  const raw = idx >= 0 ? readFileSync(args[idx + 1], "utf8").trim() : "";',
-    '  raw.split("\\n").filter(Boolean).forEach((line) => {',
-    '    const eq = line.indexOf("=");',
-    "    state[line.slice(0, eq)] = line.slice(eq + 1);",
-    "  });",
+    '  const raw = idx >= 0 ? readFileSync(args[idx + 1], "utf8") : "";',
+    "  parseGodotenvDotenv({ rawText: raw, env: process.env }).forEach(({ key, value }) => { state[key] = value; });",
     "  writeFileSync(statePath, JSON.stringify(state));",
     "  process.exit(setRc);",
     "}",
@@ -150,6 +146,7 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
       heading: ROTATION_HEADING,
       contains: "Prior AVA_JOB_SERVER_SECRET:",
     });
+    const fixture = createDeployCheckoutFixture({ tempDirs });
     const dir = createTempDir(tempDirs);
     const flyStatePath = join(dir, "fly-state.json");
     const sbStatePath = join(dir, "sb-state.json");
@@ -172,6 +169,7 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
     });
     const rotateRes = runShellSnippet({
       shell: "bash",
+      cwd: fixture.rootDir,
       code: rotateBlock.code,
       env: failEnv.env,
       stdin: `${NEW_SECRET}\n`,
@@ -197,6 +195,7 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
     });
     const restoreRes = runShellSnippet({
       shell: "bash",
+      cwd: fixture.rootDir,
       code: restoreBlock.code,
       env: recoverEnv.env,
       stdin: `${PRIOR_SECRET}\n`,
@@ -224,6 +223,7 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
       heading: ROTATION_HEADING,
       contains: "Prior AVA_JOB_SERVER_SECRET:",
     });
+    const fixture = createDeployCheckoutFixture({ tempDirs });
     const dir = createTempDir(tempDirs);
     const flyStatePath = join(dir, "fly-state.json");
     const sbStatePath = join(dir, "sb-state.json");
@@ -246,6 +246,7 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
     });
     const rotateRes = runShellSnippet({
       shell: "bash",
+      cwd: fixture.rootDir,
       code: rotateBlock.code,
       env: failEnv.env,
       stdin: `${NEW_SECRET}\n`,
@@ -269,6 +270,7 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
     });
     const restoreRes = runShellSnippet({
       shell: "bash",
+      cwd: fixture.rootDir,
       code: restoreBlock.code,
       env: recoverEnv.env,
       stdin: `${PRIOR_SECRET}\n`,

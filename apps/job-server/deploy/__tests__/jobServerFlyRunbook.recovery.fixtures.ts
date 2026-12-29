@@ -2,7 +2,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createTempDir, runIsolatedGit } from "./deployScripts.fixtures";
-import { writeMockCli } from "./jobServerFlyRunbook.fixtures";
+import { PARSE_DOTENV_FIXTURE, writeMockCli } from "./jobServerFlyRunbook.fixtures";
 
 export { runIsolatedGit };
 
@@ -51,7 +51,7 @@ function _buildFlyRecoveryScript(
     `  exit ${options.listRc}`,
     "fi",
     'if [ "$1" = "secrets" ] && [ "$2" = "import" ]; then',
-    `  cat >> "${options.stdinLog}"`,
+    `  node "${PARSE_DOTENV_FIXTURE}" fly >> "${options.stdinLog}" || exit $?`,
     `  exit ${options.importRc}`,
     "fi",
     'if [ "$1" = "machine" ] && [ "$2" = "list" ]; then',
@@ -77,7 +77,7 @@ function _buildSupabaseRecoveryScript(
     '  prev=""',
     '  for arg in "$@"; do',
     '    if [ "$prev" = "--env-file" ]; then',
-    `      cat "$arg" >> "${options.envFileLog}"`,
+    `      node "${PARSE_DOTENV_FIXTURE}" godotenv "$arg" >> "${options.envFileLog}" || exit $?`,
     "    fi",
     '    prev="$arg"',
     "  done",

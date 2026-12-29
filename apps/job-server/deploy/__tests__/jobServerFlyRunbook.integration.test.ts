@@ -175,13 +175,11 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
   describe.each([
     {
       name: "Step 4 Fly secrets import",
-      query: _stepQuery({ step: "4.", contains: "SB_SECRET_KEY=" }),
+      query: _stepQuery({ step: "4.", contains: "job-server-secrets" }),
       stdin: `${SB_SECRET_SENTINEL}\n${JOB_SECRET_SENTINEL}\n`,
       blankStdin: "   \n   \n",
       expectedPayload: [SB_SECRET_SENTINEL, JOB_SECRET_SENTINEL],
-      expectedArgvSnippets: [
-        "fly secrets import --app example-job-server --stage",
-      ],
+      expectedArgvSnippets: ["fly secrets import --app example-job-server --stage"],
     },
     {
       name: "Step 7 pre-config 503 wake curl",
@@ -193,23 +191,15 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     },
     {
       name: "Step 7 edge secrets set",
-      query: _stepQuery({
-        step: "7.",
-        contains: "AVA_JOB_SERVER_URL=https://",
-      }),
+      query: _stepQuery({ step: "7.", contains: "job-server-edge-secrets" }),
       stdin: `${JOB_SECRET_SENTINEL}\n`,
       blankStdin: "\n",
       expectedPayload: [`AVA_JOB_SERVER_SECRET=${JOB_SECRET_SENTINEL}`],
-      expectedArgvSnippets: [
-        "supabase secrets set --project-ref proj-ref-1 --env-file",
-      ],
+      expectedArgvSnippets: ["supabase secrets set --project-ref proj-ref-1 --env-file"],
     },
     {
       name: "Step 8b cold wake curl",
-      query: _stepQuery({
-        step: "8.",
-        contains: "%{http_code} %{time_total}s",
-      }),
+      query: _stepQuery({ step: "8.", contains: "%{http_code} %{time_total}s" }),
       stdin: `${USER_JWT_SENTINEL}\n`,
       blankStdin: "   \n",
       expectedPayload: [`Authorization: Bearer ${USER_JWT_SENTINEL}`],
@@ -217,10 +207,7 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     },
     {
       name: "Rotating shared secret",
-      query: {
-        heading: "Rotating the shared secret",
-        contains: "New AVA_JOB_SERVER_SECRET:",
-      },
+      query: { heading: "Rotating the shared secret", contains: "New AVA_JOB_SERVER_SECRET:" },
       stdin: `${JOB_SECRET_SENTINEL}\n`,
       blankStdin: " \t \n",
       expectedPayload: [`AVA_JOB_SERVER_SECRET=${JOB_SECRET_SENTINEL}`],
@@ -243,10 +230,12 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
         "passes secrets off argv without leaking to $shell trace, HISTFILE, or TMPDIR (exit $exitCode)",
         ({ shell, exitCode }) => {
           const block = findRunbookBashBlock(query);
+          const fixture = createDeployCheckoutFixture({ tempDirs });
           const cli = installRecordingClis({ tempDirs, exitCode });
-          const histDir = createTempDir(tempDirs);
           const histFile =
-            shell === "zsh" ? join(histDir, "zsh_history") : undefined;
+            shell === "zsh"
+              ? join(createTempDir(tempDirs), "zsh_history")
+              : undefined;
           const { tmpDir, env } = createRunbookTestEnv({
             tempDirs,
             binDir: cli.binDir,
@@ -255,6 +244,7 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
 
           const result = runShellSnippet({
             shell,
+            cwd: fixture.rootDir,
             code: block.code,
             env,
             stdin,
@@ -287,6 +277,7 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
         "rejects blank or whitespace-only input in %s before invoking CLIs",
         (shell) => {
           const block = findRunbookBashBlock(query);
+          const fixture = createDeployCheckoutFixture({ tempDirs });
           const cli = installRecordingClis({ tempDirs, exitCode: 0 });
           const { tmpDir, env } = createRunbookTestEnv({
             tempDirs,
@@ -296,6 +287,7 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
 
           const result = runShellSnippet({
             shell,
+            cwd: fixture.rootDir,
             code: block.code,
             env,
             stdin: blankStdin,

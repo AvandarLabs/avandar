@@ -15,6 +15,7 @@ import {
 import {
   createRunbookTestEnv,
   findRunbookBashBlock,
+  PARSE_DOTENV_FIXTURE,
   runShellSnippet,
   writeMockCli,
 } from "./jobServerFlyRunbook.fixtures";
@@ -56,6 +57,7 @@ function _buildStatefulSupabaseSource(
 ): string {
   return [
     'import { appendFileSync, readFileSync, writeFileSync } from "node:fs";',
+    `import { parseGodotenvDotenv } from ${JSON.stringify(PARSE_DOTENV_FIXTURE)};`,
     `const statePath = ${JSON.stringify(options.statePath)};`,
     `const historyPath = ${JSON.stringify(options.historyPath)};`,
     `const callsPath = ${JSON.stringify(options.callsPath)};`,
@@ -75,10 +77,7 @@ function _buildStatefulSupabaseSource(
     "  if (setRc !== 0) { process.exit(setRc); }",
     '  const idx = args.indexOf("--env-file");',
     '  const text = idx >= 0 ? readFileSync(args[idx + 1], "utf8") : "";',
-    '  text.trim().split("\\n").filter(Boolean).forEach((line) => {',
-    '    const eq = line.indexOf("=");',
-    "    state[line.slice(0, eq)] = line.slice(eq + 1);",
-    "  });",
+    '  parseGodotenvDotenv({ rawText: text, env: process.env }).forEach(({ key, value }) => { state[key] = value; });',
     "  writeFileSync(statePath, JSON.stringify(state));",
     '  appendFileSync(historyPath, `${JSON.stringify({ op: "set", state })}\\n`);',
     "  process.exit(0);",

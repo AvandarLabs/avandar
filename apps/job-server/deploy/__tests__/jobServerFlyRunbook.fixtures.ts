@@ -12,10 +12,10 @@ import { createTempDir, DEPLOY_DIR } from "./deployScripts.fixtures";
 import type { SpawnSyncReturns } from "node:child_process";
 
 /** Absolute path of `docs/architecture/job-server-fly-runbook.md`. */
-export const RUNBOOK_PATH = join(
-  DEPLOY_DIR,
-  "../../../docs/architecture/job-server-fly-runbook.md",
-);
+export const RUNBOOK_PATH = join(DEPLOY_DIR, "../../../docs/architecture/job-server-fly-runbook.md");
+
+/** Absolute path of the upstream-faithful dotenv fixture parser CLI. */
+export const PARSE_DOTENV_FIXTURE = join(DEPLOY_DIR, "__tests__", "parseDotenvFixture.mjs");
 
 function _isExecutableFile(filePath: string): boolean {
   try {
@@ -202,7 +202,7 @@ if [ "$1" = "apps" ] && [ "$2" = "list" ]; then
   exit ${options.listRc}
 fi
 if [ "$1" = "secrets" ] && [ "$2" = "import" ]; then
-  cat >> "${options.payloadLog}"
+  node "${PARSE_DOTENV_FIXTURE}" fly >> "${options.payloadLog}" || exit $?
 fi
 exit ${options.exitCode}
 `;
@@ -215,7 +215,7 @@ function _buildMockSupabaseBody(
 printf "supabase %s\\n" "$*" >> "${options.argvLog}"
 prev=""
 for arg in "$@"; do
-  if [ "$prev" = "--env-file" ]; then cat "$arg" >> "${options.payloadLog}"; fi
+  if [ "$prev" = "--env-file" ]; then node "${PARSE_DOTENV_FIXTURE}" godotenv "$arg" >> "${options.payloadLog}" || exit $?; fi
   prev="$arg"
 done
 exit ${options.exitCode}
@@ -296,12 +296,7 @@ export function createRunbookTestEnv(
     options.binDir !== undefined ? `${options.binDir}:${basePath}` : basePath;
   return {
     tmpDir,
-    env: {
-      PATH: pathValue,
-      TMPDIR: tmpDir,
-      NO_COLOR: "1",
-      ...options.extra,
-    },
+    env: { PATH: pathValue, TMPDIR: tmpDir, NO_COLOR: "1", ...options.extra },
   };
 }
 

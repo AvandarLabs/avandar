@@ -209,7 +209,7 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
         stepQuery: {
           heading: STEPS_HEADING,
           step: "4.",
-          contains: "SB_SECRET_KEY=",
+          contains: "job-server-secrets",
         },
         stdin: "SYNTHETIC_SB_KEY\nSYNTHETIC_JOB_SECRET\n",
       },
@@ -219,7 +219,7 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
         stepQuery: {
           heading: STEPS_HEADING,
           step: "7.",
-          contains: "AVA_JOB_SERVER_URL=https://",
+          contains: "job-server-edge-secrets",
         },
         stdin: "SYNTHETIC_JOB_SECRET\n",
       },
