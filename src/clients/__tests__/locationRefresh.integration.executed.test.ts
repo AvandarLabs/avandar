@@ -5,6 +5,7 @@
  * dataset queries over located sources preserving materialization TTL.
  */
 
+import { promiseMapSequential } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   acquireMock,
@@ -33,7 +34,24 @@ import {
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type { NodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
+import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
+import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
+
+type RefreshPhase = Readonly<{
+  blob: Blob;
+  expected: ReadonlyArray<readonly unknown[]>;
+}>;
+
+type AssertRefreshPhaseOptions = Readonly<{
+  harness: NodeDuckDbHarness;
+  mediator: IQueryMediator;
+  phase: RefreshPhase;
+  relationCache: InMemoryRelationCache;
+  selectSql: string;
+}>;
 
 function _projectRowTuples(
   result: QueryResult.T<Record<string, unknown>>,
@@ -41,6 +59,114 @@ function _projectRowTuples(
   return result.data.map((row) => {
     return [row.row_id, row.latitude, row.longitude, row.location_match];
   });
+}
+
+async function _writeCachedDatasetBlob(
+  options: Readonly<{ relationCache: InMemoryRelationCache; blob: Blob }>,
+): Promise<void> {
+  await options.relationCache.write({
+    identity: {
+      principal: LOCATED_PRINCIPAL_KEY,
+      relation: { kind: "dataset", id: LOCATED_DATASET_ID },
+      definition: undefined,
+      sourceVersion: undefined,
+    },
+    columns: "all",
+    payload: options.blob,
+    staleAt: undefined,
+  });
+}
+
+async function _buildRefreshPhases(
+  harness: NodeDuckDbHarness,
+): Promise<RefreshPhase[]> {
+  return [
+    {
+      blob: await harness.writeParquetBlobFromSql(
+        buildLocationRowsSql([KNOWN_ROW_SQL, REMOVED_ROW_SQL]),
+      ),
+      expected: [
+        [1, 4.6097, -74.0817, "address"],
+        [2, -12.0464, -77.0428, "placed by hand"],
+      ],
+    },
+    {
+      blob: await harness.writeParquetBlobFromSql(
+        buildLocationRowsSql([KNOWN_ROW_SQL, NEW_ROW_SQL]),
+      ),
+      expected: [
+        [1, 4.6097, -74.0817, "address"],
+        [3, null, null, null],
+      ],
+    },
+    {
+      blob: await harness.writeParquetBlobFromSql(
+        buildLocationRowsSql([REMOVED_ROW_SQL, NEW_ROW_SQL]),
+      ),
+      expected: [
+        [2, -12.0464, -77.0428, "placed by hand"],
+        [3, null, null, null],
+      ],
+    },
+  ];
+}
+
+async function _assertRefreshPhase(
+  options: AssertRefreshPhaseOptions,
+): Promise<void> {
+  const { harness, mediator, phase, relationCache, selectSql } = options;
+  const beforeBytes = new Uint8Array(await phase.blob.arrayBuffer());
+  await _writeCachedDatasetBlob({ relationCache, blob: phase.blob });
+  QueryableRelationColumns.markReloadRequired(LOCATED_DATASET_ID);
+
+  const result = await mediator.runQuery({ rawSql: selectSql });
+
+  expect(_projectRowTuples(result)).toEqual(phase.expected);
+  const rowsViewCount = await harness.readRows(
+    `SELECT count(*)::INTEGER AS total FROM "ava_rows_${LOCATED_DATASET_ID}"`,
+  );
+  expect(rowsViewCount).toEqual([{ total: 2 }]);
+  expect(await harness.countParquetBlobRows(phase.blob)).toBe(2);
+  expect(await harness.describeParquetBlob(phase.blob)).toEqual([
+    "row_id",
+    "street",
+    "city",
+  ]);
+  expect(new Uint8Array(await phase.blob.arrayBuffer())).toEqual(beforeBytes);
+}
+
+function _makeManualHandEditLocation(): GeocodedAddress.T {
+  return makeFoundLocationForTest({
+    id: FOUND_LOCATION_ID,
+    addressKey: "123 main st, bogota",
+    addressText: "123 Main St, Bogota",
+    latitude: 4.65,
+    longitude: -74.05,
+    source: "manual",
+    precision: undefined,
+    matchedLevel: undefined,
+    confidence: undefined,
+    updatedAt: "2026-12-20T12:00:00.000Z",
+  });
+}
+
+async function _assertVirtualDatasetLoadMetadata(
+  options: Readonly<{ harness: NodeDuckDbHarness; expectedStaleAt: number }>,
+): Promise<void> {
+  const tablesAndViews = await options.harness.getTableOrViewNames();
+  expect(tablesAndViews).toContain(
+    getLocationLookupTableName(LOCATED_DATASET_ID),
+  );
+  expect(tablesAndViews).not.toContain(
+    getLocationLookupTableName(VIRTUAL_DATASET_ID),
+  );
+  const virtualLoadCall = loadParquetSpy.mock.calls.find((call) => {
+    return call[0]?.tableName === VIRTUAL_DATASET_ID;
+  })?.[0] as Record<string, unknown>;
+  expect(Object.keys(virtualLoadCall)).not.toContain("locationJoin");
+  expect(
+    QueryableRelationColumns.getEarliestStaleAt([VIRTUAL_DATASET_ID]),
+  ).toBe(options.expectedStaleAt);
 }
 
 beforeEach(() => {
@@ -54,6 +180,33 @@ afterEach(() => {
   CatalogReads.resetForTest();
 });
 
+async function _prepareVirtualBaseSource(harness: NodeDuckDbHarness) {
+  const blobV1 = await harness.writeParquetBlobFromSql(
+    buildLocationRowsSql([KNOWN_ROW_SQL, REMOVED_ROW_SQL]),
+  );
+  const blobV2 = await harness.writeParquetBlobFromSql(
+    buildLocationRowsSql([KNOWN_ROW_SQL, NEW_ROW_SQL]),
+  );
+  let activeBlob = blobV1;
+  acquireMock.mockImplementation(async () => {
+    return {
+      ref: { kind: "dataset", id: LOCATED_DATASET_ID },
+      parquetBlob: activeBlob,
+      sourceVersion: undefined,
+      maxAgeMs: BASE_TTL_MS,
+    };
+  });
+  foundLocationsGetAllByDatasetIdMock.mockResolvedValue([
+    KNOWN_FOUND_LOCATION,
+    REMOVED_FOUND_LOCATION,
+  ]);
+  return {
+    switchToBlobV2: () => {
+      activeBlob = blobV2;
+    },
+  };
+}
+
 describe("location refresh and virtual dataset integration, executed", () => {
   it("replaces file rows [known,removed] -> [known,new] -> [removed,new] against the same lookup with zero edits or deletions", async () => {
     await runWithExecutedNodeDuckDb(async ({ harness, relationCache }) => {
@@ -61,71 +214,19 @@ describe("location refresh and virtual dataset integration, executed", () => {
       foundLocationsGetAllByDatasetIdMock.mockImplementation(async () => {
         return [...storedFoundRows];
       });
-      const phases = [
-        {
-          blob: await harness.writeParquetBlobFromSql(
-            buildLocationRowsSql([KNOWN_ROW_SQL, REMOVED_ROW_SQL]),
-          ),
-          expected: [
-            [1, 4.6097, -74.0817, "address"],
-            [2, -12.0464, -77.0428, "placed by hand"],
-          ],
-        },
-        {
-          blob: await harness.writeParquetBlobFromSql(
-            buildLocationRowsSql([KNOWN_ROW_SQL, NEW_ROW_SQL]),
-          ),
-          expected: [
-            [1, 4.6097, -74.0817, "address"],
-            [3, null, null, null],
-          ],
-        },
-        {
-          blob: await harness.writeParquetBlobFromSql(
-            buildLocationRowsSql([REMOVED_ROW_SQL, NEW_ROW_SQL]),
-          ),
-          expected: [
-            [2, -12.0464, -77.0428, "placed by hand"],
-            [3, null, null, null],
-          ],
-        },
-      ];
+      const phases = await _buildRefreshPhases(harness);
       const mediator = await createExecutedLocationMediator(relationCache);
       const selectSql = `SELECT row_id, latitude, longitude, location_match FROM "${LOCATED_DATASET_ID}" ORDER BY row_id`;
 
-      await phases.reduce<Promise<void>>(async (prev, phase) => {
-        await prev;
-        const beforeBytes = new Uint8Array(await phase.blob.arrayBuffer());
-        await relationCache.write({
-          identity: {
-            principal: LOCATED_PRINCIPAL_KEY,
-            relation: { kind: "dataset", id: LOCATED_DATASET_ID },
-            definition: undefined,
-            sourceVersion: undefined,
-          },
-          columns: "all",
-          payload: phase.blob,
-          staleAt: undefined,
+      await promiseMapSequential(phases, (phase) => {
+        return _assertRefreshPhase({
+          harness,
+          mediator,
+          phase,
+          relationCache,
+          selectSql,
         });
-        QueryableRelationColumns.markReloadRequired(LOCATED_DATASET_ID);
-
-        const result = await mediator.runQuery({ rawSql: selectSql });
-
-        expect(_projectRowTuples(result)).toEqual(phase.expected);
-        const rowsViewCount = await harness.readRows(
-          `SELECT count(*)::INTEGER AS total FROM "ava_rows_${LOCATED_DATASET_ID}"`,
-        );
-        expect(rowsViewCount).toEqual([{ total: 2 }]);
-        expect(await harness.countParquetBlobRows(phase.blob)).toBe(2);
-        expect(await harness.describeParquetBlob(phase.blob)).toEqual([
-          "row_id",
-          "street",
-          "city",
-        ]);
-        expect(new Uint8Array(await phase.blob.arrayBuffer())).toEqual(
-          beforeBytes,
-        );
-      }, Promise.resolve());
+      });
 
       expect(storedFoundRows).toEqual([
         KNOWN_FOUND_LOCATION,
@@ -145,17 +246,7 @@ describe("location refresh and virtual dataset integration, executed", () => {
       const parquetBlob = await harness.writeParquetBlobFromSql(
         buildLocationRowsSql([KNOWN_ROW_SQL]),
       );
-      await relationCache.write({
-        identity: {
-          principal: LOCATED_PRINCIPAL_KEY,
-          relation: { kind: "dataset", id: LOCATED_DATASET_ID },
-          definition: undefined,
-          sourceVersion: undefined,
-        },
-        columns: "all",
-        payload: parquetBlob,
-        staleAt: undefined,
-      });
+      await _writeCachedDatasetBlob({ relationCache, blob: parquetBlob });
       foundLocationsGetAllByDatasetIdMock.mockResolvedValueOnce([
         KNOWN_FOUND_LOCATION,
       ]);
@@ -168,18 +259,7 @@ describe("location refresh and virtual dataset integration, executed", () => {
       ]);
 
       foundLocationsGetAllByDatasetIdMock.mockResolvedValueOnce([
-        makeFoundLocationForTest({
-          id: FOUND_LOCATION_ID,
-          addressKey: "123 main st, bogota",
-          addressText: "123 Main St, Bogota",
-          latitude: 4.65,
-          longitude: -74.05,
-          source: "manual",
-          precision: undefined,
-          matchedLevel: undefined,
-          confidence: undefined,
-          updatedAt: "2026-12-20T12:00:00.000Z",
-        }),
+        _makeManualHandEditLocation(),
       ]);
       currentNow += 7 * 60 * 1000;
 
@@ -199,25 +279,7 @@ describe("location refresh and virtual dataset integration, executed", () => {
       vi.spyOn(Date, "now").mockImplementation(() => {
         return currentNow;
       });
-      const blobV1 = await harness.writeParquetBlobFromSql(
-        buildLocationRowsSql([KNOWN_ROW_SQL, REMOVED_ROW_SQL]),
-      );
-      const blobV2 = await harness.writeParquetBlobFromSql(
-        buildLocationRowsSql([KNOWN_ROW_SQL, NEW_ROW_SQL]),
-      );
-      let activeBlob = blobV1;
-      acquireMock.mockImplementation(async () => {
-        return {
-          ref: { kind: "dataset", id: LOCATED_DATASET_ID },
-          parquetBlob: activeBlob,
-          sourceVersion: undefined,
-          maxAgeMs: BASE_TTL_MS,
-        };
-      });
-      foundLocationsGetAllByDatasetIdMock.mockResolvedValue([
-        KNOWN_FOUND_LOCATION,
-        REMOVED_FOUND_LOCATION,
-      ]);
+      const baseSource = await _prepareVirtualBaseSource(harness);
       const mediator = await createExecutedLocationMediator(relationCache);
       const virtualQuerySql = `SELECT row_id, latitude, longitude, location_match FROM "${VIRTUAL_DATASET_ID}" ORDER BY row_id`;
 
@@ -226,27 +288,14 @@ describe("location refresh and virtual dataset integration, executed", () => {
         [1, 4.6097, -74.0817, "address"],
         [2, -12.0464, -77.0428, "placed by hand"],
       ]);
-
-      const tablesAndViews = await harness.getTableOrViewNames();
-      expect(tablesAndViews).toContain(
-        getLocationLookupTableName(LOCATED_DATASET_ID),
-      );
-      expect(tablesAndViews).not.toContain(
-        getLocationLookupTableName(VIRTUAL_DATASET_ID),
-      );
-      const virtualLoadCall = loadParquetSpy.mock.calls.find((call) => {
-        return call[0]?.tableName === VIRTUAL_DATASET_ID;
-      })?.[0] as Record<string, unknown>;
-      expect(Object.keys(virtualLoadCall)).not.toContain("locationJoin");
-      expect(
-        QueryableRelationColumns.getEarliestStaleAt([VIRTUAL_DATASET_ID]),
-      ).toBe(currentNow + BASE_TTL_MS);
-
-      activeBlob = blobV2;
-      currentNow += 30_000;
-      const beforeExpiry = await mediator.runQuery({
-        rawSql: virtualQuerySql,
+      await _assertVirtualDatasetLoadMetadata({
+        harness,
+        expectedStaleAt: currentNow + BASE_TTL_MS,
       });
+
+      baseSource.switchToBlobV2();
+      currentNow += 30_000;
+      const beforeExpiry = await mediator.runQuery({ rawSql: virtualQuerySql });
       expect(acquireMock).toHaveBeenCalledTimes(1);
       expect(_projectRowTuples(beforeExpiry)).toEqual([
         [1, 4.6097, -74.0817, "address"],

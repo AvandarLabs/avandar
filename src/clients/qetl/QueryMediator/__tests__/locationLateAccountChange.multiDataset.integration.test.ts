@@ -273,17 +273,17 @@ describe("QueryMediator multi-dataset mid-load late account changes", () => {
         observedLease = options.datasetDuckDbLease;
         if (options.tableName === DATASET_1) {
           d1Started.resolve();
-          const result = await finishD1.promise;
+          const d1Result = await finishD1.promise;
           _recordLoadedTable(DATASET_1);
           events.push("d1-load-done");
-          return result;
+          return d1Result;
         }
         markLocationLookupTracked(DATASET_2);
         d2Started.resolve();
-        const result = await finishD2.promise;
+        const d2Result = await finishD2.promise;
         _recordLoadedTable(DATASET_2);
         events.push("d2-load-done");
-        return result;
+        return d2Result;
       },
     );
     dropTableViewAndFileMock.mockImplementation(
@@ -362,9 +362,9 @@ describe("QueryMediator multi-dataset mid-load late account changes", () => {
           return await finishD1.promise;
         }
         d2Started.resolve();
-        const result = await finishD2.promise;
+        const d2Result = await finishD2.promise;
         _recordLoadedTable(DATASET_2);
-        return result;
+        return d2Result;
       },
     );
 

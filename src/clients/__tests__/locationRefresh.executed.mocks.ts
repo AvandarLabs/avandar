@@ -5,10 +5,7 @@
 
 import { QueryClient } from "@tanstack/react-query";
 import { vi } from "vitest";
-import {
-  createNodeDuckDbHarness,
-  type NodeDuckDbHarness,
-} from "@/clients/__tests__/locationRefresh.executed.fixtures";
+import { createNodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
 import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import {
   FOUND_LOCATION_ID,
@@ -30,6 +27,7 @@ import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
+import type { NodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
 import type {
   DuckDbLoadParquetOptions,
   RawQueryOptions,
@@ -146,51 +144,53 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   };
 });
 
-vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
+type ExecutedTestRegistryOptions = Readonly<{
+  getDataset: (id: Dataset.Id) => Promise<{ sourceType: string }>;
+  getRawSql: (ref: { kind: "dataset"; id: Dataset.Id }) => Promise<string>;
+  runParquetQuery: (query: {
+    rawSql: string;
+  }) => Promise<{ parquetBlob: Blob; staleAt: number | undefined }>;
+}>;
+
+function _createExecutedTestRegistry(options: ExecutedTestRegistryOptions) {
   return {
-    createDefaultRegistry: (options: {
-      getDataset: (id: Dataset.Id) => Promise<{ sourceType: string }>;
-      getRawSql: (ref: { kind: "dataset"; id: Dataset.Id }) => Promise<string>;
-      runParquetQuery: (query: {
-        rawSql: string;
-      }) => Promise<{ parquetBlob: Blob; staleAt: number | undefined }>;
-    }) => {
+    resolve: (ref: { kind: "dataset"; id: Dataset.Id }) => {
       return {
-        resolve: (ref: { kind: "dataset"; id: Dataset.Id }) => {
+        name: "executed-test-wrapper",
+        acquire: async (request: {
+          ref: { kind: "dataset"; id: Dataset.Id };
+          columns: readonly string[] | "all";
+        }) => {
+          const dataset = await options.getDataset(ref.id);
+          if (dataset.sourceType !== "virtual") {
+            return await acquireMock(request, dataset);
+          }
+          const nested = await options.runParquetQuery({
+            rawSql: await options.getRawSql(ref),
+          });
           return {
-            name: "executed-test-wrapper",
-            acquire: async (request: {
-              ref: { kind: "dataset"; id: Dataset.Id };
-              columns: readonly string[] | "all";
-            }) => {
-              const dataset = await options.getDataset(ref.id);
-              if (dataset.sourceType !== "virtual") {
-                return await acquireMock(request, dataset);
-              }
-              const nested = await options.runParquetQuery({
-                rawSql: await options.getRawSql(ref),
-              });
-              return {
-                ref,
-                parquetBlob: nested.parquetBlob,
-                sourceVersion: undefined,
-                maxAgeMs:
-                  nested.staleAt === undefined
-                    ? undefined
-                    : Math.max(0, nested.staleAt - Date.now()),
-              };
-            },
+            ref,
+            parquetBlob: nested.parquetBlob,
+            sourceVersion: undefined,
+            maxAgeMs:
+              nested.staleAt === undefined
+                ? undefined
+                : Math.max(0, nested.staleAt - Date.now()),
           };
-        },
-        resolveAll: () => {
-          return { resolved: [], unresolved: [] };
-        },
-        wrappers: () => {
-          return [];
         },
       };
     },
+    resolveAll: () => {
+      return { resolved: [], unresolved: [] };
+    },
+    wrappers: () => {
+      return [];
+    },
   };
+}
+
+vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
+  return { createDefaultRegistry: _createExecutedTestRegistry };
 });
 
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {

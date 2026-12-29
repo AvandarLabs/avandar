@@ -28,6 +28,7 @@ export type QueryScopeGuardOptions = Readonly<{
 export type RetireObsoleteDatasetsOptions = QueryScopeGuardOptions &
   Readonly<{
     datasetIds: readonly Dataset.Id[];
+    uncommittedDatasetIds?: readonly Dataset.Id[];
     datasetDuckDbLease: DatasetDuckDbLease;
   }>;
 
@@ -109,15 +110,9 @@ export function getQueryScopeErrorIfObsolete(
 function _isWorkspaceAuthObsolete(
   workspaceAuthorization: WorkspaceRunnerAuthorization | undefined,
 ): boolean {
-  try {
-    assertWorkspaceAuthorizationCurrent(workspaceAuthorization);
-    return false;
-  } catch (error: unknown) {
-    if (error instanceof LocationReadScopeError) {
-      return true;
-    }
-    throw error;
-  }
+  return (
+    getQueryScopeErrorIfObsolete({ workspaceAuthorization }) !== undefined
+  );
 }
 
 function _selectObsoleteDatasetIds(
@@ -136,6 +131,9 @@ function _selectObsoleteDatasetIds(
       obsoleteIds.add(datasetId);
     }
   });
+  options.uncommittedDatasetIds?.forEach((datasetId) => {
+    obsoleteIds.add(datasetId);
+  });
   if (isWorkspaceObsolete) {
     LocationReadScope.getTrackedJoinedDatasetIds().forEach((datasetId) => {
       if (options.datasetDuckDbLease.datasetIds.has(datasetId)) {
@@ -144,6 +142,19 @@ function _selectObsoleteDatasetIds(
     });
   }
   return Array.from(obsoleteIds);
+}
+
+function _summarizeDropError(
+  error: unknown,
+): Readonly<{ errorName: string; errorCode?: string }> {
+  if (!(error instanceof Error)) {
+    return { errorName: typeof error };
+  }
+  const errorCode =
+    "code" in error && typeof error.code === "string" ? error.code : undefined;
+  return errorCode === undefined
+    ? { errorName: error.name }
+    : { errorName: error.name, errorCode };
 }
 
 async function _retireSingleObsoleteDataset(
@@ -170,7 +181,7 @@ async function _retireSingleObsoleteDataset(
   } catch (error: unknown) {
     Logger.error("Failed to drop obsolete dataset view under lease", {
       datasetId,
-      error,
+      ..._summarizeDropError(error),
     });
   }
 }

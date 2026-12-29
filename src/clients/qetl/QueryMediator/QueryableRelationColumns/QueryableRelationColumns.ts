@@ -135,8 +135,9 @@ export const QueryableRelationColumns = {
   /**
    * Records the column set currently loaded into DuckDB for this dataset,
    * the epoch ms from which those rows are stale (`undefined` for rows that
-   * never go stale), and the projection key its view was built with
-   * (`undefined` for a `stored` session's load, which has no projection).
+   * never go stale), the projection key its view was built with (`undefined`
+   * for a `stored` session's load, which has no projection), and an optional
+   * `locationTicket` for located or degraded workspace views.
    */
   remember: _remember,
 
