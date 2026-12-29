@@ -3917,6 +3917,10 @@ export type Database = {
         }
         Returns: string
       }
+      background_jobs__lock_geocode_run: {
+        Args: { p_claim_id: string; p_job_id: string }
+        Returns: string
+      }
       background_jobs__release: {
         Args: { p_claim_id: string; p_job_id: string; p_state: Json }
         Returns: undefined
@@ -4387,6 +4391,77 @@ export type Database = {
           p_workspace_id: string
         }
         Returns: undefined
+      }
+      geocoding_submissions__authorize: {
+        Args: {
+          p_claim_id: string
+          p_daily_ceiling: number
+          p_job_id: string
+          p_submission_id: string
+        }
+        Returns: Json
+      }
+      geocoding_submissions__claim_read_retry: {
+        Args: { p_claim_id: string; p_job_id: string; p_submission_id: string }
+        Returns: Json
+      }
+      geocoding_submissions__inspect: {
+        Args: { p_claim_id: string; p_job_id: string }
+        Returns: Json
+      }
+      geocoding_submissions__payload_dictionary: {
+        Args: { p_dataset_id: string; p_payload: Json }
+        Returns: {
+          has_uncovered: boolean
+          is_first: boolean
+          level: number
+          text_ref: number
+        }[]
+      }
+      geocoding_submissions__quota_room: {
+        Args: {
+          p_daily_ceiling: number
+          p_exclude_submission_id: string
+          p_workspace_id: string
+        }
+        Returns: {
+          daily_room: number
+          monthly_room: number
+          utc_today: string
+        }[]
+      }
+      geocoding_submissions__reconcile: {
+        Args: { p_batch_id: string; p_submission_id: string; p_verdict: string }
+        Returns: Json
+      }
+      geocoding_submissions__reserve: {
+        Args: {
+          p_claim_id: string
+          p_daily_ceiling: number
+          p_job_id: string
+          p_level: number
+          p_text_refs: number[]
+        }
+        Returns: Json
+      }
+      geocoding_submissions__settle: {
+        Args: {
+          p_batch_id: string
+          p_claim_id: string
+          p_job_id: string
+          p_submission_id: string
+          p_verdict: string
+        }
+        Returns: Json
+      }
+      geocoding_submissions__settle_locked: {
+        Args: {
+          p_batch_id: string
+          p_expected_job_id: string
+          p_submission_id: string
+          p_verdict: string
+        }
+        Returns: Json
       }
       maps__auth_user_may_select: {
         Args: { p_map_id: string }

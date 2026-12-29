@@ -58,10 +58,14 @@ begin
   end if;
 
   -- Require a JSON object with exact snapshot keys and expected JSON types
-  -- before any extraction or cast.
+  -- before any extraction or cast. Check object type separately so JSON
+  -- scalars never reach `jsonb - text[]`.
   if p_expected_binding is null or
-    jsonb_typeof(p_expected_binding) <> 'object' or
-    not (
+    jsonb_typeof(p_expected_binding) <> 'object' then
+    return 'geocoding_settings_changed';
+  end if;
+
+  if not (
       p_expected_binding ?& array[
         'id',
         'updatedAt',

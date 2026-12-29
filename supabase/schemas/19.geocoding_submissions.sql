@@ -132,6 +132,7 @@ create table public.geocoding_submissions (
         provider_batch_id is not null
       when 'refused' then
         authorized_at is not null and
+        deadline_at is not null and
         accepted_at is null and
         usage_date is null and
         provider_batch_id is null and
@@ -190,8 +191,12 @@ begin
   if new.text_refs is null or
     array_ndims(new.text_refs) is distinct from 1 or
     array_lower(new.text_refs, 1) is distinct from 1 or
-    cardinality(new.text_refs) not between 1 and 1000 or
-    array_position(new.text_refs, null) is not null or
+    cardinality(new.text_refs) not between 1 and 1000 then
+    raise exception 'Submission text references must be 1 to 1,000 distinct non-negative integers'
+      using errcode = '23514';
+  end if;
+
+  if array_position(new.text_refs, null) is not null or
     not (0 <= all (new.text_refs)) then
     raise exception 'Submission text references must be 1 to 1,000 distinct non-negative integers'
       using errcode = '23514';
@@ -294,3 +299,451 @@ from
 create trigger tr__background_jobs__payloads__release_reserved_submissions
 after delete on public.background_jobs__payloads for each row
 execute function public.background_jobs__payloads__release_reserved_submissions ();
+
+/**
+ * Derives the immutable text dictionary and current per-level coverage from
+ * a locked `geocode_dataset` payload without trimming, recasing, or
+ * normalizing any address text.
+ *
+ * Flattens `p_payload -> 'chains'` in `(chain_idx asc, level_pos asc)` order,
+ * assigns each flattened entry a zero-based `flat_ordinal`, and assigns each
+ * distinct exact text `text_ref = min(flat_ordinal)`. A text is marked
+ * `is_first = true` when any still-uncovered chain has that text at
+ * `level_pos = 0`, even if another chain also uses it as a fallback.
+ *
+ * SECURITY DEFINER and owner-only: called exclusively by geocoding submission
+ * service RPCs after the job and payload locks are held.
+ *
+ * @param p_dataset_id Locked dataset id.
+ * @param p_payload Locked canonical `geocode_dataset` payload.
+ */
+create or replace function public.geocoding_submissions__payload_dictionary (
+  p_dataset_id uuid,
+  p_payload jsonb
+) returns table (
+  text_ref integer,
+  level smallint,
+  has_uncovered boolean,
+  is_first boolean
+) language plpgsql security definer stable
+set
+  search_path = '' as $$
+begin
+  if p_dataset_id is null or
+    p_payload is null or
+    jsonb_typeof(p_payload) <> 'object' or
+    jsonb_typeof(p_payload -> 'chains') <> 'array' then
+    return;
+  end if;
+
+  return query
+  with chains as (
+    select
+      (chain.ord - 1)::integer as chain_idx,
+      chain.item -> 'levels' as levels,
+      not exists (
+        select 1
+        from public.datasets__geocoded_addresses a
+        where
+          a.dataset_id = p_dataset_id and
+          a.address_key = (chain.item ->> 'addressKey')
+      ) as is_uncovered
+    from jsonb_array_elements(p_payload -> 'chains') with ordinality as chain (item, ord)
+  ),
+  flattened as (
+    select
+      c.chain_idx,
+      c.is_uncovered,
+      (lvl.ord - 1)::integer as level_pos,
+      (row_number() over (order by c.chain_idx, lvl.ord) - 1)::integer as flat_ordinal,
+      case (lvl.item ->> 'level')
+        when '0' then 0::smallint
+        when '1' then 1::smallint
+        when '2' then 2::smallint
+        else null::smallint
+      end as entry_level,
+      lvl.item ->> 'text' as text_val
+    from chains c
+    cross join lateral jsonb_array_elements(c.levels) with ordinality as lvl (item, ord)
+  ),
+  dict as (
+    select
+      f.text_val,
+      min(f.flat_ordinal)::integer as canonical_ref
+    from flattened f
+    group by f.text_val
+  ),
+  first_refs as (
+    select distinct d.canonical_ref
+    from flattened f
+    join dict d on d.text_val = f.text_val
+    where f.is_uncovered and f.level_pos = 0
+  )
+  select
+    d.canonical_ref as text_ref,
+    f.entry_level as level,
+    bool_or(f.is_uncovered) as has_uncovered,
+    (fr.canonical_ref is not null) as is_first
+  from flattened f
+  join dict d on d.text_val = f.text_val
+  left join first_refs fr on fr.canonical_ref = d.canonical_ref
+  where f.entry_level is not null
+  group by d.canonical_ref, f.entry_level, fr.canonical_ref;
+end;
+$$;
+
+-- Owner-only internal helper: no Data API role may invoke it directly.
+revoke
+execute on function public.geocoding_submissions__payload_dictionary (uuid, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Computes the remaining global UTC-day capacity and workspace UTC-month
+ * allowance under the already-held subscription lock and global geocoding
+ * accounting advisory lock (`pg_advisory_xact_lock(840, 5)`).
+ *
+ * Samples `clock_timestamp() AT TIME ZONE 'UTC'` after waiting, uses explicit
+ * half-open UTC month bounds, counts accepted usage for vanished workspaces
+ * once from `geocoding_submissions`, and carries all unresolved holds
+ * (`reserved`, `dispatching`, `ambiguous`) regardless of creation date.
+ * Pass `p_exclude_submission_id` during authorization to exclude a
+ * reservation's own hold when revalidating its rooms.
+ *
+ * SECURITY DEFINER and owner-only: called exclusively by geocoding submission
+ * service RPCs after the quota locks are held.
+ *
+ * @param p_workspace_id Workspace whose monthly room is computed.
+ * @param p_daily_ceiling Configured global UTC-day lookup ceiling.
+ * @param p_exclude_submission_id Optional submission hold to exclude.
+ */
+create or replace function public.geocoding_submissions__quota_room (
+  p_workspace_id uuid,
+  p_daily_ceiling integer,
+  p_exclude_submission_id uuid
+) returns table (
+  daily_room integer,
+  monthly_room integer,
+  utc_today date
+) language plpgsql security definer
+set
+  search_path = '' as $$
+declare
+  v_utc_now timestamp without time zone;
+  v_today date;
+  v_month_start date;
+  v_next_month_start date;
+  v_global_usage_today bigint;
+  v_vanished_accepted_today bigint;
+  v_global_held bigint;
+  v_ws_accepted_month bigint;
+  v_ws_held bigint;
+  v_allowance integer;
+begin
+  v_utc_now := clock_timestamp() at time zone 'UTC';
+  v_today := v_utc_now::date;
+  v_month_start := date_trunc('month', v_utc_now)::date;
+  v_next_month_start := (v_month_start + interval '1 month')::date;
+
+  -- Read active workspace daily usage and vanished-workspace accepted
+  -- submissions in one statement so both share a single MVCC snapshot if an
+  -- unrelated workspace is deleted concurrently.
+  select
+    coalesce(
+      (
+        select sum(u.lookup_count)
+        from public.workspaces__geocoding_usage u
+        where u.usage_date = v_today
+      ),
+      0
+    )::bigint,
+    coalesce(
+      (
+        select sum(gs.lookup_count)
+        from public.geocoding_submissions gs
+        where
+          gs.status = 'accepted' and
+          gs.usage_date = v_today and
+          not exists (
+            select 1
+            from public.workspaces w
+            where w.id = gs.workspace_id
+          )
+      ),
+      0
+    )::bigint
+  into v_global_usage_today, v_vanished_accepted_today;
+
+  select coalesce(sum(gs.lookup_count), 0)::bigint
+  into v_global_held
+  from public.geocoding_submissions gs
+  where
+    gs.status in ('reserved', 'dispatching', 'ambiguous') and
+    (
+      p_exclude_submission_id is null or
+      gs.submission_id <> p_exclude_submission_id
+    );
+
+  select coalesce(sum(u.lookup_count), 0)::bigint
+  into v_ws_accepted_month
+  from public.workspaces__geocoding_usage u
+  where
+    u.workspace_id = p_workspace_id and
+    u.usage_date >= v_month_start and
+    u.usage_date < v_next_month_start;
+
+  -- All unresolved workspace holds (including fallback batches) reduce
+  -- available monthly room for new first-lookup reservations.
+  select coalesce(sum(gs.lookup_count), 0)::bigint
+  into v_ws_held
+  from public.geocoding_submissions gs
+  where
+    gs.workspace_id = p_workspace_id and
+    gs.status in ('reserved', 'dispatching', 'ambiguous') and
+    (
+      p_exclude_submission_id is null or
+      gs.submission_id <> p_exclude_submission_id
+    );
+
+  v_allowance := public.util__geocoding_monthly_allowance (p_workspace_id);
+
+  daily_room := greatest(
+    0::bigint,
+    coalesce(p_daily_ceiling, 0)::bigint -
+      (v_global_usage_today + v_vanished_accepted_today) -
+      v_global_held
+  )::integer;
+
+  monthly_room := greatest(
+    0::bigint,
+    v_allowance::bigint - v_ws_accepted_month - v_ws_held
+  )::integer;
+
+  utc_today := v_today;
+  return next;
+end;
+$$;
+
+-- Owner-only internal helper: no Data API role may invoke it directly.
+revoke
+execute on function public.geocoding_submissions__quota_room (uuid, integer, uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Shared owner-only settlement transition used by both live
+ * `geocoding_submissions__settle` and independent
+ * `geocoding_submissions__reconcile` after the workspace, subscription, and
+ * global geocoding accounting locks are already held.
+ *
+ * Enforces idempotent acceptance with exactly-once usage billing (skipping
+ * `workspaces__geocoding_usage` without failing when the workspace has since
+ * been deleted), immutable `deadline_at` and `usage_date` buckets, zero-charge
+ * authoritative refusal, and fail-closed `geocoding_reconciliation_required`
+ * on missing rows, job mismatch, invalid or conflicting provider batch IDs,
+ * undispatched states, or unknown verdicts.
+ *
+ * @param p_submission_id Submission ledger identifier to settle.
+ * @param p_expected_job_id Required job id for live settle, or null for
+ *   independent reconciliation.
+ * @param p_verdict `'accepted'`, `'refused'`, or `'ambiguous'`.
+ * @param p_batch_id Opaque provider batch identifier for `'accepted'`, or null.
+ * @returns Settlement outcome JSON object.
+ */
+create or replace function public.geocoding_submissions__settle_locked (
+  p_submission_id uuid,
+  p_expected_job_id uuid,
+  p_verdict text,
+  p_batch_id text
+) returns jsonb language plpgsql security definer
+set
+  search_path = '' as $$
+declare
+  v_sub public.geocoding_submissions;
+  v_batch_id_valid boolean;
+  v_now timestamptz;
+  v_usage_date date;
+  v_job_lookup_count integer;
+begin
+  if p_submission_id is null then
+    return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+  end if;
+
+  select *
+  into v_sub
+  from public.geocoding_submissions gs
+  where gs.submission_id = p_submission_id
+  for update;
+
+  if not found then
+    return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+  end if;
+
+  if p_expected_job_id is not null and v_sub.job_id <> p_expected_job_id then
+    return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+  end if;
+
+  v_batch_id_valid := (
+    p_batch_id is not null and
+    length(p_batch_id) between 1 and 256 and
+    p_batch_id = btrim(p_batch_id) and
+    p_batch_id ~ '^[\x21-\x7e]+$' and
+    p_batch_id !~ '[[:space:]/?#\\]' and
+    p_batch_id !~* '^https?:'
+  );
+
+  if p_verdict = 'accepted' then
+    if not v_batch_id_valid then
+      return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+    end if;
+
+    if v_sub.status in ('dispatching', 'ambiguous') then
+      -- Never let a duplicate provider batch ID from another submission raise
+      -- a raw unique constraint error or double-charge.
+      if exists (
+        select 1
+        from public.geocoding_submissions other
+        where
+          other.provider_batch_id = p_batch_id and
+          other.submission_id <> v_sub.submission_id
+      ) then
+        return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+      end if;
+
+      v_now := clock_timestamp();
+      v_usage_date := (v_now at time zone 'UTC')::date;
+
+      update public.geocoding_submissions gs
+      set
+        status = 'accepted',
+        accepted_at = v_now,
+        usage_date = v_usage_date,
+        provider_batch_id = p_batch_id
+      where gs.submission_id = v_sub.submission_id
+      returning * into strict v_sub;
+
+      if exists (
+        select 1
+        from public.workspaces w
+        where w.id = v_sub.workspace_id
+      ) then
+        insert into public.workspaces__geocoding_usage (
+          workspace_id,
+          usage_date,
+          lookup_count
+        )
+        values (
+          v_sub.workspace_id,
+          v_usage_date,
+          v_sub.lookup_count
+        )
+        on conflict (workspace_id, usage_date) do update
+        set lookup_count = public.workspaces__geocoding_usage.lookup_count + excluded.lookup_count;
+      end if;
+
+      select coalesce(sum(gs.lookup_count), 0)::integer
+      into v_job_lookup_count
+      from public.geocoding_submissions gs
+      where
+        gs.job_id = v_sub.job_id and
+        gs.status = 'accepted';
+
+      return jsonb_build_object(
+        'kind', 'accepted',
+        'batchId', v_sub.provider_batch_id,
+        'deadlineAt', to_char(v_sub.deadline_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+        'lookupCount', v_job_lookup_count
+      );
+    end if;
+
+    if v_sub.status = 'accepted' and v_sub.provider_batch_id = p_batch_id then
+      select coalesce(sum(gs.lookup_count), 0)::integer
+      into v_job_lookup_count
+      from public.geocoding_submissions gs
+      where
+        gs.job_id = v_sub.job_id and
+        gs.status = 'accepted';
+
+      return jsonb_build_object(
+        'kind', 'accepted',
+        'batchId', v_sub.provider_batch_id,
+        'deadlineAt', to_char(v_sub.deadline_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+        'lookupCount', v_job_lookup_count
+      );
+    end if;
+
+    return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+  end if;
+
+  if p_verdict = 'refused' then
+    if p_batch_id is not null then
+      return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+    end if;
+
+    if v_sub.status in ('dispatching', 'ambiguous') then
+      update public.geocoding_submissions gs
+      set status = 'refused'
+      where gs.submission_id = v_sub.submission_id;
+
+      return jsonb_build_object('kind', 'refused');
+    end if;
+
+    if v_sub.status = 'refused' then
+      return jsonb_build_object('kind', 'refused');
+    end if;
+
+    return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+  end if;
+
+  if p_verdict = 'ambiguous' then
+    if v_sub.status in ('dispatching', 'ambiguous') then
+      if v_sub.status = 'dispatching' then
+        update public.geocoding_submissions gs
+        set status = 'ambiguous'
+        where gs.submission_id = v_sub.submission_id;
+      end if;
+
+      return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+    end if;
+
+    if v_sub.status = 'accepted' then
+      if p_batch_id is not null and p_batch_id <> v_sub.provider_batch_id then
+        return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+      end if;
+
+      select coalesce(sum(gs.lookup_count), 0)::integer
+      into v_job_lookup_count
+      from public.geocoding_submissions gs
+      where
+        gs.job_id = v_sub.job_id and
+        gs.status = 'accepted';
+
+      return jsonb_build_object(
+        'kind', 'accepted',
+        'batchId', v_sub.provider_batch_id,
+        'deadlineAt', to_char(v_sub.deadline_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+        'lookupCount', v_job_lookup_count
+      );
+    end if;
+
+    return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+  end if;
+
+  return jsonb_build_object('kind', 'geocoding_reconciliation_required');
+end;
+$$;
+
+-- Owner-only internal helper: no Data API role may invoke it directly.
+revoke
+execute on function public.geocoding_submissions__settle_locked (uuid, uuid, text, text)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
