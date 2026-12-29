@@ -342,12 +342,6 @@ export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
     optimizeDeps: {
       // Pre-bundling adds node polyfills to Emscripten glue; breaks workers.
       exclude: ["@duckdb/duckdb-wasm"],
-
-      // The XLSX parser is reached through a lazy ?worker import. Vite's
-      // startup scanner does not crawl worker modules, so discovering these
-      // dependencies on the first upload can re-optimize them and reload the
-      // page, losing the selected file. Pre-bundle all of them on cold starts.
-      include: ["xlsx", "fflate", "pako", "saxes"],
     },
     plugins: await _buildPlugins({ mode, supabaseApiUrl }),
     resolve: {
