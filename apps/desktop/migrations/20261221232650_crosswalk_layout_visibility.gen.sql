@@ -1,4 +1,4 @@
--- Generated from supabase/migrations/20261203160520_crosswalk_layout_visibility.sql by
+-- Generated from supabase/migrations/20261221232650_crosswalk_layout_visibility.sql by
 -- apps/desktop/scripts/gen-sqlite-migrations/. Do not edit by hand
 -- unless the matching `needs hand-edit` warning calls for it.
 -- Schema-shape statements emitted: 2
