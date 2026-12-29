@@ -3,9 +3,10 @@
  *
  * Covers native arm64 and Rosetta x86_64 probe execution in an empty-HOME
  * no-network sandbox, strict ad-hoc hardened runtime signing without a
- * library-validation exception, offline PROJ data validation, extension
- * lockdown denials, and separate categorization of unsigned dependency
- * failures versus calculation failures.
+ * library-validation exception, embedded PROJ transforms and external PROJ
+ * SQLite validation, pre-lockdown compile-time extension denials, XLSX driver
+ * absence, diagnostic redaction, and separate categorization of unsigned
+ * dependency failures versus calculation failures.
  */
 
 import assert from "node:assert/strict";
@@ -16,11 +17,12 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildKit, DEFAULT_CACHE_DIR } from "./build.mjs";
+import { verifyExternalProjDatabase } from "./probeRunnerHelpers.mjs";
 import { classifyProbeFailure, compileProbe, verifyKit } from "./verify.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OFFLINE_SANDBOX_PROFILE = path.join(__dirname, "offline.sb");
-const VERIFY_CLI_PATH = path.join(__dirname, "verify.mjs");
+const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
+const OFFLINE_SANDBOX_PROFILE = path.join(MODULE_DIR, "offline.sb");
+const VERIFY_CLI_PATH = path.join(MODULE_DIR, "verify.mjs");
 
 const EXPECTED_EXTENSIONS = [
   "core_functions",
@@ -39,6 +41,7 @@ function _loadCachedKit(target) {
     target,
     cacheDir: DEFAULT_CACHE_DIR,
     offline: true,
+    cacheOnly: true,
   });
 }
 
@@ -80,6 +83,7 @@ function _buildUnsignedDylibProbe(workDir) {
     "-shared",
     "-arch",
     arch,
+    "-mmacosx-version-min=15.0",
     "-isysroot",
     sdkPath,
     "-install_name",
@@ -95,6 +99,7 @@ function _buildUnsignedDylibProbe(workDir) {
   execFileSync(clangPath, [
     "-arch",
     arch,
+    "-mmacosx-version-min=15.0",
     "-isysroot",
     sdkPath,
     mainSource,
@@ -114,6 +119,7 @@ describe("offline hardened DuckDB spatial verification", () => {
     assert.equal(result.ok, true);
     assert.equal(result.target, "aarch64-apple-darwin");
     assert.equal(result.validationDisabled, false);
+    assert.equal(result.xlsxDriverRegistered, false);
     assert.ok(result.runtimeFlags.includes("runtime"));
     assert.equal(result.codesign.strictlyVerified, true);
     assert.equal(result.codesign.hasHardenedRuntime, true);
@@ -124,8 +130,11 @@ describe("offline hardened DuckDB spatial verification", () => {
     assert.equal(result.disjointIntersects, false);
     assert.ok(result.bufferArea > 3 && result.bufferArea < 3.15);
 
+    assert.equal(result.projData.source, "embedded_memvfs");
+    assert.equal(result.projData.path, undefined);
     assert.equal(result.projData.projDbExists, true);
     assert.equal(result.projData.projDbValidSqlite, true);
+    assert.equal(result.projData.requiredCrsPresent, true);
     assert.equal(result.projData.offlineTransformVerified, true);
 
     assert.equal(result.numericDifferences.allWithinTolerance, true);
@@ -133,10 +142,36 @@ describe("offline hardened DuckDB spatial verification", () => {
     assert.deepEqual(result.linkedParts.extensions, EXPECTED_EXTENSIONS);
     assert.deepEqual(result.linkedParts.nonSystemDylibs, []);
     assert.deepEqual(result.linkedParts.archs, ["arm64"]);
+    assert.equal(
+      result.linkedParts.dylibs.some((dylib) =>
+        /CoreFoundation|SystemConfiguration/.test(dylib),
+      ),
+      false,
+    );
 
     assert.equal(result.denials.networkSandboxApplied, true);
     assert.equal(result.denials.freshHomeUsed, true);
     assert.equal(result.denials.extensionCacheUnset, true);
+    assert.equal(
+      result.denials.preLockdown.excel.install.reasonCode,
+      "compile_time_disabled",
+    );
+    assert.equal(
+      result.denials.preLockdown.excel.load.reasonCode,
+      "compile_time_disabled",
+    );
+    assert.equal(
+      result.denials.preLockdown.httpfs.install.reasonCode,
+      "compile_time_disabled",
+    );
+    assert.equal(
+      result.denials.preLockdown.httpfs.load.reasonCode,
+      "compile_time_disabled",
+    );
+    assert.equal(
+      result.denials.preLockdown.pathLoad.reasonCode,
+      "compile_time_disabled",
+    );
     assert.equal(result.denials.configLockDenied, true);
     assert.equal(result.denials.externalAccessDenied, true);
     assert.equal(result.denials.unselectedExtensions.excel.installDenied, true);
@@ -148,9 +183,14 @@ describe("offline hardened DuckDB spatial verification", () => {
     assert.equal(result.denials.unselectedExtensions.httpfs.loadDenied, true);
 
     assert.ok(result.size > 0);
+    assert.ok(result.preSignSize > 0);
     assert.ok(result.time.totalMs > 0);
     assert.deepEqual(result.failures.unsignedDependency, []);
     assert.deepEqual(result.failures.calculation, []);
+
+    const serialized = JSON.stringify(result);
+    assert.equal(serialized.includes(os.homedir()), false);
+    assert.equal(serialized.includes("read_parquet"), false);
   });
 
   it("verifies x86_64 kit via Rosetta under hardened runtime offline", async () => {
@@ -164,10 +204,29 @@ describe("offline hardened DuckDB spatial verification", () => {
       process.arch === "arm64" ? "rosetta-x86_64" : "native",
     );
     assert.equal(result.validationDisabled, false);
+    assert.equal(result.xlsxDriverRegistered, false);
     assert.ok(result.runtimeFlags.includes("runtime"));
     assert.deepEqual(result.linkedParts.archs, ["x86_64"]);
     assert.deepEqual(result.linkedParts.extensions, EXPECTED_EXTENSIONS);
     assert.deepEqual(result.linkedParts.nonSystemDylibs, []);
+    assert.equal(
+      result.linkedParts.dylibs.some((dylib) =>
+        /CoreFoundation|SystemConfiguration/.test(dylib),
+      ),
+      false,
+    );
+
+    assert.equal(result.projData.source, "embedded_memvfs");
+    assert.equal(result.projData.path, undefined);
+    assert.equal(result.projData.requiredCrsPresent, true);
+    assert.equal(
+      result.denials.preLockdown.excel.install.reasonCode,
+      "compile_time_disabled",
+    );
+    assert.equal(
+      result.denials.preLockdown.pathLoad.reasonCode,
+      "compile_time_disabled",
+    );
 
     assert.deepEqual(result.monthCounts, [1, 2]);
     assert.ok(Math.abs(result.x - 111319.490793) < 0.01);
@@ -177,11 +236,17 @@ describe("offline hardened DuckDB spatial verification", () => {
     assert.equal(result.referenceComparison.matches, true);
     assert.equal(result.denials.unselectedExtensions.excel.loadDenied, true);
     assert.equal(result.denials.unselectedExtensions.httpfs.loadDenied, true);
+
+    const serialized = JSON.stringify(result);
+    assert.equal(serialized.includes(os.homedir()), false);
+    assert.equal(serialized.includes("read_parquet"), false);
   });
 
   it("detects library validation disabled when entitlement exception is added", async (t) => {
     const tempDir = _makeTempDir("duckdb-probe-entitlement-");
-    t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+    t.after(() => {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    });
 
     const kit = await _loadCachedKit("aarch64-apple-darwin");
     const compiled = await compileProbe(kit, {
@@ -214,7 +279,9 @@ describe("offline hardened DuckDB spatial verification", () => {
 
   it("categorizes unsigned dependency failures separately from calculation failures", async (t) => {
     const tempDir = _makeTempDir("duckdb-probe-failure-kinds-");
-    t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+    t.after(() => {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    });
 
     const kit = await _loadCachedKit("aarch64-apple-darwin");
     const { binaryPath: unsignedProbeBinary } = _buildUnsignedDylibProbe(
@@ -283,24 +350,28 @@ describe("offline hardened DuckDB spatial verification", () => {
     assert.equal(sqlClass.category, "calculation");
   });
 
-  it("rejects kit when bundled proj.db is missing", async (t) => {
+  it("rejects tampered projData overrides and missing external proj.db", async (t) => {
     const tempDir = _makeTempDir("duckdb-probe-missing-proj-");
-    t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+    t.after(() => {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    });
 
     const kit = await _loadCachedKit("aarch64-apple-darwin");
     const emptyProjDir = path.join(tempDir, "empty-proj");
     fs.mkdirSync(emptyProjDir, { recursive: true });
 
-    const result = await verifyKit({
-      ...kit,
-      projData: emptyProjDir,
-    });
+    await assert.rejects(
+      verifyKit({
+        ...kit,
+        projData: emptyProjDir,
+      }),
+      /kit directory|inside/i,
+    );
 
-    assert.equal(result.ok, false);
-    assert.equal(result.failureCategory, "proj_data");
-    assert.equal(result.projData.projDbExists, false);
-    assert.equal(result.projData.projDbValidSqlite, false);
-    assert.ok(result.failures.projData.length > 0);
+    const missingCheck = verifyExternalProjDatabase(emptyProjDir);
+    assert.equal(missingCheck.projDbExists, false);
+    assert.equal(missingCheck.projDbValidSqlite, false);
+    assert.equal(missingCheck.requiredCrsPresent, false);
   });
 
   it("denies outbound network connections under offline.sb", () => {
@@ -327,7 +398,9 @@ describe("offline hardened DuckDB spatial verification", () => {
 
   it("exits nonzero from verify.mjs CLI when results mismatch reference", (t) => {
     const tempDir = _makeTempDir("duckdb-probe-cli-mismatch-");
-    t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+    t.after(() => {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    });
 
     const badReferencePath = path.join(tempDir, "bad-reference.json");
     fs.writeFileSync(
@@ -364,5 +437,8 @@ describe("offline hardened DuckDB spatial verification", () => {
     assert.equal(parsed.ok, false);
     assert.equal(parsed.failureCategory, "calculation");
     assert.ok(parsed.failures.calculation.length > 0);
+    assert.equal(run.stdout.includes(os.homedir()), false);
+    assert.equal(run.stderr.includes(os.homedir()), false);
+    assert.equal(run.stdout.includes("read_parquet"), false);
   });
 });

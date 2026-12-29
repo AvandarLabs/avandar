@@ -1,5 +1,3 @@
-import { execFileSync, spawn } from "node:child_process";
-import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,20 +7,37 @@ import {
   buildKit,
   DEFAULT_CACHE_DIR,
   DUCKDB_VERSION,
+  loadAndValidateKitFromPath,
   REQUIRED_EXTENSIONS,
   SUPPORTED_TARGETS,
+  validateKit,
 } from "./build.mjs";
+import {
+  compileProbe,
+  DEFAULT_PROBE_SOURCE_PATH,
+  DEFAULT_PROBE_SQL_PATH,
+  DEFAULT_SANDBOX_PROFILE_PATH,
+  runSandboxedProbe,
+  sanitizeDiagnosticText,
+  signAndInspectProbe,
+  verifyExternalProjDatabase,
+} from "./probeRunnerHelpers.mjs";
+import {
+  getTargetConfigFromTarget,
+  inspectBinary,
+  runProcess,
+  sha256File,
+} from "./toolchainHelpers.mjs";
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 
-/** Default C++ source file for the standalone DuckDB verification probe. */
-export const DEFAULT_PROBE_SOURCE_PATH = path.join(MODULE_DIR, "probe.cpp");
-
-/** Default SQL workload file shared by the probe and reference generator. */
-export const DEFAULT_PROBE_SQL_PATH = path.join(MODULE_DIR, "probe.sql");
-
-/** Default macOS Seatbelt profile that blocks network and host cache paths. */
-export const DEFAULT_SANDBOX_PROFILE_PATH = path.join(MODULE_DIR, "offline.sb");
+export {
+  compileProbe,
+  DEFAULT_PROBE_SOURCE_PATH,
+  DEFAULT_PROBE_SQL_PATH,
+  DEFAULT_SANDBOX_PROFILE_PATH,
+  signAndInspectProbe,
+};
 
 /** Default committed reference fixture captured from stock DuckDB 1.5.5. */
 export const DEFAULT_REFERENCE_PATH = path.join(
@@ -38,13 +53,6 @@ export const DEFAULT_TOLERANCES = {
   projectedCrsY: 1e-3,
   bufferArea: 1e-6,
 };
-
-const TARGET_ARCH_MAP = {
-  "aarch64-apple-darwin": "arm64",
-  "x86_64-apple-darwin": "x86_64",
-};
-
-const SQLITE_HEADER = Buffer.from("SQLite format 3\0", "ascii");
 
 const UNSIGNED_DYLD_PATTERNS = [
   /code signature .* not valid for use in process/i,
@@ -65,120 +73,112 @@ const SANDBOX_FAILURE_PATTERNS = [
   /sandbox profile/i,
 ];
 
-const UNSET_ENV_KEYS = [
-  "DUCKDB_EXTENSION_DIRECTORY",
-  "DUCKDB_HOME",
-  "XDG_CACHE_HOME",
-  "XDG_DATA_HOME",
-  "XDG_CONFIG_HOME",
-  "PROJ_LIB",
-  "PROJ_DEBUG",
-  "GDAL_DATA",
-  "DYLD_LIBRARY_PATH",
-  "DYLD_FALLBACK_LIBRARY_PATH",
-  "DYLD_INSERT_LIBRARIES",
-  "HTTP_PROXY",
-  "HTTPS_PROXY",
-  "ALL_PROXY",
-  "http_proxy",
-  "https_proxy",
-  "all_proxy",
-];
-
-function _sha256File(filePath) {
-  return crypto
-    .createHash("sha256")
-    .update(fs.readFileSync(filePath))
-    .digest("hex");
-}
+const ALLOWED_DENIAL_REASON_CODES = new Set([
+  "compile_time_disabled",
+  "configuration_locked",
+  "external_access_disabled",
+  "other_error",
+  "not_denied",
+  "not_tested",
+]);
 
 function _roundMs(ms) {
   return Math.round(ms * 1000) / 1000;
 }
 
-function _runProcess(command, args, options = {}) {
-  const { cwd, env } = options;
-  return new Promise((resolve, reject) => {
-    const start = performance.now();
-    const child = spawn(command, args, {
-      cwd,
-      env: env ?? process.env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-
-    const stdoutChunks = [];
-    const stderrChunks = [];
-
-    child.stdout.on("data", (chunk) => {
-      stdoutChunks.push(chunk);
-    });
-    child.stderr.on("data", (chunk) => {
-      stderrChunks.push(chunk);
-    });
-    child.on("error", (error) => {
-      reject(error);
-    });
-    child.on("close", (exitCode, signal) => {
-      resolve({
-        exitCode,
-        signal,
-        stdout: Buffer.concat(stdoutChunks).toString("utf8"),
-        stderr: Buffer.concat(stderrChunks).toString("utf8"),
-        durationMs: _roundMs(performance.now() - start),
-      });
-    });
-  });
-}
-
-function _detectHostToolchain(deploymentTarget) {
-  const cxxPath = execFileSync("xcrun", ["--find", "clang++"], {
-    encoding: "utf8",
-  }).trim();
-  const macosSdkPath = execFileSync("xcrun", ["--show-sdk-path"], {
-    encoding: "utf8",
-  }).trim();
+function _emptyDenialOutcome() {
   return {
-    cxxPath,
-    macosSdkPath,
-    deploymentTarget: deploymentTarget ?? "15.0",
+    denied: false,
+    reasonCode: "not_tested",
   };
 }
 
-function _inspectBinary(binaryPath) {
-  const size = fs.statSync(binaryPath).size;
-  const otoolL = execFileSync("otool", ["-L", binaryPath], {
-    encoding: "utf8",
-  });
-  const linkedDylibs = otoolL
-    .split("\n")
-    .slice(1)
-    .map((line) => line.trim().split(/\s+/)[0])
-    .filter((entry) => entry && entry.length > 0);
+function _sanitizeDenialOutcome(raw) {
+  const code =
+    typeof raw?.reasonCode === "string" &&
+    ALLOWED_DENIAL_REASON_CODES.has(raw.reasonCode)
+      ? raw.reasonCode
+      : "other_error";
+  return {
+    denied: Boolean(raw?.denied),
+    reasonCode: code,
+  };
+}
 
-  const nonSystemDylibs = linkedDylibs.filter(
-    (dylib) =>
-      !dylib.startsWith("/usr/lib/") &&
-      !dylib.startsWith("/System/Library/Frameworks/"),
+function _emptyDenials(sandboxProfilePath) {
+  return {
+    networkSandboxApplied: false,
+    sandboxProfile: path.basename(sandboxProfilePath),
+    freshHomeUsed: false,
+    extensionCacheUnset: false,
+    preLockdown: {
+      excel: {
+        install: _emptyDenialOutcome(),
+        load: _emptyDenialOutcome(),
+      },
+      httpfs: {
+        install: _emptyDenialOutcome(),
+        load: _emptyDenialOutcome(),
+      },
+      pathLoad: _emptyDenialOutcome(),
+    },
+    postLockdown: {
+      configLock: _emptyDenialOutcome(),
+      externalAccess: _emptyDenialOutcome(),
+      excel: {
+        install: _emptyDenialOutcome(),
+        load: _emptyDenialOutcome(),
+      },
+      httpfs: {
+        install: _emptyDenialOutcome(),
+        load: _emptyDenialOutcome(),
+      },
+    },
+    configLockDenied: false,
+    externalAccessDenied: false,
+    unselectedExtensions: {
+      excel: {
+        installDenied: false,
+        loadDenied: false,
+      },
+      httpfs: {
+        installDenied: false,
+        loadDenied: false,
+      },
+    },
+    unsignedDependencyErrors: [],
+  };
+}
+
+function _emptyFailures() {
+  return {
+    unsignedDependency: [],
+    calculation: [],
+    codesign: [],
+    sandbox: [],
+    denialBypass: [],
+    projData: [],
+  };
+}
+
+function _getStaticArchiveNamesFromKit(kit) {
+  return [
+    ...(kit.library ? [path.basename(kit.library)] : []),
+    ...(Array.isArray(kit.linkFlags)
+      ? kit.linkFlags
+          .filter((flag) => typeof flag === "string" && flag.endsWith(".a"))
+          .map((flag) => path.basename(flag))
+      : []),
+  ];
+}
+
+function _getRedactedPathsFromKit(kit, extraPaths = []) {
+  const kitRoot = kit?.library
+    ? path.dirname(path.dirname(kit.library))
+    : undefined;
+  return [kitRoot, kit?.projData, kit?.includeDir, ...extraPaths].filter(
+    (entry) => typeof entry === "string" && entry.length > 0,
   );
-
-  const otoolLoad = execFileSync("otool", ["-l", binaryPath], {
-    encoding: "utf8",
-  });
-  const minosMatch = otoolLoad.match(/minos\s+([0-9.]+)/);
-  const archs = execFileSync("lipo", ["-archs", binaryPath], {
-    encoding: "utf8",
-  })
-    .trim()
-    .split(/\s+/)
-    .filter((token) => token.length > 0);
-
-  return {
-    size,
-    linkedDylibs,
-    nonSystemDylibs,
-    minos: minosMatch?.[1] ?? "",
-    archs,
-  };
 }
 
 async function _inspectNonSystemDylibSignatures(nonSystemDylibs) {
@@ -191,7 +191,7 @@ async function _inspectNonSystemDylibSignatures(nonSystemDylibs) {
           error: `Linked non-system dylib not found on disk: ${dylibPath}`,
         };
       }
-      const verify = await _runProcess("codesign", [
+      const verify = await runProcess("codesign", [
         "--verify",
         "--strict",
         dylibPath,
@@ -206,84 +206,6 @@ async function _inspectNonSystemDylibSignatures(nonSystemDylibs) {
       };
     }),
   );
-}
-
-function _inspectProjDataDir(projDataDir) {
-  const result = {
-    path: projDataDir ?? "",
-    projDbExists: false,
-    projDbValidSqlite: false,
-    projDbBytes: 0,
-    projVersion: "",
-    projCompiledVersion: "",
-    offlineTransformVerified: false,
-    error: "",
-  };
-
-  if (typeof projDataDir !== "string" || projDataDir.length === 0) {
-    result.error = "Kit projData path is missing";
-    return result;
-  }
-
-  const projDbPath = path.join(projDataDir, "proj.db");
-  if (!fs.existsSync(projDbPath)) {
-    result.error = `Missing bundled proj.db in ${projDataDir}`;
-    return result;
-  }
-  result.projDbExists = true;
-
-  const stat = fs.statSync(projDbPath);
-  result.projDbBytes = stat.size;
-  if (stat.size <= SQLITE_HEADER.length) {
-    result.error = `Bundled proj.db is truncated (${stat.size} bytes)`;
-    return result;
-  }
-
-  const fd = fs.openSync(projDbPath, "r");
-  const header = Buffer.alloc(SQLITE_HEADER.length);
-  try {
-    fs.readSync(fd, header, 0, SQLITE_HEADER.length, 0);
-  } finally {
-    fs.closeSync(fd);
-  }
-
-  if (!header.equals(SQLITE_HEADER)) {
-    result.error = `Bundled proj.db does not start with a valid SQLite header: ${projDbPath}`;
-    return result;
-  }
-  result.projDbValidSqlite = true;
-  return result;
-}
-
-function _parseEntitlementsXml(xmlText) {
-  const trimmed = xmlText.trim();
-  const plistStart = trimmed.indexOf("<?xml");
-  if (plistStart === -1) {
-    return {};
-  }
-  const xmlPayload = trimmed.slice(plistStart);
-  const jsonText = execFileSync(
-    "plutil",
-    ["-convert", "json", "-o", "-", "-"],
-    {
-      input: xmlPayload,
-      encoding: "utf8",
-    },
-  );
-  return JSON.parse(jsonText);
-}
-
-function _buildOfflineProbeEnv(options) {
-  const { homeDir, tmpDir, projData } = options;
-  const env = {
-    HOME: homeDir,
-    TMPDIR: tmpDir,
-    PROJ_DATA: projData,
-    PROJ_NETWORK: "OFF",
-    PATH: "/usr/bin:/bin",
-  };
-  const unsetConfirmed = UNSET_ENV_KEYS.every((key) => !(key in env));
-  return { env, unsetConfirmed };
 }
 
 function _compareNumber(actual, reference, tolerance) {
@@ -372,31 +294,93 @@ function _pickFailureCategory(failures) {
   return null;
 }
 
-function _emptyDenials(sandboxProfilePath) {
+function _makeFailedProbeReport(baseContext, overrides = {}) {
+  const {
+    target,
+    executionMode,
+    sandboxProfilePath,
+    staticArchives,
+    projPrecheck,
+    totalStart,
+  } = baseContext;
+  const {
+    signInfo,
+    linkedParts,
+    denials,
+    failures,
+    referenceDuckdbVersion = "",
+    mismatches = [],
+    compileMs = 0,
+    executeMs = 0,
+    preSignSize = 0,
+    size = 0,
+  } = overrides;
+
   return {
-    networkSandboxApplied: false,
-    sandboxProfile: path.basename(sandboxProfilePath),
-    freshHomeUsed: false,
-    extensionCacheUnset: false,
-    configLockDenied: false,
-    configLockError: "",
-    externalAccessDenied: false,
-    externalAccessError: "",
-    unselectedExtensions: {
-      excel: {
-        installDenied: false,
-        installError: "",
-        loadDenied: false,
-        loadError: "",
-      },
-      httpfs: {
-        installDenied: false,
-        installError: "",
-        loadDenied: false,
-        loadError: "",
-      },
+    ok: false,
+    target,
+    executionMode,
+    duckdbVersion: "",
+    xlsxDriverRegistered: null,
+    runtimeFlags: signInfo?.runtimeFlags ?? [],
+    codesign: {
+      flagsHex: signInfo?.flagsHex ?? "",
+      hasHardenedRuntime: signInfo?.hasHardenedRuntime ?? false,
+      strictlyVerified: signInfo?.strictlyVerified ?? false,
+      signatureType: signInfo?.signatureType ?? "",
+      runtimeVersion: signInfo?.runtimeVersion ?? "",
+      entitlements: signInfo?.entitlements ?? {},
     },
-    unsignedDependencyErrors: [],
+    validationDisabled: signInfo?.validationDisabled ?? false,
+    linkedParts: linkedParts ?? {
+      extensions: [],
+      dylibs: [],
+      nonSystemDylibs: [],
+      staticArchives,
+      archs: [],
+      minos: "",
+    },
+    projData: {
+      source: "embedded_memvfs",
+      externalArchive: "share/proj/proj.db",
+      projDbExists: projPrecheck.projDbExists,
+      projDbValidSqlite: projPrecheck.projDbValidSqlite,
+      requiredCrsPresent: projPrecheck.requiredCrsPresent,
+      projDbBytes: projPrecheck.projDbBytes,
+      projVersion: "",
+      projCompiledVersion: "",
+      offlineTransformVerified: false,
+    },
+    monthCounts: [],
+    monthBreakdown: [],
+    jsonRows: [],
+    x: Number.NaN,
+    y: Number.NaN,
+    projectedCrsPoint: { x: Number.NaN, y: Number.NaN },
+    intersects: false,
+    disjointIntersects: false,
+    bufferArea: Number.NaN,
+    numericDifferences: {
+      allWithinTolerance: false,
+      maxAbsDiff: Number.POSITIVE_INFINITY,
+    },
+    referenceComparison: {
+      referenceDuckdbVersion,
+      matches: false,
+      mismatches,
+    },
+    time: {
+      compileMs,
+      codesignMs: signInfo?.codesignMs ?? 0,
+      executeMs,
+      probeInternalMs: {},
+      totalMs: _roundMs(performance.now() - totalStart),
+    },
+    preSignSize,
+    size,
+    denials: denials ?? _emptyDenials(sandboxProfilePath),
+    failureCategory: _pickFailureCategory(failures),
+    failures,
   };
 }
 
@@ -512,7 +496,7 @@ export async function generateStockReference(options = {}) {
     return {
       duckdbVersion,
       generatedWith: `@duckdb/node-api ${DUCKDB_VERSION}`,
-      sqlSha256: _sha256File(sqlPath),
+      sqlSha256: sha256File(sqlPath),
       tolerances: { ...DEFAULT_TOLERANCES },
       jsonRows,
       monthCounts,
@@ -532,200 +516,6 @@ export async function generateStockReference(options = {}) {
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
-}
-
-/**
- * Compiles and links the standalone C++ probe against a native DuckDB kit
- * (including kits whose GEOS library has been replaced for relinking tests).
- *
- * Returns the binary path, size, link timing, Mach-O architectures, minimum
- * macOS deployment version, and `otool -L` dynamic library inventory.
- */
-export async function compileProbe(kit, options = {}) {
-  if (!kit || typeof kit !== "object") {
-    throw new Error("Kit manifest object is required to compile probe");
-  }
-
-  const osxArch = TARGET_ARCH_MAP[kit.target];
-  if (!osxArch) {
-    throw new Error(
-      `Unsupported target '${kit.target}'. Supported targets: ${SUPPORTED_TARGETS.join(", ")}`,
-    );
-  }
-
-  const {
-    probeSourcePath = DEFAULT_PROBE_SOURCE_PATH,
-    outputPath,
-    extraCompileFlags = [],
-  } = options;
-
-  if (!outputPath) {
-    throw new Error("outputPath is required when compiling the probe");
-  }
-
-  if (!fs.existsSync(probeSourcePath)) {
-    throw new Error(`Probe C++ source not found: ${probeSourcePath}`);
-  }
-  if (
-    !kit.includeDir ||
-    !fs.existsSync(path.join(kit.includeDir, "duckdb.hpp"))
-  ) {
-    throw new Error(`Kit includeDir missing duckdb.hpp: ${kit.includeDir}`);
-  }
-  if (!kit.library || !fs.existsSync(kit.library)) {
-    throw new Error(`Kit core library not found: ${kit.library}`);
-  }
-  if (!Array.isArray(kit.linkFlags) || kit.linkFlags.length === 0) {
-    throw new Error("Kit linkFlags must be a non-empty array");
-  }
-
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  const toolchain = _detectHostToolchain(kit.sdk?.deploymentTarget);
-
-  const compileArgs = [
-    "-std=c++17",
-    "-O2",
-    "-arch",
-    osxArch,
-    `-mmacosx-version-min=${toolchain.deploymentTarget}`,
-    "-isysroot",
-    toolchain.macosSdkPath,
-    `-I${kit.includeDir}`,
-    probeSourcePath,
-    kit.library,
-    ...kit.linkFlags,
-    ...extraCompileFlags,
-    "-o",
-    outputPath,
-  ];
-
-  const result = await _runProcess(toolchain.cxxPath, compileArgs);
-  if (result.exitCode !== 0) {
-    throw new Error(
-      `Failed to compile probe for ${kit.target} (exit ${result.exitCode}):\n${result.stderr.slice(-4000)}`,
-    );
-  }
-
-  const inspection = _inspectBinary(outputPath);
-  return {
-    binaryPath: outputPath,
-    compileMs: result.durationMs,
-    ...inspection,
-  };
-}
-
-/**
- * Ad-hoc signs a probe binary with hardened runtime enabled, strictly
- * verifies the signature, and inspects flags and XML entitlements to confirm
- * library validation remains active.
- */
-export async function signAndInspectProbe(binaryPath, options = {}) {
-  const { entitlementsPath } = options;
-  const start = performance.now();
-
-  const signArgs = ["--force", "--sign", "-", "--options", "runtime"];
-  if (entitlementsPath) {
-    signArgs.push("--entitlements", entitlementsPath);
-  }
-  signArgs.push(binaryPath);
-
-  const signRun = await _runProcess("codesign", signArgs);
-  if (signRun.exitCode !== 0) {
-    return {
-      signed: false,
-      strictlyVerified: false,
-      runtimeFlags: [],
-      flagsHex: "",
-      hasHardenedRuntime: false,
-      signatureType: "",
-      runtimeVersion: "",
-      entitlements: {},
-      validationDisabled: true,
-      codesignMs: _roundMs(performance.now() - start),
-      errors: [
-        `codesign failed (exit ${signRun.exitCode}): ${signRun.stderr.trim()}`,
-      ],
-    };
-  }
-
-  const verifyRun = await _runProcess("codesign", [
-    "--verify",
-    "--strict",
-    "--verbose=4",
-    binaryPath,
-  ]);
-  const strictlyVerified = verifyRun.exitCode === 0;
-
-  const detailsRun = await _runProcess("codesign", ["-dvv", binaryPath]);
-  const detailsText = `${detailsRun.stdout}\n${detailsRun.stderr}`;
-  const flagsMatch = detailsText.match(/flags=(0x[0-9a-fA-F]+)\(([^)]*)\)/);
-  const flagsHex = flagsMatch?.[1] ?? "";
-  const runtimeFlags = flagsMatch?.[2]
-    ? flagsMatch[2]
-        .split(",")
-        .map((token) => token.trim())
-        .filter((token) => token.length > 0)
-    : [];
-  const hasHardenedRuntime = runtimeFlags.includes("runtime");
-  const signatureMatch = detailsText.match(/^Signature=(.+)$/m);
-  const signatureType = signatureMatch?.[1]?.trim() ?? "";
-  const runtimeVersionMatch = detailsText.match(/^Runtime Version=(.+)$/m);
-  const runtimeVersion = runtimeVersionMatch?.[1]?.trim() ?? "";
-
-  const entitlementsRun = await _runProcess("codesign", [
-    "-d",
-    "--entitlements",
-    "-",
-    "--xml",
-    binaryPath,
-  ]);
-
-  let entitlements = {};
-  const errors = [];
-  if (!strictlyVerified) {
-    errors.push(
-      `codesign --verify --strict failed: ${verifyRun.stderr.trim()}`,
-    );
-  }
-  if (!hasHardenedRuntime) {
-    errors.push(
-      `Hardened runtime flag missing from codesign flags (${flagsHex}: ${runtimeFlags.join(",")})`,
-    );
-  }
-
-  if (entitlementsRun.exitCode !== 0) {
-    errors.push(
-      `Failed to inspect entitlements: ${entitlementsRun.stderr.trim()}`,
-    );
-  } else {
-    try {
-      entitlements = _parseEntitlementsXml(entitlementsRun.stdout);
-    } catch (error) {
-      errors.push(`Failed to parse entitlements XML: ${error.message}`);
-    }
-  }
-
-  const validationDisabled =
-    entitlements["com.apple.security.cs.disable-library-validation"] === true;
-  if (validationDisabled) {
-    errors.push(
-      "Entitlement com.apple.security.cs.disable-library-validation must not be enabled",
-    );
-  }
-
-  return {
-    signed: true,
-    strictlyVerified,
-    runtimeFlags,
-    flagsHex,
-    hasHardenedRuntime,
-    signatureType,
-    runtimeVersion,
-    entitlements,
-    validationDisabled,
-    codesignMs: _roundMs(performance.now() - start),
-    errors,
-  };
 }
 
 /**
@@ -795,123 +585,188 @@ export function classifyProbeFailure(failureInput) {
 }
 
 /**
- * Verifies a native DuckDB kit by compiling the standalone C++ probe, signing
- * it locally with hardened runtime and intact library validation, executing it
- * inside an empty-HOME no-network sandbox (natively on arm64 and via Rosetta
- * for x86_64), and comparing normalized results against stock DuckDB 1.5.5.
+ * Strips private host paths, temp paths, and SQL excerpts from a probe
+ * verification report while preserving failure categories, denial reason
+ * codes, numeric results, and binary metadata.
  */
-export async function verifyKit(kit, options = {}) {
-  if (!kit || typeof kit !== "object") {
-    throw new Error("Kit manifest object is required");
-  }
-  const osxArch = TARGET_ARCH_MAP[kit.target];
-  if (!osxArch) {
-    throw new Error(
-      `Unsupported target '${kit.target}'. Supported targets: ${SUPPORTED_TARGETS.join(", ")}`,
-    );
-  }
+export function makeSafeProbeReport(report, redactedPaths = []) {
+  const cleanText = (value) => sanitizeDiagnosticText(value, redactedPaths);
+  const cleanList = (list) =>
+    Array.isArray(list) ? list.map((item) => cleanText(item)) : [];
 
-  const totalStart = performance.now();
+  const rawDenials = report.denials ?? {};
+  const pre = rawDenials.preLockdown ?? {};
+  const post = rawDenials.postLockdown ?? {};
+
+  const safeDenials = {
+    networkSandboxApplied: Boolean(rawDenials.networkSandboxApplied),
+    sandboxProfile:
+      typeof rawDenials.sandboxProfile === "string"
+        ? path.basename(rawDenials.sandboxProfile)
+        : "",
+    freshHomeUsed: Boolean(rawDenials.freshHomeUsed),
+    extensionCacheUnset: Boolean(rawDenials.extensionCacheUnset),
+    preLockdown: {
+      excel: {
+        install: _sanitizeDenialOutcome(pre.excel?.install),
+        load: _sanitizeDenialOutcome(pre.excel?.load),
+      },
+      httpfs: {
+        install: _sanitizeDenialOutcome(pre.httpfs?.install),
+        load: _sanitizeDenialOutcome(pre.httpfs?.load),
+      },
+      pathLoad: _sanitizeDenialOutcome(pre.pathLoad),
+    },
+    postLockdown: {
+      configLock: _sanitizeDenialOutcome(post.configLock),
+      externalAccess: _sanitizeDenialOutcome(post.externalAccess),
+      excel: {
+        install: _sanitizeDenialOutcome(post.excel?.install),
+        load: _sanitizeDenialOutcome(post.excel?.load),
+      },
+      httpfs: {
+        install: _sanitizeDenialOutcome(post.httpfs?.install),
+        load: _sanitizeDenialOutcome(post.httpfs?.load),
+      },
+    },
+    configLockDenied: Boolean(rawDenials.configLockDenied),
+    externalAccessDenied: Boolean(rawDenials.externalAccessDenied),
+    unselectedExtensions: {
+      excel: {
+        installDenied: Boolean(
+          rawDenials.unselectedExtensions?.excel?.installDenied,
+        ),
+        loadDenied: Boolean(rawDenials.unselectedExtensions?.excel?.loadDenied),
+      },
+      httpfs: {
+        installDenied: Boolean(
+          rawDenials.unselectedExtensions?.httpfs?.installDenied,
+        ),
+        loadDenied: Boolean(
+          rawDenials.unselectedExtensions?.httpfs?.loadDenied,
+        ),
+      },
+    },
+    unsignedDependencyErrors: cleanList(rawDenials.unsignedDependencyErrors),
+  };
+
+  const rawProj = report.projData ?? {};
+  const safeProjData = {
+    source: rawProj.source ?? "embedded_memvfs",
+    externalArchive: rawProj.externalArchive ?? "share/proj/proj.db",
+    projDbExists: Boolean(rawProj.projDbExists),
+    projDbValidSqlite: Boolean(rawProj.projDbValidSqlite),
+    requiredCrsPresent: Boolean(rawProj.requiredCrsPresent),
+    projDbBytes: Number(rawProj.projDbBytes ?? 0),
+    projVersion: typeof rawProj.projVersion === "string" ? rawProj.projVersion : "",
+    projCompiledVersion:
+      typeof rawProj.projCompiledVersion === "string"
+        ? rawProj.projCompiledVersion
+        : "",
+    offlineTransformVerified: Boolean(rawProj.offlineTransformVerified),
+  };
+
+  const rawFailures = report.failures ?? _emptyFailures();
+  const safeFailures = {
+    unsignedDependency: cleanList(rawFailures.unsignedDependency),
+    calculation: cleanList(rawFailures.calculation),
+    codesign: cleanList(rawFailures.codesign),
+    sandbox: cleanList(rawFailures.sandbox),
+    denialBypass: cleanList(rawFailures.denialBypass),
+    projData: cleanList(rawFailures.projData),
+  };
+
+  const rawLinked = report.linkedParts ?? {};
+  const safeLinkedParts = {
+    extensions: Array.isArray(rawLinked.extensions)
+      ? [...rawLinked.extensions]
+      : [],
+    dylibs: cleanList(rawLinked.dylibs),
+    nonSystemDylibs: cleanList(rawLinked.nonSystemDylibs),
+    staticArchives: Array.isArray(rawLinked.staticArchives)
+      ? [...rawLinked.staticArchives]
+      : [],
+    archs: Array.isArray(rawLinked.archs) ? [...rawLinked.archs] : [],
+    minos: typeof rawLinked.minos === "string" ? rawLinked.minos : "",
+  };
+
+  const rawRef = report.referenceComparison ?? {
+    referenceDuckdbVersion: "",
+    matches: false,
+    mismatches: [],
+  };
+
+  return {
+    ...report,
+    linkedParts: safeLinkedParts,
+    projData: safeProjData,
+    referenceComparison: {
+      referenceDuckdbVersion: rawRef.referenceDuckdbVersion ?? "",
+      matches: Boolean(rawRef.matches),
+      mismatches: cleanList(rawRef.mismatches),
+    },
+    denials: safeDenials,
+    failures: safeFailures,
+  };
+}
+
+/**
+ * Signs and executes an already-compiled probe binary against an
+ * already-validated base kit inside the offline Seatbelt sandbox, enforcing
+ * Mach-O arch/minos/dylib gates, pre-lockdown compile-time extension denials,
+ * XLSX absence, post-sign sizing, and output redaction.
+ */
+export async function runSignedProbeVerification(options) {
   const {
+    kit,
+    binaryPath,
+    compileMs = 0,
     referencePath = DEFAULT_REFERENCE_PATH,
     referenceOverride,
-    probeSourcePath = DEFAULT_PROBE_SOURCE_PATH,
     sqlPath = DEFAULT_PROBE_SQL_PATH,
     sandboxProfilePath = DEFAULT_SANDBOX_PROFILE_PATH,
     entitlementsPath,
-    probeBinaryOverride,
-    extraCompileFlags = [],
+    signRunner,
     keepWorkDir = false,
-  } = options;
+    redactedPaths = [],
+    totalStart = performance.now(),
+  } = options ?? {};
+
+  if (!kit || typeof kit !== "object") {
+    throw new Error("Validated kit manifest object is required");
+  }
+  const targetConfig = getTargetConfigFromTarget(kit.target);
+  const expectedArch = targetConfig.lipoArch;
+  const expectedMinos = kit.sdk?.deploymentTarget ?? "15.0";
 
   const executionMode =
     kit.target === "x86_64-apple-darwin" && process.arch === "arm64"
       ? "rosetta-x86_64"
       : "native";
 
-  const failures = {
-    unsignedDependency: [],
-    calculation: [],
-    codesign: [],
-    sandbox: [],
-    denialBypass: [],
-    projData: [],
+  const failures = _emptyFailures();
+  const staticArchives = _getStaticArchiveNamesFromKit(kit);
+  const baseRedactedPaths = _getRedactedPathsFromKit(kit, [
+    ...redactedPaths,
+    binaryPath ? path.dirname(binaryPath) : "",
+  ]);
+
+  const projPrecheck = verifyExternalProjDatabase(kit.projData);
+  const baseContext = {
+    target: kit.target,
+    executionMode,
+    sandboxProfilePath,
+    staticArchives,
+    projPrecheck,
+    totalStart,
   };
 
-  const staticArchives = [
-    ...(kit.library ? [path.basename(kit.library)] : []),
-    ...(Array.isArray(kit.linkFlags)
-      ? kit.linkFlags
-          .filter((flag) => typeof flag === "string" && flag.endsWith(".a"))
-          .map((flag) => path.basename(flag))
-      : []),
-  ];
-
-  const projPrecheck = _inspectProjDataDir(kit.projData);
-  if (!projPrecheck.projDbValidSqlite) {
-    failures.projData.push(projPrecheck.error);
-    return {
-      ok: false,
-      target: kit.target,
-      executionMode,
-      duckdbVersion: "",
-      runtimeFlags: [],
-      codesign: {
-        flagsHex: "",
-        hasHardenedRuntime: false,
-        strictlyVerified: false,
-        signatureType: "",
-        runtimeVersion: "",
-        entitlements: {},
-      },
-      validationDisabled: false,
-      linkedParts: {
-        extensions: [],
-        dylibs: [],
-        nonSystemDylibs: [],
-        staticArchives,
-        archs: [],
-        minos: "",
-      },
-      projData: {
-        path: projPrecheck.path,
-        projDbExists: projPrecheck.projDbExists,
-        projDbValidSqlite: projPrecheck.projDbValidSqlite,
-        projDbBytes: projPrecheck.projDbBytes,
-        projVersion: "",
-        projCompiledVersion: "",
-        offlineTransformVerified: false,
-      },
-      monthCounts: [],
-      monthBreakdown: [],
-      jsonRows: [],
-      x: Number.NaN,
-      y: Number.NaN,
-      projectedCrsPoint: { x: Number.NaN, y: Number.NaN },
-      intersects: false,
-      disjointIntersects: false,
-      bufferArea: Number.NaN,
-      numericDifferences: {
-        allWithinTolerance: false,
-        maxAbsDiff: Number.POSITIVE_INFINITY,
-      },
-      referenceComparison: {
-        referenceDuckdbVersion: "",
-        matches: false,
-        mismatches: [],
-      },
-      time: {
-        compileMs: 0,
-        codesignMs: 0,
-        executeMs: 0,
-        probeInternalMs: {},
-        totalMs: _roundMs(performance.now() - totalStart),
-      },
-      size: 0,
-      denials: _emptyDenials(sandboxProfilePath),
-      failureCategory: "proj_data",
-      failures,
-    };
+  if (!projPrecheck.projDbValidSqlite || !projPrecheck.requiredCrsPresent) {
+    failures.projData.push(projPrecheck.errorMessage);
+    return makeSafeProbeReport(
+      _makeFailedProbeReport(baseContext, { failures }),
+      baseRedactedPaths,
+    );
   }
 
   if (!fs.existsSync(sandboxProfilePath)) {
@@ -924,7 +779,7 @@ export async function verifyKit(kit, options = {}) {
   const reference =
     referenceOverride ?? JSON.parse(fs.readFileSync(referencePath, "utf8"));
   if (!referenceOverride && reference.sqlSha256) {
-    const actualSqlSha = _sha256File(sqlPath);
+    const actualSqlSha = sha256File(sqlPath);
     if (actualSqlSha !== reference.sqlSha256) {
       throw new Error(
         `Reference fixture SQL digest mismatch: probe.sql (${actualSqlSha}) does not match ${referencePath} (${reference.sqlSha256})`,
@@ -933,65 +788,56 @@ export async function verifyKit(kit, options = {}) {
   }
 
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-verify-"));
-  const homeDir = path.join(workDir, "empty-home");
-  const tmpDir = path.join(workDir, "tmp");
-  const parquetPath = path.join(workDir, "fixture.parquet");
-  const binaryPath = path.join(workDir, "probe");
-
-  fs.mkdirSync(homeDir, { recursive: true });
-  fs.mkdirSync(tmpDir, { recursive: true });
+  const allRedactedPaths = [...baseRedactedPaths, workDir];
+  const stagedBinaryPath = path.join(workDir, "probe");
 
   try {
-    let binaryInfo;
-    if (probeBinaryOverride) {
-      fs.copyFileSync(probeBinaryOverride, binaryPath);
-      fs.chmodSync(binaryPath, 0o755);
-      binaryInfo = {
-        binaryPath,
-        compileMs: 0,
-        ..._inspectBinary(binaryPath),
-      };
-    } else {
-      binaryInfo = await compileProbe(kit, {
-        probeSourcePath,
-        outputPath: binaryPath,
-        extraCompileFlags,
-      });
-    }
+    fs.copyFileSync(binaryPath, stagedBinaryPath);
+    fs.chmodSync(stagedBinaryPath, 0o755);
+
+    const binaryInfo = inspectBinary(stagedBinaryPath);
+    const preSignSize = binaryInfo.size;
 
     const nonSystemDylibSignatures = await _inspectNonSystemDylibSignatures(
       binaryInfo.nonSystemDylibs,
     );
 
-    const signInfo = await signAndInspectProbe(binaryPath, {
+    if (
+      binaryInfo.archs.length !== 1 ||
+      binaryInfo.archs[0] !== expectedArch
+    ) {
+      failures.codesign.push(
+        `Probe architecture mismatch: expected '${expectedArch}', got '${binaryInfo.archs.join(" ")}'`,
+      );
+    }
+    if (binaryInfo.minos !== expectedMinos) {
+      failures.codesign.push(
+        `Probe minimum macOS version mismatch: expected '${expectedMinos}', got '${binaryInfo.minos || "none"}'`,
+      );
+    }
+
+    const signInfo = await signAndInspectProbe(stagedBinaryPath, {
       entitlementsPath,
+      signRunner,
     });
+    const signedSize = signInfo.signedSize;
     signInfo.errors.forEach((message) => {
       failures.codesign.push(message);
     });
 
-    const { env: probeEnv, unsetConfirmed } = _buildOfflineProbeEnv({
-      homeDir,
-      tmpDir,
-      projData: kit.projData,
-    });
-
-    const sandboxArgs = ["-f", sandboxProfilePath];
-    if (executionMode === "rosetta-x86_64") {
-      sandboxArgs.push("arch", "-x86_64");
-    }
-    sandboxArgs.push(binaryPath, "--sql", sqlPath, "--parquet", parquetPath);
-
-    const runResult = await _runProcess("sandbox-exec", sandboxArgs, {
-      cwd: workDir,
-      env: probeEnv,
+    const { runResult, envInfo } = await runSandboxedProbe({
+      binaryPath: stagedBinaryPath,
+      executionMode,
+      sandboxProfilePath,
+      sqlPath,
+      workDir,
     });
 
     const denials = {
       ..._emptyDenials(sandboxProfilePath),
       networkSandboxApplied: true,
       freshHomeUsed: true,
-      extensionCacheUnset: unsetConfirmed,
+      extensionCacheUnset: envInfo.unsetConfirmed,
     };
 
     const linkedParts = {
@@ -1002,6 +848,18 @@ export async function verifyKit(kit, options = {}) {
       archs: binaryInfo.archs,
       minos: binaryInfo.minos,
     };
+
+    nonSystemDylibSignatures.forEach((entry) => {
+      if (!entry.signed) {
+        const detail = `Unsigned non-system dependency linked: ${entry.path} (${entry.error})`;
+        failures.unsignedDependency.push(detail);
+        denials.unsignedDependencyErrors.push(detail);
+      } else {
+        failures.codesign.push(
+          `Forbidden non-system dynamic library linked: ${entry.path}`,
+        );
+      }
+    });
 
     if (runResult.exitCode !== 0 || runResult.signal !== null) {
       const classified = classifyProbeFailure({
@@ -1023,61 +881,20 @@ export async function verifyKit(kit, options = {}) {
         failures.calculation.push(classified.reason);
       }
 
-      return {
-        ok: false,
-        target: kit.target,
-        executionMode,
-        duckdbVersion: "",
-        runtimeFlags: signInfo.runtimeFlags,
-        codesign: {
-          flagsHex: signInfo.flagsHex,
-          hasHardenedRuntime: signInfo.hasHardenedRuntime,
-          strictlyVerified: signInfo.strictlyVerified,
-          signatureType: signInfo.signatureType,
-          runtimeVersion: signInfo.runtimeVersion,
-          entitlements: signInfo.entitlements,
-        },
-        validationDisabled: signInfo.validationDisabled,
-        linkedParts,
-        projData: {
-          path: projPrecheck.path,
-          projDbExists: projPrecheck.projDbExists,
-          projDbValidSqlite: projPrecheck.projDbValidSqlite,
-          projDbBytes: projPrecheck.projDbBytes,
-          projVersion: "",
-          projCompiledVersion: "",
-          offlineTransformVerified: false,
-        },
-        monthCounts: [],
-        monthBreakdown: [],
-        jsonRows: [],
-        x: Number.NaN,
-        y: Number.NaN,
-        projectedCrsPoint: { x: Number.NaN, y: Number.NaN },
-        intersects: false,
-        disjointIntersects: false,
-        bufferArea: Number.NaN,
-        numericDifferences: {
-          allWithinTolerance: false,
-          maxAbsDiff: Number.POSITIVE_INFINITY,
-        },
-        referenceComparison: {
+      return makeSafeProbeReport(
+        _makeFailedProbeReport(baseContext, {
+          signInfo,
+          linkedParts,
+          denials,
+          failures,
           referenceDuckdbVersion: reference.duckdbVersion ?? "",
-          matches: false,
-          mismatches: [],
-        },
-        time: {
-          compileMs: binaryInfo.compileMs,
-          codesignMs: signInfo.codesignMs,
+          compileMs,
           executeMs: runResult.durationMs,
-          probeInternalMs: {},
-          totalMs: _roundMs(performance.now() - totalStart),
-        },
-        size: binaryInfo.size,
-        denials,
-        failureCategory: _pickFailureCategory(failures),
-        failures,
-      };
+          preSignSize,
+          size: signedSize,
+        }),
+        allRedactedPaths,
+      );
     }
 
     let payload;
@@ -1087,105 +904,116 @@ export async function verifyKit(kit, options = {}) {
       failures.calculation.push(
         `Unable to parse probe JSON output: ${error.message}`,
       );
-      return {
-        ok: false,
-        target: kit.target,
-        executionMode,
-        duckdbVersion: "",
-        runtimeFlags: signInfo.runtimeFlags,
-        codesign: {
-          flagsHex: signInfo.flagsHex,
-          hasHardenedRuntime: signInfo.hasHardenedRuntime,
-          strictlyVerified: signInfo.strictlyVerified,
-          signatureType: signInfo.signatureType,
-          runtimeVersion: signInfo.runtimeVersion,
-          entitlements: signInfo.entitlements,
-        },
-        validationDisabled: signInfo.validationDisabled,
-        linkedParts,
-        projData: {
-          path: projPrecheck.path,
-          projDbExists: projPrecheck.projDbExists,
-          projDbValidSqlite: projPrecheck.projDbValidSqlite,
-          projDbBytes: projPrecheck.projDbBytes,
-          projVersion: "",
-          projCompiledVersion: "",
-          offlineTransformVerified: false,
-        },
-        monthCounts: [],
-        monthBreakdown: [],
-        jsonRows: [],
-        x: Number.NaN,
-        y: Number.NaN,
-        projectedCrsPoint: { x: Number.NaN, y: Number.NaN },
-        intersects: false,
-        disjointIntersects: false,
-        bufferArea: Number.NaN,
-        numericDifferences: {
-          allWithinTolerance: false,
-          maxAbsDiff: Number.POSITIVE_INFINITY,
-        },
-        referenceComparison: {
+      return makeSafeProbeReport(
+        _makeFailedProbeReport(baseContext, {
+          signInfo,
+          linkedParts,
+          denials,
+          failures,
           referenceDuckdbVersion: reference.duckdbVersion ?? "",
-          matches: false,
           mismatches: ["Unparseable probe stdout"],
-        },
-        time: {
-          compileMs: binaryInfo.compileMs,
-          codesignMs: signInfo.codesignMs,
+          compileMs,
           executeMs: runResult.durationMs,
-          probeInternalMs: {},
-          totalMs: _roundMs(performance.now() - totalStart),
-        },
-        size: binaryInfo.size,
-        denials,
-        failureCategory: _pickFailureCategory(failures),
-        failures,
-      };
+          preSignSize,
+          size: signedSize,
+        }),
+        allRedactedPaths,
+      );
     }
 
-    const unsignedNonSystem = nonSystemDylibSignatures.filter(
-      (entry) => !entry.signed,
-    );
-    unsignedNonSystem.forEach((entry) => {
-      const detail = `Unsigned non-system dependency linked: ${entry.path} (${entry.error})`;
-      failures.unsignedDependency.push(detail);
-      denials.unsignedDependencyErrors.push(detail);
+    linkedParts.extensions = payload.loadedExtensions ?? [];
+
+    const pre = payload.denials?.preLockdown ?? {};
+    const post = payload.denials?.postLockdown ?? {};
+
+    denials.preLockdown = {
+      excel: {
+        install: _sanitizeDenialOutcome(pre.excel?.install),
+        load: _sanitizeDenialOutcome(pre.excel?.load),
+      },
+      httpfs: {
+        install: _sanitizeDenialOutcome(pre.httpfs?.install),
+        load: _sanitizeDenialOutcome(pre.httpfs?.load),
+      },
+      pathLoad: _sanitizeDenialOutcome(pre.pathLoad),
+    };
+    denials.postLockdown = {
+      configLock: _sanitizeDenialOutcome(post.configLock),
+      externalAccess: _sanitizeDenialOutcome(post.externalAccess),
+      excel: {
+        install: _sanitizeDenialOutcome(post.excel?.install),
+        load: _sanitizeDenialOutcome(post.excel?.load),
+      },
+      httpfs: {
+        install: _sanitizeDenialOutcome(post.httpfs?.install),
+        load: _sanitizeDenialOutcome(post.httpfs?.load),
+      },
+    };
+    denials.configLockDenied = denials.postLockdown.configLock.denied;
+    denials.externalAccessDenied = denials.postLockdown.externalAccess.denied;
+    denials.unselectedExtensions = {
+      excel: {
+        installDenied:
+          denials.preLockdown.excel.install.denied &&
+          denials.postLockdown.excel.install.denied,
+        loadDenied:
+          denials.preLockdown.excel.load.denied &&
+          denials.postLockdown.excel.load.denied,
+      },
+      httpfs: {
+        installDenied:
+          denials.preLockdown.httpfs.install.denied &&
+          denials.postLockdown.httpfs.install.denied,
+        loadDenied:
+          denials.preLockdown.httpfs.load.denied &&
+          denials.postLockdown.httpfs.load.denied,
+      },
+    };
+
+    const requiredPreLockdownChecks = [
+      ["excel install", denials.preLockdown.excel.install],
+      ["excel load", denials.preLockdown.excel.load],
+      ["httpfs install", denials.preLockdown.httpfs.install],
+      ["httpfs load", denials.preLockdown.httpfs.load],
+      ["path-based extension load", denials.preLockdown.pathLoad],
+    ];
+    requiredPreLockdownChecks.forEach(([label, outcome]) => {
+      if (!outcome.denied || outcome.reasonCode !== "compile_time_disabled") {
+        failures.denialBypass.push(
+          `Pre-lockdown ${label} refusal must report compile_time_disabled (got denied=${String(outcome.denied)}, reasonCode=${outcome.reasonCode})`,
+        );
+      }
     });
 
-    linkedParts.extensions = payload.loadedExtensions ?? [];
-    denials.configLockDenied = Boolean(payload.denials?.configLockDenied);
-    denials.configLockError = payload.denials?.configLockError ?? "";
-    denials.externalAccessDenied = Boolean(
-      payload.denials?.externalAccessDenied,
-    );
-    denials.externalAccessError = payload.denials?.externalAccessError ?? "";
-    denials.unselectedExtensions =
-      payload.denials?.unselectedExtensions ?? denials.unselectedExtensions;
-
-    if (!denials.configLockDenied) {
+    if (!denials.postLockdown.configLock.denied) {
       failures.denialBypass.push(
         "Locked DuckDB configuration unexpectedly permitted enable_external_access mutation",
       );
     }
-    if (!denials.externalAccessDenied) {
+    if (!denials.postLockdown.externalAccess.denied) {
       failures.denialBypass.push(
-        "Locked DuckDB session unexpectedly permitted post-lockdown read_parquet",
+        "Locked DuckDB session unexpectedly permitted post-lockdown external file read",
       );
     }
     ["excel", "httpfs"].forEach((extName) => {
-      const entry = denials.unselectedExtensions[extName];
-      if (!entry?.installDenied) {
+      if (!denials.postLockdown[extName].install.denied) {
         failures.denialBypass.push(
-          `Unselected extension '${extName}' unexpectedly succeeded on INSTALL`,
+          `Post-lockdown unselected extension '${extName}' unexpectedly permitted extension install`,
         );
       }
-      if (!entry?.loadDenied) {
+      if (!denials.postLockdown[extName].load.denied) {
         failures.denialBypass.push(
-          `Unselected extension '${extName}' unexpectedly succeeded on LOAD`,
+          `Post-lockdown unselected extension '${extName}' unexpectedly permitted extension load`,
         );
       }
     });
+
+    const xlsxDriverRegistered = payload.xlsxDriverRegistered === true;
+    if (payload.xlsxDriverRegistered !== false) {
+      failures.denialBypass.push(
+        "Forbidden GDAL XLSX driver is registered in spatial extension",
+      );
+    }
 
     if (!_arraysEqual(linkedParts.extensions, REQUIRED_EXTENSIONS)) {
       failures.calculation.push(
@@ -1276,77 +1104,189 @@ export async function verifyKit(kit, options = {}) {
       failures.calculation.push(detail);
     });
 
+    const embeddedProjConfirmed =
+      payload.projData?.source === "embedded_memvfs";
+    if (!embeddedProjConfirmed) {
+      failures.projData.push(
+        "Probe did not confirm embedded memvfs PROJ database source",
+      );
+    }
+
     const offlineTransformVerified =
-      Boolean(payload.projData?.projDbValidSqlite) &&
+      embeddedProjConfirmed &&
       numericFields.x.withinTolerance &&
       numericFields.y.withinTolerance &&
       numericFields.projectedCrsX.withinTolerance &&
       numericFields.projectedCrsY.withinTolerance;
 
-    if (!payload.projData?.projDbValidSqlite) {
-      failures.projData.push(
-        "Probe process did not confirm readable bundled proj.db inside sandbox",
-      );
-    }
-
     const failureCategory = _pickFailureCategory(failures);
     const ok = failureCategory === null;
 
-    return {
-      ok,
-      target: kit.target,
-      executionMode,
-      duckdbVersion: payload.duckdbVersion,
-      runtimeFlags: signInfo.runtimeFlags,
-      codesign: {
-        flagsHex: signInfo.flagsHex,
-        hasHardenedRuntime: signInfo.hasHardenedRuntime,
-        strictlyVerified: signInfo.strictlyVerified,
-        signatureType: signInfo.signatureType,
-        runtimeVersion: signInfo.runtimeVersion,
-        entitlements: signInfo.entitlements,
+    return makeSafeProbeReport(
+      {
+        ok,
+        target: kit.target,
+        executionMode,
+        duckdbVersion: payload.duckdbVersion,
+        xlsxDriverRegistered,
+        runtimeFlags: signInfo.runtimeFlags,
+        codesign: {
+          flagsHex: signInfo.flagsHex,
+          hasHardenedRuntime: signInfo.hasHardenedRuntime,
+          strictlyVerified: signInfo.strictlyVerified,
+          signatureType: signInfo.signatureType,
+          runtimeVersion: signInfo.runtimeVersion,
+          entitlements: signInfo.entitlements,
+        },
+        validationDisabled: signInfo.validationDisabled,
+        linkedParts,
+        projData: {
+          source: payload.projData?.source ?? "embedded_memvfs",
+          externalArchive: "share/proj/proj.db",
+          projDbExists: projPrecheck.projDbExists,
+          projDbValidSqlite: projPrecheck.projDbValidSqlite,
+          requiredCrsPresent: projPrecheck.requiredCrsPresent,
+          projDbBytes: projPrecheck.projDbBytes,
+          projVersion: payload.projData?.projVersion ?? "",
+          projCompiledVersion: payload.projData?.projCompiledVersion ?? "",
+          offlineTransformVerified,
+        },
+        monthCounts: payload.monthCounts,
+        monthBreakdown: payload.monthBreakdown,
+        jsonRows: payload.jsonRows,
+        x: payload.x,
+        y: payload.y,
+        projectedCrsPoint: payload.projectedCrsPoint,
+        intersects: payload.intersects,
+        disjointIntersects: payload.disjointIntersects,
+        bufferArea: payload.bufferArea,
+        numericDifferences,
+        referenceComparison: {
+          referenceDuckdbVersion: reference.duckdbVersion,
+          matches: mismatches.length === 0,
+          mismatches,
+        },
+        time: {
+          compileMs,
+          codesignMs: signInfo.codesignMs,
+          executeMs: runResult.durationMs,
+          probeInternalMs: payload.timingsMs ?? {},
+          totalMs: _roundMs(performance.now() - totalStart),
+        },
+        preSignSize,
+        size: signedSize,
+        denials,
+        failureCategory,
+        failures,
       },
-      validationDisabled: signInfo.validationDisabled,
-      linkedParts,
-      projData: {
-        path: payload.projData?.path ?? projPrecheck.path,
-        projDbExists: Boolean(payload.projData?.projDbExists),
-        projDbValidSqlite: Boolean(payload.projData?.projDbValidSqlite),
-        projDbBytes: payload.projData?.projDbBytes ?? projPrecheck.projDbBytes,
-        projVersion: payload.projData?.projVersion ?? "",
-        projCompiledVersion: payload.projData?.projCompiledVersion ?? "",
-        offlineTransformVerified,
-      },
-      monthCounts: payload.monthCounts,
-      monthBreakdown: payload.monthBreakdown,
-      jsonRows: payload.jsonRows,
-      x: payload.x,
-      y: payload.y,
-      projectedCrsPoint: payload.projectedCrsPoint,
-      intersects: payload.intersects,
-      disjointIntersects: payload.disjointIntersects,
-      bufferArea: payload.bufferArea,
-      numericDifferences,
-      referenceComparison: {
-        referenceDuckdbVersion: reference.duckdbVersion,
-        matches: mismatches.length === 0,
-        mismatches,
-      },
-      time: {
-        compileMs: binaryInfo.compileMs,
-        codesignMs: signInfo.codesignMs,
-        executeMs: runResult.durationMs,
-        probeInternalMs: payload.timingsMs ?? {},
-        totalMs: _roundMs(performance.now() - totalStart),
-      },
-      size: binaryInfo.size,
-      denials,
-      failureCategory,
-      failures,
-    };
+      allRedactedPaths,
+    );
   } finally {
     if (!keepWorkDir) {
       fs.rmSync(workDir, { recursive: true, force: true });
+    }
+  }
+}
+
+/**
+ * Verifies a native DuckDB kit by validating the manifest and archives first,
+ * checking the external PROJ SQLite database, compiling the standalone C++
+ * probe, signing it with hardened runtime and intact library validation,
+ * executing it inside an empty-HOME no-network sandbox, and comparing
+ * normalized results against stock DuckDB 1.5.5.
+ */
+export async function verifyKit(kit, options = {}) {
+  const {
+    referencePath = DEFAULT_REFERENCE_PATH,
+    referenceOverride,
+    probeSourcePath = DEFAULT_PROBE_SOURCE_PATH,
+    sqlPath = DEFAULT_PROBE_SQL_PATH,
+    sandboxProfilePath = DEFAULT_SANDBOX_PROFILE_PATH,
+    entitlementsPath,
+    probeBinaryOverride,
+    extraCompileFlags = [],
+    keepWorkDir = false,
+    validateOptions,
+    compileProbeFn = compileProbe,
+    signRunner,
+  } = options ?? {};
+
+  validateKit(kit, validateOptions);
+
+  const totalStart = performance.now();
+  const executionMode =
+    kit.target === "x86_64-apple-darwin" && process.arch === "arm64"
+      ? "rosetta-x86_64"
+      : "native";
+  const staticArchives = _getStaticArchiveNamesFromKit(kit);
+  const redactedPaths = _getRedactedPathsFromKit(kit);
+  const projPrecheck = verifyExternalProjDatabase(kit.projData);
+
+  if (!projPrecheck.projDbValidSqlite || !projPrecheck.requiredCrsPresent) {
+    const failures = _emptyFailures();
+    failures.projData.push(projPrecheck.errorMessage);
+    return makeSafeProbeReport(
+      _makeFailedProbeReport(
+        {
+          target: kit.target,
+          executionMode,
+          sandboxProfilePath,
+          staticArchives,
+          projPrecheck,
+          totalStart,
+        },
+        { failures },
+      ),
+      redactedPaths,
+    );
+  }
+
+  if (probeBinaryOverride) {
+    return runSignedProbeVerification({
+      kit,
+      binaryPath: probeBinaryOverride,
+      compileMs: 0,
+      referencePath,
+      referenceOverride,
+      sqlPath,
+      sandboxProfilePath,
+      entitlementsPath,
+      signRunner,
+      keepWorkDir,
+      redactedPaths,
+      totalStart,
+    });
+  }
+
+  const compileDir = fs.mkdtempSync(
+    path.join(os.tmpdir(), "duckdb-verify-compile-"),
+  );
+  const compiledPath = path.join(compileDir, "probe");
+
+  try {
+    const compiled = await compileProbeFn(kit, {
+      probeSourcePath,
+      outputPath: compiledPath,
+      extraCompileFlags,
+    });
+
+    return await runSignedProbeVerification({
+      kit,
+      binaryPath: compiled.binaryPath,
+      compileMs: compiled.compileMs,
+      referencePath,
+      referenceOverride,
+      sqlPath,
+      sandboxProfilePath,
+      entitlementsPath,
+      signRunner,
+      keepWorkDir,
+      redactedPaths: [...redactedPaths, compileDir],
+      totalStart,
+    });
+  } finally {
+    if (!keepWorkDir) {
+      fs.rmSync(compileDir, { recursive: true, force: true });
     }
   }
 }
@@ -1437,15 +1377,6 @@ function _formatUsage() {
   ].join("\n");
 }
 
-function _loadKitFromPath(kitPath) {
-  const resolved = path.resolve(kitPath);
-  const manifestPath =
-    fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()
-      ? path.join(resolved, "kit.json")
-      : resolved;
-  return JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-}
-
 async function _main() {
   const args = _parseCliArgs(process.argv.slice(2));
   if (args.help) {
@@ -1474,22 +1405,21 @@ async function _main() {
   }
 
   const kit = args.kitPath
-    ? _loadKitFromPath(args.kitPath)
+    ? loadAndValidateKitFromPath(args.kitPath, {
+        expectedTarget: args.target,
+      })
     : await buildKit({
         target: args.target,
         cacheDir: args.cacheDir,
         offline: true,
       });
 
-  if (args.target && kit.target !== args.target) {
-    throw new Error(
-      `Kit target mismatch: --target is '${args.target}' but kit manifest target is '${kit.target}'`,
-    );
-  }
-
-  const report = await verifyKit(kit, {
-    referencePath: args.referencePath,
-  });
+  const report = makeSafeProbeReport(
+    await verifyKit(kit, {
+      referencePath: args.referencePath,
+    }),
+    _getRedactedPathsFromKit(kit, [args.kitPath, args.cacheDir, args.outPath]),
+  );
 
   const formatted = `${JSON.stringify(report, null, 2)}\n`;
   if (args.outPath) {
@@ -1512,7 +1442,8 @@ const isEntrypoint =
 
 if (isEntrypoint) {
   _main().catch((error) => {
-    process.stderr.write(`${error.stack ?? error.message}\n`);
+    const message = sanitizeDiagnosticText(error?.message ?? String(error));
+    process.stderr.write(`${message}\n`);
     process.exitCode = 1;
   });
 }
