@@ -172,7 +172,11 @@ function _finalizeDesktopReply(
   if (postFence !== undefined) {
     return postFence;
   }
-  const reply = JobTransportHelpers.validateReplyForOp({ op, rawReply });
+  const reply = JobTransportHelpers.validateReplyForOp({
+    op,
+    rawReply,
+    expectedUserId: ticket.scope.userId,
+  });
   if (
     reply.kind === "failure" &&
     (reply.reason === "session" ||

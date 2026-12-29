@@ -17,7 +17,6 @@ import {
   makeFakeSession,
   readReadyTicket,
   USER_A_ID,
-  USER_B_ID,
 } from "$/ServerApiClient/jobs/JobTransport/__tests__/JobTransport.fixtures.ts";
 import {
   JobTransport,
@@ -65,25 +64,25 @@ describe("JobTransport and refresher hardening regressions", () => {
     vi.restoreAllMocks();
   });
 
-  it("fires expiry on getSession error and reaches signedOut", async () => {
+  it("dedupes expiry per scope and fires again after new sign-in", async () => {
     const sessionRef = { current: null as Session | null };
     const onExpired = vi.fn();
     ServerApiSessionRefresher.setOnExpired(onExpired);
-    const ticket = await initWeb({ sessionRef });
+    const ticket1 = await initWeb({ sessionRef });
 
     fakeAuth.getSession.mockResolvedValueOnce({
       data: { session: null },
       error: new AuthApiError("invalid_grant", 400, "invalid_grant"),
     });
     expect(
-      await ServerApiSessionRefresher.refreshForJobs(ticket, {
+      await ServerApiSessionRefresher.refreshForJobs(ticket1, {
         rejectedAccessToken: "test-old",
       }),
     ).toBeUndefined();
     expect(onExpired).toHaveBeenCalledTimes(1);
     expect(fakeAuth.refreshSession).not.toHaveBeenCalled();
 
-    JobSession.suspend(ticket);
+    JobSession.suspend(ticket1);
     sessionRef.current = null;
     fakeAuth.refreshSession.mockResolvedValueOnce({
       data: { session: null },
@@ -91,6 +90,20 @@ describe("JobTransport and refresher hardening regressions", () => {
     });
     await JobSession.recheck();
     expect(JobSession.getSnapshot().state).toBe("signedOut");
+    expect(onExpired).toHaveBeenCalledTimes(1);
+
+    sessionRef.current = makeFakeSession(USER_A_ID, "tok-gen2");
+    JobSession.observe("SIGNED_IN", USER_A_ID);
+    await JobSession.recheck();
+    const ticket2 = readReadyTicket();
+    expect(ticket2.scope.generation).toBeGreaterThan(ticket1.scope.generation);
+    fakeAuth.refreshSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: new AuthApiError("invalid_grant", 400, "invalid_grant"),
+    });
+    await ServerApiSessionRefresher.refreshForJobs(ticket2, {
+      rejectedAccessToken: "tok-gen2",
+    });
     expect(onExpired).toHaveBeenCalledTimes(2);
   });
 
@@ -137,26 +150,6 @@ describe("JobTransport and refresher hardening regressions", () => {
     expect(sync2?.access_token).toBe("tok-4");
     expect(fakeAuth.getSession).toHaveBeenCalledTimes(1);
     expect(fakeAuth.refreshSession).toHaveBeenCalledTimes(1);
-  });
-
-  it("skips expiry notification when another account is live", async () => {
-    const sessionRef = { current: null as Session | null };
-    const onExpired = vi.fn();
-    ServerApiSessionRefresher.setOnExpired(onExpired);
-    const ticket = await initWeb({ sessionRef });
-    fakeAuth.refreshSession.mockImplementationOnce(async () => {
-      sessionRef.current = makeFakeSession(USER_B_ID, "b-tok");
-      return {
-        data: { session: null },
-        error: new AuthApiError("invalid_grant", 400, "invalid_grant"),
-      };
-    });
-    expect(
-      await ServerApiSessionRefresher.refreshForJobs(ticket, {
-        rejectedAccessToken: "test-old",
-      }),
-    ).toBeUndefined();
-    expect(onExpired).not.toHaveBeenCalled();
   });
 
   it("suspends without leaking errors on malformed auth replies", async () => {

@@ -161,13 +161,14 @@ async function _verifyLiveRetryBearer(
   if (validated.kind === "failure") {
     return validated;
   }
-  return {
-    kind: "ok",
-    accessToken:
-      validated.accessToken !== rejectedBearer
-        ? validated.accessToken
-        : refreshedBearer,
-  };
+  const accessToken =
+    validated.accessToken !== rejectedBearer
+      ? validated.accessToken
+      : refreshedBearer;
+  if (accessToken === rejectedBearer) {
+    return _suspendSessionFailure({ ticket, status: 401 });
+  }
+  return { kind: "ok", accessToken };
 }
 
 async function _invokeRefreshForJobs(options: {

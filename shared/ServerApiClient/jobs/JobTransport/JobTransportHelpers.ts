@@ -10,6 +10,7 @@ import {
   waitForPlatform,
 } from "$/platform/waitForPlatform/waitForPlatform.ts";
 import { ServerApiSessionRefresher } from "$/ServerApiClient/ServerApiSessionRefresher.ts";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type {
   BackgroundJobExecuteRequest,
   JobOp,
@@ -107,11 +108,32 @@ function _createDefaultDeps(): JobTransportDeps {
   };
 }
 
+function _areUnfinishedRowsValid(options: {
+  rows: readonly BackgroundJob.T<"DBRead">[];
+  expectedUserId: string;
+}): boolean {
+  const expectedOwner = options.expectedUserId.toLowerCase();
+  const seenIds = new Set<string>();
+  return options.rows.every((row) => {
+    const normalizedId = row.id.toLowerCase();
+    if (
+      row.created_by.toLowerCase() !== expectedOwner ||
+      (row.status !== "queued" && row.status !== "running") ||
+      seenIds.has(normalizedId)
+    ) {
+      return false;
+    }
+    seenIds.add(normalizedId);
+    return true;
+  });
+}
+
 function _validateReplyForOp(options: {
   op: JobOp;
   rawReply: unknown;
+  expectedUserId: string;
 }): JobReply {
-  const { op, rawReply } = options;
+  const { op, rawReply, expectedUserId } = options;
   const parsed = BackgroundJobWire.parseJobReply(rawReply);
   if (parsed.kind === "failure") {
     return parsed.reason === "cancel_not_allowed" && op.kind !== "cancel"
@@ -133,6 +155,12 @@ function _validateReplyForOp(options: {
       parsed.rows.some((row) => {
         return row.id.toLowerCase() !== op.jobId.toLowerCase();
       }))
+  ) {
+    return _invalidFailure(0);
+  }
+  if (
+    op.kind === "unfinished" &&
+    !_areUnfinishedRowsValid({ rows: parsed.rows, expectedUserId })
   ) {
     return _invalidFailure(0);
   }

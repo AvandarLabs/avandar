@@ -44,9 +44,13 @@ let deps: JobTransportDeps = JobTransportHelpers.createDefaultDeps();
 function _checkPrePlatformFence(options: {
   ticket: Readonly<JobTicket>;
   signal?: AbortSignal;
+  suspendOnOffline: boolean;
 }): JobReply | undefined {
-  const { ticket, signal } = options;
-  if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
+  const { ticket, signal, suspendOnOffline } = options;
+  if (
+    !JobSession.isCurrent(ticket.scope, ticket.revision) ||
+    (ticket.scope.platform === "web" && deps.isDesktopHost())
+  ) {
     return JobTransportHelpers.staleFailure();
   }
   if (JobSession.getSnapshot().state !== "ready") {
@@ -56,12 +60,30 @@ function _checkPrePlatformFence(options: {
     return JobTransportHelpers.networkFailure();
   }
   if (!deps.isOnline()) {
+    if (suspendOnOffline) {
+      JobSession.suspend(ticket);
+    }
     return JobTransportHelpers.sessionFailure(0);
   }
-  if (ticket.scope.platform === "web" && deps.isDesktopHost()) {
+  return undefined;
+}
+
+function _classifyPlatformWaitError(options: {
+  ticket: Readonly<JobTicket>;
+  signal?: AbortSignal;
+}): JobReply {
+  const { ticket, signal } = options;
+  if (
+    !JobSession.isCurrent(ticket.scope, ticket.revision) ||
+    (ticket.scope.platform === "web" && deps.isDesktopHost())
+  ) {
     return JobTransportHelpers.staleFailure();
   }
-  return undefined;
+  if (signal?.aborted) {
+    return JobTransportHelpers.networkFailure();
+  }
+  JobSession.suspend(ticket);
+  return JobTransportHelpers.sessionFailure(0);
 }
 
 async function _executeValidated(options: {
@@ -70,7 +92,11 @@ async function _executeValidated(options: {
   signal?: AbortSignal;
 }): Promise<JobReply> {
   const { op, ticket, signal } = options;
-  const preFence = _checkPrePlatformFence({ ticket, signal });
+  const preFence = _checkPrePlatformFence({
+    ticket,
+    signal,
+    suspendOnOffline: false,
+  });
   if (preFence !== undefined) {
     return preFence;
   }
@@ -78,31 +104,27 @@ async function _executeValidated(options: {
   try {
     platform = await deps.waitForPlatform(signal);
   } catch {
-    if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
-      return JobTransportHelpers.staleFailure();
-    }
-    if (signal?.aborted) {
-      return JobTransportHelpers.networkFailure();
-    }
-    JobSession.suspend(ticket);
-    return JobTransportHelpers.sessionFailure(0);
-  }
-  const postFence = _checkPrePlatformFence({ ticket, signal });
-  if (postFence !== undefined) {
-    return postFence;
+    return _classifyPlatformWaitError({ ticket, signal });
   }
   if (platform !== ticket.scope.platform) {
     return JobTransportHelpers.staleFailure();
   }
-  if (platform === "desktop") {
-    return await JobTransportDesktopHelpers.executeDesktop({
-      op,
-      ticket,
-      signal,
-      deps,
-    });
+  const postFence = _checkPrePlatformFence({
+    ticket,
+    signal,
+    suspendOnOffline: true,
+  });
+  if (postFence !== undefined) {
+    return postFence;
   }
-  return await JobTransportWebHelpers.executeWeb({ op, ticket, signal, deps });
+  return platform === "desktop"
+    ? await JobTransportDesktopHelpers.executeDesktop({
+        op,
+        ticket,
+        signal,
+        deps,
+      })
+    : await JobTransportWebHelpers.executeWeb({ op, ticket, signal, deps });
 }
 
 async function _execute(

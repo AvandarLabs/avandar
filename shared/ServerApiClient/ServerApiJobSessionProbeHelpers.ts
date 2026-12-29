@@ -146,7 +146,10 @@ async function _probeLiveJobSession(options: {
   }
 }
 
-async function _isDifferentUserLive(expectedUserId: string): Promise<boolean> {
+async function _isExpirySupersededByLiveSession(options: {
+  expectedUserId: string;
+  rejected?: string;
+}): Promise<boolean> {
   try {
     const auth = AvaSupabase.db().auth;
     if (typeof auth.getSession !== "function") {
@@ -154,16 +157,36 @@ async function _isDifferentUserLive(expectedUserId: string): Promise<boolean> {
     }
     const rawReply: unknown = await auth.getSession();
     const unpacked = _unpackAuthReply(rawReply);
+    if (!unpacked.valid) {
+      return false;
+    }
     const liveUserId = _extractSessionUserId(unpacked.session);
-    return liveUserId !== undefined && liveUserId !== expectedUserId;
+    if (liveUserId !== undefined && liveUserId !== options.expectedUserId) {
+      return true;
+    }
+    if (unpacked.error !== null && unpacked.error !== undefined) {
+      return false;
+    }
+    const usable = _isSessionUsableForUser({
+      session: unpacked.session,
+      expectedUserId: options.expectedUserId,
+    });
+    if (usable === undefined || !_isSessionUnexpired(usable)) {
+      return false;
+    }
+    return (
+      options.rejected === undefined ||
+      usable.access_token.trim() !== options.rejected
+    );
   } catch {
     return false;
   }
 }
 
 /**
- * Live Supabase session probing and refresh-rejection classification helpers
- * used exclusively by `ServerApiJobRefreshHelpers`.
+ * Live Supabase session probing, auth reply unpacking, and refresh-rejection
+ * classification helpers shared by `ServerApiJobRefreshHelpers` and
+ * `JobTransportWebAuthHelpers`.
  */
 export const ServerApiJobSessionProbeHelpers = {
   /** Classifies whether an auth failure is definitive vs transient/network. */
@@ -176,6 +199,9 @@ export const ServerApiJobSessionProbeHelpers = {
   unpackAuthReply: _unpackAuthReply,
   /** Reads and classifies the live SDK session for an expected owner. */
   probeLiveJobSession: _probeLiveJobSession,
-  /** Reports whether the live SDK session belongs to a different user. */
-  isDifferentUserLive: _isDifferentUserLive,
+  /**
+   * Reports whether live `getSession()` holds another user or a fresh
+   * unexpired token for `expectedUserId` distinct from `rejected`.
+   */
+  isExpirySupersededByLiveSession: _isExpirySupersededByLiveSession,
 };

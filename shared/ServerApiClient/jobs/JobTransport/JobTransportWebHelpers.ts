@@ -95,7 +95,11 @@ async function _sendWebAttempt(
   if (postFence !== undefined) {
     return postFence;
   }
-  return JobTransportHelpers.validateReplyForOp({ op, rawReply });
+  return JobTransportHelpers.validateReplyForOp({
+    op,
+    rawReply,
+    expectedUserId: ticket.scope.userId,
+  });
 }
 
 async function _recoverWebAfter401(
