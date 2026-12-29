@@ -1,6 +1,35 @@
-import type { PathValue } from "@utils/objects/getValue/getValue.ts";
 import type { ObjectPaths } from "@utils/objects/ObjectPaths/ObjectPaths.types.ts";
 import type { IsSingleLiteral } from "@utils/types/IsSingleLiteral/IsSingleLiteral.types.ts";
+import type { IsAny } from "type-fest";
+
+declare const MISSING_PATH: unique symbol;
+type MissingPath = { readonly [MISSING_PATH]: true };
+
+type StepPropValue<T, Key> = 0 extends 1 & T
+  ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` object
+    any
+  : T extends null | undefined | MissingPath
+    ? MissingPath
+    : T extends readonly unknown[]
+      ? Key extends `${number}`
+        ? T[number]
+        : Key extends keyof T
+          ? T[Key]
+          : MissingPath
+      : Key extends keyof T
+        ? T[Key]
+        : MissingPath;
+
+type ResolvePropValue<T, Path> = 0 extends 1 & T
+  ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` object
+    any
+  : [T] extends [never]
+    ? never
+    : T extends unknown
+      ? Path extends `${infer Head}.${infer Rest}`
+        ? ResolvePropValue<StepPropValue<T, Head>, Rest>
+        : StepPropValue<T, Path>
+      : never;
 
 /**
  * The property paths a `prop*` helper accepts for `T`, in dot notation. Use it
@@ -14,11 +43,13 @@ export type PropPath<T> = [ObjectPaths<T>] extends [never]
  * The type of the value at `Path` in `T`. Use it with `PropPath` to type what
  * a property helper returns or compares.
  */
-export type PropValue<T, Path> = Path extends keyof T
-  ? T[Path]
-  : Path extends ObjectPaths<T>
-    ? PathValue<T, Path>
-    : never;
+export type PropValue<T, Path, Result = ResolvePropValue<T, Path>> =
+  IsAny<Result> extends true
+    ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` value
+      any
+    : [MissingPath] extends [Result]
+      ? never
+      : Result;
 
 /**
  * `unknown` when a `Candidate` can equal a `Value`, else `never`. Intersect a

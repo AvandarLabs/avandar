@@ -1,5 +1,8 @@
 import { describe, expectTypeOf, it } from "vitest";
-import type { ComparableKind } from "@utils/types/Comparable/Comparable.types.ts";
+import type {
+  Comparable,
+  ComparableKind,
+} from "@utils/types/Comparable/Comparable.types.ts";
 
 describe("Type: ComparableKind", () => {
   it("widens literal and wide comparable types to their kind", () => {
@@ -22,5 +25,12 @@ describe("Type: ComparableKind", () => {
     expectTypeOf<ComparableKind<number | undefined>>().toBeNever();
     expectTypeOf<ComparableKind<string | null>>().toBeNever();
     expectTypeOf<ComparableKind<Date | null | undefined>>().toBeNever();
+  });
+
+  it("maps never to never and any to Comparable", () => {
+    expectTypeOf<ComparableKind<never>>().toBeNever();
+    // oxlint-disable-next-line typescript/no-explicit-any -- `any` is the case
+    expectTypeOf<ComparableKind<any>>().toEqualTypeOf<Comparable>();
+    expectTypeOf<ComparableKind<unknown>>().toBeNever();
   });
 });

@@ -2,6 +2,7 @@ import { describe, expectTypeOf, it } from "vitest";
 import type {
   CanEqual,
   IsDiscriminatingValue,
+  PropValue,
 } from "@utils/objects/hofs/PropHelpers/PropHelpers.types.ts";
 
 describe("CanEqual", () => {
@@ -46,5 +47,32 @@ describe("IsDiscriminatingValue", () => {
     expectTypeOf<
       IsDiscriminatingValue<Wide, "kind", "circle">
     >().toEqualTypeOf<false>();
+  });
+});
+
+describe("PropValue", () => {
+  it("prefers dotted traversal over own dotted keys and rejects invalid paths", () => {
+    expectTypeOf<
+      PropValue<{ meta: { count: string }; "meta.count": number }, "meta.count">
+    >().toEqualTypeOf<string>();
+    expectTypeOf<
+      PropValue<{ "meta.count": number }, "meta.count">
+    >().toBeNever();
+    expectTypeOf<
+      PropValue<{ meta?: { count: string } }, "meta.count">
+    >().toBeNever();
+    expectTypeOf<
+      PropValue<{ meta: { count: number } | null }, "meta.count">
+    >().toBeNever();
+    expectTypeOf<
+      PropValue<{ a: string } | { b: string }, "a">
+    >().toBeNever();
+    expectTypeOf<
+      PropValue<
+        | { kind: "a"; meta: { count: number } }
+        | { kind: "b"; meta: { count: number } },
+        "meta.count"
+      >
+    >().toEqualTypeOf<number>();
   });
 });

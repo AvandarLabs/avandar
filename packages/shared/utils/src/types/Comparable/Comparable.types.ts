@@ -11,12 +11,16 @@ export type Comparable = number | bigint | string | Date;
  * null or undefined. Use it, for example, to type the value a comparison
  * helper checks.
  */
-export type ComparableKind<T> = [T] extends [number]
-  ? number
-  : [T] extends [string]
-    ? string
-    : [T] extends [bigint]
-      ? bigint
-      : [T] extends [Date]
-        ? Date
-        : never;
+export type ComparableKind<T> = 0 extends 1 & T
+  ? Comparable
+  : [T] extends [never]
+    ? never
+    : [T] extends [number]
+      ? number
+      : [T] extends [string]
+        ? string
+        : [T] extends [bigint]
+          ? bigint
+          : [T] extends [Date]
+            ? Date
+            : never;

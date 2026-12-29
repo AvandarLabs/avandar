@@ -38,4 +38,33 @@ describe("propLte", () => {
     rows.some(propLte("total", 0));
     expect(rows).toEqual([]);
   });
+
+  it("rejects optional, nullable, missing-union, and dotted-conflict paths", () => {
+    const optionalNested: Array<{ meta?: { count: string } }> = [];
+    const nullableNested: Array<{ meta: { count: number } | null }> = [];
+    const partialUnion: Array<{ a: string } | { b: string }> = [];
+    const dottedConflict: Array<{
+      meta: { count: string };
+      "meta.count": number;
+    }> = [];
+    const requiredNested: Array<{ meta: { count: number; label: string } }> =
+      [];
+
+    // @ts-expect-error -- optional intermediate path has no order
+    optionalNested.some(propLte("meta.count", 2));
+    // @ts-expect-error -- optional intermediate path has no order
+    optionalNested.some(propLte("meta.count", "2"));
+    // @ts-expect-error -- nullable intermediate path has no order
+    nullableNested.some(propLte("meta.count", 2));
+    // @ts-expect-error -- absent union member key has no order
+    partialUnion.some(propLte("a", 1));
+    // @ts-expect-error -- absent union member key has no order
+    partialUnion.some(propLte("a", "1"));
+    // @ts-expect-error -- dotted traversal resolves to string, not number
+    dottedConflict.some(propLte("meta.count", 2));
+
+    expect(dottedConflict.some(propLte("meta.count", "2"))).toBe(false);
+    expect(requiredNested.some(propLte("meta.count", 2))).toBe(false);
+    expect(requiredNested.some(propLte("meta.label", "a"))).toBe(false);
+  });
 });
