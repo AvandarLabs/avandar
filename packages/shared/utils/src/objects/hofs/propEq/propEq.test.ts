@@ -119,4 +119,20 @@ describe("propEq", () => {
     expectTypeOf(rows.filter(propEq("k", branded))).toEqualTypeOf<Row[]>();
     expectTypeOf(rows.filter(propEq("k", union))).toEqualTypeOf<Row[]>();
   });
+
+  it("accepts comparisons against properties typed unknown", () => {
+    const prices: Array<{ amountType?: unknown }> = [
+      { amountType: "free" },
+      { amountType: "fixed" },
+    ];
+    const metadata: Array<{ key?: unknown }> = [{ key: "domain" }];
+    const nested: Array<{ meta: { amountType?: unknown } }> = [
+      { meta: { amountType: "free" } },
+    ];
+    const key = "domain" as string;
+
+    expect(prices.some(propEq("amountType", "free"))).toBe(true);
+    expect(metadata.some(propEq("key", key))).toBe(true);
+    expect(nested.some(propEq("meta.amountType", "free"))).toBe(true);
+  });
 });

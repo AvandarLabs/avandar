@@ -4,6 +4,7 @@ import type { IsAny } from "type-fest";
 
 declare const MISSING_PATH: unique symbol;
 type MissingPath = { readonly [MISSING_PATH]: true };
+type ResolvedProp<Value> = { readonly value: Value };
 
 type IsBroadKey<K> = string extends K
   ? true
@@ -41,33 +42,37 @@ export type PlainKnownKeys<T> = {
 
 type StepPropValue<T, Key> = 0 extends 1 & T
   ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` object
-    any
+    ResolvedProp<any>
   : T extends null | undefined | MissingPath
     ? MissingPath
     : T extends readonly unknown[]
       ? Key extends `${number}`
         ? Key extends keyof KnownKeys<T>
-          ? T[Key]
-          : T[number] | undefined
+          ? ResolvedProp<T[Key]>
+          : ResolvedProp<T[number] | undefined>
         : Key extends keyof KnownKeys<T>
-          ? T[Key]
+          ? ResolvedProp<T[Key]>
           : Key extends keyof T
-            ? T[Key] | undefined
+            ? ResolvedProp<T[Key] | undefined>
             : MissingPath
       : Key extends keyof KnownKeys<T>
-        ? T[Key]
+        ? ResolvedProp<T[Key]>
         : Key extends keyof T
-          ? T[Key] | undefined
+          ? ResolvedProp<T[Key] | undefined>
           : MissingPath;
+
+type ResolveStep<Step, Rest> = Step extends ResolvedProp<infer Next>
+  ? ResolvePropValue<Next, Rest>
+  : MissingPath;
 
 type ResolvePropValue<T, Path> = 0 extends 1 & T
   ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` object
-    any
+    ResolvedProp<any>
   : [T] extends [never]
     ? never
     : T extends unknown
       ? Path extends `${infer Head}.${infer Rest}`
-        ? ResolvePropValue<StepPropValue<T, Head>, Rest>
+        ? ResolveStep<StepPropValue<T, Head>, Rest>
         : StepPropValue<T, Path>
       : never;
 
@@ -84,12 +89,14 @@ export type PropPath<T> = [ObjectPaths<T>] extends [never]
  * a property helper returns or compares.
  */
 export type PropValue<T, Path, Result = ResolvePropValue<T, Path>> =
-  IsAny<Result> extends true
-    ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any`
-      any
-    : [MissingPath] extends [Result]
-      ? never
-      : Result;
+  [MissingPath] extends [Result]
+    ? never
+    : Result extends ResolvedProp<infer Value>
+      ? IsAny<Value> extends true
+        ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any`
+          any
+        : Value
+      : never;
 
 /**
  * `unknown` when a `Candidate` can equal a `Value`, else `never`. Intersect a

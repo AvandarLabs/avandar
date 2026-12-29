@@ -153,4 +153,17 @@ describe("PropValue", () => {
       >
     >().toEqualTypeOf<string>();
   });
+
+  it("preserves unknown properties without swallowing missing paths", () => {
+    expectTypeOf<
+      PropValue<{ amountType?: unknown }, "amountType">
+    >().toEqualTypeOf<unknown>();
+    expectTypeOf<
+      PropValue<{ meta: { amountType?: unknown } }, "meta.amountType">
+    >().toEqualTypeOf<unknown>();
+    expectTypeOf<
+      PropValue<{ a: unknown } | { b: number }, "a">
+    >().toBeNever();
+    expectTypeOf<PropValue<{ a: unknown }, "a.b">>().toBeNever();
+  });
 });
