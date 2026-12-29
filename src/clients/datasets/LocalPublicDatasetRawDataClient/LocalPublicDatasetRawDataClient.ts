@@ -1,7 +1,7 @@
 import { createServiceClient } from "@avandar/clients";
 import { withLogger } from "@avandar/logger";
 import { withQueryHooks } from "@avandar/query-hooks";
-import { isDefined, promiseMap } from "@avandar/utils";
+import { isDefined } from "@avandar/utils";
 import { LocalPublicDatasetClient } from "@/clients/datasets/LocalPublicDatasetClient/LocalPublicDatasetClient";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
@@ -141,29 +141,44 @@ type LocalRawQueryClient = WithLogger<
   >
 >;
 
+async function _loadDatasetsWithLease(
+  options: Readonly<{
+    clientLogger: ILogger;
+    params: LoadDatasetsToMemoryParams;
+    datasetDuckDbLease: DatasetDuckDbLease;
+  }>,
+): Promise<{ loadedDatasetIds: Dataset.Id[] }> {
+  const { clientLogger, params, datasetDuckDbLease } = options;
+  clientLogger.log("Loading public datasets to memory", params);
+  const uniqueDatasetIds = Array.from(new Set(params.datasetIds));
+  const results = await Promise.allSettled(
+    uniqueDatasetIds.map(async (datasetId) => {
+      return await _loadDatasetToMemory({
+        datasetId,
+        params,
+        datasetDuckDbLease,
+      });
+    }),
+  );
+  const firstRejection = results.find(
+    (result): result is PromiseRejectedResult => {
+      return result.status === "rejected";
+    },
+  );
+  if (firstRejection !== undefined) {
+    throw firstRejection.reason;
+  }
+  const loadedDatasetIds = results
+    .map((result) => {
+      return result.status === "fulfilled" ? result.value : undefined;
+    })
+    .filter(isDefined);
+  return { loadedDatasetIds };
+}
+
 function _createLocalRawQueryClientMutations(
   clientLogger: ILogger,
 ): LocalPublicDatasetRawDataClientMutations {
-  const loadWithLease = async (
-    options: Readonly<{
-      params: LoadDatasetsToMemoryParams;
-      datasetDuckDbLease: DatasetDuckDbLease;
-    }>,
-  ): Promise<{ loadedDatasetIds: Dataset.Id[] }> => {
-    const { params, datasetDuckDbLease } = options;
-    clientLogger.log("Loading public datasets to memory", params);
-    const loadedDatasetIds = (
-      await promiseMap(params.datasetIds, async (datasetId) => {
-        return await _loadDatasetToMemory({
-          datasetId,
-          params,
-          datasetDuckDbLease,
-        });
-      })
-    ).filter(isDefined);
-    return { loadedDatasetIds };
-  };
-
   return {
     loadDatasetsToMemory: async (params) => {
       const { runCoordinatedDatasetDuckDbOperation } = DatasetDuckDbCoordinator;
@@ -171,7 +186,11 @@ function _createLocalRawQueryClientMutations(
         datasetIds: params.datasetIds,
         lease: params.datasetDuckDbLease,
         operation: async (datasetDuckDbLease) => {
-          return await loadWithLease({ params, datasetDuckDbLease });
+          return await _loadDatasetsWithLease({
+            clientLogger,
+            params,
+            datasetDuckDbLease,
+          });
         },
       });
     },
