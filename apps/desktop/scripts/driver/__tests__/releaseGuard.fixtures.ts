@@ -177,6 +177,8 @@ export function makeCacheInputs(
     cargoLockHash: "cargo-lock-sha256-aaa",
     pnpmLockHash: "pnpm-lock-sha256-bbb",
     tauriConfigHash: "tauri-conf-sha256-ccc",
+    versionInputHash: "version-input-sha256-fff",
+    stagingOverlayHash: "staging-overlay-sha256-ggg",
     sourceTreeHash: "source-tree-sha256-ddd",
     frontendDistHash: "frontend-dist-sha256-eee",
     ...overrides,

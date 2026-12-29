@@ -23,6 +23,14 @@ import {
   runCheckedCommand,
 } from "./driverFileHelpers";
 import {
+  makeDriverLockCacheKeyFromHost,
+  restoreCachedDriverLock,
+  runDeduplicatedFrontendBuild,
+  saveCachedDriverLock,
+} from "./driverFrontendBuildHelpers";
+import {
+  DRIVER_CRATE_NAME,
+  DRIVER_CRATE_VERSION,
   DRIVER_FRONTEND_STANDIN_ENV,
   makeStandinProcessEnv,
   patchCapabilityForDriver,
@@ -69,11 +77,6 @@ type CachedDriverMetadata = {
   target: DriverTargetTriple;
   flavor: DriverBuildFlavor;
 };
-
-function _getDefaultRepoRoot(): string {
-  const currentFileDir = dirname(fileURLToPath(import.meta.url));
-  return resolve(currentFileDir, "../../../..");
-}
 
 function _isDirectCliExecution(): boolean {
   const invokedPath = process.argv[1];
@@ -174,32 +177,28 @@ async function _compileStagedDriverBundle(
     stagedConfig: options.stagedConfig,
     flavor: options.flavor,
   });
-  const tauriBin = resolve(options.paths.desktopDir, "node_modules/.bin/tauri");
+  const lockOpts = {
+    stageRootDir: options.paths.stageRootDir,
+    lockKey: await makeDriverLockCacheKeyFromHost({
+      hostSrcTauriDir: options.paths.hostSrcTauriDir,
+      driverCrateName: DRIVER_CRATE_NAME,
+      driverCrateVersion: DRIVER_CRATE_VERSION,
+    }),
+    stageLockPath: join(options.paths.stageSrcTauriDir, "Cargo.lock"),
+  };
+  await restoreCachedDriverLock(lockOpts);
   await runCheckedCommand({
-    command: tauriBin,
-    args: [
-      "build",
-      "--debug",
-      "--target",
-      options.target,
-      "--bundles",
-      "app",
-      "--no-sign",
-    ],
+    command: resolve(options.paths.desktopDir, "node_modules/.bin/tauri"),
+    args: ["build", "--debug", "--target", options.target, "--bundles", "app", "--no-sign"],
     cwd: options.paths.stageProjectDir,
-    env: {
-      ...options.standinEnv,
-      CARGO_TARGET_DIR: options.paths.cargoTargetDir,
-    },
+    env: { ...options.standinEnv, CARGO_TARGET_DIR: options.paths.cargoTargetDir },
   });
+  await saveCachedDriverLock(lockOpts);
   const executablePath = await _findBuiltAppExecutable({
     cargoTargetDir: options.paths.cargoTargetDir,
     target: options.target,
   });
-  await verifyExecutableLipoArch({
-    target: options.target,
-    executablePath,
-  });
+  await verifyExecutableLipoArch({ target: options.target, executablePath });
   return executablePath;
 }
 
@@ -209,14 +208,12 @@ type PrepareFrontendAndCacheKeyOptions = {
   target: DriverTargetTriple;
   flavor: DriverBuildFlavor;
   standinEnv: NodeJS.ProcessEnv;
+  forceRebuild?: boolean;
 };
 
 async function _prepareFrontendAndCacheKey(
   options: Readonly<PrepareFrontendAndCacheKeyOptions>,
-): Promise<{
-  stagedConfig: StagedTauriConfigResult;
-  expectedKey: string;
-}> {
+): Promise<{ stagedConfig: StagedTauriConfigResult; expectedKey: string }> {
   const hostConfigJson = await readFile(
     join(options.paths.hostSrcTauriDir, "tauri.conf.json"),
     "utf8",
@@ -228,12 +225,12 @@ async function _prepareFrontendAndCacheKey(
     flavor: options.flavor,
   });
   if (stagedConfig.beforeBuildCommand.length > 0) {
-    await runCheckedCommand({
+    await runDeduplicatedFrontendBuild({
       command: stagedConfig.beforeBuildCommand,
-      args: [],
       cwd: stagedConfig.beforeBuildCwd,
       env: options.standinEnv,
-      useShell: true,
+      frontendDistDir: stagedConfig.resolvedFrontendDist,
+      forceRebuild: options.forceRebuild,
     });
   }
   const cacheInputs = await collectDriverCacheInputs({
@@ -241,17 +238,9 @@ async function _prepareFrontendAndCacheKey(
     target: options.target,
     flavor: options.flavor,
     frontendDistDir: stagedConfig.resolvedFrontendDist,
+    stageSrcTauriDir: options.paths.stageSrcTauriDir,
   });
   return { stagedConfig, expectedKey: cacheKey(cacheInputs) };
-}
-
-async function _runCliFromArgv(argv: readonly string[]): Promise<void> {
-  const parsedArgs = parseBuildDriverCliArgs(argv);
-  const executablePath = await buildDriver(parsedArgs.target, {
-    flavor: parsedArgs.flavor,
-    forceRebuild: parsedArgs.forceRebuild,
-  });
-  process.stdout.write(`${executablePath}\n`);
 }
 
 /** Options for validating a cached driver executable before reuse. */
@@ -314,15 +303,9 @@ async function _compileAndCacheDriver(
 ): Promise<string> {
   const { paths, target, flavor } = options.build;
   const executablePath = await _compileStagedDriverBundle(options.build);
-  const metadata: CachedDriverMetadata = {
-    cacheKey: options.expectedKey,
-    executablePath,
-    target,
-    flavor,
-  };
   await writeFile(
     paths.cacheMetaPath,
-    `${JSON.stringify(metadata, undefined, 2)}\n`,
+    `${JSON.stringify({ cacheKey: options.expectedKey, executablePath, target, flavor }, undefined, 2)}\n`,
     "utf8",
   );
   return executablePath;
@@ -344,25 +327,29 @@ export async function buildDriver(
   getMacArchFromTarget(target);
   const typedTarget = target as DriverTargetTriple;
   const flavor = options.flavor ?? "driver";
-  const repoRoot = options.repoRoot ?? _getDefaultRepoRoot();
+  const repoRoot =
+    options.repoRoot ??
+    resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
   const paths = getDriverStagePaths({ repoRoot, target: typedTarget, flavor });
   const standinEnv = makeStandinProcessEnv(DRIVER_FRONTEND_STANDIN_ENV);
   const context = { paths, target: typedTarget, flavor, standinEnv };
   const { stagedConfig, expectedKey } = await _prepareFrontendAndCacheKey({
     ...context,
     repoRoot,
+    forceRebuild: options.forceRebuild,
   });
-  if (options.forceRebuild !== true) {
-    const cachedExecutable = await readCachedExecutableIfValid({
-      cacheMetaPath: paths.cacheMetaPath,
-      cargoTargetDir: paths.cargoTargetDir,
-      expectedKey,
-      target: typedTarget,
-      flavor,
-    });
-    if (cachedExecutable !== undefined) {
-      return cachedExecutable;
-    }
+  const cachedExecutable =
+    options.forceRebuild === true
+      ? undefined
+      : await readCachedExecutableIfValid({
+          cacheMetaPath: paths.cacheMetaPath,
+          cargoTargetDir: paths.cargoTargetDir,
+          expectedKey,
+          target: typedTarget,
+          flavor,
+        });
+  if (cachedExecutable !== undefined) {
+    return cachedExecutable;
   }
   return _compileAndCacheDriver({
     build: { ...context, stagedConfig },
@@ -371,9 +358,14 @@ export async function buildDriver(
 }
 
 if (_isDirectCliExecution()) {
-  _runCliFromArgv(process.argv.slice(2)).catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`${message}\n`);
-    process.exitCode = 1;
-  });
+  Promise.resolve()
+    .then(async () => {
+      const parsed = parseBuildDriverCliArgs(process.argv.slice(2));
+      process.stdout.write(`${await buildDriver(parsed.target, parsed)}\n`);
+    })
+    .catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      process.stderr.write(`${message}\n`);
+      process.exitCode = 1;
+    });
 }

@@ -5,9 +5,21 @@
 
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { hashDirectoryTree, hashFileContents } from "./driverFileHelpers";
+import {
+  getDriverStagePaths,
+  hashDirectoryTree,
+  hashFileContents,
+} from "./driverFileHelpers";
+import {
+  patchCapabilityForDriver,
+  patchCargoManifestForDriver,
+  patchLibRsForDriver,
+  patchTauriConfigForDriver,
+} from "./driverStageHelpers";
 import type {
   DriverBuildFlavor,
   DriverTargetTriple,
@@ -21,6 +33,8 @@ export type DriverCacheInputs = {
   cargoLockHash: string;
   pnpmLockHash: string;
   tauriConfigHash: string;
+  versionInputHash: string;
+  stagingOverlayHash: string;
   sourceTreeHash: string;
   frontendDistHash: string;
 };
@@ -31,6 +45,8 @@ export type CollectCacheInputsOptions = {
   target: DriverTargetTriple;
   flavor: DriverBuildFlavor;
   frontendDistDir: string;
+  stageSrcTauriDir?: string;
+  buildDriverFilePath?: string;
   toolchainVersion?: string;
 };
 
@@ -159,6 +175,64 @@ export async function verifyExecutableLipoArch(
   });
 }
 
+async function _hashVersionInput(
+  options: Readonly<{ hostSrcTauriDir: string; hostConfigJson: string }>,
+): Promise<string> {
+  const parsed = JSON.parse(options.hostConfigJson) as { version?: unknown };
+  if (typeof parsed.version === "string" && parsed.version.endsWith(".json")) {
+    return hashFileContents(resolve(options.hostSrcTauriDir, parsed.version));
+  }
+  return createHash("sha256").update("inline-version").digest("hex");
+}
+
+/** Hashes effective staged driver patches plus `buildDriver.ts` bytes. */
+export async function makeStagingOverlayHash(
+  options: Readonly<{
+    hostSrcTauriDir: string;
+    stageSrcTauriDir: string;
+    flavor: DriverBuildFlavor;
+    buildDriverFilePath?: string;
+  }>,
+): Promise<string> {
+  const buildDriverPath =
+    options.buildDriverFilePath ??
+    fileURLToPath(new URL("./buildDriver.ts", import.meta.url));
+  const [manifestToml, libRsSource, hostConfigJson, buildDriverHash] =
+    await Promise.all([
+      readFile(join(options.hostSrcTauriDir, "Cargo.toml"), "utf8"),
+      readFile(join(options.hostSrcTauriDir, "src/lib.rs"), "utf8"),
+      readFile(join(options.hostSrcTauriDir, "tauri.conf.json"), "utf8"),
+      hashFileContents(buildDriverPath),
+    ]);
+  const stagedConfig = patchTauriConfigForDriver({
+    hostConfigJson,
+    hostSrcTauriDir: options.hostSrcTauriDir,
+    stagedSrcTauriDir: options.stageSrcTauriDir,
+    flavor: options.flavor,
+  });
+  const capNames =
+    stagedConfig.capabilityNames.length > 0
+      ? stagedConfig.capabilityNames
+      : ["main"];
+  const patchedCapabilities = await Promise.all(
+    capNames.map(async (name) => {
+      const rawCap = await readFile(
+        join(options.hostSrcTauriDir, "capabilities", `${name}.json`),
+        "utf8",
+      );
+      return [name, patchCapabilityForDriver(rawCap)] as const;
+    }),
+  );
+  const payload = JSON.stringify({
+    patchedCargoToml: patchCargoManifestForDriver(manifestToml),
+    patchedLibRs: patchLibRsForDriver({ libRsSource, flavor: options.flavor }),
+    patchedConfigJson: stagedConfig.configJson,
+    patchedCapabilities,
+    buildDriverHash,
+  });
+  return createHash("sha256").update(payload).digest("hex");
+}
+
 /** Computes a deterministic cache key from sources, locks, config, and CPU. */
 export function cacheKey(inputs: Readonly<DriverCacheInputs>): string {
   const canonicalPayload = JSON.stringify({
@@ -169,6 +243,8 @@ export function cacheKey(inputs: Readonly<DriverCacheInputs>): string {
     cargoLockHash: inputs.cargoLockHash,
     pnpmLockHash: inputs.pnpmLockHash,
     tauriConfigHash: inputs.tauriConfigHash,
+    versionInputHash: inputs.versionInputHash,
+    stagingOverlayHash: inputs.stagingOverlayHash,
     sourceTreeHash: inputs.sourceTreeHash,
     frontendDistHash: inputs.frontendDistHash,
   });
@@ -181,11 +257,24 @@ export async function collectDriverCacheInputs(
   options: Readonly<CollectCacheInputsOptions>,
 ): Promise<DriverCacheInputs> {
   const hostSrcTauriDir = resolve(options.repoRoot, "apps/desktop/src-tauri");
+  const stageSrcTauriDir =
+    options.stageSrcTauriDir ??
+    getDriverStagePaths({
+      repoRoot: options.repoRoot,
+      target: options.target,
+      flavor: options.flavor,
+    }).stageSrcTauriDir;
+  const hostConfigJson = await readFile(
+    join(hostSrcTauriDir, "tauri.conf.json"),
+    "utf8",
+  );
   const [
     toolchainVersion,
     cargoLockHash,
     pnpmLockHash,
     tauriConfigHash,
+    versionInputHash,
+    stagingOverlayHash,
     sourceTreeHash,
     frontendDistHash,
   ] = await Promise.all([
@@ -195,6 +284,13 @@ export async function collectDriverCacheInputs(
     hashFileContents(join(hostSrcTauriDir, "Cargo.lock")),
     hashFileContents(resolve(options.repoRoot, "pnpm-lock.yaml")),
     hashFileContents(join(hostSrcTauriDir, "tauri.conf.json")),
+    _hashVersionInput({ hostSrcTauriDir, hostConfigJson }),
+    makeStagingOverlayHash({
+      hostSrcTauriDir,
+      stageSrcTauriDir,
+      flavor: options.flavor,
+      buildDriverFilePath: options.buildDriverFilePath,
+    }),
     hashDirectoryTree({
       rootDir: hostSrcTauriDir,
       excludeNames: ["target", "gen", "Cargo.lock", "tauri.conf.json"],
@@ -211,6 +307,8 @@ export async function collectDriverCacheInputs(
     cargoLockHash,
     pnpmLockHash,
     tauriConfigHash,
+    versionInputHash,
+    stagingOverlayHash,
     sourceTreeHash,
     frontendDistHash,
   };

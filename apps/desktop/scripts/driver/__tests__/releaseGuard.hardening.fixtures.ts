@@ -256,6 +256,8 @@ export function makeMutatedCacheInputVariants(): DriverCacheInputs[] {
     makeCacheInputs({ cargoLockHash: "changed" }),
     makeCacheInputs({ pnpmLockHash: "changed" }),
     makeCacheInputs({ tauriConfigHash: "changed" }),
+    makeCacheInputs({ versionInputHash: "changed" }),
+    makeCacheInputs({ stagingOverlayHash: "changed" }),
     makeCacheInputs({ sourceTreeHash: "changed" }),
     makeCacheInputs({ frontendDistHash: "changed" }),
   ];

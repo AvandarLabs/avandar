@@ -11,6 +11,7 @@ import {
   runCheckedCommand,
   terminateChildProcess,
 } from "./driverFileHelpers";
+import { invalidateFrontendBuildCache } from "./driverFrontendBuildHelpers";
 import {
   makeIsolatedUserHomeEnv,
   provisionIsolatedUserHome,
@@ -150,13 +151,18 @@ async function _buildPristineReleaseBundle(
   const stage = await preparePristineReleaseStage(options);
   const standinEnv = makeStandinProcessEnv(RELEASE_FRONTEND_STANDIN_ENV);
   if (stage.beforeBuildCommand.length > 0) {
-    await runCheckedCommand({
-      command: stage.beforeBuildCommand,
-      args: [],
-      cwd: stage.beforeBuildCwd,
-      env: standinEnv,
-      useShell: true,
-    });
+    invalidateFrontendBuildCache(stage.resolvedFrontendDist);
+    try {
+      await runCheckedCommand({
+        command: stage.beforeBuildCommand,
+        args: [],
+        cwd: stage.beforeBuildCwd,
+        env: standinEnv,
+        useShell: true,
+      });
+    } finally {
+      invalidateFrontendBuildCache(stage.resolvedFrontendDist);
+    }
   }
   await runCheckedCommand({
     command: resolve(options.desktopDir, "node_modules/.bin/tauri"),

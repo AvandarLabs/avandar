@@ -229,8 +229,17 @@ Each driver cache entry is keyed by a SHA-256 digest over:
 - `apps/desktop/src-tauri/Cargo.lock`,
 - root `pnpm-lock.yaml`,
 - `apps/desktop/src-tauri/tauri.conf.json`,
+- the external JSON version file referenced by `tauri.conf.json`
+  (`apps/desktop/package.json`),
+- the effective driver staging overlay (patched `Cargo.toml`, `src/lib.rs`,
+  `capabilities/*.json`, `tauri.conf.json`, and `buildDriver.ts`),
 - host `apps/desktop/src-tauri/` source files (excluding `target/` and `gen/`),
 - resolved `frontendDist` built assets.
+
+Resolved staged `Cargo.lock` files are also cached under
+`apps/desktop/build/driver-stage/resolved-locks/` keyed by host `Cargo.toml`,
+host `Cargo.lock`, and the pinned driver crate version so rebuilds and sibling
+architectures reuse the same resolved lockfile without re-querying crates.io.
 
 Before reusing a cached executable, `buildDriver` verifies that the path stays
 confined inside its `driver-target` directory and that `lipo -archs` matches
@@ -243,8 +252,11 @@ be launched for another.
   SQLite, and bundled DuckDB (with Parquet) from scratch and typically takes
   several minutes per architecture.
 - **Warm build:** when inputs match the cache key, `driver:build` skips Cargo
-  compilation after hashing inputs and returns the cached executable in a few
-  seconds.
+  compilation while still running the frontend build (typically ~1 to 2
+  minutes). Inside `desktop:check`, the driver frontend build is deduplicated
+  in-process across both Mac architectures (`aarch64-apple-darwin` and
+  `x86_64-apple-darwin`), and invalidated whenever the release guard writes
+  release assets or `--no-cache` is passed.
 - **Force rebuild:** pass `--no-cache` to `driver:build` to re-stage and
   recompile even on a cache hit.
 
