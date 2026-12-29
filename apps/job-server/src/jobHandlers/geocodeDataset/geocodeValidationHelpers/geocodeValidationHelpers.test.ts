@@ -4,6 +4,7 @@
  */
 import {
   GEOCODE_UUID_PATTERN,
+  isNonBlankGeocodeText,
   isPlainObject,
   isValidGeocodeBatchId,
   isValidIsoTimestamp,
@@ -160,5 +161,16 @@ describe("geocodeValidationHelpers", () => {
         expect(isValidGeocodeBatchId(value)).toBe(false);
       },
     );
+  });
+
+  describe("isNonBlankGeocodeText", () => {
+    it("treats non-breaking space U+00A0 as non-blank text", () => {
+      expect(isNonBlankGeocodeText("\u00A0")).toBe(true);
+    });
+
+    it("rejects empty and ASCII whitespace-only strings", () => {
+      expect(isNonBlankGeocodeText("")).toBe(false);
+      expect(isNonBlankGeocodeText(" \t\r\n\v\f ")).toBe(false);
+    });
   });
 });

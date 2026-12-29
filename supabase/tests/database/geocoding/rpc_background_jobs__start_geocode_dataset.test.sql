@@ -488,7 +488,7 @@ values
 -- Run assertions in a non-UTC session timezone to verify UTC instant handling.
 set local timezone to 'America/New_York';
 
-select plan (108);
+select plan (112);
 
 -- ============================================================================
 -- 1. Signature, grants, and RLS checks (1 - 13)
@@ -2029,6 +2029,82 @@ select is (
   (select status from public.geocoding_submissions where submission_id = 'd1900014-0000-4000-8000-000000000014'::uuid),
   'reserved',
   'deleting payloads for other jobs leaves unrelated reserved submissions intact'
+);
+
+-- ============================================================================
+-- 8. Locale-independent ASCII non-blank rules (109 - 112)
+-- ============================================================================
+
+-- 109.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400003-0000-4000-8000-000000000003'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', chr(160),
+        'addressText', chr(160),
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', chr(160)))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  'no error',
+  'non-breaking space chr(160) is accepted as non-blank chain text'
+);
+
+-- 110.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400001-0000-4000-8000-000000000001'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', E' \t\r\n' || chr(11) || E'\f',
+        'addressText', 'Real text',
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', 'Real'))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400001-0000-4000-8000-000000000001'::uuid)
+  ),
+  '22023:chains_invalid',
+  'ASCII whitespace-only addressKey with vertical tab and form feed rejected'
+);
+
+-- 111.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400001-0000-4000-8000-000000000001'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', 'real-key',
+        'addressText', E' \t\r\n' || chr(11) || E'\f',
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', 'Real'))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400001-0000-4000-8000-000000000001'::uuid)
+  ),
+  '22023:chains_invalid',
+  'ASCII whitespace-only addressText with vertical tab and form feed rejected'
+);
+
+-- 112.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400001-0000-4000-8000-000000000001'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', 'real-key',
+        'addressText', 'Real text',
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', E' \t\r\n' || chr(11) || E'\f'))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400001-0000-4000-8000-000000000001'::uuid)
+  ),
+  '22023:chains_invalid',
+  'ASCII whitespace-only level text with vertical tab and form feed rejected'
 );
 
 select * from finish ();

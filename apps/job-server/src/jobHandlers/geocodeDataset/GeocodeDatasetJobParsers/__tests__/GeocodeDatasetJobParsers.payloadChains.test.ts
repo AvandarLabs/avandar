@@ -113,13 +113,13 @@ describe("GeocodeDatasetJobParsers.parsePayload", () => {
     }).toThrow();
   });
 
-  it("rejects whitespace-only addressKey, addressText, and level text", () => {
+  it("rejects ASCII whitespace-only addressKey, addressText, and level text", () => {
     expect(() => {
       GeocodeDatasetJobParsers.parsePayload(
         makeValidPayload({
           chains: [
             {
-              addressKey: "\t\n ",
+              addressKey: "\t\r\n\v\f ",
               addressText: "Lima",
               levels: [{ level: 0, text: "Lima" }],
             },
@@ -133,7 +133,7 @@ describe("GeocodeDatasetJobParsers.parsePayload", () => {
           chains: [
             {
               addressKey: "k1",
-              addressText: "\t\r\n",
+              addressText: "\t\r\n\v\f ",
               levels: [{ level: 0, text: "Lima" }],
             },
           ],
@@ -147,12 +147,26 @@ describe("GeocodeDatasetJobParsers.parsePayload", () => {
             {
               addressKey: "k1",
               addressText: "Lima",
-              levels: [{ level: 0, text: " \t\n " }],
+              levels: [{ level: 0, text: "\t\r\n\v\f " }],
             },
           ],
         }),
       );
     }).toThrow();
+  });
+
+  it("preserves non-breaking space U+00A0 verbatim as non-blank chain text", () => {
+    const nbspChain = {
+      addressKey: "\u00A0",
+      addressText: "\u00A0",
+      levels: [{ level: 0, text: "\u00A0" }],
+    };
+
+    const parsed = GeocodeDatasetJobParsers.parsePayload(
+      makeValidPayload({ chains: [nbspChain] }),
+    );
+
+    expect(parsed.chains).toEqual([nbspChain]);
   });
 
   it("rejects string, fractional, and out-of-range chain levels", () => {

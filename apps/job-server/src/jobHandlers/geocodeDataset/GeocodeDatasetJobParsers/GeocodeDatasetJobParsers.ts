@@ -1,6 +1,7 @@
 import { MAX_GEOCODE_BATCH_SIZE } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
 import {
   GEOCODE_UUID_PATTERN,
+  isNonBlankGeocodeText,
   isPlainObject,
   isValidGeocodeBatchId,
   isValidIsoTimestamp,
@@ -21,7 +22,6 @@ import type {
 
 const MAX_STATE_LEVEL = MAX_CHAIN_LEVELS;
 const TWO_LETTER_LOWERCASE_PATTERN = /^[a-z]{2}$/;
-const NON_BLANK_PATTERN = /\S/;
 const RESULT_TYPE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const UTF8_ENCODER = new TextEncoder();
 
@@ -41,7 +41,10 @@ function _hasUniqueCaseInsensitiveValues(values: readonly string[]): boolean {
 const UuidSchema = z.string().regex(GEOCODE_UUID_PATTERN, "Invalid UUID");
 const NonBlankStringSchema = z
   .string()
-  .regex(NON_BLANK_PATTERN, "String must contain non-whitespace characters");
+  .refine(
+    isNonBlankGeocodeText,
+    "String must contain non-whitespace characters",
+  );
 const IsoTimestampSchema = z
   .string()
   .refine(isValidIsoTimestamp, "Invalid ISO-8601 timestamp with offset");

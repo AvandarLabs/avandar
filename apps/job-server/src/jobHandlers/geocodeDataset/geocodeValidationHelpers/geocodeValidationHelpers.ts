@@ -5,6 +5,7 @@ const ISO_TIMESTAMP_PATTERN =
 const PRINTABLE_ASCII_PATTERN = /^[!-~]+$/;
 const FORBIDDEN_BATCH_ID_CHARS = /[/?#\\]/;
 const URI_SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/;
+const ASCII_NON_BLANK_PATTERN = /[^\t\n\v\f\r ]/;
 
 /**
  * Maximum character length allowed for an opaque provider batch identifier.
@@ -42,6 +43,19 @@ export function isValidGeocodeBatchId(value: unknown): value is string {
     !URI_SCHEME_PATTERN.test(value) &&
     !value.includes("://")
   );
+}
+
+/**
+ * Checks whether a string contains at least one character outside ASCII
+ * whitespace (`\t`, `\n`, `\v`, `\f`, `\r`, space), treating non-ASCII
+ * code points such as U+00A0 as non-blank.
+ *
+ * Use across geocoding parsers, provider adapters, and batch polling so
+ * blank-text checks match PostgreSQL `[^\x09-\x0d\x20]` regardless of
+ * locale.
+ */
+export function isNonBlankGeocodeText(value: string): boolean {
+  return ASCII_NON_BLANK_PATTERN.test(value);
 }
 
 /**

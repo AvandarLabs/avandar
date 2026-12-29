@@ -306,7 +306,8 @@ select pg_temp.seed_running_job (
     pg_temp.chain_obj ('label-verbatim-key', 'Label Verbatim Addr'),
     pg_temp.chain_obj (repeat('é', 1000), 'Exact 2000 Byte Key'),
     pg_temp.chain_obj ('atomic-valid-first', 'Atomic Valid First'),
-    pg_temp.chain_obj ('atomic-valid-second', 'Atomic Valid Second')
+    pg_temp.chain_obj ('atomic-valid-second', 'Atomic Valid Second'),
+    pg_temp.chain_obj (chr(160), chr(160))
   )
 );
 
@@ -337,7 +338,7 @@ select pg_temp.seed_running_job (
   '2020-01-01T00:00:00.000000Z'
 );
 
-select plan (75);
+select plan (78);
 
 -- ============================================================================
 -- 1. Signature, zero overload, and service-role-only grants (1 - 6)
@@ -1581,6 +1582,63 @@ select is (
   ) -> 'result',
   '{"kind": "stale"}'::jsonb,
   'stale binding short-circuits before result payload validation'
+);
+
+-- ============================================================================
+-- 6. Locale-independent ASCII non-blank checks (76 - 78)
+-- ============================================================================
+
+-- 76.
+select is (
+  pg_temp.upsert_as_service (
+    'b6700001-0000-4000-8000-000000000001'::uuid,
+    'b6800001-0000-4000-8000-000000000001'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', chr(160),
+        'addressText', chr(160),
+        'status', 'not_found'
+      )
+    )
+  ) -> 'result',
+  '{"kind": "ok", "written": 1}'::jsonb,
+  'non-breaking space chr(160) addressKey and addressText succeed'
+);
+
+-- 77.
+select ok (
+  pg_temp.is_clean_invalid (
+    pg_temp.upsert_as_service (
+      'b6700001-0000-4000-8000-000000000001'::uuid,
+      'b6800001-0000-4000-8000-000000000001'::uuid,
+      jsonb_build_array(
+        jsonb_build_object(
+          'addressKey', E' \t\r\n' || chr(11) || E'\f',
+          'addressText', 'Atomic Valid First',
+          'status', 'not_found'
+        )
+      )
+    )
+  ),
+  'ASCII whitespace-only addressKey with vertical tab and form feed fails with location_invalid'
+);
+
+-- 78.
+select ok (
+  pg_temp.is_clean_invalid (
+    pg_temp.upsert_as_service (
+      'b6700001-0000-4000-8000-000000000001'::uuid,
+      'b6800001-0000-4000-8000-000000000001'::uuid,
+      jsonb_build_array(
+        jsonb_build_object(
+          'addressKey', 'atomic-valid-first',
+          'addressText', E' \t\r\n' || chr(11) || E'\f',
+          'status', 'not_found'
+        )
+      )
+    )
+  ),
+  'ASCII whitespace-only addressText with vertical tab and form feed fails with location_invalid'
 );
 
 select * from finish ();

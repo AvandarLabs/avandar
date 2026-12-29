@@ -1,4 +1,5 @@
 import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { isNonBlankGeocodeText } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type { GeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 
@@ -185,7 +186,7 @@ function _parseReadItem(rawItem: unknown): GeocodeLookupResult {
     !_isPlainRecord(query) ||
     !Object.hasOwn(query, "text") ||
     typeof query.text !== "string" ||
-    query.text.trim().length === 0
+    !isNonBlankGeocodeText(query.text)
   ) {
     throw _invalidReadError();
   }

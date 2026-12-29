@@ -1,4 +1,7 @@
-import { isValidGeocodeBatchId } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
+import {
+  isNonBlankGeocodeText,
+  isValidGeocodeBatchId,
+} from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type { GeocodeBatchRecord } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
@@ -108,9 +111,7 @@ export function isValidGeocodeBatchRecord(
   ) {
     return false;
   }
-  return batch.texts.every((text) => {
-    return text.trim().length > 0;
-  });
+  return batch.texts.every(isNonBlankGeocodeText);
 }
 
 function _isTimerBudgetExhausted(

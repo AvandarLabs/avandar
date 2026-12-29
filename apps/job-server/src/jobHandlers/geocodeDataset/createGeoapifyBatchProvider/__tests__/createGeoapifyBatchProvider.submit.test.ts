@@ -89,6 +89,7 @@ describe("createGeoapifyBatchProvider submitBatch validation and acceptance", ()
       }),
     },
     { label: "blank text entry", texts: ["   "] },
+    { label: "ASCII whitespace-only text entry", texts: ["\t\r\n\v\f "] },
   ])("rejects $label with zero POST requests", async ({ texts }) => {
     let postCount = 0;
     const fetchFn = vi.fn<typeof fetch>(async () => {
@@ -338,4 +339,24 @@ describe("createGeoapifyBatchProvider submitBatch validation and acceptance", ()
       );
     },
   );
+
+  it("accepts non-breaking space U+00A0 as non-blank submit text", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => {
+      return makeJsonResponse({ body: { id: SECRET_BATCH_ID }, status: 202 });
+    });
+    const provider = createGeoapifyBatchProvider({
+      apiKey: SECRET_API_KEY,
+      baseUrl: BASE_URL,
+      fetchFn,
+    });
+
+    await expect(
+      provider.submitBatch({
+        texts: ["\u00A0"],
+        countryCode: "pe",
+        language: "es",
+      }),
+    ).resolves.toEqual({ batchId: SECRET_BATCH_ID });
+    expect(fetchFn.mock.calls[0]?.[1]?.body).toBe(JSON.stringify(["\u00A0"]));
+  });
 });

@@ -1,7 +1,10 @@
 import { executeGeoapifyBatchRequest } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/executeGeoapifyBatchRequest";
 import { parseGeoapifyBatchReadBody } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/parseGeoapifyBatchReadBody";
 import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
-import { isValidGeocodeBatchId } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
+import {
+  isNonBlankGeocodeText,
+  isValidGeocodeBatchId,
+} from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type { CertifiedRefusalPredicate } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
 import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
@@ -95,7 +98,7 @@ function _validateSubmitInputs(
   }>,
 ): void {
   const hasBlankText = options.texts.some((text) => {
-    return text.trim().length === 0;
+    return !isNonBlankGeocodeText(text);
   });
   if (
     options.texts.length === 0 ||

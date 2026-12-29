@@ -316,4 +316,51 @@ describe("createGeoapifyBatchProvider readBatch validation and mapping", () => {
       },
     ]);
   });
+
+  it("accepts non-breaking space U+00A0 as correlated query.text and rejects ASCII blanks", async () => {
+    const nbspProvider = createGeoapifyBatchProvider({
+      apiKey: SECRET_API_KEY,
+      baseUrl: BASE_URL,
+      fetchFn: vi.fn<typeof fetch>(async () => {
+        return makeJsonResponse({
+          body: [{ query: { text: "\u00A0" }, status: "not_found" }],
+          status: 200,
+        });
+      }),
+    });
+
+    await expect(
+      nbspProvider.readBatch({ batchId: SECRET_BATCH_ID }),
+    ).resolves.toEqual([
+      {
+        text: "\u00A0",
+        isFound: false,
+        latitude: undefined,
+        longitude: undefined,
+        label: undefined,
+        confidence: undefined,
+        resultType: undefined,
+      },
+    ]);
+
+    const blankProvider = createGeoapifyBatchProvider({
+      apiKey: SECRET_API_KEY,
+      baseUrl: BASE_URL,
+      fetchFn: vi.fn<typeof fetch>(async () => {
+        return makeJsonResponse({
+          body: [{ query: { text: "\t\r\n\v\f " }, status: "not_found" }],
+          status: 200,
+        });
+      }),
+    });
+
+    const error = await captureRejection(
+      blankProvider.readBatch({ batchId: SECRET_BATCH_ID }),
+    );
+    expectSanitizedProviderError({
+      error,
+      classification: "read_failed",
+      code: "geoapify_invalid_response",
+    });
+  });
 });
