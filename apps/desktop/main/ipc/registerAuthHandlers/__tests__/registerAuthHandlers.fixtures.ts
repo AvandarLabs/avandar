@@ -9,7 +9,7 @@ import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract";
 import type { Keychain } from "../../../services/createKeychain/createKeychain";
 import type { IpcServer } from "../../createIpcServer/createIpcServer";
 import type { AuthCommitContext } from "../AuthSessionCommitHelpers";
-import type { AuthState } from "../registerAuthHandlers";
+import type { AuthState, JobAuth } from "../registerAuthHandlers";
 
 type RegisteredHandler = (request: unknown) => Promise<unknown> | unknown;
 
@@ -183,18 +183,22 @@ export function makeCommitContext(
   };
 }
 
+/** Returned test harness state, IPC invoker, and main-only job auth gate. */
+export type AuthTestHarness = {
+  authState: AuthState;
+  jobAuth: JobAuth;
+  store: Map<string, string>;
+  fetchFn: ReturnType<typeof vi.fn>;
+  invoke: ReturnType<typeof makeFakeIpcServer>["invoke"];
+};
+
 /**
  * Wires `registerAuthHandlers` against an in-memory IPC server, fake keychain,
  * and controllable `fetchFn` for unit testing without network or env state.
  */
 export function makeAuthHarness(
   options: Readonly<AuthTestHarnessOptions> = {},
-): {
-  authState: AuthState;
-  store: Map<string, string>;
-  fetchFn: ReturnType<typeof vi.fn>;
-  invoke: ReturnType<typeof makeFakeIpcServer>["invoke"];
-} {
+): AuthTestHarness {
   const { server, invoke } = makeFakeIpcServer();
   const fallbackKeychain = makeInMemoryKeychain({
     initialEntries: options.keychainEntries,
@@ -215,7 +219,7 @@ export function makeAuthHarness(
     };
   });
 
-  registerAuthHandlers({
+  const jobAuth = registerAuthHandlers({
     server,
     keychain,
     authState,
@@ -231,5 +235,5 @@ export function makeAuthHarness(
       fetchFn,
     },
   });
-  return { authState, store, fetchFn, invoke };
+  return { authState, jobAuth, store, fetchFn, invoke };
 }

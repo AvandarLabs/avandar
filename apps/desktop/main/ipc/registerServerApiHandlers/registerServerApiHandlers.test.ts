@@ -4,6 +4,7 @@ import { callIpc, __setIpcBridgeForTests } from "$/platform/ipc/client";
 import { ServerApiContracts } from "$/platform/ipc/contracts/ServerApiContracts";
 import { createIpcServerApiClient } from "$/ServerApiClient/createIpcServerApiClient";
 import { createIpcServer } from "../createIpcServer/createIpcServer";
+import { createAuthState } from "../registerAuthHandlers/registerAuthHandlers";
 import { registerServerApiHandlers } from "./registerServerApiHandlers";
 
 const PRIVATE_SENTINEL = "synthetic-private-address-and-key";
@@ -33,13 +34,12 @@ function _registerWithFetch(fetchImpl: typeof fetch): void {
       clientInbox[channel] = callback;
     },
   });
+  const authState = createAuthState();
+  authState.accessToken = { token: "test-token", expiresAt: 1000 };
   registerServerApiHandlers(server, {
     supabaseUrl: "https://api.example.test",
     supabaseAnonKey: "test-key",
-    authState: {
-      accessToken: { token: "test-token", expiresAt: 1000 },
-      user: null,
-    },
+    authState,
     fetchImpl,
   });
 }
