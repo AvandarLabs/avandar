@@ -219,6 +219,141 @@ The edge function `jobs` reads `AVA_JOB_SERVER_URL` and
 `AVA_JOB_SERVER_SECRET`. The job server holds its own secrets and receives no
 Supabase key in a request.
 
+## Progress in the app
+
+The frontend tracks long-running server jobs in memory only, reusing the
+floating `JobProgressPanel` with localized user copy ("Finding locations",
+never "job", "geocode", "binding", or "provider").
+
+### Auth, transport, and wake contract
+
+All four background job operations (`getById`, `getUnfinishedForCurrentUser`,
+`cancel`, and `wake`) require live online authentication.
+
+- **`JobSession`**
+  (`shared/ServerApiClient/jobs/JobSession/JobSession.ts`) coordinates
+  process-wide session readiness (`checking`, `signedOut`, `suspended`,
+  `ready`) and non-secret ownership scopes (`WebJobScope` with local
+  `generation`, and `DesktopJobScope` with both local `generation` and
+  Bun-main `mainGeneration`). Fed synchronously by `useAuth` and `AuthClient`,
+  it advances `generation` on every sign-out, explicit sign-in, or account
+  change so late replies never cross session boundaries even for the same user
+  UUID.
+- **`JobTransport`**
+  (`shared/ServerApiClient/jobs/JobTransport/JobTransport.ts`) routes all
+  desktop job traffic exclusively through Bun-main IPC
+  (`BackgroundJobContracts.session` and `BackgroundJobContracts.execute` in
+  `shared/platform/ipc/contracts/BackgroundJobContracts.ts`), never exposing
+  bearer tokens across IPC and never falling back to renderer REST, SQLite, or
+  offline queues. Web traffic uses `JobHttp` with single-flight 401 refresh.
+- **`BackgroundJobClient`**
+  (`src/clients/jobs/BackgroundJobClient/BackgroundJobClient.ts`) exposes
+  `getClientName`, `getById`, `getUnfinishedForCurrentUser`, `cancel`, and
+  `wake`, plus `forJobSession(ticket, signal)` for pre-captured ticket calls.
+  Errors (`BackgroundJobClientError`, `JobUnavailableError`, `JobWakeError`,
+  `SessionExpiredError`) carry fixed messages and never include payloads,
+  tokens, addresses, URLs, or raw server text.
+- **Wake `204`/`null` vs public `void`, and error status codes.** `POST /jobs/wake`
+  returns HTTP `204` on success, `503` when job server edge config is missing
+  or invalid, and `502` when forwarding to the job server fails. Low-level
+  transport and `APIClient.post({ route: "jobs/wake" })` return `null` on
+  `204`, while the public `BackgroundJobClient.wake()` and
+  `forJobSession(...).wake()` return `void`. Failed wakes throw `JobWakeError`
+  with the numeric HTTP status (`502`, `503`, etc.) when an HTTP response
+  arrived, or `status: 0` when transport failed before receiving a response
+  (network error, timeout, abort, or malformed reply). Admission blocks
+  (offline, missing bridge, stale or unready session) throw
+  `JobUnavailableError` with no HTTP status; expired auth throws
+  `SessionExpiredError`.
+
+### Metadata, RLS, polling, and recovery
+
+Reads select counts-only metadata from `background_jobs` under RLS: current
+workspace members read jobs they created in that workspace (even when the
+dataset is absent or unreadable) and jobs on datasets they can see, never
+payloads or active claim tokens. Offboarded members read zero rows.
+
+- **Single-observer 2 s polling.** `useBackgroundJob`
+  (`src/hooks/jobs/useBackgroundJob/useBackgroundJob.ts`) and
+  `WatchedBackgroundJobsStore`
+  (`src/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore.ts`)
+  elect one mounted subscriber per `(scope, jobId)` to poll `getById` every
+  2 seconds (`BACKGROUND_JOB_POLL_INTERVAL_MS = 2_000`) while the job is
+  `queued` or `running`, stopping on terminal status, missing row, or 403
+  refusal.
+- **Strict one-minute staleness, 30 s cooldown, and recovery beyond two
+  minutes.** `BackgroundJobPolling`
+  (`src/lib/jobs/BackgroundJobPolling/BackgroundJobPolling.ts`) wakes the
+  server after a confirmed active read when the job is `queued` or when a
+  `running` job's heartbeat is strictly older than 60 seconds
+  (`now - heartbeatMs > 60_000`, `BACKGROUND_JOB_STALE_HEARTBEAT_MS = 60_000`,
+  or missing). `WatchedBackgroundJobsStore.reserveWake` enforces single-flight
+  suppression and a 30-second per-run cooldown
+  (`BACKGROUND_JOB_WAKE_COOLDOWN_MS = 30_000`) verified against the active read
+  lease, and skips wakes while cancellation is pending. Continuing wakes on the
+  30-second cooldown past the server's 2-minute reclaim threshold restarts a
+  stopped server so stalled runs are reclaimed up to `MAX_JOB_ATTEMPTS = 3`.
+- **Shell reattachment.** `BackgroundJobsReattacher`
+  (`src/components/BackgroundJobsReattacher/BackgroundJobsReattacher.tsx`)
+  mounts once beside `JobProgressPanel` in `AppShellContent` outside routed
+  children (including the workspace-less shell). It starts one coalesced
+  `getUnfinishedForCurrentUser` list per ready mount or recovery (coalesced
+  across StrictMode replay with microtask orphan abort and one bounded 30 s
+  retry on transient failure while ready, stopping after success with no list
+  interval). The list validates creator ownership and active status, calls
+  `WatchedBackgroundJobsStore.follow` only (never seeding the panel or waking
+  from list data), and mounts one `BackgroundJobWatcher` keyed by `(scope, id)`
+  for each active watch so runs continue polling after views close. Explicit
+  viewer watches survive creator-only list omissions until a fresh `getById`
+  read settles or retires them.
+
+### Scoped ownership, outcomes, and cancellation
+
+- **No persistence and synchronous scope cleanup.** Background job queries use
+  `BackgroundJobKeys` (`["BackgroundJobClient", scope, ...]`) with
+  `meta: { persist: false }`, `staleTime: 0`, `retry: false`, no previous
+  placeholder, and no automatic focus or reconnect refetches so job data never
+  dehydrates to IndexedDB. `useBackgroundJobLifecycle`
+  (`src/hooks/jobs/useBackgroundJobLifecycle/useBackgroundJobLifecycle.ts`)
+  mounts once in `src/main.tsx` before `useAuth` starts root session lookup so
+  cleanup runs even when no shell is mounted. On any retiring scope (sign-out,
+  auth transition, user change, generation or `mainGeneration` change), it
+  synchronously revokes leases, clears owned active and terminal entries from
+  `JobProgressStore` (preserving unrelated local jobs), cancels and removes
+  only that scope's query prefix, and removes matching pending or completed job
+  mutations from `MutationCache` without clearing the entire `QueryClient`.
+- **Suspension.** When `JobSession` is merely `suspended` for the same owner,
+  confirmed snapshots and wake cooldown are retained, pending reads are
+  cancelled, active cancel controls are disabled with pause feedback, no
+  retained row may authorize a send, and every existing active watch is re-read
+  once authentication recovers.
+- **Outcomes, cancellation, and dataset refresh.**
+  `BackgroundJobProgressMirror` projects confirmed reads into one owned
+  `JobProgressStore` entry per `(scope, jobId)` using structured
+  `BackgroundJobProgressCopy` translated reactively by
+  `useBackgroundJobProgressText` (progress counts, allowance stops, cancelled
+  summaries, known failure codes, and fallback). First-seen terminal rows are
+  suppressed from creating cards, and dismissed terminal cards stay dismissed
+  against late replies. `useCancelBackgroundJob` reserves a fenced
+  `CancelLease`, invokes `rpc_background_jobs__cancel`, and reconciles against
+  a fresh `getById` read before displaying cancelled, refused
+  (`cancel_not_allowed`), or retryable failure feedback. When an observed
+  active job reaches a terminal state with a `datasetId`,
+  `BackgroundJobReadExecHelpers` cancels in-flight found-location reads and
+  invalidates the dataset's found-locations, location-settings, columns, and
+  dataset queries (`refetchType: "none"`). When the dataset location-finding
+  flow is integrated, it should consolidate this invalidation behind a single
+  broader dataset-location refresh helper so view projections and any desktop
+  mirror refresh stay in one place.
+- **Fixture limits.** Because no dataset location-finding handler is registered
+  in `@avandar/job-server` yet, current tests exercise the client, `JobSession`,
+  `JobTransport`, Bun-main IPC handlers, stores, hooks, panel, lifecycle, and
+  reattacher against controlled HTTP/IPC doubles and synthetic metadata
+  fixtures. End-to-end verification against a live server run, real database
+  retention across cancel, live heartbeat reclaim beyond 2 minutes, real
+  Electrobun shell connectivity, and post-run desktop mirror freshness remains
+  pending until the handler and triggering flow are integrated.
+
 ## Running it locally
 
 From the repository root, with the values `ava supabase status` prints:

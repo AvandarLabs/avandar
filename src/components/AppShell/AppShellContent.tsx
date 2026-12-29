@@ -5,6 +5,7 @@ import { AppShellMainSlots } from "@/components/AppShell/AppShellMainSlots";
 import { AppShellSpotlight } from "@/components/AppShell/AppShellSpotlight";
 import { Navbar } from "@/components/AppShell/Navbar/Navbar";
 import { useAppShellLayout } from "@/components/AppShell/useAppShellLayout";
+import { BackgroundJobsReattacher } from "@/components/BackgroundJobsReattacher/BackgroundJobsReattacher";
 import { JobProgressPanel } from "@/components/JobProgressPanel/JobProgressPanel";
 import { ANIMATION_DURATION_MS } from "@/config/Theme/AnimationTheme/AnimationTheme";
 import type { AppShellProps } from "@/components/AppShell/AppShell.types";
@@ -58,6 +59,7 @@ export function AppShellContent(props: Props): JSX.Element {
         </AppShellMainSlots>
       </MantineAppShell>
       <AppShellSpotlight actions={props.spotlightActions ?? []} />
+      <BackgroundJobsReattacher />
       <JobProgressPanel />
     </>
   );

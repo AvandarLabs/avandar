@@ -20,6 +20,7 @@ import { AvaRouter } from "@/config/AvaRouter";
 import { PlatformProvider } from "@/config/platform/PlatformProvider/PlatformProvider";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { useAuth } from "@/hooks/auth/useAuth";
+import { useBackgroundJobLifecycle } from "@/hooks/jobs/useBackgroundJobLifecycle/useBackgroundJobLifecycle";
 import { AvandarI18nProvider } from "@/i18n/AvandarI18nProvider";
 import { registerOfflineServiceWorker } from "@/lib/offline/registerOfflineServiceWorker/registerOfflineServiceWorker";
 import type { AvaRouterRootContext } from "@/config/AvaRouter";
@@ -32,6 +33,7 @@ AuthClient.registerSessionExpiredHandler();
 
 // oxlint-disable-next-line react-refresh/only-export-components -- Root wrapper
 function MainWrapper() {
+  useBackgroundJobLifecycle(AvaQueryClient);
   const { user } = useAuth(AvaRouter);
   const context: AvaRouterRootContext = useMemo(() => {
     return { user, queryClient: AvaQueryClient };
