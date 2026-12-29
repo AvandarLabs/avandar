@@ -90,12 +90,26 @@ function _extractOptionalEvidence(record: Readonly<Record<string, unknown>>): {
   return { label, confidence, resultType };
 }
 
+function _hasValidFoundStatus(
+  record: Readonly<Record<string, unknown>>,
+): boolean {
+  return (
+    !Object.hasOwn(record, "status") ||
+    record.status === undefined ||
+    record.status === "ok" ||
+    record.status === "found"
+  );
+}
+
 function _parseFoundCandidate(
   options: Readonly<{
     text: string;
     candidate: Readonly<Record<string, unknown>>;
   }>,
 ): GeocodeLookupResult {
+  if (!_hasValidFoundStatus(options.candidate)) {
+    throw _invalidReadError();
+  }
   const coordinates = _parseCoordinatePair(options.candidate);
   if (coordinates === undefined) {
     throw _invalidReadError();
@@ -124,12 +138,9 @@ function _parseWrappedItem(
     item.results.length === 0 ||
     item.results.length > MAX_READ_CANDIDATES_PER_ITEM ||
     Object.hasOwn(item, "lat") ||
-    Object.hasOwn(item, "lon")
+    Object.hasOwn(item, "lon") ||
+    !_hasValidFoundStatus(item)
   ) {
-    throw _invalidReadError();
-  }
-  const status = Object.hasOwn(item, "status") ? item.status : undefined;
-  if (status !== undefined && status !== "ok" && status !== "found") {
     throw _invalidReadError();
   }
   const candidates = item.results.map((rawCandidate) => {
@@ -151,11 +162,10 @@ function _parseFlatItem(
   }>,
 ): GeocodeLookupResult {
   const { text, item } = options;
-  const status = Object.hasOwn(item, "status") ? item.status : undefined;
   if (
     !Object.hasOwn(item, "lat") ||
     !Object.hasOwn(item, "lon") ||
-    (status !== undefined && status !== "ok" && status !== "found")
+    !_hasValidFoundStatus(item)
   ) {
     throw _invalidReadError();
   }

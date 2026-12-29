@@ -356,4 +356,42 @@ describe("createGeoapifyBatchProvider readBatch validation and mapping", () => {
       isFound: true,
     });
   });
+
+  it("accepts wrapped candidates with omitted, ok, and found statuses", async () => {
+    const provider = createGeoapifyBatchProvider({
+      apiKey: SECRET_API_KEY,
+      baseUrl: BASE_URL,
+      fetchFn: vi.fn<typeof fetch>(async () => {
+        return makeJsonResponse({
+          body: [
+            {
+              query: { text: "Area Omitted" },
+              results: [
+                { lat: -12.04, lon: -77.04 },
+                { lat: -12.05, lon: -77.05, status: "ok" },
+                { lat: -12.06, lon: -77.06, status: "found" },
+              ],
+            },
+            {
+              query: { text: "Area Ok" },
+              results: [{ lat: -12.07, lon: -77.07, status: "ok" }],
+            },
+            {
+              query: { text: "Area Found" },
+              results: [{ lat: -12.08, lon: -77.08, status: "found" }],
+            },
+          ],
+          status: 200,
+        });
+      }),
+    });
+
+    const parsed = await provider.readBatch({ batchId: SECRET_BATCH_ID });
+
+    expect(parsed).toMatchObject([
+      { text: "Area Omitted", isFound: true, latitude: -12.04 },
+      { text: "Area Ok", isFound: true, latitude: -12.07 },
+      { text: "Area Found", isFound: true, latitude: -12.08 },
+    ]);
+  });
 });

@@ -344,4 +344,47 @@ describe("createGeoapifyBatchProvider readBatch fail-closed errors", () => {
       code: "geoapify_network_error",
     });
   });
+
+  it.each(["not_found", "failed", "pending", "error", null, 500] as const)(
+    "fails closed with read_failed when a wrapped candidate at index 0 or index 1 has contradictory status %j",
+    async (badStatus) => {
+      const payloads = [
+        [
+          {
+            query: { text: SECRET_ADDRESS },
+            results: [{ lat: -12.04, lon: -77.04, status: badStatus }],
+          },
+        ],
+        [
+          {
+            query: { text: SECRET_ADDRESS },
+            results: [
+              { lat: -12.04, lon: -77.04, status: "ok" },
+              { lat: -12.05, lon: -77.05, status: badStatus },
+            ],
+          },
+        ],
+      ];
+
+      await Promise.all(
+        payloads.map(async (body) => {
+          const provider = createGeoapifyBatchProvider({
+            apiKey: SECRET_API_KEY,
+            baseUrl: BASE_URL,
+            fetchFn: vi.fn<typeof fetch>(async () => {
+              return makeJsonResponse({ body, status: 200 });
+            }),
+          });
+          const error = await captureRejection(
+            provider.readBatch({ batchId: SECRET_BATCH_ID }),
+          );
+          expectSanitizedProviderError({
+            error,
+            classification: "read_failed",
+            code: "geoapify_invalid_response",
+          });
+        }),
+      );
+    },
+  );
 });
