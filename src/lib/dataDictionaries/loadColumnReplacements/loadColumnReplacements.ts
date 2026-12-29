@@ -226,7 +226,9 @@ function _getCompleteCodeListsById(
     return !fetchedById.has(id);
   });
   if (unresolvedIds.length > 0) {
-    throw new Error(`Missing dictionary code lists: ${unresolvedIds.join(", ")}`);
+    throw new Error(
+      `Missing dictionary code lists: ${unresolvedIds.join(", ")}`,
+    );
   }
   return fetchedById;
 }

@@ -203,23 +203,26 @@ function _setUpLiveBinding(): {
   );
   const binding = _makeLiveBinding();
   _mockPrimaryBinding(binding);
-  const codeList = Model.make("DataDictionaryCodeList", {
-    id: binding.codeListId!,
-    workspaceId: root.dataset.workspaceId,
-    dictionaryId: binding.dictionaryId!,
-    name: "Notes",
-    isOrdered: false,
-    pairs: [
-      {
-        code: "A note",
-        label: "New label",
-        acceptedSpellings: [],
-        isMissing: false,
-      },
-    ],
-    createdAt: "2026-12-27T00:00:00.000Z",
-    updatedAt: "2026-12-27T00:00:00.000Z",
-  });
+  const codeList: DataDictionaryCodeList.T = Model.make(
+    "DataDictionaryCodeList",
+    {
+      id: binding.codeListId!,
+      workspaceId: root.dataset.workspaceId,
+      dictionaryId: binding.dictionaryId!,
+      name: "Notes",
+      isOrdered: false,
+      pairs: [
+        {
+          code: "A note",
+          label: "New label",
+          acceptedSpellings: [],
+          isMissing: false,
+        },
+      ],
+      createdAt: "2026-12-27T00:00:00.000Z",
+      updatedAt: "2026-12-27T00:00:00.000Z",
+    },
+  );
   return { binding, codeList };
 }
 

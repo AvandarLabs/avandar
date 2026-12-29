@@ -108,7 +108,9 @@ it("rejects when a requested live code list is absent from a fresh catalog read"
   expect(freshCatalog.codeListsById.size).toBe(0);
   expect(
     AvaQueryClient.getQueryData(
-      DataDictionaryCodeListClient.QueryKeys.getAll(where("id", "in", [LIST_ID])),
+      DataDictionaryCodeListClient.QueryKeys.getAll(
+        where("id", "in", [LIST_ID]),
+      ),
     ),
   ).toBeUndefined();
 });
@@ -140,7 +142,9 @@ it("shares fresh column reads across projection and replacement calls without re
   });
   expect(columnWrites).toEqual([
     [
-      DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", [DATASET_A])),
+      DatasetColumnClient.QueryKeys.getAll(
+        where("dataset_id", "in", [DATASET_A]),
+      ),
       [COLUMN],
     ],
   ]);
@@ -165,7 +169,9 @@ it("writes singleton and ordered batch cache entries for overlapping fresh colum
   );
   expect(
     AvaQueryClient.getQueryData(
-      DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", [DATASET_B])),
+      DatasetColumnClient.QueryKeys.getAll(
+        where("dataset_id", "in", [DATASET_B]),
+      ),
     ),
   ).toEqual([columnB]);
   expect(

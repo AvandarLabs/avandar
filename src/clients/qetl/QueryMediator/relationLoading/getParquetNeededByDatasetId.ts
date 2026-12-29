@@ -51,9 +51,10 @@ export async function getParquetNeededByDatasetId(
         datasetIds: options.datasetIds,
         freshCatalog: options.freshColumnCatalog,
       })
-    : await (getIsOnline() === false
-        ? cached.withEnsureQueryData()
-        : cached.withFetchQuery()
+    : await (
+        getIsOnline() === false
+          ? cached.withEnsureQueryData()
+          : cached.withFetchQuery()
       ).getAll(where("dataset_id", "in", options.datasetIds));
   const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
   return Object.fromEntries(

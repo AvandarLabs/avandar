@@ -5,7 +5,10 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 
-const _syncedBatchKeysByCatalog = new WeakMap<FreshColumnCatalog, Set<string>>();
+const _syncedBatchKeysByCatalog = new WeakMap<
+  FreshColumnCatalog,
+  Set<string>
+>();
 
 function _getSyncedBatchKeys(freshCatalog: FreshColumnCatalog): Set<string> {
   const existing = _syncedBatchKeysByCatalog.get(freshCatalog);
