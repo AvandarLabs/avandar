@@ -87,12 +87,14 @@ const SHAPE_CASES: readonly InlineCase[] = [
     method: "some",
     callback: "({ meta: { level } }) => level > 1",
     helperCall: 'propGt("meta.level", 1)',
+    reportOnly: true,
   },
   {
     name: "dottedOrder",
     method: "some",
     callback: "(row) => row.meta.level > 1",
     helperCall: 'propGt("meta.level", 1)',
+    reportOnly: true,
   },
 ];
 

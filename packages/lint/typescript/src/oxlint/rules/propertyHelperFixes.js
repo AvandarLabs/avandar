@@ -228,7 +228,10 @@ function _isDisabled({ sourceCode, node }) {
 function _getFixPlans({ sourceCode, sites }) {
   return sites
     .filter((site) => {
+      // A dotted helper throws on a missing key where inline code compares
+      // `undefined`, so a human must confirm every key on the path exists.
       return (
+        site.path.length < 2 &&
         !_isDisabled({ sourceCode, node: site.callback }) &&
         !sourceCode.getCommentsInside(site.callback).length &&
         !isImportedOperand({ sourceCode, operand: site.operand })

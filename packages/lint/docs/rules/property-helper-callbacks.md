@@ -82,6 +82,11 @@ These reports have no automatic fix:
   binding (`export let`), which a single-file rule cannot distinguish from a
   constant. Confirm the export never changes, then use the helper, or disable
   the rule if it can change.
+- **The path is dotted.** A dotted helper throws on a missing key where inline
+  code compares `undefined`, and TypeScript catches missing index-signature
+  keys only under `noUncheckedIndexedAccess` and non-`any` types. Confirm every
+  key on the path exists, then use the helper, or disable the rule if a key can
+  be absent.
 - **The helper's name is taken in the file**, by a local binding or by an
   import used only as a type. The new name for one of the two is a choice.
   Rename the local binding, or import the helper under an alias.
@@ -108,7 +113,7 @@ items.map(({ id }) => {
 | Compares with a `const` declared later in the same function | The helper would read it before it has a value |
 | `row.key` as a true or false test, as in `filter((row) => row.key)` | `prop` returns the value and loses the narrowing. Use `propIsDefined` or `propPasses` where one fits |
 | Reads or compares `.length` | It reads better inline |
-| Reads `row.a.b`, or compares it with `===` or `!==` | A dotted path throws when a key is missing, while inline code gives `undefined`. Ordering is reported, because TypeScript already rejects a value that may be missing |
+| Reads `row.a.b`, or compares it with `===` or `!==` | A dotted path throws when a key is missing, while inline code gives `undefined`. Ordering is reported without an automatic fix so the author confirms every key exists |
 | Compares with `null` or `undefined` | `isDefined`, `isNonNullish` and `propIsDefined` narrow the type |
 | Has a type annotation, a type parameter, a default value, a name or `async` | The helper would drop it |
 | Uses `?.` or `!` | No helper does the same |

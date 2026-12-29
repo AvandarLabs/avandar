@@ -202,7 +202,7 @@ rules:
     phases:
       - 3
     owner: lint
-    boundary: With `canImportUtils`, TS/TSX one-parameter callbacks that only read a key or compare the item or a key with a literal or never-reassigned name; adds missing imports in one combined edit; reports without a fix a callback with a comment, an imported operand, a taken helper name and a script without imports or exports; otherwise anonymous ordinary callbacks on literal plain-data arrays with existing leading runtime utils imports; other shapes remain fallback
+    boundary: With `canImportUtils`, TS/TSX one-parameter callbacks that only read a key or compare the item or a key with a literal or never-reassigned name; adds missing imports in one combined edit; reports without a fix a callback with a comment, an imported operand, a dotted path, a taken helper name and a script without imports or exports; otherwise anonymous ordinary callbacks on literal plain-data arrays with existing leading runtime utils imports; other shapes remain fallback
   - id: avlint-ts-013
     slug: straight-line-object
     title: Straight-line object construction

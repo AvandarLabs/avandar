@@ -129,8 +129,9 @@ function _getReadShape({ expression, binding }) {
 
 function _getTestShape({ expression, binding }) {
   const comparison = _getComparison({ expression, binding });
-  // A dotted `propEq` throws when a key is missing. The ordering helpers may
-  // take a dotted path, because TypeScript already rejects `undefined` there.
+  // A dotted `propEq` throws when a key is missing. Dotted ordering is
+  // reported without an automatic fix because missing-key rejection depends
+  // on `noUncheckedIndexedAccess` and non-`any` types.
   if (
     !comparison ||
     (comparison.path.length > 1 && EQUALITY_OPERATORS.has(comparison.operator))
