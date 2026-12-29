@@ -27,6 +27,7 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -37,7 +38,6 @@ import type {
   QetlRunQuery,
   RunQetlQueryOptions,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
-import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import type * as duckdb from "@duckdb/duckdb-wasm";
 
 /** Secondary workspace UUID for foreign-mediator and ownership denial tests. */
@@ -191,7 +191,7 @@ export function makeFiveKeyFoundLocations(): GeocodedAddress.T[] {
 
 /** Options accepted by `makeWorkspaceRunnerOptionsForTest`. */
 export type WorkspaceRunnerTestOverrides = Readonly<{
-  relationCache?: InMemoryRelationCache;
+  relationCache?: RelationCachePort;
   userId?: User.Id;
   workspaceId?: Workspace.Id;
   overrides?: Readonly<Partial<QetlRunnerOptions>>;

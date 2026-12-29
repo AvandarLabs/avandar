@@ -105,6 +105,60 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   };
 });
 
+function _createFakeRunQuery(
+  options: QueryMediatorCreateParameters[1]["state"],
+) {
+  return async ({ rawSql }: { rawSql: string }) => {
+    const datasetIds = await options.getQueryDependencies(rawSql);
+    const { runCoordinatedDatasetDuckDbOperation } = DatasetDuckDbCoordinator;
+    return await runCoordinatedDatasetDuckDbOperation({
+      datasetIds,
+      operation: async (datasetDuckDbLease) => {
+        await options.prepareDuckDbDatasets?.({
+          datasetIds,
+          datasetDuckDbLease,
+        });
+        return {
+          data: [
+            {
+              datasetIds,
+              hasPublicOwner:
+                DatasetDuckDbCoordinator.hasPublicSnapshotDatasetOwner(
+                  DATASET_ID,
+                ),
+            },
+          ],
+        };
+      },
+    });
+  };
+}
+
+function _createFakeCollectAddressChains(
+  options: QueryMediatorCreateParameters[1]["state"],
+) {
+  return async (collectOptions: Readonly<CollectAddressChainsOptions>) => {
+    const { runCoordinatedDatasetDuckDbOperation } = DatasetDuckDbCoordinator;
+    const datasetIds = [collectOptions.datasetId];
+    return await runCoordinatedDatasetDuckDbOperation({
+      datasetIds,
+      operation: async (datasetDuckDbLease) => {
+        await options.prepareDuckDbDatasets?.({
+          datasetIds,
+          datasetDuckDbLease,
+        });
+        return {
+          chains: [],
+          rowCountByAddressKey: {},
+          rowCount: 0,
+          distinctAddressCount: 0,
+          missingAddressCount: 0,
+        };
+      },
+    });
+  };
+}
+
 vi.mock("@/clients/qetl/QueryMediator/QueryMediator", () => {
   return {
     QueryMediatorFactory: {
@@ -113,54 +167,8 @@ vi.mock("@/clients/qetl/QueryMediator/QueryMediator", () => {
         { state: options }: QueryMediatorCreateParameters[1],
       ) => {
         return {
-          runQuery: async ({ rawSql }: { rawSql: string }) => {
-            const datasetIds = await options.getQueryDependencies(rawSql);
-            const { runCoordinatedDatasetDuckDbOperation } =
-              DatasetDuckDbCoordinator;
-            return await runCoordinatedDatasetDuckDbOperation({
-              datasetIds,
-              operation: async (datasetDuckDbLease) => {
-                await options.prepareDuckDbDatasets?.({
-                  datasetIds,
-                  datasetDuckDbLease,
-                });
-                return {
-                  data: [
-                    {
-                      datasetIds,
-                      hasPublicOwner:
-                        DatasetDuckDbCoordinator.hasPublicSnapshotDatasetOwner(
-                          DATASET_ID,
-                        ),
-                    },
-                  ],
-                };
-              },
-            });
-          },
-          collectAddressChains: async (
-            collectOptions: Readonly<CollectAddressChainsOptions>,
-          ) => {
-            const { runCoordinatedDatasetDuckDbOperation } =
-              DatasetDuckDbCoordinator;
-            const datasetIds = [collectOptions.datasetId];
-            return await runCoordinatedDatasetDuckDbOperation({
-              datasetIds,
-              operation: async (datasetDuckDbLease) => {
-                await options.prepareDuckDbDatasets?.({
-                  datasetIds,
-                  datasetDuckDbLease,
-                });
-                return {
-                  chains: [],
-                  rowCountByAddressKey: {},
-                  rowCount: 0,
-                  distinctAddressCount: 0,
-                  missingAddressCount: 0,
-                };
-              },
-            });
-          },
+          runQuery: _createFakeRunQuery(options),
+          collectAddressChains: _createFakeCollectAddressChains(options),
         };
       },
     },
