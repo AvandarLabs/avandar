@@ -70,7 +70,7 @@ const NO_USAGE = {
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 };
 
-const MODEL_REPLY_EVENTS: readonly ProxyAssistantMessageEvent[] = [
+const MODEL_REPLY_EVENTS: ProxyAssistantMessageEvent[] = [
   { type: "start" },
   { type: "text_start", contentIndex: 0 },
   { type: "text_delta", contentIndex: 0, delta: "Done." },
@@ -84,7 +84,7 @@ const MODEL_REPLY_EVENTS: readonly ProxyAssistantMessageEvent[] = [
 
 function _createModelQueryEvents(
   tableAlias: string,
-): readonly ProxyAssistantMessageEvent[] {
+): ProxyAssistantMessageEvent[] {
   return [
     { type: "start" },
     {

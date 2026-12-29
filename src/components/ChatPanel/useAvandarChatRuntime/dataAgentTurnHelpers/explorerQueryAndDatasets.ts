@@ -164,7 +164,10 @@ async function _fetchDataAgentDatasets(
   });
 }
 
-/** Keeps repeated rows from taking another slot in the agent's alias list. */
+/**
+ * Gives `loadDataAgentDatasets` one entry per dataset for the agent's aliases,
+ * even when a fetch or cached snapshot contains repeated rows.
+ */
 function _getDistinctDatasets(
   datasets: readonly DataAgentDataset[],
 ): DataAgentDataset[] {

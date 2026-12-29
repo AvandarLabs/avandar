@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-/** Validates chat requests without exposing conversation data in errors. */
+/**
+ * Validates the conversation body for `PostAgentStream` and gives callers a
+ * generic error for invalid input so the body stays private.
+ */
 export const AgentStreamRequestBodySchema = z
   .object({
     model: z.looseObject({ id: z.string() }),
