@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,9 +21,19 @@ import {
   inspectExternalReleaseInputs,
   parseAndInspectInfoPlist,
 } from "./releaseInspectHelpers";
+import {
+  getHostFrontendDistDir,
+  preparePristineReleaseStage,
+} from "./releaseStageHelpers";
 import type { DriverTargetTriple } from "./driverStageHelpers";
+import type { PristineReleaseStage } from "./releaseStageHelpers";
 
-export { RELEASE_FRONTEND_STANDIN_ENV };
+export {
+  getHostFrontendDistDir,
+  preparePristineReleaseStage,
+  RELEASE_FRONTEND_STANDIN_ENV,
+};
+export type { PristineReleaseStage };
 
 /** Additional release-source paths verified alongside the `.app` bundle. */
 export type VerifyReleaseOptions = {
@@ -131,11 +141,17 @@ async function _buildPristineReleaseBundle(
     target: DriverTargetTriple;
   }>,
 ): Promise<string> {
-  const releaseTargetDir = resolve(
-    options.desktopDir,
-    "build/release-guard-target",
-    options.target,
-  );
+  const stage = await preparePristineReleaseStage(options);
+  const standinEnv = makeStandinProcessEnv(RELEASE_FRONTEND_STANDIN_ENV);
+  if (stage.beforeBuildCommand.length > 0) {
+    await runCheckedCommand({
+      command: stage.beforeBuildCommand,
+      args: [],
+      cwd: stage.beforeBuildCwd,
+      env: standinEnv,
+      useShell: true,
+    });
+  }
   await runCheckedCommand({
     command: resolve(options.desktopDir, "node_modules/.bin/tauri"),
     args: [
@@ -146,16 +162,16 @@ async function _buildPristineReleaseBundle(
       "app",
       "--no-sign",
       "--config",
-      '{"build":{"devUrl":null}}',
+      stage.configOverrideJson,
     ],
-    cwd: options.desktopDir,
+    cwd: stage.stageProjectDir,
     env: {
-      ...makeStandinProcessEnv(RELEASE_FRONTEND_STANDIN_ENV),
-      CARGO_TARGET_DIR: releaseTargetDir,
+      ...standinEnv,
+      CARGO_TARGET_DIR: stage.releaseTargetDir,
     },
   });
   return _findSingleReleaseApp(
-    resolve(releaseTargetDir, options.target, "release/bundle/macos"),
+    resolve(stage.releaseTargetDir, options.target, "release/bundle/macos"),
   );
 }
 
@@ -173,22 +189,6 @@ function _buildProbeEnv(
     TAURI_WEBDRIVER_PORT: String(driverPort),
     WDIO_EMBEDDED_SERVER: "true",
   };
-}
-
-/** Reads and resolves the host `tauri.conf.json` `build.frontendDist` path. */
-export async function getHostFrontendDistDir(
-  hostSrcTauriDir: string,
-): Promise<string> {
-  const hostConfig = JSON.parse(
-    await readFile(join(hostSrcTauriDir, "tauri.conf.json"), "utf8"),
-  ) as { build?: { frontendDist?: unknown } };
-  const frontendDist = hostConfig.build?.frontendDist;
-  if (typeof frontendDist !== "string" || frontendDist.trim().length === 0) {
-    throw new Error(
-      "Host tauri.conf.json must define a non-empty build.frontendDist",
-    );
-  }
-  return resolve(hostSrcTauriDir, frontendDist);
 }
 
 /**

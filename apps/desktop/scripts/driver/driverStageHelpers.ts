@@ -114,7 +114,8 @@ function _getCapabilityNamesFromConfig(
   });
 }
 
-function _getStagedVersionValue(
+/** Rebases a `.json` `version` path for a staged `src-tauri` directory. */
+export function getStagedVersionFromHostConfig(
   options: Readonly<{
     version: unknown;
     hostSrcTauriDir: string;
@@ -133,7 +134,8 @@ function _getStagedVersionValue(
   return options.version;
 }
 
-function _getBeforeBuildCommand(
+/** Extracts Tauri v2 `build.beforeBuildCommand` and its host working dir. */
+export function getBeforeBuildCommandFromConfig(
   options: Readonly<{
     rawCommand: unknown;
     hostSrcTauriDir: string;
@@ -334,7 +336,7 @@ function _buildStagedTauriConfig(
   });
   return {
     ...parsed,
-    version: _getStagedVersionValue({
+    version: getStagedVersionFromHostConfig({
       version: parsed.version,
       hostSrcTauriDir,
       stagedSrcTauriDir,
@@ -358,10 +360,11 @@ export function patchTauriConfigForDriver(
   options: Readonly<PatchTauriConfigOptions>,
 ): StagedTauriConfigResult {
   const host = _readHostTauriConfig(options.hostConfigJson);
-  const { beforeBuildCommand, beforeBuildCwd } = _getBeforeBuildCommand({
-    rawCommand: host.hostBuild.beforeBuildCommand,
-    hostSrcTauriDir: options.hostSrcTauriDir,
-  });
+  const { beforeBuildCommand, beforeBuildCwd } =
+    getBeforeBuildCommandFromConfig({
+      rawCommand: host.hostBuild.beforeBuildCommand,
+      hostSrcTauriDir: options.hostSrcTauriDir,
+    });
   const resolvedFrontendDist = resolve(
     options.hostSrcTauriDir,
     host.frontendDist,

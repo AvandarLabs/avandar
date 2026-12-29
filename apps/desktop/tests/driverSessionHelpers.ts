@@ -148,10 +148,26 @@ export async function captureSessionScreenshot(
   }
 }
 
-/** Reads and trims visible text from the target CSS selector. */
+/** Reads and trims rendered visible text from the target CSS selector. */
 export async function readVisibleText(selector: string): Promise<string> {
   const element = await $(selector);
   await element.waitForExist({ timeout: getSessionWaitforTimeoutMs() });
+  try {
+    const rendered = await browser.execute((cssSelector: string) => {
+      const node = document.querySelector(cssSelector);
+      if (node === null) {
+        return undefined;
+      }
+      const raw =
+        node instanceof HTMLElement ? node.innerText : node.textContent;
+      return raw ?? "";
+    }, selector);
+    if (typeof rendered === "string") {
+      return rendered.replace(/\s+/g, " ").trim();
+    }
+  } catch {
+    // Fall back to WebDriver getText when script execution is unavailable.
+  }
   const text = await element.getText();
   return text.replace(/\s+/g, " ").trim();
 }

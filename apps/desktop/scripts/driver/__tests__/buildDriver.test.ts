@@ -1,7 +1,7 @@
 /*
- * Unit tests for architecture-keyed driver caching (F5) and staged host
- * patching. Uses synthetic fixtures only and never builds native code or
- * launches the real desktop app.
+ * Unit tests for architecture-keyed driver caching and staged host patching.
+ * Uses synthetic fixtures only and never builds native code or launches the
+ * real desktop app.
  */
 
 import { access, rm } from "node:fs/promises";
@@ -54,7 +54,7 @@ afterEach(async () => {
   );
 });
 
-describe("buildDriver cacheKey, architecture guard (F5), and staging", () => {
+describe("buildDriver cacheKey, architecture guard, and staging", () => {
   it("rebuilds when the requested slice, cache input, or cache path escapes", async () => {
     const arm = makeCacheInputs({ target: "aarch64-apple-darwin" });
     const intel = makeCacheInputs({ target: "x86_64-apple-darwin" });
