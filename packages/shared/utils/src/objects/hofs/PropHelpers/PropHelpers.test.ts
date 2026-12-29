@@ -161,9 +161,7 @@ describe("PropValue", () => {
     expectTypeOf<
       PropValue<{ meta: { amountType?: unknown } }, "meta.amountType">
     >().toEqualTypeOf<unknown>();
-    expectTypeOf<
-      PropValue<{ a: unknown } | { b: number }, "a">
-    >().toBeNever();
+    expectTypeOf<PropValue<{ a: unknown } | { b: number }, "a">>().toBeNever();
     expectTypeOf<PropValue<{ a: unknown }, "a.b">>().toBeNever();
   });
 });

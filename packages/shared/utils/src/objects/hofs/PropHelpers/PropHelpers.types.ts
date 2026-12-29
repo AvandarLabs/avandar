@@ -61,9 +61,10 @@ type StepPropValue<T, Key> = 0 extends 1 & T
           ? ResolvedProp<T[Key] | undefined>
           : MissingPath;
 
-type ResolveStep<Step, Rest> = Step extends ResolvedProp<infer Next>
-  ? ResolvePropValue<Next, Rest>
-  : MissingPath;
+type ResolveStep<Step, Rest> =
+  Step extends ResolvedProp<infer Next>
+    ? ResolvePropValue<Next, Rest>
+    : MissingPath;
 
 type ResolvePropValue<T, Path> = 0 extends 1 & T
   ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` object
@@ -88,15 +89,16 @@ export type PropPath<T> = [ObjectPaths<T>] extends [never]
  * The type of the value at `Path` in `T`. Use it with `PropPath` to type what
  * a property helper returns or compares.
  */
-export type PropValue<T, Path, Result = ResolvePropValue<T, Path>> =
-  [MissingPath] extends [Result]
-    ? never
-    : Result extends ResolvedProp<infer Value>
-      ? IsAny<Value> extends true
-        ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any`
-          any
-        : Value
-      : never;
+export type PropValue<T, Path, Result = ResolvePropValue<T, Path>> = [
+  MissingPath,
+] extends [Result]
+  ? never
+  : Result extends ResolvedProp<infer Value>
+    ? IsAny<Value> extends true
+      ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any`
+        any
+      : Value
+    : never;
 
 /**
  * `unknown` when a `Candidate` can equal a `Value`, else `never`. Intersect a
