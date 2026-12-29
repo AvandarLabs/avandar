@@ -7,8 +7,11 @@ import {
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport.ts";
-import { bindCrud } from "../../packages/shared/sync/src/bindCrud.ts";
-import type { SyncHost } from "../../packages/shared/sync/src/bindCrud.ts";
+// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
+import {
+  bindCrud,
+  type SyncHost,
+} from "../../packages/shared/sync/src/bindCrud.ts";
 import type { RdbCrudModelSpec } from "$/RdbCrudClient/RdbCrudClient.types.ts";
 import type {
   AnySupabaseCrudModelSpec,
@@ -49,9 +52,9 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
 ): () => Promise<RdbCrudFunctions<M>> {
   const { modelName, tableName, parsers, dbTablePrimaryKey } = modelSpec;
   if (
-    !import.meta.env.PROD &&
-    (import.meta.env.MODE === "test" ||
-      import.meta.env.VITE_OFFLINE_CHAT_MOCK === "true")
+    !import.meta.env?.PROD &&
+    (import.meta.env?.MODE === "test" ||
+      import.meta.env?.VITE_OFFLINE_CHAT_MOCK === "true")
   ) {
     const injectedSyncHost = (
       globalThis as Partial<

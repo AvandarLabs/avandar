@@ -28,7 +28,9 @@ create table private.sync_receipts (
   updated_at timestamptz not null default now(),
   primary key (user_id, operation_id),
   constraint sync_receipts__digest_is_sha256_hex check (request_digest ~ '^[0-9a-f]{64}$'),
-  constraint sync_receipts__status_valid check (status in ('pending', 'accepted', 'refused')),
+  constraint sync_receipts__status_valid check (
+    status in ('pending', 'accepted', 'refused')
+  ),
   constraint sync_receipts__reason_matches_status check (
     (
       status = 'refused' and

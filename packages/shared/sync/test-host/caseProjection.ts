@@ -340,19 +340,15 @@ function _combineRows(options: {
   comments: readonly CaseActivityRawCommentRow[];
   includePending: boolean;
 }): CaseActivityJoinedRow[] {
-  const byId = new Map(
-    options.comments.map((item) => {
-      return [item.id.toLowerCase(), item] as const;
-    }),
-  );
-  const createdIds = new Set(
-    options.events.flatMap((ev) => {
-      return ev.kind === "comment_created" && ev.comment_id !== null
-        ? [ev.comment_id.toLowerCase()]
-        : [];
-    }),
-  );
+  const entries = options.comments.map((item) => {
+    return [item.id.toLowerCase(), item] as const;
+  });
+  const byId = new Map(entries);
+  const createdIds = new Set<string>();
   const server = options.events.map((ev): CaseActivityJoinedRow => {
+    if (ev.kind === "comment_created" && ev.comment_id !== null) {
+      createdIds.add(ev.comment_id.toLowerCase());
+    }
     const matched = ev.comment_id
       ? byId.get(ev.comment_id.toLowerCase())
       : undefined;
@@ -361,12 +357,12 @@ function _combineRows(options: {
   if (!options.includePending) {
     return server;
   }
-  const pending = options.comments
-    .filter((item) => {
-      return !createdIds.has(item.id.toLowerCase());
-    })
-    .map((item): CaseActivityJoinedRow => {
-      return {
+  const pending = options.comments.flatMap((item): CaseActivityJoinedRow[] => {
+    if (createdIds.has(item.id.toLowerCase())) {
+      return [];
+    }
+    return [
+      {
         id: item.id,
         workspace_id: item.workspace_id,
         individual_id: item.individual_id,
@@ -379,8 +375,9 @@ function _combineRows(options: {
         payload: {},
         payload_version: 1,
         comment: { ...item, reactions: [] },
-      };
-    });
+      },
+    ];
+  });
   return [...server, ...pending];
 }
 
