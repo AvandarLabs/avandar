@@ -110,6 +110,23 @@ arrives as their next message (the existing clarification cards and consent
 flow are reused as they are). In the eval, the simulated user answers
 inside the tool call. Both cost the same number of model calls.
 
+**What the chat keeps of an answer.** The message that carries an answer
+stores a `ChatActionRecord` at `metadata.custom.actionRecord`: the question
+on the card and what the user picked or typed. `UserMessage` draws it as a
+dimmed record instead of a bubble, and `isReplyCoveredByAnswer` leaves out a
+reply that only asks the same question. The record can hold real values, so
+it stays in the thread's metadata in the browser. Requests to a hosted model
+are built from message content only, which keeps the
+`[Clarification answer: ...]` line with its placeholders (D46).
+
+**What the chat says while a turn runs.** `createChatModelAdapter` gives each
+turn a `ChatTurnProgressReporter`. The turn reports a step when its work
+starts, and `createAgentStepListener` turns Pi's agent events into the same
+steps. A step is one id from the closed list `ChatTurnStep`, never a name or
+a value. `ChatTurnProgressStore` holds it in memory by reply id, and
+`AssistantProgress` draws it as one line of words. The `chat` edge function
+reports nothing while it works, so the opening words stay (D47).
+
 **Stopping a run.** `ChatSessionRuntimeProvider` mounts an isolated
 `useLocalRuntime` instance keyed by workspace, user, and session (via
 `buildChatSessionRuntimeKey`). Switching sessions or accounts unmounts the

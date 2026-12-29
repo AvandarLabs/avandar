@@ -53,6 +53,8 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
 | D43 | Several chat sessions, stored in the browser | Approved |
 | D44 | Dashboard blocks from any page, online and offline | Approved |
 | D45 | Try again keeps the first attempt, and cards and analytics share today's code | Built |
+| D46 | An answered question stays in the chat as a dimmed record | Built |
+| D47 | The chat says what it is doing, from steps the browser sees | Built |
 
 ---
 
@@ -968,3 +970,48 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
 - **Cost.** About 130 uncached input tokens on a hosted retry turn. The
   transcript holds both attempts, as cached prefix. Each agent card waits
   for one local Dexie insert, as today's chat's cards do.
+
+## D46. An answered question stays in the chat as a dimmed record (built)
+
+- **Decision (2026-12-29, Pablo).** Once the user answers a question card,
+  the chat shows the question and the answer as dimmed text with no bubble,
+  online and offline, and after a reload. The two buttons that ask for
+  another search or for a fix leave the same kind of record. A reply that is
+  blank, or that only repeats the question, is left out while the thread is
+  drawn, so the question shows once. Spec:
+  [the design](../archive/2026-12-29-clarification-record-and-live-progress-design.md)
+  (AVA-1021).
+- **Why.** The question lived only on its card, so it vanished with the
+  answer unless the reply happened to repeat it. The record stores kinds, not
+  sentences, so its words follow the app's language. It lives in the
+  message's metadata in the browser because the question and the labels can
+  hold real values a hosted model knows only as placeholders.
+- **Alternatives.** The question above the answer in the user's bubble (an
+  answer is not a message the user wrote). Marking the repeated reply when
+  the answer is saved (misses older chats, and changes stored data for a
+  display rule). Hiding every reply before an answer (loses what else it
+  said).
+- **Cost.** An answer saved before this has no stored question, so it shows
+  only the answer. A reply that asks the question among other text shows the
+  question twice.
+
+## D47. The chat says what it is doing, from steps the browser sees (built)
+
+- **Decision (2026-12-29, Pablo).** While a reply is on its way, one line of
+  plain words beside the moving dots says what Avandar is doing. It opens
+  with what the user just did and follows the turn's steps: datasets,
+  queries, stored values, another try, a question that waits for the user,
+  and offline models. A reply that ends with nothing says so and offers Try
+  again (AVA-1021, same spec as D46).
+- **Why.** The chat showed dots with no words, and a failed reply showed
+  them forever. The agent loop runs in the browser, so its events already say
+  what is happening without a server change. A step is one id from a closed
+  list, so a question, a name, or a value can never appear in it.
+- **Alternatives.** Streaming steps from the `chat` edge function (a new
+  response format and a server change). Naming the dataset or the column in
+  the words (could be private). A list that grows with each step (busier to
+  read). Words that change on a timer (they would claim work that may not be
+  happening).
+- **Cost.** The `chat` edge function path keeps its opening words until the
+  reply arrives, with "Still working on this…" after ten seconds. A line
+  stays at least half a second, so very quick steps are skipped.
