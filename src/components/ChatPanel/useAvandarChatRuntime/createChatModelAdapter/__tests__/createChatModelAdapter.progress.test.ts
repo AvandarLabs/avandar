@@ -254,6 +254,22 @@ describe("createChatModelAdapter progress", () => {
     expect(stepDuringOffer).toBe("waiting-for-user");
   });
 
+  it("hands the reporter to the offline case type assistant", async () => {
+    OfflineModeStore.setOn(true);
+
+    await _ask({
+      overrides: createPartialDoubleForTest<CreateChatModelAdapterOptions>({
+        sessionKindRef: { current: "case-design" },
+      }),
+    });
+
+    expect(runOfflineChatTurnMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        progress: expect.objectContaining({ report: expect.any(Function) }),
+      }),
+    );
+  });
+
   it("says it is waiting while the privacy question is open, but never in the request", async () => {
     isAgentEnabledMock.mockReturnValue(false);
     detectBiasMock.mockReturnValue({ hits: [{ term: "private" }] });

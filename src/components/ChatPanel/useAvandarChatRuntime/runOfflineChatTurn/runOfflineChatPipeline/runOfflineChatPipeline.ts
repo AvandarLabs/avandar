@@ -3,7 +3,6 @@ import { getOfflineDatasetFromPrompt } from "@/components/ChatPanel/offlineChatH
 import { buildOfflineAnalyzePrompt } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/buildOfflinePrompts/buildOfflinePrompts";
 import { OfflineLlmOutput } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/OfflineLlmOutput/OfflineLlmOutput";
 import {
-  appendPhase,
   runSqlGenerationPass,
   verifyAndRepairSql,
 } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/runOfflineSqlPasses";
@@ -16,14 +15,10 @@ import type {
 
 const ANALYZE_MAX_TOKENS = 220;
 
-async function _runPlainReplyPass({
-  args,
-  phaseLabels,
-}: {
-  args: OfflineChatPipelineArgs;
-  phaseLabels: string[];
-}): Promise<OfflineChatPipelineResult> {
-  appendPhase({ args, phaseLabels, label: args.copy.replying });
+async function _runPlainReplyPass(
+  args: OfflineChatPipelineArgs,
+): Promise<OfflineChatPipelineResult> {
+  args.onPhase?.("replying");
   const text = await args.engine.complete({
     messages: [
       {
@@ -37,17 +32,13 @@ async function _runPlainReplyPass({
     ],
     maxTokens: 300,
   });
-  return { assistantText: text.trim(), phaseLabels };
+  return { assistantText: text.trim() };
 }
 
-async function _runAnalyzePass({
-  args,
-  phaseLabels,
-}: {
-  args: OfflineChatPipelineArgs;
-  phaseLabels: string[];
-}): Promise<OfflineAnalyzeResult | undefined> {
-  appendPhase({ args, phaseLabels, label: args.copy.understandingQuestion });
+async function _runAnalyzePass(
+  args: OfflineChatPipelineArgs,
+): Promise<OfflineAnalyzeResult | undefined> {
+  args.onPhase?.("understanding-question");
   const analyzeRaw = await args.engine.complete({
     messages: [
       {
@@ -65,13 +56,9 @@ async function _runAnalyzePass({
   return OfflineLlmOutput.parseAnalyzeJson(analyzeRaw);
 }
 
-function _buildClarificationResult({
-  analyze,
-  phaseLabels,
-}: {
-  analyze: OfflineAnalyzeResult & { clarifyQuestion: string };
-  phaseLabels: string[];
-}): OfflineChatPipelineResult {
+function _buildClarificationResult(
+  analyze: OfflineAnalyzeResult & { clarifyQuestion: string },
+): OfflineChatPipelineResult {
   const options = analyze.clarifyOptions;
   return {
     assistantText: analyze.clarifyQuestion,
@@ -83,7 +70,6 @@ function _buildClarificationResult({
           : { kind: "free_text" },
       turnNumber: 1,
     },
-    phaseLabels,
   };
 }
 
@@ -112,11 +98,9 @@ function _getDatasetFromOfflineChatPrompt({
 /** Writes the SQL for an analyzed question, then verifies and repairs it. */
 async function _runSqlPipeline({
   args,
-  phaseLabels,
   analyze,
 }: {
   args: OfflineChatPipelineArgs;
-  phaseLabels: string[];
   analyze: Awaited<ReturnType<typeof _runAnalyzePass>>;
 }): Promise<OfflineChatPipelineResult> {
   const resolvedDataset = _getDatasetFromOfflineChatPrompt({
@@ -125,22 +109,17 @@ async function _runSqlPipeline({
   });
   const generated = await runSqlGenerationPass({
     args,
-    phaseLabels,
     options: {
       summary: analyze?.summary ?? "Proceeding with your question.",
       resolvedDataset,
     },
   });
   if (!generated.sql) {
-    return {
-      assistantText: generated.assistantText || args.copy.noSql,
-      phaseLabels,
-    };
+    return { assistantText: generated.assistantText || args.copy.noSql };
   }
 
   const verified = await verifyAndRepairSql({
     args,
-    phaseLabels,
     options: {
       initialSql: generated.sql,
       assistantText: generated.assistantText,
@@ -148,17 +127,15 @@ async function _runSqlPipeline({
       resolvedDataset,
     },
   });
-  return _buildVerifiedSqlResult({ args, phaseLabels, verified });
+  return _buildVerifiedSqlResult({ args, verified });
 }
 
 /** Builds the pipeline result from verified SQL, with the app's fallback. */
 function _buildVerifiedSqlResult({
   args,
-  phaseLabels,
   verified,
 }: {
   args: OfflineChatPipelineArgs;
-  phaseLabels: string[];
   verified: Awaited<ReturnType<typeof verifyAndRepairSql>>;
 }): OfflineChatPipelineResult {
   devLogOfflineChat("runOfflineChatPipeline:finalSql", { sql: verified.sql });
@@ -167,7 +144,6 @@ function _buildVerifiedSqlResult({
   return {
     assistantText: verified.assistantText || fallbackText,
     generatedSql: { sql: verified.sql, prompt: args.lastUserPrompt },
-    phaseLabels,
   };
 }
 
@@ -178,19 +154,18 @@ function _buildVerifiedSqlResult({
 export async function runOfflineChatPipeline(
   args: OfflineChatPipelineArgs,
 ): Promise<OfflineChatPipelineResult> {
-  const phaseLabels: string[] = [];
   const { app } = args.pageContext;
   if (app !== "data-explorer" && app !== "dashboards") {
-    return await _runPlainReplyPass({ args, phaseLabels });
+    return await _runPlainReplyPass(args);
   }
 
-  const analyze = await _runAnalyzePass({ args, phaseLabels });
+  const analyze = await _runAnalyzePass(args);
   if (!(analyze?.proceed ?? true) && analyze?.clarifyQuestion) {
     return _buildClarificationResult({
-      analyze: { ...analyze, clarifyQuestion: analyze.clarifyQuestion },
-      phaseLabels,
+      ...analyze,
+      clarifyQuestion: analyze.clarifyQuestion,
     });
   }
 
-  return _runSqlPipeline({ args, phaseLabels, analyze });
+  return _runSqlPipeline({ args, analyze });
 }

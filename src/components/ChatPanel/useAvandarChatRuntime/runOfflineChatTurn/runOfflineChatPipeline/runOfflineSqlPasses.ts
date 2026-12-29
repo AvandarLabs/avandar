@@ -29,20 +29,6 @@ type FixSqlOptions = Readonly<{
   resolvedDataset: OfflineChatSchemaDataset | undefined;
 }>;
 
-/** Records a pipeline phase label and reports it to `args.onPhase`. */
-export function appendPhase({
-  args,
-  phaseLabels,
-  label,
-}: {
-  args: OfflineChatPipelineArgs;
-  phaseLabels: string[];
-  label: string;
-}): void {
-  phaseLabels.push(label);
-  args.onPhase?.(label);
-}
-
 function _hardenExtractedSql({
   args,
   options,
@@ -87,35 +73,12 @@ function _buildAssistantTextFromSqlPass({
     : OfflineLlmOutput.stripSqlFence(sqlPassText);
 }
 
-function _buildSqlTokenHandler({
-  args,
-  phaseLabels,
-}: {
-  args: OfflineChatPipelineArgs;
-  phaseLabels: string[];
-}): ((delta: string) => void) | undefined {
-  if (!args.onPhase) {
-    return undefined;
-  }
-  return (delta: string) => {
-    if (delta.length > 0 && !phaseLabels.includes(args.copy.generatingSql)) {
-      appendPhase({
-        args,
-        phaseLabels,
-        label: args.copy.generatingSql,
-      });
-    }
-  };
-}
-
 /** Writes the SQL for the question, then returns the SQL and assistant text. */
 export async function runSqlGenerationPass({
   args,
-  phaseLabels,
   options,
 }: {
   args: OfflineChatPipelineArgs;
-  phaseLabels: string[];
   options: Readonly<{
     summary: string;
     resolvedDataset: OfflineChatSchemaDataset | undefined;
@@ -124,7 +87,7 @@ export async function runSqlGenerationPass({
   const sqlPromptSchema = options.resolvedDataset
     ? narrowOfflineSchema(args.schema, options.resolvedDataset.id)
     : args.schema;
-  appendPhase({ args, phaseLabels, label: args.copy.writingQuery });
+  args.onPhase?.("writing-query");
   const sqlPassText = await args.engine.complete({
     messages: [
       {
@@ -142,7 +105,6 @@ export async function runSqlGenerationPass({
       { role: "user", content: args.lastUserPrompt },
     ],
     maxTokens: SQL_MAX_TOKENS,
-    onToken: _buildSqlTokenHandler({ args, phaseLabels }),
   });
   const sql = OfflineLlmOutput.extractSql(sqlPassText);
   devLogOfflineChat("runOfflineChatPipeline:sqlExtracted", { rawLlmSql: sql });
@@ -205,14 +167,12 @@ async function _requestFixedSqlReply({
 
 async function _runLlmFixPass({
   args,
-  phaseLabels,
   options,
 }: {
   args: OfflineChatPipelineArgs;
-  phaseLabels: string[];
   options: FixSqlOptions;
 }): Promise<{ sql: string; assistantText: string }> {
-  appendPhase({ args, phaseLabels, label: args.copy.fixingQuery });
+  args.onPhase?.("fixing-query");
   const sqlPassText = await _requestFixedSqlReply({ args, options });
   const fixedSql = OfflineLlmOutput.extractSql(sqlPassText);
   if (!fixedSql) {
@@ -244,18 +204,16 @@ async function _runLlmFixPass({
  */
 export async function verifyAndRepairSql({
   args,
-  phaseLabels,
   options,
 }: {
   args: OfflineChatPipelineArgs;
-  phaseLabels: string[];
   options: VerifySqlOptions;
 }): Promise<{ sql: string; assistantText: string }> {
-  appendPhase({ args, phaseLabels, label: args.copy.repairingQuery });
   let sql = _hardenVerifySql({ args, options, sql: options.initialSql });
   if (!args.executeSql) {
     return { sql, assistantText: options.assistantText };
   }
+  args.onPhase?.("running-query");
   let executionResult = await args.executeSql(sql);
   if (!executionResult.ok) {
     sql = _hardenVerifySql({
@@ -270,7 +228,6 @@ export async function verifyAndRepairSql({
     ? { sql, assistantText: options.assistantText }
     : await _runLlmFixPass({
         args,
-        phaseLabels,
         options: {
           sql,
           error: executionResult.error,

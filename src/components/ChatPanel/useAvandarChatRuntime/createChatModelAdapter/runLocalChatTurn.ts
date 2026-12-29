@@ -43,6 +43,7 @@ async function _runOfflinePipelineTurn(
     messages: options.pipelineMessages,
     navigatorOnLine: navigator.onLine,
     copy: options.copy,
+    progress: options.dataAgentTurn.progress,
     executeSql:
       pageContext.app === "data-explorer"
         ? createGenerationAwareExecuteSql(
