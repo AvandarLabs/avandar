@@ -3,7 +3,7 @@ import {
   AXIS_TICK_CHAR_WIDTH_RATIO,
   AXIS_TICK_FONT_SIZE,
 } from "@/lib/ui/viz/ChartConstants";
-import { measureLabelWidth } from "@/lib/ui/viz/axis/categoryAxis/measureLabelWidth";
+import { measureLabelWidth } from "@/lib/ui/viz/axis/categoryAxis/measureLabelWidth/measureLabelWidth";
 
 describe("measureLabelWidth", () => {
   it("estimates a positive finite width from text length when document is unavailable", () => {
