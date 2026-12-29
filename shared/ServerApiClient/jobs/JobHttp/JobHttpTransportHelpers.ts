@@ -8,7 +8,7 @@ const MAX_UNFINISHED_PAGES = 20;
 const JOB_SELECT_COLUMNS = BACKGROUND_JOB_ROW_COLUMNS.join(",");
 
 const ISO_TIMESTAMP_PATTERN =
-  /^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})$/i;
+  /^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}(?::?\d{2})?)$/i;
 
 /** Validated transport parameters shared across attempts inside `JobHttp`. */
 export type ValidatedJobTransport = {
@@ -69,7 +69,11 @@ function _isHttpErrorStatus(status: number): boolean {
 
 function _parseBaseUrl(rawUrl: string): string | undefined {
   const trimmed = rawUrl.trim();
-  if (trimmed.length === 0) {
+  if (
+    trimmed.length === 0 ||
+    trimmed.includes("?") ||
+    trimmed.includes("#")
+  ) {
     return undefined;
   }
   try {
@@ -85,7 +89,7 @@ function _parseBaseUrl(rawUrl: string): string | undefined {
     ) {
       return undefined;
     }
-    return parsed.toString().replace(/\/+$/, "");
+    return `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}`;
   } catch {
     return undefined;
   }
@@ -172,6 +176,19 @@ async function _sendAttempt(
   }
 }
 
+function _normalizeIsoOffset(offset: string): string {
+  if (offset === "z" || offset === "Z") {
+    return "Z";
+  }
+  if (offset.length === 3) {
+    return `${offset}:00`;
+  }
+  if (offset.length === 5 && !offset.includes(":")) {
+    return `${offset.slice(0, 3)}:${offset.slice(3)}`;
+  }
+  return offset;
+}
+
 function _parseTimestampNanos(iso: string): bigint | undefined {
   const match = ISO_TIMESTAMP_PATTERN.exec(iso);
   if (match === null) {
@@ -181,7 +198,8 @@ function _parseTimestampNanos(iso: string): bigint | undefined {
   if (datePart === undefined || offsetPart === undefined) {
     return undefined;
   }
-  const baseMs = Date.parse(`${datePart.replace(" ", "T")}${offsetPart}`);
+  const normalizedOffset = _normalizeIsoOffset(offsetPart);
+  const baseMs = Date.parse(`${datePart.replace(" ", "T")}${normalizedOffset}`);
   if (!Number.isFinite(baseMs)) {
     return undefined;
   }

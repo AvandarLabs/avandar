@@ -59,6 +59,14 @@ describe("JobHttp byId reads and sanitization", () => {
       label: "supabaseUrl with hash fragment",
       patch: { supabaseUrl: "https://api.example.test#fragment" },
     },
+    {
+      label: "supabaseUrl with empty trailing query",
+      patch: { supabaseUrl: "https://api.example.test?" },
+    },
+    {
+      label: "supabaseUrl with empty trailing hash",
+      patch: { supabaseUrl: "https://api.example.test#" },
+    },
   ])("rejects $label without calling fetch", async ({ patch }) => {
     const fetchImpl = vi.fn<typeof fetch>();
     const reply = await JobHttp.send(makeSendOptions({ ...patch, fetchImpl }));

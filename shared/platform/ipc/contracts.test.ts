@@ -272,6 +272,8 @@ describe("BackgroundJobContracts wire validation", () => {
       { kind: "accepted", status: 204, data: { leaked: PRIVATE_SENTINEL } },
       { kind: "rpcAccepted", data: "ok" },
       { kind: "failure", reason: "http", status: 200, data: null },
+      { kind: "failure", reason: "cancel_not_allowed", status: 401, data: null },
+      { kind: "failure", reason: "cancel_not_allowed", status: 500, data: null },
       { kind: "failure", reason: "network", status: 503, data: null },
       { kind: "failure", reason: "forged", status: 500, data: null },
       { kind: "rows", rows: [{ ...validRow, payload: PRIVATE_SENTINEL }] },
@@ -293,5 +295,21 @@ describe("BackgroundJobContracts wire validation", () => {
       });
       expect(JSON.stringify(parsed)).not.toContain(PRIVATE_SENTINEL);
     });
+
+    const normalizedZero = BackgroundJobContracts.execute.parseResponse({
+      kind: "failure",
+      reason: "network",
+      status: -0,
+      data: null,
+    });
+    expect(normalizedZero).toEqual({
+      kind: "failure",
+      reason: "network",
+      status: 0,
+      data: null,
+    });
+    if (normalizedZero.kind === "failure") {
+      expect(Object.is(normalizedZero.status, 0)).toBe(true);
+    }
   });
 });

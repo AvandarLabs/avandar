@@ -18,6 +18,7 @@ import {
   WORKSPACE_B_ID,
 } from "$/ServerApiClient/jobs/JobHttp/__tests__/JobHttp.fixtures.ts";
 import { JobHttp } from "$/ServerApiClient/jobs/JobHttp/JobHttp.ts";
+import { JobHttpTransportHelpers } from "$/ServerApiClient/jobs/JobHttp/JobHttpTransportHelpers.ts";
 
 describe("JobHttp unfinished pagination", () => {
   it("traverses unfinished pages across workspaces with an advancing cursor", async () => {
@@ -191,5 +192,26 @@ describe("JobHttp unfinished pagination", () => {
       data: null,
     });
     expect(fetchImpl.mock.calls.length).toBeLessThanOrEqual(25);
+  });
+
+  it("compares advancing cursors with short Postgres timezone offsets", () => {
+    expect(
+      JobHttpTransportHelpers.isStrictlyAfterCursor({
+        previous: { createdAt: "2026-12-20T10:00:00+00", id: JOB_1_ID },
+        next: { createdAt: "2026-12-20T10:00:00.000001+0000", id: JOB_1_ID },
+      }),
+    ).toBe(true);
+    expect(
+      JobHttpTransportHelpers.isStrictlyAfterCursor({
+        previous: { createdAt: "2026-12-20T10:00:00z", id: JOB_1_ID },
+        next: { createdAt: "2026-12-20T05:00:00-05", id: JOB_2_ID },
+      }),
+    ).toBe(true);
+    expect(
+      JobHttpTransportHelpers.isStrictlyAfterCursor({
+        previous: { createdAt: "2026-12-20T10:00:00+00", id: JOB_2_ID },
+        next: { createdAt: "2026-12-20T05:00:00-05", id: JOB_1_ID },
+      }),
+    ).toBe(false);
   });
 });

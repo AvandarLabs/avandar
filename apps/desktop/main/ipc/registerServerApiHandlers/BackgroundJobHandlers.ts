@@ -2,6 +2,7 @@ import { BackgroundJobContracts } from "../../../../../shared/platform/ipc/contr
 import { BackgroundJobWire } from "../../../../../shared/platform/ipc/contracts/BackgroundJobWire";
 import { JobHttp } from "../../../../../shared/ServerApiClient/jobs/JobHttp/JobHttp";
 import { BackgroundJobAuthHelpers } from "./BackgroundJobAuthHelpers";
+import { BackgroundJobBypassGuards } from "./BackgroundJobBypassGuards";
 import type {
   DesktopSession,
   JobOp,
@@ -197,8 +198,9 @@ export const BackgroundJobHandlers = {
   /**
    * Returns whether `name` targets a background job RPC blocked on generic IPC.
    */
-  isBlockedGenericRpc: BackgroundJobAuthHelpers.isBlockedGenericRpc,
+  isBlockedGenericRpc: BackgroundJobBypassGuards.isBlockedGenericRpc,
 
   /** Returns whether a generic edge route targets `/functions/v1/jobs/*`. */
-  isBlockedGenericEdgeRoute: BackgroundJobAuthHelpers.isBlockedGenericEdgeRoute,
+  isBlockedGenericEdgeRoute:
+    BackgroundJobBypassGuards.isBlockedGenericEdgeRoute,
 };

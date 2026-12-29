@@ -160,8 +160,16 @@ function _isValidFailureStatus(
   const isHttpError =
     Number.isInteger(status) && status >= 400 && status <= 599;
   const isAnyHttp = Number.isInteger(status) && status >= 100 && status <= 599;
-  if (reason === "http" || reason === "cancel_not_allowed") {
+  if (reason === "http") {
     return isHttpError;
+  }
+  if (reason === "cancel_not_allowed") {
+    return (
+      Number.isInteger(status) &&
+      status >= 400 &&
+      status <= 499 &&
+      status !== 401
+    );
   }
   if (reason === "network" || reason === "stale") {
     return status === 0;
@@ -201,7 +209,7 @@ function _parseFailureReply(
   return {
     kind: "failure",
     reason: raw.reason,
-    status: raw.status,
+    status: raw.status === 0 ? 0 : raw.status,
     data: null,
   };
 }

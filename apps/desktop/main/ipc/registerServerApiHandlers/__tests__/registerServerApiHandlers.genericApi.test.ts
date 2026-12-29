@@ -243,6 +243,16 @@ describe("registerServerApiHandlers generic API", () => {
     { route: "foo%23/../../../rest/v1/background_jobs" },
     { route: "foo%23/%2e%2e/%2e%2e/%2e%2e/rest/v1/background_jobs" },
     { route: ":a/:b/jobs/wake", pathParams: { a: "foo?", b: ".." } },
+    { route: "%252e%252e/%252e%252e/rest/v1/background_jobs" },
+    { route: "%256aobs/wake" },
+    { route: "foo%252f..%252fjobs/wake" },
+    { route: "jobs%00/wake" },
+    { route: "other/search?" },
+    { route: "other/search#" },
+    {
+      route: ":a/:b/rest/v1/background_jobs",
+      pathParams: { a: "%2e%2e", b: "%2e%2e" },
+    },
   ])(
     "rejects direct generic invokeFunction bypass for $route without calling fetch",
     async (request) => {
@@ -262,6 +272,11 @@ describe("registerServerApiHandlers generic API", () => {
     "rpc_background_jobs__cancel",
     "  RPC_BACKGROUND_JOBS__CANCEL  ",
     "public.rpc_background_jobs__cancel",
+    "..",
+    "../background_jobs",
+    "x/../rpc_background_jobs__cancel",
+    "/rpc_background_jobs__cancel",
+    "../../../functions/v1/jobs/wake",
   ])(
     "rejects direct generic RPC bypass for %s without calling fetch",
     async (name) => {
