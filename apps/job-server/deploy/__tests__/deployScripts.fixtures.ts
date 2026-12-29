@@ -160,37 +160,49 @@ export function createFakeFly(
   return { fakeBin: binDir, logPath, tokenLogPath, configCopyPath };
 }
 
-function _runGit(
-  options: Readonly<{ cwd: string; args: readonly string[] }>,
+/**
+ * Runs `git` inside a test repo with an allowlisted environment so inherited
+ * git hook variables and user git config cannot redirect or pollute commands.
+ * Used by deploy and runbook fixture tests that manage temporary git repos.
+ */
+export function runIsolatedGit(
+  options: Readonly<{
+    cwd: string;
+    args: readonly string[];
+    pathEnv?: string;
+  }>,
 ): string {
   const result = spawnSync("git", options.args, {
     cwd: options.cwd,
     encoding: "utf8",
     env: {
-      ...process.env,
+      PATH: options.pathEnv ?? process.env.PATH ?? "",
+      HOME: options.cwd,
       GIT_CONFIG_GLOBAL: "/dev/null",
       GIT_CONFIG_NOSYSTEM: "1",
+      GIT_TERMINAL_PROMPT: "0",
     },
   });
   if (result.status !== 0) {
-    throw new Error(`git ${options.args.join(" ")} failed: ${result.stderr}`);
+    const detail = result.error?.message ?? result.stderr;
+    throw new Error(`git ${options.args.join(" ")} failed: ${detail}`);
   }
   return result.stdout.trim();
 }
 
 function _initTempGitRepo(rootDir: string): string {
-  _runGit({ cwd: rootDir, args: ["init", "-q"] });
-  _runGit({ cwd: rootDir, args: ["config", "user.name", "Test User"] });
-  _runGit({
+  runIsolatedGit({ cwd: rootDir, args: ["init", "-q"] });
+  runIsolatedGit({ cwd: rootDir, args: ["config", "user.name", "Test User"] });
+  runIsolatedGit({
     cwd: rootDir,
     args: ["config", "user.email", "test@example.com"],
   });
-  _runGit({ cwd: rootDir, args: ["add", "."] });
-  _runGit({
+  runIsolatedGit({ cwd: rootDir, args: ["add", "."] });
+  runIsolatedGit({
     cwd: rootDir,
     args: ["commit", "-q", "-m", "initial fixture commit"],
   });
-  return _runGit({ cwd: rootDir, args: ["rev-parse", "HEAD"] });
+  return runIsolatedGit({ cwd: rootDir, args: ["rev-parse", "HEAD"] });
 }
 
 /**

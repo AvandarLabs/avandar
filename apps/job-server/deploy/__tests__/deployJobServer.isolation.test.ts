@@ -1,5 +1,12 @@
 /** Behavioral tests for job server deploy environment and auth isolation. */
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   createDeployCheckoutFixture,
@@ -8,8 +15,51 @@ import {
   DEPLOY_SCRIPT,
   FLY_ENV,
   runDeployScript,
+  runIsolatedGit,
   writeEnvFile,
 } from "./deployScripts.fixtures";
+
+const INHERITED_GIT_ENV_KEYS = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_COMMON_DIR",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+] as const;
+
+function _createFakeGit(tempDirs: string[]): {
+  fakeBin: string;
+  logPath: string;
+} {
+  const logDir = createTempDir(tempDirs);
+  const logPath = join(logDir, "git-env.log");
+  const fakeBin = createTempDir(tempDirs);
+  const loggedKeys = [
+    ...INHERITED_GIT_ENV_KEYS,
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GIT_TERMINAL_PROMPT",
+  ];
+  const envLines = loggedKeys.flatMap((key) => {
+    return [
+      `if [ -n "\${${key}+x}" ]; then`,
+      `  printf "%s=%s\\n" "${key}" "$${key}" >> "${logPath}"`,
+      "else",
+      `  printf "%s=unset\\n" "${key}" >> "${logPath}"`,
+      "fi",
+    ];
+  });
+  const script = [
+    "#!/bin/sh",
+    ...envLines,
+    `printf "PWD=%s\\n" "$PWD" >> "${logPath}"`,
+    "exit 0",
+    "",
+  ].join("\n");
+  writeFileSync(join(fakeBin, "git"), script, { mode: 0o755 });
+  return { fakeBin, logPath };
+}
 
 function _buildFakeFlyEnv(
   options: Readonly<{
@@ -243,5 +293,51 @@ describe("deploy-job-server.sh isolation", () => {
     const renderedConfig = readFileSync(fakeFly.configCopyPath, "utf8");
     expect(renderedConfig).toContain('app = "real-from-cwd"');
     expect(renderedConfig).not.toContain("decoy-from-path");
+  });
+
+  it("strips inherited GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, and GIT_COMMON_DIR in runIsolatedGit", () => {
+    const fixtureDir = createTempDir(tempDirs);
+    const sentinelDir = createTempDir(tempDirs);
+    const fakeGit = _createFakeGit(tempDirs);
+    const previousEnv = new Map(
+      INHERITED_GIT_ENV_KEYS.map((key) => {
+        return [key, process.env[key]] as const;
+      }),
+    );
+
+    try {
+      INHERITED_GIT_ENV_KEYS.forEach((key) => {
+        process.env[key] = join(sentinelDir, key.toLowerCase());
+      });
+      runIsolatedGit({
+        cwd: fixtureDir,
+        args: ["status"],
+        pathEnv: `${fakeGit.fakeBin}:${process.env.PATH ?? ""}`,
+      });
+    } finally {
+      previousEnv.forEach((value, key) => {
+        if (value === undefined) {
+          delete process.env[key];
+        } else {
+          process.env[key] = value;
+        }
+      });
+    }
+
+    const actualLines = readFileSync(fakeGit.logPath, "utf8")
+      .trim()
+      .split("\n");
+    expect(actualLines).toEqual([
+      "GIT_DIR=unset",
+      "GIT_WORK_TREE=unset",
+      "GIT_INDEX_FILE=unset",
+      "GIT_COMMON_DIR=unset",
+      "GIT_OBJECT_DIRECTORY=unset",
+      "GIT_ALTERNATE_OBJECT_DIRECTORIES=unset",
+      "GIT_CONFIG_GLOBAL=/dev/null",
+      "GIT_CONFIG_NOSYSTEM=1",
+      "GIT_TERMINAL_PROMPT=0",
+      `PWD=${realpathSync(fixtureDir)}`,
+    ]);
   });
 });

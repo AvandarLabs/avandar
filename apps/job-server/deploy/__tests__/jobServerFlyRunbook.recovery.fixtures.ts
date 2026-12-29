@@ -1,9 +1,10 @@
 /** Shared fake CLI and git repo helpers for Fly runbook recovery tests. */
-import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createTempDir } from "./deployScripts.fixtures";
+import { createTempDir, runIsolatedGit } from "./deployScripts.fixtures";
 import { writeMockCli } from "./jobServerFlyRunbook.fixtures";
+
+export { runIsolatedGit };
 
 /** Options for installing fake `fly`, `supabase`, and `pnpm` recovery CLIs. */
 export type RecoveryCliOptions = {
@@ -147,25 +148,6 @@ export function installRecoveryClis(options: Readonly<RecoveryCliOptions>): {
   });
 
   return { binDir, argvLog, payloadLog, pnpmHeadLog };
-}
-
-/** Runs `git` inside an isolated test repo without global git config. */
-export function runIsolatedGit(
-  options: Readonly<{ cwd: string; args: readonly string[] }>,
-): string {
-  const res = spawnSync("git", options.args, {
-    cwd: options.cwd,
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      GIT_CONFIG_GLOBAL: "/dev/null",
-      GIT_CONFIG_NOSYSTEM: "1",
-    },
-  });
-  if (res.status !== 0) {
-    throw new Error(`git ${options.args.join(" ")} failed: ${res.stderr}`);
-  }
-  return res.stdout.trim();
 }
 
 /** Creates a clean two-commit temp git repo on `main` for rollback tests. */
