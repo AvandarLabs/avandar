@@ -98,6 +98,28 @@ describe("stored chat session titles", () => {
     expect(excerpt).not.toContain(DATASET_ID);
   });
 
+  it.each([
+    ["¿Cuántos casos hay por barrio?", "es"],
+    ["Totals", "en"],
+  ])("asks for the title of %j in locale %s", async (userText, locale) => {
+    requestStoredSessionTitle({
+      messages: _messages({ userText }),
+      mask: (text) => {
+        return text;
+      },
+      sessionId: "s1",
+      workspaceId: "ws-1",
+      sessions: _sessions(vi.fn()),
+      locale: "en",
+      placeholders: { data: "New chat", "case-design": "New case type" },
+    });
+
+    await vi.waitFor(() => {
+      expect(apiPostMock).toHaveBeenCalledOnce();
+    });
+    expect(apiPostMock.mock.calls[0]![0].body.locale).toBe(locale);
+  });
+
   it("masks an offline data-agent title excerpt with its vault", async () => {
     requestStoredSessionTitle({
       messages: _messages({

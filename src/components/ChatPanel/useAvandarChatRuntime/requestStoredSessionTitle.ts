@@ -5,6 +5,8 @@ import { getGadgetTypeName } from "$/agent/mentions/AgentGadgetContext";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { APIClient } from "@/clients/APIClient";
 import { requestChatSessionTitle } from "@/components/ChatPanel/ChatSessionTitle/requestChatSessionTitle";
+import { getConversationLocaleFromMessages } from "@/components/ChatPanel/conversationLanguage/getConversationLocaleFromMessages/getConversationLocaleFromMessages";
+import { getTypedTextFromUserMessage } from "@/components/ChatPanel/conversationLanguage/getTypedTextFromUserMessage/getTypedTextFromUserMessage";
 import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
 import { extractText } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import { filterHostedTurnMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/hostedTurnConsentHelpers";
@@ -19,6 +21,7 @@ type RequestStoredSessionTitleOptions = {
   sessionId: string;
   workspaceId: string;
   sessions: ReturnType<typeof useChatSessions>;
+  /** The app's language, for a thread whose own language is unclear. */
   locale: string;
   placeholders: Readonly<Record<ChatSessionKind, string>>;
 };
@@ -100,8 +103,11 @@ export function requestStoredSessionTitle(
       messages: titleMessages,
       mask,
       offlineAnswerText: OfflineAnswerMessage.hostedContent,
+      getTypedText: getTypedTextFromUserMessage,
     }),
-    locale: options.locale,
+    locale:
+      getConversationLocaleFromMessages({ messages: titleMessages }) ??
+      options.locale,
     placeholder: options.placeholders[session.kind],
     isOffline,
     post: APIClient.post,
