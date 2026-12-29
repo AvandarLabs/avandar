@@ -11,10 +11,10 @@ import {
   advanceSessionGeneration,
   getScopeDependencies,
   getWorkspaceEpoch,
-  isTicketCurrent,
   normalizeScopeId,
   scopeState,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
+import { isTicketCurrent } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeTicketHelpers";
 import type { User } from "$/models/User/User";
 import type {
   LocationReadScopeSessionReason,
@@ -71,7 +71,11 @@ function _applyAuthenticatedEvent(
   scopeState.authenticatedUserId = normalizedUserId;
   scopeState.lastAuthenticatedUserId = normalizedUserId;
   scopeState.isSignedOut = false;
-  if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || isOwnerReplacement) {
+  if (
+    event === "SIGNED_IN" ||
+    event === "TOKEN_REFRESHED" ||
+    isOwnerReplacement
+  ) {
     const reason: LocationReadScopeSessionReason = isOwnerReplacement
       ? "account-switch"
       : event === "SIGNED_IN"
@@ -94,7 +98,10 @@ export function applyScopeAuthChange(
   }>,
 ): void {
   const { event, userId } = options;
-  if (event === "INITIAL_SESSION" && scopeState.hasObservedNonInitialAuthEvent) {
+  if (
+    event === "INITIAL_SESSION" &&
+    scopeState.hasObservedNonInitialAuthEvent
+  ) {
     return;
   }
   if (event !== "INITIAL_SESSION") {
@@ -162,7 +169,10 @@ export function syncScopeAuthenticatedUser(
     });
     return { ownerChanged, sessionGeneration: scopeState.sessionGeneration };
   }
-  return { ownerChanged: false, sessionGeneration: scopeState.sessionGeneration };
+  return {
+    ownerChanged: false,
+    sessionGeneration: scopeState.sessionGeneration,
+  };
 }
 
 /**

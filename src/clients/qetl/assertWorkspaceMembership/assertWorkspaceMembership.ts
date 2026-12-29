@@ -85,6 +85,9 @@ async function _readCurrentUserWorkspaces(
   workspaceId: Workspace.Id,
 ): Promise<Array<{ id: Workspace.Id }>> {
   const generationBeforeMembership = LocationReadScope.getSessionGeneration();
+  const workspaceEpochBefore = LocationReadScope.getWorkspaceEpoch(workspaceId);
+  const workspaceAuthRevocationEpochBefore =
+    LocationReadScope.getWorkspaceAuthRevocationEpoch();
   // `fetchQuery` serves a fresh cache entry with no network call, dedupes
   // concurrent callers on the key, and honors invalidation, so the workspace
   // invalidation `useAuth` fires on sign-in actually lands here. A plain
@@ -96,6 +99,14 @@ async function _readCurrentUserWorkspaces(
     .getWorkspacesOfCurrentUser();
   if (LocationReadScope.getSessionGeneration() !== generationBeforeMembership) {
     _rejectChangedGeneration(workspaceId);
+  }
+  if (
+    LocationReadScope.getWorkspaceEpoch(workspaceId) !==
+      workspaceEpochBefore ||
+    LocationReadScope.getWorkspaceAuthRevocationEpoch() !==
+      workspaceAuthRevocationEpochBefore
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
   return workspaces;
 }
@@ -163,9 +174,6 @@ export async function assertWorkspaceMembership(
     });
   }
 
-  const workspaceEpochBefore = LocationReadScope.getWorkspaceEpoch(
-    options.workspaceId,
-  );
   const workspaces = await _readCurrentUserWorkspaces(options.workspaceId);
 
   // An empty list is an answer (deny), never a cache miss worth retrying.
@@ -177,12 +185,6 @@ export async function assertWorkspaceMembership(
       code: "not-a-member",
       workspaceId: options.workspaceId,
     });
-  }
-  if (
-    LocationReadScope.getWorkspaceEpoch(options.workspaceId) !==
-    workspaceEpochBefore
-  ) {
-    throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
 
   return authenticatedUserId;

@@ -19,7 +19,6 @@ import {
   cancelResetAndRemoveLocationQueries,
   getLocationQueryScope,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
-import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
@@ -31,7 +30,6 @@ import type {
   LocationReadScopeListener,
   LocationReadScopeSessionReason,
   LocationReadScopeTestDependencies,
-  LocationReadScopeTicket,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -56,6 +54,7 @@ export type AdoptedSyncTransition = Readonly<{
 export type LocationScopeState = {
   sessionGeneration: number;
   signOutSequence: number;
+  workspaceAuthRevocationEpoch: number;
   authenticatedUserId: User.Id | undefined;
   lastAuthenticatedUserId: User.Id | undefined;
   isSignedOut: boolean;
@@ -67,10 +66,6 @@ export type LocationScopeState = {
 const datasetEpochByDatasetId = new Map<Dataset.Id, number>();
 const workspaceEpochByWorkspaceId = new Map<Workspace.Id, number>();
 const datasetIdsByWorkspaceId = new Map<Workspace.Id, Set<Dataset.Id>>();
-const capturedWorkspaceEpochByTicket = new WeakMap<
-  LocationReadScopeTicket,
-  number
->();
 const listeners = new Set<LocationReadScopeListener>();
 
 const defaultDependencies: LocationScopeDependencies = {
@@ -84,6 +79,7 @@ const defaultDependencies: LocationScopeDependencies = {
 const INITIAL_SCOPE_STATE: Readonly<LocationScopeState> = {
   sessionGeneration: 1,
   signOutSequence: 0,
+  workspaceAuthRevocationEpoch: 0,
   authenticatedUserId: undefined,
   lastAuthenticatedUserId: undefined,
   isSignedOut: false,
@@ -136,16 +132,6 @@ export function getWorkspaceEpoch(workspaceId: Workspace.Id): number {
   return workspaceEpochByWorkspaceId.get(workspaceId) ?? 0;
 }
 
-/** Records the workspace epoch captured when `ticket` was minted. */
-export function recordCapturedTicketWorkspaceEpoch(
-  ticket: LocationReadScopeTicket,
-): void {
-  capturedWorkspaceEpochByTicket.set(
-    ticket,
-    getWorkspaceEpoch(ticket.workspaceId),
-  );
-}
-
 /** Associates a dataset with a workspace for workspace-level revocation. */
 export function rememberWorkspaceDataset(
   options: Readonly<{ workspaceId: Workspace.Id; datasetId: Dataset.Id }>,
@@ -173,59 +159,6 @@ function _emit(event: LocationReadScopeEvent): void {
   listeners.forEach((listener) => {
     listener(event);
   });
-}
-
-/** Validates that `ticket` still matches the active session and epochs. */
-export function assertTicketCurrent(
-  ticket: Readonly<LocationReadScopeTicket>,
-): void {
-  if (
-    normalizeScopeId(ticket.userId) === undefined ||
-    normalizeScopeId(ticket.workspaceId) === undefined ||
-    normalizeScopeId(ticket.datasetId) === undefined
-  ) {
-    throw new LocationReadScopeError("missing-identity");
-  }
-  if (scopeState.isSignedOut) {
-    throw new LocationReadScopeError("not-authenticated");
-  }
-  if (
-    scopeState.authenticatedUserId !== undefined &&
-    scopeState.authenticatedUserId !== ticket.userId
-  ) {
-    throw new LocationReadScopeError("owner-mismatch");
-  }
-  if (ticket.sessionGeneration !== scopeState.sessionGeneration) {
-    throw new LocationReadScopeError("session-generation-mismatch");
-  }
-  const capturedWorkspaceEpoch = capturedWorkspaceEpochByTicket.get(ticket);
-  if (
-    capturedWorkspaceEpoch !== undefined &&
-    capturedWorkspaceEpoch !== getWorkspaceEpoch(ticket.workspaceId)
-  ) {
-    throw new LocationReadScopeError("workspace-epoch-mismatch");
-  }
-  if (ticket.datasetEpoch !== getDatasetEpoch(ticket.datasetId)) {
-    throw new LocationReadScopeError("dataset-epoch-mismatch");
-  }
-  if (
-    scopeState.currentPlatform !== undefined &&
-    ticket.platform !== scopeState.currentPlatform
-  ) {
-    throw new LocationReadScopeError("platform-mismatch");
-  }
-}
-
-/** Reports whether `ticket` still matches the active session and epochs. */
-export function isTicketCurrent(
-  ticket: Readonly<LocationReadScopeTicket>,
-): boolean {
-  try {
-    assertTicketCurrent(ticket);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** Advances session generation and triggers cache and DuckDB cleanup. */
@@ -343,6 +276,7 @@ export function revokeWorkspaceScope(
   const obsoleteGeneration = scopeState.sessionGeneration;
   const nextWorkspaceEpoch = getWorkspaceEpoch(workspaceId) + 1;
   workspaceEpochByWorkspaceId.set(workspaceId, nextWorkspaceEpoch);
+  scopeState.workspaceAuthRevocationEpoch += 1;
   const workspaceDatasetIds = Array.from(
     datasetIdsByWorkspaceId.get(workspaceId) ?? [],
   );

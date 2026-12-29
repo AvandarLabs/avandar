@@ -71,13 +71,16 @@ export function isSnapshotProofFreshByTime(
   return Date.now() - options.proof.fetchedAt < defaultStaleTime;
 }
 
+type AuthBoundaryOptions = {
+  datasetId: Dataset.Id;
+  generationBefore: number;
+  signOutSequenceBefore: number;
+  datasetEpochBefore: number;
+  workspaceAuthRevocationEpochBefore: number;
+};
+
 function _assertAuthBoundaryUnchanged(
-  options: Readonly<{
-    datasetId: Dataset.Id;
-    generationBefore: number;
-    signOutSequenceBefore: number;
-    datasetEpochBefore: number;
-  }>,
+  options: Readonly<AuthBoundaryOptions>,
 ): void {
   if (
     LocationReadScope.isSignedOut() ||
@@ -87,6 +90,12 @@ function _assertAuthBoundaryUnchanged(
   }
   if (LocationReadScope.getSessionGeneration() !== options.generationBefore) {
     throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  if (
+    LocationReadScope.getWorkspaceAuthRevocationEpoch() !==
+    options.workspaceAuthRevocationEpochBefore
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
   if (
     LocationReadScope.getDatasetEpoch(options.datasetId) !==
@@ -140,6 +149,47 @@ function _requireVerifiedWorkspaceId(
   return workspaceId;
 }
 
+async function _runDatasetOnlyAuthorization(
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    queryClient: QueryClient;
+    dependencies: DatasetOnlyAuthorizationDependencies;
+  }>,
+): Promise<LocationReadScopeTicket> {
+  const { datasetId, queryClient, dependencies } = options;
+  const boundary = {
+    datasetId,
+    generationBefore: LocationReadScope.getSessionGeneration(),
+    signOutSequenceBefore: LocationReadScope.getSignOutSequence(),
+    datasetEpochBefore: LocationReadScope.getDatasetEpoch(datasetId),
+    workspaceAuthRevocationEpochBefore:
+      LocationReadScope.getWorkspaceAuthRevocationEpoch(),
+  };
+  _assertAuthBoundaryUnchanged(boundary);
+  const platform = await dependencies.waitForPlatform();
+  LocationReadScope.recordPlatform(platform);
+  _assertAuthBoundaryUnchanged(boundary);
+  const dataset = await _readAuthenticatedDataset({
+    datasetId,
+    queryClient,
+    dependencies,
+  });
+  _assertAuthBoundaryUnchanged(boundary);
+  const workspaceId = _requireVerifiedWorkspaceId({ dataset, datasetId });
+  const ticket = await LocationReadScope.authorizeDatasetRead({
+    workspaceId,
+    datasetId,
+    waitForPlatformFn: async () => {
+      return platform;
+    },
+    assertMembershipFn: dependencies.assertMembershipFn,
+    assertRelationsFn: dependencies.assertRelationsFn,
+    queryClient,
+  });
+  LocationReadScope.assertCurrent(ticket);
+  return ticket;
+}
+
 /**
  * Resolves a dataset's workspace through the authenticated `DatasetClient`
  * read, verifies the returned dataset ID, and completes full membership and
@@ -153,39 +203,14 @@ export async function authorizeDatasetOnlyLocationRead(
     dependencies: DatasetOnlyAuthorizationDependencies;
   }>,
 ): Promise<LocationReadScopeTicket> {
-  const { datasetId, queryClient, liveQuery, dependencies } = options;
   return await runWithAuthorizingLocationQuery({
-    query: liveQuery,
-    run: async () => {
-      const boundary = {
-        datasetId,
-        generationBefore: LocationReadScope.getSessionGeneration(),
-        signOutSequenceBefore: LocationReadScope.getSignOutSequence(),
-        datasetEpochBefore: LocationReadScope.getDatasetEpoch(datasetId),
-      };
-      _assertAuthBoundaryUnchanged(boundary);
-      const platform = await dependencies.waitForPlatform();
-      LocationReadScope.recordPlatform(platform);
-      _assertAuthBoundaryUnchanged(boundary);
-      const dataset = await _readAuthenticatedDataset({
-        datasetId,
-        queryClient,
-        dependencies,
+    query: options.liveQuery,
+    run: () => {
+      return _runDatasetOnlyAuthorization({
+        datasetId: options.datasetId,
+        queryClient: options.queryClient,
+        dependencies: options.dependencies,
       });
-      _assertAuthBoundaryUnchanged(boundary);
-      const workspaceId = _requireVerifiedWorkspaceId({ dataset, datasetId });
-      const ticket = await LocationReadScope.authorizeDatasetRead({
-        workspaceId,
-        datasetId,
-        waitForPlatformFn: async () => {
-          return platform;
-        },
-        assertMembershipFn: dependencies.assertMembershipFn,
-        assertRelationsFn: dependencies.assertRelationsFn,
-        queryClient,
-      });
-      LocationReadScope.assertCurrent(ticket);
-      return ticket;
     },
   });
 }

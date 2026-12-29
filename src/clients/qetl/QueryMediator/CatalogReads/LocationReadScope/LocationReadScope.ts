@@ -20,13 +20,10 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeAuthTransitions";
 import {
   advanceSessionGeneration,
-  assertTicketCurrent,
   getDatasetEpoch,
   getScopeDependencies,
   getWorkspaceEpoch,
-  isTicketCurrent,
   normalizeScopeId,
-  recordCapturedTicketWorkspaceEpoch,
   rememberWorkspaceDataset,
   resetScopeStateForTest,
   revokeDatasetScope,
@@ -35,6 +32,11 @@ import {
   setScopeDependencies,
   subscribeScopeListener,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
+import {
+  assertTicketCurrent,
+  isTicketCurrent,
+  recordCapturedTicketWorkspaceEpoch,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeTicketHelpers";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -184,7 +186,9 @@ function _authorizeDatasetRead(
  * datasets synchronously, and coordinate lease-safe DuckDB cleanup.
  */
 export const LocationReadScope = {
-  /** Captures an immutable read ticket bound to the current session and epoch. */
+  /**
+   * Captures an immutable read ticket bound to the current session and epoch.
+   */
   capture: _captureTicket,
   /** Throws `LocationReadScopeError` when `ticket` is no longer current. */
   assertCurrent: assertTicketCurrent,
@@ -205,7 +209,9 @@ export const LocationReadScope = {
   revokeWorkspace: (workspaceId: Workspace.Id): void => {
     revokeWorkspaceScope(workspaceId);
   },
-  /** Advances scope generations and revokes obsolete caches on auth transitions. */
+  /**
+   * Advances scope generations and revokes obsolete caches on auth transitions.
+   */
   onAuthChange: (
     event: AuthChangeEvent,
     userId: User.Id | string | null | undefined,
@@ -225,11 +231,20 @@ export const LocationReadScope = {
       invalidateAuthAndColumns: true,
     });
   },
-  /** Authorizes a dataset location read after platform readiness with epoch guards. */
+  /**
+   * Authorizes a dataset location read after platform readiness with epoch
+   * guards.
+   */
   authorizeDatasetRead: _authorizeDatasetRead,
-  /** Verifies that no revocation or generation jump occurred across workspace entry. */
+  /**
+   * Verifies that no revocation or generation jump occurred across workspace
+   * entry.
+   */
   verifyWorkspaceSessionEntry,
-  /** Syncs the observed session user and invalidates stale caches on owner change. */
+  /**
+   * Syncs the observed session user and invalidates stale caches on owner
+   * change.
+   */
   syncAuthenticatedUser: syncScopeAuthenticatedUser,
   /** Records the resolved runtime platform once `waitForPlatform` completes. */
   recordPlatform: (platform: Platform): void => {
@@ -245,6 +260,10 @@ export const LocationReadScope = {
   },
   /** Returns the current per-workspace revocation epoch. */
   getWorkspaceEpoch,
+  /** Returns the monotone epoch for workspace auth revocations. */
+  getWorkspaceAuthRevocationEpoch: (): number => {
+    return scopeState.workspaceAuthRevocationEpoch;
+  },
   /** Returns the current per-dataset revocation epoch. */
   getDatasetEpoch,
   /** Returns the currently authenticated user ID, if known. */
@@ -255,13 +274,18 @@ export const LocationReadScope = {
   getCurrentPlatform: (): Platform | undefined => {
     return scopeState.currentPlatform;
   },
-  /** Reports whether the session is explicitly signed out or missing identity. */
+  /**
+   * Reports whether the session is explicitly signed out or missing identity.
+   */
   isSignedOut: (): boolean => {
     return scopeState.isSignedOut;
   },
   /** Subscribes to synchronous scope revocation and auth transition events. */
   subscribe: subscribeScopeListener,
-  /** Tracks a joined dataset loaded in DuckDB for lease-guarded revocation cleanup. */
+  /**
+   * Tracks a joined dataset loaded in DuckDB for lease-guarded revocation
+   * cleanup.
+   */
   trackJoinedDataset: (options: TrackJoinedDatasetOptions): void => {
     if (options.ticket !== undefined) {
       assertTicketCurrent(options.ticket);
@@ -285,9 +309,13 @@ export const LocationReadScope = {
   },
   /** Removes a dataset from joined-location cleanup tracking. */
   untrackJoinedDataset: untrackJoinedDatasetLoad,
-  /** Returns every dataset ID currently tracked for physical location cleanup. */
+  /**
+   * Returns every dataset ID currently tracked for physical location cleanup.
+   */
   getTrackedJoinedDatasetIds,
-  /** Associates a verified scope ticket with a cached TanStack Query instance. */
+  /**
+   * Associates a verified scope ticket with a cached TanStack Query instance.
+   */
   recordQueryScope: (
     options: Readonly<{
       query: Query;
@@ -300,7 +328,9 @@ export const LocationReadScope = {
   },
   /** Returns the scope proof stored for a TanStack Query instance, if any. */
   getQueryScope: getLocationQueryScope,
-  /** Reports whether a cached Query carries a current proof matching `ticket`. */
+  /**
+   * Reports whether a cached Query carries a current proof matching `ticket`.
+   */
   hasCurrentQueryScope: (
     options: Readonly<{ query: Query; ticket: LocationReadScopeTicket }>,
   ): boolean => {
@@ -311,7 +341,10 @@ export const LocationReadScope = {
   },
   /** Removes any stored scope proof from a TanStack Query instance. */
   clearQueryScope: clearLocationQueryScope,
-  /** Evicts a cached location entry if it lacks a current proof matching `ticket`. */
+  /**
+   * Evicts a cached location entry if it lacks a current proof matching
+   * `ticket`.
+   */
   evictUnownedLocationEntry: (
     options: Readonly<{
       queryClient?: QueryClient;
@@ -329,7 +362,9 @@ export const LocationReadScope = {
   /** Awaits all queued physical DuckDB cleanups triggered by revocations. */
   flushPendingCleanups: flushPendingPhysicalCleanups,
   /** Overrides runtime collaborators for isolated or shared-pool unit tests. */
-  setDependenciesForTest: (overrides: LocationReadScopeTestDependencies): void => {
+  setDependenciesForTest: (
+    overrides: LocationReadScopeTestDependencies,
+  ): void => {
     setScopeDependencies(overrides);
   },
   /** Resets all module state and dependency overrides between tests. */

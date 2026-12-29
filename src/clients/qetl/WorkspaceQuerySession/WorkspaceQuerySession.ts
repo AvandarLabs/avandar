@@ -92,30 +92,43 @@ async function _getAllWorkspaceDatasetIds(
   ).map(prop("id"));
 }
 
-async function _getFreshWorkspaceDatasetIds(
+function _assertAllowlistReadCurrent(
   options: Readonly<{
-    workspaceId: Workspace.Id;
-    sessionGeneration: number;
-    workspaceEpoch: number;
+    clientOptions: Readonly<WorkspaceQetlClientOptions>;
+    workspaceAuthRevocationEpochBefore: number;
   }>,
-): Promise<Dataset.Id[]> {
-  const datasetIds = (
-    await DatasetClient.withCache(AvaQueryClient)
-      .withFetchQuery()
-      .getAll(where("workspace_id", "eq", options.workspaceId))
-  ).map(prop("id"));
+): void {
+  const { clientOptions, workspaceAuthRevocationEpochBefore } = options;
   if (
     LocationReadScope.isSignedOut() ||
-    LocationReadScope.getSessionGeneration() !== options.sessionGeneration
+    LocationReadScope.getSessionGeneration() !== clientOptions.sessionGeneration
   ) {
     throw new LocationReadScopeError("session-generation-mismatch");
   }
   if (
-    LocationReadScope.getWorkspaceEpoch(options.workspaceId) !==
-    options.workspaceEpoch
+    LocationReadScope.getWorkspaceEpoch(clientOptions.workspaceId) !==
+      clientOptions.workspaceEpoch ||
+    LocationReadScope.getWorkspaceAuthRevocationEpoch() !==
+      workspaceAuthRevocationEpochBefore
   ) {
     throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
+}
+
+async function _getFreshWorkspaceDatasetIds(
+  clientOptions: Readonly<WorkspaceQetlClientOptions>,
+): Promise<Dataset.Id[]> {
+  const workspaceAuthRevocationEpochBefore =
+    LocationReadScope.getWorkspaceAuthRevocationEpoch();
+  const datasetIds = (
+    await DatasetClient.withCache(AvaQueryClient)
+      .withFetchQuery()
+      .getAll(where("workspace_id", "eq", clientOptions.workspaceId))
+  ).map(prop("id"));
+  _assertAllowlistReadCurrent({
+    clientOptions,
+    workspaceAuthRevocationEpochBefore,
+  });
   return datasetIds;
 }
 
@@ -134,29 +147,19 @@ async function _getFreshWorkspaceDatasetIds(
  * owner changes, and never reached by a concept-free query.
  */
 async function _getAllWorkspaceConceptIds(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    sessionGeneration: number;
-    workspaceEpoch: number;
-  }>,
+  clientOptions: Readonly<WorkspaceQetlClientOptions>,
 ): Promise<Concept.Id[]> {
+  const workspaceAuthRevocationEpochBefore =
+    LocationReadScope.getWorkspaceAuthRevocationEpoch();
   const conceptIds = (
     await ConceptClient.withCache(AvaQueryClient)
       .withFetchQuery()
-      .getAll(where("workspace_id", "eq", options.workspaceId))
+      .getAll(where("workspace_id", "eq", clientOptions.workspaceId))
   ).map(prop("id"));
-  if (
-    LocationReadScope.isSignedOut() ||
-    LocationReadScope.getSessionGeneration() !== options.sessionGeneration
-  ) {
-    throw new LocationReadScopeError("session-generation-mismatch");
-  }
-  if (
-    LocationReadScope.getWorkspaceEpoch(options.workspaceId) !==
-    options.workspaceEpoch
-  ) {
-    throw new LocationReadScopeError("workspace-epoch-mismatch");
-  }
+  _assertAllowlistReadCurrent({
+    clientOptions,
+    workspaceAuthRevocationEpochBefore,
+  });
   return conceptIds;
 }
 

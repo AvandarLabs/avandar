@@ -15,6 +15,7 @@ type RelationsEpochCheckOptions = Readonly<{
   referencedIds: readonly Dataset.Id[];
   generationBefore: number;
   workspaceEpochBefore: number;
+  workspaceAuthRevocationEpochBefore: number;
   epochsBefore: readonly number[];
 }>;
 
@@ -29,7 +30,9 @@ function _assertRelationsEpochUnchanged(
   }
   if (
     LocationReadScope.getWorkspaceEpoch(options.workspaceId) !==
-    options.workspaceEpochBefore
+      options.workspaceEpochBefore ||
+    LocationReadScope.getWorkspaceAuthRevocationEpoch() !==
+      options.workspaceAuthRevocationEpochBefore
   ) {
     throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
@@ -54,6 +57,8 @@ async function _readWorkspaceDatasetIdSet(
   const workspaceEpochBefore = LocationReadScope.getWorkspaceEpoch(
     options.workspaceId,
   );
+  const workspaceAuthRevocationEpochBefore =
+    LocationReadScope.getWorkspaceAuthRevocationEpoch();
   const epochsBefore = options.referencedIds.map(
     LocationReadScope.getDatasetEpoch,
   );
@@ -69,6 +74,7 @@ async function _readWorkspaceDatasetIdSet(
     referencedIds: options.referencedIds,
     generationBefore,
     workspaceEpochBefore,
+    workspaceAuthRevocationEpochBefore,
     epochsBefore,
   });
   return workspaceDatasetIds;
