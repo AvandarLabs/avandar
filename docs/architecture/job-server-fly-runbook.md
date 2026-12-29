@@ -598,11 +598,12 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       controlled cycle with `fly machine start --wait`:
 
       ```bash
+      unset CYCLE_START_UTC
       (
         set -eu
         : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
         : "${MACHINE_ID:?Set MACHINE_ID from fly machine list}"
-        status_json="$(fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json)"
+        status_json="$(fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json)" || exit $?
         machine_state="$(printf '%s' "$status_json" | node -e '
           const fs = require("node:fs");
           const status = JSON.parse(fs.readFileSync(0, "utf8"));
@@ -611,17 +612,25 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
             process.exit(1);
           }
           console.log(status.state);
-        ')"
+        ')" || exit $?
         if [ "$machine_state" = "started" ]; then
-          fly machine stop "$MACHINE_ID" --app "$FLY_APP_NAME" --wait-timeout 60s
+          fly machine stop "$MACHINE_ID" --app "$FLY_APP_NAME" --wait-timeout 60s || exit $?
           sleep 1
         elif [ "$machine_state" != "stopped" ]; then
           printf 'Expected machine state stopped or started, got: %s\n' "$machine_state" >&2
           exit 1
         fi
-      ) &&
-        CYCLE_START_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)" &&
-        fly machine start "$MACHINE_ID" --app "$FLY_APP_NAME" --wait
+      ) && {
+        _cycle_start="$(date -u +%Y-%m-%dT%H:%M:%SZ)" &&
+          if fly machine start "$MACHINE_ID" --app "$FLY_APP_NAME" --wait; then
+            CYCLE_START_UTC="$_cycle_start"
+            unset _cycle_start
+          else
+            _start_rc=$?
+            unset _cycle_start CYCLE_START_UTC
+            (exit "$_start_rc")
+          fi
+      }
       ```
 
       Wait roughly 6 minutes (longer than the 5-minute
@@ -663,11 +672,12 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       verification strictly to this wake-and-idle cycle:
 
       ```bash
+      unset CYCLE_START_UTC
       (
         set -eu
         : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
         : "${MACHINE_ID:?Set MACHINE_ID from fly machine list}"
-        status_json="$(fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json)"
+        status_json="$(fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json)" || exit $?
         printf '%s' "$status_json" | node -e '
           const fs = require("node:fs");
           const status = JSON.parse(fs.readFileSync(0, "utf8"));
@@ -675,7 +685,7 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
             console.error(`Expected stopped machine before cold wake, got: ${String(status?.state ?? "unknown")}`);
             process.exit(1);
           }
-        '
+        ' || exit $?
       ) &&
         CYCLE_START_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
       ```
@@ -688,6 +698,7 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       (
         set +x
         set -eu
+        : "${CYCLE_START_UTC:?Run the stopped-state preflight check immediately above first}"
         : "${SUPABASE_URL:?Set SUPABASE_URL for this environment}"
         : "${SUPABASE_PUBLISHABLE_KEY:?Set SUPABASE_PUBLISHABLE_KEY for this environment}"
         umask 077

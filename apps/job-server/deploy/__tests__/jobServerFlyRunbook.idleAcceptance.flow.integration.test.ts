@@ -168,7 +168,7 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
       shell: "bash",
       cwd: fixture.rootDir,
       code: curlBlock.code,
-      env,
+      env: { ...env, CYCLE_START_UTC: baseline },
       stdin: "SYNTHETIC_COLD_WAKE_JWT\n",
     });
     expect(wakeRes.status).toBe(0);

@@ -65,6 +65,7 @@ const SECRET_ENTRY_ENV = {
   SUPABASE_URL: "https://example.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
   SUPABASE_PROJECT_REF: "proj-ref-1",
+  CYCLE_START_UTC: "2026-12-29T08:50:00Z",
 };
 
 function _stepQuery(options: Readonly<{ step: string; contains: string }>): {
