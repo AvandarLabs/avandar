@@ -8,13 +8,16 @@ import {
   ThreadPrimitive,
   useLocalRuntime,
 } from "@assistant-ui/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
+import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { AssistantMessage } from "@/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage";
 import { UserMessage } from "@/components/ChatPanel/ChatThread/UserMessage/UserMessage";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { render, screen, within } from "@/test-utils";
 import type { ChatActionRecordData } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
+import type { StoredPendingClarification } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type { ThreadMessageLike } from "@assistant-ui/react";
 import type { ReactNode } from "react";
 
@@ -22,18 +25,41 @@ const QUESTION = "Which region do you mean?";
 const WIRE_ANSWER = "[Clarification answer: North]";
 const FAILED_REPLY =
   "Avandar could not answer this time. Try again in a moment.";
+const PENDING_CLARIFICATION: StoredPendingClarification = {
+  question: QUESTION,
+  responseShape: {
+    kind: "fixed_options",
+    options: ["North", "South"],
+    multi: false,
+  },
+  turnNumber: 1,
+};
 
-function Transcript(props: { messages: ThreadMessageLike[] }): ReactNode {
+function Transcript(props: {
+  messages: ThreadMessageLike[];
+  pendingClarification?: StoredPendingClarification;
+}): ReactNode {
   const runtime = useLocalRuntime(
     { run: vi.fn() },
     { initialMessages: props.messages },
   );
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
-      <ThreadPrimitive.Messages
-        components={{ UserMessage, AssistantMessage }}
-      />
-    </AssistantRuntimeProvider>
+    <ChatPanelStateManager.Provider
+      initialStateOverrides={{
+        isOpen: true,
+        isAvailable: true,
+        layout: "docked",
+        pendingClarification: props.pendingClarification,
+        pendingCaseTypeDraft: undefined,
+        contextTray: [],
+      }}
+    >
+      <AssistantRuntimeProvider runtime={runtime}>
+        <ThreadPrimitive.Messages
+          components={{ UserMessage, AssistantMessage }}
+        />
+      </AssistantRuntimeProvider>
+    </ChatPanelStateManager.Provider>
   );
 }
 
@@ -60,6 +86,10 @@ function _answer(
 }
 
 const PICKED_NORTH = _answer({ kind: "picked", text: "North" });
+
+afterEach(() => {
+  window.localStorage.clear();
+});
 
 describe("records in the transcript", () => {
   it.each([
@@ -192,5 +222,77 @@ describe("a reply that failed", () => {
 
     expect(await screen.findByText(FAILED_REPLY)).toBeVisible();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+
+  it("still shows the failure notice after reload when no clarification is pending", async () => {
+    const thread = { workspaceId: "ws-failed-reload", userId: "user-1" };
+    ChatThreadStore.writeRecord({
+      ...thread,
+      messages: [
+        { role: "user", content: [{ type: "text", text: "How many?" }] },
+        _reply(""),
+      ],
+    });
+    const stored = ChatThreadStore.readRecord(thread);
+
+    render(
+      <Transcript
+        messages={stored.messages}
+        pendingClarification={stored.pendingClarification}
+      />,
+    );
+
+    expect(await screen.findByText(FAILED_REPLY)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+});
+
+describe("a blank reply above a pending clarification", () => {
+  it("hides the blank trailing reply saved alongside a pending clarification", async () => {
+    const thread = { workspaceId: "ws-pending-clarify", userId: "user-1" };
+    ChatThreadStore.writeRecord({
+      ...thread,
+      messages: [
+        { role: "user", content: [{ type: "text", text: "How many?" }] },
+        _reply(""),
+      ],
+      pendingClarification: PENDING_CLARIFICATION,
+    });
+    const stored = ChatThreadStore.readRecord(thread);
+
+    render(
+      <Transcript
+        messages={stored.messages}
+        pendingClarification={stored.pendingClarification}
+      />,
+    );
+
+    expect(await screen.findByText("How many?")).toBeVisible();
+    expect(
+      screen.queryByText(/Avandar could not answer this time/),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("hides a blank reply followed only by a view change while a clarification is pending", async () => {
+    render(
+      <Transcript
+        messages={[
+          { role: "user", content: [{ type: "text", text: "How many?" }] },
+          _reply(""),
+          ChatViewEvent.makeThreadMessageLikeFromSnapshot({
+            pageContext: { app: "other" },
+            route: "/acme",
+          }),
+        ]}
+        pendingClarification={PENDING_CLARIFICATION}
+      />,
+    );
+
+    expect(await screen.findByText("How many?")).toBeVisible();
+    expect(
+      screen.queryByText(/Avandar could not answer this time/),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

@@ -1,25 +1,38 @@
 /** Behavioral tests for assistant transcript message visibility. */
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentDashboardBlockPartLazy } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPartLazy";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { AgentQueryResultPartLazy } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResultPartLazy";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { render } from "@/test-utils";
 import { AssistantMessage } from "./AssistantMessage";
+import type { StoredPendingClarification } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type { ReactNode } from "react";
 
-const { messageState, partsProps } = vi.hoisted(() => {
+type MockMessage = {
+  index: number;
+  role: "assistant" | "user";
+  content: Array<{ type: "text"; text: string }>;
+  status?: { type: "running" | "complete" | "incomplete"; reason?: string };
+  metadata: { custom: Record<string, unknown> };
+};
+
+const { messageState, threadMessages, partsProps } = vi.hoisted(() => {
+  const initialMessage: MockMessage = {
+    index: 0,
+    role: "assistant",
+    content: [{ type: "text", text: "Two rows." }],
+    status: { type: "complete" },
+    metadata: { custom: {} },
+  };
   return {
     partsProps: { current: undefined as unknown },
-    messageState: {
-      index: 0,
-      role: "assistant",
-      content: [{ type: "text", text: "Two rows." }],
-      status: { type: "complete" },
-      metadata: { custom: {} } as {
-        custom: Record<string, unknown>;
-      },
+    messageState: initialMessage,
+    threadMessages: {
+      current: [initialMessage] as readonly MockMessage[],
     },
   };
 });
@@ -27,16 +40,14 @@ const { messageState, partsProps } = vi.hoisted(() => {
 vi.mock("@assistant-ui/react", () => {
   return {
     useMessage: <Selected,>(
-      selector: (message: typeof messageState) => Selected,
+      selector: (message: MockMessage) => Selected,
     ): Selected => {
       return selector(messageState);
     },
     useThread: <Selected,>(
-      selector: (thread: {
-        messages: ReadonlyArray<typeof messageState>;
-      }) => Selected,
+      selector: (thread: { messages: readonly MockMessage[] }) => Selected,
     ): Selected => {
-      return selector({ messages: [messageState] });
+      return selector({ messages: threadMessages.current });
     },
     MessagePrimitive: {
       Root: ({ children }: { children: ReactNode }) => {
@@ -58,9 +69,41 @@ vi.mock("@assistant-ui/react", () => {
   };
 });
 
+const PENDING_CLARIFICATION: StoredPendingClarification = {
+  question: "Which region?",
+  responseShape: {
+    kind: "fixed_options",
+    options: ["North", "South"],
+    multi: false,
+  },
+  turnNumber: 1,
+};
+
+function _renderWithPendingClarification(): void {
+  render(
+    <ChatPanelStateManager.Provider
+      initialStateOverrides={{
+        isOpen: true,
+        isAvailable: true,
+        layout: "docked",
+        pendingClarification: PENDING_CLARIFICATION,
+        pendingCaseTypeDraft: undefined,
+        contextTray: [],
+      }}
+    >
+      <AssistantMessage />
+    </ChatPanelStateManager.Provider>,
+  );
+}
+
 describe("AssistantMessage", () => {
   beforeEach(() => {
+    messageState.index = 0;
+    messageState.role = "assistant";
+    messageState.content = [{ type: "text", text: "Two rows." }];
+    messageState.status = { type: "complete" };
     messageState.metadata = { custom: {} };
+    threadMessages.current = [messageState];
   });
 
   it("omits an internal discovery continuation", () => {
@@ -109,5 +152,69 @@ describe("AssistantMessage", () => {
     expect(props.components.data.by_name[AgentDashboardBlock.PART_NAME]).toBe(
       AgentDashboardBlockPartLazy,
     );
+  });
+
+  it("omits a blank trailing completed reply when a clarification is pending", () => {
+    messageState.content = [];
+    messageState.status = { type: "complete" };
+
+    _renderWithPendingClarification();
+
+    expect(screen.queryByTestId("message-root")).not.toBeInTheDocument();
+  });
+
+  it("omits a blank reply before a trailing view change when a clarification is pending", () => {
+    messageState.content = [];
+    messageState.status = { type: "complete" };
+    threadMessages.current = [
+      messageState,
+      {
+        index: 1,
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: "[View changed: app=other; route=/acme; dataset=none; dashboard=none]",
+          },
+        ],
+        metadata: ChatViewEvent.metadata,
+      },
+    ];
+
+    _renderWithPendingClarification();
+
+    expect(screen.queryByTestId("message-root")).not.toBeInTheDocument();
+  });
+
+  it("keeps a blank incomplete reply visible even when a clarification is pending", () => {
+    messageState.content = [];
+    messageState.status = { type: "incomplete", reason: "error" };
+
+    _renderWithPendingClarification();
+
+    expect(screen.getByTestId("message-root")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Avandar could not answer this time. Try again in a moment.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("keeps an earlier blank reply visible when a later message follows it", () => {
+    messageState.content = [];
+    messageState.status = { type: "complete" };
+    threadMessages.current = [
+      messageState,
+      {
+        index: 1,
+        role: "user",
+        content: [{ type: "text", text: "What else?" }],
+        metadata: { custom: {} },
+      },
+    ];
+
+    _renderWithPendingClarification();
+
+    expect(screen.getByTestId("message-root")).toBeVisible();
   });
 });

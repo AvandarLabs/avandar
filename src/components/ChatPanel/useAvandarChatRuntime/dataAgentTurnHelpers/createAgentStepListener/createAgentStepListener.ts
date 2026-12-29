@@ -56,12 +56,20 @@ export function createAgentStepListener(
     }
     if (event.type === "tool_execution_end") {
       const outcome: unknown = event.result?.details?.outcome;
-      nextTurnStep =
-        outcome === "failed"
-          ? "retrying-after-failure"
-          : outcome === "empty"
-            ? "retrying-after-no-match"
-            : nextTurnStep;
+      nextTurnStep = match(outcome)
+        .returnType<ChatTurnStep>()
+        .with("failed", () => {
+          return "retrying-after-failure";
+        })
+        .with("empty", () => {
+          return "retrying-after-no-match";
+        })
+        .with("rows", () => {
+          return "deciding";
+        })
+        .otherwise(() => {
+          return nextTurnStep;
+        });
     }
   };
 }

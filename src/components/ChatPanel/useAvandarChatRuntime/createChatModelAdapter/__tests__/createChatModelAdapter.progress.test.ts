@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ChatTurnProgressStore } from "@/components/ChatPanel/ChatTurnProgress/ChatTurnProgressStore";
 import { OfflineModeStore } from "@/stores/OfflineModeStore/OfflineModeStore";
+import { recoverFromChatFailure } from "../recoverFromChatFailure";
 import {
   createTestAdapter,
   markOfflineBundleDownloaded,
@@ -11,6 +12,7 @@ import {
 } from "./createChatModelAdapter.fixtures";
 import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
 import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
+import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { ChatModelAdapter } from "@assistant-ui/react";
 
 type ProgressOptions = { progress: ChatTurnProgressReporter };
@@ -252,6 +254,32 @@ describe("createChatModelAdapter progress", () => {
     await _ask();
 
     expect(stepDuringOffer).toBe("waiting-for-user");
+  });
+
+  it("clears the waiting state when the offline offer throws", async () => {
+    offerOfflineFallbackMock.mockRejectedValueOnce(new Error("dialog failed"));
+    const setWaitingForUser = vi.fn();
+
+    await expect(
+      recoverFromChatFailure({
+        error: new TypeError("Failed to fetch"),
+        signal: undefined,
+        isGenerationStale: () => {
+          return false;
+        },
+        copy: createPartialDoubleForTest<ChatRuntimeCopy>({
+          fallbackTitle: "Offline",
+          fallbackMessage: "Try offline?",
+          fallbackAction: "Use offline",
+        }),
+        runOfflineTurn: vi.fn(),
+        progress: createPartialDoubleForTest<ChatTurnProgressReporter>({
+          setWaitingForUser,
+        }),
+      }),
+    ).rejects.toThrow("dialog failed");
+
+    expect(setWaitingForUser.mock.calls).toEqual([[true], [false]]);
   });
 
   it("hands the reporter to the offline case type assistant", async () => {

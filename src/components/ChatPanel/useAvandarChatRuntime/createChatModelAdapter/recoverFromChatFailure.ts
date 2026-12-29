@@ -35,13 +35,17 @@ export async function recoverFromChatFailure(
   });
   if (fallbackMode.kind === "offer_local_fallback") {
     progress?.setWaitingForUser(true);
-    const accepted = await offerOfflineChatFallback({
-      title: copy.fallbackTitle,
-      message: copy.fallbackMessage,
-      action: copy.fallbackAction,
-      signal,
-    });
-    progress?.setWaitingForUser(false);
+    let accepted = false;
+    try {
+      accepted = await offerOfflineChatFallback({
+        title: copy.fallbackTitle,
+        message: copy.fallbackMessage,
+        action: copy.fallbackAction,
+        signal,
+      });
+    } finally {
+      progress?.setWaitingForUser(false);
+    }
     if (signal?.aborted || isGenerationStale()) {
       return { content: [] };
     }

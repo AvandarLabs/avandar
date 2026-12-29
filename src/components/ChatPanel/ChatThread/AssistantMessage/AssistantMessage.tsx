@@ -6,6 +6,7 @@ import {
 } from "@assistant-ui/react";
 import { useLingui } from "@lingui/react/macro";
 import { IconRefresh } from "@tabler/icons-react";
+import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentDashboardBlockPartLazy } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPartLazy";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
@@ -14,6 +15,7 @@ import { EmptyReply } from "@/components/ChatPanel/ChatThread/AssistantMessage/E
 import { isHiddenChatThreadMessage } from "@/components/ChatPanel/ChatThread/isHiddenChatThreadMessage";
 import { isReplyCoveredByAnswer } from "@/components/ChatPanel/ChatThread/isReplyCoveredByAnswer/isReplyCoveredByAnswer";
 import { MarkdownTextPart } from "@/components/ChatPanel/ChatThread/MarkdownTextPart/MarkdownTextPart";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import css from "./AssistantMessage.module.css";
 
 /**
@@ -43,10 +45,38 @@ function useIsCoveredByAnswer(): boolean {
 }
 
 /**
+ * Whether a blank settled reply sits at the end of the thread above an active
+ * clarification card, so it is hidden instead of rendering a failure notice.
+ */
+function useIsEmptyAbovePendingClarification(): boolean {
+  const { pendingClarification } = ChatPanelStateManager.useState();
+  const isEmptySettled = useMessage((message) => {
+    return (
+      message.content.length === 0 &&
+      message.status?.type !== "running" &&
+      message.status?.type !== "incomplete"
+    );
+  });
+  const index = useMessage((message) => {
+    return message.index;
+  });
+  const isLastNonViewChange = useThread((thread) => {
+    return (
+      thread.messages.findLastIndex((message) => {
+        return !ChatViewEvent.isViewChange(message);
+      }) === index
+    );
+  });
+  return (
+    isEmptySettled && pendingClarification !== undefined && isLastNonViewChange
+  );
+}
+
+/**
  * Renders a single assistant turn in the thread. `EmptyReply` stands in
  * while it has no content, and `MessagePrimitive.Parts` draws the content
- * after that. A reply that only asks the question the user's next message
- * answered is left out, because that message's record shows the question.
+ * after that. A reply covered by the user's answer record, or a blank
+ * trailing reply waiting above a live clarification card, is left out.
  * Selected by `ThreadPrimitive.Messages` for messages with the `assistant`
  * role.
  */
@@ -60,7 +90,8 @@ export function AssistantMessage(): React.ReactNode {
     return message.status?.type === "running";
   });
   const isCovered = useIsCoveredByAnswer();
-  return isHidden || isCovered ? null : (
+  const isAbovePendingClarification = useIsEmptyAbovePendingClarification();
+  return isHidden || isCovered || isAbovePendingClarification ? null : (
     <MessagePrimitive.Root className={css.assistantMessageRow}>
       <div className={css.assistantMessageStack}>
         <div className={css.assistantMessageBubble}>

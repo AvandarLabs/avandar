@@ -113,4 +113,44 @@ describe("offline assistant steps", () => {
 
     expect(result.assistantText).toBe("Here is what I can do.");
   });
+
+  it("reports retrying after failure when query execution fails and enters the fix pass", async () => {
+    const progress = _makeProgress();
+    const sqlFailure = {
+      ok: false as const,
+      error: "Binder Error: bad column",
+    };
+    const executeSql = vi
+      .fn<NonNullable<RunOfflineChatTurnArgs["executeSql"]>>()
+      .mockResolvedValueOnce(sqlFailure)
+      .mockResolvedValueOnce(sqlFailure)
+      .mockResolvedValue({ ok: true });
+
+    await runOfflineChatTurn(_makeTurn({ progress, executeSql }));
+
+    expect(vi.mocked(progress.report).mock.calls.flat()).toEqual([
+      "reading-datasets",
+      "working-on-case-type",
+      "deciding",
+      "getting-results",
+      "retrying-after-failure",
+    ]);
+  });
+
+  it("reports working on the reply during a plain non-data turn", async () => {
+    completeMock.mockReset().mockResolvedValue("Here is what I can do.");
+    const progress = _makeProgress();
+
+    await runOfflineChatTurn(
+      _makeTurn({
+        pageContext: ChatPageContext.createOtherViewContext(),
+        progress,
+      }),
+    );
+
+    expect(vi.mocked(progress.report).mock.calls.flat()).toEqual([
+      "reading-datasets",
+      "working-on-case-type",
+    ]);
+  });
 });

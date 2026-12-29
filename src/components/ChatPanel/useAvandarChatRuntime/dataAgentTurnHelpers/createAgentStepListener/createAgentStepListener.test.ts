@@ -67,4 +67,23 @@ describe("createAgentStepListener", () => {
       _getReportedSteps([_toolEnd("failed"), TURN_START, TURN_START]),
     ).toEqual(["retrying-after-failure", "deciding"]);
   });
+
+  it.each(["failed", "empty"] as const)(
+    "resets to deciding when a later query in the same turn returns rows after %s",
+    (priorOutcome) => {
+      expect(
+        _getReportedSteps([
+          _toolEnd(priorOutcome),
+          _toolEnd("rows"),
+          TURN_START,
+        ]),
+      ).toEqual(["deciding"]);
+    },
+  );
+
+  it("keeps retrying after failure when a tool without an outcome follows", () => {
+    expect(
+      _getReportedSteps([_toolEnd("failed"), _toolEnd(), TURN_START]),
+    ).toEqual(["retrying-after-failure"]);
+  });
 });
