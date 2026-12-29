@@ -1,28 +1,16 @@
-import { makeIdLookupRecord, promiseMap } from "@avandar/utils";
 import { unionColumnSets } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
-import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { createRegistryForFetch } from "@/clients/qetl/QueryMediator/relationLoading/createRegistryForFetch";
-import { UNREAD_PROJECTION_KEY } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { makeVirtualRelationDefinition } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
-import {
-  probeStorageRelationCache,
-  writeStoredRelationBytes,
-} from "@/clients/qetl/QueryMediator/relationLoading/storageRelationCacheOps";
+import { loadRelationBytes } from "@/clients/qetl/QueryMediator/relationLoading/loadRelationBytes";
+import { probeStorageRelationCache } from "@/clients/qetl/QueryMediator/relationLoading/storageRelationCacheOps";
 import { getWrapperForRef } from "@/clients/qetl/RelationRegistry/RelationRegistry";
 import { Logger } from "@/utils/Logger";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type {
-  LogicalDefinition,
-  PrincipalKey,
-} from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
-import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
+import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   AcquiredRelationBytes,
-  ColumnReplacement,
-  LoadedColumnReplacements,
   NeededColumnsByDatasetId,
   QetlRunQuery,
   RelationFetchedListener,
@@ -51,39 +39,8 @@ type FetchRelationBytesOptions = {
   onRelationFetched?: RelationFetchedListener;
 };
 
-/** Input to {@link RelationLoading.loadRelationBytes}. */
-type LoadRelationBytesOptions = {
-  /**
-   * The catalog's replacements and projection keys for the query's datasets,
-   * or undefined for a `stored` session, whose relations load as their
-   * Parquet holds them.
-   */
-  columnReplacements: LoadedColumnReplacements | undefined;
-  relations: readonly AcquiredRelationBytes[];
-  relationsToStore: readonly AcquiredRelationBytes[];
-  datasetDuckDbLease: DatasetDuckDbLease;
-  relationCache: RelationCachePort;
-  principalKey: PrincipalKey;
-};
-
 /** Named so wrapper diagnostics are attributable to relation acquisition. */
 const _relationLogger: ILogger = Logger.appendName("QetlRelations");
-
-/** Excludes replacements for columns absent from the loaded Parquet. */
-function _isReplacementInLoadedRelation({
-  loadedColumns,
-  replacement,
-}: {
-  loadedColumns: readonly string[] | "all";
-  replacement: Readonly<ColumnReplacement>;
-}): boolean {
-  return (
-    loadedColumns === "all" ||
-    loadedColumns.includes(replacement.originalName) ||
-    (replacement.alias !== undefined &&
-      loadedColumns.includes(replacement.alias))
-  );
-}
 
 async function _projectAcquiredBlob(
   options: Readonly<{
@@ -180,71 +137,12 @@ async function _fetchRelationBytes(
   );
 }
 
-/**
- * The projection key to record with a loaded view: none for a `stored`
- * session, the catalog's key when read, or `UNREAD_PROJECTION_KEY` otherwise.
- */
-function _getRecordedProjectionKey({
-  columnReplacements,
-  datasetId,
-}: {
-  columnReplacements: LoadedColumnReplacements | undefined;
-  datasetId: Dataset.Id;
-}): string | undefined {
-  if (columnReplacements === undefined) {
-    return undefined;
-  }
-  return (
-    columnReplacements.projectionKeyByDatasetId[datasetId] ??
-    UNREAD_PROJECTION_KEY
-  );
-}
-
-/**
- * Writes newly acquired relations to the storage tier and loads every relation
- * into the queryable tier, each with its own replacements narrowed to the
- * columns it holds.
- */
-async function _loadRelationBytes(
-  options: Readonly<LoadRelationBytesOptions>,
-): Promise<void> {
-  await writeStoredRelationBytes({ ...options, logger: _relationLogger });
-  await promiseMap(options.relations, async (relation) => {
-    const replacements =
-      options.columnReplacements?.replacementsByDatasetId[relation.datasetId] ??
-      [];
-    await DuckDbClient.loadParquet({
-      tableName: relation.datasetId,
-      blob: relation.parquetBlob,
-      datasetDuckDbLease: options.datasetDuckDbLease,
-      columnReplacements: makeIdLookupRecord(
-        replacements.filter((replacement) => {
-          return _isReplacementInLoadedRelation({
-            loadedColumns: relation.columns,
-            replacement,
-          });
-        }),
-        { key: "originalName" },
-      ),
-    });
-    QueryableRelationColumns.remember({
-      datasetId: relation.datasetId,
-      columns: relation.columns,
-      staleAt: relation.staleAt,
-      projectionKey: _getRecordedProjectionKey({
-        columnReplacements: options.columnReplacements,
-        datasetId: relation.datasetId,
-      }),
-    });
-  });
-}
-
 /** Probes the storage cache, fetches misses, then loads bytes for a query. */
 export const RelationLoading = {
   /** Probe storage relation cache exposed by `RelationLoading`. */
   probeStorageRelationCache,
   /** Fetches relation bytes. */
   fetchRelationBytes: _fetchRelationBytes,
-  /** Loads relation bytes. */
-  loadRelationBytes: _loadRelationBytes,
+  /** Loads relation bytes into DuckDB with verified physical coverage. */
+  loadRelationBytes,
 };

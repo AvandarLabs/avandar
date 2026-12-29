@@ -6,6 +6,7 @@ import {
 } from "@/clients/DuckDbClient/duckDbSqlText";
 import { replaceLocationLookup } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { LocationJoinSql } from "@/clients/DuckDbClient/LocationJoinSql/LocationJoinSql";
+import { readStoredHeaders } from "@/clients/DuckDbClient/readStoredHeaders/readStoredHeaders";
 import type {
   DuckDbLoadParquetOptions,
   DuckDbLocationJoin,
@@ -23,6 +24,11 @@ export type CreateJoinedParquetViewsOptions = LocationLookupLoadContext & {
   locationJoin: DuckDbLocationJoin;
   onViewCreated: () => void;
   projectionClauses: ProjectionClauses;
+  /**
+   * Pre-read physical Parquet headers; queried via `readStoredHeaders` when
+   * omitted.
+   */
+  storedColumnNames?: readonly string[];
 };
 
 type CreateJoinedViewOptions = LocationLookupLoadContext & {
@@ -37,22 +43,6 @@ type BuildJoinedViewPairOptions = LocationLookupLoadContext & {
   projectionClauses: ProjectionClauses;
   reservedNames: readonly string[];
 };
-
-async function _readStoredColumnNames(
-  context: Readonly<LocationLookupLoadContext>,
-): Promise<string[]> {
-  const { data } = await context.client.runRawQuery<{ column_name: string }>(
-    `DESCRIBE SELECT * FROM read_parquet(${quoteSqlLiteral(context.tableName)})`,
-    {
-      conn: context.conn,
-      datasetDuckDbLease: context.datasetDuckDbLease,
-      [TRUSTED_INTERNAL_SQL]: true,
-    },
-  );
-  return data.map((row) => {
-    return row.column_name;
-  });
-}
 
 function _buildReservedColumnNames(
   options: Readonly<{
@@ -153,7 +143,8 @@ export async function createJoinedParquetViews(
     datasetDuckDbLease: options.datasetDuckDbLease,
     tableName: options.tableName,
   };
-  const storedColumnNames = await _readStoredColumnNames(context);
+  const storedColumnNames =
+    options.storedColumnNames ?? (await readStoredHeaders(context));
   await replaceLocationLookup({
     ...context,
     locationJoin: options.locationJoin,

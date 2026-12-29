@@ -74,8 +74,42 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: _cachedClient(datasetGetAllMock) };
 });
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return { DatasetColumnClient: _cachedClient(datasetColumnGetAllMock) };
+  return {
+    DatasetColumnClient: {
+      QueryKeys: {
+        getAll: () => {
+          return ["DatasetColumnClient", "getAll"];
+        },
+      },
+      withCache: () => {
+        return {
+          withEnsureQueryData: () => {
+            return { getAll: datasetColumnGetAllMock };
+          },
+          withFetchQuery: () => {
+            return { getAll: datasetColumnGetAllMock };
+          },
+        };
+      },
+    },
+  };
 });
+vi.mock(
+  "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient",
+  async () => {
+    return (
+      await import("@/clients/qetl/QueryMediator/__tests__/noLocationSettingsClient")
+    ).NO_LOCATION_SETTINGS_CLIENT_MODULE;
+  },
+);
+vi.mock(
+  "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient",
+  async () => {
+    return (
+      await import("@/clients/qetl/QueryMediator/__tests__/noLocationSettingsClient")
+    ).NO_FOUND_LOCATIONS_CLIENT_MODULE;
+  },
+);
 vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
   return { CsvFileDatasetClient: _cachedClient(sourceDatasetGetAllMock) };
 });

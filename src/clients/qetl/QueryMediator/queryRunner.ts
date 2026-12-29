@@ -54,7 +54,10 @@ function _captureDependencyTickets(
   }>,
 ): Readonly<Record<string, LocationReadScopeTicket>> | undefined {
   const auth = options.runnerOptions.workspaceAuthorization;
-  if (auth === undefined) {
+  if (
+    auth === undefined ||
+    options.runnerOptions.datasetColumnSource === "stored"
+  ) {
     return undefined;
   }
   _assertWorkspaceAuthorizationCurrent(options.runnerOptions);

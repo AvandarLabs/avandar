@@ -94,6 +94,13 @@ export type DuckDbColumnSchema = {
   null: "YES" | "NO";
 };
 
+/**
+ * Safe outcome reported by `loadParquet` when a location join was requested:
+ * `"joined"` when every required stored input existed and joined views were
+ * created, or `"missing-inputs"` when physical drift skipped the join.
+ */
+export type DuckDbLocationLoadStatus = "joined" | "missing-inputs";
+
 /** Result returned by duck db load parquet. */
 export type DuckDbLoadParquetResult = {
   /** Unique identifier for this load operation */
@@ -104,6 +111,8 @@ export type DuckDbLoadParquetResult = {
   numRows: number;
   /** The inferred schema of the CSV file */
   columns: DuckDbColumnSchema[];
+  /** Present when a location join was requested; omitted on plain loads. */
+  locationLoadStatus?: DuckDbLocationLoadStatus;
 };
 
 /**

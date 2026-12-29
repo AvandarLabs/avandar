@@ -18,8 +18,12 @@ import {
   LOCATED_DATASET_ID,
   LOCATED_PRINCIPAL_KEY,
   LOCATED_STREET_COLUMN_ID,
+  LOCATED_USER_ID,
+  LOCATED_WORKSPACE_ID,
   makeLocatedColumnForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
+import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import {
   getColumnReplacementsFromColumns,
@@ -245,6 +249,14 @@ let relationCache: InMemoryRelationCache;
 function _createWorkspaceMediator() {
   return QueryMediatorFactory.create("QueryMediator", {
     state: {
+      workspaceAuthorization: {
+        userId: LOCATED_USER_ID,
+        workspaceId: LOCATED_WORKSPACE_ID,
+        sessionGeneration: LocationReadScope.getSessionGeneration(),
+        workspaceEpoch: LocationReadScope.getWorkspaceEpoch(
+          LOCATED_WORKSPACE_ID,
+        ),
+      },
       getQueryDependencies: async () => {
         return [LOCATED_DATASET_ID];
       },
@@ -298,6 +310,9 @@ beforeEach(async () => {
   vi.clearAllMocks();
   AvaQueryClient.clear();
   QueryableRelationColumns.clear();
+  LocationReadScope.resetForTest();
+  CatalogReads.resetForTest();
+  LocationReadScope.onAuthChange("SIGNED_IN", LOCATED_USER_ID);
   relationCache = createInMemoryRelationCache();
   await relationCache.write({
     identity: {
@@ -333,6 +348,8 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  LocationReadScope.resetForTest();
+  CatalogReads.resetForTest();
 });
 
 describe("QueryMediator unconfigured dataset loads", () => {
