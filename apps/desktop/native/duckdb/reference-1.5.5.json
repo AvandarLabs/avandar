@@ -1,0 +1,57 @@
+{
+  "duckdbVersion": "v1.5.5",
+  "generatedWith": "@duckdb/node-api 1.5.5",
+  "sqlSha256": "b72eb47eb46b2c1a00f1e5abae262864839061955f113661f2d7b02f3c055988",
+  "tolerances": {
+    "x": 0.000001,
+    "y": 0.000001,
+    "projectedCrsX": 0.001,
+    "projectedCrsY": 0.001,
+    "bufferArea": 0.000001
+  },
+  "jsonRows": [
+    {
+      "id": 1,
+      "category": "alpha",
+      "weight": 10,
+      "flag": true
+    },
+    {
+      "id": 2,
+      "category": "beta",
+      "weight": 20,
+      "flag": false
+    },
+    {
+      "id": 3,
+      "category": "gamma",
+      "weight": 30,
+      "flag": true
+    }
+  ],
+  "monthCounts": [
+    1,
+    2
+  ],
+  "monthBreakdown": [
+    {
+      "month": "2026-01",
+      "count": 1
+    },
+    {
+      "month": "2026-02",
+      "count": 2
+    }
+  ],
+  "x": 111319.49079327357,
+  "y": 0,
+  "projectedCrsPoint": {
+    "x": 988212.237182985,
+    "y": 211939.27856831535
+  },
+  "intersects": true,
+  "disjointIntersects": false,
+  "bufferArea": 3.121445152258052,
+  "projVersion": "9.1.1",
+  "projCompiledVersion": "Rel. 9.1.1, December 1st, 2022"
+}
