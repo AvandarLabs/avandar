@@ -115,3 +115,16 @@ test("a move without any time is over right after its cue", () => {
   });
   assert.deepEqual([before, after], [0, 1]);
 });
+
+test("frames that are drawn again do not read their curve again", () => {
+  let numReads = 0;
+  const easing = (progress: number): number => {
+    numReads += 1;
+    return progress;
+  };
+  _getProgress(easing);
+  const numReadsAtFirst = numReads;
+  assert.ok(numReadsAtFirst > 0);
+  _getProgress(easing);
+  assert.equal(numReads, numReadsAtFirst);
+});

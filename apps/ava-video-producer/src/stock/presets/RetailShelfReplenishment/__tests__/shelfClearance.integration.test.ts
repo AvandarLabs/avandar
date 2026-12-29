@@ -146,7 +146,9 @@ function _assertArmsClear({
       const at = `f${frame}: ${role}'s arm at ${x},${y}`;
       const ink = { left: x - 2, right: x + 2, top: y - 2, bottom: y + 2 };
       [...texts, ...boards].forEach((box) => {
-        assert.ok(getGap(ink, box) >= 0, `${at} on ${JSON.stringify(box)}`);
+        if (!(getGap(ink, box) >= 0)) {
+          assert.fail(`${at} on ${JSON.stringify(box)}`);
+        }
       });
       const distance = Math.hypot(x - face.x, y - face.y);
       assert.ok(distance >= (7 * size) / 48, `${at} on their face`);

@@ -2,6 +2,7 @@ import { CuratedFontInstances } from "../../../videoTheme/videoFontRegistry/Cura
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { ClassicTextMetrics } from "../../compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { getIssuesFromTextStyle } from "../../getIssuesFromTextStyle";
+import { setBoundedCacheEntry } from "../../setBoundedCacheEntry/setBoundedCacheEntry";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { Result, TextIssue, TextStyle } from "../../textMetrics.types";
 import type { ThemeTextStyle } from "../theme.types";
@@ -62,13 +63,15 @@ function _getFigureIssues(style: Readonly<TextStyle>): TextIssue[] {
       ];
 }
 
-function _getGenericStyle({
-  role,
-  dimensions,
-}: Readonly<{
+type GenericStyleOptions = Readonly<{
   role: Readonly<ResolvedTypeStyle>;
   dimensions: Pick<TextStyle, "fontSize" | "lineHeight" | "tracking">;
-}>): Result<TextStyle> {
+}>;
+
+function _makeGenericStyle({
+  role,
+  dimensions,
+}: GenericStyleOptions): Result<TextStyle> {
   const instance = CuratedFontInstances.all.find((candidate) => {
     return (
       candidate.fontId === role.fontId &&
@@ -105,6 +108,39 @@ function _getGenericStyle({
   };
   const issues = [...getIssuesFromTextStyle(style), ..._getFigureIssues(style)];
   return issues.length ? { ok: false, issues } : { ok: true, value: style };
+}
+
+/** Most measured styles kept. */
+const MAX_STYLES = 1024;
+/** Measured styles by the parts of a role that decide their geometry. */
+const GENERIC_STYLES = new Map<string, Result<TextStyle>>();
+
+/** The one shared style object of equal roles, for caches keyed by style. */
+function _getGenericStyle(options: GenericStyleOptions): Result<TextStyle> {
+  const { role, dimensions } = options;
+  const key = JSON.stringify([
+    role.fontId,
+    role.fontWeight,
+    role.fontStyle,
+    role.fontVariantNumeric,
+    role.textTransform,
+    dimensions,
+  ]);
+  const known = GENERIC_STYLES.get(key);
+  if (known) {
+    return known;
+  }
+  const style = _makeGenericStyle(options);
+  if (style.ok) {
+    Object.freeze(style.value);
+  }
+  setBoundedCacheEntry({
+    cache: GENERIC_STYLES,
+    key,
+    value: Object.freeze(style),
+    maxEntries: MAX_STYLES,
+  });
+  return style;
 }
 
 /**

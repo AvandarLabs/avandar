@@ -62,11 +62,21 @@ function _createModelPolicy(): DataAgentModelPolicy {
   };
 }
 
-/** Streams each model request through the `chat` edge function's proxy. */
-function _createProxyStreamFn(options: {
-  workspaceId: Workspace.Id;
-  promptId: DataAgentPromptId;
-}): StreamFn {
+/**
+ * Streams each model request through the `chat` edge function's proxy. The
+ * request names the conversation's datasets, so the proxy's prompt gives
+ * each one the alias this conversation's host rewrites.
+ */
+function _createProxyStreamFn(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    promptId: DataAgentPromptId;
+    datasets: readonly DataAgentDataset[];
+  }>,
+): StreamFn {
+  const conversationDatasetIds = options.datasets.map((dataset) => {
+    return dataset.id;
+  });
   return async (model, context, streamOptions) => {
     const { data } = await runUntilAborted({
       signal: streamOptions?.signal,
@@ -74,7 +84,9 @@ function _createProxyStreamFn(options: {
         return AvaSupabase.db().auth.getSession();
       },
     });
-    return streamProxy(model, context, {
+    // Pi's proxy client forwards only the model, context, and known options.
+    const proxyContext = { ...context, conversationDatasetIds };
+    return streamProxy(model, proxyContext, {
       ...streamOptions,
       authToken: data.session?.access_token ?? "",
       proxyUrl: `${AvaSupabase.getEdgeFunctionsURL()}/chat/${options.workspaceId}/agent/${options.promptId}`,
@@ -153,6 +165,7 @@ function _createConversation(options: {
         streamFn: _createProxyStreamFn({
           workspaceId: turnRef.current.workspaceId,
           promptId,
+          datasets,
         }),
         today: new Date().toISOString().slice(0, 10),
         promptId,

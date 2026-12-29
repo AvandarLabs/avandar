@@ -15,6 +15,7 @@ type LoadAgentStreamContextOptions = {
   promptId: DataAgentPromptId;
   clientMessages: readonly unknown[];
   today?: string;
+  conversationDatasetIds?: readonly string[];
 };
 
 /**
@@ -50,5 +51,6 @@ export async function loadAgentStreamContext(
     promptId: options.promptId,
     pluginTools,
     dashboardMaps,
+    conversationDatasetIds: options.conversationDatasetIds,
   });
 }

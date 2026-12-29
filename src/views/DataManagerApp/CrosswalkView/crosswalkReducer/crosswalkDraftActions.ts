@@ -113,9 +113,17 @@ function _mergeGroups({
   };
 }
 
-/** Marks the layout that covers the others best as the reference, if none. */
-function _ensureReference(draft: CrosswalkDraft.T): CrosswalkDraft.T {
-  if (CrosswalkDraft.getReferenceLayout(draft)) {
+/**
+ * Marks the layout that covers the others best as the reference, unless
+ * the crosswalk has one already, seen or hidden.
+ */
+export function ensureReference(draft: CrosswalkDraft.T): CrosswalkDraft.T {
+  if (
+    draft.layouts.length === 0 ||
+    draft.hiddenLayoutCount === undefined ||
+    CrosswalkDraft.getReferenceLayout(draft) ||
+    CrosswalkDraft.hasHiddenReference(draft)
+  ) {
     return draft;
   }
   const referenceKey = CrosswalkLayout.chooseReferenceLayout(
@@ -164,7 +172,7 @@ export function addDatasets(
     groups: CrosswalkLayout.groupDatasetsByLayout(addedDatasets),
     context,
   });
-  const withReference = _ensureReference({
+  const withReference = ensureReference({
     ...draft,
     layouts: mergedGroups.layouts,
   });
