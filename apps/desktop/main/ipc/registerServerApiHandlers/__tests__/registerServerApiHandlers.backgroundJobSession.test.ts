@@ -291,4 +291,66 @@ describe("registerServerApiHandlers background job session and boundaries", () =
       PRIVATE_SENTINEL,
     );
   });
+
+  it("never logs sentinels when hooks throw during session recover or 401 execute refresh", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+      (method) => {
+        return vi.spyOn(console, method).mockImplementation(() => {});
+      },
+    );
+    try {
+      let apiCalls = 0;
+      let online = false;
+      const harness = makeDesktopApiHarness({
+        keychainEntries: makeCachedKeychainEntries({
+          userId: USER_A_ID,
+          expiresAt: Date.now() + 3_600_000,
+        }),
+        onAuthenticated: () => {
+          throw new Error(`hook:${PRIVATE_SENTINEL}`);
+        },
+        authFetch: async () => {
+          return online
+            ? makeJsonResponse(
+                makeOkTokenResponse({
+                  userId: USER_A_ID,
+                  accessToken: `fresh-${apiCalls}`,
+                }).body,
+              )
+            : makeJsonResponse();
+        },
+        apiFetch: async () => {
+          apiCalls += 1;
+          return new Response(null, { status: apiCalls === 1 ? 401 : 204 });
+        },
+      });
+      await callIpc(AuthContracts.getSession, {});
+      online = true;
+      const owner = expectSessionOwner(harness.jobAuth.snapshot());
+      const recoverReply = await callIpc(BackgroundJobContracts.session, {
+        kind: "recover",
+        owner,
+      });
+      const execReply = await callIpc(BackgroundJobContracts.execute, {
+        owner,
+        op: { kind: "wake" },
+      });
+      expect(recoverReply).toMatchObject({ kind: "session", mode: "online" });
+      expect(execReply).toEqual({ kind: "accepted", status: 204, data: null });
+      const logs = spies
+        .flatMap((spy) => {
+          return spy.mock.calls.map((call) => {
+            return format(...call);
+          });
+        })
+        .join("\n");
+      expect(JSON.stringify([recoverReply, execReply]) + logs).not.toContain(
+        PRIVATE_SENTINEL,
+      );
+    } finally {
+      spies.forEach((spy) => {
+        spy.mockRestore();
+      });
+    }
+  });
 });

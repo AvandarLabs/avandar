@@ -122,6 +122,11 @@ export type DesktopApiHarnessOptions = {
   apiFetch?: typeof fetch;
   authFetch?: AuthFetch;
   keychainEntries?: Readonly<Record<string, string>>;
+  onAuthenticated?: (
+    accessToken: string,
+    userId: string,
+    isCurrent: () => boolean,
+  ) => Promise<void> | void;
   onOfflineSessionRestored?: (userId: string) => Promise<void> | void;
   onSignedOut?: () => Promise<void> | void;
   now?: () => number;
@@ -274,6 +279,7 @@ export function makeDesktopApiHarness(
     keychain,
     authState,
     hooks: {
+      onAuthenticated: options.onAuthenticated,
       onOfflineSessionRestored: options.onOfflineSessionRestored,
       onSignedOut: options.onSignedOut,
     },

@@ -192,8 +192,8 @@ const jobAuth = registerAuthHandlers({
           shouldCommit: isCurrent,
           logger: { log: console.log, error: console.error },
         });
-      } catch (err) {
-        console.error("[snapshot-bootstrap] post-signin failed:", err);
+      } catch {
+        console.error("[snapshot-bootstrap] post-signin failed");
       }
     },
     onOfflineSessionRestored: (userId) => {

@@ -3,6 +3,7 @@
  * offline restore recovery, rejection suspension, and expiry threshold checks.
  */
 
+import { format } from "node:util";
 import { describe, expect, it, vi } from "vitest";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts";
 import {
@@ -10,6 +11,7 @@ import {
   makeAuthHarness,
   makeCachedKeychainEntries,
   makeDeferredGate,
+  makeInMemoryKeychain,
   makeJsonResponse,
   makeOkTokenResponse,
   signInTestUser,
@@ -17,6 +19,7 @@ import {
 } from "./registerAuthHandlers.fixtures";
 
 const FUTURE_OFFSET_MS = 60 * 60_000;
+const PRIVATE_SENTINEL = "private-auth-hook-diagnostic-sentinel";
 
 describe("registerAuthHandlers job session publication and recovery", () => {
   it("keeps offline-cached mode across repeated getSession lookups", async () => {
@@ -260,6 +263,98 @@ describe("registerAuthHandlers job session publication and recovery", () => {
       expect(store.get(STORED_REFRESH_KEYCHAIN_KEY)).toBe("refresh-user-1");
     } finally {
       errorSpy.mockRestore();
+    }
+  });
+
+  it("emits fixed safe diagnostics without leaking sentinels from auth hooks", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+      (method) => {
+        return vi.spyOn(console, method).mockImplementation(() => {});
+      },
+    );
+    try {
+      const expiresAt = Date.now() + FUTURE_OFFSET_MS;
+      const okRefresh = async () => {
+        return makeJsonResponse(
+          makeOkTokenResponse({
+            userId: "user-1",
+            accessToken: "fresh-tok",
+          }).body,
+        );
+      };
+
+      // 1) onAuthenticated throws during jobAuth.refresh.
+      let allowRefresh1 = false;
+      const h1 = makeAuthHarness({
+        keychainEntries: makeCachedKeychainEntries({
+          userId: "user-1",
+          expiresAt,
+        }),
+        onAuthenticated: () => {
+          throw new Error(`auth:${PRIVATE_SENTINEL}`);
+        },
+        fetchFn: async () => {
+          return allowRefresh1 ? okRefresh() : makeJsonResponse();
+        },
+      });
+      await h1.invoke(AuthContracts.getSession, {});
+      allowRefresh1 = true;
+      const owner1 = expectSessionOwner(h1.jobAuth.snapshot());
+      expect(await h1.jobAuth.refresh(owner1)).toBe(true);
+
+      // 2) Keychain persist fails + rollback onSignedOut throws during refresh.
+      let allowRefresh2 = false;
+      const kc2 = makeInMemoryKeychain({
+        initialEntries: makeCachedKeychainEntries({
+          userId: "user-1",
+          expiresAt,
+        }),
+        onSet: () => {
+          throw new Error(`keychain:${PRIVATE_SENTINEL}`);
+        },
+      });
+      const h2 = makeAuthHarness({
+        keychain: kc2.keychain,
+        store: kc2.store,
+        onSignedOut: () => {
+          throw new Error(`rollback:${PRIVATE_SENTINEL}`);
+        },
+        fetchFn: async () => {
+          return allowRefresh2 ? okRefresh() : makeJsonResponse();
+        },
+      });
+      await h2.invoke(AuthContracts.getSession, {});
+      allowRefresh2 = true;
+      const owner2 = expectSessionOwner(h2.jobAuth.snapshot());
+      expect(await h2.jobAuth.refresh(owner2)).toBe(false);
+
+      // 3) onOfflineSessionRestored throws during offline getSession restore.
+      const h3 = makeAuthHarness({
+        keychainEntries: makeCachedKeychainEntries({
+          userId: "user-1",
+          expiresAt,
+        }),
+        tokenResponse: { ok: false },
+        onOfflineSessionRestored: () => {
+          throw new Error(`offline:${PRIVATE_SENTINEL}`);
+        },
+      });
+      expect(await h3.invoke(AuthContracts.getSession, {})).toEqual({
+        session: null,
+      });
+
+      const logs = spies
+        .flatMap((spy) => {
+          return spy.mock.calls.map((call) => {
+            return format(...call);
+          });
+        })
+        .join("\n");
+      expect(logs).not.toContain(PRIVATE_SENTINEL);
+    } finally {
+      spies.forEach((spy) => {
+        spy.mockRestore();
+      });
     }
   });
 });

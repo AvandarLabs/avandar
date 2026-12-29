@@ -95,8 +95,8 @@ async function _notifyAuthenticated(
   // and the caller logs its own diagnostics.
   try {
     await hooks.onAuthenticated(data.access_token, data.user.id, isCurrent);
-  } catch (error) {
-    console.error("[auth] onAuthenticated hook failed:", error);
+  } catch {
+    console.error("[auth] onAuthenticated hook failed");
   }
 }
 
@@ -116,8 +116,8 @@ async function _persistSessionTokensOrRollback(
     if (isCurrent()) {
       try {
         await hooks.onSignedOut?.();
-      } catch (cleanupError) {
-        console.error("[auth] rollback onSignedOut failed:", cleanupError);
+      } catch {
+        console.error("[auth] rollback onSignedOut failed");
       }
     }
     throw error;
@@ -179,8 +179,8 @@ async function _restoreOfflineCachedSession(
   }
   try {
     await hooks.onOfflineSessionRestored?.(cached.userId);
-  } catch (error) {
-    console.error("[auth] onOfflineSessionRestored hook failed:", error);
+  } catch {
+    console.error("[auth] onOfflineSessionRestored hook failed");
     return { session: null };
   }
   if (!isCurrent()) {
