@@ -28,13 +28,21 @@ It replaces the phased rollout in the
 
 ## The one ordering rule
 
-**Nothing before U1 needs a certificate, a developer account, a person testing
-a build, or a production change.** Agents build and check every T and S
-milestone alone. Everything that needs a person is in U1 to U3, at the very
-end, so it is done once.
+**Nothing waits for a person until every piece of local work is done.** Waves 1
+to 12 are built and checked on a Mac, with local builds and a local Supabase. They
+need no push, GitHub run, certificate, account, person testing a build or
+production change.
 
-There is one small exception: T33 asks the owner before it pushes to run the
-checks on GitHub. Every [decision](#decisions) so far is answered.
+The owner is first needed for the
+[Data Pages follow-up roadmap](#working-beside-data-pages), which needs their
+approval. GitHub comes after it: T33 asks once to push. Certificates, production
+and launch are last, in U1 to U3. Every [decision](#decisions) so far is
+answered.
+
+**No milestone stops to ask.** When a check needs something the build machine does
+not have, such as macOS 26 or a system permission that was never granted, or a
+choice that only the owner can make, the agent adds a line to
+[Checks that wait](#checks-that-wait) and carries on.
 
 | Prefix | Meaning |
 | --- | --- |
@@ -112,11 +120,11 @@ same time. S titles link to their details in the offline design.
 | 8 | S20 | [Publishing and server jobs](../specs/2026-12-26-offline-first-architecture-design.md#s20-publishing-and-server-jobs) | - | S16, S17 | Pending |
 | 9 | S21 | [No exceptions are left](../specs/2026-12-26-offline-first-architecture-design.md#s21-no-exceptions-are-left) | - | S10, S15, S16, S18, S19, S20 | Pending |
 | 10 | S23 | [A full day offline, at full size](../specs/2026-12-26-offline-first-architecture-design.md#s23-a-full-day-offline-at-full-size) | - | S11, S13, S21, S22, **T15, T25** | Pending |
-| 11 | T33 | Windows and Intel proven: CI is turned on | `AVA-289` (part) | T16, T24, T27, T29, T36, S23 | Pending |
-| 12 | T31 | Every feature checked in the real app | `AVA-289` | T33 | Pending |
-| 13 | T32 | Full release rehearsal and handover | `AVA-288` (part) | T31 | Pending |
-| After T32 | - | **Follow-up roadmap: Data Pages on the desktop** (D7). Not written yet | - | T32 | Not planned |
-| Last | **U1** | **Needs the owner: accounts, certificates and secrets** | `AVA-288` | The follow-up roadmap. Decision D12 | Pending |
+| 11 | T31 | Every feature checked in the real app, on a Mac | `AVA-289` (part) | T16, T24, T27, T29, T36, S23 | Pending |
+| 12 | T32 | The release, rehearsed on a Mac, and the handover guide | `AVA-288` (part) | T31 | Pending |
+| After T32 | - | **Follow-up roadmap: Data Pages on the desktop** (D7). Not written yet | - | T32. The owner approves its plan | Not planned |
+| 13 | T33 | Windows, Intel and the full release proven on GitHub | `AVA-289` | The follow-up roadmap. The owner's approval to push | Pending |
+| Last | **U1** | **Needs the owner: accounts, certificates and secrets** | `AVA-288` | T33. Decision D12 | Pending |
 | Last | **U2** | **Needs the owner: merge, production settings and tests on clean computers** | `AVA-288`, `AVA-289`, `AVA-791`, `AVA-659` | U1 | Pending |
 | Last | **U3** | **Needs the owner: launch** | `AVA-288` | U2 | Pending |
 
@@ -142,17 +150,17 @@ Wave 7                                                 S16 (T11)     <- joins th
 Wave 8      T27 (S11, S16)                             S20
 Wave 9                                                 S21
 Wave 10                                                S23 (T15, T25) <- everything together
-------------------- pushes for CI, after the owner says yes ----------------
-Wave 11     T33     Windows, real Intel, macOS 15
-Wave 12     T31
-Wave 13     T32
-------------------- agents stop here for this roadmap ----------------------
+Wave 11     T31     every feature, on a Mac
+Wave 12     T32     release rehearsal and guides, on a Mac
+------------------- the owner is first needed here -------------------------
 Follow-up   Data Pages on the desktop, then repeat the affected checks of T31 and T32
+------------------- the first push, after the owner says yes ---------------
+Wave 13     T33     Windows, real Intel, macOS 15, release rehearsal
 Final       U1 -> U2 -> U3     the owner
 ```
 
 The longest chain is T02, T06 or T35, T08, T09, T10, T11, S16, S20, S21, S23,
-T33, T31, T32. When not everything in a wave can run at once, take that chain
+T31, T32, T33. When not everything in a wave can run at once, take that chain
 first. In waves 1 to 5 the next most important are S01 to S06 and S12, which S16
 also waits for.
 
@@ -232,7 +240,7 @@ These IDs are not used again.
   owner approves it in U2.
 - **A push happens only when the owner asks.** The owner had the branch pushed on
   2026-12-26 so that another computer can pull it. T33 asks once for all the
-  pushes that T33, T31 and T32 need.
+  pushes it needs.
 - `develop` is merged into `feat/tauri` before each wave, and before any milestone
   that changes the database or a shared screen. After each merge, run all local
   checks and fix what broke before new work starts.
@@ -245,10 +253,14 @@ These IDs are not used again.
 
 | Target | Until T33 | From T33 |
 | --- | --- | --- |
-| Apple Silicon Mac | Built and run on the development Mac, macOS 26, in every milestone | Also on GitHub |
+| Apple Silicon Mac | Built and run on the development Mac in every milestone | Also on GitHub |
 | Intel Mac | Through Rosetta on the same Mac, in T01, T34, T05, T07 and T29, and once before T33. Other milestones do not change native libraries | On a real Intel Mac at GitHub |
-| macOS 15, the oldest supported version | Not run. The app only declares it | At GitHub |
+| macOS 15, the oldest supported version | Run in every milestone if the development Mac has it. Otherwise the app only declares it | At GitHub |
 | Windows 11 x64 | Compile-only check from T01. **Never run** | At GitHub |
+
+The build machine can be a Mac on macOS 15 or 26. On macOS 15 every milestone
+also checks the oldest supported version, and checks that need macOS 26, such as
+running the real offline AI model, go to [Checks that wait](#checks-that-wait).
 
 **Until T33, a criterion that names all targets or both systems is checked on the
 development Mac and again on every target in T33.** No earlier milestone relies on
@@ -262,6 +274,15 @@ a GitHub run.
 | An agent trying the real app | Short scripts through the same driver |
 | The web layer, in a browser | Playwright, headless |
 | Native menus, system dialogs, and anything that cannot be driven the same way each time | The computer-use skill |
+
+### Checks that wait
+
+Each line names the milestone, the check, why it could not run and where it runs
+later: T33 if GitHub can do it, otherwise U2. A milestone with a line here counts
+as done for the work that depends on it.
+
+| Milestone | Check | Why it waits | Runs in |
+| --- | --- | --- | --- |
 
 ### Checks every milestone passes
 
@@ -282,9 +303,10 @@ time on `develop` and is not part of this roadmap (D7). This roadmap keeps today
 dashboards. Each merge from `develop` can bring page changes and new tables. The
 offline core lists new tables by itself (S03), and the merge fixes what broke.
 
-A **follow-up roadmap**, written near the end of T32, replaces dashboards in the
-desktop app with Data Pages. It runs before U1. Then repeat the checks of T31 and
-T32 that touch dashboards, publishing, exports and offline work.
+A **follow-up roadmap**, written after T32, replaces dashboards in the
+desktop app with Data Pages. The owner approves it, and it runs before T33, so
+that Windows is proven once, with the pages in place. Then repeat the checks of
+T31 and T32 that touch dashboards, publishing, exports and offline work.
 
 ### Facts that shape the plan
 
@@ -320,7 +342,7 @@ open.
 | D7 | How is this ordered against Data Pages? | **Data Pages is a separate follow-up roadmap, before the owner-only stages** | Wait for Data Pages. Pause Data Pages | - |
 | D8 | What is the oldest supported macOS? | **macOS 15,** the oldest version GitHub can test | macOS 14. macOS 13 | T02 |
 | D9 | How do agents test the packaged app? | **WebdriverIO with Tauri's embedded driver, locally until T33.** Playwright for the web layer, computer use for the rest | Only check that it starts. A driver of our own | T01 |
-| **D10** | How do map calculations ship on the Mac? | **Build the map extension into DuckDB.** If neither a static build nor our own signed library works, ask the owner before using the backup: turn off library validation for the confined query helper only, and download DuckDB's own signed map file at first sign-in and with updates | A library signed by our team. The browser engine. Re-signing DuckDB's file, no longer recommended. A server, rejected. [Compared here](../specs/2026-08-11-tauri-desktop-migration-design.md#map-calculations-on-the-mac-d10) | T34 |
+| **D10** | How do map calculations ship on the Mac? | **Build the map extension into DuckDB.** If neither a static build nor our own signed library works, the backup is to turn off library validation for the confined query helper only, and download DuckDB's own signed map file at first sign-in and with updates. It needs the owner's approval, asked in U1. Until then, work continues on local builds with that one protection off | A library signed by our team. The browser engine. Re-signing DuckDB's file, no longer recommended. A server, rejected. [Compared here](../specs/2026-08-11-tauri-desktop-migration-design.md#map-calculations-on-the-mac-d10) | T34 |
 | D11 | Must every downloaded plugin run in the sandbox? | **Withdrawn, not an owner choice.** The approved [plugin design](../specs/2026-11-06-plugin-ecosystem-design.md#decisions) already says that plugins from the Avandar team run inside the app and all others run in the sandbox. Desktop does the same | - | - |
 | D12 | Where do people get the Windows app? | **The Microsoft Store as the main link, and the same signed app on our site** for organizations that block the Store | Only our site: simpler to run, but new downloads show a warning until Microsoft has seen enough of them. A Store-only MSIX package: Microsoft signs it, but Tauri does not make one | U1 |
 
@@ -462,7 +484,7 @@ version number (U3). Updates come from GitHub Releases.
 - **Readiness & verification:** The development Mac. No certificate. The check for a real Apple
   team waits for U1.
 - **Deferred to milestone spec:** The build recipe and where the finished library is kept. If it
-  cannot be linked in, try a library signed by our team, and then ask the owner about the backup.
+  cannot be linked in, try a library signed by our team, write down why, continue with library validation off for the query helper in local builds only, and leave the backup for the owner to approve in U1. A release build stays refused until then.
 
 ## T06: Stay Signed In and Reopen Offline
 
@@ -985,46 +1007,12 @@ version number (U3). Updates come from GitHub Releases.
   Windows installers are first built, signed and run in T33.
 - **Deferred to milestone spec:** The installer's options.
 
-## T33: Windows and Intel Proven: CI Is Turned On
-
-- **Outcome:** Every desktop check runs on GitHub and passes on an Apple Silicon Mac, a real Intel Mac and Windows
-  x64. This is the first time that the app runs on Windows, on a real Intel Mac and on macOS 15.
-- **Source issues:** `AVA-289` (the part that proves Windows).
-- **Dependencies:** T16, T24, T27, T29, T36, S23. With these, every earlier T and S milestone is done.
-- **In scope:**
-  - **Asking the owner before pushing to run the checks.** The repository is public, and pushing publishes the
-    work. The request asks for one approval that covers the pushes for T33, T31 and T32.
-  - The workflow for all targets, started by pushes to `feat/tauri`. It calls the same commands as the local
-    checks. No pull request is needed.
-  - The DuckDB build from T34 for Windows, and the confined helper there.
-  - Every automated test, the update test and the installer and signing tests on each target.
-  - A checklist of every earlier criterion that names all targets or both systems, rechecked on each one.
-  - Fixing what this finds. Windows needs the most care: confinement, the credential store, file names and locks,
-    the web view, links that open the app, the title bar, the sandboxed plugin frame, and the installer.
-- **Out of scope:** Real certificates and publishing. A pull request to `develop`. A problem too large for a fix
-  becomes its own milestone before T31.
-- **Acceptance criteria:**
-  - All checks pass on all three targets, on one commit, twice in a row.
-  - Every line of the checklist has a result for each target.
-  - On Windows: install, sign in through the browser, import a file, query it, draw a map, reopen offline, sync,
-    update and uninstall. The attacks on the helper from T05 and on the frame from T36 all fail.
-  - The same flow passes on macOS 15, on both kinds of Mac.
-  - The app installs, tests and packages on computers that never had Bun.
-  - A deliberate type error, Rust warning, or test driver in a release build each fails the run.
-  - A push that changes only documents skips the native jobs.
-  - The push publishes no package or release and changes nothing on staging or production.
-- **Readiness & verification:** The owner's approval to push. GitHub's Mac and Windows computers, which need no
-  secrets.
-- **Deferred to milestone spec:** Caching, time limits, which changes start the full run, whether a push also starts a
-  web preview, and how tests on GitHub reach a Supabase stack. The local one needs Docker, which GitHub's Mac and
-  Windows computers may not offer.
-
 ## T31: Every Feature Checked in the Real App
 
-- **Outcome:** A written, tested list shows that each Avandar feature works on the desktop on all targets, or says
-  plainly why it does not.
-- **Source issues:** `AVA-289` (Windows behaves as well as the Mac).
-- **Dependencies:** T33.
+- **Outcome:** A written, tested list shows that each Avandar feature works on the desktop, or says
+  plainly why it does not. It is proven on a Mac first. T33 repeats it on the other targets.
+- **Source issues:** `AVA-289` (part).
+- **Dependencies:** T16, T24, T27, T29, T36, S23. With these, every earlier T and S milestone is done.
 - **In scope:**
   - The feature list from the
     [product coverage table](../specs/2026-08-11-tauri-desktop-migration-design.md#product-coverage), turned into
@@ -1038,41 +1026,81 @@ version number (U3). Updates come from GitHub Releases.
   - Fixing what this finds. Anything larger becomes a new milestone before T32.
 - **Out of scope:** New features. Real outside providers.
 - **Acceptance criteria:**
-  - Each line in the list links to a passing test, or to a written reason approved in this roadmap.
+  - Each line in the list links to a passing test, or to a written reason. The owner reviews the reasons in U2.
   - A new route, table, function or export without a line fails a check.
   - No desktop text is missing a translation, and no serious accessibility problem remains.
   - Startup, first dashboard, a large query and memory use meet the written targets.
   - The long session ends with the server and the desktop in agreement.
-- **Readiness & verification:** All earlier test tools, a local Supabase, the development Mac, and the GitHub run from
-  T33 for the other targets.
+- **Readiness & verification:** All earlier test tools, a local Supabase and the development Mac, with both Mac
+  versions. No push.
 - **Deferred to milestone spec:** The targets and how the list is kept current.
 
-## T32: Full Release Rehearsal and Handover
+## T32: Release Rehearsal on a Mac and Handover
 
-- **Outcome:** One workflow turns a version tag into complete release files for all targets. It has been run from start
-  to finish with throwaway keys. The owner has one short, exact guide for the final stage.
+- **Outcome:** One set of commands turns a version number into complete Mac release files, with throwaway keys. The
+  release workflow is written around the same commands. The owner has one short, exact guide for the final stage.
 - **Source issues:** `AVA-288` (release process).
 - **Dependencies:** T31.
 - **In scope:**
-  - The release workflow, with every signing, notarization and Store step written and waiting for its secret. It
-    refuses to publish if one is missing.
-  - A complete rehearsal with throwaway signatures. Its files stay with the GitHub run and are never published as a
-    release. The repository is public, so anyone signed in to GitHub can download them for as long as GitHub keeps them.
+  - The release commands, and the release workflow that calls them, with every signing, notarization and Store step
+    written and waiting for its secret. Both refuse to publish if one is missing.
+  - A complete local rehearsal for both kinds of Mac with throwaway signatures. Nothing is published.
   - Version numbers, release notes and the update feed.
   - A rehearsal of an update that also changes the local database, using the test from S11.
   - Guides for a release, a bad release, a lost key and an expiring certificate.
   - The step-by-step guide for U1 to U3, with the exact production settings for browser sign-in, tested on local
     Supabase. A results sheet to fill in, and an install page with its text and pictures.
   - Moving the old Electrobun specs and the finished offline design to the archive.
-- **Out of scope:** Real secrets, public releases, and production settings. The Data Pages follow-up roadmap.
+- **Out of scope:** Any push or GitHub run (T33). Real secrets, public releases, and production settings. The Data
+  Pages follow-up roadmap.
 - **Acceptance criteria:**
-  - The rehearsal produces installers, update files, signatures and a valid feed for all targets.
-  - Removing any one secret stops the workflow before it publishes, with a message that names it.
+  - The rehearsal produces installers, update files, signatures and a valid feed for both kinds of Mac.
+  - Removing any one secret stops the release commands before they publish, with a message that names it.
   - An app updates from rehearsal version N to N+1 using exactly those files, with a changed local database and unsent
     work, and loses nothing.
   - A fresh agent follows the owner's guide with stand-in values and finds no missing step.
-- **Readiness & verification:** GitHub's computers, under the approval from T33.
+- **Readiness & verification:** The development Mac. No push.
 - **Deferred to milestone spec:** The workflow layout and the version scheme.
+
+## T33: Windows and Intel Proven: CI Is Turned On
+
+- **Outcome:** Every desktop check runs on GitHub and passes on an Apple Silicon Mac, a real Intel Mac and Windows
+  x64. This is the first time that the app runs on Windows and on a real Intel Mac.
+- **Source issues:** `AVA-289` (the part that proves Windows).
+- **Dependencies:** T32 and the Data Pages follow-up roadmap.
+- **In scope:**
+  - **Asking the owner before pushing to run the checks.** The repository is public, and pushing publishes the
+    work. The request asks for one approval that covers every push this milestone needs.
+  - The workflow for all targets, started by pushes to `feat/tauri`. It calls the same commands as the local
+    checks. No pull request is needed.
+  - The DuckDB build from T34 for Windows, and the confined helper there.
+  - Every automated test, the T31 feature list, the update test and the installer and signing tests on each target.
+  - The release rehearsal from T32 on all targets, through the release workflow. Its files stay with the GitHub run
+    and are never published as a release. The repository is public, so anyone signed in to GitHub can download them for
+    as long as GitHub keeps them.
+  - Every line in [Checks that wait](#checks-that-wait) that GitHub can run.
+  - A checklist of every earlier criterion that names all targets or both systems, rechecked on each one.
+  - Fixing what this finds. Windows needs the most care: confinement, the credential store, file names and locks,
+    the web view, links that open the app, the title bar, the sandboxed plugin frame, and the installer.
+- **Out of scope:** Real certificates and publishing. A pull request to `develop`. A problem too large for a fix
+  becomes its own milestone before U1.
+- **Acceptance criteria:**
+  - All checks pass on all three targets, on one commit, twice in a row.
+  - Every line of the checklist has a result for each target.
+  - On Windows: install, sign in through the browser, import a file, query it, draw a map, reopen offline, sync,
+    update and uninstall. The attacks on the helper from T05 and on the frame from T36 all fail.
+  - The same flow passes on macOS 15, on both kinds of Mac.
+  - The app installs, tests and packages on computers that never had Bun.
+  - A deliberate type error, Rust warning, or test driver in a release build each fails the run.
+  - The rehearsal produces installers, update files, signatures and a valid feed for all targets, and removing any
+    one secret stops the workflow before it publishes.
+  - A push that changes only documents skips the native jobs.
+  - The push publishes no package or release and changes nothing on staging or production.
+- **Readiness & verification:** The owner's approval to push. GitHub's Mac and Windows computers, which need no
+  secrets.
+- **Deferred to milestone spec:** Caching, time limits, which changes start the full run, whether a push also starts a
+  web preview, and how tests on GitHub reach a Supabase stack. The local one needs Docker, which GitHub's Mac and
+  Windows computers may not offer.
 
 ## Part 4: The Final Stage, Which Needs the Owner
 
@@ -1085,7 +1113,7 @@ the exact clicks and commands.
 - **Outcome:** Every account, certificate and key exists, is backed up, and is stored where only the release
   workflow can use it.
 - **Source issues:** `AVA-288`.
-- **Dependencies:** The Data Pages follow-up roadmap and its repeated checks. Decision D12.
+- **Dependencies:** T33. Decision D12.
 - **In scope:** This list, in this order, because the first three can take days.
 
 | # | What the owner gets or does | Notes |
@@ -1204,7 +1232,7 @@ license it, so no milestone depends on it.
 | Updates from GitHub Releases | U2 | T28 and T32 use the same files from a test place |
 | Sign-in with the real captcha | U2 | T14 uses Cloudflare's test keys, which accept any address |
 | Real Google and billing flows | U2 | T15 uses stand-ins |
-| Offline AI on Windows, and on a 16 GB laptop | U2 | T16 tests the real model on the development Mac |
+| Offline AI on Windows, and on a 16 GB laptop | U2 | T16 tests the real model on a macOS 26 Mac, or lists it in [Checks that wait](#checks-that-wait) |
 
 If Apple's check fails in U1, the likely cause is the map extension. Decision D10 has the backup.
 

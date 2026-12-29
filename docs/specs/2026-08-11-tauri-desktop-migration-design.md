@@ -303,7 +303,7 @@ A hardened Mac app only loads native libraries signed by Apple or by the app's o
 
 **How (a) is built.** The Rust crate can build in `json`, `icu` and `parquet`, but its build refuses extra extensions such as `spatial`. So build DuckDB once per system with its own [extension build](https://duckdb.org/docs/stable/dev/building/building_extensions), keep the result by version and digest, and link the crate to it. This is a separate, cached step. An ordinary app build does not repeat it.
 
-**T34 proves this first,** before anything depends on it. If the build cannot be made to work, ask the owner before using (b). With (b), T34 proves that instead, T05 starts the helper with the one exception, T10 adds the download and its messages, and T29 and U1 check that Apple accepts it. The rest of the plan is the same.
+**T34 proves this first,** before anything depends on it. If the build cannot be made to work, work continues on local builds with (b), and the owner approves or rejects it before any signed release. With (b), T34 proves that instead, T05 starts the helper with the one exception, T10 adds the download and its messages, and T29 and U1 check that Apple accepts it. The rest of the plan is the same.
 
 ### Import, save and maps
 
@@ -431,7 +431,7 @@ These parts of the updater were read in its source and change log. T28 tests the
 | Risk | What shows it first | What happens then |
 | --- | --- | --- |
 | **Windows is first run very late (T33).** This is the largest risk, and it follows from having no CI until everything is ready | The compile-only check from T01. Each milestone lists its Windows code | Reserve time for fixes in T33. A Windows 11 virtual machine on the development Mac would bring the first run forward without CI. It needs the owner to install and license it, so it is optional |
-| The map extension cannot be built in | T34, in the first wave | Option (c). If that fails too, ask the owner about (b) |
+| The map extension cannot be built in | T34, in the first wave | Option (c). If that fails too, (b) in local builds until the owner decides |
 | The Supabase OAuth server does not fit | The proof at the start of T06 | The one-time code from our own server |
 | WebLLM cannot read models from the app's own address | The test at the start of T16 | A named browser store that holds only public model files |
 | The long branch drifts from `develop` | Every sync | Sync before each wave, fix before new work |
@@ -511,10 +511,10 @@ T milestones are the desktop app. S milestones are the offline core and are defi
 | 6 | T29 | Installers and signing, proven with throwaway certificates |
 | 6 | T36 | A plugin added later runs without a new build |
 | 8 | T27 | People can see and free disk space, and recover from damage |
-| 11 | T33 | Windows, real Intel and macOS 15 proven. CI is turned on |
-| 12 | T31 | Every feature is checked in the real app |
-| 13 | T32 | The full release is rehearsed and handed over |
+| 11 | T31 | Every feature is checked in the real app, on the development Mac |
+| 12 | T32 | The release is rehearsed on a Mac and handed over |
 | After | - | Data Pages follow-up roadmap (D7), then the affected checks again |
+| 13 | T33 | Windows, real Intel and macOS 15 proven on GitHub |
 | Last | U1, U2, U3 | Accounts and certificates, then merge and tests on clean computers, then launch |
 
 | Wave | ID | Outcome |
