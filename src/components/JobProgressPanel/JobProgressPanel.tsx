@@ -162,7 +162,7 @@ function _clearMismatchedScopedJobs(sessionSnapshot: JobSessionSnapshot): void {
  * clears mismatched-scope entries on session or account changes.
  */
 export function JobProgressPanel(): JSX.Element | null {
-  useSyncExternalStore(
+  const jobsVersion = useSyncExternalStore(
     JobProgressStore.subscribe,
     JobProgressStore.getVersion,
     JobProgressStore.getVersion,
@@ -175,21 +175,23 @@ export function JobProgressPanel(): JSX.Element | null {
 
   const jobs = JobProgressStore.getAllJobs();
   const visibleJobs = _selectVisibleJobs({ jobs, sessionSnapshot });
-  const hasMismatchedScopedJobs = _hasMismatchedScopedJobs({
+  const mismatchedCleanupVersion = _hasMismatchedScopedJobs({
     jobs,
     sessionSnapshot,
-  });
+  })
+    ? jobsVersion
+    : undefined;
 
   useEffect(() => {
     return WatchedBackgroundJobsStore.observeProgressStore();
   }, []);
 
   useEffect(() => {
-    if (!hasMismatchedScopedJobs) {
+    if (mismatchedCleanupVersion === undefined) {
       return;
     }
     _clearMismatchedScopedJobs(sessionSnapshot);
-  }, [hasMismatchedScopedJobs, sessionSnapshot]);
+  }, [mismatchedCleanupVersion, sessionSnapshot]);
 
   if (visibleJobs.length === 0) {
     return null;

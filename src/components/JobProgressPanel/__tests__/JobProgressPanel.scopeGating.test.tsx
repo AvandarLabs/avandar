@@ -260,4 +260,42 @@ describe("JobProgressPanel scope gating", () => {
     );
     expect(JobProgressStore.getJob(doneLocalId)).toBeUndefined();
   });
+
+  it("cleans up subsequent mismatched entries arriving during or after cleanup under the same session snapshot", async () => {
+    await activateWebJobSession(TEST_USER_B);
+    const uploadId = JobProgressStore.startJob("Uploading dataset");
+    putRunningBackgroundEntry({ scope: TEST_SCOPE, jobId: REMOTE_JOB_ID });
+
+    const originalClearScope = WatchedBackgroundJobsStore.clearScope;
+    const clearScopeSpy = vi
+      .spyOn(WatchedBackgroundJobsStore, "clearScope")
+      .mockImplementationOnce((scope) => {
+        originalClearScope(scope);
+        // Simulate a second mismatched write landing before re-render settles.
+        putDoneBackgroundEntry({
+          scope: TEST_SCOPE,
+          jobId: OTHER_REMOTE_JOB_ID,
+        });
+      });
+
+    renderJobProgressPanel();
+
+    expect(clearScopeSpy).toHaveBeenCalledTimes(2);
+    expect(
+      JobProgressStore.getAllJobs().map(({ id }) => {
+        return id;
+      }),
+    ).toEqual([uploadId]);
+
+    // A later mismatched entry under the same session snapshot is also cleared.
+    act(() => {
+      putDoneBackgroundEntry({ scope: TEST_SCOPE, jobId: REMOTE_JOB_ID });
+    });
+
+    expect(
+      JobProgressStore.getAllJobs().map(({ id }) => {
+        return id;
+      }),
+    ).toEqual([uploadId]);
+  });
 });
