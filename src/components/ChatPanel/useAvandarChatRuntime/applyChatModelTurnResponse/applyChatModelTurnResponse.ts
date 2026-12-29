@@ -26,6 +26,7 @@ import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
+import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { AppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
 import type {
@@ -62,6 +63,7 @@ type ApplyChatModelTurnResponseOptions = {
     typeof DashboardEditorStateManager.useDispatch
   >;
   chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
+  progress?: ChatTurnProgressReporter;
 };
 
 type ReviewSqlOptions = Readonly<
@@ -75,6 +77,7 @@ type ReviewSqlOptions = Readonly<
     | "isGenerationStale"
     | "parseSqlRef"
     | "dataExplorerDispatch"
+    | "progress"
   > & { sql: string }
 >;
 
@@ -87,7 +90,10 @@ function _isAbandoned(
 async function _reviewAndApplySql(
   options: Readonly<ReviewSqlOptions>,
 ): Promise<boolean> {
-  const isApproved = await approveGeneratedSqlAssumptions(options);
+  const isApproved = await approveGeneratedSqlAssumptions({
+    ...options,
+    onModalOpenChange: options.progress?.setWaitingForUser,
+  });
   if (!isApproved || _isAbandoned(options)) {
     return false;
   }
@@ -122,18 +128,20 @@ async function _getAppliedSqlOutcome(
   options: Readonly<
     Pick<
       ApplyChatModelTurnResponseOptions,
-      "currentPageContext" | "workspaceId" | "signal"
+      "currentPageContext" | "workspaceId" | "signal" | "progress"
     >
   > & { sql: string },
 ): Promise<AppliedSqlOutcome> {
-  return options.currentPageContext.app === "data-explorer"
-    ? await waitForAppliedSqlOutcome({
-        queryCache: AvaQueryClient.getQueryCache(),
-        workspaceId: options.workspaceId,
-        rawSql: options.sql,
-        ...(options.signal ? { signal: options.signal } : {}),
-      })
-    : "unknown";
+  if (options.currentPageContext.app !== "data-explorer") {
+    return "unknown";
+  }
+  options.progress?.report("getting-results");
+  return waitForAppliedSqlOutcome({
+    queryCache: AvaQueryClient.getQueryCache(),
+    workspaceId: options.workspaceId,
+    rawSql: options.sql,
+    ...(options.signal ? { signal: options.signal } : {}),
+  });
 }
 
 function _queueDashboardBlockHandler(

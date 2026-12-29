@@ -1,4 +1,5 @@
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
+import { createChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import {
   createApplyResponseIfCurrent,
   makeDataAgentTurnOptionsFromDispatch,
@@ -24,6 +25,7 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
+import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
@@ -81,7 +83,10 @@ export type CreateChatModelAdapterOptions = {
   activePluginsRef?: MutableRefObject<readonly ActivePlugin[]>;
 };
 
-/** Snapshot of mutable runtime refs captured at the start of one turn. */
+/**
+ * Mutable runtime refs captured at the start of one turn, and the turn's way
+ * to report what it is doing.
+ */
 export type TurnContextSnapshot = {
   generation: number;
   isGenerationStale: () => boolean;
@@ -97,6 +102,8 @@ export type TurnContextSnapshot = {
   sessionId: string | undefined;
   isAgentTurn: boolean;
   attachedRefs: readonly Gadget.Ref[];
+  /** Absent when the runtime gives the reply no message id. */
+  progress: ChatTurnProgressReporter | undefined;
 };
 
 function _buildPluginAiToolsGetter(
@@ -118,9 +125,10 @@ function _captureTurnSnapshot(
   params: Readonly<{
     options: Readonly<CreateChatModelAdapterOptions>;
     abortSignal: AbortSignal;
+    assistantMessageId: string | undefined;
   }>,
 ): TurnContextSnapshot {
-  const { options, abortSignal } = params;
+  const { options, abortSignal, assistantMessageId } = params;
   const generation = options.chatGenerationRef.current;
   const isGenerationStale = (): boolean => {
     return options.chatGenerationRef.current !== generation;
@@ -147,6 +155,13 @@ function _captureTurnSnapshot(
     sessionId: options.activeSessionIdRef.current,
     isAgentTurn,
     attachedRefs: isAgentTurn ? options.contextTrayRef.current : [],
+    progress:
+      assistantMessageId === undefined
+        ? undefined
+        : createChatTurnProgressReporter({
+            messageId: assistantMessageId,
+            isAbandoned: isTurnAbandoned,
+          }),
   };
 }
 
@@ -217,6 +232,7 @@ async function _dispatchTurnByMode(
     isGenerationStale: snapshot.isGenerationStale,
     applyResponseIfCurrent,
     runOfflineTurn,
+    progress: snapshot.progress,
   });
 }
 
@@ -341,6 +357,8 @@ async function _runChatModelTurn(
       return tracker.wrap({ content: [] });
     }
     throw error;
+  } finally {
+    snapshot.progress?.finish();
   }
 }
 

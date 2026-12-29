@@ -7,13 +7,10 @@ import {
   buildRetryContext,
   chatMessagesKey,
 } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import { recoverFromChatFailure } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/recoverFromChatFailure";
 import { runLocalChatTurn } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/runLocalChatTurn";
 import { isAgentAccessDenied } from "@/components/ChatPanel/useAvandarChatRuntime/isAgentAccessDenied";
-import { isNetworkChatFailure } from "@/components/ChatPanel/useAvandarChatRuntime/isNetworkChatFailure";
-import { offerOfflineChatFallback } from "@/components/ChatPanel/useAvandarChatRuntime/offerOfflineChatFallback";
-import { resolveChatRuntimeMode } from "@/components/ChatPanel/useAvandarChatRuntime/resolveChatRuntimeMode/resolveChatRuntimeMode";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
-import { LocalChatModelStore } from "@/stores/LocalChatModelStore/LocalChatModelStore";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -21,6 +18,7 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ConsentAck } from "$/types/chat.types";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
+import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import type { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type {
@@ -32,14 +30,6 @@ import type { TurnMessages } from "@/components/ChatPanel/useAvandarChatRuntime/
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { ChatModelRunResult } from "@assistant-ui/react";
-
-type FailureRecoveryOptions = Readonly<{
-  error: unknown;
-  signal: AbortSignal | undefined;
-  isGenerationStale: () => boolean;
-  copy: ChatRuntimeCopy;
-  runOfflineTurn: () => Promise<ChatModelRunResult>;
-}>;
 
 type HostedChatPostTurnOptions = Readonly<{
   adapterOptions: Readonly<CreateChatModelAdapterOptions>;
@@ -54,6 +44,7 @@ type HostedChatPostTurnOptions = Readonly<{
     response: ChatResponse.T,
   ) => Promise<ChatModelRunResult>;
   runOfflineTurn: () => Promise<ChatModelRunResult>;
+  progress: ChatTurnProgressReporter | undefined;
 }>;
 
 function _isAbortError(error: unknown): boolean {
@@ -77,6 +68,7 @@ type CreateApplyResponseIfCurrentOptions = {
   abortSignal?: AbortSignal;
   isGenerationStale: () => boolean;
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
+  progress: ChatTurnProgressReporter | undefined;
 };
 
 /** Inputs assembled once a turn passes consent and is ready to dispatch. */
@@ -122,6 +114,7 @@ export function makeDataAgentTurnOptionsFromDispatch(
       },
     },
     sessionId: snapshot.sessionId,
+    progress: snapshot.progress,
   };
 }
 
@@ -157,40 +150,10 @@ export function createApplyResponseIfCurrent(
       dataExplorerDispatch: adapterOptions.dataExplorerDispatch,
       dashboardEditorDispatch: adapterOptions.dashboardEditorDispatch,
       chatPanelDispatch: adapterOptions.chatPanelDispatch,
+      progress: options.progress,
     });
     return isAbandoned() ? { content: [] } : options.finishIfCurrent(applied);
   };
-}
-
-/** Handles a failed hosted chat post, offering offline fallback when viable. */
-export async function recoverFromChatFailure(
-  options: FailureRecoveryOptions,
-): Promise<ChatModelRunResult> {
-  const { error, signal, isGenerationStale, copy, runOfflineTurn } = options;
-  if (signal?.aborted || isGenerationStale()) {
-    return { content: [] };
-  }
-  const fallbackMode = resolveChatRuntimeMode({
-    navigatorOnLine: navigator.onLine,
-    isOfflineModeOn: false,
-    isBundleDownloaded: LocalChatModelStore.isBundleDownloaded(),
-    chatPostFailed: isNetworkChatFailure(error),
-  });
-  if (fallbackMode.kind === "offer_local_fallback") {
-    const accepted = await offerOfflineChatFallback({
-      title: copy.fallbackTitle,
-      message: copy.fallbackMessage,
-      action: copy.fallbackAction,
-      signal,
-    });
-    if (signal?.aborted || isGenerationStale()) {
-      return { content: [] };
-    }
-    if (accepted) {
-      return runOfflineTurn();
-    }
-  }
-  throw error;
 }
 
 type RunHostedAgentTurnOptions = {
@@ -219,6 +182,7 @@ async function _recoverHostedAgentFailure(
       isGenerationStale: turn.isGenerationStale,
       copy: turn.copy,
       runOfflineTurn: turn.runOfflineTurn,
+      progress: turn.dataAgentTurn.progress,
     });
   } catch (recoveredError) {
     if (isAbandoned()) {
@@ -386,6 +350,7 @@ export async function runHostedChatPostTurn(
       isGenerationStale: options.isGenerationStale,
       copy: adapterOptions.copyRef.current,
       runOfflineTurn: options.runOfflineTurn,
+      progress: options.progress,
     });
   }
 }

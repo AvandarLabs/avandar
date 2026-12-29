@@ -151,6 +151,53 @@ describe("applyChatModelTurnResponse", () => {
     expect(setNlPrompt).toHaveBeenCalledWith("Show @US deaths");
   });
 
+  it.each([
+    { app: "data-explorer" as const, steps: ["getting-results"] },
+    { app: "other" as const, steps: [] },
+  ])(
+    "reports $steps while a query it applied on $app runs",
+    async ({ app, steps }) => {
+      const report = vi.fn();
+
+      await applyChatModelTurnResponse(
+        createPartialDoubleForTest<
+          Parameters<typeof applyChatModelTurnResponse>[0]
+        >({
+          response: Model.make("ChatResponse", {
+            assistantText: "Here.",
+            generatedSql: { sql: "SELECT 1" },
+          }),
+          apiMessages: [
+            Model.make("ChatClientMessage", {
+              role: "user",
+              content: "How many cases?",
+            }),
+          ],
+          currentUser: undefined,
+          currentPageContext: Model.make("ChatPageContext", { app }),
+          workspaceId: "workspace-1",
+          isGenerationStale: () => {
+            return false;
+          },
+          copyRef: { current: {} as ChatRuntimeCopy },
+          parseSqlRef: { current: vi.fn() },
+          dashboardEditorStateRef: { current: {} },
+          dataExplorerDispatch: {
+            setRawSql: vi.fn(),
+            setNlPrompt: vi.fn(),
+            applySqlMapping: vi.fn(),
+            applyChatQueryViz: vi.fn(),
+          },
+          dashboardEditorDispatch: {},
+          chatPanelDispatch: { setPendingClarification: vi.fn() },
+          progress: { report },
+        }),
+      );
+
+      expect(report.mock.calls.flat()).toEqual(steps);
+    },
+  );
+
   it("does not put a query on the explorer for a column comparison", async () => {
     const setRawSql = vi.fn();
 
