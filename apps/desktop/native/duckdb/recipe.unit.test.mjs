@@ -149,7 +149,7 @@ describe("native DuckDB recipe and toolchain helpers", () => {
     );
   });
 
-  it("neutralizes compiled-in PROJ_DATA, GDAL_PREFIX, and INST_DATA macros without altering install prefix", (t) => {
+  it("neutralizes compiled-in PROJ_DATA, GDAL_PREFIX, INST_DATA, and SYSCONFDIR macros without altering install prefix", (t) => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-prefix-test-"));
     t.after(() => {
       fs.rmSync(tmp, { recursive: true, force: true });
@@ -160,6 +160,7 @@ describe("native DuckDB recipe and toolchain helpers", () => {
     fs.mkdirSync(path.join(projDir, "src"), { recursive: true });
     fs.mkdirSync(path.join(gdalDir, "cmake", "template"), { recursive: true });
     fs.mkdirSync(path.join(gdalDir, "gcore"), { recursive: true });
+    fs.mkdirSync(path.join(gdalDir, "port"), { recursive: true });
 
     fs.writeFileSync(
       path.join(projDir, "src", "lib_proj.cmake"),
@@ -172,6 +173,14 @@ describe("native DuckDB recipe and toolchain helpers", () => {
     fs.writeFileSync(
       path.join(gdalDir, "gcore", "CMakeLists.txt"),
       'PROPERTY COMPILE_DEFINITIONS INST_DATA="${INST_DATA_PATH}" INSTALL_PLUGIN_FULL_DIR="${INSTALL_PLUGIN_FULL_DIR}")\n',
+    );
+    fs.writeFileSync(
+      path.join(gdalDir, "port", "CMakeLists.txt"),
+      [
+        'target_compile_definitions(cpl PRIVATE INST_DATA="${INST_DATA_PATH}")',
+        '    target_compile_definitions(cpl PRIVATE SYSCONFDIR="${CMAKE_INSTALL_FULL_SYSCONFDIR}")',
+        "",
+      ].join("\n"),
     );
 
     neutralizeBuiltInPrefixPaths({ proj: projDir, gdal: gdalDir });
@@ -196,6 +205,12 @@ describe("native DuckDB recipe and toolchain helpers", () => {
       gcore,
       /INSTALL_PLUGIN_FULL_DIR="\/duckdb-kit\/lib\/gdalplugins"/,
     );
+    const portCmake = fs.readFileSync(
+      path.join(gdalDir, "port", "CMakeLists.txt"),
+      "utf8",
+    );
+    assert.match(portCmake, /INST_DATA="\/duckdb-kit\/share\/gdal"/);
+    assert.match(portCmake, /SYSCONFDIR="\/duckdb-kit\/etc"/);
   });
 
   it("throws when neutralizeBuiltInPrefixPaths encounters missing expected patterns", (t) => {
@@ -211,6 +226,7 @@ describe("native DuckDB recipe and toolchain helpers", () => {
     fs.mkdirSync(path.join(projDir, "src"), { recursive: true });
     fs.mkdirSync(path.join(gdalDir, "cmake", "template"), { recursive: true });
     fs.mkdirSync(path.join(gdalDir, "gcore"), { recursive: true });
+    fs.mkdirSync(path.join(gdalDir, "port"), { recursive: true });
 
     fs.writeFileSync(
       path.join(projDir, "src", "lib_proj.cmake"),
@@ -224,10 +240,22 @@ describe("native DuckDB recipe and toolchain helpers", () => {
       path.join(gdalDir, "gcore", "CMakeLists.txt"),
       'PROPERTY COMPILE_DEFINITIONS INST_DATA="${INST_DATA_PATH}" INSTALL_PLUGIN_FULL_DIR="${INSTALL_PLUGIN_FULL_DIR}")\n',
     );
+    fs.writeFileSync(
+      path.join(gdalDir, "port", "CMakeLists.txt"),
+      'target_compile_definitions(cpl PRIVATE INST_DATA="${INST_DATA_PATH}")\n',
+    );
 
     assert.throws(() => {
       neutralizeBuiltInPrefixPaths({ proj: projDir, gdal: gdalDir });
     }, /PROJ_DATA/);
+
+    fs.writeFileSync(
+      path.join(projDir, "src", "lib_proj.cmake"),
+      'add_definitions(-DPROJ_DATA="${PROJ_DATA_PATH}")\n',
+    );
+    assert.throws(() => {
+      neutralizeBuiltInPrefixPaths({ proj: projDir, gdal: gdalDir });
+    }, /SYSCONFDIR/);
   });
 
   it("pins GEOS 3.14.2dev identity and lists every linked vendored notice", () => {

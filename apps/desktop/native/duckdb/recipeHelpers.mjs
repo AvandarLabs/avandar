@@ -458,6 +458,22 @@ export function neutralizeBuiltInPrefixPaths(extracted) {
       },
     ],
   );
+
+  _replaceRequiredPatternsInFile(
+    path.join(extracted.gdal, "port", "CMakeLists.txt"),
+    [
+      {
+        label: "cpl INST_DATA",
+        pattern: /INST_DATA="\$\{INST_DATA_PATH\}"/,
+        replacement: 'INST_DATA="/duckdb-kit/share/gdal"',
+      },
+      {
+        label: "cpl SYSCONFDIR",
+        pattern: /SYSCONFDIR="\$\{CMAKE_INSTALL_FULL_SYSCONFDIR\}"/,
+        replacement: 'SYSCONFDIR="/duckdb-kit/etc"',
+      },
+    ],
+  );
 }
 
 /**
