@@ -41,6 +41,7 @@ import {
   settleDeferred,
   setupDatasetInvalidationTracking,
   USER_A_ID,
+  USER_B_ID,
 } from "./useBackgroundJob.fixtures";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
@@ -302,5 +303,34 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
       sub.unmount();
     }, Promise.resolve());
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("aborts remaining invalidations on mid-invalidation switch", async () => {
+    const cancelGate = makeDeferred<void>();
+    let replyRow = makeRunningRow({ heartbeat_at: new Date(0).toISOString() });
+    const { queryClient, onError, harness, mountJob } = createJobTestContext({
+      initialById: () => {
+        return rowsReply(replyRow);
+      },
+    });
+    const { keys, invalidated } = setupDatasetInvalidationTracking({
+      queryClient,
+      datasetId: DATASET_A_ID,
+      onCancel: async (queryKey) => {
+        if (JSON.stringify(queryKey) === JSON.stringify(keys.foundKey)) {
+          await cancelGate.promise;
+        }
+      },
+    });
+    await harness.activateUser({ userId: USER_A_ID, mainGeneration: 1 });
+    const { unmount } = mountJob(JOB_1_ID);
+    await advanceTimers(0);
+    replyRow = makeJobRow({ status: "succeeded" });
+    await advanceTimers(2_000);
+    await harness.activateUser({ userId: USER_B_ID, mainGeneration: 2 });
+    await settleDeferred(cancelGate, undefined);
+    expect(invalidated).toEqual([]);
+    expect(onError).not.toHaveBeenCalled();
+    unmount();
   });
 });

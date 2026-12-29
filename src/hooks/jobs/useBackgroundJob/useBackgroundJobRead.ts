@@ -1,13 +1,7 @@
 import { useQuery } from "@avandar/query-hooks";
 import { where } from "@avandar/utils";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { SessionExpiredError } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -37,9 +31,12 @@ import type {
 import type { WatchedJobLease } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import type { UseQueryOptions } from "@avandar/query-hooks";
 import type { QueryClient } from "@tanstack/react-query";
-import type { MutableRefObject } from "react";
+import type { RefObject } from "react";
 
-/** Tagged cache payload keeping confirmed absence (`null`) distinct. */
+/**
+ * Tagged payload separating `confirmed` rows (or `null` when absent/denied)
+ * from `transient` failures with a monotonic `sequence`.
+ */
 export type BackgroundJobReadQueryData =
   | Readonly<{
       kind: "confirmed";
@@ -48,6 +45,9 @@ export type BackgroundJobReadQueryData =
     }>
   | Readonly<{ kind: "transient"; sequence: number }>;
 const IDLE_KEY = Object.freeze(["BackgroundJobClient", "idle"] as const);
+const GET_SESSION = JobSession.getSnapshot;
+const WATCH_SUB = WatchedBackgroundJobsStore.subscribe;
+const WATCH_VER = WatchedBackgroundJobsStore.getVersion;
 type ReadQueryKey = ReturnType<typeof BackgroundJobKeys.byId> | typeof IDLE_KEY;
 type WatchContext = Readonly<{
   scope: Readonly<JobScope>;
@@ -55,49 +55,40 @@ type WatchContext = Readonly<{
   subscriber: string;
   queryClient: QueryClient;
 }>;
-type SignalRef = MutableRefObject<AbortSignal | undefined>;
+type SignalRef = RefObject<AbortSignal | undefined>;
 type ScopedReadOptions = WatchContext &
   Readonly<{ signal: AbortSignal; signalRef: SignalRef }>;
-function _useWatchContext(options: {
-  scope: Readonly<JobScope> | undefined;
-  id: BackgroundJob.Id | undefined;
-  subscriber: string;
-  queryClient: QueryClient;
-}): WatchContext | undefined {
-  const { scope, id, subscriber, queryClient } = options;
-  const platform = scope?.platform;
-  const userId = scope?.userId;
-  const gen = scope?.generation;
-  const main = scope?.platform === "desktop" ? scope.mainGeneration : undefined;
-  return useMemo(() => {
-    if (!platform || userId === undefined || gen === undefined || !id) {
-      return undefined;
-    }
-    const raw: JobScope =
-      platform === "desktop"
-        ? { platform, userId, generation: gen, mainGeneration: main ?? 0 }
-        : { platform, userId, generation: gen };
-    const normScope = BackgroundJobKeys.scope(raw)[1];
-    return { scope: normScope, id, subscriber, queryClient };
-  }, [platform, userId, gen, main, id, subscriber, queryClient]);
+function _normalizeScope(options: {
+  platform: JobScope["platform"] | undefined;
+  userId: string | undefined;
+  gen: number | undefined;
+  main: number | undefined;
+}): JobScope | undefined {
+  const { platform, userId, gen, main } = options;
+  if (!platform || userId === undefined || gen === undefined) {
+    return undefined;
+  }
+  return BackgroundJobKeys.scope(
+    platform === "desktop"
+      ? { platform, userId, generation: gen, mainGeneration: main ?? 0 }
+      : { platform, userId, generation: gen },
+  )[1];
 }
 function _captureReadyTicket(scope: Readonly<JobScope>): JobTicket | undefined {
   const { state, scope: live, revision } = JobSession.getSnapshot();
   if (JobSession.isTransitioning() || state !== "ready" || !live) {
     return undefined;
   }
-  const same = WatchedBackgroundJobsStoreScopeHelpers.isSameScope({
-    first: live,
-    second: scope,
-  });
-  return same ? { scope: live, revision } : undefined;
+  const pair = { first: live, second: scope };
+  return WatchedBackgroundJobsStoreScopeHelpers.isSameScope(pair)
+    ? { scope: live, revision }
+    : undefined;
 }
 function _isTicketCurrent(ticket: Readonly<JobTicket>): boolean {
-  return (
-    !JobSession.isTransitioning() &&
-    JobSession.getSnapshot().state === "ready" &&
-    JobSession.isCurrent(ticket.scope, ticket.revision)
-  );
+  const ready = JobSession.getSnapshot().state === "ready";
+  return !JobSession.isTransitioning() && ready
+    ? JobSession.isCurrent(ticket.scope, ticket.revision)
+    : false;
 }
 function _isActiveOwner(context: WatchContext | undefined): boolean {
   if (!context || !_captureReadyTicket(context.scope)) {
@@ -168,7 +159,7 @@ function _applyConfirmedRow(options: {
   }
   return { kind: "confirmed", row, sequence: seq };
 }
-function _handleReadFailure(options: {
+function _applyReadFailure(options: {
   caught: unknown;
   lease: Readonly<WatchedJobLease>;
   signal: AbortSignal;
@@ -233,7 +224,7 @@ async function _executeScopedRead(
     const hadActive = BackgroundJobPolling.isActive(lastRow);
     return _applyConfirmedRow({ lease, row, hadActive, queryClient });
   } catch (caught: unknown) {
-    return _handleReadFailure({ caught, lease, signal });
+    return _applyReadFailure({ caught, lease, signal });
   }
 }
 function _buildReadQueryOptions(options: {
@@ -302,7 +293,8 @@ function _reconcileWatch(options: {
 }
 /**
  * Owns the single elected TanStack Query polling observer for one scoped job,
- * applies reads once, fires wakes, invalidates dataset keys, and reconciles.
+ * schedules wakes, invalidates matching dataset queries on settlement, and
+ * exposes `reconcile` for `useBackgroundJob` and `BackgroundJobsReattacher`.
  */
 export function useBackgroundJobRead(
   scope: Readonly<JobScope> | undefined,
@@ -310,30 +302,39 @@ export function useBackgroundJobRead(
   subscriber: string,
 ): Readonly<{ reconcile: () => void }> {
   const queryClient = useQueryClient();
-  const inFlightSignalRef = useRef<AbortSignal | undefined>(undefined);
-  const getSnap = JobSession.getSnapshot;
-  const getVer = WatchedBackgroundJobsStore.getVersion;
-  useSyncExternalStore(JobSession.subscribe, getSnap, getSnap);
-  useSyncExternalStore(WatchedBackgroundJobsStore.subscribe, getVer, getVer);
-  const context = _useWatchContext({ scope, id, subscriber, queryClient });
+  const signalRef = useRef<AbortSignal | undefined>(undefined);
+  useSyncExternalStore(JobSession.subscribe, GET_SESSION, GET_SESSION);
+  useSyncExternalStore(WATCH_SUB, WATCH_VER, WATCH_VER);
+  const platform = scope?.platform;
+  const userId = scope?.userId;
+  const gen = scope?.generation;
+  const main = scope?.platform === "desktop" ? scope.mainGeneration : undefined;
+  const context = useMemo(() => {
+    const norm = _normalizeScope({ platform, userId, gen, main });
+    return norm && id
+      ? { scope: norm, id, subscriber, queryClient }
+      : undefined;
+  }, [platform, userId, gen, main, id, subscriber, queryClient]);
   const enabled = _isActiveOwner(context);
-  const [, , { refetch }] = useQuery(
-    _buildReadQueryOptions({ enabled, context, signalRef: inFlightSignalRef }),
-  );
+  const queryConfig = _buildReadQueryOptions({ enabled, context, signalRef });
+  const [, , { refetch }] = useQuery(queryConfig);
   useEffect(() => {
     if (!enabled || !context) {
       return;
     }
     const queryKey = BackgroundJobKeys.byId(context.scope, context.id);
     return () => {
-      if (inFlightSignalRef.current !== undefined) {
-        inFlightSignalRef.current = undefined;
+      if (signalRef.current !== undefined) {
+        signalRef.current = undefined;
         void context.queryClient.cancelQueries({ queryKey, exact: true });
       }
     };
   }, [enabled, context]);
-  const reconcile = useCallback((): void => {
-    _reconcileWatch({ context, refetch });
+  return useMemo(() => {
+    return {
+      reconcile: () => {
+        _reconcileWatch({ context, refetch });
+      },
+    };
   }, [context, refetch]);
-  return { reconcile };
 }

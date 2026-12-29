@@ -210,9 +210,7 @@ function _showTransientFailure(
     job: watch.lastRow,
     isCancelling: watch.cancellation.status === "pending",
   });
-  const feedback: BackgroundJobFeedback = _isNavigatorOffline()
-    ? "offline"
-    : "refresh";
+  const feedback = _isNavigatorOffline() ? "offline" : "refresh";
   return JobProgressStore.putBackgroundJob(
     watch.localId,
     _buildJobEntry({ scope: lease.scope, job: watch.lastRow, copy, feedback }),
@@ -231,15 +229,16 @@ function _forget(scope: Readonly<JobScope>, id: BackgroundJob.Id): void {
  * `JobProgressStore` while respecting retirement, dismissal, and terminal-first
  * suppression rules in `WatchedBackgroundJobsStore`.
  *
- * Used by `useBackgroundJob` and background job lifecycle tests to keep at most
- * one floating progress indicator per `(scope, remoteId)`.
+ * Used by `useBackgroundJobRead`, `useBackgroundJob`, and background job
+ * lifecycle tests to keep at most one floating progress indicator per
+ * `(scope, remoteId)`.
  */
 export const BackgroundJobProgressMirror = {
   /** Upserts one owned panel entry for `(scope, job.id)` and returns its ID. */
   show: _show,
   /** Projects one confirmed read into the panel using derived copy. */
   showConfirmedRead: _showConfirmedRead,
-  /** Keeps last active progress with refresh feedback and no active actions. */
+  /** Keeps active progress with offline/refresh feedback and no actions. */
   showTransientFailure: _showTransientFailure,
   /** Removes only the panel entry owned by `(scope, id)`, if one exists. */
   forget: _forget,

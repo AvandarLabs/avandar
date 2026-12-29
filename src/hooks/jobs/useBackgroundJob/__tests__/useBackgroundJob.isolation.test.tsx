@@ -95,7 +95,7 @@ describe("useBackgroundJob session isolation and lifecycle fencing", () => {
     unmount();
   });
 
-  it("blocks undefined, signed-out, offline, and 403 reads", async () => {
+  it("blocks undefined, signed-out, unavailable, and 403 reads", async () => {
     const { queryClient, onError, harness, mountJob } = createJobTestContext();
     const { invalidated } = setupDatasetInvalidationTracking({
       queryClient,
@@ -107,7 +107,11 @@ describe("useBackgroundJob session isolation and lifecycle fencing", () => {
     const signedOutHook = mountJob(JOB_1_ID);
     await advanceTimers(4_000);
     harness.state.ipcAvailable = false;
-    await harness.activateUser({ userId: USER_A_ID, mainGeneration: 1 });
+    harness.state.userId = USER_A_ID;
+    await act(async () => {
+      JobSession.observe("SIGNED_IN", USER_A_ID);
+      await JobSession.recheck();
+    });
     const unavailableHook = mountJob(JOB_1_ID);
     await advanceTimers(4_000);
     harness.state.ipcAvailable = true;
@@ -266,56 +270,37 @@ describe("useBackgroundJob session isolation and lifecycle fencing", () => {
     secondOwner.unmount();
   });
 
-  it("aborts invalidation on switch and guards manual reconcile", async () => {
-    const cancelGate = makeDeferred<void>();
-    let replyRow = makeRunningRow({ heartbeat_at: new Date(0).toISOString() });
-    const { queryClient, onError, harness, wrapper, mountJob } =
-      createJobTestContext({
-        initialById: () => {
-          return rowsReply(replyRow);
-        },
-      });
-    const { keys, invalidated } = setupDatasetInvalidationTracking({
-      queryClient,
-      datasetId: DATASET_A_ID,
-      onCancel: async (queryKey) => {
-        if (JSON.stringify(queryKey) === JSON.stringify(keys.foundKey)) {
-          await cancelGate.promise;
-        }
+  it("delegates manual reconcile and blocks it after retirement", async () => {
+    let step = 1;
+    const { onError, harness, wrapper } = createJobTestContext({
+      initialById: () => {
+        return rowsReply(
+          makeRunningRow({
+            id: JOB_2_ID,
+            created_by: USER_B_ID,
+            progress_current: step,
+          }),
+        );
       },
     });
-    await harness.activateUser({ userId: USER_A_ID, mainGeneration: 1 });
-    const { unmount } = mountJob(JOB_1_ID);
-
-    await advanceTimers(0);
-    replyRow = makeJobRow({ status: "succeeded" });
-    await advanceTimers(2_000);
     const scopeB = await harness.activateUser({
       userId: USER_B_ID,
       mainGeneration: 2,
     });
-    await settleDeferred(cancelGate, undefined);
-    expect(invalidated).toEqual([]);
-    unmount();
-
-    let step = 1;
-    harness.state.byIdHandler = () => {
-      return rowsReply(
-        makeRunningRow({
-          id: JOB_2_ID,
-          created_by: USER_B_ID,
-          progress_current: step,
-        }),
-      );
-    };
     WatchedBackgroundJobsStore.follow(scopeB, JOB_2_ID);
     WatchedBackgroundJobsStore.claim(scopeB, JOB_2_ID, "rec-owner");
-    const ownerRead = renderHook(() => {
-      return useBackgroundJobRead(scopeB, JOB_2_ID, "rec-owner");
-    }, { wrapper });
-    const otherRead = renderHook(() => {
-      return useBackgroundJobRead(scopeB, JOB_2_ID, "rec-other");
-    }, { wrapper });
+    const ownerRead = renderHook(
+      () => {
+        return useBackgroundJobRead(scopeB, JOB_2_ID, "rec-owner");
+      },
+      { wrapper },
+    );
+    const otherRead = renderHook(
+      () => {
+        return useBackgroundJobRead(scopeB, JOB_2_ID, "rec-other");
+      },
+      { wrapper },
+    );
     await advanceTimers(0);
     step = 2;
     act(() => {
