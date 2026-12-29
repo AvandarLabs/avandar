@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
@@ -6,9 +6,25 @@ import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversio
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 
-vi.mock("@/clients/DuckDbClient/duckDbFileRegistry", () => {
-  return { registerParquetFile: vi.fn(async () => {}) };
+const { registerParquetFileMock } = vi.hoisted(() => {
+  return {
+    registerParquetFileMock: vi.fn(async () => {}),
+  };
 });
+
+vi.mock("@/clients/DuckDbClient/duckDbFileRegistry", () => {
+  return { registerParquetFile: registerParquetFileMock };
+});
+
+const EXPECTED_PUBLIC_VIEW_SQL = `CREATE VIEW IF NOT EXISTS "$tableName$" AS
+    SELECT * $excludeClause$ $replaceClause$
+    FROM read_parquet("$tableName$")`;
+
+const EXPECTED_AUXILIARY_VIEW_SQL = `CREATE VIEW IF NOT EXISTS "$viewName$" AS
+    SELECT * $excludeClause$ $replaceClause$
+    FROM read_parquet("$tableName$"$readParquetOptions$)`;
+
+const EXPECTED_DROP_VIEW_SQL = 'DROP VIEW IF EXISTS "$viewName$"';
 
 /** A concept spine's table name, which resolves to no relation. */
 const SPINE_TABLE_NAME =
@@ -16,8 +32,22 @@ const SPINE_TABLE_NAME =
 
 function _createFakeClient(): {
   client: DuckDbClientOperations;
+  conn: { query: ReturnType<typeof vi.fn> };
+  db: {
+    dropFile: ReturnType<typeof vi.fn>;
+    registerFileBuffer: ReturnType<typeof vi.fn>;
+    registerFileHandle: ReturnType<typeof vi.fn>;
+    registerFileText: ReturnType<typeof vi.fn>;
+  };
   runRawQuery: ReturnType<typeof vi.fn>;
 } {
+  const conn = { query: vi.fn(async () => {}) };
+  const db = {
+    dropFile: vi.fn(async () => {}),
+    registerFileBuffer: vi.fn(async () => {}),
+    registerFileHandle: vi.fn(async () => {}),
+    registerFileText: vi.fn(async () => {}),
+  };
   const runRawQuery = vi.fn(async (queryString: string) => {
     if (queryString.startsWith("SELECT DISTINCT kept_value")) {
       return { data: [{ kept_value: "7" }] };
@@ -30,17 +60,21 @@ function _createFakeClient(): {
   });
   const client = createPartialDoubleForTest<DuckDbClientOperations>({
     connect: vi.fn(async () => {
-      return { query: vi.fn(async () => {}) };
+      return conn;
     }),
     closeConnection: vi.fn(async () => {}),
     dropTableViewAndFile: vi.fn(async () => {}),
     getDb: vi.fn(async () => {
-      return {};
+      return db;
     }),
     runRawQuery,
   });
-  return { client, runRawQuery };
+  return { client, conn, db, runRawQuery };
 }
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 describe("loadParquetIntoDuckDb", () => {
   // The loader reads back the view it just created. A concept spine's name is
@@ -187,5 +221,128 @@ describe("loadParquetIntoDuckDb", () => {
         readParquetOptions: "",
       });
     });
+  });
+
+  it("keeps the original view templates and registers no location lookup file for a plain load", async () => {
+    const datasetId = "22222222-2222-4222-8222-222222222222";
+    const blob = new Blob(["parquet-bytes"]);
+    const datasetDuckDbLease = {} as DatasetDuckDbLease;
+    const { client, conn, db, runRawQuery } = _createFakeClient();
+
+    await loadParquetIntoDuckDb({
+      client,
+      datasetDuckDbLease,
+      tableName: datasetId,
+      blob,
+      columnReplacements: {
+        street: { alias: "street_name" },
+      },
+    });
+
+    const expectedExcludeClause = 'EXCLUDE ("street")';
+    const expectedReplaceClause = ', "street" AS "street_name"';
+    const expectedRowsViewName = `ava_rows_${datasetId}`;
+    const expectedRawViewName = `ava_raw_${datasetId}`;
+
+    expect(runRawQuery.mock.calls).toHaveLength(7);
+    expect(runRawQuery.mock.calls.slice(0, 5)).toEqual([
+      [
+        EXPECTED_PUBLIC_VIEW_SQL,
+        {
+          conn,
+          datasetDuckDbLease,
+          [TRUSTED_INTERNAL_SQL]: true,
+          params: {
+            tableName: datasetId,
+            excludeClause: expectedExcludeClause,
+            replaceClause: expectedReplaceClause,
+          },
+        },
+      ],
+      [
+        EXPECTED_DROP_VIEW_SQL,
+        {
+          conn,
+          datasetDuckDbLease,
+          [TRUSTED_INTERNAL_SQL]: true,
+          params: {
+            viewName: expectedRowsViewName,
+          },
+        },
+      ],
+      [
+        EXPECTED_AUXILIARY_VIEW_SQL,
+        {
+          conn,
+          datasetDuckDbLease,
+          [TRUSTED_INTERNAL_SQL]: true,
+          params: {
+            viewName: expectedRowsViewName,
+            tableName: datasetId,
+            readParquetOptions: ", file_row_number = true",
+            excludeClause: expectedExcludeClause,
+            replaceClause: expectedReplaceClause,
+          },
+        },
+      ],
+      [
+        EXPECTED_DROP_VIEW_SQL,
+        {
+          conn,
+          datasetDuckDbLease,
+          [TRUSTED_INTERNAL_SQL]: true,
+          params: {
+            viewName: expectedRawViewName,
+          },
+        },
+      ],
+      [
+        EXPECTED_AUXILIARY_VIEW_SQL,
+        {
+          conn,
+          datasetDuckDbLease,
+          [TRUSTED_INTERNAL_SQL]: true,
+          params: {
+            viewName: expectedRawViewName,
+            tableName: datasetId,
+            readParquetOptions: "",
+            excludeClause: expectedExcludeClause,
+            replaceClause: expectedReplaceClause,
+          },
+        },
+      ],
+    ]);
+    expect(conn.query.mock.calls).toEqual([
+      ["SET enable_external_file_cache = false"],
+      ["SET enable_external_file_cache = true"],
+    ]);
+    expect(client.dropTableViewAndFile).toHaveBeenCalledTimes(1);
+    expect(client.dropTableViewAndFile).toHaveBeenCalledWith({
+      tableOrViewName: datasetId,
+      datasetDuckDbLease,
+    });
+    expect(registerParquetFileMock).toHaveBeenCalledTimes(1);
+    expect(registerParquetFileMock).toHaveBeenCalledWith({
+      db,
+      tableName: datasetId,
+      blob,
+    });
+    expect(db.registerFileHandle).not.toHaveBeenCalled();
+    expect(db.registerFileBuffer).not.toHaveBeenCalled();
+    expect(db.registerFileText).not.toHaveBeenCalled();
+    expect(db.dropFile).not.toHaveBeenCalled();
+
+    const executedSqlAndParams = [
+      ...runRawQuery.mock.calls.flatMap((call) => {
+        const params =
+          (call[1] as { params?: Record<string, unknown> } | undefined)
+            ?.params ?? {};
+        return [String(call[0]), ...Object.values(params).map(String)];
+      }),
+      ...conn.query.mock.calls.map((call) => {
+        return String(call[0]);
+      }),
+    ].join("\n");
+    expect(executedSqlAndParams).not.toContain("ava_geo_");
   });
 });
