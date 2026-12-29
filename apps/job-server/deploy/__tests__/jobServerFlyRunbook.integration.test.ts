@@ -7,7 +7,6 @@ import {
   createFakeFly,
   createTempDir,
   FLY_ENV,
-  writeEnvFile,
 } from "./deployScripts.fixtures";
 import {
   AVAILABLE_SHELLS,
@@ -140,47 +139,6 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
       ]);
     });
   });
-
-  describe.each(AVAILABLE_SHELLS)(
-    "Step 2 env loading in %s",
-    (shell) => {
-      it("clears inherited Fly auth overrides when the env file omits FLY_API_TOKEN", () => {
-        const block = findRunbookBashBlock(
-          _stepQuery({
-            step: "2.",
-            contains: "FLYCTL_INTERNAL_ACCESS_TOKEN_FILE",
-          }),
-        );
-        const workDir = createTempDir(tempDirs);
-        writeEnvFile({
-          dir: workDir,
-          fileName: ".env.job-server.staging",
-          values: FLY_ENV,
-        });
-        const probeCode = [
-          block.code,
-          'printf "api=%s access=%s file=%s app=%s\\n" "${FLY_API_TOKEN-unset}" "${FLY_ACCESS_TOKEN-unset}" "${FLYCTL_INTERNAL_ACCESS_TOKEN_FILE-unset}" "$FLY_APP_NAME"',
-        ].join("\n");
-
-        const result = runShellSnippet({
-          shell,
-          cwd: workDir,
-          code: probeCode,
-          env: {
-            ENVIRONMENT: "staging",
-            FLY_ACCESS_TOKEN: "leaked",
-            FLYCTL_INTERNAL_ACCESS_TOKEN_FILE: "/tmp/leaked",
-            FLY_API_TOKEN: "leaked",
-          },
-        });
-
-        expect(result.status).toBe(0);
-        expect(result.stdout.trim()).toBe(
-          "api=unset access=unset file=unset app=example-job-server",
-        );
-      });
-    },
-  );
 
   describe.each([
     {

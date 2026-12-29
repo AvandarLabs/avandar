@@ -72,75 +72,10 @@ case "$1" in
 esac
 
 ENV_FILE="${AVA_JOB_SERVER_DEPLOY_ENV_FILE:-${PROJECT_ROOT}/.env.job-server.${ENVIRONMENT}}"
-expected_basename=".env.job-server.${ENVIRONMENT}"
-if [[ "$(basename -- "$ENV_FILE")" != "$expected_basename" ]]; then
-  theme_error "$COMMAND" "${ENV_FILE} must be named ${expected_basename}." \
-    "Point AVA_JOB_SERVER_DEPLOY_ENV_FILE at a ${expected_basename} file for ${ENVIRONMENT}, then retry."
-  exit 1
-fi
-if [[ "$ENV_FILE" != */* ]]; then
-  ENV_FILE="./${ENV_FILE}"
-fi
-
 theme_info "Reading the Fly target from ${ENV_FILE}"
-if [[ ! -f "$ENV_FILE" ]]; then
-  theme_error "$COMMAND" "${ENV_FILE} does not exist." \
-    "Copy .env.job-server.deploy.example to .env.job-server.${ENVIRONMENT} and fill it in, then retry."
+# shellcheck source=apps/job-server/deploy/load-deploy-env.sh
+if ! source "${DEPLOY_DIR}/load-deploy-env.sh" "$ENVIRONMENT" "$ENV_FILE"; then
   exit 1
-fi
-
-validate_env_file() {
-  local env_file="$1"
-  if ! bash -n "$env_file" > /dev/null 2>&1; then
-    return 1
-  fi
-  perl -we '
-    use strict;
-    open(my $fh, "<", $ARGV[0]) or exit 1;
-    my $ok = 1;
-    while (my $line = <$fh>) {
-      $line =~ s/\r?\n\z//;
-      next if $line =~ /^\s*(?:#.*)?\z/;
-      if ($line !~ /^\s*(?:export\s+)?[A-Z_][A-Z0-9_]*=(?:(?:"(?:\\.|[^"\\\x24\x60])*")|(?:\x27[^\x27]*\x27)|(?:(?:\\.|[^\s"\x27#\x24\x60();|&<>])*))(?:\s*(?:#.*)?)?\z/) {
-        $ok = 0;
-        last;
-      }
-    }
-    close($fh);
-    exit($ok ? 0 : 1);
-  ' -- "$env_file" > /dev/null 2>&1
-}
-
-if ! validate_env_file "$ENV_FILE"; then
-  theme_error "$COMMAND" "${ENV_FILE} has an invalid or unquoted assignment." \
-    "Quote values that contain spaces (for example, FLY_API_TOKEN=\"<deploy token>\"), then retry."
-  exit 1
-fi
-
-# Clear inherited Fly target and auth override vars so settings come from ENV_FILE.
-unset FLY_APP_NAME FLY_PRIMARY_REGION FLY_VM_SIZE FLY_VM_MEMORY \
-  JOB_SERVER_IDLE_EXIT_MS FLY_API_TOKEN FLY_ACCESS_TOKEN \
-  FLYCTL_INTERNAL_ACCESS_TOKEN_FILE
-
-xtrace_was_on=0
-if [[ "$-" == *x* ]]; then
-  xtrace_was_on=1
-  set +x
-fi
-set -a
-# shellcheck source=/dev/null
-if ! source "$ENV_FILE" > /dev/null 2>&1; then
-  set +a
-  if (( xtrace_was_on == 1 )); then
-    set -x
-  fi
-  theme_error "$COMMAND" "${ENV_FILE} could not be loaded." \
-    "Quote values that contain spaces (for example, FLY_API_TOKEN=\"<deploy token>\"), then retry."
-  exit 1
-fi
-set +a
-if (( xtrace_was_on == 1 )); then
-  set -x
 fi
 
 rendered_dir="$(mktemp -d)"

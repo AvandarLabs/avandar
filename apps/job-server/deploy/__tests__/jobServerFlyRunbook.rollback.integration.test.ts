@@ -163,4 +163,55 @@ describe("job-server-fly-runbook.md rollback", () => {
       "api=unset\taccess=unset\ttoken_file=unset\tconfig_dir=unset",
     );
   });
+
+  it.each(AVAILABLE_SHELLS)(
+    "rejects malformed unquoted FLY_API_TOKEN in direct-image rollback under outer set -x in %s without leaking or invoking fly",
+    (shell) => {
+      const block = findRunbookBashBlock({
+        heading: "Rolling back",
+        contains: '--image "$IMAGE_REF"',
+      });
+      const fixture = createDeployCheckoutFixture({
+        tempDirs,
+        gitCommit: true,
+      });
+      const rawEnvLines = [
+        ...Object.entries(FLY_ENV).map(([name, value]) => {
+          return `${name}=${value}`;
+        }),
+        "FLY_API_TOKEN=FlyV1 synthetic-rollback-leak",
+      ];
+      writeFileSync(
+        join(fixture.rootDir, ".env.job-server.staging"),
+        `${rawEnvLines.join("\n")}\n`,
+      );
+      const fakeFly = createFakeFly({ tempDirs });
+      const { env } = createRunbookTestEnv({
+        tempDirs,
+        binDir: fakeFly.fakeBin,
+        extra: {
+          ENVIRONMENT: "staging",
+          IMAGE_REF: "registry.fly.io/example-job-server@sha256:abc123",
+          FAKE_FLY_LOG: fakeFly.logPath,
+          FAKE_FLY_TOKEN_LOG: fakeFly.tokenLogPath,
+          FAKE_FLY_CONFIG_COPY: fakeFly.configCopyPath,
+        },
+      });
+
+      const result = runShellSnippet({
+        shell,
+        cwd: fixture.rootDir,
+        code: block.code,
+        env,
+        traceOuter: true,
+      });
+
+      expect(result.status).toBeGreaterThan(0);
+      expect(existsSync(fakeFly.logPath)).toBe(false);
+      expect(result.stdout).not.toContain("FlyV1");
+      expect(result.stdout).not.toContain("synthetic-rollback-leak");
+      expect(result.stderr).not.toContain("FlyV1");
+      expect(result.stderr).not.toContain("synthetic-rollback-leak");
+    },
+  );
 });

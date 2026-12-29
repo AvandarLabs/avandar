@@ -89,10 +89,11 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 
 2. **Create and load the deploy env file.** Copy
    `.env.job-server.deploy.example` to `.env.job-server.<environment>`
-   (`staging` or `production`, both gitignored).
+   (`staging` or `production`, both gitignored). Set `ENVIRONMENT` to `staging`
+   first (or `production` when rolling out production in step 9):
 
    ```bash
-   ENVIRONMENT=staging   # or production
+   ENVIRONMENT=staging
    cp .env.job-server.deploy.example ".env.job-server.${ENVIRONMENT}"
    ```
 
@@ -103,16 +104,19 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    scoped deploy token, wrap the value in quotes (`FLY_API_TOKEN="FlyV1 ..."`)
    because `fly tokens create deploy` produces a token containing a space.
 
-   Clear any inherited Fly target or auth override variables and load the file
-   into your current shell for the remaining commands:
+   Load the file through the checked env loader with `--reset-operator-env`.
+   This clears inherited Fly target/auth variables and any prior operator
+   session variables (`FLY_ORG`, `SUPABASE_PROJECT_REF`, `SUPABASE_URL`,
+   `SUPABASE_PUBLISHABLE_KEY`, `MACHINE_ID`, `EXPECTED_COMMIT`, `VERIFIED_SHA`,
+   `VERIFIED_IMAGE_REF`, `IMAGE_REF`, `TARGET_COMMIT`, `CYCLE_START_UTC`),
+   validates quoting without tracing secrets, and prints the loaded target
+   identity (`ENVIRONMENT`, `FLY_APP_NAME`, `FLY_PRIMARY_REGION`) to inspect
+   before running any secrets step:
 
    ```bash
-   unset FLY_APP_NAME FLY_PRIMARY_REGION FLY_VM_SIZE FLY_VM_MEMORY \
-     JOB_SERVER_IDLE_EXIT_MS FLY_API_TOKEN FLY_ACCESS_TOKEN \
-     FLYCTL_INTERNAL_ACCESS_TOKEN_FILE
-   set -a
-   . "./.env.job-server.${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
-   set +a
+   . apps/job-server/deploy/load-deploy-env.sh --reset-operator-env "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}" &&
+     printf 'Loaded %s target: FLY_APP_NAME=%s FLY_PRIMARY_REGION=%s\n' \
+       "$ENVIRONMENT" "$FLY_APP_NAME" "$FLY_PRIMARY_REGION"
    ```
 
 3. **Verify or create the Fly app.**
@@ -178,13 +182,13 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 
    Generate a unique `AVA_JOB_SERVER_SECRET` for this environment and save it in
    your password manager before importing (Fly never reveals secret values
-   again). Set `SUPABASE_URL` for this environment, then read the secret values
-   silently from stdin into a private temporary file outside the repository
-   under `umask 077` so values never appear in shell history, shell traces, or
-   process arguments.
+   again). Confirm `FLY_APP_NAME` from step 2 and set `SUPABASE_URL` for this
+   environment, then read the secret values silently from stdin into a private
+   temporary file outside the repository under `umask 077` so values never
+   appear in shell history, shell traces, or process arguments.
 
    ```bash
-   openssl rand -hex 32   # save as this environment's AVA_JOB_SERVER_SECRET
+   openssl rand -hex 32
    ```
 
    ```bash
@@ -450,9 +454,9 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 
    Expected HTTP status before setting secrets: `503`.
 
-   Set `SUPABASE_PROJECT_REF` and write the edge secrets for this environment
-   via `--env-file` (matching the Fly app and the exact `AVA_JOB_SERVER_SECRET`
-   staged in step 4):
+   Confirm `FLY_APP_NAME` from step 2, set `SUPABASE_PROJECT_REF` for this
+   environment, and write the edge secrets via `--env-file` (matching the Fly
+   app and the exact `AVA_JOB_SERVER_SECRET` staged in step 4):
 
    ```bash
    (
@@ -705,9 +709,14 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       ```
 
 9. **Production rollout.** Only after all checks in steps 2 through 8 pass on
-   `staging`, repeat steps 2 through 8 for `production` using a separate Fly
-   app name in `.env.job-server.production`, production's `SUPABASE_URL` and
-   `SB_SECRET_KEY`, and a freshly generated production `AVA_JOB_SERVER_SECRET`.
+   `staging`, open a **new terminal shell** for `production` so no staging
+   shell state carries over. Run step 2 with `ENVIRONMENT=production` (which
+   also resets operator variables via `--reset-operator-env`), then verify
+   distinct production values for `FLY_APP_NAME`, `SUPABASE_PROJECT_REF`, and
+   `SUPABASE_URL` before running any secrets step. Repeat steps 2 through 8 for
+   `production` using a separate Fly app name in `.env.job-server.production`,
+   production's `SUPABASE_URL` and `SB_SECRET_KEY`, and a freshly generated
+   production `AVA_JOB_SERVER_SECRET`.
 
 ## Geocoding release prerequisites
 
@@ -950,20 +959,16 @@ fly releases --app "$FLY_APP_NAME" --image
 ```
 
 Set `ENVIRONMENT` and `IMAGE_REF` to the immutable digest reference from
-`fly releases`, clear inherited Fly config and credential overrides before
-sourcing `.env.job-server.${ENVIRONMENT}`, and deploy:
+`fly releases`, load `.env.job-server.${ENVIRONMENT}` through the checked env
+loader (which clears inherited Fly target/auth overrides while preserving
+`IMAGE_REF` and `EXPECTED_COMMIT`), and deploy:
 
 ```bash
 (
   set -eu
   : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
   : "${IMAGE_REF:?Set IMAGE_REF from fly releases --image}"
-  unset FLY_APP_NAME FLY_PRIMARY_REGION FLY_VM_SIZE FLY_VM_MEMORY \
-    JOB_SERVER_IDLE_EXIT_MS FLY_API_TOKEN FLY_ACCESS_TOKEN \
-    FLYCTL_INTERNAL_ACCESS_TOKEN_FILE
-  set -a
-  . "./.env.job-server.${ENVIRONMENT}"
-  set +a
+  . apps/job-server/deploy/load-deploy-env.sh "$ENVIRONMENT"
   rollback_dir="$(mktemp -d "${TMPDIR:-/tmp}/job-server-rollback.XXXXXX")"
   trap 'rm -rf "$rollback_dir"' EXIT
   apps/job-server/deploy/render-fly-config.sh > "${rollback_dir}/fly.toml"

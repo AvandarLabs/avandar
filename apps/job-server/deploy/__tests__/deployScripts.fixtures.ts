@@ -15,6 +15,7 @@ import type { SpawnSyncReturns } from "node:child_process";
 const FIXTURES_DIR = fileURLToPath(new URL(".", import.meta.url));
 const DEPLOY_FIXTURE_FILES = [
   "deploy-job-server.sh",
+  "load-deploy-env.sh",
   "render-fly-config.sh",
   "output.sh",
   "fly.toml.template",

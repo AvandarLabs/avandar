@@ -10,6 +10,12 @@ import {
   FLY_ENV,
   runDeployScript,
 } from "./deployScripts.fixtures";
+import {
+  AVAILABLE_SHELLS,
+  runShellSnippet,
+} from "./jobServerFlyRunbook.fixtures";
+
+const LOAD_ENV_SCRIPT = join(DEPLOY_DIR, "load-deploy-env.sh");
 
 function _buildFakeFlyEnv(
   options: Readonly<{
@@ -152,4 +158,75 @@ describe("deploy-job-server.sh token quoting", () => {
 
     expect(example).toMatch(/^#\s*FLY_API_TOKEN="FlyV1 [^"]+"$/m);
   });
+
+  describe.each(AVAILABLE_SHELLS)(
+    "load-deploy-env.sh direct sourcing in %s",
+    (shell) => {
+      it("loads a valid two-word FLY_API_TOKEN under outer set -x without leaking", () => {
+        const dir = createTempDir(tempDirs);
+        const envFile = _writeRawEnvFile({
+          dir,
+          fileName: ".env.job-server.staging",
+          tokenLine: 'FLY_API_TOKEN="FlyV1 synthetic-loader-token"',
+        });
+        const probeFile = join(dir, "probe.txt");
+        const code = [
+          `. "${LOAD_ENV_SCRIPT}" staging "${envFile}"`,
+          "xtrace_after=off",
+          'case "$-" in *x*) xtrace_after=on ;; esac',
+          "set +x",
+          `printf 'xtrace=%s\\napp=%s\\ntoken=%s\\n' "$xtrace_after" "\${FLY_APP_NAME-unset}" "\${FLY_API_TOKEN-unset}" > "${probeFile}"`,
+        ].join("\n");
+
+        const result = runShellSnippet({
+          shell,
+          code,
+          traceOuter: true,
+        });
+
+        expect(result.status).toBe(0);
+        expect(readFileSync(probeFile, "utf8")).toBe(
+          "xtrace=on\napp=example-job-server\ntoken=FlyV1 synthetic-loader-token\n",
+        );
+        expect(result.stdout).not.toContain("FlyV1");
+        expect(result.stdout).not.toContain("synthetic-loader-token");
+        expect(result.stderr).not.toContain("FlyV1");
+        expect(result.stderr).not.toContain("synthetic-loader-token");
+      });
+
+      it("rejects malformed unquoted FLY_API_TOKEN under outer set -x with zero partial settings", () => {
+        const dir = createTempDir(tempDirs);
+        const envFile = _writeRawEnvFile({
+          dir,
+          fileName: ".env.job-server.staging",
+          tokenLine: "FLY_API_TOKEN=FlyV1 synthetic-unquoted-leak",
+        });
+        const probeFile = join(dir, "probe.txt");
+        const code = [
+          "rc=0",
+          `. "${LOAD_ENV_SCRIPT}" staging "${envFile}" || rc=$?`,
+          "set +x",
+          `printf 'app=%s\\ntoken=%s\\n' "\${FLY_APP_NAME-unset}" "\${FLY_API_TOKEN-unset}" > "${probeFile}"`,
+          'exit "$rc"',
+        ].join("\n");
+
+        const result = runShellSnippet({
+          shell,
+          code,
+          traceOuter: true,
+          env: {
+            FLY_APP_NAME: "stale-app",
+            FLY_API_TOKEN: "stale-token",
+          },
+        });
+
+        expect(result.status).toBeGreaterThan(0);
+        expect(readFileSync(probeFile, "utf8")).toBe("app=unset\ntoken=unset\n");
+        expect(result.stdout).not.toContain("FlyV1");
+        expect(result.stdout).not.toContain("synthetic-unquoted-leak");
+        expect(result.stderr).not.toContain("FlyV1");
+        expect(result.stderr).not.toContain("synthetic-unquoted-leak");
+      });
+    },
+  );
 });
