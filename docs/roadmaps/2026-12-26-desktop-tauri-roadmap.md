@@ -9,13 +9,13 @@
   any Electrobun build. Several app windows at once. Uploading people's
   original source files. Live collaboration. Remote sign-out of another
   device. Encrypting local files beyond the system's own disk encryption. The
-  plugin marketplace. Data Pages. Bun outside the desktop app.
-- **Approval:** The owner approved this roadmap and both designs on 2026-12-26.
-- **Planning Rule:** Milestones define outcomes, boundaries, dependencies, and
-  acceptance criteria only. With `$software-factory`, confirm whether the items
-  form one deliverable or independent jobs. Plan a cohesive sequence in full
-  before implementation and revalidate the remaining plans before each launch.
-  Hand off independent issues separately.
+  plugin marketplace. Data Pages within the T and S milestones (see D7). Bun
+  outside the desktop app.
+- **Approval:** The owner approved this roadmap and both designs on 2026-12-26
+  and updated the delivery rules on 2026-12-29.
+- **Planning rule:** Plan the sequence together and recheck the remaining plans
+  before each milestone. This roadmap defines outcomes, boundaries, dependencies
+  and acceptance criteria.
 
 | Document | What it owns |
 | --- | --- |
@@ -28,44 +28,43 @@ It replaces the phased rollout in the
 
 ## The one ordering rule
 
-**Nothing waits for a person until every piece of local work is done.** Waves 1
-to 12 are built and checked on a Mac, with local builds and a local Supabase. They
-need no push, GitHub run, certificate, account, person testing a build or
-production change.
+**Publish milestones as pull requests throughout the work.** Each targets
+`feat/tauri` or, when stacked, its parent milestone's branch. Only merge a pull
+request after the owner approves that particular request. Stack dependent work
+while approval is pending. See [How the branch works](#how-the-branch-works).
 
-The owner is first needed for the
-[Data Pages follow-up roadmap](#working-beside-data-pages), which needs their
-approval. GitHub comes after it: T33 asks once to push. Certificates, production
-and launch are last, in U1 to U3. Every [decision](#decisions) so far is
-answered.
+Build and check waves 1 to 12 on a Mac with local Supabase. After T32, write and
+deliver the [Data Pages follow-up](#working-beside-data-pages), then repeat the
+affected checks. **T33 is the first GitHub desktop build.** After T33, handle any
+outstanding changes in [one final milestone](#outstanding-changes).
 
-**No milestone stops to ask.** When a check needs something the build machine does
-not have, such as macOS 26 or a system permission that was never granted, or a
-choice that only the owner can make, the agent adds a line to
-[Checks that wait](#checks-that-wait) and carries on.
+**Stop before U1.** The owner handles U1 through U3, including the merge from
+`feat/tauri` into `develop` in U2. If a check needs a different system, a missing
+permission or an owner decision, record it in [Checks that wait](#checks-that-wait)
+and continue with the remaining work.
 
 | Prefix | Meaning |
 | --- | --- |
 | T | Desktop app. Defined in this roadmap |
 | S | Offline core. Defined in the [offline design](../specs/2026-12-26-offline-first-architecture-design.md#milestones). Listed here by ID and title only |
 | U | Needs the owner |
-| M | Data Pages. Not part of this roadmap |
+| M | Web Data Pages work. The desktop follow-up has its own roadmap |
 
 IDs never change and are never used again, so the order can differ from the
 numbers. [Retired IDs](#retired-milestones) are listed below.
 
 ## Where the desktop app stands today
 
-Read from the code on 2026-12-26. The app itself was not run.
+Checked against the source on 2026-12-29, without running the app.
 
 | Area | State |
 | --- | --- |
-| Tauri app | A trial only: an empty window, a DuckDB test and a keychain test. A build workflow for all three targets exists, but GitHub has no record of it running |
-| Queries and datasets | The Electrobun app has native DuckDB and a file store, but no screen uses them. The app still queries with the in-browser DuckDB and keeps data in browser storage |
-| Cloud features | Many screens call Supabase from the window, which has no session on desktop. The workspace list, permissions, sharing, file storage, chat, connectors and several saves are affected |
-| Screens over tables that are not mirrored | Subscriptions, invites, maps, comments, activity and plugins look for local tables that do not exist |
-| Sync | The first launch copies the tables once. Later server changes mostly never arrive, and local edits never leave the device |
-| Automated checks | No workflow on `develop` runs the desktop tests or the desktop type-check. No type-check covers the schema generator |
+| Tauri app | The [trial host](../../apps/desktop/src-tauri/src/lib.rs) opens one window on the [ordinary web build](../../apps/desktop/src-tauri/tauri.conf.json). DuckDB and the credential store have [separate tests](../../apps/desktop/src-tauri/tests/cross_platform_spike.rs). The host has no app commands yet |
+| Queries and datasets | Electrobun registers native DuckDB and a file store in the [platform provider](../../src/config/platform/PlatformProvider/PlatformProvider.tsx). The product query and dataset paths still use browser DuckDB and browser storage |
+| Cloud features | Electrobun handles sign-in in the host. Several clients still expect a Supabase session in the window, including the chat stream. Desktop also disables saved-map suggestions and [map lookups in chat](../../src/clients/maps/readChatMap/readChatMap.ts) |
+| Local tables | The [handwritten list](../../apps/desktop/sync/syncable-tables.ts) includes dashboards, datasets, workspaces and memberships. It excludes maps, invitations, subscriptions, comments, activity and plugin installs. The [CRUD client](../../shared/RdbCrudClient/createRdbCrudClient.ts) routes standard calls to SQLite and custom calls to Supabase |
+| Sync | At sign-in and online session refresh, the [snapshot](../../apps/desktop/main/services/SnapshotBootstrap/SnapshotBootstrap.ts) fills empty tables. Only location settings and found locations get a full refresh. There is no general pull of later changes or queue to send local edits |
+| Automated checks | The three-target spike workflow is manual only. The [develop pull request checks](../../.github/workflows/pr-develop.yaml) omit the desktop suites and desktop type-check. The [desktop TypeScript project](../../apps/desktop/tsconfig.json) leaves out the SQLite generator and other desktop scripts |
 
 ## Milestone Overview
 
@@ -122,9 +121,10 @@ same time. S titles link to their details in the offline design.
 | 10 | S23 | [A full day offline, at full size](../specs/2026-12-26-offline-first-architecture-design.md#s23-a-full-day-offline-at-full-size) | - | S11, S13, S21, S22, **T15, T25** | Pending |
 | 11 | T31 | Every feature checked in the real app, on a Mac | `AVA-289` (part) | T16, T24, T27, T29, T36, S23 | Pending |
 | 12 | T32 | The release, rehearsed on a Mac, and the handover guide | `AVA-288` (part) | T31 | Pending |
-| After T32 | - | **Follow-up roadmap: Data Pages on the desktop** (D7). Not written yet | - | T32. The owner approves its plan | Not planned |
-| 13 | T33 | Windows, Intel and the full release proven on GitHub | `AVA-289` | The follow-up roadmap. The owner's approval to push | Pending |
-| Last | **U1** | **Needs the owner: accounts, certificates and secrets** | `AVA-288` | T33. Decision D12 | Pending |
+| After T32 | - | Write and deliver the **Data Pages follow-up roadmap** (D7), then repeat affected checks | - | T32 | Pending |
+| 13 | T33 | Windows, Intel and the full release proven on GitHub | `AVA-289` | Data Pages delivered and rechecked | Pending |
+| After T33 | - | [Outstanding changes](#outstanding-changes), one pull request per item | - | All other implementation milestones | If needed |
+| Last | **U1** | **Needs the owner: accounts, certificates and secrets** | `AVA-288` | T33 and any outstanding changes. Decision D12 | Pending |
 | Last | **U2** | **Needs the owner: merge, production settings and tests on clean computers** | `AVA-288`, `AVA-289`, `AVA-791`, `AVA-659` | U1 | Pending |
 | Last | **U3** | **Needs the owner: launch** | `AVA-288` | U2 | Pending |
 
@@ -152,15 +152,15 @@ Wave 9                                                 S21
 Wave 10                                                S23 (T15, T25) <- everything together
 Wave 11     T31     every feature, on a Mac
 Wave 12     T32     release rehearsal and guides, on a Mac
-------------------- the owner is first needed here -------------------------
-Follow-up   Data Pages on the desktop, then repeat the affected checks of T31 and T32
-------------------- the first push, after the owner says yes ---------------
-Wave 13     T33     Windows, real Intel, macOS 15, release rehearsal
-Final       U1 -> U2 -> U3     the owner
+Follow-up   Write and deliver Data Pages on the desktop, repeat affected T31 and T32 checks
+Wave 13     T33     first GitHub desktop builds, Windows, real Intel, macOS 15, release rehearsal
+If needed   One final milestone for outstanding changes
+------------------- stop before U1 -----------------------------------------
+Owner       U1 -> U2 (merge feat/tauri into develop) -> U3
 ```
 
 The longest chain is T02, T06 or T35, T08, T09, T10, T11, S16, S20, S21, S23,
-T31, T32, T33. When not everything in a wave can run at once, take that chain
+T31, T32, the Data Pages follow-up and T33. When capacity is limited, take that chain
 first. In waves 1 to 5 the next most important are S01 to S06 and S12, which S16
 also waits for.
 
@@ -175,16 +175,15 @@ also waits for.
 | S23 | Everything in one packaged app | T15 and T25 |
 | The other 18 | Nothing. They use the test host | At once, in their own order |
 
-S16 and what follows it start one wave later than in the offline design's own
-order, because S16 is checked through the real import screens.
+S16 waits for T11 because it is checked through the real import screens.
 
 ### Work that touches the same files
 
 | Pair | Rule |
 | --- | --- |
 | S03 and T09 | Both change how clients are created. S03 lands first |
-| S06 and T10 | S06 changes how every edit is called. T10 changes the query path. S06 lands one client at a time, and T10 merges it daily |
-| S03 and T08 | Both list the calls that go around the shared clients. There is one list. S03 owns its format, and T08 adds to it |
+| S06 and T10 | S06 changes how records are edited, one client at a time. T10 keeps its query changes current with those clients |
+| S03 and T08 | Both list the calls that go around the shared clients. There is one list. S03 records the exceptions, including chat. T08 uses the same inventory for native requests |
 | S10 and T10 | Both empty the browser database. T10 moves dataset files and caches, S10 moves drafts and other small records, and T16 moves the models |
 | S14 and T10 | S14 decides where a dataset's current file is. T10 asks that one function |
 
@@ -229,25 +228,39 @@ These IDs are not used again.
 - **Test-only parts stay out of releases.** A check refuses a release build that
   contains the test driver, a password form, test credentials, a development
   address or a relaxed setting.
-- **Production Supabase is never written by an agent.** Production steps are
-  handed to the owner as exact commands and click paths.
+- **Only the owner writes to production Supabase.** The handover includes exact
+  commands and click paths.
 
 ### How the branch works
 
-- Every T and S milestone collects on `feat/tauri`. One can be built in its own
-  worktree and is then merged into `feat/tauri` locally.
-- **Nothing is merged into `develop`, and no pull request is opened,** until the
-  owner approves it in U2.
-- **A push happens only when the owner asks.** The owner had the branch pushed on
-  2026-12-26 so that another computer can pull it. T33 asks once for all the
-  pushes it needs.
-- `develop` is merged into `feat/tauri` before each wave, and before any milestone
-  that changes the database or a shared screen. After each merge, run all local
-  checks and fix what broke before new work starts.
+- Push each milestone branch and open a pull request into `feat/tauri`. For a
+  stack, target the parent milestone's branch. **Never target `develop` or
+  `main` with a milestone pull request.**
+- **Each merge requires the owner's approval of that pull request.** Publishing
+  or stacking work needs no separate push approval. Only the owner merges
+  `feat/tauri` into `develop`, in U2.
+- The [develop pull request workflow](../../.github/workflows/pr-develop.yaml)
+  only runs for that base branch. Run its applicable suites locally on the
+  exact published head of each milestone pull request, including stacked ones.
+  Run end-to-end specs one at a time. Repeat on a changed head.
+- **No GitHub desktop builds before T33.** On `feat/tauri`,
+  `.github/workflows/desktop-tauri-spike.yaml` is manual only. Leave it idle
+  until T09 removes it. T32 rehearses the release locally.
+- Check `develop` between phases. Bring it into `feat/tauri` before each wave
+  and before a milestone that changes the database or a shared screen. Update
+  affected designs and plans, run local checks and fix breakage before new work.
 - A milestone that changes the schema or local Supabase settings first gives its
   worktree its own stack, as the [rules](../rules/local-supabase.md) say. That
   includes T03, T06 and T14.
 - `develop` keeps the Electrobun app until U2.
+
+### Outstanding changes
+
+If a milestone still needs changes at the review limit, **open its pull
+request anyway** and list the outstanding items. Track them across milestones.
+After T33 and all other implementation work, address that list in **one extra
+final milestone**, with **one slice and one pull request per item**. Recheck
+each fix. The same target and owner approval rules apply to every pull request.
 
 ### Where each target is checked
 
@@ -271,9 +284,9 @@ a GitHub run.
 | What | Tool |
 | --- | --- |
 | The packaged app, automated | WebdriverIO with `@wdio/tauri-service` and the driver it embeds in the app |
-| An agent trying the real app | Short scripts through the same driver |
+| Interactive checks in the real app | Short scripts through the same driver |
 | The web layer, in a browser | Playwright, headless |
-| Native menus, system dialogs, and anything that cannot be driven the same way each time | The computer-use skill |
+| Native menus, system dialogs, and anything that cannot be driven the same way each time | Direct interaction with the system |
 
 ### Checks that wait
 
@@ -303,10 +316,15 @@ time on `develop` and is not part of this roadmap (D7). This roadmap keeps today
 dashboards. Each merge from `develop` can bring page changes and new tables. The
 offline core lists new tables by itself (S03), and the merge fixes what broke.
 
-A **follow-up roadmap**, written after T32, replaces dashboards in the
-desktop app with Data Pages. The owner approves it, and it runs before T33, so
-that Windows is proven once, with the pages in place. Then repeat the checks of
-T31 and T32 that touch dashboards, publishing, exports and offline work.
+**After T32 and before T33, write and deliver the follow-up roadmap** that
+replaces dashboards in the desktop app with Data Pages. Its plan is approved on
+the owner's behalf. Proceed without another planning approval. The pull requests
+still need individual approval to merge.
+
+Repeat the affected T31 and T32 checks before T33. Include publishing, exports,
+offline work and the M18 paths for adding a saved map from chat to an open
+editor or a closed page. Check that retrying a card still adds only one block,
+even when the block sits inside a container.
 
 ### Facts that shape the plan
 
@@ -328,20 +346,20 @@ T31 and T32 that touch dashboards, publishing, exports and offline work.
 
 ## Decisions
 
-D1 to D10, D12 and O4 were answered on 2026-12-26 and stand. No decision is
-open.
+The owner updated D1 and D7 on 2026-12-29. The remaining decisions from
+2026-12-26 stand. No decision is open.
 
 | ID | Decision | Answer | Other options | Needed before |
 | --- | --- | --- | --- | --- |
-| D1 | How do milestones reach `develop`? | **Collect on `feat/tauri`. Only the owner merges it, in U2.** `develop` is merged into `feat/tauri` to keep it current. Until T33, a push happens only when the owner asks | One pull request each. Collect until T09, then one each | T01 |
+| D1 | How do milestones reach `develop`? | **One pull request per milestone into `feat/tauri` or its parent milestone's branch.** Each merge needs the owner's approval of that pull request. Only the owner merges `feat/tauri` into `develop`, in U2 | Separate requests into `develop`. A single request for all milestones | T01 |
 | D2 | How do cloud features work when the window has no token? | **All Supabase traffic goes through one narrow native path.** Existing screens work without a rewrite | A native command for each feature. A token in the window | T08 |
 | D3 | How does a person sign in when captcha is on? | **In the browser, with PKCE, and then back to the app.** The only sign-in in a release build. A password path may exist for tests until T14 | Captcha inside the app. No captcha on desktop | T14 |
-| D4 | Which engine runs offline AI? | **The web app's engine where the computer supports it, and a clear message elsewhere.** A desktop agent is later work (`AVA-988`) | A native engine. No offline AI at launch | T16 |
+| D4 | Which engine runs offline AI? | **The web app's engine where the computer supports it, and a clear message elsewhere.** A desktop-specific assistant is later work (`AVA-988`) | A native engine. No offline AI at launch | T16 |
 | D5 | What works offline in the first version? | **Everything,** through one shared layer that new features get by themselves | Only the mirrored tables. Everything except sharing, invites, roles and billing | S04 |
 | D6 | What happens when two people changed the same thing? | **The later arrival wins, and the other version is kept and shown.** A smarter merge is later work (`AVA-987`) | The latest device clock wins. Always ask | S06 |
-| D7 | How is this ordered against Data Pages? | **Data Pages is a separate follow-up roadmap, before the owner-only stages** | Wait for Data Pages. Pause Data Pages | - |
+| D7 | How is this ordered against Data Pages? | **Write and deliver the separate roadmap after T32 and before T33.** Its plan is approved on the owner's behalf. Repeat affected T31 and T32 checks before T33 | Wait for Data Pages. Pause Data Pages | - |
 | D8 | What is the oldest supported macOS? | **macOS 15,** the oldest version GitHub can test | macOS 14. macOS 13 | T02 |
-| D9 | How do agents test the packaged app? | **WebdriverIO with Tauri's embedded driver, locally until T33.** Playwright for the web layer, computer use for the rest | Only check that it starts. A driver of our own | T01 |
+| D9 | How is the packaged app tested? | **WebdriverIO with Tauri's embedded driver, locally until T33.** Playwright for the web layer, computer use for the rest | Only check that it starts. A driver of our own | T01 |
 | **D10** | How do map calculations ship on the Mac? | **Build the map extension into DuckDB.** If neither a static build nor our own signed library works, the backup is to turn off library validation for the confined query helper only, and download DuckDB's own signed map file at first sign-in and with updates. It needs the owner's approval, asked in U1. Until then, work continues on local builds with that one protection off | A library signed by our team. The browser engine. Re-signing DuckDB's file, no longer recommended. A server, rejected. [Compared here](../specs/2026-08-11-tauri-desktop-migration-design.md#map-calculations-on-the-mac-d10) | T34 |
 | D11 | Must every downloaded plugin run in the sandbox? | **Withdrawn, not an owner choice.** The approved [plugin design](../specs/2026-11-06-plugin-ecosystem-design.md#decisions) already says that plugins from the Avandar team run inside the app and all others run in the sandbox. Desktop does the same | - | - |
 | D12 | Where do people get the Windows app? | **The Microsoft Store as the main link, and the same signed app on our site** for organizations that block the Store | Only our site: simpler to run, but new downloads show a warning until Microsoft has seen enough of them. A Store-only MSIX package: Microsoft signs it, but Tauri does not make one | U1 |
@@ -373,14 +391,13 @@ version number (U3). Updates come from GitHub Releases.
 ## T01: Build, Run and Test the Real App on One Mac
 
 - **Outcome:** One command builds the desktop app on the development Mac, opens it, clicks
-  through it and reports the result. An agent can also drive the real app freely while
-  working.
+  through it and reports the result. The same driver supports interactive checks.
 - **Dependencies:** None. It uses the trial app that exists today.
 - **In scope:**
   - Building and opening the Apple Silicon app, and the Intel app through Rosetta.
   - Automated tests of the packaged app with Tauri's official test service, starting with one
     launch test. A failure leaves a screenshot and logs.
-  - Short scripts that let an agent open the app, read it, click, type and take screenshots
+  - Short scripts to open the app, read it, click, type and take screenshots
     through the same driver.
   - One command for all local checks: desktop unit tests, Rust tests, formatting, lint and
     type-checking, including the desktop scripts that no check reads today.
@@ -396,8 +413,7 @@ version number (U3). Updates come from GitHub Releases.
   - A deliberate type error, Rust warning, Windows-only Rust error or failing test each fails
     the local checks.
   - A release build that contains the test driver is refused.
-  - A fresh agent, given only the guide, opens the app, clicks a button, reads the result and uses
-    a native menu.
+  - The guide alone is enough to open the app, click a button, read the result and use a native menu.
 - **Readiness & verification:** The development Mac with Xcode and Rosetta. The Intel Rust target
   must be added first. The compile-only check may need a Windows C compiler for the updater.
 - **Deferred to milestone spec:** How the driver is left out of releases, build times and caching.
@@ -433,8 +449,7 @@ version number (U3). Updates come from GitHub Releases.
   - Events arrive in order, and a window that missed some is told so.
   - Quitting with unsaved work asks first, and choosing to stay keeps the work.
 - **Readiness & verification:** Rust tests, contract tests, and the T01 driver once
-  both milestones are on the branch. Native menus are checked with the computer-use
-  skill.
+  both milestones are on the branch. Check native menus directly.
 - **Deferred to milestone spec:** Menu contents, the operation list format, and the
   exact content policy. The policy may allow the browser DuckDB until T10.
 
@@ -573,6 +588,8 @@ version number (U3). Updates come from GitHub Releases.
     outside the open workspace, write outside its scratch folder, reach the network, start a
     program, load an extension or change a setting.
   - A query for one session cannot read a file that was approved only for another.
+  - Cancelling while a query starts or runs leaves no late result. Cleanup finishes
+    before its connection is reused, and the next query runs normally.
   - Large whole numbers, decimals, dates, times, text and empty values match the
     in-browser DuckDB.
   - A file larger than the memory limit is sorted and grouped with bounded, recorded memory.
@@ -603,8 +620,8 @@ version number (U3). Updates come from GitHub Releases.
   - A workbook that unpacks to an extreme size is refused without filling memory.
   - The window cannot ask for a file that the person did not choose.
   - Cancelling removes the partial result.
-- **Readiness & verification:** Rust tests on the development Mac with sample files. The
-  system file dialog is checked with the computer-use skill.
+- **Readiness & verification:** Rust tests on the development Mac with sample files. Check the
+  system file dialog directly.
 - **Deferred to milestone spec:** Rules for guessing Excel types and very large
   workbooks.
 
@@ -617,6 +634,10 @@ version number (U3). Updates come from GitHub Releases.
 - **In scope:**
   - One native request function behind the existing Supabase client: tables, procedures,
     server functions, file storage, and streamed chat answers.
+  - Both [hosted chat requests](../specs/2026-08-11-tauri-desktop-migration-design.md#hosted-chat).
+    Include the stream that currently looks up a browser session separately, the
+    ordinary message request and the consent checks used by chat, dictionary
+    suggestions and PDF table assistance.
   - A generated list of what it accepts, only for Avandar's own project. It refuses sign-in
     endpoints and routes that hand out credentials.
   - Cancelling, timeouts, and one retry after a renewed session, only where a repeat is safe.
@@ -632,7 +653,12 @@ version number (U3). Updates come from GitHub Releases.
     permissions, sharing, invites, subscription state, maps, comments, activity,
     crosswalks, dictionaries, concepts, geocoding and plugin installs all load and
     save, with no change to their screens.
-  - A chat answer appears word by word and can be stopped.
+  - A streamed answer appears word by word. Stop the turn or switch chats during
+    session renewal, a request or a stream. No late reply, card, query or edit
+    appears. A cancelled request is never replayed automatically.
+  - Adding a dataset mid-chat leaves the original SQL aliases intact. Both
+    hosted paths handle saved-map requests for the active workspace. Distinguish
+    an unavailable map from a failed connection.
   - A 200 MB upload and download each survive a dropped connection and a restart, arrive
     identical, and never sit whole in memory.
   - A request to any other address, table or route is refused, and so is a session header
@@ -689,6 +715,9 @@ version number (U3). Updates come from GitHub Releases.
   - In the packaged app: sign in, see the workspace, open the data manager, open a dashboard,
     sign out.
   - Every screen in the navigation opens without a missing-table error.
+  - In an online dashboard chat, both hosted paths can offer a readable saved
+    map. Check the desktop prompt selection, request flag and map lookup
+    together. Changing only the transport leaves this feature disabled.
   - A script drives the packaged app against local Supabase, ready for S09.
   - The desktop app installs, tests and packages in an environment where Bun cannot be
     found.
@@ -722,6 +751,9 @@ version number (U3). Updates come from GitHub Releases.
   - A shared list of SQL that the web accepts also runs here: `SELECT`, recursive `WITH`, `FROM`
     first, `VALUES`, `DESCRIBE`, `SUMMARIZE`, `EXPLAIN`, `PIVOT` without fixed values, `UNPIVOT`,
     and several reads in one run. What the web refuses is refused.
+  - Stopping chat cancels its own query, value lookup or chart check. If a
+    query is already on screen in the Explorer, chat stops waiting and the
+    Explorer keeps running it. Adding a saved map block runs no SQL.
   - After a restart, with file downloads blocked, a dashboard, an explorer table and a map that
     were opened before show the same data from disk.
   - A query for a public page cannot read a private file with the same dataset ID.
@@ -745,13 +777,15 @@ version number (U3). Updates come from GitHub Releases.
   - Each file type is imported through the screens in the packaged app, by choosing and
     by dropping. With the network off, everything up to saving works.
   - Preview, final dataset and web result match for the shared sample files.
+  - PDF table selection works offline. Online assistance uses the exact region
+    text approved by the current person in this workspace, along with figures
+    already extracted. Declining sends nothing. The PDF stays on the computer.
   - Closing the app during an import leaves either a finished file or none, and says
     which.
   - A file that is locked, moved or unreadable gives a clear message.
   - Dragging inside the dashboard editor still works on both systems.
 - **Readiness & verification:** T01 driver and the T07 sample files. Automated tests supply the
-  chosen file at the native edge. The real dialog and a real drop are checked with the
-  computer-use skill.
+  chosen file at the native edge. Check the real dialog and a real drop directly.
 - **Deferred to milestone spec:** Limits and how PDF pages reach the native importer.
 
 ## T12: Save and Export Files
@@ -771,7 +805,7 @@ version number (U3). Updates come from GitHub Releases.
   - A full disk or a read-only folder gives a clear message, and an existing file is kept.
   - Dashboard and map PDFs match the web versions page by page, within a set tolerance.
 - **Readiness & verification:** T01 driver, with the save location supplied at the native
-  edge. The real Save dialog is checked with the computer-use skill.
+  edge. Check the real Save dialog directly.
 - **Deferred to milestone spec:** The full export list and the image comparison method.
 
 ## T13: Links and Outside Content Behave
@@ -792,6 +826,9 @@ version number (U3). Updates come from GitHub Releases.
 - **Acceptance criteria:**
   - A crawl of every link in the app shows that none replaces the app window.
   - Every copied or shared link starts with the web address and opens in a browser.
+  - The [Maps link from chat](../../src/components/ChatPanel/ChatThread/MarkdownTextPart/MarkdownTextPart.tsx)
+    preserves the workspace, the `datasetId` selection and unsaved dashboard
+    edits. Following it never creates a map or replaces the open editor.
   - With the network off, the app looks the same, including its fonts.
   - The content policy blocks an unlisted source, and using the app normally triggers no
     policy error.
@@ -845,6 +882,12 @@ version number (U3). Updates come from GitHub Releases.
   - An interrupted model download continues where it stopped. A changed file is refused.
   - A computer without the needed graphics support sees an explanation, not a failure.
   - A failed offline answer is never sent to an online model by itself.
+  - Reuse one conversation per chat in each mode. A new question, Stop or a
+    switch of chat or account leaves no late answer or action in another turn.
+    Consent decisions survive restart and apply to follow-ups and titles.
+  - Offline chat can point to Maps for a known dataset. As on the web, it asks
+    to reconnect to discover or insert a saved map. Opening an existing map
+    offline is covered by T24.
   - Removing a model frees its disk space.
   - Browser storage is empty after a restart, and no chat, draft, preference or model is lost.
 - **Readiness & verification:** The development Mac for the real model. GitHub's Windows computers
@@ -864,6 +907,11 @@ version number (U3). Updates come from GitHub Releases.
     and matches the online result, apart from the background.
   - A missing background never blocks the layers and is explained in the map.
   - A map edited offline is sent after reconnecting.
+  - A saved map already embedded in a dashboard renders offline with the same
+    access rules. In the Maps list a valid `datasetId` preselects a readable
+    dataset in this workspace. Only a person who can manage maps can create
+    one, and only by choosing to do so. An invalid or inaccessible selection
+    shows the ordinary list.
   - A person who may only see shifted points never gets the exact ones, online or offline.
   - Offline PDF export works.
 - **Readiness & verification:** T01 driver with the network off, and a local Supabase.
@@ -1020,10 +1068,14 @@ version number (U3). Updates come from GitHub Releases.
   - For each feature: online, offline, after an offline restart, and after reconnecting, in the packaged app.
   - The list of things a person should notice from the
     [proposal](../specs/2026-08-11-tauri-desktop-migration-design.md#what-a-person-should-notice).
+  - The [saved-map chat](../../tests/e2e/dashboard-chat-saved-map.spec.ts) and
+    [Maps link](../../tests/e2e/dashboard-chat-maps-handoff.spec.ts) flows in
+    the packaged app, including the Spanish request, preview, confirmation and
+    translated unavailable, offline and retry messages.
   - Accessibility, right-to-left layout, every supported language, small windows and high-resolution screens.
   - Speed and memory targets compared with the web app, and app size.
   - A simulated working day with sleep, network changes and sync. It extends the script from S23.
-  - Fixing what this finds. Anything larger becomes a new milestone before T32.
+  - Fixing issues found by the feature checks. Larger issues from those checks get their own milestone before T32.
 - **Out of scope:** New features. Real outside providers.
 - **Acceptance criteria:**
   - Each line in the list links to a passing test, or to a written reason. The owner reviews the reasons in U2.
@@ -1032,7 +1084,7 @@ version number (U3). Updates come from GitHub Releases.
   - Startup, first dashboard, a large query and memory use meet the written targets.
   - The long session ends with the server and the desktop in agreement.
 - **Readiness & verification:** All earlier test tools, a local Supabase and the development Mac, with both Mac
-  versions. No push.
+  versions. Desktop checks run locally.
 - **Deferred to milestone spec:** The targets and how the list is kept current.
 
 ## T32: Release Rehearsal on a Mac and Handover
@@ -1050,16 +1102,16 @@ version number (U3). Updates come from GitHub Releases.
   - Guides for a release, a bad release, a lost key and an expiring certificate.
   - The step-by-step guide for U1 to U3, with the exact production settings for browser sign-in, tested on local
     Supabase. A results sheet to fill in, and an install page with its text and pictures.
-  - Moving the old Electrobun specs and the finished offline design to the archive.
-- **Out of scope:** Any push or GitHub run (T33). Real secrets, public releases, and production settings. The Data
-  Pages follow-up roadmap.
+  - Moving the old Electrobun specs and the finished offline design to the archive and updating links to them.
+- **Out of scope:** Running the desktop workflow on GitHub (T33). Real secrets,
+  public releases and production settings. The Data Pages follow-up starts after T32.
 - **Acceptance criteria:**
   - The rehearsal produces installers, update files, signatures and a valid feed for both kinds of Mac.
   - Removing any one secret stops the release commands before they publish, with a message that names it.
   - An app updates from rehearsal version N to N+1 using exactly those files, with a changed local database and unsent
     work, and loses nothing.
-  - A fresh agent follows the owner's guide with stand-in values and finds no missing step.
-- **Readiness & verification:** The development Mac. No push.
+  - Following the owner's guide with stand-in values reveals no missing step.
+- **Readiness & verification:** Both Mac builds run locally. The release workflow stays idle.
 - **Deferred to milestone spec:** The workflow layout and the version scheme.
 
 ## T33: Windows and Intel Proven: CI Is Turned On
@@ -1067,12 +1119,11 @@ version number (U3). Updates come from GitHub Releases.
 - **Outcome:** Every desktop check runs on GitHub and passes on an Apple Silicon Mac, a real Intel Mac and Windows
   x64. This is the first time that the app runs on Windows and on a real Intel Mac.
 - **Source issues:** `AVA-289` (the part that proves Windows).
-- **Dependencies:** T32 and the Data Pages follow-up roadmap.
+- **Dependencies:** T32, delivery of the Data Pages follow-up and the affected T31 and T32 checks.
 - **In scope:**
-  - **Asking the owner before pushing to run the checks.** The repository is public, and pushing publishes the
-    work. The request asks for one approval that covers every push this milestone needs.
-  - The workflow for all targets, started by pushes to `feat/tauri`. It calls the same commands as the local
-    checks. No pull request is needed.
+  - Enable the desktop workflow for all targets, including pushes to `feat/tauri`.
+    It calls the same commands as the local checks. T33 follows the usual
+    [milestone pull request rules](#how-the-branch-works).
   - The DuckDB build from T34 for Windows, and the confined helper there.
   - Every automated test, the T31 feature list, the update test and the installer and signing tests on each target.
   - The release rehearsal from T32 on all targets, through the release workflow. Its files stay with the GitHub run
@@ -1082,8 +1133,8 @@ version number (U3). Updates come from GitHub Releases.
   - A checklist of every earlier criterion that names all targets or both systems, rechecked on each one.
   - Fixing what this finds. Windows needs the most care: confinement, the credential store, file names and locks,
     the web view, links that open the app, the title bar, the sandboxed plugin frame, and the installer.
-- **Out of scope:** Real certificates and publishing. A pull request to `develop`. A problem too large for a fix
-  becomes its own milestone before U1.
+- **Out of scope:** Real certificates and publishing. A pull request to `develop`. Larger issues
+  from the platform checks get their own milestones before the [final fixes](#outstanding-changes).
 - **Acceptance criteria:**
   - All checks pass on all three targets, on one commit, twice in a row.
   - Every line of the checklist has a result for each target.
@@ -1096,24 +1147,23 @@ version number (U3). Updates come from GitHub Releases.
     one secret stops the workflow before it publishes.
   - A push that changes only documents skips the native jobs.
   - The push publishes no package or release and changes nothing on staging or production.
-- **Readiness & verification:** The owner's approval to push. GitHub's Mac and Windows computers, which need no
-  secrets.
+- **Readiness & verification:** GitHub's Mac and Windows computers, without release secrets.
 - **Deferred to milestone spec:** Caching, time limits, which changes start the full run, whether a push also starts a
   web preview, and how tests on GitHub reach a Supabase stack. The local one needs Docker, which GitHub's Mac and
   Windows computers may not offer.
 
 ## Part 4: The Final Stage, Which Needs the Owner
 
-Everything above is finished before this starts, and so is the
-[Data Pages follow-up roadmap](#working-beside-data-pages). The guide from T32 has
-the exact clicks and commands.
+**Stop before U1.** The owner takes over after T33 and the final milestone for
+any [outstanding changes](#outstanding-changes). The guide from T32 has the
+exact clicks and commands for U1 through U3.
 
 ## U1: Needs the Owner: Accounts, Certificates and Secrets
 
 - **Outcome:** Every account, certificate and key exists, is backed up, and is stored where only the release
   workflow can use it.
 - **Source issues:** `AVA-288`.
-- **Dependencies:** T33. Decision D12.
+- **Dependencies:** T33 and any outstanding changes. Decision D12.
 - **In scope:** This list, in this order, because the first three can take days.
 
 | # | What the owner gets or does | Notes |
@@ -1141,7 +1191,7 @@ the exact clicks and commands.
   - A signed build that is not released finishes for all targets. Apple accepts the app, with DuckDB and its map
     calculations, and the disk image. Both systems report the right publisher.
   - The update key was restored once from a backup and still works.
-- **Readiness & verification:** The owner does the list. An agent reads the workflow results.
+- **Readiness & verification:** The owner completes the list and checks the workflow results.
 - **Deferred to milestone spec:** Nothing. The T32 guide covers it.
 
 ## U2: Needs the Owner: Merge, Production Settings and Tests on Clean Computers
@@ -1153,7 +1203,7 @@ the exact clicks and commands.
 
 | # | Step, done by the owner |
 | --- | --- |
-| 1 | **Approve merging `feat/tauri` into `develop`.** This is the first time any of this work reaches `develop`. An agent prepares the pull request after one last sync, with all checks passing for desktop and web. **Merging starts the staging release at once** |
+| 1 | After one final sync and passing desktop and web checks, **the owner approves and merges the pull request from `feat/tauri` into `develop`**. This is the first time the desktop work reaches `develop`. **Merging starts the staging release at once** |
 | 2 | Check the web app on staging. The desktop milestones do not change it, but the offline milestones do: how edits are saved, conflicts that keep both versions, and dataset files with versions. The guide lists what to try |
 | 3 | Release `develop` to production the normal way, so that the database changes, server functions and web pages the desktop needs are live |
 | 4 | Supabase Auth: turn on the OAuth server, set the address of the sign-in page, and register the desktop app with its one exact return address. Captcha stays on |
@@ -1166,7 +1216,7 @@ the exact clicks and commands.
 | --- | --- |
 | 1 | Download in a browser and install, with the network off for the first opening. On Windows also install from the Store. Write down every warning the system shows |
 | 2 | Sign in through the browser with a real account and the real captcha |
-| 3 | Import a file, open a dashboard and a map, export a PDF |
+| 3 | Import a file, open a Data Page and a map, export a PDF |
 | 4 | Connect a real Google account and choose a sheet |
 | 5 | Start and cancel a checkout, and open the billing page |
 | 6 | Turn the network off, restart, make changes, reconnect, and see them on the web |
@@ -1174,7 +1224,7 @@ the exact clicks and commands.
 | 8 | Update from the first beta version to the second, from GitHub Releases. Still signed in with no new prompt, data intact |
 | 9 | Uninstall and check what remains |
 
-- **Out of scope:** New features. Fixes are made by agents, and the affected checks are repeated on a new beta version.
+- **Out of scope:** New features. After a fix, the owner repeats the affected checks on a new beta version.
 - **Acceptance criteria:**
   - Nothing reached `develop`, staging or production before the approval in step 1.
   - Every line passes on every computer, or has a fix or an accepted reason in the results sheet.
@@ -1198,7 +1248,7 @@ the exact clicks and commands.
 | 4 | Submit the Windows app to the Store and wait for its review | Owner |
 | 5 | Install the public version on one Mac and one Windows PC as a last check | Owner |
 | 6 | Publish the download page and announce it | Owner |
-| 7 | Release 0.1.1, even if small, to prove that the first public version can update | Agent prepares, owner approves |
+| 7 | Release 0.1.1, even if small, to prove that the first public version can update | Owner |
 
 - **Out of scope:** Paid promotion. Freezing the local database: S11 makes that unnecessary, because the app rebuilds
   the synced tables when the schema changes and keeps unsent work.
@@ -1212,13 +1262,13 @@ the exact clicks and commands.
 
 ## What Stays Unproven, and Until When
 
-**Nobody opens the app on Windows until T33,** because the development Mac cannot run it and CI stays off until
-everything is ready. This is the largest schedule risk in the roadmap. Expect T33 to find real work. The compile-only
+**Nobody opens the app on Windows until T33,** because the development Mac cannot run it and desktop builds on GitHub
+start in T33. This is the largest schedule risk in the roadmap. Expect T33 to find real work. The compile-only
 check from T01 finds missing or wrong code early. It says nothing about behavior.
 
 **An optional way to lower this risk:** a virtual machine with Windows 11 for Arm on the development Mac. It runs x64
-apps through emulation, needs no push and no certificate, and would show the first Windows problems much earlier. The owner would have to install and
-license it, so no milestone depends on it.
+apps through emulation, needs no certificate and would show the first Windows problems much earlier. The owner
+would have to install and license it, so no milestone depends on it.
 
 | Unproven | Until | What lowers the risk earlier |
 | --- | --- | --- |

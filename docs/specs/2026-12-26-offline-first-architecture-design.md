@@ -1,6 +1,6 @@
 # Offline by default in Avandar
 
-**Approved on 26 December 2026.** This design takes decisions D1, D2, D3, D5, D6 and D7 from the [desktop roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) as requirements. Desktop version 0.0.0 has no installed data, so nothing here is kept for backward compatibility on the desktop. The web app must keep working as it does today. Data Pages is out of scope (D7). It will get offline support from this layer like any other feature.
+**Approved on 26 December 2026.** This design takes decisions D1, D2, D3, D5, D6 and D7 from the [desktop roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) as requirements. Desktop version 0.0.0 has no installed data, so nothing here is kept for backward compatibility on the desktop. The web app must keep working as it does today. Data Pages uses this layer in a [separate follow-up](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#working-beside-data-pages) after T32 and before T33 (D7). Its plan is approved on the owner's behalf.
 
 ## Decision
 
@@ -193,6 +193,7 @@ export const inviteMember = defineCommand({
 | Stop sharing, make private, cancel an invitation, remove a member | Saved, with a note that others may still have access until it is sent | Runs by itself |
 | Server jobs, such as finding locations or a remote import | The request is saved. Past results stay available. | Starts under the usual rules. Asks first if it uses a paid allowance. |
 | Answers only the server has, such as catalog search | Last answer with its age, or a clear message | Fresh answer |
+| Chat history, pending cards and consent decisions | Kept for the current person, workspace and chat. Local answers can use the available data. Existing embedded maps still open | No chat is sent automatically. Finding or adding a saved map through chat requires a fresh access check online |
 | Live only: first sign-in, connecting an outside account, current remote rows, cloud AI chat, card entry, downloading an AI model or a map area for the first time | A clear message. Drafts are kept. | The person starts it. Nothing private is sent on its own. |
 
 ## Saving on this computer
@@ -395,7 +396,10 @@ A rule nobody checks will be forgotten, so a missing piece must fail the build.
 
 The tests also prove that the checks work: they add a client with no offline code and expect it to sync, then break one rule at a time and expect a failure.
 
-**While the work stays on its branch (D1).** These checks cannot stop a change on `develop`. Each time `develop` is brought into `feat/tauri`, the catalog test lists what is new, and that work is done as part of the update. After the owner merges, the checks protect every change.
+**During development (D1).** These checks cannot stop a change on `develop`.
+Each time `develop` is brought into `feat/tauri`, the catalog test lists what is
+new. Cover it as part of the update. The checks protect changes on `develop`
+after the owner's merge in U2.
 
 ## Testing
 
@@ -485,12 +489,25 @@ The owner decided full offline coverage (D5) and "later arrival wins, keep both"
 
 ## Milestones
 
-Each milestone is small enough for one agent to plan, build and check. Together they replace the sync milestones of the current desktop roadmap. They say what must be true at the end, not which files to change.
+The [desktop roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#milestone-overview)
+sets the order for the combined work. Each milestone below defines the outcome
+and checks for its part of the offline core.
 
 ### Rules for every milestone
 
-- **Checked by agents alone** on an Apple Silicon Mac, with local Supabase, local stand-ins for email and billing, and no person testing. No CI run, developer certificate, production change or push is needed.
-- **All work stays on `feat/tauri`** (D1). Database changes are local migrations for the owner to deploy later. A milestone that changes the schema first gives its worktree its own local Supabase, as the [rules](../rules/local-supabase.md) say.
+- **Publish each milestone as a pull request** into `feat/tauri` or its parent
+  milestone's branch when stacked, never `develop` or `main`. Each merge needs
+  the owner's approval of that pull request. If changes remain at the review
+  limit, open the pull request with the list and handle each item in a separate
+  pull request in the [final milestone](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#outstanding-changes)
+  after T33. Stop before U1. The owner handles U1 to U3.
+- **Check the published head locally.** The `develop` pull request checks do
+  not run on these branches. Run the applicable suites on that commit, one
+  end-to-end spec at a time. Use an Apple Silicon Mac, local Supabase and
+  stand-ins for email and billing. No desktop builds on GitHub before T33.
+- **Database changes stay local** until the owner deploys them. A milestone
+  that changes the schema first gives its worktree its own local Supabase, as
+  the [rules](../rules/local-supabase.md) say.
 - **Tests come first**, and a milestone ends with type check, lint, the unit tests of what it touched and the standard tests of S03 all passing.
 - **The web stays green.** A milestone that touches a shared client runs that client's web tests and its end-to-end spec.
 - **The list of exceptions may only get shorter.** It starts in S03.
@@ -498,7 +515,8 @@ Each milestone is small enough for one agent to plan, build and check. Together 
 
 ### What they need from the desktop shell
 
-Named after the [ports](#what-the-desktop-shell-must-supply), not after desktop milestones, because those are being rewritten.
+The [ports](#what-the-desktop-shell-must-supply) below are matched to desktop
+milestones in the [roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#when-each-offline-milestone-can-start-in-the-app).
 
 | Capability | First needed by |
 | --- | --- |
@@ -537,16 +555,20 @@ The other milestones, 18 of the 23, need nothing from the shell.
 | S22 | The package works in another project | S12 | No |
 | S23 | A full day offline in the packaged app, at full size | S11, S13, S21, S22 | Yes |
 
+These are the [combined waves](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#dependency-flow)
+for delivery. S09 waits for T09, S16 for T11, and S23 for T15 and T25.
+
 ```text
 Wave 1   S01
 Wave 2   S02  S03
 Wave 3   S04  S05  S10
-Wave 4   S06  S07  S09  S11
-Wave 5   S08  S12  S13  S14
-Wave 6   S15  S16  S17  S22
-Wave 7   S18  S19  S20
-Wave 8   S21
-Wave 9   S23
+Wave 4   S06  S07  S11
+Wave 5   S08  S09  S12  S14
+Wave 6   S13  S15  S17  S22
+Wave 7   S16  S18  S19
+Wave 8   S20
+Wave 9   S21
+Wave 10  S23
 ```
 
 Milestones on one line can run at the same time, each in its own worktree. S04 and S05 both add to the sync loop in the Rust core, so S01 must leave pulling and sending as separate parts. S06 and S07 both touch shared clients. S06 changes how records are edited, S07 how they are read. S18 and S19 both use the seat count, so S19 owns the seat command and S18 calls it through the interface S17 defines. If the shell is late, only S09, S13, S16, S20 and S23 wait, plus S21 at the end. The longest chain is S01, S02, S05, S06, S12, S16, S20, S21, S23.
@@ -587,6 +609,10 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   2. Removing a parser field, adding an unlisted table, calling an unknown route or importing Supabase in a feature each fail a named check with a message that says how to fix it.
   3. The same input always gives the same generated files, and a stale file fails.
   4. The 23 clients with no custom methods are in the catalog.
+  5. The inventory shared with T08 includes both [hosted chat paths](2026-08-11-tauri-desktop-migration-design.md#hosted-chat),
+     consent and title requests, the [map and dataset reads](../../src/clients/maps/readChatMap/readChatMap.ts)
+     and the conditional dashboard write from a chat card. They use existing
+     tables. Chat history and cards are local records (S10).
 
 ### S04. A whole workspace arrives and stays correct
 
@@ -600,6 +626,8 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   3. Stopping the core at any point of a first or later pull leaves the previous complete data in place.
   4. For every rewritten policy, a test lists what each role gets before and after. Any difference is explained, and a child row is returned only with its visible parent.
   5. With 100,000 rows, no single request takes over 4 seconds on the development Mac, an unchanged check takes under 1 second, and the window keeps responding. If this fails, stop and report the numbers before continuing.
+  6. For a dashboard that references a map with separate source and boundary
+     datasets, each record follows its own visibility rules.
 
 ### S05. The queue survives anything
 
@@ -638,6 +666,9 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   2. Members with roles, invitations with groups, workspaces with their plan, "which datasets may I edit" and the crosswalk read check work offline after one sync.
   3. The same `include` gives the same result on SQLite and on the server, with missing parents, nulls and sorting.
   4. A question with new parameters asked offline says it needs a connection. It never returns an empty answer.
+  5. After an offline restart, chat can read permitted datasets, columns and
+     codes without a browser cache. Keep hosted chat and its saved-map checks
+     live. A stored card cannot establish current access.
 
 ### S08. People see what is waiting, refused or replaced
 
@@ -665,15 +696,21 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 
 ### S10. Records for this computer only
 
-- **Outcome:** Consent records, chat clarification records and the list of local datasets survive a restart, belong to one person and are never sent.
+- **Outcome:** Consent records, chat history, clarifications and the list of local datasets survive a restart and remain private to one person on this computer. The sync queue never sends them.
 - **Depends on:** S03.
-- **Scope:** `createLocalCrudClient`, with the account or workspace database on the desktop and Dexie on the web. Sorting every existing Dexie store into local records or a cache that can be thrown away.
+- **Scope:** `createLocalCrudClient`, with the account or workspace database on the desktop and Dexie on the web. Sorting every existing Dexie store and the chat's browser storage into local records or a cache that can be thrown away.
 - **Out of scope:** Moving data from any older desktop app.
 - **Done when:**
   1. The existing tests of the three clients pass on both stores.
   2. Two people on one computer never see each other's records.
   3. A test shows that no operation is ever created for them.
   4. Every Dexie store has a recorded home.
+  5. Switch chats or accounts during a turn, then restart. Restore the
+     [right thread](../../src/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers.ts),
+     session list, pending cards, drafts and context tray for each person and
+     workspace. Keep consent decisions with the messages, including the
+     approved wording or exclusion from hosted requests. Never persist
+     single-use acknowledgements. Dataset and schema caches can be rebuilt.
 
 ### S11. Local data survives an app upgrade
 
@@ -712,6 +749,9 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   3. After losing access to one dataset, the same search finds none of its rows, files or edits. After its deletion, an unsent edit is still there to copy.
   4. A session ended on the server locks the app at reconnect although its token has not expired. A failed connection does not lock it.
   5. Unsent work of person A is never sent as person B.
+  6. A change of account or workspace stops the outgoing chat. A late result
+     or approval cannot act in the new chat. Reopening an old card after loss
+     of access cannot show a preview or place the map.
 
 ### S14. Dataset files have versions
 
@@ -737,6 +777,11 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   3. Saving a crosswalk with a member the person cannot see keeps that member.
   4. A combined dataset whose inputs changed before sending is refused and computed again.
   5. An offline edit of a dictionary and of a crosswalk that uses it arrive in the right order.
+  6. A confirmed saved-map card keeps the [dashboard's conditional save](../../src/clients/dashboards/updateDashboardRowIfUnchanged.ts).
+     Recheck workspace, dashboard edit rights, map and dataset access before
+     each online write. Retrying the same card adds at most one block, even
+     when it was moved into a nested section. Placing it in the open editor
+     leaves it unsaved.
 
 ### S16. Import offline and transfer files
 
@@ -809,9 +854,12 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 - **Out of scope:** New abilities.
 - **Done when:**
   1. The list is empty and the checks do not allow a new entry.
-  2. An agent with only the developer page adds a small feature with two tables and a combined save. It works offline with no sync code.
+  2. A developer using only the guide adds a small feature with two tables and a combined save. It works offline with no sync code.
   3. For each check in [enforcement](#enforcement), breaking its rule makes it fail.
   4. The web build contains no Rust, local database or queue code.
+  5. The chat stream, message and consent requests and saved-map checks are
+     accounted for as live calls. No direct browser session lookup or raw
+     database write remains in the desktop chat flow.
 
 ### S22. The package works in another project
 

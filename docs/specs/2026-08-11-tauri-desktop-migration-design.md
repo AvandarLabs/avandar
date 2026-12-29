@@ -22,7 +22,12 @@ The offline core decides what is saved, sent, merged and locked. This shell give
 
 **Nothing is kept for compatibility.** Desktop has never been released. The local database starts fresh, and no Electrobun data or sign-in is carried over.
 
-**The owner is needed only at the end.** Everything that can be built and tested without an Apple or Microsoft account is done first, on one Mac.
+**Each milestone ships as a pull request.** Target `feat/tauri` or the parent
+milestone's branch when stacked, never `develop` or `main`. Every merge needs
+the owner's approval of that pull request. Follow the
+[branch rules](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#how-the-branch-works)
+while work continues on the next milestone. At the review limit, open the pull
+request with any outstanding items listed for the final milestone.
 
 ### What a person should notice
 
@@ -82,7 +87,11 @@ macOS 26.3.1, Apple Silicon, 26 December 2026. No certificate was used.
 
 ### What a straight port would miss
 
-The Tauri app today is a trial: an empty window, a DuckDB test and a keychain test. The [trial entry](../../apps/desktop/src-tauri/src/lib.rs) and [config](../../apps/desktop/src-tauri/tauri.conf.json) build the ordinary web app into it. That would run and still be wrong in these places.
+As of 29 December 2026, the [trial host](../../apps/desktop/src-tauri/src/lib.rs)
+opens one window with the [ordinary web build](../../apps/desktop/src-tauri/tauri.conf.json).
+DuckDB and credential storage are [tested separately](../../apps/desktop/src-tauri/tests/cross_platform_spike.rs).
+The trial has no native app commands. These are the gaps between that window
+and a working desktop app.
 
 | What exists | What goes wrong if it is reused unchanged | What to do |
 | --- | --- | --- |
@@ -90,6 +99,7 @@ The Tauri app today is a trial: an empty window, a DuckDB test and a keychain te
 | [CRUD factory](../../shared/RdbCrudClient/createRdbCrudClient.ts), [table list](../../apps/desktop/sync/syncable-tables.ts) | Simple calls use SQLite even for tables that are not there. Custom calls still use the web client. One screen can read from two places | Until the offline core serves a client, all its calls go online through the native path. The core then takes over whole clients, never half of one |
 | [APIClient](../../src/clients/APIClient.ts), [raw responses](../../src/clients/fetchEdgeFunctionRoute/fetchEdgeFunctionRoute.ts), [auth](../../src/clients/AuthClient/AuthClient.ts) | JSON is encoded twice. Session lookups and password updates expect a session in the window | Encode once. Replace session objects with identity and status |
 | Requests made outside those clients | [Analytics](../../src/lib/analytics/AnalyticsClient.ts) silently skips when there is no session. The [session refresher](../../shared/ServerApiClient/ServerApiSessionRefresher.ts), [catalog preview](../../src/lib/openData/fetchCatalogListingPreview/fetchCatalogListingPreview.ts), [Parquet download](../../src/clients/qetl/wrappers/DatasetParquetWrapper/DatasetParquetWrapper.ts) and [uploads](../../src/clients/storage/DatasetParquetStorageClient/startDatasetUpload.ts) go around the client. A request without a session can return no rows, which looks like an empty workspace | List every one, move it to the native path, and test each with a lost session |
+| [Hosted chat](../../supabase/functions/chat/ChatRoutes.types.ts) | The stream gets its own browser session. Desktop selects the older streaming prompt, omits the saved-map flag on message requests and skips the [map check](../../src/clients/maps/readChatMap/readChatMap.ts) | Cover both paths in T08 and check the desktop switches in T09. See [Hosted chat](#hosted-chat) |
 | [Shared DuckDB type](../../shared/platform/types/DuckDbClient.types.ts), [real methods](../../src/clients/DuckDbClient/duckDbClientMethods.types.ts) | The shared type has four methods. The app uses many more, and some callers import the browser engine directly | Put the real set of methods behind one interface with two engines |
 | [Browser database](../../src/db/dexie/dexieVersions/dexieVersions.ts), [query cache](../../src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts) | Datasets, snapshots and consent records can vanish without SQLite knowing. A saved cache can outlive a person's access | Nothing private stays in browser storage. See [below](#the-private-folder-and-browser-storage) |
 | [HTML](../../index.html), [Vite](../../vite.config.ts) | Fonts, the feedback widget, the service worker and remote extensions assume a web address. A developer's cache hides what is missing | A desktop page with its own fonts, workers and icons. Test on a clean profile with no network |
@@ -158,7 +168,9 @@ Automated tests use a fake store. A separate test uses the real Keychain with on
 
 ## One path to the cloud
 
-Give the existing Supabase client a custom `fetch`. In the desktop build it hands the request to one native function. Screens, parsers and clients stay as they are, and new features work on the first day. This is what D2 chose.
+Give the existing Supabase client a custom `fetch` that hands desktop requests
+to one native function (D2). Calls outside that client, including the chat
+stream, must use the same path. Keep the shared screens and parsers.
 
 The native function:
 
@@ -172,6 +184,30 @@ The native function:
 **Row Level Security stays the authority.** The native list exists to keep a mistake in the window from reaching other addresses. It is not a second permission system.
 
 As milestones S09 to S21 move clients to the offline core, the window's use of this function shrinks to nothing. The core keeps using the same function for its own requests.
+
+### Hosted chat
+
+T08 carries both [chat requests](../../supabase/functions/chat/ChatRoutes.types.ts)
+through the native session. Preserve the web contracts when T09 switches the
+desktop clients over.
+
+| Path | What the desktop must preserve |
+| --- | --- |
+| Streamed answer | Pass through server-sent events and cancellation. Keep `context.conversationDatasetIds` in its original order on every request. Only readable datasets appear. A removed dataset leaves a gap in the SQL aliases and a new dataset joins the next conversation |
+| Message response | Preserve `supportsDashboardMaps` where the web opts in, the consent acknowledgements and retry context. Handle a `Map` block with its `mapId` and the separate `mapUnavailable` result. Case design stays outside the map flow |
+| Both | Stop, a superseding question or a change of chat cancels the turn. Ignore late answers, cards, edits and fallback offers even if an earlier request finishes. Never replay a cancelled send |
+
+The web stream uses prompt v7 for saved maps. Desktop currently selects v6.
+For both hosted paths, the server loads maps for the caller's workspace and
+filters them by readable source and boundary datasets. The app rechecks access
+for preview, placement and each conditional save. Keep a failed lookup distinct
+from an empty list. See the [saved-map contract](../archive/2026-12-21-dashboard-map-chat-design.md).
+
+Approvals belong to the person, workspace and exact text being sent. Keep the
+[consent checks](../../src/components/privacy/privacy-helpers/PendingAcks.ts)
+for chat, dictionary suggestions and PDF region assistance. Exclude unapproved
+turns from hosted history, recaps and titles. Use the approved wording when a
+person accepts a rewrite.
 
 ### Other journeys through the browser
 
@@ -230,6 +266,12 @@ Explorer, dashboards, cases, maps, AI, publishing, plugins
 Keep [QETL](../architecture/qetl-architecture.md) and the SQL analyzer in TypeScript. They decide which datasets a query may use. Put a native engine behind the interface that the app already shares. Dataset files stay on disk and are read where they are, so nothing is copied into a second store. Results come back as Arrow pages, through the existing [conversion code](../../src/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults.ts). Keep the web's rules for column names, row numbers, freshness and cleanup.
 
 A query for a public page never reads a private file, even when both have the same dataset ID.
+
+T05 and T10 preserve [query cancellation](../../src/clients/DuckDbClient/duckDbRawQuery/duckDbRawQuery.ts)
+through native DuckDB. Carry the stop signal through chat queries, value
+lookups and chart checks. Wait for cancellation to finish before reusing a
+connection. If the Explorer already owns the displayed query, stop only the
+chat's wait for its result. Placing a saved map block needs no SQL.
 
 Start from DuckDB 1.5.5, which the repository's own tests already use. The browser engine is 1.4.4. Run one shared set of queries on both and write down every difference.
 
@@ -323,6 +365,17 @@ Download a model through the native Files service: check free space first, resum
 
 The app never sends a question to an online model because the local one failed. Consent before data leaves the computer uses the same screen, rules and server check as the web.
 
+In each mode, follow-ups share the active chat's conversation. Keep each
+workspace, person and chat separate. Switching chats saves the outgoing
+[thread and context](../../src/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers.ts)
+under their original owner and cancels the turn. After an offline restart,
+read the available dataset schema from local records even with empty browser
+storage.
+
+Offline chat keeps the web's existing limit. It can link to Maps for a known
+dataset, but asks the person to reconnect to find or insert a saved map. Maps
+already on a dashboard still render offline under T24.
+
 ## Plugins
 
 **A new plugin needs no new desktop build.** A plugin is an `.ava` file with data and web code. It uses functions that the app already has. Only a new native ability needs an app update.
@@ -362,8 +415,9 @@ The desktop app must do everything the web app does, or say why not. For each ar
 | Dictionaries, crosswalks, concepts | Code lists, conversions, mappings, linked values. Column order and time zones after a reload |
 | Case Manager | Lists, forms, drafts, mentions, reactions, [activity](../architecture/case-activity-architecture.md), [gadgets](../architecture/gadgets.md), links to one case |
 | Dashboards and publishing | Editor drag and drop, preview, autosave, publish and unpublish, QR code, public links, embedded maps. Outside readers always get a web link |
-| Maps and places | Conflicts, backgrounds, styling, points, heat, areas, safe displacement, notes, place search, snapshots, PDF |
-| Chat and privacy | Online and offline answers, stop, tools, dashboard edits, consent, history, consent export |
+| Maps and places | Conflicts, backgrounds, styling, points, heat, areas, safe displacement, notes, place search, snapshots, PDF. A link from chat can preselect a readable dataset. Only the create button writes a map |
+| Saved maps in dashboard chat | Both hosted paths. A block in the open editor stays unsaved. A confirmed card for a closed dashboard appends once, even on retry. Check lost access, a stale target, translated errors and the link to Maps without losing edits |
+| Chat and privacy | Online and offline answers, stop, chat and account switches, tools, stable dataset aliases, consent, history, consent export, titles and follow-ups |
 | Plugins | The [two bundled plugins](../../plugins/bundled.yaml): settings, commands, charts, data slots, imported content, removal |
 | Copy, links, print | Copied links use the web address. Copy text and images, context menus, print, show in folder |
 | Exports | CSV, Excel, text, images, QR code, consent record, dashboard and map PDF. Long and international names, cancel, replace, full disk |
@@ -415,12 +469,17 @@ These parts of the updater were read in its source and change log. T28 tests the
 | Rust and TypeScript behavior | `cargo test`, Vitest, written before the code | Every change |
 | Both sides agree on messages | Shared sample messages, parsed by both | Every change |
 | The real packaged app | [WebdriverIO with Tauri's embedded driver](https://v2.tauri.app/develop/tests/webdriver/) (D9) | Every milestone |
-| An agent trying the app | Short scripts through the same driver | Every milestone |
+| Interactive checks in the app | Short scripts through the same driver | Every milestone |
 | Browser pages, such as sign-in | Playwright, headless | T14, T15 |
 | Menus, system dialogs, real drops | Computer control | Only where nothing else works |
 | Windows, real Intel, macOS 15 | The same checks on GitHub | From T33 |
 
-- **Local until T33.** The Apple Silicon app is tested in every milestone. The Intel half runs through Rosetta whenever native code or packaging changes.
+- **No GitHub desktop builds before T33.** Leave the manual spike workflow idle.
+  Test on Apple Silicon in every milestone. Run the Intel half through Rosetta
+  whenever native code or packaging changes.
+- **Check each published head locally.** The [develop checks](../../.github/workflows/pr-develop.yaml)
+  do not run for milestone pull requests. Run the applicable suites on that
+  commit, with one end-to-end spec at a time.
 - **Two builds.** One contains the test driver. The release build does not, and a check refuses a release build that contains the driver, a password form, test credentials, a development address or a relaxed setting. Install, launch and update are tested with the release build.
 - **Local services only.** Local Supabase, test captcha keys, stand-ins for Google and billing, a local proxy with a private certificate, and a proxy that drops connections.
 - **Windows as early as possible.** T01 adds the compile-only check for Windows to the local checks, so that wrong types and missing functions show up at once. It cannot show how Windows behaves.
@@ -430,7 +489,7 @@ These parts of the updater were read in its source and change log. T28 tests the
 
 | Risk | What shows it first | What happens then |
 | --- | --- | --- |
-| **Windows is first run very late (T33).** This is the largest risk, and it follows from having no CI until everything is ready | The compile-only check from T01. Each milestone lists its Windows code | Reserve time for fixes in T33. A Windows 11 virtual machine on the development Mac would bring the first run forward without CI. It needs the owner to install and license it, so it is optional |
+| **Windows is first run very late (T33).** This is the largest risk, and it follows from starting desktop builds on GitHub in T33 | The compile-only check from T01. Each milestone lists its Windows code | Reserve time for fixes in T33. A Windows 11 virtual machine on the development Mac would bring the first run forward without CI. It needs the owner to install and license it, so it is optional |
 | The map extension cannot be built in | T34, in the first wave | Option (c). If that fails too, (b) in local builds until the owner decides |
 | The Supabase OAuth server does not fit | The proof at the start of T06 | The one-time code from our own server |
 | WebLLM cannot read models from the app's own address | The test at the start of T16 | A named browser store that holds only public model files |
@@ -513,9 +572,10 @@ T milestones are the desktop app. S milestones are the offline core and are defi
 | 8 | T27 | People can see and free disk space, and recover from damage |
 | 11 | T31 | Every feature is checked in the real app, on the development Mac |
 | 12 | T32 | The release is rehearsed on a Mac and handed over |
-| After | - | Data Pages follow-up roadmap (D7), then the affected checks again |
-| 13 | T33 | Windows, real Intel and macOS 15 proven on GitHub |
-| Last | U1, U2, U3 | Accounts and certificates, then merge and tests on clean computers, then launch |
+| After T32 | - | Write and deliver the Data Pages follow-up (D7). Its plan is approved on the owner's behalf. Repeat affected T31 and T32 checks |
+| 13 | T33 | First desktop builds on GitHub. Prove Windows, real Intel and macOS 15 under the usual pull request rules |
+| After T33 | - | One extra final milestone for any [outstanding changes](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#outstanding-changes) listed on milestone pull requests. One slice and one pull request per item |
+| Owner only | U1, U2, U3 | Accounts and certificates, then merge and tests on clean computers, then launch |
 
 | Wave | ID | Outcome |
 | --- | --- | --- |
@@ -565,4 +625,5 @@ T milestones are the desktop app. S milestones are the offline core and are defi
 | Real captcha, Google, billing and email | U2 |
 | Offline AI on Windows, and on a computer with 16 GB | U2 |
 
-Nothing in this proposal writes to production, publishes a release or merges into `develop`. Only the owner does those, in U1 to U3.
+**Stop before U1.** The owner handles U1 through U3, including the merge from
+`feat/tauri` into `develop` in U2, production changes and launch.
