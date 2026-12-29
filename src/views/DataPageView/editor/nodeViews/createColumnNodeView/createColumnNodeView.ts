@@ -205,7 +205,10 @@ export function createColumnNodeView(
   };
 }
 
-/** Refreshes direct column gap descriptions after createRowNodeView updates a row. */
+/**
+ * Refreshes direct column gap descriptions after createRowNodeView updates
+ * a row.
+ */
 export function refreshRowColumnGaps(rowElement: Element): void {
   [...rowElement.children].forEach((child) => {
     columnGapDescribers.get(child)?.();

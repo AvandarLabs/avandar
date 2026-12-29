@@ -49,6 +49,7 @@
  * default gap above it, while explicit space above still applies inside a box.
  * A column's top space belongs to its row instead.
  */
+
 /* Without padding, a box would swallow the space above its first block. */
 .stack {
   display: flow-root;

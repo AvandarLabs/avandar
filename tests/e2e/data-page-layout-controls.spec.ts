@@ -1,85 +1,79 @@
 import { expect, test } from "./fixtures/e2e.fixture";
 import { FOUR_GADGETS, createLayoutPage } from "./helpers/createLayoutPage";
 import { dragBlock, dragMouse, getPointIn } from "./helpers/dataPageLayout";
+import {
+  CALLOUT_SPACING_BLOCKS,
+  OPENING_LINE_FIRST_BLOCKS,
+  PLAIN_UNTITLED_BOX_BLOCKS,
+  expectFocusOutlineAcrossSchemes,
+  getVerticalDistance,
+  selectBlockNode,
+} from "./helpers/dataPageLayoutControls";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 
 test.describe("Data page: column gaps, callouts, and menus", () => {
-  [
-      { type: "container" as const, id: "box", surface: "info" as const, blocks: [{ type: "paragraph" as const, id: "inside", content: [{ type: "text" as const, text: "Inside" }] }] },
-      { type: "paragraph" as const, id: "first", content: [{ type: "text" as const, text: "First" }] },
-    ].forEach((first) => {
-    test(`shows a WCAG AA focus outline on the opening-line trigger while hovered: ${first.type}`, async ({ page, e2eWorkerDb }) => {
+  OPENING_LINE_FIRST_BLOCKS.forEach((first) => {
+    test(`shows a WCAG AA focus outline on the opening-line trigger while hovered: ${first.type}`, async ({
+      page,
+      e2eWorkerDb,
+    }) => {
       await openDevDataPage(page, { e2eWorkerDb, blocks: [first] });
-      const button = page.getByRole("button", { name: "Write above the first block" });
+      const button = page.getByRole("button", {
+        name: "Write above the first block",
+      });
       await page.getByRole("textbox", { name: "Page title" }).focus();
       await button.hover();
       await page.keyboard.press("Tab");
       await expect(button).toBeFocused();
-      const originalScheme = await page.locator("html").getAttribute("data-mantine-color-scheme");
-      try {
-        for (const scheme of ["light", "dark"]) {
-          await page.locator("html").evaluate((el, value) => { el.setAttribute("data-mantine-color-scheme", value); }, scheme);
-          const result = await button.evaluate((el) => {
-            const parse = (color: string) => { return color.match(/[\d.]+/g)!.map(Number); };
-            const blend = (front: number[], back: number[]) => { const alpha = front[3] ?? 1; return front.slice(0, 3).map((value, index) => { return value * alpha + back[index]! * (1 - alpha); }); };
-            const backgrounds: number[][] = [];
-            let current: Element | null = el;
-            while (current) { backgrounds.push(parse(getComputedStyle(current).backgroundColor)); current = current.parentElement; }
-            const background = backgrounds.reverse().reduce((back, front) => { return blend(front, back); }, [255, 255, 255]);
-            const style = getComputedStyle(el);
-            const outline = blend(parse(style.outlineColor), background);
-            const luminance = (rgb: number[]) => { return rgb.reduce((sum, value, index) => { const channel = value / 255; const linear = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4; return sum + linear * [0.2126, 0.7152, 0.0722][index]!; }, 0); };
-            const values = [luminance(outline), luminance(background)].sort((a, b) => { return b - a; });
-            return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), contrast: (values[0]! + 0.05) / (values[1]! + 0.05) };
-          });
-          expect(result.style).toBe("solid");
-          expect(result.width).toBeGreaterThanOrEqual(2);
-          expect(result.contrast).toBeGreaterThanOrEqual(3);
-        }
-      } finally {
-        await page.locator("html").evaluate((el, value) => { if (value === null) { el.removeAttribute("data-mantine-color-scheme"); } else { el.setAttribute("data-mantine-color-scheme", value); } }, originalScheme);
-      }
+      await expectFocusOutlineAcrossSchemes({ page, button });
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("textbox", { name: "Opening line" })).toBeVisible();
+      await expect(
+        page.getByRole("textbox", { name: "Opening line" }),
+      ).toBeVisible();
     });
   });
 
-  test("adds visible space above the first block of a plain untitled box", async ({ page, e2eWorkerDb }) => {
-    const paragraph = (id: string) => { return { type: "paragraph" as const, id, content: [{ type: "text" as const, text: id }] }; };
-    const devPage = await openDevDataPage(page, { e2eWorkerDb, blocks: [
-      paragraph("above"),
-      { type: "container", id: "plain-box", surface: "none", blocks: [paragraph("plain-inside")] },
-      paragraph("above-row"),
-      { type: "container", id: "plain-row-box", surface: "none", blocks: [{ type: "row", id: "plain-row", columns: [
-        { id: "plain-one", width: 600, blocks: [paragraph("plain-left")] },
-        { id: "plain-two", width: 600, blocks: [paragraph("plain-right")] },
-      ] }] },
-    ] });
+  test("adds visible space above the first block of a plain untitled box", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: PLAIN_UNTITLED_BOX_BLOCKS,
+    });
     const layout = createLayoutPage({ page, devPage });
-    const distance = async (first: string, second: string) => { return (await layout.getBlock(second).boundingBox())!.y - (await layout.getBlock(first).boundingBox())!.y; };
-    const before = await distance("above", "plain-inside");
-    await expect(async () => {
-      await layout.getBlock("plain-inside").click();
-      await page.keyboard.press("Escape");
-      await expect(layout.getBlock("plain-inside")).toHaveClass(/ProseMirror-selectednode/, { timeout: 500 });
-    }).toPass();
+    const boxDistance = () => {
+      return getVerticalDistance({
+        layout,
+        first: "above",
+        second: "plain-inside",
+      });
+    };
+    const before = await boxDistance();
+    await selectBlockNode({ page, block: layout.getBlock("plain-inside") });
     await layout.choose("More space above");
-    await expect.poll(() => { return distance("above", "plain-inside"); }).toBeCloseTo(before + 8, 1);
+    await expect.poll(boxDistance).toBeCloseTo(before + 8, 1);
     await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+z");
-    await expect.poll(() => { return distance("above", "plain-inside"); }).toBeCloseTo(before, 1);
-    const beforeRow = await distance("above-row", "plain-left");
-    await expect(async () => {
-      await layout.getBlock("plain-left").click();
-      await page.keyboard.press("Escape");
-      await expect(layout.getBlock("plain-left")).toHaveClass(/ProseMirror-selectednode/, { timeout: 500 });
-    }).toPass();
+    await expect.poll(boxDistance).toBeCloseTo(before, 1);
+    const rowDistance = () => {
+      return getVerticalDistance({
+        layout,
+        first: "above-row",
+        second: "plain-left",
+      });
+    };
+    const beforeRow = await rowDistance();
+    await selectBlockNode({ page, block: layout.getBlock("plain-left") });
     await layout.choose("More space above");
-    await expect.poll(() => { return distance("above-row", "plain-left"); }).toBeCloseTo(beforeRow + 8, 1);
-    expect((await layout.getBlock("plain-left").boundingBox())!.y).toBeCloseTo((await layout.getBlock("plain-right").boundingBox())!.y, 1);
+    await expect.poll(rowDistance).toBeCloseTo(beforeRow + 8, 1);
+    expect((await layout.getBlock("plain-left").boundingBox())!.y).toBeCloseTo(
+      (await layout.getBlock("plain-right").boundingBox())!.y,
+      1,
+    );
     await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+z");
-    await expect.poll(() => { return distance("above-row", "plain-left"); }).toBeCloseTo(beforeRow, 1);
+    await expect.poll(rowDistance).toBeCloseTo(beforeRow, 1);
   });
 
   test("adds visible space above the first block of a callout", async ({
@@ -88,49 +82,7 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
   }) => {
     const devPage = await openDevDataPage(page, {
       e2eWorkerDb,
-      blocks: [
-        {
-          type: "container",
-          id: "box",
-          title: "Note",
-          surface: "info",
-          blocks: [
-            {
-              type: "paragraph",
-              id: "inside",
-              content: [{ type: "text", text: "Inside" }],
-            },
-          ],
-        },
-        {
-          type: "row",
-          id: "row",
-          columns: [
-            {
-              id: "one",
-              width: 600,
-              blocks: [
-                {
-                  type: "paragraph",
-                  id: "left",
-                  content: [{ type: "text", text: "Left" }],
-                },
-              ],
-            },
-            {
-              id: "two",
-              width: 600,
-              blocks: [
-                {
-                  type: "paragraph",
-                  id: "right",
-                  content: [{ type: "text", text: "Right" }],
-                },
-              ],
-            },
-          ],
-        },
-      ],
+      blocks: CALLOUT_SPACING_BLOCKS,
     });
     const layout = createLayoutPage({ page, devPage });
     const inside = layout.getBlock("inside");
