@@ -172,6 +172,32 @@ function _syncCancelAction(options: {
   return JobProgressStore.putBackgroundJob(ctx.localId, entry);
 }
 
+function _detachCancelAction(options: {
+  scope: Readonly<JobScope>;
+  jobId: BackgroundJob.Id;
+  expectedOnCancel: (() => void) | undefined;
+}): JobId | undefined {
+  const { scope, jobId, expectedOnCancel } = options;
+  const ctx = BackgroundJobProgressMirrorHelpers.getActiveEntryContext({
+    scope,
+    jobId,
+  });
+  if (
+    ctx === undefined ||
+    ctx.existing.status === "done" ||
+    ctx.existing.status === "error"
+  ) {
+    return undefined;
+  }
+  if (
+    expectedOnCancel !== undefined &&
+    ctx.existing.onCancel !== expectedOnCancel
+  ) {
+    return ctx.localId;
+  }
+  return _syncCancelAction({ scope, jobId, onCancel: undefined });
+}
+
 function _showTransientFailure(
   lease: Readonly<WatchedJobLease>,
 ): JobId | undefined {
@@ -219,6 +245,8 @@ export const BackgroundJobProgressMirror = {
   syncCancelState: _syncCancelState,
   /** Attaches or strips the active owner's cancel callback without stomping. */
   syncCancelAction: _syncCancelAction,
+  /** Detaches a stale owner's cancel callback when still attached to entry. */
+  detachCancelAction: _detachCancelAction,
   /** Keeps active progress with offline/refresh feedback and no actions. */
   showTransientFailure: _showTransientFailure,
   /** Removes only the panel entry owned by `(scope, id)`, if one exists. */

@@ -13,6 +13,7 @@ import type {
   JobScope,
   JobSessionSnapshot,
 } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type { WatchedBackgroundJob } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import type { QueryClient } from "@tanstack/react-query";
 
 /** Public background job status returned to React consumers. */
@@ -126,24 +127,49 @@ function _subscribeWatch(options: {
   };
 }
 
-function _syncOwnerCancelAction(options: {
+type SyncOwnerCancelOptions = Readonly<{
   scope: Readonly<JobScope> | undefined;
   jobId: BackgroundJob.Id | undefined;
+  subscriber: string;
   isOwner: boolean;
   onCancel: (() => void) | undefined;
-}): (() => void) | undefined {
-  const { scope, jobId, isOwner, onCancel } = options;
-  if (scope === undefined || jobId === undefined || !isOwner) {
+  syncKey: string;
+}>;
+
+function _makeCancelSyncKey(
+  watch: WatchedBackgroundJob | undefined,
+): string {
+  if (watch === undefined) {
+    return "";
+  }
+  const { localId, readSequence, hasTransientReadFailure, cancellation } =
+    watch;
+  return [
+    localId ?? "",
+    readSequence,
+    hasTransientReadFailure,
+    cancellation.status,
+    cancellation.awaitingConfirmation,
+    cancellation.attempt,
+    cancellation.feedback ?? "",
+  ].join(":");
+}
+
+function _syncOwnerCancelAction(
+  options: SyncOwnerCancelOptions,
+): (() => void) | undefined {
+  const { scope, jobId, subscriber, isOwner, onCancel, syncKey } = options;
+  if (scope === undefined || jobId === undefined || !isOwner || !syncKey) {
     return undefined;
   }
   BackgroundJobProgressMirror.syncCancelAction({ scope, jobId, onCancel });
   return () => {
     const current = WatchedBackgroundJobsStore.get(scope, jobId);
-    if (current !== undefined && current.owner === undefined) {
-      BackgroundJobProgressMirror.syncCancelAction({
+    if (current === undefined || current.owner !== subscriber) {
+      BackgroundJobProgressMirror.detachCancelAction({
         scope,
         jobId,
-        onCancel: undefined,
+        expectedOnCancel: onCancel,
       });
     }
   };
@@ -182,11 +208,17 @@ export function useBackgroundJob(
   const watch =
     scope && id ? WatchedBackgroundJobsStore.get(scope, id) : undefined;
   const isOwner = watch !== undefined && watch.owner === subscriber;
-  const localId = watch?.localId;
+  const syncKey = _makeCancelSyncKey(watch);
   useEffect(() => {
-    void localId;
-    return _syncOwnerCancelAction({ scope, jobId: id, isOwner, onCancel });
-  }, [scope, id, isOwner, localId, onCancel]);
+    return _syncOwnerCancelAction({
+      scope,
+      jobId: id,
+      subscriber,
+      isOwner,
+      onCancel,
+      syncKey,
+    });
+  }, [scope, id, subscriber, isOwner, onCancel, syncKey]);
   const job = watch?.lastRow;
   return useMemo(() => {
     return { job, isActive: BackgroundJobPolling.isActive(job) };

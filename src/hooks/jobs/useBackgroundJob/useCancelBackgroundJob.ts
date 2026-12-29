@@ -71,31 +71,22 @@ function _isOnlineNow(): boolean {
   return nav?.onLine !== false && onlineManager.isOnline();
 }
 
-function _normalizeScope(options: {
-  platform: JobScope["platform"] | undefined;
-  userId: string | undefined;
-  gen: number | undefined;
-  main: number | undefined;
-}): JobScope | undefined {
-  const { platform, userId, gen, main } = options;
-  if (!platform || userId === undefined || gen === undefined) {
-    return undefined;
-  }
-  return BackgroundJobKeys.scope(
-    platform === "desktop"
-      ? { platform, userId, generation: gen, mainGeneration: main ?? 0 }
-      : { platform, userId, generation: gen },
-  )[1];
-}
-
 function _buildCancelKeys(options: BuildCancelKeysOptions): {
   normScope: JobScope | undefined;
   normJobId: BackgroundJob.Id | undefined;
   mutationKey: readonly unknown[];
 } {
-  const normScope = _normalizeScope(options);
-  const normJobId = options.jobId
-    ? BackgroundJobReadExecHelpers.normalizeJobId(options.jobId)
+  const { platform, userId, gen, main, jobId } = options;
+  const normScope =
+    platform && userId !== undefined && gen !== undefined
+      ? BackgroundJobKeys.scope(
+          platform === "desktop"
+            ? { platform, userId, generation: gen, mainGeneration: main ?? 0 }
+            : { platform, userId, generation: gen },
+        )[1]
+      : undefined;
+  const normJobId = jobId
+    ? BackgroundJobReadExecHelpers.normalizeJobId(jobId)
     : undefined;
   const mutationKey =
     normScope !== undefined && normJobId !== undefined
@@ -174,21 +165,22 @@ async function _executeCancelMutation(lease: CancelLease): Promise<void> {
   await forJobSession(lease).cancel({ jobId: lease.remoteId });
 }
 
-function _matchesTarget(options: {
+function _matchesScopeAndJobId(options: {
   target: CancelTarget;
-  lease: Readonly<CancelLease>;
+  scope: Readonly<JobScope>;
+  jobId: BackgroundJob.Id;
 }): boolean {
-  const { target, lease } = options;
+  const { target, scope, jobId } = options;
   if (target.scope === undefined || target.jobId === undefined) {
     return false;
   }
   return (
     WatchedBackgroundJobsStoreScopeHelpers.isSameScope({
       first: target.scope,
-      second: lease.scope,
+      second: scope,
     }) &&
     BackgroundJobReadExecHelpers.normalizeJobId(target.jobId) ===
-      BackgroundJobReadExecHelpers.normalizeJobId(lease.remoteId)
+      BackgroundJobReadExecHelpers.normalizeJobId(jobId)
   );
 }
 
@@ -206,7 +198,13 @@ function _settleAndReconcile(options: {
     scope: lease.scope,
     jobId: lease.remoteId,
   });
-  if (_matchesTarget({ target: refState.target, lease })) {
+  if (
+    _matchesScopeAndJobId({
+      target: refState.target,
+      scope: lease.scope,
+      jobId: lease.remoteId,
+    })
+  ) {
     refState.target.reconcile();
   }
 }
@@ -254,10 +252,18 @@ function _buildMutationOptions(options: {
 function _triggerCancel(options: {
   scope: JobScope | undefined;
   jobId: BackgroundJob.Id | undefined;
+  stateRef: RefObject<CancelRefState>;
   mutate: (lease: CancelLease) => void;
 }): void {
-  const { scope, jobId, mutate } = options;
-  if (scope === undefined || jobId === undefined || !_isOnlineNow()) {
+  const { scope, jobId, stateRef, mutate } = options;
+  const currentRef = stateRef.current;
+  if (
+    scope === undefined ||
+    jobId === undefined ||
+    !currentRef.mounted ||
+    !_matchesScopeAndJobId({ target: currentRef.target, scope, jobId }) ||
+    !_isOnlineNow()
+  ) {
     return;
   }
   const lease = WatchedBackgroundJobsStore.beginCancel(scope, jobId);
@@ -312,7 +318,7 @@ export function useCancelBackgroundJob(
     _buildMutationOptions({ mutationKey: key, stateRef }),
   );
   const onCancel = useCallback((): void => {
-    _triggerCancel({ scope: normScope, jobId: normJobId, mutate });
+    _triggerCancel({ scope: normScope, jobId: normJobId, stateRef, mutate });
   }, [normScope, normJobId, mutate]);
   const canCancel = _canOfferCancel({
     scope: normScope,

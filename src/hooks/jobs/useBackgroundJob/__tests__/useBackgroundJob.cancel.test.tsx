@@ -264,6 +264,7 @@ describe("useBackgroundJob cancel authorization and reconciliation", () => {
     expect(reads).toBeGreaterThanOrEqual(3);
     expect(panelText()).toContain("You do not have permission");
     expect(state.savedLocations).toEqual(SAVED_LOCATIONS);
+    expect(state.locationWrites).toEqual([]);
     expect(queryClient.getQueryData(keys.foundKey)).toEqual(SAVED_LOCATIONS);
     expect(onError).not.toHaveBeenCalled();
     hook.unmount();

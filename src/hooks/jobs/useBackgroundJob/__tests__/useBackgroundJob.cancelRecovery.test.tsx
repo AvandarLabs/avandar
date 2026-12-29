@@ -20,12 +20,15 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 });
 
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
+import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { act } from "@/test-utils";
 import {
   cancelButton,
   clickCancelTwice,
   createCancelTestContext,
   CREATOR_NO_DATASET_ID,
+  DATASET_VIEWER_ID,
   panelText,
 } from "./useBackgroundJob.cancel.fixtures";
 import {
@@ -33,6 +36,7 @@ import {
   DATASET_A_ID,
   JOB_1_ID,
   makeDeferred,
+  makeJobModel,
   makeJobRow,
   resetAllJobTestSingletons,
   SAVED_LOCATIONS,
@@ -220,5 +224,80 @@ describe("useBackgroundJob cancel failure recovery and races", () => {
     expect(state.cancelCalls).toHaveLength(1);
     expect(onError).not.toHaveBeenCalled();
     hook.unmount();
+  });
+
+  it("restores cancel button when refusal or transient failure batches with immediate active read", async () => {
+    const viewerCtx = createCancelTestContext();
+    const viewerScope = await viewerCtx.activateUser({
+      userId: DATASET_VIEWER_ID,
+    });
+    const viewerHook = viewerCtx.mountJob(JOB_1_ID);
+    await advanceTimers(0);
+    const viewerBtn = cancelButton();
+    expect(viewerBtn).not.toBeNull();
+
+    // Batch cancel strip + refusal + immediate active confirmation in one tick.
+    const activeJob = makeJobModel({
+      id: JOB_1_ID,
+      created_by: CREATOR_NO_DATASET_ID,
+      status: "running",
+      progress_current: 5,
+      progress_total: 10,
+    });
+    act(() => {
+      const lease = WatchedBackgroundJobsStore.beginCancel(
+        viewerScope,
+        JOB_1_ID,
+      )!;
+      BackgroundJobProgressMirror.syncCancelState({
+        scope: viewerScope,
+        jobId: JOB_1_ID,
+      });
+      WatchedBackgroundJobsStore.settleCancel(lease, "refused");
+      const readLease = WatchedBackgroundJobsStore.beginRead(
+        viewerScope,
+        JOB_1_ID,
+      )!;
+      WatchedBackgroundJobsStore.acceptRead(readLease, activeJob);
+      BackgroundJobProgressMirror.showConfirmedRead({
+        scope: viewerScope,
+        job: activeJob,
+      });
+    });
+    expect(panelText()).toContain("You do not have permission");
+    expect(cancelButton()).not.toBeNull();
+    expect(viewerCtx.onError).not.toHaveBeenCalled();
+    viewerHook.unmount();
+
+    resetAllJobTestSingletons();
+    let failFirst = true;
+    const retryCtx = createCancelTestContext();
+    retryCtx.state.onCancel = ({ defaultCancel }) => {
+      if (failFirst) {
+        failFirst = false;
+        return { kind: "failure", reason: "http", status: 500, data: null };
+      }
+      return defaultCancel();
+    };
+    await retryCtx.activateUser({ userId: CREATOR_NO_DATASET_ID });
+    const retryHook = retryCtx.mountJob(JOB_1_ID);
+    await advanceTimers(0);
+    const retryBtn = cancelButton();
+    expect(retryBtn).not.toBeNull();
+
+    await act(async () => {
+      fireEvent.click(retryBtn!);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(panelText()).toContain("Could not cancel");
+    expect(cancelButton()).not.toBeNull();
+
+    act(() => {
+      fireEvent.click(cancelButton()!);
+    });
+    await advanceTimers(0);
+    expect(panelText()).toContain("Cancelled.");
+    expect(retryCtx.onError).not.toHaveBeenCalled();
+    retryHook.unmount();
   });
 });
