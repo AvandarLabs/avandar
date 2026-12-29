@@ -1,9 +1,9 @@
 /**
  * QueryCache scope records and synchronous cache cleanup helpers for
- * `LocationReadScope`: cancels in-flight reads without reverting, resets
- * observer data to `undefined`, clears observed queries in place while
- * removing unobserved location entries, and invalidates authorization and
- * column prefixes on owner changes.
+ * `LocationReadScope`: cancels in-flight reads without chaining onto
+ * superseding fetches, resets observer data to `undefined`, clears observed
+ * queries in place while removing unobserved location entries, and invalidates
+ * authorization and column prefixes on owner changes.
  */
 
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -58,7 +58,7 @@ export function runWithAuthorizingLocationQuery<Result>(
 }
 
 function _resetQueryObserverState(query: Query): void {
-  void query.cancel({ revert: false, silent: true });
+  void query.cancel({ revert: true, silent: false });
   query.setState({
     ...query.state,
     data: undefined,

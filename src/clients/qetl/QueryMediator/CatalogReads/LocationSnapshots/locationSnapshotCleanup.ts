@@ -79,7 +79,9 @@ function _canTokenDiscardQuery(
     return false;
   }
   const currentInFlight = getInFlightRequest(liveQuery);
-  return currentInFlight === undefined || currentInFlight.requestId === requestId;
+  return (
+    currentInFlight === undefined || currentInFlight.requestId === requestId
+  );
 }
 
 /**
@@ -134,17 +136,18 @@ export function cancelAndClearQueryData(
   const { query, markInvalidated, cancelFetch } = options;
   clearAllMetadataForQuery(query);
   withInternalQueryUpdate(query, () => {
-    if (cancelFetch && query.state.fetchStatus !== "idle") {
-      void query.cancel({ revert: false, silent: true });
+    const wasFetching = cancelFetch && query.state.fetchStatus !== "idle";
+    if (wasFetching) {
+      void query.cancel({ revert: true, silent: false });
     }
-    if (
-      query.state.data !== undefined ||
-      (cancelFetch && query.state.fetchStatus !== "idle")
-    ) {
+    if (query.state.data !== undefined || wasFetching) {
       query.setState({
         ...query.state,
         data: undefined,
         dataUpdatedAt: 0,
+        error: null,
+        fetchFailureCount: 0,
+        fetchFailureReason: null,
         status: "pending",
         isInvalidated: markInvalidated ? true : query.state.isInvalidated,
         fetchStatus: cancelFetch ? "idle" : query.state.fetchStatus,
@@ -153,7 +156,7 @@ export function cancelAndClearQueryData(
   });
 }
 
-/** Clears stale cached data and proofs on error while preserving error state. */
+/** Clears stale cached data and proofs on error while keeping error state. */
 export function clearStaleDataOnQueryError(query: Query): void {
   clearAllMetadataForQuery(query);
   withInternalQueryUpdate(query, () => {
@@ -175,11 +178,14 @@ export function cancelResetAndRemoveLocationQuery(
   const { queryClient, query } = options;
   clearAllMetadataForQuery(query);
   withInternalQueryUpdate(query, () => {
-    void query.cancel({ revert: false, silent: true });
+    void query.cancel({ revert: true, silent: false });
     query.setState({
       ...query.state,
       data: undefined,
       dataUpdatedAt: 0,
+      error: null,
+      fetchFailureCount: 0,
+      fetchFailureReason: null,
       status: "pending",
       fetchStatus: "idle",
     });
