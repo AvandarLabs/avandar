@@ -175,18 +175,16 @@ export async function findDisplayedElementBySelector(
 /** Reads concatenated visible text from all displayed alert/status regions. */
 export async function readDisplayedAlertOrStatusText(): Promise<string> {
   const regions = await $$('[role="alert"], [role="status"]').getElements();
-  const texts = await Promise.all(
-    regions.map(async (region) => {
-      try {
-        if (!(await region.isDisplayed())) {
-          return "";
-        }
-        return (await region.getText()).replace(/\s+/g, " ").trim();
-      } catch {
+  const texts = await regions.map(async (region) => {
+    try {
+      if (!(await region.isDisplayed())) {
         return "";
       }
-    }),
-  );
+      return (await region.getText()).replace(/\s+/g, " ").trim();
+    } catch {
+      return "";
+    }
+  });
   return texts
     .filter((entry) => {
       return entry.length > 0;

@@ -10,7 +10,7 @@
     "build": "electrobun build",
     "test": "vitest run -c vitest.config.ts",
     "test:integration": "find main -name '*.integration.test.ts' -print0 | xargs -0 bun test",
-    "type-check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "type-check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.wdio.json",
     "tauri": "tauri",
     "cargo:check": "cargo check --manifest-path src-tauri/Cargo.toml --all-targets",
     "cargo:fmt": "cargo fmt --manifest-path src-tauri/Cargo.toml --check",

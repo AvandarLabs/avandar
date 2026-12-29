@@ -32,7 +32,10 @@ bundles:
    softwareupdate --install-rosetta --agree-to-license
    ```
 
-3. **Rust targets for Intel macOS and Windows GNU cross-compilation:**
+3. **Rust toolchain (`1.85+` via `rustup`) and cross-compilation targets:**
+
+   Install `rustup` and Rust `1.85+`, then add the Intel macOS and Windows GNU
+   targets:
 
    ```sh
    rustup target add x86_64-apple-darwin x86_64-pc-windows-gnu
@@ -47,7 +50,17 @@ bundles:
    This installs `x86_64-w64-mingw32-gcc`, `x86_64-w64-mingw32-g++`, and
    `x86_64-w64-mingw32-ar`.
 
-5. **Workspace JavaScript dependencies (Node 24 and pnpm):**
+5. **Bun (`>=1.1.0`, required for `test:integration`):**
+
+   Install Bun `>=1.1.0` so `pnpm --filter @avandar/desktop test:integration`
+   can run the `*.integration.test.ts` suite.
+
+6. **Deno (required for `type-check:deno` during full and `--mechanical-only` checks):**
+
+   Install Deno so `pnpm type-check` can verify `shared/`, `supabase/functions/`,
+   and `packages/shared/`.
+
+7. **Workspace JavaScript dependencies (Node 24 and pnpm):**
 
    ```sh
    pnpm install --frozen-lockfile
@@ -98,7 +111,7 @@ pnpm --filter @avandar/desktop desktop:check
 # Behavior stages only (tests, Rust workspace, Windows compile, both Mac launches, release guard)
 pnpm --filter @avandar/desktop desktop:check -- --behavior-only
 
-# Deferred mechanical stages only (format, type-check, lint, type-check:desktop)
+# Mechanical stages only (format, type-check, lint, type-check:desktop)
 pnpm --filter @avandar/desktop desktop:check -- --mechanical-only
 ```
 
@@ -121,31 +134,41 @@ resulting UI state, and exercise a native macOS menu.
 
 ### 1. Open the app, click a button, and read the result with `driver:inspect`
 
-Run `driver:inspect` from the repository root. By default it targets the host
-Mac architecture, opens the packaged `.app`, waits for visible content, clicks
-the reachable anonymous control (or the selector passed to `--click`), types
-disposable non-credential text if an input is present, reads the text from
-`--read-selector` (default `body`), and saves a PNG screenshot:
+Run `driver:inspect` from the repository root. Pass `$(pwd)` in
+`--evidence-dir` so evidence writes under the repository root even though
+`pnpm --filter @avandar/desktop` executes inside `apps/desktop/`. By default
+`driver:inspect` targets the host Mac architecture, opens the packaged `.app`,
+waits for visible content, clicks the reachable anonymous control (or the
+selector passed to `--click`), types disposable non-credential text if an input
+is present, reads the text from `--read-selector` (default `body`), and saves a
+PNG screenshot:
 
 ```sh
 pnpm --filter @avandar/desktop driver:inspect -- \
   --read-selector "body" \
   --click "button" \
   --screenshot-name "inspect.png" \
-  --evidence-dir ".temp/desktop-driver/manual-check"
+  --evidence-dir "$(pwd)/.temp/desktop-driver/manual-check"
 ```
 
-To target a specific control or input on the anonymous screen:
+To target the email input on the current anonymous `/signin` screen directly
+with disposable non-credential text:
 
 ```sh
 pnpm --filter @avandar/desktop driver:inspect -- \
-  --read-selector "main" \
-  --click '[data-testid="desktop-continue-browser"]' \
-  --screenshot-name "after-click.png" \
-  --evidence-dir ".temp/desktop-driver/manual-check"
+  --read-selector "body" \
+  --type-selector 'input[name="email"]' \
+  --type-text "driver-inspect@example.invalid" \
+  --screenshot-name "after-type.png" \
+  --evidence-dir "$(pwd)/.temp/desktop-driver/manual-check"
 ```
 
-Read the printed CLI summary or inspect the redacted evidence directory:
+When the signed-out desktop start shell is active instead of the web `/signin`
+route, pass `--click '[data-testid="desktop-continue-browser"]'` to exercise
+its browser sign-in trigger.
+
+Read the printed CLI summary or inspect the redacted evidence directory at the
+repository root:
 
 - `.temp/desktop-driver/manual-check/evidence.json`: phases reached (`launch`,
   `connect`, `ready`, `interact`, `complete`), `activeState`, truncated
@@ -266,15 +289,20 @@ attempt to run a compiled `.exe` locally on macOS.
 
 ## TypeScript and Vitest boundaries
 
-`pnpm type-check:desktop` runs two TypeScript projects under `apps/desktop/`:
+`pnpm type-check:desktop` runs three TypeScript projects under `apps/desktop/`:
 
 - `apps/desktop/tsconfig.json`: covers `main/`, `preload/`, `sync/`, `types/`,
-  and `electrobun.config.ts` (including `*.test.ts` and `*.integration.test.ts`)
-  with Bun ambient types.
+  and `electrobun.config.ts` (including desktop tests, excluding only
+  `main/ipc/registerServerApiHandlers/registerServerApiHandlers.test.ts` where
+  Bun's `fetch.preconnect` conflicts with Vitest's `vi.fn()`) with Bun ambient
+  types.
 - `apps/desktop/tsconfig.node.json`: covers `scripts/` (including the SQLite
   migration generator/checker, scaffold validator, driver scripts, and
-  `checkDesktop.ts`), `sync/`, `tests/`, `vitest.config.ts`, and `wdio.conf.ts`
-  with Node, `@wdio/globals/types`, and `@wdio/mocha-framework` ambient types.
+  `checkDesktop.ts`), `sync/`, and `vitest.config.ts` with Node ambient types
+  and `ES2022` lib only (no DOM, Mocha, or WebdriverIO globals).
+- `apps/desktop/tsconfig.wdio.json`: covers `tests/` and `wdio.conf.ts` with
+  Node, `@wdio/globals/types`, and `@wdio/mocha-framework` ambient types plus
+  `DOM` lib.
 
 `apps/desktop/vitest.config.ts` includes only `main/**/*.test.ts`,
 `preload/**/*.test.ts`, `sync/**/*.test.ts`, and `scripts/**/*.test.ts`
