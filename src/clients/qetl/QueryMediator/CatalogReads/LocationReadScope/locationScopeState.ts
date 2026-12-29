@@ -231,6 +231,7 @@ export function advanceSessionGeneration(
     reason: LocationReadScopeSessionReason;
     invalidateAuthAndColumns: boolean;
     preserveAdoptedSyncTransition?: boolean;
+    preserveAuthorizingDenial?: boolean;
   }>,
 ): number {
   const obsoleteGeneration = scopeState.sessionGeneration;
@@ -240,7 +241,7 @@ export function advanceSessionGeneration(
   }
   cancelResetAndRemoveLocationQueries({
     queryClient: dependencies.queryClient,
-    preserveAuthorizingDenial: true,
+    preserveAuthorizingDenial: options.preserveAuthorizingDenial === true,
   });
   if (options.invalidateAuthAndColumns) {
     cancelAndInvalidateAuthAndColumnQueries(dependencies.queryClient);
@@ -265,6 +266,7 @@ export function revokeDatasetScope(
   options: Readonly<{
     datasetId: Dataset.Id;
     reason: "revoke" | "relation-denied";
+    preserveAuthorizingDenial?: boolean;
   }>,
 ): void {
   const { datasetId, reason } = options;
@@ -275,7 +277,8 @@ export function revokeDatasetScope(
   cancelResetAndRemoveLocationQueries({
     queryClient: dependencies.queryClient,
     datasetId,
-    preserveAuthorizingDenial: true,
+    preserveAuthorizingDenial:
+      options.preserveAuthorizingDenial ?? reason === "relation-denied",
   });
   invalidateAndQueueDatasetCleanup({
     datasetId,

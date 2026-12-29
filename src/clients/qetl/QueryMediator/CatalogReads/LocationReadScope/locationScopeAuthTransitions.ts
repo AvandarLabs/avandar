@@ -126,6 +126,7 @@ function _applyMissingIdentitySync(): Readonly<{
     advanceSessionGeneration({
       reason: "missing-identity",
       invalidateAuthAndColumns: true,
+      preserveAuthorizingDenial: true,
     });
   }
   return {
@@ -157,6 +158,7 @@ export function syncScopeAuthenticatedUser(
       reason: ownerChanged ? "account-switch" : "signed-in",
       invalidateAuthAndColumns: ownerChanged,
       preserveAdoptedSyncTransition: adoptOwnerSwitch,
+      preserveAuthorizingDenial: true,
     });
     return { ownerChanged, sessionGeneration: scopeState.sessionGeneration };
   }

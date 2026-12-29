@@ -4,14 +4,15 @@ import {
   promotePendingPublicationIfValid,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCacheObserver";
 import {
-  cancelAndRemoveFoundQueriesForDataset,
   captureBuilderDiscardGuard,
   discardBuilderQueryIfOwned,
   discardLocationQueryIfOwned,
+  isBuilderGuardCurrent,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCleanup";
 import {
   assertLocationSnapshotRequestCurrent,
   beginLocationSnapshotRequest,
+  clearFoundQueriesForUnboundDataset,
   hasMatchingSnapshotProof,
   prepareLocationQueryBeforeFetch,
   stageLocationSnapshotPublication,
@@ -114,6 +115,8 @@ export const LocationSnapshots = {
   discardBuilderOnUnsafeFailure: discardBuilderQueryIfOwned,
   /** Captures a pre-token monotone guard for a dataset-only builder attempt. */
   captureBuilderDiscardGuard,
+  /** Reports whether a pre-token builder attempt still owns its Query slot. */
+  isBuilderGuardCurrent,
   /** Runs a binding lookup while protecting an active found query from bootstrap cleanup. */
   runWithFoundBuilderBootstrap,
   /** Records whether an upcoming builder fetch on `query` is an explicit refetch. */
@@ -121,11 +124,7 @@ export const LocationSnapshots = {
   /** Consumes and returns whether the current builder fetch is an explicit refetch. */
   consumeExplicitRefetch: consumeExplicitRefetchForQuery,
   /** Removes any mismatched found query when a dataset is confirmed unbound. */
-  clearFoundQueriesForUnboundDataset: (
-    options: Readonly<{ queryClient: QueryClient; datasetId: Dataset.Id }>,
-  ): void => {
-    cancelAndRemoveFoundQueriesForDataset(options);
-  },
+  clearFoundQueriesForUnboundDataset,
   /** Releases active in-flight marker on `liveQuery` after `queryFn` settles. */
   finishRequest: (token: LocationSnapshotRequestToken): void => {
     const active = getInFlightRequest(token.liveQuery);

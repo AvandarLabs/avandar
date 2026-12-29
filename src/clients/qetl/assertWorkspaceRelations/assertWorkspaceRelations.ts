@@ -5,6 +5,7 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { revokeDatasetScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -131,7 +132,7 @@ export async function assertWorkspaceRelations(
   // miss worth retrying, exactly as it is for membership.
   if (deniedDatasetIds.length > 0) {
     deniedDatasetIds.forEach((datasetId) => {
-      LocationReadScope.revoke(datasetId);
+      revokeDatasetScope({ datasetId, reason: "relation-denied" });
     });
     throw new WorkspaceRelationsDeniedError({
       workspaceId: options.workspaceId,

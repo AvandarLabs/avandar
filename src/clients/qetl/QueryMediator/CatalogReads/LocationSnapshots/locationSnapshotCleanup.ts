@@ -57,6 +57,16 @@ function _canTokenDiscardQuery(
   if (!isLatestRequestId({ kind, datasetId: ticket.datasetId, requestId })) {
     return false;
   }
+  const latestBuilderAttemptId = getLatestBuilderAttemptId({
+    kind,
+    datasetId: ticket.datasetId,
+  });
+  if (
+    latestBuilderAttemptId !== undefined &&
+    latestBuilderAttemptId > requestId
+  ) {
+    return false;
+  }
   if (
     getDatasetSnapshotEpoch(ticket.datasetId) !== token.snapshotEpoch ||
     (kind === "found" &&
@@ -72,7 +82,15 @@ function _canTokenDiscardQuery(
   return currentInFlight === undefined || currentInFlight.requestId === requestId;
 }
 
-function _canBuilderGuardDiscard(guard: LocationBuilderDiscardGuard): boolean {
+/**
+ * Reports whether a pre-token builder attempt still owns its `Query` slot and
+ * has not been superseded by invalidation, a newer builder attempt, a newer
+ * executor request, or a newer snapshot proof.
+ */
+export function isBuilderGuardCurrent(
+  guard: LocationBuilderDiscardGuard,
+  options?: Readonly<{ allowEpochAdvance?: boolean }>,
+): boolean {
   const { queryClient, queryKey, liveQuery, kind, datasetId, guardRequestId } =
     guard;
   if (
@@ -82,8 +100,9 @@ function _canBuilderGuardDiscard(guard: LocationBuilderDiscardGuard): boolean {
     return false;
   }
   if (
-    getDatasetSnapshotEpoch(datasetId) !== guard.snapshotEpoch ||
-    (kind === "found" && getDatasetFoundEpoch(datasetId) !== guard.foundEpoch)
+    options?.allowEpochAdvance !== true &&
+    (getDatasetSnapshotEpoch(datasetId) !== guard.snapshotEpoch ||
+      (kind === "found" && getDatasetFoundEpoch(datasetId) !== guard.foundEpoch))
   ) {
     return false;
   }
@@ -170,16 +189,19 @@ export function cancelResetAndRemoveLocationQuery(
 
 /**
  * Cancels and removes matching found-location queries for `datasetId`, while
- * clearing only stale data on any active caller bootstrapping its binding.
+ * preserving valid entries matched by `preserveQuery` and clearing only stale
+ * data on any active caller bootstrapping its binding.
  */
 export function cancelAndRemoveFoundQueriesForDataset(
   options: Readonly<{
     queryClient: QueryClient;
     datasetId?: Dataset.Id;
     excludeQuery?: Query;
+    preserveQuery?: (query: Query) => boolean;
   }>,
-): void {
-  const { queryClient, datasetId, excludeQuery } = options;
+): number {
+  const { queryClient, datasetId, excludeQuery, preserveQuery } = options;
+  let affected = 0;
   queryClient
     .getQueryCache()
     .findAll({ queryKey: [FOUND_CLIENT_PREFIX] })
@@ -196,6 +218,10 @@ export function cancelAndRemoveFoundQueriesForDataset(
       );
     })
     .forEach((query) => {
+      if (preserveQuery?.(query) === true) {
+        return;
+      }
+      affected += 1;
       if (
         query === excludeQuery ||
         isActiveFoundBuilderBootstrapQuery(query)
@@ -205,6 +231,7 @@ export function cancelAndRemoveFoundQueriesForDataset(
       }
       cancelResetAndRemoveLocationQuery({ queryClient, query });
     });
+  return affected;
 }
 
 /** Captures a pre-token monotone guard for a dataset-only builder attempt. */
@@ -217,6 +244,19 @@ export function captureBuilderDiscardGuard(
     datasetId: Dataset.Id;
   }>,
 ): LocationBuilderDiscardGuard {
+  const { liveQuery } = options;
+  // Clear a lingering `isInvalidated` flag on an empty Query when a new fetch
+  // starts so a subsequent `invalidateQueries` during pre-token authorization
+  // still dispatches `"invalidate"` and cancels the attempt.
+  if (
+    liveQuery !== undefined &&
+    liveQuery.state.data === undefined &&
+    liveQuery.state.isInvalidated
+  ) {
+    withInternalQueryUpdate(liveQuery, () => {
+      liveQuery.setState({ ...liveQuery.state, isInvalidated: false });
+    });
+  }
   const guardRequestId = nextLocationRequestId();
   setLatestBuilderAttemptId({
     kind: options.kind,
@@ -252,7 +292,7 @@ export function discardLocationQueryIfOwned(
 export function discardBuilderQueryIfOwned(
   guard: LocationBuilderDiscardGuard,
 ): void {
-  if (!_canBuilderGuardDiscard(guard) || guard.liveQuery === undefined) {
+  if (!isBuilderGuardCurrent(guard) || guard.liveQuery === undefined) {
     return;
   }
   cancelAndClearQueryData({

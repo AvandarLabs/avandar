@@ -17,6 +17,10 @@ import {
   reuseVerifiedFreshSnapshot,
 } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsExecutors";
 import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import {
   getGeocodingBindingRevision,
   LocationSnapshots,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
@@ -24,57 +28,41 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type {
+  AuthorizeQueryFnOptions,
+  BuildSharedCatalogQueryOptions,
   CatalogQuery,
   CatalogQueryBuilderRuntime,
+  ReadBindingForFoundOptions,
+  ReadOrReuseFoundRowsOptions,
+  RunBuilderQueryFnOptions,
+  TryReuseFreshOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
-import type { DatasetOnlyAuthorizationDependencies } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsAuthorization";
-import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { LocationBuilderDiscardGuard } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
-import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 
-type AuthorizeQueryFnOptions = Readonly<{
-  datasetId: Dataset.Id;
-  queryClient: QueryClient;
-  liveQuery: Query | undefined;
-  kind: "binding" | "found";
-  builderGuard: LocationBuilderDiscardGuard;
-  authDependencies: DatasetOnlyAuthorizationDependencies;
-}>;
-
-type TryReuseFreshOptions = Readonly<{
-  isExplicitRefetch: boolean;
-  liveQuery: Query | undefined;
-  queryClient: QueryClient;
-  queryKey: QueryKey;
-  kind: "binding" | "found";
-  ticket: Readonly<LocationReadScopeTicket>;
-  bindingRevision?: string | null;
-  signal?: AbortSignal;
-}>;
-
-type RunBuilderQueryFnOptions = Readonly<{
-  datasetId: Dataset.Id;
-  queryKey: QueryKey;
-  activeClient: QueryClient;
-  signal?: AbortSignal;
-  runtime: CatalogQueryBuilderRuntime;
-}>;
-
-type ReadBindingForFoundOptions = Readonly<{
-  ticket: Readonly<LocationReadScopeTicket>;
-  activeClient: QueryClient;
-  liveQuery: Query | undefined;
-  builderGuard: LocationBuilderDiscardGuard;
-  runtime: CatalogQueryBuilderRuntime;
-}>;
-
-type BuildSharedCatalogQueryOptions<Data> = Readonly<{
-  datasetId: Dataset.Id;
-  queryKey: QueryKey;
-  kind: "binding" | "found";
-  runtime: CatalogQueryBuilderRuntime;
-  runQueryFn: (options: RunBuilderQueryFnOptions) => Promise<Data>;
-}>;
+function _assertBuilderAttemptCurrent(
+  options: Readonly<{
+    builderGuard: LocationBuilderDiscardGuard;
+    signal: AbortSignal | undefined;
+    kind: "binding" | "found";
+    allowEpochAdvance?: boolean;
+  }>,
+): void {
+  const { builderGuard, signal, kind, allowEpochAdvance } = options;
+  if (signal?.aborted) {
+    throw LocationSnapshots.normalizeError({
+      error: new DOMException("Aborted", "AbortError"),
+      kind,
+    });
+  }
+  if (
+    builderGuard.liveQuery !== undefined &&
+    !LocationSnapshots.isBuilderGuardCurrent(builderGuard, {
+      allowEpochAdvance,
+    })
+  ) {
+    throw new LocationReadScopeError("dataset-epoch-mismatch");
+  }
+}
 
 async function _authorizeInsideQueryFn(
   options: AuthorizeQueryFnOptions,
@@ -155,6 +143,11 @@ async function _prepareAndAuthorizeBuilderQuery(
     builderGuard,
     authDependencies: options.runtime.getAuthDependencies(),
   });
+  _assertBuilderAttemptCurrent({
+    builderGuard,
+    signal: options.signal,
+    kind: options.kind,
+  });
   return { liveQuery, isExplicitRefetch, builderGuard, ticket };
 }
 
@@ -205,27 +198,19 @@ async function _readBindingForFoundBuilder(
   }
 }
 
-async function _runFoundBuilderQueryFn(
-  options: RunBuilderQueryFnOptions,
+async function _readOrReuseFoundRows(
+  options: ReadOrReuseFoundRowsOptions,
 ): Promise<GeocodedAddress.T[]> {
-  const { queryKey, activeClient, signal, runtime } = options;
-  const { liveQuery, isExplicitRefetch, builderGuard, ticket } =
-    await _prepareAndAuthorizeBuilderQuery({ ...options, kind: "found" });
-  const binding = await _readBindingForFoundBuilder({
-    ticket,
-    activeClient,
+  const {
+    isExplicitRefetch,
     liveQuery,
-    builderGuard,
+    activeClient,
+    queryKey,
+    ticket,
+    binding,
+    signal,
     runtime,
-  });
-  if (binding === null) {
-    return executeUnboundFoundLocationsRead({
-      queryClient: activeClient,
-      queryKey,
-      ticket,
-      signal,
-    });
-  }
+  } = options;
   const reused = _tryReuseFreshSnapshot<GeocodedAddress.T[]>({
     isExplicitRefetch,
     liveQuery,
@@ -246,6 +231,46 @@ async function _runFoundBuilderQueryFn(
     binding,
     signal,
     dependencies: runtime.getExecutorDependencies(),
+  });
+}
+
+async function _runFoundBuilderQueryFn(
+  options: RunBuilderQueryFnOptions,
+): Promise<GeocodedAddress.T[]> {
+  const { queryKey, activeClient, signal, runtime } = options;
+  const { liveQuery, isExplicitRefetch, builderGuard, ticket } =
+    await _prepareAndAuthorizeBuilderQuery({ ...options, kind: "found" });
+  const binding = await _readBindingForFoundBuilder({
+    ticket,
+    activeClient,
+    liveQuery,
+    builderGuard,
+    runtime,
+  });
+  _assertBuilderAttemptCurrent({
+    builderGuard,
+    signal,
+    kind: "found",
+    allowEpochAdvance: true,
+  });
+  LocationReadScope.assertCurrent(ticket);
+  if (binding === null) {
+    return executeUnboundFoundLocationsRead({
+      queryClient: activeClient,
+      queryKey,
+      ticket,
+      signal,
+    });
+  }
+  return await _readOrReuseFoundRows({
+    isExplicitRefetch,
+    liveQuery,
+    activeClient,
+    queryKey,
+    ticket,
+    binding,
+    signal,
+    runtime,
   });
 }
 

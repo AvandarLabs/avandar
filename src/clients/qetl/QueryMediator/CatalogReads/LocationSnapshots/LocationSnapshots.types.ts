@@ -89,3 +89,22 @@ export type LocationBuilderDiscardGuard = Readonly<{
   snapshotEpoch: number;
   foundEpoch: number;
 }>;
+
+/** Options for matching a Query's snapshot proof against an authorized ticket. */
+export type MatchProofOptions = Readonly<{
+  queryClient: QueryClient;
+  query: Query;
+  kind: LocationSnapshotKind;
+  ticket: Readonly<LocationReadScopeTicket>;
+  bindingRevision?: string | null;
+}>;
+
+/** Options for preparing or beginning a guarded location snapshot request. */
+export type LocationSnapshotRequestOptions = Readonly<{
+  queryClient: QueryClient;
+  queryKey: QueryKey;
+  kind: LocationSnapshotKind;
+  ticket: Readonly<LocationReadScopeTicket>;
+  bindingRevision: string | null;
+  signal?: AbortSignal;
+}>;

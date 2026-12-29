@@ -162,6 +162,7 @@ function _authorizeDatasetRead(
         advanceSessionGeneration({
           reason: "revoke",
           invalidateAuthAndColumns: true,
+          preserveAuthorizingDenial: true,
         });
       },
       revokeWorkspace: revokeWorkspaceScope,

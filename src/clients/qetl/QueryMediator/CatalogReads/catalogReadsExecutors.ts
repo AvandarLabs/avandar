@@ -202,6 +202,7 @@ export async function executeBindingRead(
     kind: "binding",
     ticket,
     bindingRevision: null,
+    signal,
   });
   const detachAbort = _attachAbortCleanup({ queryClient, signal, token });
   try {
@@ -244,6 +245,7 @@ export function executeUnboundFoundLocationsRead(
     kind: "found",
     ticket,
     bindingRevision: null,
+    signal,
   });
   try {
     LocationSnapshots.assertRequestCurrent({ queryClient, token, signal });
@@ -312,6 +314,7 @@ export async function executeFoundLocationsRead(
     kind: "found",
     ticket,
     bindingRevision,
+    signal,
   });
   const detachAbort = _attachAbortCleanup({ queryClient, signal, token });
   try {
@@ -361,6 +364,7 @@ export function reuseVerifiedFreshSnapshot<
     kind,
     ticket,
     bindingRevision,
+    signal,
   });
   try {
     LocationSnapshots.assertRequestCurrent({ queryClient, token, signal });
@@ -370,6 +374,7 @@ export function reuseVerifiedFreshSnapshot<
       snapshotValue: value,
       bindingRevision,
       fetchedAt,
+      skipBindingTransition: true,
     });
   } finally {
     LocationSnapshots.finishRequest(token);

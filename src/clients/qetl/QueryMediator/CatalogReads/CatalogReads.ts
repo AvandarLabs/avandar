@@ -232,6 +232,7 @@ async function _readFoundLocationsWithClient(
     LocationSnapshots.clearFoundQueriesForUnboundDataset({
       queryClient,
       datasetId: ticket.datasetId,
+      ticket,
     });
     return EMPTY_FOUND_LOCATIONS;
   }

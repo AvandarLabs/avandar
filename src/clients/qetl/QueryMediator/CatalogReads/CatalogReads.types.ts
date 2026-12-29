@@ -14,6 +14,7 @@ import type {
   AuthorizeDatasetReadOptions,
   LocationReadScopeTicket,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import type { LocationBuilderDiscardGuard } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type {
   DefaultError,
   Query,
@@ -71,4 +72,65 @@ export type CatalogQueryBuilderRuntime = Readonly<{
       excludeFoundQuery?: Query;
     }>,
   ) => Promise<DatasetGeocodingBinding.T | null>;
+}>;
+
+/** Options for authorizing a dataset-only builder read inside `queryFn`. */
+export type AuthorizeQueryFnOptions = Readonly<{
+  datasetId: Dataset.Id;
+  queryClient: QueryClient;
+  liveQuery: Query | undefined;
+  kind: "binding" | "found";
+  builderGuard: LocationBuilderDiscardGuard;
+  authDependencies: DatasetOnlyAuthorizationDependencies;
+}>;
+
+/** Options for reusing a verified fresh snapshot after authorization passes. */
+export type TryReuseFreshOptions = Readonly<{
+  isExplicitRefetch: boolean;
+  liveQuery: Query | undefined;
+  queryClient: QueryClient;
+  queryKey: QueryKey;
+  kind: "binding" | "found";
+  ticket: Readonly<LocationReadScopeTicket>;
+  bindingRevision?: string | null;
+  signal?: AbortSignal;
+}>;
+
+/** Options passed into dataset-only builder `queryFn` executors. */
+export type RunBuilderQueryFnOptions = Readonly<{
+  datasetId: Dataset.Id;
+  queryKey: QueryKey;
+  activeClient: QueryClient;
+  signal?: AbortSignal;
+  runtime: CatalogQueryBuilderRuntime;
+}>;
+
+/** Options for reading a dataset's binding inside `getFoundLocationsQuery`. */
+export type ReadBindingForFoundOptions = Readonly<{
+  ticket: Readonly<LocationReadScopeTicket>;
+  activeClient: QueryClient;
+  liveQuery: Query | undefined;
+  builderGuard: LocationBuilderDiscardGuard;
+  runtime: CatalogQueryBuilderRuntime;
+}>;
+
+/** Options for assembling a shared `CatalogQuery` definition. */
+export type BuildSharedCatalogQueryOptions<Data> = Readonly<{
+  datasetId: Dataset.Id;
+  queryKey: QueryKey;
+  kind: "binding" | "found";
+  runtime: CatalogQueryBuilderRuntime;
+  runQueryFn: (options: RunBuilderQueryFnOptions) => Promise<Data>;
+}>;
+
+/** Options for reusing or fetching found rows after binding verification. */
+export type ReadOrReuseFoundRowsOptions = Readonly<{
+  isExplicitRefetch: boolean;
+  liveQuery: Query | undefined;
+  activeClient: QueryClient;
+  queryKey: QueryKey;
+  ticket: Readonly<LocationReadScopeTicket>;
+  binding: Readonly<DatasetGeocodingBinding.T>;
+  signal?: AbortSignal;
+  runtime: CatalogQueryBuilderRuntime;
 }>;
