@@ -374,14 +374,17 @@ To roll back directly to an earlier Fly image without rebuilding:
 set -a; . ./.env.job-server.<environment>; set +a
 fly releases --app "$FLY_APP_NAME" --image
 
-rendered_config="$(mktemp /tmp/job-server-rollback-fly.XXXXXX.toml)"
-apps/job-server/deploy/render-fly-config.sh > "$rendered_config"
-fly deploy \
-  --config "$rendered_config" \
-  --app "$FLY_APP_NAME" \
-  --image "<image reference from fly releases>" \
-  --ha=false
-rm -f "$rendered_config"
+(
+  set -e
+  rollback_dir="$(mktemp -d)"
+  trap 'rm -rf "$rollback_dir"' EXIT
+  apps/job-server/deploy/render-fly-config.sh > "$rollback_dir/fly.toml"
+  fly deploy \
+    --config "$rollback_dir/fly.toml" \
+    --app "$FLY_APP_NAME" \
+    --image "<image reference from fly releases>" \
+    --ha=false
+)
 ```
 
 ### Changing the machine
