@@ -3,6 +3,7 @@ import {
   BAD_GATEWAY,
   BAD_REQUEST,
   GATEWAY_TIMEOUT,
+  SERVICE_UNAVAILABLE,
   TOO_MANY_REQUESTS,
 } from "@sbfn/_shared/httpCodes.ts";
 import {
@@ -18,7 +19,10 @@ import type {
   GeocoderProvider,
 } from "@sbfn/geocode/GeocoderProvider.types.ts";
 
-const GEOAPIFY_SEARCH_URL = "https://api.geoapify.com/v1/geocode/search";
+const DEFAULT_GEOAPIFY_BASE_URL = "https://api.geoapify.com";
+const GEOAPIFY_SEARCH_PATH = "/v1/geocode/search";
+const AUTHORITY_CREDENTIALS_PATTERN = /^https?:\/\/[^/]*@/i;
+const WHITESPACE_PATTERN = /\s/;
 
 /** Longest address text the provider will search for. */
 export const MAX_GEOCODE_TEXT_LENGTH = 200;
@@ -26,6 +30,12 @@ export const MAX_GEOCODE_TEXT_LENGTH = 200;
 /** Optional label language accepted by address search callers. */
 export const GeocodeLanguageSchema = z
   .enum(["en", "es", "pt", "fr", "sw", "ar", "zh"])
+  .optional();
+
+/** Optional lowercase two-letter country code for hard address filtering. */
+export const GeocodeCountryCodeSchema = z
+  .string()
+  .regex(/^[a-z]{2}$/)
   .optional();
 
 type SearchOutcome =
@@ -68,22 +78,69 @@ function _countPrecision(
 }
 
 type SearchInput = Parameters<GeocoderProvider["search"]>[0];
-type ProviderOptions = Readonly<{ apiKey: string; fetchFn: typeof fetch }>;
+type ProviderOptions = Readonly<{
+  apiKey: string;
+  baseUrl?: string;
+  fetchFn: typeof fetch;
+}>;
+
+function _buildSearchEndpointUrl(baseUrl: string): URL {
+  if (
+    baseUrl.length === 0 ||
+    baseUrl.includes("?") ||
+    baseUrl.includes("#") ||
+    WHITESPACE_PATTERN.test(baseUrl) ||
+    AUTHORITY_CREDENTIALS_PATTERN.test(baseUrl)
+  ) {
+    throw new AvaHTTPError(
+      "Address search is not configured.",
+      SERVICE_UNAVAILABLE,
+    );
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(baseUrl);
+  } catch {
+    throw new AvaHTTPError(
+      "Address search is not configured.",
+      SERVICE_UNAVAILABLE,
+    );
+  }
+  if (
+    (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+    parsed.hostname.length === 0 ||
+    parsed.username !== "" ||
+    parsed.password !== "" ||
+    parsed.search !== "" ||
+    parsed.hash !== ""
+  ) {
+    throw new AvaHTTPError(
+      "Address search is not configured.",
+      SERVICE_UNAVAILABLE,
+    );
+  }
+  const normalizedBasePath = parsed.pathname.replace(/\/+$/u, "");
+  parsed.pathname = `${normalizedBasePath}${GEOAPIFY_SEARCH_PATH}`;
+  return parsed;
+}
 
 async function _searchCandidates({
   input,
   options,
+  endpointUrl,
   onAttempt,
 }: {
   input: SearchInput;
   options: ProviderOptions;
+  endpointUrl: URL;
   onAttempt: () => void;
 }): Promise<GeocodeCandidate[]> {
   const trimmedText = input.text.trim();
   if (
     trimmedText === "" ||
     trimmedText.length > MAX_GEOCODE_TEXT_LENGTH ||
-    !GeocodeLanguageSchema.safeParse(input.lang).success
+    !GeocodeLanguageSchema.safeParse(input.lang).success ||
+    !GeocodeCountryCodeSchema.safeParse(input.countryCode).success
   ) {
     throw new AvaHTTPError(
       "The address to search for is not valid.",
@@ -91,7 +148,7 @@ async function _searchCandidates({
     );
   }
   const params = makeGeoapifySearchParamsFromGeocodeSearchInput(input);
-  const url = new URL(GEOAPIFY_SEARCH_URL);
+  const url = new URL(endpointUrl);
   url.search = params.toString();
   url.searchParams.set("apiKey", options.apiKey);
   const body = await fetchGeoapifyResults({
@@ -113,13 +170,17 @@ async function _searchCandidates({
 /**
  * The Geoapify (OpenStreetMap-based) `GeocoderProvider`. Its results may be
  * stored with OpenStreetMap attribution, which places need. Errors never
- * carry the searched text, because it can be an address. Empty text, or text
- * over `MAX_GEOCODE_TEXT_LENGTH`, or an unsupported label language throws a
- * 400. An unusable bias box falls back to worldwide search.
+ * carry the searched text, because it can be an address. Empty text, text
+ * over `MAX_GEOCODE_TEXT_LENGTH`, an unsupported label language or an invalid
+ * country code throws a 400. An unusable bias box falls back to worldwide
+ * search. Invalid `baseUrl` configuration throws a 503.
  */
 export function createGeoapifyGeocoder(
   options: ProviderOptions,
 ): GeocoderProvider {
+  const endpointUrl = _buildSearchEndpointUrl(
+    options.baseUrl ?? DEFAULT_GEOAPIFY_BASE_URL,
+  );
   return {
     search: async (input) => {
       const startedAt = performance.now();
@@ -130,6 +191,7 @@ export function createGeoapifyGeocoder(
         candidates = await _searchCandidates({
           input,
           options,
+          endpointUrl,
           onAttempt: () => {
             attempts++;
           },

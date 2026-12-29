@@ -277,6 +277,66 @@ describe("address provider diagnostics", () => {
     ]);
   });
 
+  it("reports an invalid countryCode on direct search with zero fetch starts", async () => {
+    const fetchFn = vi.fn<typeof fetch>();
+    const provider = createGeoapifyGeocoder({ apiKey: API_KEY, fetchFn });
+    await expect(
+      provider.search({ text: PRIVATE_SENTINEL, countryCode: "PE" }),
+    ).rejects.toMatchObject({ httpCode: 400 });
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(logCalls).toEqual([
+      [
+        "Geocode search summary",
+        {
+          outcome: "invalid",
+          elapsedMs: 0,
+          attempts: 0,
+          precision: {},
+        },
+      ],
+    ]);
+  });
+
+  it("keeps the closed precision histogram and omits raw resultType and custom baseUrl from logs", async () => {
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        results: [
+          { ...BUILDING, result_type: "county" },
+          { ...BUILDING, lon: -88, result_type: "custom_poi-2" },
+        ],
+      }),
+    );
+    const provider = createGeoapifyGeocoder({
+      apiKey: API_KEY,
+      baseUrl: "https://stub.internal.test/geocode-proxy/",
+      fetchFn,
+    });
+    const candidates = await provider.search({
+      text: PRIVATE_SENTINEL,
+      countryCode: "pe",
+      lang: "es",
+    });
+    expect(candidates).toMatchObject([
+      { precision: "region", resultType: "county" },
+      { precision: "unknown", resultType: "custom_poi-2" },
+    ]);
+    expect(logCalls).toEqual([
+      [
+        "Geocode search summary",
+        {
+          outcome: "success",
+          elapsedMs: 0,
+          attempts: 1,
+          precision: { region: 1, unknown: 1 },
+        },
+      ],
+    ]);
+    const serialized = JSON.stringify(logCalls);
+    expect(serialized).not.toContain("county");
+    expect(serialized).not.toContain("custom_poi-2");
+    expect(serialized).not.toContain("stub.internal.test");
+  });
+
   it("keeps the provider result when its summary logger throws", async () => {
     vi.mocked(console.log).mockImplementation(() => {
       throw new Error(PRIVATE_SENTINEL);

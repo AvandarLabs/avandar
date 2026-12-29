@@ -209,4 +209,44 @@ describe("makeGeocodeCandidatesFromGeoapifyResults duplicate merging", () => {
       "Avenida Tomás Valle 631, Lima, Perú",
     ]);
   });
+
+  it("keeps the higher-ranked winner's own resultType without copying from a losing duplicate", () => {
+    const point = { lat: -12.01, lon: -77.06565, place_id: "same-place" };
+    const [winnerWithoutType] = makeGeocodeCandidatesFromGeoapifyResults({
+      results: [
+        {
+          ...point,
+          formatted: "Avenida Tomás Valle 631, Lima",
+          result_type: "building",
+          rank: { confidence: 0.4 },
+        },
+        {
+          ...point,
+          formatted: "Avenida Tomás Valle 631, Lima",
+          rank: { confidence: 0.9 },
+        },
+      ],
+    });
+    expect(winnerWithoutType!.resultType).toBeUndefined();
+    expect(winnerWithoutType!.precision).toBe("unknown");
+
+    const [winnerWithCounty] = makeGeocodeCandidatesFromGeoapifyResults({
+      results: [
+        {
+          ...point,
+          formatted: "Lima, Perú",
+          result_type: "state",
+          rank: { confidence: 0.5 },
+        },
+        {
+          ...point,
+          formatted: "Lima, Perú",
+          result_type: "county",
+          rank: { confidence: 0.8 },
+        },
+      ],
+    });
+    expect(winnerWithCounty!.resultType).toBe("county");
+    expect(winnerWithCounty!.precision).toBe("region");
+  });
 });

@@ -348,4 +348,85 @@ describe("createGeoapifyGeocoder", () => {
     ).rejects.toMatchObject({ httpCode: 400 });
     expect(fetchFn).not.toHaveBeenCalled();
   });
+
+  it("forwards a lowercase country filter with default bias and with a valid bias box", async () => {
+    const fetchFn = _respondWith({ results: [] });
+    const geocoder = createGeoapifyGeocoder({ apiKey: "k", fetchFn });
+    await geocoder.search({
+      text: "Av. Tomás Valle 631",
+      lang: "es",
+      countryCode: "pe",
+    });
+    const firstParams = _requestedUrl(fetchFn).searchParams;
+    expect(firstParams.get("filter")).toBe("countrycode:pe");
+    expect(firstParams.get("lang")).toBe("es");
+    expect(firstParams.get("bias")).toBe("countrycode:none");
+
+    await geocoder.search({
+      text: "Av. Tomás Valle 631",
+      lang: "es",
+      countryCode: "pe",
+      biasBox: { west: -77.2, south: -12.2, east: -76.9, north: -11.9 },
+    });
+    const secondParams = new URL(String(vi.mocked(fetchFn).mock.calls[1]![0]))
+      .searchParams;
+    expect(secondParams.get("filter")).toBe("countrycode:pe");
+    expect(secondParams.get("bias")).toBe("rect:-77.2,-12.2,-76.9,-11.9");
+  });
+
+  it.each(["PE", "p-", "  ", "p", "per"])(
+    "rejects invalid countryCode %j with a 400 before fetching",
+    async (countryCode) => {
+      const fetchFn = _respondWith({ results: [] });
+      const geocoder = createGeoapifyGeocoder({ apiKey: "k", fetchFn });
+      await expect(
+        geocoder.search({ text: ADDRESS, countryCode }),
+      ).rejects.toMatchObject({
+        httpCode: 400,
+        message: "The address to search for is not valid.",
+      });
+      expect(fetchFn).not.toHaveBeenCalled();
+    },
+  );
+
+  it("uses a trusted baseUrl override with a path prefix and trailing slashes", async () => {
+    const fetchFn = _respondWith({ results: [] });
+    const geocoder = createGeoapifyGeocoder({
+      apiKey: "k",
+      baseUrl: "https://proxy.example.test/geo/prefix///",
+      fetchFn,
+    });
+    await geocoder.search({ text: ADDRESS });
+    const url = _requestedUrl(fetchFn);
+    expect(`${url.origin}${url.pathname}`).toBe(
+      "https://proxy.example.test/geo/prefix/v1/geocode/search",
+    );
+  });
+
+  it.each([
+    "",
+    "   ",
+    "not-a-url",
+    "ftp://proxy.example.test",
+    "https://user:secret@proxy.example.test",
+    "https://proxy.example.test?token=secret",
+    "https://proxy.example.test#secret",
+  ])(
+    "rejects an invalid baseUrl %j with a sanitized 503 configuration error",
+    (baseUrl) => {
+      const fetchFn = _respondWith({ results: [] });
+      let caught: unknown;
+      try {
+        createGeoapifyGeocoder({ apiKey: "k", baseUrl, fetchFn });
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toMatchObject({
+        httpCode: 503,
+        message: "Address search is not configured.",
+      });
+      expect(String(caught)).not.toContain("secret");
+      expect(fetchFn).not.toHaveBeenCalled();
+    },
+  );
 });

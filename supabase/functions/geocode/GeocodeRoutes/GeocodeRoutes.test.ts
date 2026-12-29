@@ -24,7 +24,7 @@ vi.mock("@sbfn/_shared/MiniServer/MiniServer.ts", () => {
   };
 });
 
-const { createGeocodeRoutes, GeocodeSearchBodySchema } =
+const { createGeocodeRoutes, GeocodeRoutes, GeocodeSearchBodySchema } =
   await import("@sbfn/geocode/GeocodeRoutes/GeocodeRoutes.ts");
 
 const ADDRESS = "350 W 46th St, New York";
@@ -57,6 +57,7 @@ async function _search({
 describe("GeocodeRoutes /search", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("returns the provider's candidates", async () => {
@@ -189,5 +190,105 @@ describe("GeocodeRoutes /search", () => {
         biasBox: { west: -190, south: 40, east: -73, north: 41 },
       }).success,
     ).toBe(false);
+  });
+
+  it("preserves and forwards a valid lowercase countryCode", async () => {
+    const search = vi.fn(async () => {
+      return [];
+    });
+    await _search({
+      geocoder: { search },
+      input: { text: ADDRESS, lang: "es", countryCode: "pe" },
+    });
+    expect(search).toHaveBeenCalledWith({
+      text: ADDRESS,
+      lang: "es",
+      countryCode: "pe",
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it.each(["PE", "p-", "  ", "p", "per"])(
+    "refuses invalid countryCode %j in the search body schema",
+    (countryCode) => {
+      expect(
+        GeocodeSearchBodySchema.safeParse({ text: ADDRESS, countryCode })
+          .success,
+      ).toBe(false);
+    },
+  );
+
+  it("uses GEOAPIFY_BASE_URL from Deno.env when configured on the deployed route", async () => {
+    const fetchFn = vi.fn(async () => {
+      return Response.json({ results: [] });
+    });
+    vi.stubGlobal("Deno", {
+      env: {
+        get: (name: string) => {
+          if (name === "GEOAPIFY_API_KEY") {
+            return "env-key";
+          }
+          if (name === "GEOAPIFY_BASE_URL") {
+            return "  https://stub.example.test/geo/  ";
+          }
+          return undefined;
+        },
+      },
+    });
+    vi.stubGlobal("fetch", fetchFn);
+    const { state } = GeocodeRoutes.geocode["/search"].POST;
+    await state.action(
+      createPartialDoubleForTest<Parameters<typeof state.action>[0]>({
+        body: GeocodeSearchBodySchema.parse({
+          text: ADDRESS,
+          countryCode: "pe",
+        }),
+        request: new Request("https://example.test/geocode/search", {
+          method: "POST",
+        }),
+      }),
+    );
+    const requestedUrl = new URL(String(fetchFn.mock.calls[0]![0]));
+    expect(`${requestedUrl.origin}${requestedUrl.pathname}`).toBe(
+      "https://stub.example.test/geo/v1/geocode/search",
+    );
+    expect(requestedUrl.searchParams.get("filter")).toBe("countrycode:pe");
+  });
+
+  it("rejects an invalid GEOAPIFY_BASE_URL from Deno.env with a 503 error", async () => {
+    const fetchFn = vi.fn();
+    vi.stubGlobal("Deno", {
+      env: {
+        get: (name: string) => {
+          if (name === "GEOAPIFY_API_KEY") {
+            return "env-key";
+          }
+          if (name === "GEOAPIFY_BASE_URL") {
+            return "ftp://secret.example.test";
+          }
+          return undefined;
+        },
+      },
+    });
+    vi.stubGlobal("fetch", fetchFn);
+    const { state } = GeocodeRoutes.geocode["/search"].POST;
+    const error = await state
+      .action(
+        createPartialDoubleForTest<Parameters<typeof state.action>[0]>({
+          body: GeocodeSearchBodySchema.parse({ text: ADDRESS }),
+          request: new Request("https://example.test/geocode/search", {
+            method: "POST",
+          }),
+        }),
+      )
+      .catch((caught: unknown) => {
+        return caught;
+      });
+    expect(error).toMatchObject({
+      httpCode: 503,
+      message: "Address search is not configured.",
+    });
+    expect(String(error)).not.toContain("secret.example.test");
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 });

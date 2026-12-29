@@ -3,6 +3,7 @@ import { SERVICE_UNAVAILABLE } from "@sbfn/_shared/httpCodes.ts";
 import { defineRoutes, POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
 import {
   createGeoapifyGeocoder,
+  GeocodeCountryCodeSchema,
   GeocodeLanguageSchema,
   MAX_GEOCODE_TEXT_LENGTH,
 } from "@sbfn/geocode/createGeoapifyGeocoder/createGeoapifyGeocoder.ts";
@@ -15,13 +16,14 @@ import type {
 
 /**
  * The `/search` body: a trimmed address of 1 to `MAX_GEOCODE_TEXT_LENGTH`
- * characters, an optional label language and an optional view box in WGS 84
- * degrees.
+ * characters, an optional label language, an optional lowercase two-letter
+ * country filter and an optional view box in WGS 84 degrees.
  */
 export const GeocodeSearchBodySchema: z.ZodType<GeocodeSearchInput> = z
   .object({
     text: z.string().trim().min(1).max(MAX_GEOCODE_TEXT_LENGTH),
     lang: GeocodeLanguageSchema,
+    countryCode: GeocodeCountryCodeSchema,
     biasBox: z
       .object({
         west: z.number().min(-180).max(180),
@@ -41,7 +43,8 @@ function _createGeocoderFromEnv(): GeocoderProvider {
       SERVICE_UNAVAILABLE,
     );
   }
-  return createGeoapifyGeocoder({ apiKey, fetchFn: fetch });
+  const baseUrl = Deno.env.get("GEOAPIFY_BASE_URL")?.trim() || undefined;
+  return createGeoapifyGeocoder({ apiKey, baseUrl, fetchFn: fetch });
 }
 
 /**
