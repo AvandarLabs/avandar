@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-/** What a turn says when no model answers, in the language of the chat. */
+/** What a turn says, and tells the model, about the language of the chat. */
+import { Model } from "@avandar/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OfflineModeStore } from "@/stores/OfflineModeStore/OfflineModeStore";
 import {
@@ -8,13 +9,21 @@ import {
   markOfflineBundleDownloaded,
   setNavigatorOnLine,
 } from "./createChatModelAdapter.fixtures";
+import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
+import type { ChatModelAdapter } from "@assistant-ui/react";
 
-const { isAgentEnabledMock, runDataAgentTurnMock } = vi.hoisted(() => {
-  return { isAgentEnabledMock: vi.fn(), runDataAgentTurnMock: vi.fn() };
-});
+const { apiPostMock, isAgentEnabledMock, runDataAgentTurnMock } = vi.hoisted(
+  () => {
+    return {
+      apiPostMock: vi.fn(),
+      isAgentEnabledMock: vi.fn(),
+      runDataAgentTurnMock: vi.fn(),
+    };
+  },
+);
 
 vi.mock("@/clients/APIClient", () => {
-  return { APIClient: { post: vi.fn() } };
+  return { APIClient: { post: apiPostMock } };
 });
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
@@ -38,11 +47,29 @@ vi.mock(
   },
 );
 
+vi.mock(
+  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
+  () => {
+    return {
+      applyChatModelTurnResponse: vi.fn().mockResolvedValue({ content: [] }),
+    };
+  },
+);
+
+function _createWizardAdapter(): ChatModelAdapter {
+  return createTestAdapter("data-explorer", {
+    sessionKindRef: { current: "case-design" },
+  } as Partial<CreateChatModelAdapterOptions>);
+}
+
 describe("createChatModelAdapter language", () => {
   beforeEach(() => {
     setNavigatorOnLine(true);
     markOfflineBundleDownloaded();
     isAgentEnabledMock.mockReset().mockReturnValue(false);
+    apiPostMock
+      .mockReset()
+      .mockResolvedValue(Model.make("ChatResponse", { assistantText: "Hi" }));
     runDataAgentTurnMock.mockReset().mockResolvedValue({ content: [] });
   });
 
@@ -97,5 +124,16 @@ describe("createChatModelAdapter language", () => {
     expect(JSON.stringify(result)).toContain(
       "El modo sin conexión necesita los modelos sin conexión.",
     );
+  });
+
+  it("tells the server the app's language for the case type wizard only", async () => {
+    await askSimple(_createWizardAdapter());
+    await askSimple(createTestAdapter("data-explorer"));
+
+    const [wizardBody, chatBody] = apiPostMock.mock.calls.map(([request]) => {
+      return request.body;
+    });
+    expect(wizardBody.appLocale).toBe("en");
+    expect(chatBody).not.toHaveProperty("appLocale");
   });
 });

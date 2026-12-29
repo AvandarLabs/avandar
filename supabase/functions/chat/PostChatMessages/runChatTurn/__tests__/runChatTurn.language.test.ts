@@ -52,7 +52,10 @@ function _mockReply(options: { text?: string; toolCall?: ToolCallStub }): void {
   });
 }
 
-async function _runSpanishTurn(context: ChatPageContext.T) {
+async function _runSpanishTurn(options: {
+  context: ChatPageContext.T;
+  appLocale?: string;
+}) {
   return await runChatTurn({
     messages: [
       Model.make("ChatClientMessage", {
@@ -60,7 +63,8 @@ async function _runSpanishTurn(context: ChatPageContext.T) {
         content: "¿Cuántos casos hay por barrio?",
       }),
     ],
-    context,
+    context: options.context,
+    appLocale: options.appLocale,
     model: "test-model",
     retryContext: undefined,
     schema: {
@@ -95,13 +99,23 @@ describe("runChatTurn language", () => {
   it("asks the unified chat to follow the user's last typed message", async () => {
     _mockReply({ text: "Hay 12 casos." });
 
-    const { result } = await _runSpanishTurn(DATA_EXPLORER);
+    const { result } = await _runSpanishTurn({ context: DATA_EXPLORER });
 
     expect(_getSystemPrompt()).toContain(
       "Write in the language of the last message the user typed.",
     );
     expect(result.assistantText).toBe("Hay 12 casos.");
     expect(result.fixedReply).toBeUndefined();
+  });
+
+  it("asks the case type wizard to open in the app's language", async () => {
+    _mockReply({ text: "¿Qué tipo de caso te gustaría crear?" });
+
+    await _runSpanishTurn({ context: CASE_MANAGER, appLocale: "es" });
+
+    expect(_getSystemPrompt()).toContain(
+      "Until the user types a message, write in Spanish.",
+    );
   });
 
   it.each([
@@ -129,7 +143,7 @@ describe("runChatTurn language", () => {
   ])("names its own sentence as %s", async (fixedReply, context, toolCall) => {
     _mockReply({ toolCall });
 
-    const { result } = await _runSpanishTurn(context);
+    const { result } = await _runSpanishTurn({ context });
 
     expect(result.fixedReply).toBe(fixedReply);
     expect(result.assistantText).not.toBe("");
@@ -148,7 +162,7 @@ describe("runChatTurn language", () => {
       },
     });
 
-    const { result } = await _runSpanishTurn(DATA_EXPLORER);
+    const { result } = await _runSpanishTurn({ context: DATA_EXPLORER });
 
     expect(result.clarification).toBeDefined();
     expect(result.fixedReply).toBeUndefined();

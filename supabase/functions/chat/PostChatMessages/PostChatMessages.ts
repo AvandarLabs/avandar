@@ -130,6 +130,12 @@ export const PostChatMessages = POST({
       })
       .optional(),
     supportsDashboardMaps: z.boolean().optional(),
+    // Written into the wizard's prompt, so only a language tag is accepted.
+    appLocale: z
+      .string()
+      .max(35)
+      .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)
+      .optional(),
   })
   .action(
     async ({ pathParams, body, supabaseClient, supabaseAdminClient, user }) => {
@@ -140,6 +146,7 @@ export const PostChatMessages = POST({
         consentAcks,
         retryContext,
         supportsDashboardMaps,
+        appLocale,
       } = body;
       const model = ChatModelOption.Catalog.defaultId;
 
@@ -167,6 +174,7 @@ export const PostChatMessages = POST({
         retryContext,
         schema,
         dashboardMaps,
+        appLocale,
         apiKey: openRouterApiKey,
         referer: openRouterReferer,
       });

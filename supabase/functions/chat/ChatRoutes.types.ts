@@ -35,6 +35,8 @@ export type ChatAPI = APITypeDef<
           retryContext?: ChatRetryContext;
           /** Opts into saved-map discovery and Map dashboard blocks. */
           supportsDashboardMaps?: boolean;
+          /** The app's language, sent by the case type wizard. */
+          appLocale?: string;
         };
         returnType: ChatResponse.T;
       };

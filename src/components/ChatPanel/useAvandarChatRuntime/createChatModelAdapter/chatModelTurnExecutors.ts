@@ -12,6 +12,8 @@ import { isAgentAccessDenied } from "@/components/ChatPanel/useAvandarChatRuntim
 import { isNetworkChatFailure } from "@/components/ChatPanel/useAvandarChatRuntime/isNetworkChatFailure";
 import { offerOfflineChatFallback } from "@/components/ChatPanel/useAvandarChatRuntime/offerOfflineChatFallback";
 import { resolveChatRuntimeMode } from "@/components/ChatPanel/useAvandarChatRuntime/resolveChatRuntimeMode/resolveChatRuntimeMode";
+import { i18n } from "@/i18n/i18n";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import { LocalChatModelStore } from "@/stores/LocalChatModelStore/LocalChatModelStore";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
@@ -341,6 +343,10 @@ function _buildHostedChatPostContext(options: HostedChatPostTurnOptions) {
     context: hostedPageContext,
     optionalFields: {
       ...(supportsDashboardMaps ? { supportsDashboardMaps: true } : {}),
+      // The wizard speaks before the user has typed anything to follow.
+      ...(options.sessionKind === "case-design"
+        ? { appLocale: i18n.locale || DEFAULT_LOCALE }
+        : {}),
       ...(options.consentAcks.length > 0
         ? { consentAcks: [...options.consentAcks] }
         : {}),

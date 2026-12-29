@@ -9,4 +9,14 @@ describe("ReplyLanguageRules", () => {
     expect(ReplyLanguageRules.chat).toContain("[View changed: ...]");
     expect(ReplyLanguageRules.chat).toContain("`candidateValues`");
   });
+
+  it.each([
+    ["es", "write in Spanish"],
+    ["zh-Hant", "write in Traditional Chinese"],
+    [undefined, "write in English"],
+  ])("opens the wizard for app locale %s with %j", (appLocale, expected) => {
+    expect(
+      ReplyLanguageRules.makeWizardRulesFromAppLocale(appLocale),
+    ).toContain(`Until the user types a message, ${expected}.`);
+  });
 });

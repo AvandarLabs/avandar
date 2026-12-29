@@ -38,6 +38,8 @@ export type RunChatTurnOptions = {
   referer: string;
   /** Caller-scoped saved map metadata for opted-in unified chat turns. */
   dashboardMaps?: DashboardMapContext;
+  /** The app's language. The case type wizard opens in it. */
+  appLocale?: string;
 };
 
 const LEGACY_MAP_FALLBACK = "I could not add a map to your dashboard.";
@@ -54,6 +56,7 @@ function _buildSystemContent(
       datasets: schema.datasets,
       columns: schema.columns,
       concepts: schema.concepts,
+      appLocale: options.appLocale,
     });
   }
   const sqlSystemPrompt = buildSqlSystemPrompt({

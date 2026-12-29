@@ -15,6 +15,21 @@ describe("buildCaseManagerSystemPrompt", () => {
     expect(prompt).not.toContain("I want to define a new case type");
   });
 
+  it("opens in the app's language with a translated question and options", () => {
+    const prompt = buildCaseManagerSystemPrompt({
+      datasets: [],
+      columns: [],
+      concepts: [],
+      appLocale: "es",
+    });
+
+    expect(prompt).toContain(
+      "Until the user types a message, write in Spanish.",
+    );
+    expect(prompt).toContain("a natural translation of it");
+    expect(prompt).toContain("translated the same way: Volunteer, Donor");
+  });
+
   it("directs the model to the draft card instead of persisting directly", () => {
     const prompt = buildCaseManagerSystemPrompt({
       datasets: [],
