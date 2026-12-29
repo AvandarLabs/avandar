@@ -49,7 +49,7 @@ function _makeManifestModule(pluginId: string): PluginManifestModule {
     manifest: { id: pluginId, contributes: { vizTypes: [EPICURVE] } },
     strings: {},
     icons: {},
-  } as unknown as PluginManifestModule;
+  } as PluginManifestModule;
 }
 
 function _addBundledPlugin(

@@ -24,11 +24,8 @@ const NO_SHARED_NAMES: readonly string[] = [];
  * An entry stays in its row when its kind changes, so it never seems to
  * disappear into another group. Nothing is shown when there are no entries.
  */
-export function ReviewEntriesTable({
-  proposal,
-  nameIssues,
-  dispatch,
-}: Readonly<Props>): ReactNode {
+export function ReviewEntriesTable(props: Readonly<Props>): ReactNode {
+  const { proposal, nameIssues, dispatch } = props;
   const { t } = useLingui();
   const sharedNamesByEntryKey = useMemo(() => {
     return getSharedNamesByEntryKey(proposal);
@@ -39,15 +36,12 @@ export function ReviewEntriesTable({
   const includedCount = entries.filter((entry) => {
     return entry.isIncluded;
   }).length;
-
   if (entries.length === 0) {
     return null;
   }
+  const meta = plural(entries.length, { one: "# entry", other: "# entries" });
   return (
-    <AppViewSection
-      title={t`Entries`}
-      meta={plural(entries.length, { one: "# entry", other: "# entries" })}
-    >
+    <AppViewSection title={t`Entries`} meta={meta}>
       <Table verticalSpacing="xs" layout="fixed">
         <ReviewEntriesTableHead
           includedCount={includedCount}

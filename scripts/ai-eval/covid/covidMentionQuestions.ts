@@ -23,7 +23,13 @@ const MORTALITY_DASHBOARD_ID = "5c1d0a10-0002-4000-8000-000000000002";
 const KINGS_DASHBOARD_ID = "5c1d0a10-0003-4000-8000-000000000003";
 const UNAVAILABLE_DASHBOARD_ID = "5c1d0a10-0004-4000-8000-000000000004";
 
-function _tileRef(dashboardId: string, blockId: string): Gadget.Ref {
+function _tileRef({
+  dashboardId,
+  blockId,
+}: {
+  dashboardId: string;
+  blockId: string;
+}): Gadget.Ref {
   return {
     gadgetType: "dashboard_tile",
     gadgetId: dashboardId,
@@ -45,7 +51,10 @@ const US_CASES_CONTEXT = _datasetContext("long-us-confirmed-cases.csv");
 
 const DEATHS_TILE_CONTEXT: AgentGadgetContext = {
   kind: "dashboard_tile",
-  ref: _tileRef(MORTALITY_DASHBOARD_ID, "deaths-tile"),
+  ref: _tileRef({
+    dashboardId: MORTALITY_DASHBOARD_ID,
+    blockId: "deaths-tile",
+  }),
   dashboardName: "Mortality",
   tile: DEATHS_TILE,
 };
@@ -53,7 +62,10 @@ const DEATHS_TILE_CONTEXT: AgentGadgetContext = {
 /** The county chart, whose county name the harness treats as personal. */
 const KINGS_TILE_CONTEXT: AgentGadgetContext = {
   kind: "dashboard_tile",
-  ref: _tileRef(KINGS_DASHBOARD_ID, "county-tile"),
+  ref: _tileRef({
+    dashboardId: KINGS_DASHBOARD_ID,
+    blockId: "county-tile",
+  }),
   dashboardName: "New York deaths",
   tile: {
     title: "Deaths in one county by month",

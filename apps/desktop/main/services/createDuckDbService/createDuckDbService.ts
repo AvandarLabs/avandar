@@ -1,19 +1,3 @@
-/*
- * Native DuckDB service for the Bun-main process.
- *
- * Wraps the `duckdb` Node binding (same package `@avandar/etl` uses) so
- * the desktop shell can run analytical SQL against an on-disk DuckDB file
- * without paying the duckdb-wasm tax in the webview. The IPC handlers in
- * `apps/desktop/main/ipc/duckdb.ts` are the only consumer; the webview
- * adapter (`shared/platform/desktop/DesktopDuckDbClient.ts`) calls those
- * handlers through the typed contracts.
- *
- * API surface intentionally mirrors what `DuckDbContracts.runRawQuery`
- * promises across the wire: a single `runRawQuery<TRow>(sql, params)` plus
- * `close()`. The richer ingest/export helpers stay in the IPC handler layer
- * so this module is just the typed shim over the callback-based binding.
- */
-
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import duckdb from "duckdb";
@@ -36,6 +20,21 @@ export type DuckDbService = {
  * The connection is opened eagerly: a failure to load the native binding
  * (wrong arch, missing prebuild) surfaces synchronously at boot rather
  * than on the first query.
+ *
+ *
+ * Native DuckDB service for the Bun-main process.
+ *
+ * Wraps the `duckdb` Node binding (same package `@avandar/etl` uses) so
+ * the desktop shell can run analytical SQL against an on-disk DuckDB file
+ * without paying the duckdb-wasm tax in the webview. The IPC handlers in
+ * `apps/desktop/main/ipc/duckdb.ts` are the only consumer; the webview
+ * adapter (`shared/platform/desktop/DesktopDuckDbClient.ts`) calls those
+ * handlers through the typed contracts.
+ *
+ * API surface intentionally mirrors what `DuckDbContracts.runRawQuery`
+ * promises across the wire: a single `runRawQuery<TRow>(sql, params)` plus
+ * `close()`. The richer ingest/export helpers stay in the IPC handler layer
+ * so this module is just the typed shim over the callback-based binding.
  *
  * @param filePath - Absolute path where the DuckDB file should live.
  * @returns A ready-to-use {@link DuckDbService}.

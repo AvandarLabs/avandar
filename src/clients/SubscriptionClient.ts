@@ -4,6 +4,7 @@ import { APIClient } from "@/clients/APIClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
+/** Validates subscription client data at the model boundary. */
 export const SubscriptionClient = createUsableServiceClient(
   createRdbCrudClient({
     modelName: "Subscription",

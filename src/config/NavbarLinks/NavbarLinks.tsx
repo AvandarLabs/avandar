@@ -16,6 +16,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AppLink, AppLinkKey } from "@/config/AppLinks/AppLinks";
 import type { ReactNode } from "react";
 
+/** Public type for navbar link. */
 export type NavbarLink = {
   link: AppLink;
   icon: ReactNode;
@@ -30,24 +31,29 @@ export type NavbarLink = {
 type NavbarLinksRecord = Partial<
   Record<
     AppLinkKey,
-    // oxlint-disable-next-line typescript/no-explicit-any
+    /* oxlint-disable-next-line typescript/no-explicit-any --
+       Link builders take differing params; parameters are contravariant */
     NavbarLink | ((params: any) => NavbarLink)
   >
 >;
 
 const DEFAULT_ICON_SIZE = 18;
 
+/** Navbar links available to navbar links callers. */
 export const NavbarLinks = {
+  /** Home exposed by `NavbarLinks`. */
   home: {
     link: AppLinks.home,
     icon: <IconHome size={DEFAULT_ICON_SIZE} stroke={1.5} />,
   },
+  /** Workspace home exposed by `NavbarLinks`. */
   workspaceHome: (workspaceSlug: string) => {
     return {
       link: AppLinks.workspaceHome(workspaceSlug),
       icon: <IconHome size={DEFAULT_ICON_SIZE} stroke={1.5} />,
     };
   },
+  /** Data import exposed by `NavbarLinks`. */
   dataImport: (workspaceSlug: string) => {
     return {
       link: {
@@ -59,24 +65,28 @@ export const NavbarLinks = {
       icon: <IconDatabase size={DEFAULT_ICON_SIZE} stroke={1.5} />,
     };
   },
+  /** Data explorer exposed by `NavbarLinks`. */
   dataExplorer: (workspaceSlug: string) => {
     return {
       link: AppLinks.dataExplorer(workspaceSlug),
       icon: <IconTable size={DEFAULT_ICON_SIZE} stroke={1.5} />,
     };
   },
+  /** Dashboards exposed by `NavbarLinks`. */
   dashboards: (workspaceSlug: string) => {
     return {
       link: AppLinks.dashboards(workspaceSlug),
       icon: <IconLayoutDashboard size={DEFAULT_ICON_SIZE} stroke={1.5} />,
     };
   },
+  /** Map exposed by `NavbarLinks`. */
   map: (workspaceSlug: string) => {
     return {
       link: AppLinks.map(workspaceSlug),
       icon: <IconMap size={DEFAULT_ICON_SIZE} stroke={1.5} />,
     };
   },
+  /** Ontology designer home exposed by `NavbarLinks`. */
   ontologyDesignerHome: (workspaceSlug: string) => {
     return {
       link: AppLinks.ontologyDesignerHome(workspaceSlug),
@@ -86,6 +96,7 @@ export const NavbarLinks = {
       },
     };
   },
+  /** Assigned to me exposed by `NavbarLinks`. */
   assignedToMe: (workspaceSlug: string) => {
     return {
       link: AppLinks.assignedToMe(workspaceSlug),
@@ -95,6 +106,7 @@ export const NavbarLinks = {
       },
     };
   },
+  /** Individual manager home exposed by `NavbarLinks`. */
   individualManagerHome: ({
     workspaceSlug,
     conceptId,
@@ -116,6 +128,7 @@ export const NavbarLinks = {
       },
     };
   },
+  /** Workspace settings exposed by `NavbarLinks`. */
   workspaceSettings: (workspaceSlug: string) => {
     return {
       link: AppLinks.workspaceSettings(workspaceSlug),

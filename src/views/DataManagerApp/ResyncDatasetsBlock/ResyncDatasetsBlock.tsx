@@ -7,6 +7,7 @@ type Props = {
   datasets: Dataset.T[];
 };
 
+/** Renders resync datasets block. */
 export function ResyncDatasetsBlock({ datasets }: Props): JSX.Element {
   return (
     <Stack>

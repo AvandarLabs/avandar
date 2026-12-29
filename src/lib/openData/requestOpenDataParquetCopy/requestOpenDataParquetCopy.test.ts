@@ -18,7 +18,13 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
   };
 });
 
-function _jsonResponse(status: number, body: unknown): Response {
+function _jsonResponse({
+  status,
+  body,
+}: {
+  status: number;
+  body: unknown;
+}): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
@@ -36,7 +42,7 @@ describe("requestOpenDataParquetCopy", () => {
 
   it("posts an empty body with the caller's token to the listing's route", async () => {
     vi.mocked(fetch).mockResolvedValue(
-      _jsonResponse(202, { status: "building" }),
+      _jsonResponse({ status: 202, body: { status: "building" } }),
     );
 
     await requestOpenDataParquetCopy(CATALOG_LISTING_ID, {
@@ -58,7 +64,7 @@ describe("requestOpenDataParquetCopy", () => {
 
   it("hands back a complete sample to build the copy from", async () => {
     vi.mocked(fetch).mockResolvedValue(
-      _jsonResponse(202, { status: "building" }),
+      _jsonResponse({ status: 202, body: { status: "building" } }),
     );
 
     await requestOpenDataParquetCopy(CATALOG_LISTING_ID, {
@@ -74,13 +80,16 @@ describe("requestOpenDataParquetCopy", () => {
 
   it("returns a ready copy's parts and whether it is stale", async () => {
     vi.mocked(fetch).mockResolvedValue(
-      _jsonResponse(200, {
-        status: "ready",
-        partPaths: ["catalog-cache/a/b/part-00000.parquet"],
-        rowCount: 10,
-        byteSize: 2048,
-        sourceVersion: "socrata:1",
-        isStale: true,
+      _jsonResponse({
+        status: 200,
+        body: {
+          status: "ready",
+          partPaths: ["catalog-cache/a/b/part-00000.parquet"],
+          rowCount: 10,
+          byteSize: 2048,
+          sourceVersion: "socrata:1",
+          isStale: true,
+        },
       }),
     );
 
@@ -98,10 +107,13 @@ describe("requestOpenDataParquetCopy", () => {
 
   it("returns a ready copy with no source version as undefined", async () => {
     vi.mocked(fetch).mockResolvedValue(
-      _jsonResponse(200, {
-        status: "ready",
-        partPaths: ["p0", "p1"],
-        isStale: false,
+      _jsonResponse({
+        status: 200,
+        body: {
+          status: "ready",
+          partPaths: ["p0", "p1"],
+          isStale: false,
+        },
       }),
     );
 
@@ -119,7 +131,10 @@ describe("requestOpenDataParquetCopy", () => {
 
   it("returns a failed build's failure code", async () => {
     vi.mocked(fetch).mockResolvedValue(
-      _jsonResponse(409, { status: "failed", failureCode: "source-empty" }),
+      _jsonResponse({
+        status: 409,
+        body: { status: "failed", failureCode: "source-empty" },
+      }),
     );
 
     await expect(
@@ -131,9 +146,12 @@ describe("requestOpenDataParquetCopy", () => {
 
   it("returns that copies are unavailable when no server builds them", async () => {
     vi.mocked(fetch).mockResolvedValue(
-      _jsonResponse(503, {
-        status: "unavailable",
-        reason: "copies-unavailable",
+      _jsonResponse({
+        status: 503,
+        body: {
+          status: "unavailable",
+          reason: "copies-unavailable",
+        },
       }),
     );
 
@@ -149,7 +167,7 @@ describe("requestOpenDataParquetCopy", () => {
 
   it("throws, naming the status, when the route answers anything else", async () => {
     vi.mocked(fetch).mockResolvedValue(
-      _jsonResponse(404, { error: { code: "not-found" } }),
+      _jsonResponse({ status: 404, body: { error: { code: "not-found" } } }),
     );
 
     await expect(
@@ -161,7 +179,10 @@ describe("requestOpenDataParquetCopy", () => {
 
   it("throws when a known status carries a body it cannot read", async () => {
     vi.mocked(fetch).mockResolvedValue(
-      _jsonResponse(503, { message: "Service Unavailable" }),
+      _jsonResponse({
+        status: 503,
+        body: { message: "Service Unavailable" },
+      }),
     );
 
     await expect(

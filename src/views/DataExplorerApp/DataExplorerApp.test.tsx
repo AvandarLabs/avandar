@@ -7,7 +7,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
-import { render } from "@/test-utils";
+import { fireEvent, render, screen } from "@/test-utils";
 import { DataExplorerApp } from "@/views/DataExplorerApp/DataExplorerApp";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { EMPTY_EXPLORER_URL_SEARCH } from "@/views/DataExplorerApp/DataExplorerUrlState";
@@ -83,16 +83,28 @@ vi.mock("@/components/layouts/AppSlate/AppSlate", () => {
 
 vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
   return {
-    VisualizationContainer: () => {
-      return null;
+    VisualizationContainer: (props: { onOpenVizSettings?: () => void }) => {
+      return (
+        <button type="button" onClick={props.onOpenVizSettings}>
+          open chart settings stand-in
+        </button>
+      );
     },
   };
 });
 
 vi.mock("@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawer", () => {
   return {
-    DataExplorerDrawer: () => {
-      return null;
+    DataExplorerDrawer: (props: {
+      disclosure: { activeTab: string; isCollapsed: boolean };
+    }) => {
+      return (
+        <div
+          data-testid="drawer-stand-in"
+          data-active-tab={props.disclosure.activeTab}
+          data-collapsed={String(props.disclosure.isCollapsed)}
+        />
+      );
     },
   };
 });
@@ -116,22 +128,26 @@ vi.mock("@/views/DataExplorerApp/OpenDatasetDrawer/OpenDatasetModal", () => {
   };
 });
 
+function _renderApp(): void {
+  render(
+    <AvandarAppProvider>
+      <ChatPanelStateManager.Provider>
+        <DataExplorerStateManager.Provider>
+          <DataExplorerApp
+            urlSearch={EMPTY_EXPLORER_URL_SEARCH}
+            navigate={() => {
+              return undefined;
+            }}
+          />
+        </DataExplorerStateManager.Provider>
+      </ChatPanelStateManager.Provider>
+    </AvandarAppProvider>,
+  );
+}
+
 describe("DataExplorerApp nux canvas hook", () => {
   it("mounts the canvas tooltip hook on the chart so the answer step can land", () => {
-    render(
-      <AvandarAppProvider>
-        <ChatPanelStateManager.Provider>
-          <DataExplorerStateManager.Provider>
-            <DataExplorerApp
-              urlSearch={EMPTY_EXPLORER_URL_SEARCH}
-              navigate={() => {
-                return undefined;
-              }}
-            />
-          </DataExplorerStateManager.Provider>
-        </ChatPanelStateManager.Provider>
-      </AvandarAppProvider>,
-    );
+    _renderApp();
 
     const canvas = document.querySelector('[data-nux="explorer-canvas"]');
     const tooltipHook = document.querySelector(
@@ -140,5 +156,20 @@ describe("DataExplorerApp nux canvas hook", () => {
     expect(canvas).toBeInTheDocument();
     expect(tooltipHook).toBeInTheDocument();
     expect(canvas).toContainElement(tooltipHook as HTMLElement);
+  });
+});
+
+describe("DataExplorerApp chart settings shortcut", () => {
+  it("opens the drawer on the chart settings when the canvas asks for them", () => {
+    _renderApp();
+    const drawer = screen.getByTestId("drawer-stand-in");
+    expect(drawer).toHaveAttribute("data-collapsed", "true");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "open chart settings stand-in" }),
+    );
+
+    expect(drawer).toHaveAttribute("data-collapsed", "false");
+    expect(drawer).toHaveAttribute("data-active-tab", "visualizations");
   });
 });

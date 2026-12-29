@@ -23,6 +23,7 @@ export const PolarSubscriptionMetadataSchema = object({
   workspaceId: string(),
 });
 
+/** Polar product metadata schema available to polar public callers. */
 export const PolarProductMetadataSchema = object({
   featurePlanType: zEnum(["free", "basic", "premium"]),
 });
@@ -98,12 +99,14 @@ export const PolarEventDataSchemas = {
   }),
 };
 
+/** Public type for polar webhook event. */
 export type PolarWebhookEvent<Data extends object> = {
   type: string;
   timestamp: string;
   data: Data;
 };
 
+/** Inputs accepted by polar webhook handler. */
 export type PolarWebhookHandlerOptions<Data extends object> = {
   polarEvent: PolarWebhookEvent<Data>;
   supabaseAdminClient: AvaSupabaseClient;

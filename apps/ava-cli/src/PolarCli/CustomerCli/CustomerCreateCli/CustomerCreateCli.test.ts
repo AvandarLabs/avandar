@@ -24,6 +24,12 @@ function makePages<TItem>(items: readonly TItem[]): AsyncIterable<unknown> {
   return generator();
 }
 
+/** Returns the mock handles that the `@polar-sh/sdk` factory exposes. */
+async function importPolarMocks(): Promise<PolarMocks> {
+  const sdk = await import("@polar-sh/sdk");
+  return (sdk as typeof sdk & { __polarMocks: PolarMocks }).__polarMocks;
+}
+
 vi.mock("@polar-sh/sdk", () => {
   const polarMocks: PolarMocks = {
     organizationsList: vi.fn(() => {
@@ -53,26 +59,17 @@ vi.mock("@polar-sh/sdk", () => {
     }),
   };
 
-  class Polar {
-    public constructor(_args: PolarConstructorArgs) {}
-
-    public organizations = {
-      list: polarMocks.organizationsList,
-    };
-
-    public products = {
-      list: polarMocks.productsList,
-    };
-
-    public customers = {
-      list: polarMocks.customersList,
-      create: polarMocks.customersCreate,
-      getState: polarMocks.customersGetState,
-      delete: polarMocks.customersDelete,
-    };
-
-    public subscriptions = {
-      create: polarMocks.subscriptionsCreate,
+  function Polar(_args: PolarConstructorArgs) {
+    return {
+      organizations: { list: polarMocks.organizationsList },
+      products: { list: polarMocks.productsList },
+      customers: {
+        list: polarMocks.customersList,
+        create: polarMocks.customersCreate,
+        getState: polarMocks.customersGetState,
+        delete: polarMocks.customersDelete,
+      },
+      subscriptions: { create: polarMocks.subscriptionsCreate },
     };
   }
 
@@ -88,10 +85,7 @@ describe("runCustomerCreate", () => {
 
     vi.spyOn(Acclimate, "log").mockImplementation(() => {});
 
-    const sdk = (await import("@polar-sh/sdk")) as unknown as {
-      __polarMocks: PolarMocks;
-    };
-    const polarMocks = sdk.__polarMocks;
+    const polarMocks = await importPolarMocks();
 
     polarMocks.organizationsList.mockImplementation(() => {
       return makePages([{ id: "org_1" }]);
@@ -123,10 +117,7 @@ describe("runCustomerCreate", () => {
 
   it("creates the test customer and subscribes them to Free", async () => {
     const { runCustomerCreate } = await import("./CustomerCreateCli");
-    const sdk = (await import("@polar-sh/sdk")) as unknown as {
-      __polarMocks: PolarMocks;
-    };
-    const polarMocks = sdk.__polarMocks;
+    const polarMocks = await importPolarMocks();
 
     await runCustomerCreate();
 
@@ -139,19 +130,14 @@ describe("runCustomerCreate", () => {
       customerId: "cus_1",
     });
 
-    const logCalls = (
-      Acclimate.log as unknown as { mock: { calls: unknown[] } }
-    ).mock.calls;
+    const logCalls = vi.mocked(Acclimate.log).mock.calls;
     const combined = logCalls.flat().join("\n");
     expect(combined).toContain("user@avandarlabs.com");
     expect(combined).toContain("Free");
   });
 
   it("is idempotent when the customer already has a Free subscription", async () => {
-    const sdk = (await import("@polar-sh/sdk")) as unknown as {
-      __polarMocks: PolarMocks;
-    };
-    const polarMocks = sdk.__polarMocks;
+    const polarMocks = await importPolarMocks();
 
     polarMocks.customersList.mockImplementation(() => {
       return makePages([{ id: "cus_1", email: "user@avandarlabs.com" }]);

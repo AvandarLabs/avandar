@@ -15,7 +15,13 @@ export function getRelationCallCapValue(
   return typeof cap === "function" ? cap(descriptor) : cap;
 }
 
-function _isWithinCap(count: number, cap: number | "unbounded"): boolean {
+function _isWithinCap({
+  count,
+  cap,
+}: {
+  count: number;
+  cap: number | "unbounded";
+}): boolean {
   return cap === "unbounded" || count <= cap;
 }
 
@@ -52,7 +58,7 @@ export function isWithinRelationCallCaps(
     options.descriptor,
   );
   return (
-    _isWithinCap(options.rowCount, resolvedMaxRows) &&
-    _isWithinCap(options.byteCount, resolvedMaxBytes)
+    _isWithinCap({ count: options.rowCount, cap: resolvedMaxRows }) &&
+    _isWithinCap({ count: options.byteCount, cap: resolvedMaxBytes })
   );
 }

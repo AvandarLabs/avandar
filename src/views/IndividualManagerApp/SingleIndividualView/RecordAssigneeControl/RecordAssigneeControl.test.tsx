@@ -4,18 +4,27 @@ import { RecordAssigneeControl } from "@/views/IndividualManagerApp/SingleIndivi
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 
-function _makeMember(
-  userId: string,
-  displayName: string,
-): UserProfile.WithRole {
+function _makeMember({
+  userId,
+  displayName,
+}: {
+  userId: string;
+  displayName: string;
+}): UserProfile.WithRole {
   return {
     userId: userId as User.Id,
     displayName,
   } as UserProfile.WithRole;
 }
 
-const ZOE = _makeMember("00000000-0000-4000-8000-0000000000b2", "Zoe");
-const ALICE = _makeMember("00000000-0000-4000-8000-0000000000b1", "Alice");
+const ZOE = _makeMember({
+  userId: "00000000-0000-4000-8000-0000000000b2",
+  displayName: "Zoe",
+});
+const ALICE = _makeMember({
+  userId: "00000000-0000-4000-8000-0000000000b1",
+  displayName: "Alice",
+});
 const MEMBERS = [ZOE, ALICE];
 
 type RenderOptions = Partial<Parameters<typeof RecordAssigneeControl>[0]>;

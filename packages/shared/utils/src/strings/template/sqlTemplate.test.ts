@@ -8,7 +8,7 @@ describe("sqlTemplate", () => {
   });
 
   it("still passes other unknownToString options", () => {
-    const t = sqlTemplate("Null: $n$");
-    expect(t.parse({ n: null }, { nullString: "N/A" })).toBe("Null: N/A");
+    const t = sqlTemplate("Null: $value$");
+    expect(t.parse({ value: null }, { nullString: "N/A" })).toBe("Null: N/A");
   });
 });

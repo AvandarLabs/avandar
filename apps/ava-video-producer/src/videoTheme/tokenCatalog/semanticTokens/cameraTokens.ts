@@ -26,12 +26,14 @@ const CAMERA_PRESET_OPTIONS = [
 ] as const;
 /** Semantic camera presets, curves, and zoom limits. */
 export const CAMERA_TOKENS = {
+  /** Theme value for preset. */
   preset: TokenDefinitions.token({
     kind: "enum",
     options: CAMERA_PRESET_OPTIONS,
     label: "Camera preset",
     description: "Authored camera timing, or one of the motion presets.",
   }),
+  /** Theme value for presets. */
   presets: {
     deliberate: _cameraPreset("Deliberate"),
     gentle: _cameraPreset("Gentle"),
@@ -39,6 +41,7 @@ export const CAMERA_TOKENS = {
     brisk: _cameraPreset("Brisk"),
     whip: _cameraPreset("Whip"),
   },
+  /** Theme value for easing. */
   easing: {
     push: _easing({
       label: "Push curve",
@@ -53,6 +56,7 @@ export const CAMERA_TOKENS = {
       description: "The curve of a camera gliding between framings.",
     }),
   },
+  /** Theme value for zoom. */
   zoom: TokenDefinitions.token({
     kind: "range",
     label: "Zoom limits",

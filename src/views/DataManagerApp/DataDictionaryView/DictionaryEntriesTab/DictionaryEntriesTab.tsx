@@ -1,4 +1,3 @@
-import { useLingui } from "@lingui/react/macro";
 import { Stack } from "@mantine/core";
 import { useMemo, useState } from "react";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
@@ -6,7 +5,7 @@ import { DictionaryEntriesEmptyNote } from "@/views/DataManagerApp/DataDictionar
 import css from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTab.module.css";
 import { DictionaryEntriesTable } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTable";
 import { DictionaryEntriesToolbar } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesToolbar";
-import { DictionaryEntryPane } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/DictionaryEntryPane";
+import { SelectedEntryAside } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/SelectedEntryAside";
 import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/useDictionaryCopy";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
@@ -20,10 +19,13 @@ type Props = {
   onOpenCodeList: (codeListId: DataDictionaryCodeList.Id) => void;
 };
 
-function _matchesFilter(
-  entry: DataDictionary.EntryDraft,
-  query: string,
-): boolean {
+function _matchesFilter({
+  entry,
+  query,
+}: Readonly<{
+  entry: DataDictionary.EntryDraft;
+  query: string;
+}>): boolean {
   return (
     query === "" ||
     [entry.name, ...entry.columnNames].some((name) => {
@@ -79,7 +81,7 @@ function useEntriesTabState(
   const query = DataDictionary.normalizeKey(filter);
   const rows = useMemo(() => {
     return draft.entries.filter((entry) => {
-      return _matchesFilter(entry, query);
+      return _matchesFilter({ entry, query });
     });
   }, [draft.entries, query]);
   const selected =
@@ -106,36 +108,6 @@ function useEntriesTabState(
     listNames: _makeListNames(draft),
     unlabeledCounts: _countUnlabeledValues(draft),
   };
-}
-
-/** The pane that edits the selected entry, labelled for assistive tech. */
-function SelectedEntryAside(
-  props: Readonly<
-    Omit<Props, "draft"> & {
-      draft: DataDictionary.Draft;
-      entry: DataDictionary.EntryDraft;
-    }
-  >,
-): ReactNode {
-  const { t } = useLingui();
-  const entryName = props.entry.name || t`entry`;
-
-  return (
-    <aside
-      className={css.dictionaryEntriesTabPane}
-      aria-label={t`Edit ${entryName}`}
-    >
-      <DictionaryEntryPane
-        key={props.entry.id}
-        draft={props.draft}
-        entry={props.entry}
-        issues={props.issues}
-        canEdit={props.canEdit}
-        onDraftChange={props.onDraftChange}
-        onOpenCodeList={props.onOpenCodeList}
-      />
-    </aside>
-  );
 }
 
 /**

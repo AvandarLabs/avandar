@@ -20,7 +20,7 @@ function _getComponent(node) {
     : undefined;
 }
 
-function _hasRepairBoundary(sourceCode, node, reference) {
+function _hasRepairBoundary({ sourceCode, node, reference }) {
   return (
     sourceCode.getTokens(node.typeAnnotation).some((token) => {
       return ["Array", "["].includes(token.value);
@@ -34,27 +34,29 @@ function _hasRepairBoundary(sourceCode, node, reference) {
   );
 }
 
-function _getPropsBinding(sourceCode, node, component) {
+const MODULE_MARKER_TYPES = [
+  "ImportDeclaration",
+  "ExportNamedDeclaration",
+  "ExportDefaultDeclaration",
+  "ExportAllDeclaration",
+];
+
+function _hasLeadingModuleMarker(node) {
+  return node.parent.body.some((statement) => {
+    return (
+      statement.range[0] < node.range[0] &&
+      MODULE_MARKER_TYPES.includes(statement.type)
+    );
+  });
+}
+
+function _getPropsBinding({ sourceCode, node, component }) {
   if (
     node.type !== "TSTypeAliasDeclaration" ||
     node.typeParameters ||
     node.typeAnnotation.type !== "TSTypeLiteral" ||
-    !/^[A-Z].*Props$/.test(node.id.name)
-  ) {
-    return undefined;
-  }
-  if (
-    !node.parent.body.some((statement) => {
-      return (
-        statement.range[0] < node.range[0] &&
-        [
-          "ImportDeclaration",
-          "ExportNamedDeclaration",
-          "ExportDefaultDeclaration",
-          "ExportAllDeclaration",
-        ].includes(statement.type)
-      );
-    })
+    !/^[A-Z].*Props$/.test(node.id.name) ||
+    !_hasLeadingModuleMarker(node)
   ) {
     return undefined;
   }
@@ -75,7 +77,7 @@ function _getPropsBinding(sourceCode, node, component) {
   return annotation?.type === "TSTypeReference" &&
     annotation.typeName === reference.identifier &&
     !annotation.typeArguments &&
-    !_hasRepairBoundary(sourceCode, node, reference) &&
+    !_hasRepairBoundary({ sourceCode, node, reference }) &&
     !hasRenameCollision(sourceCode, binding, "Props") &&
     !hasUnsafeFunctionContract(sourceCode, node, node.id.name)
     ? binding
@@ -89,12 +91,16 @@ function _getJsxOwner(node) {
   return _getJsxOwner(node.parent);
 }
 
-function _reportPropsCandidates(context, program, component) {
+function _reportPropsCandidates({ context, program, component }) {
   program.body.forEach((node, index) => {
     if (_getComponent(program.body[index + 1] ?? {}) !== component) {
       return;
     }
-    const binding = _getPropsBinding(context.sourceCode, node, component);
+    const binding = _getPropsBinding({
+      sourceCode: context.sourceCode,
+      node,
+      component,
+    });
     if (!binding) {
       return;
     }
@@ -114,7 +120,7 @@ function _reportPropsCandidates(context, program, component) {
  * Reports and fixes eligible private component props aliases to use `Props`.
  * For example, use this rule to check a TSX module with one component.
  */
-const rule = {
+export const componentPropsName = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-010",
@@ -128,6 +134,7 @@ const rule = {
       rename: "avlint-ts-010: Name the component's private props alias Props.",
     },
   },
+  /** Checks the props type used by a component declaration. */
   createOnce: (context) => {
     let component;
     let hasOtherJsxOwner;
@@ -149,10 +156,9 @@ const rule = {
       JSXFragment: visitJsx,
       "Program:exit": (program) => {
         if (component && !hasOtherJsxOwner) {
-          _reportPropsCandidates(context, program, component);
+          _reportPropsCandidates({ context, program, component });
         }
       },
     };
   },
 };
-export default rule;

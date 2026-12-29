@@ -215,22 +215,32 @@ type ParquetProjectionOptions = Readonly<{
  * so the conversion and the raw-values view read the value users saw
  * before; its keep-original copy is cast to its own stored type.
  */
-function _getStoredValueSql(
-  columnName: string,
-  dataType: DuckDbDataType | undefined,
-): string {
+function _getStoredValueSql({
+  columnName,
+  dataType,
+}: {
+  columnName: string;
+  dataType: DuckDbDataType | undefined;
+}): string {
   const columnSql = quoteSqlIdentifier(columnName);
   return dataType ? `TRY_CAST(${columnSql} AS ${dataType})` : columnSql;
 }
 
 /** The select-list items that replace one stored column. */
-function _getReplacementItems(
-  columnName: string,
-  replacement: ParquetColumnReplacement,
-  options: ParquetProjectionOptions,
-): string[] {
+function _getReplacementItems({
+  columnName,
+  replacement,
+  options,
+}: {
+  columnName: string;
+  replacement: ParquetColumnReplacement;
+  options: ParquetProjectionOptions;
+}): string[] {
   const outputNameSql = quoteSqlIdentifier(replacement.alias ?? columnName);
-  const storedValueSql = _getStoredValueSql(columnName, replacement.dataType);
+  const storedValueSql = _getStoredValueSql({
+    columnName,
+    dataType: replacement.dataType,
+  });
   const { valueMapping } = replacement;
   if (valueMapping === undefined || options.omitsValueMappings) {
     return [`${storedValueSql} AS ${outputNameSql}`];
@@ -244,10 +254,10 @@ function _getReplacementItems(
   if (valueMapping.keepsOriginalAs === undefined) {
     return [convertedItem];
   }
-  const copySql = _getStoredValueSql(
+  const copySql = _getStoredValueSql({
     columnName,
-    replacement.originalCopyDataType,
-  );
+    dataType: replacement.originalCopyDataType,
+  });
   return [
     convertedItem,
     `${copySql} AS ${quoteSqlIdentifier(valueMapping.keepsOriginalAs)}`,
@@ -272,7 +282,7 @@ export function getParquetProjectionClauses(
     return quoteSqlIdentifier(columnName);
   });
   const items = entries.flatMap(([columnName, replacement]) => {
-    return _getReplacementItems(columnName, replacement, options);
+    return _getReplacementItems({ columnName, replacement, options });
   });
   return {
     excludeClause:
@@ -305,7 +315,10 @@ export function getKeptEnumValuesQueries(
       }
       const sql = ColumnConversion.toKeptValuesSql({
         relationSql: options.relationSql,
-        valueSql: _getStoredValueSql(columnName, replacement.dataType),
+        valueSql: _getStoredValueSql({
+          columnName,
+          dataType: replacement.dataType,
+        }),
         conversion,
       });
       return [{ columnName, sql }];

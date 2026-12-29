@@ -216,11 +216,10 @@ describe("swapDeep", () => {
   });
 
   describe("class instances", () => {
-    it("returns class instances as-is", () => {
-      class MyClass {
-        value: null = null;
-      }
-      const instance = new MyClass();
+    it("returns custom-prototype instances as-is", () => {
+      const instanceProto = { tag: "Box" };
+      const instance: { value: null } = { value: null };
+      Object.setPrototypeOf(instance, instanceProto);
 
       const result = swapDeep(instance, {
         isTypeToSwap: isNull,

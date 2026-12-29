@@ -50,6 +50,7 @@ export type VizSettingGroup =
 // Control specifications
 // ---------------------------------------------------------------------
 
+/** Public type for select option. */
 export type SelectOption<V extends string = string> = {
   value: V;
   label: string;
@@ -102,6 +103,7 @@ export type ColumnPickerControlSpec = {
   dataType?: "numeric" | "any" | "temporal" | "text";
 };
 
+/** Public type for control spec. */
 export type ControlSpec =
   | ColorControlSpec
   | SwitchControlSpec
@@ -187,6 +189,7 @@ export type AnyChartSettingDescriptor = {
   control: ControlSpec;
 };
 
+/** Public type for any series setting descriptor. */
 export type AnySeriesSettingDescriptor = {
   key: string;
   label: string;
@@ -196,6 +199,7 @@ export type AnySeriesSettingDescriptor = {
   appliesTo: RenderAs | "radar";
 };
 
+/** Public type for any viz setting descriptors. */
 export type AnyVizSettingDescriptors = {
   chart: readonly AnyChartSettingDescriptor[];
   series: readonly AnySeriesSettingDescriptor[];
@@ -203,6 +207,8 @@ export type AnyVizSettingDescriptors = {
 
 /** Empty descriptor registry for pie, funnel, and table modules. */
 export const EMPTY_VIZ_SETTING_DESCRIPTORS: AnyVizSettingDescriptors = {
+  /** Chart exposed by `EMPTY_VIZ_SETTING_DESCRIPTORS`. */
   chart: [],
+  /** Series exposed by `EMPTY_VIZ_SETTING_DESCRIPTORS`. */
   series: [],
 };

@@ -20,14 +20,6 @@ export type CliSectionEntry = {
   text: string;
 };
 
-/** A titled section of labelled lines, and how to paint it. */
-type MakeSectionLinesOptions = {
-  title: string;
-  entries: readonly CliSectionEntry[];
-  labelStyle: CliStyle;
-  isColorEnabled: boolean;
-};
-
 /** Escape codes per style, chosen to stay readable on a dark terminal. */
 const ESCAPE_CODE_FROM_STYLE: Record<CliStyle, string> = {
   heading: "\u001B[1;96m",
@@ -63,14 +55,14 @@ function _paint(
 }
 
 /** A failed command, what went wrong, and how to fix it. */
-type MakeErrorLinesOptions = {
-  command: string;
-  message: string;
-  hint: string;
-  isColorEnabled: boolean;
-};
-
-function _makeErrorLines(options: Readonly<MakeErrorLinesOptions>): string[] {
+function _makeErrorLines(
+  options: Readonly<{
+    command: string;
+    message: string;
+    hint: string;
+    isColorEnabled: boolean;
+  }>,
+): string[] {
   const { isColorEnabled } = options;
   return [
     _paint({
@@ -82,8 +74,14 @@ function _makeErrorLines(options: Readonly<MakeErrorLinesOptions>): string[] {
   ];
 }
 
+/** A titled section of labelled lines, and how to paint it. */
 function _makeSectionLines(
-  options: Readonly<MakeSectionLinesOptions>,
+  options: Readonly<{
+    title: string;
+    entries: readonly CliSectionEntry[];
+    labelStyle: CliStyle;
+    isColorEnabled: boolean;
+  }>,
 ): string[] {
   const { title, entries, labelStyle, isColorEnabled } = options;
   const labelWidth = Math.max(

@@ -1,50 +1,46 @@
-import { Motion } from "../../../../motion";
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LandSteward } from "../LandSteward";
-import { TreatmentDetail } from "./TreatmentDetail";
+import {
+  STONE_BUND_PATHS,
+  VEGETATED_STRIP_PATHS,
+} from "./ContourTreatment.constants";
+import { TreatmentPart } from "./TreatmentPart";
 import type { Input } from "../ContourSedimentRetention.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  frame: number;
+  kind: Input["intervention"]["kind"];
+  /** Its top left corner on the canvas. */
+  position: { x: number; y: number };
   accent: string;
 };
-/** A steward carries the selected barrier into contact with the slope. */
+
+/**
+ * The barrier the steward sets into the slope: a planted strip or a stone
+ * bund. Both are equally wide, stand equally high and meet the slope over the
+ * same stretch, so the sediment behaves alike at either.
+ */
 export function ContourTreatment({
-  input,
-  frame,
+  kind,
+  position,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const place = motion.ramp(frame, 36, motion.scale(24), motion.travel.easing);
-  const x = Motion.mix({ t: place, from: 300, to: 510 });
-  const y = Motion.mix({ t: place, from: 155, to: 275 });
+  const { inactive } = GraphicThemeHooks.useGraphicTokens().color;
+  const isBund = kind === "stone-bund";
   return (
-    <g>
-      <StockRect
-        data-treatment="physical"
-        x={x}
-        y={y}
-        width={24}
-        height={65}
-        fill={
-          input.intervention.kind === "stone-bund"
-            ? tokens.color.inactive
-            : accent
-        }
-        fillOpacity={scales.wash(atomic.opacity["35"])}
-        stroke={accent}
-      />
-      <TreatmentDetail
-        isVegetated={input.intervention.kind === "vegetated-strip"}
-        {...{ x, y, accent }}
-      />
-      <LandSteward {...{ x, y, accent }} />
+    <g
+      data-treatment={kind}
+      transform={`translate(${position.x} ${position.y})`}
+    >
+      {(isBund ? STONE_BUND_PATHS : VEGETATED_STRIP_PATHS).map((d) => {
+        return (
+          <TreatmentPart
+            key={d}
+            d={d}
+            fill={isBund ? inactive : accent}
+            stroke={accent}
+          />
+        );
+      })}
     </g>
   );
 }

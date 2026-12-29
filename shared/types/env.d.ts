@@ -1,4 +1,5 @@
-/* oxlint-disable typescript/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any --
+   Mirrors Vite's `ImportMetaEnv` index signature */
 declare global {
   interface ImportMetaEnv {
     BASE_URL: string;

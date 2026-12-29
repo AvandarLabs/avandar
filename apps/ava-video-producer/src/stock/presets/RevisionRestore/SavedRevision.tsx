@@ -1,6 +1,8 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getCardOpacityFromMotion } from "./restoreMomentHelpers";
+import { getSavedCardFrame } from "./revisionLayoutHelpers";
+import { SavedRevisionLabel } from "./SavedRevisionLabel";
 import { SavedRevisionLines } from "./SavedRevisionLines";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
@@ -14,47 +16,44 @@ type Props = {
   accent: string;
 };
 /** A retained historical impression never moves when a copy is restored. */
-export function SavedRevision({
-  revision,
-  index,
-  frame,
-  selected,
-  showLabel,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function SavedRevision(props: Readonly<Props>): ReactNode {
+  const { revision, index, frame, selected, showLabel, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const x = 40 + index * 225;
+  const strokeWidth = scales.stroke(
+    selected ? tokens.stroke.default : tokens.stroke.hairline,
+  );
+  const container = {
+    ...getSavedCardFrame({ index, scales }),
+    stroke: strokeWidth / 2,
+  };
   return (
-    <g opacity={motion.reveal(frame, 16 + index * motion.scaleStagger(3))}>
-      <StockRect
+    <g opacity={getCardOpacityFromMotion({ motion, frame, index })}>
+      <SteadyRect
         data-history-id={revision.id}
-        x={x}
-        y={382}
-        width={205}
-        height={190}
-        rx={scales.corner(9)}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
         fill={tokens.color.surface}
         stroke={selected ? accent : tokens.color.line}
-        strokeWidth={scales.stroke(
-          selected ? tokens.stroke.default : tokens.stroke.hairline,
-        )}
+        strokeWidth={strokeWidth}
       />
       {showLabel ? (
-        <FitText
+        <SavedRevisionLabel
           text={revision.label}
-          x={x + 10}
-          y={403}
-          width={185}
-          maxLines={2}
-          fontSize={12}
-          normalizeWhitespace
-          breakLongWords
+          index={index}
           color={selected ? accent : tokens.color.text}
+          container={container}
         />
       ) : undefined}
-      <SavedRevisionLines content={revision.content} x={x} />
+      <SavedRevisionLines
+        content={revision.content}
+        index={index}
+        container={container}
+      />
     </g>
   );
 }

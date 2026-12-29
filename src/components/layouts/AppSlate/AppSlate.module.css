@@ -37,9 +37,9 @@
  * the divider itself.
  */
 .slate {
-  --ava-paper-border-color: var(--mantine-color-neutral-7);
+  --ava-paper-border-color: var(--mantine-color-neutral-palette-7);
 
-  border: 1px solid var(--mantine-color-neutral-7);
+  border: 1px solid var(--mantine-color-neutral-palette-7);
   border-end-end-radius: var(--ava-slate-inline-end-radius, 12px);
   border-end-start-radius: 8px;
   border-inline-end-width: var(--ava-slate-inline-end-border-width, 1px);

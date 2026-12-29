@@ -49,6 +49,7 @@ const DBReadSchema = z.object({
   ]),
 });
 
+/** Validates local dataset data at the model boundary. */
 export const LocalDatasetParsers =
   makeParserRegistry<LocalDatasetModel>().build({
     modelName: "LocalDataset",

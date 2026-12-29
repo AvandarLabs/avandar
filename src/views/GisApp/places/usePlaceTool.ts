@@ -4,6 +4,8 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { VirtualPlacesStore as PlacesStore } from "@/clients/places/VirtualPlacesStore/VirtualPlacesStore";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
+import { createAddressPreview } from "@/views/GisApp/places/createAddressPreview/createAddressPreview";
+import { getAddressSearchBiasFromGisAppState } from "@/views/GisApp/places/getAddressSearchBiasFromGisAppState/getAddressSearchBiasFromGisAppState";
 import { getPlacesLayerDatasetIds } from "@/views/GisApp/places/getPlacesLayerDatasetIds/getPlacesLayerDatasetIds";
 import { useKnownPlacesDatasetIds } from "@/views/GisApp/places/useKnownPlacesDatasetIds";
 import { usePlacesActions } from "@/views/GisApp/places/usePlacesActions";
@@ -12,30 +14,14 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { PlaceToolController } from "@/views/GisApp/places/PlaceTool.types";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
-import type { GeocodeBiasBox } from "@sbfn/geocode/GeocoderProvider.types";
 
-function _clamp(value: number, limit: number): number {
-  return Math.max(-limit, Math.min(limit, value));
-}
-
-/** The current map view as a geocoder bias box, clamped to WGS 84 bounds. */
-function _getBiasBox(app: GisAppState): GeocodeBiasBox | undefined {
-  const bounds = app.mapInstance.mapRef.current?.getBounds();
-  if (!bounds) {
-    return undefined;
-  }
-  return {
-    west: _clamp(bounds.getWest(), 180),
-    south: _clamp(bounds.getSouth(), 90),
-    east: _clamp(bounds.getEast(), 180),
-    north: _clamp(bounds.getNorth(), 90),
-  };
-}
-
-function _toDatasetOptions(
-  datasets: readonly Dataset.T[],
-  placesDatasetIds: ReadonlySet<Dataset.Id>,
-): Array<{ value: Dataset.Id; label: string }> {
+function _toDatasetOptions({
+  datasets,
+  placesDatasetIds,
+}: Readonly<{
+  datasets: readonly Dataset.T[];
+  placesDatasetIds: ReadonlySet<Dataset.Id>;
+}>): Array<{ value: Dataset.Id; label: string }> {
   return datasets
     .filter((dataset) => {
       return placesDatasetIds.has(dataset.id);
@@ -43,6 +29,31 @@ function _toDatasetOptions(
     .map((dataset) => {
       return { value: dataset.id, label: dataset.name };
     });
+}
+
+function _createLocationActions(
+  app: GisAppState,
+): Pick<PlaceToolController, "getBiasBox" | "previewAddress" | "armMapPick"> {
+  return {
+    getBiasBox: () => {
+      return getAddressSearchBiasFromGisAppState(app);
+    },
+    previewAddress: (candidate, ordinal, options) => {
+      return createAddressPreview(
+        app.mapInstance.mapRef.current,
+        candidate,
+        ordinal,
+        {
+          ...options,
+          chromeInsetsRef: app.insetsRef,
+          subscribeToChromeInsets: app.subscribeToInsets,
+        },
+      );
+    },
+    armMapPick: () => {
+      app.setMapToolMode({ type: "place" });
+    },
+  };
 }
 
 /**
@@ -69,13 +80,12 @@ export function usePlaceTool(app: GisAppState): PlaceToolController {
       placesDatasetIds,
     });
   }, [app.mapConfig.layers, placesDatasetIds]);
-  const targetDatasetId = placesLayerDatasetIds[0];
   const actions = usePlacesActions({
     app,
     datasets,
     datasetColumns,
     placesDatasetIds,
-    targetDatasetId,
+    targetDatasetId: placesLayerDatasetIds[0],
   });
   useRefreshPlacesOnMapOpen({
     placesLayerDatasetIds,
@@ -86,13 +96,9 @@ export function usePlaceTool(app: GisAppState): PlaceToolController {
     ...actions,
     state: app.placeToolState,
     isArmed: app.mapToolMode.type === "place",
-    targetDatasetId,
-    placesDatasetOptions: _toDatasetOptions(datasets, placesDatasetIds),
-    getBiasBox: () => {
-      return _getBiasBox(app);
-    },
-    armMapPick: () => {
-      app.setMapToolMode({ type: "place" });
-    },
+    targetDatasetId: placesLayerDatasetIds[0],
+    placesDatasetOptions: _toDatasetOptions({ datasets, placesDatasetIds }),
+    searchScopeKey: JSON.stringify([user?.id, workspaceId, app.avaMap.id]),
+    ..._createLocationActions(app),
   };
 }

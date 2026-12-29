@@ -36,15 +36,17 @@ function _getRowsPerColumn(heightMm: number): number {
 }
 
 /** Places one entry at its column-major slot within the block's origin. */
-function _placeEntry(
-  entry: ExportLegendEntry,
-  index: number,
-  options: Readonly<{
-    block: Readonly<{ x: number; y: number }>;
-    rowsPerColumn: number;
-  }>,
-): ExportLegendRow {
-  const { block, rowsPerColumn } = options;
+function _placeEntry({
+  entry,
+  index,
+  block,
+  rowsPerColumn,
+}: {
+  entry: ExportLegendEntry;
+  index: number;
+  block: Readonly<{ x: number; y: number }>;
+  rowsPerColumn: number;
+}): ExportLegendRow {
   const column = Math.floor(index / rowsPerColumn);
   const rowInColumn = index % rowsPerColumn;
   return {
@@ -80,7 +82,7 @@ export function drawExportLegend(
   }
 
   const rows = entries.map((entry, index) => {
-    return _placeEntry(entry, index, { block, rowsPerColumn });
+    return _placeEntry({ entry, index, block, rowsPerColumn });
   });
   return { fitsOnPage: true, rows };
 }

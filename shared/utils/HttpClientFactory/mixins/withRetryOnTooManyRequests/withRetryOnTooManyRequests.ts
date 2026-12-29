@@ -21,19 +21,21 @@ function _sleep(ms: number): Promise<void> {
   });
 }
 
-async function _sendWithRetries(args: {
+async function _sendWithRetries(params: {
   request: Readonly<HttpMiddlewareRequest>;
-  next: (request: Readonly<HttpMiddlewareRequest>) => Promise<Response>;
+  sendNext: (request: Readonly<HttpMiddlewareRequest>) => Promise<Response>;
   options: _RetryOptions;
   attempt: number;
 }): Promise<Response> {
-  const response = await args.next(args.request);
-  if (response.status !== 429 || args.attempt >= args.options.maxRetries) {
+  const response = await params.sendNext(params.request);
+  if (response.status !== 429 || params.attempt >= params.options.maxRetries) {
     return response;
   }
   await response.body?.cancel();
-  await args.options.sleep(args.options.initialDelayMs * 2 ** args.attempt);
-  return _sendWithRetries({ ...args, attempt: args.attempt + 1 });
+  await params.options.sleep(
+    params.options.initialDelayMs * 2 ** params.attempt,
+  );
+  return _sendWithRetries({ ...params, attempt: params.attempt + 1 });
 }
 
 /**
@@ -59,10 +61,10 @@ export function withRetryOnTooManyRequests(options: {
     initialDelayMs: options.initialDelayMs,
     sleep: options.sleep ?? _sleep,
   };
-  const retryMiddleware: HttpMiddleware = (request, next) => {
+  const retryMiddleware: HttpMiddleware = (request, sendNext) => {
     return _sendWithRetries({
       request,
-      next,
+      sendNext,
       options: retryOptions,
       attempt: 0,
     });

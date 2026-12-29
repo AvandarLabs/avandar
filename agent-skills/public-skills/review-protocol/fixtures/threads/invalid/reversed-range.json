@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "threads": [
+    {
+      "id": "thr-rev",
+      "anchor": {
+        "kind": "range",
+        "file": "a.rs",
+        "side": "RIGHT",
+        "start": 20,
+        "end": 10
+      },
+      "state": "open",
+      "outdated": false,
+      "category": "comment",
+      "messages": [
+        {
+          "id": "m1",
+          "author": "jpsyx",
+          "authorRole": "human",
+          "body": "hi",
+          "createdAt": "2026-12-06T12:00:00Z",
+          "updatedAt": "2026-12-06T12:00:00Z"
+        }
+      ]
+    }
+  ]
+}

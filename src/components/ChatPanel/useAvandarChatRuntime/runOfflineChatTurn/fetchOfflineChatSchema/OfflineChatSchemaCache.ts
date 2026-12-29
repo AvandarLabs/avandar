@@ -44,6 +44,8 @@ function _write(workspaceId: string, schema: OfflineChatSchema): void {
 
 /** Session-scoped cache for offline chat schema metadata. */
 export const OfflineChatSchemaCache = {
+  /** Read exposed by `OfflineChatSchemaCache`. */
   read: _read,
+  /** Write exposed by `OfflineChatSchemaCache`. */
   write: _write,
 };

@@ -1,25 +1,9 @@
 import {
-  ActionIcon,
-  Autocomplete,
-  Button,
-  Card,
-  Combobox,
   createTheme,
   DEFAULT_THEME,
   defaultVariantColorsResolver,
-  Drawer,
-  Input,
-  Menu,
-  Modal,
-  MultiSelect,
-  Notification,
-  Paper,
-  Popover,
-  Select,
-  TagsInput,
-  Tooltip,
+  V9_DEFAULT_COLORS,
 } from "@mantine/core";
-import { cssAvaVar } from "../../../packages/web/ui/src/cssVar/cssVar";
 import {
   AVANDAR_BLUE_SHADES,
   NEUTRAL_SHADES,
@@ -32,30 +16,18 @@ import { OverlayTheme } from "./OverlayTheme";
 import {
   APP_CHROME_Z_INDEX,
   APP_SLATE_Z_INDEX,
-  DEFAULT_MODAL_PROPS,
   FLOATING_PANEL_Z_INDEX,
   MODAL_ROOT_Z_INDEX,
   NOTIFICATIONS_Z_INDEX,
   POPOVER_Z_INDEX,
-  PRODUCT_DRAWER_ROOT_CLASSNAME,
 } from "./Theme.constants";
 import { THEME_COLOR_SHADES } from "./ThemeColors.constants";
-// Imported by direct path (not the `@ui` alias) because tailwind.config.js
-// loads this module through jiti, which does not resolve the Vite-only `@ui`
-// alias. Using `@ui` here breaks tailwind's CSS build.
+import { THEME_COMPONENTS } from "./ThemeComponents";
 import type {
-  ButtonProps,
   MantineTheme,
   VariantColorResolverResult,
   VariantColorsResolverInput,
 } from "@mantine/core";
-
-const interactiveTransition = AnimationTheme.transition.interactive;
-
-const COMBOBOX_DEFAULT_PROPS = {
-  ...AnimationTheme.combobox,
-  zIndex: POPOVER_Z_INDEX,
-} as const;
 
 function avandarVariantColorResolver(
   input: VariantColorsResolverInput,
@@ -104,10 +76,14 @@ function avandarVariantColorResolver(
   return resolved;
 }
 
+/** Theme available to theme callers. */
 export const Theme = createTheme({
   scale: 1,
   fontFamily: "Figtree, sans-serif",
   primaryShade: { light: PRIMARY_COLOR_LIGHT_SHADE, dark: 8 },
+  // Mantine v10 turns contrast correction on by default. The app's palettes
+  // were tuned without it, so it stays off.
+  autoContrast: false,
   primaryColor: "primary",
   defaultRadius: "sm",
   respectReducedMotion: true,
@@ -116,221 +92,11 @@ export const Theme = createTheme({
 
   variantColorResolver: avandarVariantColorResolver,
 
-  components: {
-    Button: Button.extend({
-      defaultProps: {
-        radius: "sm",
-      },
-      styles: (theme: MantineTheme, props: ButtonProps) => {
-        return {
-          root: {
-            transition: interactiveTransition,
-            fontWeight: 500,
-            ...(props.variant === "default"
-              ? {
-                  borderColor: cssAvaVar("border-default"),
-                  boxShadow: theme.shadows.xs,
-                }
-              : {}),
-          },
-        };
-      },
-    }),
+  components: THEME_COMPONENTS,
 
-    ActionIcon: ActionIcon.extend({
-      defaultProps: {
-        radius: "sm",
-      },
-      styles: {
-        root: {
-          transition: interactiveTransition,
-        },
-      },
-    }),
-
-    Paper: Paper.extend({
-      defaultProps: {
-        radius: "sm",
-        shadow: "sm",
-        withBorder: true,
-      },
-      styles: {
-        root: {
-          // Theme styles render inline, so no CSS module class can override
-          // them. A Paper that needs a different edge (the slate, on the dark
-          // shell) sets `--ava-paper-border-color` from its own CSS instead.
-          borderColor:
-            "var(--ava-paper-border-color, var(--ava-border-default))",
-          transition: interactiveTransition,
-        },
-      },
-    }),
-
-    Card: Card.extend({
-      defaultProps: {
-        radius: "sm",
-        shadow: "sm",
-        withBorder: true,
-      },
-      styles: {
-        root: {
-          borderColor: "var(--ava-border-default)",
-          transition: interactiveTransition,
-        },
-      },
-    }),
-
-    Modal: Modal.extend({
-      defaultProps: DEFAULT_MODAL_PROPS,
-      styles: {
-        overlay: {
-          background: "var(--ava-overlay-background)",
-          backdropFilter: "var(--ava-overlay-backdrop-filter)",
-        },
-        content: {
-          backgroundColor: "var(--mantine-color-body)",
-          border: "none",
-          boxShadow: "var(--ava-overlay-panel-shadow)",
-        },
-        header: {
-          borderBottom: "1px solid var(--ava-border-default)",
-          minHeight: "unset",
-          padding: "var(--mantine-spacing-sm) var(--mantine-spacing-md)",
-        },
-        body: {
-          // Mantine zeroes body padding-top when a header is present; restore
-          // gap below the divider.
-          paddingTop: "var(--mantine-spacing-md)",
-        },
-        title: {
-          fontWeight: 600,
-        },
-      },
-    }),
-
-    Drawer: Drawer.extend({
-      defaultProps: {
-        transitionProps: AnimationTheme.mantine.drawer,
-      },
-      // Theme-level classNames merge with a drawer's own `classNames` prop,
-      // where a default prop would be replaced by it.
-      classNames: {
-        root: PRODUCT_DRAWER_ROOT_CLASSNAME,
-      },
-    }),
-
-    Menu: Menu.extend({
-      defaultProps: {
-        radius: "sm",
-        shadow: "md",
-        zIndex: POPOVER_Z_INDEX,
-        transitionProps: AnimationTheme.mantine.menu,
-      },
-      styles: {
-        dropdown: {
-          border: "1px solid var(--ava-border-default)",
-        },
-        item: {
-          transition: AnimationTheme.transition.colors,
-        },
-      },
-    }),
-
-    Popover: Popover.extend({
-      defaultProps: {
-        radius: "sm",
-        shadow: "md",
-        zIndex: POPOVER_Z_INDEX,
-        transitionProps: AnimationTheme.mantine.popover,
-      },
-      styles: {
-        dropdown: {
-          border: "1px solid var(--ava-border-default)",
-        },
-      },
-    }),
-
-    /**
-     * Combobox powers Select, MultiSelect, Autocomplete, TagsInput dropdowns.
-     * Mantine defaults to `fade` with `duration: 0` (no animation).
-     */
-    Combobox: Combobox.extend({
-      defaultProps: COMBOBOX_DEFAULT_PROPS,
-      styles: {
-        dropdown: {
-          border: "1px solid var(--ava-border-default)",
-        },
-        option: {
-          transition: AnimationTheme.transition.colors,
-        },
-      },
-    }),
-
-    Select: Select.extend({
-      defaultProps: {
-        radius: "sm",
-        comboboxProps: COMBOBOX_DEFAULT_PROPS,
-      },
-    }),
-
-    MultiSelect: MultiSelect.extend({
-      defaultProps: {
-        radius: "sm",
-        comboboxProps: COMBOBOX_DEFAULT_PROPS,
-      },
-    }),
-
-    Autocomplete: Autocomplete.extend({
-      defaultProps: {
-        radius: "sm",
-        comboboxProps: COMBOBOX_DEFAULT_PROPS,
-      },
-    }),
-
-    TagsInput: TagsInput.extend({
-      defaultProps: {
-        radius: "sm",
-        comboboxProps: COMBOBOX_DEFAULT_PROPS,
-      },
-    }),
-
-    Input: Input.extend({
-      defaultProps: {
-        radius: "sm",
-      },
-      styles: {
-        input: {
-          transition: interactiveTransition,
-          borderColor: "var(--ava-border-default)",
-          "&:focus": {
-            borderColor: "var(--ava-border-focus)",
-          },
-        },
-      },
-    }),
-
-    Tooltip: Tooltip.extend({
-      defaultProps: {
-        radius: "sm",
-        zIndex: POPOVER_Z_INDEX,
-        transitionProps: AnimationTheme.mantine.tooltip,
-      },
-    }),
-
-    Notification: Notification.extend({
-      defaultProps: {
-        radius: "sm",
-      },
-      styles: {
-        root: {
-          border: "1px solid var(--ava-border-default)",
-          boxShadow: "var(--mantine-shadow-md)",
-        },
-      },
-    }),
-  },
-
-  colors: THEME_COLOR_SHADES,
+  // The v9 built-in palettes (gray, red, and the rest) keep the app's look on
+  // Mantine v10, whose own defaults are OKLCH palettes with different shades.
+  colors: { ...V9_DEFAULT_COLORS, ...THEME_COLOR_SHADES },
 
   breakpoints: {
     xs: "36em",
@@ -381,6 +147,7 @@ export { BorderTheme } from "./BorderTheme";
 export { ElevationTheme } from "./ElevationTheme";
 export { OverlayTheme } from "./OverlayTheme";
 
+/** Shared theme colors configuration. */
 export const ThemeColors = { ...DEFAULT_THEME.colors, ...Theme.colors };
 
 export { cssVariablesResolver } from "./cssVariablesResolver";

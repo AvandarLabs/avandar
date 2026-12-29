@@ -49,10 +49,13 @@ type SeriesPlan = {
 
 type XGroup = { xValue: unknown; sums: Map<string, number> };
 
-function _isXColumn(
-  column: QueryResult.Column | undefined,
-  dateColumns: ReadonlySet<string>,
-): boolean {
+function _isXColumn({
+  column,
+  dateColumns,
+}: {
+  column: QueryResult.Column | undefined;
+  dateColumns: ReadonlySet<string>;
+}): boolean {
   return (
     column !== undefined &&
     (dateColumns.has(column.name) ||
@@ -72,7 +75,7 @@ function _getCategoryColumnName(options: LongResult): string | undefined {
   });
   if (
     xColumnName === valueColumnName ||
-    !_isXColumn(xColumn, dateColumns) ||
+    !_isXColumn({ column: xColumn, dateColumns }) ||
     valueColumn === undefined ||
     !AvaDataType.isNumeric(valueColumn.dataType)
   ) {
@@ -102,10 +105,13 @@ function _getNumberFromValue(value: unknown): number | undefined {
 }
 
 /** A category's series name: empty text is blank, and `null` has none. */
-function _getCategoryFromValue(
-  value: unknown,
-  blankLabel: string,
-): string | undefined {
+function _getCategoryFromValue({
+  value,
+  blankLabel,
+}: {
+  value: unknown;
+  blankLabel: string;
+}): string | undefined {
   if (value === null || value === undefined) {
     return undefined;
   }
@@ -114,13 +120,19 @@ function _getCategoryFromValue(
 }
 
 /** Category names, largest total first. Ties keep the result's order. */
-function _rankCategories(
-  options: LongResult,
-  categoryColumnName: string,
-): string[] {
+function _rankCategories({
+  options,
+  categoryColumnName,
+}: {
+  options: LongResult;
+  categoryColumnName: string;
+}): string[] {
   const { data, valueColumnName, blankLabel } = options;
   const totals = data.reduce((totalsByCategory, row) => {
-    const category = _getCategoryFromValue(row[categoryColumnName], blankLabel);
+    const category = _getCategoryFromValue({
+      value: row[categoryColumnName],
+      blankLabel,
+    });
     if (category !== undefined) {
       const value = _getNumberFromValue(row[valueColumnName]) ?? 0;
       totalsByCategory.set(
@@ -190,15 +202,21 @@ function _groupRowsByX(
  * Undefined when there are fewer than two categories, or when two series, or
  * a series and the X column, would share a name.
  */
-function _planSeries(
-  options: LongResult,
-  categoryColumnName: string,
-): SeriesPlan | undefined {
+function _planSeries({
+  options,
+  categoryColumnName,
+}: {
+  options: LongResult;
+  categoryColumnName: string;
+}): SeriesPlan | undefined {
   const { data, xColumnName, otherLabel, blankLabel } = options;
-  const rankedCategories = _rankCategories(options, categoryColumnName);
+  const rankedCategories = _rankCategories({ options, categoryColumnName });
   const hasNullCategory = data.some((row) => {
     return (
-      _getCategoryFromValue(row[categoryColumnName], blankLabel) === undefined
+      _getCategoryFromValue({
+        value: row[categoryColumnName],
+        blankLabel,
+      }) === undefined
     );
   });
   const hasOtherSeries =
@@ -269,7 +287,7 @@ export function makeWideResultFromLongResult(options: LongResult): WideResult {
   const plan =
     categoryColumnName === undefined
       ? undefined
-      : _planSeries(options, categoryColumnName);
+      : _planSeries({ options, categoryColumnName });
   if (categoryColumnName === undefined || plan === undefined) {
     return { isSplit: false, data };
   }
@@ -279,10 +297,10 @@ export function makeWideResultFromLongResult(options: LongResult): WideResult {
     xColumnName,
     valueColumnName: options.valueColumnName,
     getSeriesName: (row) => {
-      const category = _getCategoryFromValue(
-        row[categoryColumnName],
+      const category = _getCategoryFromValue({
+        value: row[categoryColumnName],
         blankLabel,
-      );
+      });
       return category !== undefined && namedSeries.has(category)
         ? category
         : otherLabel;

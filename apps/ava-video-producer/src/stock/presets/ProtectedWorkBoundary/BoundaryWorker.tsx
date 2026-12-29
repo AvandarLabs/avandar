@@ -1,50 +1,55 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getRequestPositionFromInputAndFrame } from "./getRequestPositionFromInputAndFrame";
-import type { Input } from "./ProtectedWorkBoundary.schema";
+import { WORKER } from "./boundaryLayout.constants";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
-type Props = { frame: number; input: Input; accent: string };
-/** The worker's arm stays in contact through the request's lift and travel. */
+type Props = {
+  hand: { x: number; y: number };
+  label: string;
+  accent: string;
+  type: RoomyType;
+};
+
+/** The radius of the hand. */
+const HAND = 5;
+
+/** The worker in the margin, with one arm that goes along with the request. */
 export function BoundaryWorker({
-  frame,
-  input,
+  hand,
+  label,
   accent,
+  type: { fontSize },
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const request = getRequestPositionFromInputAndFrame({ motion, frame, input });
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const strokeWidth = useCappedStroke("emphasis");
+  const { x, y, size } = WORKER;
   return (
     <g>
-      <SketchedShape
-        shape={{ kind: "circle", cx: 85, cy: 85, r: 18 }}
-        profile={tokens.sketch.shape}
-        fill={tokens.color.surface}
-        stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+      <LabelInRoom
+        {...{ ...WORKER.label, fontSize, text: label }}
+        fit={{ slotId: "workerLabel", fieldPath: ["workerLabel"] }}
       />
-      <SketchedShape
-        shape={{ kind: "path", d: "M65 155 V118 Q85 98 105 118 V155" }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
-      />
-      <LabelSlots labels={[[input.workerLabel, 130, 40, 250, 12, 3]]} />
-      <g opacity={motion.ramp(frame, 39, motion.scale(7))}>
-        <SketchedShape
-          shape={{
-            kind: "path",
-            d: `M105 120 Q${request.x - 25} 65 ${request.x} ${request.y + 12}`,
-          }}
-          profile={tokens.sketch.shape}
-          fill="none"
+      <PersonGlyph {...{ x, y, size }} color={accent} omittedArms="right" />
+      <g data-worker-arm="true">
+        <SteadyShape
+          shape={{ kind: "path", d: `M${x} ${y} L${hand.x} ${hand.y}` }}
+          profile={sketch.shape}
           stroke={accent}
-          strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
         />
       </g>
+      <circle
+        data-worker-hand="true"
+        cx={hand.x}
+        cy={hand.y}
+        r={HAND}
+        fill={accent}
+      />
     </g>
   );
 }

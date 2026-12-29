@@ -105,10 +105,13 @@ async function _previewAndClose(page: Page): Promise<void> {
 }
 
 /** Reads the id of the linked dataset that reads `sourceId`, once it exists. */
-async function _waitForLinkedDatasetId(
-  admin: AvaSupabaseDBClient,
-  sourceId: string,
-): Promise<string> {
+async function _waitForLinkedDatasetId({
+  admin,
+  sourceId,
+}: {
+  admin: AvaSupabaseDBClient;
+  sourceId: string;
+}): Promise<string> {
   let linkedId: string | undefined;
   await expect
     .poll(
@@ -141,10 +144,13 @@ async function _createLinkedDataset(page: Page): Promise<string> {
 }
 
 /** The linked dataset's page: labels, its source, and the popover. */
-async function _expectLinkedDatasetPage(
-  page: Page,
-  sourceName: string,
-): Promise<void> {
+async function _expectLinkedDatasetPage({
+  page,
+  sourceName,
+}: {
+  page: Page;
+  sourceName: string;
+}): Promise<void> {
   await expect(
     page.getByRole("gridcell", { name: "Female" }).first(),
   ).toBeVisible({
@@ -165,10 +171,13 @@ async function _expectLinkedDatasetPage(
 }
 
 /** Relabels 2 on the dictionary, then opens the linked dataset from Used by. */
-async function _relabelFemaleThenOpenLinked(
-  page: Page,
-  linkedName: string,
-): Promise<void> {
+async function _relabelFemaleThenOpenLinked({
+  page,
+  linkedName,
+}: {
+  page: Page;
+  linkedName: string;
+}): Promise<void> {
   await page.getByRole("link", { name: DICTIONARY_NAME }).first().click();
   await page.getByRole("tab", { name: /Code lists/ }).click();
   const codeLists = page.getByRole("tabpanel", { name: /Code lists/ });
@@ -196,18 +205,23 @@ async function _relabelFemaleThenOpenLinked(
  * Deletes every linked dataset that reads `datasetId`, then `datasetId`
  * itself. Each deletion runs even when an earlier one fails.
  */
-async function _deleteLinkedThenSource(
-  admin: AvaSupabaseDBClient,
-  options: Readonly<{ datasetId: string; workspaceId: string }>,
-): Promise<void> {
-  const { datasetId, workspaceId } = options;
+async function _deleteLinkedThenSource({
+  admin,
+  datasetId,
+  workspaceId,
+}: {
+  admin: AvaSupabaseDBClient;
+  datasetId: string;
+  workspaceId: string;
+}): Promise<void> {
   try {
     const { data: linked } = await admin
       .from("datasets__virtual")
       .select("dataset_id")
       .eq("linked_source_dataset_id", datasetId)
       .throwOnError();
-    await _deleteEach(admin, {
+    await _deleteEach({
+      admin,
       datasetIds: linked.map((row) => {
         return row.dataset_id;
       }),
@@ -219,11 +233,16 @@ async function _deleteLinkedThenSource(
 }
 
 /** Deletes each dataset, trying the rest when one fails, then rethrows. */
-async function _deleteEach(
-  admin: AvaSupabaseDBClient,
-  options: Readonly<{ datasetIds: readonly string[]; workspaceId: string }>,
-): Promise<void> {
-  const [firstId, ...restIds] = options.datasetIds;
+async function _deleteEach({
+  admin,
+  datasetIds,
+  workspaceId,
+}: {
+  admin: AvaSupabaseDBClient;
+  datasetIds: readonly string[];
+  workspaceId: string;
+}): Promise<void> {
+  const [firstId, ...restIds] = datasetIds;
   if (firstId === undefined) {
     return;
   }
@@ -231,10 +250,10 @@ async function _deleteEach(
     await deleteDatasetFixture({
       admin,
       datasetId: firstId,
-      workspaceId: options.workspaceId,
+      workspaceId,
     });
   } finally {
-    await _deleteEach(admin, { ...options, datasetIds: restIds });
+    await _deleteEach({ admin, datasetIds: restIds, workspaceId });
   }
 }
 
@@ -283,7 +302,7 @@ const test = base.extend<{ lineList: LineListFixture }>({
     } finally {
       try {
         if (datasetId) {
-          await _deleteLinkedThenSource(admin, { datasetId, workspaceId });
+          await _deleteLinkedThenSource({ admin, datasetId, workspaceId });
         }
       } finally {
         await admin
@@ -315,16 +334,16 @@ test.describe("converting into a linked dataset", () => {
     await _labelUnmatchedNine(page);
     await _previewAndClose(page);
     const linkedName = await _createLinkedDataset(page);
-    const linkedId = await _waitForLinkedDatasetId(admin, sourceId);
+    const linkedId = await _waitForLinkedDatasetId({ admin, sourceId });
     await expect(page).toHaveURL(new RegExp(linkedId), { timeout: LONG_WAIT });
-    await _expectLinkedDatasetPage(page, source.name);
+    await _expectLinkedDatasetPage({ page, sourceName: source.name });
 
     await page.getByRole("link", { name: source.name }).first().click();
     await expect(page.getByText(`Linked dataset: ${linkedName}`)).toBeVisible({
       timeout: MEDIUM_WAIT,
     });
 
-    await _relabelFemaleThenOpenLinked(page, linkedName);
+    await _relabelFemaleThenOpenLinked({ page, linkedName });
     await expect(
       page.getByRole("gridcell", { name: "Woman" }).first(),
     ).toBeVisible({

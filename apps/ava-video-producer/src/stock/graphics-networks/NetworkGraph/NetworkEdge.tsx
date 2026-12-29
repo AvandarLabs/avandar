@@ -1,4 +1,4 @@
-import { DrawPath } from "../../graphics-common/DrawPath";
+import { DrawPath } from "../../graphics-common/DrawPath/DrawPath";
 import { Packet } from "../../graphics-common/Packet/Packet";
 import {
   HIGHLIGHTED_EDGES,

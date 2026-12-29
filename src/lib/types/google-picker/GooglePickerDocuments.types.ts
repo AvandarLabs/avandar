@@ -11,7 +11,7 @@ import type {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.documentobject
  */
-export interface GPickerDocumentObject {
+export type GPickerDocumentObject = {
   /** A user-contributed description of the selected item. */
   [GPickerDocument.DESCRIPTION]?: string;
 
@@ -105,7 +105,7 @@ export interface GPickerDocumentObject {
 
   /** 	A URL to this item. */
   [GPickerDocument.URL]?: string;
-}
+};
 
 /**
  * The response object passed to the callback method.
@@ -113,7 +113,7 @@ export interface GPickerDocumentObject {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.responseobject
  */
-export interface GPickerResponseObject {
+export type GPickerResponseObject = {
   /** A type representing the action taken by the user to dismiss the dialog. */
   action: GPickerAction | string;
 
@@ -129,7 +129,7 @@ export interface GPickerResponseObject {
     label: string | null,
     viewOptions: unknown,
   ];
-}
+};
 
 /**
  * ThumbnailObject is an interface describing the attributes of a photo
@@ -138,12 +138,12 @@ export interface GPickerResponseObject {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.thumbnailobject
  */
-export interface GPickerThumbnailObject {
+export type GPickerThumbnailObject = {
   height: number;
   type: string;
   url: string;
   width: number;
-}
+};
 
 /** The supported ISO 639 language codes for PickerBuilder.setLocale. */
 export type GPickerLocales =
@@ -215,15 +215,15 @@ export type GPickerLocales =
  */
 export type GPickerParentDocumentObject = Pick<
   GPickerDocumentObject,
-  | GPickerDocument.DESCRIPTION
-  | GPickerDocument.LAST_EDITED_UTC
-  | GPickerDocument.MIME_TYPE
-  | GPickerDocument.NAME
-  | GPickerDocument.ICON_URL
-  | GPickerDocument.ID
-  | GPickerDocument.IS_NEW
-  | GPickerDocument.SERVICE_ID
-  | GPickerDocument.THUMBNAILS
-  | GPickerDocument.TYPE
-  | GPickerDocument.URL
+  | typeof GPickerDocument.DESCRIPTION
+  | typeof GPickerDocument.LAST_EDITED_UTC
+  | typeof GPickerDocument.MIME_TYPE
+  | typeof GPickerDocument.NAME
+  | typeof GPickerDocument.ICON_URL
+  | typeof GPickerDocument.ID
+  | typeof GPickerDocument.IS_NEW
+  | typeof GPickerDocument.SERVICE_ID
+  | typeof GPickerDocument.THUMBNAILS
+  | typeof GPickerDocument.TYPE
+  | typeof GPickerDocument.URL
 >;

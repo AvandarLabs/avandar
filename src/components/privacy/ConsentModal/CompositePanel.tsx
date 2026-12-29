@@ -31,22 +31,16 @@ type Props = {
  * Renders the consent modal content for combined PII and bias findings.
  * Returns the composite review panel with details and acknowledgement controls.
  */
-export function CompositePanel({
-  pii,
-  bias,
-  columnName,
-  previewValues,
-  piiAcknowledged,
-  onPiiAcknowledgedChange,
-  alertTitle,
-  acknowledgeLabel,
-}: Props): React.ReactNode {
+export function CompositePanel(props: Props): React.ReactNode {
+  const { pii, bias } = props;
+  const severityColor = pii.severity === "critical" ? "red" : "yellow";
+
   return (
     <>
       <Alert
-        color={pii.severity === "critical" ? "red" : "yellow"}
+        color={severityColor}
         icon={<IconAlertTriangle size={18} />}
-        title={alertTitle}
+        title={props.alertTitle}
       >
         <Text size="sm">
           <Trans>
@@ -55,19 +49,14 @@ export function CompositePanel({
           </Trans>
         </Text>
       </Alert>
-
-      <ColumnNameHint columnName={columnName} />
-
+      <ColumnNameHint columnName={props.columnName} />
       <PiiHitBadges
         label={<Trans>PII detected:</Trans>}
         hits={pii.hits}
-        color={pii.severity === "critical" ? "red" : "yellow"}
+        color={severityColor}
       />
-
       <BiasHitBadges label={<Trans>Bias detected:</Trans>} hits={bias} />
-
-      <RowValueList values={previewValues} />
-
+      <RowValueList values={props.previewValues} />
       {bias[0]?.suggestion ? (
         <Stack gap={4}>
           <Text size="xs" c="dimmed">
@@ -76,12 +65,11 @@ export function CompositePanel({
           <Text size="sm">{bias[0].suggestion}</Text>
         </Stack>
       ) : null}
-
       <Checkbox
-        label={acknowledgeLabel}
-        checked={piiAcknowledged}
-        onChange={(e) => {
-          return onPiiAcknowledgedChange(e.currentTarget.checked);
+        label={props.acknowledgeLabel}
+        checked={props.piiAcknowledged}
+        onChange={(event) => {
+          return props.onPiiAcknowledgedChange(event.currentTarget.checked);
         }}
       />
     </>

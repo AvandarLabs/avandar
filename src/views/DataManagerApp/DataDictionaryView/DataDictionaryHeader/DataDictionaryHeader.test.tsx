@@ -50,7 +50,7 @@ vi.mock(
 );
 
 vi.mock(
-  "@/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField",
+  "@/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField",
   () => {
     return {
       DataDictionaryNameField: () => {
@@ -66,7 +66,7 @@ const DICTIONARY = {
   ownerId: OWNER_ID,
   version: 1,
   updatedAt: "2026-01-02T00:00:00Z",
-} as unknown as DataDictionary.T;
+} as DataDictionary.T;
 
 function _renderHeader(): void {
   render(

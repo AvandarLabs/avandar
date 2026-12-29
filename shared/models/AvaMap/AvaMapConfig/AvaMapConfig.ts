@@ -29,6 +29,7 @@ export {
   AvaMapConfigModule as AvaMapConfig,
 } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigModule/AvaMapConfigModule.ts";
 
+/** Ava map config available to ava map config callers. */
 export namespace AvaMapConfig {
   /** A persisted map configuration. */
   export type T = AvaMapConfigRead;

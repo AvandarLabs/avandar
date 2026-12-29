@@ -11,6 +11,10 @@ export function QueueHeadings({ frame, input }: Readonly<Props>): ReactNode {
     <g>
       <g opacity={motion.ramp(frame, 54, motion.hero)}>
         <FitText
+          fit={{
+            slotId: "capacityChangeLabel",
+            fieldPath: ["capacityChangeLabel"],
+          }}
           text={input.capacityChangeLabel}
           x={44}
           y={50}
@@ -22,6 +26,7 @@ export function QueueHeadings({ frame, input }: Readonly<Props>): ReactNode {
         />
       </g>
       <FitText
+        fit={{ slotId: "queueLabel", fieldPath: ["queueLabel"] }}
         text={input.queueLabel}
         x={44}
         y={105}
@@ -32,6 +37,7 @@ export function QueueHeadings({ frame, input }: Readonly<Props>): ReactNode {
         normalizeWhitespace
       />
       <FitText
+        fit={{ slotId: "completionLabel", fieldPath: ["completionLabel"] }}
         text={input.completionLabel}
         x={648}
         y={105}

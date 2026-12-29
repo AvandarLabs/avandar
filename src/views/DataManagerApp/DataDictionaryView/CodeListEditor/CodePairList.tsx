@@ -1,14 +1,14 @@
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useLingui } from "@lingui/react/macro";
-import { Text } from "@mantine/core";
 import { useState } from "react";
-import { ValueSideHeading } from "@/components/dataDictionaries/ValueSideHint/ValueSideHeading";
 import css from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditor.module.css";
-import { CodePairRow } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow";
+import { CodePairHeader } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairHeader";
+import { CodePairRows } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRows";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
-import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow";
+import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow";
+import type { CodePairActions } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRows";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
@@ -22,22 +22,6 @@ type DragEndEvent = Parameters<
   NonNullable<ComponentProps<typeof DragDropProvider>["onDragEnd"]>
 >[0];
 
-type PairActions = {
-  reorderPairs: (
-    pairs: DataDictionaryCodeList.Pair[],
-    movedToIndex: number | undefined,
-  ) => void;
-  replacePairAt: (index: number, pair: DataDictionaryCodeList.Pair) => void;
-  removePairAt: (index: number) => void;
-  movePairBy: (index: number, offset: -1 | 1) => void;
-};
-
-function _buildSortableId(
-  options: Readonly<{ listId: string; index: number }>,
-): string {
-  return `${options.listId}-${options.index}`;
-}
-
 /** The pairs in their dropped order, and where the dragged pair landed. */
 function _reorderFromDragEnd(
   options: Readonly<{
@@ -47,7 +31,7 @@ function _reorderFromDragEnd(
 ): { pairs: DataDictionaryCodeList.Pair[]; movedToIndex: number | undefined } {
   const { list, event } = options;
   const sortableIds = list.pairs.map((_pair, index) => {
-    return _buildSortableId({ listId: list.id, index });
+    return `${list.id}-${index}`;
   });
   const reorderedIds = move(sortableIds, event);
   const pairs = reorderedIds.flatMap((sortableId) => {
@@ -67,9 +51,12 @@ function usePairActions(
     onPairsChange: Props["onPairsChange"];
     onReordered: (movedToIndex: number | undefined) => void;
   }>,
-): PairActions {
+): CodePairActions {
   const { list, onPairsChange, onReordered } = options;
-  const reorderPairs: PairActions["reorderPairs"] = (pairs, movedToIndex) => {
+  const reorderPairs: CodePairActions["reorderPairs"] = (
+    pairs,
+    movedToIndex,
+  ) => {
     onPairsChange(pairs);
     onReordered(movedToIndex);
   };
@@ -104,12 +91,6 @@ function usePairActions(
   };
 }
 
-type RowsProps = Pick<Props, "list" | "canEdit" | "pairIssue"> & {
-  actions: PairActions;
-  focusedIndex: number | undefined;
-  onHandleFocused: () => void;
-};
-
 /** Counts reorders and remembers which index the last reorder moved to. */
 function useReorderTracking(): {
   orderVersion: number;
@@ -133,65 +114,6 @@ function useReorderTracking(): {
       });
     },
   };
-}
-
-/**
- * The column headings above the rows. They share the rows' grid, so each
- * heading sits over its input, and each side's info icon defines it.
- */
-function CodePairHeader({
-  hasHandle,
-}: Readonly<{ hasHandle: boolean }>): ReactNode {
-  return (
-    <Text
-      component="div"
-      size="xs"
-      fw={600}
-      c="dimmed"
-      className={css.codeListEditorHeader}
-      data-has-handle={hasHandle}
-    >
-      {hasHandle ? <span /> : null}
-      <ValueSideHeading side="source" />
-      <span />
-      <ValueSideHeading side="target" />
-    </Text>
-  );
-}
-
-function CodePairRows({
-  list,
-  canEdit,
-  pairIssue,
-  actions,
-  focusedIndex,
-  onHandleFocused,
-}: Readonly<RowsProps>): ReactNode {
-  return list.pairs.map((pair, index) => {
-    const sortableId = _buildSortableId({ listId: list.id, index });
-    return (
-      <CodePairRow
-        key={sortableId}
-        sortableId={sortableId}
-        pair={pair}
-        index={index}
-        isOrdered={list.isOrdered}
-        canEdit={canEdit}
-        shouldFocusHandle={focusedIndex === index}
-        onHandleFocused={onHandleFocused}
-        issue={pairIssue(index)}
-        onChange={(nextPair) => {
-          actions.replacePairAt(index, nextPair);
-        }}
-        onRemove={() => {
-          actions.removePairAt(index);
-        }}
-        onMoveByOffset={(offset) => {
-          actions.movePairBy(index, offset);
-        }}
-      />
-    );
-  });
 }
 
 /**

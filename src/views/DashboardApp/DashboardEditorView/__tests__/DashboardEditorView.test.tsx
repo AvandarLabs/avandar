@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@/test-utils";
-import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
+import { EditorRevisionProbe } from "./EditorRevisionProbe";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 
 vi.mock("@/hooks/permissions/useUserAppRoles/useUserAppRoles", () => {
   return {
@@ -30,86 +30,15 @@ vi.mock("@puckeditor/core/puck.css", () => {
 
 vi.mock("@puckeditor/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@puckeditor/core")>();
-  const { createElement, useEffect } = await import("react");
-
-  type PuckProps = {
-    data: { content: unknown[]; root: { props: Record<string, unknown> } };
-    onChange: (next: PuckProps["data"]) => void;
-    overrides?: { headerActions?: () => ReactElement };
-  };
-
-  function PuckMock({ data, onChange, overrides }: PuckProps): ReactElement {
-    useEffect(() => {
-      onChange({
-        ...data,
-        content: [...data.content],
-        root: { ...data.root, props: { ...data.root.props } },
-      });
-      // Puck's load resolve fires once after mount, not on every data identity
-      // change. Matching that keeps this mock from looping.
-      // oxlint-disable-next-line react/exhaustive-deps -- mount-only echo
-    }, []);
-
-    return createElement(
-      "div",
-      { "data-testid": "puck-mock" },
-      createElement(
-        "div",
-        { "data-testid": "puck-header-actions" },
-        overrides?.headerActions?.(),
-      ),
-      createElement(
-        "button",
-        {
-          "data-testid": "puck-add-component",
-          type: "button",
-          onClick: () => {
-            onChange({
-              ...data,
-              content: [
-                ...data.content,
-                {
-                  type: "HeadingBlock",
-                  props: {
-                    id: "test-component-1",
-                    align: "left",
-                    level: 2,
-                    text: "Added by test",
-                  },
-                },
-              ],
-            });
-          },
-        },
-        "Add Component",
-      ),
-      createElement(
-        "div",
-        { "data-testid": "puck-content-count" },
-        String(data.content.length),
-      ),
-    );
-  }
-
-  function createUsePuck<T = unknown>(): (selector?: (s: unknown) => T) => T {
-    const state = { appState: { data: { content: [], root: { props: {} } } } };
-    return (selector?: (s: unknown) => T): T => {
-      return (selector ? selector(state) : (state as unknown as T)) as T;
-    };
-  }
-
-  return { ...actual, Puck: PuckMock, createUsePuck };
+  const { PuckMock } = await import("./PuckMock");
+  const { createUsePuckMock } = await import("./PuckMock.helpers");
+  return { ...actual, Puck: PuckMock, createUsePuck: createUsePuckMock };
 });
 
-vi.mock("@/components/layouts/AppSlate/AppSlate", async () => {
-  const { Fragment, createElement } = await import("react");
+vi.mock("@/components/layouts/AppSlate/AppSlate", () => {
   return {
-    AppSlate: function AppSlateMock({
-      children,
-    }: {
-      children: ReactElement;
-    }): ReactElement {
-      return createElement(Fragment, null, children);
+    AppSlate: ({ children }: { children: ReactElement }): ReactElement => {
+      return children;
     },
   };
 });
@@ -311,11 +240,6 @@ describe("DashboardEditorView", () => {
     });
   });
 });
-
-function EditorRevisionProbe(): ReactNode {
-  const { editorRevision } = DashboardEditorStateManager.useState();
-  return <span data-testid="editor-revision">{String(editorRevision)}</span>;
-}
 
 describe("DashboardEditorView Puck remount", () => {
   it("does not remount Puck when the dashboard record is a new object with the same id", () => {

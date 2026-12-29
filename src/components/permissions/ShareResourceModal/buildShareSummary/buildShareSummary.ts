@@ -66,7 +66,11 @@ function _makeNoDirectSharesSpans(
 ): SummarySpan[] {
   const { resource, app, hasGeneralAccess, generalAccessRole } = options;
   if (hasGeneralAccess) {
-    return buildGeneralAccessOnlySummary(resource, app, generalAccessRole);
+    return buildGeneralAccessOnlySummary({
+      resource,
+      app,
+      role: generalAccessRole,
+    });
   }
   return [{ kind: "text", text: t`Only you have access to this ${resource}.` }];
 }
@@ -137,18 +141,20 @@ function _makeJoinedFragmentSpans(
   });
 }
 
+type MakeSharedWithSpansOptions = {
+  resource: string;
+  app: string;
+  userShares: readonly IdentifiedShare[];
+  groupShares: readonly IdentifiedShare[];
+  userById: Record<string, string>;
+  groupById: Record<string, string>;
+  hasGeneralAccess: boolean;
+  generalAccessRole: RoleLevel;
+};
+
 /** The sentence listing every direct share, then the general-access rule. */
 function _makeSharedWithSpans(
-  options: Readonly<{
-    resource: string;
-    app: string;
-    userShares: readonly IdentifiedShare[];
-    groupShares: readonly IdentifiedShare[];
-    userById: Record<string, string>;
-    groupById: Record<string, string>;
-    hasGeneralAccess: boolean;
-    generalAccessRole: RoleLevel;
-  }>,
+  options: Readonly<MakeSharedWithSpansOptions>,
 ): SummarySpan[] {
   const { resource, app, hasGeneralAccess, generalAccessRole } = options;
 
@@ -165,7 +171,7 @@ function _makeSharedWithSpans(
       app,
     }),
     ...(hasGeneralAccess
-      ? [buildGeneralAccessFragment(app, generalAccessRole)]
+      ? [buildGeneralAccessFragment({ app, role: generalAccessRole })]
       : []),
   ];
 
@@ -173,6 +179,73 @@ function _makeSharedWithSpans(
     { kind: "text", text: t`This ${resource} is shared with: ` },
     ..._makeJoinedFragmentSpans(fragments),
     { kind: "text", text: "." },
+  ];
+}
+
+function buildGeneralAccessOnlySummary({
+  resource,
+  app,
+  role,
+}: Readonly<{
+  resource: string;
+  app: string;
+  role: RoleLevel;
+}>): SummarySpan[] {
+  return [
+    {
+      kind: "text",
+      text: t`This ${resource} is accessible to anyone with ${app} ${capitalize(role)} permission.`,
+    },
+  ];
+}
+
+function buildGeneralAccessFragment({
+  app,
+  role,
+}: Readonly<{
+  app: string;
+  role: RoleLevel;
+}>): SummarySpan[] {
+  return [
+    { kind: "text", text: t`anyone with ` },
+    { kind: "pill", label: app, variant: "app" },
+    { kind: "text", text: " " },
+    { kind: "pill", label: capitalize(role), variant: "role" },
+    { kind: "text", text: t` permission` },
+  ];
+}
+
+/**
+ * The publication sentence appended to every summary for a resource that can
+ * be published.
+ *
+ * The public case carries the warning deliberately: while a dashboard is
+ * public, the people list below governs who can EDIT it, not who can read it.
+ * That is the one place the two axes of this modal stop being independent, and
+ * it is worth a sentence rather than a footnote.
+ */
+function _buildPublicationSpans(
+  options: Readonly<{
+    publication: Dashboard.Visibility;
+    workspaceName: string;
+  }>,
+): SummarySpan[] {
+  const { publication, workspaceName } = options;
+  if (publication === "draft") {
+    return [{ kind: "text", text: t` Not published yet.` }];
+  }
+  if (publication === "workspace") {
+    return [
+      { kind: "text", text: t` Published to ` },
+      { kind: "pill", label: workspaceName, variant: "workspace" },
+      { kind: "text", text: "." },
+    ];
+  }
+  return [
+    {
+      kind: "text",
+      text: t` Published on the web: anyone with the link can view it, and the list above controls editing only.`,
+    },
   ];
 }
 
@@ -225,65 +298,5 @@ export function buildShareSummary(
           workspaceName: opts.workspaceName,
         })
       : []),
-  ];
-}
-
-function buildGeneralAccessOnlySummary(
-  resource: string,
-  app: string,
-  role: RoleLevel,
-): SummarySpan[] {
-  return [
-    {
-      kind: "text",
-      text: t`This ${resource} is accessible to anyone with ${app} ${capitalize(role)} permission.`,
-    },
-  ];
-}
-
-function buildGeneralAccessFragment(
-  app: string,
-  role: RoleLevel,
-): SummarySpan[] {
-  return [
-    { kind: "text", text: t`anyone with ` },
-    { kind: "pill", label: app, variant: "app" },
-    { kind: "text", text: " " },
-    { kind: "pill", label: capitalize(role), variant: "role" },
-    { kind: "text", text: t` permission` },
-  ];
-}
-
-/**
- * The publication sentence appended to every summary for a resource that can
- * be published.
- *
- * The public case carries the warning deliberately: while a dashboard is
- * public, the people list below governs who can EDIT it, not who can read it.
- * That is the one place the two axes of this modal stop being independent, and
- * it is worth a sentence rather than a footnote.
- */
-function _buildPublicationSpans(
-  options: Readonly<{
-    publication: Dashboard.Visibility;
-    workspaceName: string;
-  }>,
-): SummarySpan[] {
-  const { publication, workspaceName } = options;
-  if (publication === "draft") {
-    return [{ kind: "text", text: t` Not published yet.` }];
-  }
-  if (publication === "workspace") {
-    return [
-      { kind: "text", text: t` Published to ` },
-      { kind: "pill", label: workspaceName, variant: "workspace" },
-      { kind: "text", text: "." },
-    ];
-  }
-  return [
-    {
-      kind: "text",
-      text: t` Published on the web: anyone with the link can view it, and the list above controls editing only.`,
-    },
   ];
 }

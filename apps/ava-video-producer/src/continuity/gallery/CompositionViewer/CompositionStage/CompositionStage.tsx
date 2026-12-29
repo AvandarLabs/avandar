@@ -3,7 +3,7 @@ import css from "./CompositionStage.module.css";
 import type { ContinuityCatalogEntry } from "../../../isSceneEntry";
 import type { ReactNode, RefObject } from "react";
 
-type Props = Readonly<{
+type Props = {
   selected: ContinuityCatalogEntry;
   player: RefObject<HTMLIFrameElement | null>;
   /**
@@ -11,16 +11,18 @@ type Props = Readonly<{
    * phone.
    */
   isTokenPanel: boolean;
+  isDraftStale?: boolean;
   onLoad: () => void;
-}>;
+};
 
 /** The live player, remounted for each composition. */
 export function CompositionStage({
   selected,
   player,
   isTokenPanel,
+  isDraftStale = false,
   onLoad,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   // Do not add `sandbox` without `allow-same-origin`: `/live.html` is a
   // first-party player that reads `sessionStorage`, loads product stores, and
   // verifies `event.origin === location.origin` on `postMessage`.
@@ -31,6 +33,16 @@ export function CompositionStage({
         isTokenPanel && css.compositionStageIsTokenPanel,
       )}
     >
+      {isDraftStale ? (
+        <p
+          className={css.compositionStageStaleBanner}
+          role="status"
+          data-stale-preview="true"
+        >
+          Stale preview: showing the last valid theme until marked settings are
+          fixed.
+        </p>
+      ) : null}
       {/* react-doctor-disable-next-line react-doctor/iframe-missing-sandbox */}
       <iframe
         key={selected.id}

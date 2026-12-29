@@ -120,7 +120,9 @@ function _parseRelationId(relationId: string): {
 
 /** Reads and validates Postgres catalog relations for a saved connection. */
 export const PostgresCatalog = {
+  /** Lists catalog relations. */
   listCatalogRelations: _listCatalogRelations,
+  /** Asserts relation still exists. */
   assertRelationStillExists: _assertRelationStillExists,
 
   /**
@@ -131,5 +133,6 @@ export const PostgresCatalog = {
    */
   readColumnTypes: _readColumnTypes,
 
+  /** Parses relation ID. */
   parseRelationId: _parseRelationId,
 };

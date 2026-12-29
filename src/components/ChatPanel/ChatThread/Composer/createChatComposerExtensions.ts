@@ -16,6 +16,26 @@ const CHAT_MENTION_PLUGIN_KEY = new PluginKey<{ active: boolean }>(
   "chatComposerMention",
 );
 
+const COMPOSER_STARTER_KIT_OPTIONS = {
+  blockquote: false,
+  bold: false,
+  bulletList: false,
+  code: false,
+  codeBlock: false,
+  dropcursor: false,
+  gapcursor: false,
+  heading: false,
+  horizontalRule: false,
+  italic: false,
+  link: false,
+  listItem: false,
+  listKeymap: false,
+  orderedList: false,
+  strike: false,
+  trailingNode: false,
+  underline: false,
+} as const;
+
 /**
  * Enter sends, and never adds a paragraph. Shift+Enter keeps StarterKit's
  * line break. The `@` suggestion (priority 101) sees Enter first and picks
@@ -72,25 +92,7 @@ export function createChatComposerExtensions(
   }>,
 ): Extensions {
   return [
-    StarterKit.configure({
-      blockquote: false,
-      bold: false,
-      bulletList: false,
-      code: false,
-      codeBlock: false,
-      dropcursor: false,
-      gapcursor: false,
-      heading: false,
-      horizontalRule: false,
-      italic: false,
-      link: false,
-      listItem: false,
-      listKeymap: false,
-      orderedList: false,
-      strike: false,
-      trailingNode: false,
-      underline: false,
-    }),
+    StarterKit.configure(COMPOSER_STARTER_KIT_OPTIONS),
     Placeholder.configure({ placeholder: options.getPlaceholder }),
     UserMention.configure({
       suggestion: {

@@ -66,9 +66,9 @@ function _joinURLPaths(options: {
   return joinedPath.replace(/\/+$/, "");
 }
 
-function _buildForwardedRequestHeaders(options: {
-  readonly headers: Record<string, unknown>;
-}): Record<string, string> {
+function _buildForwardedRequestHeaders(
+  headers: Record<string, unknown>,
+): Record<string, string> {
   // headers that we block from being forwarded
   const blocked: Set<string> = new Set([
     "connection",
@@ -84,7 +84,7 @@ function _buildForwardedRequestHeaders(options: {
   ]);
 
   return objectValuesMap(
-    options.headers,
+    headers,
     (value, key) => {
       const lowerKey: string = key.toLowerCase();
       if (blocked.has(lowerKey)) {
@@ -107,7 +107,7 @@ function _buildForwardedRequestHeaders(options: {
   );
 }
 
-async function _sendForwardedRequest(options: {
+type _SendForwardedRequestOptions = {
   /**
    * The dev URL registered in the `ngrok-dev-urls.json` file that is used as
    * the base of the `forwardUrl` parameter.
@@ -121,7 +121,11 @@ async function _sendForwardedRequest(options: {
   readonly method: string;
   readonly headers: Record<string, string>;
   readonly body?: Buffer;
-}): Promise<FanoutExecutionResult> {
+};
+
+async function _sendForwardedRequest(
+  options: _SendForwardedRequestOptions,
+): Promise<FanoutExecutionResult> {
   const { devUrl, method, headers, forwardUrl } = options;
   const isBodyAllowed: boolean = !["GET", "HEAD"].includes(method);
   const body: Buffer | undefined = isBodyAllowed ? options.body : undefined;
@@ -168,9 +172,9 @@ async function _fanoutToDevURLs(options: {
   request: RequestInfo;
 }): Promise<readonly FanoutExecutionResult[]> {
   const { devTargets, request } = options;
-  const headers: Record<string, string> = _buildForwardedRequestHeaders({
-    headers: request.headers,
-  });
+  const headers: Record<string, string> = _buildForwardedRequestHeaders(
+    request.headers,
+  );
 
   const fanouts: Array<Promise<FanoutExecutionResult>> = devTargets.map(
     (target) => {
@@ -195,6 +199,24 @@ async function _fanoutToDevURLs(options: {
   return await Promise.all(fanouts);
 }
 
+async function _recordAccessedTargets(
+  executions: readonly FanoutExecutionResult[],
+): Promise<void> {
+  const urlsToMarkAccessed = executions
+    .filter((execution) => {
+      return execution.shouldMarkAccessed;
+    })
+    .map((execution) => {
+      return execution.result.devUrl;
+    });
+
+  await NgrokDevUrlsManager.setLastAccessedDates({
+    urls: [...new Set(urlsToMarkAccessed)],
+    lastAccessedDate: new Date().toISOString(),
+  });
+}
+
+/** On fanout request available to forward/forward callers. */
 export async function onFanoutRequest(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -224,21 +246,7 @@ export async function onFanoutRequest(
       },
     );
 
-    const urlsToMarkAccessed: readonly string[] = executions
-      .filter((execution) => {
-        return execution.shouldMarkAccessed;
-      })
-      .map((execution) => {
-        return execution.result.devUrl;
-      });
-
-    const uniqueURLsToMarkAccessed: readonly string[] = [
-      ...new Set(urlsToMarkAccessed),
-    ];
-    await NgrokDevUrlsManager.setLastAccessedDates({
-      urls: uniqueURLsToMarkAccessed,
-      lastAccessedDate: new Date().toISOString(),
-    });
+    await _recordAccessedTargets(executions);
 
     return await reply.send({
       received: true,

@@ -1,4 +1,4 @@
-import socrataUpdateFrequency from "@pipelines/socrata/mappers/socrataUpdateFrequency/socrataUpdateFrequency";
+import { socrataUpdateFrequency } from "@pipelines/socrata/mappers/socrataUpdateFrequency/socrataUpdateFrequency";
 import { describe, expect, it } from "vitest";
 
 describe("socrataUpdateFrequency", () => {

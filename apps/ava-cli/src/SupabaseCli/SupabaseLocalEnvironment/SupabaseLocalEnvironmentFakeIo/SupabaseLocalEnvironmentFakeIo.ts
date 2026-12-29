@@ -278,16 +278,18 @@ function _createFakeDockerIo(
   };
 }
 
-function _createFakeCommandIo(
-  factoryOptions: Readonly<FakeFactoryOptions>,
-): Pick<
+type FakeCommandIo = Pick<
   SupabaseLocalEnvironmentIo,
   | "readBranch"
   | "readWorktreePath"
   | "isPortAvailable"
   | "runSupabase"
   | "runSeed"
-> {
+>;
+
+function _createFakeCommandIo(
+  factoryOptions: Readonly<FakeFactoryOptions>,
+): FakeCommandIo {
   const { options, state } = factoryOptions;
   return {
     readBranch: async () => {

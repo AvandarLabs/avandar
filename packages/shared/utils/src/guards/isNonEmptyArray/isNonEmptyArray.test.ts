@@ -22,11 +22,10 @@ describe("isNonEmptyArray", () => {
   });
 
   it("returns false for non-array values", () => {
-    expect(isNonEmptyArray("string" as unknown as readonly unknown[])).toBe(
-      false,
-    );
-    expect(isNonEmptyArray(123 as unknown as readonly unknown[])).toBe(false);
-    expect(isNonEmptyArray({} as unknown as readonly unknown[])).toBe(false);
+    const nonArrayValues: unknown[] = ["string", 123, {}];
+    nonArrayValues.forEach((nonArrayValue) => {
+      expect(isNonEmptyArray(nonArrayValue as readonly unknown[])).toBe(false);
+    });
   });
 });
 

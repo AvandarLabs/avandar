@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 
@@ -27,9 +28,9 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 });
 
 // A lease is opaque to this module; it only has to be handed through unchanged.
-const LEASE = {
+const LEASE = createPartialDoubleForTest<DatasetDuckDbLease>({
   datasetIds: new Set([SPINE_TABLE]),
-} as unknown as DatasetDuckDbLease;
+});
 
 beforeEach(() => {
   vi.clearAllMocks();

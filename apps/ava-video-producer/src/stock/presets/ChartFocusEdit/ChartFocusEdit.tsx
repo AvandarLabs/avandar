@@ -1,17 +1,50 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ChartCategory } from "./ChartCategory/ChartCategory";
 import { ChartHeadings } from "./ChartHeadings";
+import {
+  getNameBoxFromLabel,
+  getNumberBoxesFromLayout,
+  getNumberLeftsFromLayout,
+} from "./chartLabelBoxHelpers";
+import { useFocusName } from "./chartLabels/useFocusName";
+import { ChartRows } from "./ChartRow/ChartRows";
 import { ChartScale } from "./ChartScale/ChartScale";
-import { RefinementMotion } from "./RefinementMotion";
+import { FocusPointer } from "./FocusPointer";
+import {
+  type ChartLayout,
+  getChartLayoutFromInput,
+} from "./getChartLayoutFromInput";
+import { getChartSceneFromFrame } from "./getChartSceneFromFrame";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ChartFocusEdit.schema";
+import type { ChartLabelFit } from "./chartLabels/chartLabels.types";
+import type { LabelBox } from "./ChartRule";
 import type { ReactNode } from "react";
 
 /** Complete chart props. The shared renderer owns the loop envelope. */
 export type Props = GraphicProps & { input: Input };
 
-/** Refine an already complete chart while preserving its scale and values. */
+/** The boxes of every label that the rules of the scale make room for. */
+function _getRuleLabels({
+  layout,
+  lefts,
+  focusName,
+}: Readonly<{
+  layout: ChartLayout;
+  /** The left edges of all numbers, or none when they are hidden. */
+  lefts: readonly number[];
+  focusName: ChartLabelFit | undefined;
+}>): LabelBox[] {
+  return [
+    ...(lefts.length > 0 ? getNumberBoxesFromLayout({ layout, lefts }) : []),
+    ...(focusName ? [getNameBoxFromLabel(focusName)] : []),
+  ];
+}
+
+/**
+ * Makes a complete chart easier to read, first by moving its labels to the
+ * bars and then by softening every bar but one. The bars, their values and
+ * the scale stay as they are on every frame.
+ */
 export function ChartFocusEdit({
   input,
   frame,
@@ -19,35 +52,36 @@ export function ChartFocusEdit({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const refinement = RefinementMotion.getRefinementFromFrame({ frame, motion });
+  const role = tokens.text.graphic.value;
+  const layout = getChartLayoutFromInput({ input, role });
+  const scene = getChartSceneFromFrame({ frame, input, motion });
+  const focusName = useFocusName({ input, layout });
+  const lefts = getNumberLeftsFromLayout({ layout, move: scene.move });
+  const hasPointer = input.treatment !== "direct-labels" && scene.isRefined;
   return (
     <g data-axis-maximum={input.axisMaximum}>
-      <ChartHeadings input={input} frame={frame} accent={accent} />
-      <ChartScale axisMaximum={input.axisMaximum} refinement={refinement} />
-      {input.categories.map((category, index) => {
-        return (
-          <ChartCategory
-            key={category.id}
-            category={category}
-            index={index}
-            input={input}
-            frame={frame}
-            accent={accent}
-          />
-        );
-      })}
-      <FitText
-        text={input.unitLabel}
-        x={544}
-        y={582}
-        width={600}
-        fontSize={14}
-        maxLines={1}
-        breakLongWords
-        normalizeWhitespace
-        anchor="middle"
-        color={tokens.color.textMuted}
+      <ChartHeadings headings={input.headings} isRefined={scene.isRefined} />
+      <ChartScale
+        axisMaximum={input.axisMaximum}
+        unitLabel={input.unitLabel}
+        layout={layout}
+        recede={scene.recede}
+        labels={_getRuleLabels({
+          layout,
+          lefts: input.showValueLabels ? lefts : [],
+          focusName: hasPointer ? focusName : undefined,
+        })}
       />
+      <ChartRows
+        input={input}
+        layout={layout}
+        numberLefts={lefts}
+        scene={scene}
+        accent={accent}
+      />
+      {hasPointer ? (
+        <FocusPointer input={input} layout={layout} name={focusName} />
+      ) : undefined}
     </g>
   );
 }

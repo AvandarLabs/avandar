@@ -30,18 +30,31 @@ export const COMPONENT_TOKENS = {
   ...OVERLAY_TOKENS,
   ...TRANSITION_TOKENS,
   ...SCENE_COMPONENT_TOKENS,
+  /** Theme value for network graph. */
   NetworkGraph: NETWORK_GRAPH_TOKENS,
+  /** Theme value for radial network. */
   RadialNetwork: RADIAL_NETWORK_TOKENS,
+  /** Theme value for plexus field. */
   PlexusField: PLEXUS_FIELD_TOKENS,
+  /** Theme value for orbital system. */
   OrbitalSystem: ORBITAL_SYSTEM_TOKENS,
+  /** Theme value for data pipeline. */
   DataPipeline: DATA_PIPELINE_TOKENS,
+  /** Theme value for predicate pushdown boundary. */
   PredicatePushdownBoundary: PREDICATE_PUSHDOWN_TOKENS,
+  /** Theme value for code window. */
   CodeWindow: CODE_WINDOW_TOKENS,
+  /** Theme value for code focus. */
   CodeFocus: CODE_FOCUS_TOKENS,
+  /** Theme value for schema mapping. */
   SchemaMapping: SCHEMA_MAPPING_TOKENS,
+  /** Theme value for query column cache growth. */
   QueryColumnCacheGrowth: QUERY_CACHE_TOKENS,
+  /** Theme value for source merge. */
   SourceMerge: SOURCE_MERGE_TOKENS,
+  /** Theme value for decision fork. */
   DecisionFork: DECISION_FORK_TOKENS,
+  /** Theme value for progress bar. */
   ProgressBar: {
     height: TokenDefinitions.token({
       kind: "length",

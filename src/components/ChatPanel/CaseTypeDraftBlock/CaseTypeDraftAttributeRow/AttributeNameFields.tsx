@@ -3,7 +3,7 @@ import { Group, Text, TextInput } from "@mantine/core";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import css from "@/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftCard.module.css";
 import type { ChatProposedCaseAttribute } from "$/types/chat.types";
-import type { CaseTypeDraftEditor } from "@/components/ChatPanel/CaseTypeDraftBlock/useCaseTypeDraftEditor";
+import type { CaseTypeDraftEditor } from "@/components/ChatPanel/CaseTypeDraftBlock/useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 
 type Props = {
   attribute: ChatProposedCaseAttribute;

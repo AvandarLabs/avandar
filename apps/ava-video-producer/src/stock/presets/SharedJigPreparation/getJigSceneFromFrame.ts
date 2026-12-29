@@ -18,13 +18,6 @@ type JigSceneArgs = Readonly<{
   motion: VideoMotion;
 }>;
 
-type DurationOptions = {
-  frame: JigSceneArgs["frame"];
-  input: JigSceneArgs["input"];
-  motion: JigSceneArgs["motion"];
-  centers: number[];
-};
-
 type DurationResult = {
   duration: number;
   activeIndex: number;
@@ -40,7 +33,12 @@ function _getJigSceneFromFrameDurationState({
   input,
   motion,
   centers,
-}: Readonly<DurationOptions>): DurationResult {
+}: Readonly<{
+  frame: JigSceneArgs["frame"];
+  input: JigSceneArgs["input"];
+  motion: JigSceneArgs["motion"];
+  centers: number[];
+}>): DurationResult {
   const duration = 73 / input.collaborators.length;
   const activeIndex = Math.min(
     input.collaborators.length - 1,

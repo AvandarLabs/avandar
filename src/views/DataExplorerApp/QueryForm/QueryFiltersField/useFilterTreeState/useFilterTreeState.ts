@@ -8,6 +8,7 @@ import { useDebouncedFilterCommit } from "@/views/DataExplorerApp/QueryForm/Quer
 import type { QueryFilterColumnTypes } from "$/models/queries/StructuredQuery/QueryFilter.types";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { LibraryGroup } from "@/views/DataExplorerApp/QueryForm/QueryFiltersField/filterTreeConversionHelpers/filterTreeConversionHelpers";
+import type { Dispatch, SetStateAction } from "react";
 
 /**
  * Everything about a tree except the values typed into it. Two trees with the
@@ -24,14 +25,6 @@ function _structureSignature(group: LibraryGroup): string {
   return `${group.id ?? ""}:${group.combinator}(${parts.join(",")})`;
 }
 
-type Options = {
-  /** The committed filter tree owned by the form. */
-  value: StructuredQuery.FilterGroup;
-  /** Live column types, used to stamp each rule's data type on commit. */
-  columnTypes: QueryFilterColumnTypes;
-  onChange: (nextFilterGroup: StructuredQuery.FilterGroup) => void;
-};
-
 type FilterTreeState = {
   /** The tree the query builder renders. Owned locally while editing. */
   query: LibraryGroup;
@@ -44,61 +37,30 @@ type FilterTreeState = {
   setMatchCase: (ruleId: string, matchCase: boolean) => void;
 };
 
-/**
- * Owns the query-builder tree while the user is editing it.
- *
- * The library tree is local state, not a value derived from props on every
- * render, so a keystroke does not rebuild the tree, remount the row, and drop
- * focus. When a commit happens is `useDebouncedFilterCommit`'s job; what this
- * hook adds is the local tree, the per-rule match-case map, and adopting a tree
- * the form replaced from outside.
- *
- * Every callback it returns is stable, because they all reach the current tree
- * through a ref. `QueryBuilder` fans these out to every control through its
- * `context` prop, so a new identity per keystroke would re-render the whole
- * tree on each character.
- */
-export function useFilterTreeState({
+type AdoptExternalTreeOptions = {
+  value: StructuredQuery.FilterGroup;
+  cancelPendingCommit: () => void;
+  getLastCommitted: () => StructuredQuery.FilterGroup;
+  setLastCommitted: (value: StructuredQuery.FilterGroup) => void;
+  onAdopt: (value: StructuredQuery.FilterGroup) => void;
+};
+
+function useAdoptExternalFilterTree({
   value,
-  columnTypes,
-  onChange,
-}: Options): FilterTreeState {
-  const [query, setQuery] = useState<LibraryGroup>(() => {
-    return makeLibraryFilterGroupFromQueryFilterGroup(value);
-  });
-  const [matchCaseById, setMatchCaseById] = useState<Record<string, boolean>>(
-    () => {
-      return getMatchCaseByIdFromFilterGroup(value);
-    },
-  );
-
-  const {
-    commitNow,
-    commitSoon,
-    cancelPendingCommit,
-    getLastCommitted,
-    setLastCommitted,
-  } = useDebouncedFilterCommit({ columnTypes, onChange, initialValue: value });
-
+  cancelPendingCommit,
+  getLastCommitted,
+  setLastCommitted,
+  onAdopt,
+}: AdoptExternalTreeOptions): void {
   // The last `value` prop we acted on, serialized. Adoption keys off this
   // rather than off the last committed tree alone: a host that does not echo
-  // our commit back (a controlled parent that ignores the change, or a test
-  // spy) would otherwise look like an external replacement on every render and
-  // wipe local state.
+  // our commit back would otherwise look like an external replacement on every
+  // render and wipe local state.
   //
   // Left empty on the first render on purpose: the initial tree is already
-  // built from `value` by `useState` above, so there is nothing to adopt until
-  // the prop actually changes, and serializing eagerly here would rebuild a
-  // string on every render only to throw it away.
+  // built from `value` by `useState`, so there is nothing to adopt until the
+  // prop actually changes.
   const lastSeenValueRef = useRef<string | undefined>(undefined);
-
-  // Latest tree and match-case map, so every returned callback can stay stable.
-  const queryRef = useRef(query);
-  const matchCaseRef = useRef(matchCaseById);
-  useEffect(function trackLatestTree() {
-    queryRef.current = query;
-    matchCaseRef.current = matchCaseById;
-  });
 
   // Adopt externally replaced trees (Reset, Open, SQL-to-form mapping) while
   // ignoring the parent echoing back the tree we just committed.
@@ -118,44 +80,60 @@ export function useFilterTreeState({
       // tree over the new one and leave the panel and the SQL disagreeing.
       cancelPendingCommit();
       setLastCommitted(value);
-      setQuery(makeLibraryFilterGroupFromQueryFilterGroup(value));
-      setMatchCaseById(getMatchCaseByIdFromFilterGroup(value));
+      onAdopt(value);
     },
-    [cancelPendingCommit, getLastCommitted, setLastCommitted, value],
+    [cancelPendingCommit, getLastCommitted, onAdopt, setLastCommitted, value],
   );
+}
 
-  const commitTree = useCallback(
+type FilterTreeCallbackOptions = {
+  columnTypes: QueryFilterColumnTypes;
+  query: LibraryGroup;
+  matchCaseById: Record<string, boolean>;
+  commitNow: (
+    nextLibraryGroup: LibraryGroup,
+    matchCaseById: Readonly<Record<string, boolean>>,
+  ) => void;
+  commitSoon: (
+    nextLibraryGroup: LibraryGroup,
+    matchCaseById: Readonly<Record<string, boolean>>,
+  ) => void;
+  setQuery: (nextLibraryGroup: LibraryGroup) => void;
+  setMatchCaseById: (nextMatchCase: Record<string, boolean>) => void;
+};
+
+function useFilterTreeCallbacks(
+  options: FilterTreeCallbackOptions,
+): Pick<FilterTreeState, "onQueryChange" | "commitNow" | "setMatchCase"> {
+  const { columnTypes, query, matchCaseById, commitNow, commitSoon } = options;
+  const { setQuery, setMatchCaseById } = options;
+  // Latest tree and match-case map, so every returned callback can stay stable.
+  const queryRef = useRef(query);
+  const matchCaseRef = useRef(matchCaseById);
+  useEffect(function trackLatestTree() {
+    queryRef.current = query;
+    matchCaseRef.current = matchCaseById;
+  });
+
+  const onQueryChange = useCallback(
     (nextLibraryGroup: LibraryGroup) => {
       const normalized = normalizeLibraryTree({
         group: nextLibraryGroup,
         columnTypes,
       });
       setQuery(normalized);
-      commitNow(normalized, matchCaseRef.current);
-    },
-    [columnTypes, commitNow],
-  );
-
-  const onQueryChange = useCallback(
-    (nextLibraryGroup: LibraryGroup) => {
-      // Only a typed value should wait for the debounce. Adding or removing a
-      // rule, switching a column, an operator, or a combinator is a deliberate
-      // act that should take effect at once.
+      // Only a typed value should wait for the debounce. Structural edits
+      // take effect at once.
       if (
         _structureSignature(nextLibraryGroup) !==
         _structureSignature(queryRef.current)
       ) {
-        commitTree(nextLibraryGroup);
+        commitNow(normalized, matchCaseRef.current);
         return;
       }
-      const normalized = normalizeLibraryTree({
-        group: nextLibraryGroup,
-        columnTypes,
-      });
-      setQuery(normalized);
       commitSoon(normalized, matchCaseRef.current);
     },
-    [columnTypes, commitSoon, commitTree],
+    [columnTypes, commitNow, commitSoon, setQuery],
   );
 
   const setMatchCase = useCallback(
@@ -164,18 +142,92 @@ export function useFilterTreeState({
       setMatchCaseById(nextMatchCase);
       commitNow(queryRef.current, nextMatchCase);
     },
-    [commitNow],
+    [commitNow, setMatchCaseById],
   );
 
   const commitOnScreenTree = useCallback(() => {
     commitNow(queryRef.current, matchCaseRef.current);
   }, [commitNow]);
 
-  return {
+  return { onQueryChange, commitNow: commitOnScreenTree, setMatchCase };
+}
+
+/** The local tree and match-case map, seeded from the committed value. */
+function useLocalFilterTreeState(value: StructuredQuery.FilterGroup): {
+  query: LibraryGroup;
+  setQuery: Dispatch<SetStateAction<LibraryGroup>>;
+  matchCaseById: Record<string, boolean>;
+  setMatchCaseById: Dispatch<SetStateAction<Record<string, boolean>>>;
+} {
+  const [query, setQuery] = useState<LibraryGroup>(() => {
+    return makeLibraryFilterGroupFromQueryFilterGroup(value);
+  });
+  const [matchCaseById, setMatchCaseById] = useState<Record<string, boolean>>(
+    () => {
+      return getMatchCaseByIdFromFilterGroup(value);
+    },
+  );
+  return { query, setQuery, matchCaseById, setMatchCaseById };
+}
+
+/**
+ * Owns the query-builder tree while the user is editing it.
+ *
+ * The library tree is local state, not a value derived from props on every
+ * render, so a keystroke does not rebuild the tree, remount the row, and drop
+ * focus. When a commit happens is `useDebouncedFilterCommit`'s job; what this
+ * hook adds is the local tree, the per-rule match-case map, and adopting a tree
+ * the form replaced from outside.
+ *
+ * Every callback it returns is stable, because they all reach the current tree
+ * through a ref. `QueryBuilder` fans these out to every control through its
+ * `context` prop, so a new identity per keystroke would re-render the whole
+ * tree on each character.
+ */
+export function useFilterTreeState({
+  value,
+  columnTypes,
+  onChange,
+}: {
+  /** The committed filter tree owned by the form. */
+  value: StructuredQuery.FilterGroup;
+  /** Live column types, used to stamp each rule's data type on commit. */
+  columnTypes: QueryFilterColumnTypes;
+  onChange: (nextFilterGroup: StructuredQuery.FilterGroup) => void;
+}): FilterTreeState {
+  const { query, setQuery, matchCaseById, setMatchCaseById } =
+    useLocalFilterTreeState(value);
+  const commit = useDebouncedFilterCommit({
+    columnTypes,
+    onChange,
+    initialValue: value,
+  });
+
+  const onAdoptExternal = useCallback(
+    (nextValue: StructuredQuery.FilterGroup) => {
+      setQuery(makeLibraryFilterGroupFromQueryFilterGroup(nextValue));
+      setMatchCaseById(getMatchCaseByIdFromFilterGroup(nextValue));
+    },
+    [setQuery, setMatchCaseById],
+  );
+
+  useAdoptExternalFilterTree({
+    value,
+    cancelPendingCommit: commit.cancelPendingCommit,
+    getLastCommitted: commit.getLastCommitted,
+    setLastCommitted: commit.setLastCommitted,
+    onAdopt: onAdoptExternal,
+  });
+
+  const callbacks = useFilterTreeCallbacks({
+    columnTypes,
     query,
     matchCaseById,
-    onQueryChange,
-    commitNow: commitOnScreenTree,
-    setMatchCase,
-  };
+    commitNow: commit.commitNow,
+    commitSoon: commit.commitSoon,
+    setQuery,
+    setMatchCaseById,
+  });
+
+  return { query, matchCaseById, ...callbacks };
 }

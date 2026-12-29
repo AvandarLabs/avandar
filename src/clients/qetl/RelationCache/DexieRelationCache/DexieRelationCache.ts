@@ -74,13 +74,6 @@ type PreparedProbeKey = {
   prepared: PreparedRelationCacheKey;
 };
 
-type SortIntoHitsAndMissesOptions = {
-  preparedKeys: readonly PreparedProbeKey[];
-  candidates: readonly RelationCacheEntry[];
-  now: number;
-  freshnessNow: number;
-};
-
 /** Prepares each probed key, and lists the tables their candidates live in. */
 async function _prepareProbeKeys(keys: readonly RelationCacheKey[]): Promise<{
   preparedKeys: PreparedProbeKey[];
@@ -103,7 +96,12 @@ async function _prepareProbeKeys(keys: readonly RelationCacheKey[]): Promise<{
  * `freshnessNow`.
  */
 function _sortIntoHitsAndMisses(
-  options: Readonly<SortIntoHitsAndMissesOptions>,
+  options: Readonly<{
+    preparedKeys: readonly PreparedProbeKey[];
+    candidates: readonly RelationCacheEntry[];
+    now: number;
+    freshnessNow: number;
+  }>,
 ): RelationCacheProbeResult {
   const { preparedKeys, candidates, now, freshnessNow } = options;
   const result: RelationCacheProbeResult = { hits: [], misses: [] };
@@ -193,10 +191,13 @@ async function _getSupersededIdentityKeys(
     });
 }
 
-async function _writeOnce(
-  entry: RelationCacheEntry,
-  payload: Blob,
-): Promise<void> {
+async function _writeOnce({
+  entry,
+  payload,
+}: {
+  entry: RelationCacheEntry;
+  payload: Blob;
+}): Promise<void> {
   await AvaDexie.DB.transaction(
     "rw",
     AvaDexie.DB.RelationCacheEntry,
@@ -235,14 +236,14 @@ async function _write(write: RelationCacheWrite): Promise<void> {
   };
 
   try {
-    await _writeOnce(entry, write.payload);
+    await _writeOnce({ entry, payload: write.payload });
   } catch (firstError) {
     if (!isQuotaExceededError(firstError)) {
       throw firstError;
     }
     await DexieRelationCacheEviction.evictToMakeRoomFor(write.payload.size);
     try {
-      await _writeOnce(entry, write.payload);
+      await _writeOnce({ entry, payload: write.payload });
     } catch {
       throw new RelationCacheWriteFailedError(firstError);
     }

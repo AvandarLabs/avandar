@@ -1,26 +1,69 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-import type { ReactNode } from "react";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ConvoyLabel } from "../ConvoyLabel";
+import { CONVOY_ROOMS, type useConvoyTypes } from "../useConvoyTypes";
+import type { Input } from "../ConvoyRouteDetour.schema";
+import type { ComponentProps, ReactNode } from "react";
 
-type Props = {
-  labels: Array<[string, number, number, number, FitTextSize, string]>;
-};
+type CaptionLabel = ComponentProps<typeof ConvoyLabel>;
 
-/** Renders the text label with authored geometry. */
-export function ConvoyCaptionSlots({ labels }: Readonly<Props>): ReactNode {
+type Props = { input: Input; types: ReturnType<typeof useConvoyTypes> };
+
+function _getCaptionLabels({
+  input,
+  types,
+  color,
+}: Readonly<
+  Props & {
+    color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
+  }
+>): CaptionLabel[] {
+  const { caption, rail, key } = CONVOY_ROOMS;
+  const railLabels = (
+    ["depotLabel", "junctionLabel", "destinationLabel"] as const
+  ).map((field, index): CaptionLabel => {
+    return {
+      ...rail,
+      text: input.locations[field],
+      type: types.rail,
+      x: 65 + index * 300,
+      color: color.text,
+      fieldPath: ["locations", field],
+    };
+  });
+  return [
+    {
+      ...caption,
+      text: input.scenarioCaption,
+      type: types.caption,
+      x: 40,
+      color: color.text,
+      fieldPath: ["scenarioCaption"],
+    },
+    ...railLabels,
+    {
+      ...key,
+      text: input.obstruction.label,
+      type: types.key,
+      x: 40,
+      width: 280,
+      bottom: undefined,
+      color: color.highlight,
+      fieldPath: ["obstruction", "label"],
+    },
+  ];
+}
+
+/** Paints the heading, location and obstruction rails for ConvoyCopy. */
+export function ConvoyCaptionSlots({
+  input,
+  types,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const labels = _getCaptionLabels({ input, types, color: tokens.color });
   return (
     <>
-      {labels.map(([text, x, y, width, fontSize, color]) => {
-        return (
-          <FitText
-            key={`${x}:${y}`}
-            {...{ text, x, y, width, fontSize }}
-            maxLines={3}
-            color={color}
-            normalizeWhitespace
-            breakLongWords
-          />
-        );
+      {labels.map((label) => {
+        return <ConvoyLabel key={label.fieldPath.join(".")} {...label} />;
       })}
     </>
   );

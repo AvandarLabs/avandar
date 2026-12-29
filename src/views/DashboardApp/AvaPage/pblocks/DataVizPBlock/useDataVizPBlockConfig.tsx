@@ -13,6 +13,7 @@ import { useVizTypePFieldConfig } from "@/views/DashboardApp/AvaPage/pfields/Viz
 import { DashboardColumnBindingPreparation } from "../../utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { StructuredQueryAuth } from "@/clients/queries/runStructuredQuery/runStructuredQuery.types";
 import type { AvaPageConfig } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { Props as DataVizPBlockProps } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 import type { DataVizConfigMemory } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/makeDataVizPBlockStateFromProps/makeDataVizPBlockStateFromProps";
@@ -97,8 +98,25 @@ function _getDataVizPBlockConfig(
     // Puck maps branded strings as objects. Runtime serialized IDs remain
     // strings.
     render:
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         Puck types branded ID strings as objects, so TypeScript cannot relate
+         DataVizPBlock's props to Puck's render type */
       DataVizPBlock as unknown as AvaPageConfig["components"]["DataViz"]["render"],
   };
+}
+
+function useDataVizQueryAuth(
+  options: Readonly<UseDataVizPBlockConfigOptions>,
+): StructuredQueryAuth {
+  return useMemo(() => {
+    return options.workspaceId
+      ? { auth: "workspace" as const, workspaceId: options.workspaceId }
+      : {
+          auth: "public" as const,
+          publicAvaPageId: options.dashboardId,
+          snapshotRevision: options.snapshotRevision ?? "",
+        };
+  }, [options.workspaceId, options.dashboardId, options.snapshotRevision]);
 }
 
 /**
@@ -116,54 +134,44 @@ export function useDataVizPBlockConfig(
 ): AvaPageConfig["components"]["DataViz"] {
   const { t } = useLingui();
   const queryClient = useQueryClient();
-  const auth = useMemo(() => {
-    return options.workspaceId
-      ? { auth: "workspace" as const, workspaceId: options.workspaceId }
-      : {
-          auth: "public" as const,
-          publicAvaPageId: options.dashboardId,
-          snapshotRevision: options.snapshotRevision ?? "",
-        };
-  }, [options.workspaceId, options.dashboardId, options.snapshotRevision]);
-
+  const auth = useDataVizQueryAuth(options);
   const vizConfigMemoryRef = useRef<DataVizConfigMemory>({});
-  const nlQueryFieldConfig = useNLQueryPFieldConfig();
-  const vizConfigFieldConfig = useVizConfigPFieldConfig({
+  const nlQueryField = useNLQueryPFieldConfig();
+  const vizConfigField = useVizConfigPFieldConfig({
     workspaceId: options.workspaceId,
     dashboardId: options.dashboardId,
     snapshotRevision: options.snapshotRevision,
   });
-  const vizTypeFieldConfig = useVizTypePFieldConfig(auth);
-  const globalFilterSubscriptionFieldConfig =
-    useGlobalFilterSubscriptionPFieldConfig();
-  const localFiltersFieldConfig = useLocalFiltersPFieldConfig(auth);
+  const vizTypeField = useVizTypePFieldConfig(auth);
+  const globalFilterField = useGlobalFilterSubscriptionPFieldConfig();
+  const localFiltersField = useLocalFiltersPFieldConfig(auth);
 
   return useMemo(() => {
     return _getDataVizPBlockConfig({
       prepareColumnBindings: (props) => {
         return DashboardColumnBindingPreparation.prepareChart({
-          props: props,
-          auth: auth,
-          queryClient: queryClient,
+          props,
+          auth,
+          queryClient,
           filters: [],
         });
       },
       label: t`Data Visualization`,
-      nlQueryField: nlQueryFieldConfig,
-      vizConfigField: vizConfigFieldConfig,
-      globalFilterField: globalFilterSubscriptionFieldConfig,
-      localFiltersField: localFiltersFieldConfig,
-      vizTypeField: vizTypeFieldConfig,
+      nlQueryField,
+      vizConfigField,
+      globalFilterField,
+      localFiltersField,
+      vizTypeField,
       vizConfigMemoryRef,
     });
   }, [
     t,
     auth,
     queryClient,
-    nlQueryFieldConfig,
-    vizConfigFieldConfig,
-    vizTypeFieldConfig,
-    globalFilterSubscriptionFieldConfig,
-    localFiltersFieldConfig,
+    nlQueryField,
+    vizConfigField,
+    vizTypeField,
+    globalFilterField,
+    localFiltersField,
   ]);
 }

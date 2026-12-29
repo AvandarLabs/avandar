@@ -1,4 +1,5 @@
 import { ContinuityAnnotation } from "../ContinuityAnnotation/ContinuityAnnotation";
+import { getAnnotationsBesideMarks } from "../ContinuityAnnotation/getAnnotationsBesideMarks";
 import { ContinuityDiagramLane } from "../ContinuityDiagramLane/ContinuityDiagramLane";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import css from "./ContinuityComposite.module.css";
@@ -46,7 +47,7 @@ export function ContinuityComposite({
       </div>
       <ContinuityDiagramLane content={content} frame={frame} accent={accent} />
       <ContinuityAnnotation
-        annotations={content.annotations}
+        annotations={getAnnotationsBesideMarks(content)}
         frame={frame}
         accent={accent}
       />

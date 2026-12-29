@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { renderHook, waitFor } from "@/test-utils";
 import type { GooglePickerAPI } from "@/lib/types/google-picker";
 
@@ -27,18 +28,18 @@ function _makeConstructorLessPickerNamespace(): void {
     picker: {
       ViewId: { SPREADSHEETS: "spreadsheets" },
       Action: { PICKED: "picked", CANCEL: "cancel", ERROR: "error" },
-    } as unknown as GooglePickerAPI,
+    } as GooglePickerAPI,
   };
 }
 
 function _installLivePickerNamespace(): void {
   window.google = {
-    picker: {
+    picker: createPartialDoubleForTest<GooglePickerAPI>({
       PickerBuilder: function PickerBuilderStub() {
         return {};
       },
       ViewId: { SPREADSHEETS: "spreadsheets" },
-    } as unknown as GooglePickerAPI,
+    }),
   };
 }
 
@@ -62,7 +63,7 @@ function _installGAPI(options: { namespaceDelayMs?: number } = {}): {
     callback?.();
     window.setTimeout(_installLivePickerNamespace, options.namespaceDelayMs);
   });
-  window.gapi = { load } as unknown as typeof gapi;
+  window.gapi = createPartialDoubleForTest<typeof gapi>({ load });
   return { load };
 }
 
@@ -181,13 +182,13 @@ describe("useGooglePickerAPI", () => {
   });
 
   it("stops loading and reports the failure when gapi cannot load the module", async () => {
-    window.gapi = {
+    window.gapi = createPartialDoubleForTest<typeof gapi>({
       load: vi.fn((_library: string, spec: gapi.CallbackOrConfig) => {
         if (typeof spec !== "function") {
           spec.onerror?.();
         }
       }),
-    } as unknown as typeof gapi;
+    });
     const { useGooglePickerAPI } = await _importHook();
 
     const { result } = renderHook(() => {
@@ -213,7 +214,9 @@ describe("useGooglePickerAPI", () => {
         }
       },
     );
-    window.gapi = { load: failingLoad } as unknown as typeof gapi;
+    window.gapi = createPartialDoubleForTest<typeof gapi>({
+      load: failingLoad,
+    });
     const { useGooglePickerAPI } = await _importHook();
 
     const failed = renderHook(() => {

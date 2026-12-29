@@ -5,6 +5,7 @@ import { ComponentTokenDefinitions } from "./ComponentTokenDefinitions";
  * spotlight, connector, and floating pieces.
  */
 export const OVERLAY_TOKENS = {
+  /** Theme value for thesis. */
   Thesis: {
     gap: ComponentTokenDefinitions.makeLengthToken({
       label: "Thesis line gap",
@@ -49,6 +50,7 @@ export const OVERLAY_TOKENS = {
       surface: "stage",
     }),
   },
+  /** Theme value for underline. */
   Underline: {
     strokeWidth: ComponentTokenDefinitions.makeStrokeToken({
       label: "Underline width",
@@ -71,6 +73,7 @@ export const OVERLAY_TOKENS = {
       surface: "stage",
     }),
   },
+  /** Theme value for annotation. */
   Annotation: {
     strokeWidth: ComponentTokenDefinitions.makeStrokeToken({
       label: "Annotation width",
@@ -89,6 +92,7 @@ export const OVERLAY_TOKENS = {
       surface: "stage",
     }),
   },
+  /** Theme value for spotlight. */
   Spotlight: {
     padding: ComponentTokenDefinitions.makeLengthToken({
       label: "Spotlight padding",
@@ -108,6 +112,7 @@ export const OVERLAY_TOKENS = {
         "How far the scrim around a spotlight extends. It must reach past every stage edge.",
     }),
   },
+  /** Theme value for connector. */
   Connector: {
     strokeWidth: ComponentTokenDefinitions.makeStrokeToken({
       label: "Connector width",
@@ -142,6 +147,7 @@ export const OVERLAY_TOKENS = {
       surface: "stage",
     }),
   },
+  /** Theme value for floating label. */
   FloatingLabel: {
     padding: TokenDefinitions.token({
       kind: "box",
@@ -161,6 +167,7 @@ export const OVERLAY_TOKENS = {
       surface: "stage",
     }),
   },
+  /** Theme value for floating diagram. */
   FloatingDiagram: {
     elevation: TokenDefinitions.token({
       kind: "elevation",

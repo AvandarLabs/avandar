@@ -16,20 +16,20 @@
 
 .root blockquote {
   border-inline-start: 1px solid var(--ava-border-strong);
-  color: var(--mantine-color-neutral-8);
+  color: var(--mantine-color-neutral-palette-8);
   margin: var(--mantine-spacing-xs) 0 0;
   padding-inline-start: var(--mantine-spacing-sm);
 }
 
 .root code {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   border-radius: var(--mantine-radius-xs);
   font-size: var(--mantine-font-size-sm);
   padding: 1px 4px;
 }
 
 .root pre {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   border-radius: var(--mantine-radius-sm);
   margin: var(--mantine-spacing-xs) 0 0;
   overflow-x: auto;

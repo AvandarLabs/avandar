@@ -6,7 +6,10 @@ import type {
 
 export { ConceptStatusColumnModule as ConceptStatusColumn } from "$/models/queries/ConceptStatusColumn/ConceptStatusColumnModule.ts";
 
+/** Concept status column available to concept status column callers. */
 export namespace ConceptStatusColumn {
+  /** Public type for t. */
   export type T = ConceptStatusColumnRead;
+  /** Public type for ID. */
   export type Id = ConceptStatusColumnId;
 }

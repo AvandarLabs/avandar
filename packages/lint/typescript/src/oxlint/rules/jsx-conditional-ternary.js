@@ -41,7 +41,7 @@ function _hasDeclarationOwner(node) {
   return _hasDeclarationOwner(node.parent);
 }
 
-function _hasNewLineOverflow(sourceCode, expression, replacement) {
+function _hasNewLineOverflow({ sourceCode, expression, replacement }) {
   const text = sourceCode.text;
   const start = text.lastIndexOf("\n", expression.range[0] - 1) + 1;
   const followingLine = text.indexOf("\n", expression.range[1]);
@@ -65,7 +65,7 @@ function _hasNewLineOverflow(sourceCode, expression, replacement) {
  * children,
  * preserving their values when rewriting them as ternaries.
  */
-const rule = {
+export const jsxConditionalTernary = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-011",
@@ -79,6 +79,7 @@ const rule = {
       ternary: "avlint-ts-011: Use a ternary for this boolean JSX child.",
     },
   },
+  /** Checks JSX expressions that render boolean and chains. */
   createOnce: (context) => {
     return {
       JSXExpressionContainer: (node) => {
@@ -103,7 +104,7 @@ const rule = {
         const condition = sourceCode.getText(expression.left);
         const child = sourceCode.getText(expression.right);
         const replacement = `(${condition}) ? ${child} : false`;
-        if (_hasNewLineOverflow(sourceCode, expression, replacement)) {
+        if (_hasNewLineOverflow({ sourceCode, expression, replacement })) {
           return;
         }
         context.report({
@@ -117,4 +118,3 @@ const rule = {
     };
   },
 };
-export default rule;

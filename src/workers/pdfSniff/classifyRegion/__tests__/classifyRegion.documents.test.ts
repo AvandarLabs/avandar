@@ -50,7 +50,13 @@ const OCHA_TREND: BBox = [30, 55, 570, 215];
 const FRONTIERS_TABLE_PAGE_5: BBox = [45, 70, 550, 745];
 const FRONTIERS_TABLE_PAGE_6: BBox = [45, 95, 550, 750];
 
-async function pageOf(path: string, pageNumber: number): Promise<PageGeometry> {
+async function pageOf({
+  path,
+  pageNumber,
+}: {
+  path: string;
+  pageNumber: number;
+}): Promise<PageGeometry> {
   const bytes = await readFile(path);
   const doc = await loadPdfDocument(new Uint8Array(bytes));
   const page = await doc.getPage(pageNumber);
@@ -65,7 +71,7 @@ async function pageOf(path: string, pageNumber: number): Promise<PageGeometry> {
 describe("classifyRegion on real documents", () => {
   it("calls the OCHA choropleth a labelled graphic", async () => {
     const region = clipToRegion({
-      page: await pageOf(OCHA, 1),
+      page: await pageOf({ path: OCHA, pageNumber: 1 }),
       bbox: OCHA_MAP,
     });
     const result = classifyRegion(region);
@@ -86,7 +92,7 @@ describe("classifyRegion on real documents", () => {
 
   it("calls the OCHA weekly trend chart a labelled graphic", async () => {
     const region = clipToRegion({
-      page: await pageOf(OCHA, 1),
+      page: await pageOf({ path: OCHA, pageNumber: 1 }),
       bbox: OCHA_TREND,
     });
     const result = classifyRegion(region);
@@ -96,7 +102,7 @@ describe("classifyRegion on real documents", () => {
 
   it("still calls a horizontally ruled journal table a grid table", async () => {
     const region = clipToRegion({
-      page: await pageOf(FRONTIERS, 5),
+      page: await pageOf({ path: FRONTIERS, pageNumber: 5 }),
       bbox: FRONTIERS_TABLE_PAGE_5,
     });
     const result = classifyRegion(region);
@@ -110,7 +116,7 @@ describe("classifyRegion on real documents", () => {
     // Two rules rather than three, because the continuation carries no top
     // caption rule. The verdict has to survive that.
     const region = clipToRegion({
-      page: await pageOf(FRONTIERS, 6),
+      page: await pageOf({ path: FRONTIERS, pageNumber: 6 }),
       bbox: FRONTIERS_TABLE_PAGE_6,
     });
 

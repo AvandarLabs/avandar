@@ -1,4 +1,4 @@
-import hdxGroupTitles from "@pipelines/hdx/mappers/hdxGroupTitles/hdxGroupTitles";
+import { hdxGroupTitles } from "@pipelines/hdx/mappers/hdxGroupTitles/hdxGroupTitles";
 import { describe, expect, it } from "vitest";
 
 describe("hdxGroupTitles", () => {

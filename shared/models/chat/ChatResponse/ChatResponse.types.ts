@@ -15,8 +15,10 @@ export type ChatGeneratedSql = {
   sql: string;
 };
 
+/** Public type for chat response ID. */
 export type ChatResponseId = UUID<ModelType>;
 
+/** Public type for chat response read. */
 export type ChatResponseRead = Model.Base<
   ModelType,
   {
@@ -35,6 +37,12 @@ export type ChatResponseRead = Model.Base<
      */
     dashboardBlock?: ChatGeneratedDashboardBlock;
     /**
+     * Set when a hosted Map placement was rejected because the requested map
+     * was missing, malformed, mixed with other tool calls, or inaccessible.
+     * The browser renders a localized fallback instead of server prose.
+     */
+    mapUnavailable?: true;
+    /**
      * Present when the model called `createCaseTypes` in Case Manager.
      * The client inserts the concepts with the same path as the creator form.
      */
@@ -48,6 +56,7 @@ export type ChatResponseRead = Model.Base<
   }
 >;
 
+/** Public type for chat response model. */
 export type ChatResponseModel = {
   Read: ChatResponseRead;
 };

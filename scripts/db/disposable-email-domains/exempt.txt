@@ -1,0 +1,4 @@
+# Domains this product allows at sign-up even though the upstream list
+# includes them. One lower-case domain per line. An exemption always wins.
+#
+# After editing, run: pnpm db:refresh-disposable-domains --no-download

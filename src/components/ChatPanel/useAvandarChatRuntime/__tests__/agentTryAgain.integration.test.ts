@@ -1,12 +1,3 @@
-// @vitest-environment happy-dom
-/**
- * Guards Try again on the agent path: the real adapter, `runDataAgentTurn`,
- * and `askConversationDataAgent`, with the model, the network, and the page
- * read stood in. The same thread twice is a Try again of the latest answer,
- * asked on the same agent with the Try again line. Try again on an earlier
- * answer starts a new agent from the thread's recap. With the agent
- * switched off, today's chat still posts its retry context.
- */
 import { Model } from "@avandar/models";
 import {
   afterEach,
@@ -18,6 +9,16 @@ import {
   vi,
 } from "vitest";
 import { TRY_AGAIN_LINE } from "$/agent/pageContext/buildAgentTurnText";
+// @vitest-environment happy-dom
+/**
+ * Guards Try again on the agent path: the real adapter, `runDataAgentTurn`,
+ * and `askConversationDataAgent`, with the model, the network, and the page
+ * read stood in. The same thread twice is a Try again of the latest answer,
+ * asked on the same agent with the Try again line. Try again on an earlier
+ * answer starts a new agent from the thread's recap. With the agent
+ * switched off, today's chat still posts its retry context.
+ */
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
@@ -50,7 +51,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn() } };
+  return {
+    PendingAcks: {
+      prepareAckForText: vi.fn().mockResolvedValue(() => {
+        return undefined;
+      }),
+    },
+  };
 });
 
 vi.mock("@/stores/OfflineChatEngineStore/OfflineChatEngineStore", () => {
@@ -90,7 +97,7 @@ vi.mock(
 // Today's chat applies its reply here. Only the request it posts is under
 // test, so the reply is shown as its text.
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse",
+  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
   () => {
     return {
       applyChatModelTurnResponse: async (options: {
@@ -124,25 +131,26 @@ function _createAdapter(): ChatModelAdapter {
   const ref = <T>(current: T) => {
     return { current };
   };
-  // Stub refs and dispatches only partly match, so this needs as unknown as.
-  return createChatModelAdapter({
-    chatGenerationRef: ref(0),
-    lastTurnRef: ref(undefined),
-    pageContextRef: ref(Model.make("ChatPageContext", { app: "dashboards" })),
-    userRef: ref(undefined),
-    workspaceIdRef: ref(workspaceId),
-    workspaceRef: ref({ id: workspaceId, slug: "acme" }),
-    pathnameRef: ref(`/acme/dashboards/edit/${DASHBOARD_ID}`),
-    dashboardEditorStateRef: ref({}),
-    parseSqlRef: ref(vi.fn()),
-    copyRef: ref({ agentUnavailable: "Could not answer." }),
-    dataExplorerDispatch: {},
-    dashboardEditorDispatch: {},
-    chatPanelDispatch: { setPendingClarification: vi.fn() },
-    contextTrayRef: ref([]),
-    sessionKindRef: ref("data"),
-    activeSessionIdRef: ref(undefined),
-  } as unknown as CreateChatModelAdapterOptions);
+  return createChatModelAdapter(
+    createPartialDoubleForTest<CreateChatModelAdapterOptions>({
+      chatGenerationRef: ref(0),
+      lastTurnRef: ref(undefined),
+      pageContextRef: ref(Model.make("ChatPageContext", { app: "dashboards" })),
+      userRef: ref(undefined),
+      workspaceIdRef: ref(workspaceId),
+      workspaceRef: ref({ id: workspaceId, slug: "acme" }),
+      pathnameRef: ref(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+      dashboardEditorStateRef: ref({}),
+      parseSqlRef: ref(vi.fn()),
+      copyRef: ref({ agentUnavailable: "Could not answer." }),
+      dataExplorerDispatch: {},
+      dashboardEditorDispatch: {},
+      chatPanelDispatch: { setPendingClarification: vi.fn() },
+      contextTrayRef: ref([]),
+      sessionKindRef: ref("data"),
+      activeSessionIdRef: ref(undefined),
+    }),
+  );
 }
 
 function _user(text: string): ThreadMessageLike {
@@ -157,10 +165,11 @@ function _assistant(text: string): ThreadMessageLike {
   };
 }
 
-async function _run(
-  adapter: ChatModelAdapter,
-  messages: readonly ThreadMessageLike[],
-): Promise<void> {
+async function _run(options: {
+  adapter: ChatModelAdapter;
+  messages: readonly ThreadMessageLike[];
+}): Promise<void> {
+  const { adapter, messages } = options;
   await adapter.run({
     messages,
   } as Parameters<ChatModelAdapter["run"]>[0]);
@@ -168,7 +177,7 @@ async function _run(
 
 /** The text the agent was asked on its `index`th ask. */
 function _askedText(index: number): string {
-  return askMock.mock.calls[index]![0] as string;
+  return (askMock.mock.calls[index]![0] as { message: string }).message;
 }
 
 describe("agent Try again", () => {
@@ -202,8 +211,8 @@ describe("agent Try again", () => {
     askMock.mockResolvedValue({ text: "Forty-two." });
     const thread = [_user("How many cases?")];
 
-    await _run(adapter, thread);
-    await _run(adapter, thread);
+    await _run({ adapter, messages: thread });
+    await _run({ adapter, messages: thread });
 
     expect(createDataAgentMock).toHaveBeenCalledTimes(1);
     expect(_askedText(0)).not.toContain(TRY_AGAIN_LINE);
@@ -224,10 +233,10 @@ describe("agent Try again", () => {
     const second = [...first, _assistant("Forty-two."), _user("And deaths?")];
     const third = [...second, _assistant("Seven."), _user("And in 2022?")];
 
-    await _run(adapter, first);
-    await _run(adapter, second);
-    await _run(adapter, third);
-    await _run(adapter, second);
+    await _run({ adapter, messages: first });
+    await _run({ adapter, messages: second });
+    await _run({ adapter, messages: third });
+    await _run({ adapter, messages: second });
 
     expect(createDataAgentMock).toHaveBeenCalledTimes(2);
     expect(_askedText(2)).not.toContain(TRY_AGAIN_LINE);
@@ -239,42 +248,49 @@ describe("agent Try again", () => {
 
   it("keeps a follow-up on the same agent after a newer message stopped a run", async () => {
     const adapter = _createAdapter();
-    let finishFirstRun: (() => void) | undefined;
-    createDataAgentMock.mockImplementation(() => {
-      return {
-        agent: {
-          abort: vi.fn(() => {
-            finishFirstRun?.();
-          }),
-          state: { messages: [] },
-        },
-        ask: askMock,
-      };
-    });
-    askMock.mockImplementation(async (text: string) => {
-      if (text.endsWith("First?")) {
-        await new Promise<void>((resolve) => {
-          finishFirstRun = resolve;
-        });
-        return { text: "Stopped." };
-      }
-      return { text: "Answered." };
-    });
+    askMock.mockImplementation(
+      async (options: { message: string; signal: AbortSignal }) => {
+        const { message, signal } = options;
+        if (message.endsWith("First?")) {
+          await new Promise<void>((resolve) => {
+            if (signal.aborted) {
+              resolve();
+            } else {
+              signal.addEventListener(
+                "abort",
+                () => {
+                  resolve();
+                },
+                { once: true },
+              );
+            }
+          });
+          return { text: "Stopped." };
+        }
+        return { text: "Answered." };
+      },
+    );
 
-    const firstRun = _run(adapter, [_user("First?")]);
+    const firstRun = _run({ adapter, messages: [_user("First?")] });
     await vi.waitFor(() => {
       expect(askMock).toHaveBeenCalledTimes(1);
     });
     // The stopped reply is still empty when the newer message is sent.
-    await _run(adapter, [_user("First?"), _assistant(""), _user("Second?")]);
+    await _run({
+      adapter,
+      messages: [_user("First?"), _assistant(""), _user("Second?")],
+    });
     await firstRun;
-    await _run(adapter, [
-      _user("First?"),
-      _assistant("Stopped."),
-      _user("Second?"),
-      _assistant("Answered."),
-      _user("Third?"),
-    ]);
+    await _run({
+      adapter,
+      messages: [
+        _user("First?"),
+        _assistant("Stopped."),
+        _user("Second?"),
+        _assistant("Answered."),
+        _user("Third?"),
+      ],
+    });
 
     expect(createDataAgentMock).toHaveBeenCalledTimes(1);
     expect(_askedText(2)).not.toContain("Earlier in this conversation");
@@ -289,8 +305,8 @@ describe("agent Try again", () => {
     const adapter = _createAdapter();
     const thread = [_user("How many cases?")];
 
-    await _run(adapter, thread);
-    await _run(adapter, thread);
+    await _run({ adapter, messages: thread });
+    await _run({ adapter, messages: thread });
 
     expect(apiPostMock.mock.calls[1]![0].body.retryContext).toEqual({
       priorAssistantText: "Forty-two.",

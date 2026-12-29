@@ -21,7 +21,10 @@ export type AgentDashboardCardStatus =
       isReported: boolean;
     }
   | { status: "cancelled"; isReported: boolean }
-  | { status: "failed"; reason: "stale" | "network" | "unavailable" };
+  | {
+      status: "failed";
+      reason: "stale" | "network" | "unavailable" | "map_unavailable";
+    };
 
 /** A confirmed or cancelled card the agent has not heard about. */
 export type UnreportedDashboardCard = {
@@ -65,7 +68,7 @@ function _isStatus(value: unknown): value is AgentDashboardCardStatus {
     case "cancelled":
       return typeof record.isReported === "boolean";
     case "failed":
-      return ["stale", "network", "unavailable"].includes(
+      return ["stale", "network", "unavailable", "map_unavailable"].includes(
         String(record.reason),
       );
     default:
@@ -107,10 +110,13 @@ function _notify(): void {
   });
 }
 
-function _write(
-  identity: AgentDashboardCardIdentity,
-  cards: StoredCards,
-): boolean {
+function _write({
+  identity,
+  cards,
+}: {
+  identity: AgentDashboardCardIdentity;
+  cards: StoredCards;
+}): boolean {
   if (!_hasIdentity(identity)) {
     return false;
   }
@@ -142,12 +148,16 @@ function _isUnreported(
  * record in place.
  */
 export const AgentDashboardCardStore = {
+  /** Sets status. */
   setStatus: (
     identity: AgentDashboardCardIdentity,
     cardId: string,
     status: AgentDashboardCardStatus,
   ): boolean => {
-    return _write(identity, { ..._read(identity), [cardId]: status });
+    return _write({
+      identity,
+      cards: { ..._read(identity), [cardId]: status },
+    });
   },
   /** Confirmed and cancelled cards the agent has not heard about, in order. */
   listUnreported: (
@@ -159,6 +169,7 @@ export const AgentDashboardCardStore = {
         return { cardId, status };
       });
   },
+  /** Mark reported exposed by `AgentDashboardCardStore`. */
   markReported: (
     identity: AgentDashboardCardIdentity,
     cardIds: readonly string[],
@@ -171,7 +182,7 @@ export const AgentDashboardCardStore = {
           : [cardId, status];
       }),
     ) as StoredCards;
-    return _write(identity, marked);
+    return _write({ identity, cards: marked });
   },
   /** Makes a card pending again, as Retry does after a failed save. */
   clearStatus: (
@@ -183,7 +194,7 @@ export const AgentDashboardCardStore = {
         return storedId !== cardId;
       }),
     );
-    return _write(identity, remaining);
+    return _write({ identity, cards: remaining });
   },
   /** Deletes the whole session's record, as closing the session does. */
   clear: (identity: AgentDashboardCardIdentity): void => {

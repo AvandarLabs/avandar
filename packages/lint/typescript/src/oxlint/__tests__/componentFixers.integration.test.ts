@@ -7,7 +7,13 @@ const LinterInstance: Linter = new Linter();
 const config: Linter.Config[] = [
   {
     languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
-    plugins: { avandar: plugin as unknown as ESLint.Plugin },
+    plugins: {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The Oxlint plugin type (`@oxlint/plugins` Plugin) and ESLint.Plugin
+         disagree on the rule `meta.fixable` value (`null`), so a single
+         `as ESLint.Plugin` is rejected as not sufficiently overlapping. */
+      avandar: plugin as unknown as ESLint.Plugin,
+    },
     rules: {
       "avandar/jsx-conditional-ternary": "error" as const,
     },

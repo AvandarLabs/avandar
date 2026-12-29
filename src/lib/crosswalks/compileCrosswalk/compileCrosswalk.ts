@@ -1,213 +1,43 @@
 import { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
-import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
-import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql";
 import { buildCodeListLookups } from "@/lib/crosswalks/buildCodeListLookups/buildCodeListLookups";
 import { validateCombineExpression } from "@/lib/crosswalks/validateCombineExpression/validateCombineExpression";
+import { getReadColumnNames } from "./getReadColumnNames";
+import { splitCrosswalkDatasets } from "./splitCrosswalkDatasets";
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
+import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
-import type { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch";
-import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type {
+  CodeListsById,
+  CompileCrosswalkOptions,
+  CompileCrosswalkResult,
+  CrosswalkProblem,
+  LayoutPart,
+} from "./compileCrosswalk.types";
 import type {
   CrosswalkDraftLayout,
   CrosswalkDraftMapping,
   CrosswalkDraftT,
 } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
 
-/** Something to tell the user about a combined dataset before it is saved. */
-export type CrosswalkProblem =
-  /**
-   * The dataset is left out: its columns changed since it was mapped, or it
-   * can no longer be read (its name is then its id).
-   */
-  | { kind: "columns_changed"; datasetId: Dataset.Id; datasetName: string }
-  /**
-   * The dataset is left out: a column the layout reads has a type that
-   * cannot be stacked with the same column of the layout's first dataset.
-   */
-  | { kind: "column_types_differ"; datasetId: Dataset.Id; datasetName: string }
-  /** Blocks: a Combine expression the combined dataset cannot run. */
-  | {
-      kind: "invalid_expression";
-      layoutId: CrosswalkLayout.Id;
-      columnId: CrosswalkColumn.Id;
-    }
-  /** The fill's code list is gone, so its values pass through unchanged. */
-  | {
-      kind: "missing_code_list";
-      layoutId: CrosswalkLayout.Id;
-      columnId: CrosswalkColumn.Id;
-    }
-  /** Blocks: no layout has a dataset to combine. */
-  | { kind: "nothing_to_combine" }
-  | { kind: "unconfirmed"; datasetCount: number }
-  | { kind: "skipped"; datasetCount: number };
+export type {
+  CompileCrosswalkResult,
+  CrosswalkProblem,
+} from "./compileCrosswalk.types";
 
-/** The combined dataset ready to save, or why it cannot be. */
-export type CompileCrosswalkResult =
-  | {
-      status: "ready";
-      sql: string;
-      columns: Array<{ name: string; dataType: AvaDataType.T }>;
-      bindings: Crosswalk.CombinePayload["bindings"];
-      compiledCodeLists: Crosswalk.CompiledCodeList[];
-      includedDatasetIds: Dataset.Id[];
-      problems: CrosswalkProblem[];
-    }
-  | { status: "blocked"; problems: CrosswalkProblem[] };
+type CompileOptions = CompileCrosswalkOptions;
 
-type CompileOptions = Readonly<{
-  draft: CrosswalkDraftT;
-  datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
-  entriesById: ReadonlyMap<string, DictionaryMatch.Entry>;
-}>;
-
-type CodeListsById = CrosswalkSql.CodeLists["codeListsById"];
-
-/** One layout's part of the compile: what it adds, and what it reports. */
-type LayoutPart = {
-  sqlLayout: CrosswalkSql.Layout | undefined;
-  problems: CrosswalkProblem[];
-  unconfirmedCount: number;
-};
-
-type DraftFills = ReadonlyArray<readonly [string, CrosswalkMapping.Fill]>;
-
-/** The Ava types DuckDB stacks into one column, when they differ. */
-const STACKABLE_TYPE_GROUPS: ReadonlyArray<ReadonlySet<AvaDataType.T>> = [
-  new Set(["bigint", "double"]),
-  new Set(["date", "timestamp"]),
-];
-
-/**
- * Whether two columns of one name can stack: the same type, text with
- * anything, two numbers, or a date with a timestamp. DuckDB fails the
- * whole query on any other pair, such as a date with a boolean.
- */
-function _areTypesStackable(
-  typeA: AvaDataType.T,
-  typeB: AvaDataType.T,
-): boolean {
-  return (
-    typeA === typeB ||
-    typeA === "varchar" ||
-    typeB === "varchar" ||
-    STACKABLE_TYPE_GROUPS.some((group) => {
-      return group.has(typeA) && group.has(typeB);
-    })
-  );
-}
-
-/** Lowercased names of the dataset columns a layout's fills read. */
-function _getReadColumnNames(fills: DraftFills): Set<string> {
-  return new Set(
-    fills.flatMap(([, fill]) => {
-      if (fill.kind === "column") {
-        return [fill.sourceColumn.toLowerCase()];
-      }
-      return fill.kind === "expression"
-        ? CrosswalkMapping.getCombineColumnNames(fill.sql).map((name) => {
-            return name.toLowerCase();
-          })
-        : [];
-    }),
-  );
-}
-
-function _hasDifferingTypes(
-  dataset: CrosswalkLayout.Dataset,
-  baseline: CrosswalkLayout.Dataset,
-  readNames: ReadonlySet<string>,
-): boolean {
-  const baselineTypes = new Map(
-    baseline.columns.map((column) => {
-      return [column.name.toLowerCase(), column.dataType] as const;
-    }),
-  );
-  return dataset.columns.some((column) => {
-    const key = column.name.toLowerCase();
-    const baselineType = baselineTypes.get(key);
-    return (
-      readNames.has(key) &&
-      baselineType !== undefined &&
-      !_areTypesStackable(column.dataType, baselineType)
-    );
-  });
-}
-
-function _toDatasetProblem(
-  kind: "columns_changed" | "column_types_differ",
-  dataset: Readonly<{ id: Dataset.Id; name: string }>,
-): CrosswalkProblem {
-  return { kind, datasetId: dataset.id, datasetName: dataset.name };
-}
-
-/**
- * The layout's datasets that can be stacked, and a problem for each that
- * cannot: unreadable, columns changed since mapping, or a type that clashes
- * with the layout's first usable dataset.
- */
-function _splitDatasets(
-  layout: CrosswalkDraftLayout,
-  datasetsById: CompileOptions["datasetsById"],
-  readNames: ReadonlySet<string>,
-): { included: CrosswalkLayout.Dataset[]; problems: CrosswalkProblem[] } {
-  const found = layout.datasetIds.map((datasetId) => {
-    return { datasetId, dataset: datasetsById.get(datasetId) };
-  });
-  const missing = found.flatMap(({ datasetId, dataset }) => {
-    return dataset
-      ? []
-      : [
-          _toDatasetProblem("columns_changed", {
-            id: datasetId,
-            name: datasetId,
-          }),
-        ];
-  });
-  const datasets = found.flatMap(({ dataset }) => {
-    return dataset ? [dataset] : [];
-  });
-  const changed = datasets.filter((dataset) => {
-    return CrosswalkLayout.hasColumnsChanged({
-      layoutKey: layout.key,
-      currentColumnNames: dataset.columns.map((column) => {
-        return column.name;
-      }),
-    });
-  });
-  const intact = datasets.filter((dataset) => {
-    return !changed.includes(dataset);
-  });
-  const [baseline] = intact;
-  const differing = intact.filter((dataset) => {
-    return (
-      baseline !== undefined && _hasDifferingTypes(dataset, baseline, readNames)
-    );
-  });
-  return {
-    included: intact.filter((dataset) => {
-      return !differing.includes(dataset);
-    }),
-    problems: [
-      ...missing,
-      ...changed.map((dataset) => {
-        return _toDatasetProblem("columns_changed", dataset);
-      }),
-      ...differing.map((dataset) => {
-        return _toDatasetProblem("column_types_differ", dataset);
-      }),
-    ],
-  };
-}
-
-function _getFillProblem(
-  layout: CrosswalkDraftLayout,
-  columnId: CrosswalkColumn.Id,
-  fill: CrosswalkMapping.Fill,
-  codeListsById: CodeListsById,
-): CrosswalkProblem | undefined {
+function _getFillProblem({
+  layout,
+  columnId,
+  fill,
+  codeListsById,
+}: {
+  layout: CrosswalkDraftLayout;
+  columnId: CrosswalkColumn.Id;
+  fill: CrosswalkMapping.Fill;
+  codeListsById: CodeListsById;
+}): CrosswalkProblem | undefined {
   if (
     fill.kind === "expression" &&
     !validateCombineExpression({
@@ -228,10 +58,13 @@ function _getFillProblem(
 }
 
 /** The layout's mappings for columns the draft still has, by column id. */
-function _getLayoutMappings(
-  layout: CrosswalkDraftLayout,
-  draft: CrosswalkDraftT,
-): Array<[string, CrosswalkDraftMapping]> {
+function _getLayoutMappings({
+  layout,
+  draft,
+}: {
+  layout: CrosswalkDraftLayout;
+  draft: CrosswalkDraftT;
+}): Array<[string, CrosswalkDraftMapping]> {
   const columnIds = new Set<string>(
     draft.columns.map((column) => {
       return column.id;
@@ -244,16 +77,41 @@ function _getLayoutMappings(
   );
 }
 
-function _toLayoutPart(
-  layout: CrosswalkDraftLayout,
-  options: CompileOptions,
-  codeListsById: CodeListsById,
-): LayoutPart {
-  const fills = _getLayoutMappings(layout, options.draft);
-  const { included, problems } = _splitDatasets(
+/** The problem each layout fill has, if any, in the layout's column order. */
+function _getFillProblems({
+  layout,
+  fills,
+  codeListsById,
+}: {
+  layout: CrosswalkDraftLayout;
+  fills: ReadonlyArray<[string, CrosswalkDraftMapping]>;
+  codeListsById: CodeListsById;
+}): CrosswalkProblem[] {
+  return fills.flatMap(([columnId, mapping]) => {
+    const problem = _getFillProblem({
+      layout,
+      columnId: columnId as CrosswalkColumn.Id,
+      fill: mapping.fill,
+      codeListsById,
+    });
+    return problem ? [problem] : [];
+  });
+}
+
+function _toLayoutPart({
+  layout,
+  options,
+  codeListsById,
+}: {
+  layout: CrosswalkDraftLayout;
+  options: CompileOptions;
+  codeListsById: CodeListsById;
+}): LayoutPart {
+  const fills = _getLayoutMappings({ layout, draft: options.draft });
+  const { included, problems } = splitCrosswalkDatasets(
     layout,
     options.datasetsById,
-    _getReadColumnNames(
+    getReadColumnNames(
       fills.map(([columnId, mapping]) => {
         return [columnId, mapping.fill] as const;
       }),
@@ -262,15 +120,7 @@ function _toLayoutPart(
   if (included.length === 0) {
     return { sqlLayout: undefined, problems, unconfirmedCount: 0 };
   }
-  const fillProblems = fills.flatMap(([columnId, mapping]) => {
-    const problem = _getFillProblem(
-      layout,
-      columnId as CrosswalkColumn.Id,
-      mapping.fill,
-      codeListsById,
-    );
-    return problem ? [problem] : [];
-  });
+  const fillProblems = _getFillProblems({ layout, fills, codeListsById });
   return {
     sqlLayout: {
       layoutId: layout.id,
@@ -288,10 +138,13 @@ function _toLayoutPart(
   };
 }
 
-function _getBindings(
-  draft: CrosswalkDraftT,
-  entriesById: CompileOptions["entriesById"],
-): Crosswalk.CombinePayload["bindings"] {
+function _getBindings({
+  draft,
+  entriesById,
+}: {
+  draft: CrosswalkDraftT;
+  entriesById: CompileOptions["entriesById"];
+}): Crosswalk.CombinePayload["bindings"] {
   return draft.columns.flatMap((column) => {
     const entry =
       column.entryId === undefined
@@ -313,10 +166,13 @@ function _getBindings(
   });
 }
 
-function _countProblems(
-  draft: CrosswalkDraftT,
-  parts: readonly LayoutPart[],
-): CrosswalkProblem[] {
+function _countProblems({
+  draft,
+  parts,
+}: {
+  draft: CrosswalkDraftT;
+  parts: readonly LayoutPart[];
+}): CrosswalkProblem[] {
   const unconfirmedCount = parts.reduce((sum, part) => {
     return sum + part.unconfirmedCount;
   }, 0);
@@ -337,11 +193,15 @@ function _countProblems(
   ];
 }
 
-function _compileSql(
-  options: CompileOptions,
-  sqlLayouts: readonly CrosswalkSql.Layout[],
-  codeLists: CrosswalkSql.CodeLists,
-): CrosswalkSql.Output | undefined {
+function _compileSql({
+  options,
+  sqlLayouts,
+  codeLists,
+}: {
+  options: CompileOptions;
+  sqlLayouts: readonly CrosswalkSql.Layout[];
+  codeLists: CrosswalkSql.CodeLists;
+}): CrosswalkSql.Output | undefined {
   try {
     return CrosswalkSql.compile({
       codesOutputAs: options.draft.codesOutputAs,
@@ -364,16 +224,19 @@ function _compileSql(
 }
 
 /** Each layout's part of the SQL, and every problem the layouts report. */
-function _compileLayouts(
-  options: CompileOptions,
-  codeListsById: CodeListsById,
-): { sqlLayouts: CrosswalkSql.Layout[]; problems: CrosswalkProblem[] } {
+function _compileLayouts({
+  options,
+  codeListsById,
+}: {
+  options: CompileOptions;
+  codeListsById: CodeListsById;
+}): { sqlLayouts: CrosswalkSql.Layout[]; problems: CrosswalkProblem[] } {
   const parts = options.draft.layouts
     .filter((layout) => {
       return layout.status !== "skipped";
     })
     .map((layout) => {
-      return _toLayoutPart(layout, options, codeListsById);
+      return _toLayoutPart({ layout, options, codeListsById });
     });
   return {
     sqlLayouts: parts.flatMap((part) => {
@@ -383,16 +246,19 @@ function _compileLayouts(
       ...parts.flatMap((part) => {
         return part.problems;
       }),
-      ..._countProblems(options.draft, parts),
+      ..._countProblems({ draft: options.draft, parts }),
     ],
   };
 }
 
 /** A fingerprint of each code list the SQL embedded. */
-function _getCompiledCodeLists(
-  usedCodeListIds: readonly string[],
-  codeListsById: CodeListsById,
-): Crosswalk.CompiledCodeList[] {
+function _getCompiledCodeLists({
+  usedCodeListIds,
+  codeListsById,
+}: {
+  usedCodeListIds: readonly string[];
+  codeListsById: CodeListsById;
+}): Crosswalk.CompiledCodeList[] {
   return usedCodeListIds.flatMap((codeListId) => {
     const codeList = codeListsById.get(codeListId);
     return codeList
@@ -418,11 +284,11 @@ export function compileCrosswalk(
   options: CompileOptions,
 ): CompileCrosswalkResult {
   const codeLists = buildCodeListLookups(options.entriesById);
-  const { sqlLayouts, problems } = _compileLayouts(
+  const { sqlLayouts, problems } = _compileLayouts({
     options,
-    codeLists.codeListsById,
-  );
-  const output = _compileSql(options, sqlLayouts, codeLists);
+    codeListsById: codeLists.codeListsById,
+  });
+  const output = _compileSql({ options, sqlLayouts, codeLists });
   if (output === undefined) {
     return {
       status: "blocked",
@@ -440,11 +306,14 @@ export function compileCrosswalk(
     status: "ready",
     sql: output.sql,
     columns: output.columns,
-    bindings: _getBindings(options.draft, options.entriesById),
-    compiledCodeLists: _getCompiledCodeLists(
-      output.usedCodeListIds,
-      codeLists.codeListsById,
-    ),
+    bindings: _getBindings({
+      draft: options.draft,
+      entriesById: options.entriesById,
+    }),
+    compiledCodeLists: _getCompiledCodeLists({
+      usedCodeListIds: output.usedCodeListIds,
+      codeListsById: codeLists.codeListsById,
+    }),
     includedDatasetIds: sqlLayouts.flatMap((layout) => {
       return layout.datasets.map((dataset) => {
         return dataset.id;

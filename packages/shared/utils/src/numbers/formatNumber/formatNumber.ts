@@ -6,25 +6,30 @@ const DEFAULT_CURRENCY = "USD";
 // (locale, options).
 const formatterCache: Map<string, Intl.NumberFormat> = new Map();
 
-function _getFormatterKey(
-  locale: string | string[] | undefined,
-  options: Intl.NumberFormatOptions,
-): string {
-  // Remove undefined vals to avoid key bloat
-  const cleanedOptions: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(options)) {
-    if (v !== undefined) {
-      cleanedOptions[k] = v;
-    }
-  }
+function _getFormatterKey({
+  locale,
+  options,
+}: {
+  locale: string | string[] | undefined;
+  options: Intl.NumberFormatOptions;
+}): string {
+  // Remove undefined values to avoid key bloat.
+  const cleanedOptions = Object.fromEntries(
+    Object.entries(options).filter(([, value]) => {
+      return value !== undefined;
+    }),
+  );
   return JSON.stringify([locale ?? "default", cleanedOptions]);
 }
 
-function _getNumberFormatter(
-  locale: string | string[] | undefined,
-  options: Intl.NumberFormatOptions,
-): Intl.NumberFormat {
-  const formatterKey: string = _getFormatterKey(locale, options);
+function _getNumberFormatter({
+  locale,
+  options,
+}: {
+  locale: string | string[] | undefined;
+  options: Intl.NumberFormatOptions;
+}): Intl.NumberFormat {
+  const formatterKey: string = _getFormatterKey({ locale, options });
   const formatter: Intl.NumberFormat | undefined =
     formatterCache.get(formatterKey);
   if (formatter) {
@@ -35,23 +40,10 @@ function _getNumberFormatter(
   return newFormatter;
 }
 
-/**
- * Format a number using native Intl.NumberFormat with strict, typed options.
- * Returns an empty string for NaN/±Infinity to avoid displaying invalid values
- * in the UI.
- *
- * @see {@link FormatNumberOptions} for the options that can be passed.
- */
-export function formatNumber(
-  num: number,
-  options: FormatNumberOptions = {},
-): string {
-  if (!Number.isFinite(num)) {
-    return "";
-  }
-
+function _buildIntlNumberFormatOptions(
+  options: FormatNumberOptions,
+): Intl.NumberFormatOptions {
   const {
-    locale,
     style = "decimal",
     currency,
     currencyDisplay,
@@ -68,8 +60,7 @@ export function formatNumber(
     trailingZeroDisplay,
     signDisplay,
   } = options;
-
-  let optionsToPass: Intl.NumberFormatOptions = {
+  const baseOptions: Intl.NumberFormatOptions = {
     style,
     notation,
     compactDisplay,
@@ -81,26 +72,38 @@ export function formatNumber(
     trailingZeroDisplay,
     signDisplay,
   };
-
   if (style === "currency") {
-    optionsToPass = {
-      ...optionsToPass,
+    return {
+      ...baseOptions,
       currency: currency ?? DEFAULT_CURRENCY,
-      currencyDisplay: currencyDisplay,
-      currencySign: currencySign,
-    };
-  } else if (style === "unit" && unit) {
-    optionsToPass = {
-      ...optionsToPass,
-      unit: unit,
-      unitDisplay,
+      currencyDisplay,
+      currencySign,
     };
   }
+  if (style === "unit" && unit) {
+    return { ...baseOptions, unit, unitDisplay };
+  }
+  return baseOptions;
+}
 
-  const formatter: Intl.NumberFormat = _getNumberFormatter(
-    locale,
-    optionsToPass,
-  );
+/**
+ * Format a number using native Intl.NumberFormat with strict, typed options.
+ * Returns an empty string for NaN/±Infinity to avoid displaying invalid values
+ * in the UI.
+ *
+ * @see {@link FormatNumberOptions} for the options that can be passed.
+ */
+export function formatNumber(
+  num: number,
+  options: FormatNumberOptions = {},
+): string {
+  if (!Number.isFinite(num)) {
+    return "";
+  }
+  const formatter = _getNumberFormatter({
+    locale: options.locale,
+    options: _buildIntlNumberFormatOptions(options),
+  });
   return formatter.format(num);
 }
 

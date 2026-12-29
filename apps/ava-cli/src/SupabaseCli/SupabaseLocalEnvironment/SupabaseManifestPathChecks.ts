@@ -12,13 +12,6 @@ type CanonicalFilePaths = {
   backupPath: string;
 };
 
-type RetargetedCanonicalSourceOptions = {
-  canonicalFiles: readonly CanonicalFilePaths[];
-  canonicalWorktreePath: string;
-  manifest: SupabaseBackupManifest;
-  worktreePath: string;
-};
-
 function _sourcePathFromBackupEntryName(
   options: Readonly<{
     backupEntryName: string;
@@ -126,7 +119,12 @@ function _requireCanonicalRestoreRoots(
 }
 
 function _hasRetargetedCanonicalSource(
-  options: Readonly<RetargetedCanonicalSourceOptions>,
+  options: Readonly<{
+    canonicalFiles: readonly CanonicalFilePaths[];
+    canonicalWorktreePath: string;
+    manifest: SupabaseBackupManifest;
+    worktreePath: string;
+  }>,
 ): boolean {
   return options.canonicalFiles.some(({ sourcePath }, fileIndex) => {
     const manifestSourcePath = options.manifest.files[fileIndex]!.sourcePath;
@@ -241,7 +239,17 @@ function _requireLexicallySafeManifestPaths(
 
 /** Canonical-path checks that keep a restore inside its own worktree. */
 export const SupabaseManifestPathChecks = {
+  /**
+   * Require canonical manifest paths exposed by `SupabaseManifestPathChecks`.
+   */
   requireCanonicalManifestPaths: _requireCanonicalManifestPaths,
+  /**
+   * Require lexically safe manifest paths exposed by
+   * `SupabaseManifestPathChecks`.
+   */
   requireLexicallySafeManifestPaths: _requireLexicallySafeManifestPaths,
+  /**
+   * Source path from backup entry name exposed by `SupabaseManifestPathChecks`.
+   */
   sourcePathFromBackupEntryName: _sourcePathFromBackupEntryName,
 };

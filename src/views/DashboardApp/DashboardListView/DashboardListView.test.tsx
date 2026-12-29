@@ -96,7 +96,7 @@ function _makeDashboard(ownerId: string): Dashboard.T {
     visibility: "draft",
     updatedAt: "2026-08-01T00:00:00Z",
     config: {},
-  } as unknown as Dashboard.T;
+  } as Dashboard.T;
 }
 
 function _renderList(dashboards: readonly Dashboard.T[]): void {

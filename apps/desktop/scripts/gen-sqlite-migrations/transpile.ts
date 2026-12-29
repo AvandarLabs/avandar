@@ -20,6 +20,7 @@ import { spawnSync } from "node:child_process";
  * Range form (`>=A,<B`) lets uv pick the latest patch within the
  * major, which is cheap to update via `uv cache prune` if needed.
  */
+/** Sqlglot spec available to gen sqlite migrations callers. */
 export const SQLGLOT_SPEC = "sqlglot>=26.0.0,<27.0.0";
 
 /**

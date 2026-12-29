@@ -1,10 +1,17 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { EXPIRY_CUE } from "./leaseShape";
+import { LeaseLifetime } from "./LeaseLifetime";
 import type { Input } from "./ExpiringLease.schema";
+import type { getLeaseState } from "./getLeaseState";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number };
+type Props = {
+  input: Input;
+  state: Pick<
+    ReturnType<typeof getLeaseState>,
+    "hasExpired" | "occupied" | "docked"
+  >;
+};
 const TEXT = {
   x: 480,
   width: 850,
@@ -21,66 +28,90 @@ const TEXT = {
   | "breakLongWords"
   | "normalizeWhitespace"
 >;
-const UNIT = {
-  x: 86,
-  y: 151,
-  width: 400,
-  fontSize: 14 as const,
-  maxLines: 2,
-  breakLongWords: true,
-  normalizeWhitespace: true,
-} satisfies Pick<
+type Caption = Pick<
   Parameters<typeof FitText>[0],
-  | "x"
-  | "y"
-  | "width"
-  | "fontSize"
-  | "maxLines"
-  | "breakLongWords"
-  | "normalizeWhitespace"
->;
+  "text" | "y" | "fontSize" | "color"
+> & {
+  fieldPath: readonly string[];
+};
+
+function _getCaptions({
+  input,
+  state,
+  mutedColor,
+}: Readonly<{
+  input: Input;
+  state: Props["state"];
+  mutedColor: string;
+}>): Caption[] {
+  const custodyState = state.hasExpired ? "expired" : "held";
+  return [
+    {
+      text: input.permissionLabel,
+      fieldPath: ["permissionLabel"],
+      y: 52,
+      fontSize: 18,
+    },
+    {
+      text: input.copy.dock,
+      fieldPath: ["copy", "dock"],
+      y: 486,
+      fontSize: 16,
+    },
+    ...(state.occupied || state.hasExpired
+      ? [
+          {
+            text: input.copy[custodyState],
+            fieldPath: ["copy", custodyState],
+            y: 550,
+            fontSize: 16 as const,
+          },
+        ]
+      : []),
+    {
+      text: input.copy.example,
+      fieldPath: ["copy", "example"],
+      y: 585,
+      fontSize: 12,
+      color: mutedColor,
+    },
+  ];
+}
+
 /**
  * Possession and neutral-dock copy reflect authored expiry, never a successor.
  */
-export function LeaseCaptions({ input, frame }: Readonly<Props>): ReactNode {
+export function LeaseCaptions({ input, state }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const captions = [
-    { text: input.permissionLabel, y: 52, fontSize: 18 as const },
-    { text: input.copy.dock, y: 486, fontSize: 16 as const },
-    {
-      text: frame < EXPIRY_CUE ? input.copy.held : input.copy.expired,
-      y: 550,
-      fontSize: 16 as const,
-    },
-    {
-      text: input.copy.example,
-      y: 585,
-      fontSize: 12 as const,
-      color: tokens.color.textMuted,
-    },
-  ];
+  const captions = _getCaptions({
+    input,
+    state,
+    mutedColor: tokens.color.textMuted,
+  });
   return (
     <g>
-      {captions.map((caption) => {
-        return <FitText key={caption.y} {...TEXT} {...caption} />;
+      {captions.map(({ fieldPath, ...caption }) => {
+        const slotId = fieldPath.join(".");
+        return (
+          <FitText
+            key={slotId}
+            {...TEXT}
+            {...caption}
+            fit={{ slotId, fieldPath }}
+          />
+        );
       })}
-      {frame >= EXPIRY_CUE ? (
-        <FitText {...TEXT} text={input.copy.unassigned} y={518} fontSize={14} />
+      {state.docked ? (
+        <FitText
+          {...TEXT}
+          text={input.copy.unassigned}
+          y={518}
+          fontSize={14}
+          fit={{ slotId: "copy.unassigned", fieldPath: ["copy", "unassigned"] }}
+        />
       ) : undefined}
       {input.showLifetime ? (
-        <g>
-          <text
-            x={52}
-            y={151}
-            fontSize={tokens.text.graphic.value.fontSize}
-            fill={tokens.color.textMuted}
-            fontFamily={tokens.text.graphic.value.fontFamily}
-            fontWeight={tokens.text.graphic.value.fontWeight}
-          >
-            {input.lifetime.value}
-          </text>
-          <FitText {...UNIT} text={input.lifetime.unit} />
-        </g>
+        <LeaseLifetime lifetime={input.lifetime} />
       ) : undefined}
     </g>
   );

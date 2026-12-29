@@ -59,9 +59,9 @@ async function _bytesToBlob(
 
 function _blobToStream(blob: Blob): ReadableStream<Uint8Array> {
   // `Blob.stream()` returns a `ReadableStream<Uint8Array>` in every
-  // modern browser; cast through `unknown` because the lib.dom type
-  // declares the chunk type as `any`.
-  return blob.stream() as unknown as ReadableStream<Uint8Array>;
+  // modern browser. The lib.dom type declares the chunk type as `any`,
+  // which the declared return type accepts.
+  return blob.stream();
 }
 
 async function put(

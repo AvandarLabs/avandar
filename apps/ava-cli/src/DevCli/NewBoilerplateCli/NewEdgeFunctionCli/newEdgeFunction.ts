@@ -171,7 +171,7 @@ export function writeEdgeFunctionTemplateFiles(
     { templateFile: "npmrc.template.txt", output: ".npmrc" },
   ];
 
-  for (const { templateFile, output } of templates) {
+  templates.forEach(({ templateFile, output }) => {
     const templatePath = path.join(templatesDir, templateFile);
     const outputPath = path.join(functionDir, output);
 
@@ -185,7 +185,7 @@ export function writeEdgeFunctionTemplateFiles(
     fs.writeFileSync(outputPath, processed, "utf-8");
     const rel = path.relative(options.projectRoot, outputPath);
     Acclimate.log(`|green|✅ Wrote ${rel}`);
-  }
+  });
 }
 
 /**
@@ -223,6 +223,37 @@ function _isTOMLSectionHeaderLine(line: string): boolean {
   return trimmed.startsWith("[") && trimmed.endsWith("]");
 }
 
+function _upsertVerifyJwtLineInSection(
+  options: Readonly<{
+    lines: string[];
+    sectionStart: number;
+    sectionEnd: number;
+  }>,
+): void {
+  const { lines, sectionStart, sectionEnd } = options;
+  const sectionBody = lines.slice(sectionStart + 1, sectionEnd);
+  const verifyJWTRelativeIndex = sectionBody.findIndex((line) => {
+    return /^\s*verify_jwt\s*=/.test(line);
+  });
+  if (verifyJWTRelativeIndex !== -1) {
+    const verifyJWTLineIndex = sectionStart + 1 + verifyJWTRelativeIndex;
+    lines[verifyJWTLineIndex] = lines[verifyJWTLineIndex]!.replace(
+      /verify_jwt\s*=\s*\S+/,
+      "verify_jwt = false",
+    );
+    return;
+  }
+
+  const enabledRelativeIndex = sectionBody.findIndex((line) => {
+    return /^\s*enabled\s*=/.test(line);
+  });
+  const insertAt =
+    enabledRelativeIndex === -1
+      ? sectionStart + 1
+      : sectionStart + 1 + enabledRelativeIndex + 1;
+  lines.splice(insertAt, 0, "verify_jwt = false");
+}
+
 /**
  * Sets `verify_jwt = false` under `[functions.<functionName>]` in
  * `supabase/config.toml`.
@@ -253,48 +284,51 @@ export function setEdgeFunctionVerifyJWTInConfigTOML(options: {
     );
   }
 
-  const linesAfterHeader = lines.slice(sectionStart + 1);
-  const nextSectionRelativeIndex = linesAfterHeader.findIndex(
-    _isTOMLSectionHeaderLine,
-  );
+  const nextSectionRelativeIndex = lines
+    .slice(sectionStart + 1)
+    .findIndex(_isTOMLSectionHeaderLine);
   const sectionEnd =
     nextSectionRelativeIndex === -1
       ? lines.length
       : sectionStart + 1 + nextSectionRelativeIndex;
 
-  const sectionBody = lines.slice(sectionStart + 1, sectionEnd);
-  const verifyJWTRelativeIndex = sectionBody.findIndex((line) => {
-    return /^\s*verify_jwt\s*=/.test(line);
-  });
-  const verifyJWTLineIndex =
-    verifyJWTRelativeIndex === -1
-      ? -1
-      : sectionStart + 1 + verifyJWTRelativeIndex;
-
-  if (verifyJWTLineIndex !== -1) {
-    lines[verifyJWTLineIndex] = lines[verifyJWTLineIndex]!.replace(
-      /verify_jwt\s*=\s*\S+/,
-      "verify_jwt = false",
-    );
-  } else {
-    const enabledRelativeIndex = sectionBody.findIndex((line) => {
-      return /^\s*enabled\s*=/.test(line);
-    });
-    const insertAt =
-      enabledRelativeIndex === -1
-        ? sectionStart + 1
-        : sectionStart + 1 + enabledRelativeIndex + 1;
-
-    lines.splice(insertAt, 0, "verify_jwt = false");
-  }
+  _upsertVerifyJwtLineInSection({ lines, sectionStart, sectionEnd });
 
   const endsWithNewline = /\r?\n$/.test(content);
   const out = lines.join(eol);
-
   fs.writeFileSync(
     configTomlPath,
     endsWithNewline ? `${out}${eol}` : out,
     "utf-8",
+  );
+}
+
+function _registerEdgeFunctionRepoConfigs(
+  options: RunNewEdgeFunctionOptions,
+): void {
+  const { projectRoot, functionName } = options;
+  const rootDenoJSONPath = path.join(projectRoot, "deno.json");
+  const didAddWorkspace = updateRootDenoWorkspace({
+    denoJSONPath: rootDenoJSONPath,
+    functionName,
+  });
+  if (didAddWorkspace) {
+    Acclimate.log(
+      `|green|✅ Added ./supabase/functions/${functionName} to deno.json workspace|`,
+    );
+  }
+
+  const httpAPITypesPath = path.join(
+    projectRoot,
+    "src",
+    "types",
+    "http-api.types.ts",
+  );
+  updateHTTPAPITypes({ httpAPITypesPath, functionName });
+  formatGeneratedFile({ projectRoot, filePath: httpAPITypesPath });
+  formatGeneratedFile({ projectRoot, filePath: rootDenoJSONPath });
+  Acclimate.log(
+    `|green|✅ Registered ${toPascalCase(functionName)}API in http-api.types.ts|`,
   );
 }
 
@@ -304,7 +338,6 @@ export function setEdgeFunctionVerifyJWTInConfigTOML(options: {
  */
 export function runNewEdgeFunction(options: RunNewEdgeFunctionOptions): void {
   const { projectRoot, functionName } = options;
-
   Acclimate.log(`|cyan|📦 Creating edge function ${functionName}|`);
 
   try {
@@ -326,37 +359,6 @@ export function runNewEdgeFunction(options: RunNewEdgeFunctionOptions): void {
 
   Acclimate.log("|cyan|📝 Applying MiniServer templates…|");
   writeEdgeFunctionTemplateFiles({ projectRoot, functionName });
-
-  const rootDenoJSONPath = path.join(projectRoot, "deno.json");
-  const didAddWorkspace = updateRootDenoWorkspace({
-    denoJSONPath: rootDenoJSONPath,
-    functionName,
-  });
-  if (didAddWorkspace) {
-    Acclimate.log(
-      `|green|✅ Added ./supabase/functions/${functionName} to deno.json workspace|`,
-    );
-  }
-
-  const httpAPITypesPath = path.join(
-    projectRoot,
-    "src",
-    "types",
-    "http-api.types.ts",
-  );
-  updateHTTPAPITypes({ httpAPITypesPath, functionName });
-  formatGeneratedFile({
-    projectRoot,
-    filePath: httpAPITypesPath,
-  });
-  formatGeneratedFile({
-    projectRoot,
-    filePath: rootDenoJSONPath,
-  });
-
-  Acclimate.log(
-    `|green|✅ Registered ${toPascalCase(functionName)}API in http-api.types.ts|`,
-  );
-
+  _registerEdgeFunctionRepoConfigs(options);
   Acclimate.log(`|green|🎉 Edge function ${functionName} is ready.|`);
 }

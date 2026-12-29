@@ -1,26 +1,15 @@
+import { match } from "ts-pattern";
 import { AuthContracts } from "../../../../../shared/platform/ipc/contracts/AuthContracts";
+import { AuthSessionCommitHelpers } from "./AuthSessionCommitHelpers";
+import { AuthSessionHelpers } from "./AuthSessionHelpers";
 import type { Keychain } from "../../services/createKeychain/createKeychain";
 import type { IpcServer } from "../createIpcServer/createIpcServer";
-
-/*
- * Keychain identifiers for the Avandar desktop shell. Stable strings so a
- * future migration can find and clear old entries without ambiguity.
- */
-const KEYCHAIN_SERVICE = "com.avandarlabs.desktop";
-const REFRESH_TOKEN_ACCOUNT = "supabase-refresh-token";
-// Cached access-token-and-user payload, stored as JSON. Read at boot so
-// the desktop shell can return a session offline even when the refresh
-// exchange against Supabase fails (no network, etc.). This is what
-// makes "quit, go offline, relaunch → still signed in" work for V1
-// before the full sync engine ships.
-const CACHED_SESSION_ACCOUNT = "supabase-cached-session";
-
-type CachedSessionPayload = {
-  accessToken: string;
-  accessTokenExpiresAt: number;
-  userId: string;
-  email: string;
-};
+import type { AuthLifecycleHooks } from "./AuthSessionCommitHelpers";
+import type {
+  AuthFetch,
+  AuthTransportContext,
+  KeychainQueueState,
+} from "./AuthSessionHelpers";
 
 /**
  * Mutable Bun-main auth state shared between the auth IPC handler and
@@ -47,245 +36,361 @@ export function createAuthState(): AuthState {
   return { accessToken: null, user: null };
 }
 
-type SupabaseTokenResponse = {
-  access_token: string;
-  refresh_token: string;
-  expires_in: number;
-  user: { id: string; email: string };
+type AuthSessionControl = KeychainQueueState & {
+  generation: number;
+  inFlightSignIn:
+    | Promise<(typeof AuthContracts.signIn)["__response"]>
+    | undefined;
+  inFlightGetSession:
+    | Promise<(typeof AuthContracts.getSession)["__response"]>
+    | undefined;
+  inFlightRefresh:
+    | Promise<(typeof AuthContracts.refreshIfNeeded)["__response"]>
+    | undefined;
+  inFlightSignOut:
+    | Promise<(typeof AuthContracts.signOut)["__response"]>
+    | undefined;
 };
 
+type AuthHandlerContext = AuthTransportContext & {
+  authState: AuthState;
+  sessionControl: AuthSessionControl;
+};
+
+type OnlineSessionResponseFields = Omit<
+  NonNullable<(typeof AuthContracts.getSession)["__response"]["session"]>,
+  "mode"
+>;
+
 /**
- * Wires the `auth.*` IPC handlers (`signIn`, `signOut`, `getSession`,
- * `refreshIfNeeded`) into `server`. The handlers hold the access token
- * in memory only; the refresh token is persisted through the supplied
- * keychain. The desktop webview never sees the refresh token.
+ * IPC server, keychain, auth state, lifecycle hooks, and optional
+ * Supabase transport overrides needed to register desktop auth handlers.
+ */
+export type RegisterAuthHandlersOptions = {
+  server: IpcServer;
+  keychain: Keychain;
+  authState: AuthState;
+  hooks?: Readonly<AuthLifecycleHooks>;
+  overrides?: Readonly<{
+    supabaseUrl?: string;
+    supabaseAnonKey?: string;
+    fetchFn?: AuthFetch;
+  }>;
+};
+
+function _advanceGeneration(context: Readonly<AuthHandlerContext>): {
+  isCurrent: () => boolean;
+} {
+  context.sessionControl.generation += 1;
+  const generation = context.sessionControl.generation;
+  return {
+    isCurrent: () => {
+      return context.sessionControl.generation === generation;
+    },
+  };
+}
+
+function _buildOnlineSessionResponse(
+  options: Readonly<OnlineSessionResponseFields>,
+): (typeof AuthContracts.getSession)["__response"] {
+  return { session: { ...options, mode: "online" } };
+}
+
+type RunSignInOptions = {
+  context: Readonly<AuthHandlerContext>;
+  hooks: Readonly<AuthLifecycleHooks>;
+  request: Readonly<{ email: string; password: string }>;
+  priorSignOut:
+    | Promise<(typeof AuthContracts.signOut)["__response"]>
+    | undefined;
+  isCurrent: () => boolean;
+};
+
+async function _runSignIn(
+  options: Readonly<RunSignInOptions>,
+): Promise<(typeof AuthContracts.signIn)["__response"]> {
+  const { context, hooks, request, priorSignOut, isCurrent } = options;
+  const data = await AuthSessionHelpers.exchangeForSession({
+    context,
+    grantType: "password",
+    body: { email: request.email, password: request.password },
+  });
+  if (data === undefined) {
+    throw new Error("Sign-in failed");
+  }
+  await priorSignOut?.catch(() => {
+    return undefined;
+  });
+  if (!isCurrent()) {
+    throw new Error("Sign-in superseded");
+  }
+  context.authState.accessToken = null;
+  context.authState.user = null;
+  const result = await AuthSessionCommitHelpers.commitAuthenticatedSession({
+    context,
+    hooks,
+    data,
+    isCurrent,
+  });
+  if (!result.committed) {
+    throw new Error("Sign-in superseded");
+  }
+  return {
+    userId: data.user.id,
+    email: data.user.email,
+    accessToken: result.accessToken,
+    accessTokenExpiresAt: result.expiresAt,
+  };
+}
+
+async function _signInWithPassword(
+  options: Readonly<{
+    context: Readonly<AuthHandlerContext>;
+    hooks: Readonly<AuthLifecycleHooks>;
+    request: Readonly<{ email: string; password: string }>;
+  }>,
+): Promise<(typeof AuthContracts.signIn)["__response"]> {
+  const { context, hooks, request } = options;
+  const { isCurrent } = _advanceGeneration(context);
+  context.sessionControl.inFlightGetSession = undefined;
+  context.sessionControl.inFlightRefresh = undefined;
+  const priorSignOut = context.sessionControl.inFlightSignOut;
+  const signInPromise = _runSignIn({
+    context,
+    hooks,
+    request,
+    priorSignOut,
+    isCurrent,
+  });
+  context.sessionControl.inFlightSignIn = signInPromise;
+  try {
+    return await signInPromise;
+  } finally {
+    if (context.sessionControl.inFlightSignIn === signInPromise) {
+      context.sessionControl.inFlightSignIn = undefined;
+    }
+  }
+}
+
+async function _commitOkDesktopSession(
+  options: Readonly<{
+    context: Readonly<AuthHandlerContext>;
+    hooks: Readonly<AuthLifecycleHooks>;
+    data: Parameters<
+      typeof AuthSessionCommitHelpers.commitAuthenticatedSession
+    >[0]["data"];
+    isCurrent: () => boolean;
+  }>,
+): Promise<(typeof AuthContracts.getSession)["__response"]> {
+  const { context, hooks, data, isCurrent } = options;
+  const result = await AuthSessionCommitHelpers.commitAuthenticatedSession({
+    context,
+    hooks,
+    data,
+    isCurrent,
+  });
+  if (!result.committed) {
+    return { session: null };
+  }
+  return _buildOnlineSessionResponse({
+    userId: data.user.id,
+    email: data.user.email,
+    accessToken: result.accessToken,
+    accessTokenExpiresAt: result.expiresAt,
+  });
+}
+
+async function _runDesktopSessionLookup(
+  options: Readonly<{
+    context: Readonly<AuthHandlerContext>;
+    hooks: Readonly<AuthLifecycleHooks>;
+  }>,
+): Promise<(typeof AuthContracts.getSession)["__response"]> {
+  const { context, hooks } = options;
+  const generation = context.sessionControl.generation;
+  const isCurrent = () => {
+    return context.sessionControl.generation === generation;
+  };
+  const exchanged = await AuthSessionHelpers.exchangeStoredRefreshToken({
+    context,
+    queueState: context.sessionControl,
+    isCurrent,
+  });
+  if (!isCurrent()) {
+    return { session: null };
+  }
+  return match(exchanged)
+    .with({ status: "missing" }, () => {
+      return { session: null };
+    })
+    .with({ status: "failed" }, () => {
+      return AuthSessionCommitHelpers.restoreOfflineCachedSession({
+        context,
+        hooks,
+        isCurrent,
+      });
+    })
+    .with({ status: "ok" }, ({ data }) => {
+      return _commitOkDesktopSession({ context, hooks, data, isCurrent });
+    })
+    .exhaustive();
+}
+
+async function _getDesktopSession(
+  options: Readonly<{
+    context: Readonly<AuthHandlerContext>;
+    hooks: Readonly<AuthLifecycleHooks>;
+  }>,
+): Promise<(typeof AuthContracts.getSession)["__response"]> {
+  const { context, hooks } = options;
+  // A transition can start in the same turn that the wait resolves.
+  do {
+    const pending =
+      context.sessionControl.inFlightSignOut ??
+      context.sessionControl.inFlightSignIn;
+    await pending?.catch(() => {
+      return undefined;
+    });
+  } while (
+    context.sessionControl.inFlightSignIn !== undefined ||
+    context.sessionControl.inFlightSignOut !== undefined
+  );
+  if (context.authState.accessToken && context.authState.user) {
+    return _buildOnlineSessionResponse({
+      userId: context.authState.user.id,
+      email: context.authState.user.email,
+      accessToken: context.authState.accessToken.token,
+      accessTokenExpiresAt: context.authState.accessToken.expiresAt,
+    });
+  }
+  if (context.sessionControl.inFlightGetSession !== undefined) {
+    return context.sessionControl.inFlightGetSession;
+  }
+  const lookupPromise = _runDesktopSessionLookup({ context, hooks });
+  context.sessionControl.inFlightGetSession = lookupPromise;
+  try {
+    return await lookupPromise;
+  } finally {
+    if (context.sessionControl.inFlightGetSession === lookupPromise) {
+      context.sessionControl.inFlightGetSession = undefined;
+    }
+  }
+}
+
+async function _executeSignOut(
+  options: Readonly<{
+    priorSignOut:
+      | Promise<(typeof AuthContracts.signOut)["__response"]>
+      | undefined;
+    hooks: Readonly<AuthLifecycleHooks>;
+    deleteOutcome: Promise<unknown>;
+  }>,
+): Promise<(typeof AuthContracts.signOut)["__response"]> {
+  const { priorSignOut, hooks, deleteOutcome } = options;
+  let firstError: unknown;
+  await priorSignOut?.catch(() => {
+    return undefined;
+  });
+  if (hooks.onSignedOut) {
+    try {
+      await hooks.onSignedOut();
+    } catch (error) {
+      firstError = error;
+    }
+  }
+  const deleteError = await deleteOutcome;
+  if (firstError === undefined && deleteError !== undefined) {
+    firstError = deleteError;
+  }
+  if (firstError !== undefined) {
+    throw firstError;
+  }
+  return { ok: true as const };
+}
+
+async function _signOut(
+  options: Readonly<{
+    context: Readonly<AuthHandlerContext>;
+    hooks: Readonly<AuthLifecycleHooks>;
+  }>,
+): Promise<(typeof AuthContracts.signOut)["__response"]> {
+  const { context, hooks } = options;
+  _advanceGeneration(context);
+  context.sessionControl.inFlightGetSession = undefined;
+  context.sessionControl.inFlightRefresh = undefined;
+  context.sessionControl.inFlightSignIn = undefined;
+  context.authState.accessToken = null;
+  context.authState.user = null;
+  const priorSignOut = context.sessionControl.inFlightSignOut;
+  const deleteOutcome = AuthSessionHelpers.deleteSessionTokensFromKeychain({
+    keychain: context.keychain,
+    queueState: context.sessionControl,
+  }).then(
+    () => {
+      return undefined;
+    },
+    (error: unknown) => {
+      return error;
+    },
+  );
+  const signOutPromise = _executeSignOut({
+    priorSignOut,
+    hooks,
+    deleteOutcome,
+  });
+  context.sessionControl.inFlightSignOut = signOutPromise;
+  try {
+    return await signOutPromise;
+  } finally {
+    if (context.sessionControl.inFlightSignOut === signOutPromise) {
+      context.sessionControl.inFlightSignOut = undefined;
+    }
+  }
+}
+
+/**
+ * Wires `auth.*` IPC handlers (`signIn`, `signOut`, `getSession`,
+ * `refreshIfNeeded`) into `server`, keeping refresh tokens in the keychain and
+ * access tokens in memory.
  *
- * Sign-in and refresh both hit the Supabase Auth REST endpoint directly
- * (no `@supabase/supabase-js` dependency on the Bun-main side); the
- * Supabase URL and anon key are read from `VITE_SUPABASE_API_URL` /
- * `VITE_SUPABASE_ANON_KEY` so the desktop binary picks up the same
- * config the web shell uses.
- *
- * `onAuthenticated` (optional) fires after the access token is in
- * place: i.e. after both `signIn` and the post-refresh branch of
- * `getSession`. Use it to drive the snapshot bootstrap so local SQLite
- * gets populated the first time a user signs in, without the caller
- * having to pre-seed `AVA_DEV_ACCESS_TOKEN`.
- *
- * @param server - The IPC server from `createIpcServer`.
- * @param keychain - Keychain service from `createKeychain`.
- * @param authState - Shared auth state object from `createAuthState`.
- * @param hooks - Optional lifecycle callbacks.
+ * `onPrepareAuthenticatedSession` gates sign-in and all online session
+ * commits before best-effort `onAuthenticated`, keychain writes, and
+ * publication.
+ * `onOfflineSessionRestored` runs on cached fallback. `onSignedOut` runs on
+ * sign-out and keychain write rollback.
  */
 export function registerAuthHandlers(
-  server: IpcServer,
-  keychain: Keychain,
-  authState: AuthState,
-  hooks: {
-    onAuthenticated?: (accessToken: string) => Promise<void> | void;
-  } = {},
+  options: Readonly<RegisterAuthHandlersOptions>,
 ): void {
-  const supabaseUrl = process.env.VITE_SUPABASE_API_URL ?? "";
-  const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY ?? "";
+  const { server, keychain, authState, hooks = {}, overrides = {} } = options;
+  const context: AuthHandlerContext = {
+    supabaseUrl:
+      overrides.supabaseUrl ?? process.env.VITE_SUPABASE_API_URL ?? "",
+    supabaseAnonKey:
+      overrides.supabaseAnonKey ?? process.env.VITE_SUPABASE_ANON_KEY ?? "",
+    keychain,
+    authState,
+    fetchFn: overrides.fetchFn ?? fetch,
+    sessionControl: {
+      generation: 0,
+      inFlightSignIn: undefined,
+      inFlightGetSession: undefined,
+      inFlightRefresh: undefined,
+      inFlightSignOut: undefined,
+      keychainQueue: Promise.resolve(),
+    },
+  };
 
-  async function exchangeForSession(
-    grantType: "password" | "refresh_token",
-    body: Record<string, unknown>,
-  ): Promise<SupabaseTokenResponse | null> {
-    if (!supabaseUrl || !supabaseAnonKey) {
-      throw new Error(
-        "Supabase URL or anon key missing; set VITE_SUPABASE_API_URL and VITE_SUPABASE_ANON_KEY in the desktop env.",
-      );
-    }
-    const res = await fetch(
-      `${supabaseUrl}/auth/v1/token?grant_type=${grantType}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: supabaseAnonKey,
-        },
-        body: JSON.stringify(body),
-      },
-    );
-    if (!res.ok) {
-      return null;
-    }
-    return (await res.json()) as SupabaseTokenResponse;
-  }
-
-  async function applyTokenResponse(data: SupabaseTokenResponse): Promise<{
-    accessToken: string;
-    expiresAt: number;
-  }> {
-    const expiresAt = Date.now() + data.expires_in * 1000;
-    authState.accessToken = { token: data.access_token, expiresAt };
-    authState.user = { id: data.user.id, email: data.user.email };
-    // Persist the access token (+ user) into the keychain so the next
-    // boot can rehydrate a session offline. Refresh-on-boot will still
-    // attempt the network exchange first; this is the offline fallback.
-    const cached: CachedSessionPayload = {
-      accessToken: data.access_token,
-      accessTokenExpiresAt: expiresAt,
-      userId: data.user.id,
-      email: data.user.email,
-    };
-    await keychain.set(
-      KEYCHAIN_SERVICE,
-      CACHED_SESSION_ACCOUNT,
-      JSON.stringify(cached),
-    );
-    return { accessToken: data.access_token, expiresAt };
-  }
-
-  async function readCachedSession(): Promise<CachedSessionPayload | null> {
-    const raw = await keychain.get(KEYCHAIN_SERVICE, CACHED_SESSION_ACCOUNT);
-    if (raw === null) {
-      return null;
-    }
-    try {
-      return JSON.parse(raw) as CachedSessionPayload;
-    } catch {
-      return null;
-    }
-  }
-
-  server.handle(AuthContracts.signIn, async (req) => {
-    const data = await exchangeForSession("password", {
-      email: req.email,
-      password: req.password,
-    });
-    if (data === null) {
-      throw new Error("Sign-in failed");
-    }
-    await keychain.set(
-      KEYCHAIN_SERVICE,
-      REFRESH_TOKEN_ACCOUNT,
-      data.refresh_token,
-    );
-    const { accessToken, expiresAt } = await applyTokenResponse(data);
-    if (hooks.onAuthenticated) {
-      // Best-effort: a bootstrap failure shouldn't fail the sign-in
-      // call, and the caller already logs its own diagnostics.
-      try {
-        await hooks.onAuthenticated(accessToken);
-      } catch (err) {
-        console.error("[auth] onAuthenticated hook failed:", err);
-      }
-    }
-    return {
-      userId: data.user.id,
-      email: data.user.email,
-      accessToken,
-      accessTokenExpiresAt: expiresAt,
-    };
+  server.handle(AuthContracts.signIn, (request) => {
+    return _signInWithPassword({ context, hooks, request });
   });
-
-  server.handle(AuthContracts.signOut, async () => {
-    await keychain.delete(KEYCHAIN_SERVICE, REFRESH_TOKEN_ACCOUNT);
-    await keychain.delete(KEYCHAIN_SERVICE, CACHED_SESSION_ACCOUNT);
-    authState.accessToken = null;
-    authState.user = null;
-    return { ok: true as const };
+  server.handle(AuthContracts.signOut, () => {
+    return _signOut({ context, hooks });
   });
-
-  server.handle(AuthContracts.getSession, async () => {
-    if (authState.accessToken && authState.user) {
-      return {
-        session: {
-          userId: authState.user.id,
-          email: authState.user.email,
-          accessToken: authState.accessToken.token,
-          accessTokenExpiresAt: authState.accessToken.expiresAt,
-          mode: "online" as const,
-        },
-      };
-    }
-    const refreshToken = await keychain.get(
-      KEYCHAIN_SERVICE,
-      REFRESH_TOKEN_ACCOUNT,
-    );
-    if (refreshToken === null) {
-      return { session: null };
-    }
-    const data = await exchangeForSession("refresh_token", {
-      refresh_token: refreshToken,
-    }).catch(() => {
-      return null;
-    });
-    if (data === null) {
-      // Refresh failed (network down, Supabase unreachable, etc.). Fall
-      // back to the cached access token written by the most recent
-      // successful sign-in / refresh. The token may be expired against
-      // the Supabase API, but local-only call paths (SQLite reads via
-      // IPC, DuckDB-wasm queries against Dexie-cached parquets) don't
-      // care: they let the user keep working offline against the
-      // snapshot they had when they were last online.
-      const cached = await readCachedSession();
-      if (cached === null) {
-        return { session: null };
-      }
-      authState.accessToken = {
-        token: cached.accessToken,
-        expiresAt: cached.accessTokenExpiresAt,
-      };
-      authState.user = { id: cached.userId, email: cached.email };
-      return {
-        session: {
-          userId: cached.userId,
-          email: cached.email,
-          accessToken: cached.accessToken,
-          accessTokenExpiresAt: cached.accessTokenExpiresAt,
-          mode: "offline-cached" as const,
-        },
-      };
-    }
-    await keychain.set(
-      KEYCHAIN_SERVICE,
-      REFRESH_TOKEN_ACCOUNT,
-      data.refresh_token,
-    );
-    const { accessToken, expiresAt } = await applyTokenResponse(data);
-    return {
-      session: {
-        userId: data.user.id,
-        email: data.user.email,
-        accessToken,
-        accessTokenExpiresAt: expiresAt,
-        mode: "online" as const,
-      },
-    };
+  server.handle(AuthContracts.getSession, () => {
+    return _getDesktopSession({ context, hooks });
   });
-
-  server.handle(AuthContracts.refreshIfNeeded, async () => {
-    const oneMinute = 60_000;
-    if (
-      authState.accessToken !== null &&
-      authState.accessToken.expiresAt > Date.now() + oneMinute
-    ) {
-      return { refreshed: false };
-    }
-    const refreshToken = await keychain.get(
-      KEYCHAIN_SERVICE,
-      REFRESH_TOKEN_ACCOUNT,
-    );
-    if (refreshToken === null) {
-      return { refreshed: false };
-    }
-    const data = await exchangeForSession("refresh_token", {
-      refresh_token: refreshToken,
-    }).catch(() => {
-      return null;
-    });
-    if (data === null) {
-      return { refreshed: false };
-    }
-    await keychain.set(
-      KEYCHAIN_SERVICE,
-      REFRESH_TOKEN_ACCOUNT,
-      data.refresh_token,
-    );
-    await applyTokenResponse(data);
-    return { refreshed: true };
+  server.handle(AuthContracts.refreshIfNeeded, () => {
+    return AuthSessionCommitHelpers.refreshSessionIfNeeded({ context, hooks });
   });
 }

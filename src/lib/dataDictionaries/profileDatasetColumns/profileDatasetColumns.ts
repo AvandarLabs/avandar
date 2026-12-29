@@ -36,6 +36,29 @@ async function _readValueRows(
   return result.data;
 }
 
+async function _readSummaryRow(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    dataset: Readonly<{ id: Dataset.Id }>;
+    columns: readonly ProfiledColumn[];
+    relationName: string;
+  }>,
+): Promise<Record<string, unknown>> {
+  const { workspaceId, dataset, columns, relationName } = options;
+  const summary = await WorkspaceQuerySession.runQuery({
+    workspaceId,
+    neededColumnsByDatasetId: {
+      [dataset.id]: columns.map(prop("name")),
+    },
+    rawSql: ColumnProfileSql.buildSummarySql({
+      datasetId: dataset.id,
+      relationName,
+      columns,
+    }),
+  });
+  return summary.data[0] ?? {};
+}
+
 /**
  * Profiles one dataset's columns on this device through the QETL query
  * layer, so it works for any dataset the workspace can query, offline-only
@@ -63,18 +86,12 @@ export async function profileDatasetColumns(
   const relationName = options.readsRawValues
     ? getRawValuesViewName(dataset.id)
     : dataset.id;
-  const summary = await WorkspaceQuerySession.runQuery({
+  const summaryRow = await _readSummaryRow({
     workspaceId,
-    neededColumnsByDatasetId: {
-      [dataset.id]: columns.map(prop("name")),
-    },
-    rawSql: ColumnProfileSql.buildSummarySql({
-      datasetId: dataset.id,
-      relationName,
-      columns,
-    }),
+    dataset,
+    columns,
+    relationName,
   });
-  const summaryRow = summary.data[0] ?? {};
   const listedColumnIndexes = ColumnProfileSql.getListedColumnIndexes({
     columns,
     summaryRow,

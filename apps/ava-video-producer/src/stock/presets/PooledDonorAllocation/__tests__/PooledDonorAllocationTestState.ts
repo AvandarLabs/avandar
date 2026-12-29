@@ -6,7 +6,6 @@ import { PooledDonorAllocation } from "../PooledDonorAllocation";
 import { type Input } from "../PooledDonorAllocation.schema";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertEveryAttributedCreditStaysRequestOptions = {
   request: Readonly<Input["requests"][number]>;
   tokens: Readonly<RegExpExecArray[]>;
@@ -75,8 +74,14 @@ function _joinMarkedShapes(markup: string): string {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PooledDonorAllocationTestState = {
+  /** Render used by the pooled donor allocation test assertions. */
   render: _render,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the pooled donor allocation test assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
+  /** Returns token coordinate. */
   getTokenCoordinate: _getTokenCoordinate,
 };

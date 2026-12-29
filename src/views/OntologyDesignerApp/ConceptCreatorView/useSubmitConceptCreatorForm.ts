@@ -6,6 +6,7 @@ import { insertConceptFromFormValues } from "@/views/OntologyDesignerApp/insertC
 import type { ConceptFormSubmitValues } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import type { UseMutationResultTuple } from "@avandar/query-hooks";
 
+/** Provides submit concept creator form to calling components. */
 export function useSubmitConceptCreatorForm(): UseMutationResultTuple<
   void,
   ConceptFormSubmitValues

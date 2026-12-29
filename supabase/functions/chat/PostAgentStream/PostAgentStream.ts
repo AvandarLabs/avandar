@@ -5,9 +5,7 @@ import { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 import { corsHeaders } from "@sbfn/_shared/cors.ts";
 import { BAD_REQUEST } from "@sbfn/_shared/httpCodes.ts";
 import { POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
-import { buildDataAgentProxyContext } from "@sbfn/chat/PostAgentStream/buildDataAgentProxyContext.ts";
-import { loadDataAgentDatasets } from "@sbfn/chat/PostAgentStream/loadDataAgentDatasets.ts";
-import { loadInstalledPluginAiTools } from "@sbfn/chat/PostAgentStream/loadInstalledPluginAiTools.ts";
+import { loadAgentStreamContext } from "@sbfn/chat/PostAgentStream/loadAgentStreamContext/loadAgentStreamContext.ts";
 import { toProxyEvent } from "@sbfn/chat/PostAgentStream/toProxyEvent.ts";
 import { z } from "zod";
 import { isDataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
@@ -116,18 +114,11 @@ export const PostAgentStream = POST({
       throw new AvaHTTPError("This conversation is too long", BAD_REQUEST);
     }
     const options = body.options ?? {};
-    const context = buildDataAgentProxyContext({
-      clientMessages: body.context.messages,
-      datasets: await loadDataAgentDatasets({
-        supabaseClient,
-        workspaceId: pathParams.workspaceId,
-      }),
-      today: new Date().toISOString().slice(0, 10),
+    const context = await loadAgentStreamContext({
+      supabaseClient,
+      workspaceId: pathParams.workspaceId,
       promptId,
-      pluginTools: await loadInstalledPluginAiTools({
-        supabaseClient,
-        workspaceId: pathParams.workspaceId,
-      }),
+      clientMessages: body.context.messages,
     });
     const stream = models.streamSimple(_resolveModel(body.model.id), context, {
       apiKey: openRouterApiKey,

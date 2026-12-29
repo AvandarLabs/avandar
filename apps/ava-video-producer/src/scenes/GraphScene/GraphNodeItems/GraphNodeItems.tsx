@@ -1,4 +1,5 @@
 import { GRAPH_ITEM_GAP, GRAPH_ITEM_PITCH } from "../../layout/GraphLayout";
+import { StageTheme } from "../../StageTheme/StageTheme";
 import css from "./GraphNodeItems.module.css";
 import type { Props } from "./GraphNodeItems.types";
 import type { CSSProperties, ReactNode } from "react";
@@ -12,20 +13,36 @@ const ITEM_LIST_STYLE: CSSProperties = {
   listStyle: "none",
 };
 
+function _getItemListStyle(role: Props["role"]): CSSProperties {
+  if (!role) {
+    return ITEM_LIST_STYLE;
+  }
+  return {
+    ...ITEM_LIST_STYLE,
+    ...StageTheme.getStageTextStyle({
+      role,
+      fields: [],
+      sizePx: GRAPH_ITEM_FONT_SIZE,
+    }),
+  };
+}
+
 /** A node's list items, cascading in two list staggers apart under its
  *  label. */
 export function GraphNodeItems({
   node,
   frame,
   at,
+  staggerFrames,
   motion,
   color,
+  role,
 }: Readonly<Props>): ReactNode {
   if (!node.items?.length) {
     return null;
   }
   return (
-    <ul style={ITEM_LIST_STYLE}>
+    <ul style={_getItemListStyle(role)}>
       {node.items.map((item, index) => {
         return (
           // prettier-ignore
@@ -43,7 +60,7 @@ export function GraphNodeItems({
               color,
               ...motion.enter(
                 frame,
-                at + index * motion.stagger.list * 2,
+                at + index * staggerFrames * 2,
                 { y: ITEM_RISE },
               ),
             }}

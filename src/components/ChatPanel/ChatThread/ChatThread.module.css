@@ -13,7 +13,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--mantine-spacing-md);
-  scrollbar-color: var(--mantine-color-neutral-2) transparent;
+  scrollbar-color: var(--mantine-color-neutral-palette-2) transparent;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
 }

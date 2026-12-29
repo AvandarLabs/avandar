@@ -1,110 +1,68 @@
-import { propEq } from "@avandar/utils";
-import { Motion } from "../../../motion";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getJournalGeometryFromFrame } from "./getJournalGeometryFromFrame";
-import {
-  RECEIPT_CUE,
-  RECEIPT_STAGGER_FRAMES,
-  REGISTER_CUE,
-} from "./journalTiming";
+import { getNotchedPath } from "./getNotchedPath";
+import { PocketLip } from "./PocketLip";
 import { ReceiptText } from "./ReceiptText";
-import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { useJournalLineWidth } from "./useJournalLineWidth";
+import { useReceiptPose } from "./useReceiptPose";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
-/** Inputs for getReceiptTravel. */
-type GetReceiptTravelArguments = {
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-};
 
 type Props = {
   receipt: Input["receipts"][number];
   index: number;
   input: Input;
   frame: number;
+  departAt: number;
   accent: string;
+  id: string;
 };
 
-/** A receipt's size and the pocket it leaves from, by fold direction. */
-function _getReceiptSize(foldDirection: Input["foldDirection"]): {
-  width: number;
-  height: number;
-  pocketX: number;
-} {
-  const horizontal = foldDirection === "horizontal";
-  return {
-    width: horizontal ? 150 : 260,
-    height: horizontal ? 104 : 62,
-    pocketX: horizontal ? 800 : 690,
-  };
-}
-
 /**
- * When a receipt leaves its pocket and how far it has travelled, 0 to 1. Each
- * receipt registers on its entry's cue, as that fold starts to close.
- */
-function _getReceiptTravel({
-  frame,
-  index,
-  motion,
-}: Readonly<GetReceiptTravelArguments>): { leaveAt: number; progress: number } {
-  const leaveAt =
-    RECEIPT_CUE + index * motion.scaleStagger(RECEIPT_STAGGER_FRAMES);
-  return {
-    leaveAt,
-    progress: Motion.ramp({
-      frame,
-      at: leaveAt,
-      dur: REGISTER_CUE - RECEIPT_CUE,
-      easing: motion.travel.easing,
-    }),
-  };
-}
-
-/**
- * A receipt emerges from a separate pocket and registers at its referenced
- * entry.
+ * A receipt comes out of the pocket's mouth as a compact ticket, docks in the
+ * notch of the one note it names, and opens there to its full size.
  */
 export function ReceiptHalf({
-  receipt,
-  index,
-  input,
-  frame,
   accent,
+  id,
+  ...drawing
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const entryIndex = input.entries.findIndex(propEq("id", receipt.entryId));
-  const { receiptX, receiptY } = getJournalGeometryFromFrame({
-    index: entryIndex,
-    frame,
-    direction: input.foldDirection,
-    motion,
-  });
-  const { leaveAt, progress } = _getReceiptTravel({ frame, index, motion });
-  const { width, height, pocketX } = _getReceiptSize(input.foldDirection);
-  if (frame < leaveAt) {
+  const strokeWidth = useJournalLineWidth();
+  const { box, place, wordsOpacity } = useReceiptPose(drawing);
+  const { receipt, index, input, frame, departAt } = drawing;
+  if (frame < departAt) {
     return undefined;
   }
+  const { x, y, width, height } = box;
+  const direction = input.foldDirection;
   return (
-    <g
-      data-receipt={receipt.entryId}
-      data-target-x={receiptX}
-      data-target-y={receiptY}
-      transform={`translate(${Motion.mix({ t: progress, from: pocketX, to: receiptX })} ${Motion.mix({ t: progress, from: 280 + index * 12, to: receiptY })})`}
+    <PocketLip
+      id={`${id}-receipt-${index}`}
+      foldDirection={direction}
+      right={x + width}
     >
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M0 0 h${width} v${height} h-${width} l4 -6 l-4 -6 z`,
-        }}
-        profile={tokens.sketch.shape}
-        fill={tokens.color.elevated}
-        stroke={accent}
-      />
-      <ReceiptText {...{ receipt, input, accent, width }} />
-    </g>
+      <g
+        data-receipt={receipt.entryId}
+        data-target-x={place.x}
+        data-target-y={place.y}
+        transform={`translate(${x} ${y})`}
+      >
+        <SteadyShape
+          shape={{
+            kind: "path",
+            d: getNotchedPath({ width, height, direction }),
+          }}
+          profile={tokens.sketch.shape}
+          fill={tokens.color.elevated}
+          stroke={accent}
+          strokeWidth={strokeWidth}
+        />
+        <ReceiptText
+          {...{ receipt, input, accent, index, place }}
+          opacity={wordsOpacity}
+        />
+      </g>
+    </PocketLip>
   );
 }

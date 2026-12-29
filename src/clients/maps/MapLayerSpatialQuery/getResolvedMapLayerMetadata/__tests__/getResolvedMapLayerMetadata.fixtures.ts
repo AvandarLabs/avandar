@@ -49,15 +49,19 @@ export function createColumn(options: {
   });
 }
 
-/** An area layer joined to a boundary dataset, with an optional measure. */
-export function createBoundaryLayer(options: {
+type BoundaryLayerFixtureOptions = {
   sourceDataset: Dataset.T;
   sourceKey: QueryColumn.T;
   boundaryDataset: Dataset.T;
   geometryColumn: DatasetColumn.T;
   keyColumn: DatasetColumn.T;
   measureColumn?: QueryColumn.T;
-}): MapLayer.T {
+};
+
+/** An area layer joined to a boundary dataset, with an optional measure. */
+export function createBoundaryLayer(
+  options: BoundaryLayerFixtureOptions,
+): MapLayer.T {
   const layer = MapLayer.createArea("Cases by district");
   const aggregation: MapLayer.AreaAggregation = options.measureColumn
     ? {
@@ -132,14 +136,7 @@ export function createGridBinLayer(options: {
   };
 }
 
-/**
- * A fully resolvable boundary-join fixture: a source dataset with a key and
- * measure column, joined to a boundary dataset with a geometry and key
- * column.
- */
-export function createResolvedFixture(
-  measureDataType: DatasetColumn.T["dataType"] = "double",
-): {
+type ResolvedFixture = {
   layer: MapLayer.T;
   sourceDataset: Dataset.T;
   boundaryDataset: Dataset.T;
@@ -147,7 +144,16 @@ export function createResolvedFixture(
   keyColumn: DatasetColumn.T;
   sourceKeyColumn: DatasetColumn.T;
   measureDatasetColumn: DatasetColumn.T;
-} {
+};
+
+/**
+ * A fully resolvable boundary-join fixture: a source dataset with a key and
+ * measure column, joined to a boundary dataset with a geometry and key
+ * column.
+ */
+export function createResolvedFixture(
+  measureDataType: DatasetColumn.T["dataType"] = "double",
+): ResolvedFixture {
   const sourceDataset = createDataset("Cases");
   const sourceKeyColumn = createColumn({
     dataset: sourceDataset,

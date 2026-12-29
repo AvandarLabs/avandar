@@ -21,12 +21,8 @@ type Props = {
  * are its description. Switching to Convert is inert, and says why, when
  * nothing in the dataset can be converted.
  */
-export function ModeChip({
-  mode,
-  nameId,
-  copy,
-  onToggle,
-}: Readonly<Props>): ReactNode {
+export function ModeChip(props: Readonly<Props>): ReactNode {
+  const { mode, nameId, copy, onToggle } = props;
   const { t } = useLingui();
   const hintId = useId();
   const isConverting = mode === "convert";

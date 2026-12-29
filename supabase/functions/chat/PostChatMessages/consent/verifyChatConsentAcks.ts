@@ -10,6 +10,10 @@ type ConsentAck = {
     | { kind: "values"; sourceColumn?: string };
 };
 
+function _rejectUnapprovedTransfer(detail: string): never {
+  throw new AvaHTTPError(`UNAPPROVED_DATA_TRANSFER: ${detail}`, BAD_REQUEST);
+}
+
 /** Verifies consent proofs before a chat request can reach the LLM. */
 export async function verifyChatConsentAcks(options: {
   consentAcks: ConsentAck[] | undefined;
@@ -45,8 +49,4 @@ export async function verifyChatConsentAcks(options: {
       );
     }
   }
-}
-
-function _rejectUnapprovedTransfer(detail: string): never {
-  throw new AvaHTTPError(`UNAPPROVED_DATA_TRANSFER: ${detail}`, BAD_REQUEST);
 }

@@ -140,18 +140,49 @@ export type BaseDescribableValueArrayRenderOptions<
   maxItemsCount?: number;
 };
 
+/** Element type of any nested array members inside element type `T`. */
+export type NestedArrayItem<T> =
+  Extract<T, readonly unknown[]> extends ReadonlyArray<infer Item>
+    ? Item
+    : never;
+
+/** Variant-specific render options selected from the array element type `T`. */
+export type ArrayVariantRenderOptions<T, RootData extends GenericRootData> = [
+  T,
+] extends [DescribableObject]
+  ? ObjectArrayRenderOptions<T, RootData>
+  : [T] extends [ReadonlyArray<infer NestedItem>]
+    ? NestedArrayRenderOptions<NestedItem, RootData>
+    : [T] extends [PrimitiveValue]
+      ? PrimitiveValueRenderOptions<T, RootData>
+      : PrimitiveValueRenderOptions<unknown, RootData>;
+
+/**
+ * Union of the non-primitive array render option branches (object array,
+ * nested array, or general mixed-array primitive options).
+ */
+export type NonPrimitiveArrayVariantOptions<
+  T,
+  RootData extends GenericRootData,
+> =
+  | ObjectArrayRenderOptions<T & DescribableObject, RootData>
+  | NestedArrayRenderOptions<NestedArrayItem<T>, RootData>
+  | PrimitiveValueRenderOptions<unknown, RootData>;
+
+/**
+ * Union of every concrete variant branch `ArrayVariantRenderOptions` can
+ * select for element type `T`, preserving variant fields and callback inputs.
+ */
+export type DescribableArrayVariantOptions<
+  T,
+  RootData extends GenericRootData,
+> =
+  | NonPrimitiveArrayVariantOptions<T, RootData>
+  | PrimitiveValueRenderOptions<T & PrimitiveValue, RootData>;
+
 /** Options for how to render an array of values. */
 export type DescribableValueArrayRenderOptions<
   T,
   RootData extends GenericRootData,
-> = [T] extends [DescribableObject]
-  ? BaseDescribableValueArrayRenderOptions<T, RootData> &
-      ObjectArrayRenderOptions<T, RootData>
-  : [T] extends [readonly unknown[]]
-    ? BaseDescribableValueArrayRenderOptions<T, RootData> &
-        NestedArrayRenderOptions<T, RootData>
-    : [T] extends [PrimitiveValue]
-      ? BaseDescribableValueArrayRenderOptions<T, RootData> &
-          PrimitiveValueRenderOptions<T, RootData>
-      : BaseDescribableValueArrayRenderOptions<T, RootData> &
-          PrimitiveValueRenderOptions<unknown, RootData>;
+> = BaseDescribableValueArrayRenderOptions<T, RootData> &
+  ArrayVariantRenderOptions<T, RootData>;

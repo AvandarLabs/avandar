@@ -165,6 +165,14 @@ function _isCameraCurveToken({
     /^camera\.presets\.[^.]+\.easing$/.test(path)
   );
 }
+type _ListReferenceOptionsOptions = {
+  kind: TokenKind;
+  excludePath?: string;
+  rows: readonly TokenRow[];
+  theme: ResolvedVideoTheme;
+  isCameraCurve?: boolean;
+};
+
 /**
  * Tokens a reference of one kind may point at: atomic and Mantine values,
  * semantic tokens of the same kind, and for colours Mantine's primary colour
@@ -172,13 +180,7 @@ function _isCameraCurveToken({
  * curve (`isCameraCurve`), only curves `isCameraSafeEasing` accepts.
  */
 function _listReferenceOptions(
-  options: Readonly<{
-    kind: TokenKind;
-    excludePath?: string;
-    rows: readonly TokenRow[];
-    theme: ResolvedVideoTheme;
-    isCameraCurve?: boolean;
-  }>,
+  options: Readonly<_ListReferenceOptionsOptions>,
 ): readonly ReferenceOption[] {
   const { kind, excludePath, rows, theme, isCameraCurve = false } = options;
   const isColor = kind === "color" || kind === "fill";

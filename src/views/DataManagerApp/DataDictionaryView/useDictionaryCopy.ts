@@ -16,27 +16,40 @@ type DictionaryCopy = {
   describeSaveError: (error: unknown) => string;
 };
 
-/** Translated copy for the Dictionary view's kinds, issues, and errors. */
-export function useDictionaryCopy(): DictionaryCopy {
+function useDictionaryKindCopy(): Pick<
+  DictionaryCopy,
+  "kindLabels" | "kindShortLabels"
+> {
   const { t } = useLingui();
-  return useMemo((): DictionaryCopy => {
-    const kindLabels: Record<DataDictionaryEntry.Kind, string> = {
-      categorical: t`Categorical: named groups, such as sex or outcome`,
-      ordered: t`Ordered: levels with an order, such as low to high`,
-      number: t`Number: a measurement or a count`,
-      date: t`Date`,
-      text: t`Text`,
-      identifier: t`Identifier: unique to each row, such as a case number`,
+  return useMemo(() => {
+    return {
+      kindLabels: {
+        categorical: t`Categorical: named groups, such as sex or outcome`,
+        ordered: t`Ordered: levels with an order, such as low to high`,
+        number: t`Number: a measurement or a count`,
+        date: t`Date`,
+        text: t`Text`,
+        identifier: t`Identifier: unique to each row, such as a case number`,
+      },
+      kindShortLabels: {
+        categorical: t`Categorical`,
+        ordered: t`Ordered`,
+        number: t`Number`,
+        date: t`Date`,
+        text: t`Text`,
+        identifier: t`Identifier`,
+      },
     };
-    const kindShortLabels: Record<DataDictionaryEntry.Kind, string> = {
-      categorical: t`Categorical`,
-      ordered: t`Ordered`,
-      number: t`Number`,
-      date: t`Date`,
-      text: t`Text`,
-      identifier: t`Identifier`,
-    };
-    const issueCopy: Record<DataDictionary.DraftIssue["type"], string> = {
+  }, [t]);
+}
+
+function useDictionaryIssueCopy(): Record<
+  DataDictionary.DraftIssue["type"],
+  string
+> {
+  const { t } = useLingui();
+  return useMemo(() => {
+    return {
       entry_name_required: t`Give this entry a name.`,
       entry_name_not_unique: t`Another entry already has this name.`,
       entry_range_invalid: t`The lowest valid value is above the highest.`,
@@ -46,6 +59,16 @@ export function useDictionaryCopy(): DictionaryCopy {
       code_not_unique: t`This source value is already in the list. Source values are matched ignoring capitalization.`,
       label_not_unique: t`Another value in this list already uses this target value or spelling.`,
     };
+  }, [t]);
+}
+
+/** Translated copy for the Dictionary view's kinds, issues, and errors. */
+export function useDictionaryCopy(): DictionaryCopy {
+  const { t } = useLingui();
+  const { kindLabels, kindShortLabels } = useDictionaryKindCopy();
+  const issueCopy = useDictionaryIssueCopy();
+
+  return useMemo((): DictionaryCopy => {
     return {
       kindLabels,
       kindShortLabels,
@@ -65,5 +88,5 @@ export function useDictionaryCopy(): DictionaryCopy {
           : t`The dictionary was not saved. Please try again.`;
       },
     };
-  }, [t]);
+  }, [issueCopy, kindLabels, kindShortLabels, t]);
 }

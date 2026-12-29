@@ -12,7 +12,6 @@ import type { StructuredQuery } from "$/models/queries/StructuredQuery/Structure
 import type { ExplorerMode } from "./ExplorerTimeline";
 import type { RefObject } from "react";
 
-type Options = { frame: number; mode: ExplorerMode; height: number };
 const _noop = () => {};
 /** Sampled product query state and the refs used for native target marking. */
 type ExplorerFrame = {
@@ -38,10 +37,17 @@ export function useExplorerFrame({
   frame,
   mode,
   height,
-}: Readonly<Options>): ExplorerFrame {
+  nativeInput,
+}: Readonly<{
+  frame: number;
+  mode: ExplorerMode;
+  height: number;
+  nativeInput?: boolean;
+}>): ExplorerFrame {
   const stage = ExplorerTimeline.getStageFromFrame({
     frame,
     mode,
+    nativeInput,
   });
   const rootRef = useExplorerVideoTargets({ frame, mode, time: stage.time });
   const filters = useExplorerFilters({ stage });
@@ -61,7 +67,6 @@ export function useExplorerFrame({
       onResizeKeyDown: _noop,
     };
   }, [stage.drawerProgress, drawerHeight]);
-  const query = getExplorerQuery({ filters });
   return {
     stage,
     rootRef,
@@ -70,6 +75,6 @@ export function useExplorerFrame({
     rows,
     drawerHeight,
     context,
-    query,
+    query: getExplorerQuery({ filters }),
   };
 }

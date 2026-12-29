@@ -27,7 +27,16 @@ export const NO_REGION_MESSAGE =
  * drag back into, and these are the same four numbers the merge gate uses for
  * `OCHA_MAP`, so this spec extracts exactly what the gate asserts on.
  */
-export const OCHA_MAP_BBOX = { x0: 305, y0: 450, x1: 570, y1: 615 } as const;
+export const OCHA_MAP_BBOX = {
+  /** X0 used by the E2E test assertions. */
+  x0: 305,
+  /** Y0 used by the E2E test assertions. */
+  y0: 450,
+  /** X1 used by the E2E test assertions. */
+  x1: 570,
+  /** Y1 used by the E2E test assertions. */
+  y1: 615,
+} as const;
 
 /**
  * Copy from `PdfRegionCard`'s shape options, and what the "Read as" control
@@ -129,18 +138,10 @@ export async function drawRegionOnPdfPreview(options: {
     throw new Error("The PDF region overlay has no layout box to drag on.");
   }
 
-  const scale = overlayBox.width / OCHA_SUDAN_CHOLERA_PAGE_SIZE_PT.width;
-  const toScreen = (xPt: number, yPt: number): { x: number; y: number } => {
-    return {
-      x: overlayBox.x + xPt * scale,
-      y: overlayBox.y + (OCHA_SUDAN_CHOLERA_PAGE_SIZE_PT.height - yPt) * scale,
-    };
-  };
-
   // The drag starts at the region's top-left on screen, which is its highest
   // y in PDF points.
-  const from = toScreen(bbox.x0, bbox.y1);
-  const to = toScreen(bbox.x1, bbox.y0);
+  const from = _pdfPointToScreen({ xPt: bbox.x0, yPt: bbox.y1, overlayBox });
+  const to = _pdfPointToScreen({ xPt: bbox.x1, yPt: bbox.y0, overlayBox });
 
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -149,6 +150,23 @@ export async function drawRegionOnPdfPreview(options: {
   });
   await page.mouse.move(to.x, to.y, { steps: 8 });
   await page.mouse.up();
+}
+
+/** Maps a point in PDF points to screen pixels on the rendered page overlay. */
+function _pdfPointToScreen({
+  xPt,
+  yPt,
+  overlayBox,
+}: {
+  xPt: number;
+  yPt: number;
+  overlayBox: { x: number; y: number; width: number };
+}): { x: number; y: number } {
+  const scale = overlayBox.width / OCHA_SUDAN_CHOLERA_PAGE_SIZE_PT.width;
+  return {
+    x: overlayBox.x + xPt * scale,
+    y: overlayBox.y + (OCHA_SUDAN_CHOLERA_PAGE_SIZE_PT.height - yPt) * scale,
+  };
 }
 
 /**

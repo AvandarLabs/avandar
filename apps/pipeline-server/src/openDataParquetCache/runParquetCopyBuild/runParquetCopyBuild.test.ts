@@ -45,10 +45,13 @@ function _createStore(overrides: Partial<ParquetCopyStore> = {}) {
 
 const PROBE_HTTP = { get: vi.fn(), getBytes: vi.fn() };
 
-function _run(
-  store: ParquetCopyStore,
+function _run({
+  store,
   buildCopy = vi.fn().mockResolvedValue(COPY),
-) {
+}: {
+  store: ParquetCopyStore;
+  buildCopy?: ReturnType<typeof vi.fn>;
+}) {
   return {
     buildCopy,
     outcome: runParquetCopyBuild({
@@ -71,7 +74,7 @@ describe("runParquetCopyBuild", () => {
     const store = _createStore({
       readListing: vi.fn().mockResolvedValue({ ...LISTING, freshnessProbe }),
     });
-    const { buildCopy, outcome } = _run(store);
+    const { buildCopy, outcome } = _run({ store });
     await outcome;
 
     expect(buildCopy).toHaveBeenCalledWith(
@@ -89,7 +92,7 @@ describe("runParquetCopyBuild", () => {
         previousFolderPath: `catalog-cache/${LISTING_ID}/old-build`,
       }),
     });
-    const { buildCopy, outcome } = _run(store);
+    const { buildCopy, outcome } = _run({ store });
 
     await expect(outcome).resolves.toEqual({
       status: "written",
@@ -133,7 +136,7 @@ describe("runParquetCopyBuild", () => {
       readListing: vi.fn().mockResolvedValue({ ...LISTING, columnNames: [] }),
     });
 
-    await expect(_run(store).outcome).resolves.toMatchObject({
+    await expect(_run({ store }).outcome).resolves.toMatchObject({
       areColumnsVerified: true,
     });
     expect(store.writeVerifiedColumns).toHaveBeenCalled();
@@ -146,7 +149,7 @@ describe("runParquetCopyBuild", () => {
         .mockResolvedValue({ ...LISTING, columnNames: ["country", "cases"] }),
     });
 
-    await expect(_run(store).outcome).resolves.toEqual({
+    await expect(_run({ store }).outcome).resolves.toEqual({
       status: "written",
       copy: COPY,
       areColumnsVerified: false,
@@ -161,7 +164,7 @@ describe("runParquetCopyBuild", () => {
         .fn()
         .mockResolvedValue({ ...LISTING, currentBuildId: "another-build" }),
     });
-    const { buildCopy, outcome } = _run(store);
+    const { buildCopy, outcome } = _run({ store });
 
     await expect(outcome).resolves.toEqual({ status: "superseded" });
     expect(buildCopy).not.toHaveBeenCalled();
@@ -172,7 +175,7 @@ describe("runParquetCopyBuild", () => {
       readListing: vi.fn().mockResolvedValue(undefined),
     });
 
-    await expect(_run(store).outcome).resolves.toEqual({
+    await expect(_run({ store }).outcome).resolves.toEqual({
       status: "superseded",
     });
   });
@@ -184,7 +187,7 @@ describe("runParquetCopyBuild", () => {
         .mockResolvedValue({ isApplied: false, previousFolderPath: undefined }),
     });
 
-    await expect(_run(store).outcome).resolves.toEqual({
+    await expect(_run({ store }).outcome).resolves.toEqual({
       status: "discarded",
     });
     expect(store.removeFolder).toHaveBeenCalledExactlyOnceWith(COPY.folderPath);
@@ -193,10 +196,12 @@ describe("runParquetCopyBuild", () => {
 
   it("records a failure, and marks the listing invalid when the dataset is at fault", async () => {
     const store = _createStore();
-    const { outcome } = _run(
+    const { outcome } = _run({
       store,
-      vi.fn().mockRejectedValue(new ParquetCopyError("source-empty")),
-    );
+      buildCopy: vi
+        .fn()
+        .mockRejectedValue(new ParquetCopyError("source-empty")),
+    });
 
     await expect(outcome).resolves.toEqual({
       status: "failed",
@@ -215,10 +220,12 @@ describe("runParquetCopyBuild", () => {
 
   it("leaves the listing alone when a newer build already replaced the failed one", async () => {
     const store = _createStore({ failCopy: vi.fn().mockResolvedValue(false) });
-    const { outcome } = _run(
+    const { outcome } = _run({
       store,
-      vi.fn().mockRejectedValue(new ParquetCopyError("source-empty")),
-    );
+      buildCopy: vi
+        .fn()
+        .mockRejectedValue(new ParquetCopyError("source-empty")),
+    });
 
     await expect(outcome).resolves.toMatchObject({ isRecorded: false });
     expect(store.markInvalid).not.toHaveBeenCalled();
@@ -230,7 +237,7 @@ describe("runParquetCopyBuild", () => {
         .fn()
         .mockResolvedValue({ ...LISTING, pipelineName: undefined }),
     });
-    const { buildCopy, outcome } = _run(store);
+    const { buildCopy, outcome } = _run({ store });
 
     await expect(outcome).resolves.toMatchObject({
       status: "failed",

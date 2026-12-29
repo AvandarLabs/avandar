@@ -87,6 +87,8 @@ function _readAdoptArguments(argv: readonly string[]): {
   const flags = new Set<string>();
   const paths: string[] = [];
   let mode = "auto";
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Argument parser where `--mode` can consume the next value */
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     const flag = argument.split("=")[0];

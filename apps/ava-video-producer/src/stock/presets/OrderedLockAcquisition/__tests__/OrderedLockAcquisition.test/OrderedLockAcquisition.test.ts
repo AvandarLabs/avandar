@@ -8,6 +8,12 @@ import { registerStockDefaultTextAssertions } from "../../../../../../tests/help
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import {
+  createGraphicTextPatch,
+  drawStock,
+  getSourceWithThemePatch,
+} from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { DEFAULT_INPUT, FIXTURES } from "../../OrderedLockAcquisition.fixtures";
 import { assertKeysPhysicallyReturnTheirKey as _assertKeysPhysicallyReturnTheirKey } from "./assertKeysPhysicallyReturnTheirKey";
 
@@ -157,5 +163,57 @@ test("canonical sorting moves actual authored resource labels before any grant",
       input: { ...DEFAULT_INPUT, showOriginalOrder: false },
     }),
     /data-original-order=/,
+  );
+});
+
+test("curated ordered-lock-acquisition checks the after heading before its cue", () => {
+  const patch = createGraphicTextPatch({ data: { letterSpacing: 1.05 } });
+  const input = {
+    ...DEFAULT_INPUT,
+    copy: { ...DEFAULT_INPUT.copy, before: "Begin", after: "W".repeat(32) },
+  };
+  const request = {
+    preset: "ordered-lock-acquisition",
+    input,
+    schemaVersion: 1,
+  } as const;
+  const theme = { themeId: "inter-studio", documents: [], patches: [patch] };
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.issues.some((issue) => {
+      return (
+        issue.field === "input.copy.after" && issue.reason === "line-overflow"
+      );
+    }),
+  );
+  const source = getSourceWithThemePatch("inter-studio", patch);
+  assert.throws(
+    drawStock.bind(null, request, source, 130),
+    /copy\.after: line-overflow/u,
+  );
+});
+
+test("curated ordered-lock-acquisition reports both authored headings if both overflow", () => {
+  const patch = createGraphicTextPatch({ data: { letterSpacing: 1.05 } });
+  const copy = {
+    ...DEFAULT_INPUT.copy,
+    before: "W".repeat(32),
+    after: "W".repeat(32),
+  };
+  const request = {
+    preset: "ordered-lock-acquisition",
+    input: { ...DEFAULT_INPUT, copy },
+    schemaVersion: 1,
+  } as const;
+  const theme = { themeId: "inter-studio", documents: [], patches: [patch] };
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.deepEqual(
+    report.issues
+      .map((issue) => {
+        return issue.field;
+      })
+      .sort(),
+    ["input.copy.after", "input.copy.before"],
   );
 });

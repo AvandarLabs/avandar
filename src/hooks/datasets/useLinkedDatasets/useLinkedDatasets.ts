@@ -33,10 +33,13 @@ export type LinkedDatasets = {
 
 const NO_LINKED_DATASETS: readonly LinkedDataset[] = [];
 
-function _getConvertingDictionaryIds(
-  datasetId: Dataset.Id,
-  bindings: readonly DictionaryBinding.T[],
-): Set<string> {
+function _getConvertingDictionaryIds({
+  datasetId,
+  bindings,
+}: Readonly<{
+  datasetId: Dataset.Id;
+  bindings: readonly DictionaryBinding.T[];
+}>): Set<string> {
   return new Set(
     bindings.flatMap((binding) => {
       return binding.datasetId === datasetId &&
@@ -48,16 +51,22 @@ function _getConvertingDictionaryIds(
   );
 }
 
-function _toLinkedDatasets(
-  datasets: readonly Dataset.T[],
-  bindings: readonly DictionaryBinding.T[],
-): LinkedDataset[] {
+function _toLinkedDatasets({
+  datasets,
+  bindings,
+}: Readonly<{
+  datasets: readonly Dataset.T[];
+  bindings: readonly DictionaryBinding.T[];
+}>): LinkedDataset[] {
   return datasets
     .map((dataset) => {
       return {
         id: dataset.id,
         name: dataset.name,
-        dictionaryIds: _getConvertingDictionaryIds(dataset.id, bindings),
+        dictionaryIds: _getConvertingDictionaryIds({
+          datasetId: dataset.id,
+          bindings,
+        }),
       };
     })
     .sort((datasetA, datasetB) => {
@@ -101,7 +110,10 @@ export function useLinkedDatasets(
   const [bindings, isLoadingBindings, bindingsQuery] = bindingsResult;
   const linkedDatasets = useMemo(() => {
     return hasLinked
-      ? _toLinkedDatasets(datasets ?? [], bindings ?? [])
+      ? _toLinkedDatasets({
+          datasets: datasets ?? [],
+          bindings: bindings ?? [],
+        })
       : NO_LINKED_DATASETS;
   }, [hasLinked, datasets, bindings]);
   // The dictionary bindings feed each linked dataset's `dictionaryIds`, so

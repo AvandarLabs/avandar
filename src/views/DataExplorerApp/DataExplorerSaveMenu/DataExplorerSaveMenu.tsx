@@ -24,20 +24,14 @@ type Props = {
  * Owns save-over/delete for an open dataset alongside save-as and save-to-
  * dashboard, because all four are reachable only from this menu.
  */
-export function DataExplorerSaveMenu({
-  savableSql,
-  queryResultData,
-  queryResultColumns,
-  dateColumns,
-  workspaceSlug,
-}: Readonly<Props>): ReactNode {
+export function DataExplorerSaveMenu(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { shouldHoldOpen, shouldForceCreateMode } = useNuxExplorerSaveMenu();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isSaveDisabled =
-    queryResultData.length === 0 || savableSql === undefined;
+    props.queryResultData.length === 0 || props.savableSql === undefined;
   const runAQueryFirstHint =
-    savableSql === undefined ? (
+    props.savableSql === undefined ? (
       <Tooltip label={t`Run a query first.`}>
         <IconInfoCircle size={16} />
       </Tooltip>
@@ -64,11 +58,8 @@ export function DataExplorerSaveMenu({
       <Menu.Dropdown>
         <DataExplorerOpenDatasetMenuItems />
         <DataExplorerSaveAsMenuItems
-          savableSql={savableSql ?? ""}
-          queryResultData={queryResultData}
-          queryResultColumns={queryResultColumns}
-          dateColumns={dateColumns}
-          workspaceSlug={workspaceSlug}
+          {...props}
+          savableSql={props.savableSql ?? ""}
           isSaveDisabled={isSaveDisabled}
           runAQueryFirstHint={runAQueryFirstHint}
           shouldForceCreateMode={shouldForceCreateMode}

@@ -139,10 +139,13 @@ function _render(flow: CrosswalkFlow = makeFlow()): CrosswalkFlow {
   return flow;
 }
 
-function _withStatus(
-  layoutId: string,
-  status: CrosswalkDraft.Layout["status"],
-): CrosswalkDraft.T {
+function _withStatus({
+  layoutId,
+  status,
+}: Readonly<{
+  layoutId: string;
+  status: CrosswalkDraft.Layout["status"];
+}>): CrosswalkDraft.T {
   const draft = makeDraft();
   return {
     ...draft,
@@ -209,10 +212,10 @@ describe("MapLayoutsStep", () => {
     expect(
       screen.getByText(`pane for ${ONSET_COLUMN.name}`),
     ).toBeInTheDocument();
-    const rerenderWith = (next: CrosswalkDraft.T): void => {
+    const rerenderWith = (nextDraft: CrosswalkDraft.T): void => {
       rerender(
         <MapLayoutsStep
-          flow={makeFlow(next)}
+          flow={makeFlow(nextDraft)}
           catalog={makeCatalog()}
           crosswalk={undefined}
         />,
@@ -273,7 +276,7 @@ describe("MapLayoutsStep", () => {
 
   it("offers Map this dataset, and nothing else, for a skipped layout", () => {
     const flow = _render(
-      makeFlow(_withStatus(BRONX_LAYOUT_ID, "skipped"), {
+      makeFlow(_withStatus({ layoutId: BRONX_LAYOUT_ID, status: "skipped" }), {
         layoutId: BRONX_LAYOUT_ID,
       }),
     );
@@ -351,7 +354,7 @@ describe("MapLayoutsStep", () => {
 
   it("offers no Suggest matches for a skipped layout", () => {
     _render(
-      makeFlow(_withStatus(BRONX_LAYOUT_ID, "skipped"), {
+      makeFlow(_withStatus({ layoutId: BRONX_LAYOUT_ID, status: "skipped" }), {
         layoutId: BRONX_LAYOUT_ID,
       }),
     );

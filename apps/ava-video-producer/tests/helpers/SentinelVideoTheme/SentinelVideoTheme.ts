@@ -1,12 +1,8 @@
+import { valNotEq } from "@avandar/utils";
 import { getValueAtPath } from "../../../src/videoTheme/getValueAtPath";
+import { SentinelFontMarkup } from "./SentinelFontMarkup";
 import { SentinelThemeData } from "./SentinelThemeData";
 
-type MatchesOptions = {
-  markup: string;
-  pattern: RegExp;
-  classic: ReadonlySet<string>;
-  label: (value: string, match: string) => string;
-};
 function _hexStrings(value: unknown): string[] {
   if (typeof value === "string") {
     return /^#[0-9a-fA-F]{3,8}$/.test(value) ? [value] : [];
@@ -61,9 +57,7 @@ const CLASSIC_OPACITIES: ReadonlySet<string> = new Set(
   Object.values(
     SentinelThemeData.record([...SentinelThemeData.ATOMIC, "opacity"]),
   )
-    .filter((value) => {
-      return value !== 1;
-    })
+    .filter(valNotEq(1))
     .map(String),
 );
 /** Type scale steps in pixels. */
@@ -107,7 +101,12 @@ function _matches({
   pattern,
   classic,
   label,
-}: Readonly<MatchesOptions>): string[] {
+}: Readonly<{
+  markup: string;
+  pattern: RegExp;
+  classic: ReadonlySet<string>;
+  label: (value: string, match: string) => string;
+}>): string[] {
   return [...markup.matchAll(pattern)].flatMap((match) => {
     const value = match[match.length - 1]!;
     return classic.has(value) ? [label(value, match[0])] : [];
@@ -203,13 +202,6 @@ function _findClassicTypeValues(markup: string): string[] {
     }),
   ];
 }
-/**
- * The classic values a markup string still holds, one line each: colours, SVG
- * and CSS stroke widths, radii, dash steps, opacity steps, font weights,
- * tracking, and type sizes on SVG text. Text whose first child is a `<tspan>`
- * is `FitText` or a measured layout, whose size is content checked against
- * glyph widths, so its size is not flagged.
- */
 function _findClassicValuesInMarkup({
   markup,
   checks = {},
@@ -241,12 +233,6 @@ function _findClassicValuesInMarkup({
 function _isOpacityFinding(finding: string): boolean {
   return /opacity/.test(finding);
 }
-/**
- * The classic values an item draws over its sample frames. An animated
- * opacity can pass through an opacity step on one frame by chance, so an
- * opacity finding counts only when the next frame holds it too: a constant
- * holds, a fade moves on.
- */
 function _findClassicValuesAcrossFrames(
   options: Readonly<{
     frames: readonly number[];
@@ -292,6 +278,14 @@ export const SentinelVideoTheme = {
    * holds, a fade moves on.
    */
   findClassicValuesAcrossFrames: _findClassicValuesAcrossFrames,
+  /** Classic font family markers still present in rendered markup. */
+  findClassicFontFamiliesInMarkup:
+    SentinelFontMarkup.findClassicFontFamiliesInMarkup,
+  /** Positioned `<tspan>` `(x, y)` coordinates extracted from SVG markup. */
+  getSvgTspanPositionsFromMarkup:
+    SentinelFontMarkup.getSvgTspanPositionsFromMarkup,
+  /** Builds a valid sparse curated-font sentinel patch for per-role checks. */
+  makeCuratedFontSentinelPatch: SentinelThemeData.makeCuratedFontSentinelPatch,
   /** The patch every sentinel test renders under. */
   SENTINEL_THEME: SentinelThemeData.SENTINEL_THEME,
 };

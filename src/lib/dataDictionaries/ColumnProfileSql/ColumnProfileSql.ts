@@ -153,10 +153,13 @@ function _toOptionalNumber(value: unknown): number | undefined {
 }
 
 /** The share of a text column's sampled values that read as dates. */
-function _getDateShare(
-  summaryRow: ColumnSummaryRow,
-  index: number,
-): number | undefined {
+function _getDateShare({
+  summaryRow,
+  index,
+}: {
+  summaryRow: ColumnSummaryRow;
+  index: number;
+}): number | undefined {
   const dates = _toOptionalNumber(summaryRow[`dates_${index}`]);
   const sampledCount = _toNumber(summaryRow[`sampled_${index}`]);
   return dates === undefined || sampledCount === 0
@@ -179,14 +182,16 @@ function getListedColumnIndexes(
   return new Set(indexes);
 }
 
+type MakeColumnProfilesFromRowsOptions = {
+  dataset: Readonly<{ id: Dataset.Id; name: string }>;
+  columns: readonly ProfiledColumn[];
+  summaryRow: ColumnSummaryRow;
+  valueRows: readonly ColumnValueRow[];
+  listedColumnIndexes: ReadonlySet<number>;
+};
+
 function makeColumnProfilesFromRows(
-  options: Readonly<{
-    dataset: Readonly<{ id: Dataset.Id; name: string }>;
-    columns: readonly ProfiledColumn[];
-    summaryRow: ColumnSummaryRow;
-    valueRows: readonly ColumnValueRow[];
-    listedColumnIndexes: ReadonlySet<number>;
-  }>,
+  options: Readonly<MakeColumnProfilesFromRowsOptions>,
 ): ColumnProfile.T[] {
   const { dataset, summaryRow } = options;
   const rowsByIndex = makeBucketMap(options.valueRows, {
@@ -217,7 +222,7 @@ function makeColumnProfilesFromRows(
         ? values.length
         : _toNumber(summaryRow[`distinct_${index}`]),
       values,
-      dateShare: _getDateShare(summaryRow, index),
+      dateShare: _getDateShare({ summaryRow, index }),
       numberRange:
         min === undefined || max === undefined ? undefined : { min, max },
     };

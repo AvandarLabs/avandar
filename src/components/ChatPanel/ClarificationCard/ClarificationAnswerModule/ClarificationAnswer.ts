@@ -14,12 +14,12 @@ export type ClarificationAnswerHandler = (
 ) => boolean | void | Promise<boolean | void>;
 
 function _needsCrossBoundary(
-  parameters: Readonly<{
+  options: Readonly<{
     answer: Readonly<ClarificationSubmitAnswer>;
     responseShape: Readonly<ChatClarifyResponseShape>;
   }>,
 ): boolean {
-  const { answer, responseShape } = parameters;
+  const { answer, responseShape } = options;
   return match(answer)
     .with({ kind: "custom" }, () => {
       return true;
@@ -39,6 +39,8 @@ export const ClarificationAnswer = {
   noneOfAbove: "__none_of_above__" as const,
   /** Sentinel for submitting an answer outside the offered options. */
   somethingElse: "__something_else__" as const,
+  /** Formats for thread. */
   formatForThread: clarificationAnswerToLine,
+  /** Needs cross boundary exposed by `ClarificationAnswer`. */
   needsCrossBoundary: _needsCrossBoundary,
 };

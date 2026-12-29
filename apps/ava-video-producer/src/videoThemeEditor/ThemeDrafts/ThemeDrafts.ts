@@ -51,7 +51,12 @@ export type ExportTheme = Readonly<{
   patch?: VideoThemePatch;
 }>;
 /** A draft with no edits. */
-export const EMPTY_THEME_DRAFT: ThemeDraft = { patch: {}, overrides: {} };
+export const EMPTY_THEME_DRAFT: ThemeDraft = {
+  /** Theme value for patch. */
+  patch: {},
+  /** Theme value for overrides. */
+  overrides: {},
+};
 type DraftTarget = Readonly<{
   library: VideoThemeLibrary;
   themeId: string;

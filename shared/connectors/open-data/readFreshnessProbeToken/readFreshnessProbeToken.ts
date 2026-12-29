@@ -20,7 +20,13 @@ function _fail(problem: FreshnessProbeProblem): never {
  * Whether a probe URL may be fetched: `https`, and under the drive's base
  * URL, so a bad listing row never sends the request to another host.
  */
-function _isAllowedProbeUrl(url: string, apiBaseUrl: string): boolean {
+function _isAllowedProbeUrl({
+  url,
+  apiBaseUrl,
+}: {
+  url: string;
+  apiBaseUrl: string;
+}): boolean {
   return url.startsWith("https://") && url.startsWith(`${apiBaseUrl}/`);
 }
 
@@ -41,10 +47,13 @@ function _parseJson(bytes: Uint8Array<ArrayBuffer>): unknown {
   }
 }
 
-function _readPath(
-  body: unknown,
-  path: ReadonlyArray<string | number>,
-): unknown {
+function _readPath({
+  body,
+  path,
+}: {
+  body: unknown;
+  path: ReadonlyArray<string | number>;
+}): unknown {
   return path.reduce<unknown>((current, key) => {
     if (typeof current !== "object" || current === null) {
       return undefined;
@@ -53,14 +62,17 @@ function _readPath(
   }, body);
 }
 
-function _readJsonPathsToken(
-  bytes: Uint8Array<ArrayBuffer>,
-  paths: ReadonlyArray<ReadonlyArray<string | number>>,
-): string {
+function _readJsonPathsToken({
+  bytes,
+  paths,
+}: {
+  bytes: Uint8Array<ArrayBuffer>;
+  paths: ReadonlyArray<ReadonlyArray<string | number>>;
+}): string {
   const body = _parseJson(bytes);
   return paths
     .map((path) => {
-      const value = _readPath(body, path);
+      const value = _readPath({ body, path });
       if (value === undefined || value === null) {
         return _fail("path-missing");
       }
@@ -95,7 +107,7 @@ export async function readFreshnessProbeToken(
   }>,
 ): Promise<string> {
   const { probe } = params;
-  if (!_isAllowedProbeUrl(probe.url, params.apiBaseUrl)) {
+  if (!_isAllowedProbeUrl({ url: probe.url, apiBaseUrl: params.apiBaseUrl })) {
     return _fail("url-not-allowed");
   }
   const bytes = await params.http.getBytes(probe.url);
@@ -104,7 +116,7 @@ export async function readFreshnessProbeToken(
   }
   return await match(probe.token)
     .with({ kind: "json-paths" }, async (rule) => {
-      return _readJsonPathsToken(bytes, rule.paths);
+      return _readJsonPathsToken({ bytes, paths: rule.paths });
     })
     .with({ kind: "body-sha256" }, async () => {
       return await _sha256Hex(bytes);

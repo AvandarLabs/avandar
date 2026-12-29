@@ -19,13 +19,6 @@ type QueueItemLayoutArgs = Readonly<{
   motion: VideoMotion;
 }>;
 
-type ScheduleOptions = {
-  input: QueueItemLayoutArgs["input"];
-  index: QueueItemLayoutArgs["index"];
-  frame: QueueItemLayoutArgs["frame"];
-  motion: QueueItemLayoutArgs["motion"];
-};
-
 type ScheduleResult = {
   schedule: ReturnType<typeof getQueueItemScheduleFromInput>;
   enter: number;
@@ -65,7 +58,12 @@ function _getQueueItemLayoutFromInputAndFrameScheduleState({
   index,
   frame,
   motion,
-}: Readonly<ScheduleOptions>): ScheduleResult {
+}: Readonly<{
+  input: QueueItemLayoutArgs["input"];
+  index: QueueItemLayoutArgs["index"];
+  frame: QueueItemLayoutArgs["frame"];
+  motion: QueueItemLayoutArgs["motion"];
+}>): ScheduleResult {
   const schedule = getQueueItemScheduleFromInput({ input, index });
   const enter = motion.ramp(frame, schedule.start, schedule.enterDuration);
   const exit = motion.ramp(

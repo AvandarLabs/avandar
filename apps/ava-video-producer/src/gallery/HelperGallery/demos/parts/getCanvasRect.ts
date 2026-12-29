@@ -1,14 +1,13 @@
 import { DEMO_CANVAS } from "./DemoCanvas/DemoCanvas";
 import type { MotionRect } from "../../../../motion-components/getOverlayTimings";
 
-type GetCanvasRectOptions = {
+/** A rect on the mini canvas from fractions of it, as windowTilt boxes are. */
+export function getCanvasRect(fractions: {
   x: number;
   y: number;
   width: number;
   height?: number;
-};
-/** A rect on the mini canvas from fractions of it, as windowTilt boxes are. */
-export function getCanvasRect(fractions: GetCanvasRectOptions): MotionRect {
+}): MotionRect {
   return {
     x: fractions.x * DEMO_CANVAS.width,
     y: fractions.y * DEMO_CANVAS.height,

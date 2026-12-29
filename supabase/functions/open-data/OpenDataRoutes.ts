@@ -49,15 +49,56 @@ const LOST_BUILD_AFTER = "30 minutes";
  * listing's source, so its requests in the next few minutes reuse it. Written
  * with the admin client, since only the service role may record a check.
  */
-async function _recordFreshnessCheck(
-  catalogListingId: string,
-  sourceVersion: string,
-): Promise<void> {
+async function _recordFreshnessCheck({
+  catalogListingId,
+  sourceVersion,
+}: {
+  catalogListingId: string;
+  sourceVersion: string;
+}): Promise<void> {
   const { error } = await SupabaseAdmin.rpc(
     "rpc_data_catalog_listings__record_freshness_check",
     {
       p_catalog_listing_id: catalogListingId,
       p_source_version: sourceVersion,
+    },
+  );
+  if (error) {
+    throw error;
+  }
+}
+
+async function _claimParquetCacheBuild(
+  catalogListingId: string,
+): Promise<string | undefined> {
+  const { data, error } = await SupabaseAdmin.rpc(
+    "rpc_data_catalog_listings__request_parquet_cache",
+    {
+      p_catalog_listing_id: catalogListingId,
+      p_lost_build_after: LOST_BUILD_AFTER,
+    },
+  );
+  if (error) {
+    throw error;
+  }
+  return data ?? undefined;
+}
+
+async function _failParquetCacheBuild({
+  catalogListingId,
+  buildId,
+  failureCode,
+}: {
+  catalogListingId: string;
+  buildId: string;
+  failureCode: string;
+}): Promise<void> {
+  const { error } = await SupabaseAdmin.rpc(
+    "rpc_data_catalog_listings__fail_parquet_cache",
+    {
+      p_catalog_listing_id: catalogListingId,
+      p_build_id: buildId,
+      p_failure_code: failureCode,
     },
   );
   if (error) {
@@ -72,10 +113,14 @@ async function _recordFreshnessCheck(
  * build started with a complete sample copies the sample instead of the
  * source.
  */
-function _createParquetCacheDependencies(
-  entry: Readonly<DataCatalogListing.T>,
-  completeSampleCsv: string | undefined,
-): ParquetCacheDependencies {
+function _createParquetCacheDependencies({
+  entry,
+  completeSampleCsv,
+}: {
+  entry: Readonly<DataCatalogListing.T>;
+  completeSampleCsv: string | undefined;
+}): ParquetCacheDependencies {
+  const catalogListingId = entry.id;
   const target = readPipelineServerTarget((name) => {
     return Deno.env.get(name);
   });
@@ -87,18 +132,8 @@ function _createParquetCacheDependencies(
     readFreshnessToken: () => {
       return readOpenDataFreshnessToken({ entry, http });
     },
-    claimBuild: async () => {
-      const { data, error } = await SupabaseAdmin.rpc(
-        "rpc_data_catalog_listings__request_parquet_cache",
-        {
-          p_catalog_listing_id: entry.id,
-          p_lost_build_after: LOST_BUILD_AFTER,
-        },
-      );
-      if (error) {
-        throw error;
-      }
-      return data ?? undefined;
+    claimBuild: () => {
+      return _claimParquetCacheBuild(catalogListingId);
     },
     startBuild: async (buildId) => {
       if (target === undefined) {
@@ -106,26 +141,16 @@ function _createParquetCacheDependencies(
       }
       await startParquetCopyBuild({
         target,
-        catalogListingId: entry.id,
+        catalogListingId,
         buildId,
         completeSampleCsv,
       });
     },
-    recordStartFailure: async (buildId, failureCode) => {
-      const { error } = await SupabaseAdmin.rpc(
-        "rpc_data_catalog_listings__fail_parquet_cache",
-        {
-          p_catalog_listing_id: entry.id,
-          p_build_id: buildId,
-          p_failure_code: failureCode,
-        },
-      );
-      if (error) {
-        throw error;
-      }
+    recordStartFailure: (buildId, failureCode) => {
+      return _failParquetCacheBuild({ catalogListingId, buildId, failureCode });
     },
     recordFreshnessCheck: (sourceVersion) => {
-      return _recordFreshnessCheck(entry.id, sourceVersion);
+      return _recordFreshnessCheck({ catalogListingId, sourceVersion });
     },
     now: () => {
       return new Date();
@@ -139,10 +164,13 @@ function _createParquetCacheDependencies(
  *
  * @returns The listing, or a 404 response when there is none to see.
  */
-async function _readCatalogListing(
-  supabaseClient: SupabaseClient,
-  catalogListingId: string,
-): Promise<DataCatalogListing.T | Response> {
+async function _readCatalogListing({
+  supabaseClient,
+  catalogListingId,
+}: {
+  supabaseClient: SupabaseClient;
+  catalogListingId: string;
+}): Promise<DataCatalogListing.T | Response> {
   const { data, error } = await supabaseClient
     .from("data_catalog_listings")
     .select("*")
@@ -187,10 +215,10 @@ export const OpenDataRoutes = defineRoutes<OpenDataAPI>("open-data", {
       path: "/data-catalog-listings/:catalogListingId/column-type-sample",
       schema: { catalogListingId: string().uuid() },
     }).action(async ({ pathParams, supabaseClient }): Promise<Response> => {
-      const entry = await _readCatalogListing(
+      const entry = await _readCatalogListing({
         supabaseClient,
-        pathParams.catalogListingId,
-      );
+        catalogListingId: pathParams.catalogListingId,
+      });
       if (entry instanceof Response) {
         return entry;
       }
@@ -218,10 +246,10 @@ export const OpenDataRoutes = defineRoutes<OpenDataAPI>("open-data", {
         async ({ pathParams, body, supabaseClient }): Promise<Response> => {
           // Read as the caller first, so only a listing they can see is
           // written.
-          const entry = await _readCatalogListing(
+          const entry = await _readCatalogListing({
             supabaseClient,
-            pathParams.catalogListingId,
-          );
+            catalogListingId: pathParams.catalogListingId,
+          });
           if (entry instanceof Response) {
             return entry;
           }
@@ -248,10 +276,10 @@ export const OpenDataRoutes = defineRoutes<OpenDataAPI>("open-data", {
         async ({ pathParams, body, supabaseClient }): Promise<Response> => {
           // Read as the caller first, so only a listing they can see is
           // built.
-          const entry = await _readCatalogListing(
+          const entry = await _readCatalogListing({
             supabaseClient,
-            pathParams.catalogListingId,
-          );
+            catalogListingId: pathParams.catalogListingId,
+          });
           if (entry instanceof Response) {
             return entry;
           }
@@ -261,7 +289,7 @@ export const OpenDataRoutes = defineRoutes<OpenDataAPI>("open-data", {
           });
           const answer = await requestParquetCache({
             listing: entry,
-            deps: _createParquetCacheDependencies(entry, completeSampleCsv),
+            deps: _createParquetCacheDependencies({ entry, completeSampleCsv }),
             hasCompleteSample: completeSampleCsv !== undefined,
           });
           return new Response(JSON.stringify(answer), {
@@ -281,10 +309,10 @@ export const OpenDataRoutes = defineRoutes<OpenDataAPI>("open-data", {
         async ({ pathParams, body, supabaseClient }): Promise<Response> => {
           // Read as the caller first, so only a listing they can see is
           // marked.
-          const entry = await _readCatalogListing(
+          const entry = await _readCatalogListing({
             supabaseClient,
-            pathParams.catalogListingId,
-          );
+            catalogListingId: pathParams.catalogListingId,
+          });
           if (entry instanceof Response) {
             return entry;
           }

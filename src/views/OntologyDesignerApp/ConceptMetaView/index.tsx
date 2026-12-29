@@ -1,15 +1,12 @@
 import { formatDate, where } from "@avandar/utils";
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { Stack, Text } from "@mantine/core";
+import { Plural, useLingui } from "@lingui/react/macro";
 import { IndividualClient } from "@/clients/ontology/IndividualClient";
 import { AppView } from "@/components/layouts/AppView/AppView";
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
 import { AppViewHeader } from "@/components/layouts/AppView/AppViewHeader/AppViewHeader";
-import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
 import { CaseTypeActions } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeActions";
-import { CaseTypeAttributesList } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList";
+import { CaseTypeMetaSections } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeMetaSections";
 import { CaseTypeRail } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail";
-import { CaseTypeStatusesSection } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusesSection";
 import { useHydratedConcept } from "@/views/OntologyDesignerApp/ConceptMetaView/useHydratedConcept";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ReactNode } from "react";
@@ -61,23 +58,11 @@ export function ConceptMetaView({ concept }: Readonly<Props>): ReactNode {
           <CaseTypeRail concept={concept} datasets={fullConcept.datasets} />
         }
       >
-        <Stack gap="xl">
-          {concept.description ? (
-            <AppViewSection title={<Trans>Description</Trans>}>
-              <Text maw="72ch">{concept.description}</Text>
-            </AppViewSection>
-          ) : null}
-          <AppViewSection
-            title={<Trans>Attributes</Trans>}
-            meta={attributeCount}
-          >
-            <CaseTypeAttributesList
-              attributes={fullConcept.attributes}
-              datasets={fullConcept.datasets}
-            />
-          </AppViewSection>
-          <CaseTypeStatusesSection concept={concept} />
-        </Stack>
+        <CaseTypeMetaSections
+          concept={concept}
+          fullConcept={fullConcept}
+          attributeCount={attributeCount}
+        />
       </AppViewBody>
     </AppView>
   );

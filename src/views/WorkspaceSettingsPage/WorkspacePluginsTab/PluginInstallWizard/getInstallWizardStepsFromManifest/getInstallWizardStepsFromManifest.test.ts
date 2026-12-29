@@ -12,7 +12,7 @@ function _makeManifest(
     contributes: {
       content: options.hasContent ? [{ id: "provinces", kind: "dataset" }] : [],
     },
-  } as unknown as PluginManifest;
+  } as PluginManifest;
 }
 
 describe("getInstallWizardStepsFromManifest", () => {

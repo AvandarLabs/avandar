@@ -4,11 +4,9 @@ const TEXT_ENCODER = new TextEncoder();
 
 /** Lowercase hex encoding of a byte array (two chars per byte). */
 export function toHex(bytes: Uint8Array): string {
-  let out = "";
-  for (const b of bytes) {
-    out += b.toString(16).padStart(2, "0");
-  }
-  return out;
+  return Array.from(bytes, (byte) => {
+    return byte.toString(16).padStart(2, "0");
+  }).join("");
 }
 
 /**

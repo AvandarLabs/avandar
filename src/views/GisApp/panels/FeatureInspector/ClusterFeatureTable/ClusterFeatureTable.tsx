@@ -1,10 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button, Group, Loader, Text } from "@mantine/core";
-import { IconZoomIn } from "@tabler/icons-react";
+import { Group, Loader, Text } from "@mantine/core";
 import { useState } from "react";
 import { MapInstanceHelpers } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
-import css from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTable.module.css";
 import { ClusterFeatureTableBody } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableBody";
+import { ClusterFeatureTableToolbar } from "@/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableToolbar";
 import {
   CLUSTER_LEAVES_PAGE_SIZE,
   useClusterLeavesPage,
@@ -24,6 +23,51 @@ type Props = {
   hiddenColumnNames?: readonly string[];
 };
 
+function useClusterZoomAction(
+  options: Readonly<{
+    mapRef: RefObject<MapLibreMap | undefined>;
+    cluster: ClusterSelection;
+  }>,
+): { hasZoomError: boolean; onZoomToCluster: () => void } {
+  const [hasZoomError, setHasZoomError] = useState(false);
+  const onZoomToCluster = (): void => {
+    const map = options.mapRef.current;
+    if (!map) {
+      return;
+    }
+    setHasZoomError(false);
+    MapInstanceHelpers.zoomToCluster(map, options.cluster).catch(() => {
+      setHasZoomError(true);
+    });
+  };
+  return { hasZoomError, onZoomToCluster };
+}
+
+function useClusterTablePagination(
+  options: Readonly<{
+    mapRef: RefObject<MapLibreMap | undefined>;
+    cluster: ClusterSelection;
+  }>,
+): {
+  page: number;
+  setPage: (page: number) => void;
+  totalPages: number;
+  pageState: ReturnType<typeof useClusterLeavesPage>;
+} {
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(options.cluster.pointCount / CLUSTER_LEAVES_PAGE_SIZE),
+  );
+  const pageState = useClusterLeavesPage({
+    mapRef: options.mapRef,
+    sourceId: options.cluster.sourceId,
+    clusterId: options.cluster.clusterId,
+    page,
+  });
+  return { page, setPage, totalPages, pageState };
+}
+
 /**
  * One page of a cluster's member features, fetched with
  * `getClusterLeaves` and paginated with native `limit`/`offset` support so a
@@ -35,52 +79,21 @@ export function ClusterFeatureTable({
   mapRef,
   onRowClick,
   hiddenColumnNames,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const [page, setPage] = useState(1);
-  const [zoomError, setZoomError] = useState(false);
-  const pageState = useClusterLeavesPage({
+  const zoom = useClusterZoomAction({ mapRef, cluster });
+  const { page, setPage, totalPages, pageState } = useClusterTablePagination({
     mapRef,
-    sourceId: cluster.sourceId,
-    clusterId: cluster.clusterId,
-    page,
+    cluster,
   });
-  const totalPages = Math.max(
-    1,
-    Math.ceil(cluster.pointCount / CLUSTER_LEAVES_PAGE_SIZE),
-  );
-
-  const onZoomToCluster = (): void => {
-    const map = mapRef.current;
-    if (!map) {
-      return;
-    }
-    setZoomError(false);
-    MapInstanceHelpers.zoomToCluster(map, cluster).catch(() => {
-      setZoomError(true);
-    });
-  };
 
   return (
     <div>
-      <Group className={css.clusterFeatureTableToolbar} justify="space-between">
-        <Text size="sm" c="dimmed">
-          {t`${cluster.pointCount} features`}
-        </Text>
-        <Button
-          variant="subtle"
-          size="xs"
-          leftSection={<IconZoomIn size={14} />}
-          onClick={onZoomToCluster}
-        >
-          {t`Zoom to cluster`}
-        </Button>
-      </Group>
-      {zoomError ? (
-        <Text c="red" size="xs" px="sm" pb="xs">
-          {t`Could not zoom to this cluster.`}
-        </Text>
-      ) : null}
+      <ClusterFeatureTableToolbar
+        pointCount={cluster.pointCount}
+        hasZoomError={zoom.hasZoomError}
+        onZoomToCluster={zoom.onZoomToCluster}
+      />
       {pageState.status === "loading" ? (
         <Group justify="center" p="md">
           <Loader role="status" aria-label={t`Loading features`} size="sm" />

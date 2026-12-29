@@ -32,4 +32,9 @@ function _texts({ input }: Readonly<{ input: Input }>): string[] {
   ];
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const ScheduleBufferTestState = { render: _render, texts: _texts };
+export const ScheduleBufferTestState = {
+  /** Render used by the schedule buffer test assertions. */
+  render: _render,
+  /** Texts used by the schedule buffer test assertions. */
+  texts: _texts,
+};

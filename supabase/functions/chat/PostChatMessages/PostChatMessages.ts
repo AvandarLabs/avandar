@@ -2,8 +2,8 @@ import { AvaModelSchema } from "@models/zod/index.ts";
 import { POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
 import { emitChatTurnAnalytics } from "@sbfn/chat/PostChatMessages/analytics/emitChatTurnAnalytics/emitChatTurnAnalytics.ts";
 import { verifyChatConsentAcks } from "@sbfn/chat/PostChatMessages/consent/verifyChatConsentAcks.ts";
+import { loadChatTurnInputs } from "@sbfn/chat/PostChatMessages/loadChatTurnInputs/loadChatTurnInputs.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
-import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import { z } from "zod";
 import { getAppURL } from "$/env/getAppURL.ts";
 import { ChatModelOption } from "$/models/chat/ChatModelOption/ChatModelOption.ts";
@@ -15,6 +15,58 @@ if (!openRouterApiKey) {
 
 const openRouterReferer = getAppURL();
 
+type RunTurnOptions = Parameters<typeof runChatTurn>[0] & {
+  supabaseAdminClient: Parameters<
+    typeof emitChatTurnAnalytics
+  >[0]["supabaseAdminClient"];
+  workspaceId: string;
+  userId: string;
+};
+
+async function _runTurnWithAnalytics(
+  options: RunTurnOptions,
+): Promise<Awaited<ReturnType<typeof runChatTurn>>["result"]> {
+  const { supabaseAdminClient, workspaceId, userId } = options;
+  const turnStartedAt = performance.now();
+  let turn: Awaited<ReturnType<typeof runChatTurn>>;
+  try {
+    turn = await runChatTurn(options);
+  } catch (error) {
+    await emitChatTurnAnalytics({
+      supabaseAdminClient,
+      workspaceId,
+      userId,
+      pageApp: options.context.app,
+      outcome: {
+        kind: "failed",
+        modelId: options.model,
+        latencyMs: performance.now() - turnStartedAt,
+        error,
+      },
+    });
+    throw error;
+  }
+
+  await emitChatTurnAnalytics({
+    supabaseAdminClient,
+    workspaceId,
+    userId,
+    pageApp: options.context.app,
+    outcome: {
+      kind: "completed",
+      modelId: options.model,
+      latencyMs: performance.now() - turnStartedAt,
+      attemptCount: turn.attemptCount,
+      promptChars: turn.lastUserPrompt.length,
+      schemaDatasetCount: options.schema.datasets.length,
+      assistantText: turn.result.assistantText,
+      parsed: turn.parsed,
+    },
+  });
+  return turn.result;
+}
+
+/** Post chat messages available to post chat messages callers. */
 export const PostChatMessages = POST({
   path: "/:workspaceId/messages",
   schema: {
@@ -77,11 +129,18 @@ export const PostChatMessages = POST({
         priorDashboardBlockKind: z.string().max(40).optional(),
       })
       .optional(),
+    supportsDashboardMaps: z.boolean().optional(),
   })
   .action(
     async ({ pathParams, body, supabaseClient, supabaseAdminClient, user }) => {
       const { workspaceId } = pathParams;
-      const { messages, context, consentAcks, retryContext } = body;
+      const {
+        messages,
+        context,
+        consentAcks,
+        retryContext,
+        supportsDashboardMaps,
+      } = body;
       const model = ChatModelOption.Catalog.defaultId;
 
       await verifyChatConsentAcks({
@@ -91,56 +150,25 @@ export const PostChatMessages = POST({
         userId: user.id,
       });
 
-      const schema = await fetchWorkspaceSchema({
+      const { schema, dashboardMaps } = await loadChatTurnInputs({
         supabaseClient,
         workspaceId,
+        app: context.app,
+        supportsDashboardMaps,
       });
 
-      const turnStartedAt = performance.now();
-      let turn: Awaited<ReturnType<typeof runChatTurn>>;
-      try {
-        turn = await runChatTurn({
-          messages,
-          context,
-          model,
-          retryContext,
-          schema,
-          apiKey: openRouterApiKey,
-          referer: openRouterReferer,
-        });
-      } catch (error) {
-        await emitChatTurnAnalytics({
-          supabaseAdminClient,
-          workspaceId,
-          userId: user.id,
-          pageApp: context.app,
-          outcome: {
-            kind: "failed",
-            modelId: model,
-            latencyMs: performance.now() - turnStartedAt,
-            error,
-          },
-        });
-        throw error;
-      }
-
-      await emitChatTurnAnalytics({
+      return _runTurnWithAnalytics({
         supabaseAdminClient,
         workspaceId,
         userId: user.id,
-        pageApp: context.app,
-        outcome: {
-          kind: "completed",
-          modelId: model,
-          latencyMs: performance.now() - turnStartedAt,
-          attemptCount: turn.attemptCount,
-          promptChars: turn.lastUserPrompt.length,
-          schemaDatasetCount: schema.datasets.length,
-          assistantText: turn.result.assistantText,
-          parsed: turn.parsed,
-        },
+        messages,
+        context,
+        model,
+        retryContext,
+        schema,
+        dashboardMaps,
+        apiKey: openRouterApiKey,
+        referer: openRouterReferer,
       });
-
-      return turn.result;
     },
   );

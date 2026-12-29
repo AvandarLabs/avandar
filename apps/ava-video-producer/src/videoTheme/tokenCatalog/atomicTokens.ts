@@ -6,18 +6,21 @@ import { TokenDefinitions } from "./TokenDefinitions";
  * them, for example `$atomic.strokeWidth.sm`.
  */
 export const ATOMIC_TOKENS = {
+  /** Theme value for swatch. */
   swatch: TokenDefinitions.scale({
     kind: "color",
     label: "Swatch",
     description:
       "A named colour. Semantic colours point at swatches, and a colour picked in the editor becomes a new swatch.",
   }),
+  /** Theme value for font family. */
   fontFamily: TokenDefinitions.scale({
     kind: "fontFamily",
     label: "Font face",
     description:
       "A registered font face. Graphic text accepts only faces with measured glyph widths.",
   }),
+  /** Theme value for font weight. */
   fontWeight: TokenDefinitions.scale({
     kind: "fontWeight",
     min: 100,
@@ -26,6 +29,7 @@ export const ATOMIC_TOKENS = {
     label: "Font weight",
     description: "A font weight step.",
   }),
+  /** Theme value for letter spacing. */
   letterSpacing: TokenDefinitions.scale({
     kind: "letterSpacing",
     unit: "em",
@@ -35,6 +39,7 @@ export const ATOMIC_TOKENS = {
     label: "Letter spacing",
     description: "Tracking as a fraction of the font size.",
   }),
+  /** Theme value for size. */
   size: TokenDefinitions.scale({
     kind: "length",
     unit: "px",
@@ -45,6 +50,7 @@ export const ATOMIC_TOKENS = {
     description:
       "A dimension of a drawn shape such as a dot, node, or glyph, in pixels of the surface that draws it.",
   }),
+  /** Theme value for stroke width. */
   strokeWidth: TokenDefinitions.scale({
     kind: "length",
     unit: "px",
@@ -54,6 +60,7 @@ export const ATOMIC_TOKENS = {
     label: "Stroke width",
     description: "A line thickness step.",
   }),
+  /** Theme value for opacity. */
   opacity: TokenDefinitions.scale({
     kind: "opacity",
     unit: "%",
@@ -63,24 +70,28 @@ export const ATOMIC_TOKENS = {
     label: "Opacity",
     description: "An opacity step, keyed by its percentage.",
   }),
+  /** Theme value for shadow. */
   shadow: TokenDefinitions.scale({
     kind: "shadow",
     label: "Shadow",
     description:
       "Shadow geometry as stacked layers. Its colour comes from the elevation that uses it.",
   }),
+  /** Theme value for glow. */
   glow: TokenDefinitions.scale({
     kind: "glow",
     label: "Glow",
     description:
       "A soft halo: how far it spreads past its shape, how blurred it is, and how opaque.",
   }),
+  /** Theme value for text shadow. */
   textShadow: TokenDefinitions.scale({
     kind: "textShadow",
     label: "Text shadow",
     description:
       "Text shadow geometry. Its colour comes from the text style that uses it.",
   }),
+  /** Theme value for blur. */
   blur: TokenDefinitions.scale({
     kind: "length",
     unit: "px",
@@ -90,6 +101,7 @@ export const ATOMIC_TOKENS = {
     label: "Blur",
     description: "A blur radius step.",
   }),
+  /** Theme value for roughness. */
   roughness: TokenDefinitions.scale({
     kind: "number",
     min: 0,
@@ -99,6 +111,7 @@ export const ATOMIC_TOKENS = {
     description:
       "How far a hand-drawn line wanders from its true path. Zero draws a clean line.",
   }),
+  /** Theme value for bowing. */
   bowing: TokenDefinitions.scale({
     kind: "number",
     min: 0,
@@ -107,6 +120,7 @@ export const ATOMIC_TOKENS = {
     label: "Bowing",
     description: "How much a hand-drawn line bends between its ends.",
   }),
+  /** Theme value for seed. */
   seed: TokenDefinitions.scale({
     kind: "number",
     min: 0,
@@ -116,6 +130,7 @@ export const ATOMIC_TOKENS = {
     description:
       "Fixes the random wobble of hand-drawn lines so every frame draws the same shape.",
   }),
+  /** Theme value for randomness. */
   randomness: TokenDefinitions.scale({
     kind: "length",
     unit: "px",
@@ -126,12 +141,14 @@ export const ATOMIC_TOKENS = {
     description:
       "The largest random offset the points of a hand-drawn line may take.",
   }),
+  /** Theme value for dash. */
   dash: TokenDefinitions.scale({
     kind: "dash",
     label: "Dash pattern",
     description:
       "Alternating dash and gap lengths. An empty pattern draws a solid line.",
   }),
+  /** Theme value for curve tension. */
   curveTension: TokenDefinitions.scale({
     kind: "number",
     min: 0,
@@ -141,6 +158,7 @@ export const ATOMIC_TOKENS = {
     description:
       "Where a curved connector places its control points along the line between its ends.",
   }),
+  /** Theme value for duration. */
   duration: TokenDefinitions.scale({
     kind: "duration",
     unit: "frames",
@@ -150,18 +168,21 @@ export const ATOMIC_TOKENS = {
     label: "Duration",
     description: "An animation length in frames at 30 fps.",
   }),
+  /** Theme value for easing. */
   easing: TokenDefinitions.scale({
     kind: "easing",
     label: "Easing curve",
     description:
       "How an animation accelerates: cubic Bezier control points, or a symmetric power curve.",
   }),
+  /** Theme value for spring. */
   spring: TokenDefinitions.scale({
     kind: "spring",
     label: "Spring",
     description:
       "Physical spring settings for a landing that should feel weighty.",
   }),
+  /** Theme value for stagger. */
   stagger: TokenDefinitions.scale({
     kind: "number",
     unit: "frames",
@@ -171,6 +192,7 @@ export const ATOMIC_TOKENS = {
     label: "Stagger",
     description: "Frames between siblings that start one after another.",
   }),
+  /** Theme value for period. */
   period: TokenDefinitions.scale({
     kind: "duration",
     unit: "frames",
@@ -180,6 +202,7 @@ export const ATOMIC_TOKENS = {
     label: "Period",
     description: "Frames for one cycle of a repeating motion.",
   }),
+  /** Theme value for distance. */
   distance: TokenDefinitions.scale({
     kind: "length",
     unit: "px",
@@ -190,6 +213,7 @@ export const ATOMIC_TOKENS = {
     description:
       "How far an element travels during an entrance, an exit, or a drift.",
   }),
+  /** Theme value for typing rate. */
   typingRate: TokenDefinitions.scale({
     kind: "number",
     unit: "cps",
@@ -199,6 +223,7 @@ export const ATOMIC_TOKENS = {
     label: "Typing rate",
     description: "Characters typed per second.",
   }),
+  /** Theme value for tempo. */
   tempo: TokenDefinitions.scale({
     kind: "number",
     unit: "×",
@@ -209,6 +234,7 @@ export const ATOMIC_TOKENS = {
     description:
       "A tempo step. Tempo divides animation durations inside a beat.",
   }),
+  /** Theme value for camera speed. */
   cameraSpeed: TokenDefinitions.scale({
     kind: "number",
     unit: "×",
@@ -219,6 +245,7 @@ export const ATOMIC_TOKENS = {
     description:
       "How fast a camera preset travels relative to its authored timing.",
   }),
+  /** Theme value for shutter. */
   shutter: TokenDefinitions.scale({
     kind: "number",
     unit: "deg",
@@ -228,6 +255,7 @@ export const ATOMIC_TOKENS = {
     label: "Shutter angle",
     description: "A motion blur shutter angle. 180 degrees matches film.",
   }),
+  /** Theme value for samples. */
   samples: TokenDefinitions.scale({
     kind: "number",
     min: 2,
@@ -236,6 +264,7 @@ export const ATOMIC_TOKENS = {
     label: "Blur samples",
     description: "A count of sub-frames blended for camera motion blur.",
   }),
+  /** Theme value for zoom. */
   zoom: TokenDefinitions.scale({
     kind: "number",
     unit: "×",
@@ -245,6 +274,7 @@ export const ATOMIC_TOKENS = {
     label: "Zoom",
     description: "A camera zoom limit.",
   }),
+  /** Theme value for multiplier. */
   multiplier: TokenDefinitions.scale({
     kind: "number",
     unit: "×",
@@ -255,6 +285,7 @@ export const ATOMIC_TOKENS = {
     description:
       "A factor a global option scales by, such as line weight or corner style. 1 leaves values as authored.",
   }),
+  /** Theme value for press depth. */
   pressDepth: TokenDefinitions.scale({
     kind: "number",
     min: 0,
@@ -264,6 +295,7 @@ export const ATOMIC_TOKENS = {
     description:
       "How far a pressed element shrinks, as a fraction of its size.",
   }),
+  /** Theme value for entrance scale. */
   entranceScale: TokenDefinitions.scale({
     kind: "number",
     min: 0.5,
@@ -273,6 +305,7 @@ export const ATOMIC_TOKENS = {
     description:
       "The size an element scaling in starts from, as a fraction of its full size.",
   }),
+  /** Theme value for velocity blur. */
   velocityBlur: TokenDefinitions.scale({
     kind: "number",
     min: 0,

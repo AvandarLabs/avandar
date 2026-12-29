@@ -15,16 +15,12 @@ type DeskResult = {
 type Desk = Input["learners"][number] & DeskResult;
 
 type Props = {
+  learnerIndex: number;
   desk: Desk;
   transition: number;
   accent: string;
   input: Input;
   activeIndex: number;
-};
-
-type OccupiedAndUnknownOptions = {
-  desk: Readonly<Props>["desk"];
-  transition: Readonly<Props>["transition"];
 };
 
 type OccupiedAndUnknownResult = {
@@ -39,7 +35,10 @@ type OccupiedAndUnknownResult = {
 function _getClassroomDeskOccupiedAndUnknown({
   desk,
   transition,
-}: Readonly<OccupiedAndUnknownOptions>): OccupiedAndUnknownResult {
+}: Readonly<{
+  desk: Readonly<Props>["desk"];
+  transition: Readonly<Props>["transition"];
+}>): OccupiedAndUnknownResult {
   const occupied = Motion.mix({
     t: transition,
     from: Number(desk.previousState === "present"),
@@ -59,6 +58,7 @@ function _getClassroomDeskOccupiedAndUnknown({
  */
 export function ClassroomDesk({
   desk,
+  learnerIndex,
   transition,
   accent,
   input,
@@ -74,6 +74,7 @@ export function ClassroomDesk({
   return (
     <ClassroomDeskContent
       desk={desk}
+      learnerIndex={learnerIndex}
       accent={accent}
       input={input}
       activeIndex={activeIndex}

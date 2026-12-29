@@ -1,7 +1,12 @@
+/** Public type for valid body. */
 export type ValidBody = unknown;
+/** Public type for HTTP method. */
 export type HTTPMethod = "POST" | "GET" | "PUT" | "DELETE" | "PATCH";
+/** Public type for unknown record. */
 export type UnknownRecord = Record<string, unknown>;
+/** Public type for URL path pattern. */
 export type URLPathPattern = `/${string}`;
+/** Public type for valid return type. */
 export type ValidReturnType = Record<string, unknown> | void | Response;
 
 type _URLParamNameExtractor<
@@ -19,6 +24,7 @@ type _URLParamNameExtractor<
 
 type ValidPathParamValue = string | number;
 
+/** Public type for any valid path params record. */
 export type AnyValidPathParamsRecord = Record<string, ValidPathParamValue>;
 
 /**
@@ -32,11 +38,14 @@ export type ValidPathParams<Pattern extends `/${string}`> = {
 
 type ValidRouteAPI<Path extends URLPathPattern> = {
   returnType: ValidReturnType;
+  /** Client payload for a handler returning HTTP 204 with no body. */
+  clientReturnType?: null;
   pathParams?: ValidPathParams<Path>;
   queryParams?: Record<string, unknown>;
   body?: ValidBody;
 };
 
+/** Public type for generic route API record. */
 export type GenericRouteAPIRecord = {
   [Path in URLPathPattern]: {
     [Method in HTTPMethod]?: ValidRouteAPI<Path>;
@@ -60,6 +69,7 @@ export type APITypeDef<
   [FnName in FunctionName]: ValidRoutesAPI;
 };
 
+/** Public type for generic API type def. */
 export type GenericAPITypeDef = APITypeDef<
   string,
   [URLPathPattern, ...URLPathPattern[]],

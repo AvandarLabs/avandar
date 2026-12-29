@@ -56,6 +56,51 @@ export function joinRegionText(region: RegionGeometry): string {
   return _joinLines(groupLines(region.textItems));
 }
 
+function _buildCoverageFlags({
+  text,
+  measurementCount,
+}: {
+  text: string;
+  measurementCount: number;
+}): PdfCellFlag[] {
+  const numeralCount = _countNumerals(text);
+  if (
+    numeralCount === 0 ||
+    measurementCount / numeralCount >= MIN_NUMERAL_COVERAGE
+  ) {
+    return [];
+  }
+  return [
+    {
+      // Region-level: this is true of the passage, not of one cell.
+      rowIndex: -1,
+      columnIndex: -1,
+      reason: "unmatched_value",
+      detail:
+        `We read ${measurementCount} of the ${numeralCount} numbers in ` +
+        "this region. Sentences that name their subject indirectly are hard " +
+        "to read with rules alone.",
+    },
+  ];
+}
+
+function _measurementCells(
+  measurements: ReturnType<typeof extractMeasurements>,
+): string[][] {
+  return [
+    ["subject", "metric", "value", "unit", "source_text"],
+    ...measurements.map((measurement) => {
+      return [
+        measurement.subject ?? "",
+        measurement.metric,
+        String(measurement.value),
+        measurement.unit,
+        measurement.sourceText,
+      ];
+    }),
+  ];
+}
+
 /**
  * Reads measurements out of a region of running prose.
  *
@@ -68,31 +113,16 @@ export function extractProseMeasures(
   options: { regionId: string },
 ): ExtractedTable {
   const text = joinRegionText(region);
-
   const measurements = text.split(SENTENCE_SPLIT).flatMap((sentence) => {
     return extractMeasurements(sentence);
   });
-
   // Coverage is reported whether or not anything was read, because a region
   // full of numerals that produced no rows at all is the strongest signal
   // that rules were the wrong tool for it.
-  const flags: PdfCellFlag[] = [];
-  const numeralCount = _countNumerals(text);
-  if (
-    numeralCount > 0 &&
-    measurements.length / numeralCount < MIN_NUMERAL_COVERAGE
-  ) {
-    flags.push({
-      // Region-level: this is true of the passage, not of one cell.
-      rowIndex: -1,
-      columnIndex: -1,
-      reason: "unmatched_value",
-      detail:
-        `We read ${measurements.length} of the ${numeralCount} numbers in ` +
-        "this region. Sentences that name their subject indirectly are hard " +
-        "to read with rules alone.",
-    });
-  }
+  const flags = _buildCoverageFlags({
+    text,
+    measurementCount: measurements.length,
+  });
 
   if (measurements.length === 0) {
     return {
@@ -105,24 +135,15 @@ export function extractProseMeasures(
     };
   }
 
-  const cells: string[][] = [
-    ["subject", "metric", "value", "unit", "source_text"],
-  ];
-  const rowProvenance: Array<{ page: number; bbox: BBox }> = [];
-
-  for (const measurement of measurements) {
-    cells.push([
-      measurement.subject ?? "",
-      measurement.metric,
-      String(measurement.value),
-      measurement.unit,
-      measurement.sourceText,
-    ]);
-    // Sentence-level provenance would need per-sentence geometry, which the
-    // line join discards. Region-level is honest and still lets the reviewer
-    // find the passage.
-    rowProvenance.push({ page: region.pageIndex, bbox: region.bbox });
-  }
+  const cells = _measurementCells(measurements);
+  // Sentence-level provenance would need per-sentence geometry, which the
+  // line join discards. Region-level is honest and still lets the reviewer
+  // find the passage.
+  const rowProvenance: Array<{ page: number; bbox: BBox }> = measurements.map(
+    () => {
+      return { page: region.pageIndex, bbox: region.bbox };
+    },
+  );
 
   return {
     regionId: options.regionId,

@@ -49,15 +49,14 @@ const authoredInputSchema = z.strictObject({
   }),
   keepFractionsVisible: z.boolean(),
 });
-type ValidatePopulationNormalizedMapZonesOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
-};
 /** Checks the zones constraint and records any violations. */
 function _validatePopulationNormalizedMapZones({
   input,
   context,
-}: Readonly<ValidatePopulationNormalizedMapZonesOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
+}>): void {
   if (new Set(input.zones.map(prop("id"))).size !== input.zones.length) {
     context.addIssue({
       code: "custom",

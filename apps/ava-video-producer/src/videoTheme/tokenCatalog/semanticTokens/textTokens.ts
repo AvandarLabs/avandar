@@ -46,6 +46,7 @@ function _sceneType({
 }
 /** Semantic text styles for graphics and for the stage. */
 export const TEXT_TOKENS = {
+  /** Theme value for graphic. */
   graphic: {
     eyebrow: _graphicType({
       label: "Eyebrow",
@@ -163,6 +164,7 @@ export const TEXT_TOKENS = {
         "A large single symbol, such as the question mark over an open question.",
     }),
   },
+  /** Theme value for stage. */
   stage: {
     heading: _stageType({
       label: "Stage heading",

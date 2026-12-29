@@ -261,6 +261,27 @@ function _formatCollection({
     })
     .exhaustive();
 }
+function _compositeValueText({
+  kind,
+  value,
+}: Readonly<{ kind: TokenKind; value: unknown }>): string {
+  return (
+    _formatEffect({
+      kind,
+      value,
+    }) ??
+    _formatStructure({
+      kind,
+      value,
+    }) ??
+    _formatCollection({
+      kind,
+      value,
+    }) ??
+    String(value)
+  );
+}
+
 /**
  * A short, language-neutral reading of a token value, such as `18 px`,
  * `300 ms`, or `Arial 17 px 400`. Use it wherever a control must show its
@@ -306,25 +327,4 @@ export function formatTokenValue(
       return _compositeValueText({ kind, value });
     })
     .exhaustive();
-}
-
-function _compositeValueText({
-  kind,
-  value,
-}: Readonly<{ kind: TokenKind; value: unknown }>): string {
-  return (
-    _formatEffect({
-      kind,
-      value,
-    }) ??
-    _formatStructure({
-      kind,
-      value,
-    }) ??
-    _formatCollection({
-      kind,
-      value,
-    }) ??
-    String(value)
-  );
 }

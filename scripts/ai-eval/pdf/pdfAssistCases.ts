@@ -40,13 +40,19 @@ const CLEANED = `${homedir()}/cleaned-test-data/Sudan demo data/pdfs`;
  * test-data folder (`~/cleaned-test-data`), as in the chat eval.
  */
 export const PDF_ASSIST_FILES = {
+  /** Online data exposed by `PDF_ASSIST_FILES`. */
   onlineData: "public/test-data/pdf/plos-one-online-research-data-quality.pdf",
+  /** Ncd surveys exposed by `PDF_ASSIST_FILES`. */
   ncdSurveys: "public/test-data/pdf/plos-one-ncd-mobile-phone-surveys.pdf",
+  /** Peru insurance exposed by `PDF_ASSIST_FILES`. */
   peruInsurance:
     "public/test-data/pdf/frontiers-peru-child-health-insurance.pdf",
+  /** Ocha sudan exposed by `PDF_ASSIST_FILES`. */
   ochaSudan:
     "public/test-data/pdf/gate/ocha-sudan-cholera-update-2025-07-03.pdf",
+  /** Sudan surveillance exposed by `PDF_ASSIST_FILES`. */
   sudanSurveillance: `${CLEANED}/Enhancing-Disease-Surveillance-in-Conflict-Settings.pdf`,
+  /** Imc sudan exposed by `PDF_ASSIST_FILES`. */
   imcSudan: `${CLEANED}/IntlMedCorps-Sudan-Cholera-Response-SitRep1.pdf`,
 } as const;
 

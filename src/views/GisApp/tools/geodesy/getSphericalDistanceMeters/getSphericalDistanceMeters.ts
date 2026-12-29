@@ -6,7 +6,7 @@ function _toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
 
-function _haversineMeters(from: Vertex, to: Vertex): number {
+function _haversineMeters({ from, to }: { from: Vertex; to: Vertex }): number {
   const fromLatitude = _toRadians(from[1]);
   const toLatitude = _toRadians(to[1]);
   const deltaLatitude = toLatitude - fromLatitude;
@@ -40,6 +40,6 @@ export function getSphericalDistanceMeters(
     if (!previousVertex) {
       return totalMeters;
     }
-    return totalMeters + _haversineMeters(previousVertex, vertex);
+    return totalMeters + _haversineMeters({ from: previousVertex, to: vertex });
   }, 0);
 }

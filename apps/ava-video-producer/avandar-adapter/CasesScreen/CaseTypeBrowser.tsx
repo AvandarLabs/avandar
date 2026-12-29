@@ -10,6 +10,10 @@ export function CaseTypeBrowser(): ReactNode {
       <ConceptNavbar
         miw={240}
         concepts={
+          /* oxlint-disable-next-line avandar/no-double-assertion --
+             The approved case-type fixture carries only the fields this film
+             shows. Filling the rest of the Concept type would put invented
+             values on screen, so the cast stays. */
           [caseType] as unknown as ComponentProps<
             typeof ConceptNavbar
           >["concepts"]

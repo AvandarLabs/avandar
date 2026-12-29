@@ -3,8 +3,11 @@ import type { DropReason } from "@/views/GisApp/layers/makeFeatureCollectionFrom
 
 /** Result column names the audit query returns, one row of them. */
 export const PointCoordinateAuditColumns = {
+  /** Source row count exposed by `PointCoordinateAuditColumns`. */
   sourceRowCount: "source_row_count",
+  /** Mappable row count exposed by `PointCoordinateAuditColumns`. */
   mappableRowCount: "mappable_row_count",
+  /** Distinct coordinate count exposed by `PointCoordinateAuditColumns`. */
   distinctCoordinateCount: "distinct_coordinate_count",
 } as const;
 
@@ -20,13 +23,6 @@ export const PointCoordinateDropColumns: Record<DropReason, string> = {
   outOfRange: "drop_out_of_range",
   suspectedLatLngSwap: "drop_suspected_lat_lng_swap",
   nullIsland: "drop_null_island",
-};
-
-type CompilePointCoordinateAuditSqlOptions = {
-  /** The layer's filtered source SQL, time and AOI predicates included. */
-  sourceSql: string;
-  latitudeColumnName: string;
-  longitudeColumnName: string;
 };
 
 const RAW_LATITUDE = "__audit_raw_latitude";
@@ -81,7 +77,12 @@ function _buildDropCountSql(reason: DropReason): string {
  * @returns SQL returning exactly one row, whatever the source contains.
  */
 export function compilePointCoordinateAuditSql(
-  options: Readonly<CompilePointCoordinateAuditSqlOptions>,
+  options: Readonly<{
+    /** The layer's filtered source SQL, time and AOI predicates included. */
+    sourceSql: string;
+    latitudeColumnName: string;
+    longitudeColumnName: string;
+  }>,
 ): string {
   const dropCounts = (
     Object.keys(PointCoordinateDropColumns) as DropReason[]

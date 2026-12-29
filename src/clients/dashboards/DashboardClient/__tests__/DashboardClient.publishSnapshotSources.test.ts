@@ -158,10 +158,13 @@ function _makeColumn(name: string): DatasetColumn.T {
   });
 }
 
-async function _publishWholeDataset(
-  sourceType: DatasetSource.SourceType,
-  datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id> = new Set(),
-): Promise<void> {
+async function _publishWholeDataset({
+  sourceType,
+  datasetIdsWithColumnReplacements = new Set(),
+}: {
+  sourceType: DatasetSource.SourceType;
+  datasetIdsWithColumnReplacements?: ReadonlySet<Dataset.Id>;
+}): Promise<void> {
   await uploadPreparedSnapshots({
     bucket: "published",
     dashboard: DASHBOARD,
@@ -206,7 +209,7 @@ describe("publishing a whole-dataset (all_columns) slice", () => {
   it.each(objectEntries(EXPECTED_ORIGIN_BY_SOURCE_TYPE))(
     "publishes a %s dataset's rows from the %s",
     async (sourceType, expectedOrigin) => {
-      await _publishWholeDataset(sourceType);
+      await _publishWholeDataset({ sourceType });
 
       expect(_getUploadedOrigin()).toBe(expectedOrigin);
     },
@@ -215,7 +218,7 @@ describe("publishing a whole-dataset (all_columns) slice", () => {
   it.each(["google_sheets", "postgres_table"] as const)(
     "reads a live %s dataset through the workspace query, never from Storage",
     async (sourceType) => {
-      await _publishWholeDataset(sourceType);
+      await _publishWholeDataset({ sourceType });
 
       expect(runQueryMock).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -235,7 +238,10 @@ describe("publishing a whole-dataset slice of a renamed or retyped dataset", () 
       // The stored Parquet keeps the original headers and types, while every
       // query names the renamed, retyped columns. Copying the file would
       // publish a table those queries cannot read.
-      await _publishWholeDataset(sourceType, new Set([DATASET_ID]));
+      await _publishWholeDataset({
+        sourceType,
+        datasetIdsWithColumnReplacements: new Set([DATASET_ID]),
+      });
 
       expect(_getUploadedOrigin()).toBe("workspace-query");
     },

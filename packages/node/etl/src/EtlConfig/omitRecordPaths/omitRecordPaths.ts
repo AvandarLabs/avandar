@@ -9,7 +9,13 @@ function _isEmptyObject(value: unknown): boolean {
 }
 
 /** Removes one path's last segment, rebuilding only what lies on the path. */
-function _omitSegments(value: unknown, segments: readonly string[]): unknown {
+function _omitSegments({
+  value,
+  segments,
+}: {
+  value: unknown;
+  segments: readonly string[];
+}): unknown {
   const [segment, ...rest] = segments;
   if (segment === undefined) {
     return value;
@@ -21,7 +27,9 @@ function _omitSegments(value: unknown, segments: readonly string[]): unknown {
     const index = Number(segment);
     return index < value.length
       ? value.map((entry: unknown, entryIndex) => {
-          return entryIndex === index ? _omitSegments(entry, rest) : entry;
+          return entryIndex === index
+            ? _omitSegments({ value: entry, segments: rest })
+            : entry;
         })
       : value;
   }
@@ -32,7 +40,7 @@ function _omitSegments(value: unknown, segments: readonly string[]): unknown {
   if (rest.length === 0) {
     return others;
   }
-  const omittedChild = _omitSegments(child, rest);
+  const omittedChild = _omitSegments({ value: child, segments: rest });
   return _isEmptyObject(omittedChild)
     ? others
     : { ...others, [segment]: omittedChild };
@@ -54,6 +62,6 @@ export function omitRecordPaths(
   paths: readonly string[],
 ): unknown {
   return paths.reduce<unknown>((current, path) => {
-    return _omitSegments(current, path.split("."));
+    return _omitSegments({ value: current, segments: path.split(".") });
   }, record);
 }

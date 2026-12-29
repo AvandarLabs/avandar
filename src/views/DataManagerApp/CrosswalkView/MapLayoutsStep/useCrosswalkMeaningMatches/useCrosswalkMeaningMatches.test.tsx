@@ -62,10 +62,13 @@ function _makeWrapper(): (props: { children: ReactNode }) => ReactNode {
   };
 }
 
-function _render(
-  layoutId: CrosswalkLayout.Id = QUEENS_LAYOUT,
-  draft: CrosswalkDraft.T = makeMeaningDraft(),
-) {
+function _render({
+  layoutId = QUEENS_LAYOUT,
+  draft = makeMeaningDraft(),
+}: Readonly<{
+  layoutId?: CrosswalkLayout.Id;
+  draft?: CrosswalkDraft.T;
+}> = {}) {
   const dispatch = vi.fn();
   const rendered = renderHook(
     (props: { layoutId: CrosswalkLayout.Id }) => {
@@ -222,7 +225,9 @@ describe("useCrosswalkMeaningMatches", () => {
   });
 
   it("cannot suggest for the reference layout", () => {
-    expect(_render(REFERENCE_LAYOUT).result.current.canSuggest).toBe(false);
+    expect(
+      _render({ layoutId: REFERENCE_LAYOUT }).result.current.canSuggest,
+    ).toBe(false);
   });
 
   it("cannot suggest for a mapped layout", () => {
@@ -236,7 +241,7 @@ describe("useCrosswalkMeaningMatches", () => {
       }),
     };
 
-    const { result } = _render(QUEENS_LAYOUT, mapped);
+    const { result } = _render({ layoutId: QUEENS_LAYOUT, draft: mapped });
 
     expect(result.current.canSuggest).toBe(false);
     expect(result.current.blockReason).toBe("nothing_to_match");
@@ -253,9 +258,10 @@ describe("useCrosswalkMeaningMatches", () => {
       }),
     };
 
-    expect(_render(QUEENS_LAYOUT, skipped).result.current.canSuggest).toBe(
-      false,
-    );
+    expect(
+      _render({ layoutId: QUEENS_LAYOUT, draft: skipped }).result.current
+        .canSuggest,
+    ).toBe(false);
   });
 
   it("cannot suggest with no model", () => {

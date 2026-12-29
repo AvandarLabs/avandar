@@ -4,10 +4,13 @@ import type { EvalDatabase } from "./EvalDatabase";
 
 const MAX_DISCOVERY_VALUES = 100;
 
-async function _firstColumnValues(
-  database: EvalDatabase,
-  sql: string,
-): Promise<string[] | { error: string }> {
+async function _firstColumnValues({
+  database,
+  sql,
+}: {
+  database: EvalDatabase;
+  sql: string;
+}): Promise<string[] | { error: string }> {
   const outcome = await runEvalSql(database, sql);
   if (outcome.kind === "failed") {
     return { error: outcome.error };
@@ -36,7 +39,10 @@ export async function resolveEvalDiscovery(
     candidateValues: readonly string[];
   }>,
 ): Promise<{ values: string[] } | { error: string }> {
-  const listed = await _firstColumnValues(database, options.query);
+  const listed = await _firstColumnValues({
+    database,
+    sql: options.query,
+  });
   if (!Array.isArray(listed)) {
     return listed;
   }
@@ -46,7 +52,7 @@ export async function resolveEvalDiscovery(
     candidateValues: options.candidateValues,
   });
   const matched = lookupSql
-    ? await _firstColumnValues(database, lookupSql)
+    ? await _firstColumnValues({ database, sql: lookupSql })
     : [];
   const matches = Array.isArray(matched) ? matched : [];
   const others = [...new Set(listed)]

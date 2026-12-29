@@ -104,10 +104,13 @@ export function selectChatSession(
   };
 }
 
-function _evictOldest(
-  archivedIds: readonly string[],
-  sessions: Readonly<Record<string, ChatSessionMeta>>,
-): {
+function _evictOldest({
+  archivedIds,
+  sessions,
+}: {
+  archivedIds: readonly string[];
+  sessions: Readonly<Record<string, ChatSessionMeta>>;
+}): {
   archivedIds: readonly string[];
   sessions: Readonly<Record<string, ChatSessionMeta>>;
   evictedSessionId?: string;
@@ -139,15 +142,15 @@ export function archiveChatSession(
   const openIds = index.openIds.filter((id) => {
     return id !== options.sessionId;
   });
-  const evicted = _evictOldest(
-    [
+  const evicted = _evictOldest({
+    archivedIds: [
       options.sessionId,
       ...index.archivedIds.filter((id) => {
         return id !== options.sessionId;
       }),
     ],
-    index.sessions,
-  );
+    sessions: index.sessions,
+  });
   const wasSelected = index.selectedId === options.sessionId;
   const closed: ChatSessionIndex = {
     ...index,
@@ -158,11 +161,11 @@ export function archiveChatSession(
       ? (openIds[0] ?? options.replacementId)
       : index.selectedId,
   };
-  const next =
+  const nextIndex =
     openIds.length > 0
       ? selectChatSession(closed, closed.selectedId)
       : addChatSession(closed, { id: options.replacementId, kind: "data" });
-  return { index: next, evictedSessionId: evicted.evictedSessionId };
+  return { index: nextIndex, evictedSessionId: evicted.evictedSessionId };
 }
 
 /** Moves an archived session to the front of the open order and selects it. */
@@ -284,12 +287,12 @@ export function parseChatSessionIndex(
   const record = raw as Record<string, unknown>;
   const sessions: Record<string, ChatSessionMeta> = {};
   if (typeof record.sessions === "object" && record.sessions !== null) {
-    for (const value of Object.values(record.sessions)) {
+    Object.values(record.sessions).forEach((value) => {
       const meta = _readMeta(value);
       if (meta) {
         sessions[meta.id] = meta;
       }
-    }
+    });
   }
   const openIds = _stringIds(record.openIds).filter((id) => {
     return sessions[id];

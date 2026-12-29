@@ -1,3 +1,4 @@
+/** Returns polar server type. */
 export function getPolarServerType(): "sandbox" | "production" {
   const server = Deno.env.get("POLAR_SERVER_TYPE");
   if (server === "sandbox" || server === "production") {

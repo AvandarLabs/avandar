@@ -17,11 +17,15 @@ type Options = {
   setHeight: (height: number) => void;
 };
 
-function _applyDragMove(
-  moveEvent: globalThis.PointerEvent,
-  dragState: DrawerResizeDragState,
-  setHeight: (height: number) => void,
-): void {
+function _applyDragMove({
+  moveEvent,
+  dragState,
+  setHeight,
+}: {
+  moveEvent: globalThis.PointerEvent;
+  dragState: DrawerResizeDragState;
+  setHeight: (height: number) => void;
+}): void {
   if (moveEvent.pointerId !== dragState.pointerId) {
     return;
   }
@@ -58,7 +62,11 @@ export function startDrawerResizeDrag({
   const onPointerMove = (moveEvent: globalThis.PointerEvent): void => {
     const currentDragState = dragStateRef.current;
     if (currentDragState) {
-      _applyDragMove(moveEvent, currentDragState, setHeight);
+      _applyDragMove({
+        moveEvent,
+        dragState: currentDragState,
+        setHeight,
+      });
     }
   };
 

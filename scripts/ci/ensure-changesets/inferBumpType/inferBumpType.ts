@@ -1,8 +1,10 @@
 import { getCommitTypeFromBranchName } from "../getCommitTypeFromBranchName/getCommitTypeFromBranchName";
 import { parseConventionalCommitTitle } from "../parseConventionalCommitTitle/parseConventionalCommitTitle";
 
+/** Public type for semver bump. */
 export type SemverBump = "patch" | "minor" | "major";
 
+/** Inputs accepted by infer bump type. */
 export type InferBumpTypeInput = {
   prTitle: string;
   prBody: string;

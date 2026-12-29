@@ -42,7 +42,7 @@ export function CasesScreen({
         width,
         height,
         overflow: "hidden",
-        background: "var(--mantine-color-neutral-0)",
+        background: "var(--mantine-color-neutral-palette-0)",
       }}
     >
       {frame < 98 ? (

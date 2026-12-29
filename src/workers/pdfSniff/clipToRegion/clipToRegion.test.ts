@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { clipToRegion } from "./clipToRegion";
 import type { PageGeometry, TextItem } from "../pdfSniff.types";
 
-function textItem(text: string, x: number, y: number, width = 30): TextItem {
+function textItem({
+  text,
+  x,
+  y,
+  width = 30,
+}: {
+  text: string;
+  x: number;
+  y: number;
+  width?: number;
+}): TextItem {
   return {
     text,
     x,
@@ -27,12 +37,12 @@ function page(): PageGeometry {
     marks: [],
     marksTruncated: false,
     textItems: [
-      textItem("inside", 150, 450),
-      textItem("also-inside", 300, 400),
-      textItem("above", 150, 700),
-      textItem("below", 150, 100),
-      textItem("left", 20, 450),
-      textItem("right", 550, 450),
+      textItem({ text: "inside", x: 150, y: 450 }),
+      textItem({ text: "also-inside", x: 300, y: 400 }),
+      textItem({ text: "above", x: 150, y: 700 }),
+      textItem({ text: "below", x: 150, y: 100 }),
+      textItem({ text: "left", x: 20, y: 450 }),
+      textItem({ text: "right", x: 550, y: 450 }),
     ],
   };
 }
@@ -70,7 +80,7 @@ describe("clipToRegion", () => {
     // include; keeping a mostly-outside one drags in a neighbouring column.
     const straddling: PageGeometry = {
       ...page(),
-      textItems: [textItem("mostly-in", 480, 450, 40)],
+      textItems: [textItem({ text: "mostly-in", x: 480, y: 450, width: 40 })],
     };
 
     const clipped = clipToRegion({
@@ -84,7 +94,7 @@ describe("clipToRegion", () => {
   it("drops an item mostly outside the edge", () => {
     const straddling: PageGeometry = {
       ...page(),
-      textItems: [textItem("mostly-out", 480, 450, 40)],
+      textItems: [textItem({ text: "mostly-out", x: 480, y: 450, width: 40 })],
     };
 
     const clipped = clipToRegion({

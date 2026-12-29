@@ -5,14 +5,6 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 
-type Options = {
-  colNames: readonly string[] | undefined;
-  datasetColumns: readonly DatasetColumn.T[] | undefined;
-  conceptAttributes: readonly ConceptAttribute.T[] | undefined;
-  /** The case type's id when the source is a case type, for its `status`. */
-  conceptId?: Concept.Id;
-};
-
 /**
  * Resolves the column names carried in the URL back to real query columns.
  *
@@ -27,7 +19,13 @@ type Options = {
  * that produced it did.
  */
 export function getRestoredColumnsFromUrl(
-  options: Readonly<Options>,
+  options: Readonly<{
+    colNames: readonly string[] | undefined;
+    datasetColumns: readonly DatasetColumn.T[] | undefined;
+    conceptAttributes: readonly ConceptAttribute.T[] | undefined;
+    /** The case type's id when the source is a case type, for its `status`. */
+    conceptId?: Concept.Id;
+  }>,
 ): QueryColumn.T[] {
   const { colNames, datasetColumns, conceptAttributes, conceptId } = options;
   const conceptColumns =

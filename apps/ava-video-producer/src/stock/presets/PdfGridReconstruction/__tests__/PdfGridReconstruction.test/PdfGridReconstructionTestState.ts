@@ -1,8 +1,5 @@
-import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
-import { SvgPaintAssertions } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
 import { PdfGridReconstruction } from "../../PdfGridReconstruction";
 import { pdfGridReconstructionContract } from "../../PdfGridReconstruction.contract";
 import {
@@ -12,47 +9,6 @@ import {
 } from "../../PdfGridReconstruction.fixtures";
 import { inputSchema, type Input } from "../../PdfGridReconstruction.schema";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
-/** Rendered setup state consumed by the corresponding assertions. */
-export type MakeCompleteMovingColumnsRemainMarkupFromMarkupResult = {
-  rectangles: string[];
-  sourceRight: number;
-  sourceHeaders: string[];
-  resultHeaders: string[];
-  resultCells: string[];
-};
-
-/** Inputs consumed by the corresponding rendered assertions. */
-
-export type AssertCompleteMovingColumnsRemainSourceHeadersOptions = {
-  sourceHeaders: Readonly<string[]>;
-  sourceCells: Readonly<string[]>;
-  resultHeaders: Readonly<string[]>;
-  resultCells: Readonly<string[]>;
-  markup: string;
-  input: Readonly<Input>;
-  sourceRight: number;
-  frame: number;
-};
-
-/** Inputs consumed by the corresponding rendered assertions. */
-
-export type AssertCompleteMovingColumnsRemainResultHeadersOptions = {
-  resultHeaders: Readonly<string[]>;
-  resultCells: Readonly<string[]>;
-  sourceRight: number;
-  frame: number;
-  sourceHeaders: Readonly<string[]>;
-  input: Readonly<Input>;
-};
-
-/** Inputs consumed by the corresponding rendered assertions. */
-
-export type AssertCompleteMovingColumnsRemainHeaderOptions = {
-  header: string[][number];
-  columnIndex: number;
-  resultHeaders: Readonly<string[]>;
-  resultCells: Readonly<string[]>;
-};
 
 function _render({
   frame,
@@ -73,10 +29,12 @@ function _getVisibleTexts({
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
   return [
-    ...Object.values(input.copy),
+    input.copy.context,
+    input.copy.source,
+    ...(frame >= 106 ? [input.copy.result] : []),
     input.evidenceLabel,
     ...input.grid.columnLabels,
-    ...(frame >= 105 ? input.grid.rows.flat() : []),
+    ...input.grid.rows.flat(),
   ];
 }
 
@@ -92,34 +50,10 @@ const options = {
   textFrames: [52, 105, 150],
 } satisfies PresetAssertions<Input>;
 
-function _assertGridTextFitsCell({
-  markup,
-  tag,
-}: Readonly<{ markup: string; tag: string }>): void {
-  const start = markup.indexOf(tag) + tag.length;
-  const end = markup.indexOf("<rect", start);
-  const fragment = markup.slice(start, end === -1 ? undefined : end);
-  const text = [...fragment.matchAll(/<text[^>]*>[\s\S]*?<\/text>/g)]
-    .map(([block]) => {
-      return block;
-    })
-    .join("");
-  assert.ok(text.length > 0);
-  SvgPaintAssertions.assertTextCanvasBounds({
-    markup: `<g transform="translate(${-SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "x" })} ${-SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "y" })})">${text}</g>`,
-    width: SvgAttributes.getNumberFromMarkup({
-      attributes: tag,
-      name: "width",
-    }),
-    height: SvgAttributes.getNumberFromMarkup({
-      attributes: tag,
-      name: "height",
-    }),
-  });
-}
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PdfGridReconstructionTestState = {
+  /** Render used by the PDF grid reconstruction test assertions. */
   render: _render,
+  /** Options used by the PDF grid reconstruction test assertions. */
   options,
-  assertGridTextFitsCell: _assertGridTextFitsCell,
 };

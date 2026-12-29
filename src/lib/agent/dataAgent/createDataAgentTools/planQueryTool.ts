@@ -1,5 +1,6 @@
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import { runQueryForUser } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import { compileQueryPlan } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/compileQueryPlan";
 import { findColumn } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/queryPlanSqlParts";
 import { QUERY_PLAN_PARAMETERS } from "@/lib/agent/dataAgent/queryPlan/QueryPlan";
@@ -9,10 +10,13 @@ import type { QueryPlanTable } from "@/lib/agent/dataAgent/queryPlan/compileQuer
 import type { QueryPlan } from "@/lib/agent/dataAgent/queryPlan/QueryPlan";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 
-function _toPlanTables(
-  context: QueryToolContext,
-  datasets: readonly DataAgentDataset[],
-): PlanTableWithId[] {
+function _toPlanTables({
+  context,
+  datasets,
+}: Readonly<{
+  context: QueryToolContext;
+  datasets: readonly DataAgentDataset[];
+}>): PlanTableWithId[] {
   return context.aliases.flatMap((entry) => {
     const dataset = datasets.find((candidate) => {
       return entry.kind === "dataset" && candidate.id === entry.datasetId;
@@ -32,11 +36,15 @@ function _toPlanTables(
 type PlanTableWithId = QueryPlanTable & { datasetId: string };
 
 /** Values of one filter that one table does not hold. */
-async function _findMissingValues(
-  context: QueryToolContext,
-  table: PlanTableWithId,
-  filter: Readonly<{ column: string; values: readonly string[] }>,
-): Promise<string[]> {
+async function _findMissingValues({
+  context,
+  table,
+  filter,
+}: Readonly<{
+  context: QueryToolContext;
+  table: PlanTableWithId;
+  filter: Readonly<{ column: string; values: readonly string[] }>;
+}>): Promise<string[]> {
   const column = findColumn(table, filter.column);
   if (!column || filter.values.length === 0) {
     return [];
@@ -60,11 +68,15 @@ async function _findMissingValues(
  * states", "United States" for a stored "US") and gets an empty result with
  * no clue why.
  */
-async function _checkFilterValues(
-  context: QueryToolContext,
-  tables: readonly PlanTableWithId[],
-  plan: QueryPlan,
-): Promise<string | undefined> {
+async function _checkFilterValues({
+  context,
+  tables,
+  plan,
+}: Readonly<{
+  context: QueryToolContext;
+  tables: readonly PlanTableWithId[];
+  plan: QueryPlan;
+}>): Promise<string | undefined> {
   const measureTables = tables.filter((table) => {
     return plan.measures.some((measure) => {
       return measure.table.trim() === table.alias;
@@ -73,7 +85,7 @@ async function _checkFilterValues(
   const problems: string[] = [];
   for (const filter of plan.filters) {
     for (const table of measureTables) {
-      problems.push(...(await _findMissingValues(context, table, filter)));
+      problems.push(...(await _findMissingValues({ context, table, filter })));
     }
   }
   return problems.length > 0
@@ -104,7 +116,7 @@ export function createPlanQueryTool(
   context: QueryToolContext,
   datasets: readonly DataAgentDataset[],
 ): AgentTool<typeof QUERY_PLAN_PARAMETERS> {
-  const tables = _toPlanTables(context, datasets);
+  const tables = _toPlanTables({ context, datasets });
   return {
     name: "plan_query",
     label: "Plan query",
@@ -112,16 +124,24 @@ export function createPlanQueryTool(
       "Answers a data question from a plan: what to add up, which rows, which period, how to group, any calculation, and the order. Code writes and runs the SQL and shows the result to the user.",
     parameters: QUERY_PLAN_PARAMETERS,
     executionMode: "sequential",
-    execute: async (_toolCallId, plan) => {
+    execute: async (_toolCallId, plan, signal) => {
       const compiled = compileQueryPlan(plan, tables);
       if (compiled.kind === "error") {
         return _toPlanError(compiled.message);
       }
-      const valueProblem = await _checkFilterValues(context, tables, plan);
+      const stoppableContext = {
+        ...context,
+        host: createStoppableHost({ host: context.host, signal }),
+      };
+      const valueProblem = await _checkFilterValues({
+        context: stoppableContext,
+        tables,
+        plan,
+      });
       if (valueProblem) {
         return _toPlanError(valueProblem);
       }
-      return runQueryForUser(context, {
+      return runQueryForUser(stoppableContext, {
         aliasSql: compiled.sql,
         summary: plan.summary,
         chart: plan.chart,

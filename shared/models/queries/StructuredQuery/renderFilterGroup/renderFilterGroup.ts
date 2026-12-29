@@ -9,10 +9,13 @@ import type {
   SqlFragment,
 } from "$/models/queries/StructuredQuery/renderFilterRule/renderFilterRule.ts";
 
-function _renderNode(
-  node: QueryFilter,
-  options: RenderFilterRuleOptions,
-): SqlFragment | undefined {
+function _renderNode({
+  node,
+  options,
+}: {
+  node: QueryFilter;
+  options: RenderFilterRuleOptions;
+}): SqlFragment | undefined {
   if (node.type === "rule") {
     return renderFilterRule(node, options);
   }
@@ -37,7 +40,7 @@ export function renderFilterGroup(
 ): SqlFragment | undefined {
   const fragments = group.rules
     .map((node) => {
-      return _renderNode(node, options);
+      return _renderNode({ node, options });
     })
     .filter(isDefined);
 

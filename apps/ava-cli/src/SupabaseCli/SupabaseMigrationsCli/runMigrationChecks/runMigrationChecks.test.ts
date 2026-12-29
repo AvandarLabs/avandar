@@ -23,10 +23,13 @@ function makeSnapshot(
   };
 }
 
-function findCheck(
-  results: MigrationCheckResult[],
-  titleFragment: string,
-): MigrationCheckResult {
+function findCheck({
+  results,
+  titleFragment,
+}: Readonly<{
+  results: MigrationCheckResult[];
+  titleFragment: string;
+}>): MigrationCheckResult {
   const result = results.find((candidate) => {
     return candidate.title.includes(titleFragment);
   });
@@ -98,7 +101,9 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      expect(findCheck(results, "sort after").status).toBe("pass");
+      expect(findCheck({ results, titleFragment: "sort after" }).status).toBe(
+        "pass",
+      );
     });
 
     it("fails when a new migration sorts before a migration already on the base branch", () => {
@@ -112,7 +117,7 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      const check = findCheck(results, "sort after");
+      const check = findCheck({ results, titleFragment: "sort after" });
       expect(check.status).toBe("fail");
       expect(check.details.join("\n")).toContain("20260813000000_mine.sql");
     });
@@ -125,7 +130,9 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      expect(findCheck(results, "sort after").status).toBe("pass");
+      expect(findCheck({ results, titleFragment: "sort after" }).status).toBe(
+        "pass",
+      );
     });
   });
 
@@ -135,7 +142,9 @@ describe("runMigrationChecks", () => {
         makeSnapshot({ workingTreeMigrations: ["add_thing.sql"] }),
       );
 
-      expect(findCheck(results, "well-formed").status).toBe("fail");
+      expect(findCheck({ results, titleFragment: "well-formed" }).status).toBe(
+        "fail",
+      );
     });
 
     it("fails a timestamp that is not a real date", () => {
@@ -143,7 +152,7 @@ describe("runMigrationChecks", () => {
         makeSnapshot({ workingTreeMigrations: ["20261332000000_bad.sql"] }),
       );
 
-      const check = findCheck(results, "well-formed");
+      const check = findCheck({ results, titleFragment: "well-formed" });
       expect(check.status).toBe("fail");
       expect(check.details.join("\n")).toContain("not a real UTC date");
     });
@@ -153,7 +162,7 @@ describe("runMigrationChecks", () => {
         makeSnapshot({ workingTreeMigrations: ["20991231235959_future.sql"] }),
       );
 
-      const check = findCheck(results, "well-formed");
+      const check = findCheck({ results, titleFragment: "well-formed" });
       expect(check.status).toBe("fail");
       expect(check.details.join("\n")).toContain("future");
     });
@@ -170,7 +179,7 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      const check = findCheck(results, "unique");
+      const check = findCheck({ results, titleFragment: "unique" });
       expect(check.status).toBe("fail");
       expect(check.details.join("\n")).toContain("20260814114046");
     });
@@ -184,7 +193,9 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      expect(findCheck(results, "not modified").status).toBe("fail");
+      expect(findCheck({ results, titleFragment: "not modified" }).status).toBe(
+        "fail",
+      );
     });
   });
 
@@ -200,7 +211,7 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      const check = findCheck(results, "Storage migrations");
+      const check = findCheck({ results, titleFragment: "Storage migrations" });
       expect(check.status).toBe("fail");
       expect(check.details.join("\n")).toContain("_STORAGE-");
     });
@@ -229,7 +240,7 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      const check = findCheck(results, "Storage migrations");
+      const check = findCheck({ results, titleFragment: "Storage migrations" });
       expect(check.status).toBe("pass");
     });
 
@@ -245,7 +256,7 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      const check = findCheck(results, "Storage migrations");
+      const check = findCheck({ results, titleFragment: "Storage migrations" });
       expect(check.status).toBe("fail");
       expect(check.details.join("\n")).toContain("sql_paths");
     });
@@ -266,7 +277,9 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      expect(findCheck(results, "Storage migrations").status).toBe("pass");
+      expect(
+        findCheck({ results, titleFragment: "Storage migrations" }).status,
+      ).toBe("pass");
     });
 
     it("fails a marked migration that also touches a non-storage table", () => {
@@ -285,7 +298,7 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      const check = findCheck(results, "Storage migrations");
+      const check = findCheck({ results, titleFragment: "Storage migrations" });
       expect(check.status).toBe("fail");
       expect(check.details.join("\n")).toContain("non-storage statement");
     });
@@ -303,7 +316,7 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      const check = findCheck(results, "Storage migrations");
+      const check = findCheck({ results, titleFragment: "Storage migrations" });
       expect(check.status).toBe("fail");
       expect(check.details.join("\n")).toContain("42710");
     });
@@ -321,7 +334,7 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      const check = findCheck(results, "Storage migrations");
+      const check = findCheck({ results, titleFragment: "Storage migrations" });
       expect(check.status).toBe("fail");
       expect(check.details.join("\n")).toContain("on conflict");
     });
@@ -342,7 +355,9 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      expect(findCheck(results, "enum rebuild").status).toBe("pass");
+      expect(findCheck({ results, titleFragment: "enum rebuild" }).status).toBe(
+        "pass",
+      );
     });
 
     it("warns on the enum rename-and-recreate the diff tool invents", () => {
@@ -356,7 +371,7 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      const check = findCheck(results, "enum rebuild");
+      const check = findCheck({ results, titleFragment: "enum rebuild" });
       expect(check.status).toBe("warn");
       expect(check.details.join("\n")).toContain("app_type");
     });
@@ -372,7 +387,9 @@ describe("runMigrationChecks", () => {
         }),
       );
 
-      expect(findCheck(results, "enum rebuild").status).toBe("pass");
+      expect(findCheck({ results, titleFragment: "enum rebuild" }).status).toBe(
+        "pass",
+      );
     });
   });
 });

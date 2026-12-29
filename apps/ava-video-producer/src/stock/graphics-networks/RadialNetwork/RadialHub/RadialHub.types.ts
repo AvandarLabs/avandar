@@ -11,6 +11,7 @@ export type Props = {
 /** Rendering data shared within RadialHub. */
 export type HubLabelsData = {
   input: Props["input"];
+  frame: number;
   accent: Props["accent"];
   style: ResolvedVideoComponents["RadialNetwork"];
   shapes: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;

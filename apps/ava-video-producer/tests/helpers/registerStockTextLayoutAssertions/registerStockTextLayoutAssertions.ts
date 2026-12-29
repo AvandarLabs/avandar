@@ -17,18 +17,17 @@ type LayoutAssertions<Input extends object> = {
     options: Readonly<{ input: Input; frame: number }>,
   ) => RenderedLabelExpectation[];
 };
-type PrefixInput = {
-  value: unknown;
-  wordLength: number;
-  excludedTextFields: readonly string[];
-  key?: string;
-};
 function _createPrefixInput({
   value,
   wordLength,
   excludedTextFields,
   key = "",
-}: Readonly<PrefixInput>): unknown {
+}: Readonly<{
+  value: unknown;
+  wordLength: number;
+  excludedTextFields: readonly string[];
+  key?: string;
+}>): unknown {
   if (typeof value === "string") {
     return excludedTextFields.includes(key)
       ? value
@@ -48,21 +47,32 @@ function _createPrefixInput({
     });
   }
   if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([field, item]) => {
-        return [
-          field,
-          _createPrefixInput({
-            value: item,
-            wordLength,
-            excludedTextFields,
-            key: field,
-          }),
-        ];
-      }),
-    );
+    return _createPrefixFields({ value, wordLength, excludedTextFields });
   }
   return value;
+}
+function _createPrefixFields({
+  value,
+  wordLength,
+  excludedTextFields,
+}: Readonly<{
+  value: object;
+  wordLength: number;
+  excludedTextFields: readonly string[];
+}>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(value).map(([field, item]) => {
+      return [
+        field,
+        _createPrefixInput({
+          value: item,
+          wordLength,
+          excludedTextFields,
+          key: field,
+        }),
+      ];
+    }),
+  );
 }
 function _forEachPrefix<Input extends object>({
   options,

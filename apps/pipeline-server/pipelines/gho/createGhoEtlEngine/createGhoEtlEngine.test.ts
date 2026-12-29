@@ -42,10 +42,13 @@ const COUNTRY: FakeGhoDimension = {
   values: [{ Code: "SDN", Title: "Sudan", Dimension: "COUNTRY" }],
 };
 
-async function _engine(
-  stores: EtlStores,
-  api: ReturnType<typeof createFakeGhoApi>,
-) {
+async function _engine({
+  stores,
+  api,
+}: {
+  stores: EtlStores;
+  api: ReturnType<typeof createFakeGhoApi>;
+}) {
   return createGhoEtlEngine({
     output: OUTPUT,
     http: api.http,
@@ -77,7 +80,7 @@ describe("createGhoEtlEngine", () => {
     });
 
     await (
-      await _engine({ listings, objects: undefined }, api)
+      await _engine({ stores: { listings, objects: undefined }, api })
     ).run({
       mode: "full",
     });
@@ -138,7 +141,7 @@ describe("createGhoEtlEngine", () => {
     const api = createFakeGhoApi({ indicators: [MEASLES] });
 
     await (
-      await _engine({ listings, objects: undefined }, api)
+      await _engine({ stores: { listings, objects: undefined }, api })
     ).run({
       mode: "full",
     });
@@ -166,9 +169,9 @@ describe("createGhoEtlEngine", () => {
       dimensions: [COUNTRY],
     });
     const stores = { listings, objects: undefined };
-    await (await _engine(stores, api)).run({ mode: "full" });
+    await (await _engine({ stores, api })).run({ mode: "full" });
 
-    const report = await (await _engine(stores, api)).run({ mode: "full" });
+    const report = await (await _engine({ stores, api })).run({ mode: "full" });
 
     expect(
       report.crawls.map((crawl) => {
@@ -189,10 +192,14 @@ describe("createGhoEtlEngine", () => {
     const api = createFakeGhoApi({ indicators: [MEASLES] });
 
     await (
-      await _engine(
-        { listings: createInMemoryListingsStore(), objects: undefined, drives },
+      await _engine({
+        stores: {
+          listings: createInMemoryListingsStore(),
+          objects: undefined,
+          drives,
+        },
         api,
-      )
+      })
     ).run({ mode: "full" });
 
     expect(drives.getDrives()[0]?.organizationLabels).toEqual({
@@ -202,10 +209,10 @@ describe("createGhoEtlEngine", () => {
 
   it("refuses an incremental run, since GHO lists no modified times", async () => {
     const api = createFakeGhoApi({ indicators: [MEASLES] });
-    const engine = await _engine(
-      { listings: createInMemoryListingsStore(), objects: undefined },
+    const engine = await _engine({
+      stores: { listings: createInMemoryListingsStore(), objects: undefined },
       api,
-    );
+    });
 
     await expect(engine.run({ mode: "incremental" })).rejects.toThrow(
       "The gho pipeline does not support incremental runs.",
@@ -221,7 +228,7 @@ describe("createGhoEtlEngine", () => {
     });
 
     await expect(
-      (await _engine({ listings, objects: undefined }, api)).run({
+      (await _engine({ stores: { listings, objects: undefined }, api })).run({
         mode: "full",
       }),
     ).rejects.toThrow(/\$metadata/);

@@ -42,6 +42,7 @@ type V3_AvaPageThemeName =
 
 type V3_AvaPageTypographyName = "system" | "serif" | "mono";
 
+/** Inputs accepted by v3 ava page root. */
 export type V3_AvaPageRootProps = {
   author: string;
   publishedAt: string;
@@ -126,6 +127,7 @@ type V3_RadarSeries = {
   fillOpacity?: number;
 };
 
+/** Public type for v3 viz config. */
 export type V3_VizConfig =
   | { vizType: "table" }
   | {
@@ -222,6 +224,7 @@ type V3_SidebarLayoutProps = V2_PBlockPropsRegistry["SidebarLayout"];
 type V3_GridProps = V2_PBlockPropsRegistry["Grid"];
 type V3_CardProps = V2_PBlockPropsRegistry["Card"];
 
+/** Public type for v3 p block props registry. */
 export type V3_PBlockPropsRegistry = {
   Card: V3_CardProps;
   CalloutBlock: V3_CalloutBlockProps;
@@ -242,7 +245,9 @@ export type V3_PBlockPropsRegistry = {
   TableBlock: V3_TableBlockProps;
 };
 
+/** Public type for v3 ava page data. */
 export type V3_AvaPageData = Simplify<
   PuckData<V3_PBlockPropsRegistry, V3_AvaPageRootProps>
 >;
+/** Public type for v3 ava page config. */
 export type V3_AvaPageConfig = PuckConfig<V3_PBlockPropsRegistry>;

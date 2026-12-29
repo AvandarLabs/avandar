@@ -78,6 +78,7 @@ function _fraction({
  * and the product orb.
  */
 export const SCENE_COMPONENT_TOKENS = {
+  /** Theme value for bar comparison. */
   BarComparison: {
     unitScale: TokenDefinitions.token({
       kind: "number",
@@ -91,6 +92,7 @@ export const SCENE_COMPONENT_TOKENS = {
         "The unit's font size relative to its bar comparison figure.",
     }),
   },
+  /** Theme value for window tilt. */
   WindowTilt: {
     perspective: _perspective({
       label: "Window perspective",
@@ -147,6 +149,7 @@ export const SCENE_COMPONENT_TOKENS = {
         "Height of a tilted window's titlebar, as a fraction of the canvas height.",
     }),
   },
+  /** Theme value for window motion. */
   WindowMotion: {
     whipBlur: _blur({
       label: "Whip blur",
@@ -166,6 +169,7 @@ export const SCENE_COMPONENT_TOKENS = {
         "Share of a carousel slide the outgoing window stays opaque for.",
     }),
   },
+  /** Theme value for brand lockup. */
   BrandLockup: {
     flightTilt: TokenDefinitions.token({
       kind: "number",
@@ -194,6 +198,7 @@ export const SCENE_COMPONENT_TOKENS = {
         "Perspective distance of a fly-through. Smaller values exaggerate the depth.",
     }),
   },
+  /** Theme value for cursor. */
   Cursor: {
     scale: TokenDefinitions.token({
       kind: "number",
@@ -239,6 +244,7 @@ export const SCENE_COMPONENT_TOKENS = {
       surface: "stage",
     }),
   },
+  /** Theme value for orb. */
   Orb: {
     ringWidth: ComponentTokenDefinitions.makeStrokeToken({
       label: "Orb ring",

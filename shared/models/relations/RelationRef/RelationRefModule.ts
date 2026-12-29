@@ -50,6 +50,7 @@ function _isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
+/** Shared relation ref module configuration. */
 export const RelationRefModule = {
   /**
    * Converts a relation reference to the DuckDB table name it is queried
@@ -78,14 +79,15 @@ export const RelationRefModule = {
    * that `toTableName` uses, so the two directions cannot drift apart.
    */
   fromTableName(tableName: string): RelationRefT | undefined {
-    for (const [kind, prefix] of _PREFIX_ENTRIES) {
-      if (tableName.startsWith(prefix)) {
-        const id = tableName.slice(prefix.length);
-        return _isUuid(id) ? ({ kind, id } as RelationRefT) : undefined;
-      }
+    const matchedEntry = _PREFIX_ENTRIES.find(([, prefix]) => {
+      return tableName.startsWith(prefix);
+    });
+    if (!matchedEntry) {
+      return undefined;
     }
-
-    return undefined;
+    const [kind, prefix] = matchedEntry;
+    const id = tableName.slice(prefix.length);
+    return _isUuid(id) ? ({ kind, id } as RelationRefT) : undefined;
   },
 
   /**

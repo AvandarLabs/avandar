@@ -55,6 +55,14 @@ function _getCteBodyOpeningIndex(
     : undefined;
 }
 
+type GetOwnNameScopeStartOptions = {
+  tokens: readonly SqlToken[];
+  depths: readonly number[];
+  isRecursive: boolean;
+  bodyOpeningIndex: number;
+  bodyClosingIndex: number;
+};
+
 /**
  * Returns where a CTE's name starts to mean the CTE inside its own body.
  *
@@ -65,13 +73,7 @@ function _getCteBodyOpeningIndex(
  * that `UNION`, DuckDB does not run it recursively, so it sees no name at all.
  */
 function _getOwnNameScopeStart(
-  options: Readonly<{
-    tokens: readonly SqlToken[];
-    depths: readonly number[];
-    isRecursive: boolean;
-    bodyOpeningIndex: number;
-    bodyClosingIndex: number;
-  }>,
+  options: Readonly<GetOwnNameScopeStartOptions>,
 ): number {
   const { bodyClosingIndex, bodyOpeningIndex, depths, tokens } = options;
   if (!options.isRecursive) {

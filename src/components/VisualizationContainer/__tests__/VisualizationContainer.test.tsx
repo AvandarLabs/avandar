@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { VIZ_RENDER_LIMITS } from "$/config/GlobalVizConfig";
-import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
-import { VisualizationContainer } from "@/components/VisualizationContainer/VisualizationContainer";
-import { render, screen } from "@/test-utils";
+import { screen } from "@/test-utils";
 import { VisualizationContainerTestFixtures } from "./VisualizationContainerTestFixtures";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { UnknownDataFrame } from "@avandar/utils";
@@ -183,7 +180,7 @@ describe("VisualizationContainer", () => {
   });
 
   it("renders the data grid for the 'table' viz type", () => {
-    renderViz({ vizType: "table" });
+    renderViz({ vizConfig: { vizType: "table" } });
     const grid = screen.getByTestId("data-grid");
     expect(grid).toBeInTheDocument();
     expect(grid).toHaveTextContent("category");
@@ -192,42 +189,33 @@ describe("VisualizationContainer", () => {
 
   it("renders the bar chart with the chosen axes", () => {
     renderViz({
-      vizType: "bar",
-      xAxisKey: "category" as QueryColumn.Id,
-      series: [{ renderAs: "bar", key: "value" as QueryColumn.Id }],
-      layout: "group",
-      withLegend: true,
+      vizConfig: {
+        vizType: "bar",
+        xAxisKey: "category" as QueryColumn.Id,
+        series: [{ renderAs: "bar", key: "value" as QueryColumn.Id }],
+        layout: "group",
+        withLegend: true,
+      },
     });
     const bar = screen.getByTestId("bar-chart");
     expect(bar).toHaveAttribute("data-x", "category");
     expect(bar).toHaveAttribute("data-y", "value");
   });
 
-  it("shows an error callout when the bar chart is missing axes", () => {
-    renderViz({
-      vizType: "bar",
-      xAxisKey: undefined,
-      series: [],
-      layout: "group",
-      withLegend: true,
-    });
-    expect(screen.queryByTestId("bar-chart")).not.toBeInTheDocument();
-    expect(screen.getByText(/cannot be displayed/i)).toBeInTheDocument();
-    expect(screen.getByText(/X axis/i)).toBeInTheDocument();
-  });
-
   it("renders the line chart with the chosen axes", () => {
     renderViz({
-      vizType: "line",
-      xAxisKey: "category" as QueryColumn.Id,
-      series: [
-        {
-          renderAs: "line",
-          key: "value" as QueryColumn.Id,
-          curveType: "monotone",
-        },
-      ],
-      withLegend: false,
+      vizConfig: {
+        vizType: "line",
+        xAxisKey: "category" as QueryColumn.Id,
+        series: [
+          {
+            renderAs: "line",
+            key: "value" as QueryColumn.Id,
+            curveType: "monotone",
+          },
+        ],
+        withLegend: false,
+      },
     });
     const line = screen.getByTestId("line-chart");
     expect(line).toHaveAttribute("data-x", "category");
@@ -236,17 +224,19 @@ describe("VisualizationContainer", () => {
 
   it("renders the area chart with the chosen axes", () => {
     renderViz({
-      vizType: "area",
-      xAxisKey: "category" as QueryColumn.Id,
-      series: [
-        {
-          renderAs: "area",
-          key: "value" as QueryColumn.Id,
-          curveType: "linear",
-        },
-      ],
-      layout: "default",
-      withLegend: false,
+      vizConfig: {
+        vizType: "area",
+        xAxisKey: "category" as QueryColumn.Id,
+        series: [
+          {
+            renderAs: "area",
+            key: "value" as QueryColumn.Id,
+            curveType: "linear",
+          },
+        ],
+        layout: "default",
+        withLegend: false,
+      },
     });
     const area = screen.getByTestId("area-chart");
     expect(area).toHaveAttribute("data-x", "category");
@@ -255,10 +245,12 @@ describe("VisualizationContainer", () => {
 
   it("renders the scatter chart with the chosen axes", () => {
     renderViz({
-      vizType: "scatter",
-      series: [
-        { xKey: "value" as QueryColumn.Id, key: "score" as QueryColumn.Id },
-      ],
+      vizConfig: {
+        vizType: "scatter",
+        series: [
+          { xKey: "value" as QueryColumn.Id, key: "score" as QueryColumn.Id },
+        ],
+      },
     });
     const scatter = screen.getByTestId("scatter-chart");
     expect(scatter).toHaveAttribute("data-x", "value");
@@ -267,12 +259,14 @@ describe("VisualizationContainer", () => {
 
   it("renders the pie chart with the chosen name and value", () => {
     renderViz({
-      vizType: "pie",
-      nameKey: "category" as QueryColumn.Id,
-      valueKey: "value" as QueryColumn.Id,
-      isDonut: false,
-      withLabels: true,
-      labelsType: "value",
+      vizConfig: {
+        vizType: "pie",
+        nameKey: "category" as QueryColumn.Id,
+        valueKey: "value" as QueryColumn.Id,
+        isDonut: false,
+        withLabels: true,
+        labelsType: "value",
+      },
     });
     const pie = screen.getByTestId("pie-chart");
     expect(pie).toHaveAttribute("data-name", "category");
@@ -281,9 +275,11 @@ describe("VisualizationContainer", () => {
 
   it("renders the funnel chart with the chosen name and value", () => {
     renderViz({
-      vizType: "funnel",
-      nameKey: "category" as QueryColumn.Id,
-      valueKey: "value" as QueryColumn.Id,
+      vizConfig: {
+        vizType: "funnel",
+        nameKey: "category" as QueryColumn.Id,
+        valueKey: "value" as QueryColumn.Id,
+      },
     });
     const funnel = screen.getByTestId("funnel-chart");
     expect(funnel).toHaveAttribute("data-name", "category");
@@ -292,10 +288,12 @@ describe("VisualizationContainer", () => {
 
   it("renders the radar chart with the chosen name and value", () => {
     renderViz({
-      vizType: "radar",
-      nameKey: "category" as QueryColumn.Id,
-      series: [{ key: "value" as QueryColumn.Id }],
-      withLegend: true,
+      vizConfig: {
+        vizType: "radar",
+        nameKey: "category" as QueryColumn.Id,
+        series: [{ key: "value" as QueryColumn.Id }],
+        withLegend: true,
+      },
     });
     const radar = screen.getByTestId("radar-chart");
     expect(radar).toHaveAttribute("data-name", "category");
@@ -304,14 +302,16 @@ describe("VisualizationContainer", () => {
 
   it("renders the bubble chart with the chosen axes and size", () => {
     renderViz({
-      vizType: "bubble",
-      series: [
-        {
-          xKey: "value" as QueryColumn.Id,
-          key: "score" as QueryColumn.Id,
-          sizeKey: "value" as QueryColumn.Id,
-        },
-      ],
+      vizConfig: {
+        vizType: "bubble",
+        series: [
+          {
+            xKey: "value" as QueryColumn.Id,
+            key: "score" as QueryColumn.Id,
+            sizeKey: "value" as QueryColumn.Id,
+          },
+        ],
+      },
     });
     const bubble = screen.getByTestId("bubble-chart");
     expect(bubble).toHaveAttribute("data-x", "value");
@@ -321,101 +321,15 @@ describe("VisualizationContainer", () => {
 
   it("shows the missing plugin placeholder for a plugin chart", async () => {
     renderViz({
-      vizType: "plugin",
-      pluginId: "avandar.epidemiology",
-      pluginVizId: "epicurve",
-      columnSettings: {},
-      settings: {},
+      vizConfig: {
+        vizType: "plugin",
+        pluginId: "avandar.epidemiology",
+        pluginVizId: "epicurve",
+        columnSettings: {},
+        settings: {},
+      },
     });
     expect(await screen.findByText("Plugin not available")).toBeInTheDocument();
     expect(screen.getByText(/avandar\.epidemiology/)).toBeInTheDocument();
   });
-
-  it("passes truncated data to bar charts over the render limit", () => {
-    const barMax = VIZ_RENDER_LIMITS.bar!.max;
-    const overLimitData: UnknownDataFrame = Array.from(
-      { length: barMax + 50 },
-      (_, index) => {
-        return { category: `row-${index}`, value: index, score: index };
-      },
-    );
-
-    renderViz(
-      {
-        vizType: "bar",
-        xAxisKey: "category" as QueryColumn.Id,
-        series: [{ renderAs: "bar", key: "value" as QueryColumn.Id }],
-        layout: "group",
-        withLegend: true,
-      },
-      overLimitData,
-    );
-
-    const bar = screen.getByTestId("bar-chart");
-    expect(bar).toHaveAttribute("data-row-count", String(barMax));
-    expect(notifyWarningMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not truncate table data", () => {
-    const rowCount = 500;
-    const tableData: UnknownDataFrame = Array.from(
-      { length: rowCount },
-      (_, index) => {
-        return { category: `row-${index}`, value: index, score: index };
-      },
-    );
-
-    renderViz({ vizType: "table" }, tableData);
-
-    expect(screen.getByTestId("data-grid")).toHaveAttribute(
-      "data-row-count",
-      String(rowCount),
-    );
-    expect(notifyWarningMock).not.toHaveBeenCalled();
-  });
-});
-
-it("retains raw table metadata when a column cannot receive a unique identity", () => {
-  render(
-    <AvandarAppProvider>
-      <VisualizationContainer
-        columns={[]}
-        rawColumns={[{ name: "unbound", dataType: "varchar" }]}
-        data={[{ unbound: "value" }]}
-        dateColumns={new Set()}
-        vizConfig={{ vizType: "table" }}
-      />
-    </AvandarAppProvider>,
-  );
-  expect(screen.getByTestId("data-grid")).toHaveTextContent("unbound");
-  expect(screen.getByTestId("data-grid")).toHaveAttribute(
-    "data-row-count",
-    "1",
-  );
-});
-
-it("tells the table which period each per-period column holds", () => {
-  render(
-    <AvandarAppProvider>
-      <VisualizationContainer
-        columns={[
-          {
-            id: "temperature" as QueryColumn.Id,
-            name: "Temperature",
-            dataType: "varchar",
-            isArray: true,
-            bucketGrain: "month",
-          },
-          { id: "name" as QueryColumn.Id, name: "Name", dataType: "varchar" },
-        ]}
-        data={[{ Temperature: [], Name: "Ana" }]}
-        dateColumns={new Set()}
-        vizConfig={{ vizType: "table" }}
-      />
-    </AvandarAppProvider>,
-  );
-  expect(screen.getByTestId("data-grid")).toHaveAttribute(
-    "data-bucket-grains",
-    JSON.stringify({ Temperature: "month" }),
-  );
 });

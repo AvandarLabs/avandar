@@ -4,6 +4,12 @@ import { isDenoRuntime } from "$/env/isDenoRuntime.ts";
 import { isNodeRuntime } from "$/env/isNodeRuntime.ts";
 import { isViteBrowserRuntime } from "$/env/isViteBrowserRuntime.ts";
 
+function _missing(): never {
+  throw new Error(
+    "VITE_SUPABASE_ANON_KEY is not set in the environment variables",
+  );
+}
+
 /**
  * Returns the Supabase public (anon) API key from the environment variables.
  * This function can be called from many different environments: the
@@ -38,10 +44,4 @@ export function getSupabaseApiKey(): string {
   }
 
   return _missing();
-}
-
-function _missing(): never {
-  throw new Error(
-    "VITE_SUPABASE_ANON_KEY is not set in the environment variables",
-  );
 }

@@ -7,6 +7,7 @@ type Props = {
   children: ReactNode;
 };
 
+/** Renders description list. */
 export function DescriptionList({ children }: Props): JSX.Element {
   return (
     <Stack component="dl" gap={0}>

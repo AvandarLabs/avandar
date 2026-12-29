@@ -1,12 +1,12 @@
-import { Trans } from "@lingui/react/macro";
-import { Stack, Text } from "@mantine/core";
+import { Stack } from "@mantine/core";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import { CodeListEditorActions } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorActions";
 import { CodeListEditorHeader } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader";
 import { CodePairList } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairList";
+import { PairsWorkBothWaysNote } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/PairsWorkBothWaysNote";
 import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/useDictionaryCopy";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
-import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow";
+import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -17,15 +17,17 @@ type Props = {
   onDraftChange: (draft: DataDictionary.Draft) => void;
 };
 
+type MakePairIssueGetterOptions = {
+  issues: readonly DataDictionary.DraftIssue[];
+  warnings: readonly DataDictionary.DraftWarning[];
+  listId: DataDictionaryCodeList.Id;
+  describeIssue: (issue: DataDictionary.DraftIssue) => string;
+  describeWarning: (warning: DataDictionary.DraftWarning) => string;
+};
+
 /** Makes a lookup of the issue, or else the warning, on one pair of a list. */
 function _makePairIssueGetter(
-  options: Readonly<{
-    issues: readonly DataDictionary.DraftIssue[];
-    warnings: readonly DataDictionary.DraftWarning[];
-    listId: DataDictionaryCodeList.Id;
-    describeIssue: (issue: DataDictionary.DraftIssue) => string;
-    describeWarning: (warning: DataDictionary.DraftWarning) => string;
-  }>,
+  options: Readonly<MakePairIssueGetterOptions>,
 ): (pairIndex: number) => CodePairIssue | undefined {
   const { issues, warnings, listId } = options;
   return (pairIndex) => {
@@ -93,20 +95,6 @@ function _getNameIssue(
       issue.codeListId === options.listId
     );
   });
-}
-
-function PairsWorkBothWaysNote(): ReactNode {
-  return (
-    <Text size="sm" c="dimmed" maw="70ch">
-      <Trans>
-        Pairs work both ways. Applying this list to a column of source values
-        turns them into target values, and applying it to a column of target
-        values turns them into source values. Matching ignores capitalization
-        and extra spaces, and also accepts the other spellings listed beside
-        each target value.
-      </Trans>
-    </Text>
-  );
 }
 
 /**

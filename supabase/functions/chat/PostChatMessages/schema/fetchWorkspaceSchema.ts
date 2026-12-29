@@ -2,7 +2,9 @@ import { loadColumnCodes } from "@sbfn/chat/utils/loadColumnCodes/loadColumnCode
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
+/** Public type for dataset. */
 export type Dataset = { id: string; name: string; description?: string | null };
+/** Public type for dataset column. */
 export type DatasetColumn = {
   id?: string;
   dataset_id: string;
@@ -11,11 +13,13 @@ export type DatasetColumn = {
   /** The column's code list, when a dictionary is attached to it. */
   codes?: ColumnCodes.Context;
 };
+/** Public type for concept. */
 export type Concept = {
   id: string;
   name: string;
   description?: string | null;
 };
+/** Public type for concept attribute. */
 export type ConceptAttribute = {
   id: string;
   concept_id: string;
@@ -24,6 +28,7 @@ export type ConceptAttribute = {
   bucket_grain: string | null;
   data_type: string;
 };
+/** Public type for concept status. */
 export type ConceptStatus = {
   concept_id: string;
   name: string;

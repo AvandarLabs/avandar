@@ -142,3 +142,11 @@ instead: AVA-350.
 So a `--env demo` run whose `.env.demo` omits `SUPABASE_URL` writes to the
 local database. Set both `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in any
 env file a pipeline runs against.
+
+## Deleting a user
+
+`ava user delete --email <email>` or `--id <user-id>` deletes one user and
+everything that belongs to them, or prints what blocks it. Add `--dry-run` to
+see the plan without deleting. It targets the local stack unless `--env`
+names another. Production steps, with the backup:
+[docs/user-deletion.md](../../docs/user-deletion.md).

@@ -1,3 +1,4 @@
+import { isDefined } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { DisputedBoundary } from "@/views/GisApp/layers/DisputedBoundary/DisputedBoundary";
@@ -5,7 +6,7 @@ import { getBoundsFromFeatureCollection } from "@/views/GisApp/layers/getBoundsF
 import { getLayerStatsFromFeatureCollection } from "@/views/GisApp/layers/getLayerStatsFromFeatureCollection/getLayerStatsFromFeatureCollection";
 import { makeLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
-import { classifyLayerGeometry } from "@/views/GisApp/layers/useAvaMapRender/classifyLayerGeometry";
+import { classifyLayerGeometry } from "@/views/GisApp/layers/useAvaMapRender/classifyLayerGeometry/classifyLayerGeometry";
 import { getPaintValueColumnName } from "@/views/GisApp/layers/useAvaMapRender/getPaintValueColumnName";
 import { makeLayerViewState } from "@/views/GisApp/layers/useAvaMapRender/makeLayerViewState";
 import type { PointAggregation } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.types";
@@ -30,6 +31,8 @@ export type LayerRender = {
   viewState: MapLayerViewState;
   bounds: MapBounds | undefined;
   legendUpdate: LayerLegendUpdate | undefined;
+  /** The feature property that holds a category value the query computed. */
+  categoryValueName: string | undefined;
   /** True when this layer actually draws a disputed or undetermined feature. */
   hasDrawnDisputedFeature: boolean;
 };
@@ -62,23 +65,25 @@ function _makeRenderedLayerSpec(
 /**
  * The feature properties a layer's geometry must carry.
  *
- * An aggregated layer's cells are painted from the counts they carry, so those
- * columns have to survive the row-to-GeoJSON conversion even when the layer's
- * popup configuration names an explicit column list that cannot mention them.
+ * An aggregated layer's cells are painted from the counts they carry, and some
+ * categorical layers from a category value computed in SQL, so those columns
+ * have to survive the row-to-GeoJSON conversion even when the layer's popup
+ * configuration names an explicit column list that cannot mention them.
  */
 function _getPropertyColumnNames(options: {
   layer: MapLayer.T;
+  queryState: MapLayerQueryState | undefined;
   isAggregated: boolean;
 }): readonly string[] | "all" {
   const configured = MapLayer.toPropertyColumnNames(options.layer);
-  if (!options.isAggregated || configured === "all") {
+  if (configured === "all") {
     return configured;
   }
   return [
     ...configured,
-    PointAggregateProperties.pointCount,
-    PointAggregateProperties.abbreviated,
-  ];
+    ...(options.isAggregated ? Object.values(PointAggregateProperties) : []),
+    options.queryState?.data?.categoryValueName,
+  ].filter(isDefined);
 }
 
 /**
@@ -107,15 +112,17 @@ function _getInteractiveLayerIds(options: {
   return [MapLayerIds.toLayerId(layer.id)];
 }
 
-/** Selects direct spatial or snapshot GeoJSON, or cached row conversion. */
-function _getLayerGeometry(options: {
+type GetLayerGeometryOptions = {
   layer: MapLayer.T;
   binding: MapLayer.GeoBindingColumnNames | undefined;
   queryState: MapLayerQueryState | undefined;
   geometryCache: ReturnType<typeof createLayerGeometryCache>;
   isAggregated: boolean;
   jitterSalt: string;
-}): LayerGeometry {
+};
+
+/** Selects direct spatial or snapshot GeoJSON, or cached row conversion. */
+function _getLayerGeometry(options: GetLayerGeometryOptions): LayerGeometry {
   const data = options.queryState?.data;
   if (data?.type === "spatial" || data?.type === "snapshot") {
     return {
@@ -147,41 +154,26 @@ function _getAggregation(
   return undefined;
 }
 
-/**
- * Derives all rendering state for one configured map layer.
- *
- * `jitterSalt` is the map's secret key for displacing a jittered lat/lng
- * layer's points. It must come from the map row, never from published output.
- */
-export function makeLayerRender({
-  layer,
-  layerQueryStates,
-  geometryCache,
-  jitterSalt,
-}: Readonly<{
+type MakeLayerRenderInput = Readonly<{
   layer: MapLayer.T;
   layerQueryStates: ReadonlyMap<MapLayer.Id, MapLayerQueryState>;
   geometryCache: ReturnType<typeof createLayerGeometryCache>;
   jitterSalt: string;
-}>): LayerRender {
-  const queryState = layerQueryStates.get(layer.id);
-  const binding = MapLayer.toGeoBinding(layer);
-  const aggregation = _getAggregation(queryState?.data);
-  const isAggregated = aggregation !== undefined;
-  const rawGeometry = _getLayerGeometry({
-    layer,
-    binding,
-    queryState,
-    geometryCache,
-    isAggregated,
-    jitterSalt,
-  });
-  const { geometry, legendUpdate, valueDomain } = classifyLayerGeometry({
-    layer,
-    geometry: rawGeometry,
-    hasQueryData: queryState?.data !== undefined,
-  });
-  const viewState: MapLayerViewState = {
+}>;
+
+type BuildRenderedViewStateOptions = {
+  layer: MapLayer.T;
+  geometry: LayerGeometry;
+  queryState: MapLayerQueryState | undefined;
+  aggregation: PointAggregation | undefined;
+  valueDomain: readonly [number, number] | undefined;
+};
+
+function _buildRenderedViewState(
+  options: Readonly<BuildRenderedViewStateOptions>,
+): MapLayerViewState {
+  const { layer, geometry, queryState, aggregation, valueDomain } = options;
+  return {
     ...makeLayerViewState({
       layer,
       hasBinding: layer.geoBinding !== undefined,
@@ -192,7 +184,82 @@ export function makeLayerRender({
       aggregation,
     }),
     classifiedValueDomain: valueDomain,
+    isAggregated: queryState?.data ? aggregation !== undefined : undefined,
   };
+}
+
+function _hasDisputedDrawnFeature({
+  layer,
+  featureCollection,
+  isRendered,
+}: {
+  layer: MapLayer.T;
+  featureCollection: GeoJSON.FeatureCollection;
+  isRendered: boolean;
+}): boolean {
+  return (
+    isRendered &&
+    DisputedBoundary.hasDrawnDisputedFeature({
+      values: layer.disputedStatusValues,
+      featureCollection,
+    })
+  );
+}
+
+function _getClassifiedLayerGeometry(options: {
+  input: MakeLayerRenderInput;
+  queryState: MapLayerQueryState | undefined;
+  isAggregated: boolean;
+}): ReturnType<typeof classifyLayerGeometry> {
+  const { layer, geometryCache, jitterSalt } = options.input;
+  const rawGeometry = _getLayerGeometry({
+    layer,
+    binding: MapLayer.toGeoBinding(layer),
+    queryState: options.queryState,
+    geometryCache,
+    isAggregated: options.isAggregated,
+    jitterSalt,
+  });
+  // A snapshot's features were classified when it was published. Classifying
+  // them again could disagree with the legend saved beside them.
+  if (options.queryState?.data?.type === "snapshot") {
+    return {
+      geometry: rawGeometry,
+      legendUpdate: undefined,
+      valueDomain: undefined,
+    };
+  }
+  return classifyLayerGeometry({
+    layer,
+    geometry: rawGeometry,
+    hasQueryData: options.queryState?.data !== undefined,
+    categoryValueName: options.queryState?.data?.categoryValueName,
+  });
+}
+
+/**
+ * Derives all rendering state for one configured map layer.
+ *
+ * `jitterSalt` is the map's secret key for displacing a jittered lat/lng
+ * layer's points. It must come from the map row, never from published output.
+ */
+export function makeLayerRender(input: MakeLayerRenderInput): LayerRender {
+  const { layer, layerQueryStates } = input;
+  const queryState = layerQueryStates.get(layer.id);
+  const aggregation = _getAggregation(queryState?.data);
+  const isAggregated = aggregation !== undefined;
+  const { geometry, legendUpdate, valueDomain } = _getClassifiedLayerGeometry({
+    input,
+    queryState,
+    isAggregated,
+  });
+  const viewState = _buildRenderedViewState({
+    layer,
+    geometry,
+    queryState,
+    aggregation,
+    valueDomain,
+  });
   const isRendered = layer.isVisible && viewState.status === "ready";
   return {
     layerId: layer.id,
@@ -211,11 +278,11 @@ export function makeLayerRender({
     viewState,
     bounds: getBoundsFromFeatureCollection(geometry.featureCollection),
     legendUpdate,
-    hasDrawnDisputedFeature:
-      isRendered &&
-      DisputedBoundary.hasDrawnDisputedFeature({
-        values: layer.disputedStatusValues,
-        featureCollection: geometry.featureCollection,
-      }),
+    categoryValueName: queryState?.data?.categoryValueName,
+    hasDrawnDisputedFeature: _hasDisputedDrawnFeature({
+      layer,
+      featureCollection: geometry.featureCollection,
+      isRendered,
+    }),
   };
 }

@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -12,6 +11,7 @@ import {
   createCoverageDirectory as _createDirectory,
   COVERAGE_CATALOG as catalog,
 } from "./coverage.fixtures";
+import { runProcess } from "./runProcess";
 
 /** Coverage claims require engine evidence for every file and capability. */
 describe("coverage", () => {
@@ -33,7 +33,7 @@ describe("coverage", () => {
       language: "typescript",
       capability: "if-body",
       prove: async () => {
-        const result = spawnSync(
+        const result = await runProcess(
           resolve(
             import.meta.dirname,
             "../../../../../node_modules/.bin/oxlint",
@@ -45,7 +45,6 @@ describe("coverage", () => {
             "json",
             join(directory, "seed.ts"),
           ],
-          { encoding: "utf8" },
         );
         const diagnostics = JSON.parse(result.stdout).diagnostics;
         return {

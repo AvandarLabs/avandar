@@ -34,11 +34,15 @@ function _getRowProperties(row: FeatureListRow): Record<string, unknown> {
  * Flies to a listed feature and selects it as a map click on its layer
  * would, which opens its popup in the feature inspector.
  */
-function _showFeatureListRow(
-  app: GisAppState,
-  layer: MapLayer.T,
-  row: FeatureListRow,
-): void {
+function _showFeatureListRow({
+  app,
+  layer,
+  row,
+}: {
+  app: GisAppState;
+  layer: MapLayer.T;
+  row: FeatureListRow;
+}): void {
   const longitude = row[MAP_LAYER_FEATURE_LIST_ROW_KEYS.longitude];
   const latitude = row[MAP_LAYER_FEATURE_LIST_ROW_KEYS.latitude];
   if (typeof longitude !== "number" || typeof latitude !== "number") {
@@ -77,7 +81,7 @@ export function GisAppFeatureListDrawer({ app, canvasRef }: Props): ReactNode {
       onClose={app.closeFeatureList}
       onRowClick={(row) => {
         if (layer) {
-          _showFeatureListRow(app, layer, row);
+          _showFeatureListRow({ app, layer, row });
         }
       }}
     />

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseDashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 
@@ -12,7 +12,7 @@ const CandidateSchema = z.object({
 
 const AgentDashboardBlockSchema = z.object({
   version: z.literal(1),
-  cardId: z.string().min(1),
+  cardId: z.string().trim().min(1).max(128),
   block: z.unknown(),
   candidates: z.array(CandidateSchema).min(1),
 });
@@ -36,6 +36,7 @@ const PART_NAME = "agent-dashboard-block";
 
 /** Creates, stores, and reads the agent's dashboard cards in the chat. */
 export const AgentDashboardBlock = {
+  /** Part name exposed by `AgentDashboardBlock`. */
   PART_NAME,
 
   /** A new card with its own id. */
@@ -61,7 +62,9 @@ export const AgentDashboardBlock = {
     if (!parsed.success) {
       return undefined;
     }
-    const block = parseDashboardBlockFields(parsed.data.block);
+    const block = DashboardBlockFields.parseDashboardBlockFields(
+      parsed.data.block,
+    );
     return block.kind === "valid"
       ? { ...parsed.data, block: block.block }
       : undefined;

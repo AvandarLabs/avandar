@@ -1,48 +1,70 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { LedgerValue, type LedgerRow } from "./LedgerValue";
+import { ALIQUOT_COLUMNS } from "./useAliquotTypes";
+import type { AnimatedVolume } from "./getAliquotAnimation";
 import type { Input } from "./SpecimenAliquotBalance.schema";
+import type { AliquotLayout } from "./useAliquotLayout";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; transferred: number };
-/** Source identity, tube count and material are independent quantities. */
-export function AliquotLedger({
+type Props = {
+  input: Input;
+  transferred: AnimatedVolume;
+  remainder: AnimatedVolume;
+  layout: AliquotLayout["ledger"];
+};
+
+function _getLedgerRows({
   input,
   transferred,
-}: Readonly<Props>): ReactNode {
-  const rows = [
-    { label: input.copy.source, value: 1 },
-    { label: input.copy.tubes, value: input.aliquots.length + 1 },
-    { label: input.copy.parentVolume, value: input.parent.volume },
-    { label: input.copy.transferred, value: transferred.toFixed(1) },
+  remainder,
+}: Readonly<Omit<Props, "layout">>): readonly LedgerRow[] {
+  return [
+    { field: "source", value: 1, fieldPath: ["parent"] },
     {
-      label: input.copy.remainder,
-      value: (input.parent.volume - transferred).toFixed(1),
+      field: "tubes",
+      value: input.aliquots.length + 1,
+      fieldPath: ["aliquots"],
     },
+    {
+      field: "parentVolume",
+      value: input.parent.volume,
+      fieldPath: ["parent", "volume"],
+    },
+    { field: "transferred", value: transferred, fieldPath: ["aliquots"] },
+    { field: "remainder", value: remainder, fieldPath: ["aliquots"] },
   ];
+}
+
+/** Source identity, tube count and material are independent quantities. */
+export function AliquotLedger({
+  layout,
+  ...figures
+}: Readonly<Props>): ReactNode {
   return (
     <g>
-      {rows.map(({ label, value }, index) => {
+      {_getLedgerRows(figures).map((row, index) => {
+        const y = layout.y + index * layout.pitch;
         return (
-          <g key={index}>
-            <FitText
-              text={label}
-              x={755}
-              y={112 + index * 88}
-              width={175}
-              fontSize={12}
-              maxLines={5}
-              breakLongWords
-              normalizeWhitespace
+          <g key={row.field}>
+            <LabelInRoom
+              {...ALIQUOT_COLUMNS.ledger}
+              fontSize={layout.fontSize}
+              text={figures.input.copy[row.field]}
+              fit={{
+                slotId: `copy.${row.field}`,
+                fieldPath: ["copy", row.field],
+              }}
+              x={layout.labelX}
+              y={y}
+              bottom={y + layout.labelDepth}
             />
-            <FitText
-              text={String(value)}
-              x={740}
-              y={112 + index * 88}
-              width={65}
-              fontSize={18}
-              maxLines={1}
-              anchor="end"
-              normalizeWhitespace
-            />
+            <g data-ledger-value={row.field}>
+              <LedgerValue
+                {...{ row, y }}
+                x={layout.valueX}
+                fontSize={layout.valueSize}
+              />
+            </g>
           </g>
         );
       })}

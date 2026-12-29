@@ -15,10 +15,10 @@ describe("ConceptAttribute.getValueShape", () => {
 
 describe("ConceptAttribute.valueShapeToIsArray", () => {
   it("stores each shape as the is_array it is read back from", () => {
-    for (const valueShape of ["single", "list"] as const) {
+    (["single", "list"] as const).forEach((valueShape) => {
       const isArray = ConceptAttribute.valueShapeToIsArray(valueShape);
       expect(ConceptAttribute.getValueShape({ isArray })).toBe(valueShape);
-    }
+    });
   });
 });
 
@@ -203,7 +203,10 @@ describe("toBucketedListEntries", () => {
     ["text", "2026-01-01"],
     ["a list of numbers", [1, 2]],
     ["an entry without a value", [{ bucket: "2026-01-01" }]],
-    ["an entry with an extra key", [{ bucket: "2026-01-01", value: 1, n: 2 }]],
+    [
+      "an entry with an extra key",
+      [{ bucket: "2026-01-01", value: 1, extra: 2 }],
+    ],
     ["a bucket that is not a date", [{ bucket: "January", value: 1 }]],
     ["a bucket that is a number", [{ bucket: 5, value: 1 }]],
     [

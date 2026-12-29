@@ -4,23 +4,22 @@ import { startDrawerResizeDrag } from "@/components/CanvasDrawer/useDrawerResize
 import type { DrawerResizeDragState } from "@/components/CanvasDrawer/useDrawerResize/startDrawerResizeDrag";
 import type { KeyboardEvent, PointerEvent, RefObject } from "react";
 
-type Options = {
-  heightRef: RefObject<number>;
-  availableHeightRef: RefObject<number>;
-  setHeight: (height: number) => void;
-};
-
 type DrawerResizeCallbacks = {
   onResizePointerDown: (event: PointerEvent<HTMLElement>) => void;
   onResizeKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 };
 
-function _applyResizeKey(
-  event: KeyboardEvent<HTMLElement>,
-  heightRef: RefObject<number>,
-  availableHeightRef: RefObject<number>,
-  setHeight: (height: number) => void,
-): void {
+function _applyResizeKey({
+  event,
+  heightRef,
+  availableHeightRef,
+  setHeight,
+}: {
+  event: KeyboardEvent<HTMLElement>;
+  heightRef: RefObject<number>;
+  availableHeightRef: RefObject<number>;
+  setHeight: (height: number) => void;
+}): void {
   const nextHeight = DrawerHeight.getHeightForKey({
     key: event.key,
     isShiftPressed: event.shiftKey,
@@ -40,7 +39,11 @@ export function useDrawerResizeCallbacks({
   heightRef,
   availableHeightRef,
   setHeight,
-}: Readonly<Options>): DrawerResizeCallbacks {
+}: Readonly<{
+  heightRef: RefObject<number>;
+  availableHeightRef: RefObject<number>;
+  setHeight: (height: number) => void;
+}>): DrawerResizeCallbacks {
   const dragStateRef = useRef<DrawerResizeDragState | undefined>(undefined);
 
   const onResizePointerDown = useCallback(
@@ -58,7 +61,7 @@ export function useDrawerResizeCallbacks({
 
   const onResizeKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>): void => {
-      _applyResizeKey(event, heightRef, availableHeightRef, setHeight);
+      _applyResizeKey({ event, heightRef, availableHeightRef, setHeight });
     },
     [heightRef, availableHeightRef, setHeight],
   );

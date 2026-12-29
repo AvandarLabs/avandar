@@ -12,17 +12,13 @@ type Props = CombinatorSelectorProps;
  * AND / OR picker. Its options carry our own combinator values, which is what
  * makes the control display them.
  */
-export function FilterCombinatorSelector({
-  value,
-  options,
-  handleOnChange,
-}: Props): ReactNode {
+export function FilterCombinatorSelector(props: Props): ReactNode {
   const { t } = useLingui();
   return (
     <Select
       size="sm"
       aria-label={t`Combine conditions with`}
-      data={options.map((option) => {
+      data={props.options.map((option) => {
         const name = getOptionNameFromUnknown(option);
         const label =
           isPlainObject(option) && "label" in option
@@ -30,9 +26,9 @@ export function FilterCombinatorSelector({
             : name;
         return { value: name, label };
       })}
-      value={String(value ?? "AND")}
+      value={String(props.value ?? "AND")}
       onChange={(nextCombinator) => {
-        handleOnChange(nextCombinator ?? "AND");
+        props.handleOnChange(nextCombinator ?? "AND");
       }}
       comboboxProps={{ withinPortal: true, position: "bottom-start" }}
       className={classes.filterCombinatorControl}

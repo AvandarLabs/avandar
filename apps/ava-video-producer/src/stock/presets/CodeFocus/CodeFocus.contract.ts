@@ -21,7 +21,7 @@ export const codeFocusContract: StockContract<typeof codeFocusDefaultInput> =
         id: "bounded-code",
         paths: ["lines", "highlight"],
         description:
-          "Each code line fits 54 monospace characters and highlight references an authored line.",
+          "Each joined code line has at most 54 UTF-16 code units and fits the code window in the active theme. Highlight references an authored line.",
       },
     ],
   });

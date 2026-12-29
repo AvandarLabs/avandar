@@ -41,10 +41,13 @@ function _createQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-function _renderReactions(
-  reactions: readonly CommentReaction.T[],
+function _renderReactions({
+  reactions,
   queryClient = _createQueryClient(),
-) {
+}: {
+  reactions: readonly CommentReaction.T[];
+  queryClient?: ReturnType<typeof _createQueryClient>;
+}) {
   return render(
     <CommentReactions
       comment={COMMENT}
@@ -83,7 +86,7 @@ describe("CommentReactions", () => {
     const insertSpy = vi
       .spyOn(CommentReactionClient, "insert")
       .mockResolvedValue({} as CommentReaction.T);
-    _renderReactions([]);
+    _renderReactions({ reactions: [] });
     fireEvent.click(screen.getByRole("button", { name: "Like" }));
     await waitFor(() => {
       expect(insertSpy).toHaveBeenCalledWith(
@@ -100,7 +103,7 @@ describe("CommentReactions", () => {
   });
 
   it("shows the total and your current reaction", () => {
-    _renderReactions([{ ...MY_LIKE, kind: "celebrate" }]);
+    _renderReactions({ reactions: [{ ...MY_LIKE, kind: "celebrate" }] });
     expect(screen.getByText("1")).toBeInTheDocument();
     expect(screen.getByText("1 reaction")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Celebrate" })).toHaveAttribute(
@@ -114,7 +117,7 @@ describe("CommentReactions", () => {
     const bulkDeleteSpy = vi
       .spyOn(CommentReactionClient, "bulkDelete")
       .mockResolvedValue(undefined);
-    _renderReactions([MY_LIKE]);
+    _renderReactions({ reactions: [MY_LIKE] });
     fireEvent.click(screen.getByRole("button", { name: "Like" }));
     await waitFor(() => {
       expect(bulkDeleteSpy).toHaveBeenCalledWith({ ids: ["r1"] });
@@ -141,7 +144,7 @@ describe("CommentReactions", () => {
       },
     );
     const deleteSpy = vi.spyOn(CommentReactionClient, "delete");
-    const { rerender } = _renderReactions([]);
+    const { rerender } = _renderReactions({ reactions: [] });
     fireEvent.click(screen.getByRole("button", { name: "Like" }));
     await waitFor(() => {
       expect(serverReactions).toHaveLength(1);
@@ -174,7 +177,7 @@ describe("CommentReactions", () => {
     vi.spyOn(CommentReactionClient, "insert").mockImplementation(() => {
       return new Promise(() => {});
     });
-    _renderReactions([]);
+    _renderReactions({ reactions: [] });
     const reactionButton = screen.getByRole("button", { name: "Like" });
     reactionButton.focus();
     fireEvent.keyDown(reactionButton, { key: "ArrowDown" });
@@ -189,7 +192,7 @@ describe("CommentReactions", () => {
   });
 
   it("focuses your current reaction when the picker opens from the keyboard", async () => {
-    _renderReactions([{ ...MY_LIKE, kind: "support" }]);
+    _renderReactions({ reactions: [{ ...MY_LIKE, kind: "support" }] });
     fireEvent.keyDown(screen.getByRole("button", { name: "Support" }), {
       key: "ArrowDown",
     });
@@ -205,7 +208,7 @@ describe("CommentReactions", () => {
     const insertSpy = vi
       .spyOn(CommentReactionClient, "insert")
       .mockResolvedValue({} as CommentReaction.T);
-    _renderReactions([MY_LIKE]);
+    _renderReactions({ reactions: [MY_LIKE] });
     fireEvent.keyDown(screen.getByRole("button", { name: "Like" }), {
       key: "ArrowDown",
     });
@@ -244,7 +247,7 @@ describe("CommentReactions", () => {
         rejectInsert = reject;
       });
     });
-    _renderReactions([], queryClient);
+    _renderReactions({ reactions: [], queryClient });
     fireEvent.click(screen.getByRole("button", { name: "Like" }));
     await waitFor(() => {
       expect(_getCachedReactions(queryClient)).toEqual([

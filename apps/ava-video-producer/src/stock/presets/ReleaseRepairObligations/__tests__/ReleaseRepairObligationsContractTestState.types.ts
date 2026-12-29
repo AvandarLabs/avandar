@@ -4,6 +4,7 @@ import type { render } from "./ReleaseRepairObligationsTestHelpers";
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert one open blocker holds held. */
 export type AssertOneOpenBlockerHoldsHeldOptions = {
   held: string;
   setup: string;
@@ -14,6 +15,7 @@ export type AssertOneOpenBlockerHoldsHeldOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert unfolding connectors contact visible path. */
 export type AssertUnfoldingConnectorsContactVisiblePathOptions = {
   path: RegExpExecArray[][number][0];
   id: RegExpExecArray[][number][1];
@@ -23,6 +25,7 @@ export type AssertUnfoldingConnectorsContactVisiblePathOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert unfolding connectors contact visible frame. */
 export type AssertUnfoldingConnectorsContactVisibleFrameOptions = {
   frame: number;
   input: Readonly<Input>;

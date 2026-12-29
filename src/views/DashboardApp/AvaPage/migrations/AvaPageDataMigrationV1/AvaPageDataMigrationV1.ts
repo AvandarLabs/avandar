@@ -11,6 +11,9 @@ import type { AvaPageDataMigration } from "@/views/DashboardApp/AvaPage/migratio
 
 const SCHEMA_VERSION = 1;
 
+/**
+ * Ava page data migration v1 available to ava page data migration v1 callers.
+ */
 export const AvaPageDataMigrationV1 = {
   downgradedVersion: undefined,
   upgradedVersion: SCHEMA_VERSION,

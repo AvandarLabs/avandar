@@ -108,14 +108,14 @@ export function findWorktreeForBranch(
   }
 
   let currentWorktree: string | undefined = undefined;
-  for (const line of output.split("\n")) {
+  const isMatch = output.split("\n").some((line) => {
     if (line.startsWith("worktree ")) {
       currentWorktree = line.slice("worktree ".length).trim();
-    } else if (line.trim() === `branch refs/heads/${branch}`) {
-      return currentWorktree;
+      return false;
     }
-  }
-  return undefined;
+    return line.trim() === `branch refs/heads/${branch}`;
+  });
+  return isMatch ? currentWorktree : undefined;
 }
 
 /**
@@ -157,17 +157,6 @@ export function readTreeSha(
   return git.readGit(["rev-parse", `${revision}^{tree}`]);
 }
 
-/** The tree, parents, and message {@link createReleaseCommit} writes. */
-type ReleaseCommitOptions = {
-  /** The source branch's tree, released verbatim. */
-  releaseTreeSha: string;
-  /** `origin/<target>`, the first parent. */
-  targetParentSha: string;
-  /** The source-branch commit released, the second parent. */
-  sourceParentSha: string;
-  message: string;
-};
-
 /**
  * Builds the release commit: the source branch's tree verbatim, with the
  * target branch and the source branch as its two parents (`main` and
@@ -186,10 +175,19 @@ type ReleaseCommitOptions = {
  * an ancient one.
  *
  * Returns the new commit SHA, or undefined on a dry run (nothing was written).
+ * The tree, parents, and message {@link createReleaseCommit} writes.
  */
 export function createReleaseCommit(
   git: ReleaseCommands,
-  options: Readonly<ReleaseCommitOptions>,
+  options: Readonly<{
+    /** The source branch's tree, released verbatim. */
+    releaseTreeSha: string;
+    /** `origin/<target>`, the first parent. */
+    targetParentSha: string;
+    /** The source-branch commit released, the second parent. */
+    sourceParentSha: string;
+    message: string;
+  }>,
 ): string | undefined {
   const { releaseTreeSha, targetParentSha, sourceParentSha, message } = options;
 

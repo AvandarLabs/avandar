@@ -9,14 +9,17 @@
  */
 export type ExactSensitivity = { mode: "exact" };
 
+/** Public type for jitter sensitivity. */
 export type JitterSensitivity = { mode: "jitter"; radiusMeters: number };
 
+/** Public type for aggregate only sensitivity. */
 export type AggregateOnlySensitivity = {
   mode: "aggregateOnly";
   minCellCount: number;
   minGeoLevel: string;
 };
 
+/** Public type for sensitivity policy. */
 export type SensitivityPolicy =
   | ExactSensitivity
   | JitterSensitivity

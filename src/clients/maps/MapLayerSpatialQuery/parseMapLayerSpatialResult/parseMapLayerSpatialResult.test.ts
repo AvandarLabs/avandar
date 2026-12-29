@@ -5,10 +5,13 @@ import { parseMapLayerSpatialResult } from "./parseMapLayerSpatialResult";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 
-function _createResult(
-  featureCollection: unknown,
-  diagnostics: unknown,
-): QueryResult.T<UnknownRow> {
+function _createResult({
+  featureCollection,
+  diagnostics,
+}: {
+  featureCollection: unknown;
+  diagnostics: unknown;
+}): QueryResult.T<UnknownRow> {
   return {
     id: uuid<QueryResult.Id>(),
     columns: [],
@@ -56,10 +59,10 @@ describe("parseMapLayerSpatialResult", () => {
 
     expect(
       parseMapLayerSpatialResult({
-        queryResult: _createResult(
-          JSON.stringify(featureCollection),
+        queryResult: _createResult({
+          featureCollection: JSON.stringify(featureCollection),
           diagnostics,
-        ),
+        }),
         family: "polygon",
       }),
     ).toEqual({ featureCollection, diagnostics });
@@ -69,10 +72,10 @@ describe("parseMapLayerSpatialResult", () => {
     const featureCollection = { type: "FeatureCollection", features: [] };
     expect(
       parseMapLayerSpatialResult({
-        queryResult: _createResult(
+        queryResult: _createResult({
           featureCollection,
-          JSON.stringify(diagnostics),
-        ),
+          diagnostics: JSON.stringify(diagnostics),
+        }),
         family: "polygon",
       }).featureCollection,
     ).toEqual(featureCollection);
@@ -89,10 +92,10 @@ describe("parseMapLayerSpatialResult", () => {
 
     expect(
       parseMapLayerSpatialResult({
-        queryResult: _createResult(
+        queryResult: _createResult({
           featureCollection,
-          JSON.stringify(binDiagnostics),
-        ),
+          diagnostics: JSON.stringify(binDiagnostics),
+        }),
         family: "polygon",
       }).diagnostics,
     ).toEqual(binDiagnostics);
@@ -109,7 +112,10 @@ describe("parseMapLayerSpatialResult", () => {
   ])("rejects %s", (_label, featureCollection, resultDiagnostics) => {
     expect(() => {
       parseMapLayerSpatialResult({
-        queryResult: _createResult(featureCollection, resultDiagnostics),
+        queryResult: _createResult({
+          featureCollection,
+          diagnostics: resultDiagnostics,
+        }),
         family: "polygon",
       });
     }).toThrow();
@@ -128,7 +134,7 @@ describe("parseMapLayerSpatialResult", () => {
     };
     expect(() => {
       parseMapLayerSpatialResult({
-        queryResult: _createResult(featureCollection, diagnostics),
+        queryResult: _createResult({ featureCollection, diagnostics }),
         family: "polygon",
       });
     }).toThrow(/family/i);
@@ -152,9 +158,12 @@ describe("parseMapLayerSpatialResult", () => {
     };
     expect(
       parseMapLayerSpatialResult({
-        queryResult: _createResult(featureCollection, {
-          ...diagnostics,
-          observedFamilies: ["point"],
+        queryResult: _createResult({
+          featureCollection,
+          diagnostics: {
+            ...diagnostics,
+            observedFamilies: ["point"],
+          },
         }),
         family: "point",
       }).featureCollection.features,
@@ -165,10 +174,13 @@ describe("parseMapLayerSpatialResult", () => {
     const featureCollection = { type: "FeatureCollection", features: [] };
     expect(() => {
       parseMapLayerSpatialResult({
-        queryResult: _createResult(featureCollection, {
-          ...diagnostics,
-          observedFamilies: ["point", "polygon"],
-          hasMixedFamilies: true,
+        queryResult: _createResult({
+          featureCollection,
+          diagnostics: {
+            ...diagnostics,
+            observedFamilies: ["point", "polygon"],
+            hasMixedFamilies: true,
+          },
         }),
         family: "polygon",
       });

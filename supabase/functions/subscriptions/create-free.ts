@@ -6,6 +6,40 @@ import { uuidType } from "$/lib/zodHelpers.ts";
 import { Subscription } from "$/models/Subscription/Subscription.ts";
 import type { User } from "$/models/User/User.ts";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types.ts";
+import type { Tables } from "$/types/database.types.ts";
+
+async function _prepareExistingSubscriptionForFree(
+  existingSubscription: Tables<"subscriptions">,
+): Promise<void> {
+  const existingRead = Subscription.fromDbRowToRead(existingSubscription);
+  // Already on native free: nothing for this endpoint to do.
+  if (
+    Subscription.isNativeFreeSubscription(existingRead) &&
+    Subscription.doesSubscriptionGrantEntitlements(existingRead)
+  ) {
+    throw new AvaHTTPError(
+      "This workspace is already on the native Free plan.",
+      CONFLICT,
+    );
+  }
+  // Active Polar-backed subscription: revoke on Polar first to stop billing
+  // and webhook activity before flipping the row to native free.
+  if (
+    existingRead.polarSubscriptionId !== undefined &&
+    Subscription.doesSubscriptionGrantEntitlements(existingRead)
+  ) {
+    await PolarClient.revokeSubscription({
+      subscriptionId: existingRead.polarSubscriptionId,
+    });
+    return;
+  }
+  if (!Subscription.shouldCreateNativeFreeSubscription(existingRead)) {
+    throw new AvaHTTPError(
+      "This workspace already has an active subscription.",
+      CONFLICT,
+    );
+  }
+}
 
 /**
  * Creates a native free subscription for a workspace without involving Polar.
@@ -16,7 +50,6 @@ export const CreateFreeSubscription = POST("/create-free")
   })
   .action(async ({ body, supabaseAdminClient, user }) => {
     const { workspaceId } = body;
-
     const { data: workspace } = await supabaseAdminClient
       .from("workspaces")
       .select("id, owner_id")
@@ -37,50 +70,14 @@ export const CreateFreeSubscription = POST("/create-free")
       .eq("workspace_id", workspaceId)
       .maybeSingle()
       .throwOnError();
-
     const nativeFreeFields = Subscription.buildNativeFreeFieldsForDB({
       workspaceId,
       subscriptionOwnerId: user.id as User.Id,
     });
 
     if (existingSubscription !== null) {
-      const existingRead = Subscription.fromDbRowToRead(existingSubscription);
-
-      // The workspace is already on the native free plan, so there is
-      // nothing for this endpoint to do.
-      if (
-        Subscription.isNativeFreeSubscription(existingRead) &&
-        Subscription.doesSubscriptionGrantEntitlements(existingRead)
-      ) {
-        throw new AvaHTTPError(
-          "This workspace is already on the native Free plan.",
-          CONFLICT,
-        );
-      }
-
-      // The workspace has an active Polar-backed subscription, so we
-      // first revoke it on Polar to stop billing and webhook activity
-      // before flipping the row to native free.
-      if (
-        existingRead.polarSubscriptionId !== undefined &&
-        Subscription.doesSubscriptionGrantEntitlements(existingRead)
-      ) {
-        await PolarClient.revokeSubscription({
-          subscriptionId: existingRead.polarSubscriptionId,
-        });
-      } else if (
-        // The row is in some other active paid state we cannot safely
-        // overwrite, so we reject the request rather than corrupt it.
-        !Subscription.shouldCreateNativeFreeSubscription(existingRead)
-      ) {
-        throw new AvaHTTPError(
-          "This workspace already has an active subscription.",
-          CONFLICT,
-        );
-      }
-
-      // Update the existing row in place so we preserve the Avandar
-      // subscription id and any foreign keys that already reference it.
+      await _prepareExistingSubscriptionForFree(existingSubscription);
+      // Update in place to preserve the subscription id and foreign keys.
       const { data: subscription } = await supabaseAdminClient
         .from("subscriptions")
         .update(nativeFreeFields)
@@ -88,7 +85,6 @@ export const CreateFreeSubscription = POST("/create-free")
         .select()
         .single()
         .throwOnError();
-
       return { subscription };
     }
 
@@ -98,6 +94,5 @@ export const CreateFreeSubscription = POST("/create-free")
       .select()
       .single()
       .throwOnError();
-
     return { subscription };
   });

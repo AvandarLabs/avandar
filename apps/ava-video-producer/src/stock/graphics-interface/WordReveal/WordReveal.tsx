@@ -20,7 +20,13 @@ export function WordReveal(props: Readonly<Props>): ReactNode {
   return (
     <g>
       <WordMasks {...drawing} />
-      <Eyebrow x={80}>
+      <Eyebrow
+        x={80}
+        fit={{
+          slotId: "displayCopy.maskedWordReveal",
+          fieldPath: ["displayCopy", "maskedWordReveal"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["word-reveal"].maskedWordReveal,
         })}

@@ -91,12 +91,20 @@ function _makeFileEntry(
  * `ShouldSkipCi` tests. Call `cleanupTempDirs` from an `afterEach`.
  */
 export const ShouldSkipCiFixtures = {
+  /** Git env used by the should skip ci test assertions. */
   GIT_ENV,
+  /** Git used by the should skip ci test assertions. */
   git: _git,
+  /** Writes file. */
   writeFile: _writeFile,
+  /** Writes symlink. */
   writeSymlink: _writeSymlink,
+  /** Creates temp repo. */
   createTempRepo: _createTempRepo,
+  /** Commit all used by the should skip ci test assertions. */
   commitAll: _commitAll,
+  /** Cleanup temp dirs used by the should skip ci test assertions. */
   cleanupTempDirs: _cleanupTempDirs,
+  /** Makes file entry. */
   makeFileEntry: _makeFileEntry,
 };

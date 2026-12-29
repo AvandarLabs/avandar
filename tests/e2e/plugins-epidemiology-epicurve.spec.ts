@@ -18,6 +18,7 @@ import {
 import { LONG_WAIT, MEDIUM_WAIT, SHORT_WAIT } from "./helpers/timeouts";
 import { installDuckDbExtensionCache } from "./setup/installDuckDbExtensionCache";
 import { stubFeaturebaseSdk } from "./setup/stubFeaturebaseSdk";
+import { stubTurnstileScript } from "./setup/stubTurnstileScript";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type {
   Browser,
@@ -120,8 +121,8 @@ async function _publishPublicly(page: Page): Promise<void> {
 
 /**
  * A browser context with no session, as a visitor following a shared link
- * has. It gets the same DuckDB extension cache and Featurebase stub every
- * spec's own context gets.
+ * has. It gets the same DuckDB extension cache and the Featurebase and
+ * Turnstile stubs that every spec's own context gets.
  */
 async function _openVisitorContext(
   options: Readonly<{ browser: Browser; baseURL: string | undefined }>,
@@ -132,6 +133,7 @@ async function _openVisitorContext(
   });
   await installDuckDbExtensionCache(context);
   await stubFeaturebaseSdk(context);
+  await stubTurnstileScript(context);
   return context;
 }
 

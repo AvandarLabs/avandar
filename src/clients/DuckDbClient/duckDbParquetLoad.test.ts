@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
 import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
@@ -27,7 +28,7 @@ function _createFakeClient(): {
         : [{ count: 3n }],
     };
   });
-  const client = {
+  const client = createPartialDoubleForTest<DuckDbClientOperations>({
     connect: vi.fn(async () => {
       return { query: vi.fn(async () => {}) };
     }),
@@ -37,8 +38,7 @@ function _createFakeClient(): {
       return {};
     }),
     runRawQuery,
-    // A single cast fails: the stub has only the operations the loader calls.
-  } as unknown as DuckDbClientOperations;
+  });
   return { client, runRawQuery };
 }
 
@@ -103,10 +103,13 @@ describe("loadParquetIntoDuckDb", () => {
       return runRawQuery;
     }
 
-    function _findCall(
-      runRawQuery: ReturnType<typeof vi.fn>,
-      predicate: (queryString: string, viewName: unknown) => boolean,
-    ): unknown[] | undefined {
+    function _findCall({
+      runRawQuery,
+      predicate,
+    }: {
+      runRawQuery: ReturnType<typeof vi.fn>;
+      predicate: (queryString: string, viewName: unknown) => boolean;
+    }): unknown[] | undefined {
       return runRawQuery.mock.calls.find((call) => {
         return predicate(call[0] as string, call[1]?.params?.viewName);
       });
@@ -136,11 +139,14 @@ describe("loadParquetIntoDuckDb", () => {
 
     it("casts the public view's ordered column to an ENUM that ends with the kept values", async () => {
       const runRawQuery = await _load();
-      const publicView = _findCall(runRawQuery, (queryString, viewName) => {
-        return (
-          queryString.includes('CREATE VIEW IF NOT EXISTS "$tableName$"') &&
-          viewName === undefined
-        );
+      const publicView = _findCall({
+        runRawQuery,
+        predicate: (queryString, viewName) => {
+          return (
+            queryString.includes('CREATE VIEW IF NOT EXISTS "$tableName$"') &&
+            viewName === undefined
+          );
+        },
       });
 
       expect(
@@ -152,13 +158,21 @@ describe("loadParquetIntoDuckDb", () => {
     it("drops and recreates the raw-values view with the rename and no conversion", async () => {
       const runRawQuery = await _load();
       const rawViewName = `ava_raw_${DATASET_ID}`;
-      const drop = _findCall(runRawQuery, (queryString, viewName) => {
-        return queryString.startsWith("DROP VIEW") && viewName === rawViewName;
+      const drop = _findCall({
+        runRawQuery,
+        predicate: (queryString, viewName) => {
+          return (
+            queryString.startsWith("DROP VIEW") && viewName === rawViewName
+          );
+        },
       });
-      const create = _findCall(runRawQuery, (queryString, viewName) => {
-        return (
-          queryString.startsWith("CREATE VIEW") && viewName === rawViewName
-        );
+      const create = _findCall({
+        runRawQuery,
+        predicate: (queryString, viewName) => {
+          return (
+            queryString.startsWith("CREATE VIEW") && viewName === rawViewName
+          );
+        },
       });
 
       expect(drop).toBeDefined();

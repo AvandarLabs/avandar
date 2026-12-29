@@ -1,5 +1,6 @@
 import { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 
+/** Shared nux selectors configuration. */
 export const nuxSelectors = {
   /**
    * The milestone to open next, in tutorial order rather than completion

@@ -2,22 +2,13 @@ import { msg } from "@lingui/core/macro";
 import type { FileUrlFailureReason } from "$/fileUrl/AcquiredPastedFile";
 import type { I18n, MessageDescriptor } from "@lingui/core";
 
-/**
- * The sentence under the link field when a pasted link cannot be imported.
- * `limitLabel` is the download ceiling, already formatted for the locale.
- */
-export function fileUrlErrorMessage(
-  i18n: I18n,
-  reason: FileUrlFailureReason,
-  limitLabel: string,
-): string {
-  return i18n._(_descriptor(reason, limitLabel));
-}
-
-function _descriptor(
-  reason: FileUrlFailureReason,
-  limitLabel: string,
-): MessageDescriptor {
+function _descriptor({
+  reason,
+  limitLabel,
+}: {
+  reason: FileUrlFailureReason;
+  limitLabel: string;
+}): MessageDescriptor {
   switch (reason) {
     case "not-a-url":
       return msg`Enter a link that starts with http:// or https://.`;
@@ -50,4 +41,16 @@ function _descriptor(
     case "member-missing":
       return msg`That file is no longer in the download. Choose another one.`;
   }
+}
+
+/**
+ * The sentence under the link field when a pasted link cannot be imported.
+ * `limitLabel` is the download ceiling, already formatted for the locale.
+ */
+export function fileUrlErrorMessage(
+  i18n: I18n,
+  reason: FileUrlFailureReason,
+  limitLabel: string,
+): string {
+  return i18n._(_descriptor({ reason, limitLabel }));
 }

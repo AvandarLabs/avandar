@@ -43,6 +43,8 @@ async function download(options: {
   return await response.blob();
 }
 
+/** Shared open dataset parquet storage client configuration. */
 export const OpenDatasetParquetStorageClient = {
+  /** Download exposed by `OpenDatasetParquetStorageClient`. */
   download,
 };

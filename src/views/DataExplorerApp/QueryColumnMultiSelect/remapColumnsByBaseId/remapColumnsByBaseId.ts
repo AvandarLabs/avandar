@@ -11,9 +11,9 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
  * unnecessary state updates.
  *
  * Handles two cases:
- * - Column no longer in available set (data source changed) — dropped.
+ * - Column no longer in available set (data source changed): dropped.
  * - Column present but created with a different synthetic UUID (e.g.
- *   restored from URL) — remapped to the canonical available instance.
+ *   restored from URL): remapped to the canonical available instance.
  *
  * @param options.selectedColumns - The currently selected columns.
  * @param options.availableColumns - All columns for the current source.

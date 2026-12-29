@@ -5,9 +5,7 @@ import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCata
 import type { DataCatalogRelationColumn } from "$/models/data-catalog-listings/DataCatalogRelationColumn/DataCatalogRelationColumn";
 
 const LISTING_ID = "listing-a" as DataCatalogListing.Id;
-const COLUMNS = [
-  { columnName: "year" },
-] as unknown as DataCatalogRelationColumn.T[];
+const COLUMNS = [{ columnName: "year" }] as DataCatalogRelationColumn.T[];
 
 function _setUp(verify = vi.fn(async () => {})) {
   const coordinator = createColumnTypeVerificationCoordinator({

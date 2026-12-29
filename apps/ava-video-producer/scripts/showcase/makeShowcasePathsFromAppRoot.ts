@@ -12,6 +12,8 @@ export type ShowcasePaths = {
   product: string;
   /** The palette stylesheet generated from the Avandar theme. */
   theme: string;
+  /** The gallery palette JSON generated from the Avandar theme. */
+  palette: string;
 };
 
 /** Resolves the showcase's source and output folders for an app root. */
@@ -23,5 +25,6 @@ export function makeShowcasePathsFromAppRoot(appRoot: string): ShowcasePaths {
     site: path.join(appRoot, "out/showcase/browser"),
     product: path.join(appRoot, "out/showcase/product"),
     theme: path.join(appRoot, "out/showcase/theme"),
+    palette: path.join(appRoot, "src/gallery/theme-colors.json"),
   };
 }

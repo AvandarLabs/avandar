@@ -8,7 +8,11 @@ const { version } = JSON.parse(
   readFileSync(new URL("./package.json", import.meta.url), "utf8"),
 ) as { version: string };
 
-export default defineConfig({
+/**
+ * Named tsup configuration resolved by tsup to bundle the `@avandar/ava-cli`
+ * CJS entry point, declarations, and workspace dependencies.
+ */
+export const tsup = defineConfig({
   entry: ["src/main.ts"],
   tsconfig: "tsconfig.build.json",
   format: ["cjs"],

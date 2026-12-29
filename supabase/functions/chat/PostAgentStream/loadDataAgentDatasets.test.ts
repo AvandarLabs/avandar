@@ -1,5 +1,6 @@
 import { loadDataAgentDatasets } from "@sbfn/chat/PostAgentStream/loadDataAgentDatasets.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 const { loadColumnCodesMock } = vi.hoisted(() => {
@@ -15,7 +16,7 @@ function _createClient(
   rowsByTable: Record<string, unknown[]>,
 ): AvaSupabaseClient {
   // Fakes only the query chain, too unlike the client for a single `as`.
-  return {
+  return createPartialDoubleForTest<AvaSupabaseClient>({
     from: (table: string) => {
       const chain = {
         select: () => {
@@ -33,7 +34,7 @@ function _createClient(
       };
       return chain;
     },
-  } as unknown as AvaSupabaseClient;
+  });
 }
 
 const DATASET_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";

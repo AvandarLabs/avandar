@@ -170,15 +170,17 @@ async function _blockAiGeneration(page: Page): Promise<void> {
   });
 }
 
+type AssertEveryVisualizationOptions = {
+  admin: AdminClient;
+  dashboardIds: string[];
+  ownerEmail: string;
+  page: Page;
+  workspaceId: string;
+  workspaceSlug: string;
+};
+
 async function _assertEveryVisualization(
-  options: Readonly<{
-    admin: AdminClient;
-    dashboardIds: string[];
-    ownerEmail: string;
-    page: Page;
-    workspaceId: string;
-    workspaceSlug: string;
-  }>,
+  options: Readonly<AssertEveryVisualizationOptions>,
 ): Promise<void> {
   for (const vizCase of VIZ_TYPE_CASES) {
     await test.step(`renders ${vizCase.vizType}`, async () => {

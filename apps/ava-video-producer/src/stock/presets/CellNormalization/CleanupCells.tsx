@@ -1,59 +1,75 @@
-import { Motion } from "../../../motion";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CellLiteralValue } from "./CellLiteralValue";
+import { CellLiteralValue } from "./CellLiteralValue/CellLiteralValue";
+import { CleanupEditBracket } from "./CleanupEditBracket";
+import { getCleanupEditRanges } from "./getCleanupEditRanges";
 import type { Input } from "./CellNormalization.schema";
+import type { RowTextPlacement } from "./CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 type Props = {
   row: Input["rows"][number];
-  edit: number;
+  replaced: boolean;
+  marking: boolean;
+  rowText: RowTextPlacement;
   showWhitespace: boolean;
   accent: string;
 };
-/** Extra letter spacing the original value loosens from as it is replaced. */
-const BEFORE_SPACING = 1;
-/** Only explicitly different pairs get an authored replacement and brackets. */
+
+function _getCellFit({
+  index,
+  container,
+  field,
+}: Readonly<
+  Pick<RowTextPlacement, "index" | "container"> & { field: "before" | "after" }
+>) {
+  return {
+    slotId: `rows.${index}.${field}`,
+    fieldPath: ["rows", index, field],
+    container,
+  };
+}
+
+/** Paints one value in CleanupRow and validates both authored values. */
 export function CleanupCells({
   row,
-  edit,
+  replaced,
+  marking,
+  rowText: { index, container, offset },
   showWhitespace,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const changed = row.before !== row.after;
-  const bounds = { x: 88, y: 22, showWhitespace };
+  const bounds = { x: 88, y: 22, showWhitespace, offset };
+  const before = (
+    <CellLiteralValue
+      {...bounds}
+      value={row.before}
+      measureOnly={replaced}
+      fit={_getCellFit({ index, container, field: "before" })}
+      mark={
+        marking
+          ? {
+              ranges: getCleanupEditRanges(row.before, row.after),
+              color: accent,
+            }
+          : undefined
+      }
+    />
+  );
+  const after =
+    row.before !== row.after ? (
+      <CellLiteralValue
+        {...bounds}
+        value={row.after}
+        color={accent}
+        measureOnly={!replaced}
+        fit={_getCellFit({ index, container, field: "after" })}
+      />
+    ) : undefined;
   return (
     <g>
-      <g data-before-cell={row.id}>
-        <CellLiteralValue
-          {...bounds}
-          value={row.before}
-          opacity={changed ? 1 - edit : 1}
-          letterSpacing={Motion.mix({
-            t: edit,
-            from: BEFORE_SPACING,
-            to: 0,
-          })}
-        />
-      </g>
-      {changed ? (
-        <g data-replacement={row.id} opacity={edit}>
-          <CellLiteralValue {...bounds} value={row.after} color={accent} />
-          <g data-edit-bracket={row.id}>
-            <SketchedShape
-              shape={{ kind: "path", d: "M80 6h-5v26h5M468 6h5v26h-5" }}
-              profile={tokens.sketch.shape}
-              fill="none"
-              stroke={accent}
-              opacity={
-                Math.sin(edit * Math.PI) * atomic.opacity["70"] +
-                edit * atomic.opacity["30"]
-              }
-            />
-          </g>
-        </g>
+      {replaced ? before : <g data-before-cell={row.id}>{before}</g>}
+      {replaced ? <g data-replacement={row.id}>{after}</g> : after}
+      {replaced ? (
+        <CleanupEditBracket rowId={row.id} accent={accent} />
       ) : undefined}
     </g>
   );

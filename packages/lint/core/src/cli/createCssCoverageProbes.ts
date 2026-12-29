@@ -20,9 +20,9 @@ const UNPROVEN: CoverageEvidence = {
 const PROOF_SCRIPT: string = `
 import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-const { engine, files, path, cwd, officialEntry } = JSON.parse(process.argv[1]);
+const { engine, files, path, cwd, officialEntry, witness } = JSON.parse(process.argv[1]);
+const { ruleName, ruleId, seed, isFixable } = witness;
 const { default: stylelint } = await import(engine);
-const ruleName = 'avandar/canonical-block-comments';
 function _hasErrors(entries) {
   return entries.some((entry) => entry.parseErrors.length ||
     entry.invalidOptionWarnings.length || entry.warnings.some((warning) =>
@@ -65,7 +65,7 @@ function _isSeedWarning(warning, code, start, end) {
   const from = _getOffset(code, warning.line, warning.column);
   const to = _getOffset(code, warning.endLine, warning.endColumn);
   return warning.rule === ruleName && warning.severity === 'error' &&
-    warning.text.startsWith('avlint-css-001:') && from !== undefined && to !== undefined &&
+    warning.text.startsWith(\`\${ruleId}:\`) && from !== undefined && to !== undefined &&
     from >= start && to > from && to <= end;
 }
 const result = await (async () => {
@@ -78,16 +78,15 @@ const result = await (async () => {
     if (!included || !operational) { return { ...base, included, operational }; }
     const config = await stylelint.resolveConfig(path, { cwd });
     const source = readFileSync(path, 'utf8');
-    const seed = '\\n/* Avandar coverage first sentence.\\n   Avandar coverage second sentence. */\\n';
     const seeded = await stylelint.lint({ code: \`\${source}\${seed}\`, codeFilename: path, cwd, fix: false });
     const hasIdentity = await _hasOfficialRule(config);
-    const enabled = hasIdentity && !config?.customSyntax && !config?.rules?.[ruleName]?.[1]?.disableFix &&
+    const enabled = hasIdentity && !config?.customSyntax && (!isFixable || !config?.rules?.[ruleName]?.[1]?.disableFix) &&
       seeded.results.some((entry) => entry.source === path && !entry.ignored &&
         entry.warnings.some((warning) => _isSeedWarning(warning, \`\${source}\${seed}\`, source.length + 1, source.length + seed.length)));
     return {
       ...base, included, enabled, operational: !_hasErrors(seeded.results),
       recovery: hasIdentity ? undefined : 'Run fallback review for this CSS plugin runtime context. The effective canonical rule must be the matching installed official static public entry.',
-      exitCode: seeded.errored ? 2 : 0, diagnosticRuleIds: enabled ? ['avlint-css-001'] : [],
+      exitCode: seeded.errored ? 2 : 0, diagnosticRuleIds: enabled ? [ruleId] : [],
     };
   } catch {
     return { ...base, operational: false, exitCode: 1 };
@@ -121,6 +120,32 @@ function _getFiles(cwd: string): string[] | undefined {
     });
 }
 
+/** One CSS capability and the text that proves its enforcement. */
+type CssWitness = {
+  ruleName: string;
+  ruleId: string;
+  capability: string;
+  seed: string;
+  isFixable: boolean;
+};
+
+const WITNESSES: readonly CssWitness[] = [
+  {
+    ruleName: "avandar/canonical-block-comments",
+    ruleId: "avlint-css-001",
+    capability: "standalone-prose-comments",
+    seed: "\n/* Avandar coverage first sentence.\n   Avandar coverage second sentence. */\n",
+    isFixable: true,
+  },
+  {
+    ruleName: "avandar/no-comment-em-dash",
+    ruleId: "avlint-common-003",
+    capability: "comment-em-dashes",
+    seed: "\n/* Avandar \u2014 coverage. */\n",
+    isFixable: false,
+  },
+];
+
 /** Settings passed to the isolated CSS engine proof process. */
 type CssProofOptions = {
   engine: string;
@@ -128,6 +153,7 @@ type CssProofOptions = {
   path: string;
   cwd: string;
   officialEntry?: string;
+  witness: CssWitness;
 };
 
 function _runProof(
@@ -162,24 +188,31 @@ function _runProof(
   });
 }
 
+function _getEngineUrl(cwd: string): string | undefined {
+  try {
+    return pathToFileURL(
+      createRequire(join(cwd, "package.json")).resolve("stylelint"),
+    ).href;
+  } catch {
+    return undefined;
+  }
+}
+
 async function _provePath({
   path,
   cwd,
-}: Readonly<{ path: string; cwd: string }>): Promise<CoverageEvidence> {
+  witness,
+}: Readonly<{
+  path: string;
+  cwd: string;
+  witness: CssWitness;
+}>): Promise<CoverageEvidence> {
   const localPath = relative(cwd, path);
   const files = _getFiles(cwd);
   if (!files || localPath === ".." || localPath.startsWith(`..${sep}`)) {
     return UNPROVEN;
   }
-  const engine: string | undefined = (() => {
-    try {
-      return pathToFileURL(
-        createRequire(join(cwd, "package.json")).resolve("stylelint"),
-      ).href;
-    } catch {
-      return undefined;
-    }
-  })();
+  const engine = _getEngineUrl(cwd);
   if (!engine) {
     return UNPROVEN;
   }
@@ -187,7 +220,7 @@ async function _provePath({
     source: readFileSync(path, "utf8"),
     engine: "css",
   }).some((name) => {
-    return name === "*" || name === "canonical-block-comments";
+    return name === "*" || name === witness.ruleName.split("/")[1];
   });
   const evidence = await _runProof({
     engine,
@@ -195,6 +228,7 @@ async function _provePath({
     path,
     cwd,
     officialEntry: getCssPluginEntryFromConsumerDirectory(cwd),
+    witness,
   });
   return suppressed
     ? {
@@ -217,22 +251,24 @@ export function createCssCoverageProbes(): CoverageProbe[] {
   const cache = new Map<string, Promise<CoverageEvidence>>();
   let preceding: Promise<unknown> = Promise.resolve();
   return [
-    {
-      ruleId: "avlint-css-001",
-      language: "css",
-      capability: "standalone-prose-comments",
-      prove: ({ path, cwd }) => {
-        const key = `${cwd}:${path}`;
-        if (!cache.has(key)) {
-          const proof = preceding.then(() => {
-            return _provePath({ path: path, cwd: cwd });
-          });
-          preceding = proof.catch(() => {});
-          cache.set(key, proof);
-        }
-        return cache.get(key)!;
-      },
-    },
+    ...WITNESSES.map((witness): CoverageProbe => {
+      return {
+        ruleId: witness.ruleId,
+        language: "css",
+        capability: witness.capability,
+        prove: ({ path, cwd }) => {
+          const key = JSON.stringify([cwd, path, witness.ruleId]);
+          if (!cache.has(key)) {
+            const proof = preceding.then(() => {
+              return _provePath({ path, cwd, witness });
+            });
+            preceding = proof.catch(() => {});
+            cache.set(key, proof);
+          }
+          return cache.get(key)!;
+        },
+      };
+    }),
     {
       ruleId: "avlint-css-001",
       language: "css",

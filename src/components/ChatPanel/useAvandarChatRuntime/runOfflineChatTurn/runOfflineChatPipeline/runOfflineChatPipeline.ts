@@ -1,92 +1,53 @@
 import { devLogOfflineChat } from "@/components/ChatPanel/offlineChatHelpers/devLogOfflineChat";
 import { getOfflineDatasetFromPrompt } from "@/components/ChatPanel/offlineChatHelpers/getOfflineDatasetFromPrompt/getOfflineDatasetFromPrompt";
-import { repairOfflineGeneratedSql } from "@/components/ChatPanel/offlineChatHelpers/repairOfflineGeneratedSql/repairOfflineGeneratedSql";
-import {
-  buildOfflineAnalyzePrompt,
-  buildOfflineFixSqlPrompt,
-  buildOfflineSqlPrompt,
-} from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/buildOfflinePrompts/buildOfflinePrompts";
-import { narrowOfflineSchema } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/narrowOfflineSchema/narrowOfflineSchema";
+import { buildOfflineAnalyzePrompt } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/buildOfflinePrompts/buildOfflinePrompts";
 import { OfflineLlmOutput } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/OfflineLlmOutput/OfflineLlmOutput";
+import {
+  appendPhase,
+  runSqlGenerationPass,
+  verifyAndRepairSql,
+} from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/runOfflineSqlPasses";
 import type {
+  OfflineAnalyzeResult,
   OfflineChatPipelineArgs,
   OfflineChatPipelineResult,
+  OfflineChatSchemaDataset,
 } from "$/types/offlineChat.types";
 
 const ANALYZE_MAX_TOKENS = 220;
-const SQL_MAX_TOKENS = 450;
-const FIX_MAX_TOKENS = 350;
 
-function appendPhase(
-  phases: string[],
-  label: string,
-  onPhase?: (label: string) => void,
-): void {
-  phases.push(label);
-  onPhase?.(label);
+async function _runPlainReplyPass({
+  args,
+  phaseLabels,
+}: {
+  args: OfflineChatPipelineArgs;
+  phaseLabels: string[];
+}): Promise<OfflineChatPipelineResult> {
+  appendPhase({ args, phaseLabels, label: args.copy.replying });
+  const text = await args.engine.complete({
+    messages: [
+      {
+        role: "system",
+        content:
+          "You are Avandar offline assistant. Answer briefly in plain language.",
+      },
+      ...args.messages.filter((message) => {
+        return message.role !== "system";
+      }),
+    ],
+    maxTokens: 300,
+  });
+  return { assistantText: text.trim(), phaseLabels };
 }
 
-function hardenExtractedSql(args: {
-  sql: string;
-  schema: OfflineChatPipelineArgs["schema"];
-  lastUserPrompt: string;
-  pageContext: OfflineChatPipelineArgs["pageContext"];
-  analyzeTableName?: string;
-  resolvedDatasetId?: string;
-  executionError?: string;
-}): string {
-  const repaired = repairOfflineGeneratedSql({
-    sql: args.sql,
-    schema: args.schema,
-    lastUserPrompt: args.lastUserPrompt,
-    openDatasetId: args.pageContext.openDatasetId,
-    analyzeTableName: args.analyzeTableName,
-    resolvedDatasetId: args.resolvedDatasetId,
-    executionError: args.executionError,
-  });
-  devLogOfflineChat("hardenExtractedSql", {
-    sqlIn: args.sql,
-    sqlOut: repaired.sql,
-    resolvedDatasetId: args.resolvedDatasetId,
-    appliedSteps: repaired.appliedSteps,
-  });
-  return repaired.sql;
-}
-
-/**
- * Multi-pass offline inference: analyze → SQL → deterministic repair → DuckDB
- * → optional column repair → optional LLM fix.
- */
-export async function runOfflineChatPipeline(
-  args: OfflineChatPipelineArgs,
-): Promise<OfflineChatPipelineResult> {
-  const phaseLabels: string[] = [];
-  const needsSql =
-    args.pageContext.app === "data-explorer" ||
-    args.pageContext.app === "dashboards";
-
-  if (!needsSql) {
-    appendPhase(phaseLabels, args.copy.replying, args.onPhase);
-    const text = await args.engine.complete({
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are Avandar offline assistant. Answer briefly in plain language.",
-        },
-        ...args.messages.filter((message) => {
-          return message.role !== "system";
-        }),
-      ],
-      maxTokens: 300,
-    });
-    return {
-      assistantText: text.trim(),
-      phaseLabels,
-    };
-  }
-
-  appendPhase(phaseLabels, args.copy.understandingQuestion, args.onPhase);
+async function _runAnalyzePass({
+  args,
+  phaseLabels,
+}: {
+  args: OfflineChatPipelineArgs;
+  phaseLabels: string[];
+}): Promise<OfflineAnalyzeResult | undefined> {
+  appendPhase({ args, phaseLabels, label: args.copy.understandingQuestion });
   const analyzeRaw = await args.engine.complete({
     messages: [
       {
@@ -101,178 +62,135 @@ export async function runOfflineChatPipeline(
     ],
     maxTokens: ANALYZE_MAX_TOKENS,
   });
+  return OfflineLlmOutput.parseAnalyzeJson(analyzeRaw);
+}
 
-  const analyze = OfflineLlmOutput.parseAnalyzeJson(analyzeRaw);
-  const summary = analyze?.summary ?? "Proceeding with your question.";
-  const proceed = analyze?.proceed ?? true;
-
-  if (!proceed && analyze?.clarifyQuestion) {
-    const options = analyze.clarifyOptions;
-    return {
-      assistantText: analyze.clarifyQuestion,
-      clarification: {
-        question: analyze.clarifyQuestion,
-        responseShape:
-          options && options.length >= 2
-            ? { kind: "fixed_options", options, multi: false }
-            : { kind: "free_text" },
-        turnNumber: 1,
-      },
-      phaseLabels,
-    };
-  }
-
-  const resolvedDataset = getOfflineDatasetFromPrompt({
-    schema: args.schema,
-    lastUserPrompt: args.lastUserPrompt,
-    openDatasetId: args.pageContext.openDatasetId,
-    analyzeTableName: analyze?.tableName,
-  });
-
-  devLogOfflineChat("runOfflineChatPipeline:resolvedDataset", {
-    resolvedId: resolvedDataset?.id,
-    resolvedName: resolvedDataset?.name,
-    analyzeTableName: analyze?.tableName,
-    lastUserPrompt: args.lastUserPrompt,
-  });
-
-  const sqlPromptSchema = resolvedDataset
-    ? narrowOfflineSchema(args.schema, resolvedDataset.id)
-    : args.schema;
-
-  appendPhase(phaseLabels, args.copy.writingQuery, args.onPhase);
-  let sqlPassText = await args.engine.complete({
-    messages: [
-      {
-        role: "system",
-        content: buildOfflineSqlPrompt({
-          schema: sqlPromptSchema,
-          pageContext: args.pageContext,
-          analysisSummary: summary,
-          lastUserPrompt: args.lastUserPrompt,
-          resolvedDataset,
-          lastSql: args.lastSql,
-          lastError: args.lastError,
-        }),
-      },
-      { role: "user", content: args.lastUserPrompt },
-    ],
-    maxTokens: SQL_MAX_TOKENS,
-    onToken: args.onPhase
-      ? (delta) => {
-          if (
-            delta.length > 0 &&
-            !phaseLabels.includes(args.copy.generatingSql)
-          ) {
-            phaseLabels.push(args.copy.generatingSql);
-            args.onPhase?.(args.copy.generatingSql);
-          }
-        }
-      : undefined,
-  });
-
-  let sql = OfflineLlmOutput.extractSql(sqlPassText);
-  devLogOfflineChat("runOfflineChatPipeline:sqlExtracted", {
-    rawLlmSql: sql,
-  });
-  let assistantText = resolveOfflineSqlAssistantText({
-    pageContext: args.pageContext,
-    sqlPassText,
-    hasSql: sql !== undefined,
-  });
-
-  if (sql) {
-    appendPhase(phaseLabels, args.copy.repairingQuery, args.onPhase);
-    sql = hardenExtractedSql({
-      sql,
-      schema: args.schema,
-      lastUserPrompt: args.lastUserPrompt,
-      pageContext: args.pageContext,
-      analyzeTableName: analyze?.tableName,
-      resolvedDatasetId: resolvedDataset?.id,
-    });
-  }
-
-  if (sql && args.executeSql) {
-    let exec = await args.executeSql(sql);
-    if (!exec.ok) {
-      sql = hardenExtractedSql({
-        sql,
-        schema: args.schema,
-        lastUserPrompt: args.lastUserPrompt,
-        pageContext: args.pageContext,
-        analyzeTableName: analyze?.tableName,
-        resolvedDatasetId: resolvedDataset?.id,
-        executionError: exec.error,
-      });
-      exec = await args.executeSql(sql);
-    }
-    if (!exec.ok) {
-      appendPhase(phaseLabels, args.copy.fixingQuery, args.onPhase);
-      sqlPassText = await args.engine.complete({
-        messages: [
-          {
-            role: "system",
-            content: buildOfflineFixSqlPrompt({
-              schema: args.schema,
-              sql,
-              error: exec.error,
-              lastUserPrompt: args.lastUserPrompt,
-              resolvedDataset,
-            }),
-          },
-          { role: "user", content: "Fix the SQL." },
-        ],
-        maxTokens: FIX_MAX_TOKENS,
-      });
-      const fixedSql = OfflineLlmOutput.extractSql(sqlPassText);
-      if (fixedSql) {
-        sql = hardenExtractedSql({
-          sql: fixedSql,
-          schema: args.schema,
-          lastUserPrompt: args.lastUserPrompt,
-          pageContext: args.pageContext,
-          analyzeTableName: analyze?.tableName,
-          resolvedDatasetId: resolvedDataset?.id,
-          executionError: exec.error,
-        });
-        assistantText = resolveOfflineSqlAssistantText({
-          pageContext: args.pageContext,
-          sqlPassText,
-          hasSql: true,
-        });
-        if (args.executeSql) {
-          await args.executeSql(sql);
-        }
-      }
-    }
-  }
-
-  if (!sql) {
-    return {
-      assistantText: assistantText || args.copy.noSql,
-      phaseLabels,
-    };
-  }
-
-  devLogOfflineChat("runOfflineChatPipeline:finalSql", { sql });
-
+function _buildClarificationResult({
+  analyze,
+  phaseLabels,
+}: {
+  analyze: OfflineAnalyzeResult & { clarifyQuestion: string };
+  phaseLabels: string[];
+}): OfflineChatPipelineResult {
+  const options = analyze.clarifyOptions;
   return {
-    assistantText:
-      assistantText ||
-      (args.pageContext.app === "data-explorer" ? "" : args.copy.metadataQuery),
-    generatedSql: { sql, prompt: args.lastUserPrompt },
+    assistantText: analyze.clarifyQuestion,
+    clarification: {
+      question: analyze.clarifyQuestion,
+      responseShape:
+        options && options.length >= 2
+          ? { kind: "fixed_options", options, multi: false }
+          : { kind: "free_text" },
+      turnNumber: 1,
+    },
     phaseLabels,
   };
 }
 
-function resolveOfflineSqlAssistantText(args: {
-  pageContext: OfflineChatPipelineArgs["pageContext"];
-  sqlPassText: string;
-  hasSql: boolean;
-}): string {
-  if (args.pageContext.app === "data-explorer" && args.hasSql) {
-    return "";
+function _getDatasetFromOfflineChatPrompt({
+  args,
+  analyzeTableName,
+}: {
+  args: OfflineChatPipelineArgs;
+  analyzeTableName?: string;
+}): OfflineChatSchemaDataset | undefined {
+  const resolvedDataset = getOfflineDatasetFromPrompt({
+    schema: args.schema,
+    lastUserPrompt: args.lastUserPrompt,
+    openDatasetId: args.pageContext.openDatasetId,
+    analyzeTableName,
+  });
+  devLogOfflineChat("runOfflineChatPipeline:resolvedDataset", {
+    resolvedId: resolvedDataset?.id,
+    resolvedName: resolvedDataset?.name,
+    analyzeTableName,
+    lastUserPrompt: args.lastUserPrompt,
+  });
+  return resolvedDataset;
+}
+
+/** Writes the SQL for an analyzed question, then verifies and repairs it. */
+async function _runSqlPipeline({
+  args,
+  phaseLabels,
+  analyze,
+}: {
+  args: OfflineChatPipelineArgs;
+  phaseLabels: string[];
+  analyze: Awaited<ReturnType<typeof _runAnalyzePass>>;
+}): Promise<OfflineChatPipelineResult> {
+  const resolvedDataset = _getDatasetFromOfflineChatPrompt({
+    args,
+    analyzeTableName: analyze?.tableName,
+  });
+  const generated = await runSqlGenerationPass({
+    args,
+    phaseLabels,
+    options: {
+      summary: analyze?.summary ?? "Proceeding with your question.",
+      resolvedDataset,
+    },
+  });
+  if (!generated.sql) {
+    return {
+      assistantText: generated.assistantText || args.copy.noSql,
+      phaseLabels,
+    };
   }
-  return OfflineLlmOutput.stripSqlFence(args.sqlPassText);
+
+  const verified = await verifyAndRepairSql({
+    args,
+    phaseLabels,
+    options: {
+      initialSql: generated.sql,
+      assistantText: generated.assistantText,
+      analyzeTableName: analyze?.tableName,
+      resolvedDataset,
+    },
+  });
+  return _buildVerifiedSqlResult({ args, phaseLabels, verified });
+}
+
+/** Builds the pipeline result from verified SQL, with the app's fallback. */
+function _buildVerifiedSqlResult({
+  args,
+  phaseLabels,
+  verified,
+}: {
+  args: OfflineChatPipelineArgs;
+  phaseLabels: string[];
+  verified: Awaited<ReturnType<typeof verifyAndRepairSql>>;
+}): OfflineChatPipelineResult {
+  devLogOfflineChat("runOfflineChatPipeline:finalSql", { sql: verified.sql });
+  const fallbackText =
+    args.pageContext.app === "data-explorer" ? "" : args.copy.metadataQuery;
+  return {
+    assistantText: verified.assistantText || fallbackText,
+    generatedSql: { sql: verified.sql, prompt: args.lastUserPrompt },
+    phaseLabels,
+  };
+}
+
+/**
+ * Multi-pass offline inference: analyze → SQL → deterministic repair → DuckDB
+ * → optional column repair → optional LLM fix.
+ */
+export async function runOfflineChatPipeline(
+  args: OfflineChatPipelineArgs,
+): Promise<OfflineChatPipelineResult> {
+  const phaseLabels: string[] = [];
+  const { app } = args.pageContext;
+  if (app !== "data-explorer" && app !== "dashboards") {
+    return await _runPlainReplyPass({ args, phaseLabels });
+  }
+
+  const analyze = await _runAnalyzePass({ args, phaseLabels });
+  if (!(analyze?.proceed ?? true) && analyze?.clarifyQuestion) {
+    return _buildClarificationResult({
+      analyze: { ...analyze, clarifyQuestion: analyze.clarifyQuestion },
+      phaseLabels,
+    });
+  }
+
+  return _runSqlPipeline({ args, phaseLabels, analyze });
 }

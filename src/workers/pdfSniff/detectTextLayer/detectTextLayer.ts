@@ -8,6 +8,7 @@ import type { PageGeometry } from "../pdfSniff.types";
  */
 const MAX_TOLERABLE_UNMAPPED_RATIO = 0.15;
 
+/** Result returned by text layer. */
 export type TextLayerResult =
   | { status: "ok" }
   | {

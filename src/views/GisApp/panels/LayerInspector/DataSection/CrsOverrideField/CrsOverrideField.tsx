@@ -15,10 +15,13 @@ const UTM_NORTH_CODES = [
 const UTM_SOUTH_CODES = [32733, 32734, 32735, 32736, 32737];
 const PRESET_CODES = [4326, 3857, 4258, ...UTM_NORTH_CODES, ...UTM_SOUTH_CODES];
 
-function _setCustomCrs(
-  onChange: (sourceCrs: number | undefined) => void,
-  value: string | number,
-): void {
+function _setCustomCrs({
+  onChange,
+  value,
+}: Readonly<{
+  onChange: (sourceCrs: number | undefined) => void;
+  value: string | number;
+}>): void {
   if (value === "") {
     onChange(undefined);
     return;
@@ -76,7 +79,7 @@ export function CrsOverrideField({ sourceCrs, onChange }: Props): ReactNode {
         allowDecimal={false}
         clampBehavior="blur"
         onChange={(value) => {
-          _setCustomCrs(onChange, value);
+          _setCustomCrs({ onChange, value });
         }}
       />
     </>

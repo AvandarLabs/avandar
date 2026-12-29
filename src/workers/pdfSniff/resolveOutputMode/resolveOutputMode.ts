@@ -8,6 +8,7 @@ import type { ExtractedTable, PdfRegionShape } from "../pdfSniff.types";
 /** Why keeping the printed columns is not on offer. */
 export type PdfKeepBlockedReason = "no_rows" | "mixed_columns";
 
+/** Public type for PDF output mode resolution. */
 export type PdfOutputModeResolution = {
   /** The mode `combineRegions` must be given. */
   mode: PdfOutputMode;

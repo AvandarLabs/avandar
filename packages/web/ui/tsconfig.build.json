@@ -2,9 +2,11 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "baseUrl": "../../../",
+    "ignoreDeprecations": "6.0",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["wicg-file-system-access"],
     "jsx": "react-jsx",
-    "typeRoots": ["./node_modules/@types"],
+    "typeRoots": ["./node_modules/@types", "../../../node_modules/@types"],
     "noEmit": false,
     "declaration": true
   },

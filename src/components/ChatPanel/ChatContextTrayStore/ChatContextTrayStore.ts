@@ -53,8 +53,10 @@ function _refsFromStored(raw: string | null): Gadget.Ref[] {
  * uses the workspace-and-user key.
  */
 export const ChatContextTrayStore = {
+  /** Storage key exposed by `ChatContextTrayStore`. */
   storageKey: _storageKey,
 
+  /** Read exposed by `ChatContextTrayStore`. */
   read: (options: Readonly<ChatTrayIdentity>): Gadget.Ref[] => {
     if (!_hasIdentity(options)) {
       return [];
@@ -77,6 +79,7 @@ export const ChatContextTrayStore = {
     return ChatContextTrayStore.read({ workspaceId, userId });
   },
 
+  /** Write exposed by `ChatContextTrayStore`. */
   write: (
     options: Readonly<ChatTrayIdentity & { refs: readonly Gadget.Ref[] }>,
   ): boolean => {
@@ -95,6 +98,7 @@ export const ChatContextTrayStore = {
     }
   },
 
+  /** Clear exposed by `ChatContextTrayStore`. */
   clear: (options: Readonly<ChatTrayIdentity>): void => {
     if (!_hasIdentity(options)) {
       return;

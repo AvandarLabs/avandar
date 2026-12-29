@@ -32,15 +32,15 @@ export const inputSchema = z
     scenarioCaption: z.string().min(1).max(54),
   })
   .superRefine((input, context) => {
-    const issue = (path: string, message: string) => {
+    const issue = ({ path, message }: { path: string; message: string }) => {
       return context.addIssue({ code: "custom", path: [path], message });
     };
     if (new Set(input.groups.map(prop("id"))).size !== input.groups.length) {
-      issue("groups", "Group IDs must be unique.");
+      issue({ path: "groups", message: "Group IDs must be unique." });
     }
     const allMembers = input.groups.flatMap(prop("members"));
     if (new Set(allMembers.map(prop("id"))).size !== allMembers.length) {
-      issue("groups", "Member IDs must be globally unique.");
+      issue({ path: "groups", message: "Member IDs must be globally unique." });
     }
   }) satisfies z.ZodType;
 /** Input inferred from the runtime schema. */

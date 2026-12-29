@@ -63,6 +63,8 @@ export type MapLayerSpatialQueryPlan = {
   rawSql: string;
   family: MapLayer.GeometryFamily;
   sourcePropertyColumnNames: readonly string[];
+  /** The feature property that holds a category value the SQL computed. */
+  categoryValueName?: string;
   zoomBand: number;
   simplificationReferenceLatitude: number;
 };

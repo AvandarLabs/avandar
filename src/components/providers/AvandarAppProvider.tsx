@@ -27,7 +27,7 @@ type Props = {
  */
 function useAvandarUIMessages(): I18nMessages {
   // `t` is bound to the active locale by `useLingui()`, so depending on it
-  // alone re-translates on locale change. Matches `useVizConfigSchemas`.
+  // alone re-translates on locale change.
   const { t } = useLingui();
 
   return useMemo(

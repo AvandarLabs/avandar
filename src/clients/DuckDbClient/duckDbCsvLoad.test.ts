@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { loadCsvIntoDuckDb } from "@/clients/DuckDbClient/duckDbCsvLoad";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
@@ -53,7 +54,7 @@ function _createFakeClient(): {
         : [{ count: 1n }],
     };
   });
-  const client = {
+  const client = createPartialDoubleForTest<DuckDbClientOperations>({
     connect: vi.fn(async () => {
       return {};
     }),
@@ -65,8 +66,7 @@ function _createFakeClient(): {
     loadParquet: vi.fn(async () => {}),
     logger: { log: vi.fn(), error: vi.fn() },
     runRawQuery,
-    // A single cast fails: the stub has only the operations the loader calls.
-  } as unknown as DuckDbClientOperations;
+  });
   return { client, runRawQuery };
 }
 

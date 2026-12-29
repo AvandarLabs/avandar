@@ -3,7 +3,7 @@ import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { structuredQueryToSql } from "$/models/queries/StructuredQuery/structuredQueryToSql/structuredQueryToSql";
 import { getMapTimeExtentSql } from "@/clients/maps/MapLayerTimeExtent/getMapTimeExtentSql/getMapTimeExtentSql";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
-import { MapLayerData } from "@/views/GisApp/layers/useMapLayersData/MapLayerData";
+import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import { getIsoInstantFromValue } from "@/views/GisApp/shell/MapTimeSlider/getIsoInstantFromValue/getIsoInstantFromValue";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";

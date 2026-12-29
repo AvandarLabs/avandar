@@ -18,7 +18,15 @@ const FLY_ENV = {
   AVA_DUCKDB_MEMORY_LIMIT: "1GB",
 };
 
-function _run(script: string, args: string[], env: Record<string, string>) {
+function _run({
+  script,
+  args,
+  env,
+}: {
+  script: string;
+  args: string[];
+  env: Record<string, string>;
+}) {
   return spawnSync(script, args, {
     encoding: "utf8",
     env: { PATH: process.env.PATH ?? "", NO_COLOR: "1", ...env },
@@ -27,7 +35,7 @@ function _run(script: string, args: string[], env: Record<string, string>) {
 
 describe("render-fly-config.sh", () => {
   it("fills every placeholder from the environment", () => {
-    const result = _run(RENDER_SCRIPT, [], FLY_ENV);
+    const result = _run({ script: RENDER_SCRIPT, args: [], env: FLY_ENV });
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('app = "example-pipeline-server"');
@@ -40,7 +48,7 @@ describe("render-fly-config.sh", () => {
   it("fails, naming the variable, when one is missing", () => {
     const { FLY_APP_NAME: _omitted, ...env } = FLY_ENV;
 
-    const result = _run(RENDER_SCRIPT, [], env);
+    const result = _run({ script: RENDER_SCRIPT, args: [], env });
 
     expect(result.status).not.toBe(0);
     expect(result.stdout).toBe("");
@@ -50,7 +58,7 @@ describe("render-fly-config.sh", () => {
   });
 
   it("prints help without reading the environment", () => {
-    const result = _run(RENDER_SCRIPT, ["--help"], {});
+    const result = _run({ script: RENDER_SCRIPT, args: ["--help"], env: {} });
 
     expect(result.status).toBe(0);
     expect(result.stdout).toMatch(/Usage:/);
@@ -68,7 +76,7 @@ describe("render-fly-config.sh", () => {
 
 describe("deploy-pipeline-server.sh", () => {
   it("prints help without reading the env file or calling fly", () => {
-    const result = _run(DEPLOY_SCRIPT, ["-h"], {});
+    const result = _run({ script: DEPLOY_SCRIPT, args: ["-h"], env: {} });
 
     expect(result.status).toBe(0);
     expect(result.stdout).toMatch(/Usage:/);
@@ -78,8 +86,15 @@ describe("deploy-pipeline-server.sh", () => {
   it("fails with a recovery hint when the env file is missing", () => {
     const emptyDir = mkdtempSync(join(tmpdir(), "deploy-"));
 
-    const result = _run(DEPLOY_SCRIPT, [], {
-      AVA_PIPELINE_SERVER_ENV_FILE: join(emptyDir, ".env.pipeline-server.prod"),
+    const result = _run({
+      script: DEPLOY_SCRIPT,
+      args: [],
+      env: {
+        AVA_PIPELINE_SERVER_ENV_FILE: join(
+          emptyDir,
+          ".env.pipeline-server.prod",
+        ),
+      },
     });
 
     expect(result.status).not.toBe(0);
@@ -90,7 +105,7 @@ describe("deploy-pipeline-server.sh", () => {
   });
 
   it("refuses an unknown argument with its usage", () => {
-    const result = _run(DEPLOY_SCRIPT, ["--force"], {});
+    const result = _run({ script: DEPLOY_SCRIPT, args: ["--force"], env: {} });
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toMatch(/Usage:/);
@@ -115,10 +130,14 @@ describe("deploy-pipeline-server.sh", () => {
     );
     const log = join(emptyDir, "fly.log");
 
-    const result = _run(DEPLOY_SCRIPT, [], {
-      AVA_PIPELINE_SERVER_ENV_FILE: envFile,
-      PATH: `${fakeBin}:${process.env.PATH ?? ""}`,
-      FAKE_FLY_LOG: log,
+    const result = _run({
+      script: DEPLOY_SCRIPT,
+      args: [],
+      env: {
+        AVA_PIPELINE_SERVER_ENV_FILE: envFile,
+        PATH: `${fakeBin}:${process.env.PATH ?? ""}`,
+        FAKE_FLY_LOG: log,
+      },
     });
 
     expect(result.status).not.toBe(0);

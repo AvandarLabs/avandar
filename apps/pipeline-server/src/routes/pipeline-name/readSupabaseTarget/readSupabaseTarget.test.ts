@@ -6,7 +6,7 @@ import {
 } from "@pipeline-server/routes/pipeline-name/readSupabaseTarget/readSupabaseTarget";
 import { describe, expect, it } from "vitest";
 
-function _read(url: unknown, key: unknown) {
+function _read({ url, key }: { url: unknown; key: unknown }) {
   return readSupabaseTarget({
     [SUPABASE_URL_HEADER]: url,
     [SUPABASE_KEY_HEADER]: key,
@@ -15,7 +15,9 @@ function _read(url: unknown, key: unknown) {
 
 describe("readSupabaseTarget", () => {
   it("reads the project's URL and service role key", () => {
-    expect(_read("https://abcd.supabase.co/", "service-key")).toEqual({
+    expect(
+      _read({ url: "https://abcd.supabase.co/", key: "service-key" }),
+    ).toEqual({
       url: "https://abcd.supabase.co",
       serviceRoleKey: "service-key",
     });
@@ -26,7 +28,7 @@ describe("readSupabaseTarget", () => {
     "http://localhost:54321",
     "http://host.docker.internal:54321",
   ])("accepts a local stack over http: %s", (url) => {
-    expect(_read(url, "service-key").url).toBe(url);
+    expect(_read({ url, key: "service-key" }).url).toBe(url);
   });
 
   it.each([
@@ -48,7 +50,7 @@ describe("readSupabaseTarget", () => {
     ],
   ])("refuses %s", (_label, url, key, message) => {
     expect(() => {
-      return _read(url, key);
+      return _read({ url, key });
     }).toThrow(
       expect.objectContaining({
         name: SUPABASE_TARGET_ERROR_NAME,
@@ -59,7 +61,7 @@ describe("readSupabaseTarget", () => {
 
   it("never repeats the key in an error", () => {
     expect(() => {
-      return _read("http://abcd.supabase.co", "very-secret-key");
+      return _read({ url: "http://abcd.supabase.co", key: "very-secret-key" });
     }).toThrow(
       expect.objectContaining({
         message: expect.not.stringContaining("very-secret-key"),

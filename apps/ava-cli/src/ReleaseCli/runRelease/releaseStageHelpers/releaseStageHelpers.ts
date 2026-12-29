@@ -92,10 +92,13 @@ export function assertTagIsUnused(
  * between preflight and this commit, and the commit is pushed straight to the
  * source branch.
  */
-function _getUnreleasableCheckoutReason(
-  git: ReleaseCommands,
-  originSourceSha: string,
-): string | undefined {
+function _getUnreleasableCheckoutReason({
+  git,
+  originSourceSha,
+}: Readonly<{
+  git: ReleaseCommands;
+  originSourceSha: string;
+}>): string | undefined {
   const currentBranch = getCurrentBranch(git);
   if (currentBranch !== RELEASE_SOURCE_BRANCH) {
     return `the checkout is on ${currentBranch ?? "a detached HEAD"}, not ${RELEASE_SOURCE_BRANCH}`;
@@ -122,10 +125,10 @@ export function commitReleaseVersionOnSource(
   const { plan, originSourceSha } = options;
   const { sourceVersion, releaseVersion, releaseTag } = plan;
 
-  const unreleasableReason = _getUnreleasableCheckoutReason(
+  const unreleasableReason = _getUnreleasableCheckoutReason({
     git,
     originSourceSha,
-  );
+  });
   if (unreleasableReason !== undefined) {
     throw new Error(
       `Cannot commit ${releaseVersion} on ${RELEASE_SOURCE_BRANCH}: ${unreleasableReason}. Nothing has been released.`,
@@ -137,7 +140,8 @@ export function commitReleaseVersionOnSource(
       `package.json is already ${releaseVersion}; nothing to commit.`,
     );
   } else {
-    _commitVersion(git, {
+    _commitVersion({
+      git,
       version: releaseVersion,
       message: `Release: ${releaseTag} [skip deploy]`,
     });
@@ -197,19 +201,11 @@ export function publishTargetAndTag(
     throw new Error("git commit-tree produced no commit.");
   }
   printDetail("release commit:", releaseCommitSha);
-  _tagAndPush(git, { plan, releaseCommitSha });
+  _tagAndPush({ git, plan, releaseCommitSha });
   return releaseCommitSha;
 }
 
 /** What {@link updateLocalTargetRef} needs to decide whether to move it. */
-type UpdateLocalTargetRefOptions = {
-  /** The target branch's new commit, just pushed. */
-  releaseCommitSha: string;
-  /** Local `<target>` before the release, when it exists. */
-  localTargetSha: string | undefined;
-  /** `origin/<target>` before the release. */
-  originTargetSha: string;
-};
 
 /**
  * Fast-forward the local target-branch ref so the next release starts from a
@@ -222,7 +218,14 @@ type UpdateLocalTargetRefOptions = {
  */
 export function updateLocalTargetRef(
   git: ReleaseCommands,
-  options: Readonly<UpdateLocalTargetRefOptions>,
+  options: Readonly<{
+    /** The target branch's new commit, just pushed. */
+    releaseCommitSha: string;
+    /** Local `<target>` before the release, when it exists. */
+    localTargetSha: string | undefined;
+    /** `origin/<target>` before the release. */
+    originTargetSha: string;
+  }>,
 ): void {
   const { releaseCommitSha, localTargetSha, originTargetSha } = options;
 
@@ -256,7 +259,8 @@ export function bumpSourceToNextVersion(
 
   printHeading(`Setting ${RELEASE_SOURCE_BRANCH} to ${devVersion}`);
   try {
-    _commitVersion(git, {
+    _commitVersion({
+      git,
       version: devVersion,
       message: `Bump version to ${devVersion} [skip deploy]`,
     });
@@ -279,12 +283,15 @@ export function bumpSourceToNextVersion(
  * Set the root package.json version and commit only that file on the current
  * branch, so nothing else in the working tree can reach the version commit.
  */
-function _commitVersion(
-  git: ReleaseCommands,
-  options: Readonly<{ version: string; message: string }>,
-): void {
-  const { version, message } = options;
-
+function _commitVersion({
+  git,
+  version,
+  message,
+}: Readonly<{
+  git: ReleaseCommands;
+  version: string;
+  message: string;
+}>): void {
   const versionResult = git.mutate("pnpm", [
     "version",
     version,
@@ -317,11 +324,15 @@ function _commitVersion(
  * Without that, a rejected branch update can still publish the tag, which then
  * blocks the retry that would have fixed the problem.
  */
-function _tagAndPush(
-  git: ReleaseCommands,
-  options: Readonly<{ plan: ReleasePlan; releaseCommitSha: string }>,
-): void {
-  const { plan, releaseCommitSha } = options;
+function _tagAndPush({
+  git,
+  plan,
+  releaseCommitSha,
+}: Readonly<{
+  git: ReleaseCommands;
+  plan: ReleasePlan;
+  releaseCommitSha: string;
+}>): void {
   const { releaseTag, releaseVersion, nextVersion } = plan;
 
   const tagResult = git.mutate("git", [

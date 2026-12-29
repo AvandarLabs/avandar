@@ -17,6 +17,7 @@ export function ComputeSummary({ input, frame }: Readonly<Props>): ReactNode {
       <g data-work="total" data-quantity={total}>
         <SceneLabel
           text={`${input.copy.work}: ${total} ${input.copy.unit}`}
+          fit={{ slotId: "summary.work", fieldPath: ["copy", "work"] }}
           x={55}
           y={532}
           width={425}
@@ -25,6 +26,7 @@ export function ComputeSummary({ input, frame }: Readonly<Props>): ReactNode {
       <g opacity={motion.reveal(frame, 108)}>
         <SceneLabel
           text={`${input.copy.occupied}: ${occupied} · ${input.copy[input.emptyHostState]}: ${input.hosts.length - occupied}`}
+          fit={{ slotId: "summary.occupancy", fieldPath: ["copy", "occupied"] }}
           x={500}
           y={532}
           width={410}
@@ -33,6 +35,7 @@ export function ComputeSummary({ input, frame }: Readonly<Props>): ReactNode {
       </g>
       <SceneLabel
         text={input.copy.disclaimer}
+        fit={{ slotId: "copy.disclaimer", fieldPath: ["copy", "disclaimer"] }}
         x={55}
         y={592}
         width={850}

@@ -1,0 +1,5 @@
+# Domains this product blocks at sign-up that the upstream list does not
+# include. One lower-case domain per line. A listed domain also blocks its
+# subdomains.
+#
+# After editing, run: pnpm db:refresh-disposable-domains --no-download

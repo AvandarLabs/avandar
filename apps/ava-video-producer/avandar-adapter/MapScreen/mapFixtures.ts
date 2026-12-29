@@ -7,28 +7,39 @@ const _noop = () => {
   return undefined;
 };
 /** Pan interaction mode for the map reenactment. */
-export const PAN = { type: "pan" } as const;
+export const PAN = {
+  /** Type exposed by `PAN`. */
+  type: "pan",
+} as const;
 // Resolve the product's own Avandar style through its unchanged BasemapStyle.
 // Real basemap geography supplies context; the overlaid records remain
 // fictional.
 /** The product basemap selection used by the map reenactment. */
-export const BASEMAP = { type: "builtIn", style: "avandar" } as const;
+export const BASEMAP = {
+  /** Type exposed by `BASEMAP`. */
+  type: "builtIn",
+  /** Style exposed by `BASEMAP`. */
+  style: "avandar",
+} as const;
 /** Provider attribution displayed with the reenactment basemap. */
 export const BASEMAP_ATTRIBUTION =
   "OpenFreeMap · © OpenMapTiles · Data from OpenStreetMap";
-
-type PointLayerOptions = {
-  name: string;
-  id: string;
-  color: string;
-  radius: number;
-};
 
 /**
  * Builds a product `MapLayer.Standard` circle layer bound to latitude/longitude
  * columns.
  */
-function _createPointLayer({ name, id, color, radius }: PointLayerOptions) {
+function _createPointLayer({
+  name,
+  id,
+  color,
+  radius,
+}: {
+  name: string;
+  id: string;
+  color: string;
+  radius: number;
+}) {
   const layer = MapLayer.makeEmpty(name);
   return {
     ...layer,

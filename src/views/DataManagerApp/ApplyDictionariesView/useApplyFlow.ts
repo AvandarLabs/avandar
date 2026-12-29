@@ -56,14 +56,17 @@ export type ApplyFlow = {
   unmatched: UnmatchedValues;
 };
 
-function _buildRows(
-  data: Readonly<ApplyDictionariesData>,
+function _buildRows({
+  data,
+  options,
+}: {
+  data: Readonly<ApplyDictionariesData>;
   options: Readonly<{
     state: ApplyDictionariesState;
     profiles: readonly ColumnProfile.T[];
     matchesByColumnName: MatchesByColumnName;
-  }>,
-): { rows: ApplyColumnRow[]; unmatchedRows: ApplyColumnRow[] } {
+  }>;
+}): { rows: ApplyColumnRow[]; unmatchedRows: ApplyColumnRow[] } {
   const dictionaryIds = options.state.dictionaryIds ?? [];
   const profilesByName = new Map(
     options.profiles.map((profile) => {
@@ -112,6 +115,132 @@ function useColumnMatches(data: Readonly<ApplyDictionariesData>): {
   return { read, profiles, matchesByColumnName };
 }
 
+function _indexCodeLists(
+  codeLists: ApplyDictionariesData["codeLists"],
+): Map<string, ApplyDictionariesData["codeLists"][number]> {
+  return new Map(
+    codeLists.map((codeList) => {
+      return [codeList.id, codeList] as const;
+    }),
+  );
+}
+
+function useFlowUnmatchedValues({
+  data,
+  state,
+  isReady,
+}: {
+  data: Readonly<ApplyDictionariesData>;
+  state: ApplyDictionariesState;
+  isReady: boolean;
+}): UnmatchedValues {
+  const codeLists = useMemo(() => {
+    return _indexCodeLists(data.codeLists);
+  }, [data.codeLists]);
+  return useUnmatchedValues({
+    dataset: isReady ? data.dataset : undefined,
+    columns: data.columns,
+    picks: state.picks,
+    codeLists,
+  });
+}
+
+/** Adds a dictionary with the picks it brings to columns with none. */
+function useAddDictionary({
+  data,
+  matchesByColumnName,
+  dispatch,
+}: {
+  data: Readonly<ApplyDictionariesData>;
+  matchesByColumnName: MatchesByColumnName;
+  dispatch: Dispatch<ApplyDictionariesAction>;
+}): (dictionaryId: DataDictionary.Id) => void {
+  return (dictionaryId) => {
+    const picks = pickDefaultsForColumns({
+      columns: data.columns ?? [],
+      matchesByColumnName,
+      dictionaryIds: [dictionaryId],
+    });
+    dispatch({ type: "add_dictionary", dictionaryId, picks });
+  };
+}
+
+function _buildInitialMatchesAction(
+  options: Readonly<{
+    data: ApplyDictionariesData;
+    matchesByColumnName: MatchesByColumnName;
+    preselectedDictionaryId: DataDictionary.Id | undefined;
+    targets: ApplyTargets;
+  }>,
+): Extract<ApplyDictionariesAction, { type: "matches_ready" }> | undefined {
+  const { data, matchesByColumnName, preselectedDictionaryId, targets } =
+    options;
+  if (!data.dataset) {
+    return undefined;
+  }
+  const defaultMode = getDefaultMode(targets, data.dataset.sourceType);
+  const selection = makeInitialSelection({
+    columns: data.columns ?? [],
+    matchesByColumnName,
+    existingBindings: data.existingBindings,
+    preselectedDictionaryId,
+    dictionaries: data.dictionaries,
+    defaultMode,
+  });
+  const firstColumn = (data.columns ?? []).find((column) => {
+    return selection.picks[column.id] !== undefined;
+  });
+  return {
+    type: "matches_ready",
+    ...selection,
+    selectedColumnId: firstColumn?.id,
+    defaultMode,
+    resolutions: resolutionsFromBindings(
+      data.existingBindings,
+      _indexCodeLists(data.codeLists),
+    ),
+    saveTarget: getDefaultSaveTarget(targets),
+  };
+}
+
+type UseOpenWithDefaultsOptions = {
+  data: ApplyDictionariesData;
+  matchesByColumnName: MatchesByColumnName;
+  isReady: boolean;
+  preselectedDictionaryId: DataDictionary.Id | undefined;
+  dispatch: Dispatch<ApplyDictionariesAction>;
+  targets: ApplyTargets | undefined;
+};
+
+/** Dispatches the first picks once the columns are read and matched. */
+function useOpenWithDefaults(
+  options: Readonly<UseOpenWithDefaultsOptions>,
+): void {
+  const { data, matchesByColumnName, isReady, dispatch, targets } = options;
+  useEffect(() => {
+    if (!isReady || !targets) {
+      return;
+    }
+    const action = _buildInitialMatchesAction({
+      data,
+      matchesByColumnName,
+      preselectedDictionaryId: options.preselectedDictionaryId,
+      targets,
+    });
+    if (action) {
+      // The reducer keeps the first result, so a later run changes nothing.
+      dispatch(action);
+    }
+  }, [
+    isReady,
+    data,
+    matchesByColumnName,
+    options.preselectedDictionaryId,
+    targets,
+    dispatch,
+  ]);
+}
+
 /**
  * The apply flow: reads the dataset's columns on the device, matches them
  * against every dictionary, opens with the default picks in the mode this
@@ -125,7 +254,7 @@ export function useApplyFlow(
     targets: ApplyTargets | undefined;
   }>,
 ): ApplyFlow {
-  const { data } = options;
+  const { data, preselectedDictionaryId, targets } = options;
   const [state, dispatch] = useReducer(
     applyDictionariesReducer,
     undefined,
@@ -133,111 +262,31 @@ export function useApplyFlow(
   );
   const { read, profiles, matchesByColumnName } = useColumnMatches(data);
   const isReady =
-    read.status === "ready" && !data.isLoading && options.targets !== undefined;
+    read.status === "ready" && !data.isLoading && targets !== undefined;
   useOpenWithDefaults({
     data,
     matchesByColumnName,
     isReady,
     dispatch,
-    preselectedDictionaryId: options.preselectedDictionaryId,
-    targets: options.targets,
+    preselectedDictionaryId,
+    targets,
   });
   const { rows, unmatchedRows } = useMemo(() => {
-    return _buildRows(data, { state, profiles, matchesByColumnName });
+    return _buildRows({
+      data,
+      options: { state, profiles, matchesByColumnName },
+    });
   }, [data, state, profiles, matchesByColumnName]);
-  const codeListsById = useMemo(() => {
-    return new Map(
-      data.codeLists.map((codeList) => {
-        return [codeList.id, codeList] as const;
-      }),
-    );
-  }, [data.codeLists]);
-  const unmatched = useUnmatchedValues({
-    dataset: isReady ? data.dataset : undefined,
-    columns: data.columns,
-    picks: state.picks,
-    codeLists: codeListsById,
-  });
-  const addDictionary = useAddDictionary(data, matchesByColumnName, dispatch);
+  const unmatched = useFlowUnmatchedValues({ data, state, isReady });
   return {
     state,
     dispatch,
     rows,
     unmatchedRows,
-    addDictionary,
+    addDictionary: useAddDictionary({ data, matchesByColumnName, dispatch }),
     isMatching: !isReady,
     hasReadFailed: read.status === "failed",
-    targets: options.targets,
+    targets,
     unmatched,
   };
-}
-
-/** Adds a dictionary with the picks it brings to columns with none. */
-function useAddDictionary(
-  data: Readonly<ApplyDictionariesData>,
-  matchesByColumnName: MatchesByColumnName,
-  dispatch: Dispatch<ApplyDictionariesAction>,
-): (dictionaryId: DataDictionary.Id) => void {
-  return (dictionaryId) => {
-    const picks = pickDefaultsForColumns({
-      columns: data.columns ?? [],
-      matchesByColumnName,
-      dictionaryIds: [dictionaryId],
-    });
-    dispatch({ type: "add_dictionary", dictionaryId, picks });
-  };
-}
-
-/** Dispatches the first picks once the columns are read and matched. */
-function useOpenWithDefaults(
-  options: Readonly<{
-    data: ApplyDictionariesData;
-    matchesByColumnName: MatchesByColumnName;
-    isReady: boolean;
-    preselectedDictionaryId: DataDictionary.Id | undefined;
-    dispatch: Dispatch<ApplyDictionariesAction>;
-    targets: ApplyTargets | undefined;
-  }>,
-): void {
-  const { data, matchesByColumnName, isReady, dispatch, targets } = options;
-  useEffect(() => {
-    if (!isReady || !targets || !data.dataset) {
-      return;
-    }
-    const defaultMode = getDefaultMode(targets, data.dataset.sourceType);
-    const selection = makeInitialSelection({
-      columns: data.columns ?? [],
-      matchesByColumnName,
-      existingBindings: data.existingBindings,
-      preselectedDictionaryId: options.preselectedDictionaryId,
-      dictionaries: data.dictionaries,
-      defaultMode,
-    });
-    const firstColumn = (data.columns ?? []).find((column) => {
-      return selection.picks[column.id] !== undefined;
-    });
-    // The reducer keeps the first result, so a later run changes nothing.
-    dispatch({
-      type: "matches_ready",
-      ...selection,
-      selectedColumnId: firstColumn?.id,
-      defaultMode,
-      resolutions: resolutionsFromBindings(
-        data.existingBindings,
-        new Map(
-          data.codeLists.map((codeList) => {
-            return [codeList.id, codeList] as const;
-          }),
-        ),
-      ),
-      saveTarget: getDefaultSaveTarget(targets),
-    });
-  }, [
-    isReady,
-    data,
-    matchesByColumnName,
-    options.preselectedDictionaryId,
-    targets,
-    dispatch,
-  ]);
 }

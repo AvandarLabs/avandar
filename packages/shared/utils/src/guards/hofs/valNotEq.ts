@@ -5,6 +5,6 @@
  */
 export function valNotEq<const V>(value: V): <T>(v: T) => v is Exclude<T, V> {
   return <T>(v: T): v is Exclude<T, V> => {
-    return v !== (value as unknown as T);
+    return (v as unknown) !== value;
   };
 }

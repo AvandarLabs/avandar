@@ -19,15 +19,18 @@ type Props = {
   fullConcept: Concept.T<"Full">;
 };
 
-/**
- * Re-reads a case type's records from its source datasets. Afterwards every
- * record list and count is marked stale, so the page's record count shows
- * what the sync produced.
- */
-export function RefreshRecordsButton({
+type RefreshRecordsAction = {
+  isRefreshing: boolean;
+  onRefresh: () => Promise<void>;
+};
+
+function useRefreshRecordsAction({
   concept,
   fullConcept,
-}: Readonly<Props>): ReactNode {
+}: {
+  concept: Concept.T;
+  fullConcept: Concept.T<"Full">;
+}): RefreshRecordsAction {
   const { t } = useLingui();
   const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -63,6 +66,24 @@ export function RefreshRecordsButton({
       setIsRefreshing(false);
     }
   };
+
+  return { isRefreshing, onRefresh };
+}
+
+/**
+ * Re-reads a case type's records from its source datasets. Afterwards every
+ * record list and count is marked stale, so the page's record count shows
+ * what the sync produced.
+ */
+export function RefreshRecordsButton({
+  concept,
+  fullConcept,
+}: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const { isRefreshing, onRefresh } = useRefreshRecordsAction({
+    concept,
+    fullConcept,
+  });
 
   return (
     <Button

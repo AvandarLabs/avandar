@@ -82,19 +82,13 @@ test("one team lifts its own marker from maximum initial concentration, preservi
       ];
     assert.ok(marker);
     _assertCarryingHandTracksTeam({ carried, marker });
-    const target = input.places.find((place) => {
-      return (
-        place.id ===
-        input.teams.find((team) => {
-          return team.initialPlaceId !== team.agreedPlaceId;
-        })!.agreedPlaceId
-      );
+    const { agreedPlaceId } = input.teams.find((team) => {
+      return team.initialPlaceId !== team.agreedPlaceId;
     })!;
-    const pointing = _render({ frame: 36, input: input }).match(
-      /<circle\b[^>]*\bdata-community-hand[^>]*>/,
-    );
-    assert.ok(pointing);
-    _assertOneTeamLiftsItsOwnCx({ pointing, target });
+    _assertPointerTapsRequestCard({
+      tapping: _render({ frame: 33, input }),
+      targetId: agreedPlaceId,
+    });
     _assertOneTeamLiftsItsOwnDataRequest(input);
   });
   _assertOneTeamLiftsItsOwnDataUnassignedCaption();
@@ -107,12 +101,12 @@ function _getVisibleTexts({
   return [
     input.scenarioCaption,
     input.communityLabel,
-    frame >= 108 ? input.planLabels.agreed : input.planLabels.initial,
+    frame >= 105 ? input.planLabels.agreed : input.planLabels.initial,
     ...input.places.flatMap((place) => {
       return [
         place.label,
         place.requestLabel,
-        ...(frame >= 108 &&
+        ...(frame >= 105 &&
         input.showUnassignedRequests &&
         !input.teams.some(propEq("agreedPlaceId", place.id))
           ? [input.planLabels.unassigned]
@@ -171,20 +165,22 @@ test("emitted marker shapes occupy the exact agreed places with separate concent
   );
 });
 
+/** Checks that the rod's end touches the edge of the marker it carries. */
 function _assertCarryingHandTracksTeam({
   carried,
   marker,
 }: Readonly<{ carried: string; marker: RegExpMatchArray }>): void {
   const hand = carried.match(/<circle\b[^>]*\bdata-team-hand[^>]*>/);
   assert.ok(hand);
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: hand[0], name: "cx" }),
-    Number(marker[2]),
+  const [x, y, r] = ["cx", "cy", "r"].map((name) => {
+    return SvgAttributes.getNumberFromMarkup({ attributes: hand[0], name });
+  });
+  // Half of a marker without its outline.
+  const gap = Math.max(
+    Math.abs(x - Number(marker[2])) - 7,
+    Math.abs(y - Number(marker[3])) - 9,
   );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: hand[0], name: "cy" }),
-    Number(marker[3]),
-  );
+  assert.ok(gap > 0 && gap - r <= 2, `${gap} from the marker's edge`);
 }
 
 function _assertOneTeamLiftsItsOwnDataUnassignedCaption(): void {
@@ -194,22 +190,25 @@ function _assertOneTeamLiftsItsOwnDataUnassignedCaption(): void {
   );
 }
 
-function _assertOneTeamLiftsItsOwnCx({
-  pointing,
-  target,
-}: Readonly<{
-  pointing: NonNullable<RegExpMatchArray | null>;
-  target: NonNullable<
-    (typeof fixtures)[number]["input"]["places"][number] | undefined
-  >;
-}>): void {
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: pointing[0],
-      name: "cx",
-    }),
-    340 + target.x * 270,
-  );
+/** Checks that the pointer taps the card of the request that is answered. */
+function _assertPointerTapsRequestCard({
+  tapping,
+  targetId,
+}: Readonly<{ tapping: string; targetId: string }>): void {
+  const [pointer, card] = [
+    /<circle\b[^>]*\bdata-community-hand[^>]*>/,
+    new RegExp(`<rect data-request-card="${targetId}"[^>]*>`),
+  ].map((pattern) => {
+    const tag = tapping.match(pattern)?.[0];
+    assert.ok(tag);
+    return (name: string): number => {
+      return SvgAttributes.getNumberFromMarkup({ attributes: tag, name });
+    };
+  });
+  const gap = pointer("cx") - pointer("r") - card("x") - card("width");
+  assert.ok(gap >= 0 && gap <= 1, `${gap} from the card's edge`);
+  assert.ok(pointer("cy") >= card("y"));
+  assert.ok(pointer("cy") <= card("y") + card("height"));
 }
 
 function _assertOneTeamLiftsItsOwnFinal({

@@ -15,6 +15,7 @@ type Props = {
   title?: string;
 };
 
+/** Renders app toolbar. */
 export function AppToolbar({
   children,
   floatingToolbar = false,

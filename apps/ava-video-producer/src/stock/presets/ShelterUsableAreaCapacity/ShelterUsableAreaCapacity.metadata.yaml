@@ -5,8 +5,9 @@ description:
   id: motionAtlas.shelter-usable-area-capacity.description
   message:
     A fictional shelter floor plan separates sleeping area from circulation,
-    storage and closed space. Only the remaining area enters an explicitly authored
-    area-per-place calculation, which is compared with registered people.
+    storage and closed space. Only the sleeping area goes on to a ruler, which is
+    divided by an explicitly authored area per place. The whole places are compared
+    with registered people.
 category:
   id: motionAtlas.shelter-usable-area-capacity.category
   message: usable-space accounting
@@ -18,19 +19,21 @@ useWhen:
 prompt:
   id: motionAtlas.shelter-usable-area-capacity.prompt
   message:
-    Begin with one gross floor outline. Raise the non-sleeping tiles into shallow
-    labeled cutaways, revealing the smaller sleeping-area footprint beneath. Unroll only
-    that usable area into a measured strip, divide it by the supplied illustration
-    benchmark, and hold the resulting place equivalents beside registered people and any
-    shortfall.
+    Show one floor plan with every tile numbered by its use and the gross area over
+    it. Keep all tiles in place while the other uses step back, and send the share of
+    each sleeping tile down to one ruler, as long as the usable part of the gross area.
+    Divide the ruler by the supplied area per place into whole places and a rest, then
+    hold the places over the registered people, with the people beyond them and the
+    spare places each in a box of its own.
 creativeDirection:
   id: motionAtlas.shelter-usable-area-capacity.creativeDirection
   message:
-    Begin with one gross floor outline. Raise the non-sleeping tiles into shallow
-    labeled cutaways, revealing the smaller sleeping-area footprint beneath. Unroll only
-    that usable area into a measured strip, divide it by the supplied illustration
-    benchmark, and hold the resulting place equivalents beside registered people and any
-    shortfall.
+    Show one floor plan with every tile numbered by its use and the gross area over
+    it. Keep all tiles in place while the other uses step back, and send the share of
+    each sleeping tile down to one ruler, as long as the usable part of the gross area.
+    Divide the ruler by the supplied area per place into whole places and a rest, then
+    hold the places over the registered people, with the people beyond them and the
+    spare places each in a box of its own.
 intent:
   id: motionAtlas.shelter-usable-area-capacity.intent
   message:
@@ -39,10 +42,10 @@ intent:
 distinction:
   id: motionAtlas.shelter-usable-area-capacity.distinction
   message:
-    The hero action subtracts unusable floor geometry before dividing the remaining
-    area by an explicit assumption. Unlike compute-capacity-consolidation, nothing is
-    packed or migrated; unlike queue-relief, no service slots open or waiting people
-    move.
+    The hero action measures the usable part of a floor on a ruler of its own and
+    then divides it by an explicit assumption, while the plan stays as it is. Unlike
+    compute-capacity-consolidation, nothing is packed or migrated; unlike queue-relief,
+    no service slots open or waiting people move.
 tags:
   - id: motionAtlas.shelter-usable-area-capacity.tags.0
     message: shelter capacity
@@ -92,21 +95,33 @@ aliases:
     message: usable floor area
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 39
     description:
       id: motionAtlas.shelter-usable-area-capacity.beat.0
-      message: Establish the gross perimeter and all mutually exclusive floor uses.
-  - startFrame: 36
-    endFrame: 107
+      message: Show the whole floor, the use of every tile and the gross area.
+  - startFrame: 40
+    endFrame: 69
     description:
       id: motionAtlas.shelter-usable-area-capacity.beat.1
       message:
-        Raise excluded floor tiles, then unroll only sleeping tiles into the measured
-        usable-area strip.
-  - startFrame: 108
-    endFrame: 179
+        The other uses step back in place while each sleeping tile sends its share to
+        the ruler; then tell the area of every use and the usable area.
+  - startFrame: 70
+    endFrame: 103
     description:
       id: motionAtlas.shelter-usable-area-capacity.beat.2
       message:
-        Reveal divisor ticks and hold exact area-only equivalents beside demand,
-        shortfall and spare equivalents.
+        Tell the area per place, cut the ruler into whole places and a rest, and tell
+        how many places there are.
+  - startFrame: 104
+    endFrame: 123
+    description:
+      id: motionAtlas.shelter-usable-area-capacity.beat.3
+      message: Hold the registered people right under the places.
+  - startFrame: 124
+    endFrame: 179
+    description:
+      id: motionAtlas.shelter-usable-area-capacity.beat.4
+      message:
+        Tell the people beyond the places and the spare places, each in its own box, and
+        hold.

@@ -29,9 +29,9 @@ export function withRateLimit(options: {
     minTime: options.minTimeMs,
     maxConcurrent: options.maxConcurrent ?? null,
   });
-  const rateLimitMiddleware: HttpMiddleware = (request, next) => {
+  const rateLimitMiddleware: HttpMiddleware = (request, sendNext) => {
     return limiter.schedule(() => {
-      return next(request);
+      return sendNext(request);
     });
   };
   return (base) => {

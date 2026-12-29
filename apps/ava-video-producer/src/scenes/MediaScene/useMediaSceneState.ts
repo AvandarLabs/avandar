@@ -5,8 +5,9 @@ import {
   useVideoTokens,
 } from "../../videoTheme/videoThemeHelpers";
 import { assertMediaScene } from "../assertMediaScene";
-import { TextLayout } from "../layout/TextLayout";
+import { MediaLayout } from "./MediaLayout";
 import type { Rect } from "../layout/SceneGeometry";
+import type { TextLayout } from "../layout/TextLayout";
 import type { MediaSceneProps as Props } from "../scenes.types";
 import type { MediaFigure } from "./MediaFigure/MediaFigure";
 import type { MediaHeader } from "./MediaHeader/MediaHeader";
@@ -27,6 +28,35 @@ type MediaInput = Props &
   >;
 type MediaState = ComponentProps<typeof MediaHeader> &
   ComponentProps<typeof MediaFigure>;
+/** Fits header copy and the fixed media crop into the authored canvas. */
+function _getMediaGeometryFromScene({
+  input,
+  text,
+}: Readonly<{
+  input: Readonly<MediaInput>;
+  text: ReturnType<typeof useVideoTokens>["text"];
+}>): MediaGeometry {
+  const bounds = MediaLayout.getBounds({
+    width: input.width,
+    height: input.height,
+    hasHeading: Boolean(input.title || input.kicker),
+  });
+  const heading = input.title
+    ? MediaLayout.fitTitle({ title: input.title, width: input.width, text })
+    : undefined;
+  const subtitle = input.kicker
+    ? MediaLayout.fitKicker({ kicker: input.kicker, width: input.width, text })
+    : undefined;
+  const mediaStyle: CSSProperties = {
+    display: "block",
+    width: "100%",
+    height: "100%",
+    objectFit: input.fit,
+    objectPosition: `${input.objectPosition.x * 100}% ${input.objectPosition.y * 100}%`,
+  };
+  return { bounds, heading, subtitle, mediaStyle };
+}
+
 /** Preserves media validation and the four original theme hook reads. */
 export function useMediaSceneState({
   input,
@@ -40,8 +70,7 @@ export function useMediaSceneState({
   const scene = tokens.color.scene;
   const cardTitle = tokens.text.stage.cardTitle;
   const caption = tokens.text.stage.caption;
-  const captionLineHeight = caption.lineHeight ?? 1;
-  const geometry = _getMediaGeometryFromScene(input);
+  const geometry = _getMediaGeometryFromScene({ input, text: tokens.text });
   return {
     ...input,
     title: input.title,
@@ -52,7 +81,6 @@ export function useMediaSceneState({
     scene,
     cardTitle,
     caption,
-    captionLineHeight,
     ...geometry,
   };
 }
@@ -62,41 +90,3 @@ type MediaGeometry = {
   subtitle: ReturnType<typeof TextLayout.fitTextLines> | undefined;
   mediaStyle: CSSProperties;
 };
-/** Fits header copy and the fixed media crop into the authored canvas. */
-function _getMediaGeometryFromScene(
-  input: Readonly<MediaInput>,
-): MediaGeometry {
-  const top = input.title || input.kicker ? 92 : 24;
-  const bounds = {
-    x: 24,
-    y: top,
-    width: input.width - 48,
-    height: input.height - top - 24,
-  };
-  const heading = input.title
-    ? TextLayout.fitTextLines({
-        lines: [input.title],
-        width: input.width * 0.57,
-        height: 54,
-        requested: 36,
-        minimum: 28,
-      })
-    : undefined;
-  const subtitle = input.kicker
-    ? TextLayout.fitTextLines({
-        lines: [input.kicker],
-        width: input.width * 0.38,
-        height: 54,
-        requested: 24,
-        minimum: 18,
-      })
-    : undefined;
-  const mediaStyle: CSSProperties = {
-    display: "block",
-    width: "100%",
-    height: "100%",
-    objectFit: input.fit,
-    objectPosition: `${input.objectPosition.x * 100}% ${input.objectPosition.y * 100}%`,
-  };
-  return { bounds, heading, subtitle, mediaStyle };
-}

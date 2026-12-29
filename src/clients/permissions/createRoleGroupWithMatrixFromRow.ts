@@ -15,14 +15,19 @@ export type RoleGroupWithMatrix = {
   roleMatrix: UserAppRolesMatrix;
 };
 
-/** Converts a database role-group row into its client model. */
-export function createRoleGroupWithMatrixFromRow(row: {
+/** A database role-group row, with its app roles joined in. */
+type RoleGroupWithMatrixRow = {
   id: string;
   workspace_id: string;
   name: string;
   is_builtin: boolean;
   role_group_app_roles: Array<{ app: AppType; role: RoleLevel }> | null;
-}): RoleGroupWithMatrix {
+};
+
+/** Converts a database role-group row into its client model. */
+export function createRoleGroupWithMatrixFromRow(
+  row: RoleGroupWithMatrixRow,
+): RoleGroupWithMatrix {
   const rows = row.role_group_app_roles ?? [];
   return {
     id: row.id,

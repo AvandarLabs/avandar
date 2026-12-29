@@ -87,14 +87,12 @@ function _getProse(body) {
 }
 
 function _getLineWidth(line) {
-  let width = 0;
-  for (const character of line) {
-    width += character === "\t" ? 4 - (width % 4) : 1;
-  }
-  return width;
+  return Array.from(line).reduce((width, character) => {
+    return width + (character === "\t" ? 4 - (width % 4) : 1);
+  }, 0);
 }
 
-function _fitReplacement(replacement, indent) {
+function _fitReplacement({ replacement, indent }) {
   return `${indent}${replacement}`.split(/\r?\n/).every((line) => {
     return _getLineWidth(line) <= 80;
   })
@@ -116,7 +114,10 @@ function _buildReplacement(comment) {
     return undefined;
   }
   if (!body.includes("\n")) {
-    return _fitReplacement(`/* ${prose[0]} */`, source.indent);
+    return _fitReplacement({
+      replacement: `/* ${prose[0]} */`,
+      indent: source.indent,
+    });
   }
   const newline = body.includes("\r\n") ? "\r\n" : "\n";
   const content = prose
@@ -124,10 +125,10 @@ function _buildReplacement(comment) {
       return `${source.indent} *${line ? ` ${line}` : ""}`;
     })
     .join(newline);
-  return _fitReplacement(
-    `/*${newline}${content}${newline}${source.indent} */`,
-    source.indent,
-  );
+  return _fitReplacement({
+    replacement: `/*${newline}${content}${newline}${source.indent} */`,
+    indent: source.indent,
+  });
 }
 
 /** Formats only standalone, unambiguous ordinary CSS prose comment nodes. */
@@ -175,4 +176,4 @@ rule.meta = {
  * Use it, for example, to report and fix noncanonical standalone comment
  * markers.
  */
-export default stylelint.createPlugin(ruleName, rule);
+export const canonicalBlockComments = stylelint.createPlugin(ruleName, rule);

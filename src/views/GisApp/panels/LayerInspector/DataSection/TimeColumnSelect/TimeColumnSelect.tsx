@@ -16,10 +16,13 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-function _queryColumnOnLayer(
-  layer: MapLayer.T,
-  column: QueryColumn.T,
-): QueryColumn.T {
+function _queryColumnOnLayer({
+  layer,
+  column,
+}: Readonly<{
+  layer: MapLayer.T;
+  column: QueryColumn.T;
+}>): QueryColumn.T {
   return (
     layer.source.queryColumns.find(
       propEq("baseColumn.id", column.baseColumn.id),
@@ -27,14 +30,17 @@ function _queryColumnOnLayer(
   );
 }
 
-function _bindTimeColumn(
-  layer: MapLayer.T,
-  column: QueryColumn.T | undefined,
-): MapLayer.T {
+function _bindTimeColumn({
+  layer,
+  column,
+}: Readonly<{
+  layer: MapLayer.T;
+  column: QueryColumn.T | undefined;
+}>): MapLayer.T {
   if (column === undefined) {
     return MapLayerUpdates.withTimeColumn({ layer, column: undefined });
   }
-  const boundColumn = _queryColumnOnLayer(layer, column);
+  const boundColumn = _queryColumnOnLayer({ layer, column });
   return MapLayerUpdates.withTimeColumn({
     layer: withQueryColumn({ layer, column: boundColumn }),
     column: boundColumn,
@@ -77,7 +83,7 @@ export function TimeColumnSelect({ layer, onLayerChange }: Props): ReactNode {
             ? undefined
             : columns.find(propEq("baseColumn.id", columnId));
         onLayerChange((current) => {
-          return _bindTimeColumn(current, column);
+          return _bindTimeColumn({ layer: current, column });
         });
       }}
     />

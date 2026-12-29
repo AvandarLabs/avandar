@@ -1,53 +1,57 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BarGrid } from "./BarGrid";
 import { BarLegend } from "./BarLegend";
+import { WIDEST_LEADER, WIDEST_LINE } from "./BarRace.constants";
 import { BarRaceFooter } from "./BarRaceFooter";
 import { BarRaceHeading } from "./BarRaceHeading";
 import { getRaceProgressFromFrame } from "./getRaceProgressFromFrame";
-import { RacingBar } from "./RacingBar";
+import { RaceEntry } from "./RaceEntry";
+import { getRaceDrawing } from "./raceGeometry/getRaceDrawing/getRaceDrawing";
+import { useBarColors } from "./useBarColors";
+import { useCalloutType } from "./useCalloutType";
 import type { Props } from "./BarRace.types";
 import type { ReactNode } from "react";
 
-/** Renders BarRace within the authored stock graphics. */
-export function BarRace({ input, frame, accent }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+/**
+ * One race on one 0 to 100 scale. Each bar keeps its length, name and value
+ * readable at every frame, also while it trades ranks with others.
+ */
+export function BarRace({
+  input,
+  frame,
+  accent,
+  id,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { color, stroke, alpha, sketch } = tokens;
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { bars, t, enter, labelOpacity, hairline } = getRaceProgressFromFrame({
-    input,
-    frame,
-    stroke,
-    shapes,
-    motion,
-  });
+  const { bars } = input;
+  const type = useCalloutType(bars);
+  const progress = getRaceProgressFromFrame({ frame, motion });
+  const widths = {
+    leader: Math.min(shapes.stroke(tokens.stroke.outline), WIDEST_LEADER),
+    tick: Math.min(shapes.stroke(tokens.stroke.default), WIDEST_LINE),
+  };
+  const colors = useBarColors({ bars, accent });
   return (
     <g>
       <BarRaceHeading {...{ input, accent }} />
-      <BarGrid {...{ color, alpha, sketch, hairline }} />
-      {bars.map((bar, i) => {
+      <BarGrid />
+      {getRaceDrawing({ bars, progress, widths }).map((drawing, index) => {
         return (
-          <RacingBar
-            key={bar.label}
-            {...{
-              accent,
-              atomic,
-              tokens,
-              alpha,
-              shapes,
-              t,
-              enter,
-              labelOpacity,
-              hairline,
-              bar,
-              i,
-            }}
+          <RaceEntry
+            // The place in the list is what tells two equal names apart.
+            key={index}
+            id={`${id}-bar-${index}`}
+            bar={bars[index]}
+            barIndex={index}
+            colors={colors[index]}
+            {...{ drawing, widths, type }}
           />
         );
       })}
-      <BarLegend {...{ input, accent, tokens, bars }} />
-      <BarRaceFooter {...{ color, t }} />
+      {input.showLegend ? <BarLegend {...{ bars, colors }} /> : null}
+      <BarRaceFooter t={progress.t} />
     </g>
   );
 }

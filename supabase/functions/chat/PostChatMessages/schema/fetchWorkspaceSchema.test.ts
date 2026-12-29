@@ -4,6 +4,7 @@
  */
 import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 const { loadColumnCodesMock } = vi.hoisted(() => {
@@ -18,6 +19,28 @@ beforeEach(() => {
   loadColumnCodesMock.mockResolvedValue(new Map());
 });
 
+function _selectRowColumns({
+  rows,
+  selectedColumns,
+}: {
+  rows: ReadonlyArray<Record<string, unknown>>;
+  selectedColumns: string | undefined;
+}): Array<Record<string, unknown>> {
+  const columnNames = selectedColumns?.split(",").map((name) => {
+    return name.trim();
+  });
+  if (columnNames === undefined) {
+    return [...rows];
+  }
+  return rows.map((row) => {
+    return Object.fromEntries(
+      columnNames.flatMap((name) => {
+        return name in row ? [[name, row[name]]] : [];
+      }),
+    );
+  });
+}
+
 function createFakeClient(rowsByTable: Record<string, unknown[]>): {
   supabaseClient: AvaSupabaseClient;
   queriedTables: string[];
@@ -28,7 +51,7 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
   return {
     queriedTables,
     selectedColumnsByTable,
-    supabaseClient: {
+    supabaseClient: createPartialDoubleForTest<AvaSupabaseClient>({
       from(table: string) {
         queriedTables.push(table);
         let selectedColumns: string | undefined;
@@ -48,27 +71,13 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
             const rows = (rowsByTable[table] ?? []) as Array<
               Record<string, unknown>
             >;
-            const columnNames = selectedColumns?.split(",").map((name) => {
-              return name.trim();
-            });
             // Answer only the columns the query selects, as PostgREST does.
-            return {
-              data:
-                columnNames === undefined
-                  ? rows
-                  : rows.map((row) => {
-                      return Object.fromEntries(
-                        columnNames.flatMap((name) => {
-                          return name in row ? [[name, row[name]]] : [];
-                        }),
-                      );
-                    }),
-            };
+            return { data: _selectRowColumns({ rows, selectedColumns }) };
           },
         };
         return chain;
       },
-    } as unknown as AvaSupabaseClient,
+    }),
   };
 }
 

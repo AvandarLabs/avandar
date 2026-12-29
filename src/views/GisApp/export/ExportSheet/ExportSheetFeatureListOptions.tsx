@@ -15,12 +15,35 @@ type Props = {
   onConfigChange: (update: (config: AvaMapConfig.T) => AvaMapConfig.T) => void;
 };
 
+function _selectFeatureListLayer(
+  options: Readonly<{
+    layerId: string | null;
+    eligibleLayers: readonly MapLayer.T[];
+    onConfigChange: Props["onConfigChange"];
+  }>,
+): void {
+  const nextLayer = options.eligibleLayers.find((candidate) => {
+    return candidate.id === options.layerId;
+  });
+  if (nextLayer === undefined) {
+    return;
+  }
+  updateExportFeatureList({
+    onConfigChange: options.onConfigChange,
+    update: (current) => {
+      return ExportFeatureListConfig.withLayer({
+        featureList: current,
+        layer: nextLayer,
+      });
+    },
+  });
+}
+
 /** The listed layer, then its columns, order, and row cap. */
-export function ExportSheetFeatureListOptions({
-  featureList,
-  eligibleLayers,
-  onConfigChange,
-}: Props): ReactNode {
+export function ExportSheetFeatureListOptions(
+  props: Readonly<Props>,
+): ReactNode {
+  const { featureList, eligibleLayers, onConfigChange } = props;
   const { t } = useLingui();
   const layer = eligibleLayers.find((candidate) => {
     return candidate.id === featureList.layerId;
@@ -36,21 +59,7 @@ export function ExportSheetFeatureListOptions({
         value={layer?.id ?? null}
         allowDeselect={false}
         onChange={(layerId) => {
-          const nextLayer = eligibleLayers.find((candidate) => {
-            return candidate.id === layerId;
-          });
-          if (nextLayer === undefined) {
-            return;
-          }
-          updateExportFeatureList({
-            onConfigChange,
-            update: (current) => {
-              return ExportFeatureListConfig.withLayer({
-                featureList: current,
-                layer: nextLayer,
-              });
-            },
-          });
+          _selectFeatureListLayer({ layerId, eligibleLayers, onConfigChange });
         }}
       />
       {layer !== undefined ? (

@@ -34,6 +34,33 @@ export type ActivityFeedPage = {
   hasMore: boolean;
 };
 
+function _mapActivityFeedRow(
+  row: {
+    comment:
+      | (Parameters<typeof CommentParsers.fromDBReadToModelRead>[0] & {
+          reactions: Array<
+            Parameters<typeof CommentReactionParsers.fromDBReadToModelRead>[0]
+          >;
+        })
+      | null;
+  } & Parameters<typeof ActivityEventParsers.fromDBReadToModelRead>[0],
+): ActivityFeedEntry {
+  const { comment, ...event } = row;
+  if (comment === null) {
+    return {
+      ...ActivityEventParsers.fromDBReadToModelRead(event),
+      comment: undefined,
+      reactions: [],
+    };
+  }
+  const { reactions, ...commentRow } = comment;
+  return {
+    ...ActivityEventParsers.fromDBReadToModelRead(event),
+    comment: CommentParsers.fromDBReadToModelRead(commentRow),
+    reactions: reactions.map(CommentReactionParsers.fromDBReadToModelRead),
+  };
+}
+
 /** Reads a case's activity log. Only database triggers write it. */
 export const ActivityEventClient = createUsableServiceClient(
   createRdbCrudClient({
@@ -41,7 +68,7 @@ export const ActivityEventClient = createUsableServiceClient(
     tableName: "activity_events",
     dbTablePrimaryKey: "id",
     parsers: ActivityEventParsers,
-    queries: ({ clientLogger, dbClient, parsers }) => {
+    queries: ({ clientLogger, dbClient }) => {
       return {
         /**
          * The newest `limit` events of the given kinds that come before the
@@ -71,24 +98,7 @@ export const ActivityEventClient = createUsableServiceClient(
           const rows = data.slice(0, params.limit).reverse();
           return {
             hasMore: data.length > params.limit,
-            entries: rows.map((row): ActivityFeedEntry => {
-              const { comment, ...event } = row;
-              if (comment === null) {
-                return {
-                  ...parsers.fromDBReadToModelRead(event),
-                  comment: undefined,
-                  reactions: [],
-                };
-              }
-              const { reactions, ...commentRow } = comment;
-              return {
-                ...parsers.fromDBReadToModelRead(event),
-                comment: CommentParsers.fromDBReadToModelRead(commentRow),
-                reactions: reactions.map(
-                  CommentReactionParsers.fromDBReadToModelRead,
-                ),
-              };
-            }),
+            entries: rows.map(_mapActivityFeedRow),
           };
         },
       };

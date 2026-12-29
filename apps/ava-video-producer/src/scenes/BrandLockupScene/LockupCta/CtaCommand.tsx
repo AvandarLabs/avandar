@@ -1,6 +1,7 @@
 import { Motion } from "../../../motion";
 import { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import { useVideoTheme } from "../../../videoTheme/videoThemeHelpers";
+import { StageTheme } from "../../StageTheme/StageTheme";
 import { LockupCtaShared } from "./LockupCtaShared/LockupCtaShared";
 import {
   type CtaLineBox,
@@ -26,26 +27,21 @@ export function CtaCommand({
   const tokens = useVideoTheme().semantic;
   const motion = useVideoMotion();
   const scene = tokens.color.scene;
+  const fontSize = box.height * 0.03;
   const isTyping = frame >= beats.typingAt && frame < beats.typingEnd;
+  const lineStyle = {
+    ...LockupCtaShared.buildCtaLineStyle({ box, top: 0.735, fontSize }),
+    ...StageTheme.getStageTextStyle({
+      role: tokens.text.stage.command,
+      fields: ["fontFamily"],
+      sizePx: fontSize,
+    }),
+    opacity: frame >= beats.promptAt ? 1 : 0,
+  };
   return (
-    <div
-      style={{
-        ...LockupCtaShared.buildCtaLineStyle({
-          box,
-          top: 0.735,
-          fontSize: box.height * 0.03,
-        }),
-        fontFamily: tokens.text.stage.command.fontFamily,
-        opacity: frame >= beats.promptAt ? 1 : 0,
-      }}
-    >
+    <div style={lineStyle}>
       <span style={{ color: scene.mutedForeground }}>$ </span>
-      {Motion.typed({
-        frame,
-        at: beats.typingAt,
-        text: command,
-        cps,
-      })}
+      {Motion.typed({ frame, at: beats.typingAt, text: command, cps })}
       <span
         style={{
           display: "inline-block",

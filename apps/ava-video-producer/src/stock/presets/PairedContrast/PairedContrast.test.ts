@@ -3,6 +3,15 @@ import test from "node:test";
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockGraphic } from "../../StockGraphic/StockGraphic";
+import {
+  DEFAULT_TEXT_FIT_FRAMES,
+  getRenderedTextFitReport,
+} from "../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { PairedContrast } from "./PairedContrast";
 import { pairedContrastContract } from "./PairedContrast.contract";
 import {
@@ -11,6 +20,7 @@ import {
   invalidInputs,
 } from "./PairedContrast.fixtures";
 import { inputSchema } from "./PairedContrast.schema";
+import type { StockRequest } from "../../contracts/StockContract.types";
 /** Inputs for render. */
 type RenderInput = {
   question: string;
@@ -46,6 +56,120 @@ function _render({
     ),
   );
 }
+
+const MOVING_PANEL_THEME = _getFigtreeSnapshot({
+  motion: {
+    tempo: 0.8,
+    easingProfile: "authored",
+    travel: { easing: [1 / 3, -1, 2 / 3, -1] },
+  },
+});
+
+function _getFigtreeSnapshot(semantic: Readonly<Record<string, unknown>>) {
+  return VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [{ other: { video: { semantic } } }],
+  });
+}
+
+function _drawStock({
+  request,
+  theme,
+  frame,
+}: Readonly<{
+  request: StockRequest;
+  theme: ReturnType<typeof _getFigtreeSnapshot>;
+  frame: number;
+}>): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source: VideoThemeSnapshots.toSource({
+        snapshot: theme,
+        overrideIds: [],
+      }),
+      element: "none",
+      children: createElement(StockGraphic, { ...request, frame }),
+    }),
+  );
+}
+
+function _requestWithLeftText(length: number): StockRequest {
+  return {
+    preset: "paired-contrast",
+    input: {
+      ...DEFAULT_INPUT,
+      criteria: [
+        { ...DEFAULT_INPUT.criteria[0], leftText: "W".repeat(length) },
+        ...DEFAULT_INPUT.criteria.slice(1),
+      ],
+    },
+  };
+}
+
+test("comparison caption overflow fails preflight and direct drawing", () => {
+  const request = {
+    preset: "paired-contrast",
+    input: { ...DEFAULT_INPUT, comparisonLabel: "W".repeat(48) },
+  } as const;
+  const theme = _getFigtreeSnapshot({
+    text: { graphic: { data: { lineHeight: 3, letterSpacing: 0.2 } } },
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.ok(
+    report.issues.some(({ slotId, reason }) => {
+      return slotId === "comparisonLabel" && reason === "height-overflow";
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return _drawStock({ request, theme, frame: 150 });
+  }, /comparisonLabel.*height-overflow/u);
+});
+
+test("criterion text rejects the actual moving panel and fits after it settles", () => {
+  const request = _requestWithLeftText(17);
+  assert.match(
+    _drawStock({ request, theme: MOVING_PANEL_THEME, frame: 150 }),
+    /criteria\.0\.leftText/u,
+  );
+  const report = getRenderedTextFitReport({
+    request,
+    theme: MOVING_PANEL_THEME,
+    frames: [38],
+  });
+  assert.ok(
+    report.issues.some(({ slotId, reason }) => {
+      return slotId === "criteria.0.leftText" && reason === "word-overflow";
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return _drawStock({ request, theme: MOVING_PANEL_THEME, frame: 38 });
+  }, /criteria\.0\.leftText.*word-overflow/u);
+});
+
+test("criterion preflight checks the visible panel between sampled frames", () => {
+  const request = _requestWithLeftText(15);
+  DEFAULT_TEXT_FIT_FRAMES.forEach((frame) => {
+    assert.doesNotThrow(() => {
+      return _drawStock({ request, theme: MOVING_PANEL_THEME, frame });
+    });
+  });
+  const report = getStockRequestTextFitReport({
+    request,
+    theme: MOVING_PANEL_THEME,
+  });
+  assert.ok(
+    report.issues.some(({ slotId, reason }) => {
+      return slotId === "criteria.0.leftText" && reason === "word-overflow";
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return _drawStock({ request, theme: MOVING_PANEL_THEME, frame: 37 });
+  }, /criteria\.0\.leftText.*word-overflow/u);
+});
 
 test("the focused criterion receives the comparison band while every pair remains visible", () => {
   const changed = { ...DEFAULT_INPUT, focusCriterionId: "reader" };

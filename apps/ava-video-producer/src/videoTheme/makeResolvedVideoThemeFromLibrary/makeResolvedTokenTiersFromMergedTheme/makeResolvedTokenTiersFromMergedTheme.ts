@@ -49,12 +49,6 @@ type BuildCompositeFromFieldsParameters = {
   path: string;
   stack: readonly string[];
 };
-type BuildNodeFromCatalogParameters = {
-  context: ResolutionContext;
-  node: CatalogNode;
-  raw: unknown;
-  path: string;
-};
 function _buildValueFromReference({
   context,
   reference,
@@ -252,19 +246,26 @@ function _buildTokenFromDefinition({
     stack: [],
   });
 }
+/** Entries of a raw value when it is a record, otherwise none. */
+function _getRecordEntries(raw: unknown): Array<[string, unknown]> {
+  return ResolvedTokenGuards.isRecord(raw) ? Object.entries(raw) : [];
+}
 function _buildNodeFromCatalog({
   context,
   node,
   raw,
   path,
-}: Readonly<BuildNodeFromCatalogParameters>): unknown {
+}: Readonly<{
+  context: ResolutionContext;
+  node: CatalogNode;
+  raw: unknown;
+  path: string;
+}>): unknown {
   if (TokenDefinitions.isTokenDefinition(node)) {
     return _buildTokenFromDefinition({ context, definition: node, raw, path });
   }
   if (TokenDefinitions.isTokenScale(node)) {
-    const entries = ResolvedTokenGuards.isRecord(raw)
-      ? Object.entries(raw)
-      : [];
+    const entries = _getRecordEntries(raw);
     return makeObjectFromEntries(
       entries.map(([key, value]) => {
         return [

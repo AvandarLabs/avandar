@@ -1,14 +1,3 @@
-/*
- * Bun-main IPC server. Lives in `apps/desktop/` because nothing else can or
- * should import it: the React webview never reaches this file, and the
- * Electrobun transport surface it consumes (`{on, send}` against the
- * webview's IPC channels) only exists in the Bun main process. The
- * service-specific handler files in this directory (`rdb.ts`, `duckdb.ts`,
- * `dataset-blob.ts`, `auth.ts`, `api.ts`) all call into the `IpcServer`
- * built here and register handlers against the contract namespaces shared
- * from `shared/platform/ipc/contracts/`.
- */
-
 import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract";
 import type { RequestEnvelope } from "$/platform/ipc/envelopes";
 
@@ -41,6 +30,16 @@ export type IpcServer = {
  * and is the only public surface; the dispatch loop, reply envelope shape,
  * and error serialisation are encapsulated here so the webview-side
  * `callIpc` and Bun-main handlers stay symmetric without ad-hoc glue.
+ *
+ *
+ * Bun-main IPC server. Lives in `apps/desktop/` because nothing else can or
+ * should import it: the React webview never reaches this file, and the
+ * Electrobun transport surface it consumes (`{on, send}` against the
+ * webview's IPC channels) only exists in the Bun main process. The
+ * service-specific handler files in this directory (`rdb.ts`, `duckdb.ts`,
+ * `dataset-blob.ts`, `auth.ts`, `api.ts`) all call into the `IpcServer`
+ * built here and register handlers against the contract namespaces shared
+ * from `shared/platform/ipc/contracts/`.
  *
  * @param transport - The transport adapter that bridges Electrobun's IPC
  *   primitives into the `{on, send}` shape this server consumes.

@@ -192,6 +192,49 @@ function _isSkippedPath({
     UNSTYLED_GROUPS.has(root)
   );
 }
+function _getCompositeVariablesFromValue({
+  kind,
+  name,
+  value,
+}: Readonly<{
+  kind: "typeStyle" | "paint" | "elevation" | "box" | "glow";
+  name: string;
+  value: unknown;
+}>): Record<string, string> {
+  return match(kind)
+    .with("typeStyle", () => {
+      return _typeStyleVariables({
+        name,
+        style: value as ResolvedTypeStyle,
+      });
+    })
+    .with("paint", () => {
+      return _paintVariables({
+        name,
+        paint: value as ResolvedPaint,
+      });
+    })
+    .with("elevation", () => {
+      return _elevationVariables({
+        name,
+        elevation: value as ResolvedElevation,
+      });
+    })
+    .with("box", () => {
+      return _boxVariables({
+        name,
+        box: value as ResolvedBox,
+      });
+    })
+    .with("glow", () => {
+      return _glowVariables({
+        name,
+        glow: value as GlowValue,
+      });
+    })
+    .exhaustive();
+}
+
 /**
  * CSS custom properties for every styled semantic and component token, such
  * as `--video-color-ground` and `--video-text-stage-heading-font-size`, plus
@@ -238,47 +281,4 @@ export function makeVideoCssVariablesFromTheme(
       ),
     ),
   ]);
-}
-
-function _getCompositeVariablesFromValue({
-  kind,
-  name,
-  value,
-}: Readonly<{
-  kind: "typeStyle" | "paint" | "elevation" | "box" | "glow";
-  name: string;
-  value: unknown;
-}>): Record<string, string> {
-  return match(kind)
-    .with("typeStyle", () => {
-      return _typeStyleVariables({
-        name,
-        style: value as ResolvedTypeStyle,
-      });
-    })
-    .with("paint", () => {
-      return _paintVariables({
-        name,
-        paint: value as ResolvedPaint,
-      });
-    })
-    .with("elevation", () => {
-      return _elevationVariables({
-        name,
-        elevation: value as ResolvedElevation,
-      });
-    })
-    .with("box", () => {
-      return _boxVariables({
-        name,
-        box: value as ResolvedBox,
-      });
-    })
-    .with("glow", () => {
-      return _glowVariables({
-        name,
-        glow: value as GlowValue,
-      });
-    })
-    .exhaustive();
 }

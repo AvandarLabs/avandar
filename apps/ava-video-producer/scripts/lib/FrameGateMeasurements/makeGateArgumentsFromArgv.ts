@@ -59,24 +59,6 @@ function _readArguments(options: {
   return _readFileArgument({ argv, index, parsed, argument });
 }
 
-/**
- * Parses the gate's command line for `checkFrames`. Throws an error carrying
- * the usage line on a missing file, an unknown flag or a malformed cut list.
- */
-export function makeGateArgumentsFromArgv(
-  argv: readonly string[],
-): GateArguments {
-  const {
-    file,
-    isStandalone = false,
-    declaredCuts = [],
-  } = _readArguments({ argv, index: 0, parsed: {} });
-  if (!file) {
-    throw new Error(FRAME_GATE_USAGE);
-  }
-  return { file, isStandalone, declaredCuts };
-}
-
 /** Consumes one filename without replacing a previously supplied one. */
 function _readFileArgument({
   argv,
@@ -97,4 +79,22 @@ function _readFileArgument({
     index: index + 1,
     parsed: { ...parsed, file: argument },
   });
+}
+
+/**
+ * Parses the gate's command line for `checkFrames`. Throws an error carrying
+ * the usage line on a missing file, an unknown flag or a malformed cut list.
+ */
+export function makeGateArgumentsFromArgv(
+  argv: readonly string[],
+): GateArguments {
+  const {
+    file,
+    isStandalone = false,
+    declaredCuts = [],
+  } = _readArguments({ argv, index: 0, parsed: {} });
+  if (!file) {
+    throw new Error(FRAME_GATE_USAGE);
+  }
+  return { file, isStandalone, declaredCuts };
 }

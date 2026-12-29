@@ -121,6 +121,22 @@ registerStockTextLayoutAssertions({
   getVisibleTexts: _visible,
 });
 
+/** Two numbers of a marked part, such as where a hand is. */
+function _getPoint({
+  markup,
+  marker,
+  axes,
+}: Readonly<{
+  markup: string;
+  marker: string;
+  axes: readonly [string, string];
+}>): number[] {
+  const attributes = SvgAttributes.fromMarker({ markup, marker });
+  return axes.map((name) => {
+    return SvgAttributes.getNumberFromMarkup({ attributes, name });
+  });
+}
+
 test("repair and participant acceptance are independent for both concrete objects", () => {
   (["locker-latch", "desk-lamp"] as const).forEach((kind) => {
     (["functioning", "not-functioning", "not-tested"] as const).forEach(
@@ -150,12 +166,17 @@ test("repair and participant acceptance are independent for both concrete object
             if (after === "not-tested") {
               assert.doesNotMatch(operation, /data-operation="retest"/);
             } else {
-              assert.ok(
-                SvgAttributes.fromMarker({
-                  markup: operation,
-                  marker: "operation",
-                }).includes("L560 330"),
-              );
+              const hand = _getPoint({
+                markup: operation,
+                marker: "operation",
+                axes: ["data-hand-x", "data-hand-y"],
+              });
+              const control = _getPoint({
+                markup: operation,
+                marker: "remedy-object",
+                axes: ["data-control-x", "data-control-y"],
+              });
+              assert.deepEqual(hand, control);
             }
           },
         );
@@ -164,33 +185,31 @@ test("repair and participant acceptance are independent for both concrete object
   });
 });
 test("the repair hand follows the replacement part and the participant places the complaint", () => {
-  [56, 67, 78].forEach((frame) => {
-    const markup = _render({ frame: frame });
-    const part = SvgAttributes.fromMarker({
+  [60, 64, 69].forEach((frame) => {
+    const markup = _render({ frame });
+    const [x, y] = _getPoint({
       markup,
-      marker: "replacement-part",
+      marker: "repair-hand",
+      axes: ["data-hand-x", "data-hand-y"],
     });
-    const x = SvgAttributes.getNumberFromMarkup({
-        attributes: part,
-        name: "x",
-      }),
-      y = SvgAttributes.getNumberFromMarkup({ attributes: part, name: "y" });
     assert.ok(
-      SvgAttributes.fromMarker({ markup, marker: "repair-hand" }).includes(
-        `L${x + 12} ${y + 9}`,
+      SvgAttributes.fromMarker({ markup, marker: "replacement-part" }).includes(
+        `translate(${x} ${y})`,
       ),
     );
   });
-  [32, 37, 42].forEach((frame) => {
-    const markup = _render({ frame: frame });
-    const marker = SvgAttributes.fromMarker({
+  // The hand is on the marker's edge, so that it does not cover the sign.
+  [25, 28, 32].forEach((frame) => {
+    const markup = _render({ frame });
+    const [x, y] = _getPoint({
       markup,
-      marker: "complaint-marker",
+      marker: "complaint-hand",
+      axes: ["data-hand-x", "data-hand-y"],
     });
     assert.ok(
-      SvgAttributes.fromMarker({ markup, marker: "complaint-hand" }).includes(
-        `L${SvgAttributes.getNumberFromMarkup({ attributes: marker, name: "cx" })} ${SvgAttributes.getNumberFromMarkup({ attributes: marker, name: "cy" })}`,
-      ),
+      markup
+        .split('data-complaint-marker="retained"')[1]
+        .startsWith(`><circle cx="${x}" cy="${y - 14}"`),
     );
   });
 });

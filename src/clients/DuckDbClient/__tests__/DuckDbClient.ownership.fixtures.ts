@@ -8,11 +8,15 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PublicSnapshotDuckDbOwner } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 
+/** Dataset ID available to duck db client tests. */
 export const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+/** Second dataset ID available to duck db client tests. */
 export const SECOND_DATASET_ID =
   "33333333-3333-4333-8333-333333333333" as Dataset.Id;
+/** Dashboard ID available to duck db client tests. */
 export const DASHBOARD_ID =
   "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
+/** Public owner available to duck db client tests. */
 export const PUBLIC_OWNER = {
   bucket: "published",
   dashboardId: DASHBOARD_ID,
@@ -25,6 +29,7 @@ export type Deferred = {
   resolve: () => void;
 };
 
+/** Creates deferred. */
 export function createDeferred(): Deferred {
   let resolvePromise = () => {};
   const promise = new Promise<void>((resolve) => {
@@ -33,15 +38,17 @@ export function createDeferred(): Deferred {
   return { promise, resolve: resolvePromise };
 }
 
+/** Stub worker available to duck db client tests. */
 export function stubWorker(): void {
-  vi.stubGlobal(
-    "Worker",
-    class {
-      addEventListener(): void {}
-
-      terminate(): void {}
-    },
-  );
+  vi.stubGlobal("Worker", function _FakeWorker(): {
+    addEventListener: () => void;
+    terminate: () => void;
+  } {
+    return {
+      addEventListener: () => {},
+      terminate: () => {},
+    };
+  });
 }
 
 /** Loads the client and coordinator after the current module reset. */
@@ -56,11 +63,13 @@ export async function importDuckDbModules(): Promise<{
   return { DuckDbClient, DatasetDuckDbCoordinator };
 }
 
+/** Waits for queued operations. */
 export async function waitForQueuedOperations(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
 }
 
+/** Asserts operation blocks later work. */
 export async function assertOperationBlocksLaterWork(
   options: Readonly<{
     operationStarted: Deferred;
@@ -93,6 +102,7 @@ export async function assertOperationBlocksLaterWork(
   expect(hasLaterOperationStarted).toBe(true);
 }
 
+/** Asserts unleased drop does not deadlock. */
 export async function assertUnleasedDropDoesNotDeadlock(
   options: Readonly<{
     relationType: string;
@@ -134,6 +144,7 @@ export async function assertUnleasedDropDoesNotDeadlock(
   await dropPromise;
 }
 
+/** Drop file mock available to duck db client tests. */
 const { dropFileMock, queryMock, registerFileHandleMock } = vi.hoisted(() => {
   return {
     dropFileMock: vi.fn(),
@@ -184,23 +195,31 @@ vi.mock("@duckdb/duckdb-wasm", () => {
     query: queryMock,
   };
 
-  class MockAsyncDuckDb {
-    connect = vi.fn(async () => {
-      return connection;
-    });
+  type MockAsyncDuckDbResult = {
+    connect: ReturnType<typeof vi.fn>;
+    dropFile: typeof dropFileMock;
+    registerFileHandle: typeof registerFileHandleMock;
+    instantiate: ReturnType<typeof vi.fn>;
+    terminate: ReturnType<typeof vi.fn>;
+  };
 
-    dropFile = dropFileMock;
-
-    registerFileHandle = registerFileHandleMock;
-
-    instantiate = vi.fn();
-
-    terminate = vi.fn();
+  function _MockAsyncDuckDb(): MockAsyncDuckDbResult {
+    return {
+      connect: vi.fn(async () => {
+        return connection;
+      }),
+      dropFile: dropFileMock,
+      registerFileHandle: registerFileHandleMock,
+      instantiate: vi.fn(),
+      terminate: vi.fn(),
+    };
   }
 
   return {
-    AsyncDuckDB: MockAsyncDuckDb,
-    ConsoleLogger: class {},
+    AsyncDuckDB: _MockAsyncDuckDb,
+    ConsoleLogger: function _MockConsoleLogger(): Record<string, never> {
+      return {};
+    },
     DuckDBDataProtocol: { BROWSER_FILEREADER: 0 },
     selectBundle: vi.fn(async () => {
       return { mainModule: "duckdb.wasm", mainWorker: "duckdb.worker.js" };

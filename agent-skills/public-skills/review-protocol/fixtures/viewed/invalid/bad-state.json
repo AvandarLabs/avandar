@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "files": {
+    "src/a.ts": {
+      "state": "REVIEWED",
+      "contentHash": null,
+      "updatedAt": "2026-12-06T12:00:00Z",
+      "source": "local"
+    }
+  }
+}

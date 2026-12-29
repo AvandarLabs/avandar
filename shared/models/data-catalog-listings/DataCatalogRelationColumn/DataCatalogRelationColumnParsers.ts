@@ -27,6 +27,7 @@ const DBReadSchema = z.object({
   cast_data_type: z.enum(DuckDbDataTypes),
 });
 
+/** Validates data catalog relation column data at the model boundary. */
 export const DataCatalogRelationColumnParsers =
   makeParserRegistry<DataCatalogRelationColumnModel>().build({
     modelName: "DataCatalogRelationColumn",

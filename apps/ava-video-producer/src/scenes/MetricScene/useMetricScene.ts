@@ -1,4 +1,5 @@
 import { Motion } from "../../motion";
+import { getSteadyProgress } from "../../stock/primitives/getSteadyProgress/getSteadyProgress";
 import { useVideoMotion } from "../../videoTheme/useVideoMotion";
 import { useVideoShapeScales } from "../../videoTheme/useVideoShapeScales";
 import {
@@ -7,6 +8,8 @@ import {
 } from "../../videoTheme/videoThemeHelpers";
 import { SceneGeometry } from "../layout/SceneGeometry";
 import { TextLayout } from "../layout/TextLayout";
+import { getMetricInksFromScene } from "./getMetricInksFromScene";
+import { MetricLayout } from "./MetricLayout";
 import type { MetricSceneProps as Props } from "../scenes.types";
 import type { MetricCard } from "./MetricCard/MetricCard";
 import type { ComponentProps } from "react";
@@ -21,30 +24,9 @@ type ResolvedMetricInput = Props &
       | "precision"
       | "countAtFrame"
       | "countDurationInFrames"
+      | "settled"
     >
   >;
-/** Keeps metric validation and theme reads in their original order. */
-export function useMetricScene({
-  input,
-}: Readonly<{ input: ResolvedMetricInput }>): ComponentProps<
-  typeof MetricCard
-> {
-  const { from, countAtFrame, countDurationInFrames } = input;
-
-  _assertMetricTiming({ from, countAtFrame, countDurationInFrames });
-  const tokens = useVideoTokens();
-  const motion = useVideoMotion();
-  const scales = useVideoShapeScales();
-  const lineHeights = useVideoTheme().mantine.lineHeights;
-
-  return _makeMetricStateFromScene({
-    input,
-    tokens,
-    motion,
-    scales,
-    lineHeights,
-  });
-}
 /** Fits the metric stack and samples its displayed figure. */
 function _makeMetricStateFromScene({
   input,
@@ -59,10 +41,10 @@ function _makeMetricStateFromScene({
     height,
     hasHeading: Boolean(title || kicker),
   });
-  const layout = TextLayout.fitMetricContent({
-    ...input,
-    width: bounds.width,
-    height: bounds.height,
+  const layout = MetricLayout.fitContent({
+    props: input,
+    bounds,
+    text: tokens.text,
   });
   const display = _getMetricDisplayFromFrame({ ...input, motion });
 
@@ -74,9 +56,23 @@ function _makeMetricStateFromScene({
     scales,
     lineHeights,
     scene: tokens.color.scene,
+    inks: getMetricInksFromScene({
+      scene: tokens.color.scene,
+      isSettled: input.settled,
+    }),
     bounds,
     layout,
     display,
+    // Room for every value of the count, so what stands beside it stays put.
+    widestDisplay: input.settled
+      ? TextLayout.getCounterRangeEnvelope({
+          from: input.from,
+          to: input.value,
+          precision: input.precision,
+          fontSize: layout.numberSize,
+          role: tokens.text.stage.figure,
+        }).widestText
+      : undefined,
   };
 }
 
@@ -107,16 +103,7 @@ function _assertMetricTiming({
   }
 }
 
-/** Formats the interpolated metric value at one frame. */
-function _getMetricDisplayFromFrame({
-  frame,
-  countAtFrame,
-  countDurationInFrames,
-  motion,
-  from,
-  value,
-  precision,
-}: Readonly<{
+type GetMetricDisplayFromFrameArgs = {
   frame: number;
   countAtFrame: number;
   countDurationInFrames: number;
@@ -124,19 +111,73 @@ function _getMetricDisplayFromFrame({
   from: number;
   value: number;
   precision: number;
-}>): string {
+  settled: boolean;
+};
+
+/**
+ * How far the count has come. A settled number goes one way and stops at its
+ * end also on a theme curve that turns back or swings past.
+ */
+function _getCountProgress({
+  frame,
+  countAtFrame,
+  countDurationInFrames,
+  motion,
+  settled,
+}: Readonly<
+  Pick<
+    GetMetricDisplayFromFrameArgs,
+    "frame" | "countAtFrame" | "countDurationInFrames" | "motion" | "settled"
+  >
+>): number {
+  const { easing } = motion.reveal;
+  return settled
+    ? getSteadyProgress({
+        frame,
+        from: countAtFrame,
+        to: countAtFrame + countDurationInFrames,
+        easing,
+      })
+    : motion.ramp(frame, countAtFrame, countDurationInFrames, easing);
+}
+
+/** Formats the interpolated metric value at one frame. */
+function _getMetricDisplayFromFrame({
+  from,
+  value,
+  precision,
+  ...count
+}: Readonly<GetMetricDisplayFromFrameArgs>): string {
   return TextLayout.formatMetric({
     value: Motion.mix({
-      t: motion.ramp(
-        frame,
-        countAtFrame,
-        countDurationInFrames,
-        motion.reveal.easing,
-      ),
+      t: _getCountProgress(count),
       from,
       to: value,
     }),
     precision,
+  });
+}
+
+/** Keeps metric validation and theme reads in their original order. */
+export function useMetricScene({
+  input,
+}: Readonly<{ input: ResolvedMetricInput }>): ComponentProps<
+  typeof MetricCard
+> {
+  const { from, countAtFrame, countDurationInFrames } = input;
+
+  _assertMetricTiming({ from, countAtFrame, countDurationInFrames });
+  const tokens = useVideoTokens();
+  const motion = useVideoMotion();
+  const scales = useVideoShapeScales();
+  const lineHeights = useVideoTheme().mantine.lineHeights;
+
+  return _makeMetricStateFromScene({
+    input,
+    tokens,
+    motion,
+    scales,
+    lineHeights,
   });
 }
 

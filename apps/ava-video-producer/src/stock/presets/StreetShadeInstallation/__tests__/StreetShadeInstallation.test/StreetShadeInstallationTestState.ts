@@ -12,17 +12,18 @@ import { inputSchema, type Input } from "../../StreetShadeInstallation.schema";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertConcentratedInstallationsTileTheirLeftOptions = {
   left: number;
   right: number;
   width: number;
   footprint: RegExpMatchArray[number];
-  index: number;
+  /** The top of the bar the footprint lies on. */
+  groundY: number;
 };
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert concentrated installations tile their zone. */
 export type AssertConcentratedInstallationsTileTheirZoneOptions = {
   zone: Readonly<Input["zones"][number]>;
   index: number;
@@ -52,32 +53,27 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>) {
-  const total = input.zones.reduce((sum, zone) => {
-    return sum + zone.areaM2;
-  }, 0);
-  const shaded =
-    input.zones.reduce((sum, zone) => {
-      return sum + zone.existingShadeM2;
-    }, 0) +
-    input.installations.reduce((sum, item) => {
-      return sum + item.addedShadeM2;
-    }, 0);
+  const { copy, decision, zones, installations } = input;
+  const isAfter = (cue: number) => {
+    return frame >= cue;
+  };
   return [
-    input.copy.map,
+    copy.map,
     input.referenceCondition,
-    input.decision.actorLabel,
-    input.decision.actionLabel,
-    input.copy.existing,
-    input.copy.added,
-    input.copy[input.decision.stage],
-    ...input.zones.map(prop("label")),
-    ...input.installations.map(prop("label")),
-    ...(input.showAreaBalance
+    decision.actorLabel,
+    decision.actionLabel,
+    copy.existing,
+    ...zones.map(prop("label")),
+    ...(isAfter(30)
+      ? [copy.added, copy[decision.stage], ...installations.map(prop("label"))]
+      : []),
+    ...(isAfter(95) ? [copy.shaded, copy.unshaded] : []),
+    ...(isAfter(105) && input.showAreaBalance
       ? [
-          `${input.copy.shaded}: ${shaded} + ${input.copy.unshaded}: ${total - shaded} = ${total} ${input.copy.unit}`,
+          `Total across ${zones.length} ${zones.length === 1 ? "site" : "sites"}`,
         ]
       : []),
-    input.copy.disclaimer,
+    copy.disclaimer,
   ];
 }
 
@@ -104,4 +100,9 @@ const options = {
   textFrames: [24, 72, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const StreetShadeInstallationTestState = { render: _render, options };
+export const StreetShadeInstallationTestState = {
+  /** Render used by the street shade installation test assertions. */
+  render: _render,
+  /** Options used by the street shade installation test assertions. */
+  options,
+};

@@ -46,7 +46,13 @@ const IDLE_SEARCH: GadgetSearchState = {
  * one, so the space an insert adds is not doubled. TipTap's own mention
  * command does the same.
  */
-function _getQueryRangeWithSpace(editor: Editor, range: Range): Range {
+function _getQueryRangeWithSpace({
+  editor,
+  range,
+}: {
+  editor: Editor;
+  range: Range;
+}): Range {
   const nodeAfter = editor.view.state.selection.$to.nodeAfter;
   return nodeAfter?.text?.startsWith(" ")
     ? { from: range.from, to: range.to + 1 }
@@ -68,7 +74,7 @@ function _insertSelection(
   }>,
 ): void {
   const { editor, selection, variant } = options;
-  const queryRange = _getQueryRangeWithSpace(editor, options.range);
+  const queryRange = _getQueryRangeWithSpace({ editor, range: options.range });
   if (selection.kind === "person") {
     editor
       .chain()
@@ -143,10 +149,13 @@ function _startGadgetSearch(
 }
 
 /** The search results the variant offers: the chat leaves out cases. */
-function _filterGadgetsForVariant(
-  gadgets: readonly GadgetSearchResult[],
-  variant: MentionMenuVariant,
-): readonly GadgetSearchResult[] {
+function _filterGadgetsForVariant({
+  gadgets,
+  variant,
+}: {
+  gadgets: readonly GadgetSearchResult[];
+  variant: MentionMenuVariant;
+}): readonly GadgetSearchResult[] {
   return variant === "chat"
     ? gadgets.filter((result) => {
         return isChatMentionType(result.ref.gadgetType);
@@ -154,15 +163,19 @@ function _filterGadgetsForVariant(
     : gadgets;
 }
 
-function _buildListProps(
-  props: SuggestionProps<MentionCandidate>,
-  search: GadgetSearchState,
-  variant: MentionMenuVariant,
-): MentionMenuListProps {
+function _buildListProps({
+  props,
+  search,
+  variant,
+}: {
+  props: SuggestionProps<MentionCandidate>;
+  search: GadgetSearchState;
+  variant: MentionMenuVariant;
+}): MentionMenuListProps {
   return {
     variant,
     groups: buildMentionMenuGroups({
-      gadgets: _filterGadgetsForVariant(search.gadgets, variant),
+      gadgets: _filterGadgetsForVariant({ gadgets: search.gadgets, variant }),
       people: props.items,
     }),
     isSearching: search.isSearching,
@@ -180,6 +193,19 @@ function _buildListProps(
   };
 }
 
+/** Whether a search repeats the last one, for the same workspace and query. */
+function _isRepeatSearch({
+  lastSearch,
+  workspaceId,
+  query,
+}: {
+  lastSearch: { workspaceId?: string; query?: string };
+  workspaceId: string | undefined;
+  query: string;
+}): boolean {
+  return workspaceId === lastSearch.workspaceId && query === lastSearch.query;
+}
+
 /**
  * The gadget search behind the `@` menu. `restart` searches for a new query,
  * cancelling any search in flight, and does nothing when neither the query
@@ -187,10 +213,13 @@ function _buildListProps(
  * reports idle. `cancel` aborts and forgets everything, for when the menu
  * closes.
  */
-function _createGadgetSearchSession(
-  getWorkspaceId: () => string | undefined,
-  onChange: (state: GadgetSearchState) => void,
-) {
+function _createGadgetSearchSession({
+  getWorkspaceId,
+  onChange,
+}: {
+  getWorkspaceId: () => string | undefined;
+  onChange: (state: GadgetSearchState) => void;
+}) {
   let state = IDLE_SEARCH;
   let lastSearch: { workspaceId?: string; query?: string } = {};
   let cancelSearch = () => {};
@@ -204,10 +233,7 @@ function _createGadgetSearchSession(
     },
     restart: (query: string) => {
       const workspaceId = getWorkspaceId();
-      if (
-        workspaceId === lastSearch.workspaceId &&
-        query === lastSearch.query
-      ) {
+      if (_isRepeatSearch({ lastSearch, workspaceId, query })) {
         return;
       }
       lastSearch = { workspaceId, query };
@@ -237,49 +263,104 @@ function _createGadgetSearchSession(
  * query: people filter at once, and gadgets reload through a debounced
  * search whenever a workspace is known.
  */
-function _createMentionMenuRenderer(
-  getWorkspaceId: () => string | undefined,
-  variant: MentionMenuVariant,
-) {
-  let renderer:
+/** The mounted `@` list and the latest suggestion props a rerender reads. */
+type MentionMenuRendererState = {
+  renderer:
     | ReactRenderer<MentionMenuListHandle, MentionMenuListProps>
     | undefined;
-  let latestProps: SuggestionProps<MentionCandidate> | undefined;
-  const rerender = () => {
-    if (latestProps) {
-      renderer?.updateProps(
-        _buildListProps(latestProps, gadgetSearch.getState(), variant),
-      );
-    }
+  latestProps: SuggestionProps<MentionCandidate> | undefined;
+};
+
+type GadgetSearchSession = ReturnType<typeof _createGadgetSearchSession>;
+
+/** Mounts the `@` list for the current props and appends it to the page. */
+function _mountMentionMenu({
+  props,
+  search,
+  variant,
+}: {
+  props: SuggestionProps<MentionCandidate>;
+  search: GadgetSearchState;
+  variant: MentionMenuVariant;
+}): ReactRenderer<MentionMenuListHandle, MentionMenuListProps> {
+  const renderer = new ReactRenderer(MentionMenuList, {
+    props: _buildListProps({ props, search, variant }),
+    editor: props.editor,
+  });
+  document.body.appendChild(renderer.element);
+  return renderer;
+}
+
+/** Pushes the latest candidates and gadget search into the mounted list. */
+function _rerenderMentionMenu({
+  state,
+  variant,
+  gadgetSearch,
+}: {
+  state: MentionMenuRendererState;
+  variant: MentionMenuVariant;
+  gadgetSearch: GadgetSearchSession;
+}): void {
+  if (state.latestProps) {
+    state.renderer?.updateProps(
+      _buildListProps({
+        props: state.latestProps,
+        search: gadgetSearch.getState(),
+        variant,
+      }),
+    );
+  }
+}
+
+/**
+ * Mounts the `@` menu while a query is open and keeps it in step with the
+ * query: people filter at once, and gadgets reload through a debounced
+ * search whenever a workspace is known.
+ */
+function _createMentionMenuRenderer({
+  getWorkspaceId,
+  variant,
+}: {
+  getWorkspaceId: () => string | undefined;
+  variant: MentionMenuVariant;
+}) {
+  const state: MentionMenuRendererState = {
+    renderer: undefined,
+    latestProps: undefined,
   };
-  const gadgetSearch = _createGadgetSearchSession(getWorkspaceId, rerender);
+  const gadgetSearch: GadgetSearchSession = _createGadgetSearchSession({
+    getWorkspaceId,
+    onChange: () => {
+      _rerenderMentionMenu({ state, variant, gadgetSearch });
+    },
+  });
 
   return {
     onStart: (props: SuggestionProps<MentionCandidate>) => {
-      latestProps = props;
-      renderer = new ReactRenderer(MentionMenuList, {
-        props: _buildListProps(props, gadgetSearch.getState(), variant),
-        editor: props.editor,
+      state.latestProps = props;
+      state.renderer = _mountMentionMenu({
+        props,
+        search: gadgetSearch.getState(),
+        variant,
       });
-      document.body.appendChild(renderer.element);
       gadgetSearch.restart(props.query);
     },
     onUpdate: (props: SuggestionProps<MentionCandidate>) => {
-      latestProps = props;
-      rerender();
+      state.latestProps = props;
+      _rerenderMentionMenu({ state, variant, gadgetSearch });
       gadgetSearch.restart(props.query);
     },
     // The suggestion plugin closes the list on Escape itself, by calling
     // `onExit`, so only list navigation is forwarded here.
     onKeyDown: ({ event }: { event: KeyboardEvent }) => {
-      return renderer?.ref?.onKeyDown(event) ?? false;
+      return state.renderer?.ref?.onKeyDown(event) ?? false;
     },
     onExit: () => {
       gadgetSearch.cancel();
-      latestProps = undefined;
-      renderer?.element.remove();
-      renderer?.destroy();
-      renderer = undefined;
+      state.latestProps = undefined;
+      state.renderer?.element.remove();
+      state.renderer?.destroy();
+      state.renderer = undefined;
     },
   };
 }
@@ -310,7 +391,10 @@ export function createMentionMenuSuggestion(
         : filterMentionCandidates(options.getCandidates?.() ?? [], query);
     },
     render: () => {
-      return _createMentionMenuRenderer(options.getWorkspaceId, variant);
+      return _createMentionMenuRenderer({
+        getWorkspaceId: options.getWorkspaceId,
+        variant,
+      });
     },
   };
 }

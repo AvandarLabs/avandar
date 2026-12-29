@@ -1,8 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Table, Text } from "@mantine/core";
+import { Table } from "@mantine/core";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
+import { ColumnValueMeaningCell } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
+import type { FoundPair } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValueMeaningCell";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -12,91 +14,56 @@ type Props = {
   mode: DictionaryBinding.Mode;
 };
 
-/** The pair a value stands for, and whether an accepted spelling found it. */
-type FoundPair = {
-  pair: DataDictionaryCodeList.Pair;
-  isAcceptedSpelling: boolean;
-};
-
-function _isSameValue(spelling: string, key: string): boolean {
+function _isSameValue({
+  spelling,
+  key,
+}: {
+  spelling: string;
+  key: string;
+}): boolean {
   return (
     spelling.trim() !== "" && ColumnProfile.getComparisonKey(spelling) === key
   );
 }
 
-function _findPair(
-  value: string,
-  props: Readonly<Props>,
-): FoundPair | undefined {
-  const key = ColumnProfile.getComparisonKey(value);
-  for (const pair of props.pairs) {
-    if (
-      props.direction === "decode"
-        ? _isSameValue(pair.code, key)
-        : _isSameValue(pair.label, key)
-    ) {
-      return { pair, isAcceptedSpelling: false };
-    }
-    if (
-      props.direction === "encode" &&
-      pair.acceptedSpellings.some((spelling) => {
-        return _isSameValue(spelling, key);
-      })
-    ) {
-      return { pair, isAcceptedSpelling: true };
-    }
+function _matchPair({
+  pair,
+  key,
+  direction,
+}: {
+  pair: DataDictionaryCodeList.Pair;
+  key: string;
+  direction: Props["direction"];
+}): FoundPair | undefined {
+  const primary = direction === "decode" ? pair.code : pair.label;
+  if (_isSameValue({ spelling: primary, key })) {
+    return { pair, isAcceptedSpelling: false };
+  }
+  if (
+    direction === "encode" &&
+    pair.acceptedSpellings.some((spelling) => {
+      return _isSameValue({ spelling, key });
+    })
+  ) {
+    return { pair, isAcceptedSpelling: true };
   }
   return undefined;
 }
 
-function NotInList({ mode }: Readonly<Pick<Props, "mode">>): ReactNode {
-  return (
-    <Text size="sm" c="warning.8">
-      {mode === "convert" ? (
-        <Trans>Not in the list, kept as is</Trans>
-      ) : (
-        <Trans>Not in the list</Trans>
-      )}
-    </Text>
-  );
-}
-
-function MeaningCell(
-  props: Readonly<{
-    found: FoundPair | undefined;
-    direction: Props["direction"];
-    mode: Props["mode"];
-  }>,
-): ReactNode {
-  if (!props.found) {
-    return <NotInList mode={props.mode} />;
-  }
-  const { pair, isAcceptedSpelling } = props.found;
-  const code = pair.code;
-  if (props.direction === "encode") {
-    return (
-      <>
-        {props.mode === "convert" ? code : <Trans>source value {code}</Trans>}
-        {isAcceptedSpelling ? (
-          <Text span size="xs" c="dimmed">
-            {" "}
-            <Trans>(accepted spelling)</Trans>
-          </Text>
-        ) : null}
-      </>
-    );
-  }
-  return pair.label.trim() === "" ? (
-    <Text size="sm" c="dimmed" fs="italic">
-      {props.mode === "convert" ? (
-        <Trans>No target value yet, kept as is</Trans>
-      ) : (
-        <Trans>No target value yet</Trans>
-      )}
-    </Text>
-  ) : (
-    pair.label
-  );
+function _findPair({
+  value,
+  props,
+}: {
+  value: string;
+  props: Readonly<Props>;
+}): FoundPair | undefined {
+  const key = ColumnProfile.getComparisonKey(value);
+  let foundPair: FoundPair | undefined;
+  props.pairs.some((pair) => {
+    foundPair = _matchPair({ pair, key, direction: props.direction });
+    return foundPair !== undefined;
+  });
+  return foundPair;
 }
 
 /**
@@ -132,8 +99,8 @@ export function ColumnValuesTable(props: Readonly<Props>): ReactNode {
               <Table.Td fw={600}>{item.value}</Table.Td>
               <Table.Td ta="end">{i18n.number(item.rowCount)}</Table.Td>
               <Table.Td>
-                <MeaningCell
-                  found={_findPair(item.value, props)}
+                <ColumnValueMeaningCell
+                  found={_findPair({ value: item.value, props })}
                   direction={props.direction}
                   mode={props.mode}
                 />

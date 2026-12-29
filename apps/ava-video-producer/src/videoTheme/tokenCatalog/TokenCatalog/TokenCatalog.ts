@@ -10,9 +10,13 @@ import type { CatalogNode, TokenDefinition } from "../../videoTheme.types";
  * walk this one catalog, so adding a token here is what makes it themeable.
  */
 export const VIDEO_TOKEN_CATALOG = {
+  /** Theme value for mantine. */
   mantine: MANTINE_TOKENS,
+  /** Theme value for atomic. */
   atomic: ATOMIC_TOKENS,
+  /** Theme value for semantic. */
   semantic: SEMANTIC_TOKENS,
+  /** Theme value for components. */
   components: COMPONENT_TOKENS,
 } as const;
 /**

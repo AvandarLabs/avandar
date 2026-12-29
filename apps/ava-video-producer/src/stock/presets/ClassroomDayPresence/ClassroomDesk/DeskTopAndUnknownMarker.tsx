@@ -23,6 +23,7 @@ type DeskResult = {
 };
 
 type Props = {
+  learnerIndex: number;
   desk: Readonly<ParentProps>["desk"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
@@ -39,6 +40,10 @@ export function DeskTopAndUnknownMarker(options: Readonly<Props>): ReactNode {
             x={options.desk.x}
             y={options.desk.y - 8}
             anchor="middle"
+            fit={{
+              slotId: `learners.${options.learnerIndex}.unknown`,
+              fieldPath: ["learners", options.learnerIndex],
+            }}
             fill={options.tokens.color.highlight}
           >
             ?

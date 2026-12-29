@@ -33,11 +33,15 @@ function _makeDefaultLabel(value: string): DictionaryProposalValueLabel {
  * most of this list's codes. Undefined when none shares a code. A list's key
  * is built from its codes, so a changed code set is a new key.
  */
-function _findPreviousListLabels(
-  labels: Readonly<DictionaryProposalLabels>,
-  list: Readonly<DictionaryProposalCodeList>,
-  currentKeys: ReadonlySet<string>,
-): DictionaryProposalLabels[string] | undefined {
+function _findPreviousListLabels({
+  labels,
+  list,
+  currentKeys,
+}: {
+  labels: Readonly<DictionaryProposalLabels>;
+  list: Readonly<DictionaryProposalCodeList>;
+  currentKeys: ReadonlySet<string>;
+}): DictionaryProposalLabels[string] | undefined {
   const codes = list.values.map((item) => {
     return ColumnProfile.normalizeValue(item.value);
   });
@@ -83,7 +87,7 @@ export function withDefaultLabels(
     const current = labels[list.key];
     const previous = current
       ? undefined
-      : _findPreviousListLabels(labels, list, currentKeys);
+      : _findPreviousListLabels({ labels, list, currentKeys });
     const values = Object.fromEntries(
       list.values.map((item) => {
         const key = ColumnProfile.normalizeValue(item.value);
@@ -110,16 +114,19 @@ export function getValueLabel(
   ];
 }
 
-function _updateValue(
-  labels: Readonly<DictionaryProposalLabels>,
+function _updateValue({
+  labels,
+  options,
+}: {
+  labels: Readonly<DictionaryProposalLabels>;
   options: Readonly<
     ValueRef & {
       change: (
         current: DictionaryProposalValueLabel,
       ) => DictionaryProposalValueLabel;
     }
-  >,
-): DictionaryProposalLabels {
+  >;
+}): DictionaryProposalLabels {
   const list = labels[options.codeListKey];
   const key = ColumnProfile.normalizeValue(options.code);
   const current = list?.values[key];
@@ -135,10 +142,13 @@ export function setValueLabel(
   labels: Readonly<DictionaryProposalLabels>,
   options: Readonly<ValueRef & { label: string }>,
 ): DictionaryProposalLabels {
-  return _updateValue(labels, {
-    ...options,
-    change: (current) => {
-      return { ...current, label: options.label, source: "typed" };
+  return _updateValue({
+    labels,
+    options: {
+      ...options,
+      change: (current) => {
+        return { ...current, label: options.label, source: "typed" };
+      },
     },
   });
 }
@@ -148,10 +158,13 @@ export function setValueMissing(
   labels: Readonly<DictionaryProposalLabels>,
   options: Readonly<ValueRef & { isMissing: boolean }>,
 ): DictionaryProposalLabels {
-  return _updateValue(labels, {
-    ...options,
-    change: (current) => {
-      return { ...current, isMissing: options.isMissing };
+  return _updateValue({
+    labels,
+    options: {
+      ...options,
+      change: (current) => {
+        return { ...current, isMissing: options.isMissing };
+      },
     },
   });
 }
@@ -170,17 +183,20 @@ export function applyLabelSuggestions(
 ): DictionaryProposalLabels {
   return options.suggestions.labels.reduce(
     (current, suggestion) => {
-      return _updateValue(current, {
-        codeListKey: options.codeListKey,
-        code: suggestion.value,
-        change: (value) => {
-          return value.source === "typed"
-            ? value
-            : {
-                label: suggestion.label,
-                isMissing: suggestion.isMissing,
-                source: "suggested",
-              };
+      return _updateValue({
+        labels: current,
+        options: {
+          codeListKey: options.codeListKey,
+          code: suggestion.value,
+          change: (value) => {
+            return value.source === "typed"
+              ? value
+              : {
+                  label: suggestion.label,
+                  isMissing: suggestion.isMissing,
+                  source: "suggested",
+                };
+          },
         },
       });
     },

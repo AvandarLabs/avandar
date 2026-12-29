@@ -16,19 +16,21 @@ useWhen:
 prompt:
   id: motionAtlas.grievance-remedy-retest.prompt
   message:
-    Show a participant trying a locker latch that will not close, then placing a
-    complaint marker beside it. A worker replaces the latch while the participant stays
-    present. The participant, rather than the worker, operates the latch again; it
-    closes only in the supplied functioning outcome. Hold the tested object and the
+    Show a participant and a worker on either side of one object. The participant
+    presses its handle or switch, it does not work, and they put a complaint marker at
+    their own side. The worker takes the old part out and puts a new one in. The
+    participant, rather than the worker, presses the same handle or switch again; it
+    works only in the supplied functioning outcome. Hold the tested object and the
     participant's separately supplied accepted, not-accepted or pending response. Keep a
     non-functioning or unaccepted remedy visibly open.
 creativeDirection:
   id: motionAtlas.grievance-remedy-retest.creativeDirection
   message:
-    Show a participant trying a locker latch that will not close, then placing a
-    complaint marker beside it. A worker replaces the latch while the participant stays
-    present. The participant, rather than the worker, operates the latch again; it
-    closes only in the supplied functioning outcome. Hold the tested object and the
+    Show a participant and a worker on either side of one object. The participant
+    presses its handle or switch, it does not work, and they put a complaint marker at
+    their own side. The worker takes the old part out and puts a new one in. The
+    participant, rather than the worker, presses the same handle or switch again; it
+    works only in the supplied functioning outcome. Hold the tested object and the
     participant's separately supplied accepted, not-accepted or pending response. Keep a
     non-functioning or unaccepted remedy visibly open.
 intent:
@@ -86,21 +88,26 @@ aliases:
     message: remedy verification
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 32
     description:
       id: motionAtlas.grievance-remedy-retest.beat.0
       message:
-        Participant operates the defective object and places an optional complaint
-        marker.
-  - startFrame: 36
-    endFrame: 107
+        The participant presses the handle or switch, nothing works, and they put an
+        optional complaint marker at their own side.
+  - startFrame: 33
+    endFrame: 79
     description:
       id: motionAtlas.grievance-remedy-retest.beat.1
-      message:
-        Worker replaces the part during 44–78; participant retests during 88–108 unless
-        not-tested.
-  - startFrame: 108
-    endFrame: 179
+      message: The worker alone takes the old part out and puts the new one in its place.
+  - startFrame: 80
+    endFrame: 119
     description:
       id: motionAtlas.grievance-remedy-retest.beat.2
-      message: Hold the authored object outcome and separate participant response.
+      message:
+        Unless not-tested, the participant presses the same handle or switch again, and
+        the supplied result follows while their hand is on it.
+  - startFrame: 120
+    endFrame: 179
+    description:
+      id: motionAtlas.grievance-remedy-retest.beat.3
+      message: Hold the object as it is beside the participant's separate response.

@@ -87,6 +87,27 @@ async function _readCurationSource({
   return { root, sourceDirectory, ...curation };
 }
 
+function _withInstalledPaths({
+  receipt,
+  publicDirectory,
+}: Readonly<{
+  receipt: Omit<CurationReceipt, "evidencePath" | "screensDirectory">;
+  publicDirectory: string;
+}>): CurationReceipt {
+  return {
+    ...receipt,
+    evidencePath: join(publicDirectory, "capture-evidence.json"),
+    screensDirectory: join(publicDirectory, "screens"),
+  };
+}
+
+async function _getRoots(
+  requestedRootPath: string,
+): Promise<{ requestedRoot: string; root: string }> {
+  const requestedRoot = resolve(requestedRootPath);
+  return { requestedRoot, root: await realpath(requestedRoot) };
+}
+
 /**
  * Curates one passed capture into `public/avandar/`: its screenshots and an
  * evidence record, backing up any previous output when `replace` is set.
@@ -173,25 +194,4 @@ if (
     ProducerCli.failure("capture:curate", error);
     process.exitCode = 1;
   });
-}
-
-function _withInstalledPaths({
-  receipt,
-  publicDirectory,
-}: Readonly<{
-  receipt: Omit<CurationReceipt, "evidencePath" | "screensDirectory">;
-  publicDirectory: string;
-}>): CurationReceipt {
-  return {
-    ...receipt,
-    evidencePath: join(publicDirectory, "capture-evidence.json"),
-    screensDirectory: join(publicDirectory, "screens"),
-  };
-}
-
-async function _getRoots(
-  requestedRootPath: string,
-): Promise<{ requestedRoot: string; root: string }> {
-  const requestedRoot = resolve(requestedRootPath);
-  return { requestedRoot, root: await realpath(requestedRoot) };
 }

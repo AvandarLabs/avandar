@@ -1,7 +1,9 @@
 import { propEq } from "@avandar/utils";
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
+import { hasBlockIdInDocument } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/inspectDocumentForMapCardHelpers";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
+/** Public type for dashboard editor pending block. */
 export type DashboardEditorPendingBlock = {
   /**
    * The block payload to append to the active dashboard's content. We carry
@@ -21,6 +23,7 @@ export type DashboardEditorPendingBlock = {
   dashboardId?: string | undefined;
 };
 
+/** Public type for dashboard editor app state. */
 export type DashboardEditorAppState = {
   /**
    * Set only when a dashboard editor is currently mounted. The chat panel
@@ -66,7 +69,13 @@ const INITIAL_STATE: DashboardEditorAppState = {
  * True when two JSON-like values have the same structure and primitive
  * values.
  */
-function _areJsonValuesEqual(left: unknown, right: unknown): boolean {
+function _areJsonValuesEqual({
+  left,
+  right,
+}: {
+  left: unknown;
+  right: unknown;
+}): boolean {
   if (Object.is(left, right)) {
     return true;
   }
@@ -77,7 +86,7 @@ function _areJsonValuesEqual(left: unknown, right: unknown): boolean {
     return (
       left.length === right.length &&
       left.every((item, index) => {
-        return _areJsonValuesEqual(item, right[index]);
+        return _areJsonValuesEqual({ left: item, right: right[index] });
       })
     );
   }
@@ -93,7 +102,10 @@ function _areJsonValuesEqual(left: unknown, right: unknown): boolean {
   return leftKeys.every((key) => {
     return (
       Object.prototype.hasOwnProperty.call(rightRecord, key) &&
-      _areJsonValuesEqual(leftRecord[key], rightRecord[key])
+      _areJsonValuesEqual({
+        left: leftRecord[key],
+        right: rightRecord[key],
+      })
     );
   });
 }
@@ -107,10 +119,13 @@ function _getBlockId(
 }
 
 /** True when `content` already contains a block with the given id. */
-function _contentHasBlockId(
-  content: AvaPageData["content"] | undefined,
-  blockId: string | undefined,
-): boolean {
+function _contentHasBlockId({
+  content,
+  blockId,
+}: {
+  content: AvaPageData["content"] | undefined;
+  blockId: string | undefined;
+}): boolean {
   if (!content || blockId === undefined) {
     return false;
   }
@@ -121,21 +136,25 @@ function _contentHasBlockId(
 
 /**
  * Appends the given pending blocks onto `content`, skipping any whose stable id
- * is already present. Returns the merged content and the list of pending ids
- * that were applied (for the de-dup guard).
+ * is already present anywhere in `editorData` (including nested slots/zones).
+ * Returns the merged content and the list of pending ids that were applied.
  */
 function _mergePendingBlocks(options: {
-  content: AvaPageData["content"];
+  editorData: AvaPageData;
   pendingBlocks: readonly DashboardEditorPendingBlock[];
 }): {
   content: AvaPageData["content"];
   appliedPendingIds: string[];
 } {
-  // De-dup reads the growing content, so appending is an order-dependent fold:
-  // push onto a single accumulator (O(n)) rather than spreading it each step.
-  const content = [...options.content];
+  // De-dup reads the full document and growing content: push onto one
+  // accumulator (O(n)) rather than spreading it each step.
+  const content = [...(options.editorData.content ?? [])];
   options.pendingBlocks.forEach((pending) => {
-    if (!_contentHasBlockId(content, _getBlockId(pending.block))) {
+    const blockId = _getBlockId(pending.block);
+    const alreadyInDocument =
+      hasBlockIdInDocument({ document: options.editorData, blockId }) ||
+      _contentHasBlockId({ content, blockId });
+    if (!alreadyInDocument) {
       content.push(pending.block);
     }
   });
@@ -198,7 +217,7 @@ export const DashboardEditorStateManager = createAppStateManager({
         );
       });
       const { content, appliedPendingIds } = _mergePendingBlocks({
-        content: activeDashboard.editorData.content ?? [],
+        editorData: activeDashboard.editorData,
         pendingBlocks: pendingForThisDashboard,
       });
 
@@ -244,8 +263,16 @@ export const DashboardEditorStateManager = createAppStateManager({
         block.dashboardId === state.activeDashboardId;
 
       // Fast path: the editor is registered and this block targets it, so
-      // append directly and remount Puck via the revision bump.
+      // append directly and remount Puck via the revision bump unless a block
+      // with the same stable id already exists anywhere in the document.
       if (state.editorData && targetsActiveDashboard) {
+        const blockId = _getBlockId(block.block);
+        if (hasBlockIdInDocument({ document: state.editorData, blockId })) {
+          return {
+            ...state,
+            appendedBlockIds: [...state.appendedBlockIds, block.pendingId],
+          };
+        }
         return {
           ...state,
           editorData: {
@@ -280,11 +307,11 @@ export const DashboardEditorStateManager = createAppStateManager({
       // a later remount (e.g. after the user deletes it).
       const remainingPending = state.pendingBlocks.filter((pending) => {
         const blockId = _getBlockId(pending.block);
-        return !_contentHasBlockId(editorData.content, blockId);
+        return !hasBlockIdInDocument({ document: editorData, blockId });
       });
       const pendingUnchanged =
         remainingPending.length === state.pendingBlocks.length;
-      if (_areJsonValuesEqual(state.editorData, editorData)) {
+      if (_areJsonValuesEqual({ left: state.editorData, right: editorData })) {
         return pendingUnchanged
           ? state
           : { ...state, pendingBlocks: remainingPending };

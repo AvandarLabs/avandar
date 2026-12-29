@@ -16,7 +16,9 @@ import { assertSocketIsVisiblyEmptyShowCutaway as _assertSocketIsVisiblyEmptySho
 
 test("the installed cartridge, input and authored response stay inside every device throughout all frames", () => {
   Array.from(["phone", "tablet", "laptop"] as const).forEach((deviceShape) => {
-    for (let frame = 0; frame < 180; frame++) {
+    Array.from({ length: 180 }, (_, frame) => {
+      return frame;
+    }).forEach((frame) => {
       const markup = _render({
         frame: frame,
         input: { ...fixtures[3].input, deviceShape },
@@ -33,7 +35,7 @@ test("the installed cartridge, input and authored response stay inside every dev
         assert.ok(element, marker);
       });
       assert.doesNotMatch(markup, /data-outbound|data-remote|data-cloud/);
-    }
+    });
   });
   assert.match(
     _render({ frame: 150, input: fixtures[3].input }),

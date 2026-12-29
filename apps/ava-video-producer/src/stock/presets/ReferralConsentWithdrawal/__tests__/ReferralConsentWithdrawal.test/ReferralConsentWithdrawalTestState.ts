@@ -169,10 +169,19 @@ function _assertStatuses({
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const ReferralConsentWithdrawalTestState = {
+  /** Render used by the referral consent withdrawal test assertions. */
   render: _render,
+  /**
+   * Excluded text fields used by the referral consent withdrawal test
+   * assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
+  /** Visible used by the referral consent withdrawal test assertions. */
   visible: _visible,
+  /** Escape used by the referral consent withdrawal test assertions. */
   escape: _escape,
+  /** Status input used by the referral consent withdrawal test assertions. */
   statusInput: _statusInput,
+  /** Asserts statuses. */
   assertStatuses: _assertStatuses,
 };

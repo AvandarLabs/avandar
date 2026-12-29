@@ -14,7 +14,10 @@ type Motion = {
  * Keeps the editor mounted through its close transition, and waits a frame
  * before marking it open so the height can animate from zero.
  */
-function useLayerEditorMotion(isOpen: boolean, editor: ReactNode): Motion {
+function useLayerEditorMotion({
+  isOpen,
+  editor,
+}: Readonly<{ isOpen: boolean; editor: ReactNode }>): Motion {
   const contentRef = useRef(editor);
   if (isOpen) {
     contentRef.current = editor;
@@ -59,7 +62,7 @@ type Props = {
 
 /** The layer editor under the list. Its height follows the open state. */
 export function LayerEditorFrame({ editor }: Props): ReactNode {
-  const motion = useLayerEditorMotion(editor != null, editor);
+  const motion = useLayerEditorMotion({ isOpen: editor != null, editor });
   return (
     <div
       className={css.layerEditor}

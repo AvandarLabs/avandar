@@ -9,10 +9,13 @@ type InstallationRow = {
   granted_permissions: string[];
 };
 
-async function _loadInstallationRows(
-  supabaseClient: AvaSupabaseClient,
-  workspaceId: string,
-): Promise<InstallationRow[]> {
+async function _loadInstallationRows({
+  supabaseClient,
+  workspaceId,
+}: {
+  supabaseClient: AvaSupabaseClient;
+  workspaceId: string;
+}): Promise<InstallationRow[]> {
   try {
     const { data } = await supabaseClient
       .from("plugin_installations")
@@ -44,10 +47,10 @@ export async function loadInstalledPluginAiTools(
     tools?: readonly PluginAiToolDeclaration[];
   }>,
 ): Promise<PluginAiToolDeclaration[]> {
-  const rows = await _loadInstallationRows(
-    options.supabaseClient,
-    options.workspaceId,
-  );
+  const rows = await _loadInstallationRows({
+    supabaseClient: options.supabaseClient,
+    workspaceId: options.workspaceId,
+  });
   return getActivePluginAiToolsFromInstallations({
     tools: options.tools ?? PLUGIN_AI_TOOLS,
     installations: rows.map((row) => {

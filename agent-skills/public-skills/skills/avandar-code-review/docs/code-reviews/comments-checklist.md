@@ -13,9 +13,9 @@ This file is the core of the `docstrings` focused review. That pack also
 applies the comment bullets listed under **Focused Reviews** in
 `SKILL.md`; it does not apply any other phase.
 
-- Attach identifier documentation to the documented declaration. Detached
-  headers and API purpose remain contextual checks below. Function-body
-  marker detection is selected separately through avlint-common-001 fallback.
+- Assess the purpose and usefulness of attached API documentation below.
+  Attachment, detached headers and function-body markers are checked through
+  their deterministic fallback capabilities.
 
 - Keep function JSDoc focused on what the function is: its purpose and the
   output callers get back. Do not use the block comment above a function to
@@ -104,57 +104,6 @@ applies the comment bullets listed under **Focused Reviews** in
    * chart setting or a filter that was written against a column name.
    */
   export function getQueryColumnIdFromQueryResultColumnName(
-  ```
-
-<a id="file-level-comments"></a>
-
-- Do not use file-level comments in a file that has a main export. A file-level
-  comment is a detached block comment describing the file as a whole rather than
-  a specific member; it counts whether it sits at the very top of the file or
-  just below the import block (a common miss: a header that moved down after
-  imports were added). Document members directly instead: every exported member
-  gets its own JSDoc, and the main export (the member the file is named after)
-  must always carry its own block comment. Fold any whole-file purpose or design
-  context into the main export's JSDoc. IDE intellisense surfaces member
-  comments, not detached headers, so a file-level block leaves the real API
-  undocumented in the editor.
-
-  Detecting it: a detached block comment is one whose closing `*/` is followed
-  by a blank line (a member docstring sits directly above its declaration with
-  no blank line). In a file with a main export, flag any such block above the
-  code.
-
-- Exception: a file with no main export may keep a file-level comment describing
-  the whole file. "Main export" means the export whose name matches the file
-  name. Test files have none, so a header describing the suite is expected and
-  correct; the same applies to same-kind collections with no single primary
-  export (`*.types.ts`, `*.constants.ts`, a group of sibling helpers). Do not
-  flag file-level comments in those files.
-
-  This is bad:
-
-  ```ts
-  /**
-   * Discovery query helpers shared by client and server validators.
-   */
-
-  export const MAX_QUERY_CHARS = 2000;
-
-  export function isReadOnlyDiscoveryQuery(query: string): boolean {}
-  ```
-
-  This is good:
-
-  ```ts
-  /** Maximum length accepted for generated discovery queries. */
-  export const MAX_QUERY_CHARS = 2000;
-
-  /**
-   * Validates a generated discovery query before local execution, so the
-   * client and server share one read-only check. Returns whether the query is
-   * read-only.
-   */
-  export function isReadOnlyDiscoveryQuery(query: string): boolean {}
   ```
 
 - Comments must describe the present, never the past. Flag any comment that

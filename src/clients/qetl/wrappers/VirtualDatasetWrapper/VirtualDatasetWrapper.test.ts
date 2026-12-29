@@ -14,9 +14,37 @@ const DATASET_REF = {
   id: DATASET_ID,
 } as const satisfies RelationRef.T;
 
+/** A logger that discards every message, so wrapper logs stay out of output. */
+function _createSilentLogger(): ILogger {
+  const silentLogger: ILogger = {
+    error: () => {
+      return undefined;
+    },
+    warn: () => {
+      return undefined;
+    },
+    log: () => {
+      return undefined;
+    },
+    isEnabled: () => {
+      return false;
+    },
+    setEnabled: () => {
+      return silentLogger;
+    },
+    appendName: () => {
+      return silentLogger;
+    },
+    setCallerName: () => {
+      return silentLogger;
+    },
+  };
+  return silentLogger;
+}
+
 const CONTEXT = {
   workspaceId: "99999999-9999-4999-8999-999999999999" as Workspace.Id,
-  logger: console as unknown as ILogger,
+  logger: _createSilentLogger(),
 };
 
 const { datasetColumnGetAllMock, virtualSourceGetAllMock } = vi.hoisted(() => {

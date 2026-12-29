@@ -1,15 +1,8 @@
 import { Trans } from "@lingui/react/macro";
-import {
-  Group,
-  Popover,
-  ScrollArea,
-  Stack,
-  Text,
-  UnstyledButton,
-} from "@mantine/core";
+import { Group, Text } from "@mantine/core";
 import { IconSparkles } from "@tabler/icons-react";
-import { AvaSqlBlock } from "@/components/sql/AvaSqlBlock/AvaSqlBlock";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
+import { GeneratedPromptSqlPopover } from "@/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptSqlPopover";
 import css from "./GeneratedPromptBanner.module.css";
 
 /**
@@ -52,25 +45,7 @@ export function GeneratedPromptBanner(): JSX.Element | null {
       >
         {nlPrompt}
       </Text>
-      {rawSql ? (
-        <Popover position="bottom-end" withArrow shadow="md" width={420}>
-          <Popover.Target>
-            <UnstyledButton c="primary.7" className={css.showSqlButton}>
-              <Trans>Show SQL</Trans>
-            </UnstyledButton>
-          </Popover.Target>
-          <Popover.Dropdown p="sm">
-            <Stack gap="xs">
-              <Text size="xs" c="neutral.6" fw={600} tt="uppercase">
-                <Trans>Generated SQL</Trans>
-              </Text>
-              <ScrollArea.Autosize mah={280}>
-                <AvaSqlBlock value={rawSql} readOnly minRows={4} />
-              </ScrollArea.Autosize>
-            </Stack>
-          </Popover.Dropdown>
-        </Popover>
-      ) : null}
+      {rawSql ? <GeneratedPromptSqlPopover rawSql={rawSql} /> : null}
     </Group>
   );
 }

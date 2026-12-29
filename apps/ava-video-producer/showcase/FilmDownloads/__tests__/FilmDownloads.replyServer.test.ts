@@ -244,7 +244,7 @@ function _queueOverlappingReplies({
   replies: Reply[];
   secondGate: Promise<unknown>;
 }>): void {
-  const reply = (id: string, state: string) => {
+  const reply = ({ id, state }: Readonly<{ id: string; state: string }>) => {
     return {
       id,
       state,
@@ -255,10 +255,13 @@ function _queueOverlappingReplies({
     };
   };
   replies.push(
-    { body: reply("refresh-first", "running") },
-    { body: reply("refresh-second", "running") },
-    { body: reply("refresh-first", "complete") },
-    { wait: secondGate, body: reply("refresh-second", "complete") },
+    { body: reply({ id: "refresh-first", state: "running" }) },
+    { body: reply({ id: "refresh-second", state: "running" }) },
+    { body: reply({ id: "refresh-first", state: "complete" }) },
+    {
+      wait: secondGate,
+      body: reply({ id: "refresh-second", state: "complete" }),
+    },
   );
 }
 

@@ -25,10 +25,17 @@ const KNOWN_COLUMNS = new Set([
 
 const TABLE = '"0b1c2d3e-1111-4111-8111-aaaaaaaaaaaa"';
 
-function _find(
-  sql: string,
-  detectors: SqlLiteralDetectors = DETECTORS,
-): string[] | "all" {
+function _find(sql: string): string[] | "all" {
+  return _findWithDetectors({ sql, detectors: DETECTORS });
+}
+
+function _findWithDetectors({
+  sql,
+  detectors,
+}: {
+  sql: string;
+  detectors: SqlLiteralDetectors;
+}): string[] | "all" {
   const found = findSensitiveSqlLiterals(sql, detectors);
   return found.kind === "unread" ? "all" : [...found.reasons.keys()].sort();
 }
@@ -107,21 +114,24 @@ describe("findSensitiveSqlLiterals", () => {
     const cte = `WITH x AS (SELECT "patient_name" AS n FROM t) SELECT * FROM x WHERE n = 'Jane'`;
     const subquery = `SELECT * FROM (SELECT "patient_name" AS n FROM t) s WHERE s.n = 'Ann'`;
 
-    expect(_find(cte, detectors)).toEqual(["s:Jane"]);
-    expect(_find(subquery, detectors)).toEqual(["s:Ann"]);
-    expect(_find(`SELECT * FROM t WHERE "STATE" = 'Texas'`, detectors)).toEqual(
-      [],
-    );
+    expect(_findWithDetectors({ sql: cte, detectors })).toEqual(["s:Jane"]);
+    expect(_findWithDetectors({ sql: subquery, detectors })).toEqual(["s:Ann"]);
+    expect(
+      _findWithDetectors({
+        sql: `SELECT * FROM t WHERE "STATE" = 'Texas'`,
+        detectors,
+      }),
+    ).toEqual([]);
   });
 
   it("treats an alias of a personal column as personal, even with a known name", () => {
     const detectors = { ...DETECTORS, knownColumnNames: KNOWN_COLUMNS };
 
     expect(
-      _find(
-        `WITH x AS (SELECT "patient_name" AS "state" FROM t) SELECT * FROM x WHERE "state" = 'Jane'`,
+      _findWithDetectors({
+        sql: `WITH x AS (SELECT "patient_name" AS "state" FROM t) SELECT * FROM x WHERE "state" = 'Jane'`,
         detectors,
-      ),
+      }),
     ).toEqual(["s:Jane"]);
   });
 

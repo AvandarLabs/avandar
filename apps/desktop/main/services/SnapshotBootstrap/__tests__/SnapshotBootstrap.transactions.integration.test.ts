@@ -3,10 +3,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openSqliteDatabase, runMigrations } from "../../SqliteService/Sqlite";
-import { bootstrapSnapshotIfNeeded } from "../SnapshotBootstrap";
+import { SnapshotBootstrap } from "../SnapshotBootstrap";
 import { makeRest } from "./SnapshotBootstrap.fixtures";
 
-describe("bootstrapSnapshotIfNeeded transactions", () => {
+describe("SnapshotBootstrap.bootstrapSnapshotIfNeeded transactions", () => {
   let dir = "";
 
   beforeEach(() => {
@@ -36,7 +36,7 @@ describe("bootstrapSnapshotIfNeeded transactions", () => {
     });
 
     await expect(
-      bootstrapSnapshotIfNeeded({
+      SnapshotBootstrap.bootstrapSnapshotIfNeeded({
         db,
         rest,
         accessToken: "token",
@@ -63,7 +63,7 @@ describe("bootstrapSnapshotIfNeeded transactions", () => {
     expect(fkBefore?.foreign_keys).toBe(1);
 
     const { rest } = makeRest({ datasets: [{ id: "a" }] });
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",
@@ -90,7 +90,7 @@ describe("bootstrapSnapshotIfNeeded transactions", () => {
     });
 
     await expect(
-      bootstrapSnapshotIfNeeded({
+      SnapshotBootstrap.bootstrapSnapshotIfNeeded({
         db,
         rest,
         accessToken: "token",
@@ -116,7 +116,7 @@ describe("bootstrapSnapshotIfNeeded transactions", () => {
     db.run("pragma foreign_keys = OFF;");
 
     const { rest } = makeRest({ datasets: [{ id: "a" }] });
-    await bootstrapSnapshotIfNeeded({
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
       db,
       rest,
       accessToken: "token",
@@ -150,7 +150,7 @@ describe("bootstrapSnapshotIfNeeded transactions", () => {
     });
 
     await expect(
-      bootstrapSnapshotIfNeeded({
+      SnapshotBootstrap.bootstrapSnapshotIfNeeded({
         db,
         rest,
         accessToken: "token",

@@ -11,10 +11,15 @@ export { ActivityEventParsers } from "$/models/activity/ActivityEvent/ActivityEv
 
 /** One entry in a case's append-only activity log. */
 export namespace ActivityEvent {
+  /** Public type for t. */
   export type T<K extends keyof ActivityEventModel = "Read"> =
     ActivityEventModel[K];
+  /** Public type for ID. */
   export type Id = ActivityEventId;
+  /** Public type for kind. */
   export type Kind = ActivityEventKind;
+  /** Public type for source. */
   export type Source = ActivityEventSource;
+  /** Public type for payload. */
   export type Payload = ActivityEventPayload;
 }

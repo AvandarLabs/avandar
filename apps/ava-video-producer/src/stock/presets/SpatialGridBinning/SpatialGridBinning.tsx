@@ -1,8 +1,15 @@
-import { Text } from "../../graphics-common/Text";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { BinnedPointIdentity } from "./BinnedPointIdentity";
-import { GridCells } from "./GridCells/GridCells";
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GridBoxes } from "./GridBoxes/GridBoxes";
+import { GRID_CUES } from "./gridCues.constants";
+import { AssignedReadout } from "./GridFooter/AssignedReadout";
+import { GridTotal } from "./GridFooter/GridTotal";
+import { PointRoster } from "./GridFooter/PointRoster";
+import { GridHeadings } from "./GridHeadings";
+import { GridPlot } from "./GridPlot/GridPlot";
 import { GridTokens } from "./GridTokens/GridTokens";
+import { useGridScene } from "./useGridScene/useGridScene";
 import { ZeroCountLegend } from "./ZeroCountLegend";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SpatialGridBinning.schema";
@@ -10,34 +17,41 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
 
-/** Exact point-to-cell counting with a source identity legend. */
+/** Every point moves from the plot into the one box it is counted in. */
 export function SpatialGridBinning({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const { reveal } = GraphicThemeHooks.useGraphicMotion();
+  const scene = useGridScene({ input, frame, accent });
+  const opening = getCueProgress({
+    frame,
+    cue: 0,
+    frames: reveal.duration,
+    last: GRID_CUES.plot,
+    easing: reveal.easing,
+  });
   return (
-    <g>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 40, 34, 880, 16, 2],
-          [input.copy.before, 40, 78, 400, 12, 3],
-          [input.copy.after, 450, 78, 400, 12, 3],
-          [input.labels.unit, 40, 130, 400, 12, 2],
-          [input.labels.total, 450, 485, 400, 12, 3],
-        ]}
-      />
+    <g opacity={opening}>
       <ZeroCountLegend label={input.labels.zero} />
-      <GridCells input={input} frame={frame} accent={accent} />
-      <GridTokens input={input} frame={frame} accent={accent} />
-      <Text x={870} y={485} anchor="end">
-        {input.points.length}
-      </Text>
-      {input.points.map((point, index) => {
-        return (
-          <BinnedPointIdentity key={point.id} point={point} index={index} />
-        );
-      })}
+      <GridHeadings copy={input.copy} labels={input.labels} />
+      <GridTotal input={input} />
+      <CueFadeIn
+        frame={frame}
+        cue={GRID_CUES.plot}
+        last={GRID_CUES.stand}
+        step="reveal"
+      >
+        <GridPlot {...{ input, scene, accent }} />
+        <GridBoxes scene={scene} />
+        <AssignedReadout
+          numAssigned={scene.numAssigned}
+          numPoints={input.points.length}
+        />
+      </CueFadeIn>
+      <PointRoster points={input.points} frame={frame} />
+      <GridTokens {...{ scene, frame, accent }} />
     </g>
   );
 }

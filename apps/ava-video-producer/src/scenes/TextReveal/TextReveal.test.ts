@@ -101,15 +101,15 @@ test("a wipe exit retracts from the right until nothing is left", () => {
 });
 test("a staged exit fades each element out after the one before it", () => {
   const exit = { atFrame: 20, staggerFrames: 3, durationInFrames: 6 };
-  const opacityAt = (frame: number, index: number) => {
+  const opacityAt = ({ frame, index }: { frame: number; index: number }) => {
     return Number(
       TextReveal.getStagedExitStyle({ frame, exit, orderIndex: index }).opacity,
     );
   };
-  assert.equal(opacityAt(19, 0), 1);
-  assert.ok(opacityAt(22, 0) < 1);
-  assert.equal(opacityAt(22, 1), 1);
-  assert.equal(opacityAt(29, 1), 0);
+  assert.equal(opacityAt({ frame: 19, index: 0 }), 1);
+  assert.ok(opacityAt({ frame: 22, index: 0 }) < 1);
+  assert.equal(opacityAt({ frame: 22, index: 1 }), 1);
+  assert.equal(opacityAt({ frame: 29, index: 1 }), 0);
 });
 test("an element with no exit stays fully visible", () => {
   assert.deepEqual(

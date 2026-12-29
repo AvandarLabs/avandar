@@ -145,6 +145,8 @@ export function findJobRoute(
     parents = new Map<number, number>([[start, -1]]);
   // A bounded breadth-first work queue visits each configuration-space vertex
   // once.
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Breadth-first queue grows during the walk */
   for (let cursor = 0; cursor < pending.length; cursor++) {
     const current = pending[cursor];
     if (current === end) {

@@ -28,14 +28,14 @@ function _writeProgressLine(progress: EtlRunProgress): void {
  * @throws Any other error `run` throws.
  */
 export async function runPipelineAndPrintReport(
-  args: Readonly<{
+  options: Readonly<{
     run: (options: PipelineRunOptions) => Promise<EtlRunReport>;
     options: PipelineRunOptions;
   }>,
 ): Promise<void> {
   try {
-    const report = await args.run({
-      ...args.options,
+    const report = await options.run({
+      ...options.options,
       onProgress: _writeProgressLine,
     });
     console.log(JSON.stringify(report));

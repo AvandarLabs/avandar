@@ -23,14 +23,15 @@ type Props = {
   state: LocalFilterStateApi;
 };
 
-/** Renders the configured local filters for one data visualization. */
-export function DataVizLocalFilters({ localFilters, state }: Props): ReactNode {
-  if (localFilters.length === 0) {
-    return null;
-  }
-
-  const hasActiveValue = localFilters.some((localFilter) => {
-    const filterValue = state.valuesById[localFilter.id];
+function _hasActiveLocalFilterValue({
+  localFilters,
+  valuesById,
+}: {
+  localFilters: readonly LocalFilter[];
+  valuesById: LocalFilterStateApi["valuesById"];
+}): boolean {
+  return localFilters.some((localFilter) => {
+    const filterValue = valuesById[localFilter.id];
     if (filterValue === undefined) {
       return false;
     }
@@ -41,6 +42,18 @@ export function DataVizLocalFilters({ localFilters, state }: Props): ReactNode {
       return filterValue.length > 0;
     }
     return false;
+  });
+}
+
+/** Renders the configured local filters for one data visualization. */
+export function DataVizLocalFilters({ localFilters, state }: Props): ReactNode {
+  if (localFilters.length === 0) {
+    return null;
+  }
+
+  const hasActiveValue = _hasActiveLocalFilterValue({
+    localFilters,
+    valuesById: state.valuesById,
   });
 
   return (

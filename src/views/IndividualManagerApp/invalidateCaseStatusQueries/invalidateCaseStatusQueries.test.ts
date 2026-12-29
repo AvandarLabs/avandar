@@ -26,9 +26,8 @@ type SeededKeys = {
   dataQuery: QueryKey;
 };
 
-function _makeSeededCache(): { queryClient: QueryClient; keys: SeededKeys } {
-  const queryClient = new QueryClient();
-  const keys: SeededKeys = {
+function _makeSeededKeys(): SeededKeys {
+  return {
     filteredRecords: IndividualClient.QueryKeys.getAll(
       makeRecordsListWhere({
         conceptId: CONCEPT_ID,
@@ -70,13 +69,24 @@ function _makeSeededCache(): { queryClient: QueryClient; keys: SeededKeys } {
       "select 1",
     ],
   };
+}
+
+function _makeSeededCache(): { queryClient: QueryClient; keys: SeededKeys } {
+  const queryClient = new QueryClient();
+  const keys = _makeSeededKeys();
   Object.values(keys).forEach((queryKey) => {
     queryClient.setQueryData(queryKey, "cached");
   });
   return { queryClient, keys };
 }
 
-function _isStale(queryClient: QueryClient, queryKey: QueryKey): boolean {
+function _isStale({
+  queryClient,
+  queryKey,
+}: {
+  queryClient: QueryClient;
+  queryKey: QueryKey;
+}): boolean {
   return queryClient.getQueryState(queryKey)?.isInvalidated === true;
 }
 
@@ -99,9 +109,13 @@ describe("invalidateCaseStatusQueries", () => {
       change: "recordStatus",
     });
 
-    expect(_isStale(queryClient, keys.filteredRecords)).toBe(true);
-    expect(_isStale(queryClient, keys.recordCount)).toBe(true);
-    expect(_isStale(queryClient, keys.statusRecordCounts)).toBe(true);
+    expect(_isStale({ queryClient, queryKey: keys.filteredRecords })).toBe(
+      true,
+    );
+    expect(_isStale({ queryClient, queryKey: keys.recordCount })).toBe(true);
+    expect(_isStale({ queryClient, queryKey: keys.statusRecordCounts })).toBe(
+      true,
+    );
   });
 
   it("marks the assignee queue stale when a record's assignee changes, and leaves another case type's list alone", async () => {
@@ -115,9 +129,13 @@ describe("invalidateCaseStatusQueries", () => {
       change: "recordAssignment",
     });
 
-    expect(_isStale(queryClient, keys.assigneeQueue)).toBe(true);
-    expect(_isStale(queryClient, keys.filteredRecords)).toBe(true);
-    expect(_isStale(queryClient, keys.otherCaseTypeRecords)).toBe(false);
+    expect(_isStale({ queryClient, queryKey: keys.assigneeQueue })).toBe(true);
+    expect(_isStale({ queryClient, queryKey: keys.filteredRecords })).toBe(
+      true,
+    );
+    expect(_isStale({ queryClient, queryKey: keys.otherCaseTypeRecords })).toBe(
+      false,
+    );
     expect(router.invalidate).toHaveBeenCalledOnce();
   });
 
@@ -131,7 +149,9 @@ describe("invalidateCaseStatusQueries", () => {
       change: "recordStatus",
     });
 
-    expect(_isStale(queryClient, keys.otherCaseTypeRecords)).toBe(false);
+    expect(_isStale({ queryClient, queryKey: keys.otherCaseTypeRecords })).toBe(
+      false,
+    );
   });
 
   it("marks every Data Explorer query stale, since a query can group by status", async () => {
@@ -144,7 +164,7 @@ describe("invalidateCaseStatusQueries", () => {
       change: "recordStatus",
     });
 
-    expect(_isStale(queryClient, keys.dataQuery)).toBe(true);
+    expect(_isStale({ queryClient, queryKey: keys.dataQuery })).toBe(true);
   });
 
   it("reloads the open route's loader data", async () => {
@@ -178,10 +198,23 @@ describe("invalidateCaseStatusQueries", () => {
       change: "statusSet",
     });
 
-    expect(_isStale(recordChange.queryClient, recordChange.keys.caseType)).toBe(
-      false,
-    );
-    expect(_isStale(setSave.queryClient, setSave.keys.caseType)).toBe(true);
-    expect(_isStale(setSave.queryClient, setSave.keys.statuses)).toBe(true);
+    expect(
+      _isStale({
+        queryClient: recordChange.queryClient,
+        queryKey: recordChange.keys.caseType,
+      }),
+    ).toBe(false);
+    expect(
+      _isStale({
+        queryClient: setSave.queryClient,
+        queryKey: setSave.keys.caseType,
+      }),
+    ).toBe(true);
+    expect(
+      _isStale({
+        queryClient: setSave.queryClient,
+        queryKey: setSave.keys.statuses,
+      }),
+    ).toBe(true);
   });
 });

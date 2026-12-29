@@ -2,12 +2,13 @@
 export const LIFECYCLE_COMMANDS = {
   test: {
     purpose:
-      "Build product components, then run producer-owned unit and integration tests.",
+      "Build product components and the gallery palette, then run producer-owned unit and integration tests.",
     synopsis: "[node-test-options...]",
     details: [
       "Node test-runner options are forwarded unchanged. Default: run all producer-owned test files.",
       "The Remotion license is required before the product build or test runner starts.",
-      "The pretest lifecycle hook is inert; this command owns its build prerequisite.",
+      "The gallery palette (src/gallery/theme-colors.json) is written before the first test file starts.",
+      "The pretest lifecycle hook is inert; this command owns its build prerequisites.",
     ],
     examples: ["pnpm test", "pnpm test --test-name-pattern=license"],
     command:
@@ -32,7 +33,7 @@ export const LIFECYCLE_COMMANDS = {
     synopsis: "",
     details: [
       "No command-specific arguments or options. This lifecycle shim performs no work.",
-      "The test command checks the license and builds product components itself.",
+      "The test command checks the license and builds product components and the gallery palette itself.",
       "Use component:build for an explicit product build.",
     ],
     examples: ["pnpm pretest"],

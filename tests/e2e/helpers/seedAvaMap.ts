@@ -1,12 +1,6 @@
 import { assertIsNonNullish, isString } from "@avandar/utils";
+import type { SeededMapDataset } from "./seedDatasetForMap";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-type SeedAvaMapOptions = {
-  admin: SupabaseClient;
-  workspaceId: string;
-  ownerEmail: string;
-  name: string;
-};
 
 async function _getMapOwner(
   options: Readonly<{
@@ -41,8 +35,54 @@ async function _getMapOwner(
   return { ownerId, ownerProfileId: profile.id };
 }
 
+type SeedAvaMapOptions = {
+  admin: SupabaseClient;
+  workspaceId: string;
+  ownerEmail: string;
+  name: string;
+  sourceDataset?: SeededMapDataset;
+};
+
+function _buildSeededLayer(sourceDataset: SeededMapDataset) {
+  return {
+    __type: "MapLayer",
+    version: 1,
+    id: crypto.randomUUID(),
+    name: sourceDataset.name,
+    isVisible: true,
+    source: {
+      __type: "StructuredQuery",
+      id: crypto.randomUUID(),
+      version: 1,
+      dataSource: sourceDataset,
+      queryColumns: [],
+      aggregations: {},
+      filters: { combinator: "and", rules: [] },
+      having: { combinator: "and", rules: [] },
+      joins: [],
+    },
+    symbology: {
+      type: "circle",
+      radius: 6,
+      color: { type: "single", color: "#3b82f6" },
+      stroke: { width: 1, color: "#ffffff" },
+    },
+    sensitivity: { mode: "exact" },
+    popup: { columnIds: "all" },
+    legend: {
+      title: sourceDataset.name,
+      showNoData: true,
+      position: "bottomRight",
+    },
+  };
+}
+
 /**
- * Inserts an empty map owned by the given user and returns its id.
+ * Inserts a map owned by the given user and returns its id.
+ *
+ * When `sourceDataset` is supplied, seeds one real Dataset-backed V1 layer so
+ * chat map discovery and viewer eligibility checks pass. Otherwise inserts an
+ * empty map for GIS authoring specs.
  *
  * This seeds a test precondition before a page loads, so the application's
  * React Query cache cannot become stale from a direct database write.
@@ -50,7 +90,7 @@ async function _getMapOwner(
 export async function seedAvaMap(
   options: Readonly<SeedAvaMapOptions>,
 ): Promise<string> {
-  const { admin, workspaceId, ownerEmail, name } = options;
+  const { admin, workspaceId, ownerEmail, name, sourceDataset } = options;
   const owner = await _getMapOwner({ admin, workspaceId, ownerEmail });
 
   const { data: inserted, error: insertError } = await admin
@@ -66,7 +106,7 @@ export async function seedAvaMap(
         basemap: { type: "builtIn", style: "avandar" },
         view: { center: [-119.4, 36.8], zoom: 6 },
         bookmarks: [],
-        layers: [],
+        layers: sourceDataset ? [_buildSeededLayer(sourceDataset)] : [],
       },
     })
     .select("id")

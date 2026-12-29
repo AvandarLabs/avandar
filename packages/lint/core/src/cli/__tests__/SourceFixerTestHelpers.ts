@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,16 +9,10 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, expect } from "vitest";
+import { disableGuidedDocumentationRules } from "../../__tests__/disableGuidedDocumentationRules";
+import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
-
-/** Inputs consumed by fixSource. */
-type FixSourceOptions = {
-  source: string;
-  extension?: string;
-  rules?: string[];
-  root?: boolean;
-};
 
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
 
@@ -100,15 +93,32 @@ export async function collectSourceCoverage({
   return JSON.parse(stdout.join(""));
 }
 
+/** Runs oxlint with `--fix` on the fixture file inside its repository. */
+function _runOxlintFix({
+  directory,
+  extension,
+}: Readonly<{ directory: string; extension: string }>) {
+  return runProcess(
+    join(ROOT, "node_modules/.bin/oxlint"),
+    ["--fix", `src/reviewed.${extension}`],
+    { cwd: directory },
+  );
+}
+
 /** Fixes source declarations and verifies an idempotent second pass. */
-export function fixSource({
+export async function fixSource({
   source,
   extension = "ts",
   rules = SAFE.map(([, , name]) => {
     return name;
   }),
   root = false,
-}: Readonly<FixSourceOptions>): string {
+}: Readonly<{
+  source: string;
+  extension?: string;
+  rules?: string[];
+  root?: boolean;
+}>): Promise<string> {
   const directory = createSourceRepository(extension);
   const path = join(directory, `src/reviewed.${extension}`);
   const config = JSON.parse(
@@ -122,31 +132,35 @@ export function fixSource({
     );
     config.overrides = [];
     config.options = {};
+    // Only avandar rules stay on, so loading the other JS plugins would
+    // only add startup time to every oxlint run.
+    config.jsPlugins = config.jsPlugins.filter((plugin: { name?: string }) => {
+      return plugin.name === "avandar";
+    });
   }
+  disableGuidedDocumentationRules(config);
   writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
   writeFileSync(path, source);
   const run = () => {
-    return spawnSync(
-      join(ROOT, "node_modules/.bin/oxlint"),
-      ["--fix", `src/reviewed.${extension}`],
-      { cwd: directory, encoding: "utf8" },
-    );
+    return _runOxlintFix({ directory, extension });
   };
-  const first = run();
+  const first = await run();
   expect(first.error, first.stdout + first.stderr).toBeUndefined();
   expect(first.status, `${first.stdout}${first.stderr}`).toBe(0);
   const fixed = readFileSync(path, "utf8");
-  const second = run();
+  const second = await run();
   expect(second.status, second.stdout + second.stderr).toBe(0);
   expect(readFileSync(path, "utf8")).toBe(fixed);
   return fixed;
 }
 
 /** Checks source declarations with the fixture TypeScript compiler. */
-export function getSourceTypeDiagnosticsFromSource(source: string): {
+export async function getSourceTypeDiagnosticsFromSource(
+  source: string,
+): Promise<{
   status: number | undefined;
   diagnostics: string;
-} {
+}> {
   const directory = createSourceRepository();
   writeFileSync(join(directory, "src/reviewed.ts"), source);
   writeFileSync(
@@ -163,10 +177,10 @@ export function getSourceTypeDiagnosticsFromSource(source: string): {
       include: ["src"],
     }),
   );
-  const result = spawnSync(
+  const result = await runProcess(
     join(ROOT, "node_modules/.bin/tsc"),
     ["--project", directory, "--pretty", "false"],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(result.error).toBeUndefined();
   return {

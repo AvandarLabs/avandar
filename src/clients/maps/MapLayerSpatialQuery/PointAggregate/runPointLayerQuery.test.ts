@@ -22,11 +22,11 @@ function _makeQueryResult(
   rows: readonly UnknownRow[],
 ): QueryResult.T<UnknownRow> {
   return {
-    id: "result",
+    id: "99999999-9999-4999-8999-999999999999" as QueryResult.Id,
     columns: [],
     data: [...rows],
     numRows: rows.length,
-  } as unknown as QueryResult.T<UnknownRow>;
+  };
 }
 
 /**
@@ -34,16 +34,16 @@ function _makeQueryResult(
  * dispatching on the result column each shape is defined by rather than on
  * call order, so a reordering of the loader's steps does not silently pass.
  */
-function _makeRunner(
-  options: Readonly<{
-    sourceRowCount: number;
-    mappableRowCount?: number;
-    distinctCoordinateCount?: number;
-    dropNullCoordinateCount?: number;
-    /** Cells the grid produces, by the resolution asked for. */
-    cellCountByCellsAcross?: (cellsAcross: number) => number;
-  }>,
-): {
+type MakeRunnerOptions = {
+  sourceRowCount: number;
+  mappableRowCount?: number;
+  distinctCoordinateCount?: number;
+  dropNullCoordinateCount?: number;
+  /** Cells the grid produces, by the resolution asked for. */
+  cellCountByCellsAcross?: (cellsAcross: number) => number;
+};
+
+function _makeRunner(options: Readonly<MakeRunnerOptions>): {
   runQuery: (rawSql: string) => Promise<QueryResult.T<UnknownRow>>;
   calls: string[];
 } {
@@ -85,6 +85,11 @@ async function _run(
     runQuery: (rawSql: string) => Promise<QueryResult.T<UnknownRow>>;
     zoomBand?: number;
     valueColumnName?: string;
+    categoryColumn?: {
+      columnName: string;
+      propertyName: string;
+      isText: boolean;
+    };
   }>,
 ) {
   return await runPointLayerQuery({
@@ -93,6 +98,7 @@ async function _run(
     latitudeColumnName: "lat",
     longitudeColumnName: "lon",
     valueColumnName: options.valueColumnName,
+    categoryColumn: options.categoryColumn,
     zoomBand: options.zoomBand ?? 8,
   });
 }
@@ -223,6 +229,23 @@ describe("runPointLayerQuery", () => {
     });
     await _run({ runQuery, valueColumnName: "deaths" });
     expect(calls.at(-1)).toContain('sum(__point_aggregate_value) AS "deaths"');
+  });
+
+  it("carries the categorical color column into the aggregate", async () => {
+    const { runQuery, calls } = _makeRunner({
+      sourceRowCount: POINT_AGGREGATE_ROW_THRESHOLD + 1,
+    });
+    await _run({
+      runQuery,
+      categoryColumn: {
+        columnName: "facility_type",
+        propertyName: "cell_category",
+        isText: true,
+      },
+    });
+    expect(calls.at(-1)).toContain(
+      'mode(__point_aggregate_category) AS "cell_category"',
+    );
   });
 
   it("counts the source rows the aggregated cells stand for", async () => {

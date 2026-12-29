@@ -1,77 +1,84 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CustodyFactMark } from "./CustodyFactMark";
+import { match } from "ts-pattern";
+import { CustodyCount } from "./CustodyCount";
+import { CustodyFactMark, type CustodyFact } from "./CustodyFactMark";
 import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./ColdChainCustody.schema";
+import type { EntryPlace } from "./getCustodyLayoutFromInput";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  frame: number;
-  accent: string;
-  column: number;
-  row: number;
+type Checkpoint = Input["crates"][number]["checkpoints"][number];
+
+/** One meaning of a mark: the words for it, and the facts it counts. */
+export type LegendEntry = {
+  captionKey: keyof Input["copy"];
+  fact: CustodyFact;
 };
-function _getEntry({
-  input,
-  column,
-  row,
-}: Pick<Props, "input" | "column" | "row">) {
-  const monitoring = ["logged", "review", "missing"] as const;
-  const seals = ["intact", "broken", "unknown"] as const;
-  const captions = [
-    [input.copy.logged, input.copy.review, input.copy.missing],
-    [input.copy.acknowledged, input.copy.receiptMissing],
-    [input.copy.sealIntact, input.copy.sealBroken, input.copy.sealUnknown],
-  ];
-  const total = input.crates.filter((crate) => {
-    const final = crate.checkpoints[2];
-    return column === 0
-      ? final.state === monitoring[row]
-      : column === 1
-        ? final.acknowledged === (row === 0)
-        : final.seal === seals[row];
-  }).length;
-  const fact =
-    column === 0
-      ? { kind: "monitoring" as const, value: monitoring[row] }
-      : column === 1
-        ? { kind: "acknowledgement" as const, value: row === 0 }
-        : { kind: "seal" as const, value: seals[row] };
-  return { caption: captions[column][row], total, fact };
+
+type Props = LegendEntry & {
+  input: Input;
+  place: EntryPlace;
+  /** Its column and row, which also name its tally. */
+  cell: string;
+  /** How far the counts have come in. Undefined before they are known. */
+  receipt: number | undefined;
+  accent: string;
+};
+
+function _isRecorded({
+  checkpoint,
+  fact,
+}: Readonly<{ checkpoint: Checkpoint; fact: CustodyFact }>): boolean {
+  return match(fact)
+    .with({ kind: "monitoring" }, ({ value }) => {
+      return checkpoint.state === value;
+    })
+    .with({ kind: "acknowledgement" }, ({ value }) => {
+      return checkpoint.acknowledged === value;
+    })
+    .with({ kind: "seal" }, ({ value }) => {
+      return checkpoint.seal === value;
+    })
+    .exhaustive();
 }
-/** One labeled fact has a final subtotal independent of the other columns. */
+
+/**
+ * One mark with its meaning. Its tally counts the containers that arrived
+ * with this fact, so it reads the last stop and none of the earlier ones.
+ */
 export function CustodyLegendEntry({
   input,
-  frame,
+  place,
+  cell,
+  receipt,
   accent,
-  column,
-  row,
+  captionKey,
+  fact,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const x = 32 + column * 305;
-  const y = 415 + row * 48;
-  const { caption, total, fact } = _getEntry({ input, column, row });
-  if (column === 0 && !input.showMonitoring) {
-    return null;
-  }
+  const tally = input.crates.filter(({ checkpoints }) => {
+    return _isRecorded({
+      checkpoint: checkpoints[checkpoints.length - 1],
+      fact,
+    });
+  }).length;
+  const { markX, markY, label } = place;
   return (
     <g>
-      <CustodyFactMark {...fact} x={x} y={y - 3} accent={accent} />
-      <SceneLabel text={caption} x={x + 16} y={y} width={280} lines={3} />
-      {input.showLedger ? (
-        <text
-          data-fact-total={`${column}-${row}`}
-          x={x}
-          y={y + 20}
-          fill={tokens.color.text}
-          fontFamily={tokens.text.graphic.data.fontFamily}
-          fontWeight={tokens.text.graphic.data.fontWeight}
-          fontSize={tokens.text.graphic.data.fontSize}
-          opacity={motion.ramp(frame, 116, motion.scale(10))}
-        >
-          {total}
-        </text>
+      <CustodyFactMark {...fact} x={markX} y={markY} accent={accent} />
+      <SceneLabel
+        {...label}
+        text={input.copy[captionKey]}
+        fit={{ slotId: `copy.${captionKey}`, fieldPath: ["copy", captionKey] }}
+      />
+      {input.showLedger && receipt !== undefined ? (
+        <g opacity={receipt}>
+          <CustodyCount
+            numCrates={tally}
+            slotId={`totals.${captionKey}`}
+            x={markX}
+            y={{ top: markY + 10 }}
+            tally={cell}
+          />
+        </g>
       ) : undefined}
     </g>
   );

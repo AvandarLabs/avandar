@@ -127,9 +127,12 @@ export const DataExplorerSourceActions = {
       incoming: catalog.columns,
     });
     const query = _getQueryFromSourceColumns({ query: state.query, columns });
-    const updatedState = state.isStructuredQueryInSync
-      ? applyQueryChange({ state, newQuery: query })
-      : { ...state, query };
+    // Loading the catalog is not an edit. Rewriting chat SQL here would
+    // detach the pending answer from the query the chat is waiting for.
+    const updatedState =
+      state.isStructuredQueryInSync && !state.pendingChatQuery
+        ? applyQueryChange({ state, newQuery: query })
+        : { ...state, query };
     return {
       ...updatedState,
       queryTrigger: state.queryTrigger,
@@ -162,7 +165,7 @@ export const DataExplorerSourceActions = {
       state.vizConfig,
       newQuery,
     );
-    const next = applyQueryChange({ state, newQuery });
-    return { ...next, vizConfig: newVizConfig };
+    const updatedState = applyQueryChange({ state, newQuery });
+    return { ...updatedState, vizConfig: newVizConfig };
   },
 };

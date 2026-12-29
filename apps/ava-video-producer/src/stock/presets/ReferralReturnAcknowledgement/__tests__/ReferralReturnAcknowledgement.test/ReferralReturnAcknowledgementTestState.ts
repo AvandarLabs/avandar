@@ -54,9 +54,9 @@ function _getVisibleTexts({
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
   const states = input.referrals.map((referral, index) => {
-    return referral.acknowledged && frame >= 105 + index * 2
+    return referral.acknowledged && frame >= 111
       ? input.copy.closed
-      : referral.attended && frame >= 77 + index * 2
+      : referral.attended && frame >= 66 + index * 3
         ? input.copy.attendedOpen
         : input.copy.waiting;
   });
@@ -84,7 +84,10 @@ const ASSERTIONS = {
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const ReferralReturnAcknowledgementTestState = {
+  /** Render used by the referral return acknowledgement test assertions. */
   render: _render,
+  /** Attributes used by the referral return acknowledgement test assertions. */
   attributes: _attributes,
+  /** Assertions used by the referral return acknowledgement test assertions. */
   ASSERTIONS,
 };

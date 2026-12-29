@@ -12,6 +12,15 @@
             "statusMessage": "Checking UI changes"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-frontends/hooks/react-doctor.mjs\" # avandar-agent-hooks:react-doctor"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -23,6 +32,25 @@
             "commandWindows": "if exist \".agents/skills/impeccable/scripts/impeccable.cmd\" (\".agents/skills/impeccable/scripts/impeccable.cmd\" hook & exit /b)",
             "timeout": 30,
             "statusMessage": "Design deep pass"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" || exit 1; corepack enable >/dev/null 2>&1 || true; if [ ! -d node_modules ] || [ pnpm-lock.yaml -nt node_modules/.modules.yaml ]; then pnpm install --frozen-lockfile >/dev/null 2>&1 || { echo 'SessionStart: pnpm install failed' >&2; exit 1; }; fi; if [ ! -f apps/ava-cli/dist/main.cjs ]; then pnpm build:ava-cli >/dev/null 2>&1 || { echo 'SessionStart: build:ava-cli failed' >&2; exit 1; }; fi # avandar-agent-hooks:install-dependencies"
+          },
+          {
+            "type": "command",
+            "command": "if ! command -v ngrok >/dev/null 2>&1; then if command -v brew >/dev/null 2>&1; then brew install ngrok >/dev/null 2>&1 || brew install --cask ngrok >/dev/null 2>&1; else echo 'ngrok not installed and brew not available' >&2; fi; fi # avandar-agent-hooks:install-ngrok"
+          },
+          {
+            "type": "command",
+            "command": "\"$(git rev-parse --show-toplevel)/scripts/cloudBootstrapEnv.sh\" # avandar-agent-hooks:bootstrap-cloud-env"
           }
         ]
       }

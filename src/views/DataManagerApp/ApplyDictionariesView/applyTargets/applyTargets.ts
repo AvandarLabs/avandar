@@ -81,6 +81,17 @@ function _getInPlace(
     : { isAvailable: true, storage };
 }
 
+type GetApplyTargetsOptions = {
+  sourceType: DatasetSource.SourceType;
+  linkedSourceDatasetId: Dataset.Id | undefined;
+  isInCloudStorage: boolean | undefined;
+  canCreateDatasets: boolean;
+  isUnderDatasetLimit: boolean;
+  hasLinkedDatasets: boolean;
+  linkedDatasetName: string | undefined;
+  existingBindings: readonly DictionaryBinding.T[];
+};
+
 /**
  * Where a dataset's conversions can go: a new linked dataset (workspace
  * admins under the dataset limit), the dataset itself (uploads that no
@@ -88,16 +99,7 @@ function _getInPlace(
  * a linked dataset, its own live conversions.
  */
 export function getApplyTargets(
-  options: Readonly<{
-    sourceType: DatasetSource.SourceType;
-    linkedSourceDatasetId: Dataset.Id | undefined;
-    isInCloudStorage: boolean | undefined;
-    canCreateDatasets: boolean;
-    isUnderDatasetLimit: boolean;
-    hasLinkedDatasets: boolean;
-    linkedDatasetName: string | undefined;
-    existingBindings: readonly DictionaryBinding.T[];
-  }>,
+  options: Readonly<GetApplyTargetsOptions>,
 ): ApplyTargets {
   const isLinkedDataset = options.linkedSourceDatasetId !== undefined;
   return {

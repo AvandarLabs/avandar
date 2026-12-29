@@ -3,6 +3,7 @@ import type { DEFAULT_INPUT } from "../../PublicationSnapshotSlice.fixtures";
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert reversed arbitrary string copies labels. */
 export type AssertReversedArbitraryStringCopiesLabelsOptions = {
   labels: ReturnType<
     typeof SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup
@@ -20,6 +21,7 @@ export type AssertReversedArbitraryStringCopiesLabelsOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert reversed arbitrary string copies column ID. */
 export type AssertReversedArbitraryStringCopiesColumnIdOptions = {
   columnId: (typeof DEFAULT_INPUT)["selection"]["columnIds"][number];
   selectedColumn: number;

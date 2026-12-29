@@ -20,12 +20,17 @@ const DATASET_NAME = "geometry-formats.csv";
 const MAP_NAME = "E2E GIS geometry columns";
 
 /** Selects one Mantine option by its visible label. */
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
@@ -75,8 +80,18 @@ test(
         name: DATASET_NAME,
         exact: true,
       });
-      await _selectOption(page, inspector, "Geometry", "Geometry column");
-      await _selectOption(page, inspector, "Geometry column", "wkt");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Geometry",
+        option: "Geometry column",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Geometry column",
+        option: "wkt",
+      });
       await inspector
         .getByRole("button", { name: "Filter", exact: true })
         .click();
@@ -97,19 +112,44 @@ test(
       const filterValue = filters.getByTestId("filter-value-scalar");
       await filterValue.fill("3");
       await filterValue.press("Enter");
-      await _selectOption(page, inspector, "Expected geometry", "Polygon");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Expected geometry",
+        option: "Polygon",
+      });
       await expect(inspector.getByText("1 of 1 rows mapped")).toBeVisible({
         timeout: LONG_WAIT,
       });
 
-      await _selectOption(page, inspector, "Geometry column", "wkb_hex");
-      await _selectOption(page, inspector, "Encoding", "WKB");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Geometry column",
+        option: "wkb_hex",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Encoding",
+        option: "WKB",
+      });
       await expect(inspector.getByText("1 of 1 rows mapped")).toBeVisible({
         timeout: LONG_WAIT,
       });
 
-      await _selectOption(page, inspector, "Geometry column", "geojson");
-      await _selectOption(page, inspector, "Encoding", "GeoJSON");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Geometry column",
+        option: "geojson",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Encoding",
+        option: "GeoJSON",
+      });
       await expect(inspector.getByText("1 of 1 rows mapped")).toBeVisible({
         timeout: LONG_WAIT,
       });

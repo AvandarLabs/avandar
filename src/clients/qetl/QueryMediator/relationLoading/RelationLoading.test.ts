@@ -5,6 +5,7 @@
 
 import { MIMEType, prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
@@ -17,6 +18,11 @@ import type {
 
 const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
 const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
+
+/** A run-query stub; the tests never call it, so no query runs. */
+function _createRunQueryStub(): QetlRunQuery {
+  return createPartialDoubleForTest<QetlRunQuery>(vi.fn());
+}
 
 const { getWrapperForRefMock, loadParquetMock } = vi.hoisted(() => {
   return { getWrapperForRefMock: vi.fn(), loadParquetMock: vi.fn() };
@@ -174,18 +180,18 @@ describe("virtual dataset definitions", () => {
         };
       },
     });
-    const relationSource = {
+    const relationSource = createPartialDoubleForTest<RelationSource>({
       sourceType: "virtual",
       dataset: { id: DATASET_ID, workspaceId: "workspace-1", name: "linked" },
       sourceDataset: { datasetId: DATASET_ID, rawSql: VIRTUAL_SQL },
-    } as unknown as RelationSource;
+    });
 
     const [fetched] = await RelationLoading.fetchRelationBytes({
       datasetDuckDbLease: {} as DatasetDuckDbLease,
       growFromColumnsByDatasetId: {},
       neededByDatasetId: {},
       relationSources: [relationSource],
-      runQuery: vi.fn() as unknown as QetlRunQuery,
+      runQuery: _createRunQueryStub(),
     });
     const relationCache = createInMemoryRelationCache();
     const writeSpy = vi.spyOn(relationCache, "write");
@@ -215,11 +221,11 @@ describe("RelationLoading.fetchRelationBytes progress", () => {
   const SECOND_ID = "aaaaaaaa-3333-4333-8333-aaaaaaaaaaaa" as Dataset.Id;
 
   function _csvSource(id: Dataset.Id): RelationSource {
-    return {
+    return createPartialDoubleForTest<RelationSource>({
       sourceType: "csv_file",
       dataset: { id, workspaceId: "workspace-1", name: id },
       sourceDataset: { datasetId: id },
-    } as unknown as RelationSource;
+    });
   }
 
   it("reports each dataset once its bytes arrive, in fetch order", async () => {
@@ -241,7 +247,7 @@ describe("RelationLoading.fetchRelationBytes progress", () => {
       growFromColumnsByDatasetId: {},
       neededByDatasetId: {},
       relationSources: [_csvSource(DATASET_ID), _csvSource(SECOND_ID)],
-      runQuery: vi.fn() as unknown as QetlRunQuery,
+      runQuery: _createRunQueryStub(),
       onRelationFetched: (datasetId) => {
         order.push(`fetched ${datasetId}`);
       },
@@ -275,7 +281,7 @@ describe("RelationLoading.fetchRelationBytes progress", () => {
       growFromColumnsByDatasetId: {},
       neededByDatasetId: {},
       relationSources: [_csvSource(DATASET_ID), _csvSource(SECOND_ID)],
-      runQuery: vi.fn() as unknown as QetlRunQuery,
+      runQuery: _createRunQueryStub(),
       onRelationFetched,
     });
 

@@ -32,7 +32,7 @@ function _getVisibleTexts({
 }: Readonly<{ input: Input; frame: number }>): string[] {
   return [
     input.copy.context,
-    frame >= 140 ? input.copy.after : input.copy.before,
+    frame >= 157 ? input.copy.after : input.copy.before,
     ...input.resources.map(prop("label")),
     ...input.operations.map(prop("label")),
   ];
@@ -61,4 +61,9 @@ const options = {
   textFrames: [30, 90, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const OrderedLockAcquisitionTestState = { render: _render, options };
+export const OrderedLockAcquisitionTestState = {
+  /** Render used by the ordered lock acquisition test assertions. */
+  render: _render,
+  /** Options used by the ordered lock acquisition test assertions. */
+  options,
+};

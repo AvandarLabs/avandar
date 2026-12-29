@@ -175,11 +175,11 @@ function _validateCompositionId({ commandName, tokens, direct }) {
 }
 
 function _validateInheritedOptions(schema, values) {
-  for (const [name, definition] of Object.entries(schema.flags ?? {})) {
+  Object.entries(schema.flags ?? {}).forEach(([name, definition]) => {
     if (definition.validateInherited && !Object.hasOwn(values, name)) {
       const inherited = process.env[definition.environment];
       if (inherited !== undefined && inherited !== "")
         _validateValue(name, inherited, definition);
     }
-  }
+  });
 }

@@ -9,6 +9,7 @@ import { DEFAULT_INPUT, fixtures } from ".././UtteranceToModelDraft.fixtures";
 import { inputSchema, type Input } from ".././UtteranceToModelDraft.schema";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 
+/** Render available to utterance to model draft tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -23,6 +24,7 @@ function _render({
   );
 }
 
+/** Options available to utterance to model draft tests. */
 const options = {
   inputSchema,
   fixtures,
@@ -66,6 +68,7 @@ const options = {
   | "getVisibleTexts"
 >;
 
+/** Attributes available to utterance to model draft tests. */
 function _attributes({
   markup,
   marker,

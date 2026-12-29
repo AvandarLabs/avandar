@@ -1,6 +1,8 @@
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TraversalHop } from "./getTraversalScheduleFromRoute";
+import type { TraversalLayout } from "./useTraversalLayout";
 
 /** Rendering data shared within NodeTraversal. */
 export type Props = GraphicProps & {
@@ -8,13 +10,17 @@ export type Props = GraphicProps & {
 };
 /** Rendering data shared within NodeTraversal. */
 export type TraversalEdgesData = {
-  input: Props["input"];
   frame: Props["frame"];
   accent: Props["accent"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   nodes: Props["input"]["nodes"];
   edges: Props["input"]["edges"];
-  route: Props["input"]["route"];
+  layout: TraversalLayout;
+  /** The `getEdgeKey` of every edge the walk has docked across. */
+  dockedEdges: ReadonlySet<string>;
+  summary:
+    | Readonly<{ label: string; reserveLabel: string; opacity: number }>
+    | undefined;
 };
 /** Rendering data shared within NodeTraversal. */
 export type TraversalNodesData = {
@@ -23,21 +29,23 @@ export type TraversalNodesData = {
   color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   nodes: Props["input"]["nodes"];
-  route: Props["input"]["route"];
-  progress: number;
+  labels: TraversalLayout["labels"];
+  visitedIndices: ReadonlySet<number>;
 };
 /** Rendering data shared within NodeTraversal. */
 export type TraversalRouteData = {
   frame: Props["frame"];
   accent: Props["accent"];
-  nodes: Props["input"]["nodes"];
-  route: Props["input"]["route"];
-  progress: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  layout: TraversalLayout;
+  schedule: readonly TraversalHop[];
 };
 /** Rendering data shared within NodeTraversal. */
 export type KeyedTraversalStep = {
   key: string;
   from: NodeTraversalInput["nodes"][number];
   to: NodeTraversalInput["nodes"][number];
+  fromIndex: number;
+  toIndex: number;
   stepOffset: number;
 };

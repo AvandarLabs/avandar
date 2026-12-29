@@ -37,6 +37,26 @@
   padding-block: 0;
 }
 
+.atlasPanelTabsTabContent {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--atlas-space-6);
+}
+
+.atlasPanelTabsBadge {
+  align-items: center;
+  background: var(--atlas-color-danger-border);
+  border-radius: var(--atlas-radius-12);
+  color: var(--atlas-color-white);
+  display: inline-flex;
+  font-size: var(--atlas-font-size-11);
+  font-weight: var(--atlas-font-weight-600);
+  justify-content: center;
+  line-height: 1;
+  min-width: 18px;
+  padding: var(--atlas-space-3) var(--atlas-space-6);
+}
+
 /* The gallery's focus ring, drawn inside the tab so the list does not clip it. */
 .atlasPanelTabsTab:focus-visible {
   outline: var(--atlas-border-2) solid var(--ava-primary-7);

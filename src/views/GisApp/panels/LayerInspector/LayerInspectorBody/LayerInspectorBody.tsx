@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import css from "@/views/GisApp/panels/LayerInspector/LayerInspectorBody/LayerInspectorBody.module.css";
-import { LayerInspectorFocusedView } from "@/views/GisApp/panels/LayerInspector/LayerInspectorBody/LayerInspectorFocusedView";
+import { LayerInspectorFocusedView } from "@/views/GisApp/panels/LayerInspector/LayerInspectorBody/LayerInspectorFocusedView/LayerInspectorFocusedView";
 import { LayerInspectorSections } from "@/views/GisApp/panels/LayerInspector/LayerInspectorBody/LayerInspectorSections";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";

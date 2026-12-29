@@ -71,7 +71,13 @@ function _stripFeatureState(layer: MapLayerSpec): MapLayerSpec {
 }
 
 /** Whether a layer belongs in the export, before feature-state is resolved. */
-function _keepLayer(layer: MapLayerSpec, annotationsVisible: boolean): boolean {
+function _keepLayer({
+  layer,
+  annotationsVisible,
+}: {
+  layer: MapLayerSpec;
+  annotationsVisible: boolean;
+}): boolean {
   if (_isChromeLayerId(layer.id)) {
     return false;
   }
@@ -85,10 +91,13 @@ function _keepLayer(layer: MapLayerSpec, annotationsVisible: boolean): boolean {
 }
 
 /** Drops every source no remaining layer references. */
-function _pruneSources(
-  sources: Record<string, MapSourceSpec>,
-  layers: readonly MapLayerSpec[],
-): Record<string, MapSourceSpec> {
+function _pruneSources({
+  sources,
+  layers,
+}: {
+  sources: Record<string, MapSourceSpec>;
+  layers: readonly MapLayerSpec[];
+}): Record<string, MapSourceSpec> {
   const referencedSourceIds = new Set(layers.map(prop("source")));
   return Object.fromEntries(
     Object.entries(sources).filter(([sourceId]) => {
@@ -124,12 +133,18 @@ export function makeExportMapSpec(
 ): MapSpec {
   const keptLayers = options.spec.layers
     .filter((layer) => {
-      return _keepLayer(layer, options.annotations.isVisible);
+      return _keepLayer({
+        layer,
+        annotationsVisible: options.annotations.isVisible,
+      });
     })
     .map(_stripFeatureState);
 
   return {
-    sources: _pruneSources(options.spec.sources, keptLayers),
+    sources: _pruneSources({
+      sources: options.spec.sources,
+      layers: keptLayers,
+    }),
     layers: keptLayers,
   };
 }

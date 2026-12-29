@@ -1,39 +1,57 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCopyFill";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { LocationCountsShared } from "./LocationCountsShared/LocationCountsShared";
-import type { ReactNode } from "react";
+import { CountRing } from "../CountRing";
+import { LocationBadgeValue } from "./LocationBadgeValue";
+import type { CountPlace } from "../useClusterScene/getRestLayout";
+import type { ClusterPaint } from "../useClusterScene/useClusterPaint";
+import type { ComponentProps, ReactNode } from "react";
 
-type Props = {
-  location: ReturnType<typeof LocationCountsShared.getLocations>[number];
+type Props = Omit<
+  ComponentProps<typeof LocationBadgeValue>,
+  "shouldPaint" | "color" | "location"
+> & {
+  location: CountPlace;
   accent: string;
+  paint: ClusterPaint;
 };
 
-/** A location's member count in a ring at its shared position. */
+/**
+ * Draws a visible count ring and its value for `LocationCounts`, with a short
+ * line to its place where that has no room for the ring.
+ */
 export function LocationBadge({
-  location,
   accent,
+  paint,
+  ...valueProps
 }: Readonly<Props>): ReactNode {
-  const { color, stroke, sketch, text } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const { location, strokeWidth, text } = valueProps;
+  const { x, y, leader } = location;
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const color = useCardInk("copy");
   return (
-    <g data-location-count={location.numMembers}>
-      <SketchedShape
-        shape={{ kind: "circle", cx: location.x, cy: location.y, r: 14 }}
-        profile={sketch.shape}
-        fill={color.elevated}
-        stroke={accent}
-        strokeWidth={shapes.stroke(stroke.hairline)}
-      />
-      <text
-        x={location.x}
-        y={location.y + 4}
-        textAnchor="middle"
-        fontSize={text.graphic.data.fontSize}
-        fontWeight={text.graphic.data.fontWeight}
-        fill={text.graphic.data.color}
-      >
-        {location.numMembers}
-      </text>
-    </g>
+    <>
+      {leader ? (
+        <g data-count-leader={text}>
+          <SteadyShape
+            shape={{
+              kind: "line",
+              x1: leader.from.x,
+              y1: leader.from.y,
+              x2: leader.to.x,
+              y2: leader.to.y,
+            }}
+            profile={sketch.shape}
+            stroke={paint.mark}
+            strokeWidth={paint.leaderWidth}
+          />
+        </g>
+      ) : undefined}
+      <g data-location-count={text}>
+        <CountRing {...{ x, y, accent, strokeWidth }} />
+        <LocationBadgeValue {...valueProps} color={color} />
+      </g>
+    </>
   );
 }

@@ -1,6 +1,12 @@
-import { Motion } from "../../../../motion";
+import { getCueOpacity } from "../../../primitives/getCueOpacity";
+import { useBorderedBox } from "../../../primitives/useBorderedBox";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SelectionOptionOption } from "./SelectionOptionOption";
+import { SelectionCopy } from "../SelectionCopy";
+import { CARD, SEATED_CARD, SET_ASIDE_CARD } from "../selectionLayout";
+import { SelectionMarker } from "../SelectionMarker/SelectionMarker";
+import { CONTACT_CUE, SELECTION_READ_BY } from "../selectionSchedule";
+import { OptionPanel } from "./OptionPanel";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../RejectAndReplace.schema";
 import type { ReactNode } from "react";
 
@@ -8,89 +14,96 @@ type Props = {
   frame: number;
   input: Input;
   accent: string;
+  pose: Readonly<{ x: number; width: number; opacity: number }>;
   isReplacement: boolean;
 };
 
-type EntryOptions = {
-  frame: Readonly<Props>["frame"];
-  isReplacement: Readonly<Props>["isReplacement"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
-type GetSelectionOptionEntryStateResult = {
-  entry: number;
-  x: number;
-  width: number;
-};
-
-/** Samples the selection option entry state for the current authored frame. */
-function _getSelectionOptionEntryState({
+/** How far a replacement is shown as selected: only once it is seated. */
+function useSelectedOpacity({
   frame,
   isReplacement,
-  motion,
-}: Readonly<EntryOptions>): GetSelectionOptionEntryStateResult {
-  const move = motion.ramp(frame, 48, motion.scale(30), motion.travel.easing);
-  const entry = motion.ramp(
-    frame,
-    isReplacement ? 78 : 12,
-    motion.scale(isReplacement ? 30 : 18),
-    motion.travel.easing,
-  );
-  const x = isReplacement
-    ? Motion.mix({
-        t: entry,
-        from: 1000,
-        to: 480,
+}: Readonly<Pick<Props, "frame" | "isReplacement">>): number {
+  const { reveal } = GraphicThemeHooks.useGraphicMotion();
+  return isReplacement
+    ? getCueOpacity({
+        frame,
+        cue: CONTACT_CUE,
+        fullBy: SELECTION_READ_BY,
+        step: reveal,
       })
-    : Motion.mix({
-        t: move,
-        from: 480,
-        to: 156,
-      });
-  const width = isReplacement
-    ? 320
-    : Motion.mix({
-        t: move,
-        from: 320,
-        to: 296,
-      });
-  return { entry, x, width };
+    : 0;
 }
 
 /**
- * One option retains a legible rationale as the shared selection role changes.
+ * A card where it comes to rest. Its words stay in their place on it, so they
+ * are measured in the width it has there.
+ */
+function _getRestingCard({
+  isReplacement,
+  radius,
+  border,
+}: Readonly<{
+  isReplacement: boolean;
+  radius: number;
+  border: number;
+}>): TextFitContainer {
+  const { x, width } = isReplacement ? SEATED_CARD : SET_ASIDE_CARD;
+  return {
+    left: x - width / 2,
+    top: CARD.y,
+    width,
+    height: CARD.height,
+    radius,
+    // The border grows inward from half a unit outside the card.
+    stroke: border - 0.5,
+  };
+}
+
+/**
+ * One option as a card that moves whole. The replacement looks like the
+ * original until it is seated, and is shown as selected from then on.
  */
 export function SelectionOption({
   frame,
   input,
   accent,
+  pose,
   isReplacement,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { entry, x, width } = _getSelectionOptionEntryState({
-    frame,
-    isReplacement,
-    motion,
+  const selectedOpacity = useSelectedOpacity({ frame, isReplacement });
+  const radius = scales.corner(corner.panel);
+  const panel = useBorderedBox({
+    ...CARD,
+    x: -pose.width / 2,
+    width: pose.width,
+    rx: radius,
   });
-  const panel = {
-    x: -width / 2,
-    y: 210,
-    width,
-    height: 304,
-    rx: scales.corner(tokens.corner.panel),
-  };
   return (
-    <SelectionOptionOption
-      frame={frame}
-      input={input}
-      accent={accent}
-      isReplacement={isReplacement}
-      tokens={tokens}
-      entry={entry}
-      x={x}
-      panel={panel}
-    />
+    <g
+      data-option={isReplacement ? "replacement" : "rejected"}
+      opacity={pose.opacity}
+      transform={`translate(${pose.x} 0)`}
+    >
+      <OptionPanel {...{ panel, accent, selectedOpacity }} />
+      <SelectionMarker
+        frame={frame}
+        accent={accent}
+        rejectionMark={input.rejectionMark}
+        isReplacement={isReplacement}
+        selectedOpacity={selectedOpacity}
+      />
+      <SelectionCopy
+        frame={frame}
+        input={input}
+        isReplacement={isReplacement}
+        container={_getRestingCard({
+          isReplacement,
+          radius,
+          border: panel.strokeWidth,
+        })}
+      />
+    </g>
   );
 }

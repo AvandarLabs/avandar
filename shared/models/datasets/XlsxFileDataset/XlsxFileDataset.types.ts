@@ -6,8 +6,10 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "XlsxFileDataset";
+/** Public type for xlsx file dataset ID. */
 export type XlsxFileDatasetId = UUID<ModelType>;
 
+/** Public type for xlsx file dataset read. */
 export type XlsxFileDatasetRead = Model.Base<
   ModelType,
   {

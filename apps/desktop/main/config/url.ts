@@ -1,3 +1,4 @@
+/** Public type for resolve webview URL args. */
 export type ResolveWebviewUrlArgs = {
   mode: "development" | "production";
   viteDevUrl: string;

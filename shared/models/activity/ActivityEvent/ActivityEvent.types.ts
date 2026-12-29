@@ -7,8 +7,11 @@ import type { Enums } from "$/types/database.types.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for activity event ID. */
 export type ActivityEventId = UUID<"ActivityEvent">;
+/** Public type for activity event kind. */
 export type ActivityEventKind = Enums<"activity_events__kind">;
+/** Public type for activity event source. */
 export type ActivityEventSource = Enums<"activity_events__source">;
 
 /**
@@ -38,6 +41,7 @@ type ActivityEventRead = {
   workspaceId: Workspace.Id;
 };
 
+/** Public type for activity event model. */
 export type ActivityEventModel = SupabaseCrudModelSpec<
   {
     tableName: "activity_events";

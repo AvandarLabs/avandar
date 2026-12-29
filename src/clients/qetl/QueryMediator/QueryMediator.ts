@@ -18,6 +18,7 @@ import type {
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { BuilderModule, Module, StateOfModule } from "@avandar/modules";
 
+/** Public type for i query mediator. */
 export type IQueryMediator = Module<
   "QueryMediator",
   {

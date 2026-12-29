@@ -36,6 +36,7 @@ export const AUTOMATIC_CLASSIFICATION_METHODS = [
   "jenks",
   "standardDeviation",
 ] as const;
+/** Public type for automatic classification method. */
 export type AutomaticClassificationMethod =
   (typeof AUTOMATIC_CLASSIFICATION_METHODS)[number];
 
@@ -55,6 +56,12 @@ export type ClassificationConfig =
       classCount: number;
     }
   | { method: "manual"; breaks: readonly number[] };
+
+/** Number of distinct values auto-populated into a categorical color spec. */
+export const DEFAULT_MAX_CATEGORICAL_CLASSES = 10;
+
+/** Maximum persisted categories allowed in a categorical color spec. */
+export const MAX_CATEGORICAL_CLASSES = 20;
 
 /** One explicitly colored category. */
 export type CategoryColor = { value: string; color: string; label: string };

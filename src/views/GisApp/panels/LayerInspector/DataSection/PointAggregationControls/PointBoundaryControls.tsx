@@ -38,13 +38,24 @@ function _createBoundaryFromOption(
   };
 }
 
+function _selectBoundaryDataset(options: {
+  boundaryOptions: readonly BoundarySourceOption[];
+  datasetId: string | null;
+  updateBoundary: (boundary: MapLayer.BoundarySource) => void;
+}): void {
+  const { boundaryOptions, datasetId, updateBoundary } = options;
+  const option = boundaryOptions.find(({ dataset }) => {
+    return dataset.id === datasetId;
+  });
+  const boundary = option ? _createBoundaryFromOption(option) : undefined;
+  if (boundary) {
+    updateBoundary(boundary);
+  }
+}
+
 /** Selects the polygon dataset used to aggregate points. */
-export function PointBoundaryControls({
-  options,
-  sourceColumns,
-  binding,
-  onLayerChange,
-}: Props): ReactNode {
+export function PointBoundaryControls(props: Readonly<Props>): ReactNode {
+  const { options, sourceColumns, binding, onLayerChange } = props;
   const { t } = useLingui();
   const selected = options.find(({ dataset }) => {
     return dataset.id === binding.boundary.datasetId;
@@ -69,15 +80,11 @@ export function PointBoundaryControls({
         value={binding.boundary.datasetId}
         allowDeselect={false}
         onChange={(datasetId) => {
-          const option = options.find(({ dataset }) => {
-            return dataset.id === datasetId;
+          _selectBoundaryDataset({
+            boundaryOptions: options,
+            datasetId,
+            updateBoundary,
           });
-          const boundary = option
-            ? _createBoundaryFromOption(option)
-            : undefined;
-          if (boundary) {
-            updateBoundary(boundary);
-          }
         }}
       />
       <BoundaryColumnControls

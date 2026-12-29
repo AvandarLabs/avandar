@@ -236,12 +236,6 @@ type DecisionForkTransport = {
   getDownloadPayload: () => unknown;
 };
 
-/** Browser fixtures used to intercept a configured decision-fork download. */
-type DecisionForkTransportOptions = {
-  page: Page;
-  request: APIRequestContext;
-};
-
 /** Captures copied editor JSON without accessing the system clipboard. */
 async function _installClipboardCapture(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -255,8 +249,12 @@ async function _installClipboardCapture(page: Page): Promise<void> {
   });
 }
 
+/** Browser fixtures used to intercept a configured decision-fork download. */
 async function _prepareDecisionForkTransport(
-  options: Readonly<DecisionForkTransportOptions>,
+  options: Readonly<{
+    page: Page;
+    request: APIRequestContext;
+  }>,
 ): Promise<Readonly<DecisionForkTransport>> {
   const { page, request } = options;
   await _installClipboardCapture(page);
@@ -297,29 +295,6 @@ async function _prepareDecisionForkTransport(
   };
 }
 
-/** Browser steps shared by the motion content editor contract. */
-export const MotionContentEditorSteps = {
-  /** Open tradeoff content editor through the browser. */
-  openTradeoffContentEditor: _openTradeoffContentEditor,
-  /** Fill authored whitespace through the browser. */
-  fillAuthoredWhitespace: _fillAuthoredWhitespace,
-  /** Open decision fork editor through the browser. */
-  openDecisionForkEditor: _openDecisionForkEditor,
-  /** Fill decision fork text through the browser. */
-  fillDecisionForkText: _fillDecisionForkText,
-  /** Assert configured branch preview through the browser. */
-  assertConfiguredBranchPreview: _assertConfiguredBranchPreview,
-  /** Assert invalid selected branch through the browser. */
-  assertInvalidSelectedBranch: _assertInvalidSelectedBranch,
-  /** Assert content reset and dialog focus through the browser. */
-  assertContentResetAndDialogFocus: _assertContentResetAndDialogFocus,
-  /** Prepare decision fork transport through the browser. */
-  prepareDecisionForkTransport: _prepareDecisionForkTransport,
-
-  /** Copies the selected branch and checks the configured request. */
-  copySelectedDecisionFork: _copySelectedDecisionFork,
-};
-
 async function _copySelectedDecisionFork({
   page,
   dialog,
@@ -351,3 +326,26 @@ async function _copySelectedDecisionFork({
   expect(copied.input.selectedBranchId).toBe("rough");
   return { copied };
 }
+
+/** Browser steps shared by the motion content editor contract. */
+export const MotionContentEditorSteps = {
+  /** Open tradeoff content editor through the browser. */
+  openTradeoffContentEditor: _openTradeoffContentEditor,
+  /** Fill authored whitespace through the browser. */
+  fillAuthoredWhitespace: _fillAuthoredWhitespace,
+  /** Open decision fork editor through the browser. */
+  openDecisionForkEditor: _openDecisionForkEditor,
+  /** Fill decision fork text through the browser. */
+  fillDecisionForkText: _fillDecisionForkText,
+  /** Assert configured branch preview through the browser. */
+  assertConfiguredBranchPreview: _assertConfiguredBranchPreview,
+  /** Assert invalid selected branch through the browser. */
+  assertInvalidSelectedBranch: _assertInvalidSelectedBranch,
+  /** Assert content reset and dialog focus through the browser. */
+  assertContentResetAndDialogFocus: _assertContentResetAndDialogFocus,
+  /** Prepare decision fork transport through the browser. */
+  prepareDecisionForkTransport: _prepareDecisionForkTransport,
+
+  /** Copies the selected branch and checks the configured request. */
+  copySelectedDecisionFork: _copySelectedDecisionFork,
+};

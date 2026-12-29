@@ -41,8 +41,8 @@ export { EditableDisplayText } from "./EditableDisplayText/EditableDisplayText";
 export { TruncatedText } from "./text/TruncatedText";
 
 // singleton-forms
-export { FileUploadForm } from "./singleton-forms/FileUploadForm";
-export { InputTextForm } from "./singleton-forms/InputTextForm";
+export { FileUploadForm } from "./singleton-forms/FileUploadForm/FileUploadForm";
+export { InputTextForm } from "./singleton-forms/InputTextForm/InputTextForm";
 export { TextareaForm } from "./singleton-forms/TextareaForm/TextareaForm";
 
 // router-links

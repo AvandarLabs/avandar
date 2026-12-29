@@ -1,10 +1,10 @@
 import { mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  createNodeDuckDb,
   EtlEngine,
   getEtlOutputDir,
   getEtlPipelineInputDir,
-  NodeDuckDb,
 } from "@avandar/etl";
 import { getWdiYearCoverageFromCsv } from "@pipelines/world-bank__wdi/getWdiYearCoverageFromCsv/getWdiYearCoverageFromCsv";
 import { makeWdiParquetRelation } from "@pipelines/world-bank__wdi/makeWdiParquetRelation/makeWdiParquetRelation";
@@ -49,21 +49,21 @@ async function _listWdiCsvFilenames(inputDir: string): Promise<string[]> {
  * matched case-insensitively, but the engine reads `<tableBaseName>.csv`, so
  * the copy is renamed with a lowercase one.
  */
-async function _copyWdiCsvFile(args: {
+async function _copyWdiCsvFile(options: {
   inputDir: string;
   csvFilename: string;
   pipelineRunId: EtlPipelineRunId;
 }): Promise<WdiCsvFile> {
-  const tableBaseName = args.csvFilename.replace(/\.csv$/i, "");
+  const tableBaseName = options.csvFilename.replace(/\.csv$/i, "");
   await EtlEngine.storeExtractedData({
     pipelineName: WDI_PIPELINE_NAME,
-    pipelineRunId: args.pipelineRunId,
-    sourcePath: join(args.inputDir, args.csvFilename),
+    pipelineRunId: options.pipelineRunId,
+    sourcePath: join(options.inputDir, options.csvFilename),
     destinationBasename: `${tableBaseName}.csv`,
   });
   const extractDir = getEtlOutputDir(
     WDI_PIPELINE_NAME,
-    args.pipelineRunId,
+    options.pipelineRunId,
     "extract",
   );
   return { tableBaseName, csvPath: join(extractDir, `${tableBaseName}.csv`) };
@@ -89,7 +89,7 @@ async function* _extractWdiCsvFiles(
 async function _transformWdiCsvFile(
   file: WdiCsvFile,
 ): Promise<PipelineParquetRelation> {
-  const db = new NodeDuckDb();
+  const db = createNodeDuckDb();
   try {
     const csvColumns = await db.sniffCsv({ csvPath: file.csvPath });
     const yearCoverage = await getWdiYearCoverageFromCsv({

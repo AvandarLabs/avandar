@@ -8,6 +8,11 @@ export function getExplorerQuery({
 }: Readonly<{
   filters: StructuredQuery.FilterGroup;
 }>): StructuredQuery.Partial {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The fixture sets only the query columns, filters, having, joins and limit
+     that the native sort and limit controls use. PartialStructuredQuery also
+     requires id and dataSource, which Model.make does not return here, so no
+     single assertion compiles. */
   return Model.make("StructuredQuery", {
     queryColumns: EXPLORER_SELECTED_COLUMNS,
     aggregations: {},

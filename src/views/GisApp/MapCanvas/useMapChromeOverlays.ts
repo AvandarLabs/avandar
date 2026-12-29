@@ -8,12 +8,19 @@ import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 
 /** MapLibre source and layer ids reserved for canvas chrome, never MapSpec. */
 export const MapChromeOverlayIds = {
+  /** Aoi source exposed by `MapChromeOverlayIds`. */
   aoiSource: "ava-map-aoi-outline",
+  /** Aoi line layer exposed by `MapChromeOverlayIds`. */
   aoiLineLayer: "ava-map-aoi-outline-line",
+  /** Measure source exposed by `MapChromeOverlayIds`. */
   measureSource: "ava-map-measure",
+  /** Measure line layer exposed by `MapChromeOverlayIds`. */
   measureLineLayer: "ava-map-measure-line",
+  /** Measure fill layer exposed by `MapChromeOverlayIds`. */
   measureFillLayer: "ava-map-measure-fill",
+  /** Annotation preview source exposed by `MapChromeOverlayIds`. */
   annotationPreviewSource: "ava-map-annotation-preview",
+  /** Annotation preview line layer exposed by `MapChromeOverlayIds`. */
   annotationPreviewLineLayer: "ava-map-annotation-preview-line",
 } as const;
 
@@ -70,11 +77,15 @@ function _polygonFeature(
   };
 }
 
-function _upsertGeoJsonSource(
-  map: MapLibreMap,
-  sourceId: string,
-  data: GeoJSON.FeatureCollection,
-): void {
+function _upsertGeoJsonSource({
+  map,
+  sourceId,
+  data,
+}: {
+  map: MapLibreMap;
+  sourceId: string;
+  data: GeoJSON.FeatureCollection;
+}): void {
   const existingSource = map.getSource(sourceId) as GeoJSONSource | undefined;
   if (existingSource) {
     existingSource.setData(data);
@@ -109,11 +120,14 @@ function _makeMeasureCollection(
   return { type: "FeatureCollection", features };
 }
 
-function _upsertAoiOutline(
-  map: MapLibreMap,
-  data: GeoJSON.FeatureCollection,
-): void {
-  _upsertGeoJsonSource(map, MapChromeOverlayIds.aoiSource, data);
+function _upsertAoiOutline({
+  map,
+  data,
+}: {
+  map: MapLibreMap;
+  data: GeoJSON.FeatureCollection;
+}): void {
+  _upsertGeoJsonSource({ map, sourceId: MapChromeOverlayIds.aoiSource, data });
   if (!map.getLayer(MapChromeOverlayIds.aoiLineLayer)) {
     map.addLayer({
       id: MapChromeOverlayIds.aoiLineLayer,
@@ -154,11 +168,18 @@ function _makeAnnotationPreviewCollection(
   return { type: "FeatureCollection", features };
 }
 
-function _upsertAnnotationPreviewOverlay(
-  map: MapLibreMap,
-  data: GeoJSON.FeatureCollection,
-): void {
-  _upsertGeoJsonSource(map, MapChromeOverlayIds.annotationPreviewSource, data);
+function _upsertAnnotationPreviewOverlay({
+  map,
+  data,
+}: {
+  map: MapLibreMap;
+  data: GeoJSON.FeatureCollection;
+}): void {
+  _upsertGeoJsonSource({
+    map,
+    sourceId: MapChromeOverlayIds.annotationPreviewSource,
+    data,
+  });
   if (!map.getLayer(MapChromeOverlayIds.annotationPreviewLineLayer)) {
     map.addLayer({
       id: MapChromeOverlayIds.annotationPreviewLineLayer,
@@ -170,11 +191,18 @@ function _upsertAnnotationPreviewOverlay(
   map.moveLayer(MapChromeOverlayIds.annotationPreviewLineLayer);
 }
 
-function _upsertMeasureOverlay(
-  map: MapLibreMap,
-  data: GeoJSON.FeatureCollection,
-): void {
-  _upsertGeoJsonSource(map, MapChromeOverlayIds.measureSource, data);
+function _upsertMeasureOverlay({
+  map,
+  data,
+}: {
+  map: MapLibreMap;
+  data: GeoJSON.FeatureCollection;
+}): void {
+  _upsertGeoJsonSource({
+    map,
+    sourceId: MapChromeOverlayIds.measureSource,
+    data,
+  });
   _ensureMeasureLayers(map);
 }
 
@@ -194,14 +222,12 @@ function _liveMap(options: {
   return map;
 }
 
-type AoiChromeOverlayOptions = {
+function useAoiChromeOverlay(options: {
   mapInstance: MapInstance;
   spec: MapSpec;
   aoi: AvaMapConfig.AoiPolygon | undefined;
   inProgressVertices: ReadonlyArray<[number, number]>;
-};
-
-function useAoiChromeOverlay(options: AoiChromeOverlayOptions): void {
+}): void {
   const { mapRef, styleLoadCount, isStyleSwapPendingRef } = options.mapInstance;
   useEffect(
     function upsertAoiChromeOverlay() {
@@ -209,13 +235,13 @@ function useAoiChromeOverlay(options: AoiChromeOverlayOptions): void {
       if (!map) {
         return;
       }
-      _upsertAoiOutline(
+      _upsertAoiOutline({
         map,
-        _makeAoiOutlineCollection({
+        data: _makeAoiOutlineCollection({
           aoi: options.aoi,
           inProgressVertices: options.inProgressVertices,
         }),
-      );
+      });
     },
     [
       isStyleSwapPendingRef,
@@ -240,10 +266,10 @@ function useMeasureChromeOverlay(options: {
       if (!map) {
         return;
       }
-      _upsertMeasureOverlay(
+      _upsertMeasureOverlay({
         map,
-        _makeMeasureCollection(options.measureVertices),
-      );
+        data: _makeMeasureCollection(options.measureVertices),
+      });
     },
     [
       isStyleSwapPendingRef,
@@ -267,10 +293,12 @@ function useAnnotationPreviewOverlay(options: {
       if (!map) {
         return;
       }
-      _upsertAnnotationPreviewOverlay(
+      _upsertAnnotationPreviewOverlay({
         map,
-        _makeAnnotationPreviewCollection(options.annotationPreviewVertices),
-      );
+        data: _makeAnnotationPreviewCollection(
+          options.annotationPreviewVertices,
+        ),
+      });
     },
     [
       isStyleSwapPendingRef,

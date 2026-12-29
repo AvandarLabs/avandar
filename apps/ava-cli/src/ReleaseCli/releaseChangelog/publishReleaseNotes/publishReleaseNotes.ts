@@ -16,6 +16,7 @@ import type { ReleaseChangelogCommitInput } from "../collectReleaseChangelogComm
 import type { ReleaseCredit } from "../makeReleaseCreditsFromCommits/makeReleaseCreditsFromCommits";
 import type { ReleaseCommands } from "@ava-cli/ReleaseCli/createReleaseCommands";
 
+/** Public type for publish release notes outcome. */
 export type PublishReleaseNotesOutcome =
   | { kind: "published"; url: string }
   | { kind: "previewed"; notes: string }
@@ -35,11 +36,15 @@ function _parseReleaseUrl(stdout: string): string | undefined {
 }
 
 /** The best URL we can report for a tag, falling back to the tag name. */
-function _releaseUrl(
-  git: ReleaseCommands,
-  releaseTag: string,
-  parsedUrl: string | undefined,
-): string {
+function _releaseUrl({
+  git,
+  releaseTag,
+  parsedUrl,
+}: {
+  git: ReleaseCommands;
+  releaseTag: string;
+  parsedUrl: string | undefined;
+}): string {
   if (parsedUrl !== undefined) {
     return parsedUrl;
   }
@@ -97,7 +102,11 @@ function _checkExistingRelease({
   if (viewResult.ok && !update) {
     return {
       kind: "already-exists",
-      url: _releaseUrl(git, releaseTag, _parseReleaseUrl(viewResult.stdout)),
+      url: _releaseUrl({
+        git,
+        releaseTag,
+        parsedUrl: _parseReleaseUrl(viewResult.stdout),
+      }),
     };
   }
   if (!viewResult.ok && update) {
@@ -146,6 +155,69 @@ function _buildPublishArgs({
       ];
 }
 
+async function _generateNotesOrFail(
+  options: Readonly<{
+    git: ReleaseCommands;
+    releaseTag: string;
+    commits: readonly ReleaseChangelogCommitInput[];
+    fetchImpl?: typeof fetch;
+  }>,
+): Promise<{ ok: true; notes: string } | { ok: false; reason: string }> {
+  const { git, releaseTag, commits, fetchImpl } = options;
+  try {
+    const credits = _getCredits({ git, commits });
+    const notes = await generateReleaseNotes({
+      credits,
+      releaseVersion: releaseTag.replace(/^v/, ""),
+      commits,
+      apiKey: AvaEnv.requireVar("OPENAI_API_KEY"),
+      model: RELEASE_CHANGELOG_MODEL,
+      fetchImpl,
+    });
+    return { ok: true, notes };
+  } catch (error: unknown) {
+    return {
+      ok: false,
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+type _PublishGeneratedNotesArgs = {
+  git: ReleaseCommands;
+  releaseTag: string;
+  notes: string;
+  dryRun: boolean;
+  options: PublishReleaseNotesOptions;
+};
+
+function _publishGeneratedNotes(
+  args: Readonly<_PublishGeneratedNotesArgs>,
+): PublishReleaseNotesOutcome {
+  const { git, releaseTag, notes, dryRun, options } = args;
+  if (notes.trim().length === 0) {
+    return { kind: "no-changes" };
+  }
+  if (dryRun) {
+    return { kind: "previewed", notes };
+  }
+
+  const createResult = git.mutate(
+    "gh",
+    _buildPublishArgs({ releaseTag, notes, update: options.update }),
+  );
+  if (!createResult.ok) {
+    return {
+      kind: "failed",
+      reason: describeCommandFailure(createResult, "gh gave no reason"),
+    };
+  }
+  return {
+    kind: "published",
+    url: _releaseUrl({ git, releaseTag, parsedUrl: undefined }),
+  };
+}
+
 /**
  * Generates and publishes a GitHub Release's notes for `releaseTag`.
  *
@@ -185,41 +257,20 @@ export async function publishReleaseNotes(
     return { kind: "no-changes" };
   }
 
-  let notes: string;
-  try {
-    const credits = _getCredits({ git, commits });
-    notes = await generateReleaseNotes({
-      credits,
-      releaseVersion: releaseTag.replace(/^v/, ""),
-      commits,
-      apiKey: AvaEnv.requireVar("OPENAI_API_KEY"),
-      model: RELEASE_CHANGELOG_MODEL,
-      fetchImpl,
-    });
-  } catch (error: unknown) {
-    return {
-      kind: "failed",
-      reason: error instanceof Error ? error.message : String(error),
-    };
+  const generated = await _generateNotesOrFail({
+    git,
+    releaseTag,
+    commits,
+    fetchImpl,
+  });
+  if (!generated.ok) {
+    return { kind: "failed", reason: generated.reason };
   }
-
-  if (notes.trim().length === 0) {
-    return { kind: "no-changes" };
-  }
-
-  if (dryRun) {
-    return { kind: "previewed", notes };
-  }
-
-  const createResult = git.mutate(
-    "gh",
-    _buildPublishArgs({ releaseTag, notes, update: options.update }),
-  );
-  if (!createResult.ok) {
-    return {
-      kind: "failed",
-      reason: describeCommandFailure(createResult, "gh gave no reason"),
-    };
-  }
-  return { kind: "published", url: _releaseUrl(git, releaseTag, undefined) };
+  return _publishGeneratedNotes({
+    git,
+    releaseTag,
+    notes: generated.notes,
+    dryRun,
+    options,
+  });
 }

@@ -208,9 +208,9 @@ function _watchPluginSourceFiles(options: {
   repoRoot: string;
   onPluginsReloaded: (plugins: PluginDirectory[]) => void;
 }): void {
-  const handlePluginSourceEvent = _createPluginSourceWatchHandler(options);
+  const onPluginSourceEvent = _createPluginSourceWatchHandler(options);
   (["add", "unlink", "change"] as const).forEach((eventName) => {
-    options.server.watcher.on(eventName, handlePluginSourceEvent);
+    options.server.watcher.on(eventName, onPluginSourceEvent);
   });
 }
 
@@ -235,6 +235,22 @@ function _failOnPluginBundleViolations(options: {
   }
 }
 
+function _buildOptimizeDepsConfig(rootOption: string | undefined): {
+  optimizeDeps: { entries: string[] };
+} {
+  // Runs before `configResolved`, so the root is worked out the way Vite
+  // does it. The bundled plugins are read again in `buildStart`.
+  const configRoot = resolve(rootOption ?? process.cwd());
+  return {
+    optimizeDeps: {
+      entries: makeOptimizeDepsEntriesFromPlugins({
+        plugins: readBundledPlugins(configRoot),
+        repoRoot: configRoot,
+      }),
+    },
+  };
+}
+
 /**
  * Bundles the plugins listed in `plugins/bundled.yaml`. Generates
  * `virtual:ava-plugin-index` plus one lazy manifest and locale module per
@@ -248,46 +264,33 @@ function _failOnPluginBundleViolations(options: {
 export function vitePluginAvaPlugins(options: {
   isBundleCheckEnabled: boolean;
 }): Plugin {
-  let repoRoot = process.cwd();
-  let plugins: PluginDirectory[] = [];
+  const state: { repoRoot: string; plugins: PluginDirectory[] } = {
+    repoRoot: process.cwd(),
+    plugins: [],
+  };
   return {
     name: "ava-plugins",
     config(userConfig) {
-      // Runs before `configResolved`, so the root is worked out the way Vite
-      // does it. The bundled plugins are read again in `buildStart`.
-      const configRoot = resolve(userConfig.root ?? process.cwd());
-      return {
-        optimizeDeps: {
-          entries: makeOptimizeDepsEntriesFromPlugins({
-            plugins: readBundledPlugins(configRoot),
-            repoRoot: configRoot,
-          }),
-        },
-      };
+      return _buildOptimizeDepsConfig(userConfig.root);
     },
     configResolved(config) {
-      repoRoot = config.root;
+      state.repoRoot = config.root;
     },
     buildStart() {
-      plugins = readBundledPlugins(repoRoot);
+      state.plugins = readBundledPlugins(state.repoRoot);
     },
     resolveId(id) {
       return _isPluginVirtualId(id) ? `${VIRTUAL_PREFIX}${id}` : null;
     },
     load(id) {
-      return _loadVirtualModule({
-        resolvedId: id,
-        plugins,
-        repoRoot,
-        context: this,
-      });
+      return _loadVirtualModule({ resolvedId: id, ...state, context: this });
     },
     configureServer(server) {
       _watchPluginSourceFiles({
         server,
-        repoRoot,
-        onPluginsReloaded: (reloadedPlugins) => {
-          plugins = reloadedPlugins;
+        repoRoot: state.repoRoot,
+        onPluginsReloaded: (reloaded) => {
+          state.plugins = reloaded;
         },
       });
     },
@@ -295,8 +298,8 @@ export function vitePluginAvaPlugins(options: {
       if (options.isBundleCheckEnabled) {
         _failOnPluginBundleViolations({
           bundle,
-          repoRoot,
-          pluginCount: plugins.length,
+          repoRoot: state.repoRoot,
+          pluginCount: state.plugins.length,
           context: this,
         });
       }

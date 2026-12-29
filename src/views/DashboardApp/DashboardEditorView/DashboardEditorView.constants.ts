@@ -12,7 +12,9 @@ export const DASHBOARD_TOOLBAR_BUTTON_SIZE: ButtonProps["size"] = "compact-sm";
  * block unreadable. Tracking the canvas renders the dashboard at 1:1 instead.
  */
 export const FULL_WIDTH_CANVAS_VIEWPORT: UiState["viewports"]["current"] = {
+  /** Width exposed by `FULL_WIDTH_CANVAS_VIEWPORT`. */
   width: "100%",
+  /** Height exposed by `FULL_WIDTH_CANVAS_VIEWPORT`. */
   height: "auto",
 };
 

@@ -6,7 +6,6 @@ import { type Input } from "../../SchemaColumnEvolution.schema";
 import type { getTextEnvelopesFromMarkup } from "../../getTextEnvelopesFromMarkup";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertWrappedOldAddedValuesBodyOptions = {
   body: RegExpExecArray[][number];
   index: number;
@@ -42,7 +41,7 @@ function _getVisibleTexts({
       return [row.label, row.recordedValue, row.id];
     }),
     ...(frame >= 49 ? [input.fields.missingLabel] : []),
-    ...(frame >= 12 ? [input.fields.addedLabel] : []),
+    ...(frame >= 49 ? [input.fields.addedLabel] : []),
     ...(input.showVersionLabels
       ? [
           input.phaseLabels.before,
@@ -64,7 +63,12 @@ function _getVisibleTexts({
 const EXCLUDED_TEXT_FIELDS: string[] = ["id"];
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const SchemaColumnEvolutionTestState = {
+  /** Render used by the schema column evolution test assertions. */
   render: _render,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the schema column evolution test assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
 };

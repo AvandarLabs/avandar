@@ -1,7 +1,7 @@
 import type { CatalogFieldScriptContext } from "@etl/EtlConfig/loadCatalogFieldMapper/loadCatalogFieldMapper";
 
 /** Test fixture: the record's `name`, upper-cased, tagged with the field. */
-export default function upperCaseName(
+export function upperCaseName(
   record: unknown,
   context: CatalogFieldScriptContext,
 ): unknown {

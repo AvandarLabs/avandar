@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import {
   makeContentModuleSourceFromPlugin,
   makeIndexModuleSourceFromPlugins,
@@ -8,8 +9,8 @@ import {
 import type { PluginDirectory } from "@avandar/plugin-manifest/node";
 
 // A partial fixture: it carries only the fields the module sources read, so
-// the cast skips filling in the rest of the manifest and directory shape.
-const PLUGIN = {
+// the rest of the manifest and directory shape is not filled in.
+const PLUGIN = createPartialDoubleForTest<PluginDirectory>({
   folderName: "epidemiology",
   directory: "/repo/plugins/epidemiology",
   entryPath: "/repo/plugins/epidemiology/src/index.tsx",
@@ -29,7 +30,7 @@ const PLUGIN = {
     strings: { en: { t: "Linear regression" } },
   },
   locales: { en: { t: "Linear regression", "modal.fit": "Fit regression" } },
-} as unknown as PluginDirectory;
+});
 
 /** A copy of `PLUGIN` with no entry, as a plugin with only content has. */
 const PLUGIN_WITHOUT_ENTRY = {
@@ -67,7 +68,7 @@ function _makePluginWithIcons(options: {
         },
       },
     },
-  } as unknown as PluginDirectory;
+  } as PluginDirectory;
 }
 
 /** A copy of `PLUGIN` that declares one viz type per icon name. */

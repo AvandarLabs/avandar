@@ -33,26 +33,30 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
   "tallyArrangement",
 ];
 
+/** A supporter who is not to be shown has faded once the room is closed. */
+const CLOSED_AT = 109;
+
 function _visible({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
   return [
     input.copy.example,
-    input.requestLabel,
     input.roomLabels.meeting,
-    input.copy.hold,
+    ...(frame > 13 ? [input.requestLabel] : []),
+    ...(frame > 24 ? [input.copy.acknowledgement] : []),
+    ...(frame > 111 ? [input.copy.hold] : []),
     ...input.people
       .filter((person) => {
         return (
           person.role !== "supporter" ||
           input.showWaitingSupporter ||
-          frame < 96
+          frame < CLOSED_AT
         );
       })
       .map(prop("label")),
-    ...(input.showWaitingSupporter || frame < 96
-      ? [input.roomLabels.waiting, input.copy.acknowledgement]
+    ...(input.showWaitingSupporter || frame < CLOSED_AT
+      ? [input.roomLabels.waiting]
       : []),
   ];
 }
@@ -67,8 +71,14 @@ function _escape(value: string): string {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PrivateCaseConversationTestState = {
+  /** Render used by the private case conversation test assertions. */
   render: _render,
+  /**
+   * Excluded text fields used by the private case conversation test assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
+  /** Visible used by the private case conversation test assertions. */
   visible: _visible,
+  /** Escape used by the private case conversation test assertions. */
   escape: _escape,
 };

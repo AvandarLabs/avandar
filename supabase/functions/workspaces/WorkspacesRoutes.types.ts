@@ -2,6 +2,7 @@ import type { AppType } from "$/models/Permissions/Permissions.types.ts";
 import type { Tables } from "$/types/database.types.ts";
 import type { APITypeDef } from "@sbfn/_shared/MiniServer/api.types.ts";
 
+/** Public type for workspaces API. */
 export type WorkspacesAPI = APITypeDef<
   "workspaces",
   ["/:workspaceId/invite", "/:workspaceId/delete"],

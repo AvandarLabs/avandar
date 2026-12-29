@@ -2,6 +2,14 @@
 import XlsxSniffWorker from "@/workers/xlsxSniff.worker?worker";
 import type { XlsxSniffResult } from "@/workers/xlsxSniff.worker";
 
+type SniffXlsxFileParams = {
+  file: File;
+  sheet?: string;
+  hasHeader?: boolean;
+  rowsToSkip?: number;
+  maxPreviewRows: number;
+};
+
 /**
  * Main-thread driver for the XLSX sniff worker. Owns one worker per call
  * (workers are cheap to spawn and SheetJS is the bulk of the cost
@@ -11,13 +19,9 @@ import type { XlsxSniffResult } from "@/workers/xlsxSniff.worker";
  * dangling postMessage listeners; the `terminate()` here is a defensive
  * fallback for the error path.
  */
-export async function sniffXlsxFile(params: {
-  file: File;
-  sheet?: string;
-  hasHeader?: boolean;
-  rowsToSkip?: number;
-  maxPreviewRows: number;
-}): Promise<XlsxSniffResult> {
+export async function sniffXlsxFile(
+  params: SniffXlsxFileParams,
+): Promise<XlsxSniffResult> {
   const worker = new XlsxSniffWorker();
   try {
     const result = await new Promise<XlsxSniffResult>((resolve, reject) => {

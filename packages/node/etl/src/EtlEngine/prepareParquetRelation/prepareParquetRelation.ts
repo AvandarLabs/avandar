@@ -4,7 +4,7 @@ import { basename, dirname } from "node:path";
 import { getLoadParquetPathForTable } from "@etl/EtlEngine/etlFileHelpers";
 import { transformedCsvsToParquetBlobs } from "@etl/EtlEngine/transformedCsvsToParquetBlobs";
 import { duckDbDescribeColumnTypeToSniffable } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
-import { NodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
+import { createNodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
 import type { CrawlMetricsRecorder } from "@etl/EtlEngine/crawlMetrics/crawlMetrics";
 import type {
   EtlPipelineRunId,
@@ -60,7 +60,7 @@ export type PreparedParquetRelation = Readonly<{
 async function _summarizeParquetFile(
   parquetPath: string,
 ): Promise<Omit<_ParquetFile, "bytes" | "sha256">> {
-  const db = new NodeDuckDb();
+  const db = createNodeDuckDb();
   try {
     const summary = await db.summarizeParquetFile(parquetPath);
     return {
@@ -96,16 +96,16 @@ async function _convertCsvToParquetBytes(
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-async function _buildParquetFile(args: {
+async function _buildParquetFile(options: {
   relation: PipelineParquetRelation;
   pipelineName: string;
   pipelineRunId: EtlPipelineRunId;
 }): Promise<_ParquetFile> {
-  const { relation } = args;
+  const { relation } = options;
   const bytes = await _convertCsvToParquetBytes(relation);
   const parquetPath = getLoadParquetPathForTable({
-    pipelineName: args.pipelineName,
-    pipelineRunId: args.pipelineRunId,
+    pipelineName: options.pipelineName,
+    pipelineRunId: options.pipelineRunId,
     tableBaseName: relation.tableBaseName,
   });
   await mkdir(dirname(parquetPath), { recursive: true });
@@ -154,17 +154,21 @@ function _isStoredObjectCurrent(options: {
   });
 }
 
-/**
- * Uploads the object unless the stored row already records it, timing the
- * upload and counting its bytes and rows, or counting the skip.
- */
-async function _uploadUnlessCurrent(args: {
+type UploadUnlessCurrentArgs = {
   prepareArgs: _PrepareParquetRelationArgs;
   objects: ObjectStore;
   parquet: _ParquetFile;
   storagePath: string;
   metadata: Readonly<Record<string, unknown>>;
-}): Promise<void> {
+};
+
+/**
+ * Uploads the object unless the stored row already records it, timing the
+ * upload and counting its bytes and rows, or counting the skip.
+ */
+async function _uploadUnlessCurrent(
+  args: UploadUnlessCurrentArgs,
+): Promise<void> {
   const { metrics, stored } = args.prepareArgs;
   if (_isStoredObjectCurrent({ stored, metadata: args.metadata })) {
     metrics.count("parquetUploadsSkipped", 1);

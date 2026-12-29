@@ -18,7 +18,7 @@ export function HelperGallery(): ReactNode {
   const [playing, setPlaying] = useState(() => {
     return !isReducedMotionPreferred();
   });
-  const { selection, open, previous, next } = gallery;
+  const { open } = gallery;
   return (
     <>
       <a className={css.helperGallerySkipLink} href="#library">

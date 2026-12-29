@@ -1,5 +1,5 @@
 import { DatasetColumnMappingCreator } from "../../../../src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/DatasetColumnMappingCreator";
-import { ManualEntryAttributesBlock } from "../../../../src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock";
+import { ManualEntryAttributesBlock } from "../../../../src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributesBlock";
 import {
   makeMappingFormFromFrame,
   MAPPING_CONCEPT_ID,
@@ -18,7 +18,8 @@ export function MappingFields({ frame }: Props): ReactNode {
   });
   // The unchanged controls accept the complete form type. This seam supplies
   // only the checked read/binding methods they use, with inert write callbacks.
-  // Validation, submission, full model metadata and field watchers are absent.
+  // Validation, submission, full model metadata and change callbacks are
+  // absent.
   const conceptForm = projection as ComponentProps<
     typeof DatasetColumnMappingCreator
   >["conceptForm"];

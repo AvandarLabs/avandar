@@ -1,7 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button, Stack, Text } from "@mantine/core";
+import { Button } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { usePluginActionCopy } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy";
+import { ConfirmParagraphs } from "./ConfirmParagraphs";
 import type {
   ConfirmedPluginActionKind,
   ImportedDatasetsState,
@@ -56,23 +57,6 @@ function _makeOnConfirmByKind(
 /** The sentences Uninstall adds when the datasets could not be looked up. */
 function _listLookupFailedNotes(copy: UninstallActionCopy): string[] {
   return [copy.lookupFailedProblem, copy.lookupFailedOutcome];
-}
-
-/** The paragraphs of a confirmation: its body, then any extra notes. */
-function ConfirmParagraphs({
-  paragraphs,
-}: Readonly<{ paragraphs: readonly string[] }>): JSX.Element {
-  return (
-    <Stack gap="xs">
-      {paragraphs.map((paragraph) => {
-        return (
-          <Text key={paragraph} size="sm">
-            {paragraph}
-          </Text>
-        );
-      })}
-    </Stack>
-  );
 }
 
 /**

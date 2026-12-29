@@ -79,14 +79,14 @@
  * not an intent on the listing.
  */
 .dataCatalogListingDetailSpoilerControl {
-  color: var(--mantine-color-neutral-7);
+  color: var(--mantine-color-neutral-palette-7);
   font-size: var(--mantine-font-size-xs);
   font-weight: 500;
   margin-top: var(--mantine-spacing-xxs);
 }
 
 .dataCatalogListingDetailSpoilerControl:hover {
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
 }
 
 .dataCatalogListingDetailSourceRecord {
@@ -97,7 +97,7 @@
 }
 
 .dataCatalogListingDetailSourceRecordLabel {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   font-size: var(--mantine-font-size-xs);
   line-height: 1.45;
 }

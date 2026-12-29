@@ -3,6 +3,7 @@ import { Caption } from "../../graphics-common/Caption";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Guide } from "../../graphics-common/Guide";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getRadialNodes } from "../../presets/RadialNetwork/getRadialNodes";
 import { RadialHub } from "./RadialHub/RadialHub";
 import { CENTER, ORBIT } from "./RadialNetwork.constants";
 import { RadialSpoke } from "./RadialSpoke";
@@ -12,17 +13,14 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: RadialNetworkInput };
 
-/** Each spoke's endpoint around the orbit, clockwise from the top. */
-function _createRadialNodes(spokes: readonly string[]) {
-  return spokes.map((label, i) => {
-    const angle = -Math.PI / 2 + (i * Math.PI * 2) / spokes.length;
-    return {
-      label,
-      x: CENTER.x + Math.cos(angle) * ORBIT.radiusX,
-      y: CENTER.y + Math.sin(angle) * ORBIT.radiusY,
-    };
-  });
-}
+const HUB_SPOKE_FIT = {
+  slotId: "displayCopy.hubSpoke",
+  fieldPath: ["displayCopy", "hubSpoke"],
+} as const;
+const CENTER_CAPTION_FIT = {
+  slotId: "displayCopy.manyEndpointsOneSharedCenter",
+  fieldPath: ["displayCopy", "manyEndpointsOneSharedCenter"],
+} as const;
 
 /** Draws the bounded authored radial-network study at an explicit frame. */
 export function RadialNetwork({
@@ -30,10 +28,10 @@ export function RadialNetwork({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const nodes = _createRadialNodes(input.spokes);
+  const nodes = getRadialNodes(input.spokes);
   return (
     <g>
-      <Eyebrow>
+      <Eyebrow fit={HUB_SPOKE_FIT}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["radial-network"].hubSpoke,
         })}
@@ -58,7 +56,7 @@ export function RadialNetwork({
         );
       })}
       <RadialHub input={input} frame={frame} accent={accent} />
-      <Caption>
+      <Caption fit={CENTER_CAPTION_FIT}>
         {getStockDisplayCopyFromDescriptor({
           descriptor:
             LEGACY_DISPLAY_COPY["radial-network"].manyEndpointsOneSharedCenter,

@@ -59,7 +59,7 @@ describe("formatDate", () => {
   it("uses UTC when zone is falsy", () => {
     expect(
       formatDate("2024-01-21T05:00:00Z", {
-        zone: null as unknown as undefined,
+        zone: undefined,
       }),
     ).toBe("2024-01-21T05:00:00+00:00");
   });

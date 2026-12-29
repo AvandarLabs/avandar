@@ -1,11 +1,6 @@
 import { capitalize } from "@avandar/utils";
 import { CustomScaleKeys } from "../CustomScaleKeys/CustomScaleKeys";
 
-/*
- * Names the editor shows that are not catalog copy: section names, composite
- * field names, and enum options.
- */
-
 /**
  * Readable words for a component name, such as `Progress bar` for
  * `ProgressBar`.
@@ -162,6 +157,9 @@ function _getOptionCopy(
 /**
  * Provides contextual group, field, and option labels for the video theme
  * editor.
+ *
+ * Names the editor shows that are not catalog copy: section names, composite
+ * field names, and enum options.
  */
 export const EditorCopy = {
   /** Section names for semantic and Mantine groups. */

@@ -4,8 +4,10 @@ import type { Json } from "$/types/database.types.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for data catalog listing ID. */
 export type DataCatalogListingId = UUID<"DataCatalogListing">;
 
+/** Public type for data catalog listing read. */
 export type DataCatalogListingRead = {
   /** Unique identifier for this catalog listing. */
   id: DataCatalogListingId;

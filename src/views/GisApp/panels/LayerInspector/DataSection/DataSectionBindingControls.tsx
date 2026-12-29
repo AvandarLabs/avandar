@@ -20,63 +20,39 @@ type Props = {
 };
 
 /** Binding-specific inspector controls for the selected geometry type. */
-export function DataSectionBindingControls({
-  layer,
-  sourceColumns,
-  boundaryOptions,
-  sourceName = "",
-  onLayerChange,
-}: Props): ReactNode {
+export function DataSectionBindingControls(props: Readonly<Props>): ReactNode {
+  const {
+    layer,
+    sourceColumns,
+    boundaryOptions,
+    sourceName = "",
+    onLayerChange,
+  } = props;
+  const shared = { layer, onLayerChange };
   return match(layer.geoBinding)
     .with({ type: "bufferOfLayer" }, () => {
-      return (
-        <BufferOfLayerFields
-          layer={layer}
-          sourceName={sourceName}
-          onLayerChange={onLayerChange}
-        />
-      );
+      return <BufferOfLayerFields {...shared} sourceName={sourceName} />;
     })
     .with({ type: "geometryColumn" }, () => {
-      return (
-        <GeometryColumnControls layer={layer} onLayerChange={onLayerChange} />
-      );
+      return <GeometryColumnControls {...shared} />;
     })
     .with({ type: "joinToBoundaries" }, () => {
-      return (
-        <BoundaryJoinControls
-          layer={layer}
-          options={boundaryOptions}
-          onLayerChange={onLayerChange}
-        />
-      );
+      return <BoundaryJoinControls {...shared} options={boundaryOptions} />;
     })
     .with({ type: "aggregatePointsToBoundaries" }, () => {
       return (
         <PointAggregationControls
-          layer={layer}
+          {...shared}
           options={boundaryOptions}
           sourceColumns={sourceColumns}
-          onLayerChange={onLayerChange}
         />
       );
     })
     .with({ type: "binPointsToGrid" }, () => {
-      return (
-        <GridBinControls
-          layer={layer}
-          sourceColumns={sourceColumns}
-          onLayerChange={onLayerChange}
-        />
-      );
+      return <GridBinControls {...shared} sourceColumns={sourceColumns} />;
     })
     .with({ type: "latLngColumns" }, undefined, () => {
-      return (
-        <CoordinateBindingControls
-          layer={layer}
-          onLayerChange={onLayerChange}
-        />
-      );
+      return <CoordinateBindingControls {...shared} />;
     })
     .exhaustive();
 }

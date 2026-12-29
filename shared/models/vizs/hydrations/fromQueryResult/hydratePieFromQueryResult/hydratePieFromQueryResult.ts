@@ -8,6 +8,23 @@ type PieAxesConfig = {
   valueKey: QueryColumn.Id | undefined;
 };
 
+function _pickNameColumnId(
+  others: readonly QueryResult.ColumnWithId[],
+): QueryColumn.Id | undefined {
+  const preferred =
+    others.find((col) => {
+      return AvaDataType.isTemporal(col.dataType);
+    }) ??
+    others.find((col) => {
+      return AvaDataType.isText(col.dataType);
+    }) ??
+    others.find((col) => {
+      return col.dataType === "boolean";
+    }) ??
+    others[0];
+  return preferred?.id;
+}
+
 /**
  * Fills the empty name and value slots of a config such as a pie or funnel
  * chart from `QueryResult` columns: the first numeric column for the value
@@ -40,33 +57,12 @@ export function hydratePieFromQueryResult<VConfig extends PieAxesConfig>(
 
   if (nextConfig.nameKey === undefined) {
     const valueKey = nextConfig.valueKey;
-    const others = columns.filter((c) => {
-      return c.id !== valueKey;
+    const others = columns.filter((col) => {
+      return col.id !== valueKey;
     });
-
-    const temporal = others.find((c) => {
-      return AvaDataType.isTemporal(c.dataType);
-    });
-    if (temporal !== undefined) {
-      return { ...nextConfig, nameKey: temporal.id };
-    }
-
-    const text = others.find((c) => {
-      return AvaDataType.isText(c.dataType);
-    });
-    if (text !== undefined) {
-      return { ...nextConfig, nameKey: text.id };
-    }
-
-    const booleanCol = others.find((c) => {
-      return c.dataType === "boolean";
-    });
-    if (booleanCol !== undefined) {
-      return { ...nextConfig, nameKey: booleanCol.id };
-    }
-
-    if (others[0] !== undefined) {
-      return { ...nextConfig, nameKey: others[0].id };
+    const nameColumnId = _pickNameColumnId(others);
+    if (nameColumnId !== undefined) {
+      return { ...nextConfig, nameKey: nameColumnId };
     }
   }
 

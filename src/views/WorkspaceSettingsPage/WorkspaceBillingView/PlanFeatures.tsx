@@ -1,11 +1,12 @@
 import { Box, Group, Stack, Text } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
 
-type PlanFeaturesProps = {
+/** Renders plan features. */
+export function PlanFeatures({
+  features,
+}: {
   features: readonly string[];
-};
-
-export function PlanFeatures({ features }: PlanFeaturesProps): JSX.Element {
+}): JSX.Element {
   return (
     <Stack gap="xs">
       {features.map((feature, index) => {

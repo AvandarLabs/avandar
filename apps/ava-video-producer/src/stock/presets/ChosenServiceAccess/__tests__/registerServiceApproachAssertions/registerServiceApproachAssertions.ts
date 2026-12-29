@@ -10,6 +10,7 @@ import {
   MINIMUM_INPUT,
 } from "../../ChosenServiceAccess.fixtures";
 import { inputSchema, type Input } from "../../ChosenServiceAccess.schema";
+import { getFloorY } from "../servicePaint/getServiceFloor";
 import { ServiceApproachGeometry } from "./ServiceApproachGeometry";
 import type { Circle, Point } from "./ServiceApproachGeometry.types";
 
@@ -39,15 +40,8 @@ function _assertWheelFloorContact({
       x: wheel.x + (wheel.radius + 1) * Math.cos(angle),
       y: wheel.y + (wheel.radius + 1) * Math.sin(angle),
     };
-    const segment = segments.find(([start, end]) => {
-      return point.x >= start.x && point.x <= end.x;
-    });
-    assert.ok(segment);
-    const [start, end] = segment;
-    const floorY =
-      start.y + ((point.x - start.x) * (end.y - start.y)) / (end.x - start.x);
     assert.ok(
-      point.y <= floorY + 1e-8,
+      point.y <= getFloorY({ x: point.x, segments }) + 1e-8,
       `wheel crosses the emitted floor at frame ${frame}`,
     );
   });
@@ -135,13 +129,15 @@ function _registerApproachCase(input: Readonly<Input>): void {
       78.000001,
       97.999999,
       98.000001,
+      114.999999,
+      115.000001,
       119.999999,
       120.000001,
     ];
     frames.forEach((frame) => {
       return _assertFloorContact({ frame, input });
     });
-    [78, 98, 120].forEach((frame) => {
+    [78, 98, 115, 120].forEach((frame) => {
       return _assertContinuousBoundary({ frame, input });
     });
     const boundaryBefore = ServiceApproachGeometry.getPose({
@@ -153,7 +149,7 @@ function _registerApproachCase(input: Readonly<Input>): void {
       ServiceApproachGeometry.getPose({ frame: 78, input }).head.x,
     );
     [false, true].forEach((showChoiceLabel) => {
-      [0, 24, 36, 77, 78, 88, 97.999999, 98, 108, 120].forEach((frame) => {
+      [0, 24, 36, 77, 78, 88, 97.999999, 98, 108, 115, 120].forEach((frame) => {
         return _assertParticipantEnvelope({
           frame,
           input: { ...input, showChoiceLabel },
@@ -170,7 +166,11 @@ function _assertParticipantTextClearance({
   text,
   bounds,
   frame,
-}: Readonly<AssertParticipantTextClearanceOptions>): void {
+}: Readonly<{
+  text: readonly string[];
+  bounds: ReturnType<typeof ServiceApproachGeometry.getPose>["bounds"];
+  frame: number;
+}>): void {
   const baseline = SvgAttributes.getNumberFromMarkup({
       attributes: ` ${text[1]}`,
       name: "y",
@@ -223,9 +223,3 @@ export function registerServiceApproachAssertions(): void {
     });
   });
 }
-
-type AssertParticipantTextClearanceOptions = {
-  text: readonly string[];
-  bounds: ReturnType<typeof ServiceApproachGeometry.getPose>["bounds"];
-  frame: number;
-};

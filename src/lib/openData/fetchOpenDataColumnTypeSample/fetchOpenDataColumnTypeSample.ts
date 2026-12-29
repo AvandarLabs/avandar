@@ -151,10 +151,13 @@ async function _readSampleFailureCode(
   }
 }
 
-async function _readSampleOnce(
-  catalogListingId: DataCatalogListing.Id,
-  accessToken: string,
-): Promise<OpenDataColumnTypeSample> {
+async function _readSampleOnce({
+  catalogListingId,
+  accessToken,
+}: {
+  catalogListingId: DataCatalogListing.Id;
+  accessToken: string;
+}): Promise<OpenDataColumnTypeSample> {
   const response = await fetch(
     `${buildOpenDataListingUrl(catalogListingId)}/column-type-sample`,
     { headers: { Authorization: `Bearer ${accessToken}` } },
@@ -177,15 +180,19 @@ async function _readSampleOnce(
  * Reads a sample, trying a gateway rejection again. A refusal that names the
  * dataset is returned as the failure of the first read.
  */
-async function _readSampleWithRetries(
-  catalogListingId: DataCatalogListing.Id,
-  accessToken: string,
-  sleep: (delayMs: number) => Promise<void>,
-): Promise<OpenDataColumnTypeSample> {
+async function _readSampleWithRetries({
+  catalogListingId,
+  accessToken,
+  sleep,
+}: {
+  catalogListingId: DataCatalogListing.Id;
+  accessToken: string;
+  sleep: (delayMs: number) => Promise<void>;
+}): Promise<OpenDataColumnTypeSample> {
   let attempt = 0;
   for (;;) {
     try {
-      return await _readSampleOnce(catalogListingId, accessToken);
+      return await _readSampleOnce({ catalogListingId, accessToken });
     } catch (error) {
       if (
         !_isRetryableSampleFailure(error) ||
@@ -197,6 +204,26 @@ async function _readSampleWithRetries(
       attempt += 1;
     }
   }
+}
+
+async function _readAndRememberSample({
+  catalogListingId,
+  options,
+}: {
+  catalogListingId: DataCatalogListing.Id;
+  options: SampleReadOptions;
+}): Promise<OpenDataColumnTypeSample> {
+  const accessToken = options.accessToken ?? (await readOpenDataAccessToken());
+  const sample = await _readSampleWithRetries({
+    catalogListingId,
+    accessToken,
+    sleep: options.sleep ?? _sleep,
+  });
+  rememberedSamples.set(catalogListingId, {
+    sample,
+    rememberUntilMs: Date.now() + SAMPLE_REUSE_MS,
+  });
+  return sample;
 }
 
 /**
@@ -227,7 +254,7 @@ export async function fetchOpenDataColumnTypeSample(
   if (inFlight !== undefined) {
     return await inFlight;
   }
-  const pending = _readAndRememberSample(catalogListingId, options);
+  const pending = _readAndRememberSample({ catalogListingId, options });
   samplesInFlight.set(catalogListingId, pending);
   try {
     return await pending;
@@ -236,21 +263,4 @@ export async function fetchOpenDataColumnTypeSample(
       samplesInFlight.delete(catalogListingId);
     }
   }
-}
-
-async function _readAndRememberSample(
-  catalogListingId: DataCatalogListing.Id,
-  options: SampleReadOptions,
-): Promise<OpenDataColumnTypeSample> {
-  const accessToken = options.accessToken ?? (await readOpenDataAccessToken());
-  const sample = await _readSampleWithRetries(
-    catalogListingId,
-    accessToken,
-    options.sleep ?? _sleep,
-  );
-  rememberedSamples.set(catalogListingId, {
-    sample,
-    rememberUntilMs: Date.now() + SAMPLE_REUSE_MS,
-  });
-  return sample;
 }

@@ -1,4 +1,4 @@
-import { Trans } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { Badge, Group, Text } from "@mantine/core";
 import {
   IconArrowMerge,
@@ -22,36 +22,35 @@ const ICON_BY_HOW = {
   crosswalk: IconArrowMerge,
 } as const satisfies Record<DictionaryUsageHow, unknown>;
 
-/** The badge naming how a dataset uses the dictionary. */
-function HowAppliedBadgeText({
-  howApplied,
-}: Readonly<{ howApplied: DictionaryUsageHow }>): ReactNode {
-  switch (howApplied) {
-    case "reference":
-      return <Trans>Reference</Trans>;
-    case "linked":
-      return <Trans>Linked</Trans>;
-    case "changed":
-      return <Trans>Changed the data</Trans>;
-    case "crosswalk":
-      return <Trans>Crosswalk</Trans>;
-  }
-}
-
-/** What that means for the dataset's values. */
-function HowAppliedNote({
+function useHowAppliedCopy({
   howApplied,
   crosswalkName,
-}: Readonly<Props>): ReactNode {
+}: Readonly<{
+  howApplied: DictionaryUsageHow;
+  crosswalkName: string | undefined;
+}>): { badgeLabel: string; note: string } {
+  const { t } = useLingui();
   switch (howApplied) {
     case "reference":
-      return <Trans>data unchanged, always current</Trans>;
+      return {
+        badgeLabel: t`Reference`,
+        note: t`data unchanged, always current`,
+      };
     case "linked":
-      return <Trans>updates when this dictionary changes</Trans>;
+      return {
+        badgeLabel: t`Linked`,
+        note: t`updates when this dictionary changes`,
+      };
     case "changed":
-      return <Trans>keeps the version it was given</Trans>;
+      return {
+        badgeLabel: t`Changed the data`,
+        note: t`keeps the version it was given`,
+      };
     case "crosswalk":
-      return <Trans>Through {crosswalkName}</Trans>;
+      return {
+        badgeLabel: t`Crosswalk`,
+        note: t`Through ${crosswalkName}`,
+      };
   }
 }
 
@@ -64,6 +63,8 @@ export function HowAppliedCell({
   crosswalkName,
 }: Readonly<Props>): ReactNode {
   const Icon = ICON_BY_HOW[howApplied];
+  const { badgeLabel, note } = useHowAppliedCopy({ howApplied, crosswalkName });
+
   return (
     <Group gap="xs" wrap="nowrap">
       <Badge
@@ -74,10 +75,10 @@ export function HowAppliedCell({
         flex="none"
         leftSection={<Icon size={12} aria-hidden />}
       >
-        <HowAppliedBadgeText howApplied={howApplied} />
+        {badgeLabel}
       </Badge>
       <Text size="xs" c="dimmed">
-        <HowAppliedNote howApplied={howApplied} crosswalkName={crosswalkName} />
+        {note}
       </Text>
     </Group>
   );

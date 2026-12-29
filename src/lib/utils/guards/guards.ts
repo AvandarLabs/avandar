@@ -9,11 +9,13 @@ import type { SetRequired } from "type-fest";
  * @returns A predicate that is true if any of the predicates are true.
  * @param predicates
  */
-// oxlint-disable-next-line typescript/no-explicit-any
+/* oxlint-disable-next-line typescript/no-explicit-any --
+   Predicates guard differing input types; parameters are contravariant */
 export function or<T, Predicates extends Array<(value: any) => value is any>>(
   value: T,
   ...predicates: Predicates
-  // oxlint-disable-next-line typescript/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Infers the narrowed type of a predicate with any input type */
 ): value is Predicates[number] extends ((value: any) => value is infer R)
   ? T & R
   : never {

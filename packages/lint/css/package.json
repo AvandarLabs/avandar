@@ -20,7 +20,8 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@avandar/lint": "workspace:*"
+    "@avandar/lint": "workspace:*",
+    "@csstools/css-tokenizer": "4.0.0"
   },
   "devDependencies": {
     "tsup": "catalog:",

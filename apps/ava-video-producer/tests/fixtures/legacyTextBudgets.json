@@ -122,14 +122,14 @@
     "preset": "schema-mapping",
     "paths": ["mappings.*.target"],
     "fontSize": 17,
-    "width": 152,
+    "width": 154,
     "mono": true
   },
   {
     "preset": "schema-mapping",
     "paths": ["mappings.*.type"],
     "fontSize": 12,
-    "width": 60,
+    "width": 70,
     "mono": true
   },
   {

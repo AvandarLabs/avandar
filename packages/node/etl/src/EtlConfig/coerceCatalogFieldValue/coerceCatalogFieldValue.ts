@@ -95,19 +95,19 @@ function _coerceDate(value: unknown): CatalogFieldCoercion {
 /**
  * Coerces a raw value, from a `from` path, a constant, or a script, to the
  * type its field stores (spec section 4.4 of
- * `docs/measles-demo/catalog-field-mapping-design.md`). `undefined`, `null`,
+ * `docs/archive/catalog-field-mapping-design.md`). `undefined`, `null`,
  * and blank text are no value and no problem. A value of the wrong type is
  * dropped with a problem the caller logs.
  *
- * @param args.field - The field the value is for.
- * @param args.value - The raw value.
+ * @param options.field - The field the value is for.
+ * @param options.value - The raw value.
  * @returns The coerced value, and a problem when one was dropped.
  */
-export function coerceCatalogFieldValue(args: {
+export function coerceCatalogFieldValue(options: {
   field: CatalogMappableField;
   value: unknown;
 }): CatalogFieldCoercion {
-  const { field, value } = args;
+  const { field, value } = options;
   if (value === undefined || value === null) {
     return NO_VALUE;
   }

@@ -2,6 +2,7 @@ import { DataCatalogRelationColumnParsers } from "$/models/data-catalog-listings
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 
+/** Validates data catalog relation column client data at the model boundary. */
 export const DataCatalogRelationColumnClient = createUsableServiceClient(
   createRdbCrudClient({
     modelName: "DataCatalogRelationColumn",

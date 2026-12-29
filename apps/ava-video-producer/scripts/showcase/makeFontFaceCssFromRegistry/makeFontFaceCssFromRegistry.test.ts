@@ -15,3 +15,8 @@ test("the showcase theme CSS declares Figtree from the font registry", async () 
 `,
   );
 });
+
+test("the showcase theme CSS omits curated aliases loaded by verified JS FontFace", async () => {
+  const css = await makeFontFaceCssFromRegistry();
+  assert.doesNotMatch(css, /Avandar Grove|Avandar Screen|Avandar Circuit/);
+});

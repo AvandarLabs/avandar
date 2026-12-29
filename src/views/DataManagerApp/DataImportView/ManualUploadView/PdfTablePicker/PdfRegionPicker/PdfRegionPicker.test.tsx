@@ -26,8 +26,7 @@ vi.mock(
 );
 
 if (!("PointerEvent" in window)) {
-  (window as unknown as { PointerEvent: typeof MouseEvent }).PointerEvent =
-    MouseEvent;
+  Object.assign(window, { PointerEvent: MouseEvent });
 }
 
 const REGION: PdfRegion = {
@@ -78,7 +77,7 @@ type PickerProps = {
   regions: readonly PdfRegion[];
   tables: readonly ExtractedTable[];
   classifications: Readonly<Record<string, RegionClassification>>;
-  activeRegionId: string | null;
+  activeRegionId: string | undefined;
   workspaceId: Workspace.Id;
   userId: string | undefined;
   onRegionsChange: (regions: readonly PdfRegion[]) => void;

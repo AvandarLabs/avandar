@@ -12,18 +12,6 @@ type GetLineRevealStyleOptions = {
   };
   motion?: VideoMotion;
 };
-type GetWipeExitStyleOptions = {
-  frame: number;
-  at: number;
-  durationInFrames: number;
-  motion?: VideoMotion;
-};
-type GetStagedExitStyleOptions = {
-  frame: number;
-  exit: StagedExit | undefined;
-  orderIndex: number;
-  motion?: VideoMotion;
-};
 /**
  * How a block of text arrives. `word-mask` (each word rising through its own
  * mask) is drawn word by word by the scene itself; the others apply to a
@@ -81,7 +69,12 @@ function _getWipeExitStyle({
   at,
   durationInFrames,
   motion = StageTheme.getClassicStageMotion(),
-}: Readonly<GetWipeExitStyleOptions>): CSSProperties {
+}: Readonly<{
+  frame: number;
+  at: number;
+  durationInFrames: number;
+  motion?: VideoMotion;
+}>): CSSProperties {
   const progress = motion.ramp(
     frame,
     at,
@@ -171,7 +164,12 @@ function _getStagedExitStyle({
   exit,
   orderIndex,
   motion = StageTheme.getClassicStageMotion(),
-}: Readonly<GetStagedExitStyleOptions>): CSSProperties {
+}: Readonly<{
+  frame: number;
+  exit: StagedExit | undefined;
+  orderIndex: number;
+  motion?: VideoMotion;
+}>): CSSProperties {
   if (!exit) {
     return {};
   }

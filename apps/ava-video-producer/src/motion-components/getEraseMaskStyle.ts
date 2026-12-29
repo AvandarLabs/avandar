@@ -1,4 +1,9 @@
 import type { CSSProperties } from "react";
+
+function _formatPercent(value: number): string {
+  return `${Number(value.toFixed(2))}%`;
+}
+
 /**
  * The mask that erases an element left to right behind a soft edge, at
  * `progress` from 0 (intact) to 1 (gone). `feather` is the edge width as a
@@ -23,7 +28,4 @@ export function getEraseMaskStyle({
   const edge = progress * (1 + feather) * 100;
   const gradient = `linear-gradient(to right, transparent ${_formatPercent(edge - feather * 100)}, black ${_formatPercent(edge)})`;
   return { maskImage: gradient, WebkitMaskImage: gradient };
-}
-function _formatPercent(value: number): string {
-  return `${Number(value.toFixed(2))}%`;
 }

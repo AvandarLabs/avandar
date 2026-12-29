@@ -21,7 +21,13 @@ const EMPTY: RegionGeometry = {
   marks: [],
 };
 
-async function pageOf(path: string, pageNumber: number): Promise<PageGeometry> {
+async function pageOf({
+  path,
+  pageNumber,
+}: {
+  path: string;
+  pageNumber: number;
+}): Promise<PageGeometry> {
   const bytes = await readFile(path);
   const doc = await loadPdfDocument(new Uint8Array(bytes));
   const page = await doc.getPage(pageNumber);
@@ -33,9 +39,15 @@ async function pageOf(path: string, pageNumber: number): Promise<PageGeometry> {
   return geometry;
 }
 
-async function detect(pageNumber: number, bbox: BBox) {
+async function detect({
+  pageNumber,
+  bbox,
+}: {
+  pageNumber: number;
+  bbox: BBox;
+}) {
   return detectGraphicType(
-    clipToRegion({ page: await pageOf(OCHA, pageNumber), bbox }),
+    clipToRegion({ page: await pageOf({ path: OCHA, pageNumber }), bbox }),
   );
 }
 
@@ -50,7 +62,7 @@ describe("detectGraphicType", () => {
   });
 
   it("calls the OCHA funding chart a bar chart, and says why", async () => {
-    expect(await detect(3, OCHA_BARS)).toEqual({
+    expect(await detect({ pageNumber: 3, bbox: OCHA_BARS })).toEqual({
       kind: "bar_chart",
       evidence: [
         "5 bars growing from a shared left edge, in 3 different lengths.",
@@ -59,7 +71,7 @@ describe("detectGraphicType", () => {
   });
 
   it("calls the OCHA weekly trend an area chart, and says why", async () => {
-    const detection = await detect(1, OCHA_TREND);
+    const detection = await detect({ pageNumber: 1, bbox: OCHA_TREND });
     expect(detection.kind).toBe("line_area_chart");
     expect(detection.evidence[0]).toMatch(
       /^Axes meeting at a corner, \d+ gridlines across the plot, and a series path of \d+ points across it\.$/u,
@@ -70,10 +82,14 @@ describe("detectGraphicType", () => {
     // Honest rather than clever. The map's states do not reach us as
     // polygons at all, so there is nothing here to call a map, and guessing
     // one from the region's text would be the classifier's job anyway.
-    expect((await detect(1, OCHA_MAP)).kind).toBe("unknown");
+    expect((await detect({ pageNumber: 1, bbox: OCHA_MAP })).kind).toBe(
+      "unknown",
+    );
   });
 
   it("does not claim to recognise the KPI tiles", async () => {
-    expect((await detect(1, OCHA_TILES)).kind).toBe("unknown");
+    expect((await detect({ pageNumber: 1, bbox: OCHA_TILES })).kind).toBe(
+      "unknown",
+    );
   });
 });

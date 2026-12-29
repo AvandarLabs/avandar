@@ -8,6 +8,7 @@ type Props = {
   mode: "no-workspace" | "workspace";
 };
 
+/** Renders root layout. */
 export function RootLayout({ mode }: Props): JSX.Element {
   return match(mode)
     .with("no-workspace", () => {

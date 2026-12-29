@@ -88,6 +88,27 @@ reason step 1 exists.
 Before either step the workflow runs `pnpm type-check`, the package tests, and
 `pnpm verify:packages`. A failure at any of those stops the release.
 
+## How a PR title sets the version bump
+
+A PR that touches `packages/**` does not need its own changeset.
+`release-packages.yaml`'s auto-changeset step writes one for every merged PR
+that has not added its own, and reads the PR title to infer the bump. Run
+`pnpm changeset` by hand, as in step 1 above, only when you want to choose
+the bump or write the changelog sentence yourself.
+
+`lint-pr-title` in `pr-develop.yaml` enforces the title format,
+`type(optional-scope)!: subject`, with the same six prefixes used for branch
+names.
+
+| PR title | Bump |
+| --- | --- |
+| `feat` | Minor |
+| `fix`, `refactor`, `chore`, `docs`, `test` | Patch |
+| `!` after the type, or a `BREAKING CHANGE:` footer in the PR body | Major once an `@avandar/*` package reaches `1.0.0`. Minor before that. |
+
+A breaking change bumps only the minor version below `1.0.0` because nothing
+should cross from `0.x` to `1.0.0` without a human deciding that on purpose.
+
 ## The first publish (0.1.0)
 
 The packages already carry `0.1.0`, so the first release needs no changeset.

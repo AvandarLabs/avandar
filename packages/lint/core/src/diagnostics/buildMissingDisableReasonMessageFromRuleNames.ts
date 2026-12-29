@@ -8,7 +8,7 @@ export const REQUIRE_DISABLE_REASON_DOCUMENTATION_URL: string =
 /**
  * Builds the avlint-common-025 diagnostic for the disabled rule names.
  * Use it, for example, with the names from
- * `getAvandarRulesMissingDisableReasonFromComment` in either engine's rule.
+ * `getRulesMissingDisableReasonFromComment` in either engine's rule.
  */
 export function buildMissingDisableReasonMessageFromRuleNames(
   ruleNames: readonly string[],
@@ -20,7 +20,7 @@ export function buildMissingDisableReasonMessageFromRuleNames(
     .join(", ");
   return buildDiagnosticMessage({
     ruleId: "avlint-common-025",
-    requirement: "Avandar rule disables need a reason",
+    requirement: "Rule disables need a reason",
     fact: `This disable of ${ruleList} gives none`,
     objective: "Add ` -- <why this exception is valid>` after the rule names",
   });

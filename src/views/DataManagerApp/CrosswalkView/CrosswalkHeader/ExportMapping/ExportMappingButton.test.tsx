@@ -33,10 +33,13 @@ const SEX_ENTRY = "entry-sex" as DataDictionaryEntry.Id;
 const KINGS_DATASET = "dataset-kings-03" as Dataset.Id;
 const QUEENS_DATASET = "dataset-queens-03" as Dataset.Id;
 
-function _mapping(
-  fill: CrosswalkMapping.Fill,
-  status: CrosswalkMapping.Status,
-): CrosswalkDraft.Mapping {
+function _mapping({
+  fill,
+  status,
+}: Readonly<{
+  fill: CrosswalkMapping.Fill;
+  status: CrosswalkMapping.Status;
+}>): CrosswalkDraft.Mapping {
   return {
     id: `mapping-${JSON.stringify(fill)}` as CrosswalkMapping.Id,
     fill,
@@ -46,11 +49,15 @@ function _mapping(
   };
 }
 
-function _layout(
-  id: CrosswalkLayout.Id,
-  datasetIds: readonly Dataset.Id[],
-  overrides: Partial<CrosswalkDraft.Layout> = {},
-): CrosswalkDraft.Layout {
+function _layout({
+  id,
+  datasetIds,
+  overrides = {},
+}: Readonly<{
+  id: CrosswalkLayout.Id;
+  datasetIds: readonly Dataset.Id[];
+  overrides?: Partial<CrosswalkDraft.Layout>;
+}>): CrosswalkDraft.Layout {
   return {
     id,
     key: id,
@@ -60,6 +67,62 @@ function _layout(
     status: "review",
     datasetIds,
     ...overrides,
+  };
+}
+
+const DEFAULT_COLUMNS: CrosswalkDraft.Column[] = [
+  {
+    id: CASE_ID,
+    name: "case_id",
+    position: 0,
+    dataType: "varchar",
+    entryId: undefined,
+  },
+  {
+    id: SEX,
+    name: "sex",
+    position: 1,
+    dataType: "varchar",
+    entryId: SEX_ENTRY,
+  },
+];
+
+function _makeDefaultMappings(): CrosswalkDraft.T["mappings"] {
+  return {
+    [KINGS]: {
+      [CASE_ID]: _mapping({
+        fill: {
+          kind: "column",
+          sourceColumn: "CaseNo",
+          convert: undefined,
+          codeListId: undefined,
+          holdsLabels: false,
+        },
+        status: "confirmed",
+      }),
+      [SEX]: _mapping({
+        fill: {
+          kind: "column",
+          sourceColumn: "GENDER",
+          convert: undefined,
+          codeListId: SEX_129,
+          holdsLabels: false,
+        },
+        status: "confirmed",
+      }),
+    },
+    [QUEENS]: {
+      [CASE_ID]: _mapping({
+        fill: {
+          kind: "column",
+          sourceColumn: "case id",
+          convert: { kind: "trim_and_fix_case", letterCase: "upper" },
+          codeListId: undefined,
+          holdsLabels: false,
+        },
+        status: "suggested",
+      }),
+    },
   };
 }
 
@@ -75,62 +138,16 @@ function _makeDraft(
     addsSourceColumn: true,
     outputDatasetId: undefined,
     hiddenLayoutCount: 0,
-    columns: [
-      {
-        id: CASE_ID,
-        name: "case_id",
-        position: 0,
-        dataType: "varchar",
-        entryId: undefined,
-      },
-      {
-        id: SEX,
-        name: "sex",
-        position: 1,
-        dataType: "varchar",
-        entryId: SEX_ENTRY,
-      },
-    ],
+    columns: DEFAULT_COLUMNS,
     layouts: [
-      _layout(KINGS, [KINGS_DATASET], { isReference: true, status: "mapped" }),
-      _layout(QUEENS, [QUEENS_DATASET]),
+      _layout({
+        id: KINGS,
+        datasetIds: [KINGS_DATASET],
+        overrides: { isReference: true, status: "mapped" },
+      }),
+      _layout({ id: QUEENS, datasetIds: [QUEENS_DATASET] }),
     ],
-    mappings: {
-      [KINGS]: {
-        [CASE_ID]: _mapping(
-          {
-            kind: "column",
-            sourceColumn: "CaseNo",
-            convert: undefined,
-            codeListId: undefined,
-            holdsLabels: false,
-          },
-          "confirmed",
-        ),
-        [SEX]: _mapping(
-          {
-            kind: "column",
-            sourceColumn: "GENDER",
-            convert: undefined,
-            codeListId: SEX_129,
-            holdsLabels: false,
-          },
-          "confirmed",
-        ),
-      },
-      [QUEENS]: {
-        [CASE_ID]: _mapping(
-          {
-            kind: "column",
-            sourceColumn: "case id",
-            convert: { kind: "trim_and_fix_case", letterCase: "upper" },
-            codeListId: undefined,
-            holdsLabels: false,
-          },
-          "suggested",
-        ),
-      },
-    },
+    mappings: _makeDefaultMappings(),
     ...overrides,
   };
 }
@@ -260,10 +277,10 @@ describe("ExportMappingButton", () => {
         ...base.mappings,
         [KINGS]: {
           ...base.mappings[KINGS],
-          [CASE_ID]: _mapping(
-            { kind: "constant", value: "=1+1\nx" },
-            "confirmed",
-          ),
+          [CASE_ID]: _mapping({
+            fill: { kind: "constant", value: "=1+1\nx" },
+            status: "confirmed",
+          }),
         },
       },
     });
@@ -283,7 +300,11 @@ describe("ExportMappingButton", () => {
       <ExportMappingButton
         draft={_makeDraft({
           layouts: [
-            _layout(KINGS, [], { isReference: true, status: "mapped" }),
+            _layout({
+              id: KINGS,
+              datasetIds: [],
+              overrides: { isReference: true, status: "mapped" },
+            }),
           ],
         })}
         context={_makeContext()}

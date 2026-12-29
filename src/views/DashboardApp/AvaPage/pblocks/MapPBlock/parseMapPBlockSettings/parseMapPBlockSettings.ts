@@ -15,14 +15,23 @@ export type MapPBlockSettings = {
 };
 
 /** The block heights the editor allows, in pixels. */
-export const MAP_PBLOCK_HEIGHT_RANGE = { min: 240, max: 1200 } as const;
+export const MAP_PBLOCK_HEIGHT_RANGE = {
+  /** Min exposed by `MAP_PBLOCK_HEIGHT_RANGE`. */
+  min: 240,
+  /** Max exposed by `MAP_PBLOCK_HEIGHT_RANGE`. */
+  max: 1200,
+} as const;
 
 /** A new Map block: no map yet, the saved view, legend on, interactive. */
 export const DEFAULT_MAP_PBLOCK_SETTINGS: MapPBlockSettings = {
   mapId: undefined,
+  /** View exposed by `DEFAULT_MAP_PBLOCK_SETTINGS`. */
   view: { type: "saved" },
+  /** Height px used by default map pblock settings. */
   heightPx: 480,
+  /** Show legend exposed by `DEFAULT_MAP_PBLOCK_SETTINGS`. */
   showLegend: true,
+  /** Checks whether interactive applies. */
   isInteractive: true,
 };
 

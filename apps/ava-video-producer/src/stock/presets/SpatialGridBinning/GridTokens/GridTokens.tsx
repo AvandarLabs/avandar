@@ -1,43 +1,48 @@
-import { Text } from "../../../graphics-common/Text";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { makeGridSceneFromInputAndFrame } from "../makeGridSceneFromInputAndFrame";
-import { SourceGhosts } from "./SourceGhosts";
-import type { Input } from "../SpatialGridBinning.schema";
+import { MOST_SEATS } from "../gridPlaces.constants";
+import { PointFade } from "../PointFade";
+import { PointToken } from "./PointToken";
+import type {
+  GridBox,
+  GridPoint,
+} from "../useGridScene/makeGridSceneFromInputAndFrame";
+import type { DrawnGridScene } from "../useGridScene/useGridScene";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
-/** Moving count tokens are painted above cell shading and ledger outlines. */
+type Props = { scene: DrawnGridScene; frame: number; accent: string };
+
+/** Whether a later point has taken the only seat of a full box. */
+function _isReplaced({
+  point,
+  boxes,
+}: Readonly<{ point: GridPoint; boxes: readonly GridBox[] }>): boolean {
+  const { members, arrived } = boxes[point.cell];
+  return members.length > MOST_SEATS && arrived.at(-1)?.index !== point.index;
+}
+
+/** Every point as one token: in the plot, on its way, or in its box. */
 export function GridTokens({
-  input,
+  scene: { points, boxes, paint, keySize },
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const { stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { points } = makeGridSceneFromInputAndFrame({ input, frame, motion });
+  const counted = points.filter((point) => {
+    return point.state === "counted" && !_isReplaced({ point, boxes });
+  });
+  const others = points.filter(({ state }) => {
+    return state !== "counted";
+  });
+  // Later paint covers earlier paint, so the next ones to land come last.
+  const shown = [...others.reverse(), ...counted];
   return (
-    <g>
-      {input.showPointGhosts ? <SourceGhosts points={points} /> : undefined}
-      {points.map((point) => {
+    <g data-tokens>
+      {shown.map((point) => {
         return (
-          <g key={point.id}>
-            <SketchedShape
-              data-count-token={point.id}
-              data-token-cell={point.cell}
-              shape={{ kind: "circle", cx: point.x, cy: point.y, r: 8.5 }}
-              profile={sketch.shape}
-              fill={accent}
-              fillOpacity={atomic.opacity["20"]}
-              stroke={accent}
-              strokeWidth={shapes.stroke(stroke.hairline)}
-            />
-            <Text role="data" x={point.x} y={point.y + 4} anchor="middle">
-              {point.index + 1}
-            </Text>
-          </g>
+          <PointFade
+            key={point.id}
+            {...{ frame, index: point.index, numPoints: points.length }}
+          >
+            <PointToken {...{ point, paint, keySize, accent }} />
+          </PointFade>
         );
       })}
     </g>

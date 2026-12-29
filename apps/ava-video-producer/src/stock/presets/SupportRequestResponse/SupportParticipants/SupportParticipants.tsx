@@ -14,25 +14,12 @@ type Props = {
   accent: string;
 };
 
-type ColleagueXOptions = {
-  input: Readonly<Props>["input"];
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  join: number;
-};
-
 type ColleagueXResult = {
   colleagueX: number;
   chairX: number;
   grab: number;
   reach: number;
   handX: number;
-};
-
-type GetColleagueJoinPoseOptions = {
-  input: Readonly<Props>["input"];
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
 
 type GetColleagueJoinPoseResult = {
@@ -51,7 +38,12 @@ function _getSupportParticipantsColleagueXState({
   frame,
   motion,
   join,
-}: Readonly<ColleagueXOptions>): ColleagueXResult {
+}: Readonly<{
+  input: Readonly<Props>["input"];
+  frame: Readonly<Props>["frame"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  join: number;
+}>): ColleagueXResult {
   const colleagueX = Motion.mix({
     t: join,
     from: 780,
@@ -87,7 +79,11 @@ function _getColleagueJoinPose({
   input,
   frame,
   motion,
-}: Readonly<GetColleagueJoinPoseOptions>): GetColleagueJoinPoseResult {
+}: Readonly<{
+  input: Readonly<Props>["input"];
+  frame: Readonly<Props>["frame"];
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): GetColleagueJoinPoseResult {
   const join =
     input.response.state === "joins"
       ? motion.ramp(frame, 97, motion.scale(20), motion.travel.easing)
@@ -117,25 +113,18 @@ export function SupportParticipants({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { colleagueX, chairX, handX, handY } = _getColleagueJoinPose({
-    input,
-    frame,
-    motion,
-  });
-  const drawing = {
-    frame,
-    tokens,
-    motion,
-    colleagueX,
-    input,
-    scales,
-    handX,
-    handY,
-    chairX,
-  };
+  const pose = _getColleagueJoinPose({ input, frame, motion });
+  const drawing = { frame, tokens, motion, input, scales, ...pose };
   return (
     <g opacity={motion.reveal(frame, 12)}>
-      <PersonGlyph x={240} y={330} size={76} posture="seated" color={accent} />
+      <PersonGlyph
+        x={240}
+        y={330}
+        size={76}
+        posture="seated"
+        color={accent}
+        omittedArms="right"
+      />
       <SketchedShape
         shape={{ kind: "path", d: "M240 330 L330 365" }}
         profile={tokens.sketch.shape}

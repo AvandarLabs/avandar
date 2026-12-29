@@ -78,7 +78,10 @@ describe("createPipelineProgressPrinter", () => {
   });
 
   describe("write throttling", () => {
-    function _slowWrite(byteBudget: number, pauseMs: number): unknown {
+    function _slowWrite({
+      byteBudget,
+      pauseMs,
+    }: Readonly<{ byteBudget: number; pauseMs: number }>): unknown {
       return _progress({
         stage: "write_throttled",
         throttle: {
@@ -92,12 +95,14 @@ describe("createPipelineProgressPrinter", () => {
 
     it("prints a slow write with the next batch size and the pause, at most once every 15 seconds", () => {
       const printer = createPipelineProgressPrinter();
-      printer.print(_slowWrite(1024 * 1024, 4200));
+      printer.print(_slowWrite({ byteBudget: 1024 * 1024, pauseMs: 4200 }));
       vi.advanceTimersByTime(10_000);
-      printer.print(_slowWrite(512 * 1024, 3000));
+      printer.print(_slowWrite({ byteBudget: 512 * 1024, pauseMs: 3000 }));
       printer.print(_progress());
       vi.advanceTimersByTime(5000);
-      printer.print(_slowWrite(2.5 * 1024 * 1024, 2100));
+      printer.print(
+        _slowWrite({ byteBudget: 2.5 * 1024 * 1024, pauseMs: 2100 }),
+      );
       printer.stop();
 
       const slowWriteLines = _lines().filter((line) => {
@@ -136,7 +141,7 @@ describe("createPipelineProgressPrinter", () => {
 
     it("says it is still running, with the latest wait, after 15 seconds without printing", () => {
       const printer = createPipelineProgressPrinter();
-      printer.print(_slowWrite(64 * 1024, 30_000));
+      printer.print(_slowWrite({ byteBudget: 64 * 1024, pauseMs: 30_000 }));
       vi.advanceTimersByTime(16_000);
       printer.stop();
 

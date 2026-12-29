@@ -18,10 +18,13 @@ type Props = {
  * reference, weighted by how many datasets each other layout holds, or
  * undefined when there is no other dataset to cover.
  */
-function useCoverageText(
-  draft: CrosswalkDraft.T,
-  reference: CrosswalkDraft.Layout | undefined,
-): string | undefined {
+function useCoverageText({
+  draft,
+  reference,
+}: {
+  draft: CrosswalkDraft.T;
+  reference: CrosswalkDraft.Layout | undefined;
+}): string | undefined {
   const { t, i18n } = useLingui();
   if (!reference) {
     return undefined;
@@ -57,7 +60,7 @@ function useCoverageText(
 function useReferenceDescription(draft: CrosswalkDraft.T): string | undefined {
   const reference = CrosswalkDraft.getReferenceLayout(draft);
   const { t } = useLingui();
-  const coverageText = useCoverageText(draft, reference);
+  const coverageText = useCoverageText({ draft, reference });
   if (CrosswalkDraft.hasHiddenReference(draft)) {
     return t`The reference layout holds only datasets you can't open, so it isn't listed and can't change.`;
   }

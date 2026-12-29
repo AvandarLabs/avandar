@@ -1,6 +1,7 @@
 import { defineConfig } from "tsup";
 
-export default defineConfig({
+/** Builds the package bundle and type declarations. */
+export const tsup = defineConfig({
   entry: { index: "src/index.ts" },
   tsconfig: "tsconfig.build.json",
   format: ["esm"],

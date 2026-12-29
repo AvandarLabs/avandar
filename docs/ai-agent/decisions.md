@@ -554,7 +554,7 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
 
 - **Decision (Pablo, 2026-11-08).** While speccing "dashboards in the
   agent", Pablo set four rules for Phase 1 and everything after it
-  ([specs/phase-1.md](specs/phase-1.md)): the agent is not page-specific
+  ([specs/phase-1.md](../specs/phase-1.md)): the agent is not page-specific
   (R1); the current page is always in context (R2); the agent never changes
   the user's page, and results show in the chat as gadget links or embeds
   (R3); every AI entry point in the app opens a new session in the AI chat
@@ -612,7 +612,7 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
   run shows as failed). It re-runs in DuckDB-Wasm when shown.
 - **Why not a gadget type.** A query result has no table to reference
   (saved queries are "not gadgets yet" in
-  [gadgets.md](../measles-demo/gadgets.md)), so it is a chat content part
+  [gadgets.md](../architecture/gadgets.md)), so it is a chat content part
   that reuses the gadget chip and card instead of a new `Gadget.Type`.
 
 ## D37. The agent path offers offline answers on network failure (built)
@@ -664,7 +664,7 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
   map in the browser, and the host swaps placeholders back before
   `run_query` and value lookups run. Prompt v2 tells the model to keep a
   placeholder exactly as written. Spec:
-  [phase-1a-redaction.md](specs/phase-1a-redaction.md).
+  [phase-1a-redaction.md](../archive/phase-1a-redaction.md).
 - **Why.** The pattern check behind D35 only caught literals that look like
   an email, phone number, or id, so names reached the model. Judging a name
   by its value alone fails on Avandar's data (`'Kings'`, `'Georgia'`, and
@@ -767,7 +767,7 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
   with a picker that lists the current page's items first. The agent gets
   each one's metadata in `<mentioned>` and `<attached>` blocks, through the
   page block's redaction, under prompt `data-agent-v3`. Spec:
-  [phase-1b.md](specs/phase-1b.md).
+  [phase-1b.md](../archive/phase-1b.md).
 - **Why.** A mention is about one message; the tray is context the user
   wants kept, sent in full only when it changes, so it costs little on
   later turns. Reusing the comment composer's menu, search, and chip keeps
@@ -820,7 +820,7 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
   case-design session, selects it, expands the panel, and keeps today's
   plain case-manager composer. Each session has its own thread and tray
   in localStorage, plus an index. Spec:
-  [phase-1c.md](specs/phase-1c.md).
+  [phase-1c.md](../archive/phase-1c.md).
 - **Why.** One thread cannot keep a data question and a case-type draft
   at the same time, and closing the panel was the only way to leave a
   chat. Per-session keys extend the stores the thread and tray already
@@ -843,7 +843,7 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
   the page, mentions, the tray, and the workspace's editable dashboards.
   Several matches put a picker on the card. The offline agent gets the
   same tool and card and answers on every page. Spec:
-  [phase-1d.md](specs/phase-1d.md).
+  [phase-1d.md](../archive/phase-1d.md).
 - **Why.** Dashboards are the last thing today's chat does that the agent
   cannot (D33). A saved change to a dashboard the user is not looking at
   follows D33's rule of a confirm card first, while the open editor's
@@ -896,7 +896,7 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
   logs one `chat.sql_generated` per answer that showed a query, and
   `dashboard.block_added_via_chat` for every block that reaches a
   dashboard through the open editor or a confirmed card. Spec:
-  [phase-1e.md](specs/phase-1e.md). The line that ships is the third of
+  [phase-1e.md](../archive/phase-1e.md). The line that ships is the third of
   three wordings the Try again eval tried (`TRY_AGAIN_LINE` in
   `shared/agent/pageContext/buildAgentTurnText.ts`,
   [eval](eval.md#phase-1e)): "The user clicked Try again: they want a
@@ -913,7 +913,7 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
   event per answer keeps that event's ratio to `chat.message_sent` when
   the agent is turned on. Since 1D a block reaches a dashboard from any
   page, so the event follows every path that adds one.
-- **Departs from [phase-1.md](specs/phase-1.md).** Its 1E row said
+- **Departs from [phase-1.md](../specs/phase-1.md).** Its 1E row said
   regenerating "rolls the agent back to before the last turn". A
   rolled-back attempt has to be described to the model again anyway, and
   rolling back adds transcript surgery and restored block memory. The

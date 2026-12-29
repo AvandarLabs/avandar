@@ -1,6 +1,4 @@
-import { Callout } from "@avandar/ui";
 import { where } from "@avandar/utils";
-import { useLingui } from "@lingui/react/macro";
 import { Center, Loader } from "@mantine/core";
 import { useMemo } from "react";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
@@ -11,6 +9,7 @@ import { DataDictionaryEntryCodingClient } from "@/clients/dataDictionaries/Data
 import { AppView } from "@/components/layouts/AppView/AppView";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { DataDictionaryEditor } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditor";
+import { DataDictionaryLoadFailed } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryLoadFailed";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -96,20 +95,5 @@ export function DataDictionaryView({
       dictionary={dictionary}
       savedDraft={savedDraft}
     />
-  );
-}
-
-function DataDictionaryLoadFailed(): ReactNode {
-  const { t } = useLingui();
-  return (
-    <AppView>
-      <Center flex={1} p="lg">
-        <Callout
-          maw={520}
-          title={t`Dictionary failed to load`}
-          message={t`The dictionary failed to load. Please try again later or reach out to support.`}
-        />
-      </Center>
-    </AppView>
   );
 }

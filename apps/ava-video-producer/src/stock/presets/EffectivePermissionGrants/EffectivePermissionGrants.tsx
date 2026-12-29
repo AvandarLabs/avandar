@@ -1,45 +1,51 @@
-import { getEffectiveRoleFromInput } from "./getEffectiveRoleFromInput";
+import { getPermissionPlanFromInput } from "./getPermissionPlanFromInput";
 import { GrantCandidate } from "./GrantCandidate/GrantCandidate";
-import { PermissionLadder } from "./PermissionLadder/PermissionLadder";
-import { PermissionRoles } from "./PermissionRoles";
+import { PermissionRanks } from "./PermissionLadder/PermissionRanks";
+import { RequiredMark } from "./PermissionLadder/RequiredMark";
+import { EffectiveRing } from "./PermissionResult/EffectiveRing";
+import { EffectiveTrace } from "./PermissionResult/EffectiveTrace";
+import { EffectiveWords } from "./PermissionResult/EffectiveWords";
+import { PermissionVerdict } from "./PermissionResult/PermissionVerdict";
+import { RoleComparison } from "./PermissionResult/RoleComparison";
 import { PermissionSceneHeadings } from "./PermissionSceneHeadings";
-import { PermissionVerdict } from "./PermissionVerdict";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./EffectivePermissionGrants.schema";
 import type { ReactNode } from "react";
+
 /** Frame-driven authored study props. */
 export type Props = GraphicProps & { input: Input };
-/** Qualifying grants combine by maximum rank, then meet an action notch. */
+
+/** Grants that count combine to the highest role, which must be enough. */
 export function EffectivePermissionGrants({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const effective = getEffectiveRoleFromInput(input);
-  const isAllowed =
-    PermissionRoles.rank[effective] >= PermissionRoles.rank[input.requiredRole];
+  const plan = getPermissionPlanFromInput(input);
+  const { effective, required, verdict } = plan;
   return (
     <g
       data-effective-role={effective}
-      data-allowed={isAllowed}
+      data-allowed={verdict === "allowed"}
       data-restricted={input.restricted}
     >
       <PermissionSceneHeadings input={input} />
-      <PermissionLadder input={input} frame={frame} accent={accent} />
-      {input.grants.map((grant, index) => {
+      <PermissionRanks input={input} />
+      <EffectiveTrace {...{ plan, frame, accent }} />
+      {plan.grants.map((candidate) => {
         return (
           <GrantCandidate
-            key={grant.id}
-            input={input}
-            index={index}
-            frame={frame}
-            accent={accent}
+            key={candidate.grant.id}
+            {...{ candidate, plan, frame, accent }}
           />
         );
       })}
+      <RequiredMark {...{ required }} />
+      <RoleComparison {...{ effective, required, frame }} />
+      <EffectiveRing {...{ effective, frame, accent }} />
+      <EffectiveWords {...{ effective, frame, labels: input.labels }} />
       <PermissionVerdict
-        label={isAllowed ? input.labels.allowed : input.labels.denied}
-        frame={frame}
+        {...{ verdict, required, frame, labels: input.labels }}
       />
     </g>
   );

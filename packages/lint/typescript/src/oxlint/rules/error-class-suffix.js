@@ -1,19 +1,8 @@
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
+import { isErrorSubclass } from "./classHeritage.js";
 import { hasRenameCollision } from "./functionSafety.js";
 
 const ERROR_SUFFIX = "Error";
-
-function _getSuperclassName(node) {
-  const superClass = node.superClass;
-  if (superClass?.type === "Identifier") {
-    return superClass.name;
-  }
-  return superClass?.type === "MemberExpression" &&
-    !superClass.computed &&
-    superClass.property.type === "Identifier"
-    ? superClass.property.name
-    : undefined;
-}
 
 function _isEscapingReference(reference) {
   const use = reference.identifier;
@@ -29,7 +18,7 @@ function _isEscapingReference(reference) {
   );
 }
 
-function _hasStringContract(sourceCode, name) {
+function _hasStringContract({ sourceCode, name }) {
   return sourceCode.getTokens(sourceCode.ast).some((token) => {
     return (
       (["String", "Template"].includes(token.type) &&
@@ -39,7 +28,7 @@ function _hasStringContract(sourceCode, name) {
   });
 }
 
-function _getRenameBinding(sourceCode, node, newName) {
+function _getRenameBinding({ sourceCode, node, newName }) {
   if (
     node.type !== "ClassDeclaration" ||
     node.parent.type !== "Program" ||
@@ -55,7 +44,7 @@ function _getRenameBinding(sourceCode, node, newName) {
   return !variable ||
     variable.defs.length !== 1 ||
     references.some(_isEscapingReference) ||
-    _hasStringContract(sourceCode, node.id.name) ||
+    _hasStringContract({ sourceCode, name: node.id.name }) ||
     hasRenameCollision(sourceCode, binding, newName)
     ? undefined
     : binding;
@@ -66,7 +55,7 @@ function _getRenameBinding(sourceCode, node, newName) {
  * `Error`, without an `Error` suffix of their own. Module-private classes are
  * renamed in place when every reference stays inside the file.
  */
-const rule = {
+export const errorClassSuffix = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-017",
@@ -80,18 +69,22 @@ const rule = {
       suffix: "avlint-ts-017: Name this Error subclass `{{name}}`.",
     },
   },
+  /** Checks names of classes derived from error types. */
   createOnce: (context) => {
     const check = (node) => {
-      const superclassName = _getSuperclassName(node);
       if (
         !node.id ||
-        !superclassName?.endsWith(ERROR_SUFFIX) ||
+        !isErrorSubclass(node) ||
         node.id.name.endsWith(ERROR_SUFFIX)
       ) {
         return;
       }
       const newName = `${node.id.name}${ERROR_SUFFIX}`;
-      const binding = _getRenameBinding(context.sourceCode, node, newName);
+      const binding = _getRenameBinding({
+        sourceCode: context.sourceCode,
+        node,
+        newName,
+      });
       context.report({
         node: node.id,
         messageId: "suffix",
@@ -113,4 +106,3 @@ const rule = {
     return { ClassDeclaration: check, ClassExpression: check };
   },
 };
-export default rule;

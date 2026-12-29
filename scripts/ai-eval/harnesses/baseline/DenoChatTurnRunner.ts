@@ -65,84 +65,103 @@ type PendingTurn = (
   response: DenoChatTurnResponse & DenoExtractionResponse,
 ) => void;
 
-/**
- * One long-lived Deno process that runs `chat` edge function turns for the
- * baseline harness. Turns run concurrently and are matched back by id.
- */
-export class DenoChatTurnRunner {
-  private readonly process: ChildProcessWithoutNullStreams;
-  private readonly pending = new Map<string, PendingTurn>();
-  private nextId = 0;
-
-  constructor(
-    options: Readonly<{ repoRoot: string; openRouterApiKey: string }>,
-  ) {
-    this.process = spawn(
-      "deno",
-      [
-        "run",
-        "--allow-env",
-        "--allow-net",
-        "--allow-read",
-        "--config",
-        "supabase/functions/chat/deno.json",
-        "supabase/functions/_eval/runChatTurnCli.ts",
-      ],
-      {
-        cwd: options.repoRoot,
-        env: { ...process.env, OPEN_ROUTER_API_KEY: options.openRouterApiKey },
-      },
-    );
-    this.process.stderr.on("data", (chunk: Buffer) => {
-      const text = chunk.toString();
-      if (
-        !/^(Download|Warning|Check)|experimentalDecorators/.test(text.trim())
-      ) {
-        process.stderr.write(`[deno] ${text}`);
-      }
-    });
-    this.process.on("exit", (code) => {
-      for (const [id, resolvePending] of this.pending) {
-        resolvePending({
-          error: `Deno exited with code ${code}`,
-          latencyMs: 0,
-        });
-        this.pending.delete(id);
-      }
-    });
-    createInterface({ input: this.process.stdout }).on("line", (line) => {
-      const response = JSON.parse(line) as DenoChatTurnResponse & {
-        id: string;
-      };
-      this.pending.get(response.id)?.(response);
-      this.pending.delete(response.id);
-    });
-  }
-
+/** Handle to a long-lived Deno process running `chat` edge function turns. */
+export type DenoChatTurnRunner = Readonly<{
   /** Runs one turn and resolves with the edge function's response. */
-  runTurn(turn: DenoChatTurn): Promise<DenoChatTurnResponse> {
-    return this._send({ turn });
-  }
-
+  runTurn: (turn: DenoChatTurn) => Promise<DenoChatTurnResponse>;
   /** Runs one PDF assistant extraction on the server's code. */
-  runExtraction(extraction: DenoExtraction): Promise<DenoExtractionResponse> {
-    return this._send({ extraction });
-  }
-
-  private _send(
-    payload: Record<string, unknown>,
-  ): Promise<DenoChatTurnResponse & DenoExtractionResponse> {
-    this.nextId += 1;
-    const id = String(this.nextId);
-    return new Promise((resolve) => {
-      this.pending.set(id, resolve);
-      this.process.stdin.write(`${JSON.stringify({ id, ...payload })}\n`);
-    });
-  }
-
+  runExtraction: (
+    extraction: DenoExtraction,
+  ) => Promise<DenoExtractionResponse>;
   /** Stops the Deno process. */
-  close(): void {
-    this.process.stdin.end();
-    this.process.kill();
-  }
+  close: () => void;
+}>;
+
+function _spawnDenoTurnProcess(
+  options: Readonly<{ repoRoot: string; openRouterApiKey: string }>,
+): ChildProcessWithoutNullStreams {
+  return spawn(
+    "deno",
+    [
+      "run",
+      "--allow-env",
+      "--allow-net",
+      "--allow-read",
+      "--config",
+      "supabase/functions/chat/deno.json",
+      "supabase/functions/_eval/runChatTurnCli.ts",
+    ],
+    {
+      cwd: options.repoRoot,
+      env: { ...process.env, OPEN_ROUTER_API_KEY: options.openRouterApiKey },
+    },
+  );
+}
+
+function _attachDenoProcessListeners(
+  options: Readonly<{
+    denoProcess: ChildProcessWithoutNullStreams;
+    pending: Map<string, PendingTurn>;
+  }>,
+): void {
+  const { denoProcess, pending } = options;
+  denoProcess.stderr.on("data", (chunk: Buffer) => {
+    const text = chunk.toString();
+    if (!/^(Download|Warning|Check)|experimentalDecorators/.test(text.trim())) {
+      process.stderr.write(`[deno] ${text}`);
+    }
+  });
+  denoProcess.on("exit", (code) => {
+    pending.forEach((resolvePending, id) => {
+      resolvePending({
+        error: `Deno exited with code ${code}`,
+        latencyMs: 0,
+      });
+      pending.delete(id);
+    });
+  });
+  createInterface({ input: denoProcess.stdout }).on("line", (line) => {
+    const response = JSON.parse(line) as DenoChatTurnResponse & {
+      id: string;
+    };
+    pending.get(response.id)?.(response);
+    pending.delete(response.id);
+  });
+}
+
+/**
+ * Starts one long-lived Deno process that runs `chat` edge function turns for
+ * the baseline harness. Turns run concurrently and are matched back by id.
+ */
+export function createDenoChatTurnRunner(
+  options: Readonly<{ repoRoot: string; openRouterApiKey: string }>,
+): DenoChatTurnRunner {
+  const denoProcess = _spawnDenoTurnProcess(options);
+  const pending = new Map<string, PendingTurn>();
+  let nextId = 0;
+  _attachDenoProcessListeners({ denoProcess, pending });
+
+  const send = (
+    payload: Record<string, unknown>,
+  ): Promise<DenoChatTurnResponse & DenoExtractionResponse> => {
+    nextId += 1;
+    const id = String(nextId);
+    return new Promise((resolve) => {
+      pending.set(id, resolve);
+      denoProcess.stdin.write(`${JSON.stringify({ id, ...payload })}\n`);
+    });
+  };
+
+  return {
+    runTurn: (turn) => {
+      return send({ turn });
+    },
+    runExtraction: (extraction) => {
+      return send({ extraction });
+    },
+    close: () => {
+      denoProcess.stdin.end();
+      denoProcess.kill();
+    },
+  };
 }

@@ -20,9 +20,9 @@ import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
  * (e.g. `startDatasetUpload`, `useSyncLocalDatasets`) need to read /
  * mutate it.
  */
-
 export type ImportJobStatus = "running" | "succeeded" | "failed";
 
+/** Public type for import job. */
 export type ImportJob = {
   datasetId: DatasetId;
   /**
@@ -61,8 +61,8 @@ const _state: { current: ImportJobsState } = {
 const _listeners = new Set<Listener>();
 const _completionWaiters = new Map<DatasetId, Set<(job: ImportJob) => void>>();
 
-function _setState(next: ImportJobsState): void {
-  _state.current = next;
+function _setState(nextState: ImportJobsState): void {
+  _state.current = nextState;
   _listeners.forEach((l) => {
     l();
   });
@@ -90,6 +90,7 @@ function _getSnapshot(): ImportJobsState {
   return _state.current;
 }
 
+/** Shared import jobs manager configuration. */
 export const ImportJobsManager = {
   /**
    * Register that the background parquet transcoding for `datasetId` has
@@ -156,9 +157,9 @@ export const ImportJobsManager = {
     if (!_state.current.byDatasetId[datasetId]) {
       return;
     }
-    const next = { ..._state.current.byDatasetId };
-    delete next[datasetId];
-    _setState({ byDatasetId: next });
+    const nextByDatasetId = { ..._state.current.byDatasetId };
+    delete nextByDatasetId[datasetId];
+    _setState({ byDatasetId: nextByDatasetId });
   },
 
   /** Returns the job for a dataset, or undefined if none is registered. */

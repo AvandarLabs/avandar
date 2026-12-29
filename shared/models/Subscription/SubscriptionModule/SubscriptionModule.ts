@@ -23,12 +23,15 @@ import type {
 import type { UserId } from "$/models/User/User.types.ts";
 import type { Tables, TablesInsert } from "$/types/database.types.ts";
 
+/** Shared subscription module configuration. */
 export const SubscriptionModule = {
+  /** Feature plan types exposed by `SubscriptionModule`. */
   FeaturePlanTypes: registry<FeaturePlanType>().keys(
     "free",
     "basic",
     "premium",
   ),
+  /** Statuses exposed by `SubscriptionModule`. */
   Statuses: registry<SubscriptionStatus>().keys(
     "incomplete",
     "incomplete_expired",
@@ -38,6 +41,7 @@ export const SubscriptionModule = {
     "canceled",
     "unpaid",
   ),
+  /** Permissions exposed by `SubscriptionModule`. */
   Permissions: registry<SubscriptionPermission>().keys(
     "can_add_datasets",
     "can_invite_users",
@@ -64,9 +68,13 @@ export const SubscriptionModule = {
    * functions themselves in `subscriptionEntitlements/`.
    */
   doesSubscriptionGrantEntitlements,
+  /** Returns effective entitlement limits. */
   getEffectiveEntitlementLimits,
+  /** Checks whether add datasets applies. */
   canAddDatasets,
+  /** Checks whether publish shareable dashboard applies. */
   canPublishShareableDashboard,
+  /** Checks whether invite members applies. */
   canInviteMembers,
 
   /**

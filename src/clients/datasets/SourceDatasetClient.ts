@@ -22,6 +22,7 @@ const SourceDatasetClientRegistry = {
   xlsx_file: XlsxFileDatasetClient,
 } satisfies Registry<DatasetSource.SourceType>;
 
+/** Source dataset client available to datasets callers. */
 export const SourceDatasetClient = withQueryHooks(
   createServiceClient("SourceDatasetClient").mixin(() => {
     return {
@@ -39,7 +40,8 @@ export const SourceDatasetClient = withQueryHooks(
           const updatedDataset = await SourceClient.update({
             id,
             data,
-            // oxlint-disable-next-line typescript/no-explicit-any
+            /* oxlint-disable-next-line typescript/no-explicit-any --
+               A union of clients takes only the intersection of their params */
           } as any);
           return updatedDataset as DatasetSource.T<TSourceType>;
         },

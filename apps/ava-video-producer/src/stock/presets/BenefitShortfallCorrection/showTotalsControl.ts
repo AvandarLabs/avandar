@@ -4,7 +4,7 @@ export const SHOW_TOTALS_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.benefit-shortfall-correction.controls.showTotals.help",
     message:
-      "Show derived totals alongside the physical tokens. Boolean; totals must equal the supplied units; no independent count input.",
+      "Show the amounts in the key. Boolean; each amount counts the units that have landed so far; no independent count input.",
   },
   path: "showTotals",
   kind: "boolean",

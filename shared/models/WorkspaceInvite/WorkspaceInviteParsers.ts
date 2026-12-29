@@ -39,6 +39,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates workspace invite data at the model boundary. */
 export const WorkspaceInviteParsers =
   makeParserRegistry<WorkspaceInviteModel>().build({
     modelName: "WorkspaceInvite",

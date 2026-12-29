@@ -141,15 +141,17 @@ function _wrapRow(
   };
 }
 
+type PlaceRowOptions = {
+  row: WrappedRow;
+  topMm: number;
+  leftMm: number;
+  columnWidthMm: number;
+  isHeader: boolean;
+};
+
 /** Positions every line of a row whose top edge is `topMm`. */
 function _placeRow(
-  options: Readonly<{
-    row: WrappedRow;
-    topMm: number;
-    leftMm: number;
-    columnWidthMm: number;
-    isHeader: boolean;
-  }>,
+  options: Readonly<PlaceRowOptions>,
 ): ExportFeatureTableText[] {
   const { row, topMm, leftMm, columnWidthMm, isHeader } = options;
   return row.cellLines.flatMap((lines, columnIndex) => {
@@ -239,17 +241,17 @@ function _groupRowsIntoPages(
   ).pages;
 }
 
+type PlacePageOptions = Readonly<{
+  rows: readonly WrappedRow[];
+  header: WrappedRow;
+  topMm: number;
+  leftMm: number;
+  columnWidthMm: number;
+  introTexts: readonly ExportFeatureTableText[];
+}>;
+
 /** Positions one page's intro, header row, and body rows. */
-function _placePage(
-  options: Readonly<{
-    rows: readonly WrappedRow[];
-    header: WrappedRow;
-    topMm: number;
-    leftMm: number;
-    columnWidthMm: number;
-    introTexts: readonly ExportFeatureTableText[];
-  }>,
-): ExportFeatureTablePage {
+function _placePage(options: PlacePageOptions): ExportFeatureTablePage {
   const { rows, header, topMm, leftMm, columnWidthMm, introTexts } = options;
   const headerRuleYMm = topMm + header.heightMm;
   const body = rows.reduce<{

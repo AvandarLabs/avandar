@@ -1,5 +1,5 @@
-import { useLingui } from "@lingui/react/macro";
 import { CheckIcon } from "@mantine/core";
+import { DataCatalogFacetOptionCount } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetOptionCount";
 import css from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFilterRail.module.css";
 import {
   findTokenSearchMatch,
@@ -35,7 +35,6 @@ export function DataCatalogFacetOption({
   search,
   isChecked,
 }: Props): ReactNode {
-  const { t } = useLingui();
   const matchedRanges = findTokenSearchMatch(label, search)?.matchedRanges;
 
   return (
@@ -65,16 +64,10 @@ export function DataCatalogFacetOption({
           },
         )}
       </span>
-      {isCountLoading ? (
-        <span
-          className={css.dataCatalogFilterRailCountLoading}
-          data-testid="facet-option-count-loading"
-          role="status"
-          aria-label={t`Loading count`}
-        />
-      ) : count === undefined ? null : (
-        <span className={css.dataCatalogFilterRailOptionCount}>{count}</span>
-      )}
+      <DataCatalogFacetOptionCount
+        count={count}
+        isCountLoading={isCountLoading}
+      />
     </span>
   );
 }

@@ -13,6 +13,7 @@ import type {
   ConsentDecisionKind,
 } from "./ConsentAuditEntry.types";
 
+/** Shared consent audit entry module configuration. */
 export const ConsentAuditEntryModule = {
   /** Checks whether a string is a persisted consent decision. */
   isValidConsentDecisionKind: (value: string): value is ConsentDecisionKind => {

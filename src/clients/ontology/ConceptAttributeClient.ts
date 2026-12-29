@@ -18,6 +18,7 @@ import type {
 } from "$/models/ontology/AttributeMapping/AttributeMapping.types";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 
+/** Validates concept attribute client data at the model boundary. */
 export const ConceptAttributeClient = createUsableServiceClient(
   createRdbCrudClient({
     modelName: "ConceptAttribute",

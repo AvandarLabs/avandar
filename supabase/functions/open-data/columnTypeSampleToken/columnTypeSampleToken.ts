@@ -87,31 +87,31 @@ export async function buildCompleteSampleSha256(
  * column names: the app's DuckDB finds those, and this function never parses
  * the sample.
  *
- * @param args.secret - The secret the signing key is derived from.
- * @param args.now - The current time, in milliseconds.
- * @param args.completeSampleSha256 - The sample's hash, from
+ * @param options.secret - The secret the signing key is derived from.
+ * @param options.now - The current time, in milliseconds.
+ * @param options.completeSampleSha256 - The sample's hash, from
  *   `buildCompleteSampleSha256`, when the sample is the whole source.
  * @returns `<claims>.<signature>`, both base64url.
  */
-export async function signColumnTypeSampleToken(args: {
+export async function signColumnTypeSampleToken(options: {
   catalogListingId: string;
   secret: string;
   now: number;
   completeSampleSha256?: string;
 }): Promise<string> {
   const claims: _TokenClaims = {
-    catalogListingId: args.catalogListingId,
-    expiresAtMs: args.now + COLUMN_TYPE_SAMPLE_TOKEN_LIFETIME_MS,
-    ...(args.completeSampleSha256 === undefined
+    catalogListingId: options.catalogListingId,
+    expiresAtMs: options.now + COLUMN_TYPE_SAMPLE_TOKEN_LIFETIME_MS,
+    ...(options.completeSampleSha256 === undefined
       ? {}
-      : { completeSampleSha256: args.completeSampleSha256 }),
+      : { completeSampleSha256: options.completeSampleSha256 }),
   };
   const encodedClaims = _toBase64Url(
     new TextEncoder().encode(JSON.stringify(claims)),
   );
   const signature = await crypto.subtle.sign(
     "HMAC",
-    await _importKey(args.secret),
+    await _importKey(options.secret),
     new TextEncoder().encode(encodedClaims),
   );
   return `${encodedClaims}.${_toBase64Url(new Uint8Array(signature))}`;

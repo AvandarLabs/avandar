@@ -111,10 +111,13 @@ function useFlowSearch(): {
  * runs here rather than in `useReducer`, which may call it twice; the ref
  * lets async callers read the state after the last action.
  */
-function useCrosswalkState(
-  initialDraft: CrosswalkDraft.T,
-  isSaved: boolean,
-): {
+function useCrosswalkState({
+  initialDraft,
+  isSaved,
+}: Readonly<{
+  initialDraft: CrosswalkDraft.T;
+  isSaved: boolean;
+}>): {
   state: CrosswalkState;
   stateRef: RefObject<CrosswalkState>;
   dispatch: (action: CrosswalkAction) => void;
@@ -250,10 +253,10 @@ export function useCrosswalkFlow(
     isSaved: boolean;
   }>,
 ): CrosswalkFlow {
-  const { state, stateRef, dispatch } = useCrosswalkState(
-    options.initialDraft,
-    options.isSaved,
-  );
+  const { state, stateRef, dispatch } = useCrosswalkState({
+    initialDraft: options.initialDraft,
+    isSaved: options.isSaved,
+  });
   const [rawSave, isSaving] = useSaveCrosswalk(dispatch);
   const saveLatest = useSerializedSave({ save: rawSave, stateRef });
   const { searchStep, layoutId } = useFlowSearch();

@@ -6,25 +6,12 @@ import {
   TokenUsage,
 } from "../../../videoTheme/TokenUsage/TokenUsage";
 import { VideoThemeScope } from "../../../videoTheme/VideoThemeScope/VideoThemeScope";
+import { GraphicThemeBarProbe } from "./__tests__/GraphicThemeBarProbe";
+import { GraphicThemePanelDurationProbe } from "./__tests__/GraphicThemePanelDurationProbe";
 import { GraphicThemeHooks } from "./GraphicThemeHooks";
 
 function AccentProbe() {
   return <span>{GraphicThemeHooks.useGraphicTokens().color.accentAlt}</span>;
-}
-function BarProbe({ height }: { height?: number }) {
-  return (
-    <span>
-      {
-        GraphicThemeHooks.useGraphicProps({
-          name: "ProgressBar",
-          props: { height },
-        }).height
-      }
-    </span>
-  );
-}
-function PanelDurationProbe() {
-  return <span>{GraphicThemeHooks.useGraphicMotion().panel}</span>;
 }
 test("outside any provider a shape draws with classic", () => {
   assert.equal(renderToStaticMarkup(<AccentProbe />), "<span>#82c8f2</span>");
@@ -43,13 +30,16 @@ test("inside a scope a shape draws with that scope", () => {
   );
 });
 test("a given prop wins over the component default", () => {
-  assert.equal(renderToStaticMarkup(<BarProbe height={6} />), "<span>6</span>");
+  assert.equal(
+    renderToStaticMarkup(<GraphicThemeBarProbe height={6} />),
+    "<span>6</span>",
+  );
 });
 test("only the defaults a shape relies on are reported", () => {
   const collector = TokenUsage.makeCollector();
   renderToStaticMarkup(
     <VideoTokenUsageContext.Provider value={collector.report}>
-      <BarProbe height={6} />
+      <GraphicThemeBarProbe height={6} />
     </VideoTokenUsageContext.Provider>,
   );
   assert.deepEqual(collector.getPaths(), ["components.ProgressBar.paint"]);
@@ -59,7 +49,7 @@ test("graphic motion follows the theme tempo", () => {
   assert.equal(
     renderToStaticMarkup(
       <VideoThemeScope patches={[patch]}>
-        <PanelDurationProbe />
+        <GraphicThemePanelDurationProbe />
       </VideoThemeScope>,
     ),
     "<span>6</span>",

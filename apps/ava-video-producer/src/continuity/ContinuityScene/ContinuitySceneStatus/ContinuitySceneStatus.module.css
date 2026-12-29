@@ -20,6 +20,26 @@
     var(--video-component-evidence-chip-padding-x);
 }
 
+.continuitySceneStatusRail {
+  align-items: center;
+  bottom: auto;
+  justify-content: flex-end;
+  line-height: normal;
+  right: auto;
+}
+
+.continuitySceneStatusRail span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Provenance stays whole: only the title gives way when the rail is full. */
+.continuitySceneStatusRail span:first-child {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
 .continuitySceneStatusProgress {
   bottom: 0;
   left: 0;

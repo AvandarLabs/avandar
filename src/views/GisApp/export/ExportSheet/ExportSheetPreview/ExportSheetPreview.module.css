@@ -23,7 +23,7 @@
 }
 
 .exportSheetPreviewMapFrame {
-  background: var(--mantine-color-neutral-1);
+  background: var(--mantine-color-neutral-palette-1);
 }
 
 .exportSheetPreviewText {

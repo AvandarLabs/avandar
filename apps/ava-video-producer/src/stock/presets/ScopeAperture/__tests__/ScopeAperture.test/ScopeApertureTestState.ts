@@ -42,6 +42,8 @@ function _render({
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const ScopeApertureTestState = {
+  /** Topic attributes used by the scope aperture test assertions. */
   topicAttributes: _topicAttributes,
+  /** Render used by the scope aperture test assertions. */
   render: _render,
 };

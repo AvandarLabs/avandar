@@ -1,53 +1,19 @@
-import { ActionIcon } from "@avandar/ui";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Group, Spoiler, Stack, Text, Title } from "@mantine/core";
-import {
-  IconArrowLeft,
-  IconArrowsMaximize,
-  IconPlus,
-} from "@tabler/icons-react";
-import { clsx } from "clsx";
-import { useMemo, type ReactNode } from "react";
-import { GlobalAppConfig } from "$/config/GlobalAppConfig";
-import { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
-import { DatasetPreviewSection } from "@/components/DatasetPreviewSection/DatasetPreviewSection";
-import { AppViewRail } from "@/components/layouts/AppView/AppViewRail/AppViewRail";
-import { OfflineGated } from "@/components/offline/OfflineGated/OfflineGated";
-import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGate";
-import { buildOrganizationLine } from "@/views/DataManagerApp/DataImportView/DataCatalogView/buildOrganizationLine/buildOrganizationLine";
-import { getCatalogListingUpdatedDate } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
-import { DataCatalogInvalidNotice } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice";
-import { DataCatalogListingColumns } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogListingColumns";
-import { DataCatalogAboutGroup } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogAboutGroup";
+import { Stack } from "@mantine/core";
 import css from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetail.module.css";
-import { DataCatalogPublishedByGroup } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogPublishedByGroup";
-import { DataCatalogSourceGroup } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogSourceGroup";
-import { DataCatalogTechnicalDetails } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogTechnicalDetails";
-import { DataCatalogRecommendedListings } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogRecommendedListings/DataCatalogRecommendedListings";
-import { DataCatalogUnsupportedNotice } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogUnsupportedNotice/DataCatalogUnsupportedNotice";
-import { formatCatalogListingDate } from "@/views/DataManagerApp/DataImportView/DataCatalogView/formatCatalogListingDate";
+import { DataCatalogListingDetailBody } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetailBody";
+import { DataCatalogListingDetailFoot } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetailFoot";
+import { DataCatalogListingDetailHeader } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetailHeader";
+import { DataCatalogListingDetailIdle } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetailIdle";
 import type { DataCatalogDrive } from "$/models/data-catalog-listings/DataCatalogDrive/DataCatalogDrive";
-import type { DataCatalogListingRead } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing.types";
+import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
 import type { DataCatalogRelationColumn } from "$/models/data-catalog-listings/DataCatalogRelationColumn/DataCatalogRelationColumn";
 import type { ColumnTypeState } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogListingColumns";
 import type { CatalogListingPreviewState } from "@/views/DataManagerApp/DataImportView/DataCatalogView/useCatalogListingPreview/useCatalogListingPreview";
-
-/**
- * How tall the description runs before "Show more": about six lines of
- * small text, enough to read what a dataset is without pushing its facts
- * below the fold.
- */
-const DESCRIPTION_MAX_HEIGHT = 130;
-
-/**
- * The preview grid's height in the narrow pane: tall enough for a dozen rows
- * without burying the facts below it. Full screen gives it the default.
- */
-const PANE_PREVIEW_GRID_HEIGHT = 360;
+import type { ReactNode } from "react";
 
 type Props = {
   /** Selected catalog listing, or none when nothing is selected. */
-  listing: DataCatalogListingRead | undefined;
+  listing: DataCatalogListing.T | undefined;
   /**
    * The drive the selected listing came from, which names its organization
    * levels. Undefined while it loads or when the listing has no drive.
@@ -107,130 +73,18 @@ type Props = {
 };
 
 /**
- * The listing's description. In the pane it folds after a few lines so the
- * facts stay above the fold. Full screen has the room to show all of it.
- */
-function ListingDescription({
-  description,
-  isExpanded,
-}: {
-  description: string;
-  isExpanded: boolean;
-}): ReactNode {
-  const { t } = useLingui();
-  const text = (
-    <Text size="sm" className={css.dataCatalogListingDetailDescription}>
-      {description}
-    </Text>
-  );
-  if (isExpanded) {
-    return <Stack maw="70ch">{text}</Stack>;
-  }
-  return (
-    <Spoiler
-      maxHeight={DESCRIPTION_MAX_HEIGHT}
-      showLabel={t`Show more`}
-      hideLabel={t`Show less`}
-      maw="70ch"
-      classNames={{ control: css.dataCatalogListingDetailSpoilerControl }}
-    >
-      {text}
-    </Spoiler>
-  );
-}
-
-/**
  * Everything the catalog knows about one listing, and the one action on it.
  *
  * The add action sits in a foot that never scrolls, so it stays in reach
- * however long the column list runs.
- *
- * Values a user scans sit in the line under the title. Anything that needs a
- * label sits in a labelled fact group (who published it, what it is about,
- * where it comes from), each left out when it has nothing to show, rather
- * than as bold-heading-plus-paragraph pairs that turn a page of short values
- * into a page of headings. How the catalog indexed the listing is reference
- * only an expert reads, so it waits behind a disclosure at the end.
- *
- * Under the columns sit the listings usually added with this one, since
- * their reasons name columns the user has just read. Then comes a preview of
- * the listing's first rows, read without adding it to the workspace. The
- * pane is narrow, so the expand button opens
- * the same detail in a full-screen modal, where the facts move into a rail
- * beside the description, columns, and preview.
- *
- * There is exactly one add button: a primary action offered twice makes a
- * user check whether the two do the same thing. A listing whose dataset
- * cannot be loaded, or that is a kind of dataset a workspace cannot hold
- * yet, says so and cannot be added.
+ * however long the column list runs. Values a user scans sit in the line
+ * under the title, labelled facts sit in groups, and technical indexing
+ * details wait behind a disclosure at the end.
  */
-export function DataCatalogListingDetail({
-  listing,
-  columns,
-  columnTypeState,
-  isAddAllowed,
-  isAdding,
-  isWaitingForColumnTypes,
-  isLoadingColumnMetadata,
-  drive,
-  onAddToWorkspace,
-  onBack,
-  onSelectTopic,
-  onAddKeyword,
-  preview,
-  isExpanded = false,
-  onExpand,
-  companions,
-  addingListingIds,
-  onSelectListing,
-  onAddCompanion,
-}: Props): ReactNode {
-  const { t } = useLingui();
-  const offline = useOfflineGate();
-  const dateColumnNames = useMemo(() => {
-    return _dateColumnNamesForGrid(preview.preview?.dateColumnNames);
-  }, [preview.preview?.dateColumnNames]);
-
+export function DataCatalogListingDetail(props: Props): ReactNode {
+  const { listing, isExpanded = false } = props;
   if (!listing) {
-    return (
-      <div className={css.dataCatalogListingDetailIdle}>
-        <Text c="dimmed" ta="center" size="sm" maw="34ch">
-          <Trans>
-            Select a dataset to see its columns, where it comes from, and how
-            recently it changed.
-          </Trans>
-        </Text>
-      </div>
-    );
+    return <DataCatalogListingDetailIdle />;
   }
-
-  const isAddPending = isAdding || isWaitingForColumnTypes;
-  const isAddBlocked =
-    !listing.isWorkspaceLoadable ||
-    listing.isInvalid ||
-    !isAddAllowed ||
-    isAddPending ||
-    isLoadingColumnMetadata ||
-    offline.isBlocked;
-  const updatedDate = getCatalogListingUpdatedDate(listing);
-  const summaryFacts = [
-    buildOrganizationLine(listing),
-    updatedDate
-      ? t`Updated ${formatCatalogListingDate(updatedDate)}`
-      : undefined,
-  ].filter(Boolean);
-
-  const factsRail = (
-    <AppViewRail>
-      <DataCatalogPublishedByGroup listing={listing} drive={drive} />
-      <DataCatalogAboutGroup
-        listing={listing}
-        onSelectTopic={onSelectTopic}
-        onAddKeyword={onAddKeyword}
-      />
-      <DataCatalogSourceGroup listing={listing} />
-    </AppViewRail>
-  );
 
   return (
     <div className={css.dataCatalogListingDetail}>
@@ -243,166 +97,27 @@ export function DataCatalogListingDetail({
         gap="md"
         className={css.dataCatalogListingDetailBody}
       >
-        <Button
-          variant="subtle"
-          color="neutral"
-          size="compact-sm"
-          className={css.dataCatalogListingDetailBack}
-          leftSection={
-            <IconArrowLeft
-              size={14}
-              aria-hidden
-              className={css.dataCatalogListingDetailBackIcon}
-            />
-          }
-          onClick={onBack}
-        >
-          <Trans>All results</Trans>
-        </Button>
-
-        <Group gap="sm" align="flex-start" wrap="nowrap">
-          <Stack gap={4} flex={1} miw={0}>
-            {isExpanded ? null : (
-              <Title order={3} size="h4" lineClamp={3}>
-                {listing.displayName}
-              </Title>
-            )}
-            <Text size="sm" c="dimmed">
-              {summaryFacts.join(" · ")}
-            </Text>
-          </Stack>
-          {onExpand && !isExpanded ? (
-            <ActionIcon
-              variant="subtle"
-              color="neutral"
-              tooltip={t`Open in full screen`}
-              aria-label={t`Open in full screen`}
-              onClick={onExpand}
-            >
-              <IconArrowsMaximize size={16} aria-hidden />
-            </ActionIcon>
-          ) : null}
-        </Group>
-
-        {!listing.isWorkspaceLoadable ? (
-          <DataCatalogUnsupportedNotice
-            serviceName={listing.organization1Name}
-            sourceUrl={listing.sourceUrl}
-            hasNoRows={DataCatalogListing.getMetadataRowCount(listing) === 0}
-          />
-        ) : null}
-
-        {listing.isWorkspaceLoadable &&
-        listing.isInvalid &&
-        listing.invalidDatasetReason ? (
-          <DataCatalogInvalidNotice
-            serviceName={
-              listing.externalServiceName ?? listing.organization1Name
-            }
-            reason={listing.invalidDatasetReason}
-          />
-        ) : null}
-
-        <div
-          className={clsx(
-            css.dataCatalogListingDetailLayout,
-            isExpanded && css.dataCatalogListingDetailLayoutIsExpanded,
-          )}
-        >
-          <Stack
-            gap={isExpanded ? "xl" : "md"}
-            className={css.dataCatalogListingDetailMain}
-          >
-            {listing.description ? (
-              <ListingDescription
-                description={listing.description}
-                isExpanded={isExpanded}
-              />
-            ) : null}
-
-            {isExpanded ? null : factsRail}
-
-            <DataCatalogListingColumns
-              columns={columns}
-              columnTypeState={columnTypeState}
-            />
-
-            <DataCatalogRecommendedListings
-              companions={companions}
-              isAddAllowed={isAddAllowed}
-              addingListingIds={addingListingIds}
-              onSelectListing={onSelectListing}
-              onAddCompanion={onAddCompanion}
-            />
-
-            {preview.isAvailable ? (
-              <DatasetPreviewSection
-                columnNames={preview.preview?.columnNames ?? []}
-                rows={preview.preview?.rows}
-                maxPreviewRows={GlobalAppConfig.dataManagerApp.maxPreviewRows}
-                dateColumnNames={dateColumnNames}
-                isLoading={preview.isLoading}
-                isError={preview.isError}
-                gridHeight={isExpanded ? undefined : PANE_PREVIEW_GRID_HEIGHT}
-              />
-            ) : null}
-
-            <DataCatalogTechnicalDetails listing={listing} />
-          </Stack>
-          {isExpanded ? (
-            <aside className={css.dataCatalogListingDetailRail}>
-              {factsRail}
-            </aside>
-          ) : null}
-        </div>
+        <DataCatalogListingDetailHeader
+          listing={listing}
+          isExpanded={isExpanded}
+          onBack={props.onBack}
+          onExpand={props.onExpand}
+        />
+        <DataCatalogListingDetailBody
+          {...props}
+          listing={listing}
+          isExpanded={isExpanded}
+        />
       </Stack>
 
-      <div className={css.dataCatalogListingDetailFoot}>
-        {isWaitingForColumnTypes ? (
-          <Text size="xs" c="dimmed" role="status">
-            <Trans>
-              Checking this dataset's columns first. It will be added to your
-              workspace as soon as that finishes.
-            </Trans>
-          </Text>
-        ) : null}
-        {!isAddAllowed ? (
-          <Text c="danger.8" size="xs">
-            <Trans>
-              You cannot add more datasets on your current plan. Upgrade to add
-              this catalog dataset.
-            </Trans>
-          </Text>
-        ) : null}
-        <OfflineGated>
-          <Button
-            leftSection={<IconPlus size={16} />}
-            loading={isAddPending || isLoadingColumnMetadata}
-            data-disabled={isAddBlocked || undefined}
-            aria-disabled={isAddBlocked}
-            aria-label={t`Add dataset to workspace`}
-            className={css.dataCatalogListingDetailAdd}
-            onClick={offline.guard(onAddToWorkspace)}
-          >
-            <Trans>Add to workspace</Trans>
-          </Button>
-        </OfflineGated>
-      </div>
+      <DataCatalogListingDetailFoot
+        listing={listing}
+        isAddAllowed={props.isAddAllowed}
+        isAdding={props.isAdding}
+        isWaitingForColumnTypes={props.isWaitingForColumnTypes}
+        isLoadingColumnMetadata={props.isLoadingColumnMetadata}
+        onAddToWorkspace={props.onAddToWorkspace}
+      />
     </div>
   );
-}
-
-/**
- * The date columns the preview grid should format. A list becomes the set
- * the grid queries. Anything else, including a preview restored from a cache
- * that stored a Set as JSON, counts as no date columns, so the grid still
- * renders.
- */
-function _dateColumnNamesForGrid(
-  dateColumnNames: readonly string[] | undefined,
-): ReadonlySet<string> | undefined {
-  if (!Array.isArray(dateColumnNames)) {
-    return undefined;
-  }
-  return new Set(dateColumnNames);
 }

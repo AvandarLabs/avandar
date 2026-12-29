@@ -1,0 +1,176 @@
+//! Rendering for the launch-time "start a diff review?" modal.
+//!
+//! A centred, bordered box over both panes with a row of review actions, sharing
+//! the palette and help modals' chrome and their placement helper. State and
+//! wording live in [`modal`](super::modal); key handling in
+//! [`keys`](super::keys).
+
+use ratatui::{
+    Frame,
+    layout::Rect,
+    style::{Color, Modifier, Style},
+    text::{Line, Span},
+    widgets::{Block, BorderType, Borders, Clear, Paragraph, Wrap},
+};
+
+use super::modal::{self, Choice, StartReviewModal};
+use crate::tui::modal_layout::centered_rect;
+
+/// Accent colour, matching the other modals' borders and titles.
+const ACCENT: Color = Color::Rgb(255, 199, 119);
+/// Body text.
+const BODY: Color = Color::Rgb(192, 202, 245);
+/// Dim text for the hint row and the unselected button.
+const DIM: Color = Color::Rgb(122, 134, 173);
+/// Ink used on top of the accent fill of the selected button.
+const ON_ACCENT: Color = Color::Rgb(26, 27, 38);
+/// Left indent shared by every row, so the modal's text lines up.
+const INDENT: &str = "  ";
+/// Modal width before clamping to the terminal.
+const WIDTH: u16 = 70;
+
+/// Render the start-review modal centred over `area`.
+pub fn draw_start_review(f: &mut Frame, start_review_modal: &StartReviewModal, area: Rect) {
+    let lines = build_lines(start_review_modal);
+    // Wrapping can push the body past its line count, so reserve the borders
+    // (2), the leading padding row, and a little slack for a wrapped sentence.
+    let content_height = u16::try_from(lines.len()).unwrap_or(u16::MAX);
+    let height = content_height.saturating_add(5).min(area.height);
+    let modal_area = centered_rect(WIDTH, height, area);
+    f.render_widget(Clear, modal_area);
+
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(Style::default().fg(ACCENT))
+        .title(Line::from(vec![
+            Span::raw(" "),
+            Span::styled(
+                modal::title(),
+                Style::default().fg(ACCENT).add_modifier(Modifier::BOLD),
+            ),
+            Span::raw(" "),
+        ]));
+    let inner = block.inner(modal_area);
+    f.render_widget(block, modal_area);
+    // Wrapped, not pre-wrapped: an unbounded comparison label or a narrow
+    // terminal must reflow rather than truncate the sentence naming the diff.
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+}
+
+/// The modal's rows: a padding row, the body, the buttons, then the key hints.
+fn build_lines(start_review_modal: &StartReviewModal) -> Vec<Line<'static>> {
+    let body = modal::body_lines(start_review_modal.comparison_label())
+        .into_iter()
+        .map(|text| {
+            Line::from(vec![
+                Span::raw(INDENT),
+                Span::styled(text, Style::default().fg(BODY)),
+            ])
+        });
+
+    std::iter::once(Line::default())
+        .chain(body)
+        .chain([
+            Line::default(),
+            button_row(start_review_modal.choice()),
+            Line::default(),
+            Line::from(vec![
+                Span::raw(INDENT),
+                Span::styled(
+                    "p prepare · c critique · n not now · ←/→ move · enter choose",
+                    Style::default().fg(DIM),
+                ),
+            ]),
+        ])
+        .collect()
+}
+
+/// Review action buttons with the current choice emphasized.
+fn button_row(choice: Choice) -> Line<'static> {
+    Line::from(vec![
+        Span::raw(INDENT),
+        button("Prepare", choice == Choice::Prepare),
+        Span::raw("   "),
+        button("Critique", choice == Choice::Critique),
+        Span::raw("   "),
+        button("Not now", choice == Choice::NotNow),
+    ])
+}
+
+fn button(label: &str, selected: bool) -> Span<'static> {
+    let text = format!("  {label}  ");
+    let style = if selected {
+        Style::default()
+            .fg(ON_ACCENT)
+            .bg(ACCENT)
+            .add_modifier(Modifier::BOLD)
+    } else {
+        Style::default().fg(DIM)
+    };
+    Span::styled(text, style)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The rendered style of the button whose label contains `label`.
+    fn button_style(choice: Choice, label: &str) -> Style {
+        button_row(choice)
+            .spans
+            .iter()
+            .find(|span| span.content.contains(label))
+            .expect("the row renders all review actions")
+            .style
+    }
+
+    #[test]
+    fn exactly_the_selected_button_is_emphasised() {
+        for (choice, selected) in [
+            (Choice::Prepare, "Prepare"),
+            (Choice::Critique, "Critique"),
+            (Choice::NotNow, "Not now"),
+        ] {
+            for label in ["Prepare", "Critique", "Not now"] {
+                assert_eq!(
+                    button_style(choice, label)
+                        .add_modifier
+                        .contains(Modifier::BOLD),
+                    label == selected
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn every_row_shares_the_same_left_indent() {
+        let lines = build_lines(&StartReviewModal::new(
+            &crate::inject::prompt::PromptTarget {
+                agent: crate::session::AgentKind::Claude,
+                comparison: "develop".into(),
+            },
+            "@ develop".to_owned(),
+        ));
+
+        let indents: Vec<String> = lines
+            .iter()
+            .filter(|line| !line.spans.is_empty())
+            .map(|line| {
+                line.spans
+                    .first()
+                    .map(|span| span.content.to_string())
+                    .unwrap_or_default()
+            })
+            .collect();
+
+        assert!(
+            !indents.is_empty(),
+            "the modal renders at least one row of content"
+        );
+        assert!(
+            indents.iter().all(|indent| indent == INDENT),
+            "body, buttons, and hints must all start at the same column"
+        );
+    }
+}

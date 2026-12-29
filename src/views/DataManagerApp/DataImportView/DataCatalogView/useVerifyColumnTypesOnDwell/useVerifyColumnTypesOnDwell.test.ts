@@ -9,10 +9,13 @@ import {
 } from "@/views/DataManagerApp/DataImportView/DataCatalogView/useVerifyColumnTypesOnDwell/useVerifyColumnTypesOnDwell";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
 
-function _listing(
-  id: string,
-  overrides: Partial<DataCatalogListing.T> = {},
-): DataCatalogListing.T {
+function _listing({
+  id,
+  overrides = {},
+}: Readonly<{
+  id: string;
+  overrides?: Partial<DataCatalogListing.T>;
+}>): DataCatalogListing.T {
   return {
     id: id as DataCatalogListing.Id,
     accessKind: "api_resource",
@@ -51,7 +54,7 @@ describe("useVerifyColumnTypesOnDwell", () => {
   });
 
   it("verifies an unverified listing once it has been open for the dwell time", async () => {
-    const { verify } = _render(_listing("a"));
+    const { verify } = _render(_listing({ id: "a" }));
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(COLUMN_TYPE_VERIFICATION_DWELL_MS);
@@ -61,12 +64,12 @@ describe("useVerifyColumnTypesOnDwell", () => {
   });
 
   it("does nothing when the listing is closed before the dwell time", async () => {
-    const { verify, rerender } = _render(_listing("a"));
+    const { verify, rerender } = _render(_listing({ id: "a" }));
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(COLUMN_TYPE_VERIFICATION_DWELL_MS - 1);
     });
-    rerender({ current: _listing("b") });
+    rerender({ current: _listing({ id: "b" }) });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1);
     });
@@ -76,8 +79,11 @@ describe("useVerifyColumnTypesOnDwell", () => {
 
   it("does nothing for a listing whose types are verified and current", async () => {
     const { verify } = _render(
-      _listing("a", {
-        dateColumnTypeLastVerified: "2026-10-21T00:00:00+00:00",
+      _listing({
+        id: "a",
+        overrides: {
+          dateColumnTypeLastVerified: "2026-10-21T00:00:00+00:00",
+        },
       }),
     );
 
@@ -89,13 +95,13 @@ describe("useVerifyColumnTypesOnDwell", () => {
   });
 
   it("starts a listing only once while the page is open", async () => {
-    const { verify, rerender } = _render(_listing("a"));
+    const { verify, rerender } = _render(_listing({ id: "a" }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(COLUMN_TYPE_VERIFICATION_DWELL_MS);
     });
 
-    rerender({ current: _listing("b") });
-    rerender({ current: _listing("a") });
+    rerender({ current: _listing({ id: "b" }) });
+    rerender({ current: _listing({ id: "a" }) });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(COLUMN_TYPE_VERIFICATION_DWELL_MS);
     });

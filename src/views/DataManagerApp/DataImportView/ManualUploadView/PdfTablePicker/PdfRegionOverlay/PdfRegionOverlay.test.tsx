@@ -10,8 +10,7 @@ import { PdfRegionOverlay } from "./PdfRegionOverlay";
  * property.
  */
 if (!("PointerEvent" in window)) {
-  (window as unknown as { PointerEvent: typeof MouseEvent }).PointerEvent =
-    MouseEvent;
+  (window as { PointerEvent: typeof MouseEvent }).PointerEvent = MouseEvent;
 }
 
 describe("PdfRegionOverlay", () => {

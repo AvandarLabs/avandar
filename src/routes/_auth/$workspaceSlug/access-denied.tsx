@@ -6,6 +6,10 @@ const AccessDeniedSearchSchema = z.object({
   app: z.string().optional(),
 });
 
+/**
+ * Registers the `_auth/$workspaceSlug/access-denied` route and its page
+ * component.
+ */
 export const Route = createFileRoute("/_auth/$workspaceSlug/access-denied")({
   validateSearch: AccessDeniedSearchSchema,
   component: AccessDeniedPage,

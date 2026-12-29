@@ -55,6 +55,8 @@ function _isCanvasBlank(canvas: HTMLCanvasElement): boolean {
   const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
   let isUniformlyTransparent = true;
   let isUniformlyBlack = true;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Strided walk over RGBA pixel bytes */
   for (let index = 0; index < data.length; index += 4) {
     const alpha = data[index + 3];
     if (alpha !== 0) {

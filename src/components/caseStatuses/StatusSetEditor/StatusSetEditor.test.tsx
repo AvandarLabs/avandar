@@ -200,10 +200,13 @@ describe("StatusSetEditor", () => {
 const CONCEPT_ID = "00000000-0000-4000-8000-0000000000c1" as Concept.Id;
 const WORKSPACE_ID = "00000000-0000-4000-8000-0000000000e1" as Workspace.Id;
 
-function _makeSavedStatus(
-  draft: ConceptStatus.Draft,
-  position: number,
-): ConceptStatus.T {
+function _makeSavedStatus({
+  draft,
+  position,
+}: Readonly<{
+  draft: ConceptStatus.Draft;
+  position: number;
+}>): ConceptStatus.T {
   return Model.make("ConceptStatus", {
     id: draft.id,
     workspaceId: WORKSPACE_ID,
@@ -218,8 +221,8 @@ function _makeSavedStatus(
 }
 
 const SAVED_STATUSES = [
-  _makeSavedStatus(ACTIVE, 0),
-  _makeSavedStatus(INACTIVE, 1),
+  _makeSavedStatus({ draft: ACTIVE, position: 0 }),
+  _makeSavedStatus({ draft: INACTIVE, position: 1 }),
 ];
 
 describe("StatusSetEditor in edit mode", () => {

@@ -10,7 +10,7 @@ type HelperGalleryState = {
   entries: HelperEntry[];
   open: HelperEntry | undefined;
   previous: HelperEntry | undefined;
-  next: HelperEntry | undefined;
+  nextHelper: HelperEntry | undefined;
   openHelper: (helperId: string) => void;
   close: () => void;
   chooseCategory: (category: string) => void;
@@ -52,7 +52,7 @@ export function useHelperGallery(): HelperGalleryState {
     entries,
     open,
     previous: index > 0 ? browsable[index - 1] : undefined,
-    next: index >= 0 ? browsable[index + 1] : undefined,
+    nextHelper: index >= 0 ? browsable[index + 1] : undefined,
     openHelper: (helperId: string) => {
       return update({ ...selection, helperId });
     },

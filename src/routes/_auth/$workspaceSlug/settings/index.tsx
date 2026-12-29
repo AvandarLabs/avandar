@@ -1,5 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/**
+ * Registers the `_auth/$workspaceSlug/settings` route and its page component.
+ */
 export const Route = createFileRoute("/_auth/$workspaceSlug/settings/")({
   beforeLoad: ({ params }) => {
     throw redirect({

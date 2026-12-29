@@ -29,6 +29,10 @@ import type { Page } from "@playwright/test";
  * client, DuckDB and the dashboards all run for real.
  */
 
+type RegisteredLiveConnector = ReturnType<
+  typeof LiveConnectorE2eRegistry.getLiveConnectors
+>[number];
+
 /** Each slice a dashboard over a live dataset is published with. */
 const PUBLISH_CASES: ReadonlyArray<{
   sliceMode: PublishedSliceMode;
@@ -74,6 +78,131 @@ async function _withNoOwnerDashboards(
   }
 }
 
+async function _expectTypedColumnsFromSource(
+  context: Readonly<LiveConnectorTestContext>,
+): Promise<void> {
+  const { page, session } = context;
+  const dataset = await session.importDataset(page);
+
+  // Only a number summary averages, and only a date summary
+  // measures the days a column covers.
+  await page.getByRole("tab", { name: "Data Summary" }).click();
+  await LiveDatasetPageFlow.expectColumnSummary({
+    page,
+    columnName: "cases",
+    typeLabel: "Whole number",
+    expectedFigure: "281.67",
+  });
+  await LiveDatasetPageFlow.expectColumnSummary({
+    page,
+    columnName: "reported_on",
+    typeLabel: "Date",
+    expectedFigure: "85 days",
+  });
+
+  // What DuckDB holds, which the summary alone cannot show: a date
+  // summary casts its column to a date itself.
+  await runSqlOverDataset({
+    page,
+    datasetName: dataset.datasetName,
+    columnName: "region",
+    sql: `SELECT typeof(cases) AS cases_type, typeof(reported_on) AS reported_on_type FROM "${dataset.datasetId}" LIMIT 1`,
+  });
+  await expect(page.getByRole("gridcell")).toHaveText(["BIGINT", "DATE"], {
+    timeout: LONG_WAIT,
+  });
+}
+
+async function _expectChangedSourceRowAfterRefresh(
+  options: Readonly<{
+    context: Readonly<LiveConnectorTestContext>;
+    connector: RegisteredLiveConnector["connector"];
+  }>,
+): Promise<void> {
+  const { page, session } = options.context;
+  await session.importDataset(page);
+  await expect(
+    LiveDatasetPageFlow.getWholeNumberCell({ page, value: 450 }),
+  ).toBeVisible({ timeout: LONG_WAIT });
+
+  // The summary's queries never go stale on their own, so its
+  // average only moves if the refresh re-runs them.
+  await page.getByRole("tab", { name: "Data Summary" }).click();
+  const casesSummary = {
+    page,
+    columnName: "cases",
+    typeLabel: "Whole number",
+  };
+  await LiveDatasetPageFlow.expectColumnSummary({
+    ...casesSummary,
+    expectedFigure: "281.67",
+  });
+
+  session.setSourceRows(LiveSourceTable.rowsAfterEdit);
+  await LiveDatasetPageFlow.refreshFromSource({
+    page,
+    connector: options.connector,
+  });
+  await LiveDatasetPageFlow.expectColumnSummary({
+    ...casesSummary,
+    expectedFigure: "464.67",
+  });
+  await page.getByRole("tab", { name: "Metadata" }).click();
+  await expect(
+    LiveDatasetPageFlow.getWholeNumberCell({ page, value: 999 }),
+  ).toBeVisible({ timeout: LONG_WAIT });
+  await expect(
+    LiveDatasetPageFlow.getWholeNumberCell({ page, value: 450 }),
+  ).toHaveCount(0);
+}
+
+async function _expectNonImporterMemberReadsRows(
+  context: Readonly<LiveConnectorTestContext>,
+): Promise<void> {
+  const { page, e2eWorkerDb, session } = context;
+  const dataset = await session.importDataset(page);
+  await _switchToOtherMember({ page, e2eWorkerDb });
+
+  // Signing in again discarded the importer's page, so every read
+  // from here on is the member's.
+  const readCountBeforeMemberOpens = session.getDatasetReadUrls().length;
+  await page.getByRole("link", { name: "Data Sources" }).click();
+  await page
+    .getByRole("link", { name: dataset.datasetName, exact: true })
+    .click();
+  await expect(
+    page.getByRole("gridcell", { name: "Highlands", exact: true }),
+  ).toBeVisible({ timeout: LONG_WAIT });
+
+  // Through the dataset's own route, the one that reads with the
+  // importer's credential, not a credential of the member's own.
+  const memberReadUrls = session
+    .getDatasetReadUrls()
+    .slice(readCountBeforeMemberOpens);
+  expect(memberReadUrls.length).toBeGreaterThan(0);
+  memberReadUrls.forEach((url) => {
+    expect(url).toContain(`/datasets/${dataset.datasetId}/`);
+  });
+}
+
+async function _expectWidgetRendersLiveRows(
+  options: Readonly<{
+    context: Readonly<LiveConnectorTestContext>;
+    sourceType: RegisteredLiveConnector["sourceType"];
+  }>,
+): Promise<void> {
+  const { page, session } = options.context;
+  const dataset = await session.importDataset(page);
+  const dashboardName = `E2E live widget ${options.sourceType}`;
+  await LiveDatasetDashboardFlow.saveDatasetToNewDashboard({
+    page,
+    dataset,
+    dashboardName,
+  });
+  await LiveDatasetDashboardFlow.openDashboardEditor({ page, dashboardName });
+  await LiveDatasetDashboardFlow.expectEditorWidgetShowsRows(page);
+}
+
 /**
  * Publishes a dashboard over the connector's dataset to the workspace with
  * `sliceMode`, edits the source, and asserts the workspace's other member
@@ -115,192 +244,101 @@ async function _expectMemberReadsPublishedRows(
   });
 }
 
-LiveConnectorE2eRegistry.getLiveConnectors().forEach(
-  ({ sourceType, connector }) => {
-    test.describe(`${sourceType} live dataset`, () => {
-      test("types a whole-number and a date column as numbers and dates", async ({
-        page,
-        e2eWorkerDb,
-      }) => {
-        await withLiveConnector({
-          page,
-          e2eWorkerDb,
-          connector,
-          body: async ({ session }) => {
-            const dataset = await session.importDataset(page);
+function _registerLiveConnectorReadTests(
+  connector: RegisteredLiveConnector["connector"],
+): void {
+  test("types a whole-number and a date column as numbers and dates", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await withLiveConnector({
+      page,
+      e2eWorkerDb,
+      connector,
+      body: _expectTypedColumnsFromSource,
+    });
+  });
 
-            // Only a number summary averages, and only a date summary
-            // measures the days a column covers.
-            await page.getByRole("tab", { name: "Data Summary" }).click();
-            await LiveDatasetPageFlow.expectColumnSummary({
-              page,
-              columnName: "cases",
-              typeLabel: "Whole number",
-              expectedFigure: "281.67",
-            });
-            await LiveDatasetPageFlow.expectColumnSummary({
-              page,
-              columnName: "reported_on",
-              typeLabel: "Date",
-              expectedFigure: "85 days",
-            });
+  test("shows a changed source row after a refresh", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await withLiveConnector({
+      page,
+      e2eWorkerDb,
+      connector,
+      body: (context) => {
+        return _expectChangedSourceRowAfterRefresh({ context, connector });
+      },
+    });
+  });
 
-            // What DuckDB holds, which the summary alone cannot show: a date
-            // summary casts its column to a date itself.
-            await runSqlOverDataset({
-              page,
-              datasetName: dataset.datasetName,
-              columnName: "region",
-              sql: `SELECT typeof(cases) AS cases_type, typeof(reported_on) AS reported_on_type FROM "${dataset.datasetId}" LIMIT 1`,
-            });
-            await expect(page.getByRole("gridcell")).toHaveText(
-              ["BIGINT", "DATE"],
-              { timeout: LONG_WAIT },
-            );
+  // Requesting `e2eViewerMembership` is what makes the secondary user a
+  // Global Viewer member of the workspace for this test.
+  test("lets a member who did not import it read its rows", async ({
+    page,
+    e2eWorkerDb,
+    e2eViewerMembership: _viewerMembership,
+  }) => {
+    await withLiveConnector({
+      page,
+      e2eWorkerDb,
+      connector,
+      body: _expectNonImporterMemberReadsRows,
+    });
+  });
+}
+
+function _registerLiveConnectorDashboardTests(
+  entry: RegisteredLiveConnector,
+): void {
+  const { sourceType, connector } = entry;
+
+  test("renders its rows in a dashboard widget", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await withLiveConnector({
+      page,
+      e2eWorkerDb,
+      connector,
+      body: async (context) => {
+        await _withNoOwnerDashboards({
+          context,
+          body: () => {
+            return _expectWidgetRendersLiveRows({ context, sourceType });
           },
         });
-      });
+      },
+    });
+  });
 
-      test("shows a changed source row after a refresh", async ({
+  PUBLISH_CASES.forEach(({ sliceMode, sliceDescription }) => {
+    test(`publishes ${sliceDescription} so a member reads the published rows after the source changes`, async ({
+      page,
+      e2eWorkerDb,
+      e2eViewerMembership: _viewerMembership,
+    }) => {
+      await withLiveConnector({
         page,
         e2eWorkerDb,
-      }) => {
-        await withLiveConnector({
-          page,
-          e2eWorkerDb,
-          connector,
-          body: async ({ session }) => {
-            await session.importDataset(page);
-            await expect(
-              LiveDatasetPageFlow.getWholeNumberCell({ page, value: 450 }),
-            ).toBeVisible({ timeout: LONG_WAIT });
-
-            // The summary's queries never go stale on their own, so its
-            // average only moves if the refresh re-runs them.
-            await page.getByRole("tab", { name: "Data Summary" }).click();
-            const casesSummary = {
-              page,
-              columnName: "cases",
-              typeLabel: "Whole number",
-            };
-            await LiveDatasetPageFlow.expectColumnSummary({
-              ...casesSummary,
-              expectedFigure: "281.67",
-            });
-
-            session.setSourceRows(LiveSourceTable.rowsAfterEdit);
-            await LiveDatasetPageFlow.refreshFromSource({ page, connector });
-            await LiveDatasetPageFlow.expectColumnSummary({
-              ...casesSummary,
-              expectedFigure: "464.67",
-            });
-            await page.getByRole("tab", { name: "Metadata" }).click();
-            await expect(
-              LiveDatasetPageFlow.getWholeNumberCell({ page, value: 999 }),
-            ).toBeVisible({ timeout: LONG_WAIT });
-            await expect(
-              LiveDatasetPageFlow.getWholeNumberCell({ page, value: 450 }),
-            ).toHaveCount(0);
-          },
-        });
-      });
-
-      // Requesting `e2eViewerMembership` is what makes the secondary user a
-      // Global Viewer member of the workspace for this test.
-      test("lets a member who did not import it read its rows", async ({
-        page,
-        e2eWorkerDb,
-        e2eViewerMembership: _viewerMembership,
-      }) => {
-        await withLiveConnector({
-          page,
-          e2eWorkerDb,
-          connector,
-          body: async ({ session }) => {
-            const dataset = await session.importDataset(page);
-            await _switchToOtherMember({ page, e2eWorkerDb });
-
-            // Signing in again discarded the importer's page, so every read
-            // from here on is the member's.
-            const readCountBeforeMemberOpens =
-              session.getDatasetReadUrls().length;
-            await page.getByRole("link", { name: "Data Sources" }).click();
-            await page
-              .getByRole("link", { name: dataset.datasetName, exact: true })
-              .click();
-            await expect(
-              page.getByRole("gridcell", { name: "Highlands", exact: true }),
-            ).toBeVisible({ timeout: LONG_WAIT });
-
-            // Through the dataset's own route, the one that reads with the
-            // importer's credential, not a credential of the member's own.
-            const memberReadUrls = session
-              .getDatasetReadUrls()
-              .slice(readCountBeforeMemberOpens);
-            expect(memberReadUrls.length).toBeGreaterThan(0);
-            memberReadUrls.forEach((url) => {
-              expect(url).toContain(`/datasets/${dataset.datasetId}/`);
-            });
-          },
-        });
-      });
-
-      test("renders its rows in a dashboard widget", async ({
-        page,
-        e2eWorkerDb,
-      }) => {
-        await withLiveConnector({
-          page,
-          e2eWorkerDb,
-          connector,
-          body: async (context) => {
-            await _withNoOwnerDashboards({
-              context,
-              body: async () => {
-                const dataset = await context.session.importDataset(page);
-                const dashboardName = `E2E live widget ${sourceType}`;
-                await LiveDatasetDashboardFlow.saveDatasetToNewDashboard({
-                  page,
-                  dataset,
-                  dashboardName,
-                });
-                await LiveDatasetDashboardFlow.openDashboardEditor({
-                  page,
-                  dashboardName,
-                });
-                await LiveDatasetDashboardFlow.expectEditorWidgetShowsRows(
-                  page,
-                );
-              },
-            });
-          },
-        });
-      });
-
-      PUBLISH_CASES.forEach(({ sliceMode, sliceDescription }) => {
-        test(`publishes ${sliceDescription} so a member reads the published rows after the source changes`, async ({
-          page,
-          e2eWorkerDb,
-          e2eViewerMembership: _viewerMembership,
-        }) => {
-          await withLiveConnector({
-            page,
-            e2eWorkerDb,
-            connector,
-            body: async (context) => {
-              await _withNoOwnerDashboards({
-                context,
-                body: () => {
-                  return _expectMemberReadsPublishedRows({
-                    context,
-                    sliceMode,
-                  });
-                },
-              });
+        connector,
+        body: async (context) => {
+          await _withNoOwnerDashboards({
+            context,
+            body: () => {
+              return _expectMemberReadsPublishedRows({ context, sliceMode });
             },
           });
-        });
+        },
       });
     });
-  },
-);
+  });
+}
+
+LiveConnectorE2eRegistry.getLiveConnectors().forEach((entry) => {
+  test.describe(`${entry.sourceType} live dataset`, () => {
+    _registerLiveConnectorReadTests(entry.connector);
+    _registerLiveConnectorDashboardTests(entry);
+  });
+});

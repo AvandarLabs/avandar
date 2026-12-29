@@ -14,6 +14,7 @@ type Props = {
   label: ReactNode;
 };
 
+/** Renders collapsible item. */
 export function CollapsibleItem({
   label,
   children,

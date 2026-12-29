@@ -10,10 +10,13 @@ type ColumnRow = {
   data_type: string;
 };
 
-function _toAgentColumn(
-  column: Readonly<ColumnRow>,
-  codesByColumnId: ReadonlyMap<string, ColumnCodes.T>,
-): DataAgentDataset["columns"][number] {
+function _toAgentColumn({
+  column,
+  codesByColumnId,
+}: {
+  column: Readonly<ColumnRow>;
+  codesByColumnId: ReadonlyMap<string, ColumnCodes.T>;
+}): DataAgentDataset["columns"][number] {
   const codes = codesByColumnId.get(column.id);
   return {
     name: column.name,
@@ -59,7 +62,7 @@ export async function loadDataAgentDatasets(
           return column.dataset_id === dataset.id;
         })
         .map((column) => {
-          return _toAgentColumn(column, codesByColumnId);
+          return _toAgentColumn({ column, codesByColumnId });
         }),
     };
   });

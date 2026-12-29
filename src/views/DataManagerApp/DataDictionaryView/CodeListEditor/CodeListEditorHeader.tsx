@@ -14,13 +14,8 @@ type Props = {
 };
 
 /** A code list's name, its ordered switch, and which entries use it. */
-export function CodeListEditorHeader({
-  list,
-  usedByNames,
-  nameIssue,
-  canEdit,
-  onListChange,
-}: Readonly<Props>): ReactNode {
+export function CodeListEditorHeader(props: Readonly<Props>): ReactNode {
+  const { list, usedByNames, nameIssue, canEdit, onListChange } = props;
   const { t } = useLingui();
   const copy = useDictionaryCopy();
   const usedByText = usedByNames.join(", ");
