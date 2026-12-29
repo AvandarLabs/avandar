@@ -1,19 +1,20 @@
 /**
- * Single canonical build recipe for the native DuckDB + spatial static kit.
- * Hashing this module into the kit input digest ensures any change to compiler
- * flags, OGR drivers, archive layout, or prefix neutralization invalidates the
- * build cache automatically.
+ * Canonical build recipe constants and CMake argument builders for the native
+ * DuckDB and spatial static kit. Hashing this module with `buildNativeKit.mjs`
+ * and committed notice files invalidates the cache on any build input change.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { sha256File } from "./toolchainHelpers.mjs";
+import { sha256Buffer, sha256File } from "./toolchainHelpers.mjs";
 
 /**
- * Absolute path to this recipe module. Passed to `getRecipeSha256` when
- * computing the kit cache key so recipe edits trigger a clean rebuild.
+ * Absolute path to this recipe module, located beside `buildNativeKit.mjs` and
+ * `inputs.json` for computing kit cache digests.
  */
 export const DEFAULT_RECIPE_PATH = fileURLToPath(import.meta.url);
+
+const MODULE_DIR = path.dirname(DEFAULT_RECIPE_PATH);
 
 /**
  * Ordered static archive inventory produced for every macOS kit, with the core
@@ -80,7 +81,8 @@ export const REQUIRED_SYSTEM_LIBS = ["-liconv", "-lc++"];
 
 /**
  * Exact offline GDAL/OGR vector drivers enabled in `libgdal.a` (41 drivers,
- * excluding spreadsheet and network drivers). Consumed by `makeGdalCmakeArgs`.
+ * excluding Excel/XLSX and network drivers, with `ODS` still enabled).
+ * Consumed by `makeGdalCmakeArgs`.
  */
 export const OGR_ENABLED_DRIVERS = [
   "MEM",
@@ -127,8 +129,8 @@ export const OGR_ENABLED_DRIVERS = [
 ];
 
 /**
- * GDAL/OGR drivers explicitly forced off in `makeGdalCmakeArgs` so spreadsheet
- * parsing never enters the spatial binary.
+ * GDAL/OGR drivers explicitly forced off in `makeGdalCmakeArgs` so Excel/XLSX
+ * parsing never enters the spatial binary (the `ODS` driver stays enabled).
  */
 export const OGR_DISABLED_DRIVERS = ["XLSX"];
 
@@ -195,12 +197,70 @@ function _replaceRequiredPatternsInFile(filePath, replacements) {
   fs.writeFileSync(filePath, updated, "utf8");
 }
 
+function _makeCmakeBracketString(value, eqCount = 2) {
+  const equals = "=".repeat(eqCount);
+  if (value.includes(`]${equals}]`) || value.endsWith(`]${equals}`)) {
+    return _makeCmakeBracketString(value, eqCount + 1);
+  }
+  return `[${equals}[${value}]${equals}]`;
+}
+
 /**
- * Computes the SHA-256 digest of the canonical build recipe file. Include this
- * value in kit cache keys so edits to flags or drivers force a clean rebuild.
+ * Computes a combined SHA-256 digest over `recipeHelpers.mjs`,
+ * `buildNativeKit.mjs`, and every committed `repoLicenseFile` listed in
+ * `inputs`. Include this value in kit cache keys so edits to build flags,
+ * patches, or local notice files trigger a clean rebuild.
  */
-export function getRecipeSha256(recipePath = DEFAULT_RECIPE_PATH) {
-  return sha256File(recipePath);
+export function getRecipeSha256(inputs, moduleDir = MODULE_DIR) {
+  const resolvedInputs =
+    inputs ??
+    JSON.parse(fs.readFileSync(path.join(moduleDir, "inputs.json"), "utf8"));
+  if (!resolvedInputs || !Array.isArray(resolvedInputs.sources)) {
+    throw new Error("inputs.sources must be an array");
+  }
+
+  const repoLicenseFiles = resolvedInputs.sources.flatMap((source) =>
+    (source.vendoredNotices ?? [])
+      .map((notice) => notice.repoLicenseFile)
+      .filter((relPath) => typeof relPath === "string" && relPath.length > 0),
+  );
+  const trackedPaths = [
+    ...new Set([
+      "recipeHelpers.mjs",
+      "buildNativeKit.mjs",
+      ...repoLicenseFiles,
+    ]),
+  ].sort();
+
+  const lines = trackedPaths.map((relPath) => {
+    const absPath = path.resolve(moduleDir, relPath);
+    if (!fs.existsSync(absPath)) {
+      throw new Error(`Required build recipe input not found: ${absPath}`);
+    }
+    return `${relPath}\0${sha256File(absPath)}\n`;
+  });
+
+  return sha256Buffer(Buffer.from(lines.join(""), "utf8"));
+}
+
+/**
+ * Writes a CMake `CMAKE_PROJECT_INCLUDE` script inside `workDir` that adds
+ * `-ffile-prefix-map=<workDir>=/duckdb-kit` via `add_compile_options`.
+ *
+ * Call before configuring CMake targets so work directories containing spaces
+ * remain a single quoted compiler argument under Ninja.
+ */
+export function writePrefixMapCmakeFile(workDir) {
+  if (typeof workDir !== "string" || workDir.length === 0) {
+    throw new Error("writePrefixMapCmakeFile requires a non-empty workDir");
+  }
+  fs.mkdirSync(workDir, { recursive: true });
+  const filePath = path.join(workDir, "prefix-map.cmake");
+  const flag = _makeCmakeBracketString(
+    `-ffile-prefix-map=${workDir}=/duckdb-kit`,
+  );
+  fs.writeFileSync(filePath, `add_compile_options(${flag})\n`, "utf8");
+  return filePath;
 }
 
 /**
@@ -234,8 +294,8 @@ export function makeBuildEnvFromHost(
 
 /**
  * Builds the shared CMake argument list applied to every native dependency and
- * DuckDB itself, including target arch, SDK sysroot, prefix isolation, and
- * `-ffile-prefix-map` hygiene against builder worktree paths.
+ * DuckDB itself, including target arch, SDK sysroot, prefix isolation, and a
+ * `CMAKE_PROJECT_INCLUDE` prefix-map file that handles spaced paths cleanly.
  */
 export function makeCommonCmakeArgs(options) {
   const {
@@ -245,12 +305,14 @@ export function makeCommonCmakeArgs(options) {
     ninjaPath,
     buildOptions = {},
     workDir,
+    prefixMapCmakePath,
   } = options;
   if (typeof workDir !== "string" || workDir.length === 0) {
     throw new Error("makeCommonCmakeArgs requires a non-empty workDir");
   }
   const cmakeBuildType = buildOptions.cmakeBuildType ?? "Release";
-  const prefixMapFlag = `-ffile-prefix-map=${workDir}=/duckdb-kit`;
+  const resolvedPrefixMapCmakePath =
+    prefixMapCmakePath ?? path.join(workDir, "prefix-map.cmake");
 
   return [
     "-G",
@@ -270,8 +332,7 @@ export function makeCommonCmakeArgs(options) {
     "-DCMAKE_FIND_FRAMEWORK=LAST",
     "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
     "-DBUILD_SHARED_LIBS=OFF",
-    `-DCMAKE_C_FLAGS=${prefixMapFlag}`,
-    `-DCMAKE_CXX_FLAGS=${prefixMapFlag}`,
+    `-DCMAKE_PROJECT_INCLUDE=${resolvedPrefixMapCmakePath}`,
   ];
 }
 
@@ -290,6 +351,7 @@ export function makeGeosCmakeArgs(options) {
     ninjaPath,
     buildOptions = { cmakeBuildType: "Release" },
     workDir,
+    prefixMapCmakePath,
   } = options;
 
   const commonCmakeArgs = makeCommonCmakeArgs({
@@ -299,6 +361,7 @@ export function makeGeosCmakeArgs(options) {
     ninjaPath,
     buildOptions,
     workDir,
+    prefixMapCmakePath,
   });
 
   return [

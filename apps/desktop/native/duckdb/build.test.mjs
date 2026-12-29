@@ -1045,6 +1045,117 @@ describe("native DuckDB kit builder and validator", () => {
     assert.notEqual(debugKit.inputDigest, rebuiltKit.inputDigest);
   });
 
+  it("invalidates cached kit when targetConfig or repoLicenseFile bytes change without recipeSha256Override", async (t) => {
+    const cacheDir = _makeTempDir("duckdb-kit-real-recipe-");
+    const recipeCopyDir = _makeTempDir("duckdb-kit-recipe-copy-");
+    t.after(() => {
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+      fs.rmSync(recipeCopyDir, { recursive: true, force: true });
+    });
+
+    ["recipeHelpers.mjs", "buildNativeKit.mjs"].forEach((fileName) => {
+      fs.copyFileSync(
+        path.join(MODULE_DIR, fileName),
+        path.join(recipeCopyDir, fileName),
+      );
+    });
+    fs.cpSync(
+      path.join(MODULE_DIR, "licenses"),
+      path.join(recipeCopyDir, "licenses"),
+      { recursive: true },
+    );
+
+    const inputsOverride = _makeTestInputs(cacheDir, {
+      duckdb: {
+        version: "1.5.5",
+        bytes: Buffer.from("real-recipe-archive-bytes"),
+        vendoredNotices: [
+          {
+            id: "protozero",
+            version: "1.7.1",
+            license: "BSD-2-Clause",
+            repoLicenseFile: "licenses/protozero.txt",
+          },
+        ],
+      },
+    });
+
+    let buildCount = 0;
+    const onBuild = () => {
+      buildCount += 1;
+    };
+
+    const baselineKit = await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      inputsOverride,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      recipeModuleDir: recipeCopyDir,
+      inspectSymbols: _fakeInspectSymbols,
+      inspectGeosCapi: _fakeInspectGeosCapi,
+      buildRunner: _makeFakeBuildRunner({ onBuild }),
+    });
+    assert.equal(buildCount, 1);
+
+    const warmKit = await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      inputsOverride,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      recipeModuleDir: recipeCopyDir,
+      inspectSymbols: _fakeInspectSymbols,
+      inspectGeosCapi: _fakeInspectGeosCapi,
+      buildRunner: _makeFakeBuildRunner({ onBuild }),
+    });
+    assert.equal(buildCount, 1);
+    assert.equal(warmKit.inputDigest, baselineKit.inputDigest);
+
+    const noticeCopyPath = path.join(
+      recipeCopyDir,
+      "licenses",
+      "protozero.txt",
+    );
+    fs.appendFileSync(noticeCopyPath, "\n");
+
+    const noticeUpdatedKit = await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      inputsOverride,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      recipeModuleDir: recipeCopyDir,
+      inspectSymbols: _fakeInspectSymbols,
+      inspectGeosCapi: _fakeInspectGeosCapi,
+      buildRunner: _makeFakeBuildRunner({ onBuild }),
+    });
+    assert.equal(buildCount, 2);
+    assert.notEqual(noticeUpdatedKit.inputDigest, baselineKit.inputDigest);
+
+    const targetConfigChangedKit = await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      inputsOverride,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      recipeModuleDir: recipeCopyDir,
+      targetConfigOverride: {
+        osxArch: "arm64",
+        lipoArch: "arm64",
+        duckdbPlatform: "osx_arm64_alt",
+      },
+      inspectSymbols: _fakeInspectSymbols,
+      inspectGeosCapi: _fakeInspectGeosCapi,
+      buildRunner: _makeFakeBuildRunner({ onBuild }),
+    });
+    assert.equal(buildCount, 3);
+    assert.notEqual(
+      targetConfigChangedKit.inputDigest,
+      noticeUpdatedKit.inputDigest,
+    );
+  });
+
   it("rejects cacheOnly immediately on a cache miss without invoking buildRunner", async (t) => {
     const cacheDir = _makeTempDir("duckdb-kit-cache-only-");
     t.after(() => {

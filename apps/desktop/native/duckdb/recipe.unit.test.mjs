@@ -25,8 +25,10 @@ import {
   OGR_DISABLED_DRIVERS,
   OGR_ENABLED_DRIVERS,
   REQUIRED_SYSTEM_LIBS,
+  writePrefixMapCmakeFile,
 } from "./recipeHelpers.mjs";
 import {
+  detectToolchain,
   getTargetConfigFromTarget,
   runCommand,
   runProcess,
@@ -108,14 +110,15 @@ describe("native DuckDB recipe and toolchain helpers", () => {
       workDir: "/tmp/work",
     });
     assert.ok(
-      common.includes(
-        "-DCMAKE_C_FLAGS=-ffile-prefix-map=/tmp/work=/duckdb-kit",
-      ),
+      common.includes("-DCMAKE_PROJECT_INCLUDE=/tmp/work/prefix-map.cmake"),
     );
-    assert.ok(
-      common.includes(
-        "-DCMAKE_CXX_FLAGS=-ffile-prefix-map=/tmp/work=/duckdb-kit",
+    assert.equal(
+      common.some(
+        (arg) =>
+          arg.startsWith("-DCMAKE_C_FLAGS=") ||
+          arg.startsWith("-DCMAKE_CXX_FLAGS="),
       ),
+      false,
     );
 
     const gdalArgs = makeGdalCmakeArgs({
@@ -143,10 +146,196 @@ describe("native DuckDB recipe and toolchain helpers", () => {
     });
     assert.ok(geosArgs.includes("-DBUILD_GEOSOP=OFF"));
     assert.ok(
-      geosArgs.includes(
-        "-DCMAKE_CXX_FLAGS=-ffile-prefix-map=/tmp/work=/duckdb-kit",
-      ),
+      geosArgs.includes("-DCMAKE_PROJECT_INCLUDE=/tmp/work/prefix-map.cmake"),
     );
+    assert.equal(
+      geosArgs.some(
+        (arg) =>
+          arg.startsWith("-DCMAKE_C_FLAGS=") ||
+          arg.startsWith("-DCMAKE_CXX_FLAGS="),
+      ),
+      false,
+    );
+  });
+
+  it("hashes buildNativeKit.mjs and repo notice files in getRecipeSha256 while ignoring build.mjs CLI edits", (t) => {
+    const copyDir = fs.mkdtempSync(
+      path.join(os.tmpdir(), "duckdb-recipe-hash-"),
+    );
+    t.after(() => {
+      fs.rmSync(copyDir, { recursive: true, force: true });
+    });
+
+    ["recipeHelpers.mjs", "buildNativeKit.mjs", "inputs.json", "build.mjs"].forEach(
+      (fileName) => {
+        fs.copyFileSync(
+          path.join(MODULE_DIR, fileName),
+          path.join(copyDir, fileName),
+        );
+      },
+    );
+    fs.cpSync(
+      path.join(MODULE_DIR, "licenses"),
+      path.join(copyDir, "licenses"),
+      { recursive: true },
+    );
+
+    const inputs = JSON.parse(
+      fs.readFileSync(path.join(copyDir, "inputs.json"), "utf8"),
+    );
+    const baseline = getRecipeSha256(inputs, copyDir);
+    assert.match(baseline, /^[0-9a-f]{64}$/);
+
+    const copiedNativeKitPath = path.join(copyDir, "buildNativeKit.mjs");
+    const originalNativeKit = fs.readFileSync(copiedNativeKitPath, "utf8");
+
+    assert.ok(originalNativeKit.includes("-DENABLE_CURL=OFF"));
+    fs.writeFileSync(
+      copiedNativeKitPath,
+      originalNativeKit.replace("-DENABLE_CURL=OFF", "-DENABLE_CURL=ON"),
+      "utf8",
+    );
+    assert.notEqual(getRecipeSha256(inputs, copyDir), baseline);
+
+    assert.ok(
+      originalNativeKit.includes('__has_include("absl/strings/string_view.h")'),
+    );
+    fs.writeFileSync(
+      copiedNativeKitPath,
+      originalNativeKit.replace(
+        '__has_include("absl/strings/string_view.h")',
+        '__has_include("absl/strings/other_view.h")',
+      ),
+      "utf8",
+    );
+    assert.notEqual(getRecipeSha256(inputs, copyDir), baseline);
+
+    fs.writeFileSync(copiedNativeKitPath, originalNativeKit, "utf8");
+    assert.equal(getRecipeSha256(inputs, copyDir), baseline);
+
+    const protozeroPath = path.join(copyDir, "licenses", "protozero.txt");
+    const originalNotice = fs.readFileSync(protozeroPath, "utf8");
+    fs.writeFileSync(protozeroPath, `${originalNotice} `, "utf8");
+    assert.notEqual(getRecipeSha256(inputs, copyDir), baseline);
+
+    fs.writeFileSync(protozeroPath, originalNotice, "utf8");
+    assert.equal(getRecipeSha256(inputs, copyDir), baseline);
+
+    const copiedBuildPath = path.join(copyDir, "build.mjs");
+    const originalBuild = fs.readFileSync(copiedBuildPath, "utf8");
+    fs.writeFileSync(
+      copiedBuildPath,
+      originalBuild.replace("Clean build (arm64):", "Clean build (apple):"),
+      "utf8",
+    );
+    assert.equal(getRecipeSha256(inputs, copyDir), baseline);
+  });
+
+  it("compiles C and C++ targets in a spaced work directory with intact prefix mapping", async (t) => {
+    const tmp = fs.mkdtempSync(
+      path.join(os.tmpdir(), "duckdb-spaced-prefix-"),
+    );
+    t.after(() => {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    });
+
+    const workDir = path.join(tmp, "Build Disk", "work dir");
+    const srcDir = path.join(workDir, "src");
+    const buildDir = path.join(workDir, "build");
+    const depsPrefix = path.join(workDir, "deps-prefix");
+    fs.mkdirSync(srcDir, { recursive: true });
+    fs.mkdirSync(depsPrefix, { recursive: true });
+
+    fs.writeFileSync(
+      path.join(srcDir, "CMakeLists.txt"),
+      [
+        "cmake_minimum_required(VERSION 3.16)",
+        "project(PrefixCheck LANGUAGES C CXX)",
+        "add_library(prefix_check STATIC a.c b.cpp)",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(srcDir, "a.c"),
+      "const char *prefix_check_c_file(void) { return __FILE__; }\n",
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(srcDir, "b.cpp"),
+      'extern "C" const char *prefix_check_cpp_file() { return __FILE__; }\n',
+      "utf8",
+    );
+
+    const prefixMapCmakePath = writePrefixMapCmakeFile(workDir);
+    assert.equal(prefixMapCmakePath, path.join(workDir, "prefix-map.cmake"));
+    assert.ok(fs.existsSync(prefixMapCmakePath));
+
+    const toolchain = detectToolchain("15.0");
+    const ninjaPath = execFileSync("which", ["ninja"], {
+      encoding: "utf8",
+    }).trim();
+    const targetConfig = getTargetConfigFromTarget(
+      process.arch === "arm64"
+        ? "aarch64-apple-darwin"
+        : "x86_64-apple-darwin",
+    );
+
+    const commonArgs = makeCommonCmakeArgs({
+      targetConfig,
+      toolchain,
+      depsPrefix,
+      ninjaPath,
+      buildOptions: { cmakeBuildType: "Release" },
+      workDir,
+      prefixMapCmakePath,
+    });
+    assert.ok(
+      commonArgs.includes(`-DCMAKE_PROJECT_INCLUDE=${prefixMapCmakePath}`),
+    );
+
+    const geosArgs = makeGeosCmakeArgs({
+      sourceDir: srcDir,
+      buildDir,
+      targetConfig,
+      toolchain,
+      installPrefix: depsPrefix,
+      ninjaPath,
+      workDir,
+      prefixMapCmakePath,
+    });
+    assert.ok(
+      geosArgs.includes(`-DCMAKE_PROJECT_INCLUDE=${prefixMapCmakePath}`),
+    );
+
+    const env = makeBuildEnvFromHost(depsPrefix, toolchain.deploymentTarget);
+    await runCommand("cmake", ["-S", srcDir, "-B", buildDir, ...commonArgs], {
+      env,
+      logPrefix: "cmake configure spaced prefix check",
+    });
+
+    const buildNinja = fs.readFileSync(
+      path.join(buildDir, "build.ninja"),
+      "utf8",
+    );
+    assert.match(
+      buildNinja,
+      /(['"])-ffile-prefix-map=[^\n]*Build Disk\/work dir=\/duckdb-kit\1/,
+    );
+
+    await runCommand("cmake", ["--build", buildDir], {
+      env,
+      logPrefix: "cmake build spaced prefix check",
+    });
+
+    const archivePath = path.join(buildDir, "libprefix_check.a");
+    assert.ok(fs.existsSync(archivePath));
+    const archiveStrings = execFileSync("strings", ["-a", archivePath], {
+      encoding: "utf8",
+    });
+    assert.match(archiveStrings, /\/duckdb-kit\/src\/a\.c/);
+    assert.match(archiveStrings, /\/duckdb-kit\/src\/b\.cpp/);
+    assert.equal(archiveStrings.includes("Build Disk"), false);
   });
 
   it("neutralizes compiled-in PROJ_DATA, GDAL_PREFIX, INST_DATA, and SYSCONFDIR macros without altering install prefix", (t) => {

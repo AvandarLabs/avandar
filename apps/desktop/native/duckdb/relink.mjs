@@ -19,7 +19,11 @@ import {
   sanitizeDiagnosticText,
   signAndInspectProbe,
 } from "./probeRunnerHelpers.mjs";
-import { makeBuildEnvFromHost, makeGeosCmakeArgs } from "./recipeHelpers.mjs";
+import {
+  makeBuildEnvFromHost,
+  makeGeosCmakeArgs,
+  writePrefixMapCmakeFile,
+} from "./recipeHelpers.mjs";
 import {
   detectToolchain,
   extractGeosCapiVersionFromArchive,
@@ -1094,6 +1098,7 @@ export async function buildGeosFromSource(options) {
     }
 
     const env = makeBuildEnvFromHost(stagedInstallDir, deploymentTarget);
+    const prefixMapCmakePath = writePrefixMapCmakeFile(scratchDir);
     const cmakeArgs = makeGeosCmakeArgs({
       sourceDir,
       buildDir,
@@ -1102,6 +1107,7 @@ export async function buildGeosFromSource(options) {
       installPrefix: stagedInstallDir,
       ninjaPath,
       workDir: scratchDir,
+      prefixMapCmakePath,
     });
 
     await commandRunner("cmake", cmakeArgs, {
