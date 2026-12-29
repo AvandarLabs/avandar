@@ -3,6 +3,9 @@ import type {
   GeocodeLookupResult,
   ResolvedGeocodeAddress,
 } from "$/utils/geocoding/geocodeResolution.types";
+import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { JobHandlerContext } from "@job-server/jobHandlers/JobHandler.types";
+import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
 
 /**
  * Snapshot of the saved location settings used to build a dataset's lookup
@@ -255,4 +258,101 @@ export type GeocodeDatasetStore = {
   upsertProviderResults: (
     addresses: readonly ResolvedGeocodeAddress[],
   ) => Promise<GeocodeStoreUpsertOutcome>;
+};
+
+/**
+ * Input passed to a batch geocoding provider submission call. Shared by
+ * `submitAuthorizedBatch` and dataset geocoding run dependencies.
+ */
+export type GeocodeBatchSubmitRequest = Parameters<
+  GeocodeBatchProvider["submitBatch"]
+>[0];
+
+/**
+ * Narrow service-side receipt sink bound outside the job handler to reconcile
+ * an already-authorized submission's verified acceptance or certified refusal
+ * when ownership or the live handler context is lost while dispatch is in
+ * flight.
+ */
+export type GeocodeReceiptSink = (
+  options: Readonly<{
+    submissionId: string;
+    verdict: "accepted" | "refused";
+    batchId?: string;
+  }>,
+) => Promise<GeocodeSettlementOutcome>;
+
+/**
+ * Bound authorized-dispatch entrypoint passed to `runGeocodeDataset` so every
+ * provider POST is observed by the independent receipt sink before fetch.
+ */
+export type SubmitAuthorizedBatchFn = (
+  options: Readonly<{
+    submissionId: string;
+    request: GeocodeBatchSubmitRequest;
+  }>,
+) => Promise<{ batchId: string }>;
+
+/**
+ * External collaborators injected into `runGeocodeDataset` by the job handler
+ * factory or test harnesses: optional provider adapter, bound authorized
+ * submitter, global UTC-day ceiling, signal-aware sleep, clock, and logger.
+ */
+export type GeocodeDatasetDependencies = {
+  provider: GeocodeBatchProvider | undefined;
+  submitAuthorized?: SubmitAuthorizedBatchFn;
+  dailyLookupCeiling: number;
+  sleep: (
+    options: Readonly<{ milliseconds: number; signal: AbortSignal }>,
+  ) => Promise<void>;
+  now: () => number;
+  logger: JobServerLogger;
+};
+
+/**
+ * Immutable bidirectional text dictionary derived once from a job payload's
+ * chains in `(chainIndex, levelPosition)` order, matching the SQL submission
+ * ledger's `min(flat_ordinal)` text references.
+ */
+export type GeocodeTextDictionary = {
+  refByText: Map<string, number>;
+  textByRef: Map<number, string>;
+  levelsByRef: Map<number, Set<number>>;
+};
+
+/**
+ * Outcome returned by `runGeocodeLevel` after executing one fallback level:
+ * - `completed`: no remaining eligible work at this level
+ * - `allowanceReached`: monthly workspace room blocked remaining first lookups
+ * - `dailyCapacityReached`: global UTC-day capacity reached
+ * - `providerUnavailable`: provider missing, refused, or read exhausted
+ * - `reconciliationRequired`: unresolved dispatch or ledger mismatch
+ * - `stale`: dataset location settings changed while owned
+ * - `cancelled`: shutdown, ownership loss, or false progress stopped the run
+ */
+export type GeocodeLevelOutcome =
+  | "completed"
+  | "allowanceReached"
+  | "dailyCapacityReached"
+  | "providerUnavailable"
+  | "reconciliationRequired"
+  | "stale"
+  | "cancelled";
+
+/**
+ * Mutable in-memory execution state shared between `runGeocodeDataset` and
+ * `runGeocodeLevel` for one claim-fenced `geocode_dataset` run.
+ */
+export type GeocodeDatasetRun = {
+  context: JobHandlerContext<GeocodeDatasetPayload, GeocodeDatasetState>;
+  store: GeocodeDatasetStore;
+  dependencies: GeocodeDatasetDependencies;
+  dictionary: GeocodeTextDictionary;
+  resultsByText: Map<string, GeocodeLookupResult>;
+  coveredByChainIndex: Map<number, GeocodeCoveredChain>;
+  submissions: GeocodeSubmissionRecord[];
+  activeBatches: GeocodeBatchRecord[];
+  lookupCount: number;
+  level: number;
+  didHitAllowance: boolean;
 };
