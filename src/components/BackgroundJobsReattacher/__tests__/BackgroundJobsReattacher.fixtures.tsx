@@ -1,20 +1,14 @@
 /**
- * Controlled desktop transport harness and React shell wrapper builder for
+ * Controlled desktop and web transport harness builders for
  * `BackgroundJobsReattacher` integration tests.
  */
-import { AvaQueryProvider } from "@avandar/query-hooks";
-import { setupI18n } from "@lingui/core";
-import { I18nProvider } from "@lingui/react";
-import { MantineProvider } from "@mantine/core";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { StrictMode } from "react";
+import { QueryClient } from "@tanstack/react-query";
+import { createElement } from "react";
 import { vi } from "vitest";
 import { JobTransport } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import { BackgroundJobsReattacher } from "@/components/BackgroundJobsReattacher/BackgroundJobsReattacher";
-import { JobProgressPanel } from "@/components/JobProgressPanel/JobProgressPanel";
-import { useBackgroundJobLifecycle } from "@/hooks/jobs/useBackgroundJobLifecycle/useBackgroundJobLifecycle";
 import { act } from "@/test-utils";
+import { ShellHost } from "./BackgroundJobsReattacher.ShellHost";
 import {
   buildHarnessState,
   dispatchIpcJobRequest,
@@ -22,6 +16,7 @@ import {
   readDesktopSessionFromState,
 } from "./BackgroundJobsReattacher.testHelpers";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type { ShellTreeProps } from "./BackgroundJobsReattacher.ShellHost";
 import type {
   CreateReattacherContextOptions,
   ReattacherCallCounts,
@@ -29,8 +24,9 @@ import type {
   ReattacherHarnessState,
 } from "./BackgroundJobsReattacher.testHelpers";
 import type { Session } from "@supabase/supabase-js";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 
+export type { ShellTreeProps } from "./BackgroundJobsReattacher.ShellHost";
 export {
   advanceTimers,
   FIRST_JOB_ID,
@@ -54,13 +50,7 @@ export type {
   WakeHandler,
 } from "./BackgroundJobsReattacher.testHelpers";
 
-const testI18n = setupI18n({ locale: "en", messages: { en: {} } });
-
-/** Props accepted by the test shell tree wrapper component. */
-export type ShellTreeProps = Readonly<{
-  showShell?: boolean;
-  children?: ReactNode;
-}>;
+const WEB_EXPIRES_MS = 9_999_999_999_000;
 
 /** Isolated query client, transport doubles, and shell wrapper for tests. */
 export type ReattacherTestContext = {
@@ -76,40 +66,12 @@ export type ReattacherTestContext = {
   ShellTree: (props: ShellTreeProps) => ReactElement;
 };
 
-type Props = ShellTreeProps &
-  Readonly<{
-    queryClient: QueryClient;
-    onError: ReturnType<typeof vi.fn>;
-    strict: boolean;
-  }>;
-
-function ShellHost({
-  queryClient,
-  onError,
-  strict,
-  showShell = true,
-  children,
-}: Props): ReactElement {
-  useBackgroundJobLifecycle(queryClient);
-  const inner = (
-    <MantineProvider>
-      <I18nProvider i18n={testI18n}>
-        <AvaQueryProvider onError={onError}>
-          <QueryClientProvider client={queryClient}>
-            {showShell ? (
-              <>
-                <BackgroundJobsReattacher />
-                <JobProgressPanel />
-              </>
-            ) : null}
-            {children}
-          </QueryClientProvider>
-        </AvaQueryProvider>
-      </I18nProvider>
-    </MantineProvider>
-  );
-  return strict ? <StrictMode>{inner}</StrictMode> : inner;
-}
+type DesktopSeamsOptions = {
+  state: ReattacherHarnessState;
+  counts: ReattacherCallCounts;
+  signals: ReattacherCallSignals;
+  eventTarget: EventTarget;
+};
 
 function _createShellTree(options: {
   queryClient: QueryClient;
@@ -118,34 +80,16 @@ function _createShellTree(options: {
 }): (props: ShellTreeProps) => ReactElement {
   const { queryClient, onError, strict } = options;
   return ({ showShell = true, children }: ShellTreeProps): ReactElement => {
-    return (
-      <ShellHost
-        queryClient={queryClient}
-        onError={onError}
-        strict={strict}
-        showShell={showShell}
-      >
-        {children}
-      </ShellHost>
+    return createElement(
+      ShellHost,
+      { queryClient, onError, strict, showShell },
+      children,
     );
   };
 }
 
-/** Creates an isolated QueryClient, desktop seams, and root shell wrapper. */
-export function createReattacherContext(
-  options?: CreateReattacherContextOptions,
-): ReattacherTestContext {
-  const queryClient = new QueryClient();
-  const onError = vi.fn();
-  const eventTarget = new EventTarget();
-  const state = buildHarnessState(options);
-  const counts: ReattacherCallCounts = {
-    unfinished: 0,
-    byId: new Map(),
-    cancel: 0,
-    wake: 0,
-  };
-  const signals: ReattacherCallSignals = { unfinished: [], byId: [] };
+function _configureDesktopSeams(options: DesktopSeamsOptions): void {
+  const { state, counts, signals, eventTarget } = options;
   const shared = {
     isOnline: () => {
       return state.online;
@@ -185,9 +129,12 @@ export function createReattacherContext(
       return await raceWithAbort({ promiseOrValue: reply, signal });
     },
   });
-  const activateUser = async (
-    params: Readonly<{ userId: string; mainGeneration?: number }>,
-  ): Promise<JobScope> => {
+}
+
+function _makeActivateUser(
+  state: ReattacherHarnessState,
+): ReattacherTestContext["activateUser"] {
+  return async (params) => {
     state.userId = params.userId;
     state.mainGen = params.mainGeneration ?? state.mainGen;
     await act(async () => {
@@ -201,38 +148,14 @@ export function createReattacherContext(
     }
     return scope;
   };
-  const ShellTree = _createShellTree({
-    queryClient,
-    onError,
-    strict: options?.strict ?? false,
-  });
-  return {
-    queryClient,
-    onError,
-    eventTarget,
-    state,
-    counts,
-    signals,
-    activateUser,
-    ShellTree,
-  };
 }
 
-/** Configures web `JobSession` and `JobTransport` seams for discovery tests. */
-export function configureWebDiscoveryTransport(options: {
-  userId: string;
-  onFetch: (
-    input: RequestInfo | URL,
-    signal?: AbortSignal,
-  ) => Promise<Response>;
-}): void {
-  const { userId, onFetch } = options;
-  const expiresMs = 9_999_999_999_000;
-  const webSession: Session = {
+function _makeWebSession(userId: string): Session {
+  return {
     access_token: "test-token",
     refresh_token: "refresh-token",
     expires_in: 3600,
-    expires_at: Math.floor(expiresMs / 1000),
+    expires_at: Math.floor(WEB_EXPIRES_MS / 1000),
     token_type: "bearer",
     user: {
       id: userId,
@@ -242,7 +165,10 @@ export function configureWebDiscoveryTransport(options: {
       created_at: "",
     },
   };
-  const webPlatform = {
+}
+
+function _makeWebPlatformDeps() {
+  return {
     isOnline: () => {
       return true;
     },
@@ -259,8 +185,54 @@ export function configureWebDiscoveryTransport(options: {
       return "web" as const;
     },
   };
+}
+
+/** Creates an isolated QueryClient, desktop seams, and root shell wrapper. */
+export function createReattacherContext(
+  options?: CreateReattacherContextOptions,
+): ReattacherTestContext {
+  const queryClient = new QueryClient();
+  const onError = vi.fn();
+  const eventTarget = new EventTarget();
+  const state = buildHarnessState(options);
+  const counts: ReattacherCallCounts = {
+    unfinished: 0,
+    byId: new Map(),
+    cancel: 0,
+    wake: 0,
+  };
+  const signals: ReattacherCallSignals = { unfinished: [], byId: [] };
+  _configureDesktopSeams({ state, counts, signals, eventTarget });
+  const ShellTree = _createShellTree({
+    queryClient,
+    onError,
+    strict: options?.strict ?? false,
+  });
+  return {
+    queryClient,
+    onError,
+    eventTarget,
+    state,
+    counts,
+    signals,
+    activateUser: _makeActivateUser(state),
+    ShellTree,
+  };
+}
+
+/** Configures web `JobSession` and `JobTransport` seams for discovery tests. */
+export function configureWebDiscoveryTransport(options: {
+  userId: string;
+  onFetch: (
+    input: RequestInfo | URL,
+    signal?: AbortSignal,
+  ) => Promise<Response>;
+}): void {
+  const { userId, onFetch } = options;
+  const webSession = _makeWebSession(userId);
+  const webPlatform = _makeWebPlatformDeps();
   const sessionResult = async () => {
-    return { kind: "session" as const, userId, expiresAt: expiresMs };
+    return { kind: "session" as const, userId, expiresAt: WEB_EXPIRES_MS };
   };
   JobSession.__configureForTests({
     ...webPlatform,

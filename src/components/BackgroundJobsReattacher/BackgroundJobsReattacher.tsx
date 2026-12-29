@@ -14,19 +14,12 @@ import type {
 } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { ReactNode } from "react";
 
-type ReadyTicketFields = Readonly<{
-  platform: JobScope["platform"] | undefined;
-  userId: string | undefined;
-  generation: number | undefined;
-  mainGeneration: number | undefined;
-  revision: number | undefined;
-}>;
-
 const EMPTY_IDS: readonly BackgroundJob.Id[] = Object.freeze([]);
 const JOB_SUB = JobSession.subscribe;
 const GET_SESSION = JobSession.getSnapshot;
 const WATCH_SUB = WatchedBackgroundJobsStore.subscribe;
 const WATCH_VER = WatchedBackgroundJobsStore.getVersion;
+const scopeHelpers = WatchedBackgroundJobsStoreScopeHelpers;
 
 function _getLiveOwnerScope(
   session: JobSessionSnapshot,
@@ -41,71 +34,18 @@ function _getLiveOwnerScope(
   return BackgroundJobKeys.scope(session.scope)[1];
 }
 
-function _extractTicketFields(options: {
-  session: JobSessionSnapshot;
-  liveScope: JobScope | undefined;
-}): ReadyTicketFields {
-  const { session, liveScope } = options;
-  return {
-    platform: liveScope?.platform,
-    userId: liveScope?.userId,
-    generation: liveScope?.generation,
-    mainGeneration:
-      liveScope?.platform === "desktop" ? liveScope.mainGeneration : undefined,
-    revision:
-      liveScope !== undefined && session.state === "ready"
-        ? session.revision
-        : undefined,
-  };
-}
-
-function _buildReadyTicket(fields: ReadyTicketFields): JobTicket | undefined {
-  const { platform, userId, generation, mainGeneration, revision } = fields;
+function _getReadyTicket(session: JobSessionSnapshot): JobTicket | undefined {
   if (
-    platform === undefined ||
-    userId === undefined ||
-    generation === undefined ||
-    revision === undefined
+    JobSession.isTransitioning() ||
+    session.state !== "ready" ||
+    session.scope === undefined
   ) {
     return undefined;
   }
-  const rawScope: JobScope =
-    platform === "desktop"
-      ? {
-          platform,
-          userId,
-          generation,
-          mainGeneration: mainGeneration ?? 0,
-        }
-      : { platform, userId, generation };
   return Object.freeze({
-    scope: BackgroundJobKeys.scope(rawScope)[1],
-    revision,
+    scope: BackgroundJobKeys.scope(session.scope)[1],
+    revision: session.revision,
   });
-}
-
-function _renderWatchers(options: {
-  liveScope: JobScope;
-  watchedIds: readonly BackgroundJob.Id[];
-}): ReactNode {
-  const { liveScope, watchedIds } = options;
-  const scopeKey =
-    WatchedBackgroundJobsStoreScopeHelpers.makeScopeKey(liveScope);
-  return (
-    <>
-      {watchedIds.map((jobId) => {
-        const normalizedId =
-          WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(jobId);
-        return (
-          <BackgroundJobWatcher
-            key={`${scopeKey}:${normalizedId}`}
-            scope={liveScope}
-            jobId={jobId}
-          />
-        );
-      })}
-    </>
-  );
 }
 
 /**
@@ -121,12 +61,9 @@ export function BackgroundJobsReattacher(): ReactNode {
   const session = useSyncExternalStore(JOB_SUB, GET_SESSION, GET_SESSION);
   useSyncExternalStore(WATCH_SUB, WATCH_VER, WATCH_VER);
   const liveScope = _getLiveOwnerScope(session);
-  const { platform, userId, generation, mainGeneration, revision } =
-    _extractTicketFields({ session, liveScope });
   const readyTicket = useMemo(() => {
-    const fields = { platform, userId, generation, mainGeneration, revision };
-    return _buildReadyTicket(fields);
-  }, [platform, userId, generation, mainGeneration, revision]);
+    return _getReadyTicket(session);
+  }, [session]);
 
   useEffect(() => {
     if (readyTicket === undefined) {
@@ -138,12 +75,25 @@ export function BackgroundJobsReattacher(): ReactNode {
     });
   }, [queryClient, readyTicket]);
 
-  const watchedIds =
-    liveScope === undefined
-      ? EMPTY_IDS
-      : WatchedBackgroundJobsStore.activeIds(liveScope);
+  const watchedIds = liveScope
+    ? WatchedBackgroundJobsStore.activeIds(liveScope)
+    : EMPTY_IDS;
   if (liveScope === undefined || watchedIds.length === 0) {
     return null;
   }
-  return _renderWatchers({ liveScope, watchedIds });
+  const scopeKey = scopeHelpers.makeScopeKey(liveScope);
+  return (
+    <>
+      {watchedIds.map((jobId) => {
+        const idKey = scopeHelpers.normalizeJobId(jobId);
+        return (
+          <BackgroundJobWatcher
+            key={`${scopeKey}:${idKey}`}
+            scope={liveScope}
+            jobId={jobId}
+          />
+        );
+      })}
+    </>
+  );
 }

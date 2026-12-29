@@ -233,18 +233,7 @@ function _installListeners(options: {
   runtime: LifecycleRuntime;
 }): void {
   const { queryClient, runtime } = options;
-  const snapshot = JobSession.getSnapshot();
-  const isTransitioning = JobSession.isTransitioning();
-  const allowedScope = _getAllowedScope({ snapshot, isTransitioning });
-  runtime.trackedScope = allowedScope;
-  _retireMismatchedScopes({ queryClient, allowedScope });
-  if (
-    allowedScope !== undefined &&
-    snapshot.state === "suspended" &&
-    !isTransitioning
-  ) {
-    _suspendScope({ queryClient, scope: allowedScope });
-  }
+  _onSessionChange({ queryClient, runtime });
   runtime.unsubscribeSession = JobSession.subscribe(() => {
     _onSessionChange({ queryClient, runtime });
   });

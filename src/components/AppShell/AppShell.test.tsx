@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("$/db/supabase/AvaSupabase", () => {
@@ -20,7 +21,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 vi.mock("@/components/AppShell/Navbar/Navbar", () => {
   return {
     Navbar: () => {
-      return <nav data-testid="navbar" />;
+      return createElement("nav", { "data-testid": "navbar" });
     },
   };
 });
@@ -28,7 +29,7 @@ vi.mock("@/components/AppShell/Navbar/Navbar", () => {
 vi.mock("@/components/JobProgressPanel/JobProgressPanel", () => {
   return {
     JobProgressPanel: () => {
-      return <div data-testid="job-progress-panel" />;
+      return createElement("div", { "data-testid": "job-progress-panel" });
     },
   };
 });
@@ -38,7 +39,9 @@ vi.mock(
   () => {
     return {
       BackgroundJobsReattacher: () => {
-        return <div data-testid="background-jobs-reattacher" />;
+        return createElement("div", {
+          "data-testid": "background-jobs-reattacher",
+        });
       },
     };
   },
