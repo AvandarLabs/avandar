@@ -1,3 +1,7 @@
+import { setupI18n } from "@lingui/core";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import type { SupportedLocale } from "@/i18n/locales";
+import type { Messages } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { InsertItems } from "@/views/DataPageView/editor/InsertItems/InsertItems";
@@ -62,4 +66,46 @@ describe("InsertItems", () => {
   it("finds nothing for words that are not there", () => {
     expect(_find("xyz")).toEqual([]);
   });
+});
+
+
+const LOCALE_CATALOGS: Record<SupportedLocale, () => Promise<{ messages: Messages }>> = {
+  en: () => { return import("@/i18n/locales/en/messages"); },
+  es: () => { return import("@/i18n/locales/es/messages"); },
+  fr: () => { return import("@/i18n/locales/fr/messages"); },
+  pt: () => { return import("@/i18n/locales/pt/messages"); },
+  sw: () => { return import("@/i18n/locales/sw/messages"); },
+  ar: () => { return import("@/i18n/locales/ar/messages"); },
+  "zh-Hans": () => { return import("@/i18n/locales/zh-Hans/messages"); },
+  "zh-Hant": () => { return import("@/i18n/locales/zh-Hant/messages"); },
+};
+
+it("keeps every locale's search keywords free of punctuation separators", async () => {
+  await Promise.all(SUPPORTED_LOCALES.map(async (locale) => {
+    const { messages } = await LOCALE_CATALOGS[locale]();
+    const localeI18n = setupI18n({ locale, messages: { [locale]: messages } });
+    InsertItems.all.forEach((item) => { expect(localeI18n._(item.keywords), locale).not.toMatch(/[,、／’']/); });
+  }));
+});
+
+it("finds callout and warning items by translated keywords in every non-English locale", async () => {
+  const cases: Partial<Record<SupportedLocale, { both: string[]; callout: string[]; warning: string[]; label: string }>> = {
+    es: { both: ["nota", "caja"], callout: [], warning: ["alerta"], label: "advertencia" },
+    fr: { both: ["note", "boîte"], callout: ["info"], warning: ["alerte"], label: "avertissement" },
+    pt: { both: ["nota"], callout: [], warning: ["alerta"], label: "aviso" },
+    sw: { both: ["dokezo"], callout: ["taarifa"], warning: ["arifa"], label: "onyo" },
+    "zh-Hans": { both: ["备注"], callout: ["信息", "高亮"], warning: [], label: "警告" },
+    "zh-Hant": { both: ["備註"], callout: ["資訊", "醒目提示"], warning: [], label: "警告" },
+    ar: { both: ["ملاحظة"], callout: [], warning: [], label: "تحذير" },
+  };
+  await Promise.all(SUPPORTED_LOCALES.filter((locale) => { return locale !== "en"; }).map(async (locale) => {
+    const { messages } = await LOCALE_CATALOGS[locale]();
+    const localeI18n = setupI18n({ locale, messages: { [locale]: messages } });
+    const find = (query: string) => { return InsertItems.find({ query, translate: localeI18n._.bind(localeI18n) }).map(({ id }) => { return id; }); };
+    const queries = cases[locale]!;
+    queries.both.forEach((query) => { expect(find(query), `${locale}: ${query}`).toEqual(expect.arrayContaining(["callout", "warning"])); });
+    queries.callout.forEach((query) => { expect(find(query), `${locale}: ${query}`).toContain("callout"); });
+    queries.warning.forEach((query) => { expect(find(query), `${locale}: ${query}`).toContain("warning"); });
+    expect(find(queries.label)[0], locale).toBe("warning");
+  }));
 });

@@ -711,7 +711,7 @@ msgstr "Avandar"
 
 #: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "alert caution callout box note"
-msgstr "警告、注意事项、提示框、备注"
+msgstr "警告 注意 提示框 框 笔记 备注"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can't download from a private or local address."
@@ -5267,7 +5267,7 @@ msgstr "正在准备“{0}”。大型数据集首次打开可能需要几分钟
 
 #: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "box note info highlight container"
-msgstr "框、备注、信息、高亮、容器"
+msgstr "框 笔记 备注 信息 高亮 容器"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListsToLabelNav.tsx
 msgid "Code lists to map"

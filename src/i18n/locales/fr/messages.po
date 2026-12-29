@@ -755,7 +755,7 @@ msgstr "Avandar"
 
 #: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "alert caution callout box note"
-msgstr "encadré d’alerte et de mise en garde"
+msgstr "alerte attention encadré boîte note"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can't download from a private or local address."
@@ -5570,7 +5570,7 @@ msgstr "« {0} » est en cours de préparation. L’ouverture de jeux de donn�
 
 #: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "box note info highlight container"
-msgstr "conteneur d’informations mis en évidence"
+msgstr "boîte note info surbrillance conteneur"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListsToLabelNav.tsx
 msgid "Code lists to map"

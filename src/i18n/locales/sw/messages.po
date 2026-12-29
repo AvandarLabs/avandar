@@ -747,7 +747,7 @@ msgstr "Avandar"
 
 #: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "alert caution callout box note"
-msgstr "kisanduku cha arifa, tahadhari, au dokezo"
+msgstr "arifa tahadhari wito kisanduku dokezo"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can't download from a private or local address."
@@ -5502,7 +5502,7 @@ msgstr "\"{0}\" inatayarishwa. Seti kubwa za data zinaweza kuchukua dakika "
 
 #: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "box note info highlight container"
-msgstr "kisanduku cha dokezo, maelezo, uangaziaji, au kontena"
+msgstr "kisanduku dokezo taarifa angazia chombo"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListsToLabelNav.tsx
 msgid "Code lists to map"
