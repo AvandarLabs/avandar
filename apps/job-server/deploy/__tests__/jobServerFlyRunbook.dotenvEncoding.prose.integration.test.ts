@@ -69,6 +69,27 @@ const REQUIRED_PROSE_PATTERNS: readonly RegExp[] = [
   /reacquire a verified valid UTF-8 original/i,
 ];
 
+const STEP4_ZERO_MACHINE_PATTERNS: readonly RegExp[] = [
+  /after[^\n.]*final Fly Dashboard edit/i,
+  /fly secrets sync --app "\$FLY_APP_NAME"/,
+  /deploying computer/i,
+  /(?:do not|never|avoid)[^\n.]*fly secrets deploy/i,
+  /only (?:after|if|on)[^\n.]*sync[^\n.]*succeeds?|on success/i,
+  /fly secrets list --app "\$FLY_APP_NAME"/,
+  /pnpm deploy:job-server|first `fly deploy`/i,
+];
+
+const STEP4_ONE_MACHINE_PATTERNS: readonly RegExp[] = [
+  /Deploy Secrets/i,
+  /fly secrets sync --app "\$FLY_APP_NAME"/,
+  /fly secrets deploy --app "\$FLY_APP_NAME"/,
+  /fly secrets list --app "\$FLY_APP_NAME"/,
+  /\/healthz/,
+  /200/,
+  /\/functions\/v1\/jobs\/wake/,
+  /204/,
+];
+
 function _extractSectionBeforeFence(
   options: Readonly<{ markdown: string; startMarker: string }>,
 ): string {
@@ -103,4 +124,28 @@ describe("job-server-fly-runbook.md recovery fallback documentation", () => {
       });
     },
   );
+
+  it("separates zero-machine sync-before-first-deploy guidance from existing-machine secrets deploy in Step 4", () => {
+    const chunk = _extractSectionBeforeFence({
+      markdown: readRunbookMarkdown(),
+      startMarker: "**Undo / restore Fly secrets:**",
+    });
+    const zeroMarker = "when `machine_count` is `0`";
+    const oneMarker = "when `machine_count` is `1`";
+    const zeroIdx = chunk.indexOf(zeroMarker);
+    const oneIdx = chunk.indexOf(oneMarker);
+
+    expect(zeroIdx).toBeGreaterThanOrEqual(0);
+    expect(oneIdx).toBeGreaterThan(zeroIdx);
+
+    const zeroMachineClause = chunk.slice(zeroIdx, oneIdx);
+    const oneMachineClause = chunk.slice(oneIdx);
+
+    STEP4_ZERO_MACHINE_PATTERNS.forEach((pattern) => {
+      expect(zeroMachineClause).toMatch(pattern);
+    });
+    STEP4_ONE_MACHINE_PATTERNS.forEach((pattern) => {
+      expect(oneMachineClause).toMatch(pattern);
+    });
+  });
 });

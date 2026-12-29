@@ -281,9 +281,16 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      the Fly Dashboard, or run a coordinated secret replacement/rotation on both
      sides (do not assume any UI or API preserves arbitrary binary bytes). Fly
      Dashboard edits can remain staged until applied: when `machine_count` is
-     `0`, secrets stay staged for the first `fly deploy`; when `machine_count`
-     is `1`, apply staged secrets via the Dashboard **Deploy Secrets** action if
-     shown, or run `fly secrets sync --app "$FLY_APP_NAME"` followed by
+     `0`, after your final Fly Dashboard edit, run
+     `fly secrets sync --app "$FLY_APP_NAME"` on the deploying computer so local
+     `flyctl` updates its cached secret version beyond any prior local `--stage`
+     call; do not run `fly secrets deploy` on an empty app (it fails when no
+     machines exist); only if `fly secrets sync` succeeds, verify
+     `fly secrets list --app "$FLY_APP_NAME"` and proceed to the first
+     `pnpm deploy:job-server <environment>` (`fly deploy`), which creates the
+     first machine with the latest staged secrets; when `machine_count` is `1`,
+     apply staged secrets via the Dashboard **Deploy Secrets** action if shown,
+     or run `fly secrets sync --app "$FLY_APP_NAME"` followed by
      `fly secrets deploy --app "$FLY_APP_NAME"`, then verify
      `fly secrets list --app "$FLY_APP_NAME"` (and if edge secrets are already
      configured, verify `GET /healthz` `200` and signed-in
