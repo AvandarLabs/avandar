@@ -1,14 +1,17 @@
 # Third-Party Native Library Notices (Avandar Desktop DuckDB Kit)
 
 This file lists the third-party native libraries, pinned source references,
-cryptographic digests, licenses, and LGPL relinking notices for the static
-DuckDB and spatial native kit built by `apps/desktop/native/duckdb/build.mjs`
-and pinned in `apps/desktop/native/duckdb/inputs.json`.
+cryptographic digests, licenses, vendored dependency attributions, and LGPL
+relinking notices for the static DuckDB and spatial native kit built by
+`apps/desktop/native/duckdb/build.mjs` and pinned in
+`apps/desktop/native/duckdb/inputs.json`.
 
-Every built kit also copies the verbatim upstream license file for each
-component into `<kit>/licenses/<component>.txt` and records its path in
-`<kit>/kit.json`. Release packaging must ship this notice file alongside the
-verbatim upstream license files from `<kit>/licenses/`.
+Every built kit stages the verbatim upstream license file for each top-level
+component into `<kit>/licenses/<component>.txt` and for each linked vendored
+third-party library into `<kit>/licenses/vendored/<source>/<id>.txt` (42 total
+notice files: 8 top-level and 34 vendored), recording every path in
+`<kit>/kit.json`. Release packaging must ship this notice file alongside all
+verbatim notice files listed in `kit.licenses`.
 
 ## Component Inventory and Source Provenance
 
@@ -16,7 +19,7 @@ verbatim upstream license files from `<kit>/licenses/`.
 | --- | --- | --- | --- | --- |
 | `duckdb` (includes `core_functions`, `icu`, `json`, `parquet`) | `1.5.5` | `d8cdaa33fda8df955cc76ef58a280f68f4cd43fa` | MIT | `https://github.com/duckdb/duckdb/archive/d8cdaa33fda8df955cc76ef58a280f68f4cd43fa.tar.gz` |
 | `duckdb-spatial` (includes bundled `yyjson`, `protozero`, `shapelib`) | `eb1e57c9d92c` | `eb1e57c9d92c0f3f76eb03eaa52c315090f328cc` | MIT | `https://github.com/duckdb/duckdb-spatial/archive/eb1e57c9d92c0f3f76eb03eaa52c315090f328cc.tar.gz` |
-| `geos` | `3.14.1` (CAPI `3.14.2dev-CAPI-1.20.5`) | `7db6f62d50221a7ccac91c329a9a4fe61d172a56` | LGPL-2.1-only | `https://github.com/libgeos/geos/archive/7db6f62d50221a7ccac91c329a9a4fe61d172a56.tar.gz` |
+| `geos` | `3.14.2dev` (port `3.14.1`, CAPI `3.14.2dev-CAPI-1.20.5`) | `7db6f62d50221a7ccac91c329a9a4fe61d172a56` | LGPL-2.1-only | `https://github.com/libgeos/geos/archive/7db6f62d50221a7ccac91c329a9a4fe61d172a56.tar.gz` |
 | `gdal` | `3.8.5` | `v3.8.5` | MIT | `https://github.com/OSGeo/gdal/releases/download/v3.8.5/gdal-3.8.5.tar.gz` |
 | `proj` | `9.1.1` | `9.1.1` | MIT | `https://github.com/OSGeo/PROJ/releases/download/9.1.1/proj-9.1.1.tar.gz` |
 | `sqlite3` | `3.49.1` | `3490100` | Public Domain (`blessing`) | `https://sqlite.org/2025/sqlite-autoconf-3490100.tar.gz` |
@@ -47,10 +50,12 @@ Avandar desktop query helper and standalone verification probe:
 1. **Separate relinkable archives:** `libgeos.a` and `libgeos_c.a` (or
    `geos.lib` and `geos_c.lib` on Windows) are always preserved as standalone
    static archives in `<kit>/lib/`. GEOS symbols are never merged into
-   `libduckdb.a`, `libspatial_extension.a`, or `libgdal.a`.
+   `libduckdb_static.a` (or `duckdb_static.lib`), `libspatial_extension.a`, or
+   `libgdal.a`.
 2. **Corresponding source code:** The exact GEOS source commit used for this
    build is `libgeos/geos` commit `7db6f62d50221a7ccac91c329a9a4fe61d172a56`
-   (`geos-3.14.1.tar.gz`, SHA-256
+   (version `3.14.2dev`, CAPI `3.14.2dev-CAPI-1.20.5`, packaged under spatial
+   port label `3.14.1` in `geos-3.14.1.tar.gz`, SHA-256
    `6fa7784fa295e9577ecf29299c9084803e971d1fb259d475e26fc2cec72b2d9c`). No
    proprietary modifications are applied to GEOS.
 3. **Relinking instructions and tooling:** Complete step-by-step instructions
@@ -67,6 +72,57 @@ Avandar desktop query helper and standalone verification probe:
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
    General Public License Version 2.1 for more details.
 
+## Vendored Third-Party Component Notices
+
+Every linked third-party library vendored inside `duckdb`, `duckdb-spatial`,
+`geos`, and `proj` is staged verbatim under `<kit>/licenses/vendored/<source>/`
+and listed in `<kit>/kit.json` (`kit.licenses`). Dual-licensed components carry
+explicit license selections below:
+
+- **Mbed TLS (`duckdb/mbedtls`):** Dual-licensed under
+  `Apache-2.0 OR GPL-2.0-or-later`; Avandar selects **Apache-2.0**.
+- **Ryu (`geos/ryu`, `geos/ryu-apache2`):** Dual-licensed under
+  `Apache-2.0 OR Boost-1.0`; Avandar selects **Apache-2.0**.
+- **Shapelib (`duckdb-spatial/shapelib`):** Dual-licensed under
+  `MIT OR LGPL-2.0-or-later`; Avandar selects **MIT**.
+
+| Notice ID | Component | License (Selected) | Staged Kit Path | Upstream / Repo Source |
+| --- | --- | --- | --- | --- |
+| `duckdb/icu` | ICU 66 | `ICU` | `licenses/vendored/duckdb/icu.txt` | `duckdb`: `extension/icu/third_party/icu/LICENSE` |
+| `duckdb/brotli` | Brotli | `MIT` | `licenses/vendored/duckdb/brotli.txt` | `duckdb`: `third_party/brotli/LICENSE` |
+| `duckdb/concurrentqueue` | moodycamel::ConcurrentQueue | `BSD-2-Clause` | `licenses/vendored/duckdb/concurrentqueue.txt` | `duckdb`: `third_party/concurrentqueue/LICENSE` |
+| `duckdb/fast_float` | fast_float | `MIT` | `licenses/vendored/duckdb/fast_float.txt` | `duckdb`: `third_party/fast_float/LICENSE` |
+| `duckdb/fastpforlib` | FastPFor | `Apache-2.0` | `licenses/vendored/duckdb/fastpforlib.txt` | `duckdb`: `third_party/fastpforlib/LICENSE` |
+| `duckdb/fmt` | {fmt} | `MIT` | `licenses/vendored/duckdb/fmt.txt` | `duckdb`: `third_party/fmt/LICENSE` |
+| `duckdb/fsst` | FSST | `MIT` | `licenses/vendored/duckdb/fsst.txt` | `duckdb`: `third_party/fsst/LICENSE` |
+| `duckdb/httplib` | cpp-httplib | `MIT` | `licenses/vendored/duckdb/httplib.txt` | `duckdb`: `third_party/httplib/LICENSE` |
+| `duckdb/hyperloglog` | HyperLogLog | `MIT` | `licenses/vendored/duckdb/hyperloglog.txt` | `duckdb`: `third_party/hyperloglog/LICENSE` |
+| `duckdb/jaro_winkler` | jaro_winkler | `MIT` | `licenses/vendored/duckdb/jaro_winkler.txt` | `duckdb`: `third_party/jaro_winkler/LICENSE` |
+| `duckdb/libpg_query` | libpg_query | `BSD-3-Clause` | `licenses/vendored/duckdb/libpg_query.txt` | `duckdb`: `third_party/libpg_query/LICENSE` |
+| `duckdb/lz4` | LZ4 | `BSD-2-Clause` | `licenses/vendored/duckdb/lz4.txt` | `duckdb`: `third_party/lz4/LICENSE` |
+| `duckdb/mbedtls` | Mbed TLS | `Apache-2.0` (selected from `Apache-2.0 OR GPL-2.0-or-later`) | `licenses/vendored/duckdb/mbedtls.txt` | `duckdb`: `third_party/mbedtls/LICENSE` |
+| `duckdb/miniz` | miniz | `MIT` | `licenses/vendored/duckdb/miniz.txt` | `duckdb`: `third_party/miniz/LICENSE` |
+| `duckdb/parquet-format` | Apache Parquet Format | `Apache-2.0` | `licenses/vendored/duckdb/parquet-format.txt` | `duckdb`: `third_party/parquet/LICENSE` |
+| `duckdb/pcg` | PCG Random | `MIT` | `licenses/vendored/duckdb/pcg.txt` | `duckdb`: `third_party/pcg/LICENSE` |
+| `duckdb/pdqsort` | pdqsort | `Zlib` | `licenses/vendored/duckdb/pdqsort.txt` | `duckdb`: `third_party/pdqsort/LICENSE` |
+| `duckdb/re2` | RE2 | `BSD-3-Clause` | `licenses/vendored/duckdb/re2.txt` | `duckdb`: `third_party/re2/LICENSE` |
+| `duckdb/ska_sort` | ska_sort | `BSL-1.0` | `licenses/vendored/duckdb/ska_sort.txt` | `duckdb`: `third_party/ska_sort/LICENSE` |
+| `duckdb/skiplist` | skiplist | `MIT` | `licenses/vendored/duckdb/skiplist.txt` | `duckdb`: `third_party/skiplist/LICENSE` |
+| `duckdb/snappy` | Snappy | `BSD-3-Clause` | `licenses/vendored/duckdb/snappy.txt` | `duckdb`: `third_party/snappy/LICENSE` |
+| `duckdb/tdigest` | t-digest | `Apache-2.0` | `licenses/vendored/duckdb/tdigest.txt` | `duckdb`: `third_party/tdigest/LICENSE` |
+| `duckdb/tdigest-notices` | t-digest Notices | `Apache-2.0` | `licenses/vendored/duckdb/tdigest-notices.txt` | `duckdb`: `third_party/tdigest/NOTICES` |
+| `duckdb/thrift` | Apache Thrift | `Apache-2.0` | `licenses/vendored/duckdb/thrift.txt` | `duckdb`: `third_party/thrift/thrift/LICENSE` |
+| `duckdb/utf8proc` | utf8proc | `MIT` | `licenses/vendored/duckdb/utf8proc.txt` | `duckdb`: `third_party/utf8proc/LICENSE` |
+| `duckdb/vergesort` | vergesort | `MIT` | `licenses/vendored/duckdb/vergesort.txt` | `duckdb`: `third_party/vergesort/LICENSE` |
+| `duckdb/yyjson` | yyjson | `MIT` | `licenses/vendored/duckdb/yyjson.txt` | `duckdb`: `third_party/yyjson/LICENSE` |
+| `duckdb/zstd` | Zstandard | `BSD-3-Clause` | `licenses/vendored/duckdb/zstd.txt` | `duckdb`: `third_party/zstd/LICENSE` |
+| `duckdb-spatial/yyjson` | yyjson (spatial) | `MIT` | `licenses/vendored/duckdb-spatial/yyjson.txt` | `duckdb-spatial`: `src/third_party/yyjson/LICENSE` |
+| `duckdb-spatial/shapelib` | Shapelib | `MIT` (selected from `MIT OR LGPL-2.0-or-later`) | `licenses/vendored/duckdb-spatial/shapelib.txt` | `duckdb-spatial`: `src/third_party/shapelib/LICENSE-MIT` |
+| `duckdb-spatial/protozero` | protozero (`1.7.1`) | `BSD-2-Clause` | `licenses/vendored/duckdb-spatial/protozero.txt` | `apps/desktop/native/duckdb/licenses/protozero.txt` |
+| `geos/ryu` | Ryu | `Apache-2.0` (selected from `Apache-2.0 OR Boost-1.0`) | `licenses/vendored/geos/ryu.txt` | `geos`: `src/deps/ryu/LICENSE` |
+| `geos/ryu-apache2` | Ryu (Apache-2.0 text) | `Apache-2.0` | `licenses/vendored/geos/ryu-apache2.txt` | `geos`: `src/deps/ryu/LICENSE-Apache2` |
+| `proj/nlohmann-json` | nlohmann/json (`3.9.1`) | `MIT` | `licenses/vendored/proj/nlohmann-json.txt` | `apps/desktop/native/duckdb/licenses/nlohmann-json.txt` |
+
 ## Component Licenses
 
 ### DuckDB (`1.5.5`, MIT)
@@ -75,6 +131,9 @@ Avandar desktop query helper and standalone verification probe:
 - Upstream license file: `LICENSE` (staged at `<kit>/licenses/duckdb.txt`)
 - Built-in extensions compiled from this tree: `core_functions`, `icu`,
   `json`, `parquet`.
+- Linked vendored dependencies staged verbatim under
+  `<kit>/licenses/vendored/duckdb/` (28 notice files covering the 27 linked
+  third-party libraries listed in the table above).
 
 ```text
 Copyright 2018-2025 Stichting DuckDB Foundation
@@ -97,18 +156,16 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
-
-DuckDB also incorporates vendored third-party components (including ICU data
-and Parquet/compression support) whose upstream notices are preserved inside
-the pinned DuckDB `1.5.5` source archive (`third_party/`).
 
 ### duckdb-spatial (`eb1e57c9d92c`, MIT)
 
 - Source: `https://github.com/duckdb/duckdb-spatial/archive/eb1e57c9d92c0f3f76eb03eaa52c315090f328cc.tar.gz`
 - Upstream license file: `LICENSE` (staged at `<kit>/licenses/duckdb-spatial.txt`)
-- Bundled third-party components in `src/third_party/`: `yyjson` (MIT),
-  `protozero` (BSD-2-Clause), and `shapelib` (MIT / LGPL-2.0-or-later,
-  selected under MIT).
+- Bundled third-party components staged verbatim under
+  `<kit>/licenses/vendored/duckdb-spatial/`: `yyjson` (MIT), `shapelib` (MIT
+  selected from `MIT OR LGPL-2.0-or-later`), and `protozero` `1.7.1`
+  (`BSD-2-Clause`, notice committed at
+  `apps/desktop/native/duckdb/licenses/protozero.txt`).
 
 ```text
 Copyright 2018-2025 Stichting DuckDB Foundation
@@ -132,10 +189,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### GEOS (`3.14.1`, LGPL-2.1-only)
+### GEOS (`3.14.2dev`, port `3.14.1`, LGPL-2.1-only)
 
 - Source: `https://github.com/libgeos/geos/archive/7db6f62d50221a7ccac91c329a9a4fe61d172a56.tar.gz`
+- Embedded CAPI version: `3.14.2dev-CAPI-1.20.5`
 - Upstream license file: `COPYING` (staged verbatim at `<kit>/licenses/geos.txt`)
+- Bundled third-party dependency staged verbatim under
+  `<kit>/licenses/vendored/geos/`: `ryu` (`Apache-2.0` selected from
+  `Apache-2.0 OR Boost-1.0`, `ryu.txt` and `ryu-apache2.txt`).
 
 ```text
 GNU LESSER GENERAL PUBLIC LICENSE
@@ -159,7 +220,9 @@ complete license terms.
 ### GDAL (`3.8.5`, MIT)
 
 - Source: `https://github.com/OSGeo/gdal/releases/download/v3.8.5/gdal-3.8.5.tar.gz`
-- Upstream license file: `LICENSE.TXT` (staged verbatim at `<kit>/licenses/gdal.txt`, including all per-driver and third-party subcomponent attributions within the GDAL/OGR source tree).
+- Upstream license file: `LICENSE.TXT` (staged verbatim at
+  `<kit>/licenses/gdal.txt`, including all per-driver and third-party
+  subcomponent attributions within the GDAL/OGR source tree).
 
 ```text
 GDAL/OGR General (MIT)
@@ -187,6 +250,10 @@ DEALINGS IN THE SOFTWARE.
 
 - Source: `https://github.com/OSGeo/PROJ/releases/download/9.1.1/proj-9.1.1.tar.gz`
 - Upstream license file: `COPYING` (staged verbatim at `<kit>/licenses/proj.txt`)
+- Bundled third-party dependency staged verbatim at
+  `<kit>/licenses/vendored/proj/nlohmann-json.txt`: internal `nlohmann/json`
+  `3.9.1` (MIT, notice committed at
+  `apps/desktop/native/duckdb/licenses/nlohmann-json.txt`).
 - Includes the offline coordinate reference database (`share/proj/proj.db`)
   generated from the pinned PROJ `9.1.1` source tree.
 

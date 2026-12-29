@@ -12,10 +12,14 @@ and performance tradeoffs.
 
 The native kit pipeline under `apps/desktop/native/duckdb/` builds DuckDB and
 every transitive geospatial dependency (`duckdb-spatial`, GEOS, GDAL, PROJ,
-SQLite, Expat, and zlib) from pinned, SHA-256-verified source archives into
-single-architecture static archives. External extension loading is disabled at
-compile time (`EXTENSION_STATIC_BUILD=ON`, `DISABLE_EXTENSION_LOAD=ON`) and
-network-backed spatial drivers are compiled out (`SPATIAL_USE_NETWORK=OFF`).
+SQLite, Expat, and zlib) from pinned, SHA-256 and SHA-512 verified source
+archives into single-architecture static archives. External extension loading
+is disabled at compile time (`EXTENSION_STATIC_BUILD=ON`,
+`DISABLE_EXTENSION_LOAD=ON`), network-backed spatial drivers are compiled out
+(`SPATIAL_USE_NETWORK=OFF`), the GDAL Excel driver is disabled
+(`-DOGR_ENABLE_DRIVER_XLSX=OFF`), GDAL dynamic plugin autoloading is compiled
+out (`-DGDAL_AUTOLOAD_PLUGINS=OFF`), and build-time host paths are neutralized
+via `-ffile-prefix-map` and compiled-in prefix macro rewrites.
 
 Static linking passed full offline verification on macOS `15.0+` for both
 `aarch64-apple-darwin` (native Apple Silicon) and `x86_64-apple-darwin`
@@ -24,13 +28,23 @@ Static linking passed full offline verification on macOS `15.0+` for both
 - Hardened Runtime enabled (`flags=0x10002(adhoc,runtime)` under local ad-hoc
   signing) and library validation intact (`validationDisabled: false`, no
   `com.apple.security.cs.disable-library-validation` entitlement).
-- Zero non-system dynamic libraries (`otool -L` lists only `/usr/lib/libiconv.2.dylib`,
-  `CoreFoundation`, `SystemConfiguration`, `/usr/lib/libc++.1.dylib`, and
-  `/usr/lib/libSystem.B.dylib`).
-- Bundled offline coordinate transformation database (`share/proj/proj.db`)
-  with `PROJ_NETWORK=OFF`, verified inside a macOS Seatbelt profile
-  (`apps/desktop/native/duckdb/offline.sb`) that denies all network access and
-  blocks host `~/.duckdb` and Homebrew/local PROJ directories.
+- Zero non-system dynamic libraries (`otool -L` lists only
+  `/usr/lib/libiconv.2.dylib`, `/usr/lib/libc++.1.dylib`, and
+  `/usr/lib/libSystem.B.dylib`; no unused Apple frameworks are linked).
+- Embedded offline coordinate reference database: `libspatial_extension.a`
+  embeds `proj_db` (`8,302,592 B`) and registers SQLite `memvfs` for both
+  `ST_Transform` and GDAL coordinate transforms. Verification runs inside a
+  macOS Seatbelt profile (`apps/desktop/native/duckdb/offline.sb`) with
+  `PROJ_NETWORK=OFF` and `PROJ_DATA` pointing to an empty directory, proving
+  offline transforms succeed purely from the embedded `memvfs` database. The
+  external `<kit>/share/proj/proj.db` (`8.04 MiB`) deliverable is retained in
+  `kit.projData` for external consumers and validated independently with
+  read-only SQLite `PRAGMA quick_check` and required CRS (`EPSG:4326`,
+  `EPSG:3857`, `EPSG:2263`) checks.
+- Pre-lockdown compile-time refusal of `INSTALL`, `LOAD`, and path-based
+  `LOAD` of unselected extensions verified before `SET enable_external_access =
+  false`, proving `DISABLE_EXTENSION_LOAD=ON` independently of filesystem
+  lockdown.
 - Separate GEOS static archives (`libgeos_c.a` and `libgeos.a`) preserved for
   LGPL-2.1-only relinking without rebuilding DuckDB, GDAL, or PROJ.
 
@@ -41,22 +55,25 @@ exception.
 
 ## Source Provenance, Cache Layout, and Build Commands
 
-All upstream source URLs, pinned commits/tags, SHA-256/SHA-512 digests, and
-licenses live in `apps/desktop/native/duckdb/inputs.json` and are summarized
-with full notices in `apps/desktop/native/duckdb/NOTICE.md`. The exact
-statically linked extension list (`core_functions`, `icu`, `json`, `parquet`,
-`spatial`) and disallowed optional extensions (`SKIP_EXTENSIONS`) are pinned in
+All upstream source URLs, pinned commits/tags, SHA-256/SHA-512 digests,
+licenses, and linked vendored notices live in
+`apps/desktop/native/duckdb/inputs.json` and are summarized with full notices
+in `apps/desktop/native/duckdb/NOTICE.md`. The canonical compiler, driver, and
+prefix-hygiene build recipe lives in
+`apps/desktop/native/duckdb/recipeHelpers.mjs`. The exact statically linked
+extension list (`core_functions`, `icu`, `json`, `parquet`, `spatial`) and
+disallowed optional extensions (`SKIP_EXTENSIONS`) are pinned in
 `apps/desktop/native/duckdb/extensions.cmake`.
 
 ### Pinned Dependency Stack
 
 | Component | Version | Ref / Commit | License | Role in Kit |
 | --- | --- | --- | --- | --- |
-| `duckdb` | `1.5.5` | `d8cdaa33fda8df955cc76ef58a280f68f4cd43fa` | MIT | Core engine + `core_functions`, `icu`, `json`, `parquet` |
-| `duckdb-spatial` | `eb1e57c9d92c` | `eb1e57c9d92c0f3f76eb03eaa52c315090f328cc` | MIT | Spatial SQL functions, geometry types, OGR/PROJ/GEOS bindings |
-| `geos` | `3.14.1` | `7db6f62d50221a7ccac91c329a9a4fe61d172a56` | LGPL-2.1-only | Geometry predicates and operations (`ST_Intersects`, `ST_Buffer`) |
-| `gdal` | `3.8.5` | `v3.8.5` | MIT | Offline OGR vector format drivers (42 offline drivers; network drivers off) |
-| `proj` | `9.1.1` | `9.1.1` | MIT | Coordinate transformations (`ST_Transform`) and `share/proj/proj.db` |
+| `duckdb` | `1.5.5` | `d8cdaa33fda8df955cc76ef58a280f68f4cd43fa` | MIT | Core engine + `core_functions`, `icu`, `json`, `parquet` (28 staged vendored notices) |
+| `duckdb-spatial` | `eb1e57c9d92c` | `eb1e57c9d92c0f3f76eb03eaa52c315090f328cc` | MIT | Spatial SQL functions, geometry types, embedded `memvfs` `proj_db`, OGR/PROJ/GEOS bindings |
+| `geos` | `3.14.2dev` (port `3.14.1`, CAPI `3.14.2dev-CAPI-1.20.5`) | `7db6f62d50221a7ccac91c329a9a4fe61d172a56` | LGPL-2.1-only | Geometry predicates and operations (`ST_Intersects`, `ST_Buffer`) |
+| `gdal` | `3.8.5` | `v3.8.5` | MIT | Offline OGR vector drivers (41 offline drivers; `XLSX` off, network drivers off, plugin autoload off) |
+| `proj` | `9.1.1` | `9.1.1` | MIT | Coordinate transformations (`ST_Transform`) and external `share/proj/proj.db` |
 | `sqlite3` | `3.49.1` | `3490100` | Public Domain | Static SQLite required by PROJ `proj.db` and GDAL SQLite/GPKG drivers |
 | `expat` | `2.7.3` | `R_2_7_3` | MIT | XML parsing for GDAL GML/KML/GPX/SVG vector drivers |
 | `zlib` | `1.3.1` | `v1.3.1` | Zlib | Compression support for GDAL and DuckDB dependencies |
@@ -88,7 +105,7 @@ published target kits under `.temp/desktop-duckdb/` (gitignored; override with
           duckdb_extension.h
           duckdb/...
         lib/
-          libduckdb.a
+          libduckdb_static.a
           libduckdb_generated_extension_loader.a
           libcore_functions_extension.a
           libparquet_extension.a
@@ -115,19 +132,47 @@ published target kits under `.temp/desktop-duckdb/` (gitignored; override with
           proj.txt
           sqlite3.txt
           zlib.txt
+          vendored/
+            duckdb/
+              brotli.txt
+              ...
+              zstd.txt
+            duckdb-spatial/
+              protozero.txt
+              shapelib.txt
+              yyjson.txt
+            geos/
+              ryu.txt
+              ryu-apache2.txt
+            proj/
+              nlohmann-json.txt
 ```
 
 `inputDigest` is a SHA-256 hash over canonicalized JSON containing the schema
 version, DuckDB version, target triple, macOS deployment target (`15.0`),
 compiler version, macOS SDK version, sorted extensions list, build options,
-`extensions.cmake` SHA-256, and sorted pinned source digests. Every build
+`extensions.cmake` SHA-256, `recipeHelpers.mjs` SHA-256 (`recipeSha256`), and
+full sorted pinned source metadata (`sha256`, `sha512`, `license`,
+`licenseFile`, and `vendoredNotices`). All CMake and Ninja subprocesses run
+under an allowlisted environment (`PATH`, `HOME`, `TMPDIR`, `LANG`,
+`DEVELOPER_DIR` plus `MACOSX_DEPLOYMENT_TARGET`, `PKG_CONFIG_PATH`, and
+`PKG_CONFIG_LIBDIR`) so ambient `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, or search-path
+variables cannot leak into compiled archives.
+
+Each cold build uses an isolated per-invocation scratch directory
+(`work-<digest12>-<pid>-<nonce>`), serializes same-key builds via a cache lock,
 stages into a hidden `.staging-*` directory, computes `artifactDigest` across
-all staged files, runs `validateKit` (verifying schema, extension allowlist,
-exact 14-archive inventory, path containment, `lipo -archs` single-target
-architecture, `_duckdb_open` and extension loader symbols, and separate GEOS
-archive placement where `_GEOSversion` exists only in `libgeos_c.a` and never
-in `libduckdb.a`, `libspatial_extension.a`, or `libgdal.a`), and publishes
-atomically via `rename`.
+all staged files, runs `validateKit` (verifying schema, `sdk` metadata,
+extension allowlist, exact ordered `linkFlags`, complete 42-entry `licenses`
+inventory, exact 14-archive inventory, path containment, `lipo -archs`
+single-target architecture, `_duckdb_open` and extension loader symbols,
+absence of `_RegisterOGRXLSX` in `libgdal.a`, exact GEOS CAPI string in
+`libgeos_c.a`, and separate GEOS archive placement where `_GEOSversion` exists
+only in `libgeos_c.a` and never in `libduckdb_static.a`,
+`libspatial_extension.a`, or `libgdal.a`), runs the hardened sandboxed probe
+verification, records `build: { durationMs, jobs, loadAverage }` in `kit.json`,
+and publishes atomically via `rename`. Scratch directories are removed in
+`finally` on both success and failure.
 
 ### Build and Verification Commands (macOS)
 
@@ -143,9 +188,10 @@ node apps/desktop/native/duckdb/build.mjs --target aarch64-apple-darwin
 node apps/desktop/native/duckdb/build.mjs --target x86_64-apple-darwin
 
 # 2. Warm cached lookup with no network access and minimal PATH
-PATH=/usr/bin:/bin node apps/desktop/native/duckdb/build.mjs \
+NODE_BIN="$(command -v node)"
+PATH=/usr/bin:/bin "$NODE_BIN" apps/desktop/native/duckdb/build.mjs \
   --target aarch64-apple-darwin --offline
-PATH=/usr/bin:/bin node apps/desktop/native/duckdb/build.mjs \
+PATH=/usr/bin:/bin "$NODE_BIN" apps/desktop/native/duckdb/build.mjs \
   --target x86_64-apple-darwin --offline
 
 # 3. Compile, hardened-sign, and verify standalone C++ probe offline against
@@ -153,10 +199,8 @@ PATH=/usr/bin:/bin node apps/desktop/native/duckdb/build.mjs \
 node apps/desktop/native/duckdb/verify.mjs --target aarch64-apple-darwin
 node apps/desktop/native/duckdb/verify.mjs --target x86_64-apple-darwin
 
-# 4. Run behavioral test suites
-node --test apps/desktop/native/duckdb/build.test.mjs
-node --test apps/desktop/native/duckdb/probe.test.mjs
-node --test apps/desktop/native/duckdb/relink.test.mjs
+# 4. Run all unit and live-kit behavioral test suites
+node --test apps/desktop/native/duckdb/*.test.mjs
 ```
 
 To regenerate the stock DuckDB `1.5.5` reference fixture (online, whenever
@@ -175,72 +219,102 @@ process. Its Cargo build script reads `<kit>/kit.json` (located via
 `build.mjs --target <triple> --offline` or a pre-populated CI cache path) and
 links the `duckdb` / `libduckdb-sys` crate statically against the kit.
 
+### Crate Pinning and Feature Restriction
+
+Pin the exact matching Rust binding version with default features disabled:
+
+```toml
+[dependencies]
+duckdb = { version = "=1.10505.0", default-features = false }
+```
+
+Do **not** enable `bundled`, `bundled-cmake`, `json`, `parquet`, or `icu` Cargo
+features on `duckdb` or `libduckdb-sys`. Those features pull in
+`libduckdb-sys/bundled` (or `bundled-cmake`), compiling a non-spatial DuckDB
+copy and silently ignoring the static spatial kit. All five extensions
+(`core_functions`, `icu`, `json`, `parquet`, `spatial`) are already linked from
+the kit's archives.
+
 ### Environment Variables and Cargo Directives
 
-Configure `libduckdb-sys` to link the prebuilt static archive instead of
-compiling a bundled DuckDB copy:
+Configure `libduckdb-sys` (`1.10505.0`) to link the prebuilt
+`libduckdb_static.a` (or `duckdb_static.lib` on Windows) without consulting
+host `pkg-config`:
 
 ```sh
 export DUCKDB_STATIC=1
+export DUCKDB_NO_PKG_CONFIG=1
 export DUCKDB_LIB_DIR="<kit>/lib"
 export DUCKDB_INCLUDE_DIR="<kit>/include"
+export MACOSX_DEPLOYMENT_TARGET=15.0
 ```
 
-In the query helper crate's `build.rs`, emit linker search paths and libraries
-directly from `kit.json` (`kit.library` followed by `kit.linkFlags` in exact
-dependency order):
+When `DUCKDB_STATIC=1` and `DUCKDB_NO_PKG_CONFIG=1` are set,
+`libduckdb-sys` `1.10505.0` emits `cargo:rustc-link-search=<DUCKDB_LIB_DIR>`
+and `cargo:rustc-link-lib=static=duckdb_static` automatically, resolving
+`<kit>/lib/libduckdb_static.a` directly.
+
+In the query helper crate's `build.rs`, parse `kit.json` and emit the
+transitive static archives and system libraries dynamically from
+`kit.linkFlags` in exact order (omitting `static=duckdb_static` because
+`libduckdb-sys` emits it):
 
 ```rust
-// Link search directory from kit.library's parent (<kit>/lib).
+use std::path::Path;
+
+// Read kit.json (for example from a kit path resolved before cargo build).
+let kit_json: serde_json::Value = serde_json::from_str(&kit_manifest_text)?;
+let kit_lib_dir = Path::new(kit_json["library"].as_str().unwrap())
+    .parent()
+    .unwrap();
 println!("cargo:rustc-link-search=native={}", kit_lib_dir.display());
 
-// Core DuckDB archive (kit.library -> libduckdb.a).
-println!("cargo:rustc-link-lib=static=duckdb");
-
-// Transitive static archives from kit.linkFlags in exact order.
-for archive in [
-    "duckdb_generated_extension_loader",
-    "core_functions_extension",
-    "parquet_extension",
-    "json_extension",
-    "icu_extension",
-    "spatial_extension",
-    "gdal",
-    "proj",
-    "geos_c",
-    "geos",
-    "expat",
-    "sqlite3",
-    "z",
-] {
-    println!("cargo:rustc-link-lib=static={archive}");
+// Emit transitive static archives and system libraries dynamically from
+// kit.linkFlags in exact order. libduckdb-sys emits static=duckdb_static.
+for flag in kit_json["linkFlags"].as_array().unwrap() {
+    let flag = flag.as_str().unwrap();
+    if let Some(archive_name) = Path::new(flag)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .and_then(|name| name.strip_prefix("lib"))
+        .and_then(|name| name.strip_suffix(".a"))
+    {
+        println!("cargo:rustc-link-lib=static={archive_name}");
+    } else if let Some(sys_lib) = flag.strip_prefix("-l") {
+        println!("cargo:rustc-link-lib=dylib={sys_lib}");
+    }
 }
-
-// macOS system libraries and frameworks from kit.linkFlags.
-println!("cargo:rustc-link-lib=dylib=iconv");
-println!("cargo:rustc-link-lib=framework=CoreFoundation");
-println!("cargo:rustc-link-lib=framework=SystemConfiguration");
-println!("cargo:rustc-link-lib=dylib=c++");
 ```
 
-If a crate build uses `DUCKDB_STATIC=1` with `libduckdb-sys` already emitting
-`cargo:rustc-link-lib=static=duckdb`, omit the duplicate `static=duckdb` line
-in `build.rs` and emit only the transitive extension, geospatial, and system
-libraries from `kit.linkFlags`. Always keep `geos_c` immediately before `geos`
-and `spatial_extension` before `gdal`, `proj`, `geos_c`, `geos`, `expat`,
-`sqlite3`, and `z`.
+On macOS, `kit.linkFlags` expands in exact order to:
+
+- Static archives: `duckdb_generated_extension_loader`,
+  `core_functions_extension`, `parquet_extension`, `json_extension`,
+  `icu_extension`, `spatial_extension`, `gdal`, `proj`, `geos_c`, `geos`,
+  `expat`, `sqlite3`, `z`.
+- System libraries: `-liconv` and `-lc++` (no `CoreFoundation` or
+  `SystemConfiguration` frameworks).
+
+Always keep `geos_c` immediately before `geos`, and `spatial_extension` before
+`gdal`, `proj`, `geos_c`, `geos`, `expat`, `sqlite3`, and `z`.
 
 ### Runtime Environment and Session Lockdown
 
-Package `<kit>/share/proj` (`kit.projData`, containing `proj.db` and support
-tables) into the desktop application's read-only resource directory. Before
-opening a DuckDB database in the query helper process:
+Because `libspatial_extension.a` embeds `proj_db` (`8,302,592 B`) via SQLite
+`memvfs`, release packaging does **not** need to ship `<kit>/share/proj/`
+(`8.04 MiB`) inside the desktop application bundle for offline `ST_Transform`
+or GDAL coordinate queries (saving `8.04 MiB` per architecture unless a future
+consumer explicitly requires external PROJ grid files).
 
-1. Set `PROJ_DATA` to the bundled `proj` resource directory and set
-   `PROJ_NETWORK=OFF` so PROJ never attempts network grid fetches or reads host
-   directories.
-2. Unset `DUCKDB_EXTENSION_DIRECTORY`, `DUCKDB_HOME`, `PROJ_LIB`, and
-   `GDAL_DATA` so host environments cannot divert runtime resolution.
+Before opening a DuckDB database in the query helper process:
+
+1. Set `PROJ_NETWORK=OFF` and point `PROJ_DATA` at an empty read-only directory
+   (or omit external `share/proj/`), so PROJ never attempts network grid
+   fetches or reads host directories.
+2. Unset `DUCKDB_EXTENSION_DIRECTORY`, `DUCKDB_HOME`, `XDG_CACHE_HOME`,
+   `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `PROJ_LIB`, `PROJ_DEBUG`, `GDAL_DATA`,
+   `DYLD_*`, and proxy environment variables so host state cannot divert
+   runtime resolution.
 3. Configure DuckDB before accepting queries:
    - `allow_community_extensions = false`
    - `allow_unsigned_extensions = false`
@@ -269,10 +343,11 @@ allows clean helper termination on query cancellation or memory limits.
 
 ## LGPL-2.1-only GEOS Rebuild and Relink Instructions
 
-GEOS (`3.14.1`) is licensed under `LGPL-2.1-only`. Every kit preserves
-`libgeos_c.a` and `libgeos.a` as standalone archives, and `validateKit` rejects
-any kit where `_GEOSversion` appears in `libduckdb.a`, `libspatial_extension.a`,
-or `libgdal.a`. Any user or integrator can compile a modified or updated
+GEOS (`3.14.2dev`, spatial port label `3.14.1`, CAPI `3.14.2dev-CAPI-1.20.5`)
+is licensed under `LGPL-2.1-only`. Every kit preserves `libgeos_c.a` and
+`libgeos.a` as standalone archives, and `validateKit` rejects any kit where
+`_GEOSversion` appears in `libduckdb_static.a`, `libspatial_extension.a`, or
+`libgdal.a`. Any user or integrator can compile a modified or updated
 ABI-compatible GEOS from source and relink the probe or desktop query helper
 without rebuilding DuckDB, GDAL, PROJ, Expat, SQLite, or zlib.
 
@@ -297,10 +372,12 @@ Apply any desired GEOS source changes inside `$GEOS_SRC`.
 ### Step 2: Rebuild Only GEOS as Static Archives
 
 Build for `arm64` (`aarch64-apple-darwin`) or `x86_64` (`x86_64-apple-darwin`)
-matching the target kit:
+matching the target kit, using the same flags as `makeGeosCmakeArgs` in
+`apps/desktop/native/duckdb/recipeHelpers.mjs`:
 
 ```sh
 OSX_ARCH="arm64" # or "x86_64"
+WORK_DIR="/tmp/geos-relink"
 SDK_PATH="$(xcrun --show-sdk-path)"
 CC_PATH="$(xcrun --find clang)"
 CXX_PATH="$(xcrun --find clang++)"
@@ -308,7 +385,7 @@ NINJA_PATH="$(which ninja)"
 
 MACOSX_DEPLOYMENT_TARGET=15.0 cmake \
   -S "$GEOS_SRC" \
-  -B /tmp/geos-relink/build \
+  -B "$WORK_DIR/build" \
   -G Ninja \
   -DCMAKE_MAKE_PROGRAM="$NINJA_PATH" \
   -DCMAKE_C_COMPILER="$CC_PATH" \
@@ -318,20 +395,23 @@ MACOSX_DEPLOYMENT_TARGET=15.0 cmake \
   -DCMAKE_OSX_ARCHITECTURES="$OSX_ARCH" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
   -DCMAKE_OSX_SYSROOT="$SDK_PATH" \
-  -DCMAKE_INSTALL_PREFIX=/tmp/geos-relink/install \
+  -DCMAKE_INSTALL_PREFIX="$WORK_DIR/install" \
+  -DCMAKE_PREFIX_PATH="$WORK_DIR/install" \
   -DCMAKE_IGNORE_PREFIX_PATH="/opt/homebrew;/usr/local" \
   -DCMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH=OFF \
   -DCMAKE_FIND_FRAMEWORK=LAST \
   -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
   -DBUILD_SHARED_LIBS=OFF \
+  -DCMAKE_C_FLAGS="-ffile-prefix-map=$WORK_DIR=/duckdb-kit" \
+  -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$WORK_DIR=/duckdb-kit" \
   -DBUILD_ASTYLE=OFF \
   -DBUILD_DOCUMENTATION=OFF \
   -DBUILD_GEOSOP=OFF \
   -DBUILD_TESTING=OFF \
   -DBUILD_BENCHMARKS=OFF
 
-cmake --build /tmp/geos-relink/build --parallel
-cmake --install /tmp/geos-relink/build
+cmake --build "$WORK_DIR/build" --parallel
+cmake --install "$WORK_DIR/build"
 ```
 
 This produces `/tmp/geos-relink/install/lib/libgeos_c.a` and
@@ -353,7 +433,8 @@ node apps/desktop/native/duckdb/relink.mjs \
   --inspect /tmp/geos-relink/probe-relinked
 ```
 
-`relink.mjs` performs five checks automatically before returning:
+`relink.mjs` validates the base kit with `validateKit` before linking, then
+performs five checks automatically before returning:
 
 1. Verifies the replacement GEOS archives match the kit's target Mach-O
    architecture (`lipo -archs`) and define `_GEOSversion` and C++ GEOS symbols.
@@ -371,8 +452,9 @@ node apps/desktop/native/duckdb/relink.mjs \
    dylibs, static GEOS symbols via `nm`, embedded `__TEXT,__geos_prov`, and an
    exact match between the recorded `GEOS_CAPI_VERSION` string and the live
    null-terminated string inside `__TEXT,__cstring`.
-5. Executes the rebuilt binary offline inside `offline.sb` via `verifyKit` and
-   verifies all spatial queries, extension lockdown denials, and exact
+5. Executes the rebuilt binary offline inside `offline.sb` via
+   `runSignedProbeVerification` and verifies all spatial queries, compile-time
+   extension lockdown denials, absence of GDAL `XLSX`, and exact
    `kit.extensions` preservation.
 
 ### Step 4: Relink the Rust Desktop Query Helper
@@ -381,12 +463,13 @@ To relink the Rust query helper binary with a replacement GEOS build without
 rebuilding DuckDB, GDAL, or PROJ:
 
 1. Stage a directory containing symlinks (or copies) to the original kit's
-   non-GEOS static archives (`libduckdb.a`, extension archives, `libgdal.a`,
-   `libproj.a`, `libexpat.a`, `libsqlite3.a`, `libz.a`) plus the replacement
-   `libgeos_c.a` and `libgeos.a`.
+   non-GEOS static archives (`libduckdb_static.a`, extension archives,
+   `libgdal.a`, `libproj.a`, `libexpat.a`, `libsqlite3.a`, `libz.a`) plus the
+   replacement `libgeos_c.a` and `libgeos.a`.
 2. Point `DUCKDB_LIB_DIR` (and the query helper's kit override directory) at
-   that staged directory and run `cargo build --release` for the query helper
-   binary.
+   that staged directory with `DUCKDB_STATIC=1`, `DUCKDB_NO_PKG_CONFIG=1`, and
+   `MACOSX_DEPLOYMENT_TARGET=15.0`, then run `cargo build --release` for the
+   query helper binary.
 3. Re-sign the rebuilt helper binary with hardened runtime
    (`codesign --force --sign - --options runtime <helper-binary>`) for local
    execution, or with your own Apple Developer ID certificate for distribution.
@@ -394,20 +477,32 @@ rebuilding DuckDB, GDAL, or PROJ:
 ## Component-and-Version Reproducibility
 
 Two clean builds from the same pinned source archives are verified by comparing
-their declared component inventory and versions rather than signed Mach-O file
-bytes or `artifactDigest`. Signed Mach-O binaries contain code-signature
-metadata that differs across signing runs, and static archives can embed
-archive member timestamps or toolchain metadata across clean build directories.
+both their declared manifest metadata and their on-disk compiled archive
+inventories rather than signed Mach-O file bytes or `artifactDigest`. Signed
+Mach-O binaries contain code-signature metadata that differs across signing
+runs, and static archives can embed archive member timestamps across clean
+build directories.
 
 `compareCleanBuilds(kitA, kitB)` in `apps/desktop/native/duckdb/relink.mjs`
-compares:
+validates both kits and compares:
 
-- `version` (DuckDB version `1.5.5`)
-- `target` (`aarch64-apple-darwin` or `x86_64-apple-darwin`)
-- `sdk.deploymentTarget` (`15.0`)
-- Sorted `extensions` (`core_functions`, `icu`, `json`, `parquet`, `spatial`)
-- Sorted 14 `staticArchives` basenames
-- Sorted 8 component `(name, version, license)` records from `kit.licenses`
+- **Manifest inventory:** `version` (`1.5.5`), `target`,
+  `sdk.deploymentTarget` (`15.0`), sorted `extensions` (`core_functions`,
+  `icu`, `json`, `parquet`, `spatial`), sorted 14 `staticArchives` basenames,
+  and all 42 `(name, version, license)` notice records from `kit.licenses`
+  (ignoring non-functional `kit.build` timing metadata).
+- **On-disk artifact inventory (`getArtifactInventoryFromKit`):**
+  - Exact `ar -t` member object lists (excluding `__.SYMDEF*`) across all 14
+    static archives on disk.
+  - Embedded version strings extracted via `strings -a` from the compiled
+    archives (`libduckdb_static.a`, `libgeos_c.a`, `libgdal.a`, `libproj.a`,
+    `libsqlite3.a`, `libexpat.a`, `libz.a`).
+  - Defined extension loader C++ classes via `nm -g --defined-only` on
+    `libduckdb_generated_extension_loader.a`.
+  - Cross-check confirming each kit's declared `geos` version in `kit.licenses`
+    matches the embedded `libgeos_c.a` CAPI string prefix
+    (`${declaredVersion}-CAPI-`), rejecting stale labels even when both kits
+    share them.
 
 To prove repeatability across two clean builds from the same verified source
 archives:
@@ -419,29 +514,32 @@ node apps/desktop/native/duckdb/build.mjs \
 node apps/desktop/native/duckdb/build.mjs \
   --target aarch64-apple-darwin --cache-dir /tmp/clean-cache-b --offline
 
-# Compare the two resulting manifests by component inventory and versions
+# Compare both manifests and on-disk archive inventories
 node apps/desktop/native/duckdb/relink.mjs \
   --compare /tmp/clean-cache-a/aarch64-apple-darwin/1.5.5/<digest>/kit.json \
             /tmp/clean-cache-b/aarch64-apple-darwin/1.5.5/<digest>/kit.json
 ```
 
 The command exits `0` and prints `"matches": true` when both clean builds
-declare the exact same component inventory, extensions, archives, and versions.
+declare and contain identical component inventories, archive members, extension
+loader classes, and verified embedded library versions.
 
 ## Install-Independent Windows x64 MSVC Recipe
 
 Target triple: `x86_64-pc-windows-msvc` (`DUCKDB_EXPLICIT_PLATFORM=windows_amd64`).
 
-> **Verification scope:** This Windows recipe is structurally verified locally
-> against the pinned source tarballs, `apps/desktop/native/duckdb/extensions.cmake`,
+> **Verification scope:** This Windows recipe and the checked
+> `apps/desktop/native/duckdb/patches/duckdb-msvc-runtime-library.patch` file
+> are structurally verified locally against the pinned source tarballs,
+> `apps/desktop/native/duckdb/extensions.cmake`,
 > `duckdb-spatial/CMakeLists.txt`, and every patch in
-> `duckdb-spatial/vcpkg_ports/`. Native execution and binary verification are
-> deferred to Windows CI runners.
+> `duckdb-spatial/vcpkg_ports/`. Native execution, `dumpbin /directives` CRT
+> inspection, and `probe.exe` verification run on Windows CI runners.
 
 ### Prerequisites (No vcpkg or Network Access During Build)
 
-Run inside a **Visual Studio 2022 x64 Native Tools Command Prompt**
-(`vcvars64.bat` initialized):
+Run inside a **Visual Studio 2022 x64 Native Tools PowerShell** (after
+importing `vcvars64.bat` / `Enter-VsDevShell -Arch amd64`):
 
 - Visual Studio 2022 Build Tools (MSVC `cl.exe`, `lib.exe`, `link.exe`,
   `dumpbin.exe`, Windows 10/11 SDK)
@@ -453,19 +551,29 @@ Run inside a **Visual Studio 2022 x64 Native Tools Command Prompt**
   pre-downloaded into `<cache>\sources\` and verified against their SHA-256 and
   SHA-512 digests before building offline
 
-### Common CMake Flags
+### Common CMake Flags and Explicit Tool Resolution
 
-All 8 components share the dynamic MSVC CRT (`/MD`, `MultiThreadedDLL`) to
-match Rust's default `x86_64-pc-windows-msvc` target and `duckdb-spatial`'s
-`MD.lib` Expat discovery rule, while linking all third-party libraries
-statically (`-DBUILD_SHARED_LIBS=OFF`):
+Because `-DCMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH=OFF` disables system `PATH`
+probing inside CMake, resolve the Ninja, MSVC compiler, Python, and SQLite
+tool paths explicitly inside the initialized Visual Studio 2022 x64 Native
+Tools shell before configuring. All 8 components share the dynamic MSVC Release
+CRT (`/MD`, `MultiThreadedDLL`) to match Rust's default
+`x86_64-pc-windows-msvc` target and `duckdb-spatial`'s `MD.lib` Expat discovery
+rule, while linking all third-party libraries statically
+(`-DBUILD_SHARED_LIBS=OFF`):
 
 ```powershell
 $Deps = "C:\duckdb-build\deps"
+$NinjaPath = (Get-Command ninja.exe -ErrorAction Stop).Source
+$ClPath = (Get-Command cl.exe -ErrorAction Stop).Source
+$PythonPath = (Get-Command python.exe -ErrorAction Stop).Source
+$SqlitePath = (Get-Command sqlite3.exe -ErrorAction Stop).Source
+
 $CommonArgs = @(
   "-G", "Ninja",
-  "-DCMAKE_C_COMPILER=cl",
-  "-DCMAKE_CXX_COMPILER=cl",
+  "-DCMAKE_MAKE_PROGRAM=$NinjaPath",
+  "-DCMAKE_C_COMPILER=$ClPath",
+  "-DCMAKE_CXX_COMPILER=$ClPath",
   "-DCMAKE_BUILD_TYPE=Release",
   "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
   "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL",
@@ -503,7 +611,7 @@ Extract all 8 verified archives into `C:\duckdb-build\src\<name>` and set
    build, install, and copy `$SpatialPorts\sqlite3\sqlite3-config.in.cmake` to
    `$Deps\share\unofficial-sqlite3\unofficial-sqlite3-config.cmake`. Produces
    `$Deps\lib\sqlite3.lib`.
-4. **geos `3.14.1` (LGPL-2.1-only, kept separate):**
+4. **geos `3.14.2dev` (port `3.14.1`, LGPL-2.1-only, kept separate):**
    Configure with `$CommonArgs`, `-DBUILD_ASTYLE=OFF`,
    `-DBUILD_DOCUMENTATION=OFF`, `-DBUILD_GEOSOP=OFF`, `-DBUILD_TESTING=OFF`,
    `-DBUILD_BENCHMARKS=OFF`, build, and install. Produces separate
@@ -514,8 +622,8 @@ Extract all 8 verified archives into `C:\duckdb-build\src\<name>` and set
    `fix-win-output-name.patch` (keeps output filename `proj.lib` without an ABI
    suffix). Configure with `$CommonArgs`, `-DNLOHMANN_JSON_ORIGIN=internal`,
    `-DENABLE_CURL=OFF`, `-DENABLE_TIFF=OFF`, `-DBUILD_APPS=OFF`,
-   `-DBUILD_TESTING=OFF`, `-DEXE_SQLITE3=<path-to-sqlite3.exe>`, build, and
-   install. Produces `$Deps\lib\proj.lib` and `$Deps\share\proj\proj.db`.
+   `-DBUILD_TESTING=OFF`, `-DEXE_SQLITE3=$SqlitePath`, build, and install.
+   Produces `$Deps\lib\proj.lib` and `$Deps\share\proj\proj.db`.
 6. **gdal `3.8.5`:**
    Apply six patches from `$SpatialPorts\gdal\`:
    `find-link-libraries.patch`, `fix-gdal-target-interfaces.patch`,
@@ -525,9 +633,9 @@ Extract all 8 verified archives into `C:\duckdb-build\src\<name>` and set
    `AMD64`). Replace `__has_include("absl/strings/string_view.h")` with `(0)`
    in `ogr/ogrsf_frmts/flatgeobuf/flatbuffers/base.h`. Configure with
    `$CommonArgs`, `-DBUILD_DOCS=OFF`, `-DBUILD_TESTING=OFF`, `-DBUILD_APPS=OFF`,
-   `-DBUILD_PYTHON_BINDINGS=OFF`, `-DGDAL_USE_EXTERNAL_LIBS=OFF`,
-   `-DGDAL_USE_INTERNAL_LIBS=ON`, `-DGDAL_USE_ZLIB=ON`,
-   `-DGDAL_USE_ZLIB_INTERNAL=OFF`, `-DGDAL_USE_PNG=OFF`,
+   `-DBUILD_PYTHON_BINDINGS=OFF`, `-DGDAL_AUTOLOAD_PLUGINS=OFF`,
+   `-DGDAL_USE_EXTERNAL_LIBS=OFF`, `-DGDAL_USE_INTERNAL_LIBS=ON`,
+   `-DGDAL_USE_ZLIB=ON`, `-DGDAL_USE_ZLIB_INTERNAL=OFF`, `-DGDAL_USE_PNG=OFF`,
    `-DGDAL_USE_PNG_INTERNAL=OFF`, `-DGDAL_USE_JPEG=OFF`,
    `-DGDAL_USE_JPEG_INTERNAL=OFF`, `-DGDAL_USE_GIF=OFF`,
    `-DGDAL_USE_GIF_INTERNAL=OFF`, `-DGDAL_USE_QHULL=OFF`,
@@ -541,14 +649,21 @@ Extract all 8 verified archives into `C:\duckdb-build\src\<name>` and set
    `-DACCEPT_MISSING_SQLITE3_RTREE=ON`,
    `-DACCEPT_MISSING_SQLITE3_MUTEX_ALLOC=ON`,
    `-DGDAL_BUILD_OPTIONAL_DRIVERS=OFF`, `-DOGR_BUILD_OPTIONAL_DRIVERS=OFF`,
-   the 42 offline `OGR_ENABLE_DRIVER_*=ON` flags matching `build.mjs`, the 7
-   network `OGR_ENABLE_DRIVER_*=OFF` flags, and explicit `ZLIB_*`, `EXPAT_*`,
-   and `SQLite3_*` paths inside `$Deps`. Produces `$Deps\lib\gdal.lib`.
+   `-DOGR_ENABLE_DRIVER_XLSX=OFF`, the 41 offline `OGR_ENABLE_DRIVER_*=ON`
+   flags matching `apps/desktop/native/duckdb/recipeHelpers.mjs`, the 7 network
+   `OGR_ENABLE_DRIVER_*=OFF` flags, and explicit `ZLIB_*`, `EXPAT_*`, and
+   `SQLite3_*` paths inside `$Deps`. Produces `$Deps\lib\gdal.lib`.
 7. **duckdb `1.5.5` + `duckdb-spatial`:**
-   Apply DuckDB's release patch
+   Apply the checked Windows CRT patch
+   `apps/desktop/native/duckdb/patches/duckdb-msvc-runtime-library.patch` to
+   `<src>\duckdb` (`patch -p1 -N -i <repo>\apps\desktop\native\duckdb\patches\duckdb-msvc-runtime-library.patch`).
+   Upstream DuckDB `CMakeLists.txt` line 62 otherwise unconditionally sets
+   `CMAKE_MSVC_RUNTIME_LIBRARY` to `MultiThreaded` (`/MT`), shadowing
+   `-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL` (`/MD`). Apply DuckDB's
+   release patch
    `<duckdb-src>\.github\patches\extensions\spatial\0001-reset-storage.patch` to
    `duckdb-spatial`. Configure DuckDB with `$CommonArgs`,
-   `-DPython3_EXECUTABLE=<path-to-python.exe>`,
+   `-DPython3_EXECUTABLE=$PythonPath`,
    `-DOVERRIDE_GIT_DESCRIBE=v1.5.5-0-gd8cdaa33fd`,
    `-DDUCKDB_EXPLICIT_PLATFORM=windows_amd64`,
    `-DDUCKDB_EXTENSION_CONFIGS=<repo>\apps\desktop\native\duckdb\extensions.cmake`,
@@ -571,21 +686,40 @@ Stage outputs into `<cache>\x86_64-pc-windows-msvc\1.5.5\<inputDigest>\` with
 the same manifest schema as macOS:
 
 - `include/`: `duckdb.h`, `duckdb.hpp`, `duckdb_extension.h`, `duckdb/`
-- `lib/`: `duckdb.lib` (copied from `duckdb_static.lib`),
-  `duckdb_generated_extension_loader.lib`, `core_functions_extension.lib`,
-  `parquet_extension.lib`, `json_extension.lib`, `icu_extension.lib`,
-  `spatial_extension.lib`, `gdal.lib`, `proj.lib`, `geos_c.lib`, `geos.lib`,
-  `libexpatMD.lib`, `sqlite3.lib`, `zlibstatic.lib`
+- `lib/`: `duckdb_static.lib` (preserved verbatim so `libduckdb-sys` `1.10505.0`
+  resolves `static=duckdb_static`), `duckdb_generated_extension_loader.lib`,
+  `core_functions_extension.lib`, `parquet_extension.lib`,
+  `json_extension.lib`, `icu_extension.lib`, `spatial_extension.lib`,
+  `gdal.lib`, `proj.lib`, `geos_c.lib`, `geos.lib`, `libexpatMD.lib`,
+  `sqlite3.lib`, `zlibstatic.lib`
 - `share/proj/`: `proj.db` and support tables
-- `licenses/`: all 8 verbatim upstream license files
-- `kit.json`: `target: "x86_64-pc-windows-msvc"`, `library: "<kit>\\lib\\duckdb.lib"`,
-  and `linkFlags` listing the 13 transitive `.lib` files followed by Windows
-  system libraries (`wbemuuid.lib`, `ws2_32.lib`, `rstrtmgr.lib`, `ole32.lib`,
-  `shell32.lib`, `advapi32.lib`, `bcrypt.lib`, `crypt32.lib`)
+- `licenses/`: all 8 top-level notices plus all 34 vendored notices under
+  `licenses/vendored/`
+- `kit.json`: `target: "x86_64-pc-windows-msvc"`,
+  `library: "<kit>\\lib\\duckdb_static.lib"`, and `linkFlags` listing the 13
+  transitive `.lib` files followed by Windows system libraries
+  (`wbemuuid.lib`, `ws2_32.lib`, `rstrtmgr.lib`, `ole32.lib`, `shell32.lib`,
+  `advapi32.lib`, `bcrypt.lib`, `crypt32.lib`)
+
+### Pre-Link Windows CRT Uniformity Check
+
+Before linking `probe.exe` or the Rust query helper on Windows CI, inspect
+every staged `.lib` archive with `dumpbin /directives` to confirm every object
+targets the dynamic Release CRT (`MSVCRT` / `/MD`) and zero objects request
+static CRT (`LIBCMT` or `LIBCMTD`):
+
+```powershell
+Get-ChildItem "$Kit\lib\*.lib" | ForEach-Object {
+  $directives = dumpbin /directives $_.FullName
+  if ($directives -match "/DEFAULTLIB:LIBCMT") {
+    throw "Static CRT directive detected in $($_.Name); verify duckdb-msvc-runtime-library.patch was applied."
+  }
+}
+```
 
 ### Windows Probe Compilation and Offline Verification
 
-Static Windows C and C++ consumers linking `duckdb.lib` must define
+Static Windows C and C++ consumers linking `duckdb_static.lib` must define
 `DUCKDB_STATIC_BUILD` (`/DDUCKDB_STATIC_BUILD`) so DuckDB headers do not emit
 `__declspec(dllimport)` declarations.
 
@@ -593,7 +727,7 @@ Static Windows C and C++ consumers linking `duckdb.lib` must define
 cl.exe /nologo /std:c++17 /O2 /EHsc /MD /DDUCKDB_STATIC_BUILD `
   /I"$Kit\include" `
   apps\desktop\native\duckdb\probe.cpp `
-  "$Kit\lib\duckdb.lib" `
+  "$Kit\lib\duckdb_static.lib" `
   "$Kit\lib\duckdb_generated_extension_loader.lib" `
   "$Kit\lib\core_functions_extension.lib" `
   "$Kit\lib\parquet_extension.lib" `
@@ -613,93 +747,108 @@ cl.exe /nologo /std:c++17 /O2 /EHsc /MD /DDUCKDB_STATIC_BUILD `
 # Confirm only Windows OS DLLs and MSVC CRT DLLs are imported (no third-party DLLs)
 dumpbin /dependents C:\duckdb-build\probe.exe
 
-# Run with clean profile, offline PROJ data, and compare JSON stdout against
-# apps/desktop/native/duckdb/reference-1.5.5.json
+# Run with clean profile, empty PROJ_DATA (proving embedded memvfs proj_db),
+# and compare JSON stdout against apps/desktop/native/duckdb/reference-1.5.5.json
+New-Item -ItemType Directory -Force -Path "C:\duckdb-build\empty-home", "C:\duckdb-build\empty-proj" | Out-Null
+Set-Content -Path "C:\duckdb-build\dummy.duckdb_extension" -Value "not-a-valid-extension"
 $env:USERPROFILE = "C:\duckdb-build\empty-home"
-$env:PROJ_DATA = "$Kit\share\proj"
+$env:PROJ_DATA = "C:\duckdb-build\empty-proj"
 $env:PROJ_NETWORK = "OFF"
 C:\duckdb-build\probe.exe `
   --sql apps\desktop\native\duckdb\probe.sql `
-  --parquet C:\duckdb-build\fixture.parquet
+  --parquet C:\duckdb-build\fixture.parquet `
+  --dummy-ext C:\duckdb-build\dummy.duckdb_extension
 ```
 
 ## Measured Size and Build-Time Analysis
 
-All static-kit numbers below were **measured** on a 16-core Apple Silicon macOS
-host (`Apple clang version 21.0.0`, macOS SDK `26.4`, deployment target `15.0`).
-Dynamic-extension fallback figures are explicitly labeled **Estimated**.
+All static-kit numbers are measured on a 16-core Apple Silicon macOS host
+(`Apple clang version 21.0.0`, macOS SDK `26.4`, deployment target `15.0`).
+Static-kit figures marked **Pending final rebuild** are populated immediately
+after the full post-repair rebuild across both architectures. Stock DuckDB
+`1.5.5` dynamic-fallback baseline sizes were measured directly on this host,
+while genuinely unmeasured fallback timings remain labeled **Estimated**.
 
-### Build and Verification Timings (Measured)
+### Build and Verification Timings
 
 | Metric | `aarch64-apple-darwin` (Native) | `x86_64-apple-darwin` (Rosetta) | Status |
 | --- | --- | --- | --- |
-| Cold full kit build (all 8 components) | `186 s` | `264 s` | Measured |
-| Warm cache hit validation (`PATH=/usr/bin:/bin`, offline) | `677 ms` | `590 ms` | Measured |
-| GEOS-only rebuild from pinned source (`buildGeosFromSource`) | `~31 s` | N/A (not timed separately) | Measured (arm64) |
-| Probe compile + link (`compileProbe`) | `2,950.78 ms` | `4,068.32 ms` | Measured |
-| Hardened runtime ad-hoc sign + inspect (`signAndInspectProbe`) | `181.74 ms` | `386.87 ms` | Measured |
-| Sandboxed offline probe wall execution (`sandbox-exec`) | `719.96 ms` | `13,155.26 ms` (Rosetta) | Measured |
-| Probe internal SQL workload total (Parquet + JSON + ICU + PROJ + GEOS + denials) | `54.40 ms` | `70.60 ms` | Measured |
-| Full `verifyKit` end-to-end duration | `4,039.29 ms` | `17,794.11 ms` | Measured |
-| GEOS relink + hardened sign + offline `verifyKit` (`relink`) | `5,764.48 ms` | N/A (same link flow) | Measured (arm64) |
-| Max numeric difference vs. stock DuckDB `1.5.5` | `0` | `1.37e-9` (tolerance `1e-3`) | Measured |
+| Cold full kit build 1 (`kit.build.durationMs`) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
+| Cold full kit build 2 (`kit.build.durationMs`) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
+| Warm cache hit validation (`PATH=/usr/bin:/bin`, offline) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
+| GEOS-only rebuild from pinned source (`buildGeosFromSource`) | Pending final rebuild | N/A | Pending final rebuild |
+| Probe compile + link (`compileProbe`) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
+| Hardened runtime ad-hoc sign + inspect (`signAndInspectProbe`) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
+| Sandboxed offline probe wall execution (`sandbox-exec`) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
+| Probe internal SQL workload total | Pending final rebuild | Pending final rebuild | Pending final rebuild |
+| Full `verifyKit` end-to-end duration | Pending final rebuild | Pending final rebuild | Pending final rebuild |
+| GEOS relink + hardened sign + offline verify (`relink`) | Pending final rebuild | N/A | Pending final rebuild |
+| Max numeric difference vs. stock DuckDB `1.5.5` | Pending final rebuild | Pending final rebuild | Pending final rebuild |
+| Isolated Rust `duckdb = "=1.10505.0"` linkage smoke check | Pending final rebuild | Pending final rebuild | Pending final rebuild |
 
-### Kit, Archive, Map/Projection Data, and Binary Sizes (Measured)
+### Kit, Archive, Map/Projection Data, and Binary Sizes
 
 Shared verified source archive cache (`.temp/desktop-duckdb/sources/`):
 `178,168,964` bytes (`169.92 MiB`; `170 MiB` APFS disk usage).
 
 | Artifact | `aarch64-apple-darwin` | `x86_64-apple-darwin` | Notes |
 | --- | --- | --- | --- |
-| Total cached kit directory (apparent / APFS `du -sh`) | `150.10 MiB` / `154 MiB` | `154.18 MiB` / `158 MiB` | Build cache only, not shipped verbatim |
-| `lib/` (14 static archives combined) | `136.58 MiB` (`143,211,888 B`) | `140.65 MiB` (`147,481,168 B`) | Link inputs |
+| Total cached kit directory | Pending final rebuild | Pending final rebuild | Build cache only, not shipped verbatim |
+| `lib/` (14 static archives combined) | Pending final rebuild | Pending final rebuild | Link inputs (`libduckdb_static.a` + 13 transitive) |
 | `include/` (DuckDB headers) | `5.43 MiB` (`5,689,624 B`) | `5.43 MiB` (`5,689,624 B`) | Compile-time only |
-| `share/proj/` (complete offline PROJ data dir) | `8.04 MiB` (`8,433,594 B`) | `8.04 MiB` (`8,433,594 B`) | Shipped in app resources |
-| `share/proj/proj.db` (CRS SQLite database) | `7.92 MiB` (`8,302,592 B`) | `7.92 MiB` (`8,302,592 B`) | Required for offline `ST_Transform` |
-| `licenses/` (8 verbatim upstream notices) | `53.24 KiB` (`54,514 B`) | `53.24 KiB` (`54,514 B`) | Shipped with app notices |
-| **Signed standalone probe binary (`probe`)** | **`80.32 MiB` (`84,221,384 B`)** | **`82.84 MiB` (`86,864,024 B`)** | Fully linked + hardened signed |
-| **Shipped per-arch runtime footprint (`probe` + `share/proj/`)** | **`88.36 MiB`** | **`90.88 MiB`** | Uncompressed; `.dmg` compresses further |
+| `share/proj/` (optional external PROJ data dir) | `8.04 MiB` (`8,433,594 B`) | `8.04 MiB` (`8,433,594 B`) | Optional; `ST_Transform` uses embedded `memvfs` `proj_db` |
+| `share/proj/proj.db` (external CRS SQLite database) | `7.92 MiB` (`8,302,592 B`) | `7.92 MiB` (`8,302,592 B`) | Validated via SQLite `PRAGMA quick_check` + CRS query |
+| `licenses/` (8 top-level + 34 vendored notices) | Pending final rebuild | Pending final rebuild | Shipped with app notices |
+| Pre-sign standalone probe binary (`preSignSize`) | Pending final rebuild | Pending final rebuild | Before `codesign --options runtime` |
+| **Post-sign standalone probe binary (`size`)** | **Pending final rebuild** | **Pending final rebuild** | Minimum runtime binary (embedded `memvfs` `proj_db`) |
+| **Optional bundle footprint (`probe` + `share/proj/`)** | **Pending final rebuild** | **Pending final rebuild** | Only if an external consumer opts into `share/proj/` |
 
-Per-archive breakdown inside `<kit>/lib/` (Measured):
+Per-archive breakdown inside `<kit>/lib/`:
 
 | Static Archive | `aarch64-apple-darwin` | `x86_64-apple-darwin` | Group |
 | --- | --- | --- | --- |
-| `libduckdb.a` | `57.30 MiB` (`60,081,640 B`) | `59.25 MiB` (`62,124,376 B`) | DuckDB core |
-| `libcore_functions_extension.a` | `10.47 MiB` (`10,977,504 B`) | `10.88 MiB` (`11,412,488 B`) | Core extension |
-| `libicu_extension.a` | `10.70 MiB` (`11,216,952 B`) | `10.73 MiB` (`11,248,936 B`) | Core extension |
-| `libparquet_extension.a` | `5.80 MiB` (`6,083,496 B`) | `6.09 MiB` (`6,382,216 B`) | Core extension |
-| `libjson_extension.a` | `2.63 MiB` (`2,756,360 B`) | `2.71 MiB` (`2,844,984 B`) | Core extension |
-| `libduckdb_generated_extension_loader.a` | `19.67 KiB` (`20,144 B`) | `20.01 KiB` (`20,488 B`) | Extension loader |
-| `libspatial_extension.a` | `11.83 MiB` (`12,405,840 B`) | `12.07 MiB` (`12,658,528 B`) | Spatial stack |
-| `libgdal.a` | `21.41 MiB` (`22,446,664 B`) | `21.58 MiB` (`22,631,000 B`) | Spatial stack |
-| `libgeos.a` | `7.63 MiB` (`8,000,288 B`) | `8.40 MiB` (`8,803,888 B`) | Spatial stack (LGPL) |
-| `libproj.a` | `6.41 MiB` (`6,720,952 B`) | `6.58 MiB` (`6,895,408 B`) | Spatial stack |
-| `libsqlite3.a` | `1.64 MiB` (`1,718,424 B`) | `1.53 MiB` (`1,599,768 B`) | Spatial stack |
-| `libgeos_c.a` | `464.73 KiB` (`475,880 B`) | `501.01 KiB` (`513,032 B`) | Spatial stack (LGPL) |
-| `libexpat.a` | `198.25 KiB` (`203,008 B`) | `223.05 KiB` (`228,400 B`) | Spatial stack |
-| `libz.a` | `102.28 KiB` (`104,736 B`) | `114.90 KiB` (`117,656 B`) | Spatial stack |
-
-The eight spatial-stack archives (`libspatial_extension.a`, `libgdal.a`,
-`libgeos.a`, `libproj.a`, `libsqlite3.a`, `libgeos_c.a`, `libexpat.a`,
-`libz.a`) total `49.66 MiB` (`52,075,792 B`) on `arm64` and `50.97 MiB`
-(`53,447,680 B`) on `x86_64` before linker dead-stripping and relocation.
+| `libduckdb_static.a` | Pending final rebuild | Pending final rebuild | DuckDB core |
+| `libcore_functions_extension.a` | Pending final rebuild | Pending final rebuild | Core extension |
+| `libicu_extension.a` | Pending final rebuild | Pending final rebuild | Core extension |
+| `libparquet_extension.a` | Pending final rebuild | Pending final rebuild | Core extension |
+| `libjson_extension.a` | Pending final rebuild | Pending final rebuild | Core extension |
+| `libduckdb_generated_extension_loader.a` | Pending final rebuild | Pending final rebuild | Extension loader |
+| `libspatial_extension.a` | Pending final rebuild | Pending final rebuild | Spatial stack |
+| `libgdal.a` | Pending final rebuild | Pending final rebuild | Spatial stack (41 drivers, no `XLSX`, no plugin autoload) |
+| `libgeos.a` | Pending final rebuild | Pending final rebuild | Spatial stack (LGPL) |
+| `libproj.a` | Pending final rebuild | Pending final rebuild | Spatial stack |
+| `libsqlite3.a` | Pending final rebuild | Pending final rebuild | Spatial stack |
+| `libgeos_c.a` | Pending final rebuild | Pending final rebuild | Spatial stack (LGPL) |
+| `libexpat.a` | Pending final rebuild | Pending final rebuild | Spatial stack |
+| `libz.a` | Pending final rebuild | Pending final rebuild | Spatial stack |
 
 ### Comparison with Dynamic Extension Fallback
 
 The rejected fallback architecture would ship a non-spatial DuckDB binary in a
 confined helper process with `com.apple.security.cs.disable-library-validation`
-enabled and download the official signed `spatial.duckdb_extension` (~20 MB
-compressed) on first spatial use.
+enabled and download the official signed `spatial.duckdb_extension` on first
+spatial use.
+
+Host-measured stock DuckDB `1.5.5` fallback stand-in sizes:
+
+- Non-spatial helper stand-in (`@duckdb/node-bindings-darwin-arm64@1.5.5-r.4`
+  `libduckdb.dylib` slices measured via `lipo -detailed_info`): `57,236,352 B`
+  (`54.59 MiB`) on `arm64`, `59,743,808 B` (`56.98 MiB`) on `x86_64`.
+- Official `spatial.duckdb_extension` (`v1.5.5`, `osx_arm64`): `59,591,422 B`
+  (`56.83 MiB`) uncompressed on disk, `20,203,053 B` (`20.20 MB`)
+  gzip-compressed download.
+- Combined installed `arm64` fallback stand-in footprint: `116,827,774 B`
+  (`111.42 MiB`) once spatial is downloaded.
 
 | Dimension | Static Native Kit (Chosen) | Dynamic Extension Fallback (Not Used) |
 | --- | --- | --- |
 | Hardened runtime & library validation | **[Measured]** Hardened runtime on, `validationDisabled: false`, zero non-system dylibs | **[Estimated]** Requires `com.apple.security.cs.disable-library-validation` on the confined helper to load an upstream-signed extension binary |
-| External extension surface | **[Measured]** Disabled at compile time (`DISABLE_EXTENSION_LOAD=ON`); `INSTALL`/`LOAD` of unselected extensions rejected | **[Estimated]** Runtime extension loader must stay enabled in the helper and enforce strict extension signature/allowlist checks |
-| Offline first-run spatial queries | **[Measured]** Works with empty `HOME`, zero network, and bundled `8.04 MiB` `share/proj/` | **[Estimated]** Fails offline until first-run ~20 MB extension download succeeds |
-| Per-arch helper + PROJ footprint | **[Measured]** `88.36 MiB` (`arm64`), `90.88 MiB` (`x86_64`) uncompressed (`80.32`/`82.84 MiB` binary + `8.04 MiB` `share/proj/`) | **[Estimated]** ~`50-55 MiB` non-spatial helper binary in bundle + ~`20 MB` compressed (~`45-55 MiB` uncompressed) downloaded `spatial.duckdb_extension` cached on user disk; comparable total disk usage once installed |
-| Cold CI build time (cache miss) | **[Measured]** `186 s` (`arm64`), `264 s` (`x86_64`) on 16-core Apple Silicon | **[Estimated]** ~`60-120 s` for stock `duckdb` bundled build without spatial |
-| Warm CI / local build time (cache hit) | **[Measured]** `677 ms` (`arm64`), `590 ms` (`x86_64`) cache validation + `3-4 s` link | **[Estimated]** ~`1-3 s` incremental Cargo rebuild |
-| LGPL-2.1-only GEOS compliance | **[Measured]** Separate `libgeos.a` + `libgeos_c.a`; GEOS-only rebuild `~31 s`, relink + verify `5.76 s` | **[Estimated]** Upstream extension bundles GEOS inside the signed `.duckdb_extension` binary |
+| External extension surface | **[Measured]** Disabled at compile time (`DISABLE_EXTENSION_LOAD=ON`); pre-lockdown `INSTALL`, `LOAD`, and path-based `LOAD` rejected | **[Estimated]** Runtime extension loader must stay enabled in the helper and enforce strict extension signature/allowlist checks |
+| Offline first-run spatial queries | **[Measured]** Works with empty `HOME`, empty `PROJ_DATA`, and zero network using embedded `memvfs` `proj_db` | **[Measured]** Fails offline until first-run `20.20 MB` gzip (`56.83 MiB` uncompressed) extension download succeeds |
+| Per-arch installed footprint (`arm64`) | **[Pending final rebuild]** Post-sign static binary alone (with embedded `memvfs` `proj_db`; optional `+ 8.04 MiB` if shipping external `share/proj/`) | **[Measured stand-in]** `111.42 MiB` (`54.59 MiB` `libduckdb.dylib` non-spatial helper stand-in + `56.83 MiB` uncompressed `spatial.duckdb_extension`; `56.98 MiB` `x86_64` non-spatial slice) |
+| Cold CI build time (cache miss) | **[Pending final rebuild]** Two clean cold builds per architecture on 16-core Apple Silicon | **[Estimated]** ~`60-120 s` for stock `duckdb` bundled build without spatial |
+| Warm CI / local build time (cache hit) | **[Pending final rebuild]** Minimal-PATH offline cache lookup + probe link | **[Estimated]** ~`1-3 s` incremental Cargo rebuild |
+| LGPL-2.1-only GEOS compliance | **[Measured]** Separate `libgeos.a` + `libgeos_c.a`; GEOS-only rebuild and relink without rebuilding DuckDB, GDAL, or PROJ | **[Estimated]** Upstream extension bundles GEOS inside the signed `.duckdb_extension` binary |
 
 ## Apple Release Signing and Notarization Checks
 
