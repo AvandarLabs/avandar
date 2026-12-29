@@ -62,8 +62,20 @@ const STATEMENTS: Readonly<Record<string, string>> = {
     "function readIds() { return rows.map((row) => row.id); } page.evaluate(readIds);",
   pageVariable:
     "const readIds = () => rows.map((row) => row.id); page.addInitScript(readIds);",
+  pageAsExpression:
+    "const read = () => [{ id: 1 }].map((x) => x.id); page.evaluate(read as () => number[]);",
+  pageSatisfiesInit:
+    "const read = (() => [{ id: 1 }].map((x) => x.id)) satisfies () => number[]; page.evaluate(read);",
+  pageLocalAlias:
+    "const read = () => [{ id: 1 }].map((x) => x.id); const alias = read; page.evaluate(alias);",
   mockFactory: 'vi.mock("./rows", () => rows.map((row) => row.id));',
   hoistedMock: "vi.hoisted(() => rows.map((row) => row.id));",
+  hoistedNamedFactory:
+    "function factory() { return [{ id: 1 }].map((x) => x.id); } vi.hoisted(factory);",
+  mockNamedFactory:
+    'function factory() { return [{ id: 1 }].map((x) => x.id); } vi.mock("./rows", factory);',
+  doMockNamedFactory:
+    'function factory() { return [{ id: 1 }].map((x) => x.id); } vi.doMock("./rows", factory);',
 };
 
 type FixtureList = readonly PropertyHelperFixture[];

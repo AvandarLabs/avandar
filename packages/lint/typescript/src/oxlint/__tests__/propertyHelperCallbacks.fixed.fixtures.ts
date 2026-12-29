@@ -170,4 +170,26 @@ export const PROPERTY_HELPER_FIXED_FIXTURES: readonly PropertyHelperFixture[] =
       // One edit fixes both, and Oxlint still lists the report it skipped.
       reportsAfterFix: [{ line: 6, method: "every", helperCall: "valGte(0)" }],
     }),
+    createPropertyHelperFixture({
+      path: "src/cases/detachedSameNameOtherScope.ts",
+      lines: [
+        'import { prop } from "@avandar/utils";',
+        "const read = () => [{ id: 1 }].map((x) => x.id);",
+        "page.evaluate(read as () => number[]);",
+        "export function run() {",
+        "  const read = () => [{ id: 1 }].map((x) => x.id);",
+        "  return read();",
+        "}",
+      ],
+      reports: [{ line: 5, method: "map", helperCall: 'prop("id")' }],
+      fixedLines: [
+        'import { prop } from "@avandar/utils";',
+        "const read = () => [{ id: 1 }].map((x) => x.id);",
+        "page.evaluate(read as () => number[]);",
+        "export function run() {",
+        '  const read = () => [{ id: 1 }].map(prop("id"));',
+        "  return read();",
+        "}",
+      ],
+    }),
   ];

@@ -5,7 +5,7 @@ import {
   isPrimitiveConstant,
 } from "./collectionSafety.js";
 import {
-  getPageFunctionNames,
+  collectDetachedFunctionNodes,
   isInDetachedCode,
 } from "./propertyHelperContexts.js";
 import {
@@ -222,11 +222,11 @@ export const propertyHelperCallbacks = {
   /** Collects callbacks a helper can replace and reports them together. */
   createOnce: (context) => {
     let sites = [];
-    let pageFunctionNames = new Set();
+    let detachedNodes = new Set();
     return {
       Program: () => {
         sites = [];
-        pageFunctionNames = new Set();
+        detachedNodes = new Set();
       },
       CallExpression: (node) => {
         if (
@@ -236,8 +236,10 @@ export const propertyHelperCallbacks = {
           _reportLiteralRowCallback({ context, node });
           return;
         }
-        getPageFunctionNames(node).forEach((name) => {
-          pageFunctionNames.add(name);
+        collectDetachedFunctionNodes({
+          sourceCode: context.sourceCode,
+          call: node,
+          detachedNodes,
         });
         const site = getPropertyHelperShape(node);
         if (
@@ -252,7 +254,7 @@ export const propertyHelperCallbacks = {
         _reportSites({
           context,
           sites: sites.filter(({ callback }) => {
-            return !isInDetachedCode({ node: callback, pageFunctionNames });
+            return !isInDetachedCode({ node: callback, detachedNodes });
           }),
         });
       },
