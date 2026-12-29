@@ -58,7 +58,7 @@ Left to AVA-894, which also covers the wizard's language:
 - The message shown after a case type is created.
 
 The wizard change here is limited to what the rule in section 2 needs. Whoever
-picks up AVA-894 should build on `replyLanguageRules.ts` (section 4.5) rather
+picks up AVA-894 should build on `ReplyLanguageRules.ts` (section 4.5) rather
 than add a second language rule.
 
 Not in scope: translating dataset names, column names or stored values;
@@ -149,7 +149,7 @@ a tab opened before the release keeps working. This follows the existing
 
 ### 4.5 Hosted prompts
 
-A new module, `prompt/replyLanguageRules/replyLanguageRules.ts`, holds the
+A new module, `prompt/ReplyLanguageRules/ReplyLanguageRules.ts`, holds the
 rule for the model. It is inserted at one place in `runChatTurn.ts`, so
 `buildSystemPrompts.ts` is not touched. `DASHBOARD_MAP_RULES` and the
 versioned data agent prompts are not touched either.
