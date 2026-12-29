@@ -61,7 +61,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn() } };
+  return {
+    PendingAcks: {
+      prepareAckForText: vi.fn().mockResolvedValue(() => {
+        return undefined;
+      }),
+    },
+  };
 });
 
 vi.mock(
@@ -120,7 +126,7 @@ vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
 });
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse",
+  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
   () => {
     return {
       applyChatModelTurnResponse: async (options: {
@@ -138,6 +144,7 @@ vi.mock(
 describe("createChatModelAdapter", () => {
   beforeEach(() => {
     isAgentEnabledMock.mockReturnValue(false);
+    detectBiasMock.mockReset().mockReturnValue({ hits: [] });
     apiPostMock
       .mockReset()
       .mockResolvedValue(
@@ -271,5 +278,23 @@ describe("createChatModelAdapter", () => {
     );
     expect(apiPostMock).not.toHaveBeenCalled();
     expect(runOfflineDataAgentTurnMock).not.toHaveBeenCalled();
+  });
+
+  it("opts into supportsDashboardMaps on web but omits it on desktop", async () => {
+    await askSimple(createTestAdapter("dashboards"));
+    expect(apiPostMock.mock.calls[0]?.[0].body.supportsDashboardMaps).toBe(
+      true,
+    );
+
+    apiPostMock.mockClear();
+    document.documentElement.dataset.avaPlatform = "desktop";
+    try {
+      await askSimple(createTestAdapter("dashboards"));
+      expect(
+        apiPostMock.mock.calls[0]?.[0].body.supportsDashboardMaps,
+      ).toBeUndefined();
+    } finally {
+      delete document.documentElement.dataset.avaPlatform;
+    }
   });
 });

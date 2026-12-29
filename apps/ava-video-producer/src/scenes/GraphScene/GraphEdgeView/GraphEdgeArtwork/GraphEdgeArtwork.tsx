@@ -10,6 +10,7 @@ import type {
 } from "../../../../videoTheme/videoThemeHelpers";
 import type { Point } from "../../../layout/SceneGeometry";
 import type { GraphEdge } from "../../../scenes.types";
+import type { RingedEdge } from "../../ringed/ringedGraph.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -28,6 +29,8 @@ type Props = {
   highlight: number;
   path: string;
   labelWidth: number;
+  /** The edge's own drawing when its packets are ringed. */
+  ringedEdge: RingedEdge | undefined;
 };
 /** Renders graph edge artwork. */
 export function GraphEdgeArtwork({
@@ -53,7 +56,9 @@ export function GraphEdgeArtwork({
         />
       )}
       <GraphEdgeHighlight {...{ edgeWidth, path }} {...content} />
-      <GraphEdgePackets edge={edge} {...content} />
+      {content.ringedEdge ? null : (
+        <GraphEdgePackets edge={edge} {...content} />
+      )}
       {edge.label ? <GraphEdgeLabel edge={edge} {...content} /> : null}
     </g>
   );

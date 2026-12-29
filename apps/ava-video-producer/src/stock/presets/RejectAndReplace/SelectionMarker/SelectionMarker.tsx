@@ -1,42 +1,59 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { MARKER_Y, MAX_MARKER_STROKE } from "../selectionLayout";
 import { RejectionMark } from "./RejectionMark";
-import { type Props } from "./SelectionMarkerShared.types";
+import type { Input } from "../RejectAndReplace.schema";
 import type { ReactNode } from "react";
+
+type Props = {
+  frame: number;
+  accent: string;
+  rejectionMark: Input["rejectionMark"];
+  isReplacement: boolean;
+  /** How far the selected look has come in, 0 before the option is seated. */
+  selectedOpacity: number;
+};
+
+const MARKER = { kind: "circle", cx: 0, cy: MARKER_Y, r: 9 } as const;
+const [TOP, BOTTOM] = [MARKER_Y - 12, MARKER_Y + 13];
+const BRACKETS = `M-22 ${TOP} H-30 V${BOTTOM} H-22 M22 ${TOP} H30 V${BOTTOM} H22`;
+
 /**
- * Rejection strikes only the selection marker. Rationale text remains
- * untouched.
+ * An option's round marker. The rejection goes through the marker and never
+ * through words. A seated replacement gets the accent and brackets.
  */
 export function SelectionMarker({
   frame,
   accent,
-  isReplacement,
   rejectionMark,
+  isReplacement,
+  selectedOpacity,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const line = {
+    profile: tokens.sketch.shape,
+    strokeWidth: Math.min(
+      MAX_MARKER_STROKE,
+      scales.stroke(tokens.stroke.default),
+    ),
+  };
   return (
-    <g>
-      <SketchedShape
-        shape={{ kind: "circle", cx: 0, cy: 286, r: 9 }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={isReplacement ? accent : tokens.color.inactive}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-      />
-      {isReplacement ? (
-        <SketchedShape
-          shape={{ kind: "path", d: "M-22 274 h-8 v25 h8 M22 274 h8 v25 h-8" }}
-          profile={tokens.sketch.shape}
-          fill="none"
-          stroke={accent}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
-          opacity={motion.reveal(frame, 108)}
-        />
-      ) : (
+    <g data-selection-marker={isReplacement ? "replacement" : "rejected"}>
+      <SteadyShape {...line} shape={MARKER} stroke={tokens.color.inactive} />
+      {isReplacement ? null : (
         <RejectionMark frame={frame} rejectionMark={rejectionMark} />
       )}
+      {selectedOpacity > 0 ? (
+        <g opacity={selectedOpacity}>
+          <SteadyShape {...line} shape={MARKER} stroke={accent} />
+          <SteadyShape
+            {...line}
+            shape={{ kind: "path", d: BRACKETS }}
+            stroke={accent}
+          />
+        </g>
+      ) : null}
     </g>
   );
 }

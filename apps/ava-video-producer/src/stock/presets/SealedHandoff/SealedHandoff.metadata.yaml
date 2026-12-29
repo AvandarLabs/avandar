@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.sealed-handoff.description
   message:
-    An open brief folds into an opaque envelope, moves to its named recipient, and
-    opens only at the authored reveal point. The address remains visible while the
-    contents are covered.
+    An open brief slides into its envelope and every flap folds shut over it. The
+    closed envelope travels to the recipient's tray with only its address showing,
+    and opens there only if the recipient may open it.
 category:
   id: motionAtlas.sealed-handoff.category
   message: Concealment and reveal
@@ -39,11 +39,12 @@ prompt:
 creativeDirection:
   id: motionAtlas.sealed-handoff.creativeDirection
   message:
-    Begin with a short open brief resting over an unfolded envelope. Fold the lower
-    and side flaps over the brief, then lower the final flap so the contents are fully
-    occluded rather than faded. Move the closed envelope along one shallow hand-carried
-    arc to a recipient tray. If the configured reveal rule is recipient, peel the flap
-    open only after the envelope settles; otherwise hold it sealed. Resolve on the
+    Begin with a short open brief on an unfolded envelope and a landing mark on the
+    recipient's tray. Slide the sheet in, then fold the lower, side and top flaps over
+    it, so the contents are covered rather than faded and show only in the opening that
+    is left. Print the address once the envelope is closed, and carry it along one
+    shallow arc onto the tray. If the reveal rule is recipient, unfold the flaps only
+    after the envelope has rested on the tray; otherwise hold it sealed. Resolve on the
     authored final state before the seam-safe fade.
 goodFor:
   - id: motionAtlas.sealed-handoff.goodFor.0
@@ -90,22 +91,34 @@ distinction:
     the field subset selection in disclosure-aperture.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 36
     description:
       id: motionAtlas.sealed-handoff.motionBeats.0
       message: Both reveal modes begin with the readable open brief.
-  - startFrame: 36
-    endFrame: 71
+  - startFrame: 37
+    endFrame: 70
     description:
       id: motionAtlas.sealed-handoff.motionBeats.1
-      message: Lower, side and final flaps enclose the brief opaquely.
-  - startFrame: 72
-    endFrame: 108
+      message: The sheet slides in, and the lower, side and top flaps close over it.
+  - startFrame: 71
+    endFrame: 109
     description:
       id: motionAtlas.sealed-handoff.motionBeats.2
-      message: The covered brief travels to the recipient tray.
-  - startFrame: 120
-    endFrame: 167
+      message: The address appears, and the closed envelope travels onto the tray.
+  - startFrame: 110
+    endFrame: 124
     description:
       id: motionAtlas.sealed-handoff.motionBeats.3
-      message: Only recipient mode opens after arrival. Remain-sealed keeps the cover closed.
+      message: The closed envelope rests on the tray, received and still sealed.
+  - startFrame: 125
+    endFrame: 141
+    description:
+      id: motionAtlas.sealed-handoff.motionBeats.4
+      message:
+        Only recipient mode unfolds the flaps, and says so once every line of the brief
+        can be read. Remain-sealed keeps the envelope closed.
+  - startFrame: 142
+    endFrame: 167
+    description:
+      id: motionAtlas.sealed-handoff.motionBeats.5
+      message: The opened or still sealed envelope is held on the tray.

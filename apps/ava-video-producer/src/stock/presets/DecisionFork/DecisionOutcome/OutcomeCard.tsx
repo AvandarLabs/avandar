@@ -7,6 +7,7 @@ type Props = {
   fill: string;
   stroke: string;
   strokeOpacity?: number;
+  fillOpacity?: number;
 };
 /** The card's authored dimensions shared with its text budget. */
 export const OUTCOME_CARD = {
@@ -24,6 +25,7 @@ export function OutcomeCard({
   fill,
   stroke,
   strokeOpacity,
+  fillOpacity,
 }: Readonly<Props>): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "DecisionFork",
@@ -36,6 +38,7 @@ export function OutcomeCard({
       {...OUTCOME_CARD}
       rx={scales.corner(style.outcomeRadius)}
       fill={fill}
+      fillOpacity={fillOpacity}
       stroke={stroke}
       strokeOpacity={strokeOpacity}
       strokeWidth={scales.stroke(style.outcomeStrokeWidth)}

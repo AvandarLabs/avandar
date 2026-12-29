@@ -43,14 +43,14 @@ function _getVisibleTexts({
     input.columns.category,
     input.columns.measure,
     input.request.question,
-    input.request.planLabel,
+    ...(frame >= 68 ? [input.request.planLabel] : []),
     input.boundaryLabels.local,
     input.boundaryLabels.remote,
-    ...(frame >= 55 ? [input.boundaryLabels.outbound] : []),
-    ...(frame >= 56 ? [input.boundaryLabels.inbound] : []),
+    ...(frame >= 48 ? [input.boundaryLabels.outbound] : []),
+    ...(frame >= 68 ? [input.boundaryLabels.inbound] : []),
     input.copy.context,
-    frame >= 140 ? input.copy.after : input.copy.before,
-    ...(frame >= 139 ? [input.boundaryLabels.result] : []),
+    frame >= 130 ? input.copy.after : input.copy.before,
+    ...(frame >= 130 ? [input.boundaryLabels.result] : []),
   ];
 }
 

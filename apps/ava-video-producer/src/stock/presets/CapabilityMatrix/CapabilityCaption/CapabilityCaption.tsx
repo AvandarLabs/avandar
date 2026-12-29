@@ -1,7 +1,7 @@
-import { Motion } from "../../../../motion";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CAPTION_CUE, SETUP_END } from "../getRowCue";
+import { useCapabilityFade } from "../useCapabilityFade";
 import type { Input } from "../CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
@@ -17,27 +17,23 @@ type CapabilityCaptionText = {
 type Props = {
   frame: number;
   input: Input;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   caption: CapabilityCaptionText;
 };
 /** Displays the capability caption on its reveal cue. */
 export function CapabilityCaption({
   frame,
   input,
-  motion,
   caption,
 }: Readonly<Props>): ReactNode {
+  const opacity = useCapabilityFade({
+    frame,
+    cue: CAPTION_CUE,
+    end: SETUP_END,
+    length: "hero",
+  });
   return (
     <>
-      <g
-        aria-label={input.caption}
-        opacity={Motion.ramp({
-          frame,
-          at: 12,
-          dur: motion.hero,
-          easing: motion.reveal.easing,
-        })}
-      >
+      <g aria-label={input.caption} opacity={opacity}>
         <FitText
           {...caption}
           fit={{

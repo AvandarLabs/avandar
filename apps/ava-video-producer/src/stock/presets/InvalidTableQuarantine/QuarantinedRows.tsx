@@ -1,5 +1,6 @@
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { QUARANTINE_LAYOUT } from "./InvalidTableQuarantine.constants";
 import { QuarantineRowValue } from "./QuarantineRowValue";
 import type { ReactNode } from "react";
 
@@ -8,7 +9,8 @@ type Props = {
   x: number;
   isReload?: boolean;
   isReplaced?: boolean;
-  attemptedRowIndex?: number;
+  /** Reads are blocked, so every row keeps its value to itself. */
+  isWithheld: boolean;
 };
 
 function _getRowIdentity({
@@ -21,18 +23,25 @@ function _getRowIdentity({
       slotId: `reload.rows.${index}.${props.isReload ? "incoming" : "committed"}`,
     };
   }
-  return index === props.attemptedRowIndex
-    ? { fieldPath: ["attempt", "replacement"], slotId: "attempt.replacement" }
-    : { fieldPath: ["originalRows", index], slotId: `originalRows.${index}` };
+  return {
+    fieldPath: ["originalRows", index],
+    slotId: `originalRows.${index}`,
+  };
 }
-/** Literal row occurrences retain empty strings and exact whitespace. */
+
+/**
+ * Every row with its exact value, empty strings and whitespace included, or
+ * with the same bar in each row while the values are withheld.
+ */
 export function QuarantinedRows(props: Readonly<Props>): ReactNode {
-  const { rows, x, isReload = false } = props;
+  const { rows, x, isWithheld, isReload = false } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { row } = QUARANTINE_LAYOUT;
   return (
     <g>
       {rows.map((value, index) => {
-        const box = { x, y: 158 + index * 70, width: 520, height: 62 };
+        const y = row.firstY + index * row.step;
+        const box = { x, y, width: row.width, height: row.height };
         return (
           <g
             key={index}
@@ -40,7 +49,7 @@ export function QuarantinedRows(props: Readonly<Props>): ReactNode {
             data-raw-value={value}
             data-reload-row={isReload ? index : undefined}
           >
-            <StockRect
+            <SteadyRect
               {...box}
               fill={tokens.color.surface}
               stroke={tokens.color.line}
@@ -48,7 +57,8 @@ export function QuarantinedRows(props: Readonly<Props>): ReactNode {
             <QuarantineRowValue
               value={value}
               box={box}
-              y={195 + index * 70}
+              y={y + row.baseline}
+              isWithheld={isWithheld}
               {..._getRowIdentity({ index, props })}
             />
           </g>

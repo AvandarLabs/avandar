@@ -43,48 +43,22 @@ test("two distinct approaches reconnect to one changing common foundation", () =
     assert.ok(changed.includes(`aria-label="${distinction}"`));
   });
   _assertTwoDistinctApproachesReconnectChanged({ changed, held });
-  const joining = _render({ frame: 72 });
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: joining,
-        marker: "foundation-left",
-      }),
-      name: "width",
-    }) < 400,
-  );
+  const joining = _render({ frame: 64 });
+  assert.match(joining, /translate\(-[\d.]+ 0\)"><rect data-foundation-left=/);
+  assert.match(joining, /translate\([\d.]+ 0\)"><rect data-foundation-right=/);
   _assertTwoDistinctApproachesReconnectHeld(held);
 });
 
 test("supports reconnect only after the foundation fragments have joined", () => {
-  const before = _render({ frame: 96 });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: before,
-        marker: "foundation-support",
-      }),
-      name: "y2",
-    }),
-    330,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: _render({ frame: 108 }),
-        marker: "foundation-support",
-      }),
-      name: "y2",
-    }),
-    330,
-  );
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: _render({ frame: 114 }),
-        marker: "foundation-support",
-      }),
-      name: "y2",
-    }) > 330,
-  );
+  [72, 83, 86].forEach((frame) => {
+    assert.doesNotMatch(_render({ frame }), /data-foundation-support=/);
+  });
+  const getLength = (frame: number): number => {
+    const support = _render({ frame }).split("data-foundation-support=")[1];
+    return Number(support.match(/<rect [^>]*height="([^"]*)"/)![1]);
+  };
+  assert.ok(getLength(87) > 0);
+  assert.ok(getLength(92) > getLength(87));
+  assert.ok(getLength(92) < 60);
+  assert.equal(getLength(104), 60);
 });

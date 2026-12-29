@@ -1,5 +1,6 @@
 import { SelectionCriterion } from "./SelectionCriterion/SelectionCriterion";
 import { SelectionOption } from "./SelectionOption/SelectionOption";
+import { useSelectionMoves } from "./useSelectionMoves";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./RejectAndReplace.schema";
 import type { ReactNode } from "react";
@@ -13,11 +14,13 @@ export function RejectAndReplace({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
+  const { original, replacement } = useSelectionMoves(frame);
+  const shared = { frame, input, accent };
   return (
     <g>
-      <SelectionCriterion {...{ frame, accent, input }} />
-      <SelectionOption {...{ frame, input, accent }} isReplacement={false} />
-      <SelectionOption {...{ frame, input, accent }} isReplacement />
+      <SelectionCriterion {...shared} />
+      <SelectionOption {...shared} pose={original} isReplacement={false} />
+      <SelectionOption {...shared} pose={replacement} isReplacement />
     </g>
   );
 }

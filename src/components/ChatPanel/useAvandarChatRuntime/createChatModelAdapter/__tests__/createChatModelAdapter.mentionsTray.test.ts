@@ -62,7 +62,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn() } };
+  return {
+    PendingAcks: {
+      prepareAckForText: vi.fn().mockResolvedValue(() => {
+        return undefined;
+      }),
+    },
+  };
 });
 
 vi.mock(
@@ -121,7 +127,7 @@ vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
 });
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse",
+  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
   () => {
     return {
       applyChatModelTurnResponse: async (options: {

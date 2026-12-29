@@ -1,6 +1,9 @@
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ContrastAlternative } from "./ContrastAlternative/ContrastAlternative";
 import { ContrastHeading } from "./ContrastHeading";
 import { ContrastRow } from "./ContrastRow/ContrastRow";
+import { getContrastLineCountsFromInput } from "./ContrastRowLayout/getContrastLineCountsFromInput";
+import { getContrastRowLayout } from "./ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PairedContrast.schema";
 import type { ReactNode } from "react";
@@ -12,9 +15,21 @@ export function PairedContrast({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const role = tokens.text.graphic.data;
+  const layout = getContrastRowLayout({
+    ...getContrastLineCountsFromInput({ input, role }),
+    lineHeight: role.lineHeight ?? 1.3,
+    strokeWidth: scales.stroke(tokens.stroke.default),
+  });
   return (
     <g>
-      <ContrastHeading frame={frame} input={input} />
+      <ContrastHeading
+        frame={frame}
+        input={input}
+        footerBaseline={layout.footer.baseline}
+      />
       {input.alternatives.map((alternative, index) => {
         return (
           <ContrastAlternative
@@ -27,7 +42,8 @@ export function PairedContrast({
         return (
           <ContrastRow
             key={row.id}
-            {...{ row, index, frame, accent }}
+            {...{ row, index, frame }}
+            layout={layout.rows[index]}
             isFocused={row.id === input.focusCriterionId}
             showBrackets={input.showPairBrackets}
           />

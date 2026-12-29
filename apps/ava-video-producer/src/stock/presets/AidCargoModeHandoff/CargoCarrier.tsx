@@ -1,39 +1,28 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CargoCarrierShape } from "./CargoCarrierShape/CargoCarrierShape";
-import { getCarrierPositionFromInputAndFrame } from "./getCarrierPositionFromInputAndFrame";
+import { CARRIER_Y } from "./cargoStage.constants";
 import type { Input } from "./AidCargoModeHandoff.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   carrier: Input["carriers"][number];
-  input: Input;
-  frame: number;
-  index: number;
+  /** The middle of its deck. */
+  x: number;
   accent: string;
 };
-/** A boat, road truck or cargo cycle supports the same bounded load. */
+
+/** A boat, road truck or cargo cycle with a deck for the whole load. */
 export function CargoCarrier({
-  carrier,
-  input,
-  frame,
-  index,
+  carrier: { id, mode },
+  x,
   accent,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { x, y } = getCarrierPositionFromInputAndFrame({
-    motion,
-    input,
-    frame,
-    index,
-  });
   return (
     <g
-      data-carrier={carrier.id}
-      data-mode={carrier.mode}
-      opacity={motion.reveal(frame, 10 + index * motion.scaleStagger(3))}
-      transform={`translate(${x} ${y})`}
+      data-carrier={id}
+      data-mode={mode}
+      transform={`translate(${x} ${CARRIER_Y})`}
     >
-      <CargoCarrierShape mode={carrier.mode} accent={accent} />
+      <CargoCarrierShape mode={mode} accent={accent} />
     </g>
   );
 }

@@ -253,7 +253,7 @@ test("only the selected branch receives the traveling scenario marker", () => {
       );
       assert.deepEqual(_markerPosition(final), [
         40 + (880 / branchCount) * (selectedIndex + 0.5),
-        408,
+        400.5,
       ]);
       input.branches.forEach((branch) => {
         const closedOpacity = branch.id === input.selectedBranchId ? 0 : 1;

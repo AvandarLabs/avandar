@@ -6,7 +6,8 @@ description:
   message:
     A household shopper chooses goods from a small market shelf and pays with
     fictional cash assistance or a voucher. The scene connects assistance to an authored
-    choice instead of prescribing the same package for everyone.
+    choice. The basket total rises with each pick and the household balance changes
+    when the retailer receives the payment.
 category:
   id: motionAtlas.household-market-choice.category
   message: Everyday purchasing decisions
@@ -19,12 +20,10 @@ intent:
 creativeDirection:
   id: motionAtlas.household-market-choice.creativeDirection
   message:
-    Reveal a shelf of configurable products and a shopper holding the chosen tender
-    within six seconds. The shopper considers the shelf, reaches only for products
-    marked chosen, and places those items into their own basket while the other options
-    stay available. At the counter, move the cash or voucher to the retailer and show
-    the exact selected-price sum, with any remaining demo credits retained by the
-    shopper. Hold the chosen basket, then use the shared opaque exit fade.
+    Establish prices, an empty basket and the available credits. Have the shopper
+    carry each chosen item into the basket and add its price on contact. Compare
+    the completed total with the tender before it moves to the retailer below the
+    basket. Show the unspent credits beside the household at the payment contact.
 distinction:
   id: motionAtlas.household-market-choice.distinction
   message:
@@ -89,29 +88,32 @@ notFor:
       reported beneficiary count.
 motionBeats:
   - startFrame: 12
-    endFrame: 29
+    endFrame: 32
     description:
       id: motionAtlas.household-market-choice.motionBeats.0
-      message: Reveal the shelf options, shopper and authored tender.
-  - startFrame: 30
-    endFrame: 107
+      message: Show shelf prices, the empty basket total and available credits when enabled.
+  - startFrame: 33
+    endFrame: 86
     description:
       id: motionAtlas.household-market-choice.motionBeats.1
-      message: Carry only chosen products from the shelf into the household basket.
-  - startFrame: 108
-    endFrame: 126
+      message: Carry chosen goods to the basket and add each price when the good lands.
+  - startFrame: 87
+    endFrame: 111
     description:
       id: motionAtlas.household-market-choice.motionBeats.2
-      message:
-        Move the chosen tender to the retailer and retain the exact remaining balance
-        with the household.
-  - startFrame: 127
-    endFrame: 167
+      message: Compare the completed basket total and the exact tender beside the household.
+  - startFrame: 112
+    endFrame: 132
     description:
       id: motionAtlas.household-market-choice.motionBeats.3
-      message: Hold the selected basket, unchanged shelf options and payment result.
+      message: Carry the single tender below the basket and update the balance when the retailer receives it.
+  - startFrame: 133
+    endFrame: 167
+    description:
+      id: motionAtlas.household-market-choice.motionBeats.4
+      message: Hold the purchase, remaining shelf goods, tender and household balance.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.household-market-choice.motionBeats.4
+      id: motionAtlas.household-market-choice.motionBeats.5
       message: Return to the opaque ground through the shared envelope.

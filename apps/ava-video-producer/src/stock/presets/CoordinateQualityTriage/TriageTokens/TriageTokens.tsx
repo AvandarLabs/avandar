@@ -1,36 +1,27 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { makeCoordinateTriageFromInputAndFrame } from "../makeCoordinateTriageFromInputAndFrame";
-import { TriageRowToken } from "../TriageRowToken";
-import { PlottedRow } from "./PlottedRow";
-import type { Input } from "../CoordinateQualityTriage.schema";
+import { PlottedPoint } from "./PlottedPoint";
+import { TravelingKey } from "./TravelingKey";
+import type { TriagedRow } from "../makeCoordinateTriageFromInputAndFrame";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
-/**
- * Fixed plotted coordinates retain all source-key associations after arrival.
- */
+type Props = { rows: readonly TriagedRow[]; frame: number; accent: string };
+
+/** The points of the map with their lines, and every key over them. */
 export function TriageTokens({
-  input,
+  rows,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { rows } = makeCoordinateTriageFromInputAndFrame({
-    input,
-    frame,
-    motion,
-  });
   return (
     <g>
       {rows.map((row) => {
-        return (
-          <g key={row.id}>
-            {row.reason === "plotted" ? (
-              <PlottedRow row={row} frame={frame} accent={accent} />
-            ) : undefined}
-            <TriageRowToken row={row} frame={frame} accent={accent} />
-          </g>
-        );
+        return row.hasLanded ? (
+          <PlottedPoint key={row.id} {...{ row, frame, accent }} />
+        ) : undefined;
+      })}
+      {rows.map((row) => {
+        return row.hasLeft ? (
+          <TravelingKey key={row.id} {...{ row, accent }} />
+        ) : undefined;
       })}
     </g>
   );

@@ -273,6 +273,15 @@ when the gate matches.
   [`references/copy-functions.md`](references/copy-functions.md). Open it and
   run it as its own phase.
 
+### Phase: error messages
+
+- **Gate:** the diff includes a `.ts` or `.tsx` file under `src/`, `shared/`,
+  or `packages/web/` that shows an error to a user, chooses its text, or
+  handles a failure that a user sees. Skip otherwise.
+- **Reference:** this phase's rules live in
+  [`references/error-messages.md`](references/error-messages.md). Open it and
+  run it as its own phase.
+
 ### Phase: internationalization (Lingui)
 
 - **Gate:** the diff includes a frontend `.ts` or `.tsx` file under `src/`
@@ -297,7 +306,7 @@ when the gate matches.
   SQL, DuckDB option tokens, class/style values.
 - **React components/hooks:** translate with the macros from
   `@lingui/react/macro`, `<Trans>…</Trans>` in JSX or `t` from `useLingui()`
-  for strings built in code. Interpolation: `` t`Import failed: ${reason}` ``.
+  for strings built in code. Interpolation: `` t`${count} rows imported` ``.
 - **Non-component modules** (plain `.ts` clients/services, no `t` hook):
   prefer returning structured data and translating at the display component.
   When copy is emitted imperatively from background code with no component in

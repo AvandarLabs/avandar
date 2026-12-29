@@ -12,7 +12,7 @@ export function ContinuityToken({ plan, frame }: Readonly<Props>): ReactNode {
   if (!sampledToken) {
     return null;
   }
-  const { beat, token, source, destination, at, progress, style } =
+  const { beat, token, source, destination, at, labelOpacity, style } =
     sampledToken;
 
   return (
@@ -27,13 +27,7 @@ export function ContinuityToken({ plan, frame }: Readonly<Props>): ReactNode {
       style={style}
     >
       <ContinuityBoxOutline />
-      <span
-        style={{
-          opacity: token.appearance === "outline" ? 1 - progress : 1,
-        }}
-      >
-        {token.label}
-      </span>
+      <span style={{ opacity: labelOpacity }}>{token.label}</span>
     </SharedElement>
   );
 }

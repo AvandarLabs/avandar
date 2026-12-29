@@ -1,11 +1,12 @@
-import { register } from "node:module";
+import { registerHooks } from "node:module";
 import { defineConfig } from "@playwright/test";
+import { load } from "./scripts/yaml/load";
 
 // Specs import stock contracts whose metadata is authored YAML. Hooks
 // registered later run first, so this answers YAML imports before
 // Playwright's own transform tries to parse them as JavaScript. The config
 // loads in the runner and in every worker, so each process registers it.
-register("./scripts/yaml/load.ts", import.meta.url);
+registerHooks({ load });
 
 /**
  * Producer-only headless gallery checks run one spec and one worker at a time.

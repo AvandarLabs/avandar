@@ -11,7 +11,7 @@ type ParentProps = {
 type Props = {
   accent: Readonly<ParentProps>["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  strokeWidth: number;
   connection: number;
 };
 
@@ -38,7 +38,7 @@ export function LedgerConnectionPath(options: Readonly<Props>): ReactNode {
       profile={options.tokens.sketch.shape}
       fill="none"
       stroke={options.accent}
-      strokeWidth={options.scales.stroke(options.tokens.stroke.default)}
+      strokeWidth={options.strokeWidth}
       opacity={options.connection}
     />
   );

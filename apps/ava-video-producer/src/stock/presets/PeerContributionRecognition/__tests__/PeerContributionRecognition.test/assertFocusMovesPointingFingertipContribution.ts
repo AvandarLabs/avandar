@@ -2,10 +2,10 @@ import { PeerContributionRecognitionTestState } from "./PeerContributionRecognit
 
 const { markedShape: _markedShape, render } =
   PeerContributionRecognitionTestState;
-import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
 import { type Input } from "../../PeerContributionRecognition.schema";
 import { assertFocusMovesPointingFingertipFocused as _assertFocusMovesPointingFingertipFocused } from "./assertFocusMovesPointingFingertipFocused";
+import { assertPointOnFacingEdge } from "./assertPointOnFacingEdge";
 
 /**
  * Asserts focus moves the pointing fingertip and acknowledgment anchor to
@@ -20,23 +20,18 @@ export function assertFocusMovesPointingFingertipContribution({
 }>): void {
   const focused = { ...input, focusedContributionId: contribution.id };
   const point = _markedShape({
-    markup: render({ frame: 78, input: focused }),
+    markup: render({ frame: 60, input: focused }),
     marker: "pointing-hand",
   });
   const object = _markedShape({
-    markup: render({ frame: 78, input: focused }),
+    markup: render({ frame: 60, input: focused }),
     marker: "focused-object",
   });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: point, name: "cx" }),
-    SvgAttributes.getNumberFromMarkup({ attributes: object, name: "x" }) +
-      SvgAttributes.getNumberFromMarkup({ attributes: object, name: "width" }) /
-        2,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: point, name: "cy" }),
-    SvgAttributes.getNumberFromMarkup({ attributes: object, name: "y" }) +
-      SvgAttributes.getNumberFromMarkup({ attributes: object, name: "height" }),
-  );
+  assertPointOnFacingEdge({
+    object,
+    side: "right",
+    x: SvgAttributes.getNumberFromMarkup({ attributes: point, name: "cx" }),
+    y: SvgAttributes.getNumberFromMarkup({ attributes: point, name: "cy" }),
+  });
   _assertFocusMovesPointingFingertipFocused({ focused, object, input });
 }

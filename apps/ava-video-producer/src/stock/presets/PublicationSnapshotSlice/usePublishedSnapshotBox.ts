@@ -1,19 +1,28 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  getSnapshotRowHeight,
+  SNAPSHOT_CARD,
+  SNAPSHOT_TOP,
+} from "./snapshotLayoutHelpers";
+import { useSnapshotStroke } from "./useSnapshotStroke";
 import type { TextFitContainer } from "../../textFit/textFit.types";
+import type { Input } from "./PublicationSnapshotSlice.schema";
 
-/**
- * Shares the rounded outline with PublishedSnapshotFrame, SnapshotHeadings,
- * SnapshotHeading, and SnapshotCellText.
- */
-export function usePublishedSnapshotBox(): TextFitContainer {
+/** The published card, closed under its last row, for its paint and words. */
+export function usePublishedSnapshotBox(
+  input: Readonly<Input>,
+): TextFitContainer {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { corner } = GraphicThemeHooks.useGraphicTokens();
+  const stroke = useSnapshotStroke("default");
+  const { left, top, width, inset } = SNAPSHOT_CARD;
+  const rows = input.selection.rowIds.length * getSnapshotRowHeight(input);
   return {
-    left: 500,
-    top: 142,
-    width: 416,
-    height: 402,
-    radius: scales.corner(tokens.corner.cell),
-    stroke: 0.5,
+    left,
+    top,
+    width,
+    height: SNAPSHOT_TOP + rows + inset - top,
+    radius: scales.corner(corner.cell),
+    stroke: stroke / 2,
   };
 }

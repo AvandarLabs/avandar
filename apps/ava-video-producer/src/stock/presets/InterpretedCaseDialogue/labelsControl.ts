@@ -42,6 +42,6 @@ export const LABELS_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.interpreted-case-dialogue.controls.labels.help",
     message:
-      "Set the attribution key and example caption. Each label <= 38 characters.",
+      "Name the two kinds of cards and the example. A speech bubble and two arrows tell the cards apart even without names. Each label <= 38 characters.",
   },
 };

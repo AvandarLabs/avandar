@@ -38,6 +38,7 @@ export const barRaceInputSchema = z
           end: z.number().min(0).max(100),
           from: z.number().int().min(0).max(3),
           to: z.number().int().min(0).max(3),
+          /** The first bar ignores it and always takes the accent. */
           color: contentColorSchema,
         }),
       )

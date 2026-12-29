@@ -9,7 +9,7 @@ import {
 import {
   exportDuckDbTableAsParquet,
   runDuckDbRawQuery,
-} from "@/clients/DuckDbClient/duckDbRawQuery";
+} from "@/clients/DuckDbClient/duckDbRawQuery/duckDbRawQuery";
 import { runLeasedDuckDbStructuredQuery } from "@/clients/DuckDbClient/duckDbStructuredQuery";
 import {
   dropDuckDbTableViewAndFile,

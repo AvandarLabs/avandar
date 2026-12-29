@@ -1,45 +1,51 @@
-import { Motion } from "../../../../motion";
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PUSHDOWN_CUES } from "../pushdownCues.constants";
+import { PushdownLabel } from "../PushdownLabel";
+import { PUSHDOWN_BADGE, PUSHDOWN_SOURCE } from "../pushdownPlaces.constants";
 import { PredicateBadge } from "./PredicateBadge";
-import { PredicateCondition } from "./PredicateCondition";
 import type { Input } from "../PredicatePushdownBoundary.schema";
+import type { PushdownLayout } from "../usePushdownLayout";
 import type { ReactNode } from "react";
 
 type Props = {
-  frame: number;
   input: Input;
+  frame: number;
   accent: string;
+  layout: PushdownLayout;
 };
-const TRAVEL_CUE = 13;
-const TRAVEL_FRAMES = 37;
-const CONDITION_CUE = 50;
-/** The typed numeric condition arrives at the source before gates close. */
+
+/** The condition moves from the query to the values, and is captioned there. */
 export function PushdownPredicate({
-  frame,
   input,
+  frame,
   accent,
+  layout: { badge },
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const predicateX = Motion.mix({
-    t: Motion.ramp({
-      frame,
-      at: TRAVEL_CUE,
-      dur: motion.scale(TRAVEL_FRAMES),
-      easing: motion.travel.easing,
-    }),
-    from: 300,
-    to: 64,
+  const { travel } = GraphicThemeHooks.useGraphicMotion();
+  const { travel: cue, dock, dockEnd } = PUSHDOWN_CUES;
+  const { startLeft, dockLeft } = PUSHDOWN_BADGE;
+  const progress = getCueProgress({
+    ...{ frame, cue, last: dock, easing: travel.easing },
+    frames: dock - cue,
   });
+  const left = startLeft + (dockLeft - startLeft) * progress;
+  const { height: _height, ...band } = badge;
   return (
-    <g data-predicate="true" data-unit={input.metric.unit} data-x={predicateX}>
-      <PredicateBadge x={predicateX} input={input} accent={accent} />
-      {frame >= CONDITION_CUE ? (
-        <PredicateCondition
-          frame={frame}
-          cue={CONDITION_CUE}
-          label={input.labels.condition}
+    <>
+      <PredicateBadge {...{ input, accent, left, badge }} />
+      <CueFadeIn frame={frame} cue={dock} last={dockEnd} step="reveal">
+        <PushdownLabel
+          {...{ ...band, ...PUSHDOWN_SOURCE.key }}
+          text={input.labels.condition}
+          step="md"
+          fit={{
+            slotId: "labels.condition",
+            fieldPath: ["labels", "condition"],
+          }}
         />
-      ) : undefined}
-    </g>
+      </CueFadeIn>
+    </>
   );
 }

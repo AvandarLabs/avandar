@@ -1,45 +1,76 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CustodyLegendEntry } from "./CustodyLegendEntry";
-import { CustodyLegendLedger } from "./CustodyLegendLedger/CustodyLegendLedger";
-import { SceneLabel } from "./SceneLabel";
+import { CustodyLegendEntry, type LegendEntry } from "./CustodyLegendEntry";
+import { CustodyReceipt } from "./CustodyReceipt";
 import type { Input } from "./ColdChainCustody.schema";
+import type { CustodyLayout } from "./getCustodyLayoutFromInput";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
-/** Monitoring, receipt and seal counts remain separately interpretable. */
+type Props = {
+  input: Input;
+  layout: CustodyLayout;
+  /** How far the marks and their words have come in. */
+  opacity: number;
+  /** How far the counts have come in. Undefined before they are known. */
+  receipt: number | undefined;
+  accent: string;
+};
+
+/** Every mark's meaning. One column for each kind of fact. */
+const COLUMNS: ReadonlyArray<readonly LegendEntry[]> = [
+  [
+    { captionKey: "logged", fact: { kind: "monitoring", value: "logged" } },
+    { captionKey: "review", fact: { kind: "monitoring", value: "review" } },
+    { captionKey: "missing", fact: { kind: "monitoring", value: "missing" } },
+  ],
+  [
+    {
+      captionKey: "acknowledged",
+      fact: { kind: "acknowledgement", value: true },
+    },
+    {
+      captionKey: "receiptMissing",
+      fact: { kind: "acknowledgement", value: false },
+    },
+  ],
+  [
+    { captionKey: "sealIntact", fact: { kind: "seal", value: "intact" } },
+    { captionKey: "sealBroken", fact: { kind: "seal", value: "broken" } },
+    { captionKey: "sealUnknown", fact: { kind: "seal", value: "unknown" } },
+  ],
+];
+
+/**
+ * What the marks mean and, once every container has arrived, how often each
+ * was recorded at the last stop. The three kinds of fact are counted apart.
+ */
 export function CustodyLegend({
   input,
-  frame,
+  layout,
+  opacity,
+  receipt,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   return (
-    <g opacity={motion.reveal(frame, 30)}>
-      {[0, 1, 2].flatMap((column) => {
-        return Array.from({ length: column === 1 ? 2 : 3 }, (_, row) => {
-          return (
-            <CustodyLegendEntry
-              key={`${column}-${row}`}
-              {...{ input, frame, accent, column, row }}
-            />
-          );
-        });
+    <g opacity={opacity}>
+      {COLUMNS.map((entries, column) => {
+        return column === 0 && !input.showMonitoring ? undefined : (
+          <g key={entries[0].captionKey} data-legend-column={column}>
+            {entries.map((entry, row) => {
+              return (
+                <CustodyLegendEntry
+                  key={entry.captionKey}
+                  {...entry}
+                  {...{ input, receipt, accent }}
+                  place={layout.getEntry({ column, row })}
+                  cell={`${column}-${row}`}
+                />
+              );
+            })}
+          </g>
+        );
       })}
-      <CustodyLegendLedger {...{ input, motion, frame, tokens }} />
-      <g
-        data-physical-receipt={input.crates.length}
-        opacity={motion.ramp(frame, 116, motion.scale(10))}
-      >
-        <SceneLabel
-          text={input.copy.arrival}
-          fit={{ slotId: "copy.arrival", fieldPath: ["copy", "arrival"] }}
-          x={335}
-          y={562}
-          width={580}
-          lines={2}
-        />
-      </g>
+      {receipt === undefined ? undefined : (
+        <CustodyReceipt {...{ input, layout }} opacity={receipt} />
+      )}
     </g>
   );
 }

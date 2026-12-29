@@ -1,4 +1,4 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -15,20 +15,24 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
+/** The artifact's name, over both stations. */
+const HEADING = {
+  x: 80,
+  y: 76,
+  bottom: 122,
+  width: 800,
+  fontSize: 24,
+  maxLines: 2,
+} as const;
+
 /** Renders the artifact heading and guide in authored paint order. */
 export function ArtifactHeadingAndGuide(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <FitText
+      <LabelInRoom
         fit={{ slotId: "artifactLabel", fieldPath: ["artifactLabel"] }}
         text={options.input.artifactLabel}
-        x={80}
-        y={76}
-        width={800}
-        fontSize={24}
-        maxLines={2}
-        breakLongWords
-        normalizeWhitespace
+        {...HEADING}
       />
       <SketchedShape
         shape={{ kind: "path", d: "M100 330 H860" }}

@@ -1,5 +1,4 @@
-import { FoodSymbolShared } from "./FoodSymbolShared/FoodSymbolShared";
-import { type Props as FoodSymbolSharedProps } from "./FoodSymbolShared/FoodSymbolShared.types";
+import { type Props as FoodSymbolSharedProps } from "./FoodSymbolShared.types";
 import type { ReactNode } from "react";
 
 type Props = Pick<FoodSymbolSharedProps, "symbol">;
@@ -9,18 +8,8 @@ export function StapleSymbol({ symbol }: Readonly<Props>): ReactNode {
   if (symbol === "grain") {
     return (
       <>
-        <ellipse
-          cx={-4}
-          cy={-3}
-          rx={FoodSymbolShared.GRAIN_RADIUS_X}
-          ry={FoodSymbolShared.GRAIN_RADIUS_Y}
-        />
-        <ellipse
-          cx={4}
-          cy={3}
-          rx={FoodSymbolShared.GRAIN_RADIUS_X}
-          ry={FoodSymbolShared.GRAIN_RADIUS_Y}
-        />
+        <path d="M-4 -8 C-0.4 -6 -0.4 0 -4 2 C-7.6 0 -7.6 -6 -4 -8 Z" />
+        <path d="M4 -2 C7.6 0 7.6 6 4 8 C0.4 6 0.4 0 4 -2 Z" />
       </>
     );
   }

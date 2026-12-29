@@ -38,9 +38,9 @@ It works in this order:
    the corrected draft and append the batch. When the
    walkthrough predates this round, describe the code as it is, leave the
    walkthrough alone, and report the discrepancy. Never add, change, or remove
-   an open question, per
+   an open question, its section, or the statement that there are none, per
    [Open questions](../walkthrough/structure.md#open-questions): report a wrong
-   claim in one instead.
+   claim in that section instead.
 
 It returns the thread count, every unit the lister still lists with its
 exemption, whether it changed the draft and which sections, and each

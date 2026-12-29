@@ -135,16 +135,21 @@ function _assertPaintedCounter({
   preset,
   source,
 }: Readonly<{ preset: CounterPreset; source: VideoThemeSource }>): void {
-  const maximum = preset === "dot-matrix" ? 64 : 100;
+  const { minimum, maximum } =
+    preset === "dot-matrix"
+      ? // The count follows the filled dots, so no curve takes it out of range.
+        { minimum: 0, maximum: 64 }
+      : { minimum: 0, maximum: 100 };
+  const count = maximum - minimum + 1;
   const unit = preset === "dot-matrix" ? "" : "%";
   const chunks = _getCounterChunks({ request: { preset }, source, frame: 85 });
-  assert.equal(chunks.length, Math.ceil((maximum * 3 + 1) / 64));
+  assert.equal(chunks.length, Math.ceil(count / 64));
   assert.deepEqual(
     chunks.flatMap(({ envelopeTexts }) => {
       return envelopeTexts ?? [];
     }),
-    Array.from({ length: maximum * 3 + 1 }, (_, index) => {
-      return String(index - maximum) + unit;
+    Array.from({ length: count }, (_, index) => {
+      return String(minimum + index) + unit;
     }),
   );
   chunks.forEach((slot) => {
@@ -166,7 +171,7 @@ function _assertPaintedCounter({
   );
 });
 
-test("signed counter layout and ink extents follow a centered anchor", () => {
+test("status counter layout and ink extents follow a centered anchor", () => {
   const source = _getCounterSource({ font: "jetbrainsMono", tracking: 0.1 });
   const [chunk] = _getCounterChunks({
     request: { preset: "status-cycle" },
@@ -177,7 +182,7 @@ test("signed counter layout and ink extents follow a centered anchor", () => {
   _assertChunkBounds({ ...chunk, anchor: "middle" });
 });
 
-test("status travel overshoot remains painted while its full envelope is reserved", () => {
+test("status travel overshoot clamps to 99 while processing", () => {
   const source = getScopedVideoThemeSource({
     outer: getInterfaceSource(),
     inner: {
@@ -199,7 +204,7 @@ test("status travel overshoot remains painted while its full envelope is reserve
   assert.equal(report.ok, true, JSON.stringify(report.issues));
   const markup = renderInterface(request, source, 85);
   const percent = Number(markup.match(/aria-label="(\d+)%"/)?.[1]);
-  assert.ok(percent > 100);
+  assert.equal(percent, 99);
 });
 
 test("a later-only Dot Matrix counter witness refuses publication and early drawing", () => {
@@ -294,8 +299,9 @@ test("a later-only Status Cycle percent reports its authored states and refuses 
         source,
         element: "none",
         children: createElement(StatusTaskSummary, {
-          progress: 0,
+          percent: 0,
           accent: "#000",
+          showProgress: true,
         }),
       }),
     );
