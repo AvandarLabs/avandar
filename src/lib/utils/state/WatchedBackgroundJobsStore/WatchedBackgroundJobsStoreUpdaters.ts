@@ -7,8 +7,6 @@ import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
-  CancelLease,
-  CancelOutcome,
   WatchedBackgroundJob,
   WatchedJobCancelUpdaters,
   WatchedJobGetters,

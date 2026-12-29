@@ -232,9 +232,9 @@ function _forget(scope: Readonly<JobScope>, id: BackgroundJob.Id): void {
  * `JobProgressStore` while respecting retirement, dismissal, and terminal-first
  * suppression rules in `WatchedBackgroundJobsStore`.
  *
- * Used by `useBackgroundJobRead`, `useBackgroundJob`, `useCancelBackgroundJob`,
- * and background job lifecycle tests to keep at most one floating progress
- * indicator per `(scope, remoteId)`.
+ * Used by `useBackgroundJobRead`, `useBackgroundJob`,
+ * `BackgroundJobCancelHelpers`, and background job lifecycle tests to keep at
+ * most one floating progress indicator per `(scope, remoteId)`.
  */
 export const BackgroundJobProgressMirror = {
   /** Upserts one owned panel entry for `(scope, job.id)` and returns its ID. */
