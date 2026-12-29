@@ -269,10 +269,25 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      temporary prior-value files with `rm -f` once verified.
    - **Valid UTF-8 text unsupported by single-quoted dotenv** (contains `'`,
      trailing `\`, or line breaks): the block stops before any Fly or Supabase
-     write. Do not reuse a consumed `/dev/fd/...` descriptor. Restore the
-     verified UTF-8 text value manually from a fresh source via the Fly
-     Dashboard, or plan a coordinated secret replacement/rotation on both sides
-     (do not assume any UI or API preserves arbitrary binary bytes).
+     write. Do not reuse a consumed `/dev/fd/...` descriptor. Do not restore
+     `CR` (`\r`), `CRLF` (`\r\n`), or any multi-line value without a verified
+     byte-preserving path via browser Dashboard forms, because HTML `<textarea>`
+     controls normalize `CR` and `CRLF` to `LF`, silently altering bytes: stop
+     before mutating either side and run a coordinated secret
+     replacement/rotation with a fresh single-line secret (such as
+     `openssl rand -hex 32`) on both Fly and Supabase. For valid single-line
+     UTF-8 text containing `'` or trailing `\` (no `CR`/`CRLF` or unverified
+     line breaks), restore the verified value manually from a fresh source via
+     the Fly Dashboard, or run a coordinated secret replacement/rotation on both
+     sides (do not assume any UI or API preserves arbitrary binary bytes). Fly
+     Dashboard edits can remain staged until applied: when `machine_count` is
+     `0`, secrets stay staged for the first `fly deploy`; when `machine_count`
+     is `1`, apply staged secrets via the Dashboard **Deploy Secrets** action if
+     shown, or run `fly secrets sync --app "$FLY_APP_NAME"` followed by
+     `fly secrets deploy --app "$FLY_APP_NAME"`, then verify
+     `fly secrets list --app "$FLY_APP_NAME"` (and if edge secrets are already
+     configured, verify `GET /healthz` `200` and signed-in
+     `POST /functions/v1/jobs/wake` `204`).
    - **Malformed or non-representable backup material** (empty/EOF file,
      consumed descriptor, NUL bytes, or invalid UTF-8 bytes): the block stops
      before any Fly or Supabase write. Stop immediately: Fly secrets are
@@ -573,9 +588,16 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      temporary prior-value files with `rm -f` once verified.
    - **Valid UTF-8 text unsupported by single-quoted dotenv** (contains `'`,
      trailing `\`, or line breaks): the block stops before any Fly or Supabase
-     write. Do not reuse a consumed `/dev/fd/...` descriptor. Restore the
-     verified UTF-8 text value manually from a fresh source via the Supabase
-     Dashboard (`Edge Functions` -> `Secrets`), or plan a coordinated secret
+     write. Do not reuse a consumed `/dev/fd/...` descriptor. Do not restore
+     `CR` (`\r`) or `CRLF` (`\r\n`) values via the Supabase Dashboard
+     (`Edge Functions` -> `Secrets`): Supabase Studio's secret editor uses an
+     HTML `<textarea>`, which normalizes `CR` and `CRLF` to `LF`, silently
+     altering bytes. Stop before mutating either side and run a coordinated
+     secret replacement/rotation with a fresh single-line secret on both Fly and
+     Supabase. For valid UTF-8 text without `CR` or `CRLF` (single-line `'` or
+     trailing `\`, or pure `LF` only when LF-only text is acceptable), restore
+     the verified value manually from a fresh source via the Supabase Dashboard
+     (`Edge Functions` -> `Secrets`), or run a coordinated secret
      replacement/rotation on both sides (do not assume any UI or API preserves
      arbitrary binary bytes).
    - **Malformed or non-representable backup material** (empty/EOF file,
@@ -930,11 +952,24 @@ sides cannot remain unsynchronized:
   prior-value files with `rm -f` once verified.
 - **Valid UTF-8 text unsupported by single-quoted dotenv** (contains `'`,
   trailing `\`, or line breaks): the block stops before any Fly or Supabase
-  write. Do not reuse a consumed `/dev/fd/...` descriptor. Restore the verified
-  UTF-8 text value manually from a fresh source via both the Fly Dashboard and
-  the Supabase Dashboard (`Edge Functions` -> `Secrets`), or plan a coordinated
-  secret replacement/rotation on both sides (do not assume any UI or API
-  preserves arbitrary binary bytes).
+  write. Do not reuse a consumed `/dev/fd/...` descriptor. Do not restore `CR`
+  (`\r`), `CRLF` (`\r\n`), or any multi-line value without a verified
+  byte-preserving path on both platforms via browser Dashboard forms, because
+  HTML `<textarea>` controls (including Supabase Studio's secret editor)
+  normalize `CR` and `CRLF` to `LF`: stop before mutating either side and run a
+  coordinated secret replacement/rotation with a fresh single-line secret (such
+  as `openssl rand -hex 32`) on both Fly and Supabase. For valid single-line
+  UTF-8 text containing `'` or trailing `\` (no `CR`/`CRLF` or unverified line
+  breaks), restore the verified value manually from a fresh source via both the
+  Fly Dashboard and the Supabase Dashboard (`Edge Functions` -> `Secrets`) (do
+  not assume any UI or API preserves arbitrary binary bytes). Supabase Edge
+  secret edits apply immediately while Fly Dashboard edits can remain staged on
+  an existing machine: apply staged Fly secrets before verifying (use the
+  Dashboard **Deploy Secrets** action if shown, or run
+  `fly secrets sync --app "$FLY_APP_NAME"` followed by
+  `fly secrets deploy --app "$FLY_APP_NAME"`), then complete the post-recovery
+  `GET /healthz` (`200`) and signed-in `POST /functions/v1/jobs/wake` (`204`)
+  verification below.
 - **Malformed or non-representable backup material** (empty/EOF file, consumed
   descriptor, NUL bytes, or invalid UTF-8 bytes): the block stops before any
   Fly or Supabase write. Stop immediately: Fly secrets are injected as UTF-8

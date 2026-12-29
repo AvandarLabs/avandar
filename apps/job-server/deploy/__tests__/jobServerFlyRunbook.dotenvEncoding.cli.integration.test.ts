@@ -143,6 +143,11 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
         value: "secret\rline2",
       },
       {
+        label: "CRLF newline",
+        key: "AVA_JOB_SERVER_SECRET",
+        value: "secret\r\nline2",
+      },
+      {
         label: "single quote",
         key: "AVA_JOB_SERVER_SECRET",
         value: "bad'quote",

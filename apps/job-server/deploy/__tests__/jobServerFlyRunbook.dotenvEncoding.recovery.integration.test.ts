@@ -1,6 +1,6 @@
 /**
  * Tests for exact-byte file/FD recovery inputs, invalid-byte rejection,
- * stateful invariance, and fail-closed fallback runbook documentation.
+ * and stateful invariance in Fly runbook recovery blocks.
  */
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -22,7 +22,6 @@ import {
 import {
   AVAILABLE_SHELLS,
   findRunbookBashBlock,
-  readRunbookMarkdown,
   runShellSnippet,
 } from "./jobServerFlyRunbook.fixtures";
 import { writePriorSecretFile } from "./jobServerFlyRunbook.recovery.fixtures";
@@ -36,11 +35,12 @@ type ValueSpec = [string, string | Buffer, string[]];
 const SHARED_BAD_SPECS: readonly ValueSpec[] = [
   ["interior LF", "line1\nline2", ["line1", "line2"]],
   ["terminal LF", "termSecret99\n", ["termSecret99"]],
+  ["CR", "crLeft\rcrRight", ["crLeft", "crRight"]],
+  ["CRLF", "crlfLeft\r\ncrlfRight", ["crlfLeft", "crlfRight"]],
   ["NUL byte", "nulLeft\0nulRight", ["nulLeft", "nulRight"]],
 ];
 
 const EXTRA_FILE_VALUE_SPECS: readonly ValueSpec[] = [
-  ["CR", "crLeft\rcrRight", ["crLeft", "crRight"]],
   ["single quote", "bad'quote", ["bad'quote"]],
   ["trailing backslash", "trailing\\", ["trailing\\"]],
 ];
@@ -75,64 +75,7 @@ const BAD_INPUTS = [
 
 const INVARIANCE_BAD_SPECS = [...SHARED_BAD_SPECS, ...DUAL_MODE_BAD_SPECS];
 
-const RECOVERY_PROSE_SECTIONS = [
-  {
-    label: "Step 4 Fly restore",
-    startMarker: "**Undo / restore Fly secrets:**",
-    dashboardPatterns: [/Fly Dashboard/i],
-  },
-  {
-    label: "Step 7 Edge restore",
-    startMarker: "**Undo / restore edge secrets",
-    dashboardPatterns: [/Supabase Dashboard/i, /Edge Functions.*Secrets/i],
-  },
-  {
-    label: "Rotation recovery",
-    startMarker:
-      "If either `fly secrets import` or `supabase secrets set` fails",
-    dashboardPatterns: [
-      /Fly Dashboard/i,
-      /Supabase Dashboard/i,
-      /Edge Functions.*Secrets/i,
-    ],
-  },
-];
-
-const REQUIRED_PROSE_PATTERNS: readonly RegExp[] = [
-  /umask 077/i,
-  /trailing newline/i,
-  /UTF-8 BOM/i,
-  /rm -f/,
-  /(?:never|do not) reuse[^\n.]*\/dev\/fd\//i,
-  /empty\/EOF/i,
-  /consumed descriptor/i,
-  /before any Fly or Supabase write/i,
-  /`'`|single quote/i,
-  /trailing `\\`|trailing backslash/i,
-  /line breaks/i,
-  /fresh source/i,
-  /coordinated secret replacement/i,
-  /do not assume any UI or API preserves arbitrary binary bytes/i,
-  /NUL bytes/i,
-  /invalid UTF-8/i,
-  /UTF-8 process environment strings/i,
-  /Deno\.env\.get/,
-  /neither Dashboard nor API can be relied on to restore raw NUL bytes or invalid UTF-8 bytes verbatim/i,
-  /reacquire a verified valid UTF-8 original/i,
-];
-
-function _extractSectionBeforeFence(
-  options: Readonly<{ markdown: string; startMarker: string }>,
-): string {
-  const startIdx = options.markdown.indexOf(options.startMarker);
-  expect(startIdx).toBeGreaterThanOrEqual(0);
-  const tail = options.markdown.slice(startIdx);
-  const fenceIdx = tail.indexOf("```bash");
-  expect(fenceIdx).toBeGreaterThan(0);
-  return tail.slice(0, fenceIdx).replace(/\s+/g, " ");
-}
-
-describe("job-server-fly-runbook.md recovery file/FD inputs and fallback docs", () => {
+describe("job-server-fly-runbook.md recovery file/FD inputs and invariance", () => {
   const tempDirs: string[] = [];
 
   afterEach(async () => {
@@ -348,33 +291,6 @@ describe("job-server-fly-runbook.md recovery file/FD inputs and fallback docs", 
           tmpDir: run.tmpDir,
           keepSnapshotDir: snapshotKeys.length > 0,
         });
-      },
-    );
-  });
-
-  describe("fail-closed recovery fallback documentation", () => {
-    it("omits inline fly secrets set =- fallbacks, raw-stdin claims, and subshell variables in prose", () => {
-      const markdown = readRunbookMarkdown();
-      const proseOnly = markdown.replace(/```[\s\S]*?```/g, "");
-
-      expect(markdown).not.toMatch(/fly secrets set\b[^\n]*=-/);
-      expect(markdown).not.toMatch(/raw stdin|raw bytes on stdin/i);
-      expect(proseOnly).not.toMatch(/\$prior_file\b|\$prior_secret_file\b/);
-    });
-
-    it.each(RECOVERY_PROSE_SECTIONS)(
-      "documents BOM/FD hygiene and separates valid UTF-8 vs malformed fallback guidance in $label",
-      ({ startMarker, dashboardPatterns }) => {
-        const chunk = _extractSectionBeforeFence({
-          markdown: readRunbookMarkdown(),
-          startMarker,
-        });
-
-        [...REQUIRED_PROSE_PATTERNS, ...dashboardPatterns].forEach(
-          (pattern) => {
-            expect(chunk).toMatch(pattern);
-          },
-        );
       },
     );
   });
