@@ -23,9 +23,10 @@ export const PostChatTitle = POST({
     placeholder: z.string().min(1).max(80),
   })
   .action(async ({ pathParams, body, supabaseClient, user }) => {
-    if (!isChatTitlePromptId(pathParams.promptId)) {
+    const { promptId } = pathParams;
+    if (!isChatTitlePromptId(promptId)) {
       throw new AvaHTTPError(
-        `Unknown title prompt "${pathParams.promptId}". Reload the page.`,
+        `Unknown title prompt "${promptId}". Reload the page.`,
         BAD_REQUEST,
       );
     }
@@ -48,7 +49,7 @@ export const PostChatTitle = POST({
     const { text } = await sendOpenRouterRequest({
       requestBody: {
         model: DATA_AGENT_MODEL_ROSTER.primary.openRouterId,
-        messages: buildChatTitleMessages(body),
+        messages: buildChatTitleMessages({ ...body, promptId }),
         max_tokens: 32,
         temperature: 0,
       },

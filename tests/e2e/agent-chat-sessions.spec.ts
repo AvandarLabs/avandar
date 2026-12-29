@@ -80,7 +80,7 @@ test.describe("agent chat sessions", () => {
       },
     );
     await page.route(
-      "**/functions/v1/chat/*/title/chat-title-v1",
+      "**/functions/v1/chat/*/title/chat-title-v2",
       async (route) => {
         await route.fulfill({
           contentType: "application/json",
