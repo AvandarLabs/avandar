@@ -161,9 +161,12 @@ describe("registerServerApiHandlers background job execute admission", () => {
       select: "*",
       bearer: PRIVATE_SENTINEL,
     } as BackgroundJobExecuteRequest;
-    expect(
-      await callIpc(BackgroundJobContracts.execute, untrusted),
-    ).toEqual({ kind: "failure", reason: "invalid", status: 0, data: null });
+    expect(await callIpc(BackgroundJobContracts.execute, untrusted)).toEqual({
+      kind: "failure",
+      reason: "invalid",
+      status: 0,
+      data: null,
+    });
     expect(harness.apiFetch).toHaveBeenCalledTimes(callsBeforeBad);
   });
 });

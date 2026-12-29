@@ -91,12 +91,13 @@ async function _signInDesktop(options: {
   transitionSequence: number;
 }): Promise<{ user: User; session: Session }> {
   const { email, password, state, transitionSequence } = options;
-  const platformSession =
-    await PlatformRegistry.getImpls().authProvider.signIn({
+  const platformSession = await PlatformRegistry.getImpls().authProvider.signIn(
+    {
       kind: "password",
       email,
       password,
-    });
+    },
+  );
   if (state.transitionSequence !== transitionSequence) {
     throw new Error("Sign-in superseded");
   }

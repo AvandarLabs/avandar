@@ -9,6 +9,7 @@ import {
   callIpc,
 } from "../../../../../../shared/platform/ipc/client";
 import { AuthContracts } from "../../../../../../shared/platform/ipc/contracts/AuthContracts";
+import { createPartialDoubleForTest } from "../../../../../../shared/test-utils/createPartialDoubleForTest";
 import { createIpcServer } from "../../createIpcServer/createIpcServer";
 import {
   makeInMemoryKeychain,
@@ -21,13 +22,8 @@ import {
 } from "../../registerAuthHandlers/registerAuthHandlers";
 import { registerServerApiHandlers } from "../registerServerApiHandlers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type {
-  ReplyEnvelope,
-  RequestEnvelope,
-} from "$/platform/ipc/envelopes";
-import type {
-  AuthFetch,
-} from "../../registerAuthHandlers/AuthSessionHelpers";
+import type { ReplyEnvelope, RequestEnvelope } from "$/platform/ipc/envelopes";
+import type { AuthFetch } from "../../registerAuthHandlers/AuthSessionHelpers";
 import type {
   AuthState,
   JobAuth,
@@ -209,7 +205,11 @@ function _createInMemoryIpcBridge(): {
     replyRaw: (channel: string, result: unknown) => {
       serverInbox.set(channel, (raw: unknown) => {
         const envelope = raw as RequestEnvelope;
-        dispatchReply(`${channel}.reply`, { id: envelope.id, ok: true, result });
+        dispatchReply(`${channel}.reply`, {
+          id: envelope.id,
+          ok: true,
+          result,
+        });
       });
     },
   };
@@ -236,12 +236,14 @@ function _createTestAuthFetch(
 function _createTestApiFetch(
   override: typeof fetch | undefined,
 ): ReturnType<typeof vi.fn<typeof fetch>> {
-  return vi.fn<typeof fetch>(async (input, init) => {
-    if (override !== undefined) {
-      return override(input, init);
-    }
-    return new Response(null, { status: 204 });
-  });
+  return vi.fn<(...args: Parameters<typeof fetch>) => Promise<Response>>(
+    async (input, init) => {
+      if (override !== undefined) {
+        return override(input, init);
+      }
+      return new Response(null, { status: 204 });
+    },
+  );
 }
 
 async function _signInTestUser(userId: string): Promise<void> {
@@ -286,7 +288,7 @@ export function makeDesktopApiHarness(
     supabaseAnonKey: "test-key",
     authState,
     jobAuth,
-    fetchImpl: apiFetch,
+    fetchImpl: createPartialDoubleForTest<typeof fetch>(apiFetch),
     now: options.now,
   });
   return {

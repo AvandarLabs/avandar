@@ -85,11 +85,7 @@ export function makeSendOptions(
   };
 }
 
-type HostileCancelMode =
-  | "resolve"
-  | "syncThrow"
-  | "reject"
-  | "bodyGetterThrow";
+type HostileCancelMode = "resolve" | "syncThrow" | "reject" | "bodyGetterThrow";
 
 function _attachHostileBody(
   options: Readonly<{

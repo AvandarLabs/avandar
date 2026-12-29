@@ -2,7 +2,6 @@ import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
   CurrentLeaseTarget,
   MutableWatchedJob,
@@ -12,6 +11,7 @@ import type {
   WatchedJobMirrorState,
   WatchedJobsRuntimeState,
 } from "./WatchedBackgroundJobsStore.types";
+import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 
 const EMPTY_ACTIVE_IDS: readonly BackgroundJob.Id[] = Object.freeze([]);
 

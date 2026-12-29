@@ -154,10 +154,7 @@ describe("registerAuthHandlers job session publication and recovery", () => {
     const owner = expectSessionOwner(jobAuth.snapshot());
 
     jobAuth.suspend(owner, "stale-token");
-    jobAuth.suspend(
-      { userId: "user-2", generation: owner.generation },
-      "a-1",
-    );
+    jobAuth.suspend({ userId: "user-2", generation: owner.generation }, "a-1");
     jobAuth.suspend(
       { userId: "user-1", generation: owner.generation + 1 },
       "a-1",

@@ -54,32 +54,30 @@ type CancelAndRefetchOptions = Readonly<{
 
 function _cancelAndRefetch(options: CancelAndRefetchOptions): void {
   const { context, queryKey, ticket, startIncarnation, refetch } = options;
-  void context.queryClient
-    .cancelQueries({ queryKey, exact: true })
-    .then(() => {
-      const currentWatch = WatchedBackgroundJobsStore.get(
-        context.scope,
-        context.id,
-      );
-      if (
-        !BackgroundJobReadExecHelpers.isTicketCurrent(ticket) ||
-        currentWatch?.status !== "active" ||
-        currentWatch.incarnation !== startIncarnation ||
-        currentWatch.owner === undefined
-      ) {
-        return;
-      }
-      const latestObservers = context.queryClient
-        .getQueryCache()
-        .find({ queryKey, exact: true })?.observers;
-      const latestRefetch = _findTargetRefetch({
-        context,
-        watchOwner: currentWatch.owner,
-        refetch,
-        observers: latestObservers,
-      });
-      void latestRefetch?.({ cancelRefetch: true });
+  void context.queryClient.cancelQueries({ queryKey, exact: true }).then(() => {
+    const currentWatch = WatchedBackgroundJobsStore.get(
+      context.scope,
+      context.id,
+    );
+    if (
+      !BackgroundJobReadExecHelpers.isTicketCurrent(ticket) ||
+      currentWatch?.status !== "active" ||
+      currentWatch.incarnation !== startIncarnation ||
+      currentWatch.owner === undefined
+    ) {
+      return;
+    }
+    const latestObservers = context.queryClient
+      .getQueryCache()
+      .find({ queryKey, exact: true })?.observers;
+    const latestRefetch = _findTargetRefetch({
+      context,
+      watchOwner: currentWatch.owner,
+      refetch,
+      observers: latestObservers,
     });
+    void latestRefetch?.({ cancelRefetch: true });
+  });
 }
 
 function _reconcileWatch(options: {

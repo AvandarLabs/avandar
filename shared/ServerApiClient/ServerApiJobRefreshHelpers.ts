@@ -203,8 +203,7 @@ function _refreshForJobs(options: {
   if (!checkCurrent()) {
     return Promise.resolve(undefined);
   }
-  const flightKey =
-    `web:${ticket.scope.userId}:${ticket.scope.generation}:${ticket.revision}`;
+  const flightKey = `web:${ticket.scope.userId}:${ticket.scope.generation}:${ticket.revision}`;
   const trimmed = refreshOptions?.rejectedAccessToken?.trim();
   const rejected =
     trimmed !== undefined && trimmed.length > 0 ? trimmed : undefined;

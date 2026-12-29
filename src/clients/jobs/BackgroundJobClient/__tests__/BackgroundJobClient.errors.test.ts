@@ -57,21 +57,18 @@ describe("BackgroundJobClient errors and mutations", () => {
     ).toBe("transient");
   });
 
-  it(
-    "maps HTTP 404 on getUnfinishedForCurrentUser to transient",
-    async () => {
-      const fetchImpl = vi
-        .fn<typeof fetch>()
-        .mockResolvedValueOnce(new Response(PRIVATE_SENTINEL, { status: 404 }));
-      await initJobTestSession({ fetchImpl });
+  it("maps HTTP 404 on getUnfinishedForCurrentUser to transient", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(PRIVATE_SENTINEL, { status: 404 }));
+    await initJobTestSession({ fetchImpl });
 
-      expect(
-        await expectClientErrorKind(
-          BackgroundJobClient.getUnfinishedForCurrentUser(),
-        ),
-      ).toBe("transient");
-    },
-  );
+    expect(
+      await expectClientErrorKind(
+        BackgroundJobClient.getUnfinishedForCurrentUser(),
+      ),
+    ).toBe("transient");
+  });
 
   it.each(BACKGROUND_JOB_OPS)(
     "sanitizes fetch rejection on %s without leaking secrets or absence",
@@ -140,68 +137,57 @@ describe("BackgroundJobClient errors and mutations", () => {
     },
   );
 
-  it(
-    "rejects malformed job IDs before sending any transport request",
-    async () => {
-      const fetchImpl = vi.fn<typeof fetch>();
-      await initJobTestSession({ fetchImpl });
-      const badId = "not-a-uuid" as BackgroundJob.Id;
+  it("rejects malformed job IDs before sending any transport request", async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    await initJobTestSession({ fetchImpl });
+    const badId = "not-a-uuid" as BackgroundJob.Id;
 
-      expect(
-        await expectClientErrorKind(
-          BackgroundJobClient.getById({ jobId: badId }),
-        ),
-      ).toBe("transient");
-      expect(
-        await expectClientErrorKind(
-          BackgroundJobClient.cancel({ jobId: badId }),
-        ),
-      ).toBe("transient");
-      expect(fetchImpl).not.toHaveBeenCalled();
-    },
-  );
+    expect(
+      await expectClientErrorKind(
+        BackgroundJobClient.getById({ jobId: badId }),
+      ),
+    ).toBe("transient");
+    expect(
+      await expectClientErrorKind(BackgroundJobClient.cancel({ jobId: badId })),
+    ).toBe("transient");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
 
-  it(
-    "sanitizes parser throws to transient without logging or leaking",
-    async () => {
-      const spies = (["error", "warn", "log"] as const).map((level) => {
-        return vi.spyOn(console, level).mockImplementation(() => {});
-      });
-      const fetchImpl = vi
-        .fn<typeof fetch>()
-        .mockResolvedValueOnce(Response.json([createBackgroundJobFixture()]));
-      await initJobTestSession({ fetchImpl });
-      vi.spyOn(
-        BackgroundJobParsers,
-        "fromDBReadToModelRead",
-      ).mockImplementationOnce(() => {
-        throw new Error(PRIVATE_SENTINEL);
-      });
+  it("sanitizes parser throws to transient without logging or leaking", async () => {
+    const spies = (["error", "warn", "log"] as const).map((level) => {
+      return vi.spyOn(console, level).mockImplementation(() => {});
+    });
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json([createBackgroundJobFixture()]));
+    await initJobTestSession({ fetchImpl });
+    vi.spyOn(
+      BackgroundJobParsers,
+      "fromDBReadToModelRead",
+    ).mockImplementationOnce(() => {
+      throw new Error(PRIVATE_SENTINEL);
+    });
 
-      expect(
-        await expectClientErrorKind(
-          BackgroundJobClient.getById({ jobId: JOB_1_ID }),
-        ),
-      ).toBe("transient");
-      spies.forEach((spy) => {
-        expect(spy).not.toHaveBeenCalled();
-      });
-    },
-  );
+    expect(
+      await expectClientErrorKind(
+        BackgroundJobClient.getById({ jobId: JOB_1_ID }),
+      ),
+    ).toBe("transient");
+    spies.forEach((spy) => {
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
 
-  it(
-    "passes SessionExpiredError through on unrecoverable 401 reads",
-    async () => {
-      const fetchImpl = vi
-        .fn<typeof fetch>()
-        .mockResolvedValueOnce(new Response(PRIVATE_SENTINEL, { status: 401 }));
-      await initJobTestSession({ fetchImpl });
+  it("passes SessionExpiredError through on unrecoverable 401 reads", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(PRIVATE_SENTINEL, { status: 401 }));
+    await initJobTestSession({ fetchImpl });
 
-      expect(
-        await catchRejection(BackgroundJobClient.getById({ jobId: JOB_1_ID })),
-      ).toBeInstanceOf(SessionExpiredError);
-    },
-  );
+    expect(
+      await catchRejection(BackgroundJobClient.getById({ jobId: JOB_1_ID })),
+    ).toBeInstanceOf(SessionExpiredError);
+  });
 
   it("resolves undefined on accepted cancel RPC", async () => {
     const fetchImpl = vi
@@ -214,43 +200,41 @@ describe("BackgroundJobClient errors and mutations", () => {
     ).resolves.toBeUndefined();
   });
 
-  it(
-    "maps uniform cancel_not_allowed RPC hint without leaking payload text",
-    async () => {
-      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
+  it("maps uniform cancel_not_allowed RPC hint without leaking payload text", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
         Response.json(
           { hint: "cancel_not_allowed", message: PRIVATE_SENTINEL },
           { status: 403 },
         ),
       );
-      await initJobTestSession({ fetchImpl });
+    await initJobTestSession({ fetchImpl });
 
-      expect(
-        await expectClientErrorKind(
-          BackgroundJobClient.cancel({ jobId: JOB_1_ID }),
-        ),
-      ).toBe("cancel_not_allowed");
-    },
-  );
+    expect(
+      await expectClientErrorKind(
+        BackgroundJobClient.cancel({ jobId: JOB_1_ID }),
+      ),
+    ).toBe("cancel_not_allowed");
+  });
 
-  it(
-    "maps unknown cancel hints to transient without leaking the hint text",
-    async () => {
-      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
+  it("maps unknown cancel hints to transient without leaking the hint text", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
         Response.json(
           { hint: `unknown_${PRIVATE_SENTINEL}`, message: PRIVATE_SENTINEL },
           { status: 400 },
         ),
       );
-      await initJobTestSession({ fetchImpl });
+    await initJobTestSession({ fetchImpl });
 
-      expect(
-        await expectClientErrorKind(
-          BackgroundJobClient.cancel({ jobId: JOB_1_ID }),
-        ),
-      ).toBe("transient");
-    },
-  );
+    expect(
+      await expectClientErrorKind(
+        BackgroundJobClient.cancel({ jobId: JOB_1_ID }),
+      ),
+    ).toBe("transient");
+  });
 
   it("resolves undefined on HTTP 204 wake", async () => {
     const fetchImpl = vi
@@ -274,17 +258,14 @@ describe("BackgroundJobClient errors and mutations", () => {
     expect(String(wake503)).not.toContain(PRIVATE_SENTINEL);
   });
 
-  it(
-    "passes SessionExpiredError through on unrecoverable 401 wake",
-    async () => {
-      const fetchImpl = vi
-        .fn<typeof fetch>()
-        .mockResolvedValueOnce(new Response(PRIVATE_SENTINEL, { status: 401 }));
-      await initJobTestSession({ fetchImpl });
+  it("passes SessionExpiredError through on unrecoverable 401 wake", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(PRIVATE_SENTINEL, { status: 401 }));
+    await initJobTestSession({ fetchImpl });
 
-      expect(await catchRejection(BackgroundJobClient.wake())).toBeInstanceOf(
-        SessionExpiredError,
-      );
-    },
-  );
+    expect(await catchRejection(BackgroundJobClient.wake())).toBeInstanceOf(
+      SessionExpiredError,
+    );
+  });
 });

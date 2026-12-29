@@ -77,7 +77,7 @@ export type JobFailureReason =
  * - `failure`: categorized failure with sanitized integer status and null data.
  */
 export type JobReply =
-  | { kind: "rows"; rows: BackgroundJob.T<"DBRead">[] }
+  | { kind: "rows"; rows: Array<BackgroundJob.T<"DBRead">> }
   | { kind: "rpcAccepted"; data: null }
   | { kind: "accepted"; status: 204; data: null }
   | {

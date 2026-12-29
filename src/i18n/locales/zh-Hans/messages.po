@@ -1338,6 +1338,11 @@ msgstr "显示更早的活动记录"
 msgid "Choose a default status from this list."
 msgstr "从此列表中选择默认状态。"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations reached today's limit. Locations found so far are "
+"kept. You can continue tomorrow."
+msgstr ""
+
 #: src/views/GisApp/useGisAppLayerActions.tsx
 msgid "Layer name"
 msgstr "图层名称"
@@ -1445,6 +1450,10 @@ msgstr "打开数据"
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "所有字段"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Cancelling…"
+msgstr ""
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -2862,6 +2871,10 @@ msgid "The invitation you are trying to accept is not valid. Please contact the 
 "workspace owner to get a new invitation."
 msgstr "您尝试接受的邀请无效。请联系工作区所有者以获取新的邀请。"
 
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Dismiss {title}"
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NormalizationControls/NormalizationControls.tsx
 msgid "Normalize by"
 msgstr "归一化依据"
@@ -3016,6 +3029,11 @@ msgstr "此图表的过滤器"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Align"
 msgstr "对齐"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations stopped after several tries. Locations found so far "
+"are kept. Try again."
+msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStamp.tsx
@@ -3395,6 +3413,10 @@ msgstr "{slug} 可用"
 msgid "Keep the name under 200 characters."
 msgstr "名称不得超过 200 个字符。"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Progress could not be updated."
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/AnnotationFeatureInspector/AnnotationFeatureFields.tsx
 msgid "Opacity"
 msgstr "不透明度"
@@ -3720,6 +3742,10 @@ msgstr "工作区名称是必需的"
 msgid "An unexpected error occurred. You can try again, or return home."
 msgstr "发生意外错误。你可以重试，或返回首页。"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations is not available on this server."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "Remove code list"
 msgstr "移除代码列表"
@@ -3763,6 +3789,11 @@ msgstr "检测到偏见："
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 msgid "The {pluginId} plugin ran into an error while drawing this chart."
 msgstr "{pluginId} 插件在绘制此图表时出错。"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
+"locations}}"
+msgstr ""
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 msgid "Body"
@@ -4187,6 +4218,14 @@ msgstr "无法保存地点。"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is before"
 msgstr "早于"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
+"locations}}. {remainingCount, plural, one {# address is not located yet "
+"because the workspace has no lookups left this month.} other {# "
+"addresses are not located yet because the workspace has no lookups left "
+"this month.}}"
+msgstr ""
 
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Use the Data Explorer to analyze your datasets, create visualizations, "
@@ -4865,6 +4904,7 @@ msgstr "几何功能正在下载。在网络较慢时可能需要稍等。"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons.tsx
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 #: src/components/permissions/ShareResourceModal/openMakePrivateConfirmModal.tsx
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
@@ -5075,6 +5115,12 @@ msgstr "{0, plural, one {# 个数据集} other {# 个数据集}}"
 msgid "Review matches"
 msgstr "审核匹配项"
 
+#: src/components/JobProgressPanel/__tests__/JobProgressPanel.rendering.test.tsx
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.test.tsx
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finished."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"
 msgstr "合并数据集"
@@ -5248,6 +5294,11 @@ msgstr "数据集已删除。"
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/XlsxParseControls.tsx
 msgid "Sheet name"
 msgstr "工作表名称"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "The outside service that finds locations did not answer. Locations found "
+"so far are kept. Try again later."
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{columns} from {datasets} became {entries}."
@@ -5593,6 +5644,10 @@ msgid "Choose who should own this member’s private dashboards and datasets. Yo
 "will not gain access to them."
 msgstr "选择由谁拥有此成员的私有仪表板和数据集。您不会因此获得访问权限。"
 
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Cancel {title}"
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendNoDataSwitch.tsx
 msgid "Kept on for a map that will be printed: a reader cannot otherwise tell "
 "an area that reported nothing from an area that reported zero."
@@ -5696,6 +5751,10 @@ msgstr "上次同步"
 msgid "It may have been deleted, or you don't have access. Ask the comment's "
 "author to share it."
 msgstr "它可能已被删除，或者你无权访问。请让评论作者与其共享。"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Waiting to start…"
+msgstr ""
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
@@ -6030,6 +6089,10 @@ msgid "{firstName} opens first. Apply it to the others from each dataset's "
 "menu."
 msgstr "{firstName} 首先打开。请从每个数据集的菜单中将其应用到其他数据集。"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations needs an internet connection."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewBanner.tsx
 msgid "Back to editor"
 msgstr "返回编辑器"
@@ -6238,6 +6301,10 @@ msgstr "正在查找含义相同的列"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "The exposure must end after it starts."
 msgstr "暴露结束时间必须晚于开始时间。"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not cancel. Check your connection and try again."
+msgstr ""
 
 #: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
@@ -7301,6 +7368,10 @@ msgstr "宽"
 #: src/views/GisApp/MapViewer/MapViewerState.tsx
 msgid "Loading the map"
 msgstr "正在加载地图"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations"
+msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -8838,8 +8909,8 @@ msgstr "时间"
 
 #. placeholder {0}: entry.label
 #: src/components/JobProgressPanel/JobProgressIndicator.tsx
-msgid "Dismiss {0}"
-msgstr "关闭 {0}"
+#~ msgid "Dismiss {0}"
+#~ msgstr "关闭 {0}"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is false"
@@ -8946,6 +9017,10 @@ msgstr "选择地图"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntryKindCell.tsx
 msgid "Any value"
 msgstr "任意值"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Cancelled. Locations found before you cancelled are kept."
+msgstr ""
 
 #: src/routes/update-password.tsx
 #: src/views/RegisterView/useRegistrationForm.ts
@@ -9823,6 +9898,10 @@ msgstr "已映射 {mapped}/{total} 行"
 msgid "Applied version {appliedText}, now version {nowText}"
 msgstr "应用版本 {appliedText}，当前版本 {nowText}"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "This keeps going if you close the tab."
+msgstr ""
+
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Missing from source since"
 msgstr "自此日期起从源中缺失"
@@ -10178,6 +10257,10 @@ msgstr "来自此表格的行"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/MultiplyPresetSelect.tsx
 msgid "Days to years"
 msgstr "天转年"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not cancel. You do not have permission to cancel this run."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ApplyDictionaryMenuItem.tsx
 msgid "Convert values and add column descriptions"
@@ -12504,6 +12587,10 @@ msgstr "1 个数据集"
 msgid "No numeric columns"
 msgstr "没有数值列"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations stopped unexpectedly. Locations found so far are kept."
+msgstr ""
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
 msgid "Suggested from the column. Edit it or keep it."
 msgstr "根据列内容生成的建议。您可以编辑或保留。"
@@ -14573,6 +14660,11 @@ msgstr "您操作期间，此交叉映射的合并数据集发生了更改。请
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Top"
 msgstr "顶部"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "The addresses for this run could not be read. Start finding locations "
+"again from the dataset."
+msgstr ""
 
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."

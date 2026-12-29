@@ -72,7 +72,12 @@ export function reportOfflineJobProgress({
   progress: number;
 }): void {
   const entry = state.jobId ? JobProgressStore.getJob(state.jobId) : undefined;
-  if (state.jobId && entry && entry.status !== "error") {
+  if (
+    state.jobId &&
+    entry &&
+    entry.status !== "error" &&
+    entry.status !== "done"
+  ) {
     JobProgressStore.updateJob(state.jobId, {
       status: "determinate",
       label: entry.label,

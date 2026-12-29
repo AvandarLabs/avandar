@@ -24,6 +24,8 @@ import {
   ServerApiSessionRefresher,
   SessionExpiredError,
 } from "$/ServerApiClient/ServerApiSessionRefresher.ts";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type { Session } from "@supabase/supabase-js";
 
 const JOB_2_ID = "44444444-4444-4444-8444-444444444444";
@@ -277,7 +279,12 @@ describe("JobTransport refresh coalescing and reply hardening", () => {
       },
       {
         kind: "rows" as const,
-        rows: [{ ...queuedRow, status: "completed" as const }],
+        rows: [
+          createPartialDoubleForTest<BackgroundJob.T<"DBRead">>({
+            ...queuedRow,
+            status: "completed",
+          }),
+        ],
       },
       {
         kind: "rows" as const,
@@ -309,17 +316,18 @@ describe("JobTransport refresh coalescing and reply hardening", () => {
       status: 0,
       data: null,
     };
-    expect(
-      await JobTransport.execute({ kind: "unfinished" }, ticket),
-    ).toEqual(invalid);
-    expect(
-      await JobTransport.execute({ kind: "unfinished" }, ticket),
-    ).toEqual(invalid);
-    expect(
-      await JobTransport.execute({ kind: "unfinished" }, ticket),
-    ).toEqual(invalid);
-    expect(
-      await JobTransport.execute({ kind: "unfinished" }, ticket),
-    ).toEqual({ kind: "rows", rows: [queuedRow, runningRow] });
+    expect(await JobTransport.execute({ kind: "unfinished" }, ticket)).toEqual(
+      invalid,
+    );
+    expect(await JobTransport.execute({ kind: "unfinished" }, ticket)).toEqual(
+      invalid,
+    );
+    expect(await JobTransport.execute({ kind: "unfinished" }, ticket)).toEqual(
+      invalid,
+    );
+    expect(await JobTransport.execute({ kind: "unfinished" }, ticket)).toEqual({
+      kind: "rows",
+      rows: [queuedRow, runningRow],
+    });
   });
 });

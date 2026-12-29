@@ -138,15 +138,16 @@ function _parseDesktopSession(raw: unknown): DesktopSession {
     hasKeys(["kind", "owner", "mode", "expiresAt"])
   ) {
     const owner = _parseOwner(raw.owner);
-    const validMode = raw.mode === "online" || raw.mode === "offline-cached";
+    const { mode, expiresAt } = raw;
+    const validMode = mode === "online" || mode === "offline-cached";
     const validExpiry =
-      typeof raw.expiresAt === "number" && Number.isFinite(raw.expiresAt);
+      typeof expiresAt === "number" && Number.isFinite(expiresAt);
     if (owner !== undefined && validMode && validExpiry) {
       return {
         kind: "session",
         owner,
-        mode: raw.mode,
-        expiresAt: raw.expiresAt,
+        mode,
+        expiresAt,
       };
     }
   }
@@ -193,29 +194,27 @@ function _parseFailureReply(
   ) {
     return undefined;
   }
+  const { reason } = raw;
   const validReason =
-    raw.reason === "http" ||
-    raw.reason === "network" ||
-    raw.reason === "session" ||
-    raw.reason === "stale" ||
-    raw.reason === "cancel_not_allowed" ||
-    raw.reason === "invalid";
-  if (
-    !validReason ||
-    !_isValidFailureStatus({ reason: raw.reason, status: raw.status })
-  ) {
+    reason === "http" ||
+    reason === "network" ||
+    reason === "session" ||
+    reason === "stale" ||
+    reason === "cancel_not_allowed" ||
+    reason === "invalid";
+  if (!validReason || !_isValidFailureStatus({ reason, status: raw.status })) {
     return undefined;
   }
   return {
     kind: "failure",
-    reason: raw.reason,
+    reason,
     status: raw.status === 0 ? 0 : raw.status,
     data: null,
   };
 }
 
 function _parseWireRows(rawRows: readonly unknown[]): JobReply {
-  const parsedRows: BackgroundJob.T<"DBRead">[] = [];
+  const parsedRows: Array<BackgroundJob.T<"DBRead">> = [];
   const allValid = rawRows.every((entry) => {
     const clean = BackgroundJobRowHelpers.parseWireRow(entry);
     if (clean === undefined) {

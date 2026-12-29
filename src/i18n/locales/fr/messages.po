@@ -1417,6 +1417,11 @@ msgstr "Afficher l’activité précédente"
 msgid "Choose a default status from this list."
 msgstr "Choisissez un statut par défaut dans cette liste."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations reached today's limit. Locations found so far are "
+"kept. You can continue tomorrow."
+msgstr ""
+
 #: src/views/GisApp/useGisAppLayerActions.tsx
 msgid "Layer name"
 msgstr "Nom de la couche"
@@ -1533,6 +1538,10 @@ msgstr "Données ouvertes"
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "Tous les champs"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Cancelling…"
+msgstr ""
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -3032,6 +3041,10 @@ msgstr "L'invitation que vous essayez d'accepter n'est pas valide. Veuillez "
 "contacter le propriétaire de l'espace de travail pour obtenir une "
 "nouvelle invitation."
 
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Dismiss {title}"
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NormalizationControls/NormalizationControls.tsx
 msgid "Normalize by"
 msgstr "Normaliser par"
@@ -3194,6 +3207,11 @@ msgstr "Filtres pour ce graphique"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Align"
 msgstr "Aligner"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations stopped after several tries. Locations found so far "
+"are kept. Try again."
+msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStamp.tsx
@@ -3595,6 +3613,10 @@ msgstr "{slug} est disponible"
 msgid "Keep the name under 200 characters."
 msgstr "Limitez le nom à 200 caractères."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Progress could not be updated."
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/AnnotationFeatureInspector/AnnotationFeatureFields.tsx
 msgid "Opacity"
 msgstr "Opacité"
@@ -3938,6 +3960,10 @@ msgid "An unexpected error occurred. You can try again, or return home."
 msgstr "Une erreur inattendue s’est produite. Vous pouvez réessayer ou "
 "retourner à l’accueil."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations is not available on this server."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "Remove code list"
 msgstr "Supprimer la liste de codes"
@@ -3987,6 +4013,11 @@ msgstr "Biais détecté :"
 msgid "The {pluginId} plugin ran into an error while drawing this chart."
 msgstr "Le plugin {pluginId} a rencontré une erreur lors du rendu de ce "
 "graphique."
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
+"locations}}"
+msgstr ""
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 msgid "Body"
@@ -4430,6 +4461,14 @@ msgstr "Impossible d’enregistrer le lieu."
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is before"
 msgstr "est antérieur à"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
+"locations}}. {remainingCount, plural, one {# address is not located yet "
+"because the workspace has no lookups left this month.} other {# "
+"addresses are not located yet because the workspace has no lookups left "
+"this month.}}"
+msgstr ""
 
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Use the Data Explorer to analyze your datasets, create visualizations, "
@@ -5151,6 +5190,7 @@ msgstr "La prise en charge de la géométrie est en cours de téléchargement. C
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons.tsx
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 #: src/components/permissions/ShareResourceModal/openMakePrivateConfirmModal.tsx
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
@@ -5372,6 +5412,12 @@ msgstr "{0, plural, one {# jeu de données} other {# jeux de données}}"
 msgid "Review matches"
 msgstr "Examiner les correspondances"
 
+#: src/components/JobProgressPanel/__tests__/JobProgressPanel.rendering.test.tsx
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.test.tsx
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finished."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"
 msgstr "Jeu de données combiné"
@@ -5557,6 +5603,11 @@ msgstr "Jeu de données supprimé."
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/XlsxParseControls.tsx
 msgid "Sheet name"
 msgstr "Nom de la feuille"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "The outside service that finds locations did not answer. Locations found "
+"so far are kept. Try again later."
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{columns} from {datasets} became {entries}."
@@ -5926,6 +5977,10 @@ msgid "Choose who should own this member’s private dashboards and datasets. Yo
 msgstr "Choisissez le propriétaire des tableaux de bord et des jeux de données "
 "privés de ce membre. Vous n’y aurez pas accès."
 
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Cancel {title}"
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendNoDataSwitch.tsx
 msgid "Kept on for a map that will be printed: a reader cannot otherwise tell "
 "an area that reported nothing from an area that reported zero."
@@ -6038,6 +6093,10 @@ msgid "It may have been deleted, or you don't have access. Ask the comment's "
 "author to share it."
 msgstr "Il a peut-être été supprimé ou vous n’y avez pas accès. Demandez à "
 "l’auteur du commentaire de vous le partager."
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Waiting to start…"
+msgstr ""
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
@@ -6389,6 +6448,10 @@ msgid "{firstName} opens first. Apply it to the others from each dataset's "
 msgstr "{firstName} s’ouvre en premier. Appliquez-le aux autres depuis le menu "
 "de chaque jeu de données."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations needs an internet connection."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewBanner.tsx
 msgid "Back to editor"
 msgstr "Retour à l'éditeur"
@@ -6606,6 +6669,10 @@ msgstr "Recherche de colonnes ayant la même signification"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "The exposure must end after it starts."
 msgstr "L’exposition doit se terminer après son début."
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not cancel. Check your connection and try again."
+msgstr ""
 
 #: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
@@ -7723,6 +7790,10 @@ msgstr "Large"
 #: src/views/GisApp/MapViewer/MapViewerState.tsx
 msgid "Loading the map"
 msgstr "Chargement de la carte"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations"
+msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -9348,8 +9419,8 @@ msgstr "Temps"
 
 #. placeholder {0}: entry.label
 #: src/components/JobProgressPanel/JobProgressIndicator.tsx
-msgid "Dismiss {0}"
-msgstr "Ignorer {0}"
+#~ msgid "Dismiss {0}"
+#~ msgstr "Ignorer {0}"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is false"
@@ -9459,6 +9530,10 @@ msgstr "Sélectionner une carte"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntryKindCell.tsx
 msgid "Any value"
 msgstr "N’importe quelle valeur"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Cancelled. Locations found before you cancelled are kept."
+msgstr ""
 
 #: src/routes/update-password.tsx
 #: src/views/RegisterView/useRegistrationForm.ts
@@ -10383,6 +10458,10 @@ msgstr "{mapped} lignes sur {total} mises en correspondance"
 msgid "Applied version {appliedText}, now version {nowText}"
 msgstr "Version appliquée {appliedText}, version actuelle {nowText}"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "This keeps going if you close the tab."
+msgstr ""
+
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Missing from source since"
 msgstr "Absent de la source depuis"
@@ -10755,6 +10834,10 @@ msgstr "Lignes de ce tableau"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/MultiplyPresetSelect.tsx
 msgid "Days to years"
 msgstr "Jours en années"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not cancel. You do not have permission to cancel this run."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ApplyDictionaryMenuItem.tsx
 msgid "Convert values and add column descriptions"
@@ -13221,6 +13304,10 @@ msgstr "1 jeu de données"
 msgid "No numeric columns"
 msgstr "Aucune colonne numérique"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations stopped unexpectedly. Locations found so far are kept."
+msgstr ""
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
 msgid "Suggested from the column. Edit it or keep it."
 msgstr "Suggérée à partir de la colonne. Modifiez-la ou conservez-la."
@@ -15397,6 +15484,11 @@ msgstr "Le jeu de données combiné de cette table de correspondance a changé "
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Top"
 msgstr "Haut"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "The addresses for this run could not be read. Start finding locations "
+"again from the dataset."
+msgstr ""
 
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."

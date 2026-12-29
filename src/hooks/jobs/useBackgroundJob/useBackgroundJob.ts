@@ -136,9 +136,7 @@ type SyncOwnerCancelOptions = Readonly<{
   syncKey: string;
 }>;
 
-function _makeCancelSyncKey(
-  watch: WatchedBackgroundJob | undefined,
-): string {
+function _makeCancelSyncKey(watch: WatchedBackgroundJob | undefined): string {
   if (watch === undefined) {
     return "";
   }

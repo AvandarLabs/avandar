@@ -29,10 +29,7 @@ function _isElectrobunPage(): boolean {
   return pageWindow?.__electrobunWebviewId !== undefined;
 }
 
-function _sleep(options: {
-  ms: number;
-  signal?: AbortSignal;
-}): Promise<void> {
+function _sleep(options: { ms: number; signal?: AbortSignal }): Promise<void> {
   const { ms, signal } = options;
   return new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
@@ -77,9 +74,7 @@ export function isDesktopHost(): boolean {
  * @param signal - Optional abort signal to cancel pending readiness polling.
  * @returns The platform, ready to use.
  */
-export async function waitForPlatform(
-  signal?: AbortSignal,
-): Promise<Platform> {
+export async function waitForPlatform(signal?: AbortSignal): Promise<Platform> {
   if (signal?.aborted) {
     throw _createAbortError();
   }

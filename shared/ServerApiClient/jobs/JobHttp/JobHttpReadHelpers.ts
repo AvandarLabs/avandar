@@ -7,11 +7,13 @@ import type {
   ValidatedJobTransport,
 } from "$/ServerApiClient/jobs/JobHttp/JobHttpTransportHelpers.ts";
 
+type JobRow = BackgroundJob.T<"DBRead">;
+
 type FetchPagesOptions = {
   transport: Readonly<ValidatedJobTransport>;
   pageIndex: number;
   cursor: Readonly<JobPageCursor> | undefined;
-  collected: BackgroundJob.T<"DBRead">[];
+  collected: JobRow[];
   seenIds: Set<string>;
 };
 
@@ -98,12 +100,10 @@ function _validateUnfinishedPage(
     previousCursor: Readonly<JobPageCursor> | undefined;
     seenIds: Set<string>;
   }>,
-):
-  | { ok: true; rows: BackgroundJob.T<"DBRead">[]; lastCursor: JobPageCursor }
-  | { ok: false } {
+): { ok: true; rows: JobRow[]; lastCursor: JobPageCursor } | { ok: false } {
   const { items, userId, seenIds } = options;
   const expectedOwner = userId.toLowerCase();
-  const rows: BackgroundJob.T<"DBRead">[] = [];
+  const rows: JobRow[] = [];
   let cursor = options.previousCursor;
   const allValid = items.every((item) => {
     const row = BackgroundJobWire.sanitizeRow(item);

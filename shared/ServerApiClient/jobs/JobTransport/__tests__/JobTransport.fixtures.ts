@@ -2,7 +2,6 @@
  * Shared synthetic session and platform fixtures for `JobTransport` unit tests.
  */
 
-import { vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import { JobTransport } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
@@ -14,6 +13,7 @@ import type {
 } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import type { Session } from "@supabase/supabase-js";
+import type { vi } from "vitest";
 
 /** Synthetic valid UUID for user A. */
 export const USER_A_ID = "11111111-1111-4111-8111-111111111111";

@@ -202,7 +202,6 @@ function _runCoalescedCheck(options: {
     return _coalesceExistingCheck({ existing, startEpoch, ...options });
   }
   JobSessionLifecycleHelpers.clearRecoveryTimer(state);
-  let check!: InFlightCheck;
   const promise = JobSessionStateHelpers.executeVerification({
     runtime,
     startEpoch,
@@ -215,7 +214,7 @@ function _runCoalescedCheck(options: {
     }
     _syncTimer();
   });
-  check = {
+  const check: InFlightCheck = {
     epoch: startEpoch,
     explicit,
     consumerDriven,

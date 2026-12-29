@@ -178,6 +178,9 @@ function _buildReadQueryOptions(options: {
     context !== undefined && state.scopeAllowed ? context : undefined;
   const { enabled } = state;
   return {
+    /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
+       Keyed by owner scope and job id so watchers share one cache entry.
+       Runtime handles (client, tracking ref, subscriber id) stay out. */
     queryKey: scopedContext
       ? BackgroundJobKeys.byId(scopedContext.scope, scopedContext.id)
       : IDLE_KEY,

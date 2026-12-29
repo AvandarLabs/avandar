@@ -21,9 +21,7 @@ const WATCH_SUB = WatchedBackgroundJobsStore.subscribe;
 const WATCH_VER = WatchedBackgroundJobsStore.getVersion;
 const scopeHelpers = WatchedBackgroundJobsStoreScopeHelpers;
 
-function _getLiveOwnerScope(
-  session: JobSessionSnapshot,
-): JobScope | undefined {
+function _getLiveOwnerScope(session: JobSessionSnapshot): JobScope | undefined {
   if (
     JobSession.isTransitioning() ||
     session.scope === undefined ||

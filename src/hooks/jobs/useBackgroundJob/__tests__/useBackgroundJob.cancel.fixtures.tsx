@@ -19,8 +19,8 @@ import {
 } from "./useBackgroundJob.cancel.testHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import type { UseBackgroundJobResult } from "@/hooks/jobs/useBackgroundJob/useBackgroundJob";
 import type { CancelFixtureState } from "./useBackgroundJob.cancel.testHelpers";
+import type { UseBackgroundJobResult } from "@/hooks/jobs/useBackgroundJob/useBackgroundJob";
 import type { RenderHookResult } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 

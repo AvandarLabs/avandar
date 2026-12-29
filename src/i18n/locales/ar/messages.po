@@ -1377,6 +1377,11 @@ msgstr "عرض النشاط السابق"
 msgid "Choose a default status from this list."
 msgstr "اختر حالة افتراضية من هذه القائمة."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations reached today's limit. Locations found so far are "
+"kept. You can continue tomorrow."
+msgstr ""
+
 #: src/views/GisApp/useGisAppLayerActions.tsx
 msgid "Layer name"
 msgstr "اسم الطبقة"
@@ -1489,6 +1494,10 @@ msgstr "فتح البيانات"
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "جميع الحقول"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Cancelling…"
+msgstr ""
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -2950,6 +2959,10 @@ msgid "The invitation you are trying to accept is not valid. Please contact the 
 msgstr "الدعوة التي تحاول قبولها غير صالحة. يرجى الاتصال بمالك مساحة العمل "
 "للحصول على دعوة جديدة."
 
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Dismiss {title}"
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NormalizationControls/NormalizationControls.tsx
 msgid "Normalize by"
 msgstr "التطبيع حسب"
@@ -3110,6 +3123,11 @@ msgstr "الفلاتر لهذا الرسم البياني"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Align"
 msgstr "محاذاة"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations stopped after several tries. Locations found so far "
+"are kept. Try again."
+msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStamp.tsx
@@ -3499,6 +3517,10 @@ msgstr "‏{slug} متاح"
 msgid "Keep the name under 200 characters."
 msgstr "يجب ألا يتجاوز الاسم 200 حرف."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Progress could not be updated."
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/AnnotationFeatureInspector/AnnotationFeatureFields.tsx
 msgid "Opacity"
 msgstr "الشفافية"
@@ -3830,6 +3852,10 @@ msgid "An unexpected error occurred. You can try again, or return home."
 msgstr "حدث خطأ غير متوقع. يمكنك المحاولة مرة أخرى أو العودة إلى الصفحة "
 "الرئيسية."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations is not available on this server."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "Remove code list"
 msgstr "إزالة قائمة الرموز"
@@ -3875,6 +3901,11 @@ msgstr "تم الكشف عن تحيز:"
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 msgid "The {pluginId} plugin ran into an error while drawing this chart."
 msgstr "واجه المكوّن الإضافي {pluginId} خطأً أثناء رسم هذا المخطط."
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
+"locations}}"
+msgstr ""
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 msgid "Body"
@@ -4310,6 +4341,14 @@ msgstr "تعذّر حفظ المكان."
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is before"
 msgstr "قبل"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
+"locations}}. {remainingCount, plural, one {# address is not located yet "
+"because the workspace has no lookups left this month.} other {# "
+"addresses are not located yet because the workspace has no lookups left "
+"this month.}}"
+msgstr ""
 
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Use the Data Explorer to analyze your datasets, create visualizations, "
@@ -5012,6 +5051,7 @@ msgstr "لا يزال يجري تنزيل دعم الأشكال الهندسية
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons.tsx
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 #: src/components/permissions/ShareResourceModal/openMakePrivateConfirmModal.tsx
 #: src/components/privacy/ConsentModal/ConsentActions.tsx
@@ -5229,6 +5269,12 @@ msgstr "{0, plural, one {# مجموعة بيانات} other {# مجموعات ب
 msgid "Review matches"
 msgstr "مراجعة التطابقات"
 
+#: src/components/JobProgressPanel/__tests__/JobProgressPanel.rendering.test.tsx
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.test.tsx
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finished."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"
 msgstr "مجموعة بيانات مدمجة"
@@ -5408,6 +5454,11 @@ msgstr "تم حذف مجموعة البيانات."
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/XlsxParseControls.tsx
 msgid "Sheet name"
 msgstr "اسم الورقة"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "The outside service that finds locations did not answer. Locations found "
+"so far are kept. Try again later."
+msgstr ""
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{columns} from {datasets} became {entries}."
@@ -5766,6 +5817,10 @@ msgid "Choose who should own this member’s private dashboards and datasets. Yo
 msgstr "اختر مالكًا للّوحات الخاصة ومجموعات البيانات الخاصة لهذا العضو. لن تحصل "
 "على صلاحية الوصول إليها."
 
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Cancel {title}"
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendNoDataSwitch.tsx
 msgid "Kept on for a map that will be printed: a reader cannot otherwise tell "
 "an area that reported nothing from an area that reported zero."
@@ -5875,6 +5930,10 @@ msgid "It may have been deleted, or you don't have access. Ask the comment's "
 "author to share it."
 msgstr "ربما تم حذفها أو لا تملك صلاحية الوصول إليها. اطلب من كاتب التعليق "
 "مشاركتها معك."
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Waiting to start…"
+msgstr ""
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
@@ -6217,6 +6276,10 @@ msgid "{firstName} opens first. Apply it to the others from each dataset's "
 msgstr "يفتح {firstName} أولًا. طبّقه على المجموعات الأخرى من قائمة كل مجموعة "
 "بيانات."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations needs an internet connection."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewBanner.tsx
 msgid "Back to editor"
 msgstr "العودة إلى المحرر"
@@ -6429,6 +6492,10 @@ msgstr "البحث عن أعمدة لها المعنى نفسه"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "The exposure must end after it starts."
 msgstr "يجب أن ينتهي التعرّض بعد بدئه."
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not cancel. Check your connection and try again."
+msgstr ""
 
 #: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
@@ -7522,6 +7589,10 @@ msgstr "عريض"
 #: src/views/GisApp/MapViewer/MapViewerState.tsx
 msgid "Loading the map"
 msgstr "جارٍ تحميل الخريطة"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations"
+msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -9108,8 +9179,8 @@ msgstr "الوقت"
 
 #. placeholder {0}: entry.label
 #: src/components/JobProgressPanel/JobProgressIndicator.tsx
-msgid "Dismiss {0}"
-msgstr "تجاهل {0}"
+#~ msgid "Dismiss {0}"
+#~ msgstr "تجاهل {0}"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is false"
@@ -9218,6 +9289,10 @@ msgstr "اختيار خريطة"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntryKindCell.tsx
 msgid "Any value"
 msgstr "أي قيمة"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Cancelled. Locations found before you cancelled are kept."
+msgstr ""
 
 #: src/routes/update-password.tsx
 #: src/views/RegisterView/useRegistrationForm.ts
@@ -10118,6 +10193,10 @@ msgstr "تم ربط {mapped} من أصل {total} صفًا"
 msgid "Applied version {appliedText}, now version {nowText}"
 msgstr "الإصدار المطبّق {appliedText}، الإصدار الحالي {nowText}"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "This keeps going if you close the tab."
+msgstr ""
+
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Missing from source since"
 msgstr "مفقود من المصدر منذ"
@@ -10483,6 +10562,10 @@ msgstr "الصفوف من هذا الجدول"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/MultiplyPresetSelect.tsx
 msgid "Days to years"
 msgstr "أيام إلى سنوات"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not cancel. You do not have permission to cancel this run."
+msgstr ""
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ApplyDictionaryMenuItem.tsx
 msgid "Convert values and add column descriptions"
@@ -12879,6 +12962,10 @@ msgstr "مجموعة بيانات واحدة"
 msgid "No numeric columns"
 msgstr "لا توجد أعمدة رقمية"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations stopped unexpectedly. Locations found so far are kept."
+msgstr ""
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
 msgid "Suggested from the column. Edit it or keep it."
 msgstr "تم اقتراحها من العمود. عدّلها أو احتفظ بها."
@@ -15004,6 +15091,11 @@ msgstr "تغيرت مجموعة البيانات المدمجة لجدول ال�
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Top"
 msgstr "الأعلى"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "The addresses for this run could not be read. Start finding locations "
+"again from the dataset."
+msgstr ""
 
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."

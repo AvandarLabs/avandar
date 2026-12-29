@@ -41,11 +41,7 @@ function _isDefinitiveRefreshRejection(options: {
 }
 
 function _extractSessionUserId(session: unknown): string | undefined {
-  if (
-    typeof session !== "object" ||
-    session === null ||
-    !("user" in session)
-  ) {
+  if (typeof session !== "object" || session === null || !("user" in session)) {
     return undefined;
   }
   const user = (session as { user?: unknown }).user;

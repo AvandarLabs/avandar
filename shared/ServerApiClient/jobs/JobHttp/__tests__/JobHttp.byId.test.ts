@@ -216,7 +216,10 @@ describe("JobHttp byId reads and sanitization", () => {
   });
 
   it.each([
-    { label: "non-numeric count", result: { foundCount: 4, notFoundCount: "x" } },
+    {
+      label: "non-numeric count",
+      result: { foundCount: 4, notFoundCount: "x" },
+    },
     { label: "negative count", result: { foundCount: -1, notFoundCount: 2 } },
     { label: "fractional count", result: { foundCount: 1.5 } },
     {

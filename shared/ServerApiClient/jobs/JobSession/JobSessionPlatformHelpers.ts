@@ -115,9 +115,8 @@ async function _defaultRefreshWebSession(options: {
     return { kind: "failed" };
   }
   try {
-    const { ServerApiSessionRefresher } = await import(
-      "$/ServerApiClient/ServerApiSessionRefresher.ts"
-    );
+    const { ServerApiSessionRefresher } =
+      await import("$/ServerApiClient/ServerApiSessionRefresher.ts");
     if (!isCurrent(ticket.scope, ticket.revision)) {
       return { kind: "failed" };
     }

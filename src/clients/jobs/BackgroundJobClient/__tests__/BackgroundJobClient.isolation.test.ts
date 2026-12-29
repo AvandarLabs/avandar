@@ -195,47 +195,41 @@ describe("BackgroundJobClient fencing and desktop IPC", () => {
     },
   );
 
-  it(
-    "maps superseded JobWakeError(503) to stale after transport rejects",
-    async () => {
-      const ticket = await initJobTestSession();
-      let rejectWake!: (error: unknown) => void;
-      const wakePromise = new Promise<null>((_resolve, reject) => {
-        rejectWake = reject;
-      });
-      vi.spyOn(JobTransport, "wake").mockReturnValueOnce(wakePromise);
+  it("maps superseded JobWakeError(503) to stale after transport rejects", async () => {
+    const ticket = await initJobTestSession();
+    let rejectWake!: (error: unknown) => void;
+    const wakePromise = new Promise<null>((_resolve, reject) => {
+      rejectWake = reject;
+    });
+    vi.spyOn(JobTransport, "wake").mockReturnValueOnce(wakePromise);
 
-      const pending = forJobSession(ticket).wake();
-      JobSession.observe("SIGNED_IN", USER_B_ID);
-      rejectWake(new JobWakeError(503));
+    const pending = forJobSession(ticket).wake();
+    JobSession.observe("SIGNED_IN", USER_B_ID);
+    rejectWake(new JobWakeError(503));
 
-      expect(await expectClientErrorKind(pending)).toBe("stale");
-    },
-  );
+    expect(await expectClientErrorKind(pending)).toBe("stale");
+  });
 
-  it(
-    "reads desktop IPC rows and maps desktop session drop to unavailable",
-    async () => {
-      const row = createBackgroundJobFixture();
-      const unavailableReply: JobReply = {
-        kind: "failure",
-        reason: "session",
-        status: 0,
-        data: null,
-      };
-      const ipc = vi
-        .fn<() => Promise<JobReply>>()
-        .mockResolvedValueOnce({ kind: "rows", rows: [row] })
-        .mockResolvedValueOnce(unavailableReply);
-      const deskTicket = await initJobTestSession({ callIpcExecute: ipc });
-      const scoped = forJobSession(deskTicket);
+  it("reads desktop IPC rows and maps desktop session drop to unavailable", async () => {
+    const row = createBackgroundJobFixture();
+    const unavailableReply: JobReply = {
+      kind: "failure",
+      reason: "session",
+      status: 0,
+      data: null,
+    };
+    const ipc = vi
+      .fn<() => Promise<JobReply>>()
+      .mockResolvedValueOnce({ kind: "rows", rows: [row] })
+      .mockResolvedValueOnce(unavailableReply);
+    const deskTicket = await initJobTestSession({ callIpcExecute: ipc });
+    const scoped = forJobSession(deskTicket);
 
-      expect(await scoped.getById({ jobId: JOB_1_ID })).toEqual(
-        BackgroundJobParsers.fromDBReadToModelRead(row),
-      );
-      expect(
-        await expectClientErrorKind(scoped.getById({ jobId: JOB_1_ID })),
-      ).toBe("unavailable");
-    },
-  );
+    expect(await scoped.getById({ jobId: JOB_1_ID })).toEqual(
+      BackgroundJobParsers.fromDBReadToModelRead(row),
+    );
+    expect(
+      await expectClientErrorKind(scoped.getById({ jobId: JOB_1_ID })),
+    ).toBe("unavailable");
+  });
 });

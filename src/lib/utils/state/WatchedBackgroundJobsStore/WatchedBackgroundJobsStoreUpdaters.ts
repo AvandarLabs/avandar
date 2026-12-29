@@ -5,7 +5,6 @@ import { WatchedBackgroundJobsStoreWakeHelpers } from "./WatchedBackgroundJobsSt
 import { WatchedBackgroundJobsStoreWatchHelpers } from "./WatchedBackgroundJobsStoreWatchHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
   WatchedBackgroundJob,
   WatchedJobCancelUpdaters,
@@ -21,6 +20,7 @@ import type {
   WatchedJobWakeUpdaters,
   WatchedJobWatchUpdaters,
 } from "./WatchedBackgroundJobsStore.types";
+import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 
 function _bump(options: {
   state: WatchedJobsRuntimeState;

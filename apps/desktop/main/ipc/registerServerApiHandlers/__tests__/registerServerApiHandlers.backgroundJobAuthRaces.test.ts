@@ -76,7 +76,9 @@ describe("registerServerApiHandlers background job auth races", () => {
         );
       },
       apiFetch: async (_url, init) => {
-        if (new Headers(init?.headers).get("Authorization") === "Bearer tok-1") {
+        if (
+          new Headers(init?.headers).get("Authorization") === "Bearer tok-1"
+        ) {
           return makeThrowingBodyResponse({
             status: 401,
             cancelMode: "reject",
@@ -149,7 +151,9 @@ describe("registerServerApiHandlers background job auth races", () => {
         );
       },
       apiFetch: async (_url, init) => {
-        if (new Headers(init?.headers).get("Authorization") === "Bearer tok-1") {
+        if (
+          new Headers(init?.headers).get("Authorization") === "Bearer tok-1"
+        ) {
           initial401Count += 1;
           if (initial401Count === 2) {
             await secondInitial401.promise;

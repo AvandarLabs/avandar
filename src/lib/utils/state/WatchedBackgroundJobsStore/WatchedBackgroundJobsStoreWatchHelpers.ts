@@ -4,7 +4,6 @@ import { WatchedBackgroundJobsStoreScopeHelpers } from "./WatchedBackgroundJobsS
 import { WatchedBackgroundJobsStoreWakeHelpers } from "./WatchedBackgroundJobsStoreWakeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
   MutableWatchedJob,
   ScopeBucket,
@@ -12,6 +11,7 @@ import type {
   WatchedJobReadResult,
   WatchedJobsRuntimeState,
 } from "./WatchedBackgroundJobsStore.types";
+import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 
 type NormalizedReadResult =
   | Readonly<{ kind: "row"; job: BackgroundJob.T }>
@@ -181,9 +181,10 @@ function _release(options: {
   return true;
 }
 
-function _beginRead(
-  options: BeginReadOptions,
-): { lease: WatchedJobLease | undefined; changed: boolean } {
+function _beginRead(options: BeginReadOptions): {
+  lease: WatchedJobLease | undefined;
+  changed: boolean;
+} {
   const { state, scope, id, subscriber, revision } = options;
   const bucket = WatchedBackgroundJobsStoreScopeHelpers.getBucket({
     state,
@@ -260,9 +261,10 @@ function _applyTerminalRow(options: {
   bucket.activeIdsSnapshot = undefined;
 }
 
-function _acceptRow(
-  options: AcceptRowOptions,
-): { accepted: boolean; changed: boolean } {
+function _acceptRow(options: AcceptRowOptions): {
+  accepted: boolean;
+  changed: boolean;
+} {
   const { state, bucket, watch, lease, job } = options;
   const remoteKey = WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(
     lease.remoteId,

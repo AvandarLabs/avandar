@@ -86,7 +86,7 @@ function _installProvider(options: {
         signIn: vi.fn(),
         signOut: options.signOut ?? vi.fn(async () => {}),
         refreshIfNeeded: vi.fn(),
-        onAuthChange: (cb) => {
+        onAuthChange: (cb: (session: PlatformSession | undefined) => void) => {
           listeners.add(cb);
           return () => {
             listeners.delete(cb);

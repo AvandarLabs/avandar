@@ -109,7 +109,7 @@ function _createDefaultDeps(): JobTransportDeps {
 }
 
 function _areUnfinishedRowsValid(options: {
-  rows: readonly BackgroundJob.T<"DBRead">[];
+  rows: ReadonlyArray<BackgroundJob.T<"DBRead">>;
   expectedUserId: string;
 }): boolean {
   const expectedOwner = options.expectedUserId.toLowerCase();

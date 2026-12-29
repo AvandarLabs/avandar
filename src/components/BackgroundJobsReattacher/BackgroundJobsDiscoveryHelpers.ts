@@ -113,7 +113,7 @@ function _abortSupersededForScope(options: {
 
 function _followDiscoveredJobs(options: {
   ticket: Readonly<JobTicket>;
-  jobs: ReadonlyArray<BackgroundJob.T>;
+  jobs: readonly BackgroundJob.T[];
 }): void {
   const { ticket, jobs } = options;
   const owner = ticket.scope.userId.toLowerCase();
@@ -161,7 +161,7 @@ function _scheduleRetry({ entries, entry }: EntryPair): void {
 }
 
 function _onFlightSuccess(
-  options: FlightResultOptions & { jobs: ReadonlyArray<BackgroundJob.T> },
+  options: FlightResultOptions & { jobs: readonly BackgroundJob.T[] },
 ): void {
   const { entries, entry, controller, jobs } = options;
   if (entry.inFlight?.controller === controller) {
@@ -235,6 +235,9 @@ function _startFlight({ entries, entry }: EntryPair): void {
   const controller = new AbortController();
   const promise = entry.queryClient
     .fetchQuery({
+      /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
+         Keyed by owner scope only so pause/recovery shares the cache entry.
+         Ticket revision and per-flight controller stay out of the key. */
       queryKey: BackgroundJobKeys.unfinished(entry.ticket.scope),
       queryFn: ({ signal }) => {
         const input = { ticket: entry.ticket, controller, querySignal: signal };

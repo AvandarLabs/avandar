@@ -3,13 +3,13 @@ import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgress
 import { WatchedBackgroundJobsStoreScopeHelpers } from "./WatchedBackgroundJobsStoreScopeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
   MutableWatchedJob,
   ScopeBucket,
   WatchedJobLease,
   WatchedJobsRuntimeState,
 } from "./WatchedBackgroundJobsStore.types";
+import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 
 function _canReserveWake(options: {
   watch: MutableWatchedJob;

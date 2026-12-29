@@ -148,9 +148,9 @@ describe("BackgroundJobContracts wire validation", () => {
   });
 
   it("accepts strict session requests and rejects malformed or extra-key envelopes", () => {
-    expect(
-      BackgroundJobWire.parseSessionRequest({ kind: "inspect" }),
-    ).toEqual({ kind: "inspect" });
+    expect(BackgroundJobWire.parseSessionRequest({ kind: "inspect" })).toEqual({
+      kind: "inspect",
+    });
     expect(
       BackgroundJobWire.parseSessionRequest({
         kind: "recover",
@@ -272,8 +272,18 @@ describe("BackgroundJobContracts wire validation", () => {
       { kind: "accepted", status: 204, data: { leaked: PRIVATE_SENTINEL } },
       { kind: "rpcAccepted", data: "ok" },
       { kind: "failure", reason: "http", status: 200, data: null },
-      { kind: "failure", reason: "cancel_not_allowed", status: 401, data: null },
-      { kind: "failure", reason: "cancel_not_allowed", status: 500, data: null },
+      {
+        kind: "failure",
+        reason: "cancel_not_allowed",
+        status: 401,
+        data: null,
+      },
+      {
+        kind: "failure",
+        reason: "cancel_not_allowed",
+        status: 500,
+        data: null,
+      },
       { kind: "failure", reason: "network", status: 503, data: null },
       { kind: "failure", reason: "forged", status: 500, data: null },
       { kind: "rows", rows: [{ ...validRow, payload: PRIVATE_SENTINEL }] },

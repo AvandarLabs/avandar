@@ -150,13 +150,13 @@ function _getActiveEntryContext(options: {
   };
 }
 
-function _getTransientFailureTarget(
-  lease: Readonly<WatchedJobLease>,
-): Readonly<{
-  localId: JobId;
-  lastRow: BackgroundJob.T;
-  isCancelling: boolean;
-}> | undefined {
+function _getTransientFailureTarget(lease: Readonly<WatchedJobLease>):
+  | Readonly<{
+      localId: JobId;
+      lastRow: BackgroundJob.T;
+      isCancelling: boolean;
+    }>
+  | undefined {
   const snap = JobSession.getSnapshot();
   if (
     JobSession.isTransitioning() ||

@@ -2,6 +2,7 @@ import { JobSessionCommitHelpers } from "$/ServerApiClient/jobs/JobSession/JobSe
 import { JobSessionLifecycleHelpers } from "$/ServerApiClient/jobs/JobSession/JobSessionLifecycleHelpers.ts";
 import { JobSessionPlatformHelpers } from "$/ServerApiClient/jobs/JobSession/JobSessionPlatformHelpers.ts";
 import { JobSessionVerifyHelpers } from "$/ServerApiClient/jobs/JobSession/JobSessionVerifyHelpers.ts";
+import type { Platform } from "$/platform/types/Platform.types.ts";
 import type {
   JobScope,
   JobTicket,
@@ -11,7 +12,6 @@ import type {
   VerifyContextOptions,
 } from "$/ServerApiClient/jobs/JobSession/JobSessionCommitHelpers.ts";
 import type { MutableSessionState } from "$/ServerApiClient/jobs/JobSession/JobSessionLifecycleHelpers.ts";
-import type { Platform } from "$/platform/types/Platform.types.ts";
 import type { AuthChangeEvent } from "@supabase/supabase-js";
 
 export type { SessionRuntime } from "$/ServerApiClient/jobs/JobSession/JobSessionCommitHelpers.ts";
@@ -213,8 +213,7 @@ function _tryReuseSameUser(options: {
   if (
     current.scope !== undefined &&
     current.scope.userId === userId &&
-    (current.scope.platform === "desktop") ===
-      runtime.getDeps().isDesktopHost()
+    (current.scope.platform === "desktop") === runtime.getDeps().isDesktopHost()
   ) {
     state.rootUserId = userId;
     if (current.state === "suspended" && state.activeListeners.size > 0) {

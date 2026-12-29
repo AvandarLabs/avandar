@@ -185,12 +185,13 @@ describe("makeProgressCopyFromBackgroundJob", () => {
       name: "negative lookupCount",
       result: { foundCount: 1, notFoundCount: 0, lookupCount: -3 },
     },
-  ])("falls back to finished for invalid or inconsistent summary: $name", ({
-    result,
-  }) => {
-    const badCounts = _makeJob({ status: "succeeded", result });
-    expect(_phaseOf({ job: badCounts })).toEqual({ kind: "finished" });
-  });
+  ])(
+    "falls back to finished for invalid or inconsistent summary: $name",
+    ({ result }) => {
+      const badCounts = _makeJob({ status: "succeeded", result });
+      expect(_phaseOf({ job: badCounts })).toEqual({ kind: "finished" });
+    },
+  );
 
   it.each([
     "provider_unavailable",

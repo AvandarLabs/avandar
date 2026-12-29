@@ -15,9 +15,11 @@ import { JobHttp } from "$/ServerApiClient/jobs/JobHttp/JobHttp.ts";
 describe("JobHttp cancel and wake mutations", () => {
   it("posts fixed JSON to rpc_background_jobs__cancel and returns rpcAccepted on 2xx", async () => {
     const cancelSpy = vi.fn();
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
-      makeHostileResponse({ status: 204, onCancel: cancelSpy }),
-    );
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        makeHostileResponse({ status: 204, onCancel: cancelSpy }),
+      );
 
     const reply = await JobHttp.send(
       makeSendOptions({ op: { kind: "cancel", jobId: JOB_1_ID }, fetchImpl }),
@@ -72,10 +74,9 @@ describe("JobHttp cancel and wake mutations", () => {
     {
       label: "message text mentioning cancel_not_allowed",
       response: () => {
-        return new Response(
-          JSON.stringify({ message: "cancel_not_allowed" }),
-          { status: 403 },
-        );
+        return new Response(JSON.stringify({ message: "cancel_not_allowed" }), {
+          status: 403,
+        });
       },
     },
     {
@@ -98,29 +99,24 @@ describe("JobHttp cancel and wake mutations", () => {
         return makeHostileResponse({ status: 403, cancelMode: "reject" });
       },
     },
-  ])(
-    "does not infer cancel_not_allowed from $label",
-    async ({ response }) => {
-      const fetchImpl = vi
-        .fn<typeof fetch>()
-        .mockResolvedValue(response());
+  ])("does not infer cancel_not_allowed from $label", async ({ response }) => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response());
 
-      const reply = await JobHttp.send(
-        makeSendOptions({
-          op: { kind: "cancel", jobId: JOB_1_ID },
-          fetchImpl,
-        }),
-      );
+    const reply = await JobHttp.send(
+      makeSendOptions({
+        op: { kind: "cancel", jobId: JOB_1_ID },
+        fetchImpl,
+      }),
+    );
 
-      expect(reply).toEqual({
-        kind: "failure",
-        reason: "http",
-        status: 403,
-        data: null,
-      });
-      expect(JSON.stringify(reply)).not.toContain(PRIVATE_SENTINEL);
-    },
-  );
+    expect(reply).toEqual({
+      kind: "failure",
+      reason: "http",
+      status: 403,
+      data: null,
+    });
+    expect(JSON.stringify(reply)).not.toContain(PRIVATE_SENTINEL);
+  });
 
   it("cancels a 401 cancel body without reading it", async () => {
     const readSpy = vi.fn();
@@ -168,7 +164,9 @@ describe("JobHttp cancel and wake mutations", () => {
     expect(readSpy).not.toHaveBeenCalled();
     expect(cancelSpy).toHaveBeenCalledTimes(1);
     const [rawUrl, init] = fetchImpl.mock.calls[0]!;
-    expect(String(rawUrl)).toBe("https://api.example.test/functions/v1/jobs/wake");
+    expect(String(rawUrl)).toBe(
+      "https://api.example.test/functions/v1/jobs/wake",
+    );
     expect(init?.method).toBe("POST");
     expect(init?.body).toBeUndefined();
     expect(init?.credentials).toBe("omit");

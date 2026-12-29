@@ -13,9 +13,7 @@ type Props = {
  * Renders owner-bound inline feedback inside {@link JobProgressBody} when a
  * background job reports an offline, refresh, or cancellation notice.
  */
-export function JobProgressFeedback({
-  feedback,
-}: Readonly<Props>): ReactNode {
+export function JobProgressFeedback({ feedback }: Readonly<Props>): ReactNode {
   const { i18n } = useLingui();
   if (feedback === undefined) {
     return null;

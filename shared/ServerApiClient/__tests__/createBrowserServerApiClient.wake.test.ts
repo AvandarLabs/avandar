@@ -181,9 +181,9 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     async (status) => {
       await _signInWeb();
       const onRead = vi.fn();
-      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-        _makeStreamResponse({ status, onRead }),
-      );
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(_makeStreamResponse({ status, onRead }));
       const error = await _catchRejection(_invokeWake());
       expect(error).toBeInstanceOf(JobWakeError);
       expect(error).toMatchObject({ status });

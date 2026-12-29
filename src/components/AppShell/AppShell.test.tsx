@@ -56,9 +56,7 @@ describe("AppShell", () => {
     );
 
     expect(screen.getByText("workspace-less shell")).toBeInTheDocument();
-    expect(
-      screen.getAllByTestId("background-jobs-reattacher"),
-    ).toHaveLength(1);
+    expect(screen.getAllByTestId("background-jobs-reattacher")).toHaveLength(1);
     expect(screen.getAllByTestId("job-progress-panel")).toHaveLength(1);
   });
 
@@ -67,7 +65,7 @@ describe("AppShell", () => {
       id: "44444444-4444-4444-8444-444444444444",
       name: "Test Workspace",
       slug: "test-workspace",
-    } as Workspace.T;
+    } as Workspace.WithSubscription;
 
     render(
       <AppShell
@@ -80,9 +78,7 @@ describe("AppShell", () => {
     );
 
     expect(screen.getByText("workspace shell")).toBeInTheDocument();
-    expect(
-      screen.getAllByTestId("background-jobs-reattacher"),
-    ).toHaveLength(1);
+    expect(screen.getAllByTestId("background-jobs-reattacher")).toHaveLength(1);
     expect(screen.getAllByTestId("job-progress-panel")).toHaveLength(1);
   });
 });

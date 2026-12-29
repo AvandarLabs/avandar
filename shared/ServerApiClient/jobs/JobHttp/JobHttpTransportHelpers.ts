@@ -69,11 +69,7 @@ function _isHttpErrorStatus(status: number): boolean {
 
 function _parseBaseUrl(rawUrl: string): string | undefined {
   const trimmed = rawUrl.trim();
-  if (
-    trimmed.length === 0 ||
-    trimmed.includes("?") ||
-    trimmed.includes("#")
-  ) {
+  if (trimmed.length === 0 || trimmed.includes("?") || trimmed.includes("#")) {
     return undefined;
   }
   try {
@@ -109,9 +105,10 @@ function _cancelUnusedBody(response: Response): void {
   }
 }
 
-function _createAttemptSignal(
-  callerSignal: AbortSignal | undefined,
-): { signal: AbortSignal; cleanup: () => void } {
+function _createAttemptSignal(callerSignal: AbortSignal | undefined): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
   const controller = new AbortController();
   const onCallerAbort = () => {
     controller.abort();

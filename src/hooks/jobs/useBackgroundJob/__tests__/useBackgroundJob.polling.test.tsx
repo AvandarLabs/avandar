@@ -174,7 +174,7 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     expect(harness.wakeTimes).toEqual([0]);
     await advanceTimers(2_000);
     expect(harness.getById).toHaveBeenCalledTimes(2);
-    const accepted = { kind: "accepted" as const, status: 204, data: null };
+    const accepted = { kind: "accepted", status: 204, data: null } as const;
     await settleDeferred(deferredWake, accepted);
     await advanceTimers(58_000);
     expect(harness.wakeTimes).toEqual([0, 30_000, 60_000]);

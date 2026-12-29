@@ -167,9 +167,12 @@ describe("useBackgroundJobProgressText", () => {
     "formats $name with title Finding locations and exact English copy",
     ({ copy, expectedMessage }) => {
       const i18nInstance = setupI18n({ locale: "en", messages: { en: {} } });
-      const { result } = renderHook(() => {
-        return useBackgroundJobProgressText();
-      }, { wrapper: _createWrapper(i18nInstance) });
+      const { result } = renderHook(
+        () => {
+          return useBackgroundJobProgressText();
+        },
+        { wrapper: _createWrapper(i18nInstance) },
+      );
 
       expect(result.current(copy)).toEqual({
         title: "Finding locations",
@@ -208,9 +211,12 @@ describe("useBackgroundJobProgressText", () => {
 
   it("never emits banned technical terms in any title, phase, or feedback copy", () => {
     const i18nInstance = setupI18n({ locale: "en", messages: { en: {} } });
-    const { result } = renderHook(() => {
-      return useBackgroundJobProgressText();
-    }, { wrapper: _createWrapper(i18nInstance) });
+    const { result } = renderHook(
+      () => {
+        return useBackgroundJobProgressText();
+      },
+      { wrapper: _createWrapper(i18nInstance) },
+    );
 
     const allMessages = [
       ...phaseCases.flatMap(({ copy }) => {
@@ -245,9 +251,12 @@ describe("useBackgroundJobProgressText", () => {
       phase: { kind: "finished" },
     };
 
-    const { result } = renderHook(() => {
-      return useBackgroundJobProgressText();
-    }, { wrapper: _createWrapper(i18nInstance) });
+    const { result } = renderHook(
+      () => {
+        return useBackgroundJobProgressText();
+      },
+      { wrapper: _createWrapper(i18nInstance) },
+    );
 
     expect(result.current(copy)).toEqual({
       title: "Finding locations",

@@ -157,9 +157,7 @@ describe("AuthClient transition races", () => {
   it("unwedges recovery after unavailable signOut reprobe", async () => {
     vi.useFakeTimers();
     let calls = 0;
-    const active = _makePlatformSession(
-      "11111111-1111-4111-8111-111111111111",
-    );
+    const active = _makePlatformSession("11111111-1111-4111-8111-111111111111");
     _installFailingSignOutProvider({
       getSession: vi.fn(async () => {
         calls += 1;
