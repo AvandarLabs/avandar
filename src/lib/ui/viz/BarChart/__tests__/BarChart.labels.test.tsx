@@ -1,4 +1,5 @@
 import { BarChartTestFixtures } from "./BarChartTestFixtures";
+import type { ReactElement } from "react";
 import type { YAxisProps } from "recharts";
 
 const {
@@ -25,12 +26,17 @@ it("slants long X labels, grows the axis, and keeps every label", () => {
       { x: "Septemberfest3", v: 3 },
     ],
   });
-  const props = lastProps<{
-    xAxisProps?: { tick?: unknown; interval?: number; height?: number };
+  const { xAxisProps } = lastProps<{
+    xAxisProps: {
+      tick: (props: object) => ReactElement<{ angle: number }>;
+      interval?: number;
+      height?: number;
+    };
   }>(mantineBarChartMock);
-  expect(props.xAxisProps?.tick).toBeTypeOf("function");
-  expect(props.xAxisProps?.interval).toBe(0);
-  expect(props.xAxisProps?.height).toBeGreaterThan(30);
+  const tick = xAxisProps.tick({ x: 100, y: 20, payload: { index: 0 } });
+  expect(tick.props.angle).toBe(-45);
+  expect(xAxisProps.interval).toBe(0);
+  expect(xAxisProps.height).toBeGreaterThan(30);
 });
 
 it("leaves X labels to Recharts until the chart is measured", () => {
