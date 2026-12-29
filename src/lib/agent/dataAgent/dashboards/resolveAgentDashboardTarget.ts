@@ -234,13 +234,16 @@ export async function resolveAgentDashboardTarget(
   if (normalized === CURRENT_DASHBOARD) {
     return _resolveCurrent(options);
   }
-  if (
-    options.resolveDashboardAlias &&
-    OPAQUE_DASHBOARD_ALIAS.test(normalized)
-  ) {
+  // Any form may be the alias, since a request can add the word "dashboard".
+  const opaqueForm = options.resolveDashboardAlias
+    ? [...forms].find((form) => {
+        return OPAQUE_DASHBOARD_ALIAS.test(form);
+      })
+    : undefined;
+  if (opaqueForm) {
     return _resolveOpaqueAlias({
       resolveOptions: options,
-      normalized: `[dashboard ${Number(normalized.match(OPAQUE_DASHBOARD_ALIAS)?.[1])}]`,
+      normalized: `[dashboard ${Number(opaqueForm.match(OPAQUE_DASHBOARD_ALIAS)?.[1])}]`,
       forms,
     });
   }
