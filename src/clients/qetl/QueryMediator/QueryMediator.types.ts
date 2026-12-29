@@ -1,3 +1,4 @@
+import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import type { CsvFileDataset } from "$/models/datasets/CsvFileDataset/CsvFileDataset";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -261,6 +262,7 @@ export type QetlRunQuery = {
 
 /** Options for the part of a Qetl query that runs under a held lease. */
 export type RunLeasedQueryOptions = {
+  freshColumnCatalog?: FreshColumnCatalog;
   /** Current SQL records shared by every nested rebuild in this execution. */
   freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
   datasetDuckDbLease: DatasetDuckDbLease;

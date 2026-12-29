@@ -168,10 +168,10 @@ run before any lock; steps 4 to 14 run inside one coordinated operation.
 7. **`_readQueryCatalog`** (`queryRunner.ts`). In a `catalog` session that
    names a dataset, reads each dataset's replacements and projection key with
    `loadColumnReplacements`: every column, the convert bindings, and the live
-   code lists they use. A failed columns read is logged and leaves those
-   datasets with no replacements and no key, so the query still runs and a
-   loaded view keeps being served; a view loaded then is recorded with the
-   `UNREAD_PROJECTION_KEY` sentinel, so the first successful read rebuilds it.
+   code lists they use. Rebuilding queries share a direct per-execution catalog
+   and propagate read errors. Ordinary queries use cached records offline and
+   fall back to cached records on read errors. With no cached columns, ordinary
+   queries use no replacements and record `UNREAD_PROJECTION_KEY`.
    It also reads each virtual dataset's definition
    (`getVirtualRelationDefinitions`), which step 9 probes the storage tier
    under. A `stored` session, and a query that names no dataset, read nothing.
@@ -221,12 +221,13 @@ those definitions, and holds workspace concept leases for its nested plans.
 Rebuilds share one Parquet promise per virtual dataset within an execution.
 Queries with assertions scope this reuse to each root derived dataset. Cycle
 checks examine the active dataset path. Dashboard publishing sets
-`rebuildVirtualDatasets` for chart snapshots and public map snapshots. Online
-snapshot queries invalidate the publishing workspace's dataset and concept
-lists and the column and dictionary catalogs without refetching them eagerly.
-Map-free dashboards skip map catalog work. Whole physical-file copies skip
-snapshot-query catalog invalidation. Offline invalidation retains every catalog
-entry.
+`rebuildVirtualDatasets` for chart snapshots and public map snapshots. Each
+rebuilding query reads the workspace dataset and concept lists directly and
+shares those reads with its nested queries. Its column, convert-binding, and
+live code-list records share one per-execution catalog. Successful reads update
+the query cache, and catalog failures reject the query. Ordinary queries use
+cached catalog records offline. Map-free dashboards skip map catalog work,
+and whole physical-file copies skip snapshot queries.
 
 **Progress.** A caller may pass `onRelationFetched` to `runQuery`. It is
 called at least once for each dataset the query loads, as soon as its

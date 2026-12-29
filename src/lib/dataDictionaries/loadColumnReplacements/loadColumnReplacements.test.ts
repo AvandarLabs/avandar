@@ -1,5 +1,5 @@
 import { Model } from "@avandar/models";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
@@ -45,6 +45,7 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   };
   return {
     DatasetColumnClient: {
+      getAll: columnsGetAllMock,
       QueryKeys: {
         getAll: () => {
           return COLUMNS_QUERY_KEY;
@@ -67,6 +68,7 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
 vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", () => {
   return {
     DictionaryBindingClient: {
+      getAll: bindingsGetAllMock,
       QueryKeys: {
         getAll: () => {
           return BINDINGS_QUERY_KEY;
@@ -86,6 +88,7 @@ vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", () => {
 vi.mock("@/clients/dataDictionaries/DataDictionaryCodeListClient", () => {
   return {
     DataDictionaryCodeListClient: {
+      getAll: codeListsGetAllMock,
       QueryKeys: {
         getAll: () => {
           return ["DataDictionaryCodeListClient", "getAll", "test"];
@@ -175,6 +178,10 @@ beforeEach(() => {
   columnsGetAllMock.mockResolvedValue([GENDER]);
   bindingsGetAllMock.mockResolvedValue([]);
   codeListsGetAllMock.mockResolvedValue([]);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("loadColumnReplacements", () => {
@@ -323,4 +330,52 @@ describe("loadColumnReplacements", () => {
     });
     expect(bindingsGetAllMock).not.toHaveBeenCalled();
   });
+});
+
+
+describe("fresh column catalogs", () => {
+  it("returns cached columns offline without fetching when invalidated", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    AvaQueryClient.setQueryData(COLUMNS_QUERY_KEY, [GENDER]);
+    await AvaQueryClient.invalidateQueries({ queryKey: COLUMNS_QUERY_KEY });
+    columnsGetAllMock.mockRejectedValue(new Error("Failed to fetch"));
+
+    const loaded = await loadColumnReplacements([DATASET_ID]);
+
+    expect(columnsGetAllMock).not.toHaveBeenCalled();
+    expect(loaded.replacementsByDatasetId[DATASET_ID]).toEqual([
+      { originalName: "GENDER", alias: undefined, dataType: "VARCHAR" },
+    ]);
+  });
+
+  it.each(["column", "binding", "live code-list"] as const)(
+    "propagates %s read failures when loading a fresh catalog",
+    async (catalog) => {
+      const codeLists = [_makeCodeList(SEX_PAIRS)];
+      AvaQueryClient.setQueryData(COLUMNS_QUERY_KEY, [GENDER]);
+      AvaQueryClient.setQueryData(BINDINGS_QUERY_KEY, [_makeBinding()]);
+      AvaQueryClient.setQueryData(
+        ["DataDictionaryCodeListClient", "getAll", "test"],
+        codeLists,
+      );
+      bindingsGetAllMock.mockResolvedValue([_makeBinding()]);
+      codeListsGetAllMock.mockResolvedValue(codeLists);
+      const reads = {
+        column: columnsGetAllMock,
+        binding: bindingsGetAllMock,
+        "live code-list": codeListsGetAllMock,
+      };
+      reads[catalog].mockRejectedValue(new Error(`${catalog} read failed`));
+
+      await expect(
+        loadColumnReplacements([DATASET_ID], {
+          freshCatalog: {
+            columnsByDatasetId: new Map(),
+            bindingsByDatasetId: new Map(),
+            codeListsById: new Map(),
+          },
+        }),
+      ).rejects.toThrow(`${catalog} read failed`);
+    },
+  );
 });

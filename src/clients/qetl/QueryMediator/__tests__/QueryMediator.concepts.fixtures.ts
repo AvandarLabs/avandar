@@ -138,6 +138,7 @@ vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return {
     DatasetColumnClient: {
+      getAll: datasetColumnGetAllMock,
       QueryKeys: {
         getAll: () => {
           return ["DatasetColumnClient", "getAll"];

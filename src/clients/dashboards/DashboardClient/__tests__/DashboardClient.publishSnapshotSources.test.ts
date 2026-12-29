@@ -121,14 +121,6 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
       getAll: datasetGetAllMock,
-      getClientName: () => {
-        return "DatasetClient";
-      },
-      QueryKeys: {
-        getAll: (filters: unknown) => {
-          return ["DatasetClient", "getAll", filters];
-        },
-      },
     },
   };
 });
@@ -137,14 +129,6 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return {
     DatasetColumnClient: {
       getAll: datasetColumnGetAllMock,
-      getClientName: () => {
-        return "DatasetColumnClient";
-      },
-      QueryKeys: {
-        getAll: (filters: unknown) => {
-          return ["DatasetColumnClient", "getAll", filters];
-        },
-      },
     },
   };
 });
@@ -153,14 +137,6 @@ vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", () => {
   return {
     DictionaryBindingClient: {
       getAll: bindingGetAllMock,
-      getClientName: () => {
-        return "DictionaryBindingClient";
-      },
-      QueryKeys: {
-        getAll: (filters: unknown) => {
-          return ["DictionaryBindingClient", "getAll", filters];
-        },
-      },
     },
   };
 });

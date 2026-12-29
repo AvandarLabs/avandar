@@ -4,7 +4,6 @@ import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
-import { invalidatePublishCatalog } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/invalidatePublishCatalog/invalidatePublishCatalog";
 import { planDashboardPublishDatasets } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/planDashboardPublishDatasets";
 import { createDerivedDatasetQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
@@ -364,21 +363,6 @@ async function _uploadDashboardSnapshots(
   }
 }
 
-function _hasQueriedSnapshotDataset(
-  prepared: Readonly<PreparedPublishSnapshot>,
-): boolean {
-  return prepared.datasets.some((dataset) => {
-    const slice = prepared.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
-    return (
-      dataset.sourceType === "virtual" ||
-      dataset.sourceType === "google_sheets" ||
-      dataset.sourceType === "postgres_table" ||
-      slice.mode !== "all_columns" ||
-      prepared.datasetIdsWithColumnReplacements.has(dataset.id)
-    );
-  });
-}
-
 /** Copies each dependent dataset's parquet into the target snapshot bucket. */
 export async function uploadPreparedSnapshots(
   options: Readonly<StagePublishSnapshotOptions & { snapshotRevision: string }>,
@@ -386,9 +370,6 @@ export async function uploadPreparedSnapshots(
   const { prepared } = options;
   if (prepared.datasetIds.length === 0) {
     return;
-  }
-  if (_hasQueriedSnapshotDataset(prepared)) {
-    await invalidatePublishCatalog(options.dashboard.workspaceId);
   }
   options.logger.log("Copying dataset parquet blobs to the snapshot bucket", {
     dashboardId: options.dashboard.id,

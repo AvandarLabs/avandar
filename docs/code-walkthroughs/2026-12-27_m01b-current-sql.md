@@ -26,12 +26,13 @@ server and updates matching query-cache entries. Unrelated cached SQL remains
 available. Shared dependencies reuse a Parquet promise within the execution.
 Queries with assertions keep separate promises for each root derived dataset.
 
-[`invalidatePublishCatalog`](../../src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/invalidatePublishCatalog/invalidatePublishCatalog.ts)
-marks the publishing workspace's dataset and case-type lists, and the column
-and dictionary catalogs, stale online. Snapshot queries fetch these catalogs.
-Map-free dashboards skip map catalog work, and whole physical-file copies skip
-snapshot-query invalidation. Offline calls retain the catalogs. A failed chart
-build or public map compilation aborts publication without a snapshot commit.
+Each rebuilding query reads the workspace dataset and case-type lists directly.
+Nested queries share those readers and a per-execution catalog of columns,
+convert bindings, and live code lists. Successful reads update the query cache.
+Catalog read errors reject the rebuild. Ordinary queries use cached catalog
+records offline. Map-free dashboards skip map catalog work, and whole
+physical-file copies skip snapshot queries. A failed chart build or public map
+compilation aborts publication without a snapshot commit.
 
 ## Saving
 

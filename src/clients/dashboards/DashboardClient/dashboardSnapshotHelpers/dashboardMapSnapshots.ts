@@ -1,5 +1,4 @@
 import { assertIsDefined, propEq } from "@avandar/utils";
-import { invalidatePublishCatalog } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/invalidatePublishCatalog/invalidatePublishCatalog";
 import { createPublishQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
@@ -64,7 +63,6 @@ export async function prepareMapSnapshots(
     return [];
   }
   const { publishSettings } = options;
-  await invalidatePublishCatalog(options.dashboard.workspaceId);
   const snapshots: MapSnapshot[] = [];
   for (const mapId of mapIds) {
     const loadedMap = options.inputsByMapId?.get(mapId);

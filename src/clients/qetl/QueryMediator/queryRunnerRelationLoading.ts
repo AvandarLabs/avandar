@@ -1,3 +1,6 @@
+import { getIsOnline } from "@avandar/browser-utils";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import {
   makeBucketRecord,
   makeIdLookupMap,
@@ -63,6 +66,7 @@ async function _getParquetNeededByDatasetId(
     datasetColumnSource: DatasetColumnSource;
     datasetIds: readonly Dataset.Id[];
     neededByDatasetId: NeededColumnsByDatasetId;
+    freshColumnCatalog?: FreshColumnCatalog;
   }>,
 ): Promise<NeededColumnsByDatasetId> {
   if (
@@ -74,9 +78,36 @@ async function _getParquetNeededByDatasetId(
   ) {
     return options.neededByDatasetId;
   }
-  const columns = await DatasetColumnClient.withCache(AvaQueryClient)
-    .withFetchQuery()
-    .getAll(where("dataset_id", "in", options.datasetIds));
+  const { freshColumnCatalog } = options;
+  let columns: DatasetColumn.T[];
+  if (freshColumnCatalog) {
+    const missingIds = options.datasetIds.filter((id) => {
+      return !freshColumnCatalog.columnsByDatasetId.has(id);
+    });
+    if (missingIds.length > 0) {
+      const fetched = await DatasetColumnClient.getAll(where("dataset_id", "in", missingIds));
+      const buckets = makeBucketRecord(fetched, { key: "datasetId" });
+      missingIds.forEach((id) => {
+        const rows = buckets[id] ?? [];
+        freshColumnCatalog.columnsByDatasetId.set(id, rows);
+        if (options.datasetIds.length > 1 && DatasetColumnClient.QueryKeys?.getAll) {
+          AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", [id])), rows);
+        }
+      });
+    }
+    columns = options.datasetIds.flatMap((id) => {
+      return freshColumnCatalog.columnsByDatasetId.get(id) ?? [];
+    });
+    if (DatasetColumnClient.QueryKeys?.getAll) {
+      AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", options.datasetIds)), columns);
+    }
+  } else {
+    const cached = DatasetColumnClient.withCache(AvaQueryClient);
+    const reader = getIsOnline() === false
+      ? cached.withEnsureQueryData()
+      : cached.withFetchQuery();
+    columns = await reader.getAll(where("dataset_id", "in", options.datasetIds));
+  }
   const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
   return Object.fromEntries(
     options.datasetIds.map((datasetId) => {
@@ -106,6 +137,7 @@ async function _getNeededParquetColumnsForQuery(
   return _getParquetNeededByDatasetId({
     datasetColumnSource: options.datasetColumnSource,
     datasetIds: queryOptions.queryDependencies,
+    freshColumnCatalog: queryOptions.freshColumnCatalog,
     neededByDatasetId: {
       ...inferred,
       ...queryOptions.neededColumnsByDatasetId,
@@ -123,6 +155,7 @@ async function _readQueryCatalog(
     datasetColumnSource: DatasetColumnSource;
     queryDependencies: readonly Dataset.Id[];
     skipsVirtualDefinitions: boolean;
+    freshColumnCatalog?: FreshColumnCatalog;
   }>,
 ): Promise<QueryCatalog> {
   if (
@@ -132,7 +165,7 @@ async function _readQueryCatalog(
     return { columnReplacements: undefined, definitionByDatasetId: {} };
   }
   const [columnReplacements, definitionByDatasetId] = await Promise.all([
-    loadColumnReplacements(options.queryDependencies),
+    loadColumnReplacements(options.queryDependencies, { freshCatalog: options.freshColumnCatalog }),
     options.skipsVirtualDefinitions
       ? {}
       : getVirtualRelationDefinitions(options.queryDependencies),
@@ -363,6 +396,7 @@ export async function loadQueryRelations(
   });
   const catalog = await _readQueryCatalog({
     skipsVirtualDefinitions: isRebuildingVirtualDatasets(queryOptions),
+    freshColumnCatalog: queryOptions.freshColumnCatalog,
     datasetColumnSource,
     queryDependencies: queryOptions.queryDependencies,
   });

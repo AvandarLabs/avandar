@@ -1,3 +1,4 @@
+import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { CircularVirtualDatasetDependencyError } from "@/clients/qetl/QueryMediator/CircularVirtualDatasetDependencyError";
@@ -21,6 +22,7 @@ import type {
 import type { UnknownObject } from "@avandar/utils";
 
 type NestedQueryContext = {
+  freshColumnCatalog?: FreshColumnCatalog;
   freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
   rebuiltBlobs: Map<string, Promise<Blob | QueryResult.T<UnknownRow>>>;
   includeNestedConceptLeases: boolean;
@@ -141,6 +143,7 @@ function _toLeasedQueryOptions(
     returnType: queryOptions.returnType ?? "js",
     freshVirtualRecordsByDatasetId:
       options.context.freshVirtualRecordsByDatasetId,
+    freshColumnCatalog: options.context.freshColumnCatalog,
   };
 }
 type CoordinatedLeaseOptions = LeasedQueryBase & {
@@ -350,6 +353,9 @@ function _createNestedQueryContext(options: {
     options.queryOptions,
   );
   return {
+    freshColumnCatalog: includeNestedConceptLeases
+      ? { columnsByDatasetId: new Map(), bindingsByDatasetId: new Map(), codeListsById: new Map() }
+      : undefined,
     freshVirtualRecordsByDatasetId: includeNestedConceptLeases
       ? new Map()
       : undefined,
