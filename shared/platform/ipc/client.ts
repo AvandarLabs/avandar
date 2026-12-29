@@ -39,20 +39,37 @@ export type IpcBridge = {
   ) => (() => void) | void;
 };
 
-let bridge: IpcBridge | undefined;
+let testBridgeOverride: IpcBridge | undefined;
 
-function getBridge(): IpcBridge {
-  if (bridge !== undefined) {
-    return bridge;
+function _isValidIpcBridge(candidate: unknown): candidate is IpcBridge {
+  return (
+    typeof candidate === "object" &&
+    candidate !== null &&
+    "send" in candidate &&
+    "once" in candidate &&
+    typeof candidate.send === "function" &&
+    typeof candidate.once === "function"
+  );
+}
+
+function _readLiveBridge(): IpcBridge | undefined {
+  if (testBridgeOverride !== undefined) {
+    return _isValidIpcBridge(testBridgeOverride)
+      ? testBridgeOverride
+      : undefined;
   }
-  const fromGlobal = (globalThis as { electrobun?: IpcBridge }).electrobun;
-  if (fromGlobal === undefined) {
+  const fromGlobal = (globalThis as { electrobun?: unknown }).electrobun;
+  return _isValidIpcBridge(fromGlobal) ? fromGlobal : undefined;
+}
+
+function _getBridge(): IpcBridge {
+  const liveBridge = _readLiveBridge();
+  if (liveBridge === undefined) {
     throw new Error(
       "Electrobun IPC bridge not available: callIpc may only be used inside the desktop webview",
     );
   }
-  bridge = fromGlobal;
-  return bridge;
+  return liveBridge;
 }
 
 /**
@@ -61,10 +78,7 @@ function getBridge(): IpcBridge {
  * starts earlier, for example a read issued while the page is booting.
  */
 export function isIpcBridgeAvailable(): boolean {
-  return (
-    bridge !== undefined ||
-    (globalThis as { electrobun?: IpcBridge }).electrobun !== undefined
-  );
+  return _readLiveBridge() !== undefined;
 }
 
 /**
@@ -77,7 +91,7 @@ export function isIpcBridgeAvailable(): boolean {
 export function __setIpcBridgeForTests(
   testBridge: Readonly<IpcBridge> | undefined,
 ): void {
-  bridge = testBridge;
+  testBridgeOverride = testBridge;
 }
 
 let nextRequestSequence = 1;
@@ -208,7 +222,7 @@ export function callIpc<TRequest, TResponse>(
       reject(_createAbortError());
       return;
     }
-    const activeBridge = getBridge();
+    const activeBridge = _getBridge();
     const requestId = makeRequestId();
     const listener = _listenForReply({
       activeBridge,

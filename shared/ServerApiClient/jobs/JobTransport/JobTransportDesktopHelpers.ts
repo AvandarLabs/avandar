@@ -59,12 +59,10 @@ function _bindDesktopIpcController(options: {
   timeoutMs: number;
 }): {
   controller: AbortController;
-  didTimeout: () => boolean;
   cleanup: () => void;
 } {
   const { ticket, signal, timeoutMs } = options;
   const controller = new AbortController();
-  let timedOut = false;
   const onParentAbort = () => {
     controller.abort();
   };
@@ -82,14 +80,10 @@ function _bindDesktopIpcController(options: {
     { passive: true },
   );
   const timerId = setTimeout(() => {
-    timedOut = true;
     controller.abort();
   }, timeoutMs);
   return {
     controller,
-    didTimeout: () => {
-      return timedOut;
-    },
     cleanup: () => {
       clearTimeout(timerId);
       signal?.removeEventListener("abort", onParentAbort);
@@ -101,17 +95,16 @@ function _bindDesktopIpcController(options: {
 function _classifyDesktopIpcError(options: {
   ticket: DesktopTicket;
   signal?: AbortSignal;
-  timedOut: boolean;
   deps: Readonly<JobTransportDeps>;
 }): JobReply {
-  const { ticket, signal, timedOut, deps } = options;
+  const { ticket, signal, deps } = options;
   if (
     !JobSession.isCurrent(ticket.scope, ticket.revision) ||
     !deps.isDesktopHost()
   ) {
     return JobTransportHelpers.staleFailure();
   }
-  if (signal?.aborted || timedOut) {
+  if (signal?.aborted) {
     return JobTransportHelpers.networkFailure();
   }
   if (!deps.isOnline() || !deps.isDesktop() || !deps.isIpcBridgeAvailable()) {
@@ -153,7 +146,6 @@ async function _sendDesktopIpcAttempt(
       reply: _classifyDesktopIpcError({
         ticket,
         signal,
-        timedOut: bound.didTimeout(),
         deps,
       }),
     };
