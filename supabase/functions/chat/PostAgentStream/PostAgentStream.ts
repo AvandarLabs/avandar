@@ -88,7 +88,20 @@ export const PostAgentStream = POST({
     context: z.looseObject({
       messages: z.array(z.unknown()),
       // Optional: when omitted, aliases follow all workspace datasets.
-      conversationDatasetIds: z.array(z.uuid()).optional(),
+      conversationDatasetIds: z
+        .array(z.uuid())
+        .refine(
+          (ids) => {
+            const uniqueIds = new Set(
+              ids.map((id) => {
+                return id.toLowerCase();
+              }),
+            );
+            return uniqueIds.size === ids.length;
+          },
+          { error: "Conversation dataset IDs must be unique" },
+        )
+        .optional(),
     }),
     options: z
       .looseObject({

@@ -4,8 +4,7 @@
  * agent proxy. The browser rewrites `t0` with the datasets the conversation
  * started with, so the prompt the proxy builds must give `t0` to the same
  * dataset on every turn. Runs the real turn, agent, proxy client, and the
- * proxy's prompt builder, with the model's reply and the workspace's
- * datasets stood in.
+ * proxy's prompt builder, with the model and data sources stood in.
  */
 import { buildDataAgentProxyContext } from "@sbfn/chat/PostAgentStream/buildDataAgentProxyContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,9 +16,17 @@ import {
 } from "@/components/ChatPanel/useAvandarChatRuntime/runDataAgentTurn/__tests__/runDataAgentTurn.fixtures";
 import { runDataAgentTurn } from "@/components/ChatPanel/useAvandarChatRuntime/runDataAgentTurn/runDataAgentTurn";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
+import type { ProxyAssistantMessageEvent } from "@sbfn/chat/PostAgentStream/agentStreamTypes";
 
-const { getAllDatasetsMock } = vi.hoisted(() => {
-  return { getAllDatasetsMock: vi.fn() };
+const { getAllDatasetsMock, runQueryMock } = vi.hoisted(() => {
+  return {
+    getAllDatasetsMock: vi.fn(),
+    runQueryMock: vi.fn().mockResolvedValue({
+      numRows: 1,
+      data: [{ count: 3 }],
+      columns: [{ name: "count", dataType: "integer" }],
+    }),
+  };
 });
 
 vi.mock("$/db/supabase/AvaSupabase", () => {
@@ -49,7 +56,20 @@ vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
   return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
 });
 
-const MODEL_REPLY_EVENTS = [
+vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
+  return { WorkspaceQuerySession: { runQuery: runQueryMock } };
+});
+
+const NO_USAGE = {
+  input: 0,
+  output: 0,
+  cacheRead: 0,
+  cacheWrite: 0,
+  totalTokens: 0,
+  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+};
+
+const MODEL_REPLY_EVENTS: readonly ProxyAssistantMessageEvent[] = [
   { type: "start" },
   { type: "text_start", contentIndex: 0 },
   { type: "text_delta", contentIndex: 0, delta: "Done." },
@@ -57,23 +77,39 @@ const MODEL_REPLY_EVENTS = [
   {
     type: "done",
     reason: "stop",
-    usage: {
-      input: 0,
-      output: 0,
-      cacheRead: 0,
-      cacheWrite: 0,
-      totalTokens: 0,
-      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+    usage: NO_USAGE,
+  },
+];
+
+const MODEL_QUERY_EVENTS: readonly ProxyAssistantMessageEvent[] = [
+  { type: "start" },
+  {
+    type: "toolcall_start",
+    contentIndex: 0,
+    id: "count-cases",
+    toolName: "run_query",
+  },
+  {
+    type: "toolcall_end",
+    contentIndex: 0,
+    toolCall: {
+      type: "toolCall",
+      id: "count-cases",
+      name: "run_query",
+      arguments: { sql: "SELECT COUNT(*) AS count FROM t0", summary: "Cases" },
     },
   },
+  { type: "done", reason: "toolUse", usage: NO_USAGE },
 ];
 
 /** The workspace's datasets, as both the browser and the proxy load them. */
 let workspaceDatasets: readonly DataAgentDataset[] = [];
 /** The system prompt the proxy built for each model request, in order. */
 let systemPrompts: Array<string | undefined> = [];
+/** The events the model returns for the current turn. */
+let modelEvents = MODEL_REPLY_EVENTS;
 
-/** Answers a model request as the agent proxy does, with a fixed reply. */
+/** Builds the proxy context and returns a stubbed model reply. */
 async function _answerAsProxy(
   _url: string,
   request: RequestInit,
@@ -89,14 +125,17 @@ async function _answerAsProxy(
   });
   systemPrompts.push(proxyContext.systemPrompt);
   return new Response(
-    MODEL_REPLY_EVENTS.map((event) => {
-      return `data: ${JSON.stringify(event)}\n\n`;
-    }).join(""),
+    modelEvents
+      .map((event) => {
+        return `data: ${JSON.stringify(event)}\n\n`;
+      })
+      .join(""),
   );
 }
 
 beforeEach(() => {
   systemPrompts = [];
+  modelEvents = MODEL_REPLY_EVENTS;
   getAllDatasetsMock.mockImplementation(() => {
     return Promise.resolve(workspaceDatasets);
   });
@@ -110,12 +149,13 @@ afterEach(() => {
 });
 
 describe("a conversation's table aliases", () => {
-  it("name the same datasets after a dataset is added between turns", async () => {
+  it("query the dataset the proxy names after a dataset is added between turns", async () => {
     workspaceDatasets = [DATASET_A];
     await runDataAgentTurn(
       makeDataAgentTurn("workspace-added-dataset", "How many?"),
     );
     workspaceDatasets = [DATASET_A, DATASET_B];
+    modelEvents = MODEL_QUERY_EVENTS;
 
     await runDataAgentTurn(
       makeDataAgentTurn("workspace-added-dataset", [
@@ -128,6 +168,11 @@ describe("a conversation's table aliases", () => {
     expect(systemPrompts).toHaveLength(2);
     expect(systemPrompts[0]).toContain('t0 = "cases.csv"');
     expect(systemPrompts[1]).toBe(systemPrompts[0]);
+    expect(runQueryMock).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        rawSql: `SELECT COUNT(*) AS count FROM "${DATASET_A.id}"`,
+      }),
+    );
   });
 
   it("include a dataset added before a new conversation starts", async () => {

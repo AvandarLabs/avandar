@@ -301,16 +301,26 @@ function _fitCodeLines(
  * dataset still exists, so a dataset added or deleted later moves no alias.
  */
 function _getAliases(
-  datasets: readonly DataAgentDataset[],
-  conversationDatasetIds: readonly string[] | undefined,
+  options: Readonly<{
+    datasets: readonly DataAgentDataset[];
+    conversationDatasetIds?: readonly string[];
+  }>,
 ): SqlTableAlias.T[] {
   return SqlTableAlias.fromSchema({
     datasets:
-      conversationDatasetIds?.map((id) => {
+      options.conversationDatasetIds?.map((id) => {
         return { id, name: "" };
-      }) ?? datasets,
+      }) ?? options.datasets,
   });
 }
+
+type BuildDataAgentSystemPromptOptions = {
+  datasets: readonly DataAgentDataset[];
+  today: string;
+  promptId: DataAgentPromptId;
+  conversationDatasetIds?: readonly string[];
+  dashboardMaps?: DashboardMapContext;
+};
 
 /**
  * Builds the system prompt for one prompt version: that version's fixed
@@ -324,15 +334,12 @@ function _getAliases(
  * each alias names the same dataset on every turn.
  */
 export function buildDataAgentSystemPrompt(
-  options: Readonly<{
-    datasets: readonly DataAgentDataset[];
-    today: string;
-    promptId: DataAgentPromptId;
-    conversationDatasetIds?: readonly string[];
-    dashboardMaps?: DashboardMapContext;
-  }>,
+  options: Readonly<BuildDataAgentSystemPromptOptions>,
 ): string {
-  const aliases = _getAliases(options.datasets, options.conversationDatasetIds);
+  const aliases = _getAliases({
+    datasets: options.datasets,
+    conversationDatasetIds: options.conversationDatasetIds,
+  });
   const datasets = aliases.map((entry) => {
     return options.datasets.find((candidate) => {
       return entry.kind === "dataset" && candidate.id === entry.datasetId;
