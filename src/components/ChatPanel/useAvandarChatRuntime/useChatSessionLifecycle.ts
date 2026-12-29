@@ -1,6 +1,10 @@
 import { useEffect } from "react";
+import { match } from "ts-pattern";
 import { CaseDesignKickoff } from "@/components/ChatPanel/CaseDesignKickoff/CaseDesignKickoff";
+import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
+import { DiscoveryContinuationMessage } from "@/components/ChatPanel/DiscoveryContinuationMessage/DiscoveryContinuationMessage";
 import {
   detachActiveChatSession,
   EMPTY_ACTIVE_SESSION_SNAPSHOT,
@@ -117,6 +121,79 @@ function _loadAndApplySession(
   });
 }
 
+function _getCurrentMatchingOwner(
+  refs: ChatRuntimeRefs,
+): ChatSessionOwner | undefined {
+  const owner = getChatSessionOwner(refs.activeSessionSnapshotRef.current);
+  const matchesCurrentRefs =
+    owner !== undefined &&
+    owner.workspaceId === refs.workspaceIdRef.current &&
+    owner.userId === refs.userRef.current?.id &&
+    owner.sessionId === refs.activeSessionIdRef.current;
+  return matchesCurrentRefs ? owner : undefined;
+}
+
+function _getTriggeringActionKind(
+  messages: ReturnType<LocalRuntime["thread"]["getState"]>["messages"],
+): "consumes-card" | "keeps-card" | undefined {
+  if (messages.at(-1)?.role !== "assistant") {
+    return undefined;
+  }
+  const trigger = messages.slice(0, -1).findLast((message) => {
+    return !ChatViewEvent.isViewChange(message);
+  });
+  if (trigger?.role !== "user") {
+    return undefined;
+  }
+  if (DiscoveryContinuationMessage.isInternal(trigger.metadata)) {
+    return "consumes-card";
+  }
+  if (trigger.metadata?.custom?.actionRecord === undefined) {
+    return undefined;
+  }
+  const record = ChatActionRecord.getFromMessage(trigger);
+  if (!record) {
+    return undefined;
+  }
+  return match(record.kind)
+    .with("clarification-answer", "different-lookup", () => {
+      return "consumes-card" as const;
+    })
+    .with("fix-failed-query", () => {
+      return "keeps-card" as const;
+    })
+    .exhaustive();
+}
+
+function _persistActionRunStart(
+  options: Readonly<{ refs: ChatRuntimeRefs; runtime: LocalRuntime }>,
+): void {
+  const { refs, runtime } = options;
+  const owner = _getCurrentMatchingOwner(refs);
+  if (!owner) {
+    return;
+  }
+  const actionKind = _getTriggeringActionKind(
+    runtime.thread.getState().messages,
+  );
+  if (!actionKind) {
+    return;
+  }
+  if (actionKind === "consumes-card") {
+    refs.pendingClarificationRef.current = undefined;
+    refs.activeSessionSnapshotRef.current = {
+      ...refs.activeSessionSnapshotRef.current,
+      pendingClarification: undefined,
+    };
+  }
+  ChatThreadStore.writeRecord({
+    ...owner,
+    messages: serializeOwnedSessionMessages({ refs, runtime, owner }),
+    pendingClarification: refs.pendingClarificationRef.current,
+    pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
+  });
+}
+
 function _persistCompletedRunThread(
   options: Readonly<{
     refs: ChatRuntimeRefs;
@@ -125,15 +202,9 @@ function _persistCompletedRunThread(
   }>,
 ): void {
   const { refs, runtime, runStartOwner } = options;
-  const owner = getChatSessionOwner(refs.activeSessionSnapshotRef.current);
-  const matchesCurrentRefs =
-    owner !== undefined &&
-    owner.workspaceId === refs.workspaceIdRef.current &&
-    owner.userId === refs.userRef.current?.id &&
-    owner.sessionId === refs.activeSessionIdRef.current;
+  const owner = _getCurrentMatchingOwner(refs);
   if (
     !owner ||
-    !matchesCurrentRefs ||
     !isSameChatSessionOwner({ left: owner, right: runStartOwner })
   ) {
     return;
@@ -253,6 +324,7 @@ function usePersistOnRunEndEffect(options: {
           runStartOwner = getChatSessionOwner(
             refs.activeSessionSnapshotRef.current,
           );
+          _persistActionRunStart({ refs, runtime });
         }
         if (
           shouldPersistThreadOnRunEnd({
@@ -266,6 +338,37 @@ function usePersistOnRunEndEffect(options: {
         }
         wasRunning = isRunning;
       });
+    },
+    [refs, runtime],
+  );
+}
+
+function usePersistRunningThreadOnPageHideEffect(options: {
+  runtime: LocalRuntime;
+  refs: ChatRuntimeRefs;
+}): void {
+  const { runtime, refs } = options;
+  useEffect(
+    function persistRunningThreadOnPageHide() {
+      const onPageHide = (): void => {
+        if (!runtime.thread.getState().isRunning) {
+          return;
+        }
+        const owner = _getCurrentMatchingOwner(refs);
+        if (!owner) {
+          return;
+        }
+        ChatThreadStore.writeRecord({
+          ...owner,
+          messages: serializeOwnedSessionMessages({ refs, runtime, owner }),
+          pendingClarification: refs.pendingClarificationRef.current,
+          pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
+        });
+      };
+      window.addEventListener("pagehide", onPageHide);
+      return () => {
+        window.removeEventListener("pagehide", onPageHide);
+      };
     },
     [refs, runtime],
   );
@@ -308,4 +411,5 @@ export function useChatSessionLifecycle(
     workspaceId,
   });
   usePersistOnRunEndEffect({ runtime, refs });
+  usePersistRunningThreadOnPageHideEffect({ runtime, refs });
 }
