@@ -49,8 +49,16 @@ const ROTATE_QUERY = {
   contains: "Prior AVA_JOB_SERVER_SECRET:",
 };
 const RECOVERY_BLOCKS = [
-  { blockLabel: "Step 4 Fly restore", query: STEP4_QUERY, kind: "fly" as const },
-  { blockLabel: "Step 7 Edge restore", query: STEP7_QUERY, kind: "edge" as const },
+  {
+    blockLabel: "Step 4 Fly restore",
+    query: STEP4_QUERY,
+    kind: "fly" as const,
+  },
+  {
+    blockLabel: "Step 7 Edge restore",
+    query: STEP7_QUERY,
+    kind: "edge" as const,
+  },
   { blockLabel: "Rotation recovery", query: ROTATE_QUERY, kind: undefined },
 ];
 
@@ -108,7 +116,9 @@ describe("job-server-fly-runbook.md recovery file/FD inputs and KEY=- docs", () 
           });
 
           expect(result.status).toBe(0);
-          const decoded = readFileSync(run.payloadLog, "utf8").trim().split("\n");
+          const decoded = readFileSync(run.payloadLog, "utf8")
+            .trim()
+            .split("\n");
           expect(
             decoded.filter((line) => {
               return line === `AVA_JOB_SERVER_SECRET=${LITERAL_SECRET}`;
@@ -132,15 +142,51 @@ describe("job-server-fly-runbook.md recovery file/FD inputs and KEY=- docs", () 
     "fail-closed rejection of invalid bytes and paths in %s",
     (shell) => {
       const badInputs = [
-        { caseLabel: "interior LF", value: "line1\nline2", leakTokens: ["line1", "line2"] },
-        { caseLabel: "terminal LF", value: "termSecret99\n", leakTokens: ["termSecret99"] },
-        { caseLabel: "CR", value: "crLeft\rcrRight", leakTokens: ["crLeft", "crRight"] },
-        { caseLabel: "single quote", value: "bad'quote", leakTokens: ["bad'quote"] },
-        { caseLabel: "trailing backslash", value: "trailing\\", leakTokens: ["trailing\\"] },
-        { caseLabel: "NUL byte", value: "nulLeft\0nulRight", leakTokens: ["nulLeft", "nulRight"] },
-        { caseLabel: "blank path", pathMode: "blank" as const, leakTokens: [] as string[] },
-        { caseLabel: "missing path", pathMode: "missing" as const, leakTokens: [] as string[] },
-        { caseLabel: "directory path", pathMode: "dir" as const, leakTokens: [] as string[] },
+        {
+          caseLabel: "interior LF",
+          value: "line1\nline2",
+          leakTokens: ["line1", "line2"],
+        },
+        {
+          caseLabel: "terminal LF",
+          value: "termSecret99\n",
+          leakTokens: ["termSecret99"],
+        },
+        {
+          caseLabel: "CR",
+          value: "crLeft\rcrRight",
+          leakTokens: ["crLeft", "crRight"],
+        },
+        {
+          caseLabel: "single quote",
+          value: "bad'quote",
+          leakTokens: ["bad'quote"],
+        },
+        {
+          caseLabel: "trailing backslash",
+          value: "trailing\\",
+          leakTokens: ["trailing\\"],
+        },
+        {
+          caseLabel: "NUL byte",
+          value: "nulLeft\0nulRight",
+          leakTokens: ["nulLeft", "nulRight"],
+        },
+        {
+          caseLabel: "blank path",
+          pathMode: "blank" as const,
+          leakTokens: [] as string[],
+        },
+        {
+          caseLabel: "missing path",
+          pathMode: "missing" as const,
+          leakTokens: [] as string[],
+        },
+        {
+          caseLabel: "directory path",
+          pathMode: "dir" as const,
+          leakTokens: [] as string[],
+        },
       ];
       const invalidCases = RECOVERY_BLOCKS.flatMap((blockInfo) => {
         return badInputs.map((bad) => {
