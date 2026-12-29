@@ -241,6 +241,25 @@ async function _writeSanitizedProcessLog(
     });
 }
 
+function _selectFinalScreenshot(
+  options: Readonly<{
+    existing: DriverRunEvidence;
+    fallbackShot?: SavedScreenshotResult;
+  }>,
+): Pick<DriverRunEvidence, "screenshotFile" | "screenshotBytes"> {
+  const { existing, fallbackShot } = options;
+  if (existing.screenshotBytes > 0) {
+    return {
+      screenshotFile: existing.screenshotFile,
+      screenshotBytes: existing.screenshotBytes,
+    };
+  }
+  return {
+    screenshotFile: fallbackShot?.screenshotFile,
+    screenshotBytes: fallbackShot?.screenshotBytes ?? 0,
+  };
+}
+
 function _buildFinalEvidenceRecord(
   options: Readonly<{
     existing: DriverRunEvidence;
@@ -253,14 +272,10 @@ function _buildFinalEvidenceRecord(
   const phases: DriverRunPhase[] = existing.phases.includes("launch")
     ? [...existing.phases]
     : ["launch", ...existing.phases];
-  const screenshotFile =
-    existing.screenshotBytes > 0
-      ? existing.screenshotFile
-      : fallbackShot?.screenshotFile;
-  const screenshotBytes =
-    existing.screenshotBytes > 0
-      ? existing.screenshotBytes
-      : (fallbackShot?.screenshotBytes ?? 0);
+  const { screenshotFile, screenshotBytes } = _selectFinalScreenshot({
+    existing,
+    fallbackShot,
+  });
   const failure =
     _evaluateProcessFailure({ connected: existing.connected, outcome }) ??
     _evaluateZeroExitFailure({ existing, phases, screenshotBytes });

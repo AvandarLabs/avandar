@@ -178,16 +178,20 @@ describe("driver session pass gate", () => {
       },
     });
 
-    const exitCode = await runApp("aarch64-apple-darwin", "tests/custom.spec.ts", {
-      repoRoot: workspace.workspaceDir,
-      evidenceDir: workspace.evidenceDir,
-      runTimeoutMs: 5000,
-      buildDriver: async () => {
-        return join(workspace.workspaceDir, "Avandar");
+    const exitCode = await runApp(
+      "aarch64-apple-darwin",
+      "tests/custom.spec.ts",
+      {
+        repoRoot: workspace.workspaceDir,
+        evidenceDir: workspace.evidenceDir,
+        runTimeoutMs: 5000,
+        buildDriver: async () => {
+          return join(workspace.workspaceDir, "Avandar");
+        },
+        runnerCommand: process.execPath,
+        runnerArgs: [scriptPath],
       },
-      runnerCommand: process.execPath,
-      runnerArgs: [scriptPath],
-    });
+    );
     const savedEvidence = await readEvidenceReport(workspace.evidenceDir);
 
     expect(exitCode).toBe(0);

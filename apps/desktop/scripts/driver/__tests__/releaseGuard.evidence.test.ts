@@ -46,7 +46,10 @@ describe("full-bundle release scanning and fail-closed evidence verification", (
       "latin1",
     );
     const locations = [
-      { appName: "HiddenResource.app", relativePath: "Contents/Resources/DriverTool" },
+      {
+        appName: "HiddenResource.app",
+        relativePath: "Contents/Resources/DriverTool",
+      },
       {
         appName: "HiddenResourceBin.app",
         relativePath: "Contents/Resources/bin/avandar-helper",
@@ -127,7 +130,9 @@ describe("full-bundle release scanning and fail-closed evidence verification", (
       stalePoisonedJs:
         'export const oldDriver = "http://127.0.0.1:1"; // wdio-webdriver:default',
       aclManifestsJson: JSON.stringify({
-        core: { default_permission: { identifier: "default", permissions: [] } },
+        core: {
+          default_permission: { identifier: "default", permissions: [] },
+        },
       }),
     });
     await expect(

@@ -15,6 +15,7 @@ import {
   BUNDLED_SCRIPT_EXTENSIONS,
   INSPECTABLE_TEXT_EXTENSIONS,
 } from "./releaseGuard.constants";
+import type { Dirent } from "node:fs";
 
 /** Files and traversal errors collected by a fail-closed directory walk. */
 export type TreeCollection = {
@@ -58,7 +59,7 @@ async function _walkSymlinkEntry(
 async function _walkDirEntry(
   options: Readonly<{
     dirPath: string;
-    entry: Awaited<ReturnType<typeof readdir>>[number];
+    entry: Dirent;
     visitedDirs: Set<string>;
   }>,
 ): Promise<TreeCollection> {
@@ -81,7 +82,7 @@ async function _walkDirEntry(
 async function _walkTreeWithSymlinks(
   options: Readonly<{ dirPath: string; visitedDirs: Set<string> }>,
 ): Promise<TreeCollection> {
-  let entries: Awaited<ReturnType<typeof readdir>>;
+  let entries: Dirent[];
   try {
     const realDir = await realpath(options.dirPath);
     if (options.visitedDirs.has(realDir)) {

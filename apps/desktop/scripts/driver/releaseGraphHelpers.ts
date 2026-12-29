@@ -41,9 +41,10 @@ function _isForbiddenCrateName(crateName: string): boolean {
   });
 }
 
-function _collectRootIds(
-  record: Readonly<Record<string, unknown>>,
-): { rootIds: Set<string>; violations: string[] } {
+function _collectRootIds(record: Readonly<Record<string, unknown>>): {
+  rootIds: Set<string>;
+  violations: string[];
+} {
   const rootIds = new Set<string>();
   const violations: string[] = [];
   const resolveObj = _isPlainRecord(record.resolve)
@@ -69,9 +70,10 @@ function _collectRootIds(
   return { rootIds, violations };
 }
 
-function _extractNodeEdgeTargets(
-  node: Readonly<Record<string, unknown>>,
-): { targets: string[]; invalid: boolean } {
+function _extractNodeEdgeTargets(node: Readonly<Record<string, unknown>>): {
+  targets: string[];
+  invalid: boolean;
+} {
   const targets: string[] = [];
   let invalid = false;
   if (node.dependencies !== undefined) {

@@ -143,9 +143,12 @@ function _redactActiveHomePath(
     "g",
   );
   return options.text
-    .replace(quotedPattern, (_m, quote: string, subpath: string | undefined) => {
-      return _formatHomeRedaction({ quote, subpath });
-    })
+    .replace(
+      quotedPattern,
+      (_m, quote: string, subpath: string | undefined) => {
+        return _formatHomeRedaction({ quote, subpath });
+      },
+    )
     .replace(unquotedPattern, (_m, subpath: string | undefined) => {
       return _formatHomeRedaction({ subpath });
     });
@@ -202,11 +205,11 @@ function _redactInlineSqlLine(line: string): {
 } {
   let matched = false;
   const redacted = INLINE_SQL_PATTERNS.reduce((current, pattern) => {
-    const next = current.replace(pattern, "[REDACTED_SQL]");
-    if (next !== current) {
+    const replaced = current.replace(pattern, "[REDACTED_SQL]");
+    if (replaced !== current) {
       matched = true;
     }
-    return next;
+    return replaced;
   }, line);
   return { redacted, matched };
 }

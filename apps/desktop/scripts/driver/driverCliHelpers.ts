@@ -302,7 +302,10 @@ export function formatCliRunSummary(
   if (ev?.activeState !== undefined) {
     lines.push(`state: ${ev.activeState}`);
   }
-  if (ev?.observedTextBefore !== undefined && ev.observedTextBefore.length > 0) {
+  if (
+    ev?.observedTextBefore !== undefined &&
+    ev.observedTextBefore.length > 0
+  ) {
     lines.push(`text-before: ${ev.observedTextBefore}`);
   }
   if (ev?.observedText !== undefined && ev.observedText.length > 0) {

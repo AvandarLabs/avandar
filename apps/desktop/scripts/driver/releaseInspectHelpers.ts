@@ -63,7 +63,9 @@ async function _validateBundleStructure(
     _isExistingDirectory(join(options.bundlePath, "Contents/Resources")),
   ]);
   if (!hasMacOsDir) {
-    violations.push(`missing Contents/MacOS directory in ${options.bundlePath}`);
+    violations.push(
+      `missing Contents/MacOS directory in ${options.bundlePath}`,
+    );
   }
   if (!hasResourcesDir) {
     violations.push(

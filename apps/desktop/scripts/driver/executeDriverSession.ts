@@ -124,6 +124,52 @@ function _spawnSessionProcess(
   });
 }
 
+async function _runGuardedSession(
+  options: Readonly<{
+    session: Readonly<ExecuteDriverSessionOptions>;
+    detached: boolean;
+  }>,
+): Promise<{
+  child: ChildProcess | undefined;
+  finalized: FinalizedOutcome;
+  thrownError: unknown;
+}> {
+  const { session, detached } = options;
+  let child: ChildProcess | undefined;
+  let interruptedSignal: NodeJS.Signals | undefined;
+  let finalized: FinalizedOutcome = { outcome: EMPTY_RUNNER_OUTCOME };
+  const unregisterSignals = registerDriverSignalGuards({
+    getChild: () => {
+      return child;
+    },
+    detached,
+    isolatedRootDir: session.dirs.isolatedRootDir,
+    onInterrupt: (signal) => {
+      interruptedSignal = signal;
+    },
+  });
+  let thrownError: unknown;
+  try {
+    const result = await _spawnSessionProcess({
+      session,
+      detached,
+      onChildCreated: (spawned) => {
+        child = spawned;
+      },
+    });
+    finalized = await _finalizeOutcomeAndFallback({
+      outcome: result.outcome,
+      interruptedSignal,
+      session,
+    });
+  } catch (error: unknown) {
+    thrownError = error;
+  } finally {
+    unregisterSignals();
+  }
+  return { child, finalized, thrownError };
+}
+
 /**
  * Runs one driver session's WDIO process under signal guards, then stops that
  * process tree, writes the final evidence, and returns the exit code.
@@ -134,38 +180,10 @@ export async function executeDriverSession(
   options: Readonly<ExecuteDriverSessionOptions>,
 ): Promise<number> {
   const detached = process.platform !== "win32";
-  let child: ChildProcess | undefined;
-  let interruptedSignal: NodeJS.Signals | undefined;
-  let finalized: FinalizedOutcome = { outcome: EMPTY_RUNNER_OUTCOME };
-  const unregisterSignals = registerDriverSignalGuards({
-    getChild: () => {
-      return child;
-    },
+  const { child, finalized, thrownError } = await _runGuardedSession({
+    session: options,
     detached,
-    isolatedRootDir: options.dirs.isolatedRootDir,
-    onInterrupt: (signal) => {
-      interruptedSignal = signal;
-    },
   });
-  let thrownError: unknown;
-  try {
-    const result = await _spawnSessionProcess({
-      session: options,
-      detached,
-      onChildCreated: (spawned) => {
-        child = spawned;
-      },
-    });
-    finalized = await _finalizeOutcomeAndFallback({
-      outcome: result.outcome,
-      interruptedSignal,
-      session: options,
-    });
-  } catch (error: unknown) {
-    thrownError = error;
-  } finally {
-    unregisterSignals();
-  }
   const finalEvidence = await _cleanupAndFinalizeSession({
     child,
     detached,

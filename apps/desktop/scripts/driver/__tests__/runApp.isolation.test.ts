@@ -20,6 +20,17 @@ import { patchTauriConfigForDriver } from "../driverStageHelpers";
 import { probeNoDriverListener } from "../releaseGuard";
 import { makeTestWdioEnv } from "./runApp.fixtures";
 
+type ProbeEnvSnapshot = {
+  home: string;
+  cfHome?: string;
+  tmp?: string;
+  hasWebKitDir: boolean;
+  hasCachesDir: boolean;
+  hasAppSupportDir: boolean;
+  hasPrefsDir: boolean;
+  hasTmpDir: boolean;
+};
+
 const execFileAsync = promisify(execFile);
 const tempDirs: string[] = [];
 
@@ -83,16 +94,9 @@ describe("macOS user home and WebKit storage isolation", () => {
       observationMs: 400,
     });
 
-    const snapshot = JSON.parse(await readFile(snapshotPath, "utf8")) as {
-      home: string;
-      cfHome?: string;
-      tmp?: string;
-      hasWebKitDir: boolean;
-      hasCachesDir: boolean;
-      hasAppSupportDir: boolean;
-      hasPrefsDir: boolean;
-      hasTmpDir: boolean;
-    };
+    const snapshot = JSON.parse(
+      await readFile(snapshotPath, "utf8"),
+    ) as ProbeEnvSnapshot;
 
     expect(snapshot.home.length).toBeGreaterThan(0);
     expect(snapshot.cfHome).toBe(snapshot.home);
@@ -145,7 +149,9 @@ describe("macOS user home and WebKit storage isolation", () => {
       },
       app: {
         security: { capabilities: ["main"] },
-        windows: [{ label: "main", title: "Avandar", width: 1280, height: 800 }],
+        windows: [
+          { label: "main", title: "Avandar", width: 1280, height: 800 },
+        ],
       },
       bundle: { active: true, targets: ["dmg"] },
     });
@@ -153,7 +159,8 @@ describe("macOS user home and WebKit storage isolation", () => {
     const staged = patchTauriConfigForDriver({
       hostConfigJson,
       hostSrcTauriDir: "/repo/apps/desktop/src-tauri",
-      stagedSrcTauriDir: "/repo/apps/desktop/build/driver-stage/driver/arm64/src-tauri",
+      stagedSrcTauriDir:
+        "/repo/apps/desktop/build/driver-stage/driver/arm64/src-tauri",
       flavor: "driver",
     });
     const parsed = JSON.parse(staged.configJson) as {

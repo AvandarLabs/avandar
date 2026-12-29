@@ -165,6 +165,28 @@ type CompileStagedDriverBundleOptions = {
   flavor: DriverBuildFlavor;
 };
 
+async function _runTauriDebugBuild(
+  options: Readonly<CompileStagedDriverBundleOptions>,
+): Promise<void> {
+  await runCheckedCommand({
+    command: resolve(options.paths.desktopDir, "node_modules/.bin/tauri"),
+    args: [
+      "build",
+      "--debug",
+      "--target",
+      options.target,
+      "--bundles",
+      "app",
+      "--no-sign",
+    ],
+    cwd: options.paths.stageProjectDir,
+    env: {
+      ...options.standinEnv,
+      CARGO_TARGET_DIR: options.paths.cargoTargetDir,
+    },
+  });
+}
+
 async function _compileStagedDriverBundle(
   options: Readonly<CompileStagedDriverBundleOptions>,
 ): Promise<string> {
@@ -187,12 +209,7 @@ async function _compileStagedDriverBundle(
     stageLockPath: join(options.paths.stageSrcTauriDir, "Cargo.lock"),
   };
   await restoreCachedDriverLock(lockOpts);
-  await runCheckedCommand({
-    command: resolve(options.paths.desktopDir, "node_modules/.bin/tauri"),
-    args: ["build", "--debug", "--target", options.target, "--bundles", "app", "--no-sign"],
-    cwd: options.paths.stageProjectDir,
-    env: { ...options.standinEnv, CARGO_TARGET_DIR: options.paths.cargoTargetDir },
-  });
+  await _runTauriDebugBuild(options);
   await saveCachedDriverLock(lockOpts);
   const executablePath = await _findBuiltAppExecutable({
     cargoTargetDir: options.paths.cargoTargetDir,

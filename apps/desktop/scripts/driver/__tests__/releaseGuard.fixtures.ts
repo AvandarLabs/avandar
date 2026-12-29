@@ -32,6 +32,47 @@ const DEFAULT_EVIDENCE_FILES: Readonly<Record<string, string>> = {
     'export const apiUrl = "https://app.standin.invalid/";\n',
 };
 
+const POISONED_BUNDLE_SPECS: ReadonlyArray<[RegExp, SyntheticBundleOptions]> = [
+  [
+    /identifier/i,
+    {
+      appName: "TestId.app",
+      bundleIdentifier: "com.avandarlabs.desktop.test",
+    },
+  ],
+  [
+    /driver/i,
+    {
+      appName: "PoisonedAcl.app",
+      extraFiles: {
+        "Contents/Resources/capabilities/main.json": JSON.stringify({
+          identifier: "main",
+          permissions: ["core:default", "wdio-webdriver:default"],
+        }),
+      },
+    },
+  ],
+  [
+    /development address/i,
+    {
+      appName: "DevAddress.app",
+      extraFiles: {
+        "Contents/Resources/index.html":
+          '<script src="http://127.0.0.1:5173/src/main.tsx"></script>',
+      },
+    },
+  ],
+  [
+    /development address/i,
+    {
+      appName: "LocalDomain.app",
+      extraFiles: {
+        "Contents/Resources/app.js": 'const url = "https://devbox.local/api";',
+      },
+    },
+  ],
+];
+
 async function _writeRelativeFiles(
   options: Readonly<{
     rootDir: string;
@@ -263,7 +304,10 @@ async function _makeBundleCases(
 ): Promise<Array<{ error: RegExp; bundle: string }>> {
   return Promise.all(
     options.specs.map(async ([error, bundle]) => {
-      return { error, bundle: await createSyntheticBundle(options.dir, bundle) };
+      return {
+        error,
+        bundle: await createSyntheticBundle(options.dir, bundle),
+      };
     }),
   );
 }
@@ -274,43 +318,7 @@ export async function createPoisonedBundleCases(
 ): Promise<Array<{ error: RegExp; bundle: string }>> {
   return _makeBundleCases({
     dir,
-    specs: [
-      [
-        /identifier/i,
-        { appName: "TestId.app", bundleIdentifier: "com.avandarlabs.desktop.test" },
-      ],
-      [
-        /driver/i,
-        {
-          appName: "PoisonedAcl.app",
-          extraFiles: {
-            "Contents/Resources/capabilities/main.json": JSON.stringify({
-              identifier: "main",
-              permissions: ["core:default", "wdio-webdriver:default"],
-            }),
-          },
-        },
-      ],
-      [
-        /development address/i,
-        {
-          appName: "DevAddress.app",
-          extraFiles: {
-            "Contents/Resources/index.html":
-              '<script src="http://127.0.0.1:5173/src/main.tsx"></script>',
-          },
-        },
-      ],
-      [
-        /development address/i,
-        {
-          appName: "LocalDomain.app",
-          extraFiles: {
-            "Contents/Resources/app.js": 'const url = "https://devbox.local/api";',
-          },
-        },
-      ],
-    ],
+    specs: POISONED_BUNDLE_SPECS,
   });
 }
 

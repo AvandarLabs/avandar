@@ -310,7 +310,11 @@ async function _inspectCargoOutFrontend(
  */
 export async function inspectSiblingCargoBuildEvidence(
   options: Readonly<{ bundlePath: string; primaryExecutablePath: string }>,
-): Promise<{ foundAcl: boolean; foundFrontend: boolean; violations: string[] }> {
+): Promise<{
+  foundAcl: boolean;
+  foundFrontend: boolean;
+  violations: string[];
+}> {
   let binaryBytes: Buffer;
   try {
     binaryBytes = await readFile(options.primaryExecutablePath);

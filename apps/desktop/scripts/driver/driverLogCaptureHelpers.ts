@@ -13,9 +13,10 @@ export type TailByteCapture = {
 
 const TRUNCATED_HEADER = "[...earlier log output truncated...]\n";
 
-function _trimFrontChunksInPlace(
-  state: { chunks: Buffer[]; excessBytes: number },
-): void {
+function _trimFrontChunksInPlace(state: {
+  chunks: Buffer[];
+  excessBytes: number;
+}): void {
   if (state.excessBytes <= 0 || state.chunks.length === 0) {
     return;
   }

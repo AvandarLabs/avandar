@@ -19,10 +19,7 @@ import {
   runDeduplicatedFrontendBuild,
   saveCachedDriverLock,
 } from "../driverFrontendBuildHelpers";
-import {
-  DRIVER_CRATE_NAME,
-  DRIVER_CRATE_VERSION,
-} from "../driverStageHelpers";
+import { DRIVER_CRATE_NAME, DRIVER_CRATE_VERSION } from "../driverStageHelpers";
 import {
   makeHostTauriConfigJson,
   makeTempWorkspace,
@@ -30,16 +27,47 @@ import {
 
 const tempDirs: string[] = [];
 
+const REPO_FIXTURE_FILES: Readonly<Record<string, string>> = {
+  "pnpm-lock.yaml": "lockfileVersion: '9.0'\n",
+  "dist/index.html": "<html><body>ok</body></html>\n",
+  "apps/desktop/package.json": JSON.stringify({
+    name: "@avandar/desktop",
+    version: "0.0.0",
+  }),
+  "apps/desktop/src-tauri/Cargo.toml": [
+    "[package]",
+    'name = "avandar-desktop"',
+    'version = "0.0.0"',
+    "",
+    "[dependencies]",
+    'tauri = "=2.11.5"',
+    "",
+  ].join("\n"),
+  "apps/desktop/src-tauri/Cargo.lock":
+    'version = 4\n\n[[package]]\nname = "avandar-desktop"\nversion = "0.0.0"\n',
+  "apps/desktop/src-tauri/tauri.conf.json":
+    makeHostTauriConfigJson("../../../dist"),
+  "apps/desktop/src-tauri/src/lib.rs":
+    "pub fn run() -> tauri::Result<()> {\n    tauri::Builder::default().run(tauri::generate_context!())\n}\n",
+  "apps/desktop/src-tauri/capabilities/main.json": JSON.stringify({
+    identifier: "main",
+    permissions: ["core:default"],
+  }),
+};
+
 async function _makeWorkspace(): Promise<string> {
   const dir = await makeTempWorkspace("avandar-driver-cache-test-");
   tempDirs.push(dir);
   return dir;
 }
 
-async function _writeFiles(
-  rootDir: string,
-  files: Readonly<Record<string, string>>,
-): Promise<void> {
+async function _writeFiles({
+  rootDir,
+  files,
+}: Readonly<{
+  rootDir: string;
+  files: Readonly<Record<string, string>>;
+}>): Promise<void> {
   await Promise.all(
     Object.entries(files).map(async ([relPath, content]) => {
       const targetPath = join(rootDir, relPath);
@@ -55,33 +83,7 @@ async function _createRepoFixture(repoRoot: string): Promise<{
   frontendDistDir: string;
   packageJsonPath: string;
 }> {
-  await _writeFiles(repoRoot, {
-    "pnpm-lock.yaml": "lockfileVersion: '9.0'\n",
-    "dist/index.html": "<html><body>ok</body></html>\n",
-    "apps/desktop/package.json": JSON.stringify({
-      name: "@avandar/desktop",
-      version: "0.0.0",
-    }),
-    "apps/desktop/src-tauri/Cargo.toml": [
-      "[package]",
-      'name = "avandar-desktop"',
-      'version = "0.0.0"',
-      "",
-      "[dependencies]",
-      'tauri = "=2.11.5"',
-      "",
-    ].join("\n"),
-    "apps/desktop/src-tauri/Cargo.lock":
-      'version = 4\n\n[[package]]\nname = "avandar-desktop"\nversion = "0.0.0"\n',
-    "apps/desktop/src-tauri/tauri.conf.json":
-      makeHostTauriConfigJson("../../../dist"),
-    "apps/desktop/src-tauri/src/lib.rs":
-      "pub fn run() -> tauri::Result<()> {\n    tauri::Builder::default().run(tauri::generate_context!())\n}\n",
-    "apps/desktop/src-tauri/capabilities/main.json": JSON.stringify({
-      identifier: "main",
-      permissions: ["core:default"],
-    }),
-  });
+  await _writeFiles({ rootDir: repoRoot, files: REPO_FIXTURE_FILES });
   return {
     hostSrcTauriDir: join(repoRoot, "apps/desktop/src-tauri"),
     stageSrcTauriDir: join(
@@ -133,7 +135,11 @@ describe("driver cache key completeness", () => {
     const buildScriptA = join(repoRoot, "buildDriverA.ts");
     const buildScriptB = join(repoRoot, "buildDriverB.ts");
     await Promise.all([
-      writeFile(buildScriptA, "export const buildArgs = ['--debug'];\n", "utf8"),
+      writeFile(
+        buildScriptA,
+        "export const buildArgs = ['--debug'];\n",
+        "utf8",
+      ),
       writeFile(
         buildScriptB,
         "export const buildArgs = ['--debug', '--verbose'];\n",
@@ -210,7 +216,10 @@ describe("in-process frontend build deduplication", () => {
     await expect(
       runDeduplicatedFrontendBuild({ ...baseOpts, runCommand: flakyCommand }),
     ).rejects.toThrow("transient vite failure");
-    await runDeduplicatedFrontendBuild({ ...baseOpts, runCommand: flakyCommand });
+    await runDeduplicatedFrontendBuild({
+      ...baseOpts,
+      runCommand: flakyCommand,
+    });
     expect(runs).toBe(6);
   });
 });
@@ -230,7 +239,10 @@ describe("resolved staged Cargo.lock reuse", () => {
       driverCrateVersion: DRIVER_CRATE_VERSION,
     });
     const stage1LockPath = join(workspace, "stage1/Cargo.lock");
-    await _writeFiles(workspace, { "stage1/Cargo.lock": resolvedDriverLock });
+    await _writeFiles({
+      rootDir: workspace,
+      files: { "stage1/Cargo.lock": resolvedDriverLock },
+    });
     await saveCachedDriverLock({
       stageRootDir,
       lockKey,
@@ -238,7 +250,10 @@ describe("resolved staged Cargo.lock reuse", () => {
     });
 
     const stage2LockPath = join(workspace, "stage2/Cargo.lock");
-    await _writeFiles(workspace, { "stage2/Cargo.lock": hostCargoLock });
+    await _writeFiles({
+      rootDir: workspace,
+      files: { "stage2/Cargo.lock": hostCargoLock },
+    });
     const restored = await restoreCachedDriverLock({
       stageRootDir,
       lockKey,
@@ -260,7 +275,10 @@ describe("resolved staged Cargo.lock reuse", () => {
       driverCrateVersion: "=1.6.0",
     });
     const stage3LockPath = join(workspace, "stage3/Cargo.lock");
-    await _writeFiles(workspace, { "stage3/Cargo.lock": hostCargoLock });
+    await _writeFiles({
+      rootDir: workspace,
+      files: { "stage3/Cargo.lock": hostCargoLock },
+    });
     expect(
       await restoreCachedDriverLock({
         stageRootDir,

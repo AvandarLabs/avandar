@@ -68,6 +68,11 @@ type ParsedWdioRunEnv = {
   mochaTimeoutMs: number;
 };
 
+type WdioHookContext = {
+  parsed: Readonly<ParsedWdioRunEnv>;
+  sessionBrowser: Readonly<WdioHookBrowser>;
+};
+
 const DEFAULT_START_TIMEOUT_MS = 30000;
 const DEFAULT_WAITFOR_TIMEOUT_MS = 15000;
 const DEFAULT_MOCHA_TIMEOUT_MS = 45000;
@@ -177,6 +182,20 @@ async function _recordFailureEvidence(
   });
 }
 
+function _buildUnavailableScreenshot(
+  captureError: unknown,
+): SavedScreenshotResult {
+  const reason =
+    captureError instanceof Error ? captureError.message : String(captureError);
+  return {
+    screenshotFile: undefined,
+    screenshotBytes: 0,
+    screenshotReason: sanitizeDriverText(
+      `Screenshot unavailable after failure: ${reason}`,
+    ),
+  };
+}
+
 async function _captureFailureEvidence(
   options: Readonly<{
     evidenceDir: string;
@@ -205,21 +224,11 @@ async function _captureFailureEvidence(
       screenshot: saved,
     });
   } catch (captureError: unknown) {
-    const reason =
-      captureError instanceof Error
-        ? captureError.message
-        : String(captureError);
     await _recordFailureEvidence({
       evidenceDir,
       errorMessage,
       failedTests: options.failedTests,
-      screenshot: {
-        screenshotFile: undefined,
-        screenshotBytes: 0,
-        screenshotReason: sanitizeDriverText(
-          `Screenshot unavailable after failure: ${reason}`,
-        ),
-      },
+      screenshot: _buildUnavailableScreenshot(captureError),
     });
   }
 }
@@ -240,11 +249,32 @@ function _makeWindowPinHook(
   };
 }
 
+function _makeAfterTestHook(
+  options: Readonly<WdioHookContext>,
+): DesktopWdioConfig["afterTest"] {
+  return async (_test, _context, result) => {
+    if (options.parsed.evidenceDir.length === 0) {
+      return;
+    }
+    const current = await readEvidenceReport(options.parsed.evidenceDir);
+    if (result.passed === true && result.error === undefined) {
+      await updateEvidenceReport({
+        evidenceDir: options.parsed.evidenceDir,
+        patch: { passedTests: (current?.passedTests ?? 0) + 1 },
+      });
+      return;
+    }
+    await _captureFailureEvidence({
+      evidenceDir: options.parsed.evidenceDir,
+      error: result.error,
+      failedTests: (current?.failedTests ?? 0) + 1,
+      sessionBrowser: options.sessionBrowser,
+    });
+  };
+}
+
 function _makeWdioHooks(
-  options: Readonly<{
-    parsed: Readonly<ParsedWdioRunEnv>;
-    sessionBrowser: Readonly<WdioHookBrowser>;
-  }>,
+  options: Readonly<WdioHookContext>,
 ): Pick<
   DesktopWdioConfig,
   "onPrepare" | "before" | "beforeTest" | "afterTest"
@@ -269,25 +299,7 @@ function _makeWdioHooks(
       });
     },
     beforeTest: _makeWindowPinHook(options.sessionBrowser),
-    afterTest: async (_test, _context, result) => {
-      if (options.parsed.evidenceDir.length === 0) {
-        return;
-      }
-      const current = await readEvidenceReport(options.parsed.evidenceDir);
-      if (result.passed === true && result.error === undefined) {
-        await updateEvidenceReport({
-          evidenceDir: options.parsed.evidenceDir,
-          patch: { passedTests: (current?.passedTests ?? 0) + 1 },
-        });
-        return;
-      }
-      await _captureFailureEvidence({
-        evidenceDir: options.parsed.evidenceDir,
-        error: result.error,
-        failedTests: (current?.failedTests ?? 0) + 1,
-        sessionBrowser: options.sessionBrowser,
-      });
-    },
+    afterTest: _makeAfterTestHook(options),
   };
 }
 

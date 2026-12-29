@@ -49,19 +49,21 @@ function _getResolvedLockPath(
   );
 }
 
+type RunDeduplicatedFrontendBuildOptions = {
+  command: string;
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  frontendDistDir: string;
+  forceRebuild?: boolean;
+  runCommand?: typeof runCheckedCommand;
+};
+
 /**
  * Runs a frontend build once per process for identical command, cwd, env, and
  * output directory, reusing the completed build across sibling target launches.
  */
 export function runDeduplicatedFrontendBuild(
-  options: Readonly<{
-    command: string;
-    cwd: string;
-    env: NodeJS.ProcessEnv;
-    frontendDistDir: string;
-    forceRebuild?: boolean;
-    runCommand?: typeof runCheckedCommand;
-  }>,
+  options: Readonly<RunDeduplicatedFrontendBuildOptions>,
 ): Promise<void> {
   const distKey = resolve(options.frontendDistDir);
   const fingerprint = _makeFrontendBuildFingerprint(options);

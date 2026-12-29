@@ -185,6 +185,25 @@ async function _hashVersionInput(
   return createHash("sha256").update("inline-version").digest("hex");
 }
 
+async function _readPatchedCapabilities(
+  options: Readonly<{
+    hostSrcTauriDir: string;
+    capabilityNames: readonly string[];
+  }>,
+): Promise<Array<readonly [string, string]>> {
+  const capNames =
+    options.capabilityNames.length > 0 ? options.capabilityNames : ["main"];
+  return Promise.all(
+    capNames.map(async (name) => {
+      const rawCap = await readFile(
+        join(options.hostSrcTauriDir, "capabilities", `${name}.json`),
+        "utf8",
+      );
+      return [name, patchCapabilityForDriver(rawCap)] as const;
+    }),
+  );
+}
+
 /** Hashes effective staged driver patches plus `buildDriver.ts` bytes. */
 export async function makeStagingOverlayHash(
   options: Readonly<{
@@ -210,19 +229,10 @@ export async function makeStagingOverlayHash(
     stagedSrcTauriDir: options.stageSrcTauriDir,
     flavor: options.flavor,
   });
-  const capNames =
-    stagedConfig.capabilityNames.length > 0
-      ? stagedConfig.capabilityNames
-      : ["main"];
-  const patchedCapabilities = await Promise.all(
-    capNames.map(async (name) => {
-      const rawCap = await readFile(
-        join(options.hostSrcTauriDir, "capabilities", `${name}.json`),
-        "utf8",
-      );
-      return [name, patchCapabilityForDriver(rawCap)] as const;
-    }),
-  );
+  const patchedCapabilities = await _readPatchedCapabilities({
+    hostSrcTauriDir: options.hostSrcTauriDir,
+    capabilityNames: stagedConfig.capabilityNames,
+  });
   const payload = JSON.stringify({
     patchedCargoToml: patchCargoManifestForDriver(manifestToml),
     patchedLibRs: patchLibRsForDriver({ libRsSource, flavor: options.flavor }),
@@ -252,47 +262,49 @@ export function cacheKey(inputs: Readonly<DriverCacheInputs>): string {
   return `${inputs.target}-${inputs.flavor}-${digest.slice(0, 24)}`;
 }
 
-/** Collects host file and toolchain digests used to compute `cacheKey`. */
-export async function collectDriverCacheInputs(
+function _getStageSrcTauriDir(
   options: Readonly<CollectCacheInputsOptions>,
-): Promise<DriverCacheInputs> {
-  const hostSrcTauriDir = resolve(options.repoRoot, "apps/desktop/src-tauri");
-  const stageSrcTauriDir =
+): string {
+  return (
     options.stageSrcTauriDir ??
     getDriverStagePaths({
       repoRoot: options.repoRoot,
       target: options.target,
       flavor: options.flavor,
-    }).stageSrcTauriDir;
-  const hostConfigJson = await readFile(
-    join(hostSrcTauriDir, "tauri.conf.json"),
-    "utf8",
+    }).stageSrcTauriDir
   );
-  const [
-    toolchainVersion,
-    cargoLockHash,
-    pnpmLockHash,
-    tauriConfigHash,
-    versionInputHash,
-    stagingOverlayHash,
-    sourceTreeHash,
-    frontendDistHash,
-  ] = await Promise.all([
-    options.toolchainVersion !== undefined
-      ? Promise.resolve(options.toolchainVersion)
-      : _readRustToolchainVersion(),
-    hashFileContents(join(hostSrcTauriDir, "Cargo.lock")),
-    hashFileContents(resolve(options.repoRoot, "pnpm-lock.yaml")),
-    hashFileContents(join(hostSrcTauriDir, "tauri.conf.json")),
-    _hashVersionInput({ hostSrcTauriDir, hostConfigJson }),
-    makeStagingOverlayHash({
-      hostSrcTauriDir,
-      stageSrcTauriDir,
-      flavor: options.flavor,
-      buildDriverFilePath: options.buildDriverFilePath,
-    }),
+}
+
+async function _collectToolchainAndFileDigests(
+  options: Readonly<{
+    collect: Readonly<CollectCacheInputsOptions>;
+    hostSrcTauriDir: string;
+  }>,
+): Promise<
+  Pick<
+    DriverCacheInputs,
+    "toolchainVersion" | "cargoLockHash" | "pnpmLockHash" | "tauriConfigHash"
+  >
+> {
+  const { collect, hostSrcTauriDir } = options;
+  const [toolchainVersion, cargoLockHash, pnpmLockHash, tauriConfigHash] =
+    await Promise.all([
+      collect.toolchainVersion !== undefined
+        ? Promise.resolve(collect.toolchainVersion)
+        : _readRustToolchainVersion(),
+      hashFileContents(join(hostSrcTauriDir, "Cargo.lock")),
+      hashFileContents(resolve(collect.repoRoot, "pnpm-lock.yaml")),
+      hashFileContents(join(hostSrcTauriDir, "tauri.conf.json")),
+    ]);
+  return { toolchainVersion, cargoLockHash, pnpmLockHash, tauriConfigHash };
+}
+
+async function _hashSourceAndFrontendTrees(
+  options: Readonly<{ hostSrcTauriDir: string; frontendDistDir: string }>,
+): Promise<Pick<DriverCacheInputs, "sourceTreeHash" | "frontendDistHash">> {
+  const [sourceTreeHash, frontendDistHash] = await Promise.all([
     hashDirectoryTree({
-      rootDir: hostSrcTauriDir,
+      rootDir: options.hostSrcTauriDir,
       excludeNames: ["target", "gen", "Cargo.lock", "tauri.conf.json"],
     }),
     hashDirectoryTree({
@@ -300,17 +312,41 @@ export async function collectDriverCacheInputs(
       excludeNames: [],
     }),
   ]);
+  return { sourceTreeHash, frontendDistHash };
+}
+
+/** Collects host file and toolchain digests used to compute `cacheKey`. */
+export async function collectDriverCacheInputs(
+  options: Readonly<CollectCacheInputsOptions>,
+): Promise<DriverCacheInputs> {
+  const hostSrcTauriDir = resolve(options.repoRoot, "apps/desktop/src-tauri");
+  const stageSrcTauriDir = _getStageSrcTauriDir(options);
+  const hostConfigJson = await readFile(
+    join(hostSrcTauriDir, "tauri.conf.json"),
+    "utf8",
+  );
+  const [fileDigests, versionInputHash, stagingOverlayHash, treeDigests] =
+    await Promise.all([
+      _collectToolchainAndFileDigests({ collect: options, hostSrcTauriDir }),
+      _hashVersionInput({ hostSrcTauriDir, hostConfigJson }),
+      makeStagingOverlayHash({
+        hostSrcTauriDir,
+        stageSrcTauriDir,
+        flavor: options.flavor,
+        buildDriverFilePath: options.buildDriverFilePath,
+      }),
+      _hashSourceAndFrontendTrees({
+        hostSrcTauriDir,
+        frontendDistDir: options.frontendDistDir,
+      }),
+    ]);
   return {
     target: options.target,
     flavor: options.flavor,
-    toolchainVersion,
-    cargoLockHash,
-    pnpmLockHash,
-    tauriConfigHash,
+    ...fileDigests,
     versionInputHash,
     stagingOverlayHash,
-    sourceTreeHash,
-    frontendDistHash,
+    ...treeDigests,
   };
 }
 
