@@ -7,6 +7,8 @@ import {
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport.ts";
+import { bindCrud } from "../../packages/shared/sync/src/bindCrud.ts";
+import type { SyncHost } from "../../packages/shared/sync/src/bindCrud.ts";
 import type { RdbCrudModelSpec } from "$/RdbCrudClient/RdbCrudClient.types.ts";
 import type {
   AnySupabaseCrudModelSpec,
@@ -21,14 +23,68 @@ type RdbCrudFunctions<M extends AnySupabaseCrudModelSpec> = SupabaseCrudClient<
   EmptyObject
 >["crudFunctions"];
 
+/** Global property key used by test harnesses to inject a local `SyncHost`. */
+export const SYNC_TEST_HOST_GLOBAL_KEY = "__AVANDAR_SYNC_TEST_HOST__" as const;
+
+/**
+ * Test-only registry that supplies a `SyncHost` for bound tables before client
+ * evaluation. Only consulted in test and E2E harnesses, never ordinary builds.
+ */
+export type SyncTestHostRegistry = {
+  host?: SyncHost;
+  getHostForTable: (tableName: string) => SyncHost | undefined;
+};
+
+/**
+ * True only in Vitest (`MODE === "test"`) or the Playwright E2E Vite server
+ * (`VITE_OFFLINE_CHAT_MOCK === "true"` in non-production builds). Ordinary dev
+ * and production builds evaluate this to false so test-host injection stays
+ * unreachable.
+ */
+function _isTestSyncHostBuild(): boolean {
+  if (typeof import.meta === "undefined" || import.meta.env === undefined) {
+    return false;
+  }
+  if (import.meta.env.PROD) {
+    return false;
+  }
+  return (
+    import.meta.env.MODE === "test" ||
+    import.meta.env.VITE_OFFLINE_CHAT_MOCK === "true"
+  );
+}
+
+function _getInjectedTestSyncHost(tableName: string): SyncHost | undefined {
+  if (!_isTestSyncHostBuild()) {
+    return undefined;
+  }
+  const registry = (
+    globalThis as Partial<
+      Record<typeof SYNC_TEST_HOST_GLOBAL_KEY, SyncTestHostRegistry>
+    >
+  )[SYNC_TEST_HOST_GLOBAL_KEY];
+  return registry?.getHostForTable(tableName);
+}
+
 /**
  * Builds a function that waits for the page's platform and returns the CRUD
- * functions of its backend: SQLite in the desktop shell, REST on web.
+ * functions of its backend: a test-only sync host when injected in a test
+ * build, SQLite in the desktop shell, or REST on web.
  */
 function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
   modelSpec: Readonly<RdbCrudModelSpec<M>>,
 ): () => Promise<RdbCrudFunctions<M>> {
   const { modelName, tableName, parsers, dbTablePrimaryKey } = modelSpec;
+  const injectedSyncHost = _getInjectedTestSyncHost(String(tableName));
+  if (injectedSyncHost !== undefined) {
+    const syncCrudFunctions: RdbCrudFunctions<M> = bindCrud<M>(
+      modelSpec,
+      injectedSyncHost,
+    );
+    return async () => {
+      return syncCrudFunctions;
+    };
+  }
   const options = {
     modelName,
     tableName,
