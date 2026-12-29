@@ -442,10 +442,15 @@ mod tests {
     use crate::host::protocol::{MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL};
 
     fn trusted_caller() -> CallerContext {
+        let origin_url = if cfg!(target_os = "windows") {
+            "https://tauri.localhost/"
+        } else {
+            "tauri://localhost/"
+        };
         CallerContext {
             window_label: MAIN_WINDOW_LABEL.to_owned(),
             webview_label: MAIN_WEBVIEW_LABEL.to_owned(),
-            origin_url: "tauri://localhost/".to_owned(),
+            origin_url: origin_url.to_owned(),
             is_main_frame: true,
         }
     }

@@ -53,9 +53,27 @@ pub struct TrustedOriginPolicy {
 }
 
 impl TrustedOriginPolicy {
-    /// Builds an origin policy from runtime mode, optional `devUrl`, and HTTPS scheme preference.
+    /// Builds an origin policy for the current target platform from runtime mode, optional
+    /// `devUrl`, and HTTPS scheme preference.
     #[must_use]
     pub fn for_runtime(dev_url: Option<&str>, is_dev: bool, use_https_scheme: bool) -> Self {
+        Self::for_platform_runtime(
+            dev_url,
+            is_dev,
+            use_https_scheme,
+            cfg!(target_os = "windows"),
+        )
+    }
+
+    /// Builds an origin policy for an explicit target platform (`is_windows`), runtime mode,
+    /// optional `devUrl`, and HTTPS scheme preference.
+    #[must_use]
+    pub fn for_platform_runtime(
+        dev_url: Option<&str>,
+        is_dev: bool,
+        use_https_scheme: bool,
+        is_windows: bool,
+    ) -> Self {
         let dev_origin = if is_dev {
             dev_url
                 .and_then(|raw| Url::parse(raw).ok())
@@ -64,9 +82,9 @@ impl TrustedOriginPolicy {
             None
         };
         Self {
-            allow_tauri_scheme: true,
-            allow_https_tauri_localhost: true,
-            allow_http_tauri_localhost: !use_https_scheme && cfg!(target_os = "windows"),
+            allow_tauri_scheme: !is_windows,
+            allow_https_tauri_localhost: is_windows && use_https_scheme,
+            allow_http_tauri_localhost: is_windows && !use_https_scheme,
             dev_origin,
         }
     }

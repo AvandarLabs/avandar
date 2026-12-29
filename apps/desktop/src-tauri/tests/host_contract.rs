@@ -80,11 +80,35 @@ fn load_samples() -> HostSamples {
     serde_json::from_str(&raw).expect("shared host.samples.json fixture must parse as JSON")
 }
 
+const fn platform_bundled_origin() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "https://tauri.localhost"
+    } else {
+        "tauri://localhost"
+    }
+}
+
+const fn platform_bundled_url() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "https://tauri.localhost/"
+    } else {
+        "tauri://localhost/"
+    }
+}
+
+const fn platform_bundled_index_url() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "https://tauri.localhost/index.html"
+    } else {
+        "tauri://localhost/index.html"
+    }
+}
+
 fn main_frame() -> CallerContext {
     CallerContext {
         window_label: MAIN_WINDOW_LABEL.to_owned(),
         webview_label: MAIN_WEBVIEW_LABEL.to_owned(),
-        origin_url: "tauri://localhost/".to_owned(),
+        origin_url: platform_bundled_url().to_owned(),
         is_main_frame: true,
     }
 }
@@ -93,7 +117,7 @@ fn subframe() -> CallerContext {
     CallerContext {
         window_label: MAIN_WINDOW_LABEL.to_owned(),
         webview_label: MAIN_WEBVIEW_LABEL.to_owned(),
-        origin_url: "tauri://localhost/".to_owned(),
+        origin_url: platform_bundled_url().to_owned(),
         is_main_frame: false,
     }
 }
@@ -102,7 +126,7 @@ fn second_window() -> CallerContext {
     CallerContext {
         window_label: "secondary".to_owned(),
         webview_label: "secondary".to_owned(),
-        origin_url: "tauri://localhost/".to_owned(),
+        origin_url: platform_bundled_url().to_owned(),
         is_main_frame: true,
     }
 }
@@ -111,7 +135,7 @@ fn second_webview_in_main_window() -> CallerContext {
     CallerContext {
         window_label: MAIN_WINDOW_LABEL.to_owned(),
         webview_label: "plugin-webview".to_owned(),
-        origin_url: "tauri://localhost/".to_owned(),
+        origin_url: platform_bundled_url().to_owned(),
         is_main_frame: true,
     }
 }
@@ -432,16 +456,59 @@ fn host_state_uses_typed_part_states_and_validates_retry_and_close_reply() {
 
 #[test]
 fn navigation_and_csp_policies_deny_remote_and_child_frame_access() {
-    let release_policy =
-        TrustedOriginPolicy::for_runtime(Some("http://127.0.0.1:5173"), false, true);
-    assert!(
-        release_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "tauri://localhost/index.html")
+    let macos_policy = TrustedOriginPolicy::for_platform_runtime(
+        Some("http://127.0.0.1:5173"),
+        false,
+        true,
+        false,
     );
-    assert!(release_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "https://tauri.localhost/"));
-    assert!(!release_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "http://127.0.0.1:5173/"));
-    assert!(!release_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "https://evil.example/"));
-    assert!(!release_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "file:///etc/passwd"));
-    assert!(!release_policy.is_navigation_allowed("secondary", "tauri://localhost/index.html"));
+    assert!(macos_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "tauri://localhost/index.html"));
+    assert!(!macos_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "https://tauri.localhost/"));
+    assert!(!macos_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "http://tauri.localhost/"));
+    assert!(!macos_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "http://127.0.0.1:5173/"));
+    assert!(!macos_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "https://evil.example/"));
+    assert!(!macos_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "file:///etc/passwd"));
+    assert!(!macos_policy.is_navigation_allowed("secondary", "tauri://localhost/index.html"));
+
+    let windows_https_policy =
+        TrustedOriginPolicy::for_platform_runtime(Some("http://127.0.0.1:5173"), false, true, true);
+    assert!(
+        windows_https_policy
+            .is_navigation_allowed(MAIN_WEBVIEW_LABEL, "https://tauri.localhost/index.html")
+    );
+    assert!(!windows_https_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "tauri://localhost/"));
+    assert!(
+        !windows_https_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "http://tauri.localhost/")
+    );
+    assert!(
+        !windows_https_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "http://127.0.0.1:5173/")
+    );
+    assert!(
+        !windows_https_policy
+            .is_navigation_allowed("secondary", "https://tauri.localhost/index.html")
+    );
+
+    let windows_plaintext_policy = TrustedOriginPolicy::for_platform_runtime(
+        Some("http://127.0.0.1:5173"),
+        false,
+        false,
+        true,
+    );
+    assert!(
+        windows_plaintext_policy
+            .is_navigation_allowed(MAIN_WEBVIEW_LABEL, "http://tauri.localhost/index.html")
+    );
+    assert!(
+        !windows_plaintext_policy
+            .is_navigation_allowed(MAIN_WEBVIEW_LABEL, "https://tauri.localhost/")
+    );
+    assert!(
+        !windows_plaintext_policy.is_navigation_allowed(MAIN_WEBVIEW_LABEL, "tauri://localhost/")
+    );
+    assert!(
+        !windows_plaintext_policy
+            .is_navigation_allowed(MAIN_WEBVIEW_LABEL, "http://127.0.0.1:5173/")
+    );
 
     let dev_policy = TrustedOriginPolicy::for_runtime(Some("http://127.0.0.1:5173"), true, false);
     assert!(
@@ -817,9 +884,10 @@ fn sample_menu_labels(app_title: &str) -> MenuLabels {
 #[test]
 fn caller_context_from_parts_never_promotes_origin_header_over_webview_url() {
     let policy = TrustedOriginPolicy::for_runtime(None, false, true);
+    let trusted_origin = HeaderValue::from_static(platform_bundled_origin());
 
     let mut trusted_origin_headers = HeaderMap::new();
-    trusted_origin_headers.insert("origin", HeaderValue::from_static("tauri://localhost"));
+    trusted_origin_headers.insert("origin", trusted_origin);
 
     // Unreadable or unparseable webview URL never promotes a trusted Origin header.
     let unreadable = caller_context_from_parts(
@@ -866,7 +934,7 @@ fn caller_context_from_parts_never_promotes_origin_header_over_webview_url() {
     let mismatched_origin = caller_context_from_parts(
         MAIN_WINDOW_LABEL,
         MAIN_WEBVIEW_LABEL,
-        Some("tauri://localhost/"),
+        Some(platform_bundled_url()),
         &untrusted_origin_headers,
     );
     assert_eq!(
@@ -879,7 +947,7 @@ fn caller_context_from_parts_never_promotes_origin_header_over_webview_url() {
     let valid_with_header = caller_context_from_parts(
         MAIN_WINDOW_LABEL,
         MAIN_WEBVIEW_LABEL,
-        Some("tauri://localhost/index.html"),
+        Some(platform_bundled_index_url()),
         &trusted_origin_headers,
     );
     assert!(authorize_caller(&valid_with_header, &policy).is_ok());
@@ -887,7 +955,7 @@ fn caller_context_from_parts_never_promotes_origin_header_over_webview_url() {
     let valid_without_header = caller_context_from_parts(
         MAIN_WINDOW_LABEL,
         MAIN_WEBVIEW_LABEL,
-        Some("tauri://localhost/index.html"),
+        Some(platform_bundled_index_url()),
         &HeaderMap::new(),
     );
     assert!(authorize_caller(&valid_without_header, &policy).is_ok());
@@ -896,14 +964,15 @@ fn caller_context_from_parts_never_promotes_origin_header_over_webview_url() {
 #[test]
 fn caller_context_from_parts_rejects_malformed_origin_headers_and_wrong_labels() {
     let policy = TrustedOriginPolicy::for_runtime(None, false, true);
+    let trusted_origin = HeaderValue::from_static(platform_bundled_origin());
 
     let mut duplicate_origin_headers = HeaderMap::new();
-    duplicate_origin_headers.append("origin", HeaderValue::from_static("tauri://localhost"));
-    duplicate_origin_headers.append("origin", HeaderValue::from_static("tauri://localhost"));
+    duplicate_origin_headers.append("origin", trusted_origin.clone());
+    duplicate_origin_headers.append("origin", trusted_origin.clone());
     let duplicate_origin = caller_context_from_parts(
         MAIN_WINDOW_LABEL,
         MAIN_WEBVIEW_LABEL,
-        Some("tauri://localhost/"),
+        Some(platform_bundled_url()),
         &duplicate_origin_headers,
     );
     assert_eq!(
@@ -918,7 +987,7 @@ fn caller_context_from_parts_rejects_malformed_origin_headers_and_wrong_labels()
     let empty_origin = caller_context_from_parts(
         MAIN_WINDOW_LABEL,
         MAIN_WEBVIEW_LABEL,
-        Some("tauri://localhost/"),
+        Some(platform_bundled_url()),
         &empty_origin_headers,
     );
     assert_eq!(
@@ -936,7 +1005,7 @@ fn caller_context_from_parts_rejects_malformed_origin_headers_and_wrong_labels()
     let non_utf8_origin = caller_context_from_parts(
         MAIN_WINDOW_LABEL,
         MAIN_WEBVIEW_LABEL,
-        Some("tauri://localhost/"),
+        Some(platform_bundled_url()),
         &non_utf8_headers,
     );
     assert_eq!(
@@ -951,7 +1020,7 @@ fn caller_context_from_parts_rejects_malformed_origin_headers_and_wrong_labels()
     let null_origin = caller_context_from_parts(
         MAIN_WINDOW_LABEL,
         MAIN_WEBVIEW_LABEL,
-        Some("tauri://localhost/"),
+        Some(platform_bundled_url()),
         &null_origin_headers,
     );
     assert!(!null_origin.is_main_frame);
@@ -963,11 +1032,11 @@ fn caller_context_from_parts_rejects_malformed_origin_headers_and_wrong_labels()
     );
 
     let mut trusted_origin_headers = HeaderMap::new();
-    trusted_origin_headers.insert("origin", HeaderValue::from_static("tauri://localhost"));
+    trusted_origin_headers.insert("origin", trusted_origin);
     let wrong_webview = caller_context_from_parts(
         MAIN_WINDOW_LABEL,
         "plugin-webview",
-        Some("tauri://localhost/"),
+        Some(platform_bundled_url()),
         &trusted_origin_headers,
     );
     assert_eq!(
@@ -980,7 +1049,7 @@ fn caller_context_from_parts_rejects_malformed_origin_headers_and_wrong_labels()
     let wrong_window = caller_context_from_parts(
         "secondary",
         MAIN_WEBVIEW_LABEL,
-        Some("tauri://localhost/"),
+        Some(platform_bundled_url()),
         &trusted_origin_headers,
     );
     assert_eq!(
