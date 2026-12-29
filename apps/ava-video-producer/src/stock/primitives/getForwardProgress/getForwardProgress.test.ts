@@ -64,3 +64,13 @@ test("legs of different lengths on one curve keep their own progress", () => {
     assert.ok(Math.abs(quarter - expected) < 1e-3, `${length}: ${quarter}`);
   });
 });
+
+test("a leg that a stopped tempo never ends stands at its first point", () => {
+  const easing = Motion.bezier({ x1: 0.65, y1: 0, x2: 0.35, y2: 1 });
+  [Infinity, 1e12].forEach((to) => {
+    [10, 0.25, 400].forEach((frame) => {
+      const progress = getForwardProgress({ frame, from: 0, to, easing });
+      assert.ok(progress >= 0 && progress < 1e-6, `${to} f${frame}`);
+    });
+  });
+});

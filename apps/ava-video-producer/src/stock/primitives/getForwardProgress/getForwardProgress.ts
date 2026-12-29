@@ -8,41 +8,46 @@ const KNOTS_PER_FRAME = 4;
 /** Most leg lengths kept for one curve. */
 const MAX_LENGTHS = 128;
 
-/** The farthest point reached by each knot, by curve and by leg length. */
-const REACHED = new WeakMap<EasingFunction, Map<number, readonly number[]>>();
+/**
+ * The farthest point reached by each knot, by curve and by leg length. Every
+ * list goes as far as a frame has asked for, because a leg may never end.
+ */
+const REACHED = new WeakMap<EasingFunction, Map<number, number[]>>();
 
-/** The farthest point a curve has reached by each knot of a leg. */
+/** The farthest point a curve has reached by one knot of a leg. */
 function _getReachedByKnot({
   easing,
   length,
-}: Readonly<{ easing: EasingFunction; length: number }>): readonly number[] {
+  knot,
+}: Readonly<{
+  easing: EasingFunction;
+  length: number;
+  knot: number;
+}>): number {
   const lengths = getOrInsertCacheEntry({
     cache: REACHED,
     key: easing,
     create: () => {
-      return new Map<number, readonly number[]>();
+      return new Map<number, number[]>();
     },
   });
-  const known = lengths.get(length);
-  if (known) {
-    return known;
+  const reached = lengths.get(length) ?? [];
+  if (reached.length === 0) {
+    setBoundedCacheEntry({
+      cache: lengths,
+      key: length,
+      value: reached,
+      maxEntries: MAX_LENGTHS,
+    });
   }
-  const numKnots = KNOTS_PER_FRAME * length;
-  let farthest = 0;
-  const reached = Array.from({ length: Math.ceil(numKnots) + 2 }, (_, knot) => {
-    farthest = Math.max(
-      farthest,
-      Math.min(1, easing(Math.min(1, knot / numKnots))),
-    );
-    return farthest;
-  });
-  setBoundedCacheEntry({
-    cache: lengths,
-    key: length,
-    value: reached,
-    maxEntries: MAX_LENGTHS,
-  });
-  return reached;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     The list grows as it is walked, and only as far as this knot: a leg
+     that never ends has no last knot. */
+  while (reached.length <= knot) {
+    const progress = Math.min(1, reached.length / (KNOTS_PER_FRAME * length));
+    reached.push(Math.max(reached.at(-1) ?? 0, Math.min(1, easing(progress))));
+  }
+  return reached[knot];
 }
 
 /**
@@ -75,9 +80,9 @@ export function getForwardProgress({
   // between rising points rises, whatever the curve does between them.
   const position = (frame - from) * KNOTS_PER_FRAME;
   const lastKnot = Math.floor(position);
-  const reachedByKnot = _getReachedByKnot({ easing, length: to - from });
-  const reached = reachedByKnot[lastKnot];
-  const reachedNext = reachedByKnot[lastKnot + 1];
+  const length = to - from;
+  const reached = _getReachedByKnot({ easing, length, knot: lastKnot });
+  const reachedNext = _getReachedByKnot({ easing, length, knot: lastKnot + 1 });
   return Math.min(
     reachedNext,
     reached + (reachedNext - reached) * (position - lastKnot),
