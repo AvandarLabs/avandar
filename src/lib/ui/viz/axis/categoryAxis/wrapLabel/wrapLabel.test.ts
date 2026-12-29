@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { wrapLabel } from "@/lib/ui/viz/axis/categoryAxis/wrapLabel/wrapLabel";
 
 function _wrap(options: {
@@ -42,5 +42,59 @@ describe("wrapLabel", () => {
 
   it("keeps a blank label as one blank line", () => {
     expect(_wrap({ text: "", maxWidth: 10 })).toEqual([""]);
+  });
+
+  it("returns undefined immediately without measuring when maxWidth is nonpositive", () => {
+    const measureText = vi.fn((text: string) => {
+      return text.length;
+    });
+    expect(
+      wrapLabel({ text: "hello world", maxWidth: 0, maxLines: 3, measureText }),
+    ).toBeUndefined();
+    expect(
+      wrapLabel({
+        text: "hello world",
+        maxWidth: -10,
+        maxLines: 3,
+        measureText,
+      }),
+    ).toBeUndefined();
+    expect(measureText).not.toHaveBeenCalled();
+  });
+
+  it("stops measuring after exceeding maxLines on a 10,000-word label", () => {
+    const longLabel = Array.from({ length: 10_000 }, () => {
+      return "abcdefghij";
+    }).join(" ");
+    const measureText = vi.fn((text: string) => {
+      return text.length;
+    });
+    expect(
+      wrapLabel({
+        text: longLabel,
+        maxWidth: 10,
+        maxLines: 3,
+        measureText,
+      }),
+    ).toBeUndefined();
+    expect(measureText.mock.calls.length).toBeLessThanOrEqual(6);
+  });
+
+  it("stops at the first oversize word without measuring remaining words", () => {
+    const longLabel = `oversizeword ${Array.from({ length: 1000 }, () => {
+      return "a";
+    }).join(" ")}`;
+    const measureText = vi.fn((text: string) => {
+      return text.length;
+    });
+    expect(
+      wrapLabel({
+        text: longLabel,
+        maxWidth: 5,
+        maxLines: 3,
+        measureText,
+      }),
+    ).toBeUndefined();
+    expect(measureText).toHaveBeenCalledTimes(1);
   });
 });

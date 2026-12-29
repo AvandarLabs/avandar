@@ -14,20 +14,28 @@ export function wrapLabel({
   maxLines: number;
   measureText: (text: string) => number;
 }>): string[] | undefined {
-  const lines = text
-    .trim()
-    .split(/\s+/)
-    .reduce<string[]>((previousLines, word) => {
-      const lastLine = previousLines.at(-1);
+  if (maxWidth <= 0 || maxLines < 1) {
+    return undefined;
+  }
+  const trimmed = text.trim();
+  if (trimmed === "") {
+    return [""];
+  }
+  const lines: string[] = [];
+  const doesFit = trimmed.split(/\s+/).every((word) => {
+    const lastLine = lines.at(-1);
+    if (lastLine !== undefined) {
       const extendedLine = `${lastLine} ${word}`;
-      return lastLine !== undefined && measureText(extendedLine) <= maxWidth
-        ? [...previousLines.slice(0, -1), extendedLine]
-        : [...previousLines, word];
-    }, []);
-  const doesFit =
-    lines.length <= maxLines &&
-    lines.every((line) => {
-      return measureText(line) <= maxWidth;
-    });
+      if (measureText(extendedLine) <= maxWidth) {
+        lines[lines.length - 1] = extendedLine;
+        return true;
+      }
+    }
+    if (lines.length >= maxLines || measureText(word) > maxWidth) {
+      return false;
+    }
+    lines.push(word);
+    return true;
+  });
   return doesFit ? lines : undefined;
 }

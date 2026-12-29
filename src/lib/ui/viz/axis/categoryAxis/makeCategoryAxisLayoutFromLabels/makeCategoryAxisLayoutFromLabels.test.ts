@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { makeCategoryAxisLayoutFromLabels } from "@/lib/ui/viz/axis/categoryAxis/makeCategoryAxisLayoutFromLabels/makeCategoryAxisLayoutFromLabels";
 import type {
   CategoryAxisLayout,
@@ -190,6 +190,47 @@ describe("makeCategoryAxisLayoutFromLabels: choosing a layout", () => {
         return isShortened;
       }),
     ).toBe(false);
+  });
+
+  it("falls back to slanted in bounded measureText calls on a 10,000-word label", () => {
+    const tenThousandWordLabel = Array.from({ length: 10_000 }, () => {
+      return "word12";
+    }).join(" ");
+    const measureText = vi.fn(_measureText);
+    const layout = _makeLayout({
+      labels: [tenThousandWordLabel, "short"],
+      geometry: { chartHeight: 420, plotLeft: 64, plotWidth: 120 },
+      slotType: "band",
+      measureText,
+    });
+    expect(layout.angle).toBe(-45);
+    expect(measureText.mock.calls.length).toBeLessThan(100);
+  });
+
+  it("skips wrapping without extra calls when flat room is negative", () => {
+    const tenThousandWordLabel = Array.from({ length: 10_000 }, () => {
+      return "word12";
+    }).join(" ");
+    const labels = [tenThousandWordLabel, ..._makeNames(199)];
+    const autoMeasure = vi.fn(_measureText);
+    const slantedMeasure = vi.fn(_measureText);
+    const layout = _makeLayout({
+      labels,
+      geometry: CHAT_CARD,
+      slotType: "band",
+      measureText: autoMeasure,
+    });
+    _makeLayout({
+      labels,
+      geometry: CHAT_CARD,
+      slotType: "band",
+      fixedAngle: -45,
+      measureText: slantedMeasure,
+    });
+    expect(layout.angle).toBe(-45);
+    expect(autoMeasure.mock.calls.length).toBe(
+      slantedMeasure.mock.calls.length,
+    );
   });
 });
 

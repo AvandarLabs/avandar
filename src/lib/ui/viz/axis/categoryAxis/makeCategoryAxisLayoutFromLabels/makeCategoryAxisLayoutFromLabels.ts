@@ -153,18 +153,24 @@ function _makeWrappedLayout(
   );
   const maxWidth = _getFlatLabelRoom(context);
   const maxLines = Math.min(MAX_WRAPPED_LINES, 1 + extraLines);
-  const wrappedLabels = labels.map((text) => {
-    return wrapLabel({
+  if (maxWidth <= 0 || maxLines < 1) {
+    return undefined;
+  }
+  const fittingLabels: string[][] = [];
+  const allFit = labels.every((text) => {
+    const wrapped = wrapLabel({
       text,
       maxWidth,
       maxLines,
       measureText,
     });
+    if (wrapped === undefined) {
+      return false;
+    }
+    fittingLabels.push(wrapped);
+    return true;
   });
-  const fittingLabels = wrappedLabels.filter((lines) => {
-    return lines !== undefined;
-  });
-  if (fittingLabels.length < labels.length) {
+  if (!allFit) {
     return undefined;
   }
   const lineCount = Math.max(
