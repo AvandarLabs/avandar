@@ -6,6 +6,7 @@ import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
 import { runOfflineDataAgentTurn } from "./runOfflineDataAgentTurn";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
+import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { CreateOfflineDataAgentOptions } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
@@ -105,6 +106,18 @@ function _createTurnOptions(
   } as DataAgentTurnOptions;
 }
 
+function _makeProgress(
+  overrides: Partial<ChatTurnProgressReporter>,
+): ChatTurnProgressReporter {
+  return {
+    report: vi.fn(),
+    setWaitingForUser: vi.fn(),
+    setLoadingOfflineAssistant: vi.fn(),
+    finish: vi.fn(),
+    ...overrides,
+  };
+}
+
 function _page(): AgentPageInputs {
   return {
     pathname: "/acme/page",
@@ -133,7 +146,13 @@ describe("runOfflineDataAgentTurn", () => {
       .mockResolvedValue({ kind: "empty", columns: [], rowCount: 0 });
     createOfflineDataAgentMock.mockReset().mockImplementation(() => {
       return {
-        agent: { abort: vi.fn(), state: { messages: [] } },
+        agent: {
+          abort: vi.fn(),
+          subscribe: vi.fn(() => {
+            return vi.fn();
+          }),
+          state: { messages: [] },
+        },
         ask: askMock,
       };
     });
@@ -162,6 +181,27 @@ describe("runOfflineDataAgentTurn", () => {
         return dataset.name;
       }),
     ).toEqual(["cases.csv"]);
+  });
+
+  it("reports reading the datasets only on a conversation's first turn", async () => {
+    const firstReport = vi.fn();
+    const secondReport = vi.fn();
+
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 22,
+        progress: _makeProgress({ report: firstReport }),
+      }),
+    );
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 22,
+        progress: _makeProgress({ report: secondReport }),
+      }),
+    );
+
+    expect(firstReport).toHaveBeenCalledWith("reading-datasets");
+    expect(secondReport).not.toHaveBeenCalledWith("reading-datasets");
   });
 
   it("retains the offline conversation vault mask for its title", async () => {

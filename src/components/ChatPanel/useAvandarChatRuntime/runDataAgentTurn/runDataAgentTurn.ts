@@ -153,11 +153,12 @@ function _createConversation(options: {
         host: {
           ...host,
           approveValuesForModel: (request) => {
-            const { workspaceId, currentUser } = turnRef.current;
+            const { workspaceId, currentUser, progress } = turnRef.current;
             return approveValuesForHostedModel({
               request,
               workspaceId,
               userId: currentUser?.id,
+              onModalOpenChange: progress?.setWaitingForUser,
             });
           },
         },
@@ -211,6 +212,7 @@ export async function runDataAgentTurn(
     existingDatasets: existing?.datasets,
     page,
     signal: options.abortSignal,
+    progress: options.progress,
   });
   return askConversationDataAgent({
     conversations,

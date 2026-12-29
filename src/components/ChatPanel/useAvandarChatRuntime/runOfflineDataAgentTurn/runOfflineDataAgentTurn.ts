@@ -93,6 +93,7 @@ export async function runOfflineDataAgentTurn(
     existingDatasets: existing?.datasets,
     page,
     signal: options.abortSignal,
+    progress: options.progress,
   });
   return askConversationDataAgent({
     conversations,

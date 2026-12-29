@@ -96,6 +96,17 @@ async function _askUntilSettled<Reply>(
   }
 }
 
+/** The agent parts a conversation uses to stop a run and follow its work. */
+function _createFakeAgent(messages: readonly string[]): object {
+  return {
+    abort: vi.fn(),
+    subscribe: vi.fn(() => {
+      return vi.fn();
+    }),
+    state: { messages },
+  };
+}
+
 /** Builds an in-memory fake conversation that records every asked prompt. */
 export function createFakeConversation(
   ask?: (
@@ -115,7 +126,7 @@ export function createFakeConversation(
     dashboardCards: [],
     datasets: [],
     dataAgent: {
-      agent: { abort: vi.fn(), state: { messages } },
+      agent: _createFakeAgent(messages),
       ask: vi.fn(
         async (options: {
           message: string;
