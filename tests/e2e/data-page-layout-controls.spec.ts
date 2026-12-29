@@ -20,6 +20,7 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
     test(`shows a WCAG AA focus outline on the opening-line trigger while hovered: ${first.type}`, async ({
       page,
       e2eWorkerDb,
+      browserName, // WebKit, like Safari, needs Alt+Tab to reach a button.
     }) => {
       await openDevDataPage(page, { e2eWorkerDb, blocks: [first] });
       const button = page.getByRole("button", {
@@ -27,7 +28,7 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
       });
       await page.getByRole("textbox", { name: "Page title" }).focus();
       await button.hover();
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
       await expect(button).toBeFocused();
       await expectFocusOutlineAcrossSchemes({ page, button });
       await page.keyboard.press("Enter");
