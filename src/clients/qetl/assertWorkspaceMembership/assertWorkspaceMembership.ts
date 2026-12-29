@@ -6,6 +6,7 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { revokeWorkspaceScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { UserId } from "$/models/User/User.types";
@@ -166,7 +167,9 @@ export async function assertWorkspaceMembership(
 
   // An empty list is an answer (deny), never a cache miss worth retrying.
   if (!workspaces.some(propEq("id", options.workspaceId))) {
-    LocationReadScope.revokeWorkspace(options.workspaceId);
+    revokeWorkspaceScope(options.workspaceId, {
+      preserveAuthorizingDenial: true,
+    });
     throw new WorkspaceMembershipDeniedError({
       code: "not-a-member",
       workspaceId: options.workspaceId,

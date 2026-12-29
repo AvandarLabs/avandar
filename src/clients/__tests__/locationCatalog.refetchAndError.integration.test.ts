@@ -19,8 +19,8 @@ import {
   makeCatalogDbRow,
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { LocationCatalogHarness } from "@/clients/__tests__/locationCatalog.fixtures";
 
 const SIX_MINUTES_MS = 6 * 60 * 1000;
@@ -40,7 +40,6 @@ const ROW_3 = makeCatalogDbRow({
 let harness: LocationCatalogHarness | undefined;
 
 afterEach(async () => {
-  vi.useRealTimers();
   await harness?.cleanup();
   harness = undefined;
 });

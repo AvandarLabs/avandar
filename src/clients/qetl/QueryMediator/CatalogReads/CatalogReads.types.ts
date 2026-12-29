@@ -134,3 +134,19 @@ export type ReadOrReuseFoundRowsOptions = Readonly<{
   signal?: AbortSignal;
   runtime: CatalogQueryBuilderRuntime;
 }>;
+
+/** Options for checking a fresh verified snapshot before a ticket fetch. */
+export type FreshSnapshotLookupOptions = Readonly<{
+  queryClient: QueryClient;
+  queryKey: QueryKey;
+  kind: "binding" | "found";
+  ticket: Readonly<LocationReadScopeTicket>;
+  bindingRevision: string | null;
+}>;
+
+/** Options for executing a ticket-scoped location snapshot read. */
+export type TicketReadOptions<Data> = FreshSnapshotLookupOptions &
+  Readonly<{
+    executeFetch: (context: QueryFunctionContext) => Promise<Data>;
+    buildDatasetQuery: () => CatalogQuery<Data>;
+  }>;

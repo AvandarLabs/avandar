@@ -125,48 +125,52 @@ function _captureTicket(
   return ticket;
 }
 
+const authorizeDatasetReadCallbacks = {
+  capture: _captureTicket,
+  defaultWaitForPlatform: () => {
+    return getScopeDependencies().waitForPlatform();
+  },
+  getAuthenticatedUserId: () => {
+    return scopeState.authenticatedUserId;
+  },
+  getDatasetEpoch,
+  getLastAdoptedSyncTransition: () => {
+    return scopeState.lastAdoptedSyncTransition;
+  },
+  getSessionGeneration: () => {
+    return scopeState.sessionGeneration;
+  },
+  getSignOutSequence: () => {
+    return scopeState.signOutSequence;
+  },
+  getWorkspaceEpoch,
+  isSignedOut: () => {
+    return scopeState.isSignedOut;
+  },
+  recordPlatform: (platform: Platform) => {
+    scopeState.currentPlatform = platform;
+  },
+  revokeDatasetForDenial: (datasetId: Dataset.Id) => {
+    revokeDatasetScope({ datasetId, reason: "relation-denied" });
+  },
+  revokeSessionForDenial: () => {
+    advanceSessionGeneration({
+      reason: "revoke",
+      invalidateAuthAndColumns: true,
+      preserveAuthorizingDenial: true,
+    });
+  },
+  revokeWorkspace: (workspaceId: Workspace.Id) => {
+    revokeWorkspaceScope(workspaceId, { preserveAuthorizingDenial: true });
+  },
+};
+
 function _authorizeDatasetRead(
   authorizeOptions: AuthorizeDatasetReadOptions,
 ): Promise<LocationReadScopeTicket> {
   return authorizeLocationDatasetRead({
     authorizeOptions,
-    callbacks: {
-      capture: _captureTicket,
-      defaultWaitForPlatform: () => {
-        return getScopeDependencies().waitForPlatform();
-      },
-      getAuthenticatedUserId: () => {
-        return scopeState.authenticatedUserId;
-      },
-      getDatasetEpoch,
-      getLastAdoptedSyncTransition: () => {
-        return scopeState.lastAdoptedSyncTransition;
-      },
-      getSessionGeneration: () => {
-        return scopeState.sessionGeneration;
-      },
-      getSignOutSequence: () => {
-        return scopeState.signOutSequence;
-      },
-      getWorkspaceEpoch,
-      isSignedOut: () => {
-        return scopeState.isSignedOut;
-      },
-      recordPlatform: (platform) => {
-        scopeState.currentPlatform = platform;
-      },
-      revokeDatasetForDenial: (datasetId) => {
-        revokeDatasetScope({ datasetId, reason: "relation-denied" });
-      },
-      revokeSessionForDenial: () => {
-        advanceSessionGeneration({
-          reason: "revoke",
-          invalidateAuthAndColumns: true,
-          preserveAuthorizingDenial: true,
-        });
-      },
-      revokeWorkspace: revokeWorkspaceScope,
-    },
+    callbacks: authorizeDatasetReadCallbacks,
   });
 }
 
@@ -197,8 +201,10 @@ export const LocationReadScope = {
       invalidateAuthAndColumns: false,
     });
   },
-  /** Revokes all cached location scopes and mediators attributed to a workspace. */
-  revokeWorkspace: revokeWorkspaceScope,
+  /** Revokes all cached location scopes and mediators for a workspace. */
+  revokeWorkspace: (workspaceId: Workspace.Id): void => {
+    revokeWorkspaceScope(workspaceId);
+  },
   /** Advances scope generations and revokes obsolete caches on auth transitions. */
   onAuthChange: (
     event: AuthChangeEvent,

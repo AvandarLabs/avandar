@@ -1,7 +1,5 @@
 import { getIsOnline } from "@avandar/browser-utils";
-import { where } from "@avandar/utils";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
 import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import { isSnapshotProofFreshByTime } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsAuthorization";
@@ -23,7 +21,7 @@ import {
   getGeocodingBindingRevision,
   LocationSnapshots,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
-import { Logger } from "@/utils/Logger";
+import { readDatasetColumnsWithFallback } from "@/clients/qetl/QueryMediator/CatalogReads/readDatasetColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
@@ -31,28 +29,23 @@ import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/Geocoded
 import type {
   CatalogQuery,
   CatalogReadsTestDependencies,
+  FreshSnapshotLookupOptions,
+  TicketReadOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type {
+  DefaultError,
   Query,
   QueryClient,
   QueryFunctionContext,
   QueryKey,
+  QueryOptions,
 } from "@tanstack/react-query";
 
 export type {
   CatalogQuery,
   CatalogReadsTestDependencies,
 } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
-
-type TicketReadOptions<Data> = Readonly<{
-  queryClient: QueryClient;
-  queryKey: QueryKey;
-  kind: "binding" | "found";
-  ticket: Readonly<LocationReadScopeTicket>;
-  bindingRevision: string | null;
-  executeFetch: (context: QueryFunctionContext) => Promise<Data>;
-}>;
 
 let testDependencies: CatalogReadsTestDependencies = {};
 
@@ -85,17 +78,9 @@ function _getAuthDependencies() {
   };
 }
 
-type FreshSnapshotLookupOptions = Readonly<{
-  queryClient: QueryClient;
-  queryKey: QueryKey;
-  kind: "binding" | "found";
-  ticket: Readonly<LocationReadScopeTicket>;
-  bindingRevision: string | null;
-}>;
-
 function _readFreshVerifiedSnapshot<Data>(
   options: FreshSnapshotLookupOptions,
-): Readonly<{ hit: true; value: Data } | { hit: false }> {
+): { hit: true; value: Data } | { hit: false } {
   const { queryClient, kind, ticket, bindingRevision } = options;
   const prepared = LocationSnapshots.prepareQueryBeforeFetch(options);
   const expectedRevision = kind === "found" ? bindingRevision : undefined;
@@ -145,38 +130,92 @@ function _assertLiveProofAfterFetch(
   }
 }
 
+function _restoreSharedBuilderOptions<Data>(
+  options: Readonly<{
+    queryClient: QueryClient;
+    queryKey: QueryKey;
+    buildDatasetQuery: () => CatalogQuery<Data>;
+  }>,
+): void {
+  const { queryClient, queryKey, buildDatasetQuery } = options;
+  const liveQuery = queryClient.getQueryCache().find<Data>({ queryKey });
+  if (liveQuery === undefined) {
+    return;
+  }
+  const observerWithFn = liveQuery.observers.find((observer) => {
+    return typeof observer.options.queryFn === "function";
+  });
+  const restoredOptions: QueryOptions<Data, DefaultError, Data, QueryKey> =
+    observerWithFn !== undefined
+      ? observerWithFn.options
+      : queryClient.defaultQueryOptions<
+          Data,
+          DefaultError,
+          Data | undefined,
+          Data,
+          QueryKey
+        >(buildDatasetQuery());
+  liveQuery.setOptions(restoredOptions);
+}
+
+function _createSingleUseRunnerQueryFn<Data>(
+  options: Readonly<{
+    queryClient: QueryClient;
+    queryKey: QueryKey;
+    executeFetch: (context: QueryFunctionContext) => Promise<Data>;
+    buildDatasetQuery: () => CatalogQuery<Data>;
+  }>,
+): (context: QueryFunctionContext) => Promise<Data> {
+  const { queryClient, queryKey, executeFetch, buildDatasetQuery } = options;
+  let runnerInvocationConsumed = false;
+  return async (context) => {
+    if (!runnerInvocationConsumed) {
+      runnerInvocationConsumed = true;
+      return await executeFetch(context);
+    }
+    const liveQuery = (context.client ?? queryClient)
+      .getQueryCache()
+      .find({ queryKey });
+    if (liveQuery !== undefined) {
+      LocationSnapshots.setExplicitRefetch({
+        query: liveQuery,
+        isExplicitRefetch: true,
+      });
+    }
+    return await buildDatasetQuery().queryFn(context);
+  };
+}
+
 async function _readScopedLocationSnapshot<Data>(
   options: TicketReadOptions<Data>,
 ): Promise<Data> {
-  const { queryClient, queryKey, kind, ticket, bindingRevision, executeFetch } =
-    options;
+  const {
+    queryClient,
+    queryKey,
+    kind,
+    ticket,
+    executeFetch,
+    buildDatasetQuery,
+  } = options;
   LocationReadScope.assertCurrent(ticket);
   LocationSnapshots.ensureObserved(queryClient);
   const fresh = _readFreshVerifiedSnapshot<Data>(options);
   if (fresh.hit) {
     return fresh.value;
   }
-  const expectedRevision = kind === "found" ? bindingRevision : undefined;
+  const guardedQueryFn = _createSingleUseRunnerQueryFn({
+    queryClient,
+    queryKey,
+    executeFetch,
+    buildDatasetQuery,
+  });
   try {
     const result = await queryClient.fetchQuery({
       queryKey,
       meta: { persist: false },
       structuralSharing: false,
-      staleTime: (query) => {
-        const proof = LocationSnapshots.getProof(query);
-        return proof !== undefined &&
-          LocationSnapshots.hasMatchingProof({
-            queryClient,
-            query,
-            kind,
-            ticket,
-            bindingRevision: expectedRevision,
-          }) &&
-          isSnapshotProofFreshByTime({ queryClient, query, proof })
-          ? Number.POSITIVE_INFINITY
-          : Number.NEGATIVE_INFINITY;
-      },
-      queryFn: executeFetch,
+      staleTime: Number.NEGATIVE_INFINITY,
+      queryFn: guardedQueryFn,
     });
     _assertLiveProofAfterFetch(options);
     return result;
@@ -185,6 +224,8 @@ async function _readScopedLocationSnapshot<Data>(
       LocationReadScope.assertCurrent(ticket);
     }
     throw LocationSnapshots.normalizeError({ error, kind });
+  } finally {
+    _restoreSharedBuilderOptions({ queryClient, queryKey, buildDatasetQuery });
   }
 }
 
@@ -205,6 +246,12 @@ async function _readGeocodingBindingWithClient(
     kind: "binding",
     ticket,
     bindingRevision: null,
+    buildDatasetQuery: () => {
+      return buildGeocodingBindingQuery({
+        datasetId: ticket.datasetId,
+        runtime: builderRuntime,
+      });
+    },
     executeFetch: (context) => {
       return executeBindingRead({
         queryClient: context.client,
@@ -249,6 +296,12 @@ async function _readFoundLocationsWithClient(
     kind: "found",
     ticket,
     bindingRevision: getGeocodingBindingRevision(validatedBinding),
+    buildDatasetQuery: () => {
+      return buildFoundLocationsQuery({
+        datasetId: ticket.datasetId,
+        runtime: builderRuntime,
+      });
+    },
     executeFetch: (context) => {
       return executeFoundLocationsRead({
         queryClient: context.client,
@@ -262,66 +315,14 @@ async function _readFoundLocationsWithClient(
   });
 }
 
-/**
- * Reads fresh dataset columns when invalidated or stale and falls back to the
- * cached rows on failure, so ordinary column replacements keep working through
- * a dropped request. Never used for location settings or found locations.
- */
-async function _fetchOrCachedOrdinary<Row>(
-  options: Readonly<{
-    queryClient: QueryClient;
-    queryKey: QueryKey;
-    fetch: () => Promise<Row[]>;
-  }>,
-): Promise<Row[]> {
-  try {
-    return await options.fetch();
-  } catch (error) {
-    const cachedRows = options.queryClient.getQueryData<Row[]>(
-      options.queryKey,
-    );
-    if (cachedRows === undefined) {
-      throw error;
-    }
-    return cachedRows;
-  }
-}
-
 async function _readDatasetColumns(
   datasetIds: readonly Dataset.Id[],
 ): Promise<DatasetColumn.T[] | undefined> {
-  if (datasetIds.length === 0) {
-    return [];
-  }
-  const queryClient = _getQueryClient();
-  LocationSnapshots.ensureObserved(queryClient);
-  const params = where("dataset_id", "in", datasetIds);
-  const queryKey = DatasetColumnClient.QueryKeys.getAll(params);
-  const readOverride = testDependencies.getDatasetColumns;
-  try {
-    return await _fetchOrCachedOrdinary({
-      queryClient,
-      queryKey,
-      fetch: () => {
-        return readOverride !== undefined
-          ? queryClient.fetchQuery({
-              queryKey,
-              queryFn: () => {
-                return readOverride(datasetIds);
-              },
-            })
-          : DatasetColumnClient.withCache(queryClient)
-              .withFetchQuery()
-              .getAll(params);
-      },
-    });
-  } catch (error) {
-    Logger.error(
-      "Could not read dataset columns; the datasets load with no replacements",
-      { error },
-    );
-    return undefined;
-  }
+  return await readDatasetColumnsWithFallback({
+    datasetIds,
+    queryClient: _getQueryClient(),
+    readOverride: testDependencies.getDatasetColumns,
+  });
 }
 
 const builderRuntime = {

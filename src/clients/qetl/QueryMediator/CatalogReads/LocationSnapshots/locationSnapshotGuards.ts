@@ -13,7 +13,7 @@ import {
   isIdenticalInFlightScope,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotBindingTransition";
 import { ensureLocationSnapshotCacheObserver } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCacheObserver";
-import { cancelResetAndRemoveLocationQuery } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCleanup";
+import { evictOrClearObservedLocationQuery } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCleanup";
 import {
   advanceDatasetFoundEpoch,
   advanceDatasetSnapshotEpoch,
@@ -38,6 +38,7 @@ import type {
   LocationSnapshotRequestToken,
   LocationSnapshotValue,
   MatchProofOptions,
+  StageLocationSnapshotOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
 import type { Query, QueryClient } from "@tanstack/react-query";
 
@@ -57,7 +58,11 @@ function _evictMismatchedInFlightQuery(
   } else {
     advanceDatasetSnapshotEpoch(ticket.datasetId);
   }
-  cancelResetAndRemoveLocationQuery({ queryClient, query: existing });
+  evictOrClearObservedLocationQuery({
+    queryClient,
+    query: existing,
+    cancelFetch: true,
+  });
   return undefined;
 }
 
@@ -130,7 +135,11 @@ export function prepareLocationQueryBeforeFetch(
     advanceDatasetFoundEpoch(ticket.datasetId);
     invalidateLocationProjection(ticket.datasetId);
   }
-  cancelResetAndRemoveLocationQuery({ queryClient, query: existing });
+  evictOrClearObservedLocationQuery({
+    queryClient,
+    query: existing,
+    cancelFetch: false,
+  });
   return undefined;
 }
 
@@ -224,6 +233,33 @@ export function beginLocationSnapshotRequest(
   return _registerRequestToken({ ...options, liveQuery, priorValidProof });
 }
 
+function _areRequestEpochsAndCacheCurrent(
+  options: Readonly<{
+    queryClient: QueryClient;
+    token: LocationSnapshotRequestToken;
+  }>,
+): boolean {
+  const { queryClient, token } = options;
+  const { kind, ticket, requestId } = token;
+  const latestBuilderAttemptId = getLatestBuilderAttemptId({
+    kind,
+    datasetId: ticket.datasetId,
+  });
+  const knownRevision = getKnownBindingRevision(ticket.datasetId);
+  return (
+    getDatasetSnapshotEpoch(ticket.datasetId) === token.snapshotEpoch &&
+    (kind === "binding" ||
+      (getDatasetFoundEpoch(ticket.datasetId) === token.foundEpoch &&
+        (knownRevision === undefined ||
+          knownRevision === token.bindingRevision))) &&
+    isLatestRequestId({ kind, datasetId: ticket.datasetId, requestId }) &&
+    (latestBuilderAttemptId === undefined ||
+      latestBuilderAttemptId <= requestId) &&
+    queryClient.getQueryCache().find({ queryKey: token.queryKey }) ===
+      token.liveQuery
+  );
+}
+
 /** Verifies signal, scope, epochs, request watermark, and query identity. */
 export function assertLocationSnapshotRequestCurrent(
   options: Readonly<{
@@ -247,47 +283,15 @@ export function assertLocationSnapshotRequestCurrent(
   ) {
     throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
-  const latestBuilderAttemptId = getLatestBuilderAttemptId({
-    kind: token.kind,
-    datasetId: token.ticket.datasetId,
-  });
-  const epochsAndCacheValid =
-    getDatasetSnapshotEpoch(token.ticket.datasetId) === token.snapshotEpoch &&
-    (token.kind === "binding" ||
-      getDatasetFoundEpoch(token.ticket.datasetId) === token.foundEpoch) &&
-    isLatestRequestId({
-      kind: token.kind,
-      datasetId: token.ticket.datasetId,
-      requestId: token.requestId,
-    }) &&
-    (latestBuilderAttemptId === undefined ||
-      latestBuilderAttemptId <= token.requestId) &&
-    queryClient.getQueryCache().find({ queryKey: token.queryKey }) ===
-      token.liveQuery;
-  const knownRevision = getKnownBindingRevision(token.ticket.datasetId);
-  const revisionValid =
-    token.kind === "binding" ||
-    knownRevision === undefined ||
-    knownRevision === token.bindingRevision;
-  if (!epochsAndCacheValid || !revisionValid) {
+  if (!_areRequestEpochsAndCacheCurrent({ queryClient, token })) {
     throw new LocationReadScopeError("dataset-epoch-mismatch");
   }
 }
 
-/** Stages a verified snapshot and clears stale found queries on binding change. */
+/** Stages a verified snapshot and clears stale found queries on change. */
 export function stageLocationSnapshotPublication<
   Value extends LocationSnapshotValue,
->(
-  options: Readonly<{
-    queryClient: QueryClient;
-    token: LocationSnapshotRequestToken;
-    snapshotValue: Value;
-    bindingRevision: string | null;
-    fetchedAt?: number;
-    excludeFoundQuery?: Query;
-    skipBindingTransition?: boolean;
-  }>,
-): Value {
+>(options: StageLocationSnapshotOptions<Value>): Value {
   const {
     queryClient,
     token,

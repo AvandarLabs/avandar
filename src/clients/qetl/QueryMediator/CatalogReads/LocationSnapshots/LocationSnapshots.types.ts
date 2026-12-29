@@ -90,7 +90,7 @@ export type LocationBuilderDiscardGuard = Readonly<{
   foundEpoch: number;
 }>;
 
-/** Options for matching a Query's snapshot proof against an authorized ticket. */
+/** Options for matching a Query's snapshot proof against a ticket. */
 export type MatchProofOptions = Readonly<{
   queryClient: QueryClient;
   query: Query;
@@ -108,3 +108,42 @@ export type LocationSnapshotRequestOptions = Readonly<{
   bindingRevision: string | null;
   signal?: AbortSignal;
 }>;
+
+/** Options for selecting observer data gated by a current snapshot proof. */
+export type SelectVerifiedSnapshotOptions<Data> = Readonly<{
+  queryClient: QueryClient;
+  queryKey: QueryKey;
+  kind: LocationSnapshotKind;
+  datasetId: Dataset.Id;
+  data: Data;
+}>;
+
+/** Options for capturing a pre-token monotone guard on a builder fetch. */
+export type CaptureBuilderGuardOptions = Readonly<{
+  queryClient: QueryClient;
+  queryKey: QueryKey;
+  liveQuery: Query | undefined;
+  kind: LocationSnapshotKind;
+  datasetId: Dataset.Id;
+}>;
+
+/** Options for applying binding revision transitions on snapshot publish. */
+export type ApplyBindingTransitionOptions = Readonly<{
+  queryClient: QueryClient;
+  token: LocationSnapshotRequestToken;
+  bindingRevision: string | null;
+  excludeFoundQuery?: Query;
+  hasMatchingProof: (options: MatchProofOptions) => boolean;
+}>;
+
+/** Options for staging a verified location snapshot publication. */
+export type StageLocationSnapshotOptions<Value extends LocationSnapshotValue> =
+  Readonly<{
+    queryClient: QueryClient;
+    token: LocationSnapshotRequestToken;
+    snapshotValue: Value;
+    bindingRevision: string | null;
+    fetchedAt?: number;
+    excludeFoundQuery?: Query;
+    skipBindingTransition?: boolean;
+  }>;

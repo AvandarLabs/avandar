@@ -1,0 +1,76 @@
+/**
+ * Shared ordinary dataset-column catalog reader with cache fallback on read
+ * failure. Kept strictly separate from location settings and found-location
+ * reads so permissive column fallback never applies to location snapshots.
+ */
+
+import { where } from "@avandar/utils";
+import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
+import { Logger } from "@/utils/Logger";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
+
+async function _fetchOrCachedOrdinary<Row>(
+  options: Readonly<{
+    queryClient: QueryClient;
+    queryKey: QueryKey;
+    fetch: () => Promise<Row[]>;
+  }>,
+): Promise<Row[]> {
+  try {
+    return await options.fetch();
+  } catch (error) {
+    const cachedRows = options.queryClient.getQueryData<Row[]>(
+      options.queryKey,
+    );
+    if (cachedRows === undefined) {
+      throw error;
+    }
+    return cachedRows;
+  }
+}
+
+/** Reads dataset columns with ordinary cache fallback on transient failure. */
+export async function readDatasetColumnsWithFallback(
+  options: Readonly<{
+    datasetIds: readonly Dataset.Id[];
+    queryClient: QueryClient;
+    readOverride?: (
+      datasetIds: readonly Dataset.Id[],
+    ) => Promise<DatasetColumn.T[]>;
+  }>,
+): Promise<DatasetColumn.T[] | undefined> {
+  const { datasetIds, queryClient, readOverride } = options;
+  if (datasetIds.length === 0) {
+    return [];
+  }
+  LocationSnapshots.ensureObserved(queryClient);
+  const params = where("dataset_id", "in", datasetIds);
+  const queryKey = DatasetColumnClient.QueryKeys.getAll(params);
+  try {
+    return await _fetchOrCachedOrdinary({
+      queryClient,
+      queryKey,
+      fetch: () => {
+        return readOverride !== undefined
+          ? queryClient.fetchQuery({
+              queryKey,
+              queryFn: () => {
+                return readOverride(datasetIds);
+              },
+            })
+          : DatasetColumnClient.withCache(queryClient)
+              .withFetchQuery()
+              .getAll(params);
+      },
+    });
+  } catch (error) {
+    Logger.error(
+      "Could not read dataset columns; the datasets load with no replacements",
+      { error },
+    );
+    return undefined;
+  }
+}

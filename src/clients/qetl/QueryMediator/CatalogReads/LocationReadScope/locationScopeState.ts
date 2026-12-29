@@ -322,7 +322,10 @@ function _snapshotAndAdvanceWorkspaceDatasetEpochs(
 }
 
 /** Revokes every dataset scope, cache entry, and mediator for a denied workspace. */
-export function revokeWorkspaceScope(workspaceId: Workspace.Id): void {
+export function revokeWorkspaceScope(
+  workspaceId: Workspace.Id,
+  options?: Readonly<{ preserveAuthorizingDenial?: boolean }>,
+): void {
   const obsoleteGeneration = scopeState.sessionGeneration;
   const nextWorkspaceEpoch = getWorkspaceEpoch(workspaceId) + 1;
   workspaceEpochByWorkspaceId.set(workspaceId, nextWorkspaceEpoch);
@@ -334,7 +337,7 @@ export function revokeWorkspaceScope(workspaceId: Workspace.Id): void {
   const workspaceDatasetIdSet = new Set<string>(workspaceDatasetIds);
   cancelResetAndRemoveLocationQueries({
     queryClient: dependencies.queryClient,
-    preserveAuthorizingDenial: true,
+    preserveAuthorizingDenial: options?.preserveAuthorizingDenial === true,
     predicate: (query) => {
       const record = getLocationQueryScope(query);
       return (

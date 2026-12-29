@@ -20,11 +20,11 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotState";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
+  CaptureBuilderGuardOptions,
   LocationBuilderDiscardGuard,
-  LocationSnapshotKind,
   LocationSnapshotRequestToken,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
-import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 
 const FOUND_CLIENT_PREFIX = "GeocodedAddressClient";
 
@@ -183,14 +183,30 @@ export function cancelResetAndRemoveLocationQuery(
       status: "pending",
       fetchStatus: "idle",
     });
+    queryClient.getQueryCache().remove(query);
   });
-  queryClient.getQueryCache().remove(query);
+}
+
+/** Clears observed queries in place or removes unobserved queries. */
+export function evictOrClearObservedLocationQuery(
+  options: Readonly<{
+    queryClient: QueryClient;
+    query: Query;
+    cancelFetch: boolean;
+  }>,
+): void {
+  const { queryClient, query, cancelFetch } = options;
+  if (query.getObserversCount() > 0) {
+    cancelAndClearQueryData({ query, markInvalidated: true, cancelFetch });
+    return;
+  }
+  cancelResetAndRemoveLocationQuery({ queryClient, query });
 }
 
 /**
- * Cancels and removes matching found-location queries for `datasetId`, while
- * preserving valid entries matched by `preserveQuery` and clearing only stale
- * data on any active caller bootstrapping its binding.
+ * Cancels and clears/removes matching found-location queries for `datasetId`,
+ * preserving valid entries matched by `preserveQuery`, keeping mounted
+ * observers attached, and clearing stale data on active bootstrap callers.
  */
 export function cancelAndRemoveFoundQueriesForDataset(
   options: Readonly<{
@@ -229,20 +245,18 @@ export function cancelAndRemoveFoundQueriesForDataset(
         _clearBootstrapQueryStaleData(query);
         return;
       }
-      cancelResetAndRemoveLocationQuery({ queryClient, query });
+      evictOrClearObservedLocationQuery({
+        queryClient,
+        query,
+        cancelFetch: true,
+      });
     });
   return affected;
 }
 
 /** Captures a pre-token monotone guard for a dataset-only builder attempt. */
 export function captureBuilderDiscardGuard(
-  options: Readonly<{
-    queryClient: QueryClient;
-    queryKey: QueryKey;
-    liveQuery: Query | undefined;
-    kind: LocationSnapshotKind;
-    datasetId: Dataset.Id;
-  }>,
+  options: CaptureBuilderGuardOptions,
 ): LocationBuilderDiscardGuard {
   const { liveQuery } = options;
   // Clear a lingering `isInvalidated` flag on an empty Query when a new fetch
@@ -271,7 +285,7 @@ export function captureBuilderDiscardGuard(
   });
 }
 
-/** Discards stale data on unsafe failure only if `token` still owns `liveQuery`. */
+/** Discards stale data on unsafe failure only if `token` owns `liveQuery`. */
 export function discardLocationQueryIfOwned(
   options: Readonly<{
     queryClient: QueryClient;
@@ -288,7 +302,7 @@ export function discardLocationQueryIfOwned(
   });
 }
 
-/** Discards stale data on pre-token builder failure only if `guard` still owns `liveQuery`. */
+/** Discards stale data on builder failure only if `guard` owns `liveQuery`. */
 export function discardBuilderQueryIfOwned(
   guard: LocationBuilderDiscardGuard,
 ): void {

@@ -20,6 +20,7 @@ import {
   makeCatalogDbRow,
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import {
   LocationReadScope,
@@ -327,7 +328,9 @@ describe.each(MODES)(
       // Authorization denial with prior good data rejects and clears cache.
       await warm();
       harness.setAllowedDatasets([]);
-      await expect(harness.readFound(mode)).rejects.toBeInstanceOf(Error);
+      await expect(harness.readFound(mode)).rejects.toBeInstanceOf(
+        WorkspaceRelationsDeniedError,
+      );
       expect(
         harness.queryClient.getQueryData(
           GeocodedAddressClient.QueryKeys.getAllByDatasetId({

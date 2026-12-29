@@ -37,6 +37,7 @@ import type {
   RunBuilderQueryFnOptions,
   TryReuseFreshOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
+import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { LocationBuilderDiscardGuard } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 
 function _assertBuilderAttemptCurrent(
@@ -84,7 +85,7 @@ function _tryReuseFreshSnapshot<
   Value extends DatasetGeocodingBinding.T | null | GeocodedAddress.T[],
 >(
   options: TryReuseFreshOptions,
-): Readonly<{ hit: true; value: Value } | { hit: false }> {
+): { hit: true; value: Value } | { hit: false } {
   const { isExplicitRefetch, liveQuery, queryClient, kind, ticket } = options;
   if (isExplicitRefetch || liveQuery === undefined) {
     return { hit: false };

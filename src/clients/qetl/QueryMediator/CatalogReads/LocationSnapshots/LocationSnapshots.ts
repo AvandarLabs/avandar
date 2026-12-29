@@ -32,12 +32,10 @@ import {
   validateAndFreezeBinding,
   validateAndFreezeFoundLocations,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotValidation";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
-  LocationSnapshotKind,
   LocationSnapshotRequestToken,
+  SelectVerifiedSnapshotOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 export {
   EMPTY_FOUND_LOCATIONS,
@@ -51,13 +49,7 @@ export type {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
 
 function _selectVerifiedSnapshot<Data>(
-  options: Readonly<{
-    queryClient: QueryClient;
-    queryKey: QueryKey;
-    kind: LocationSnapshotKind;
-    datasetId: Dataset.Id;
-    data: Data;
-  }>,
+  options: SelectVerifiedSnapshotOptions<Data>,
 ): Data | undefined {
   const { queryClient, queryKey, kind, datasetId, data } = options;
   const query = queryClient.getQueryCache().find({ queryKey });

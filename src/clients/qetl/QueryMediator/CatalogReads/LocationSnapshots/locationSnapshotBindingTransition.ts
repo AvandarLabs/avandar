@@ -20,14 +20,14 @@ import { EMPTY_FOUND_LOCATIONS } from "@/clients/qetl/QueryMediator/CatalogReads
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type {
+  ApplyBindingTransitionOptions,
   InFlightLocationRequest,
   LocationSnapshotKind,
-  LocationSnapshotRequestToken,
   MatchProofOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
 import type { Query, QueryClient } from "@tanstack/react-query";
 
-/** Reports whether an active in-flight request shares an identical current scope. */
+/** Reports whether an in-flight request shares an identical current scope. */
 export function isIdenticalInFlightScope(
   options: Readonly<{
     inFlight: InFlightLocationRequest;
@@ -97,6 +97,28 @@ export function isValidUnboundFoundQuery(
   );
 }
 
+function _clearStaleUnboundFoundQueries(
+  options: ApplyBindingTransitionOptions,
+): number {
+  const { queryClient, token, excludeFoundQuery, hasMatchingProof } = options;
+  const affected = cancelAndRemoveFoundQueriesForDataset({
+    queryClient,
+    datasetId: token.ticket.datasetId,
+    excludeQuery: excludeFoundQuery,
+    preserveQuery: (query) => {
+      return isValidUnboundFoundQuery({
+        queryClient,
+        query,
+        ticket: token.ticket,
+        hasMatchingProof,
+      });
+    },
+  });
+  return affected > 0
+    ? advanceDatasetFoundEpoch(token.ticket.datasetId)
+    : token.foundEpoch;
+}
+
 /**
  * Applies binding revision transitions when a binding snapshot publishes:
  * evicts bound found queries on revision change, preserves already-verified
@@ -104,21 +126,9 @@ export function isValidUnboundFoundQuery(
  * records the active binding revision.
  */
 export function applyBindingTransitionOnPublish(
-  options: Readonly<{
-    queryClient: QueryClient;
-    token: LocationSnapshotRequestToken;
-    bindingRevision: string | null;
-    excludeFoundQuery?: Query;
-    hasMatchingProof: (options: MatchProofOptions) => boolean;
-  }>,
-): Readonly<{ snapshotEpoch: number; foundEpoch: number }> {
-  const {
-    queryClient,
-    token,
-    bindingRevision,
-    excludeFoundQuery,
-    hasMatchingProof,
-  } = options;
+  options: ApplyBindingTransitionOptions,
+): { snapshotEpoch: number; foundEpoch: number } {
+  const { queryClient, token, bindingRevision, excludeFoundQuery } = options;
   let snapshotEpoch = token.snapshotEpoch;
   let foundEpoch = token.foundEpoch;
   const previousRevision =
@@ -136,22 +146,7 @@ export function applyBindingTransitionOnPublish(
     snapshotEpoch = advanceDatasetSnapshotEpoch(token.ticket.datasetId);
     invalidateLocationProjection(token.ticket.datasetId);
   } else if (bindingRevision === null) {
-    const affected = cancelAndRemoveFoundQueriesForDataset({
-      queryClient,
-      datasetId: token.ticket.datasetId,
-      excludeQuery: excludeFoundQuery,
-      preserveQuery: (query) => {
-        return isValidUnboundFoundQuery({
-          queryClient,
-          query,
-          ticket: token.ticket,
-          hasMatchingProof,
-        });
-      },
-    });
-    if (affected > 0) {
-      foundEpoch = advanceDatasetFoundEpoch(token.ticket.datasetId);
-    }
+    foundEpoch = _clearStaleUnboundFoundQueries(options);
   }
   setKnownBindingRevision({
     datasetId: token.ticket.datasetId,
