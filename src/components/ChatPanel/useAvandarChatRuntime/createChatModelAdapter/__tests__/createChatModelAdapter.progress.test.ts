@@ -327,4 +327,43 @@ describe("createChatModelAdapter progress", () => {
       "waiting-for-user",
     );
   });
+
+  it("clears the step immediately on abort while an offline turn is still unsettled", async () => {
+    OfflineModeStore.setOn(true);
+    const controller = new AbortController();
+    const deferred = Promise.withResolvers<{ assistantText: string }>();
+    const reported = Promise.withResolvers<ChatTurnProgressReporter>();
+    runOfflineChatTurnMock.mockImplementation(
+      async ({ progress }: ProgressOptions) => {
+        progress.report("reading-datasets");
+        reported.resolve(progress);
+        return deferred.promise;
+      },
+    );
+
+    const turnPromise = _ask({
+      signal: controller.signal,
+      overrides: createPartialDoubleForTest<CreateChatModelAdapterOptions>({
+        sessionKindRef: { current: "case-design" },
+      }),
+    });
+    const staleProgress = await reported.promise;
+    expect(_getStep()).toBe("reading-datasets");
+
+    ChatTurnProgressStore.setStep({
+      messageId: "reply-2",
+      step: "deciding",
+    });
+    controller.abort();
+
+    expect(_getStep()).toBeUndefined();
+
+    staleProgress.report("getting-results");
+    expect(_getStep()).toBeUndefined();
+    expect(ChatTurnProgressStore.getStep("reply-2")).toBe("deciding");
+
+    ChatTurnProgressStore.clearStep("reply-2");
+    deferred.resolve({ assistantText: "42" });
+    await turnPromise;
+  });
 });

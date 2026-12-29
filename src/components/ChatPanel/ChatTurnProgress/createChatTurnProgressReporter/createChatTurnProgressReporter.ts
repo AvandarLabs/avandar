@@ -25,13 +25,27 @@ export type ChatTurnProgressReporter = {
  * late step cannot show in another chat or after a reply.
  */
 export function createChatTurnProgressReporter(
-  options: Readonly<{ messageId: string; isAbandoned: () => boolean }>,
+  options: Readonly<{
+    messageId: string;
+    isAbandoned: () => boolean;
+    signal?: AbortSignal;
+  }>,
 ): ChatTurnProgressReporter {
-  const { messageId, isAbandoned } = options;
+  const { messageId, isAbandoned, signal } = options;
   let currentStep: ChatTurnStep | undefined;
   let isWaitingForUser = false;
   let isLoadingOfflineAssistant = false;
-  let isFinished = false;
+  let isFinished = Boolean(signal?.aborted);
+
+  const finish = (): void => {
+    isFinished = true;
+    signal?.removeEventListener("abort", finish);
+    ChatTurnProgressStore.clearStep(messageId);
+  };
+
+  if (signal && !signal.aborted) {
+    signal.addEventListener("abort", finish, { once: true });
+  }
 
   const publish = (): void => {
     if (isFinished || isAbandoned()) {
@@ -62,9 +76,6 @@ export function createChatTurnProgressReporter(
       isLoadingOfflineAssistant = isLoading;
       publish();
     },
-    finish: () => {
-      isFinished = true;
-      ChatTurnProgressStore.clearStep(messageId);
-    },
+    finish,
   };
 }

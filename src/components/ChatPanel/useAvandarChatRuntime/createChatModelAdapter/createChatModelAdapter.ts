@@ -233,6 +233,7 @@ function _captureTurnSnapshot(
         : createChatTurnProgressReporter({
             messageId: assistantMessageId,
             isAbandoned: isTurnAbandoned,
+            signal: abortSignal,
           }),
   };
 }
@@ -394,6 +395,7 @@ async function _runChatModelTurn(
 ): Promise<ChatModelRunResult> {
   const snapshot = _captureTurnSnapshot(params);
   if (snapshot.isTurnAbandoned()) {
+    snapshot.progress?.finish();
     return { content: [] };
   }
   if (params.options.titleMaskRef) {

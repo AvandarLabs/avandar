@@ -104,4 +104,57 @@ describe("createChatTurnProgressReporter", () => {
 
     expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();
   });
+
+  it("clears its step immediately when the turn signal aborts", () => {
+    replyCount += 1;
+    const messageId = `reply-${replyCount}`;
+    const controller = new AbortController();
+    const reporter = createChatTurnProgressReporter({
+      messageId,
+      isAbandoned: () => {
+        return controller.signal.aborted;
+      },
+      signal: controller.signal,
+    });
+
+    reporter.report("reading-datasets");
+    expect(ChatTurnProgressStore.getStep(messageId)).toBe("reading-datasets");
+
+    controller.abort();
+
+    expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();
+
+    reporter.report("getting-results");
+    expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();
+  });
+
+  it("stops listening for abort after finish so a later abort is a no-op", () => {
+    replyCount += 1;
+    const messageId = `reply-${replyCount}`;
+    const otherMessageId = `reply-${replyCount + 1}`;
+    replyCount += 1;
+    const controller = new AbortController();
+    const reporter = createChatTurnProgressReporter({
+      messageId,
+      isAbandoned: () => {
+        return controller.signal.aborted;
+      },
+      signal: controller.signal,
+    });
+
+    reporter.report("deciding");
+    reporter.finish();
+    ChatTurnProgressStore.setStep({
+      messageId: otherMessageId,
+      step: "getting-results",
+    });
+
+    controller.abort();
+
+    expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();
+    expect(ChatTurnProgressStore.getStep(otherMessageId)).toBe(
+      "getting-results",
+    );
+    ChatTurnProgressStore.clearStep(otherMessageId);
+  });
 });
