@@ -17,8 +17,9 @@
   "include": [
     "main/**/*",
     "preload/**/*",
+    "sync/**/*",
     "types/**/*",
     "electrobun.config.ts"
   ],
-  "exclude": ["build", "bundle", "node_modules", "**/*.test.ts"]
+  "exclude": ["build", "bundle", "node_modules"]
 }

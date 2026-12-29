@@ -1,0 +1,294 @@
+# Desktop testing rules
+
+How to build, launch, inspect, and verify the packaged Tauri desktop app on a
+macOS development machine. For unit/integration rules see
+[`testing.md`](testing.md); for Playwright web rules see
+[`e2e-testing.md`](e2e-testing.md).
+
+## Tool matrix
+
+| What you are verifying | Tool | Entry command |
+| --- | --- | --- |
+| Packaged desktop launch and DOM interaction | WebdriverIO + `@wdio/tauri-service` embedded WebDriver provider | `pnpm --filter @avandar/desktop driver:run -- --target <triple> --spec tests/launch.spec.ts` |
+| Interactive packaged app check (open, click, type, read text, screenshot) | Same embedded WebDriver session via `tests/inspect.spec.ts` | `pnpm --filter @avandar/desktop driver:inspect` |
+| Local full desktop gate (tests, Rust, Windows compile, both Mac launches, release guard) | `apps/desktop/scripts/checkDesktop.ts` | `pnpm --filter @avandar/desktop desktop:check` |
+| Web layer (frontend routes, forms, browser behavior) | Playwright headless, one spec at a time | `pnpm test:e2e <spec>.spec.ts` |
+| Native macOS menu bar items and OS system dialogs | Direct macOS interaction (menu bar / keyboard shortcuts) | Launch the built `.app` and interact directly on macOS |
+
+## Prerequisites on a fresh macOS checkout
+
+Install these tools once on a fresh Mac before building or launching desktop
+bundles:
+
+1. **Xcode Command Line Tools:**
+
+   ```sh
+   xcode-select --install
+   ```
+
+2. **Rosetta 2 (on Apple Silicon, required to launch `x86_64-apple-darwin` bundles locally):**
+
+   ```sh
+   softwareupdate --install-rosetta --agree-to-license
+   ```
+
+3. **Rust targets for Intel macOS and Windows GNU cross-compilation:**
+
+   ```sh
+   rustup target add x86_64-apple-darwin x86_64-pc-windows-gnu
+   ```
+
+4. **MinGW-w64 C/C++ cross-compiler (required to compile bundled DuckDB with Parquet and SQLite for Windows):**
+
+   ```sh
+   brew install mingw-w64
+   ```
+
+   This installs `x86_64-w64-mingw32-gcc`, `x86_64-w64-mingw32-g++`, and
+   `x86_64-w64-mingw32-ar`.
+
+5. **Workspace JavaScript dependencies (Node 24 and pnpm):**
+
+   ```sh
+   pnpm install --frozen-lockfile
+   ```
+
+## Core commands
+
+Run commands serially from the repository root.
+
+### Build the staged driver `.app`
+
+Builds a disposable instrumented debug `.app` from a staged copy of
+`apps/desktop/src-tauri` without modifying any checked-in source file, verifies
+its architecture with `lipo -archs`, and prints the executable path:
+
+```sh
+pnpm --filter @avandar/desktop driver:build -- --target aarch64-apple-darwin
+pnpm --filter @avandar/desktop driver:build -- --target x86_64-apple-darwin
+```
+
+Force a cold rebuild bypassing the cache with `--no-cache`:
+
+```sh
+pnpm --filter @avandar/desktop driver:build -- --target aarch64-apple-darwin --no-cache
+```
+
+### Run an automated packaged app spec
+
+Builds or reuses the staged `.app`, allocates an ephemeral loopback WebDriver
+port and isolated temporary user data directory, runs a validated spec under
+`apps/desktop/tests/`, saves redacted evidence, and terminates only its own
+process tree:
+
+```sh
+pnpm --filter @avandar/desktop driver:run -- --target aarch64-apple-darwin --spec tests/launch.spec.ts
+pnpm --filter @avandar/desktop driver:run -- --target x86_64-apple-darwin --spec tests/launch.spec.ts
+```
+
+### Run the local desktop gate (`desktop:check`)
+
+`desktop:check` executes every stage serially and stops on the first failure,
+returning that stage's nonzero exit code:
+
+```sh
+# Full gate: mechanical checks, then all behavior stages
+pnpm --filter @avandar/desktop desktop:check
+
+# Behavior stages only (tests, Rust workspace, Windows compile, both Mac launches, release guard)
+pnpm --filter @avandar/desktop desktop:check -- --behavior-only
+
+# Deferred mechanical stages only (format, type-check, lint, type-check:desktop)
+pnpm --filter @avandar/desktop desktop:check -- --mechanical-only
+```
+
+Behavior stages run in this exact order:
+
+1. `unit-tests`: `pnpm --filter @avandar/desktop test` (Vitest)
+2. `integration-tests`: `pnpm --filter @avandar/desktop test:integration` (Bun integration suite)
+3. `rust-test`: `pnpm --filter @avandar/desktop cargo:test`
+4. `rust-fmt`: `pnpm --filter @avandar/desktop cargo:fmt`
+5. `rust-clippy`: `pnpm --filter @avandar/desktop cargo:clippy`
+6. `windows-check`: `cargo check --manifest-path src-tauri/Cargo.toml --all-targets --target x86_64-pc-windows-gnu` (compile only)
+7. `mac-arm64-launch`: `runApp("aarch64-apple-darwin", "tests/launch.spec.ts")`
+8. `mac-x86_64-launch`: `runApp("x86_64-apple-darwin", "tests/launch.spec.ts")`
+9. `release-guard`: pristine release build, Cargo graph/ACL/binary audit, and no-driver-listener probe
+
+## Step-by-step interactive check: open, click, read, and use a native menu
+
+Follow these steps to open the real packaged app, click a control, read the
+resulting UI state, and exercise a native macOS menu.
+
+### 1. Open the app, click a button, and read the result with `driver:inspect`
+
+Run `driver:inspect` from the repository root. By default it targets the host
+Mac architecture, opens the packaged `.app`, waits for visible content, clicks
+the reachable anonymous control (or the selector passed to `--click`), types
+disposable non-credential text if an input is present, reads the text from
+`--read-selector` (default `body`), and saves a PNG screenshot:
+
+```sh
+pnpm --filter @avandar/desktop driver:inspect -- \
+  --read-selector "body" \
+  --click "button" \
+  --screenshot-name "inspect.png" \
+  --evidence-dir ".temp/desktop-driver/manual-check"
+```
+
+To target a specific control or input on the anonymous screen:
+
+```sh
+pnpm --filter @avandar/desktop driver:inspect -- \
+  --read-selector "main" \
+  --click '[data-testid="desktop-continue-browser"]' \
+  --screenshot-name "after-click.png" \
+  --evidence-dir ".temp/desktop-driver/manual-check"
+```
+
+Read the printed CLI summary or inspect the redacted evidence directory:
+
+- `.temp/desktop-driver/manual-check/evidence.json`: phases reached (`launch`,
+  `connect`, `ready`, `interact`, `complete`), `activeState`, truncated
+  `observedText`, and screenshot metadata.
+- `.temp/desktop-driver/manual-check/process.log`: sanitized stdout/stderr from
+  the app and driver (tokens, cookies, SQL statements, and home paths are
+  redacted).
+- `.temp/desktop-driver/manual-check/inspect.png`: PNG screenshot captured from
+  the active WebView window.
+
+Never submit real credentials during automated or interactive driver checks.
+
+### 2. Exercise a native macOS menu by direct interaction
+
+The embedded WebDriver plugin drives only the WebView DOM; it cannot click
+AppKit menu bar items or native macOS sheets. Verify native menus directly on
+macOS:
+
+1. Obtain the built app executable path (or bundle path):
+
+   ```sh
+   APP_EXEC="$(pnpm --filter @avandar/desktop driver:build -- --target aarch64-apple-darwin | tail -n 1)"
+   APP_BUNDLE="$(dirname "$(dirname "$(dirname "$APP_EXEC")")")"
+   ```
+
+2. Open the packaged `.app` directly without setting `TAURI_WEBDRIVER_PORT` so
+   the embedded WebDriver server stays inactive:
+
+   ```sh
+   open -n "$APP_BUNDLE"
+   ```
+
+3. With **Avandar** focused in the macOS menu bar at the top of the screen:
+   - Open **Avandar > About Avandar** to verify the native About panel opens,
+     then close the panel (`Cmd+W` or click the red close button).
+   - Open **Window > Minimize** (or press `Cmd+M`) to confirm the window
+     minimizes to the Dock, then click its Dock icon to restore it.
+   - Open **Avandar > Quit Avandar** (or press `Cmd+Q`) to confirm clean exit.
+
+## Caching, cold vs warm builds, and cache invalidation
+
+Driver builds are staged and cached in gitignored directories under
+`apps/desktop/build/`:
+
+- **Staged sources and cache metadata:**
+  `apps/desktop/build/driver-stage/<flavor>/<target>/` (contains the patched
+  staged `src-tauri/` tree and `cache-meta.json`).
+- **Cargo build artifacts and `.app` bundle:**
+  `apps/desktop/build/driver-target/<flavor>/<target>/`.
+- **Release guard build artifacts:**
+  `apps/desktop/build/release-guard-target/<target>/`.
+
+Each driver cache entry is keyed by a SHA-256 digest over:
+
+- target triple (`aarch64-apple-darwin` or `x86_64-apple-darwin`) and build
+  flavor (`driver` or `driver-crash`),
+- `rustc --version`,
+- `apps/desktop/src-tauri/Cargo.lock`,
+- root `pnpm-lock.yaml`,
+- `apps/desktop/src-tauri/tauri.conf.json`,
+- host `apps/desktop/src-tauri/` source files (excluding `target/` and `gen/`),
+- resolved `frontendDist` built assets.
+
+Before reusing a cached executable, `buildDriver` verifies that the path stays
+confined inside its `driver-target` directory and that `lipo -archs` matches
+the requested CPU architecture. A cache entry from one architecture can never
+be launched for another.
+
+**Cold vs warm expectations:**
+
+- **Cold build:** the first compile for an architecture builds Tauri, bundled
+  SQLite, and bundled DuckDB (with Parquet) from scratch and typically takes
+  several minutes per architecture.
+- **Warm build:** when inputs match the cache key, `driver:build` skips Cargo
+  compilation after hashing inputs and returns the cached executable in a few
+  seconds.
+- **Force rebuild:** pass `--no-cache` to `driver:build` to re-stage and
+  recompile even on a cache hit.
+
+## Release isolation guard
+
+The checked-in `apps/desktop/src-tauri/` crate never depends on the WebDriver
+plugin or its capability ACL. Only the disposable staged copy under
+`apps/desktop/build/driver-stage/` receives `tauri-plugin-wdio-webdriver` and
+the `wdio-webdriver:default` permission.
+
+`buildAndVerifyRelease` (invoked by the `release-guard` stage) enforces this
+boundary fail-closed:
+
+1. Builds an unmodified release `.app` directly from `apps/desktop/src-tauri/`
+   with `devUrl: null` and non-routable RFC 2606 stand-in Vite URLs.
+2. Runs `verifyRelease` over the bundle and locked Cargo dependency graph
+   (`cargo metadata --locked`): rejects any test driver crate, test ACL
+   permission, test bundle identifier, development/localhost address, missing
+   evidence, or driver strings embedded in the binary (even if renamed or
+   stripped).
+3. Launches the release binary in an isolated temporary `HOME` with
+   `TAURI_WEBDRIVER_PORT` and `WDIO_EMBEDDED_SERVER=true` set and asserts that
+   no TCP listener binds the requested loopback port before terminating only
+   that spawned process.
+
+## Windows cross-compilation check (compile only)
+
+Local macOS verification checks Windows compilation without executing Windows
+binaries:
+
+```sh
+CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc \
+CXX_x86_64_pc_windows_gnu=x86_64-w64-mingw32-g++ \
+AR_x86_64_pc_windows_gnu=x86_64-w64-mingw32-ar \
+CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc \
+cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets --target x86_64-pc-windows-gnu
+```
+
+This verifies the Windows-gated crate code, bundled DuckDB with Parquet, and
+the updater plugin using Homebrew `mingw-w64` (`x86_64-w64-mingw32-gcc`). Never
+attempt to run a compiled `.exe` locally on macOS.
+
+## TypeScript and Vitest boundaries
+
+`pnpm type-check:desktop` runs two TypeScript projects under `apps/desktop/`:
+
+- `apps/desktop/tsconfig.json`: covers `main/`, `preload/`, `sync/`, `types/`,
+  and `electrobun.config.ts` (including `*.test.ts` and `*.integration.test.ts`)
+  with Bun ambient types.
+- `apps/desktop/tsconfig.node.json`: covers `scripts/` (including the SQLite
+  migration generator/checker, scaffold validator, driver scripts, and
+  `checkDesktop.ts`), `sync/`, `tests/`, `vitest.config.ts`, and `wdio.conf.ts`
+  with Node, `@wdio/globals/types`, and `@wdio/mocha-framework` ambient types.
+
+`apps/desktop/vitest.config.ts` includes only `main/**/*.test.ts`,
+`preload/**/*.test.ts`, `sync/**/*.test.ts`, and `scripts/**/*.test.ts`
+(excluding `*.integration.test.ts`), keeping WebdriverIO `tests/*.spec.ts`
+files out of Vitest.
+
+## Headless web layer check
+
+For web-only UI or route behavior outside the native shell, run Playwright
+headless one spec at a time from the repository root:
+
+```sh
+pnpm test:e2e <spec-name>.spec.ts
+```
+
+Never run the full E2E suite locally. Save manual browser screenshots under
+`.temp/<branch-name-in-kebab-case>/`.

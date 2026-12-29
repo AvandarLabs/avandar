@@ -10,7 +10,7 @@
     "build": "electrobun build",
     "test": "vitest run -c vitest.config.ts",
     "test:integration": "find main -name '*.integration.test.ts' -print0 | xargs -0 bun test",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "tauri": "tauri",
     "cargo:check": "cargo check --manifest-path src-tauri/Cargo.toml --all-targets",
     "cargo:fmt": "cargo fmt --manifest-path src-tauri/Cargo.toml --check",
@@ -18,7 +18,8 @@
     "cargo:clippy": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
     "driver:build": "tsx scripts/driver/buildDriver.ts",
     "driver:run": "tsx scripts/driver/runApp.ts",
-    "driver:inspect": "tsx scripts/driver/runApp.ts --inspect"
+    "driver:inspect": "tsx scripts/driver/runApp.ts --inspect",
+    "desktop:check": "tsx scripts/checkDesktop.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "catalog:",
