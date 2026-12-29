@@ -7,9 +7,14 @@ import type {
   ChatProposedCaseType,
 } from "$/types/chat.types";
 
-/** Clarification carrying an optional audit log row id so telemetry can
- *  link the "shown" event with the eventual answered/cancelled outcome. */
-type PendingClarification = ChatClarifyRequest & { auditId?: string };
+/**
+ * Clarification carrying an optional audit log row id for telemetry and the
+ * optional owning assistant message id for transcript rendering.
+ */
+type PendingClarification = ChatClarifyRequest & {
+  auditId?: string;
+  assistantMessageId?: string;
+};
 
 type ChatPanelLayout = "docked" | "composer";
 

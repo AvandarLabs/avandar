@@ -57,11 +57,15 @@ function useIsCoveredByAnswer(): boolean {
 }
 
 /**
- * Whether a blank settled reply sits at the end of the thread above an active
- * clarification card, so it is hidden instead of rendering a failure notice.
+ * Whether a blank settled reply owns the active clarification card (or sits at
+ * the end of the thread above a card stored without an owner id), so it is
+ * hidden instead of rendering a failure notice.
  */
 function useIsEmptyAbovePendingClarification(): boolean {
   const { pendingClarification } = ChatPanelStateManager.useState();
+  const messageId = useMessage((message) => {
+    return message.id;
+  });
   const isEmptySettled = useMessage((message) => {
     return (
       _isBlank(message) &&
@@ -79,9 +83,12 @@ function useIsEmptyAbovePendingClarification(): boolean {
       }) === index
     );
   });
-  return (
-    isEmptySettled && pendingClarification !== undefined && isLastNonViewChange
-  );
+  if (!isEmptySettled || pendingClarification === undefined) {
+    return false;
+  }
+  return pendingClarification.assistantMessageId !== undefined
+    ? pendingClarification.assistantMessageId === messageId
+    : isLastNonViewChange;
 }
 
 /**

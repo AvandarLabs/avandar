@@ -61,6 +61,7 @@ function _identityTitleMask(text: string): string {
 
 type CreateApplyResponseIfCurrentOptions = {
   adapterOptions: Readonly<CreateChatModelAdapterOptions>;
+  chatPanelDispatch: CreateChatModelAdapterOptions["chatPanelDispatch"];
   turnMessages: TurnMessages;
   currentUser: User.T | undefined;
   currentPageContext: ChatPageContext.T;
@@ -102,7 +103,7 @@ export function makeDataAgentTurnOptionsFromDispatch(
     titleMaskRef: options.titleMaskRef,
     parseSqlRef: options.parseSqlRef,
     dataExplorerDispatch: options.dataExplorerDispatch,
-    chatPanelDispatch: options.chatPanelDispatch,
+    chatPanelDispatch: snapshot.chatPanelDispatch,
     getPluginAiTools: args.getPluginAiTools,
     workspaceSlug: snapshot.workspaceSlug,
     analyticsApp: args.analyticsApp,
@@ -149,7 +150,7 @@ export function createApplyResponseIfCurrent(
       dashboardEditorStateRef: adapterOptions.dashboardEditorStateRef,
       dataExplorerDispatch: adapterOptions.dataExplorerDispatch,
       dashboardEditorDispatch: adapterOptions.dashboardEditorDispatch,
-      chatPanelDispatch: adapterOptions.chatPanelDispatch,
+      chatPanelDispatch: options.chatPanelDispatch,
       progress: options.progress,
     });
     return isAbandoned() ? { content: [] } : options.finishIfCurrent(applied);

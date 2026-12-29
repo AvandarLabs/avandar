@@ -17,11 +17,12 @@ export type ChatThreadIdentity = {
 };
 
 /**
- * A clarification card stored on the thread, including the optional
- * audit id the UI uses to correlate the answer.
+ * A clarification card stored on the thread, including the optional audit id
+ * for telemetry correlation and the owning assistant message id.
  */
 export type StoredPendingClarification = ChatClarifyRequest & {
   auditId?: string;
+  assistantMessageId?: string;
 };
 
 /**

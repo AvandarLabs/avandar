@@ -13,6 +13,7 @@ import type { StoredPendingClarification } from "@/components/ChatPanel/ChatThre
 import type { ReactNode } from "react";
 
 type MockMessage = {
+  id: string;
   index: number;
   role: "assistant" | "user";
   content: Array<
@@ -25,6 +26,7 @@ type MockMessage = {
 
 const { messageState, threadMessages, partsProps } = vi.hoisted(() => {
   const initialMessage: MockMessage = {
+    id: "assistant-1",
     index: 0,
     role: "assistant",
     content: [{ type: "text", text: "Two rows." }],
@@ -82,14 +84,16 @@ const PENDING_CLARIFICATION: StoredPendingClarification = {
   turnNumber: 1,
 };
 
-function _renderWithPendingClarification(): void {
+function _renderWithPendingClarification(
+  pendingClarification: StoredPendingClarification = PENDING_CLARIFICATION,
+): void {
   render(
     <ChatPanelStateManager.Provider
       initialStateOverrides={{
         isOpen: true,
         isAvailable: true,
         layout: "docked",
-        pendingClarification: PENDING_CLARIFICATION,
+        pendingClarification,
         pendingCaseTypeDraft: undefined,
         contextTray: [],
       }}
@@ -101,6 +105,7 @@ function _renderWithPendingClarification(): void {
 
 describe("AssistantMessage", () => {
   beforeEach(() => {
+    messageState.id = "assistant-1";
     messageState.index = 0;
     messageState.role = "assistant";
     messageState.content = [{ type: "text", text: "Two rows." }];
@@ -172,6 +177,7 @@ describe("AssistantMessage", () => {
     threadMessages.current = [
       messageState,
       {
+        id: "view-1",
         index: 1,
         role: "user",
         content: [
@@ -209,6 +215,7 @@ describe("AssistantMessage", () => {
     threadMessages.current = [
       messageState,
       {
+        id: "user-1",
         index: 1,
         role: "user",
         content: [{ type: "text", text: "What else?" }],
@@ -264,5 +271,58 @@ describe("AssistantMessage", () => {
         "Avandar could not answer this time. Try again in a moment.",
       ),
     ).toBeNull();
+  });
+
+  it("omits a blank settled reply whose id matches pendingClarification.assistantMessageId", () => {
+    messageState.id = "assistant-1";
+    messageState.content = [];
+    messageState.status = { type: "complete" };
+    threadMessages.current = [
+      messageState,
+      {
+        id: "user-2",
+        index: 1,
+        role: "user",
+        content: [{ type: "text", text: "Another question" }],
+        metadata: { custom: {} },
+      },
+    ];
+
+    _renderWithPendingClarification({
+      ...PENDING_CLARIFICATION,
+      assistantMessageId: "assistant-1",
+    });
+
+    expect(screen.queryByTestId("message-root")).not.toBeInTheDocument();
+  });
+
+  it("keeps a blank settled reply visible when another assistant message owns the pending clarification", () => {
+    messageState.id = "assistant-2";
+    messageState.content = [];
+    messageState.status = { type: "complete" };
+    threadMessages.current = [messageState];
+
+    _renderWithPendingClarification({
+      ...PENDING_CLARIFICATION,
+      assistantMessageId: "assistant-1",
+    });
+
+    expect(screen.getByTestId("message-root")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Avandar could not answer this time. Try again in a moment.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("falls back to matching the last non-view-change reply when assistantMessageId is absent", () => {
+    messageState.id = "assistant-legacy";
+    messageState.content = [];
+    messageState.status = { type: "complete" };
+    threadMessages.current = [messageState];
+
+    _renderWithPendingClarification(PENDING_CLARIFICATION);
+
+    expect(screen.queryByTestId("message-root")).not.toBeInTheDocument();
   });
 });

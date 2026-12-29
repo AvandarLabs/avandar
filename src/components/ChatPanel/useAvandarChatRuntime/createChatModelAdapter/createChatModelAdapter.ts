@@ -25,10 +25,12 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
+import type { StoredChatThread } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import type { ActiveSessionSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeRefs";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type {
   DashboardEditorAppState,
@@ -69,6 +71,12 @@ export type CreateChatModelAdapterOptions = {
   sessionKindRef: MutableRefObject<ChatSessionKind>;
   /** The selected chat session, for the dashboard cards a turn reports. */
   activeSessionIdRef: MutableRefObject<string | undefined>;
+  /** Current pending clarification ref, synced before run-end persistence. */
+  pendingClarificationRef?: MutableRefObject<
+    StoredChatThread["pendingClarification"]
+  >;
+  /** Active session snapshot ref, checked before syncing card state. */
+  activeSessionSnapshotRef?: MutableRefObject<ActiveSessionSnapshot>;
   /** The hosted agent turn's mask, retained until its reply is persisted. */
   titleMaskRef?: MutableRefObject<((text: string) => string) | undefined>;
   /** Pending hosted consent decisions shared with session persistence. */
@@ -102,9 +110,62 @@ export type TurnContextSnapshot = {
   sessionId: string | undefined;
   isAgentTurn: boolean;
   attachedRefs: readonly Gadget.Ref[];
+  chatPanelDispatch: CreateChatModelAdapterOptions["chatPanelDispatch"];
   /** Absent when the runtime gives the reply no message id. */
   progress: ChatTurnProgressReporter | undefined;
 };
+
+type TurnChatPanelDispatchParams = {
+  options: Readonly<CreateChatModelAdapterOptions>;
+  isTurnAbandoned: () => boolean;
+  workspaceId: Workspace.Id;
+  userId: string | undefined;
+  sessionId: string | undefined;
+  assistantMessageId: string | undefined;
+};
+
+function _buildTurnChatPanelDispatch(
+  params: Readonly<TurnChatPanelDispatchParams>,
+): CreateChatModelAdapterOptions["chatPanelDispatch"] {
+  const {
+    options,
+    isTurnAbandoned,
+    workspaceId,
+    userId,
+    sessionId,
+    assistantMessageId,
+  } = params;
+  return {
+    ...options.chatPanelDispatch,
+    setPendingClarification: (clarification) => {
+      if (isTurnAbandoned()) {
+        return;
+      }
+      const next =
+        clarification && assistantMessageId
+          ? { ...clarification, assistantMessageId }
+          : clarification;
+      const activeSnapshot = options.activeSessionSnapshotRef?.current;
+      const isMatchingSession =
+        activeSnapshot === undefined ||
+        (activeSnapshot.workspaceId === workspaceId &&
+          activeSnapshot.userId === userId &&
+          activeSnapshot.sessionId === sessionId);
+      if (isMatchingSession) {
+        if (options.pendingClarificationRef) {
+          options.pendingClarificationRef.current = next;
+        }
+        if (options.activeSessionSnapshotRef && activeSnapshot) {
+          options.activeSessionSnapshotRef.current = {
+            ...activeSnapshot,
+            pendingClarification: next,
+          };
+        }
+      }
+      options.chatPanelDispatch.setPendingClarification(next);
+    },
+  };
+}
 
 function _buildPluginAiToolsGetter(
   activePluginsRef: MutableRefObject<readonly ActivePlugin[]> | undefined,
@@ -138,6 +199,9 @@ function _captureTurnSnapshot(
   };
   const sessionKind = options.sessionKindRef.current;
   const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
+  const workspaceId = options.workspaceIdRef.current;
+  const currentUser = options.userRef.current;
+  const sessionId = options.activeSessionIdRef.current;
   return {
     generation,
     isGenerationStale,
@@ -145,16 +209,24 @@ function _captureTurnSnapshot(
     finishIfCurrent: (result) => {
       return isTurnAbandoned() ? { content: [] } : result;
     },
-    workspaceId: options.workspaceIdRef.current,
+    workspaceId,
     workspaceSlug: options.workspaceRef.current.slug,
-    currentUser: options.userRef.current,
+    currentUser,
     currentPageContext: options.pageContextRef.current,
     currentPathname: options.pathnameRef.current,
     currentDashboardEditorState: options.dashboardEditorStateRef.current,
     sessionKind,
-    sessionId: options.activeSessionIdRef.current,
+    sessionId,
     isAgentTurn,
     attachedRefs: isAgentTurn ? options.contextTrayRef.current : [],
+    chatPanelDispatch: _buildTurnChatPanelDispatch({
+      options,
+      isTurnAbandoned,
+      workspaceId,
+      userId: currentUser?.id,
+      sessionId,
+      assistantMessageId,
+    }),
     progress:
       assistantMessageId === undefined
         ? undefined
