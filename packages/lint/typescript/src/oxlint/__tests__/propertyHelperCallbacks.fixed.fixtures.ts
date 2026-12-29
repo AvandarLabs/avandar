@@ -1,0 +1,173 @@
+import { createPropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
+import type { PropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
+
+type InlineCase = Readonly<{
+  name: string;
+  method: string;
+  callback: string;
+  helperCall: string;
+  setup?: string;
+}>;
+
+const OPERATOR_CASES: readonly InlineCase[] = [
+  ["===", "Eq", "Eq"],
+  ["!==", "NotEq", "NotEq"],
+  [">", "Gt", "Lt"],
+  [">=", "Gte", "Lte"],
+  ["<", "Lt", "Gt"],
+  ["<=", "Lte", "Gte"],
+].flatMap(([operator, suffix, flippedSuffix]) => {
+  return [
+    {
+      name: `value${suffix}`,
+      method: "filter",
+      callback: `(row) => { return row ${operator} 1; }`,
+      helperCall: `val${suffix}(1)`,
+    },
+    {
+      name: `property${suffix}`,
+      method: "filter",
+      callback: `(row) => row.count ${operator} 1`,
+      helperCall: `prop${suffix}("count", 1)`,
+    },
+    {
+      name: `flippedValue${suffix}`,
+      method: "filter",
+      callback: `(row) => 1 ${operator} row`,
+      helperCall: `val${flippedSuffix}(1)`,
+    },
+  ];
+});
+
+const METHOD_CASES: readonly InlineCase[] = [
+  "filter",
+  "find",
+  "findIndex",
+  "findLast",
+  "findLastIndex",
+  "some",
+  "every",
+].map((method) => {
+  return {
+    name: `method_${method}`,
+    method,
+    callback: "function (row) { return row.id === 1; }",
+    helperCall: 'propEq("id", 1)',
+  };
+});
+
+const SHAPE_CASES: readonly InlineCase[] = [
+  {
+    name: "mapRead",
+    method: "map",
+    callback: "(row) => { return row.id; }",
+    helperCall: 'prop("id")',
+  },
+  {
+    name: "flatMapRead",
+    method: "flatMap",
+    callback: "(row) => row.items",
+    helperCall: 'prop("items")',
+  },
+  {
+    name: "destructuredRead",
+    method: "map",
+    callback: "({ id }) => id",
+    helperCall: 'prop("id")',
+  },
+  {
+    name: "destructuredRename",
+    method: "find",
+    callback: "({ id: rowId }) => rowId === 1",
+    helperCall: 'propEq("id", 1)',
+  },
+  {
+    name: "destructuredDottedOrder",
+    method: "some",
+    callback: "({ meta: { level } }) => level > 1",
+    helperCall: 'propGt("meta.level", 1)',
+  },
+  {
+    name: "dottedOrder",
+    method: "some",
+    callback: "(row) => row.meta.level > 1",
+    helperCall: 'propGt("meta.level", 1)',
+  },
+];
+
+const OPERAND_CASES: readonly InlineCase[] = [
+  { name: "negative", operand: "-1" },
+  { name: "string", operand: '"open"' },
+  { name: "template", operand: "`open`" },
+  { name: "bigint", operand: "10n" },
+  { name: "boolean", operand: "true" },
+  { name: "const", operand: "limit", setup: "const limit = read();" },
+  { name: "stableLet", operand: "limit", setup: "let limit = read();" },
+  { name: "import", operand: "read" },
+  { name: "parameter", operand: "input" },
+].map(({ name, operand, setup }) => {
+  return {
+    name: `operand_${name}`,
+    method: "some",
+    callback: `(row) => row.id === ${operand}`,
+    helperCall: `propEq("id", ${operand})`,
+    setup,
+  };
+});
+
+const CASE_FIXTURES: readonly PropertyHelperFixture[] = [
+  ...OPERATOR_CASES,
+  ...METHOD_CASES,
+  ...SHAPE_CASES,
+  ...OPERAND_CASES,
+].map(({ name, method, callback, helperCall, setup = "" }) => {
+  const helper = helperCall.slice(0, helperCall.indexOf("("));
+  const buildLines = (argument: string) => {
+    return [
+      `import { ${helper} } from "@avandar/utils";`,
+      'import { read, rows } from "./rows";',
+      "export function check(input: number) {",
+      `  ${setup}`,
+      `  return rows?.${method}(${argument});`,
+      "}",
+    ];
+  };
+  return createPropertyHelperFixture({
+    path: `src/cases/${name}.ts`,
+    lines: buildLines(callback),
+    reports: [{ line: 5, method, helperCall }],
+    fixedLines: buildLines(helperCall),
+  });
+});
+
+/** Callbacks the rule reports and `--fix` replaces, one shape per file. */
+export const PROPERTY_HELPER_FIXED_FIXTURES: readonly PropertyHelperFixture[] =
+  [
+    ...CASE_FIXTURES,
+    createPropertyHelperFixture({
+      path: "src/versions.ts",
+      lines: [
+        'import { versions } from "./versions";',
+        "",
+        "export const hasRelease = versions.some((version) => {",
+        "  return version > 0;",
+        "});",
+        "export const isValid = versions.every((version) => {",
+        "  return version >= 0;",
+        "});",
+      ],
+      reports: [
+        { line: 3, method: "some", helperCall: "valGt(0)" },
+        { line: 6, method: "every", helperCall: "valGte(0)" },
+      ],
+      fixedLines: [
+        'import { versions } from "./versions";',
+        'import { valGt, valGte } from "@avandar/utils";',
+        "",
+        "export const hasRelease = versions.some(valGt(0));",
+        "export const isValid = versions.every(valGte(0));",
+      ],
+      // One edit fixes both, and Oxlint still lists the report it skipped.
+      reportsAfterFix: [{ line: 6, method: "every", helperCall: "valGte(0)" }],
+    }),
+  ];

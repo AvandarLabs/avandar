@@ -1,0 +1,81 @@
+import { createPropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
+import type { PropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
+
+const STATEMENTS: Readonly<Record<string, string>> = {
+  // The callback is not a plain one-parameter read or comparison.
+  parameterType: "rows.map((row: Row) => row.id);",
+  returnType: "rows.map((row): string => row.id);",
+  typeParameters: "rows.map(<T>(row) => row.id);",
+  asyncCallback: "rows.map(async (row) => row.id);",
+  generatorCallback: "rows.map(function* (row) { return row.id; });",
+  namedCallback: "rows.map(function getId(row) { return row.id; });",
+  secondParameter: "rows.map((row, index) => row.id);",
+  extraStatement: "rows.map((row) => { log(row); return row.id; });",
+  statementAfterReturn: "rows.map((row) => { return row.id; log(row); });",
+  noReturnValue: "rows.map((row) => { return; });",
+  thisArgument: "rows.map((row) => row.id, context);",
+  defaultParameter: "rows.map((row = fallback) => row.id);",
+  defaultProperty: "rows.map(({ id = 1 }) => id);",
+  restProperty: "rows.map(({ ...rest }) => rest.id);",
+  twoProperties: "rows.map(({ id, name }) => id);",
+  computedProperty: "rows.map(({ [key]: id }) => id);",
+  computedRead: "rows.map((row) => row[key]);",
+  optionalRead: "rows.map((row) => row?.id);",
+  nonNullRead: "rows.map((row) => row.owner!.id);",
+  otherObject: "rows.map((row) => other.id);",
+  wholeItem: "rows.map((row) => row);",
+  privateRead: "class Rows { #id = 1; list() { return rows.map((row) => row.#id); } }",
+  privateMethod:
+    "class Box { #map(fn: (row: { id: number }) => number) { return fn({ id: 1 }); } run() { return this.#map((row) => row.id); } }",
+  computedMethod: "rows[map]((row) => row.id);",
+  otherMethod: "rows.reduce((row) => row.id);",
+  // The helper would mean something else.
+  looseEquality: "rows.filter((row) => row.id == 1);",
+  arithmetic: "rows.filter((row) => row.id + 1);",
+  comparisonInMap: "rows.map((row) => row.id === 1);",
+  truthinessRead: "rows.filter((row) => row.id);",
+  lengthRead: "rows.map((row) => row.length);",
+  lengthComparison: "rows.filter((row) => row.length > 0);",
+  protoRead: "rows.map((row) => row.__proto__);",
+  dottedRead: "rows.map((row) => row.owner.id);",
+  dottedEquality: "rows.filter((row) => row.owner.id === 1);",
+  // The operand could differ between items, or needs its own guard.
+  memberOperand: "rows.filter((row) => row.id === settings.id);",
+  callOperand: "rows.filter((row) => row.id === read());",
+  templateOperand: "rows.filter((row) => row.id === `${read()}`);",
+  voidOperand: "rows.filter((row) => row.id === void 0);",
+  regexOperand: "rows.filter((row) => row.id === /a/);",
+  nullOperand: "rows.filter((row) => row.id === null);",
+  undefinedOperand: "rows.filter((row) => row.id === undefined);",
+  ownOperand: "rows.filter((row) => row.id === row);",
+  bothSides: "rows.filter((row) => row.id > row.limit);",
+  functionOperand: "function same() {} rows.filter((row) => row === same);",
+  reassignedLet: "let id = 1; id = 2; rows.filter((row) => row.id === id);",
+  reassignedParameter:
+    "function pick(id) { id += 1; return rows.filter((row) => row.id === id); }",
+  laterConst: "rows.filter((row) => row.id === id); const id = 1;",
+  ownDeclaration: "const match = rows.find((row) => row === match);",
+  // An imported helper does not exist where this code runs.
+  pageCallback: "page.evaluate(() => rows.map((row) => row.id));",
+  pageFunction:
+    "function readIds() { return rows.map((row) => row.id); } page.evaluate(readIds);",
+  pageVariable:
+    "const readIds = () => rows.map((row) => row.id); page.addInitScript(readIds);",
+  mockFactory: 'vi.mock("./rows", () => rows.map((row) => row.id));',
+  hoistedMock: "vi.hoisted(() => rows.map((row) => row.id));",
+};
+
+/** Callbacks the rule must leave alone, one per file and per guard. */
+export const PROPERTY_HELPER_UNREPORTED_FIXTURES: readonly PropertyHelperFixture[] =
+  [
+    ...Object.entries(STATEMENTS).map(([name, statement]) => {
+      return createPropertyHelperFixture({
+        path: `src/unreported/${name}.ts`,
+        lines: ['import { settings } from "./settings";', statement],
+      });
+    }),
+    createPropertyHelperFixture({
+      path: "src/unreported/javascript.js",
+      lines: ["export const ids = rows.map((row) => row.id);"],
+    }),
+  ];
