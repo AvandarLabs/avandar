@@ -233,13 +233,19 @@ Builders for `Map` instances from collections.
 ### Higher-order functions
 
 Curried variants that return a function. Convenient for `.map`, `.filter`,
-and `pipe`.
+and `pipe`. `prop`, `propEq`, `propNotEq`, `propIsInArray` and the four
+comparison helpers also take a dotted path, such as `"owner.age"`, and throw
+when a key on it is missing.
 
 | Export                       | Description                                                          |
 | ---------------------------- | -------------------------------------------------------------------- |
 | `prop`                       | `(key) => (obj) => obj[key]`                                         |
 | `propEq`                     | `(key, value) => (obj) => obj[key] === value`                        |
 | `propNotEq`                  | `(key, value) => (obj) => obj[key] !== value`                        |
+| `propGt`                     | `(path, threshold) => (obj) => obj[path] > threshold`                |
+| `propGte`                    | `(path, threshold) => (obj) => obj[path] >= threshold`               |
+| `propLt`                     | `(path, threshold) => (obj) => obj[path] < threshold`                |
+| `propLte`                    | `(path, threshold) => (obj) => obj[path] <= threshold`               |
 | `propIsDefined`              | `(key) => (obj) => obj[key] !== undefined`                           |
 | `propIsInArray`              | `(key, values) => (obj) => values.includes(obj[key])`                |
 | `propPasses`                 | `(key, predicate) => (obj) => predicate(obj[key])`                   |
