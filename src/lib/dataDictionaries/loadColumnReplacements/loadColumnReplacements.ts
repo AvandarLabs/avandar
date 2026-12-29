@@ -3,16 +3,19 @@ import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/Col
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { NO_DATASET_LOCATIONS } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
 import {
   getColumnReplacementsFromColumns,
   getProjectionKey,
 } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { getStoredDatasetColumns } from "@/lib/datasetLocations/getStoredDatasetColumns/getStoredDatasetColumns";
 import { Logger } from "@/utils/Logger";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { DatasetLocationsCatalog } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
 import type { LoadedColumnReplacements } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { QueryKey } from "@tanstack/react-query";
 
@@ -131,31 +134,43 @@ async function _readConversions(
  * Each dataset's renames, casts, and conversions, and the projection key the
  * queryable tier checks its loaded view against, read from the dataset
  * catalog with the user's own permissions. Used by the query runner before
- * every workspace query that names a dataset. When the columns cannot be
- * read, it returns no replacements and no keys rather than failing the query.
+ * every workspace query that names a dataset. When pre-read `catalog` is
+ * given, uses its columns directly without refetching and filters bound
+ * location output columns by ID before building replacements and keys. When
+ * the columns cannot be read, returns no replacements and no keys rather than
+ * failing the query.
  */
 export async function loadColumnReplacements(
   datasetIds: readonly Dataset.Id[],
+  catalog?: Readonly<{
+    columns: readonly DatasetColumn.T[] | undefined;
+    locations: DatasetLocationsCatalog;
+  }>,
 ): Promise<LoadedColumnReplacements> {
   if (datasetIds.length === 0) {
     return NO_REPLACEMENTS;
   }
-  const columns = await CatalogReads.readDatasetColumns(datasetIds);
+  const columns =
+    catalog !== undefined
+      ? catalog.columns
+      : await CatalogReads.readDatasetColumns(datasetIds);
   if (columns === undefined) {
     return NO_REPLACEMENTS;
   }
+  const locations = catalog?.locations ?? NO_DATASET_LOCATIONS;
   // Read whole, never narrowed to the columns a query needs, so each
   // conversion sees its keep-original copy.
   const conversions = await _readConversions({ datasetIds, columns });
   const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
   const replacementsByDatasetId = Object.fromEntries(
     datasetIds.map((datasetId) => {
+      const storedColumns = getStoredDatasetColumns({
+        columns: columnsByDatasetId[datasetId] ?? [],
+        binding: locations.bindingByDatasetId[datasetId],
+      });
       return [
         datasetId,
-        getColumnReplacementsFromColumns(
-          columnsByDatasetId[datasetId] ?? [],
-          conversions,
-        ),
+        getColumnReplacementsFromColumns(storedColumns, conversions),
       ];
     }),
   );
