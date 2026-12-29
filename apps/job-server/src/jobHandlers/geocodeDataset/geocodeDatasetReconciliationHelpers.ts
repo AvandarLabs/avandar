@@ -1,6 +1,6 @@
 /**
  * Authoritative ledger validation and pending-batch reconstruction helpers
- * shared by `runGeocodeDataset`, `runGeocodeLevel`, and
+ * shared by `runGeocodeDataset`, `geocodeDatasetPersistHelpers`, and
  * `geocodeDatasetRunHelpers`.
  */
 import type {
@@ -11,6 +11,12 @@ import type {
   GeocodeSubmissionRecord,
   GeocodeTextDictionary,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
+
+/** Authoritative accepted batch pending polling, tagged with its level. */
+export type PendingAcceptedBatch = {
+  level: number;
+  batch: GeocodeBatchRecord;
+};
 
 type ValidatedAcceptedEntry = {
   submission: GeocodeSubmissionRecord;
@@ -211,25 +217,18 @@ function _buildUncoveredTextSet(run: Readonly<GeocodeDatasetRun>): Set<string> {
   return uncoveredTexts;
 }
 
-function _buildPendingBatchRecords(
+function _buildPendingAcceptedEntries(
   options: Readonly<{
     run: Readonly<GeocodeDatasetRun>;
     acceptedById: ReadonlyMap<string, ValidatedAcceptedEntry>;
-    levelFilter?: number;
   }>,
-): GeocodeBatchRecord[] {
+): PendingAcceptedBatch[] {
   const uncoveredTexts = _buildUncoveredTextSet(options.run);
   const ordered = [...options.acceptedById.values()].sort((left, right) => {
     return left.submission.sequenceNo - right.submission.sequenceNo;
   });
-  const pending: GeocodeBatchRecord[] = [];
+  const pending: PendingAcceptedBatch[] = [];
   ordered.forEach(({ submission, texts }) => {
-    if (
-      options.levelFilter !== undefined &&
-      submission.level !== options.levelFilter
-    ) {
-      return;
-    }
     const hasMissingResult = texts.some((text) => {
       return !options.run.resultsByText.has(text);
     });
@@ -238,11 +237,14 @@ function _buildPendingBatchRecords(
     });
     if (hasMissingResult && servesUncoveredChain) {
       pending.push({
-        submissionId: submission.submissionId,
-        batchId: submission.providerBatchId!,
-        texts: [...texts],
-        deadlineAt: submission.deadlineAt!,
-        retryUsed: submission.retryUsed,
+        level: submission.level,
+        batch: {
+          submissionId: submission.submissionId,
+          batchId: submission.providerBatchId!,
+          texts: [...texts],
+          deadlineAt: submission.deadlineAt!,
+          retryUsed: submission.retryUsed,
+        },
       });
     }
   });
@@ -292,21 +294,24 @@ export function reconcileGeocodeRunWithInspect(
       return "reconciliationRequired";
     }
   }
-  run.activeBatches = _buildPendingBatchRecords({ run, acceptedById });
+  run.activeBatches = _buildPendingAcceptedEntries({ run, acceptedById }).map(
+    (entry) => {
+      return entry.batch;
+    },
+  );
   return "ok";
 }
 
 /**
- * Returns authoritative pending `accepted` batches at `run.level` that still
- * lack complete results in `run.resultsByText` and serve at least one
- * uncovered chain.
+ * Returns all authoritative pending `accepted` batches across levels sorted
+ * strictly by ascending `sequenceNo` that still lack complete results in
+ * `run.resultsByText` and serve at least one uncovered chain.
  *
- * Called by `runGeocodeLevel` and `runGeocodeDataset` before reserving fresh
- * work.
+ * Called by `drainPendingAcceptedBatches` before reserving fresh work.
  */
-export function getPendingAcceptedBatchesForLevel(
+export function getPendingAcceptedBatches(
   run: Readonly<GeocodeDatasetRun>,
-): GeocodeBatchRecord[] {
+): PendingAcceptedBatch[] {
   const acceptedById = _validateLedgerSubmissions({
     submissions: run.submissions,
     dictionary: run.dictionary,
@@ -314,9 +319,5 @@ export function getPendingAcceptedBatchesForLevel(
   if (acceptedById === undefined) {
     return [];
   }
-  return _buildPendingBatchRecords({
-    run,
-    acceptedById,
-    levelFilter: run.level,
-  });
+  return _buildPendingAcceptedEntries({ run, acceptedById });
 }

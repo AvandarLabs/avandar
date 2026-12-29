@@ -1,10 +1,9 @@
 import { dispatchAndSettleAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetBatchHelpers";
 import {
   authorizeGeocodeSubmission,
-  persistResolvedGeocodeChains,
+  drainPendingAcceptedBatches,
   pollAndPersistAcceptedBatch,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetPersistHelpers";
-import { getPendingAcceptedBatchesForLevel } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
 import {
   awaitRunOperation,
   collectPendingLevelTextRefs,
@@ -13,7 +12,6 @@ import {
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetRunHelpers";
 import { createGeocodeStoreError } from "@job-server/jobStore/createSupabaseJobStore/geocodeStoreRpcHelpers";
 import type {
-  GeocodeBatchRecord,
   GeocodeDatasetRun,
   GeocodeLevelOutcome,
   GeocodeStoreReserveOutcome,
@@ -64,27 +62,6 @@ function _mapReserveOutcome(
     return { kind: "refresh" };
   }
   return { kind: "submission", submissionId: raced.value.submissionId };
-}
-
-async function _resumePendingBatches(
-  options: Readonly<{
-    run: GeocodeDatasetRun;
-    batches: readonly GeocodeBatchRecord[];
-    index: number;
-  }>,
-): Promise<GeocodeLevelOutcome | undefined> {
-  const { run, batches, index } = options;
-  if (index >= batches.length) {
-    return undefined;
-  }
-  const outcome = await pollAndPersistAcceptedBatch({
-    run,
-    batch: batches[index]!,
-  });
-  if (outcome !== "ok") {
-    return outcome;
-  }
-  return _resumePendingBatches({ run, batches, index: index + 1 });
 }
 
 async function _reserveOrReuseSubmission(
@@ -177,19 +154,12 @@ async function _runLevelLoop(
   if (run.context.shutdownSignal.aborted) {
     return "cancelled";
   }
-  const pendingBatches = getPendingAcceptedBatchesForLevel(run);
-  const resumedStop = await _resumePendingBatches({
-    run,
-    batches: pendingBatches,
-    index: 0,
-  });
-  if (resumedStop !== undefined) {
-    return resumedStop;
+  const currentLevel = run.level;
+  const drainStop = await drainPendingAcceptedBatches(run);
+  if (drainStop !== undefined) {
+    return drainStop;
   }
-  const writeStop = await persistResolvedGeocodeChains(run);
-  if (writeStop !== "ok") {
-    return writeStop;
-  }
+  run.level = currentLevel;
   if (run.coveredByChainIndex.size >= run.context.payload.chains.length) {
     return "completed";
   }

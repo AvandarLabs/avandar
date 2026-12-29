@@ -1,13 +1,10 @@
 import { dispatchAndSettleAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetBatchHelpers";
 import {
   authorizeGeocodeSubmission,
-  persistResolvedGeocodeChains,
+  drainPendingAcceptedBatches,
   pollAndPersistAcceptedBatch,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetPersistHelpers";
-import {
-  getPendingAcceptedBatchesForLevel,
-  reconcileGeocodeRunWithInspect,
-} from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
+import { reconcileGeocodeRunWithInspect } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
 import {
   awaitRunOperation,
   makeGeocodeDatasetResultFromRun,
@@ -18,7 +15,6 @@ import {
 import { runGeocodeLevel } from "@job-server/jobHandlers/geocodeDataset/runGeocodeLevel";
 import { MAX_CHAIN_LEVELS } from "$/utils/geocoding/geocoding.constants";
 import type {
-  GeocodeBatchRecord,
   GeocodeDatasetDependencies,
   GeocodeDatasetPayload,
   GeocodeDatasetResult,
@@ -214,51 +210,6 @@ async function _inspectInitialRun(
   return undefined;
 }
 
-async function _drainPendingBatchesList(
-  options: Readonly<{
-    run: GeocodeDatasetRun;
-    batches: readonly GeocodeBatchRecord[];
-    index: number;
-  }>,
-): Promise<StopLevelOutcome | undefined> {
-  const { run, batches, index } = options;
-  if (index >= batches.length) {
-    return undefined;
-  }
-  const polled = await pollAndPersistAcceptedBatch({
-    run,
-    batch: batches[index]!,
-  });
-  if (polled !== "ok") {
-    return polled;
-  }
-  return _drainPendingBatchesList({ run, batches, index: index + 1 });
-}
-
-async function _drainAcceptedBelowLevel(
-  options: Readonly<{
-    run: GeocodeDatasetRun;
-    level: number;
-    stopBeforeLevel: number;
-  }>,
-): Promise<StopLevelOutcome | undefined> {
-  const { run, level, stopBeforeLevel } = options;
-  if (level >= stopBeforeLevel) {
-    return undefined;
-  }
-  run.level = level;
-  const batches = getPendingAcceptedBatchesForLevel(run);
-  const pollStop = await _drainPendingBatchesList({ run, batches, index: 0 });
-  if (pollStop !== undefined) {
-    return pollStop;
-  }
-  const writeStop = await persistResolvedGeocodeChains(run);
-  if (writeStop !== "ok") {
-    return writeStop;
-  }
-  return _drainAcceptedBelowLevel({ run, level: level + 1, stopBeforeLevel });
-}
-
 async function _dispatchAndPollReservedBatch(
   options: Readonly<{
     run: GeocodeDatasetRun;
@@ -287,14 +238,6 @@ async function _reconcileResumedReservedHold(
   });
   if (reserved === undefined || reserved.level === 0) {
     return undefined;
-  }
-  const drainStop = await _drainAcceptedBelowLevel({
-    run,
-    level: 0,
-    stopBeforeLevel: reserved.level,
-  });
-  if (drainStop !== undefined) {
-    return await _buildOutcomeForLevelStop({ run, levelOutcome: drainStop });
   }
   run.level = reserved.level;
   const authorized = await authorizeGeocodeSubmission({
@@ -372,6 +315,10 @@ export async function runGeocodeDataset(
   const initialOutcome = await _inspectInitialRun(run);
   if (initialOutcome !== undefined) {
     return initialOutcome;
+  }
+  const drainStop = await drainPendingAcceptedBatches(run);
+  if (drainStop !== undefined) {
+    return await _buildOutcomeForLevelStop({ run, levelOutcome: drainStop });
   }
   const reservedOutcome = await _reconcileResumedReservedHold(run);
   if (reservedOutcome !== undefined) {

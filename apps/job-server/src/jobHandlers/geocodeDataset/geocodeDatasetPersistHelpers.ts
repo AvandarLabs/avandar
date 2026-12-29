@@ -2,6 +2,7 @@
  * Claim-fenced submission authorization, batch polling, and chunked provider
  * upsert helpers shared by `runGeocodeLevel` and `runGeocodeDataset`.
  */
+import { getPendingAcceptedBatches } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
 import {
   awaitRunOperation,
   collectResolvedAddressesFromRun,
@@ -21,6 +22,7 @@ import type {
   GeocodeLevelOutcome,
   GeocodeStoreAuthorizeOutcome,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
+import type { PendingAcceptedBatch } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
 
 /** Outcome of attempting to authorize one reserved submission for dispatch. */
 export type AuthorizeSubmissionStep =
@@ -31,6 +33,11 @@ export type AuthorizeSubmissionStep =
       outcome: Exclude<GeocodeLevelOutcome, "completed" | "allowanceReached">;
     };
 
+type DrainStopOutcome = Exclude<
+  GeocodeLevelOutcome,
+  "completed" | "allowanceReached"
+>;
+
 type PersistedWriteOutcome =
   | "ok"
   | "cancelled"
@@ -38,6 +45,29 @@ type PersistedWriteOutcome =
   | "reconciliationRequired";
 
 type PollAndPersistOutcome = PersistedWriteOutcome | "providerUnavailable";
+
+async function _drainPendingEntryAtIndex(
+  options: Readonly<{
+    run: GeocodeDatasetRun;
+    entries: readonly PendingAcceptedBatch[];
+    index: number;
+  }>,
+): Promise<DrainStopOutcome | undefined> {
+  const { run, entries, index } = options;
+  if (index >= entries.length) {
+    return undefined;
+  }
+  const entry = entries[index]!;
+  run.level = entry.level;
+  const polled = await pollAndPersistAcceptedBatch({
+    run,
+    batch: entry.batch,
+  });
+  if (polled !== "ok") {
+    return polled;
+  }
+  return _drainPendingEntryAtIndex({ run, entries, index: index + 1 });
+}
 
 function _chunkAddresses(
   addresses: readonly ResolvedGeocodeAddress[],
@@ -191,6 +221,25 @@ export async function pollAndPersistAcceptedBatch(
     return "providerUnavailable";
   }
   return _persistPolledResults({ run, batch, results: outcome.results });
+}
+
+/**
+ * Persists any already-resolved chains from validated cached results, then
+ * drains all pending `accepted` batches across levels in ascending
+ * `sequenceNo` order before fresh reservations can run.
+ *
+ * Called by `runGeocodeDataset` after initial inspect and by
+ * `runGeocodeLevel` at the start of each level iteration.
+ */
+export async function drainPendingAcceptedBatches(
+  run: GeocodeDatasetRun,
+): Promise<DrainStopOutcome | undefined> {
+  const writeStop = await persistResolvedGeocodeChains(run);
+  if (writeStop !== "ok") {
+    return writeStop;
+  }
+  const pending = getPendingAcceptedBatches(run);
+  return _drainPendingEntryAtIndex({ run, entries: pending, index: 0 });
 }
 
 /**
