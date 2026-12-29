@@ -10,10 +10,13 @@ import {
   writeEnvFile,
 } from "./deployScripts.fixtures";
 import {
+  AVAILABLE_SHELLS,
   createRunbookTestEnv,
   findRunbookBashBlock,
   installRecordingClis,
+  resolveShellBinary,
   runShellSnippet,
+  writeMockCli,
 } from "./jobServerFlyRunbook.fixtures";
 
 const SB_SECRET_SENTINEL = "SYNTHETIC_SB_SECRET_9001";
@@ -52,11 +55,8 @@ function _expectNoSentinelsLeaked(
   expect(readdirSync(options.tmpDir)).toEqual([]);
 }
 
-const STEP3_QUERY = {
-  heading: "Steps per environment",
-  step: "3.",
-  contains: "fly apps list --org",
-};
+const STEPS_HEADING = "Steps per environment";
+const CURL_WAKE_ARGV = ["-H @", "-H Content-Type: application/json", "-d {}"];
 const STEP3_ENV = {
   FLY_ORG: "example-org",
   FLY_APP_NAME: "example-job-server",
@@ -68,6 +68,12 @@ const SECRET_ENTRY_ENV = {
   SUPABASE_PROJECT_REF: "proj-ref-1",
 };
 
+function _stepQuery(
+  options: Readonly<{ step: string; contains: string }>,
+): { heading: string; step: string; contains: string } {
+  return { heading: STEPS_HEADING, ...options };
+}
+
 describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
   const tempDirs: string[] = [];
 
@@ -78,38 +84,42 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
   });
 
   describe("Step 3 org-scoped Fly app check", () => {
-    it("halts without creating an app when fly apps list --org fails", () => {
-      const block = findRunbookBashBlock(STEP3_QUERY);
-      const cli = installRecordingClis({ tempDirs, flyAppsListExitCode: 1 });
+    const runStep3 = (
+      cliOptions: Readonly<{
+        flyAppsListOutput?: string;
+        flyAppsListExitCode?: number;
+      }>,
+    ) => {
+      const block = findRunbookBashBlock(
+        _stepQuery({ step: "3.", contains: "fly apps list --org" }),
+      );
+      const cli = installRecordingClis({ tempDirs, ...cliOptions });
       const { env } = createRunbookTestEnv({
         tempDirs,
         binDir: cli.binDir,
         extra: STEP3_ENV,
       });
+      return {
+        cli,
+        result: runShellSnippet({ shell: "bash", code: block.code, env }),
+      };
+    };
 
-      const result = runShellSnippet({ shell: "bash", code: block.code, env });
+    it("halts without creating an app when fly apps list --org fails", () => {
+      const { cli, result } = runStep3({ flyAppsListExitCode: 1 });
 
-      expect(result.status).not.toBe(0);
+      expect(result.status).toBeGreaterThan(0);
       const calls = readFileSync(cli.argvLog, "utf8");
       expect(calls).toContain("fly apps list --org example-org --quiet");
       expect(calls).not.toContain("fly apps create");
     });
 
     it("halts without creating an app when FLY_APP_NAME already exists in the org", () => {
-      const block = findRunbookBashBlock(STEP3_QUERY);
-      const cli = installRecordingClis({
-        tempDirs,
+      const { cli, result } = runStep3({
         flyAppsListOutput: "other-app\\nexample-job-server\\n",
       });
-      const { env } = createRunbookTestEnv({
-        tempDirs,
-        binDir: cli.binDir,
-        extra: STEP3_ENV,
-      });
 
-      const result = runShellSnippet({ shell: "bash", code: block.code, env });
-
-      expect(result.status).not.toBe(0);
+      expect(result.status).toBeGreaterThan(0);
       expect(result.stderr).toContain("fly status --app example-job-server");
       expect(readFileSync(cli.argvLog, "utf8")).not.toContain(
         "fly apps create",
@@ -117,18 +127,9 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     });
 
     it("creates the app and checks fly status when the org listing omits FLY_APP_NAME", () => {
-      const block = findRunbookBashBlock(STEP3_QUERY);
-      const cli = installRecordingClis({
-        tempDirs,
+      const { cli, result } = runStep3({
         flyAppsListOutput: "example-job-server-other\\n",
       });
-      const { env } = createRunbookTestEnv({
-        tempDirs,
-        binDir: cli.binDir,
-        extra: STEP3_ENV,
-      });
-
-      const result = runShellSnippet({ shell: "bash", code: block.code, env });
 
       expect(result.status).toBe(0);
       const calls = readFileSync(cli.argvLog, "utf8").trim().split("\n");
@@ -140,15 +141,16 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     });
   });
 
-  describe.each(["bash", "zsh"] as const)(
+  describe.each(AVAILABLE_SHELLS)(
     "Step 2 env loading in %s",
     (shell) => {
       it("clears inherited Fly auth overrides when the env file omits FLY_API_TOKEN", () => {
-        const block = findRunbookBashBlock({
-          heading: "Steps per environment",
-          step: "2.",
-          contains: "FLYCTL_INTERNAL_ACCESS_TOKEN_FILE",
-        });
+        const block = findRunbookBashBlock(
+          _stepQuery({
+            step: "2.",
+            contains: "FLYCTL_INTERNAL_ACCESS_TOKEN_FILE",
+          }),
+        );
         const workDir = createTempDir(tempDirs);
         writeEnvFile({
           dir: workDir,
@@ -183,11 +185,7 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
   describe.each([
     {
       name: "Step 4 Fly secrets import",
-      query: {
-        heading: "Steps per environment",
-        step: "4.",
-        contains: "SB_SECRET_KEY=",
-      },
+      query: _stepQuery({ step: "4.", contains: "SB_SECRET_KEY=" }),
       stdin: `${SB_SECRET_SENTINEL}\n${JOB_SECRET_SENTINEL}\n`,
       blankStdin: "   \n   \n",
       expectedPayload: [SB_SECRET_SENTINEL, JOB_SECRET_SENTINEL],
@@ -197,27 +195,15 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     },
     {
       name: "Step 7 pre-config 503 wake curl",
-      query: {
-        heading: "Steps per environment",
-        step: "7.",
-        contains: "functions/v1/jobs/wake",
-      },
+      query: _stepQuery({ step: "7.", contains: "functions/v1/jobs/wake" }),
       stdin: `${USER_JWT_SENTINEL}\n`,
       blankStdin: "  \t \n",
       expectedPayload: [`Authorization: Bearer ${USER_JWT_SENTINEL}`],
-      expectedArgvSnippets: [
-        "-H @",
-        "-H Content-Type: application/json",
-        "-d {}",
-      ],
+      expectedArgvSnippets: CURL_WAKE_ARGV,
     },
     {
       name: "Step 7 edge secrets set",
-      query: {
-        heading: "Steps per environment",
-        step: "7.",
-        contains: "AVA_JOB_SERVER_URL=https://",
-      },
+      query: _stepQuery({ step: "7.", contains: "AVA_JOB_SERVER_URL=https://" }),
       stdin: `${JOB_SECRET_SENTINEL}\n`,
       blankStdin: "\n",
       expectedPayload: [`AVA_JOB_SERVER_SECRET=${JOB_SECRET_SENTINEL}`],
@@ -227,19 +213,11 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     },
     {
       name: "Step 8b cold wake curl",
-      query: {
-        heading: "Steps per environment",
-        step: "8.",
-        contains: "%{http_code} %{time_total}s",
-      },
+      query: _stepQuery({ step: "8.", contains: "%{http_code} %{time_total}s" }),
       stdin: `${USER_JWT_SENTINEL}\n`,
       blankStdin: "   \n",
       expectedPayload: [`Authorization: Bearer ${USER_JWT_SENTINEL}`],
-      expectedArgvSnippets: [
-        "-H @",
-        "-H Content-Type: application/json",
-        "-d {}",
-      ],
+      expectedArgvSnippets: CURL_WAKE_ARGV,
     },
     {
       name: "Rotating shared secret",
@@ -258,12 +236,14 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
   ])(
     "secret entry isolation for $name",
     ({ query, stdin, blankStdin, expectedPayload, expectedArgvSnippets }) => {
-      it.each([
-        { shell: "bash" as const, exitCode: 0 },
-        { shell: "bash" as const, exitCode: 1 },
-        { shell: "zsh" as const, exitCode: 0 },
-        { shell: "zsh" as const, exitCode: 1 },
-      ])(
+      it.each(
+        AVAILABLE_SHELLS.flatMap((shell) => {
+          return [
+            { shell, exitCode: 0 },
+            { shell, exitCode: 1 },
+          ];
+        }),
+      )(
         "passes secrets off argv without leaking to $shell trace, HISTFILE, or TMPDIR (exit $exitCode)",
         ({ shell, exitCode }) => {
           const block = findRunbookBashBlock(query);
@@ -307,7 +287,7 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
         },
       );
 
-      it.each(["bash", "zsh"] as const)(
+      it.each(AVAILABLE_SHELLS)(
         "rejects blank or whitespace-only input in %s before invoking CLIs",
         (shell) => {
           const block = findRunbookBashBlock(query);
@@ -326,7 +306,7 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
             traceOuter: true,
           });
 
-          expect(result.status).not.toBe(0);
+          expect(result.status).toBeGreaterThan(0);
           expect(existsSync(cli.argvLog)).toBe(false);
           expect(readdirSync(tmpDir)).toEqual([]);
         },
@@ -383,5 +363,33 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     expect(result.stdout).not.toContain("synthetic-ci-token");
     expect(result.stderr).not.toContain("FlyV1");
     expect(result.stderr).not.toContain("synthetic-ci-token");
+  });
+
+  describe("shell runner portability", () => {
+    const zshOpts = { shell: "zsh" as const, fallbackPaths: [] as const };
+
+    it("returns undefined when zsh is absent from PATH and fallbackPaths", () => {
+      const emptyDir = createTempDir(tempDirs);
+      const found = resolveShellBinary({ ...zshOpts, pathEnv: emptyDir });
+      expect(found).toBeUndefined();
+    });
+
+    it("returns the executable zsh path when present on PATH", () => {
+      const binDir = createTempDir(tempDirs);
+      writeMockCli({ binDir, name: "zsh", scriptBody: "#!/bin/sh\nexit 0\n" });
+      const found = resolveShellBinary({ ...zshOpts, pathEnv: binDir });
+      expect(found).toBe(join(binDir, "zsh"));
+    });
+
+    it("throws on spawn error instead of returning status null", () => {
+      const missing = join(createTempDir(tempDirs), "missing-zsh");
+      expect(() => {
+        runShellSnippet({ shell: "zsh", shellBinary: missing, code: "exit 0" });
+      }).toThrow(/failed to spawn|not found/i);
+    });
+
+    it("returns the numeric exit status for a real non-zero shell exit", () => {
+      expect(runShellSnippet({ shell: "bash", code: "exit 7" }).status).toBe(7);
+    });
   });
 });

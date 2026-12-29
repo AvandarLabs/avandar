@@ -2,6 +2,7 @@
 import { readFileSync, rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  AVAILABLE_SHELLS,
   createRunbookTestEnv,
   extractRunbookBashBlocks,
   findRunbookBashBlock,
@@ -64,74 +65,79 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
       expect(result.status).toBe(0);
     });
 
-    it.each([
-      {
-        label: "failed claimNext before idle exit 0",
-        statusJson: buildFlyMachineStatus(),
-        logsStream: [
-          prettyFlyLogEntry(
-            JSON.stringify({ level: 50, msg: "Claiming a job failed." }),
-          ),
-          prettyFlyLogEntry(
-            JSON.stringify({
-              level: 30,
-              msg: "Shutting down.",
-              reason: "idle",
-            }),
-          ),
-        ].join("\n"),
-      },
-      {
-        label: "HTTP close failure during idle shutdown",
-        statusJson: buildFlyMachineStatus(),
-        logsStream: [
-          prettyFlyLogEntry(
-            JSON.stringify({
-              level: 30,
-              msg: "Shutting down.",
-              reason: "idle",
-            }),
-          ),
-          prettyFlyLogEntry(
-            JSON.stringify({
-              level: 50,
-              msg: "Closing the HTTP server failed during shutdown.",
-            }),
-          ),
-        ].join("\n"),
-      },
-      {
-        label: "non-zero machine exit_code",
-        statusJson: buildFlyMachineStatus({ exitCode: 1 }),
-        logsStream: cleanIdleLog,
-      },
-      {
-        label: "oom_killed exit event",
-        statusJson: buildFlyMachineStatus({ oomKilled: true }),
-        logsStream: cleanIdleLog,
-      },
-      {
-        label: "unexpected restart_count > 0",
-        statusJson: buildFlyMachineStatus({ restartCount: 1 }),
-        logsStream: cleanIdleLog,
-      },
-    ])("fails non-zero on $label", ({ statusJson, logsStream }) => {
-      const block = findRunbookBashBlock(acceptQuery);
-      const cli = installAcceptanceClis({
-        tempDirs,
-        machineStatusJson: statusJson,
-        logsStream: `${logsStream}\n`,
-      });
-      const { env } = createRunbookTestEnv({
-        tempDirs,
-        binDir: cli.binDir,
-        extra: BASE_ENV,
-      });
+    describe.each(AVAILABLE_SHELLS)(
+      "negative acceptance checks in %s",
+      (shell) => {
+        it.each([
+          {
+            label: "failed claimNext before idle exit 0",
+            statusJson: buildFlyMachineStatus(),
+            logsStream: [
+              prettyFlyLogEntry(
+                JSON.stringify({ level: 50, msg: "Claiming a job failed." }),
+              ),
+              prettyFlyLogEntry(
+                JSON.stringify({
+                  level: 30,
+                  msg: "Shutting down.",
+                  reason: "idle",
+                }),
+              ),
+            ].join("\n"),
+          },
+          {
+            label: "HTTP close failure during idle shutdown",
+            statusJson: buildFlyMachineStatus(),
+            logsStream: [
+              prettyFlyLogEntry(
+                JSON.stringify({
+                  level: 30,
+                  msg: "Shutting down.",
+                  reason: "idle",
+                }),
+              ),
+              prettyFlyLogEntry(
+                JSON.stringify({
+                  level: 50,
+                  msg: "Closing the HTTP server failed during shutdown.",
+                }),
+              ),
+            ].join("\n"),
+          },
+          {
+            label: "non-zero machine exit_code",
+            statusJson: buildFlyMachineStatus({ exitCode: 1 }),
+            logsStream: cleanIdleLog,
+          },
+          {
+            label: "oom_killed exit event",
+            statusJson: buildFlyMachineStatus({ oomKilled: true }),
+            logsStream: cleanIdleLog,
+          },
+          {
+            label: "unexpected restart_count > 0",
+            statusJson: buildFlyMachineStatus({ restartCount: 1 }),
+            logsStream: cleanIdleLog,
+          },
+        ])("fails non-zero on $label", ({ statusJson, logsStream }) => {
+          const block = findRunbookBashBlock(acceptQuery);
+          const cli = installAcceptanceClis({
+            tempDirs,
+            machineStatusJson: statusJson,
+            logsStream: `${logsStream}\n`,
+          });
+          const { env } = createRunbookTestEnv({
+            tempDirs,
+            binDir: cli.binDir,
+            extra: BASE_ENV,
+          });
 
-      const result = runShellSnippet({ shell: "zsh", code: block.code, env });
+          const result = runShellSnippet({ shell, code: block.code, env });
 
-      expect(result.status).not.toBe(0);
-    });
+          expect(result.status).toBeGreaterThan(0);
+        });
+      },
+    );
   });
 
   it("includes --no-tail on every verification fly logs command in runbook bash blocks", () => {
@@ -190,31 +196,34 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
       expect(stopIdx).toBeGreaterThan(cordonIdx);
     });
 
-    it("uncordons the machine before restoring AVA_JOB_SERVER_URL and probing /healthz", () => {
-      const block = findRunbookBashBlock({
-        heading: "Pausing the job server",
-        contains: "fly machine uncordon",
-      });
-      const cli = installAcceptanceClis({ tempDirs });
-      const { env } = createRunbookTestEnv({
-        tempDirs,
-        binDir: cli.binDir,
-        extra: BASE_ENV,
-      });
+    it.each(AVAILABLE_SHELLS)(
+      "uncordons the machine before restoring AVA_JOB_SERVER_URL and probing /healthz in %s",
+      (shell) => {
+        const block = findRunbookBashBlock({
+          heading: "Pausing the job server",
+          contains: "fly machine uncordon",
+        });
+        const cli = installAcceptanceClis({ tempDirs });
+        const { env } = createRunbookTestEnv({
+          tempDirs,
+          binDir: cli.binDir,
+          extra: BASE_ENV,
+        });
 
-      const result = runShellSnippet({ shell: "zsh", code: block.code, env });
+        const result = runShellSnippet({ shell, code: block.code, env });
 
-      expect(result.status).toBe(0);
-      const calls = readFileSync(cli.argvLog, "utf8").trim().split("\n");
-      const uncordonIdx = calls.findIndex((line) => {
-        return line.includes("fly machine uncordon mach-01");
-      });
-      const curlIdx = calls.findIndex((line) => {
-        return line.includes("curl") && line.includes("/healthz");
-      });
-      expect(uncordonIdx).toBeGreaterThanOrEqual(0);
-      expect(curlIdx).toBeGreaterThan(uncordonIdx);
-    });
+        expect(result.status).toBe(0);
+        const calls = readFileSync(cli.argvLog, "utf8").trim().split("\n");
+        const uncordonIdx = calls.findIndex((line) => {
+          return line.includes("fly machine uncordon mach-01");
+        });
+        const curlIdx = calls.findIndex((line) => {
+          return line.includes("curl") && line.includes("/healthz");
+        });
+        expect(uncordonIdx).toBeGreaterThanOrEqual(0);
+        expect(curlIdx).toBeGreaterThan(uncordonIdx);
+      },
+    );
   });
 
   describe("deployed image provenance check", () => {
@@ -276,7 +285,7 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
           expect(result.status).toBe(0);
           expect(result.stdout).toContain(CLEAN_SHA);
         } else {
-          expect(result.status).not.toBe(0);
+          expect(result.status).toBeGreaterThan(0);
         }
       },
     );

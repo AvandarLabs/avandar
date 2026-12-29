@@ -1,20 +1,63 @@
 /** Shared fixtures for executing fenced bash blocks from the Fly runbook. */
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  accessSync,
+  constants,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { delimiter, join } from "node:path";
 import { createTempDir, DEPLOY_DIR } from "./deployScripts.fixtures";
 import type { SpawnSyncReturns } from "node:child_process";
 
 /** Absolute path of `docs/architecture/job-server-fly-runbook.md`. */
 export const RUNBOOK_PATH = join(
   DEPLOY_DIR,
-  "..",
-  "..",
-  "..",
-  "docs",
-  "architecture",
-  "job-server-fly-runbook.md",
+  "../../../docs/architecture/job-server-fly-runbook.md",
 );
+
+function _isExecutableFile(filePath: string): boolean {
+  try {
+    accessSync(filePath, constants.X_OK);
+    return statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Locates an executable `bash` or `zsh` binary across `pathEnv` and
+ * `fallbackPaths`. Used by runbook tests to detect available shells.
+ */
+export function resolveShellBinary(
+  options: Readonly<{
+    shell: "bash" | "zsh";
+    pathEnv?: string;
+    fallbackPaths?: readonly string[];
+  }>,
+): string | undefined {
+  const dirs = [
+    ...(options.pathEnv ?? process.env.PATH ?? "").split(delimiter),
+    ...(options.fallbackPaths ?? ["/bin", "/usr/bin"]),
+  ].filter((dir) => {
+    return dir.length > 0;
+  });
+  return dirs
+    .map((dir) => {
+      return join(dir, options.shell);
+    })
+    .find(_isExecutableFile);
+}
+
+/** Whether an executable `zsh` binary is available on this host. */
+export const HAS_ZSH: boolean =
+  resolveShellBinary({ shell: "zsh" }) !== undefined;
+
+/** Shells available on this host for runbook behavioral tests. */
+export const AVAILABLE_SHELLS: readonly ("bash" | "zsh")[] = HAS_ZSH
+  ? (["bash", "zsh"] as const)
+  : (["bash"] as const);
 
 /** Extracted fenced `bash` block with its enclosing heading and step label. */
 export type RunbookBashBlock = {
@@ -26,6 +69,7 @@ export type RunbookBashBlock = {
 /** Options for running an extracted runbook snippet in `bash` or `zsh`. */
 export type RunShellSnippetOptions = {
   shell: "bash" | "zsh";
+  shellBinary?: string;
   code: string;
   env?: Readonly<Record<string, string>>;
   cwd?: string;
@@ -151,56 +195,43 @@ type MockFlyBodyOptions = {
 };
 
 function _buildMockFlyBody(options: Readonly<MockFlyBodyOptions>): string {
-  return [
-    "#!/bin/sh",
-    `printf "fly %s\\n" "$*" >> "${options.argvLog}"`,
-    'if [ "$1" = "apps" ] && [ "$2" = "list" ]; then',
-    `  printf "%b" "${options.listOut}"`,
-    `  exit ${options.listRc}`,
-    "fi",
-    'if [ "$1" = "secrets" ] && [ "$2" = "import" ]; then',
-    `  cat >> "${options.payloadLog}"`,
-    "fi",
-    `exit ${options.exitCode}`,
-    "",
-  ].join("\n");
+  return `#!/bin/sh
+printf "fly %s\\n" "$*" >> "${options.argvLog}"
+if [ "$1" = "apps" ] && [ "$2" = "list" ]; then
+  printf "%b" "${options.listOut}"
+  exit ${options.listRc}
+fi
+if [ "$1" = "secrets" ] && [ "$2" = "import" ]; then
+  cat >> "${options.payloadLog}"
+fi
+exit ${options.exitCode}
+`;
 }
 
 function _buildMockSupabaseBody(
   options: Readonly<{ argvLog: string; payloadLog: string; exitCode: number }>,
 ): string {
-  return [
-    "#!/bin/sh",
-    `printf "supabase %s\\n" "$*" >> "${options.argvLog}"`,
-    'prev=""',
-    'for arg in "$@"; do',
-    '  if [ "$prev" = "--env-file" ]; then',
-    `    cat "$arg" >> "${options.payloadLog}"`,
-    "  fi",
-    '  prev="$arg"',
-    "done",
-    `exit ${options.exitCode}`,
-    "",
-  ].join("\n");
+  return `#!/bin/sh
+printf "supabase %s\\n" "$*" >> "${options.argvLog}"
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "--env-file" ]; then cat "$arg" >> "${options.payloadLog}"; fi
+  prev="$arg"
+done
+exit ${options.exitCode}
+`;
 }
 
 function _buildMockCurlBody(
   options: Readonly<{ argvLog: string; payloadLog: string; exitCode: number }>,
 ): string {
-  return [
-    "#!/bin/sh",
-    `printf "curl %s\\n" "$*" >> "${options.argvLog}"`,
-    'for arg in "$@"; do',
-    '  case "$arg" in',
-    "    @*)",
-    '      header_path="${arg#@}"',
-    `      cat "$header_path" >> "${options.payloadLog}"`,
-    "      ;;",
-    "  esac",
-    "done",
-    `exit ${options.exitCode}`,
-    "",
-  ].join("\n");
+  return `#!/bin/sh
+printf "curl %s\\n" "$*" >> "${options.argvLog}"
+for arg in "$@"; do
+  case "$arg" in @*) cat "\${arg#@}" >> "${options.payloadLog}" ;; esac
+done
+exit ${options.exitCode}
+`;
 }
 
 /**
@@ -214,11 +245,7 @@ export function installRecordingClis(
     flyAppsListOutput?: string;
     flyAppsListExitCode?: number;
   }>,
-): {
-  binDir: string;
-  argvLog: string;
-  payloadLog: string;
-} {
+): { binDir: string; argvLog: string; payloadLog: string } {
   const binDir = createTempDir(options.tempDirs);
   const logDir = createTempDir(options.tempDirs);
   const argvLog = join(logDir, "argv.log");
@@ -278,29 +305,25 @@ export function createRunbookTestEnv(
 
 function _runInteractiveZshSnippet(
   options: Readonly<{
+    bin: string;
     snippet: Readonly<RunShellSnippetOptions>;
     histFile: string;
     baseEnv: Readonly<Record<string, string>>;
-    traceLine: string;
   }>,
 ): SpawnSyncReturns<string> {
-  const { snippet, histFile, baseEnv, traceLine } = options;
-  const script = [
+  const { bin, snippet, histFile, baseEnv } = options;
+  const lines = [
     "setopt INC_APPEND_HISTORY NO_PROMPT_SP",
-    traceLine.trimEnd(),
+    ...(snippet.traceOuter ? ["set -x"] : []),
     snippet.code,
-    snippet.stdin !== undefined ? snippet.stdin.replace(/\n$/, "") : "",
+    ...(snippet.stdin !== undefined ? [snippet.stdin.replace(/\n$/, "")] : []),
     "exit $?",
     "",
-  ]
-    .filter((part, index) => {
-      return part.length > 0 || index === 5;
-    })
-    .join("\n");
-  return spawnSync("/bin/zsh", ["-f", "-i", "+Z"], {
+  ];
+  return spawnSync(bin, ["-f", "-i", "+Z"], {
     cwd: snippet.cwd,
     encoding: "utf8",
-    input: script,
+    input: lines.join("\n"),
     env: {
       ...baseEnv,
       HISTFILE: histFile,
@@ -313,37 +336,52 @@ function _runInteractiveZshSnippet(
 }
 
 /**
- * Runs a shell snippet in `/bin/bash` or `/bin/zsh`, optionally with outer
- * `set -x` tracing or an interactive `zsh` `HISTFILE` session.
+ * Runs a shell snippet in `bash` or `zsh`, optionally with outer `set -x`
+ * tracing or an interactive `zsh` `HISTFILE` session. Throws if the shell
+ * binary is missing or fails to spawn.
  */
 export function runShellSnippet(
   options: Readonly<RunShellSnippetOptions>,
-): SpawnSyncReturns<string> {
+): { status: number; stdout: string; stderr: string } {
+  const bin =
+    options.shellBinary ?? resolveShellBinary({ shell: options.shell });
+  if (bin === undefined) {
+    throw new Error(
+      `Shell binary not found for "${options.shell}" on PATH or default system paths.`,
+    );
+  }
   const baseEnv: Record<string, string> = {
     PATH: process.env.PATH ?? "",
     NO_COLOR: "1",
     ...options.env,
   };
   const traceLine = options.traceOuter ? "set -x\n" : "";
-
-  if (options.shell === "zsh" && options.interactiveHistFile !== undefined) {
-    return _runInteractiveZshSnippet({
-      snippet: options,
-      histFile: options.interactiveHistFile,
-      baseEnv,
-      traceLine,
-    });
-  }
-
-  const bin = options.shell === "bash" ? "/bin/bash" : "/bin/zsh";
   const args =
     options.shell === "bash"
       ? ["-c", `${traceLine}${options.code}`]
       : ["-f", "-c", `${traceLine}${options.code}`];
-  return spawnSync(bin, args, {
-    cwd: options.cwd,
-    encoding: "utf8",
-    input: options.stdin,
-    env: baseEnv,
-  });
+  const result =
+    options.shell === "zsh" && options.interactiveHistFile !== undefined
+      ? _runInteractiveZshSnippet({
+          bin,
+          snippet: options,
+          histFile: options.interactiveHistFile,
+          baseEnv,
+        })
+      : spawnSync(bin, args, {
+          cwd: options.cwd,
+          encoding: "utf8",
+          input: options.stdin,
+          env: baseEnv,
+        });
+
+  if (result.error !== undefined || result.status === null) {
+    const detail =
+      result.error?.message ?? `signal: ${result.signal ?? "none"}`;
+    throw new Error(
+      `Failed to spawn ${options.shell} binary "${bin}": ${detail}`,
+      result.error !== undefined ? { cause: result.error } : undefined,
+    );
+  }
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }

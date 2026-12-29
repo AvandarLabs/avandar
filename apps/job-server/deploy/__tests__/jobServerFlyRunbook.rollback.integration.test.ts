@@ -9,6 +9,7 @@ import {
   writeEnvFile,
 } from "./deployScripts.fixtures";
 import {
+  AVAILABLE_SHELLS,
   createRunbookTestEnv,
   findRunbookBashBlock,
   runShellSnippet,
@@ -53,7 +54,7 @@ describe("job-server-fly-runbook.md rollback", () => {
         env,
       });
 
-      expect(result.status).not.toBe(0);
+      expect(result.status).toBeGreaterThan(0);
       expect(existsSync(cli.argvLog)).toBe(false);
       expect(
         runIsolatedGit({ cwd: repoDir, args: ["branch", "--show-current"] }),
@@ -77,19 +78,23 @@ describe("job-server-fly-runbook.md rollback", () => {
         env,
       });
 
-      expect(result.status).not.toBe(0);
+      expect(result.status).toBeGreaterThan(0);
       expect(existsSync(cli.argvLog)).toBe(false);
       expect(
         runIsolatedGit({ cwd: repoDir, args: ["branch", "--show-current"] }),
       ).toBe(originalBranch);
     });
 
-    it.each([
-      { label: "fails", pnpmRc: 1 },
-      { label: "succeeds", pnpmRc: 0 },
-    ])(
-      "deploys at target SHA, returns to original branch, and preserves exit code when deploy $label",
-      ({ pnpmRc }) => {
+    it.each(
+      AVAILABLE_SHELLS.flatMap((shell) => {
+        return [
+          { shell, label: "fails", pnpmRc: 1 },
+          { shell, label: "succeeds", pnpmRc: 0 },
+        ];
+      }),
+    )(
+      "deploys at target SHA, returns to original branch, and preserves exit code in $shell when deploy $label",
+      ({ shell, pnpmRc }) => {
         const block = findRunbookBashBlock(COMMIT_ROLLBACK_QUERY);
         const { repoDir, firstSha, originalBranch } =
           createTwoCommitRepo(tempDirs);
@@ -101,7 +106,7 @@ describe("job-server-fly-runbook.md rollback", () => {
         });
 
         const result = runShellSnippet({
-          shell: "zsh",
+          shell,
           cwd: repoDir,
           code: block.code,
           env,
