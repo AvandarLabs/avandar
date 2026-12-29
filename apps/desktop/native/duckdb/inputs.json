@@ -21,7 +21,149 @@
       "sha256": "8eb72543d047018df3f5cd82f2fee5846d0682823b4860d699cdbf3f8459035a",
       "sha512": "48e994b37fd96e7495451c909b92846a6f901ca7ff5f7c6ff0aec5b4c1967af5c9ca937f1a11e0eb2e0d746d593e159eea3a1b44e71ed6204dbab673efb69a63",
       "license": "MIT",
-      "licenseFile": "LICENSE"
+      "licenseFile": "LICENSE",
+      "vendoredNotices": [
+        {
+          "id": "icu",
+          "license": "ICU",
+          "sourceRelativePath": "extension/icu/third_party/icu/LICENSE"
+        },
+        {
+          "id": "brotli",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/brotli/LICENSE"
+        },
+        {
+          "id": "concurrentqueue",
+          "license": "BSD-2-Clause",
+          "sourceRelativePath": "third_party/concurrentqueue/LICENSE"
+        },
+        {
+          "id": "fast_float",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/fast_float/LICENSE"
+        },
+        {
+          "id": "fastpforlib",
+          "license": "Apache-2.0",
+          "sourceRelativePath": "third_party/fastpforlib/LICENSE"
+        },
+        {
+          "id": "fmt",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/fmt/LICENSE"
+        },
+        {
+          "id": "fsst",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/fsst/LICENSE"
+        },
+        {
+          "id": "httplib",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/httplib/LICENSE"
+        },
+        {
+          "id": "hyperloglog",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/hyperloglog/LICENSE"
+        },
+        {
+          "id": "jaro_winkler",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/jaro_winkler/LICENSE"
+        },
+        {
+          "id": "libpg_query",
+          "license": "BSD-3-Clause",
+          "sourceRelativePath": "third_party/libpg_query/LICENSE"
+        },
+        {
+          "id": "lz4",
+          "license": "BSD-2-Clause",
+          "sourceRelativePath": "third_party/lz4/LICENSE"
+        },
+        {
+          "id": "mbedtls",
+          "license": "Apache-2.0",
+          "sourceRelativePath": "third_party/mbedtls/LICENSE"
+        },
+        {
+          "id": "miniz",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/miniz/LICENSE"
+        },
+        {
+          "id": "parquet-format",
+          "license": "Apache-2.0",
+          "sourceRelativePath": "third_party/parquet/LICENSE"
+        },
+        {
+          "id": "pcg",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/pcg/LICENSE"
+        },
+        {
+          "id": "pdqsort",
+          "license": "Zlib",
+          "sourceRelativePath": "third_party/pdqsort/LICENSE"
+        },
+        {
+          "id": "re2",
+          "license": "BSD-3-Clause",
+          "sourceRelativePath": "third_party/re2/LICENSE"
+        },
+        {
+          "id": "ska_sort",
+          "license": "BSL-1.0",
+          "sourceRelativePath": "third_party/ska_sort/LICENSE"
+        },
+        {
+          "id": "skiplist",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/skiplist/LICENSE"
+        },
+        {
+          "id": "snappy",
+          "license": "BSD-3-Clause",
+          "sourceRelativePath": "third_party/snappy/LICENSE"
+        },
+        {
+          "id": "tdigest",
+          "license": "Apache-2.0",
+          "sourceRelativePath": "third_party/tdigest/LICENSE"
+        },
+        {
+          "id": "tdigest-notices",
+          "license": "Apache-2.0",
+          "sourceRelativePath": "third_party/tdigest/NOTICES"
+        },
+        {
+          "id": "thrift",
+          "license": "Apache-2.0",
+          "sourceRelativePath": "third_party/thrift/thrift/LICENSE"
+        },
+        {
+          "id": "utf8proc",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/utf8proc/LICENSE"
+        },
+        {
+          "id": "vergesort",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/vergesort/LICENSE"
+        },
+        {
+          "id": "yyjson",
+          "license": "MIT",
+          "sourceRelativePath": "third_party/yyjson/LICENSE"
+        },
+        {
+          "id": "zstd",
+          "license": "BSD-3-Clause",
+          "sourceRelativePath": "third_party/zstd/LICENSE"
+        }
+      ]
     },
     {
       "name": "duckdb-spatial",
@@ -32,7 +174,25 @@
       "sha256": "e51345a68da44cf79a136f00859b321484e7db5425a940f7ba7d876941031e8d",
       "sha512": "633f311a93fe6be26f20a6e566c2c9723aaf9016ee5e226c1cb88bae1a5e71aaaf292867a519fd8f1284bcb9acb4b179b98f2134ee320ab93a595a71b6adb85d",
       "license": "MIT",
-      "licenseFile": "LICENSE"
+      "licenseFile": "LICENSE",
+      "vendoredNotices": [
+        {
+          "id": "yyjson",
+          "license": "MIT",
+          "sourceRelativePath": "src/third_party/yyjson/LICENSE"
+        },
+        {
+          "id": "shapelib",
+          "license": "MIT",
+          "sourceRelativePath": "src/third_party/shapelib/LICENSE-MIT"
+        },
+        {
+          "id": "protozero",
+          "version": "1.7.1",
+          "license": "BSD-2-Clause",
+          "repoLicenseFile": "licenses/protozero.txt"
+        }
+      ]
     },
     {
       "name": "zlib",
@@ -69,14 +229,28 @@
     },
     {
       "name": "geos",
-      "version": "3.14.1",
+      "version": "3.14.2dev",
+      "capiVersion": "3.14.2dev-CAPI-1.20.5",
+      "portVersion": "3.14.1",
       "ref": "7db6f62d50221a7ccac91c329a9a4fe61d172a56",
       "url": "https://github.com/libgeos/geos/archive/7db6f62d50221a7ccac91c329a9a4fe61d172a56.tar.gz",
       "filename": "geos-3.14.1.tar.gz",
       "sha256": "6fa7784fa295e9577ecf29299c9084803e971d1fb259d475e26fc2cec72b2d9c",
       "sha512": "989edcfd65b49f9c1e063b39ceb0bec0196dce4f3fbfebb935005a9137c918b37dd3a6e866129c2ac1bac8eacf8e1f67a9569693b98711e1d25f2096d4512518",
       "license": "LGPL-2.1-only",
-      "licenseFile": "COPYING"
+      "licenseFile": "COPYING",
+      "vendoredNotices": [
+        {
+          "id": "ryu",
+          "license": "Apache-2.0",
+          "sourceRelativePath": "src/deps/ryu/LICENSE"
+        },
+        {
+          "id": "ryu-apache2",
+          "license": "Apache-2.0",
+          "sourceRelativePath": "src/deps/ryu/LICENSE-Apache2"
+        }
+      ]
     },
     {
       "name": "proj",
@@ -87,7 +261,15 @@
       "sha256": "003cd4010e52bb5eb8f7de1c143753aa830c8902b6ed01209f294846e40e6d39",
       "sha512": "b9d19a999e063e465579eb86da3fd2aa32fd894f0d15ba178733bcbad92246b3b3ea1811a276cd556874e171a5ba7cfd678ce563c0b8626c6db9349a64c04726",
       "license": "MIT",
-      "licenseFile": "COPYING"
+      "licenseFile": "COPYING",
+      "vendoredNotices": [
+        {
+          "id": "nlohmann-json",
+          "version": "3.9.1",
+          "license": "MIT",
+          "repoLicenseFile": "licenses/nlohmann-json.txt"
+        }
+      ]
     },
     {
       "name": "gdal",
