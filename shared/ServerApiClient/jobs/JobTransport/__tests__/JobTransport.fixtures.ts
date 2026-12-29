@@ -5,6 +5,7 @@
 import { vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import { JobTransport } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type {
   BackgroundJobExecuteRequest,
   JobReply,
@@ -25,7 +26,9 @@ const WORKSPACE_1_ID = "55555555-5555-4555-8555-555555555555";
 const DATASET_1_ID = "66666666-6666-4666-8666-666666666666";
 
 /** Builds a valid projected `background_jobs` row for web transport tests. */
-export function makeFakeJobRow(id = JOB_1_ID) {
+export function makeFakeJobRow(
+  id: string = JOB_1_ID,
+): BackgroundJob.T<"DBRead"> {
   return {
     attempt_count: 1,
     created_at: "2026-12-20T10:00:00.000000+00:00",

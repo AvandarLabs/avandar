@@ -28,6 +28,14 @@ type PreFlightReuseOutcome =
   | { kind: "done"; session: Session | undefined }
   | { kind: "refresh"; preProbed: boolean };
 
+type JobRefreshFlightContext = {
+  ticket: Readonly<JobTicket>;
+  flightKey: string;
+  rejected?: string;
+  checkCurrent: () => boolean;
+  notifyExpired: () => void;
+};
+
 const inFlightJobRefreshes = new Map<string, Promise<Session | undefined>>();
 let expiredRevisionsByScope = new WeakMap<JobScope, Set<number>>();
 
@@ -98,6 +106,35 @@ async function _finalizeJobRefreshReply(options: {
   return undefined;
 }
 
+async function _probeBeforeActualRefresh(options: {
+  ticket: Readonly<JobTicket>;
+  checkCurrent: () => boolean;
+  notifyExpired: () => void;
+}): Promise<boolean> {
+  const { ticket, checkCurrent, notifyExpired } = options;
+  const probe = await ServerApiJobSessionProbeHelpers.probeLiveJobSession({
+    expectedUserId: ticket.scope.userId,
+    checkCurrent,
+  });
+  if (
+    !checkCurrent() ||
+    probe.kind === "crossOwner" ||
+    probe.kind === "transient"
+  ) {
+    return false;
+  }
+  if (probe.kind === "definitiveError") {
+    await _notifyExpiredIfCurrent({
+      ticket,
+      checkCurrent,
+      notifyExpired,
+      skipLiveCheck: true,
+    });
+    return false;
+  }
+  return true;
+}
+
 async function _executeActualRefresh(
   options: Readonly<ActualRefreshFlightOptions>,
 ): Promise<Session | undefined> {
@@ -106,24 +143,12 @@ async function _executeActualRefresh(
     return undefined;
   }
   if (!skipPreProbe) {
-    const probe = await ServerApiJobSessionProbeHelpers.probeLiveJobSession({
-      expectedUserId: ticket.scope.userId,
+    const proceed = await _probeBeforeActualRefresh({
+      ticket,
       checkCurrent,
+      notifyExpired,
     });
-    if (
-      !checkCurrent() ||
-      probe.kind === "crossOwner" ||
-      probe.kind === "transient"
-    ) {
-      return undefined;
-    }
-    if (probe.kind === "definitiveError") {
-      await _notifyExpiredIfCurrent({
-        ticket,
-        checkCurrent,
-        notifyExpired,
-        skipLiveCheck: true,
-      });
+    if (!proceed) {
       return undefined;
     }
   }
@@ -196,41 +221,35 @@ async function _tryReuseRotatedBearer(options: {
   return { kind: "refresh", preProbed: true };
 }
 
-async function _refreshForJobs(options: {
-  ticket: Readonly<JobTicket>;
-  refreshOptions?: Readonly<JobRefreshOptions>;
-  notifyExpired: () => void;
-}): Promise<Session | undefined> {
-  const { ticket, refreshOptions, notifyExpired } = options;
-  if (ticket.scope.platform !== "web") {
-    return undefined;
+async function _resolvePreFlightReuse(
+  options: Readonly<JobRefreshFlightContext>,
+): Promise<PreFlightReuseOutcome> {
+  const { ticket, flightKey, rejected, checkCurrent, notifyExpired } = options;
+  if (
+    rejected === undefined ||
+    inFlightJobRefreshes.get(flightKey) !== undefined
+  ) {
+    return { kind: "refresh", preProbed: false };
   }
-  const checkCurrent = () => {
-    return refreshOptions?.isCurrent !== undefined
-      ? refreshOptions.isCurrent(ticket)
-      : JobSession.isCurrent(ticket.scope, ticket.revision);
-  };
-  if (!checkCurrent()) {
-    return undefined;
-  }
-  const flightKey =
-    `web:${ticket.scope.userId}:${ticket.scope.generation}:${ticket.revision}`;
-  const rejected = refreshOptions?.rejectedAccessToken;
-  let preProbed = false;
-  const canReuseLive =
-    rejected !== undefined && inFlightJobRefreshes.get(flightKey) === undefined;
-  if (canReuseLive) {
-    const pre = await _tryReuseRotatedBearer({
-      ticket,
-      rejected,
-      checkCurrent,
-      notifyExpired,
-    });
-    if (pre.kind === "done") {
-      return pre.session;
-    }
-    preProbed = pre.preProbed;
-  }
+  return await _tryReuseRotatedBearer({
+    ticket,
+    rejected,
+    checkCurrent,
+    notifyExpired,
+  });
+}
+
+async function _runFlightAvoidingRejected(
+  options: Readonly<JobRefreshFlightContext & { preProbed: boolean }>,
+): Promise<Session | undefined> {
+  const {
+    ticket,
+    flightKey,
+    rejected,
+    checkCurrent,
+    notifyExpired,
+    preProbed,
+  } = options;
   const joined = await _joinOrStartActualRefresh({
     ticket,
     flightKey,
@@ -255,6 +274,45 @@ async function _refreshForJobs(options: {
     });
   }
   return joined;
+}
+
+async function _refreshForJobs(options: {
+  ticket: Readonly<JobTicket>;
+  refreshOptions?: Readonly<JobRefreshOptions>;
+  notifyExpired: () => void;
+}): Promise<Session | undefined> {
+  const { ticket, refreshOptions, notifyExpired } = options;
+  if (ticket.scope.platform !== "web") {
+    return undefined;
+  }
+  const checkCurrent = () => {
+    return refreshOptions?.isCurrent !== undefined
+      ? refreshOptions.isCurrent(ticket)
+      : JobSession.isCurrent(ticket.scope, ticket.revision);
+  };
+  if (!checkCurrent()) {
+    return undefined;
+  }
+  const flightKey =
+    `web:${ticket.scope.userId}:${ticket.scope.generation}:${ticket.revision}`;
+  const trimmed = refreshOptions?.rejectedAccessToken?.trim();
+  const rejected =
+    trimmed !== undefined && trimmed.length > 0 ? trimmed : undefined;
+  const context: JobRefreshFlightContext = {
+    ticket,
+    flightKey,
+    rejected,
+    checkCurrent,
+    notifyExpired,
+  };
+  const pre = await _resolvePreFlightReuse(context);
+  if (pre.kind === "done") {
+    return pre.session;
+  }
+  return await _runFlightAvoidingRejected({
+    ...context,
+    preProbed: pre.preProbed,
+  });
 }
 
 /**

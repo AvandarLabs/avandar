@@ -13,16 +13,14 @@ import {
   it,
   vi,
 } from "vitest";
-import { __setIpcBridgeForTests } from "$/platform/ipc/client.ts";
-import { BackgroundJobContracts } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
-import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
-import { ServerApiSessionRefresher } from "$/ServerApiClient/ServerApiSessionRefresher.ts";
+import { BackgroundJobContracts } from "$/platform/ipc/contracts/BackgroundJobContracts";
+import type { IpcBridge } from "$/platform/ipc/client";
 import type {
   BackgroundJobExecuteRequest,
   DesktopSession,
   JobReply,
-} from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
-import type { RequestEnvelope } from "$/platform/ipc/envelopes.ts";
+} from "$/platform/ipc/contracts/BackgroundJobContracts";
+import type { RequestEnvelope } from "$/platform/ipc/envelopes";
 
 const USER_A_ID = "11111111-1111-4111-8111-111111111111";
 const PRIVATE_SENTINEL = "synthetic-private-apiclient-secret";
@@ -36,7 +34,7 @@ const { fakeDbClient } = vi.hoisted(() => {
   };
 });
 
-vi.mock("$/db/supabase/AvaSupabase.ts", () => {
+vi.mock("$/db/supabase/AvaSupabase", () => {
   return {
     AvaSupabase: {
       db: () => {
@@ -46,7 +44,7 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
   };
 });
 
-vi.mock("$/env/getSupabaseApiUrl.ts", () => {
+vi.mock("$/env/getSupabaseApiUrl", () => {
   return {
     getSupabaseApiUrl: () => {
       return "https://api.example.test";
@@ -54,7 +52,7 @@ vi.mock("$/env/getSupabaseApiUrl.ts", () => {
   };
 });
 
-vi.mock("$/env/getSupabaseApiKey.ts", () => {
+vi.mock("$/env/getSupabaseApiKey", () => {
   return {
     getSupabaseApiKey: () => {
       return "test-anon-key";
@@ -71,11 +69,43 @@ function _makeSession(accessToken: string) {
   };
 }
 
-function _installDesktopBridge(options: {
-  setBridge: typeof __setIpcBridgeForTests;
+type DispatchBridgeMessageOptions = {
+  channel: string;
+  envelope: RequestEnvelope;
+  listener: (raw: unknown) => void;
   sessionReply: DesktopSession;
   onExecute: (request: BackgroundJobExecuteRequest) => JobReply;
-}): { executeCalls: BackgroundJobExecuteRequest[]; channels: string[] } {
+  executeCalls: BackgroundJobExecuteRequest[];
+};
+
+function _dispatchBridgeMessage(options: DispatchBridgeMessageOptions): void {
+  const { channel, envelope, listener, sessionReply, onExecute, executeCalls } =
+    options;
+  if (channel === BackgroundJobContracts.session.name) {
+    listener({ id: envelope.id, ok: true, result: sessionReply });
+    return;
+  }
+  if (channel === BackgroundJobContracts.execute.name) {
+    const request = envelope.payload as BackgroundJobExecuteRequest;
+    executeCalls.push(request);
+    listener({ id: envelope.id, ok: true, result: onExecute(request) });
+    return;
+  }
+  listener({
+    id: envelope.id,
+    ok: false,
+    error: "Direct background job function calls are not allowed.",
+  });
+}
+
+function _installDesktopBridge(options: {
+  setBridge: (bridge: Readonly<IpcBridge> | undefined) => void;
+  sessionReply: DesktopSession;
+  onExecute: (request: BackgroundJobExecuteRequest) => JobReply;
+}): {
+  executeCalls: BackgroundJobExecuteRequest[];
+  channels: string[];
+} {
   const executeCalls: BackgroundJobExecuteRequest[] = [];
   const channels: string[] = [];
   const listeners = new Map<string, (raw: unknown) => void>();
@@ -84,28 +114,16 @@ function _installDesktopBridge(options: {
       channels.push(channel);
       const envelope = message as RequestEnvelope;
       const listener = listeners.get(`${channel}.reply:${envelope.id}`);
-      if (listener === undefined) {
-        return;
-      }
-      if (channel === BackgroundJobContracts.session.name) {
-        listener({ id: envelope.id, ok: true, result: options.sessionReply });
-        return;
-      }
-      if (channel === BackgroundJobContracts.execute.name) {
-        const request = envelope.payload as BackgroundJobExecuteRequest;
-        executeCalls.push(request);
-        listener({
-          id: envelope.id,
-          ok: true,
-          result: options.onExecute(request),
+      if (listener !== undefined) {
+        _dispatchBridgeMessage({
+          channel,
+          envelope,
+          listener,
+          sessionReply: options.sessionReply,
+          onExecute: options.onExecute,
+          executeCalls,
         });
-        return;
       }
-      listener({
-        id: envelope.id,
-        ok: false,
-        error: "Direct background job function calls are not allowed.",
-      });
     },
     once: (channel, callback, requestId) => {
       const key = `${channel}:${requestId ?? ""}`;
@@ -128,11 +146,11 @@ async function _loadWakeModules() {
     { __setIpcBridgeForTests },
   ] = await Promise.all([
     import("@/clients/APIClient"),
-    import("$/ServerApiClient/jobs/JobSession/JobSession.ts"),
-    import("$/ServerApiClient/jobs/JobTransport/JobTransport.ts"),
-    import("$/ServerApiClient/JobWakeError.ts"),
-    import("$/ServerApiClient/ServerApiSessionRefresher.ts"),
-    import("$/platform/ipc/client.ts"),
+    import("$/ServerApiClient/jobs/JobSession/JobSession"),
+    import("$/ServerApiClient/jobs/JobTransport/JobTransport"),
+    import("$/ServerApiClient/JobWakeError"),
+    import("$/ServerApiClient/ServerApiSessionRefresher"),
+    import("$/platform/ipc/client"),
   ]);
   return {
     APIClient,
@@ -145,22 +163,22 @@ async function _loadWakeModules() {
   };
 }
 
+function _catchRejection(promise: Promise<unknown>): Promise<unknown> {
+  return promise.catch((caught: unknown) => {
+    return caught;
+  });
+}
+
 describe("APIClient jobs/wake", () => {
   let loadedMods: Awaited<ReturnType<typeof _loadWakeModules>> | undefined;
-
   const loadMods = async () => {
     loadedMods = await _loadWakeModules();
     return loadedMods;
   };
-
   beforeEach(() => {
     loadedMods = undefined;
     vi.resetModules();
-    JobSession.__resetForTests();
-    ServerApiSessionRefresher.setOnExpired(undefined);
-    __setIpcBridgeForTests(undefined);
   });
-
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -168,12 +186,9 @@ describe("APIClient jobs/wake", () => {
     loadedMods?.JobSession.__resetForTests();
     loadedMods?.ServerApiSessionRefresher.setOnExpired(undefined);
     loadedMods?.__setIpcBridgeForTests(undefined);
-    JobSession.__resetForTests();
-    ServerApiSessionRefresher.setOnExpired(undefined);
-    __setIpcBridgeForTests(undefined);
   });
 
-  it("returns null for HTTP 204 in the browser without sending a default body", async () => {
+  it("returns null for HTTP 204 in browser with no default body", async () => {
     const mods = await loadMods();
     fakeDbClient.auth.getSession.mockResolvedValue({
       data: { session: _makeSession("test-old") },
@@ -187,7 +202,6 @@ describe("APIClient jobs/wake", () => {
     const postWake = () => {
       return mods.APIClient.post({ route: "jobs/wake" });
     };
-
     expectTypeOf(postWake).returns.resolves.toEqualTypeOf<null>();
     expect(await postWake()).toBeNull();
     expect(fakeDbClient.functions.invoke).not.toHaveBeenCalled();
@@ -201,7 +215,7 @@ describe("APIClient jobs/wake", () => {
     );
   });
 
-  it("preserves 502, 503, and transport status 0 in the browser through APIClient", async () => {
+  it("preserves 502, 503, and transport status 0 in the browser", async () => {
     const mods = await loadMods();
     fakeDbClient.auth.getSession.mockResolvedValue({
       data: { session: _makeSession("test-old") },
@@ -214,22 +228,15 @@ describe("APIClient jobs/wake", () => {
     mods.JobSession.observe("SIGNED_IN", USER_A_ID);
     await mods.JobSession.recheck();
 
-    const err502 = await mods.APIClient.post({ route: "jobs/wake" }).catch(
-      (caught: unknown) => {
-        return caught;
-      },
+    const err502 = await _catchRejection(
+      mods.APIClient.post({ route: "jobs/wake" }),
     );
-    const err503 = await mods.APIClient.post({ route: "jobs/wake" }).catch(
-      (caught: unknown) => {
-        return caught;
-      },
+    const err503 = await _catchRejection(
+      mods.APIClient.post({ route: "jobs/wake" }),
     );
-    const err0 = await mods.APIClient.post({ route: "jobs/wake" }).catch(
-      (caught: unknown) => {
-        return caught;
-      },
+    const err0 = await _catchRejection(
+      mods.APIClient.post({ route: "jobs/wake" }),
     );
-
     expect(err502).toBeInstanceOf(mods.JobWakeError);
     expect(err502).toMatchObject({ status: 502 });
     expect(err503).toBeInstanceOf(mods.JobWakeError);
@@ -242,10 +249,9 @@ describe("APIClient jobs/wake", () => {
     });
   });
 
-  it("returns null on desktop via backgroundJobs.execute even when imported before desktop readiness", async () => {
+  it("routes desktop wake through backgroundJobs.execute", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const mods = await loadMods();
-
     vi.stubGlobal("window", {
       __AVA_PLATFORM__: "desktop",
       __electrobunWebviewId: 1,
@@ -264,9 +270,7 @@ describe("APIClient jobs/wake", () => {
     });
     mods.JobSession.observe("SIGNED_IN", USER_A_ID);
     await mods.JobSession.recheck();
-
     const result = await mods.APIClient.post({ route: "jobs/wake" });
-
     expectTypeOf(result).toEqualTypeOf<null>();
     expect(result).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -277,10 +281,9 @@ describe("APIClient jobs/wake", () => {
     expect(bridge.channels).not.toContain("serverApi.invokeFunction");
   });
 
-  it("maps desktop unrecovered 401 to SessionExpiredError, forwards abort signal, and never defers unauthenticated wake", async () => {
+  it("maps desktop 401, forwards abort, and rejects unauth wake", async () => {
     const mods = await loadMods();
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-
     mods.JobSession.observe("SIGNED_OUT", undefined);
     const unauthPromise = mods.APIClient.post({ route: "jobs/wake" });
     fakeDbClient.auth.getSession.mockResolvedValue({
@@ -288,9 +291,7 @@ describe("APIClient jobs/wake", () => {
       error: null,
     });
     mods.JobSession.observe("SIGNED_IN", USER_A_ID);
-    const rejected = await unauthPromise.catch((caught: unknown) => {
-      return caught;
-    });
+    const rejected = await _catchRejection(unauthPromise);
     expect(rejected).toBeInstanceOf(mods.JobUnavailableError);
     expect(rejected).not.toMatchObject({ status: 503 });
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -322,7 +323,6 @@ describe("APIClient jobs/wake", () => {
     });
     mods.JobSession.observe("SIGNED_IN", USER_A_ID);
     await mods.JobSession.recheck();
-
     await expect(
       mods.APIClient.post({ route: "jobs/wake" }),
     ).rejects.toBeInstanceOf(mods.SessionExpiredError);

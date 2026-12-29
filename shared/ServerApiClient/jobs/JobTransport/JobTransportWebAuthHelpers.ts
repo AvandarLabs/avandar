@@ -1,5 +1,6 @@
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import { JobTransportHelpers } from "$/ServerApiClient/jobs/JobTransport/JobTransportHelpers.ts";
+import { ServerApiJobSessionProbeHelpers } from "$/ServerApiClient/ServerApiJobSessionProbeHelpers.ts";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import type { JobTransportDeps } from "$/ServerApiClient/jobs/JobTransport/JobTransportHelpers.ts";
@@ -11,7 +12,7 @@ export type WebBearerDecision =
   | { kind: "failure"; reply: JobReply };
 
 type FencedSessionRead =
-  | { kind: "ok"; session: Session | null }
+  | { kind: "ok"; session: unknown }
   | { kind: "failure"; reply: JobReply };
 
 function _checkWebFence(options: {
@@ -40,6 +41,40 @@ function _checkWebFence(options: {
   return undefined;
 }
 
+function _suspendSessionFailure(options: {
+  ticket: Readonly<JobTicket>;
+  status: 0 | 401;
+}): { kind: "failure"; reply: JobReply } {
+  JobSession.suspend(options.ticket);
+  return {
+    kind: "failure",
+    reply: JobTransportHelpers.sessionFailure(options.status),
+  };
+}
+
+function _validateScopedSession(options: {
+  session: unknown;
+  ticket: Readonly<JobTicket>;
+  invalidStatus: 0 | 401;
+}): WebBearerDecision {
+  const { session, ticket, invalidStatus } = options;
+  const usable = ServerApiJobSessionProbeHelpers.isSessionUsableForUser({
+    session,
+    expectedUserId: ticket.scope.userId,
+  });
+  if (usable !== undefined) {
+    return { kind: "ok", accessToken: usable.access_token.trim() };
+  }
+  if (typeof session === "object" && session !== null) {
+    const rawUser = (session as { user?: { id?: unknown } }).user;
+    if (typeof rawUser?.id === "string" && rawUser.id !== ticket.scope.userId) {
+      JobSession.suspend(ticket);
+      return { kind: "failure", reply: JobTransportHelpers.staleFailure() };
+    }
+  }
+  return _suspendSessionFailure({ ticket, status: invalidStatus });
+}
+
 async function _readFencedWebSession(options: {
   ticket: Readonly<JobTicket>;
   signal?: AbortSignal;
@@ -57,14 +92,9 @@ async function _readFencedWebSession(options: {
       deps,
       suspendOnUnavailable: true,
     });
-    if (fenced !== undefined) {
-      return { kind: "failure", reply: fenced };
-    }
-    JobSession.suspend(ticket);
-    return {
-      kind: "failure",
-      reply: JobTransportHelpers.sessionFailure(sessionStatus),
-    };
+    return fenced !== undefined
+      ? { kind: "failure", reply: fenced }
+      : _suspendSessionFailure({ ticket, status: sessionStatus });
   }
   const fenced = _checkWebFence({
     ticket,
@@ -75,23 +105,11 @@ async function _readFencedWebSession(options: {
   if (fenced !== undefined) {
     return { kind: "failure", reply: fenced };
   }
-  const validReply =
-    typeof rawReply === "object" &&
-    rawReply !== null &&
-    "data" in rawReply &&
-    typeof (rawReply as { data?: unknown }).data === "object" &&
-    (rawReply as { data?: unknown }).data !== null;
-  const replyRecord = validReply
-    ? (rawReply as { data: { session?: Session | null }; error?: unknown })
-    : undefined;
-  if (replyRecord === undefined || replyRecord.error) {
-    JobSession.suspend(ticket);
-    return {
-      kind: "failure",
-      reply: JobTransportHelpers.sessionFailure(sessionStatus),
-    };
+  const unpacked = ServerApiJobSessionProbeHelpers.unpackAuthReply(rawReply);
+  if (!unpacked.valid || unpacked.error) {
+    return _suspendSessionFailure({ ticket, status: sessionStatus });
   }
-  return { kind: "ok", session: replyRecord.data.session ?? null };
+  return { kind: "ok", session: unpacked.session ?? null };
 }
 
 async function _readInitialWebBearer(options: {
@@ -103,26 +121,11 @@ async function _readInitialWebBearer(options: {
   if (read.kind === "failure") {
     return read;
   }
-  const session = read.session;
-  const userId =
-    typeof session === "object" && session !== null
-      ? session.user?.id
-      : undefined;
-  const accessToken =
-    typeof session === "object" &&
-    session !== null &&
-    typeof session.access_token === "string"
-      ? session.access_token.trim()
-      : "";
-  if (!session || typeof userId !== "string" || accessToken.length === 0) {
-    JobSession.suspend(options.ticket);
-    return { kind: "failure", reply: JobTransportHelpers.sessionFailure(0) };
-  }
-  if (userId !== options.ticket.scope.userId) {
-    JobSession.suspend(options.ticket);
-    return { kind: "failure", reply: JobTransportHelpers.staleFailure() };
-  }
-  return { kind: "ok", accessToken };
+  return _validateScopedSession({
+    session: read.session,
+    ticket: options.ticket,
+    invalidStatus: 0,
+  });
 }
 
 type RetryBearerOptions = {
@@ -146,29 +149,35 @@ async function _verifyLiveRetryBearer(
   if (read.kind === "failure") {
     return read;
   }
-  const liveSession = read.session;
-  if (
-    typeof liveSession !== "object" ||
-    liveSession === null ||
-    typeof liveSession.user?.id !== "string" ||
-    typeof liveSession.access_token !== "string"
-  ) {
-    JobSession.suspend(ticket);
-    return { kind: "failure", reply: JobTransportHelpers.sessionFailure(401) };
-  }
-  if (liveSession.user.id !== ticket.scope.userId) {
-    JobSession.suspend(ticket);
-    return { kind: "failure", reply: JobTransportHelpers.staleFailure() };
-  }
-  const liveToken = liveSession.access_token.trim();
-  if (liveToken.length === 0) {
-    JobSession.suspend(ticket);
-    return { kind: "failure", reply: JobTransportHelpers.sessionFailure(401) };
+  const validated = _validateScopedSession({
+    session: read.session,
+    ticket,
+    invalidStatus: 401,
+  });
+  if (validated.kind === "failure") {
+    return validated;
   }
   return {
     kind: "ok",
-    accessToken: liveToken !== rejectedBearer ? liveToken : refreshedBearer,
+    accessToken:
+      validated.accessToken !== rejectedBearer
+        ? validated.accessToken
+        : refreshedBearer,
   };
+}
+
+async function _invokeRefreshForJobs(options: {
+  ticket: Readonly<JobTicket>;
+  rejectedBearer: string;
+  deps: Readonly<JobTransportDeps>;
+}): Promise<Session | undefined> {
+  try {
+    return await options.deps.refreshForJobs(options.ticket, {
+      rejectedAccessToken: options.rejectedBearer,
+    });
+  } catch {
+    return undefined;
+  }
 }
 
 async function _acquireRefreshedRetryBearer(options: {
@@ -178,54 +187,32 @@ async function _acquireRefreshedRetryBearer(options: {
   deps: Readonly<JobTransportDeps>;
 }): Promise<WebBearerDecision> {
   const { ticket, rejectedBearer, signal, deps } = options;
-  const preFence = _checkWebFence({
-    ticket,
-    signal,
-    deps,
-    suspendOnUnavailable: true,
-  });
+  const fenceOptions = { ticket, signal, deps, suspendOnUnavailable: true };
+  const preFence = _checkWebFence(fenceOptions);
   if (preFence !== undefined) {
     return { kind: "failure", reply: preFence };
   }
-  let refreshed: Session | undefined;
-  try {
-    refreshed = await deps.refreshForJobs(ticket, {
-      rejectedAccessToken: rejectedBearer,
-    });
-  } catch {
-    refreshed = undefined;
-  }
-  const postFence = _checkWebFence({
+  const refreshed = await _invokeRefreshForJobs({
     ticket,
-    signal,
+    rejectedBearer,
     deps,
-    suspendOnUnavailable: true,
   });
+  const postFence = _checkWebFence(fenceOptions);
   if (postFence !== undefined) {
     return { kind: "failure", reply: postFence };
   }
-  const refreshedToken =
-    typeof refreshed === "object" &&
-    refreshed !== null &&
-    typeof refreshed.access_token === "string"
-      ? refreshed.access_token.trim()
-      : "";
-  const refreshedUserId =
-    typeof refreshed === "object" && refreshed !== null
-      ? refreshed.user?.id
-      : undefined;
-  if (typeof refreshedUserId !== "string" || refreshedToken.length === 0) {
-    JobSession.suspend(ticket);
-    return { kind: "failure", reply: JobTransportHelpers.sessionFailure(401) };
-  }
-  if (refreshedUserId !== ticket.scope.userId) {
-    JobSession.suspend(ticket);
-    return { kind: "failure", reply: JobTransportHelpers.staleFailure() };
+  const validated = _validateScopedSession({
+    session: refreshed,
+    ticket,
+    invalidStatus: 401,
+  });
+  if (validated.kind === "failure") {
+    return validated;
   }
   return await _verifyLiveRetryBearer({
     ticket,
     rejectedBearer,
-    refreshedBearer: refreshedToken,
+    refreshedBearer: validated.accessToken,
     signal,
     deps,
   });

@@ -4,7 +4,7 @@
  * retry, and publication boundaries, and case-insensitive byId matching.
  */
 
-import { AuthApiError, type Session } from "@supabase/supabase-js";
+import { AuthApiError } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import {
@@ -25,6 +25,7 @@ import {
 } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
 import { ServerApiSessionRefresher } from "$/ServerApiClient/ServerApiSessionRefresher.ts";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
+import type { Session } from "@supabase/supabase-js";
 
 const { fakeAuth } = vi.hoisted(() => {
   return { fakeAuth: { getSession: vi.fn(), refreshSession: vi.fn() } };
@@ -41,13 +42,22 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
 });
 
 describe("JobTransport and refresher hardening regressions", () => {
+  const initWeb = (options: {
+    sessionRef: { current: Session | null };
+    fetchImpl?: typeof fetch;
+  }) => {
+    return initWebSession({
+      sessionRef: options.sessionRef,
+      getSessionMock: fakeAuth.getSession,
+      fetchImpl: options.fetchImpl ?? vi.fn<typeof fetch>(),
+    });
+  };
   beforeEach(() => {
     JobSession.__resetForTests();
     JobTransport.__resetForTests();
     ServerApiSessionRefresher.setOnExpired(undefined);
     vi.resetAllMocks();
   });
-
   afterEach(() => {
     JobSession.__resetForTests();
     JobTransport.__resetForTests();
@@ -55,15 +65,11 @@ describe("JobTransport and refresher hardening regressions", () => {
     vi.restoreAllMocks();
   });
 
-  it("fires expiry once on definitive getSession rejection and converges suspended recovery to signedOut", async () => {
+  it("fires expiry on getSession error and reaches signedOut", async () => {
     const sessionRef = { current: null as Session | null };
     const onExpired = vi.fn();
     ServerApiSessionRefresher.setOnExpired(onExpired);
-    const ticket = await initWebSession({
-      sessionRef,
-      getSessionMock: fakeAuth.getSession,
-      fetchImpl: vi.fn<typeof fetch>(),
-    });
+    const ticket = await initWeb({ sessionRef });
 
     fakeAuth.getSession.mockResolvedValueOnce({
       data: { session: null },
@@ -88,13 +94,9 @@ describe("JobTransport and refresher hardening regressions", () => {
     expect(onExpired).toHaveBeenCalledTimes(2);
   });
 
-  it("never returns a caller's own rejected bearer when distinct rejected tokens overlap", async () => {
+  it("never returns a caller's own rejected bearer under overlap", async () => {
     const sessionRef = { current: null as Session | null };
-    const ticket = await initWebSession({
-      sessionRef,
-      getSessionMock: fakeAuth.getSession,
-      fetchImpl: vi.fn<typeof fetch>(),
-    });
+    const ticket = await initWeb({ sessionRef });
     sessionRef.current = makeFakeSession(USER_A_ID, "tok-2");
     const refreshGate = makeDeferred();
     fakeAuth.refreshSession.mockImplementationOnce(async () => {
@@ -117,15 +119,11 @@ describe("JobTransport and refresher hardening regressions", () => {
     expect(fakeAuth.refreshSession).toHaveBeenCalledTimes(1);
   });
 
-  it("skips expiry notification when live SDK session already belongs to another account", async () => {
+  it("skips expiry notification when another account is live", async () => {
     const sessionRef = { current: null as Session | null };
     const onExpired = vi.fn();
     ServerApiSessionRefresher.setOnExpired(onExpired);
-    const ticket = await initWebSession({
-      sessionRef,
-      getSessionMock: fakeAuth.getSession,
-      fetchImpl: vi.fn<typeof fetch>(),
-    });
+    const ticket = await initWeb({ sessionRef });
     fakeAuth.refreshSession.mockImplementationOnce(async () => {
       sessionRef.current = makeFakeSession(USER_B_ID, "b-tok");
       return {
@@ -141,16 +139,12 @@ describe("JobTransport and refresher hardening regressions", () => {
     expect(onExpired).not.toHaveBeenCalled();
   });
 
-  it("suspends current owner without leaking errors on malformed getSession, refreshSession, and blank retry token", async () => {
+  it("suspends without leaking errors on malformed auth replies", async () => {
     const sessionRef = { current: null as Session | null };
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(null, { status: 401 }));
-    const ticket1 = await initWebSession({
-      sessionRef,
-      getSessionMock: fakeAuth.getSession,
-      fetchImpl,
-    });
+    const ticket1 = await initWeb({ sessionRef, fetchImpl });
     fakeAuth.getSession.mockResolvedValueOnce(null);
     await expect(JobTransport.wake(ticket1)).rejects.toBeInstanceOf(
       JobUnavailableError,
@@ -158,11 +152,7 @@ describe("JobTransport and refresher hardening regressions", () => {
     expect(JobSession.getSnapshot().state).toBe("suspended");
 
     JobSession.__resetForTests();
-    const ticket2 = await initWebSession({
-      sessionRef,
-      getSessionMock: fakeAuth.getSession,
-      fetchImpl,
-    });
+    const ticket2 = await initWeb({ sessionRef, fetchImpl });
     fakeAuth.refreshSession.mockResolvedValueOnce({
       data: { session: { user: { id: USER_A_ID }, access_token: 42 } },
       error: null,
@@ -173,11 +163,7 @@ describe("JobTransport and refresher hardening regressions", () => {
     expect(JobSession.getSnapshot().state).toBe("suspended");
 
     JobSession.__resetForTests();
-    const ticket3 = await initWebSession({
-      sessionRef,
-      getSessionMock: fakeAuth.getSession,
-      fetchImpl,
-    });
+    const ticket3 = await initWeb({ sessionRef, fetchImpl });
     fakeAuth.refreshSession.mockImplementationOnce(async () => {
       sessionRef.current = makeFakeSession(USER_A_ID, "   ");
       return {
@@ -192,7 +178,7 @@ describe("JobTransport and refresher hardening regressions", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
-  it("enforces offline, platform, and abort fences at web retry and publication boundaries", async () => {
+  it("enforces offline and platform fences on retry/publication", async () => {
     const sessionRef = { current: null as Session | null };
     let online = true;
     let desktopHost = false;
@@ -214,11 +200,7 @@ describe("JobTransport and refresher hardening regressions", () => {
         },
       });
     };
-    const ticket1 = await initWebSession({
-      sessionRef,
-      getSessionMock: fakeAuth.getSession,
-      fetchImpl,
-    });
+    const ticket1 = await initWeb({ sessionRef, fetchImpl });
     rebind();
     fakeAuth.refreshSession.mockImplementationOnce(async () => {
       online = false;
@@ -231,14 +213,10 @@ describe("JobTransport and refresher hardening regressions", () => {
     });
     expect(JobSession.getSnapshot().state).toBe("suspended");
 
-    // Going offline while the 401 retry fetch is in flight preserves unavailable.
+    // Going offline during the 401 retry fetch preserves unavailable.
     online = true;
     JobSession.__resetForTests();
-    const ticketRetry = await initWebSession({
-      sessionRef,
-      getSessionMock: fakeAuth.getSession,
-      fetchImpl,
-    });
+    const ticketRetry = await initWeb({ sessionRef, fetchImpl });
     rebind();
     fakeAuth.refreshSession.mockImplementationOnce(async () => {
       sessionRef.current = makeFakeSession(USER_A_ID, "test-fresh");
@@ -258,11 +236,7 @@ describe("JobTransport and refresher hardening regressions", () => {
 
     online = true;
     JobSession.__resetForTests();
-    const ticket2 = await initWebSession({
-      sessionRef,
-      getSessionMock: fakeAuth.getSession,
-      fetchImpl,
-    });
+    const ticket2 = await initWeb({ sessionRef, fetchImpl });
     rebind();
     const pendingPub = JobTransport.wake(ticket2);
     await vi.waitFor(() => {
@@ -276,7 +250,7 @@ describe("JobTransport and refresher hardening regressions", () => {
     });
   });
 
-  it("enforces desktop publication offline/401 suspension and case-insensitive byId UUID matching", async () => {
+  it("enforces desktop offline/401 suspension and byId UUID case", async () => {
     let online = true;
     const ipcGate = makeDeferred<JobReply>();
     configureDesktopTransport({

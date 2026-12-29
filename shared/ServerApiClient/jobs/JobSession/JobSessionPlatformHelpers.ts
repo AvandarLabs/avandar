@@ -69,6 +69,25 @@ function _extractWebExpiryMs(expiresAtSeconds: number | undefined): number {
   return expiresAtSeconds * 1000;
 }
 
+function _parseWebSessionRecord(session: unknown): WebSessionReadResult {
+  if (session === null) {
+    return { kind: "signedOut" };
+  }
+  if (typeof session !== "object") {
+    return { kind: "failed" };
+  }
+  const record = session as { user?: { id?: string }; expires_at?: number };
+  const userId = _normalizeUserId(record.user?.id);
+  if (userId === undefined) {
+    return { kind: "failed" };
+  }
+  return {
+    kind: "session",
+    userId,
+    expiresAt: _extractWebExpiryMs(record.expires_at),
+  };
+}
+
 async function _defaultReadWebSession(): Promise<WebSessionReadResult> {
   try {
     const reply = await AvaSupabase.db().auth.getSession();
@@ -81,22 +100,7 @@ async function _defaultReadWebSession(): Promise<WebSessionReadResult> {
     ) {
       return { kind: "failed" };
     }
-    const session = reply.data.session;
-    if (session === null) {
-      return { kind: "signedOut" };
-    }
-    if (typeof session !== "object") {
-      return { kind: "failed" };
-    }
-    const userId = _normalizeUserId(session.user?.id);
-    if (userId === undefined) {
-      return { kind: "failed" };
-    }
-    return {
-      kind: "session",
-      userId,
-      expiresAt: _extractWebExpiryMs(session.expires_at),
-    };
+    return _parseWebSessionRecord(reply.data.session);
   } catch {
     return { kind: "failed" };
   }
@@ -134,15 +138,7 @@ async function _defaultRefreshWebSession(options: {
         ? { kind: "signedOut" }
         : { kind: "failed" };
     }
-    const userId = _normalizeUserId(session.user?.id);
-    if (userId === undefined) {
-      return { kind: "failed" };
-    }
-    return {
-      kind: "session",
-      userId,
-      expiresAt: _extractWebExpiryMs(session.expires_at),
-    };
+    return _parseWebSessionRecord(session);
   } catch {
     return { kind: "failed" };
   }

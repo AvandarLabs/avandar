@@ -18,15 +18,21 @@ import {
 import { __setIpcBridgeForTests } from "$/platform/ipc/client.ts";
 import { createBrowserServerApiClient } from "$/ServerApiClient/createBrowserServerApiClient.ts";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
+import {
+  makeDeferred,
+  makeFakeSession,
+  USER_A_ID,
+  USER_B_ID,
+} from "$/ServerApiClient/jobs/JobTransport/__tests__/JobTransport.fixtures.ts";
 import { JobUnavailableError } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
 import { JobWakeError } from "$/ServerApiClient/JobWakeError.ts";
 import {
   ServerApiSessionRefresher,
   SessionExpiredError,
 } from "$/ServerApiClient/ServerApiSessionRefresher.ts";
+import type { ServerApiClient } from "$/platform/types/ServerApiClient.types.ts";
+import type { Session } from "@supabase/supabase-js";
 
-const USER_A_ID = "11111111-1111-4111-8111-111111111111";
-const USER_B_ID = "22222222-2222-4222-8222-222222222222";
 const PRIVATE_SENTINEL = "synthetic-private-wake-token-and-body";
 
 const { fakeDbClient } = vi.hoisted(() => {
@@ -39,30 +45,28 @@ const { fakeDbClient } = vi.hoisted(() => {
 });
 
 vi.mock("$/db/supabase/AvaSupabase.ts", () => {
-  return { AvaSupabase: { db: () => fakeDbClient } };
+  return {
+    AvaSupabase: {
+      db: () => {
+        return fakeDbClient;
+      },
+    },
+  };
 });
 vi.mock("$/env/getSupabaseApiUrl.ts", () => {
-  return { getSupabaseApiUrl: () => "https://api.example.test" };
+  return {
+    getSupabaseApiUrl: () => {
+      return "https://api.example.test";
+    },
+  };
 });
 vi.mock("$/env/getSupabaseApiKey.ts", () => {
-  return { getSupabaseApiKey: () => "test-anon-key" };
-});
-
-type FakeSession = {
-  access_token: string;
-  refresh_token: string;
-  expires_at: number;
-  user: { id: string };
-};
-
-function _makeSession(userId: string, token: string): FakeSession {
   return {
-    access_token: token,
-    refresh_token: `refresh-${token}`,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user: { id: userId },
+    getSupabaseApiKey: () => {
+      return "test-anon-key";
+    },
   };
-}
+});
 
 function _makeStreamResponse(options: {
   status: number;
@@ -72,38 +76,40 @@ function _makeStreamResponse(options: {
 }): Response {
   const { status, cancelMode = "resolve", onCancel, onRead } = options;
   const stream = new ReadableStream({
-    start: (controller) => {
-      controller.enqueue(new TextEncoder().encode(PRIVATE_SENTINEL));
+    start: (ctrl) => {
+      ctrl.enqueue(new TextEncoder().encode(PRIVATE_SENTINEL));
     },
     cancel: () => {
       onCancel?.();
       if (cancelMode === "syncThrow") {
         throw new Error(`sync-cancel:${PRIVATE_SENTINEL}`);
       }
-      if (cancelMode === "reject") {
-        return Promise.reject(new Error(`async-cancel:${PRIVATE_SENTINEL}`));
-      }
-      return undefined;
+      return cancelMode === "reject"
+        ? Promise.reject(new Error(`async-cancel:${PRIVATE_SENTINEL}`))
+        : undefined;
     },
   });
-  const response = new Response(status === 204 ? null : stream, { status });
-  vi.spyOn(response, "text").mockImplementation(() => {
+  const res = new Response(status === 204 ? null : stream, { status });
+  const failRead = () => {
     onRead?.();
-    return Promise.reject(new Error(`text:${PRIVATE_SENTINEL}`));
-  });
-  vi.spyOn(response, "json").mockImplementation(() => {
-    onRead?.();
-    return Promise.reject(new Error(`json:${PRIVATE_SENTINEL}`));
-  });
-  return response;
+    return Promise.reject(new Error(`read:${PRIVATE_SENTINEL}`));
+  };
+  vi.spyOn(res, "text").mockImplementation(failRead);
+  vi.spyOn(res, "json").mockImplementation(failRead);
+  return res;
 }
 
 async function _signInWeb(
-  sessionRef: { current: FakeSession | null },
-  userId = USER_A_ID,
-  token = "test-old",
+  options: {
+    sessionRef?: { current: Session | null };
+    userId?: string;
+    token?: string;
+  } = {},
 ): Promise<void> {
-  sessionRef.current = _makeSession(userId, token);
+  const userId = options.userId ?? USER_A_ID;
+  const token = options.token ?? "test-old";
+  const sessionRef = options.sessionRef ?? { current: null };
+  sessionRef.current = makeFakeSession(userId, token);
   fakeDbClient.auth.getSession.mockImplementation(async () => {
     return { data: { session: sessionRef.current }, error: null };
   });
@@ -112,14 +118,19 @@ async function _signInWeb(
 }
 
 function _invokeWake(
-  client = createBrowserServerApiClient(),
-  extra: { method?: "POST" | "GET"; signal?: AbortSignal; body?: string } = {},
+  options: {
+    client?: ServerApiClient;
+    method?: "POST" | "GET";
+    signal?: AbortSignal;
+    body?: string;
+  } = {},
 ): Promise<null> {
+  const client = options.client ?? createBrowserServerApiClient();
   return client.invokeFunction<null>({
     route: "jobs/wake",
-    method: extra.method ?? "POST",
-    signal: extra.signal,
-    body: extra.body,
+    method: options.method ?? "POST",
+    signal: options.signal,
+    body: options.body,
   });
 }
 
@@ -129,30 +140,28 @@ function _catchRejection(promise: Promise<unknown>): Promise<unknown> {
   });
 }
 
+function _resetSingletons(): void {
+  JobSession.__resetForTests();
+  ServerApiSessionRefresher.setOnExpired(undefined);
+  __setIpcBridgeForTests(undefined);
+}
+
 describe("createBrowserServerApiClient jobs/wake", () => {
-  beforeEach(() => {
-    JobSession.__resetForTests();
-    ServerApiSessionRefresher.setOnExpired(undefined);
-    __setIpcBridgeForTests(undefined);
-  });
+  beforeEach(_resetSingletons);
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.resetAllMocks();
-    JobSession.__resetForTests();
-    ServerApiSessionRefresher.setOnExpired(undefined);
-    __setIpcBridgeForTests(undefined);
+    _resetSingletons();
   });
 
-  it("posts authenticated wake with no body and returns null on 204", async () => {
-    await _signInWeb({ current: null });
+  it("posts authenticated wake with no body and returns null", async () => {
+    await _signInWeb();
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     const postWake = (): Promise<null> => {
-      return _invokeWake(undefined, {
-        body: JSON.stringify({ ignored: true }),
-      });
+      return _invokeWake({ body: JSON.stringify({ ignored: true }) });
     };
     expectTypeOf(postWake).returns.resolves.toEqualTypeOf<null>();
     expect(await postWake()).toBeNull();
@@ -162,29 +171,30 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     expect(String(url)).toBe("https://api.example.test/functions/v1/jobs/wake");
     expect(init?.method).toBe("POST");
     expect(init?.body).toBeUndefined();
-    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-old");
-    expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
+    const headers = new Headers(init?.headers);
+    expect(headers.get("Authorization")).toBe("Bearer test-old");
+    expect(headers.has("Content-Type")).toBe(false);
   });
 
   it.each([502, 503])(
-    "preserves HTTP %i without retrying or reading the error body",
+    "preserves HTTP %i without retrying or reading error body",
     async (status) => {
-      await _signInWeb({ current: null });
-      const readErrorBody = vi.fn();
+      await _signInWeb();
+      const onRead = vi.fn();
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-        _makeStreamResponse({ status, onRead: readErrorBody }),
+        _makeStreamResponse({ status, onRead }),
       );
       const error = await _catchRejection(_invokeWake());
       expect(error).toBeInstanceOf(JobWakeError);
       expect(error).toMatchObject({ status });
       expect(error).not.toHaveProperty("cause");
-      expect(readErrorBody).not.toHaveBeenCalled();
+      expect(onRead).not.toHaveBeenCalled();
       expect(fetchSpy).toHaveBeenCalledTimes(1);
     },
   );
 
-  it("maps network throw and aborted signal to status 0 without suspending session", async () => {
-    await _signInWeb({ current: null });
+  it("maps network and abort failures to status 0 cleanly", async () => {
+    await _signInWeb();
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockRejectedValueOnce(new Error(PRIVATE_SENTINEL));
@@ -192,9 +202,8 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     const controller = new AbortController();
     controller.abort();
     const abortErr = await _catchRejection(
-      _invokeWake(undefined, { signal: controller.signal }),
+      _invokeWake({ signal: controller.signal }),
     );
-
     expect(netErr).toMatchObject({ name: "JobWakeError", status: 0 });
     expect(abortErr).toMatchObject({ name: "JobWakeError", status: 0 });
     expect(netErr).not.toHaveProperty("cause");
@@ -203,9 +212,9 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     expect(JobSession.getSnapshot().state).toBe("ready");
   });
 
-  it("sanitizes unreadable bodies even when stream cancel throws or rejects", async () => {
-    await _signInWeb({ current: null });
-    const readErrorBody = vi.fn();
+  it("sanitizes unreadable bodies when stream cancel fails", async () => {
+    await _signInWeb();
+    const onRead = vi.fn();
     const spies = (["log", "info", "warn", "error", "debug"] as const).map(
       (method) => {
         return vi.spyOn(console, method).mockImplementation(() => {});
@@ -213,17 +222,18 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     );
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
-        _makeStreamResponse({ status: 502, cancelMode: "syncThrow", onRead: readErrorBody }),
+        _makeStreamResponse({ status: 502, cancelMode: "syncThrow", onRead }),
       )
       .mockResolvedValueOnce(
-        _makeStreamResponse({ status: 503, cancelMode: "reject", onRead: readErrorBody }),
+        _makeStreamResponse({ status: 503, cancelMode: "reject", onRead }),
       );
-    const err502 = await _catchRejection(_invokeWake());
-    const err503 = await _catchRejection(_invokeWake());
-
+    const [err502, err503] = await Promise.all([
+      _catchRejection(_invokeWake()),
+      _catchRejection(_invokeWake()),
+    ]);
     expect(err502).toMatchObject({ status: 502 });
     expect(err503).toMatchObject({ status: 503 });
-    expect(readErrorBody).not.toHaveBeenCalled();
+    expect(onRead).not.toHaveBeenCalled();
     const logs = spies
       .flatMap((spy) => {
         return spy.mock.calls.map((call) => {
@@ -231,99 +241,86 @@ describe("createBrowserServerApiClient jobs/wake", () => {
         });
       })
       .join("\n");
-    expect(`${String(err502)}${String(err503)}\n${logs}`).not.toContain(PRIVATE_SENTINEL);
+    expect(`${String(err502)}${String(err503)}\n${logs}`).not.toContain(
+      PRIVATE_SENTINEL,
+    );
   });
 
-  it("cancels initial 401 before refresh, rotates bearer, and fails SessionExpiredError on second 401", async () => {
-    const sessionRef = { current: null as FakeSession | null };
-    await _signInWeb(sessionRef);
+  it("cancels initial 401, refreshes, and fails on second 401", async () => {
+    const sessionRef = { current: null as Session | null };
+    await _signInWeb({ sessionRef });
     const order: string[] = [];
-    const authorizationSequence: string[] = [];
-    const cancelInitial401 = vi.fn(() => {
+    const authHeaders: string[] = [];
+    const cancelFirst = vi.fn(() => {
       order.push("cancel");
     });
     const refresh = fakeDbClient.auth.refreshSession.mockImplementationOnce(
       async () => {
         order.push("refresh");
-        sessionRef.current = _makeSession(USER_A_ID, "test-fresh");
-        return {
-          data: { session: sessionRef.current, user: sessionRef.current.user },
-          error: null,
-        };
+        const rotated = makeFakeSession(USER_A_ID, "test-fresh");
+        sessionRef.current = rotated;
+        return { data: { session: rotated, user: rotated.user }, error: null };
       },
     );
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation(async (_u, init) => {
-        authorizationSequence.push(
-          new Headers(init?.headers).get("Authorization") ?? "",
-        );
-        const onCancel =
-          authorizationSequence.length === 1 ? cancelInitial401 : undefined;
+        authHeaders.push(new Headers(init?.headers).get("Authorization") ?? "");
+        const onCancel = authHeaders.length === 1 ? cancelFirst : undefined;
         return _makeStreamResponse({ status: 401, onCancel });
       });
-
     await expect(_invokeWake()).rejects.toBeInstanceOf(SessionExpiredError);
     expect(order).toEqual(["cancel", "refresh"]);
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(authorizationSequence).toEqual(["Bearer test-old", "Bearer test-fresh"]);
+    expect(authHeaders).toEqual(["Bearer test-old", "Bearer test-fresh"]);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(JobSession.getSnapshot().state).toBe("suspended");
   });
 
-  it("isolates A->B switch during refresh and blocks signed-out, non-POST, and retained desktop calls", async () => {
-    const sessionRef = { current: null as FakeSession | null };
-    await _signInWeb(sessionRef, USER_A_ID, "test-old");
+  it("isolates A->B switch and fences signed-out/desktop/GET", async () => {
+    const sessionRef = { current: null as Session | null };
+    await _signInWeb({ sessionRef, userId: USER_A_ID, token: "test-old" });
     const expireNewAccount = vi.fn();
     ServerApiSessionRefresher.setOnExpired(expireNewAccount);
-    let resolveRefresh!: () => void;
-    const refreshStarted = new Promise<void>((resolve) => {
-      fakeDbClient.auth.refreshSession.mockImplementationOnce(() => {
-        resolve();
-        return new Promise((done) => {
-          resolveRefresh = () => {
-            done({
-              data: { session: null, user: null },
-              error: new AuthApiError("Invalid Refresh Token", 400, "invalid"),
-            });
-          };
-        });
-      });
+    const refreshStarted = makeDeferred();
+    const refreshGate = makeDeferred();
+    fakeDbClient.auth.refreshSession.mockImplementationOnce(async () => {
+      refreshStarted.resolve();
+      await refreshGate.promise;
+      return {
+        data: { session: null, user: null },
+        error: new AuthApiError("Invalid Refresh Token", 400, "invalid"),
+      };
     });
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response(null, { status: 401 }));
-    const retainedClient = createBrowserServerApiClient();
-
-    const pending = _invokeWake(retainedClient);
-    await refreshStarted;
-    sessionRef.current = _makeSession(USER_B_ID, "test-b");
+    const retained = createBrowserServerApiClient();
+    const pending = _invokeWake({ client: retained });
+    await refreshStarted.promise;
+    sessionRef.current = makeFakeSession(USER_B_ID, "test-b");
     JobSession.beginTransition();
     JobSession.observe("SIGNED_IN", USER_B_ID);
     await JobSession.recheck();
-    resolveRefresh();
-
+    refreshGate.resolve();
     expect(await _catchRejection(pending)).toBeInstanceOf(JobUnavailableError);
     expect(expireNewAccount).not.toHaveBeenCalled();
 
-    // Retained browser adapter cannot send renderer fetch under active web
-    // scope once desktop host globals appear.
     vi.stubGlobal("window", {
       __AVA_PLATFORM__: "desktop",
       __electrobunWebviewId: 1,
     });
-    expect(await _catchRejection(_invokeWake(retainedClient))).toMatchObject({
-      name: "JobUnavailableError",
-      reason: "stale",
-    });
+    expect(
+      await _catchRejection(_invokeWake({ client: retained })),
+    ).toMatchObject({ name: "JobUnavailableError", reason: "stale" });
     vi.unstubAllGlobals();
 
     JobSession.observe("SIGNED_OUT", undefined);
-    const signedOutErr = await _catchRejection(_invokeWake(retainedClient));
-    expect(signedOutErr).toBeInstanceOf(JobUnavailableError);
-    expect(signedOutErr).not.toMatchObject({ status: 503 });
+    const outErr = await _catchRejection(_invokeWake({ client: retained }));
+    expect(outErr).toBeInstanceOf(JobUnavailableError);
+    expect(outErr).not.toMatchObject({ status: 503 });
     expect(
-      await _catchRejection(_invokeWake(retainedClient, { method: "GET" })),
+      await _catchRejection(_invokeWake({ client: retained, method: "GET" })),
     ).toMatchObject({ name: "JobWakeError", status: 0 });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(fakeDbClient.functions.invoke).not.toHaveBeenCalled();

@@ -5,11 +5,7 @@
  * recovery.
  */
 
-import {
-  AuthApiError,
-  AuthRetryableFetchError,
-  type Session,
-} from "@supabase/supabase-js";
+import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import {
@@ -29,6 +25,7 @@ import {
   ServerApiSessionRefresher,
   SessionExpiredError,
 } from "$/ServerApiClient/ServerApiSessionRefresher.ts";
+import type { Session } from "@supabase/supabase-js";
 
 const { fakeAuth } = vi.hoisted(() => {
   return { fakeAuth: { getSession: vi.fn(), refreshSession: vi.fn() } };
@@ -59,7 +56,7 @@ describe("JobTransport web 401 recovery and coalescing", () => {
     vi.restoreAllMocks();
   });
 
-  it("coalesces concurrent 401 refreshes and reuses rotated bearer for a delayed initial 401", async () => {
+  it("coalesces concurrent 401 refreshes and reuses rotated token", async () => {
     const sessionRef = { current: null as Session | null };
     const delayed401Gate = makeDeferred();
     let oldCount = 0;
@@ -109,7 +106,7 @@ describe("JobTransport web 401 recovery and coalescing", () => {
     ).toHaveLength(3);
   });
 
-  it("retries 401 once for byId, unfinished, and cancel, and never retries parse or cancel refusal", async () => {
+  it("retries 401 once per op and skips parse/cancel refusals", async () => {
     const sessionRef = { current: null as Session | null };
     const row = makeFakeJobRow(JOB_1_ID);
     const fetchImpl = vi.fn<typeof fetch>(async (rawUrl, init) => {
@@ -167,7 +164,7 @@ describe("JobTransport web 401 recovery and coalescing", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
-  it("fires expiry once on definitive rejection, never on temporary error, and recovers via JobSession recheck", async () => {
+  it("notifies expiry on definitive error and recovers on recheck", async () => {
     const sessionRef = { current: null as Session | null };
     const onExpired = vi.fn();
     ServerApiSessionRefresher.setOnExpired(onExpired);

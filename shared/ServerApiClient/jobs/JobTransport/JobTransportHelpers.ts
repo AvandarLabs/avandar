@@ -26,7 +26,6 @@ const DESKTOP_EXECUTE_IPC_TIMEOUT_MS = 45_000;
  * browser, Supabase, and desktop IPC boundaries in production.
  */
 export type JobTransportDeps = {
-  now: () => number;
   isOnline: () => boolean;
   waitForPlatform: (signal?: AbortSignal) => Promise<Platform>;
   isDesktop: () => boolean;
@@ -73,9 +72,6 @@ function _defaultIsOnline(): boolean {
 
 function _createDefaultDeps(): JobTransportDeps {
   return {
-    now: () => {
-      return Date.now();
-    },
     isOnline: _defaultIsOnline,
     waitForPlatform: (signal) => {
       return waitForPlatform(signal);

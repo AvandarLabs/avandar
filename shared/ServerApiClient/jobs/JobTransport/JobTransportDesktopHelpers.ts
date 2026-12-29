@@ -16,6 +16,14 @@ type DesktopIpcAttemptOutcome =
   | { kind: "reply"; rawReply: JobReply }
   | { kind: "failure"; reply: JobReply };
 
+type DesktopFinalizeOptions = {
+  op: JobOp;
+  ticket: Readonly<JobTicket>;
+  rawReply: JobReply;
+  signal?: AbortSignal;
+  deps: Readonly<JobTransportDeps>;
+};
+
 function _checkDesktopFence(options: {
   ticket: Readonly<JobTicket>;
   signal?: AbortSignal;
@@ -135,10 +143,8 @@ async function _sendDesktopIpcAttempt(
       },
       bound.controller.signal,
     );
-    bound.cleanup();
     return { kind: "reply", rawReply };
   } catch {
-    bound.cleanup();
     return {
       kind: "failure",
       reply: _classifyDesktopIpcError({
@@ -148,7 +154,34 @@ async function _sendDesktopIpcAttempt(
         deps,
       }),
     };
+  } finally {
+    bound.cleanup();
   }
+}
+
+function _finalizeDesktopReply(
+  options: Readonly<DesktopFinalizeOptions>,
+): JobReply {
+  const { op, ticket, rawReply, signal, deps } = options;
+  const postFence = _checkDesktopFence({
+    ticket,
+    signal,
+    deps,
+    suspendOnUnavailable: true,
+  });
+  if (postFence !== undefined) {
+    return postFence;
+  }
+  const reply = JobTransportHelpers.validateReplyForOp({ op, rawReply });
+  if (
+    reply.kind === "failure" &&
+    (reply.reason === "session" ||
+      reply.reason === "stale" ||
+      (reply.reason === "http" && reply.status === 401))
+  ) {
+    JobSession.suspend(ticket);
+  }
+  return reply;
 }
 
 async function _executeDesktop(
@@ -178,33 +211,16 @@ async function _executeDesktop(
   if (attempt.kind === "failure") {
     return attempt.reply;
   }
-  const postFence = _checkDesktopFence({
+  return _finalizeDesktopReply({
+    op,
     ticket,
+    rawReply: attempt.rawReply,
     signal,
     deps,
-    suspendOnUnavailable: true,
   });
-  if (postFence !== undefined) {
-    return postFence;
-  }
-  const reply = JobTransportHelpers.validateReplyForOp({
-    op,
-    rawReply: attempt.rawReply,
-  });
-  if (
-    reply.kind === "failure" &&
-    (reply.reason === "session" ||
-      reply.reason === "stale" ||
-      (reply.reason === "http" && reply.status === 401))
-  ) {
-    JobSession.suspend(ticket);
-  }
-  return reply;
 }
 
-/**
- * Bounded desktop IPC execution helpers used exclusively by `JobTransport`.
- */
+/** Bounded desktop IPC execution helpers used exclusively by `JobTransport`. */
 export const JobTransportDesktopHelpers = {
   /** Executes one owner-fenced desktop background job op over IPC. */
   executeDesktop: _executeDesktop,

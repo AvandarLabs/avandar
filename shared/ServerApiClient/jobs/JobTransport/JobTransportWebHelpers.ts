@@ -131,6 +131,27 @@ async function _recoverWebAfter401(
   return retryReply;
 }
 
+async function _sendInitialAndRecover(
+  options: Readonly<SendWebAttemptOptions>,
+): Promise<JobReply> {
+  const firstReply = await _sendWebAttempt(options);
+  if (
+    firstReply.kind === "failure" &&
+    firstReply.reason === "http" &&
+    firstReply.status === 401
+  ) {
+    return await _recoverWebAfter401({
+      op: options.op,
+      ticket: options.ticket,
+      config: options.config,
+      rejectedBearer: options.accessToken,
+      signal: options.signal,
+      deps: options.deps,
+    });
+  }
+  return firstReply;
+}
+
 async function _executeWeb(
   options: Readonly<{
     op: JobOp;
@@ -161,7 +182,7 @@ async function _executeWeb(
   if (initial.kind === "failure") {
     return initial.reply;
   }
-  const firstReply = await _sendWebAttempt({
+  return await _sendInitialAndRecover({
     op,
     ticket,
     config,
@@ -169,21 +190,6 @@ async function _executeWeb(
     signal,
     deps,
   });
-  if (
-    firstReply.kind === "failure" &&
-    firstReply.reason === "http" &&
-    firstReply.status === 401
-  ) {
-    return await _recoverWebAfter401({
-      op,
-      ticket,
-      config,
-      rejectedBearer: initial.accessToken,
-      signal,
-      deps,
-    });
-  }
-  return firstReply;
 }
 
 /**
