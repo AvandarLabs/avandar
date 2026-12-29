@@ -44,6 +44,44 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
     });
   });
 
+  test("adds visible space above the first block of a plain untitled box", async ({ page, e2eWorkerDb }) => {
+    const paragraph = (id: string) => { return { type: "paragraph" as const, id, content: [{ type: "text" as const, text: id }] }; };
+    const devPage = await openDevDataPage(page, { e2eWorkerDb, blocks: [
+      paragraph("above"),
+      { type: "container", id: "plain-box", surface: "none", blocks: [paragraph("plain-inside")] },
+      paragraph("above-row"),
+      { type: "container", id: "plain-row-box", surface: "none", blocks: [{ type: "row", id: "plain-row", columns: [
+        { id: "plain-one", width: 600, blocks: [paragraph("plain-left")] },
+        { id: "plain-two", width: 600, blocks: [paragraph("plain-right")] },
+      ] }] },
+    ] });
+    const layout = createLayoutPage({ page, devPage });
+    const distance = async (first: string, second: string) => { return (await layout.getBlock(second).boundingBox())!.y - (await layout.getBlock(first).boundingBox())!.y; };
+    const before = await distance("above", "plain-inside");
+    await expect(async () => {
+      await layout.getBlock("plain-inside").click();
+      await page.keyboard.press("Escape");
+      await expect(layout.getBlock("plain-inside")).toHaveClass(/ProseMirror-selectednode/, { timeout: 500 });
+    }).toPass();
+    await layout.choose("More space above");
+    await expect.poll(() => { return distance("above", "plain-inside"); }).toBeCloseTo(before + 8, 1);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => { return distance("above", "plain-inside"); }).toBeCloseTo(before, 1);
+    const beforeRow = await distance("above-row", "plain-left");
+    await expect(async () => {
+      await layout.getBlock("plain-left").click();
+      await page.keyboard.press("Escape");
+      await expect(layout.getBlock("plain-left")).toHaveClass(/ProseMirror-selectednode/, { timeout: 500 });
+    }).toPass();
+    await layout.choose("More space above");
+    await expect.poll(() => { return distance("above-row", "plain-left"); }).toBeCloseTo(beforeRow + 8, 1);
+    expect((await layout.getBlock("plain-left").boundingBox())!.y).toBeCloseTo((await layout.getBlock("plain-right").boundingBox())!.y, 1);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => { return distance("above-row", "plain-left"); }).toBeCloseTo(beforeRow, 1);
+  });
+
   test("adds visible space above the first block of a callout", async ({
     page,
     e2eWorkerDb,
