@@ -1,0 +1,221 @@
+/*
+ * Behavioral unit tests for tail-preserving log capture, fair per-file WDIO
+ * log budgets, boundary-safe truncation drops, and multiline SQL / private
+ * path / unclosed secret sanitization.
+ */
+
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { PROCESS_LOG_FILENAME } from "../driverEvidenceHelpers";
+import { readEvidenceReport, sanitizeDriverText } from "../runApp";
+import {
+  createSyntheticDesktopWorkspace,
+  runStubDesktopCli,
+  runStubDesktopSpec,
+} from "./runApp.fixtures";
+import type { SyntheticDesktopWorkspace } from "./runApp.fixtures";
+
+const tempDirs: string[] = [];
+
+async function _makeWorkspace(): Promise<SyntheticDesktopWorkspace> {
+  const workspace = await createSyntheticDesktopWorkspace(
+    "avandar-privacy-capture-",
+  );
+  tempDirs.push(workspace.workspaceDir);
+  return workspace;
+}
+
+async function _writeNoisyStreamRunnerScript(dir: string): Promise<string> {
+  const scriptPath = join(dir, "noisy-stream-runner.mjs");
+  const source = [
+    'const line = "noise-stdout-line-0123456789012345678901234567890123456789\\n";',
+    'const fatal = "FATAL: final-crash-reason\\n";',
+    "const tailCount = Math.floor((131072 - fatal.length - 18) / line.length);",
+    "const stdoutPayload = [",
+    "  line.repeat(3200),",
+    '  \'password="PREFIX_PART_BOUNDARY_SECRET_SUFFIX_999"\\n\',',
+    "  line.repeat(tailCount),",
+    "  fatal,",
+    '].join("");',
+    "process.exitCode = 1;",
+    'process.stderr.end("stderr-crash-detail\\n");',
+    "process.stdout.end(stdoutPayload);",
+  ].join("\n");
+  await writeFile(scriptPath, `${source}\n`, "utf8");
+  return scriptPath;
+}
+
+async function _writeMultiWdioLogRunnerScript(dir: string): Promise<string> {
+  const scriptPath = join(dir, "multi-wdio-log-runner.mjs");
+  const source = [
+    'import { mkdirSync, writeFileSync } from "node:fs";',
+    'import { join } from "node:path";',
+    "const logDir = process.env.AVANDAR_DRIVER_WDIO_LOG_DIR;",
+    "mkdirSync(logDir, { recursive: true });",
+    'const line = "wdio-filler-entry-0123456789012345678901234567890123456789\\n";',
+    'const tailLine = "WDIO_FILE_FATAL_TAIL\\n";',
+    "const tailCount = Math.floor((131072 - tailLine.length - 18) / line.length);",
+    "const noisyContent = [",
+    "  line.repeat(3200),",
+    '  \'token="WDIO_PREFIX_BOUNDARY_SECRET_TAIL_777"\\n\',',
+    "  line.repeat(tailCount),",
+    "  tailLine,",
+    '].join("");',
+    'writeFileSync(join(logDir, "a-noisy.log"), noisyContent, "utf8");',
+    'writeFileSync(join(logDir, "z-backend.log"), "avandar-driver: injected startup crash\\n", "utf8");',
+    "process.exit(1);",
+  ].join("\n");
+  await writeFile(scriptPath, `${source}\n`, "utf8");
+  return scriptPath;
+}
+
+afterEach(async () => {
+  const dirs = tempDirs.splice(0, tempDirs.length);
+  await Promise.all(
+    dirs.map(async (dir) => {
+      await rm(dir, { recursive: true, force: true });
+    }),
+  );
+});
+
+describe("diagnostic privacy redaction and tail-preserving log capture", () => {
+  it("redacts multiline SQL and literal-only SELECT while preserving ordinary UI prose", () => {
+    const raw = [
+      "SELECT email",
+      "FROM clients",
+      "WHERE name = 'Jane Secret'",
+      "",
+      "INSERT INTO notes",
+      "VALUES ('private-note');",
+      "",
+      "UPDATE users",
+      "SET note = 'secret-update'",
+      "WHERE id = 9",
+      "",
+      "WITH active_cte AS (",
+      "  SELECT secret_col",
+      "  FROM private_tbl",
+      ")",
+      "SELECT * FROM active_cte;",
+      "",
+      "SELECT 'literal-secret' AS val;",
+      "SELECT 1, 'private-lit'",
+      "Select an email address to continue.",
+      "Error from driver process",
+    ].join("\n");
+
+    const clean = sanitizeDriverText(raw);
+
+    expect(clean).not.toMatch(
+      /Jane Secret|private-note|secret-update|secret_col|private_tbl|literal-secret|private-lit/,
+    );
+    expect(clean).toContain("[REDACTED_SQL]");
+    expect(clean).toContain("Select an email address to continue.");
+    expect(clean).toContain("Error from driver process");
+  });
+
+  it("redacts full private home and mounted paths while keeping repo-relative paths", () => {
+    const repoRoot = "/Users/alice/src/avandar";
+    const raw = [
+      "opened /Users/alice/Documents/tax-return-2026.csv",
+      'quoted "/Users/alice/Documents/My Secret File.pdf" ok',
+      "usb /Volumes/ClientUSB/cases/private.xlsx",
+      "mount /mnt/external/reports/audit.csv",
+      "win C:\\Users\\alice\\Documents\\secret.csv",
+      "drive E:\\ClientArchive\\q4.xlsx",
+      `spec ${repoRoot}/apps/desktop/tests/launch.spec.ts:42`,
+    ].join("\n");
+
+    const clean = sanitizeDriverText(raw, {
+      homeDir: "/Users/alice",
+      repoRoot,
+    });
+
+    expect(clean).not.toMatch(
+      /alice|Documents|tax-return-2026\.csv|My Secret File\.pdf|ClientUSB|private\.xlsx|external|audit\.csv|secret\.csv|ClientArchive|q4\.xlsx/,
+    );
+    expect(clean).toContain("<home>");
+    expect(clean).toContain("<volume>");
+    expect(clean).toContain("<mount>");
+    expect(clean).toContain("<drive>");
+    expect(clean).toContain("<repo>/apps/desktop/tests/launch.spec.ts:42");
+  });
+
+  it("redacts unclosed and truncated quoted secret assignments", () => {
+    const clean = sanitizeDriverText(
+      [
+        'password="unclosed_secret_prefix',
+        "token='single_unclosed_secret",
+        'api_key="closed_secret_value" trailing',
+      ].join("\n"),
+    );
+
+    expect(clean).not.toMatch(
+      /unclosed_secret_prefix|single_unclosed_secret|closed_secret_value/,
+    );
+    expect(clean).toContain('password="[REDACTED]');
+    expect(clean).toContain("token='[REDACTED]");
+    expect(clean).toContain('api_key="[REDACTED]" trailing');
+  });
+
+  it("preserves stdout and stderr crash tails past 256 KB while dropping boundary-split secrets", async () => {
+    const workspace = await _makeWorkspace();
+    const scriptPath = await _writeNoisyStreamRunnerScript(
+      workspace.workspaceDir,
+    );
+
+    const cliRun = await runStubDesktopCli({
+      workspace,
+      argv: [
+        "--target",
+        "aarch64-apple-darwin",
+        "--spec",
+        "tests/launch.spec.ts",
+        "--evidence-dir",
+        workspace.evidenceDir,
+      ],
+      scriptPath,
+    });
+    const savedLog = await readFile(
+      join(workspace.evidenceDir, PROCESS_LOG_FILENAME),
+      "utf8",
+    );
+    const savedEvidence = await readEvidenceReport(workspace.evidenceDir);
+    const evidenceLogs = (savedEvidence?.logs ?? []).join("\n");
+
+    expect(cliRun.exitCode).not.toBe(0);
+    expect(savedLog).toContain("FATAL: final-crash-reason");
+    expect(savedLog).toContain("stderr-crash-detail");
+    expect(evidenceLogs).toContain("FATAL: final-crash-reason");
+    expect(evidenceLogs).toContain("stderr-crash-detail");
+    expect(cliRun.stderr).toContain("FATAL: final-crash-reason");
+    expect(cliRun.stderr).toContain("stderr-crash-detail");
+    expect(savedLog).not.toMatch(/BOUNDARY_SECRET|SECRET_SUFFIX_999/);
+    expect(evidenceLogs).not.toMatch(/BOUNDARY_SECRET|SECRET_SUFFIX_999/);
+    expect(cliRun.stderr).not.toMatch(/BOUNDARY_SECRET|SECRET_SUFFIX_999/);
+  });
+
+  it("preserves WDIO file tails across multiple log files with fair budgets and no secret suffix leak", async () => {
+    const workspace = await _makeWorkspace();
+    const scriptPath = await _writeMultiWdioLogRunnerScript(
+      workspace.workspaceDir,
+    );
+
+    const exitCode = await runStubDesktopSpec({ workspace, scriptPath });
+    const savedLog = await readFile(
+      join(workspace.evidenceDir, PROCESS_LOG_FILENAME),
+      "utf8",
+    );
+    const savedEvidence = await readEvidenceReport(workspace.evidenceDir);
+    const evidenceLogs = (savedEvidence?.logs ?? []).join("\n");
+
+    expect(exitCode).not.toBe(0);
+    expect(savedLog).toContain("WDIO_FILE_FATAL_TAIL");
+    expect(savedLog).toContain("injected startup crash");
+    expect(evidenceLogs).toContain("WDIO_FILE_FATAL_TAIL");
+    expect(evidenceLogs).toContain("injected startup crash");
+    expect(savedLog).not.toMatch(/WDIO_PREFIX|BOUNDARY_SECRET_TAIL_777/);
+    expect(evidenceLogs).not.toMatch(/WDIO_PREFIX|BOUNDARY_SECRET_TAIL_777/);
+  });
+});

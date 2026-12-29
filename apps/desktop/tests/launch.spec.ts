@@ -7,6 +7,7 @@
 
 import assert from "node:assert/strict";
 import { $, browser } from "@wdio/globals";
+import { sanitizeDriverText } from "../scripts/driver/driverEvidenceHelpers";
 import {
   captureSessionScreenshot,
   CONTINUE_BROWSER_TESTID,
@@ -60,7 +61,7 @@ async function _exerciseWebSignInRoute(
   const headingText = await readVisibleText("body");
   return {
     activeState: "web-signin",
-    observedText: headingText.slice(0, 200),
+    observedText: sanitizeDriverText(headingText).slice(0, 200),
   };
 }
 
@@ -102,7 +103,7 @@ async function _clickCancelAndVerifySettled(
         "Timed out waiting for browser handoff cancel to dismiss or update view",
     },
   );
-  return settledText.slice(0, 200);
+  return sanitizeDriverText(settledText).slice(0, 200);
 }
 
 async function _waitForSignedOutClickOutcome(
@@ -163,7 +164,7 @@ async function _exerciseSignedOutDesktopShell(
   }
   return {
     activeState: "desktop-signed-out",
-    observedText: outcome.text.slice(0, 200),
+    observedText: sanitizeDriverText(outcome.text).slice(0, 200),
   };
 }
 

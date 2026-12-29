@@ -6,6 +6,8 @@
 import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { terminateChildProcess } from "./driverFileHelpers";
+import { makeTailByteCapture } from "./driverLogCaptureHelpers";
+import type { TailByteCapture } from "./driverLogCaptureHelpers";
 import type { ChildProcess } from "node:child_process";
 
 /** Outcome of a bounded driver runner subprocess invocation. */
@@ -15,6 +17,8 @@ export type RunnerOutcome = {
   spawnError?: string;
   stdoutText: string;
   stderrText: string;
+  stdoutTruncated: boolean;
+  stderrTruncated: boolean;
 };
 
 /** Options controlling bounded execution of the desktop WDIO runner process. */
@@ -32,8 +36,8 @@ export type BoundedRunnerOptions = {
 type AwaitRunnerOutcomeOptions = {
   child: ChildProcess;
   runTimeoutMs: number;
-  stdoutBuffers: readonly Buffer[];
-  stderrBuffers: readonly Buffer[];
+  stdoutCapture: TailByteCapture;
+  stderrCapture: TailByteCapture;
 };
 
 type RunnerExitResult = Pick<
@@ -44,7 +48,7 @@ type RunnerExitResult = Pick<
 const GROUP_EXIT_GRACE_MS = 1500;
 const GROUP_KILL_WAIT_MS = 500;
 const EXIT_STDIO_DRAIN_MS = 200;
-const MAX_CAPTURED_LOG_BYTES = 262144;
+const MAX_CAPTURED_STREAM_BYTES = 131072;
 const TIMEOUT_EXIT_CODE = 124;
 
 function _trySignalGroup(
@@ -85,27 +89,18 @@ function _normalizeExitCode(
 }
 
 function _attachOutputStreams(child: ChildProcess): {
-  stdoutBuffers: Buffer[];
-  stderrBuffers: Buffer[];
+  stdoutCapture: TailByteCapture;
+  stderrCapture: TailByteCapture;
 } {
-  const stdoutBuffers: Buffer[] = [];
-  const stderrBuffers: Buffer[] = [];
-  let capturedBytes = 0;
-  const appendTo = (target: Buffer[]) => {
-    return (chunk: Buffer): void => {
-      const remaining = MAX_CAPTURED_LOG_BYTES - capturedBytes;
-      if (remaining <= 0) {
-        return;
-      }
-      const slice =
-        chunk.length > remaining ? chunk.subarray(0, remaining) : chunk;
-      target.push(Buffer.from(slice));
-      capturedBytes += slice.length;
-    };
-  };
-  child.stdout?.on("data", appendTo(stdoutBuffers));
-  child.stderr?.on("data", appendTo(stderrBuffers));
-  return { stdoutBuffers, stderrBuffers };
+  const stdoutCapture = makeTailByteCapture(MAX_CAPTURED_STREAM_BYTES);
+  const stderrCapture = makeTailByteCapture(MAX_CAPTURED_STREAM_BYTES);
+  child.stdout?.on("data", (chunk: Buffer) => {
+    stdoutCapture.push(chunk);
+  });
+  child.stderr?.on("data", (chunk: Buffer) => {
+    stderrCapture.push(chunk);
+  });
+  return { stdoutCapture, stderrCapture };
 }
 
 function _buildRunnerOutcome(
@@ -114,10 +109,14 @@ function _buildRunnerOutcome(
     output: Readonly<AwaitRunnerOutcomeOptions>;
   }>,
 ): RunnerOutcome {
+  const stdout = options.output.stdoutCapture.finalizeUtf8();
+  const stderr = options.output.stderrCapture.finalizeUtf8();
   return {
     ...options.result,
-    stdoutText: Buffer.concat(options.output.stdoutBuffers).toString("utf8"),
-    stderrText: Buffer.concat(options.output.stderrBuffers).toString("utf8"),
+    stdoutText: stdout.text,
+    stderrText: stderr.text,
+    stdoutTruncated: stdout.truncated,
+    stderrTruncated: stderr.truncated,
   };
 }
 
@@ -181,12 +180,12 @@ export async function runBoundedRunnerProcess(
     await terminateProcessTree({ child, detached: options.detached });
     throw callbackError;
   }
-  const { stdoutBuffers, stderrBuffers } = _attachOutputStreams(child);
+  const { stdoutCapture, stderrCapture } = _attachOutputStreams(child);
   const outcome = await _awaitRunnerOutcome({
     child,
     runTimeoutMs: options.runTimeoutMs,
-    stdoutBuffers,
-    stderrBuffers,
+    stdoutCapture,
+    stderrCapture,
   });
   return { child, outcome };
 }

@@ -6,6 +6,7 @@
 
 import assert from "node:assert/strict";
 import { $, browser } from "@wdio/globals";
+import { sanitizeDriverText } from "../scripts/driver/driverEvidenceHelpers";
 import {
   captureSessionScreenshot,
   CONTINUE_BROWSER_TESTID,
@@ -113,7 +114,7 @@ describe("packaged desktop inspect", () => {
       patch: {
         status: "passed",
         activeState,
-        observedText: observedAfter.slice(0, 250),
+        observedText: sanitizeDriverText(observedAfter).slice(0, 250),
       },
     });
   });

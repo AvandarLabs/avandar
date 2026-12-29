@@ -3,7 +3,7 @@
  * construction, and final evidence/log reconciliation for `runApp`.
  */
 
-import { mkdir, mkdtemp, open, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -16,6 +16,10 @@ import {
   writeEvidenceReport,
 } from "./driverEvidenceHelpers";
 import { provisionIsolatedUserHome } from "./driverIsolationHelpers";
+import {
+  readTailFileUtf8,
+  stripLeadingTruncatedFragment,
+} from "./driverLogCaptureHelpers";
 import {
   DRIVER_FRONTEND_STANDIN_ENV,
   makeStandinProcessEnv,
@@ -57,14 +61,7 @@ export type FinalizeEvidenceOptions = {
   initialEvidence: DriverRunEvidence;
   outcome: RunnerOutcome;
   fallbackShot?: SavedScreenshotResult;
-};
-
-type ReadLogFilesOptions = {
-  wdioLogDir: string;
-  names: readonly string[];
-  index: number;
-  remainingBytes: number;
-  collected: readonly string[];
+  repoRoot?: string;
 };
 
 const MAX_WDIO_LOG_BYTES = 262144;
@@ -93,56 +90,6 @@ function _buildInspectEnvEntries(
   );
 }
 
-async function _readCappedFileUtf8(
-  options: Readonly<{ filePath: string; maxBytes: number }>,
-): Promise<{ text: string; bytesRead: number }> {
-  if (options.maxBytes <= 0) {
-    return { text: "", bytesRead: 0 };
-  }
-  const handle = await open(options.filePath, "r").catch(() => {
-    return undefined;
-  });
-  if (handle === undefined) {
-    return { text: "", bytesRead: 0 };
-  }
-  try {
-    const buffer = Buffer.alloc(options.maxBytes);
-    const { bytesRead } = await handle.read(buffer, 0, options.maxBytes, 0);
-    return {
-      text: buffer.subarray(0, bytesRead).toString("utf8"),
-      bytesRead,
-    };
-  } finally {
-    await handle.close().catch(() => {
-      return undefined;
-    });
-  }
-}
-
-async function _readLogFilesBounded(
-  options: Readonly<ReadLogFilesOptions>,
-): Promise<string[]> {
-  const name = options.names[options.index];
-  if (name === undefined || options.remainingBytes <= 0) {
-    return [...options.collected];
-  }
-  const { text, bytesRead } = await _readCappedFileUtf8({
-    filePath: join(options.wdioLogDir, name),
-    maxBytes: options.remainingBytes,
-  });
-  const nextCollected =
-    text.length > 0
-      ? [...options.collected, `[${name}]\n${text}`]
-      : options.collected;
-  return _readLogFilesBounded({
-    wdioLogDir: options.wdioLogDir,
-    names: options.names,
-    index: options.index + 1,
-    remainingBytes: options.remainingBytes - bytesRead,
-    collected: nextCollected,
-  });
-}
-
 async function _collectWdioLogFiles(wdioLogDir: string): Promise<string[]> {
   const entries = await readdir(wdioLogDir, { withFileTypes: true }).catch(
     () => {
@@ -159,12 +106,25 @@ async function _collectWdioLogFiles(wdioLogDir: string): Promise<string[]> {
     .sort((left, right) => {
       return left.localeCompare(right);
     });
-  return _readLogFilesBounded({
-    wdioLogDir,
-    names,
-    index: 0,
-    remainingBytes: MAX_WDIO_LOG_BYTES,
-    collected: [],
+  if (names.length === 0) {
+    return [];
+  }
+  const perFileBudget = Math.max(
+    1,
+    Math.floor(MAX_WDIO_LOG_BYTES / names.length),
+  );
+  const sections = await Promise.all(
+    names.map(async (name) => {
+      const readResult = await readTailFileUtf8({
+        filePath: join(wdioLogDir, name),
+        maxBytes: perFileBudget,
+      });
+      const cleanText = stripLeadingTruncatedFragment(readResult);
+      return cleanText.length > 0 ? `[${name}]\n${cleanText}` : "";
+    }),
+  );
+  return sections.filter((section) => {
+    return section.length > 0;
   });
 }
 
@@ -243,19 +203,27 @@ async function _writeSanitizedProcessLog(
   options: Readonly<{
     evidenceDir: string;
     wdioLogDir: string;
-    stdoutText: string;
-    stderrText: string;
+    outcome: RunnerOutcome;
+    repoRoot?: string;
   }>,
 ): Promise<string[]> {
   const wdioFileLogs = await _collectWdioLogFiles(options.wdioLogDir);
-  const rawSections = [
-    options.stdoutText,
-    options.stderrText,
-    ...wdioFileLogs,
-  ].filter((section) => {
-    return section.length > 0;
+  const stdoutClean = stripLeadingTruncatedFragment({
+    text: options.outcome.stdoutText,
+    truncated: options.outcome.stdoutTruncated,
   });
-  const sanitizedLogText = sanitizeDriverText(rawSections.join("\n"));
+  const stderrClean = stripLeadingTruncatedFragment({
+    text: options.outcome.stderrText,
+    truncated: options.outcome.stderrTruncated,
+  });
+  const rawSections = [stdoutClean, stderrClean, ...wdioFileLogs].filter(
+    (section) => {
+      return section.length > 0;
+    },
+  );
+  const sanitizedLogText = sanitizeDriverText(rawSections.join("\n"), {
+    repoRoot: options.repoRoot,
+  });
   await writeFile(
     join(options.evidenceDir, PROCESS_LOG_FILENAME),
     sanitizedLogText.endsWith("\n")
@@ -364,8 +332,8 @@ export async function finalizeRunEvidence(
   const logLines = await _writeSanitizedProcessLog({
     evidenceDir: options.evidenceDir,
     wdioLogDir: options.wdioLogDir,
-    stdoutText: options.outcome.stdoutText,
-    stderrText: options.outcome.stderrText,
+    outcome: options.outcome,
+    repoRoot: options.repoRoot,
   });
   return writeEvidenceReport({
     evidenceDir: options.evidenceDir,
@@ -375,5 +343,6 @@ export async function finalizeRunEvidence(
       logLines,
       fallbackShot: options.fallbackShot,
     }),
+    repoRoot: options.repoRoot,
   });
 }

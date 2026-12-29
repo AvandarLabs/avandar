@@ -40,6 +40,8 @@ const EMPTY_RUNNER_OUTCOME: RunnerOutcome = {
   timedOut: false,
   stdoutText: "",
   stderrText: "",
+  stdoutTruncated: false,
+  stderrTruncated: false,
 };
 
 async function _finalizeOutcomeAndFallback(
@@ -92,6 +94,7 @@ async function _cleanupAndFinalizeSession(
     initialEvidence: options.session.initialEvidence,
     outcome: options.finalized.outcome,
     fallbackShot: options.finalized.fallbackShot,
+    repoRoot: resolve(options.session.desktopDir, "../.."),
   });
   if (cleanupError !== undefined) {
     throw cleanupError;

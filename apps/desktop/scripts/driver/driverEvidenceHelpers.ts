@@ -1,12 +1,14 @@
 /*
- * Evidence types, env var keys, secret/SQL/path sanitization, and atomic
- * report persistence shared across desktop driver modules.
+ * Evidence types, env var keys, and atomic sanitized report persistence shared
+ * across desktop driver modules.
  */
 
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { sanitizeDriverText } from "./driverSanitizeHelpers";
+
+export { sanitizeDriverText };
 
 /** Environment variable names passed per run from `runApp` to WDIO. */
 export const DRIVER_RUN_ENV = {
@@ -102,138 +104,6 @@ export type SavedScreenshotResult = {
   screenshotReason?: string;
 };
 
-const COOKIE_HEADER_PATTERN = /\b((?:Set-)?Cookie\s*:\s*)[^\r\n]+/gi;
-const AUTH_HEADER_PATTERN =
-  /\b(Authorization\s*:\s*)(?:(?:Bearer|Basic)\s+)?[^\s"',;\r\n]+/gi;
-const BEARER_OR_BASIC_PATTERN = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{4,}/gi;
-const JWT_PATTERN =
-  /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b/g;
-const CREDENTIALED_URL_PATTERN =
-  /(\b(?:https?|wss?|postgres(?:ql)?|ftp):\/\/)[^/\s:@]+:[^/\s@]+@/gi;
-const SENSITIVE_QUERY_PATTERN =
-  /([?&](?:token|access_token|refresh_token|id_token|apikey|api_key|secret|password|passwd|code|key|client_secret)=)[^&\s"'#]+/gi;
-const SENSITIVE_KEY_LIST =
-  "password|passwd|secret|client_secret|access_token|refresh_token|session_token|api_key|apikey|anon_key|service_role_key|token|cookie|set-cookie";
-const DOUBLE_QUOTED_SECRET_PATTERN = new RegExp(
-  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*")((?:\\\\.|[^"\\\\\\r\\n])+)(")`,
-  "gi",
-);
-const SINGLE_QUOTED_SECRET_PATTERN = new RegExp(
-  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*')((?:\\\\.|[^'\\\\\\r\\n])+)(')`,
-  "gi",
-);
-const UNQUOTED_SECRET_PATTERN = new RegExp(
-  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*)([^"'\\s,;}\\]\\r\\n]+)`,
-  "gi",
-);
-const SQL_STATEMENT_PATTERNS: readonly RegExp[] = [
-  /\bWITH\s+(?:RECURSIVE\s+)?[`"[\w.]+\s+AS\s*\([^\r\n;]+;?/gi,
-  /\bSELECT\s+[^\r\n;]+?\bFROM\s+[^\r\n;]+;?/gi,
-  /\b(?:INSERT(?:\s+OR\s+\w+)?|REPLACE)\s+INTO\s+[^\r\n;]+;?/gi,
-  /\bUPDATE\s+[`"[\w.]+\s+SET\s+[^\r\n;]+;?/gi,
-  /\bDELETE\s+FROM\s+[^\r\n;]+;?/gi,
-  /\b(?:CREATE|ALTER|DROP)\s+(?:TEMP(?:ORARY)?\s+)?(?:TABLE|INDEX|VIEW|TRIGGER|SCHEMA|FUNCTION|POLICY)\b[^\r\n;]*;?/gi,
-  /\bPRAGMA\s+[A-Za-z0-9_.]+\s*(?:=|\()[^\r\n;]*;?/gi,
-];
-const MAC_OR_LINUX_HOME_PATTERN = /\/(?:Users|home)\/[^/\s"'\\:]+/g;
-const WINDOWS_HOME_PATTERN = /[A-Za-z]:\\Users\\[^\\\s"':]+/g;
-const REGEX_META_PATTERN = /[.*+?^${}()|[\]\\]/g;
-
-function _escapeRegExp(value: string): string {
-  return value.replace(REGEX_META_PATTERN, "\\$&");
-}
-
-function _redactLiteralValues(
-  options: Readonly<{
-    text: string;
-    values: readonly string[];
-    replacement: string;
-  }>,
-): string {
-  return options.values.reduce((current, candidate) => {
-    if (candidate.length === 0) {
-      return current;
-    }
-    const matcher = new RegExp(_escapeRegExp(candidate), "g");
-    return current.replace(matcher, options.replacement);
-  }, options.text);
-}
-
-function _sanitizeOptionalText(
-  options: Readonly<{ value: string | undefined; homeDir?: string }>,
-): string | undefined {
-  if (options.value === undefined) {
-    return undefined;
-  }
-  return sanitizeDriverText(options.value, { homeDir: options.homeDir });
-}
-
-function _sanitizeEvidenceRecord(
-  options: Readonly<{ evidence: DriverRunEvidence; homeDir?: string }>,
-): DriverRunEvidence {
-  const { evidence, homeDir } = options;
-  return {
-    ...evidence,
-    spec: sanitizeDriverText(evidence.spec, { homeDir }),
-    screenshotFile: _sanitizeOptionalText({
-      value: evidence.screenshotFile,
-      homeDir,
-    }),
-    screenshotReason: _sanitizeOptionalText({
-      value: evidence.screenshotReason,
-      homeDir,
-    }),
-    activeState: _sanitizeOptionalText({
-      value: evidence.activeState,
-      homeDir,
-    }),
-    observedText: _sanitizeOptionalText({
-      value: evidence.observedText,
-      homeDir,
-    }),
-    error: _sanitizeOptionalText({ value: evidence.error, homeDir }),
-    logs: evidence.logs.map((line) => {
-      return sanitizeDriverText(line, { homeDir });
-    }),
-  };
-}
-
-/** Strips tokens, credentials, SQL, and private home paths from log text. */
-export function sanitizeDriverText(
-  text: string,
-  options: Readonly<{
-    homeDir?: string;
-    extraRedactions?: readonly string[];
-  }> = {},
-): string {
-  const activeHome = options.homeDir ?? homedir();
-  const withPathsRedacted = _redactLiteralValues({
-    text,
-    values: [activeHome],
-    replacement: "<home>",
-  })
-    .replace(MAC_OR_LINUX_HOME_PATTERN, "<home>")
-    .replace(WINDOWS_HOME_PATTERN, "<home>");
-  const withExtrasRedacted = _redactLiteralValues({
-    text: withPathsRedacted,
-    values: options.extraRedactions ?? [],
-    replacement: "[REDACTED]",
-  });
-  const withSecretsRedacted = withExtrasRedacted
-    .replace(COOKIE_HEADER_PATTERN, "$1[REDACTED]")
-    .replace(AUTH_HEADER_PATTERN, "$1[REDACTED]")
-    .replace(BEARER_OR_BASIC_PATTERN, "$1 [REDACTED]")
-    .replace(JWT_PATTERN, "[REDACTED_JWT]")
-    .replace(CREDENTIALED_URL_PATTERN, "$1[REDACTED]@")
-    .replace(SENSITIVE_QUERY_PATTERN, "$1[REDACTED]")
-    .replace(DOUBLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]$3")
-    .replace(SINGLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]$3")
-    .replace(UNQUOTED_SECRET_PATTERN, "$1[REDACTED]");
-  return SQL_STATEMENT_PATTERNS.reduce((current, pattern) => {
-    return current.replace(pattern, "[REDACTED_SQL]");
-  }, withSecretsRedacted);
-}
-
 /** Built-in specs that must complete all five phases and save a frame. */
 export const BUILT_IN_DRIVER_SPECS: ReadonlySet<string> = new Set([
   "tests/launch.spec.ts",
@@ -241,8 +111,66 @@ export const BUILT_IN_DRIVER_SPECS: ReadonlySet<string> = new Set([
 ]);
 
 const BUILT_IN_PHASES: readonly DriverRunPhase[] = [
-  "launch", "connect", "ready", "interact", "complete",
+  "launch",
+  "connect",
+  "ready",
+  "interact",
+  "complete",
 ];
+
+function _sanitizeOptionalText(
+  options: Readonly<{
+    value: string | undefined;
+    homeDir?: string;
+    repoRoot?: string;
+  }>,
+): string | undefined {
+  if (options.value === undefined) {
+    return undefined;
+  }
+  return sanitizeDriverText(options.value, {
+    homeDir: options.homeDir,
+    repoRoot: options.repoRoot,
+  });
+}
+
+function _sanitizeEvidenceRecord(
+  options: Readonly<{
+    evidence: DriverRunEvidence;
+    homeDir?: string;
+    repoRoot?: string;
+  }>,
+): DriverRunEvidence {
+  const { evidence, homeDir, repoRoot } = options;
+  return {
+    ...evidence,
+    spec: sanitizeDriverText(evidence.spec, { homeDir, repoRoot }),
+    screenshotFile: _sanitizeOptionalText({
+      value: evidence.screenshotFile,
+      homeDir,
+      repoRoot,
+    }),
+    screenshotReason: _sanitizeOptionalText({
+      value: evidence.screenshotReason,
+      homeDir,
+      repoRoot,
+    }),
+    activeState: _sanitizeOptionalText({
+      value: evidence.activeState,
+      homeDir,
+      repoRoot,
+    }),
+    observedText: _sanitizeOptionalText({
+      value: evidence.observedText,
+      homeDir,
+      repoRoot,
+    }),
+    error: _sanitizeOptionalText({ value: evidence.error, homeDir, repoRoot }),
+    logs: evidence.logs.map((line) => {
+      return sanitizeDriverText(line, { homeDir, repoRoot });
+    }),
+  };
+}
 
 /** Checks that all five built-in lifecycle phases appear in order. */
 export function hasOrderedBuiltInPhases(
@@ -319,12 +247,14 @@ export async function writeEvidenceReport(
     evidenceDir: string;
     evidence: DriverRunEvidence;
     homeDir?: string;
+    repoRoot?: string;
   }>,
 ): Promise<DriverRunEvidence> {
   await mkdir(options.evidenceDir, { recursive: true });
   const sanitized = _sanitizeEvidenceRecord({
     evidence: options.evidence,
     homeDir: options.homeDir,
+    repoRoot: options.repoRoot,
   });
   const targetPath = join(options.evidenceDir, EVIDENCE_REPORT_FILENAME);
   const tempPath = join(
@@ -340,14 +270,18 @@ export async function writeEvidenceReport(
   return sanitized;
 }
 
+/** Options for merging updated fields into an existing `evidence.json`. */
+export type UpdateEvidenceOptions = {
+  evidenceDir: string;
+  patch: Partial<DriverRunEvidence>;
+  addPhase?: DriverRunPhase;
+  homeDir?: string;
+  repoRoot?: string;
+};
+
 /** Merges fields and an optional phase into an existing `evidence.json`. */
 export async function updateEvidenceReport(
-  options: Readonly<{
-    evidenceDir: string;
-    patch: Partial<DriverRunEvidence>;
-    addPhase?: DriverRunPhase;
-    homeDir?: string;
-  }>,
+  options: Readonly<UpdateEvidenceOptions>,
 ): Promise<DriverRunEvidence> {
   const existing =
     (await readEvidenceReport(options.evidenceDir)) ??
@@ -374,5 +308,6 @@ export async function updateEvidenceReport(
       finalPhase,
     },
     homeDir: options.homeDir,
+    repoRoot: options.repoRoot,
   });
 }
