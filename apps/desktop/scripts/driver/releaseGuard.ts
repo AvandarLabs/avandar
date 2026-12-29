@@ -23,8 +23,10 @@ import {
 import {
   inspectBundleFiles,
   inspectExternalReleaseInputs,
+  inspectReleaseEvidence,
   parseAndInspectInfoPlist,
 } from "./releaseInspectHelpers";
+import { getConfinedBundleExecutablePath } from "./releasePlistHelpers";
 import {
   getHostFrontendDistDir,
   preparePristineReleaseStage,
@@ -144,7 +146,7 @@ async function _buildPristineReleaseBundle(
     desktopDir: string;
     target: DriverTargetTriple;
   }>,
-): Promise<string> {
+): Promise<{ bundlePath: string; stage: PristineReleaseStage }> {
   const stage = await preparePristineReleaseStage(options);
   const standinEnv = makeStandinProcessEnv(RELEASE_FRONTEND_STANDIN_ENV);
   if (stage.beforeBuildCommand.length > 0) {
@@ -174,9 +176,10 @@ async function _buildPristineReleaseBundle(
       CARGO_TARGET_DIR: stage.releaseTargetDir,
     },
   });
-  return _findSingleReleaseApp(
+  const bundlePath = await _findSingleReleaseApp(
     resolve(stage.releaseTargetDir, options.target, "release/bundle/macos"),
   );
+  return { bundlePath, stage };
 }
 
 function _buildProbeEnv(
@@ -189,6 +192,42 @@ function _buildProbeEnv(
     TAURI_WEBDRIVER_PORT: String(driverPort),
     WDIO_EMBEDDED_SERVER: "true",
   };
+}
+
+async function _inspectReleaseBundleDirectory(
+  options: Readonly<{
+    bundle: string;
+    verifyOptions: Readonly<VerifyReleaseOptions>;
+  }>,
+): Promise<string[]> {
+  const { bundle, verifyOptions } = options;
+  const plistResult = await parseAndInspectInfoPlist(
+    join(bundle, "Contents/Info.plist"),
+  );
+  const violations = [...plistResult.violations];
+  let primaryExecutablePath: string | undefined;
+  if (plistResult.metadata !== undefined) {
+    primaryExecutablePath = getConfinedBundleExecutablePath({
+      bundlePath: bundle,
+      executableName: plistResult.metadata.executableName,
+    });
+    violations.push(
+      ...(await inspectBundleFiles({
+        bundlePath: bundle,
+        executableName: plistResult.metadata.executableName,
+        bundleIdentifier: plistResult.metadata.bundleIdentifier,
+      })),
+    );
+  }
+  violations.push(
+    ...(await inspectReleaseEvidence({
+      bundlePath: bundle,
+      primaryExecutablePath,
+      capabilitiesDir: verifyOptions.capabilitiesDir,
+      frontendDistDir: verifyOptions.frontendDistDir,
+    })),
+  );
+  return violations;
 }
 
 /**
@@ -215,22 +254,15 @@ export async function verifyRelease(
   }
   if (!isBundleDirectory) {
     violations.push(`missing release .app bundle directory: ${bundle}`);
+    violations.push(...(await inspectExternalReleaseInputs(options)));
   } else {
-    const plistResult = await parseAndInspectInfoPlist(
-      join(bundle, "Contents/Info.plist"),
+    violations.push(
+      ...(await _inspectReleaseBundleDirectory({
+        bundle,
+        verifyOptions: options,
+      })),
     );
-    violations.push(...plistResult.violations);
-    if (plistResult.metadata !== undefined) {
-      violations.push(
-        ...(await inspectBundleFiles({
-          bundlePath: bundle,
-          executableName: plistResult.metadata.executableName,
-          bundleIdentifier: plistResult.metadata.bundleIdentifier,
-        })),
-      );
-    }
   }
-  violations.push(...(await inspectExternalReleaseInputs(options)));
 
   if (violations.length > 0) {
     throw new Error(
@@ -300,8 +332,7 @@ export async function buildAndVerifyRelease(
   getMacArchFromTarget(options.target);
   const repoRoot = options.repoRoot ?? _getDefaultRepoRoot();
   const desktopDir = resolve(repoRoot, "apps/desktop");
-  const hostSrcTauriDir = resolve(desktopDir, "src-tauri");
-  const bundlePath = await _buildPristineReleaseBundle({
+  const { bundlePath, stage } = await _buildPristineReleaseBundle({
     desktopDir,
     target: options.target,
   });
@@ -313,14 +344,8 @@ export async function buildAndVerifyRelease(
       `Release bundle Info.plist is incomplete: ${plistResult.violations.join("; ")}`,
     );
   }
-  const [frontendDistDir, graphJson] = await Promise.all([
-    getHostFrontendDistDir(hostSrcTauriDir),
-    _readLockedCargoGraph(hostSrcTauriDir),
-  ]);
-  await verifyRelease(bundlePath, graphJson, {
-    capabilitiesDir: join(hostSrcTauriDir, "capabilities"),
-    frontendDistDir,
-  });
+  const graphJson = await _readLockedCargoGraph(stage.stageSrcTauriDir);
+  await verifyRelease(bundlePath, graphJson);
   const executablePath = join(
     bundlePath,
     "Contents/MacOS",

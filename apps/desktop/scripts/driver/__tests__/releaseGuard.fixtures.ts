@@ -5,7 +5,7 @@
 
 import { chmod, mkdir, mkdtemp, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { DriverCacheInputs } from "../buildDriver";
 
 /** Fixture options for creating a synthetic macOS `.app` bundle on disk. */
@@ -17,31 +17,34 @@ export type SyntheticBundleOptions = {
   includeInfoPlist?: boolean;
   includeExecutable?: boolean;
   includeResources?: boolean;
+  includeSelfContainedEvidence?: boolean;
   extraFiles?: Readonly<Record<string, Buffer | string>>;
 };
 
-/** Creates a temporary directory for a single unit test case. */
-export async function makeTempWorkspace(prefix: string): Promise<string> {
-  return mkdtemp(join(tmpdir(), prefix));
-}
+const DEFAULT_EVIDENCE_FILES: Readonly<Record<string, string>> = {
+  "Contents/Resources/capabilities/main.json": JSON.stringify({
+    identifier: "main",
+    permissions: ["core:default"],
+  }),
+  "Contents/Resources/index.html":
+    '<html><script type="module" src="/assets/app.js"></script></html>',
+  "Contents/Resources/assets/app.js":
+    'export const apiUrl = "https://app.standin.invalid/";\n',
+};
 
-/** Builds a clean XML `Info.plist` for synthetic macOS `.app` fixtures. */
-export function makeInfoPlistXml(
-  options: Readonly<{ bundleIdentifier: string; executableName: string }>,
-): string {
-  return [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<plist version="1.0">',
-    "<dict>",
-    "  <key>CFBundleExecutable</key>",
-    `  <string>${options.executableName}</string>`,
-    "  <key>CFBundleIdentifier</key>",
-    `  <string>${options.bundleIdentifier}</string>`,
-    "  <key>CFBundleName</key>",
-    "  <string>Avandar</string>",
-    "</dict>",
-    "</plist>",
-  ].join("\n");
+async function _writeRelativeFiles(
+  options: Readonly<{
+    rootDir: string;
+    files: Readonly<Record<string, Buffer | string>>;
+  }>,
+): Promise<void> {
+  await Promise.all(
+    Object.entries(options.files).map(async ([relativePath, data]) => {
+      const targetPath = join(options.rootDir, relativePath);
+      await mkdir(dirname(targetPath), { recursive: true });
+      await writeFile(targetPath, data);
+    }),
+  );
 }
 
 async function _writeSyntheticExecutable(
@@ -60,81 +63,101 @@ async function _writeSyntheticExecutable(
   await chmod(options.executablePath, 0o755);
 }
 
+/** Creates a temporary directory for a single unit test case. */
+export async function makeTempWorkspace(prefix: string): Promise<string> {
+  return mkdtemp(join(tmpdir(), prefix));
+}
+
+/** Builds a clean XML `Info.plist` for synthetic macOS `.app` fixtures. */
+export function makeInfoPlistXml(
+  options: Readonly<{ bundleIdentifier: string; executableName: string }>,
+): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key>
+  <string>${options.executableName}</string>
+  <key>CFBundleIdentifier</key>
+  <string>${options.bundleIdentifier}</string>
+  <key>CFBundleName</key>
+  <string>Avandar</string>
+</dict>
+</plist>`;
+}
+
 /** Creates a synthetic macOS `.app` bundle on disk with customizable parts. */
 export async function createSyntheticBundle(
   rootDir: string,
   options: Readonly<SyntheticBundleOptions> = {},
 ): Promise<string> {
-  const appName = options.appName ?? "Avandar.app";
-  const bundleIdentifier =
-    options.bundleIdentifier ?? "com.avandarlabs.desktop";
-  const executableName = options.executableName ?? "avandar-desktop";
+  const {
+    appName = "Avandar.app",
+    bundleIdentifier = "com.avandarlabs.desktop",
+    executableName = "avandar-desktop",
+  } = options;
   const bundlePath = join(rootDir, appName);
-  const contentsDir = join(bundlePath, "Contents");
-  const macOsDir = join(contentsDir, "MacOS");
-  const resourcesDir = join(contentsDir, "Resources");
-
+  const macOsDir = join(bundlePath, "Contents/MacOS");
   await mkdir(macOsDir, { recursive: true });
-  if (options.includeInfoPlist !== false) {
-    await writeFile(
-      join(contentsDir, "Info.plist"),
-      makeInfoPlistXml({ bundleIdentifier, executableName }),
-      "utf8",
-    );
-  }
   if (options.includeExecutable !== false) {
     await _writeSyntheticExecutable({
       executablePath: join(macOsDir, executableName),
       binaryPayload: options.binaryPayload,
     });
   }
-  if (options.includeResources !== false) {
-    await mkdir(resourcesDir, { recursive: true });
-    await writeFile(join(resourcesDir, "icon.icns"), Buffer.from("icns-data"));
-  }
-  if (options.extraFiles !== undefined) {
-    await Promise.all(
-      Object.entries(options.extraFiles).map(async ([relativePath, data]) => {
-        const targetPath = join(bundlePath, relativePath);
-        await mkdir(join(targetPath, ".."), { recursive: true });
-        await writeFile(targetPath, data);
-      }),
-    );
-  }
+  const files: Record<string, Buffer | string> = {
+    ...(options.includeInfoPlist !== false
+      ? {
+          "Contents/Info.plist": makeInfoPlistXml({
+            bundleIdentifier,
+            executableName,
+          }),
+        }
+      : {}),
+    ...(options.includeResources !== false
+      ? {
+          "Contents/Resources/icon.icns": Buffer.from("icns-data"),
+          ...(options.includeSelfContainedEvidence !== false
+            ? DEFAULT_EVIDENCE_FILES
+            : {}),
+        }
+      : {}),
+    ...options.extraFiles,
+  };
+  await _writeRelativeFiles({ rootDir: bundlePath, files });
   return bundlePath;
+}
+
+/** Creates an icon-only `.app` bundle without in-bundle ACL or HTML files. */
+export async function createIconOnlyBundle(
+  rootDir: string,
+  appName: string = "IconOnly.app",
+): Promise<string> {
+  return createSyntheticBundle(rootDir, {
+    appName,
+    includeSelfContainedEvidence: false,
+  });
 }
 
 /** Creates a synthetic `cargo metadata --format-version 1` JSON payload. */
 export function makeCargoMetadataJson(
   extraPackages: readonly string[],
 ): string {
-  const basePackages = [
+  const base = [
     { name: "avandar-desktop", version: "0.0.0", id: "avandar-desktop 0.0.0" },
     { name: "tauri", version: "2.11.5", id: "tauri 2.11.5" },
     { name: "duckdb", version: "1.4.1", id: "duckdb 1.4.1" },
   ];
-  const added = extraPackages.map((packageName) => {
-    return {
-      name: packageName,
-      version: "1.5.1",
-      id: `${packageName} 1.5.1`,
-    };
+  const packages = [
+    ...base,
+    ...extraPackages.map((name) => {
+      return { name, version: "1.5.1", id: `${name} 1.5.1` };
+    }),
+  ];
+  const rootDeps = packages.slice(1).map((dep) => {
+    return dep.id;
   });
-  const packages = [...basePackages, ...added];
-  const nodes = packages.map((pkg) => {
-    return {
-      id: pkg.id,
-      dependencies:
-        pkg.name === "avandar-desktop"
-          ? packages
-              .filter((dep) => {
-                return dep.name !== "avandar-desktop";
-              })
-              .map((dep) => {
-                return dep.id;
-              })
-          : [],
-    };
+  const nodes = packages.map((pkg, index) => {
+    return { id: pkg.id, dependencies: index === 0 ? rootDeps : [] };
   });
   return JSON.stringify({
     version: 1,
@@ -162,14 +185,14 @@ export function makeCacheInputs(
 
 /** Writes minimal host `src-tauri` tree fixtures with target/gen noise. */
 export async function writeHostStageFixture(hostDir: string): Promise<void> {
-  await mkdir(join(hostDir, "icons"), { recursive: true });
-  await mkdir(join(hostDir, "target/debug"), { recursive: true });
-  await mkdir(join(hostDir, "gen/schemas"), { recursive: true });
-  await Promise.all([
-    writeFile(join(hostDir, "icons/icon.icns"), "icon"),
-    writeFile(join(hostDir, "target/debug/skip"), "skip"),
-    writeFile(join(hostDir, "gen/schemas/skip.json"), "skip"),
-  ]);
+  await _writeRelativeFiles({
+    rootDir: hostDir,
+    files: {
+      "icons/icon.icns": "icon",
+      "target/debug/skip": "skip",
+      "gen/schemas/skip.json": "skip",
+    },
+  });
 }
 
 /** Returns a representative host `tauri.conf.json` string for staging tests. */
@@ -211,108 +234,96 @@ export async function createSymlinkedBinaryBundle(
 
 /** Builds unresolved Cargo graph payloads that must fail closed as missing. */
 export function makeUnresolvedCargoGraphs(): string[] {
-  const noDepsMetadata = JSON.stringify({
-    version: 1,
-    packages: [
-      {
-        name: "avandar-desktop",
-        version: "0.0.0",
-        id: "avandar-desktop 0.0.0",
+  const rootPkg = {
+    name: "avandar-desktop",
+    version: "0.0.0",
+    id: "avandar-desktop 0.0.0",
+  };
+  return [
+    JSON.stringify({ version: 1, packages: [rootPkg], resolve: null }),
+    JSON.stringify({
+      version: 1,
+      packages: [rootPkg],
+      resolve: {
+        nodes: [{ id: rootPkg.id, dependencies: [] }],
+        root: rootPkg.id,
       },
-    ],
-    resolve: null,
-  });
-  const emptyResolveMetadata = JSON.stringify({
-    version: 1,
-    packages: [
-      {
-        name: "avandar-desktop",
-        version: "0.0.0",
-        id: "avandar-desktop 0.0.0",
-      },
-    ],
-    resolve: {
-      nodes: [{ id: "avandar-desktop 0.0.0", dependencies: [] }],
-      root: "avandar-desktop 0.0.0",
-    },
-  });
-  return [noDepsMetadata, emptyResolveMetadata, "avandar-desktop v0.0.0\n"];
+    }),
+    "avandar-desktop v0.0.0\n",
+  ];
+}
+
+async function _makeBundleCases(
+  options: Readonly<{
+    dir: string;
+    specs: ReadonlyArray<[RegExp, SyntheticBundleOptions]>;
+  }>,
+): Promise<Array<{ error: RegExp; bundle: string }>> {
+  return Promise.all(
+    options.specs.map(async ([error, bundle]) => {
+      return { error, bundle: await createSyntheticBundle(options.dir, bundle) };
+    }),
+  );
 }
 
 /** Builds poisoned release bundle fixtures with expected failure patterns. */
 export async function createPoisonedBundleCases(
   dir: string,
 ): Promise<Array<{ error: RegExp; bundle: string }>> {
-  return [
-    {
-      error: /identifier/i,
-      bundle: await createSyntheticBundle(dir, {
-        appName: "TestId.app",
-        bundleIdentifier: "com.avandarlabs.desktop.test",
-      }),
-    },
-    {
-      error: /driver/i,
-      bundle: await createSyntheticBundle(dir, {
-        appName: "PoisonedAcl.app",
-        extraFiles: {
-          "Contents/Resources/capabilities/main.json": JSON.stringify({
-            identifier: "main",
-            permissions: ["core:default", "wdio-webdriver:default"],
-          }),
+  return _makeBundleCases({
+    dir,
+    specs: [
+      [
+        /identifier/i,
+        { appName: "TestId.app", bundleIdentifier: "com.avandarlabs.desktop.test" },
+      ],
+      [
+        /driver/i,
+        {
+          appName: "PoisonedAcl.app",
+          extraFiles: {
+            "Contents/Resources/capabilities/main.json": JSON.stringify({
+              identifier: "main",
+              permissions: ["core:default", "wdio-webdriver:default"],
+            }),
+          },
         },
-      }),
-    },
-    {
-      error: /development address/i,
-      bundle: await createSyntheticBundle(dir, {
-        appName: "DevAddress.app",
-        extraFiles: {
-          "Contents/Resources/index.html":
-            '<script src="http://127.0.0.1:5173/src/main.tsx"></script>',
+      ],
+      [
+        /development address/i,
+        {
+          appName: "DevAddress.app",
+          extraFiles: {
+            "Contents/Resources/index.html":
+              '<script src="http://127.0.0.1:5173/src/main.tsx"></script>',
+          },
         },
-      }),
-    },
-    {
-      error: /development address/i,
-      bundle: await createSyntheticBundle(dir, {
-        appName: "LocalDomain.app",
-        extraFiles: {
-          "Contents/Resources/app.js":
-            'const url = "https://devbox.local/api";',
+      ],
+      [
+        /development address/i,
+        {
+          appName: "LocalDomain.app",
+          extraFiles: {
+            "Contents/Resources/app.js": 'const url = "https://devbox.local/api";',
+          },
         },
-      }),
-    },
-  ];
+      ],
+    ],
+  });
 }
 
 /** Builds incomplete release bundle fixtures missing required evidence. */
 export async function createMissingEvidenceCases(
   dir: string,
 ): Promise<Array<{ error: RegExp; bundle: string }>> {
-  return [
-    {
-      error: /Info\.plist/i,
-      bundle: await createSyntheticBundle(dir, {
-        appName: "NoPlist.app",
-        includeInfoPlist: false,
-      }),
-    },
-    {
-      error: /executable/i,
-      bundle: await createSyntheticBundle(dir, {
-        appName: "NoBinary.app",
-        includeExecutable: false,
-      }),
-    },
-    {
-      error: /Resources/i,
-      bundle: await createSyntheticBundle(dir, {
-        appName: "NoResources.app",
-        includeResources: false,
-      }),
-    },
-  ];
+  return _makeBundleCases({
+    dir,
+    specs: [
+      [/Info\.plist/i, { appName: "NoPlist.app", includeInfoPlist: false }],
+      [/executable/i, { appName: "NoBinary.app", includeExecutable: false }],
+      [/Resources/i, { appName: "NoResources.app", includeResources: false }],
+    ],
+  });
 }
 
 /** Creates clean external capability and frontend dist fixture directories. */
@@ -321,28 +332,22 @@ export async function writeCleanExternalReleaseDirs(
 ): Promise<{ capsDir: string; distDir: string }> {
   const capsDir = join(rootDir, "capabilities");
   const distDir = join(rootDir, "dist");
-  await Promise.all([
-    mkdir(capsDir, { recursive: true }),
-    mkdir(distDir, { recursive: true }),
-  ]);
-  await Promise.all([
-    writeFile(
-      join(capsDir, "main.json"),
-      JSON.stringify({ identifier: "main", permissions: ["core:default"] }),
-    ),
-    writeFile(
-      join(distDir, "index.html"),
-      '<html><script>const api = "https://app.standin.invalid/";</script></html>',
-    ),
-    writeFile(
-      join(distDir, "auth-vendor.js"),
-      [
+  await _writeRelativeFiles({
+    rootDir,
+    files: {
+      "capabilities/main.json": JSON.stringify({
+        identifier: "main",
+        permissions: ["core:default"],
+      }),
+      "dist/index.html":
+        '<html><script type="module" src="/auth-vendor.js"></script><script>const api = "https://app.standin.invalid/";</script></html>',
+      "dist/auth-vendor.js": [
         'const d={url:"http://localhost:9999",storageKey:"supabase.auth.token"};',
         'const g="http://localhost:9999",s="supabase.auth.token";',
         'window.origin!=="null"?this.origin=window.origin:this.origin="http://localhost";',
       ].join(""),
-    ),
-  ]);
+    },
+  });
   return { capsDir, distDir };
 }
 
@@ -352,22 +357,18 @@ export async function writeDriverProbeScripts(rootDir: string): Promise<{
   listeningScript: string;
   crashingScript: string;
 }> {
-  const silentScript = join(rootDir, "silent.mjs");
-  const listeningScript = join(rootDir, "listening.mjs");
-  const crashingScript = join(rootDir, "crashing.mjs");
-  await Promise.all([
-    writeFile(silentScript, "setInterval(() => {}, 1000);\n", "utf8"),
-    writeFile(
-      listeningScript,
-      [
-        'import net from "node:net";',
-        "const port = Number(process.env.TAURI_WEBDRIVER_PORT);",
-        "const server = net.createServer();",
-        'server.listen(port, "127.0.0.1");',
-      ].join("\n"),
-      "utf8",
-    ),
-    writeFile(crashingScript, "process.exit(42);\n", "utf8"),
-  ]);
-  return { silentScript, listeningScript, crashingScript };
+  await _writeRelativeFiles({
+    rootDir,
+    files: {
+      "silent.mjs": "setInterval(() => {}, 1000);\n",
+      "listening.mjs":
+        'import net from "node:net";\nnet.createServer().listen(Number(process.env.TAURI_WEBDRIVER_PORT), "127.0.0.1");\n',
+      "crashing.mjs": "process.exit(42);\n",
+    },
+  });
+  return {
+    silentScript: join(rootDir, "silent.mjs"),
+    listeningScript: join(rootDir, "listening.mjs"),
+    crashingScript: join(rootDir, "crashing.mjs"),
+  };
 }
