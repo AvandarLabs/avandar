@@ -73,11 +73,14 @@ function _bindDesktopIpcController(options: {
   } else {
     signal?.addEventListener("abort", onParentAbort, { once: true });
   }
-  const unsubscribe = JobSession.subscribe(() => {
-    if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
-      controller.abort();
-    }
-  });
+  const unsubscribe = JobSession.subscribe(
+    () => {
+      if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
+        controller.abort();
+      }
+    },
+    { passive: true },
+  );
   const timerId = setTimeout(() => {
     timedOut = true;
     controller.abort();

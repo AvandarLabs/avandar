@@ -11,10 +11,12 @@ import {
 import type { BackgroundJobProgressCopy } from "@/lib/jobs/makeProgressCopyFromBackgroundJob/makeProgressCopyFromBackgroundJob";
 import type { BackgroundJobFeedback } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type { I18n } from "@lingui/core";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
-function _createWrapper(i18nInstance: I18n) {
-  return function Wrapper({ children }: Readonly<{ children: ReactNode }>) {
+function _createWrapper(
+  i18nInstance: I18n,
+): (props: Readonly<{ children: ReactNode }>) => ReactElement {
+  return ({ children }: Readonly<{ children: ReactNode }>) => {
     return <I18nProvider i18n={i18nInstance}>{children}</I18nProvider>;
   };
 }

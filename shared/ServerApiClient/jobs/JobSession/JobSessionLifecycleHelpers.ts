@@ -18,6 +18,7 @@ export type InFlightCheck = {
   epoch: number;
   explicit: boolean;
   consumerDriven: boolean;
+  inForcedRefresh: boolean;
   skippedForcedRefresh: boolean;
   promise: Promise<void>;
 };

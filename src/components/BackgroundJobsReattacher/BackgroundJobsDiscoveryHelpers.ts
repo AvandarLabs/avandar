@@ -137,12 +137,15 @@ function _scheduleRetry({ entries, entry }: EntryPair): void {
   if (entry.retryTimer !== undefined || !ready) {
     return;
   }
-  entry.unsubscribeSession = JobSession.subscribe(() => {
-    if (!_isTicketReady(entry.ticket)) {
-      _clearRetryTimer(entry);
-      _removeIfIdle({ entries, entry });
-    }
-  });
+  entry.unsubscribeSession = JobSession.subscribe(
+    () => {
+      if (!_isTicketReady(entry.ticket)) {
+        _clearRetryTimer(entry);
+        _removeIfIdle({ entries, entry });
+      }
+    },
+    { passive: true },
+  );
   entry.retryTimer = setTimeout(() => {
     _clearRetryTimer(entry);
     const active =

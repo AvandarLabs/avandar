@@ -159,6 +159,10 @@ function _clearMismatchedScopedJobs(): void {
   });
 }
 
+function _subscribeJobSessionPassive(listener: () => void): () => void {
+  return JobSession.subscribe(listener, { passive: true });
+}
+
 /**
  * Floating panel holding one {@link JobProgressIndicator} per visible job live
  * in {@link JobProgressStore}. Gates server background job entries
@@ -173,7 +177,7 @@ export function JobProgressPanel(): JSX.Element | null {
     JobProgressStore.getVersion,
   );
   const sessionSnapshot = useSyncExternalStore(
-    JobSession.subscribe,
+    _subscribeJobSessionPassive,
     JobSession.getSnapshot,
     JobSession.getSnapshot,
   );

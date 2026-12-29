@@ -8,6 +8,7 @@ const REMOTE_JOB_ID =
 const TEST_SCOPE: JobScope = {
   platform: "web",
   userId: "11111111-1111-4111-8111-111111111111",
+  generation: 1,
 };
 
 describe("JobProgressStore", () => {

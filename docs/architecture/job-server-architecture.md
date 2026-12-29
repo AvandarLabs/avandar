@@ -261,9 +261,13 @@ All four background job operations (`getById`, `getUnfinishedForCurrentUser`,
   `forJobSession(...).wake()` return `void`. Failed wakes throw `JobWakeError`
   with the numeric HTTP status (`502`, `503`, etc.) when an HTTP response
   arrived, or `status: 0` when transport failed before receiving a response
-  (network error, timeout, abort, or malformed reply). Admission blocks
-  (offline, missing bridge, stale or unready session) throw
-  `JobUnavailableError` with no HTTP status; expired auth throws
+  (network error, timeout, abort, or malformed reply). On admission blocks
+  (offline, missing bridge, stale or unready session), `JobTransport.wake()`
+  and `APIClient.post({ route: "jobs/wake" })` throw `JobUnavailableError` with
+  no HTTP status, while `BackgroundJobClient` (`getById`,
+  `getUnfinishedForCurrentUser`, `cancel`, `wake`, and `forJobSession`) maps
+  admission blocks to `BackgroundJobClientError` (`kind: "unavailable"` or
+  `"stale"`, also with no HTTP status). Expired auth throws
   `SessionExpiredError`.
 
 ### Metadata, RLS, polling, and recovery
@@ -336,9 +340,12 @@ payloads or active claim tokens. Offboarded members read zero rows.
   suppressed from creating cards, and dismissed terminal cards stay dismissed
   against late replies. `useCancelBackgroundJob` reserves a fenced
   `CancelLease`, invokes `rpc_background_jobs__cancel`, and reconciles against
-  a fresh `getById` read before displaying cancelled, refused
-  (`cancel_not_allowed`), or retryable failure feedback. When an observed
-  active job reaches a terminal state with a `datasetId`,
+  a fresh `getById` read. On retryable (`transient` or `unavailable`) cancel
+  failures it shows `cancelFailed` feedback immediately while withholding retry
+  until a fresh `getById` read confirms the run is still active, whereas
+  `cancelled` and `refused` (`cancel_not_allowed`) outcomes wait for the fresh
+  `getById` reconciliation so missing or denied rows disappear silently. When
+  an observed active job reaches a terminal state with a `datasetId`,
   `BackgroundJobReadExecHelpers` cancels in-flight found-location reads and
   invalidates the dataset's found-locations, location-settings, columns, and
   dataset queries (`refetchType: "none"`). When the dataset location-finding

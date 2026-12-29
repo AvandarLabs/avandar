@@ -49,6 +49,7 @@ describe("JobTransport fencing and desktop IPC safety", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     JobSession.__resetForTests();
     JobTransport.__resetForTests();
     ServerApiSessionRefresher.setOnExpired(undefined);
@@ -196,5 +197,49 @@ describe("JobTransport fencing and desktop IPC safety", () => {
       JobUnavailableError,
     );
     expect(JobSession.getSnapshot().state).toBe("suspended");
+  });
+
+  it("does not arm a recovery timer when suspend fires during desktop IPC with no active consumer", async () => {
+    vi.useFakeTimers();
+    const callDesktopSession = vi.fn(async () => {
+      return {
+        kind: "session" as const,
+        owner: { userId: USER_A_ID, generation: 1 },
+        mode: "online" as const,
+        expiresAt: Date.now() + 60_000,
+      };
+    });
+    const ipcGate = makeDeferred<JobReply>();
+    let ipcSignal: AbortSignal | undefined;
+    configureDesktopTransport({
+      isBridgeAvailable: () => {
+        return true;
+      },
+      callDesktopSession,
+      callIpcExecute: (_req, sig) => {
+        ipcSignal = sig;
+        return ipcGate.promise;
+      },
+    });
+    JobSession.observe("SIGNED_IN", USER_A_ID);
+    await JobSession.recheck();
+    const ticket = readReadyTicket();
+    expect(callDesktopSession).toHaveBeenCalledTimes(1);
+
+    const pending = JobTransport.wake(ticket);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ipcSignal?.aborted).toBe(false);
+    expect(vi.getTimerCount()).toBe(1);
+
+    JobSession.suspend(ticket);
+    expect(ipcSignal?.aborted).toBe(true);
+    expect(vi.getTimerCount()).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(callDesktopSession).toHaveBeenCalledTimes(1);
+
+    ipcGate.resolve({ kind: "accepted", status: 204, data: null });
+    await expect(pending).rejects.toMatchObject({ reason: "stale" });
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

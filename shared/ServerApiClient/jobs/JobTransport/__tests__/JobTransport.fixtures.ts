@@ -8,6 +8,8 @@ import { JobTransport } from "$/ServerApiClient/jobs/JobTransport/JobTransport.t
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type {
   BackgroundJobExecuteRequest,
+  BackgroundJobSessionRequest,
+  DesktopSession,
   JobReply,
 } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
@@ -154,24 +156,31 @@ export async function initWebSession(options: {
 export function configureDesktopTransport(options: {
   isBridgeAvailable: () => boolean;
   isOnline?: () => boolean;
+  callDesktopSession?: (
+    request: Readonly<BackgroundJobSessionRequest>,
+    signal?: AbortSignal,
+  ) => Promise<DesktopSession>;
   callIpcExecute: (
     request: Readonly<BackgroundJobExecuteRequest>,
     signal?: AbortSignal,
   ) => Promise<JobReply>;
 }): void {
   const onlineFn = options.isOnline ?? _yes;
+  const callDesktopSession =
+    options.callDesktopSession ??
+    (async () => {
+      return {
+        kind: "session" as const,
+        owner: { userId: USER_A_ID, generation: 1 },
+        mode: "online" as const,
+        expiresAt: Date.now() + 60_000,
+      };
+    });
   JobSession.__configureForTests({
     isOnline: _yes,
     isDesktopHost: _yes,
     waitForPlatform: _desktopPlatform,
-    callDesktopSession: async () => {
-      return {
-        kind: "session",
-        owner: { userId: USER_A_ID, generation: 1 },
-        mode: "online",
-        expiresAt: Date.now() + 60_000,
-      };
-    },
+    callDesktopSession,
   });
   JobTransport.__configureForTests({
     isOnline: onlineFn,

@@ -140,8 +140,13 @@ function _coalesceExistingCheck(options: {
   if (explicit) {
     existing.explicit = true;
     existing.consumerDriven = false;
+  } else if (!consumerDriven && !existing.inForcedRefresh) {
+    existing.consumerDriven = false;
   }
-  if (wasExplicit || (!explicit && state.activeListeners.size === 0)) {
+  if (
+    (wasExplicit && !existing.skippedForcedRefresh) ||
+    (!explicit && state.activeListeners.size === 0)
+  ) {
     return existing.promise;
   }
   return existing.promise.then(() => {
@@ -178,6 +183,7 @@ function _makeFlightCallbacks(getCheck: () => InFlightCheck): {
     },
     beginForcedRefresh: () => {
       const check = getCheck();
+      check.inForcedRefresh = true;
       if (!check.explicit) {
         check.consumerDriven = true;
       }
@@ -213,6 +219,7 @@ function _runCoalescedCheck(options: {
     epoch: startEpoch,
     explicit,
     consumerDriven,
+    inForcedRefresh: false,
     skippedForcedRefresh: false,
     promise,
   };

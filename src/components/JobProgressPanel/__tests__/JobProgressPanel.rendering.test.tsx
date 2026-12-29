@@ -302,4 +302,24 @@ describe("JobProgressPanel rendering", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("subscribes passively to JobSession so mounting the panel alone does not arm recovery timers", async () => {
+    vi.useFakeTimers();
+    try {
+      await activateWebJobSession();
+      renderJobProgressPanel();
+
+      const ready = JobSession.getSnapshot();
+      act(() => {
+        JobSession.suspend({
+          scope: ready.scope!,
+          revision: ready.revision,
+        });
+      });
+
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
