@@ -83,6 +83,8 @@ row.
 
 ### PX14. What a callout looks like and can become (2026-12-26)
 
+**Changed by PX111:** the add menu also has an entry "Warning".
+
 **Question.** A callout<sup>G2</sup> is a box around other blocks. Is there one entry for it
 in the add menu, or one for each look?
 
@@ -458,6 +460,36 @@ stays as it is.
 
 **To change it.** Take the rule out for empty columns. Pages already made stay
 as they are.
+
+### PX111. A second entry in the add menu: "Warning" (2026-12-29)
+
+**Question.** PX14 gives the add menu one entry for a box around other blocks:
+"Callout<sup>G2</sup>", which starts with the blue info look. In a trial, someone who typed
+`/warning` got a blue information box and had to find the look in the block
+menu. The add menu now has a second entry, "Warning". Does it stay?
+
+**Chosen.** **Both entries stay: "Callout<sup>G2</sup>", which starts with the info look, and
+"Warning", which starts with the warning look.** They make the same kind of box,
+and the block menu still changes one look into any other. No other look gets an
+entry: plain and card stay in the block menu only. The rest of PX14 stands.
+
+**Why.** Whoever types "warning" has said which look they want, and should get
+it. PX14 wanted a short menu and turned down four entries for one thing. Two
+keep it short, and these two are the looks with a meaning and an icon of their
+own. Plain and card are only a matter of taste.
+
+| Also considered | Why not |
+| --- | --- |
+| Back to one entry, as PX14 says | `/warning` would again lead to a blue box and a second step |
+| One entry, and `/warning` finds it already set to the warning look | The same entry would do different things depending on the word typed, and nobody who only looks through the menu would find it |
+
+**Recommendation followed:** yes.
+
+**Affects.** One more entry in the add menu. A warning box also has its own name
+and icon while it is dragged.
+
+**To change it.** Remove the "Warning" entry and give "Callout<sup>G2</sup>" its search word
+back. Cheap at any time. Pages already made stay as they are.
 
 ## 2. Background technical context
 
@@ -1135,15 +1167,9 @@ In addition to the product choices listed in **Decisions made for you** above, t
 
 ## 12. Open questions
 
-These choices are not settled. Where an option is marked "No action required", merging this change as it is chooses that option; otherwise, merging as it is leaves the current code in place until the follow-up work is tracked.
+This choice is not settled. Where an option is marked "No action required", merging this change as it is chooses that option; otherwise, merging as it is leaves the current code in place until the follow-up work is tracked.
 
-1. **Should the add menu offer both Callout<sup>G2</sup> and Warning entries (superseding PX14), or keep only one Callout entry as PX14 specifies?**
-   - **Recommendation:** Keep both **Callout<sup>G2</sup>** (`info`) and **Warning** (`warning`) in the add menu, superseding PX14 in **Decisions made for you** above. Authors typing `/warning` or browsing the add menu can insert a warning callout in one step instead of inserting an info callout and opening the block menu to change **Look**, and `getBlockLabel` reuses `LayoutInsertItems` to give dragged warning callouts their own alert icon and fallback name without a separate surface table. Saved pages are unaffected because both entries create standard `container` blocks.
-     - **No action required.** The branch already registers both items in `src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts`, translates their labels and search keywords across all eight locale catalogs, and covers them in `InsertItems.test.ts` and `getBlockLabel.test.ts`.
-   - **Alternative:** Follow PX14 and offer only one **Callout<sup>G2</sup>** entry in the add menu starting with the `info` look. This keeps the add menu shorter and avoids promoting `info` and `warning` into the add menu while **Card** and **Plain** remain block-menu-only.
-     - **Required before merging:** The author removes the `warning` item from `src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts`, restores `warning` to the `callout` item's search keywords, updates `src/views/DataPageView/editor/getBlockLabel/getBlockLabel.ts` if empty warning boxes should keep `IconAlertTriangle` and **Warning** during drags (otherwise they fall back to `IconInfoCircle` and **Callout<sup>G2</sup>**), updates `src/views/DataPageView/editor/InsertItems/InsertItems.test.ts` and `src/views/DataPageView/editor/getBlockLabel/getBlockLabel.test.ts`, and re-extracts the locale catalogs.
-
-2. **Should imported boxes with `subtle` ("Light background") or `neutral` ("Gray background") surfaces receive visual CSS styles before merging, or defer those styles to the reader and dashboard-conversion milestones?**
+1. **Should imported boxes with `subtle` ("Light background") or `neutral` ("Gray background") surfaces receive visual CSS styles before merging, or defer those styles to the reader and dashboard-conversion milestones?**
    - **Recommendation:** Merge this change without adding CSS rules for `subtle` and `neutral`, and track adding them before the reader (M14) and legacy dashboard editing (M19) milestones rely on `ContainerBlock.module.css`. Authors cannot create `subtle` or `neutral` boxes in M06, and converted dashboards do not open in the new editor until M19, while `ContainerBlockAdapter`, `BoxNodeView`, and `BoxActions` already preserve both stored `surface` values and label them **Light background** and **Gray background** in the block menu.
      - **Required after merging:** The reviewer files a follow-up ticket (or adds an acceptance item to M14/M19) to add `[data-surface="subtle"]` and `[data-surface="neutral"]` background and padding rules to `src/views/DataPageView/blocks/ContainerBlock.module.css` and include both selectors in the `< 96px` narrow-column rule in `src/views/DataPageView/page/PageBody/PageBody.module.css`.
    - **Alternative:** Add CSS rules for `subtle` and `neutral` before merging. This makes the shared `ContainerBlock.module.css` contract cover all six stored surfaces in `DataPageDocument` now (matching the legacy `data-max-width` rules and `BoxNodeView` legacy box title<sup> G7</sup> input already in M06) and ensures a box whose menu displays **Light background** or **Gray background** (including the `subtle` box in `shared/models/DataPage/DataPageDocument/fixtures/makeFullDataPage.ts`) does not render identically to **Plain** (`none`).
