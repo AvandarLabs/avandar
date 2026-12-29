@@ -187,6 +187,7 @@ export function makeValueAxisTickPropsFromExtent({
     decimals: _getTickDecimals({ ticks, range }),
   });
   const isWhole =
+    scale === "number" &&
     areValuesWhole &&
     [...(domain ?? []), ...(ticks ?? [])].every((bound) => {
       return bound === "auto" || Number.isInteger(bound);

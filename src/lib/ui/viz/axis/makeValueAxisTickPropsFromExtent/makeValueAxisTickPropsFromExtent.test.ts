@@ -166,6 +166,16 @@ describe("makeValueAxisTickPropsFromExtent: percent scale", () => {
       "25%",
     ]);
   });
+
+  it("allows fractional percent ticks even when raw series values are whole", () => {
+    const { axisProps } = _makeTicks({
+      extent: { min: 0, max: 1 },
+      areValuesWhole: true,
+      scale: "percent",
+    });
+    expect(axisProps.allowDecimals).toBeUndefined();
+    expect(axisProps.tickCount).toBeUndefined();
+  });
 });
 
 describe("makeValueAxisTickPropsFromExtent: sample labels", () => {
