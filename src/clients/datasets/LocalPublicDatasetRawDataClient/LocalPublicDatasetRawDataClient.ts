@@ -5,6 +5,7 @@ import { isDefined, promiseMap } from "@avandar/utils";
 import { LocalPublicDatasetClient } from "@/clients/datasets/LocalPublicDatasetClient/LocalPublicDatasetClient";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
+import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -89,9 +90,11 @@ async function _loadDatasetToMemory(
     isAlreadyInMemory &&
     DatasetDuckDbCoordinator.isPublicSnapshotDatasetOwner({ datasetId, owner })
   ) {
+    QueryableRelationColumns.forget(datasetId);
     return;
   }
   DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(datasetId);
+  QueryableRelationColumns.forget(datasetId);
   if (isAlreadyInMemory) {
     await DuckDbClient.dropTableViewAndFile({
       tableOrViewName: datasetId,
