@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { JSDOM } from "jsdom";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { makeFilmPicture } from "../../../storyboard/StoryFilm/__tests__/filmPicture.fixtures";
+import { getGraphMarkup } from "./graphPicture.fixtures";
+import {
+  ALL_FORWARD_PLAN,
+  makeGraphPlan,
+  STACKED_CARDS_PLAN,
+} from "./ringedGraphPlans.fixtures";
+import type { TestContext } from "node:test";
+import type { ReactElement } from "react";
+
+/** Puts the page's globals in place and restores the old ones afterwards. */
+function _makePage(context: TestContext): Document {
+  const { window } = new JSDOM("<main></main>");
+  const globals = {
+    window,
+    document: window.document,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  };
+  const previous = Object.getOwnPropertyDescriptors(globalThis);
+  Object.assign(globalThis, globals);
+  context.after(() => {
+    Object.keys(globals).forEach((key) => {
+      const descriptor = previous[key];
+      if (descriptor) {
+        Object.defineProperty(globalThis, key, descriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, key);
+      }
+    });
+    window.close();
+  });
+  return window.document;
+}
+
+/**
+ * The picture with each element's styles in one order, however written, and
+ * without the part of an arrowhead's ID that differs between two trees.
+ */
+function _getSortedPicture(container: Element): string {
+  return getGraphMarkup(container).replace(/style="([^"]*)"/g, (_, rules) => {
+    const sorted = String(rules)
+      .split(/;(?![^(]*\))/)
+      .map((rule) => {
+        return rule.trim();
+      })
+      .sort();
+    return `style="${sorted.join(";")}"`;
+  });
+}
+
+function _makeTree(page: Document) {
+  const container = page.createElement("div");
+  const root = createRoot(container);
+  return {
+    draw: async (element: ReactElement): Promise<string> => {
+      await act(() => {
+        root.render(element);
+      });
+      return _getSortedPicture(container);
+    },
+    unmount: async (): Promise<void> => {
+      await act(() => {
+        root.unmount();
+      });
+    },
+  };
+}
+
+const CUES = [0, 10, 47, 48, 60, 69, 70, 77, 84, 90, 103, 112, 133, 143, 165];
+
+[
+  {
+    name: "the study",
+    plan: makeGraphPlan(() => {
+      return {};
+    }),
+  },
+  { name: "two packets on one line", plan: ALL_FORWARD_PLAN },
+  { name: "cards above each other", plan: STACKED_CARDS_PLAN },
+].forEach(({ name, plan }) => {
+  test(`a player that seeks through ${name} shows what a fresh draw does`, async (context) => {
+    const page = _makePage(context);
+    const mounted = _makeTree(page);
+    const cues = [...CUES, 166, 180, 209];
+    // Forward, backward, then jumps of every length and a fraction of a frame.
+    const jumps = cues.map((_, index) => {
+      return cues[(index * 5) % cues.length] + (index % 2) / 4;
+    });
+    const seeks = [...cues, ...[...cues].reverse(), ...jumps];
+    const seen = await seeks.reduce<Promise<Set<string>>>(
+      async (before, frame) => {
+        const pictures = await before;
+        const element = makeFilmPicture({ plan, frame });
+        const fresh = _makeTree(page);
+        const expected = await fresh.draw(element);
+        await fresh.unmount();
+        const drawn = await mounted.draw(element);
+        // Compared here, because a failed comparison prints both pictures.
+        assert.ok(drawn === expected, `f${frame}`);
+        return pictures.add(drawn);
+      },
+      Promise.resolve(new Set<string>()),
+    );
+    await mounted.unmount();
+    assert.ok(seen.size >= 5, "the frames differ from each other");
+  });
+});

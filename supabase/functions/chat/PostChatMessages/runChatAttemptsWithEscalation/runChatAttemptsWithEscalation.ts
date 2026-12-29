@@ -16,6 +16,7 @@ type EscalationOptions = Readonly<{
   /** Catalog columns, so proposed value rules are held to their types. */
   columns: readonly DatasetColumn[];
   skipSqlExtraction?: boolean;
+  allowedMapIds?: ReadonlySet<string>;
 }>;
 
 async function _runSingleAttempt({
@@ -39,6 +40,7 @@ async function _runSingleAttempt({
     concepts: options.concepts,
     columns: options.columns,
     skipSqlExtraction: options.skipSqlExtraction,
+    allowedMapIds: options.allowedMapIds,
   });
   return { parsed, usage: attempt.usage };
 }

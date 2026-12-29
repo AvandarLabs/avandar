@@ -113,25 +113,18 @@ export function SupportParticipants({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { colleagueX, chairX, handX, handY } = _getColleagueJoinPose({
-    input,
-    frame,
-    motion,
-  });
-  const drawing = {
-    frame,
-    tokens,
-    motion,
-    colleagueX,
-    input,
-    scales,
-    handX,
-    handY,
-    chairX,
-  };
+  const pose = _getColleagueJoinPose({ input, frame, motion });
+  const drawing = { frame, tokens, motion, input, scales, ...pose };
   return (
     <g opacity={motion.reveal(frame, 12)}>
-      <PersonGlyph x={240} y={330} size={76} posture="seated" color={accent} />
+      <PersonGlyph
+        x={240}
+        y={330}
+        size={76}
+        posture="seated"
+        color={accent}
+        omittedArms="right"
+      />
       <SketchedShape
         shape={{ kind: "path", d: "M240 330 L330 365" }}
         profile={tokens.sketch.shape}

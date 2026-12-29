@@ -13,7 +13,7 @@ import {
 } from "./DistanceBufferEnvelopeTestHelpers";
 
 function _assertDenseLedgerTokenClearance(input: Readonly<Input>): void {
-  Array.from({ length: 34 }, (_, index) => {
+  Array.from({ length: 38 }, (_, index) => {
     return 106 + index;
   }).forEach((frame) => {
     const markup = _render({ frame: frame, input: input }),

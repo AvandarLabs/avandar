@@ -50,6 +50,10 @@ export function isSceneEntry(
 ): boolean {
   return entry.kind === "scene";
 }
+/** Resolves old study references to their canonical Atlas entry. */
+export function resolveContinuityId(id: string): string {
+  return id === "field-grouping" ? "focus-handoff" : id;
+}
 /**
  * A single allowlist for the gallery, live players and downloadable pictures.
  */

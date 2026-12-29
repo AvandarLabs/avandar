@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.repeating-blocks-to-table.description
   message:
-    Repeated labeled paragraphs unfold into rows of one table. Shared run-in labels
-    become columns, and an absent section stays missing instead of shifting neighboring
-    text into its place.
+    Repeated labeled sections stay in view as text while their values fill a table
+    beside them, one section at a time. Shared run-in labels become columns, and what
+    a section does not say stays visibly unsaid in its own cell.
 category:
   id: motionAtlas.repeating-blocks-to-table.category
   message: Repeated structure extraction
@@ -23,11 +23,14 @@ creativeDirection:
   id: motionAtlas.repeating-blocks-to-table.creativeDirection
   message:
     960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-55 reveal repeated heading blocks with their field
-    labels. Frames 56-105 line up equal labels vertically and rotate the block
-    organization into a compact row-based table. Frames 106-139 hold each block beside
-    its row with an explicit missing cell. Hold the resolved relationship at frames
-    140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+    0-31 show the sections as text on the left, with a dashed box around whatever a
+    section does not say. Frames 32-55 bring in the table on the right with its heads
+    and row names, each row beside its section and every cell empty. Frames 56-99 fill
+    it one section at a time. Each value moves to its cell with the name of its
+    section. Words too wide for that light up at both ends instead. Frames 100-128
+    check the shared columns, then the rows, once. Hold sections and table side by
+    side from frame 129, then fade to the same opaque ground with the loop. Reset is
+    editorial.
 intent:
   id: motionAtlas.repeating-blocks-to-table.intent
   message: Expose tabular structure inside repeated prose sections.
@@ -84,26 +87,30 @@ notFor:
       structural bounds, exact references and numeric/geometric rules.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 31
     description:
       id: motionAtlas.repeating-blocks-to-table.motionBeats.0
-      message: Reveal the context.
-  - startFrame: 13
+      message:
+        Read the sections as text, with their run-in labels and a dashed box around
+        what a section does not say.
+  - startFrame: 32
     endFrame: 55
     description:
       id: motionAtlas.repeating-blocks-to-table.motionBeats.1
-      message: Establish repeated heading blocks and their run-in field labels.
+      message:
+        Bring in the table with its heads and row names, each row beside its section.
+        Every cell is still empty.
   - startFrame: 56
-    endFrame: 105
+    endFrame: 99
     description:
       id: motionAtlas.repeating-blocks-to-table.motionBeats.2
       message:
-        Reorient field-value strips from vertical block stacks into horizontal table
-        rows.
-  - startFrame: 106
+        Fill the table one section at a time. Every value goes to the cell of its own
+        section and field, and a missing one stays dashed.
+  - startFrame: 100
     endFrame: 165
     description:
       id: motionAtlas.repeating-blocks-to-table.motionBeats.3
       message:
-        Hold each original block identity beside its row and retain explicit missing
-        cells. The outer renderer fades at 166..179.
+        Check the shared columns and then the rows, once, and hold the sections beside
+        their table. The outer renderer fades with the loop.

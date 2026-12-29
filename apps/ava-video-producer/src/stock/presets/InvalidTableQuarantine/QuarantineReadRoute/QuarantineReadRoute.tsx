@@ -1,6 +1,6 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";
+import type { QuarantineState } from "../getQuarantineStateFromFrame";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -8,7 +8,7 @@ type Props = {
   atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  readable: ReturnType<typeof getQuarantineStateFromFrame>["readable"];
+  readable: QuarantineState["isReadable"];
 };
 /** Shows whether the table read path is open or blocked. */
 export function QuarantineReadRoute({
@@ -21,7 +21,7 @@ export function QuarantineReadRoute({
   return (
     <>
       <g data-read-path="true">
-        <SketchedShape
+        <SteadyShape
           shape={{ kind: "path", d: "M640 485 H940 V180 H922" }}
           profile={tokens.sketch.shape}
           fill="none"

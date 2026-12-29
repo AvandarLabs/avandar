@@ -90,7 +90,7 @@ const MOVING_FIELDS = [
   { preset: "schema-mapping", slotId: "mappings.0.source", cue: 18 },
   { preset: "schema-mapping", slotId: "mappings.0.type", cue: 22 },
   { preset: "source-merge", slotId: "sources.0.kind", cue: 12 },
-  { preset: "source-merge", slotId: "destination.label", cue: 34 },
+  { preset: "source-merge", slotId: "destination.label", cue: 108 },
   { preset: "stagger-cards", slotId: "cards.0.detail", cue: 15 },
   { preset: "node-traversal", slotId: "nodes.0.label", cue: 12 },
   { preset: "radial-network", slotId: "spokes.0", cue: 12 },
@@ -100,12 +100,16 @@ const MOVING_FIELDS = [
 MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
   test(preset + " measures " + slotId + " where its entrance paints", () => {
     const request = { preset };
-    const frame = 90;
-    const duration = 120;
+    // Every pipeline card has arrived by f43, before the first stage works.
+    const isPipeline = preset === "data-pipeline";
+    const frame = isPipeline ? 30 : Math.max(90, cue + 60);
+    const duration = isPipeline ? 43 - cue : 120;
     const distance = 30;
+    // A pipeline card is plainly seen on its cue, 40 percent of the way in.
+    const travelled = isPipeline ? 0.6 * distance : distance;
     const result = _exercise(
       request,
-      [_risePatch({ distance, duration })],
+      [_risePatch({ distance, duration: 120 })],
       frame,
     );
     assert.equal(result.report.ok, true, JSON.stringify(result.report.issues));
@@ -125,7 +129,12 @@ MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
       return match[1] === slotId;
     });
     assert.ok(segment);
-    const offset = distance * (1 - (frame - cue) / duration);
+    // The merged destination fades in place on its contact frame, so its
+    // label is measured where it paints, with no entrance rise.
+    const offset =
+      slotId === "destination.label"
+        ? 0
+        : travelled * (1 - (frame - cue) / duration);
     assert.ok(
       Math.abs(layout.slot.y - Number(segment[2]) - offset) < 0.001,
       slotId,

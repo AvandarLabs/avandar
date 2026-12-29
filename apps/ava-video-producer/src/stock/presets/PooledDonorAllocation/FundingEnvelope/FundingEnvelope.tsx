@@ -1,53 +1,65 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ENVELOPE } from "../fundingStage.constants";
 import { AllocationCreditTotal } from "./AllocationCreditTotal";
-import { FundingRequestOrdinal } from "./FundingRequestOrdinal";
-import { useFundingEnvelopePresentation } from "./useFundingEnvelopePresentation";
-import type { Input } from "../PooledDonorAllocation.schema.ts";
+import type { FundingLook } from "../fundingLook/useFundingLook";
+import type { EnvelopePlace } from "../fundingPlan/getEnvelopesFromInput";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  index: number;
-  frame: number;
-  accent: string;
-  allocatedCredits: number;
-  totalAssigned: number;
-};
-/** Funding-request envelope stays below every contributed identity mark. */
-export function FundingEnvelope(props: Readonly<Props>): ReactNode {
-  const presentation = useFundingEnvelopePresentation(props);
+/** How far the front hangs open, and how deep the flap reaches. */
+const FRONT = { open: 10, flap: 22 };
 
+type Props = {
+  requestId: string;
+  index: number;
+  place: EnvelopePlace;
+  numArrived: number;
+  numAssigned: number;
+  hasTotals: boolean;
+  /** How far the front has closed since the credits arrived. */
+  closed: number;
+  look: FundingLook;
+};
+
+/**
+ * The envelope of one request. It stays quiet and open until its credits have
+ * arrived over it. Then it takes their color and its front closes.
+ */
+export function FundingEnvelope({
+  requestId,
+  index,
+  place,
+  numArrived,
+  numAssigned,
+  hasTotals,
+  closed,
+  look,
+}: Readonly<Props>): ReactNode {
+  const { shape: profile } = GraphicThemeHooks.useGraphicTokens().sketch;
+  const { x, top, width } = place;
+  const [right, bottom] = [x + width, top + ENVELOPE.height];
+  const front = top + FRONT.open * (1 - closed);
   return (
     <g>
-      <g data-envelope={presentation.request.id} data-edge={presentation.top}>
-        <SketchedShape
+      <g data-envelope={requestId} data-edge={top}>
+        <SteadyShape
           shape={{
             kind: "path",
-            d: `M${presentation.x} ${presentation.top + presentation.lift} H${presentation.x + presentation.width - 18} V${presentation.top + 42} H${presentation.x} Z M${presentation.x} ${presentation.top} L${presentation.x + presentation.width / 2 - 9} ${presentation.top + 28} L${presentation.x + presentation.width - 18} ${presentation.top}`,
+            d:
+              `M${x} ${front} H${right} V${bottom} H${x} Z ` +
+              `M${right} ${top} L${x + width / 2} ${top + FRONT.flap} L${x} ${top}`,
           }}
-          profile={presentation.tokens.sketch.shape}
-          fill={presentation.tokens.color.surface}
-          stroke={props.accent}
+          profile={profile}
+          fill={look.surface}
+          stroke={numArrived > 0 ? look.accent : look.frame}
+          strokeWidth={look.lines.envelope}
         />
       </g>
-      <FundingRequestOrdinal {...presentation} />
-      <FitText
-        text={presentation.request.label}
-        fit={{
-          slotId: `requests.${props.index}.label`,
-          fieldPath: ["requests", props.index, "label"],
-        }}
-        x={presentation.x + 12}
-        y={497}
-        width={presentation.width - 42}
-        fontSize={12}
-        maxLines={3}
-        normalizeWhitespace
-        breakLongWords
-      />
-      {props.input.showAllocationTotals ? (
-        <AllocationCreditTotal {...presentation} />
+      {hasTotals ? (
+        <AllocationCreditTotal
+          {...{ requestId, index, place, numArrived, numAssigned }}
+          color={look.envelopeCount}
+        />
       ) : undefined}
     </g>
   );

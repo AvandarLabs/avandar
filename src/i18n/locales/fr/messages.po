@@ -994,6 +994,12 @@ msgstr "Impossible de déterminer une table de base à partir de la clause FROM.
 msgid "People"
 msgstr "Personnes"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
+"saved maps."
+msgstr "Les cartes enregistrées ne peuvent pas être ajoutées hors connexion. "
+"Reconnectez-vous pour découvrir ou ajouter des cartes enregistrées."
+
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotSourceSelect.tsx
@@ -1662,6 +1668,7 @@ msgstr "Les types de colonnes détectés pour 1 colonne dans \"{displayName}\" "
 msgid "The sheet has a header row"
 msgstr "La feuille a une ligne d'en-tête"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/config/AppLinks/AppLinks.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
@@ -2740,6 +2747,11 @@ msgstr "Le plugin est peut-être obsolète. Demandez à un administrateur de "
 msgid "Start of time range: {startLabel}"
 msgstr "Début de la plage temporelle : {startLabel}"
 
+#. placeholder {0}: preselectedDataset.name
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
+msgid "New map with {0}"
+msgstr "Nouvelle carte avec {0}"
+
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
 msgstr "Aucun jeu de données ne porte ce nom"
@@ -3314,6 +3326,11 @@ msgstr "Données modifiées"
 msgid "You need edit access to the combined dataset to update it."
 msgstr "Vous devez disposer d’un accès en modification au jeu de données "
 "combiné pour le mettre à jour."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "Open a dashboard or name which dashboard you want to add this map to."
+msgstr "Ouvrez un tableau de bord ou indiquez le tableau de bord auquel vous "
+"souhaitez ajouter cette carte."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Permissions saved"
@@ -6007,7 +6024,7 @@ msgstr "Supprimé"
 msgid "Untitled crosswalk"
 msgstr "Table de correspondance sans titre"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.ts
 msgid "Could not create those case types"
 msgstr "Impossible de créer ces types de dossiers"
 
@@ -6018,6 +6035,13 @@ msgstr "Identité"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Installed"
 msgstr "Installé"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "Could not verify access to this map right now. Check your connection and "
+"try again."
+msgstr "Impossible de vérifier l’accès à cette carte pour le moment. Vérifiez "
+"votre connexion et réessayez."
 
 #: src/views/DataExplorerApp/QueryDataSourceSelect.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerSourcePicker/LayerSourcePickerDropdown.tsx
@@ -7213,7 +7237,7 @@ msgstr "correspond à l’une des valeurs suivantes"
 msgid "Update combined dataset"
 msgstr "Mettre à jour le jeu de données combiné"
 
-#: src/views/GisApp/MapListView/CreateMapButton.tsx
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map"
 msgstr "Nouvelle carte"
 
@@ -7243,7 +7267,7 @@ msgstr "Plus de discussions"
 msgid "Expected geometry"
 msgstr "Géométrie attendue"
 
-#: src/views/GisApp/MapListView/CreateMapButton.tsx
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "Untitled map"
 msgstr "Carte sans titre"
 
@@ -8696,6 +8720,11 @@ msgstr "Modifier l’URL personnalisée ?"
 msgid "Color"
 msgstr "Couleur"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "That map is no longer available in this workspace."
+msgstr "Cette carte n’est plus disponible dans cet espace de travail."
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
 msgstr "Féliciter"
@@ -10000,6 +10029,11 @@ msgstr "Aucun jeu de données enregistré trouvé."
 #: src/views/OntologyDesignerApp/index.tsx
 msgid "Case Manager"
 msgstr "Gestionnaire de dossiers"
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+msgid "Couldn't load map details. Check your connection and try again."
+msgstr "Impossible de charger les détails de la carte. Vérifiez votre connexion "
+"et réessayez."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "Built in"
@@ -12463,6 +12497,13 @@ msgstr "Le site qui héberge le fichier n’a pas répondu. Cela peut être "
 msgid "Shares one code list with {sharedList}."
 msgstr "Partage une liste de codes avec {sharedList}."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "Could not find an editable dashboard to add this map to. Open a "
+"dashboard or name one you can edit."
+msgstr "Impossible de trouver un tableau de bord modifiable auquel ajouter "
+"cette carte. Ouvrez un tableau de bord ou indiquez-en un que vous "
+"pouvez modifier."
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Form is an approximation"
 msgstr "Le formulaire est une approximation"
@@ -13709,6 +13750,12 @@ msgstr "Adresse e-mail mise à jour"
 msgid "Sign in with a different account"
 msgstr "Se connecter avec un autre compte"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+msgid "Ready to add the map to your dashboard. Confirm the card below to save "
+"it."
+msgstr "La carte est prête à être ajoutée à votre tableau de bord. Confirmez la "
+"carte ci-dessous pour l’enregistrer."
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Freehand"
 msgstr "Dessin libre"
@@ -14824,6 +14871,14 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 msgstr "Le dictionnaire n’a pas été enregistré. Vérifiez les champs mis en "
 "évidence, puis réessayez."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
+"it."
+msgstr "La carte a été ajoutée à votre tableau de bord (non enregistré). "
+"Enregistrez le tableau de bord pour la conserver."
+
 #: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
 msgid "Regenerate with the error"
 msgstr "Régénérer avec l'erreur"
@@ -15288,6 +15343,11 @@ msgstr "Nouvelle liste de codes pour cette entrée"
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/NoDatasetsYet.tsx
 msgid "Add the datasets to combine."
 msgstr "Ajoutez les jeux de données à combiner."
+
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+msgid "This map is no longer available."
+msgstr "Cette carte n’est plus disponible."
 
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "Popup"

@@ -75,6 +75,9 @@ function _buildDashboardBlockAddedMessage(
     .with({ kind: "Card" }, (cardBlock) => {
       return msg`Added a card: "${cardBlock.title}".`;
     })
+    .with({ kind: "Map" }, () => {
+      return msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`;
+    })
     .exhaustive();
   return i18n._(descriptor);
 }

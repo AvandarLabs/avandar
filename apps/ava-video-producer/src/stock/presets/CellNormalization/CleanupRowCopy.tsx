@@ -1,7 +1,7 @@
 import { CleanupEditExplanation } from "./CleanupEditExplanation/CleanupEditExplanation";
 import { CleanupRetainedValue } from "./CleanupRetainedValue";
 import type { Input } from "./CellNormalization.schema";
-import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
+import type { RowTextPlacement } from "./CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -6,7 +6,8 @@ description:
   message:
     Several observations for one entity line up in their recorded order. An
     explicit aggregation rule selects or calculates the one value shown on the entity
-    record, with the original observations retained.
+    record, with the original observations retained. A count shows the groups it sorts
+    them into and which one wins.
 category:
   id: motionAtlas.grouped-value-picker.category
   message: Explicit value aggregation
@@ -20,12 +21,16 @@ creativeDirection:
   id: motionAtlas.grouped-value-picker.creativeDirection
   message:
     "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-55 place observations on an ordered rail. Frames
-    56-105 reveal the selected rule: first highlights the first tile; most-frequent
-    stacks equal values; numeric rules fold values onto one calculation line. Frames
-    106-139 attach the derived result without erasing the rail. Hold the resolved
-    meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a
-    six-second loop; reset is editorial."
+    12-33 bring in the records with their IDs, the field, the rule and, for a count,
+    empty groups and an empty result field. From frame 34 a record that a count leaves
+    out says so in its own tile. At frame 56 a copy of each contributing value leaves
+    its record. A count sorts them into groups from most to least frequent, each copy
+    marked on the frame it lands, the last one at frame 83; the winning group is framed
+    at frame 96 with how often its value was recorded, and a line leads to the field,
+    which shows the value and its unit from frame 111. First highlights the first tile
+    and numeric rules fold their values into one formula, with the result attached from
+    frame 106. Everything is settled by frame 139 and holds until the loop fades; reset
+    is editorial."
 intent:
   id: motionAtlas.grouped-value-picker.intent
   message: Make a field aggregation rule and its missing-value semantics explicit.
@@ -85,23 +90,23 @@ notFor:
       Literal IDs and row values preserve exact whitespace using visible whitespace
       marks at a fixed readable size.
 motionBeats:
-  - startFrame: 13
+  - startFrame: 12
     endFrame: 55
     description:
       id: motionAtlas.grouped-value-picker.motionBeats.0
-      message: Place observations on their recorded-order rail.
+      message: "Show the records, the field and the rule, and which record a count leaves out."
   - startFrame: 56
-    endFrame: 105
+    endFrame: 95
     description:
       id: motionAtlas.grouped-value-picker.motionBeats.1
-      message: Select the first, stack equal values or fold a numeric calculation.
-  - startFrame: 106
+      message: "Copy each contributing value down: equal ones into one group, numeric ones into a line."
+  - startFrame: 96
     endFrame: 139
     description:
       id: motionAtlas.grouped-value-picker.motionBeats.2
-      message: Attach the result while retaining the source rail.
+      message: "Frame the winning group and lead its value to the field, or attach the result."
   - startFrame: 140
     endFrame: 165
     description:
       id: motionAtlas.grouped-value-picker.motionBeats.3
-      message: Hold the resolved meaning.
+      message: "Hold the result with its unit beside the retained records."

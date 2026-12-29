@@ -28,12 +28,17 @@ function _getClassicGraphemeWidth({
 function _getClassicLiteralLines({
   value,
   fontSize,
-}: Readonly<{ value: string; fontSize: number }>): string[] {
+  wrapWidth,
+}: Readonly<{
+  value: string;
+  fontSize: number;
+  wrapWidth: number;
+}>): string[] {
   const lines = [{ value: "", width: 0 }];
   Array.from(GRAPHEMES.segment(value), prop("segment")).forEach((segment) => {
     const width = _getClassicGraphemeWidth({ value: segment, fontSize });
     const line = lines[lines.length - 1];
-    if (line.width + width > LITERAL_CELL_WRAP_WIDTH) {
+    if (line.width + width > wrapWidth) {
       lines.push({ value: segment, width });
     } else {
       line.value += segment;
@@ -47,10 +52,12 @@ function _getGenericLiteralLines({
   value,
   style,
   halfStroke,
+  wrapWidth,
 }: Readonly<{
   value: string;
   style: Readonly<TextStyle>;
   halfStroke: number;
+  wrapWidth: number;
 }>): string[] {
   const segments = Array.from(GRAPHEMES.segment(value), prop("segment"));
   if (segments.length === 0) {
@@ -71,7 +78,7 @@ function _getGenericLiteralLines({
     }
     const paintedRight =
       Math.max(measured.value.advance, measured.value.bounds.xMax) + halfStroke;
-    if (paintedRight > LITERAL_CELL_WRAP_WIDTH) {
+    if (paintedRight > wrapWidth) {
       lines.push(segment);
     } else {
       lines[lastIndex] = candidate;
@@ -81,8 +88,9 @@ function _getGenericLiteralLines({
 }
 
 /**
- * Splits a literal cell string into whole-grapheme lines inside the authored
- * 84 px cell interior for `GridLiteralCell`.
+ * Splits a literal cell string into whole-grapheme lines inside the interior
+ * of its cell for `GridLiteralCell`. Without a width, that is the 84 px of the
+ * smallest cell.
  *
  * Classic roles retain their frozen conservative grapheme width check; generic
  * roles measure actual literal runs, markers, post-table underlines, and
@@ -91,9 +99,11 @@ function _getGenericLiteralLines({
 export function getGridLiteralCellLines({
   value,
   role,
+  wrapWidth = LITERAL_CELL_WRAP_WIDTH,
 }: Readonly<{
   value: string;
   role: Readonly<ResolvedTypeStyle>;
+  wrapWidth?: number;
 }>): string[] {
   const resolved = getTextStyleFromTypeStyle({
     role,
@@ -106,11 +116,16 @@ export function getGridLiteralCellLines({
   /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
      Classic wraps a cell at its frozen conservative width per character. */
   if (resolved.value.profile === "classic") {
-    return _getClassicLiteralLines({ value, fontSize: role.fontSize });
+    return _getClassicLiteralLines({
+      value,
+      fontSize: role.fontSize,
+      wrapWidth,
+    });
   }
   return _getGenericLiteralLines({
     value,
     style: resolved.value,
     halfStroke: (role.strokeWidth ?? 0) / 2,
+    wrapWidth,
   });
 }

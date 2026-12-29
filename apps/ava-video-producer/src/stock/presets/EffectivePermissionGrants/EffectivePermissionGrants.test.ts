@@ -92,7 +92,7 @@ test("candidates climb their own ranks before gates close and the result rises",
     440,
   );
   assert.ok(
-    SvgAttributes.getNumberFromMarkup({ attributes: token(30), name: "cy" }) <
+    SvgAttributes.getNumberFromMarkup({ attributes: token(40), name: "cy" }) <
       440,
   );
   assert.equal(

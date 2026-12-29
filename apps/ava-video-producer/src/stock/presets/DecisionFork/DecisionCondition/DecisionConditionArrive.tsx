@@ -1,5 +1,6 @@
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { StockRect } from "../../../primitives/StockRect";
+import { ARRIVE_CUE } from "../DecisionFork.constants";
 import { ForkLabel } from "../ForkLabel/ForkLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Props as BranchProps } from "../DecisionBranch";
@@ -33,7 +34,7 @@ export function DecisionConditionArrive(options: Readonly<Props>): ReactNode {
   const strokeWidth = options.scales.stroke(options.style.conditionStrokeWidth);
   const radius = options.scales.corner(options.style.conditionRadius);
   return (
-    <Arrive frame={options.frame} at={20} index={options.index}>
+    <Arrive frame={options.frame} at={ARRIVE_CUE} index={options.index}>
       <StockRect {...box} rx={radius} fill={options.color.ground} />
       <ForkLabel
         text={options.branch.condition}

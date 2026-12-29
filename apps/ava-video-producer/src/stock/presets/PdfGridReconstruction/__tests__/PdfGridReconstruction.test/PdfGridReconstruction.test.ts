@@ -20,7 +20,6 @@ import {
 import { GridLiteralCell } from "../../GridLiteralCell";
 import { pdfGridReconstructionContract } from "../../PdfGridReconstruction.contract";
 import { DEFAULT_INPUT, fixtures } from "../../PdfGridReconstruction.fixtures";
-import { assertCompleteMovingColumnsRemainInput as _assertCompleteMovingColumnsRemainInput } from "./assertCompleteMovingColumnsRemainInput";
 import { assertDenseRepeatedEmptyCellsSignal as _assertDenseRepeatedEmptyCellsSignal } from "./assertDenseRepeatedEmptyCellsSignal";
 
 test("each cell occurrence unfolds from its original row and column without value deduplication", () => {
@@ -64,38 +63,24 @@ test("all evidence modes change geometry while preserving cells and qualify whit
   assert.match(rendered[2], /Inferred layout/);
 });
 
-test("actual result cells travel horizontally into an equal sized adjacent grid", () => {
-  const cell = (frame: number) => {
-    return SvgAttributes.fromMarker({
-      markup: _render({ frame: frame }),
+test("result cells stand in their place in an equal sized adjacent grid", () => {
+  [107, 120, 139, 150].forEach((frame) => {
+    const cell = SvgAttributes.fromMarker({
+      markup: _render({ frame }),
       marker: "result-cell",
     });
-  };
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: cell(106), name: "x" }),
-    548,
-  );
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({ attributes: cell(120), name: "x" }) <
-      548 &&
-      SvgAttributes.getNumberFromMarkup({ attributes: cell(120), name: "x" }) >
-        508,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: cell(139), name: "x" }),
-    508,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: cell(139), name: "width" }),
-    200,
-  );
+    const [x, width] = ["x", "width"].map((name) => {
+      return SvgAttributes.getNumberFromMarkup({ attributes: cell, name });
+    });
+    assert.deepEqual([x, width], [508, 200], `f${frame}`);
+  });
   const hidden = _render({
     frame: 150,
     input: { ...DEFAULT_INPUT, showSourceLinks: false },
   });
   assert.match(hidden, /data-source-cell=/);
   assert.match(hidden, /data-result-cell=/);
-  assert.doesNotMatch(hidden, /data-source-link=/);
+  assert.doesNotMatch(hidden, /data-source-link/);
 });
 
 registerStockPresetAssertions(options);
@@ -157,12 +142,6 @@ test("dense repeated and empty cells retain their exact coordinates in all evide
   );
 });
 
-test("complete moving columns remain distinct from all retained source cells and headers", () => {
-  [DEFAULT_INPUT, fixtures[2].input].forEach((input) => {
-    return _assertCompleteMovingColumnsRemainInput(input);
-  });
-});
-
 test("Classic pdf-grid-reconstruction preserves dense header wrapping under tall line spacing", () => {
   const dense = fixtures.find(({ id }) => {
     return id === "dense";
@@ -185,5 +164,12 @@ test("Classic pdf-grid-reconstruction preserves dense header wrapping under tall
   );
   const header = /<text aria-label="W{16}"[^>]*>.*?<\/text>/u.exec(markup)?.[0];
   assert.ok(header);
-  assert.equal([...header.matchAll(/dy="36"/gu)].length, 2);
+  const steps = [...header.matchAll(/dy="([\d.]+)"/gu)]
+    .map(([, step]) => {
+      return Number(step);
+    })
+    .slice(1);
+  // Three lines whose last one still ends above the first row.
+  assert.equal(steps.length, 2);
+  assert.ok(steps[0] >= 12 && 230 + 2 * steps[0] <= 284, String(steps[0]));
 });

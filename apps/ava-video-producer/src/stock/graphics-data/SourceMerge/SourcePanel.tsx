@@ -1,8 +1,9 @@
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
-import { Panel } from "../../graphics-common/Panel";
 import { MergeText } from "./MergeText";
+import { SourceCard } from "./SourceCard";
 import { SourceChip } from "./SourceChip";
 import { SOURCE_HEIGHT, SOURCE_WIDTH } from "./SourceMerge.constants";
+import { useMergeLines } from "./useMergeLines";
 import { useMergePanelFit } from "./useMergePanelFit";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
@@ -27,15 +28,17 @@ export function SourcePanel({
   x,
   y,
 }: Readonly<Props>): ReactNode {
+  const { card } = useMergeLines();
   const panelFit = useMergePanelFit({
     x,
     y,
     width: SOURCE_WIDTH,
     height: SOURCE_HEIGHT,
+    strokeWidth: card,
   });
   return (
     <Arrive frame={frame} index={index} at={SOURCE_CUE}>
-      <Panel x={x} y={y} width={SOURCE_WIDTH} height={SOURCE_HEIGHT}>
+      <SourceCard x={x} y={y}>
         <SourceChip
           {...{ source, index, x, y, color, frame }}
           at={SOURCE_CUE}
@@ -55,7 +58,7 @@ export function SourcePanel({
         >
           {source.name}
         </MergeText>
-      </Panel>
+      </SourceCard>
     </Arrive>
   );
 }

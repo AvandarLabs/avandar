@@ -4,7 +4,7 @@ import { DiagramCamera } from "../../motion-components/DiagramCamera/DiagramCame
 import { getObjectFlight } from "../../motion-components/getObjectFlight/getObjectFlight";
 import { MotionSettings } from "../../motion-components/MotionSettings/MotionSettings";
 import { useContinuityAppearance } from "../ContinuityAppearanceContext/useContinuityAppearance";
-import { ContinuityGraphicObjects } from "./ContinuityGraphicObjects";
+import { ContinuityGraphicObjects } from "./ContinuityGraphicObjects/ContinuityGraphicObjects";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
 import type { ReactNode } from "react";
 

@@ -1,46 +1,42 @@
 import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./DoseCohortReturnPaths.schema";
+import { getColumnX } from "./cohortLayoutHelpers";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  visit: Input["visits"][number];
+  visitId: string;
   index: number;
-  x: number;
+  numRecorded: number;
+  numPeople: number;
   accent: string;
 };
 
-/** Paints one recorded-participant fraction as its visit column moves. */
+const BASELINE = 150;
+
+/** How many of the whole cohort were recorded at a visit. */
 export function VisitFraction({
-  input,
-  visit,
+  visitId,
   index,
-  x,
+  numRecorded,
+  numPeople,
   accent,
 }: Readonly<Props>): ReactNode {
   const { secondary } = GraphicThemeHooks.useGraphicTokens().text.graphic;
-  const count = input.participants.filter((person) => {
-    return person.records.some((record) => {
-      return record.visitId === visit.id && record.state === "recorded";
-    });
-  }).length;
+  const { fontFamily, fontWeight, fontSize } = secondary;
   return (
     <MeasuredSvgText
       role="secondary"
       fit={{ slotId: `visits.${index}.fraction`, fieldPath: ["participants"] }}
     >
       <text
-        data-fraction={visit.id}
-        x={x}
-        y={150}
-        fontFamily={secondary.fontFamily}
-        fontWeight={secondary.fontWeight}
-        fontSize={secondary.fontSize}
+        data-fraction={visitId}
+        x={getColumnX(index)}
+        y={BASELINE}
+        {...{ fontFamily, fontWeight, fontSize }}
         fill={accent}
         textAnchor="middle"
       >
-        {count}/{input.participants.length}
+        {numRecorded}/{numPeople}
       </text>
     </MeasuredSvgText>
   );

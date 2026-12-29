@@ -1,47 +1,52 @@
-import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
-import type { useFundingEnvelopePresentation } from "./useFundingEnvelopePresentation";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ENVELOPE } from "../fundingStage.constants";
+import { FundingCount } from "../FundingText/FundingCount";
+import type { EnvelopePlace } from "../fundingPlan/getEnvelopesFromInput";
 import type { ReactNode } from "react";
 
-type Props = Pick<
-  ReturnType<typeof useFundingEnvelopePresentation>,
-  | "accent"
-  | "allocatedCredits"
-  | "tokens"
-  | "request"
-  | "width"
-  | "x"
-  | "top"
-  | "index"
-  | "innerBounds"
-  | "totalAssigned"
->;
-/** Render the allocation credit total. */
-export function AllocationCreditTotal(props: Readonly<Props>): ReactNode {
+/** From the right edge of the envelope, and from its top. */
+const PLACE = { right: 14, middle: 24 };
+
+type Props = {
+  requestId: string;
+  index: number;
+  place: EnvelopePlace;
+  numArrived: number;
+  /** All credits that are to arrive. */
+  numAssigned: number;
+  color: string;
+};
+
+/** Counts the credits that have arrived, on the face of their envelope. */
+export function AllocationCreditTotal({
+  requestId,
+  index,
+  place: { x, top, width },
+  numArrived,
+  numAssigned,
+  color,
+}: Readonly<Props>): ReactNode {
+  const { roughness } = GraphicThemeHooks.useGraphicTokens().sketch.shape;
   return (
-    <MeasuredSvgText
-      role="value"
+    <FundingCount
+      numCredits={numArrived}
+      x={x + width - PLACE.right}
+      middle={top + PLACE.middle}
+      anchor="end"
+      color={color}
+      data={{ "data-allocation-total": requestId }}
       fit={{
-        slotId: `requests.${props.index}.allocatedCredits`,
+        slotId: `requests.${index}.allocatedCredits`,
         fieldPath: ["allocations"],
-        bounds: props.innerBounds,
-        envelopeTexts: ["0", String(props.totalAssigned)],
-        unsupportedGeometry: props.tokens.sketch.shape.roughness
-          ? "rough-shape"
-          : undefined,
+        bounds: {
+          x: x + 1,
+          y: top + 1,
+          width: width - 2,
+          height: ENVELOPE.height - 2,
+        },
+        envelopeTexts: ["0", String(numAssigned)],
+        unsupportedGeometry: roughness ? "rough-shape" : undefined,
       }}
-    >
-      <text
-        data-allocation-total={props.request.id}
-        x={props.x + props.width - 36}
-        y={props.top + 27}
-        textAnchor="end"
-        fill={props.accent}
-        fontSize={props.tokens.text.graphic.value.fontSize}
-        fontFamily={props.tokens.text.graphic.value.fontFamily}
-        fontWeight={props.tokens.text.graphic.value.fontWeight}
-      >
-        {props.allocatedCredits}
-      </text>
-    </MeasuredSvgText>
+    />
   );
 }

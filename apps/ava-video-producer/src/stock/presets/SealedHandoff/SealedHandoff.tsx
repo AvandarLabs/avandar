@@ -1,8 +1,9 @@
-import { Motion } from "../../../motion";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { EnvelopeSurfaceAndAddress } from "./EnvelopeSurfaceAndAddress";
+import { Envelope } from "./Envelope";
+import { getEnvelopeOffsetFromTravel } from "./envelopeGeometryHelpers";
+import { ExteriorAddress } from "./ExteriorAddress";
 import { HandoffCopy } from "./HandoffCopy";
+import { RecipientTray } from "./RecipientTray";
+import { useHandoffPhases } from "./useHandoffPhases";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SealedHandoff.schema";
 import type { ReactNode } from "react";
@@ -13,45 +14,29 @@ export type Props = GraphicProps & {
 };
 
 /**
- * An addressed envelope carries an opaque enclosure along one shallow handoff
- * arc.
+ * An addressed envelope closes over a readable brief, travels one shallow arc
+ * to the recipient's tray, and opens there only if its recipient may open it.
  */
 export function SealedHandoff({
   frame,
   input,
   accent,
+  id,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const travel = motion.ramp(frame, 72, motion.scale(36), motion.travel.easing);
-  const canvasOffset = {
-    x: Motion.mix({ t: travel, from: 64, to: 336 }),
-    y: 230 - 35 * Math.sin(travel * Math.PI),
-  };
+  const { revealRule } = input;
+  const phases = useHandoffPhases({ frame, revealRule });
+  const canvasOffset = getEnvelopeOffsetFromTravel(phases.travel);
   return (
     <g>
-      <SketchedShape
-        shape={{ kind: "path", d: "M322 510 h572 l14 16 h-600 z" }}
-        profile={tokens.sketch.shape}
-        data-recipient-tray="arrival"
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
-      />
+      <RecipientTray />
       <g
         data-envelope-body="handoff"
         transform={`translate(${canvasOffset.x} ${canvasOffset.y})`}
       >
-        <EnvelopeSurfaceAndAddress
-          canvasOffset={canvasOffset}
-          frame={frame}
-          input={input}
-          accent={accent}
-          tokens={tokens}
-          scales={scales}
-        />
+        <Envelope {...{ id, input, accent, phases, canvasOffset }} />
+        <ExteriorAddress {...{ frame, input, canvasOffset }} />
       </g>
-      <HandoffCopy {...{ frame, input }} />
+      <HandoffCopy {...{ phases, input }} />
     </g>
   );
 }

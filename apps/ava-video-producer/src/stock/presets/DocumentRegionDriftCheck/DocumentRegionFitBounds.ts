@@ -1,5 +1,4 @@
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
-import { ComparisonTagsShared } from "./ComparisonTags/ComparisonTagsShared";
 import {
   CURRENT_PAGE_ORIGINS,
   SAVED_PAGE_BOUNDS,
@@ -46,10 +45,7 @@ function _getFooterBounds({
   input,
   stroke,
 }: Readonly<{ input: Input; stroke: Stroke }>) {
-  const y = Math.max(
-    _getPageBottom({ input, stroke, side: "current" }),
-    ComparisonTagsShared.fingerprintY + (stroke.emphasis * stroke.scale) / 2,
-  );
+  const y = _getPageBottom({ input, stroke, side: "current" });
   return {
     ...STOCK_TEXT_CANVAS,
     y,
@@ -57,15 +53,15 @@ function _getFooterBounds({
   };
 }
 
-/** Page and comparison bands shared by the preset's text drawing sites. */
+/** The bands over and under the pages, for the text that stands in them. */
 export const DocumentRegionFitBounds = {
   /**
    * Gives DocumentRegionDriftCheck's headings the band above the settled
    * pages, which share the same top edge.
    */
   getHeadingBounds: _getHeadingBounds,
-  /** Sets the lower page edge for DocumentComparisonValue and the footer. */
+  /** Gives the lowest edge a page has while it comes in. */
   getPageBottom: _getPageBottom,
-  /** Gives the geometry, ordinal and status captions their lower band. */
+  /** Gives the name of the region the band under both pages. */
   getFooterBounds: _getFooterBounds,
 };

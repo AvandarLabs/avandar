@@ -1,14 +1,20 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SLAB } from "./getCardX";
 import type { Input } from "./SharedFoundation.schema";
 import type { ReactNode } from "react";
 /** Inputs for FoundationCopy. */
 type Props = { input: Input };
-/** One shared phrase remains intact as the foundation sections are exposed. */
+
+const PRINCIPLE_SIZE = 20;
+/** Between the phrase and the lower edge, half of which is inside. */
+const EDGE_ROOM = 10;
+/** The base's label and its one shared phrase, in their final place. */
 export function FoundationCopy({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  // The text stays fixed as the backdrop reveals the settled slab.
-  const slab = { x: 80, y: 390, width: 800, height: 160 };
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const edge = scales.stroke(tokens.stroke.emphasis) / 2;
   return (
     <>
       <FitText
@@ -16,7 +22,7 @@ export function FoundationCopy({ input }: Readonly<Props>): ReactNode {
         fit={{
           slotId: "foundationLabel",
           fieldPath: ["foundationLabel"],
-          bounds: slab,
+          bounds: SLAB,
         }}
         x={480}
         y={420}
@@ -29,21 +35,20 @@ export function FoundationCopy({ input }: Readonly<Props>): ReactNode {
         normalizeWhitespace
       />
       <g data-shared-principle="true">
-        <FitText
+        <LabelInRoom
           text={input.sharedPrinciple}
           fit={{
             slotId: "sharedPrinciple",
             fieldPath: ["sharedPrinciple"],
-            bounds: slab,
+            bounds: SLAB,
           }}
           x={480}
           y={460}
           width={760}
-          fontSize={20}
+          bottom={SLAB.y + SLAB.height - edge - EDGE_ROOM}
+          fontSize={PRINCIPLE_SIZE}
           maxLines={3}
           anchor="middle"
-          breakLongWords
-          normalizeWhitespace
         />
       </g>
     </>

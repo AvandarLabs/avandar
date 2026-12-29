@@ -207,6 +207,12 @@ describe("useChatRuntimeCopy formatDashboardBlockAdded", () => {
       block: { kind: "Card", title: "Card" },
       expected: 'Added a card: "Card".',
     },
+    {
+      caseName: "Map",
+      block: { kind: "Map", mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" },
+      expected:
+        "Added the map to your dashboard (unsaved). Save the dashboard to keep it.",
+    },
   ] satisfies Array<{
     caseName: string;
     block: ChatGeneratedDashboardBlock;

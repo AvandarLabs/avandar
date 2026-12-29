@@ -21,7 +21,10 @@ export type AgentDashboardCardStatus =
       isReported: boolean;
     }
   | { status: "cancelled"; isReported: boolean }
-  | { status: "failed"; reason: "stale" | "network" | "unavailable" };
+  | {
+      status: "failed";
+      reason: "stale" | "network" | "unavailable" | "map_unavailable";
+    };
 
 /** A confirmed or cancelled card the agent has not heard about. */
 export type UnreportedDashboardCard = {
@@ -65,7 +68,7 @@ function _isStatus(value: unknown): value is AgentDashboardCardStatus {
     case "cancelled":
       return typeof record.isReported === "boolean";
     case "failed":
-      return ["stale", "network", "unavailable"].includes(
+      return ["stale", "network", "unavailable", "map_unavailable"].includes(
         String(record.reason),
       );
     default:

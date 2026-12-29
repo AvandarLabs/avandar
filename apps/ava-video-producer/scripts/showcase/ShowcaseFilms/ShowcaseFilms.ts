@@ -11,7 +11,10 @@ import {
 import { STARTER_VIDEO_THEME_ID } from "../../../src/compositions/StarterVideoTheme/makeStarterVideoThemeSourceFromItemId/makeStarterVideoThemeSourceFromItemId";
 import { createContinuityPlanFromOptions } from "../../../src/continuity/continuityAppearance/continuityAppearance";
 import { ContinuityThemePlans } from "../../../src/continuity/ContinuityThemePlans/ContinuityThemePlans";
-import { CONTINUITY_CATALOG } from "../../../src/continuity/isSceneEntry";
+import {
+  CONTINUITY_CATALOG,
+  resolveContinuityId,
+} from "../../../src/continuity/isSceneEntry";
 import {
   HELPER_CANVAS,
   HelperFilmIds,
@@ -301,7 +304,7 @@ async function _loadStoryboardFilm({
  * private copy of `themes/`, and from the app's `themes/` otherwise.
  */
 async function _loadFilm({
-  id,
+  id: requestedId,
   rawOptions = {},
   themesDirectory,
 }: Readonly<{
@@ -309,6 +312,7 @@ async function _loadFilm({
   rawOptions?: unknown;
   themesDirectory?: string;
 }>): Promise<Film> {
+  const id = resolveContinuityId(requestedId);
   const options = ShowcaseFilmOptions.optionsSchema.parse(rawOptions);
   const helperFilm = await _loadHelperFilm({ id, options, themesDirectory });
   if (helperFilm) {

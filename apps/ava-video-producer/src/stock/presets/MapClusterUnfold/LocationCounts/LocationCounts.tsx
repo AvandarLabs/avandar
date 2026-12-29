@@ -1,115 +1,130 @@
-import { propEq } from "@avandar/utils";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PointFade } from "../PointFade";
 import { getStationaryCountTextsFromInputAndLocation } from "./getStationaryCountTextsFromInputAndLocation";
 import { LocationBadge } from "./LocationBadge";
 import { LocationBadgeValue } from "./LocationBadgeValue";
-import { LocationCountsShared } from "./LocationCountsShared/LocationCountsShared";
 import type { Input } from "../MapClusterUnfold.schema";
-import type { Props } from "./LocationCountsShared/LocationCountsShared.types";
+import type { ClusterScene } from "../useClusterScene/useClusterScene";
 import type { ReactNode } from "react";
 
-type Location = ReturnType<typeof LocationCountsShared.getLocations>[number];
-type Phase = "source" | "cluster" | "stationary";
+type Props = {
+  input: Input;
+  frame: number;
+  scene: ClusterScene;
+  accent: string;
+};
+type Entry = ClusterScene["places"][number];
 
-function _getVisibleBadgeFromLocation({
-  location,
-  input,
-  phase,
-}: Readonly<{ location: Location; input: Input; phase: Phase }>) {
-  const { numMembers, stationaryIndex } = location;
-  const pointIndex =
-    phase === "stationary"
-      ? stationaryIndex
-      : input.points.findIndex(propEq("id", location.id));
-  if (pointIndex === undefined || (phase === "stationary" && numMembers < 2)) {
-    return [];
+/** Names a count by what its place holds on this frame. */
+function _getSlotFromEntry({
+  entry: { place },
+  phaseName,
+}: Readonly<{ entry: Entry; phaseName: ClusterScene["phase"]["name"] }>) {
+  const [first] = place.members;
+  const { stationaryIndex } = place;
+  if (phaseName === "apart" || phaseName === "together") {
+    const phase = phaseName === "apart" ? "source" : "cluster";
+    return { slotId: `locations.${phase}.${first}`, pointIndex: first };
   }
-  return [
-    {
-      location,
-      pointIndex,
-      slotId: `locations.${phase}.${pointIndex}`,
-      text: String(numMembers),
-      envelopeTexts:
-        phase === "stationary"
-          ? getStationaryCountTextsFromInputAndLocation(input, location)
-          : undefined,
-    },
-  ];
+  return stationaryIndex === undefined
+    ? { slotId: `locations.moving.${first}`, pointIndex: first }
+    : {
+        slotId: `locations.stationary.${stationaryIndex}`,
+        pointIndex: stationaryIndex,
+      };
 }
 
-function _getHiddenBadgeFromLocation({
-  location,
+/** The counts that show, each with what its slot may hold. */
+function _getVisibleCounts({
+  places,
+  phaseName,
   input,
-  phase,
-}: Readonly<{ location: Location; input: Input; phase: Phase }>) {
-  const { numMembers, stationaryIndex } = location;
-  if (
-    stationaryIndex === undefined ||
-    (phase === "stationary" && numMembers > 1)
-  ) {
-    return [];
-  }
-  const envelopeTexts = getStationaryCountTextsFromInputAndLocation(
-    input,
-    location,
-  );
-  const text = envelopeTexts[0];
-  return text === undefined
-    ? []
-    : [
-        {
-          location,
-          pointIndex: stationaryIndex,
-          slotId: `locations.stationary.${stationaryIndex}`,
-          text,
-          envelopeTexts,
-        },
-      ];
+}: Readonly<{
+  places: readonly Entry[];
+  phaseName: ClusterScene["phase"]["name"];
+  input: Input;
+}>) {
+  return places.flatMap((entry) => {
+    const { place, count } = entry;
+    const slot = _getSlotFromEntry({ entry, phaseName });
+    const isStationary = slot.slotId.startsWith("locations.stationary");
+    return count
+      ? [
+          {
+            ...slot,
+            first: place.members[0],
+            location: count,
+            text: String(place.members.length),
+            envelopeTexts: isStationary
+              ? getStationaryCountTextsFromInputAndLocation(input, place)
+              : undefined,
+          },
+        ]
+      : [];
+  });
+}
+
+/** The counts a place that never moves may show between sampled frames. */
+function _getHiddenCounts({
+  scene: { places, phase },
+  input,
+}: Readonly<Pick<Props, "scene" | "input">>) {
+  const isResting = phase.name === "apart" || phase.name === "together";
+  return places.flatMap(({ place, count }) => {
+    const { stationaryIndex } = place;
+    if (stationaryIndex === undefined || (!isResting && count)) {
+      return [];
+    }
+    const envelopeTexts = getStationaryCountTextsFromInputAndLocation(
+      input,
+      place,
+    );
+    const [text] = envelopeTexts;
+    return text === undefined
+      ? []
+      : [
+          {
+            location: count ?? place,
+            pointIndex: stationaryIndex,
+            slotId: `locations.stationary.${stationaryIndex}`,
+            text,
+            envelopeTexts,
+          },
+        ];
+  });
 }
 
 /** Draws badges and checks transient counts for `ClusterPoints`. */
 export function LocationCounts({
   input,
-  grouping,
+  frame,
+  scene,
   accent,
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
-  const { stroke } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const strokeWidth = shapes.stroke(stroke.hairline);
-  const locations = LocationCountsShared.getLocations({ input, grouping });
-  const phase =
-    grouping === 0 ? "source" : grouping === 1 ? "cluster" : "stationary";
-  const visibleBadges = locations.flatMap((location) => {
-    return _getVisibleBadgeFromLocation({ location, input, phase });
-  });
+  const { places, phase, paint } = scene;
+  const strokeWidth = paint.lineWidth;
+  const counts = _getVisibleCounts({ places, phaseName: phase.name, input });
   // A stationary badge can appear between sampled frames, so preflight also
   // measures possible counts at its stationary position when it is hidden.
-  const hiddenBadges = collector
-    ? locations.flatMap((location) => {
-        return _getHiddenBadgeFromLocation({ location, input, phase });
-      })
-    : [];
+  const hiddenCounts = collector ? _getHiddenCounts({ scene, input }) : [];
   return (
     <g>
-      {visibleBadges.map((badge) => {
+      {counts.map(({ first, ...count }) => {
         return (
-          <LocationBadge
-            key={badge.location.id}
-            {...badge}
-            accent={accent}
-            strokeWidth={strokeWidth}
-          />
+          <PointFade
+            key={input.points[first].id}
+            {...{ frame, index: first, numPoints: input.points.length }}
+          >
+            <LocationBadge {...{ ...count, accent, strokeWidth, paint }} />
+          </PointFade>
         );
       })}
-      {hiddenBadges.map((badge) => {
+      {hiddenCounts.map((hidden) => {
         return (
           <LocationBadgeValue
-            key={badge.slotId}
-            {...badge}
-            strokeWidth={strokeWidth}
+            key={hidden.slotId}
+            {...{ ...hidden, strokeWidth }}
             shouldPaint={false}
           />
         );

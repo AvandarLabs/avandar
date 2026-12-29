@@ -22,7 +22,10 @@ export function assertFocalCitationNamesOnlyCitation({
   if (input.showLocators) {
     assert.ok(citation.includes(`data-locator="${selected.locator}"`));
   }
-  assert.equal((markup.match(/data-citation-underline=/g) ?? []).length, 1);
+  assert.equal(
+    (markup.match(/data-citation-underline=/g) ?? []).length,
+    selected.excerpt === "" ? 0 : 1,
+  );
   assert.equal(
     (markup.match(/data-source-sheet=/g) ?? []).length,
     input.sources.length,

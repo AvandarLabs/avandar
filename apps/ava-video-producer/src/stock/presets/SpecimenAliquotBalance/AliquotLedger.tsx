@@ -1,20 +1,23 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { LedgerValue, type LedgerRow } from "./LedgerValue";
+import { ALIQUOT_COLUMNS } from "./useAliquotTypes";
 import type { AnimatedVolume } from "./getAliquotAnimation";
 import type { Input } from "./SpecimenAliquotBalance.schema";
+import type { AliquotLayout } from "./useAliquotLayout";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
   transferred: AnimatedVolume;
   remainder: AnimatedVolume;
+  layout: AliquotLayout["ledger"];
 };
 
 function _getLedgerRows({
   input,
   transferred,
   remainder,
-}: Readonly<Props>): readonly LedgerRow[] {
+}: Readonly<Omit<Props, "layout">>): readonly LedgerRow[] {
   return [
     { field: "source", value: 1, fieldPath: ["parent"] },
     {
@@ -33,29 +36,35 @@ function _getLedgerRows({
 }
 
 /** Source identity, tube count and material are independent quantities. */
-export function AliquotLedger(props: Readonly<Props>): ReactNode {
-  const rows = _getLedgerRows(props);
+export function AliquotLedger({
+  layout,
+  ...figures
+}: Readonly<Props>): ReactNode {
   return (
     <g>
-      {rows.map((row, index) => {
-        const y = 112 + index * 88;
+      {_getLedgerRows(figures).map((row, index) => {
+        const y = layout.y + index * layout.pitch;
         return (
           <g key={row.field}>
-            <FitText
-              text={props.input.copy[row.field]}
+            <LabelInRoom
+              {...ALIQUOT_COLUMNS.ledger}
+              fontSize={layout.fontSize}
+              text={figures.input.copy[row.field]}
               fit={{
                 slotId: `copy.${row.field}`,
                 fieldPath: ["copy", row.field],
               }}
-              x={755}
+              x={layout.labelX}
               y={y}
-              width={175}
-              fontSize={12}
-              maxLines={5}
-              breakLongWords
-              normalizeWhitespace
+              bottom={y + layout.labelDepth}
             />
-            <LedgerValue row={row} y={y} />
+            <g data-ledger-value={row.field}>
+              <LedgerValue
+                {...{ row, y }}
+                x={layout.valueX}
+                fontSize={layout.valueSize}
+              />
+            </g>
           </g>
         );
       })}

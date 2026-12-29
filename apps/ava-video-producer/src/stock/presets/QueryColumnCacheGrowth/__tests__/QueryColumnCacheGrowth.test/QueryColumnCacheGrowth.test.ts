@@ -270,7 +270,7 @@ test("paint-measured cache holds the stationary added label to the settled table
     },
   });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
-  const markup = drawStock(request, source, 110);
+  const markup = drawStock(request, source, 100);
   assert.match(markup, /aria-label="Items"/u);
   const table = SvgAttributes.fromMarker({ markup, marker: "cache-table" });
   const width = SvgAttributes.getNumberFromMarkup({

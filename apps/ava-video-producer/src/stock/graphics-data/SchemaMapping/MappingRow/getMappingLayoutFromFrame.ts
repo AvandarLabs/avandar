@@ -1,18 +1,26 @@
-import { Motion } from "../../../../motion";
 import {
   FIRST_ROW_Y,
-  LINK_CUE,
-  LINK_STEP,
+  HIGHLIGHT_CUE,
+  HIGHLIGHT_STEP,
   PANEL_WIDTH,
   ROW_STEP,
+  THREE_ROW_HIGHLIGHT_STEP,
+  TRACE_DURATION,
+  TRACE_OFFSET,
 } from "../SchemaMapping.constants";
 import type {
   GetMappingRowYStateOptions,
   GetMappingRowYStateResult,
 } from "./MappingRow.types";
 
-/** Supplies MappingRow with frame-specific rendering geometry or progress. */
+/**
+ * The layout and trace clock for one mapping row at a frame, for
+ * `MappingRow` to draw its source field, its trace and its target field
+ * from the same highlight, trace and contact frames. A three-row mapping
+ * highlights on a compressed step so its last trace seats by f77.
+ */
 export function getMappingLayoutFromFrame({
+  numMappings,
   index,
   frame,
   accent,
@@ -23,13 +31,20 @@ export function getMappingLayoutFromFrame({
   const y = FIRST_ROW_Y + index * ROW_STEP;
   const color = index % 2 ? tokens.color.accentAlt : accent;
   const sourceX = left + PANEL_WIDTH;
-  const cue = LINK_CUE + index * LINK_STEP;
-  const t = Motion.ramp({
-    frame,
-    at: cue,
-    dur: motion.hero,
-    easing: motion.entrance.easing,
-  });
-  const field = { y, color };
-  return { y, color, sourceX, cue, t, field };
+  const step = numMappings === 3 ? THREE_ROW_HIGHLIGHT_STEP : HIGHLIGHT_STEP;
+  const highlightAt = HIGHLIGHT_CUE + index * step;
+  const traceAt = highlightAt + TRACE_OFFSET;
+  const traceDuration = TRACE_DURATION;
+  const contactAt = traceAt + motion.scale(traceDuration);
+  const isComplete = frame >= contactAt;
+  return {
+    y,
+    color,
+    sourceX,
+    highlightAt,
+    traceAt,
+    traceDuration,
+    contactAt,
+    isComplete,
+  };
 }

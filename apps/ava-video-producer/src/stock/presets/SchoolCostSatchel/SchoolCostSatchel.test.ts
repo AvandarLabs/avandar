@@ -1,7 +1,7 @@
 /** Behavioral conservation and physical choreography assertions. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SchoolCostSatchel } from "./SchoolCostSatchel";
@@ -55,6 +55,7 @@ test("cost total and share widths use each supplied expense exactly once", () =>
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
+import { getSatchelBraceEnds } from "./__tests__/getSatchelBraceEnds";
 import { schoolCostSatchelContract as contract } from "./SchoolCostSatchel.contract";
 import { inputSchema, type Input } from "./SchoolCostSatchel.schema";
 
@@ -74,10 +75,10 @@ function _getVisibleTexts({
     input.sceneLabels.school,
     input.sceneLabels.learner,
     input.caption,
-    ...(frame >= 108 ? [input.sceneLabels.total] : []),
+    ...(frame >= 112 ? [input.sceneLabels.total, input.unitLabel] : []),
     ...ordered
       .filter((_, index) => {
-        return frame >= 62 + index * 9;
+        return frame >= 54 + index * 12;
       })
       .map(prop("label")),
   ];
@@ -134,7 +135,7 @@ test("every object silhouette clears canvas, neighboring final objects and capti
   (["input-order", "largest-first"] as const).forEach((unpackOrder) => {
     const input = { ...denseInput, unpackOrder };
     [
-      0, 37.999, 38, 38.001, 46.999, 47, 47.001, 74, 97.999, 98, 98.001, 150,
+      0, 35.999, 36, 36.001, 47.999, 48, 48.001, 74, 101.999, 102, 102.001, 150,
     ].forEach((frame) => {
       const markup = _render({ frame: frame, input: input });
       const positions = [
@@ -163,12 +164,30 @@ test("every object silhouette clears canvas, neighboring final objects and capti
     });
   });
   const markup = _render({ frame: 150, input: denseInput });
-  [...markup.matchAll(/<text[^>]*y="330"[^>]*>(.*?)<\/text>/g)].forEach(
-    (label) => {
-      const numLines = [...label[1].matchAll(/<tspan/g)].length;
-      assert.ok(330 + (numLines - 1) * 18.2 + 3 < 435 - 20);
-    },
-  );
+  const names = denseInput.expenses.map((expense) => {
+    return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).find(
+      propEq("ariaLabel", expense.label),
+    );
+  });
+  const amounts = denseInput.expenses.map((expense) => {
+    return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).find(
+      propEq("ariaLabel", String(expense.amount)),
+    );
+  });
+  names.forEach((name) => {
+    assert.ok(name);
+  });
+  const amountBaselines = amounts.map((amount) => {
+    assert.ok(amount);
+    return amount.y;
+  });
+  amountBaselines.slice(1).forEach((baseline) => {
+    return assert.ok(Math.abs(baseline - amountBaselines[0]) < 0.01);
+  });
+  names.forEach((name, index) => {
+    assert.ok(name);
+    assert.ok(name.bottom < amountBaselines[index] - 4);
+  });
 });
 test("schema and serialized semantic rules preserve the exact authoring contract", () => {
   [
@@ -203,7 +222,7 @@ test("schema and serialized semantic rules preserve the exact authoring contract
     }),
   );
 });
-test("the complete total label clears the amount-gathering bracket", () => {
+test("the complete total label sits below the brace and inside the canvas", () => {
   const markup = _render({
     frame: 150,
     input: {
@@ -211,13 +230,17 @@ test("the complete total label clears the amount-gathering bracket", () => {
       sceneLabels: { ...denseInput.sceneLabels, total: "W".repeat(24) },
     },
   });
-  const label = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
-    markup,
-  ).find((entry) => {
-    return entry.ariaLabel === "W".repeat(24);
+  const texts = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup);
+  const label = texts.find(propEq("ariaLabel", "W".repeat(24)));
+  const value = texts.find((entry) => {
+    return entry.ariaLabel === "100" && entry.fontSize >= 28;
   });
-  assert.ok(label);
-  assert.ok(label.right <= 333 - 6);
+  assert.ok(label && value);
+  const braceBottom = getSatchelBraceEnds(markup).bottom;
+  assert.ok(label.left >= 0 && label.right <= 960);
+  assert.ok(label.top > braceBottom);
+  assert.ok(Math.abs(label.y - value.y) <= 8);
+  assert.ok(label.right < value.left);
 });
 test("every accepted expense collection size drives its actual unfolded objects", () => {
   [2, 3, 4, 5].forEach((numExpenses) => {

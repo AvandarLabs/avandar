@@ -30,12 +30,21 @@ function _render({
     ),
   );
 }
-function _visibleTexts(input: Readonly<Input>): string[] {
+/**
+ * The caption stands beside the raised card only. The preview comes after it,
+ * and its values keep their marks for `splicePreview.integration.test.ts`.
+ */
+function _visibleTexts({
+  input,
+  frame,
+}: Readonly<{ input: Input; frame: number }>): string[] {
+  const { inputLabel, outputLabel } = input.preview;
+  const isSettled = frame > 94;
   return [
     input.title,
-    input.editLabel,
+    ...(isSettled ? [] : [input.editLabel]),
     ...input.steps.map(prop("label")),
-    ...(input.showPreview ? Object.values(input.preview) : []),
+    ...(isSettled && input.showPreview ? [inputLabel, outputLabel] : []),
   ];
 }
 registerStockPresetAssertions({
@@ -46,9 +55,8 @@ registerStockPresetAssertions({
   invalidInputs,
   render: _render,
   excludedTextFields: ["id", "joinStyle"],
-  getVisibleTexts: ({ input }) => {
-    return _visibleTexts(input);
-  },
+  textFrames: [38, 150],
+  getVisibleTexts: _visibleTexts,
 });
 function _positions(
   markup: string,

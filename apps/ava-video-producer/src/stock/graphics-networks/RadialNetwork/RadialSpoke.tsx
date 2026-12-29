@@ -1,5 +1,5 @@
 import { Motion } from "../../../motion";
-import { DrawPath } from "../../graphics-common/DrawPath";
+import { DrawPath } from "../../graphics-common/DrawPath/DrawPath";
 import { Packet } from "../../graphics-common/Packet/Packet";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CENTER } from "./RadialNetwork.constants";

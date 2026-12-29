@@ -1,6 +1,6 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
@@ -8,7 +8,8 @@ import type { ReactNode } from "react";
 type Props = {
   request: Input["requests"][number];
   index: number;
-  frame: number;
+  /** The table holds every column this request asks for. */
+  isAnswered: boolean;
   accent: string;
 };
 
@@ -34,9 +35,9 @@ function _getRequestFits({
   ];
 }
 
-/** Paints the request label within its coverage card. */
+/** One request, with a check once the table can answer it. */
 export function CacheRequestCard(props: Readonly<Props>): ReactNode {
-  const { request, index, frame, accent } = props;
+  const { request, index, isAnswered, accent } = props;
   const style = GraphicThemeHooks.useGraphicProps({
     name: "QueryColumnCacheGrowth",
     props: {},
@@ -45,14 +46,14 @@ export function CacheRequestCard(props: Readonly<Props>): ReactNode {
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <StockRect
+      <SteadyRect
         x={60 + index * 440}
         y={54}
         width={400}
         height={124}
         rx={scales.corner(style.cardRadius)}
         fill={color.elevated}
-        stroke={index === 0 && frame >= 40 ? accent : color.line}
+        stroke={isAnswered ? accent : color.line}
         strokeWidth={scales.stroke(style.cardStrokeWidth)}
       />
       <LabelSlots
@@ -63,11 +64,15 @@ export function CacheRequestCard(props: Readonly<Props>): ReactNode {
         })}
         labels={[[request.label, 80 + index * 440, 82, 330, 18, 3]]}
       />
-      {index === 0 && frame >= 40 ? (
-        <SketchedShape
-          shape={{ kind: "path", d: "M420 132 l10 10 l18 -26" }}
+      {isAnswered ? (
+        <SteadyShape
+          shape={{
+            kind: "path",
+            d: `M${420 + index * 440} 132 l10 10 l18 -26`,
+          }}
           profile={sketch.shape}
           data-covered="true"
+          data-covered-request={index}
           stroke={accent}
           strokeWidth={scales.stroke(style.checkWidth)}
           fill="none"

@@ -1,9 +1,13 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { AliquotTubeLabels } from "../AliquotTubeLabels";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useAliquotStrokes } from "../useAliquotStrokes";
+import { ActiveTubeOutline } from "./ActiveTubeOutline";
+import { AliquotTubeLabels } from "./AliquotTubeLabels";
 import { AliquotTubeOutline } from "./AliquotTubeOutline";
-import { useAliquotTubePresentation } from "./useAliquotTubePresentation";
+import { TUBE_SCALE } from "./getTubeShape";
 import type { AnimatedVolume } from "../getAliquotAnimation";
-import type { Input } from "../SpecimenAliquotBalance.schema.ts";
+import type { Input } from "../SpecimenAliquotBalance.schema";
+import type { AliquotLayout } from "../useAliquotLayout";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -12,50 +16,49 @@ type Props = {
   x: number;
   volume: AnimatedVolume;
   fieldPath: ReadonlyArray<string | number>;
+  layout: AliquotLayout;
   showIdentity: boolean;
   accent: string;
-  isChild?: boolean;
+  /** Whether its share of the specimen has started to arrive. */
+  isFilled: boolean;
+  /** How strongly it is marked as one of the pair that exchanges volume. */
+  activeOpacity: number;
 };
+
 /**
  * Equal-width tubes encode the same material scale, including empty parents.
  */
 export function AliquotTube(props: Readonly<Props>): ReactNode {
-  const volume = props.volume.value;
-  const presentation = useAliquotTubePresentation({ ...props, volume });
-
+  const { tube, x, volume, activeOpacity } = props;
+  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const strokes = useAliquotStrokes();
+  const height = volume.value * TUBE_SCALE.unitHeight;
   return (
     <g>
-      {props.showIdentity && presentation.isChild ? (
-        <g data-lineage={props.tube.id}>
-          <SketchedShape
-            shape={{ kind: "path", d: `M110 148 V126 H${props.x} V148` }}
-            profile={presentation.tokens.sketch.shape}
-            stroke={presentation.tokens.color.line}
-            fill="none"
-          />
-        </g>
-      ) : undefined}
-      <AliquotTubeOutline {...presentation} />
+      <AliquotTubeOutline id={tube.id} x={x} />
       <rect
-        data-liquid-id={props.tube.id}
+        data-liquid-id={tube.id}
         data-parent-id={props.parentId}
-        x={props.x - 20}
-        y={270 - volume * 9}
+        x={x - 20}
+        y={TUBE_SCALE.base - height}
         width={40}
-        height={volume * 9}
+        height={height}
         fill={props.accent}
-        opacity={presentation.atomic.opacity["70"]}
+        opacity={atomic.opacity["70"]}
       />
-      <SketchedShape
-        shape={{ kind: "path", d: `M${props.x - 29} 146 H${props.x + 29}` }}
-        profile={presentation.tokens.sketch.shape}
-        stroke={presentation.tokens.color.accentAlt}
-        strokeWidth={presentation.scales.stroke(7)}
+      {activeOpacity > 0 ? (
+        <ActiveTubeOutline id={tube.id} x={x} opacity={activeOpacity} />
+      ) : undefined}
+      <SteadyShape
+        shape={{ kind: "path", d: `M${x - 29} 146 H${x + 29}` }}
+        profile={tokens.sketch.shape}
+        stroke={props.isFilled ? tokens.color.accentAlt : tokens.color.inactive}
+        strokeWidth={strokes.cap}
       />
       <AliquotTubeLabels
-        tube={props.tube}
-        x={props.x}
-        volume={props.volume}
+        {...{ tube, x, volume }}
+        layout={props.layout}
         fieldPath={props.fieldPath}
         showIdentity={props.showIdentity}
       />

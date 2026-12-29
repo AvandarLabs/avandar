@@ -1,85 +1,35 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../../primitives/StockRect";
-import { getReleasePage } from "./getReleasePage";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCopyFill";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useMarkStroke } from "../IssueMark/useMarkStroke";
+import { PAGE } from "../releaseLayout.constants";
 import type { Input } from "../ReleaseRepairObligations.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = {
-  input: Input;
-  frame: number;
-  accent: string;
-  artifactX: number;
-};
+type Props = Pick<Input["artifact"], "kind"> & { x: number; accent: string };
 
-type Props = {
-  input: Readonly<ParentProps>["input"];
-  accent: Readonly<ParentProps>["accent"];
-  artifactX: Readonly<ParentProps>["artifactX"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-};
-
-function _getHeaderFits({
-  container,
-  unsupportedGeometry,
-}: Readonly<{
-  container: ReturnType<typeof getReleasePage>["container"];
-  unsupportedGeometry: "rough-pill" | undefined;
-}>): Parameters<typeof LabelSlots>[0]["fits"] {
-  return [
-    {
-      slotId: "artifact.label",
-      fieldPath: ["artifact", "label"],
-      container,
-      unsupportedGeometry,
-    },
-    {
-      slotId: "labels.limitations",
-      fieldPath: ["labels", "limitations"],
-      container,
-      unsupportedGeometry,
-    },
-  ];
-}
-
-/** Renders the release artifact surface in authored paint order. */
-export function ReleaseArtifactSurface(options: Readonly<Props>): ReactNode {
-  const { rect, radius, strokeWidth, container } = getReleasePage(options);
-  const unsupportedGeometry = options.tokens.sketch.box.roughness
-    ? "rough-pill"
-    : undefined;
+/**
+ * The paper of a guide, or the rounder panel of a prototype. Nothing it is
+ * carried over shows through it.
+ */
+export function ReleaseArtifactSurface({
+  kind,
+  x,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { corner } = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <>
-      <StockRect
-        data-release-artifact={options.input.artifact.kind}
-        {...rect}
-        rx={radius}
-        stroke={options.accent}
-        strokeWidth={strokeWidth}
-        fill={options.tokens.color.surface}
-      />
-      <LabelSlots
-        fits={_getHeaderFits({ container, unsupportedGeometry })}
-        labels={[
-          [
-            options.input.artifact.label,
-            options.artifactX + 20,
-            116,
-            260,
-            12,
-            3,
-          ],
-          [
-            options.input.labels.limitations,
-            options.artifactX + 20,
-            164,
-            260,
-            12,
-            3,
-          ],
-        ]}
-      />
-    </>
+    <SteadyRect
+      data-release-artifact={kind}
+      x={x}
+      y={PAGE.y}
+      width={PAGE.width}
+      height={PAGE.height}
+      rx={scales.corner(kind === "guide" ? 3 : corner.panel)}
+      stroke={accent}
+      strokeWidth={useMarkStroke()}
+      fill={useCopyFill()}
+    />
   );
 }

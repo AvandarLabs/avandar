@@ -27,7 +27,7 @@ function _assertRelationshipDecorations(): void {
     if (relationship === "suggests") {
       assert.match(
         _markedShape({ markup, marker: "bridge-deck" }),
-        /stroke-dasharray="8 7"/,
+        /stroke-dasharray="6 6"/,
       );
     }
     if (relationship === "requires") {
@@ -39,10 +39,8 @@ function _assertRelationshipDecorations(): void {
 function _assertPremiseSupportGeometry(): void {
   [DEFAULT_INPUT, fixtures[2].input].forEach((input) => {
     const held = _render({ frame: 150, input: input });
-    assert.equal(
-      (held.match(/data-premise-join=/g) ?? []).length,
-      input.premises.length,
-    );
+    assert.equal((held.match(/data-bridge-deck=/g) ?? []).length, 1);
+    assert.doesNotMatch(held, /data-premise-join=/);
     assert.equal(
       (held.match(/data-premise=/g) ?? []).length,
       input.premises.length,
@@ -51,19 +49,14 @@ function _assertPremiseSupportGeometry(): void {
       assert.ok(held.includes(`data-premise="${id}"`));
       assert.ok(held.includes(`aria-label="${text}"`));
     });
-    assert.equal(
-      SvgAttributes.getNumberFromMarkup({
-        attributes: _markedShape({
-          markup: held,
-          marker: "bridge-deck",
-        }),
-        name: "y1",
-      }),
-      350,
-    );
+    const rail = _markedShape({ markup: held, marker: "bridge-deck" });
+    const [y1, y2] = ["y1", "y2"].map((name) => {
+      return SvgAttributes.getNumberFromMarkup({ attributes: rail, name });
+    });
+    assert.equal(y1, y2);
     assert.match(
-      SvgAttributes.fromMarker({ markup: held, marker: "conclusion" }),
-      /translate\(0 0\)/,
+      held.slice(held.indexOf('data-conclusion="true"')),
+      /^[^>]*opacity="1"><g transform="translate\(0 0\)"/,
     );
   });
 }
@@ -78,7 +71,7 @@ function _markedShape({
 }: Readonly<{ markup: string; marker: string }>): string {
   const match = markup.match(
     new RegExp(
-      `<g [^>]*data-${marker}="[^"]*"[^>]*><(?:line|path|circle|rect|ellipse)\\b[^>]*>`,
+      `<g [^>]*data-${marker}="[^"]*"[^>]*>(?:<clipPath .*?</clipPath><g [^>]*>)?<(?:line|path|circle|rect|ellipse)\\b[^>]*>`,
     ),
   );
   assert.ok(match, marker);
@@ -142,7 +135,7 @@ test("every supplied premise builds its own physical support beneath the authore
   _assertRelationshipDecorations();
 });
 
-test("premise joining arms reach the common deck when central supports are hidden", () => {
+test("one rail joins every premise when central supports are hidden", () => {
   const markup = _render({
     frame: 150,
     input: {
@@ -150,11 +143,11 @@ test("premise joining arms reach the common deck when central supports are hidde
       showIndividualSupports: false,
     },
   });
-  const arms = [
-    ...markup.matchAll(/data-premise-join="[^"]+"><path d="([^"]+)"/g),
+  const rail = _markedShape({ markup, marker: "bridge-deck" });
+  const cards = [
+    ...markup.matchAll(/data-premise-card="[^"]+"><rect x="([^"]+)"/g),
   ];
-  assert.equal(arms.length, 3);
-  arms.forEach(([, path]) => {
-    return assert.match(path, /V350/);
-  });
+  assert.equal(cards.length, 3);
+  assert.match(rail, new RegExp(`x1="${cards[0][1]}"[^>]* x2="920"`));
+  assert.doesNotMatch(markup, /data-(?:premise-join|individual-support)=/);
 });

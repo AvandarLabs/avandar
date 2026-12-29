@@ -1,90 +1,54 @@
 import { Motion } from "../../../motion";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { getPacedProgress } from "../../primitives/CueFadeIn/getPacedProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSpineContributionFromFrame } from "./getSpineContributionFromFrame";
-import type { Input } from "./EntitySpineAssembly.schema";
+import { SpineChip } from "./SpineChip";
+import { SPINE_CUES } from "./spineCues.constants";
+import { SPINE_CHIPS, SPINE_ROWS } from "./spineLayout.constants";
+import { useChipPlaces } from "./useChipPlaces";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
+import type { SpineGroup } from "./getSpineGroupsFromInput";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  observation: Input["observations"][number];
-  index: number;
+  group: SpineGroup;
   frame: number;
+  type: RoomyType;
+  accent: string;
 };
-/** Frames a sum takes to fade in. */
-const APPEAR_FRAMES = 5;
-/** Samples the sum's chained move through its gap into the derived field. */
-function _getSpineSumPosition({
-  groupStart,
-  entityIndex,
-  frame,
-  motion,
-}: Readonly<{
-  groupStart: number;
-  entityIndex: number;
-  frame: number;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-}>): { x: number; y: number } {
-  const gapY = 216 + entityIndex * 100,
-    fieldY = 138 + entityIndex * 100;
-  // The sum's moves are chained cue to cue: down to the gap at 106, across
-  // at 115, and up into the field at 128, landing as the values show at 139.
-  const travel = motion.travel.easing;
-  const x = Motion.mix({
-    t: Motion.ramp({ frame, at: 115, dur: 128 - 115, easing: travel }),
-    from: 235,
-    to: 690,
-  });
-  const y =
-    Motion.mix({
-      t: Motion.ramp({ frame, at: 106, dur: 115 - 106, easing: travel }),
-      from: groupStart + 36,
-      to: gapY,
-    }) +
-    (fieldY - gapY) *
-      Motion.ramp({ frame, at: 128, dur: 139 - 128, easing: travel });
-  return { x, y };
-}
 
-/** The collapsed sum follows a clear gap before entering its derived field. */
+/** The sum of a row so far, which goes along the row once it is complete. */
 export function SpineSum({
-  input,
-  observation,
-  index,
+  group: { entityId, isCounted, records, rowIndex },
   frame,
+  type: { fontSize },
+  accent,
 }: Readonly<Props>): ReactNode {
+  const getPlace = useChipPlaces(fontSize);
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { groupStart, entityIndex, sum } = getSpineContributionFromFrame({
-    input,
-    observation,
-    index,
-    frame,
-    motion,
+  const counted = records.filter(({ cue }) => {
+    return frame >= (isCounted ? cue : SPINE_CUES.sum);
   });
-  const { x, y } = _getSpineSumPosition({
-    groupStart,
-    entityIndex,
-    frame,
-    motion,
-  });
+  if (counted.length === 0) {
+    return null;
+  }
+  const { sum } = counted[counted.length - 1];
+  const { width, atRow } = getPlace(String(sum));
   return (
-    <g
-      data-spine-sum={observation.entityId}
-      opacity={Motion.ramp({
-        frame,
-        at: 100,
-        dur: motion.scale(APPEAR_FRAMES),
-        easing: motion.reveal.easing,
-      })}
-    >
-      <LabelSlots
-        fits={[
-          {
-            slotId: `entities.${entityIndex}.sum`,
-            fieldPath: ["observations"],
-          },
-        ]}
-        labels={[[String(sum), x, y, 216, 12, 1]]}
+    <g data-spine-sum={entityId}>
+      <SpineChip
+        text={String(sum)}
+        x={Motion.mix({
+          t: getPacedProgress({ frame, motion, move: SPINE_CUES.attach }),
+          from: atRow,
+          to: SPINE_ROWS.valueX - SPINE_CHIPS.inset,
+        })}
+        middle={SPINE_ROWS.top + rowIndex * SPINE_ROWS.pitch + SPINE_ROWS.track}
+        height={SPINE_CHIPS.sumHeight}
+        {...{ width, fontSize, accent }}
+        fit={{
+          slotId: `entities.${rowIndex}.value`,
+          fieldPath: ["observations"],
+        }}
       />
     </g>
   );
