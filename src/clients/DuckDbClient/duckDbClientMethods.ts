@@ -1,5 +1,6 @@
 import { sniffCsvFile } from "@/clients/DuckDbClient/csvParse/sniffCsvFile";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { PRESERVE_LOCATION_LOOKUP_FOR_RELOAD } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { loadCsvIntoDuckDb } from "@/clients/DuckDbClient/duckDbCsvLoad";
 import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
 import {
@@ -175,10 +176,9 @@ export function createDuckDbTableMethods(
       );
       return data;
     },
-    dropTableViewAndFile: async ({
-      datasetDuckDbLease: providedLease,
-      tableOrViewName,
-    }) => {
+    dropTableViewAndFile: async (dropOptions) => {
+      const { datasetDuckDbLease: providedLease, tableOrViewName } =
+        dropOptions;
       return await _runWithDatasetLease({
         datasetId: tableOrViewName,
         lease: providedLease,
@@ -188,6 +188,8 @@ export function createDuckDbTableMethods(
             datasetDuckDbLease,
             hasTable: getClient().hasTable,
             hasView: getClient().hasView,
+            preserveLocationLookupForReload:
+              dropOptions[PRESERVE_LOCATION_LOOKUP_FOR_RELOAD] === true,
             tableOrViewName,
           });
         },

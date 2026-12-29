@@ -22,6 +22,34 @@ export const TRUSTED_INTERNAL_SQL: unique symbol = Symbol(
   "TRUSTED_INTERNAL_SQL",
 );
 
+/**
+ * Replaces caught DuckDB execution errors with a generic message before
+ * logging and rejecting, so row values or staged file contents embedded in
+ * engine diagnostics never leak to logs or callers.
+ *
+ * Used by internal DuckDB operations that import or read sensitive data such
+ * as found locations or dataset addresses.
+ */
+export const SANITIZE_RAW_QUERY_ERRORS: unique symbol = Symbol(
+  "SANITIZE_RAW_QUERY_ERRORS",
+);
+
+/**
+ * Marks a `dropTableViewAndFile` call as the opening drop of a joined Parquet
+ * reload, leaving the dataset's tracked location lookup for the reload itself
+ * to replace on its active connection.
+ */
+export const PRESERVE_LOCATION_LOOKUP_FOR_RELOAD: unique symbol = Symbol(
+  "PRESERVE_LOCATION_LOOKUP_FOR_RELOAD",
+);
+
+/** Options accepted by `DuckDbClient.dropTableViewAndFile`. */
+export type DuckDbDropTableViewAndFileOptions = {
+  tableOrViewName: string;
+  datasetDuckDbLease?: DatasetDuckDbLease;
+  [PRESERVE_LOCATION_LOOKUP_FOR_RELOAD]?: true;
+};
+
 /** Options accepted by `DuckDbClient.runRawQuery`. */
 export type RawQueryOptions = {
   params?: Record<string, string | number | bigint | undefined>;
@@ -32,6 +60,7 @@ export type RawQueryOptions = {
   publicSnapshotDuckDbOwner?: PublicSnapshotDuckDbOwner;
   signal?: AbortSignal;
   [TRUSTED_INTERNAL_SQL]?: true;
+  [SANITIZE_RAW_QUERY_ERRORS]?: true;
 };
 
 /** The overloaded shape of `DuckDbClient.runRawQuery`. */
@@ -104,10 +133,7 @@ export type DuckDbClientOperations = {
   /** Loads the `excel` extension `read_xlsx` needs. Fetched once per page. */
   ensureExcel: () => Promise<boolean>;
   dropTableViewAndFile: (
-    options: Readonly<{
-      tableOrViewName: string;
-      datasetDuckDbLease?: DatasetDuckDbLease;
-    }>,
+    options: Readonly<DuckDbDropTableViewAndFileOptions>,
   ) => Promise<void>;
   exportTableAsParquet: (
     tableOrViewName: string,

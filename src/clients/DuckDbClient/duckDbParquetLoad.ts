@@ -1,8 +1,12 @@
 import { promiseMapSequential } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { uuid } from "$/lib/uuid";
+import { createJoinedParquetViews } from "@/clients/DuckDbClient/createJoinedParquetViews";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
+import {
+  PRESERVE_LOCATION_LOOKUP_FOR_RELOAD,
+  TRUSTED_INTERNAL_SQL,
+} from "@/clients/DuckDbClient/duckDbClientOperations";
 import { registerParquetFile } from "@/clients/DuckDbClient/duckDbFileRegistry";
 import {
   getKeptEnumValuesQueries,
@@ -11,27 +15,41 @@ import {
   getRowNumberedViewName,
 } from "@/clients/DuckDbClient/duckDbSqlText";
 import { getLoadedDuckDbTableShape } from "@/clients/DuckDbClient/duckDbTableIntrospection";
+import {
+  dropTrackedLocationLookup,
+  hasTrackedLocationLookup,
+} from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbLoadParquetResult } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type {
   DuckDbClientOperations,
   DuckDbLoadParquetOptions,
+  DuckDbLocationJoin,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
+import type { LocationLookupLoadContext } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import type * as duckdb from "@duckdb/duckdb-wasm";
 
+export { replaceLocationLookup } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
+
 /** What every statement of one load runs with. */
-type ViewLoadContext = Readonly<{
-  client: DuckDbClientOperations;
-  conn: duckdb.AsyncDuckDBConnection;
-  datasetDuckDbLease: DatasetDuckDbLease;
-  tableName: string;
-}>;
+type ViewLoadContext = Readonly<LocationLookupLoadContext>;
 
 /** A view's `EXCLUDE` and replacement clauses. */
 type ProjectionClauses = Readonly<{
   excludeClause: string;
   replaceClause: string;
 }>;
+
+type LoadParquetInput = DuckDbLoadParquetOptions & {
+  client: DuckDbClientOperations;
+  datasetDuckDbLease: DatasetDuckDbLease;
+};
+
+type PopulateRelationViewsOptions = LocationLookupLoadContext & {
+  columnReplacements: DuckDbLoadParquetOptions["columnReplacements"];
+  locationJoin?: DuckDbLocationJoin;
+  onViewCreated: () => void;
+};
 
 async function _createParquetView(
   options: ViewLoadContext & ProjectionClauses,
@@ -58,13 +76,6 @@ async function _createParquetView(
   }
 }
 
-/**
- * Creates an auxiliary view beside the dataset's public view and over the
- * same registered file: `ava_rows_<id>`, with the public view's projection
- * plus `file_row_number`, which `SELECT *` picks up once
- * `file_row_number = true` is set, or `ava_raw_<id>`, with the renames and
- * casts but none of the conversions.
- */
 async function _createAuxiliaryView(
   options: ViewLoadContext &
     ProjectionClauses &
@@ -89,22 +100,6 @@ async function _createAuxiliaryView(
   );
 }
 
-/**
- * Drops an auxiliary view.
- *
- * Deliberately a plain `DROP VIEW`, not `client.dropTableViewAndFile`: that
- * helper treats its argument as a dataset id when it takes the coordinator
- * lease, and an `ava_rows_` or `ava_raw_` name is not one. There is also no
- * registered file of its own to drop, because it reads the dataset's file.
- *
- * KNOWN GAP, deliberate: this load path is the auxiliary views' only
- * lifecycle owner, so a dataset dropped through `dropTableViewAndFile` and
- * never reloaded leaves orphan views over a dropped file. Adding the drop to
- * that shared helper was tried and reverted: it changed the drop sequence
- * every dataset drop goes through and broke four leasing tests, which is too
- * much risk for an orphan that only fails if something queries it. Fix it
- * with the spine caching work, which needs this lifecycle anyway.
- */
 async function _dropAuxiliaryView(
   options: ViewLoadContext & Readonly<{ viewName: string }>,
 ): Promise<void> {
@@ -116,12 +111,23 @@ async function _dropAuxiliaryView(
   });
 }
 
-/**
- * Reads, from the registered file, the values each ordered column's
- * conversion keeps beside its labels, by original column name. They
- * complete the column's `ENUM`, so the view's cast never meets a value it
- * lacks. Run one at a time on the load's own connection.
- */
+async function _createRawValuesView(
+  options: ViewLoadContext &
+    Readonly<{
+      columnReplacements: DuckDbLoadParquetOptions["columnReplacements"];
+    }>,
+): Promise<void> {
+  const { columnReplacements, ...context } = options;
+  await _createAuxiliaryView({
+    ...context,
+    ...getParquetProjectionClauses(columnReplacements, {
+      omitsValueMappings: true,
+    }),
+    viewName: getRawValuesViewName(context.tableName),
+    readParquetOptions: "",
+  });
+}
+
 async function _readKeptEnumValues(
   options: ViewLoadContext &
     Readonly<{
@@ -141,32 +147,55 @@ async function _readKeptEnumValues(
         [TRUSTED_INTERNAL_SQL]: true,
       },
     );
-    const keptValues = data.map((row) => {
-      return String(row.kept_value);
-    });
-    return [query.columnName, keptValues] as const;
+    return [
+      query.columnName,
+      data.map((row) => {
+        return String(row.kept_value);
+      }),
+    ] as const;
   });
   return Object.fromEntries(entries);
 }
 
-/**
- * Creates the dataset's public view and recreates its two auxiliary views
- * over the registered file. The auxiliary views are recreated with the
- * public view rather than left behind, so a reloaded dataset can never be
- * ordered by a stale row order or profiled through stale casts.
- */
-async function _createRelationViews(
+async function _dropPartialViews(context: ViewLoadContext): Promise<void> {
+  const viewNames = [
+    context.tableName,
+    getRowNumberedViewName(context.tableName),
+    getRawValuesViewName(context.tableName),
+  ];
+  await promiseMapSequential(viewNames, async (viewName) => {
+    try {
+      await context.client.runRawQuery(
+        `DROP VIEW IF EXISTS ${quoteSqlIdentifier(viewName)}`,
+        {
+          conn: context.conn,
+          datasetDuckDbLease: context.datasetDuckDbLease,
+          [TRUSTED_INTERNAL_SQL]: true,
+        },
+      );
+    } catch {
+      // Best-effort cleanup so a failed load never masks its own error.
+    }
+  });
+}
+
+async function _createUnjoinedRelationViews(
   options: ViewLoadContext &
     Readonly<{
       columnReplacements: DuckDbLoadParquetOptions["columnReplacements"];
+      onViewCreated: () => void;
     }>,
 ): Promise<void> {
-  const { columnReplacements, ...context } = options;
-  const keptValuesByColumn = await _readKeptEnumValues(options);
+  const { columnReplacements, onViewCreated, ...context } = options;
+  const keptValuesByColumn = await _readKeptEnumValues({
+    ...context,
+    columnReplacements,
+  });
   const projectionClauses = getParquetProjectionClauses(columnReplacements, {
     keptValuesByColumn,
   });
   await _createParquetView({ ...context, ...projectionClauses });
+  onViewCreated();
   const rowsViewName = getRowNumberedViewName(context.tableName);
   await _dropAuxiliaryView({ ...context, viewName: rowsViewName });
   await _createAuxiliaryView({
@@ -175,16 +204,85 @@ async function _createRelationViews(
     viewName: rowsViewName,
     readParquetOptions: ", file_row_number = true",
   });
-  const rawViewName = getRawValuesViewName(context.tableName);
-  await _dropAuxiliaryView({ ...context, viewName: rawViewName });
-  await _createAuxiliaryView({
+  await _dropAuxiliaryView({
     ...context,
-    ...getParquetProjectionClauses(columnReplacements, {
-      omitsValueMappings: true,
-    }),
-    viewName: rawViewName,
-    readParquetOptions: "",
+    viewName: getRawValuesViewName(context.tableName),
   });
+  await _createRawValuesView({ ...context, columnReplacements });
+}
+
+async function _createJoinedRelationViews(
+  options: ViewLoadContext &
+    Readonly<{
+      columnReplacements: DuckDbLoadParquetOptions["columnReplacements"];
+      locationJoin: DuckDbLocationJoin;
+      onViewCreated: () => void;
+    }>,
+): Promise<void> {
+  const { columnReplacements, locationJoin, onViewCreated, ...context } =
+    options;
+  const keptValuesByColumn = await _readKeptEnumValues({
+    ...context,
+    columnReplacements,
+  });
+  const projectionClauses = getParquetProjectionClauses(columnReplacements, {
+    keptValuesByColumn,
+  });
+  await _dropAuxiliaryView({
+    ...context,
+    viewName: getRowNumberedViewName(context.tableName),
+  });
+  await _dropAuxiliaryView({
+    ...context,
+    viewName: getRawValuesViewName(context.tableName),
+  });
+  await createJoinedParquetViews({
+    ...context,
+    columnReplacements,
+    locationJoin,
+    onViewCreated,
+    projectionClauses,
+  });
+  await _createRawValuesView({ ...context, columnReplacements });
+}
+
+async function _prepareParquetSource(
+  options: Readonly<LoadParquetInput>,
+): Promise<void> {
+  const dropOptions =
+    options.locationJoin === undefined
+      ? {
+          tableOrViewName: options.tableName,
+          datasetDuckDbLease: options.datasetDuckDbLease,
+        }
+      : {
+          tableOrViewName: options.tableName,
+          datasetDuckDbLease: options.datasetDuckDbLease,
+          [PRESERVE_LOCATION_LOOKUP_FOR_RELOAD]: true as const,
+        };
+  await options.client.dropTableViewAndFile(dropOptions);
+  const db = await options.client.getDb();
+  await registerParquetFile({
+    db,
+    tableName: options.tableName,
+    blob: options.blob,
+  });
+}
+
+async function _populateRelationViews(
+  options: Readonly<PopulateRelationViewsOptions>,
+): Promise<void> {
+  if (options.locationJoin !== undefined) {
+    await _createJoinedRelationViews({
+      ...options,
+      locationJoin: options.locationJoin,
+    });
+    return;
+  }
+  if (hasTrackedLocationLookup(options.tableName)) {
+    await dropTrackedLocationLookup(options);
+  }
+  await _createUnjoinedRelationViews(options);
 }
 
 async function _getParquetLoadResult(
@@ -206,43 +304,72 @@ async function _getParquetLoadResult(
   };
 }
 
+type CleanupFailedParquetLoadOptions = {
+  client: DuckDbClientOperations;
+  conn: duckdb.AsyncDuckDBConnection | undefined;
+  datasetDuckDbLease: DatasetDuckDbLease;
+  hasCreatedAnyView: boolean;
+  tableName: string;
+};
+
+async function _cleanupFailedParquetLoad(
+  options: Readonly<CleanupFailedParquetLoadOptions>,
+): Promise<void> {
+  if (options.conn !== undefined && options.hasCreatedAnyView) {
+    await _dropPartialViews({
+      client: options.client,
+      conn: options.conn,
+      datasetDuckDbLease: options.datasetDuckDbLease,
+      tableName: options.tableName,
+    });
+  }
+  DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(options.tableName);
+}
+
 /**
  * Registers a parquet blob and exposes it as the dataset's bare DuckDB view,
- * plus its `ava_rows_` and `ava_raw_` views.
+ * plus its `ava_rows_` and `ava_raw_` views, joining found locations when
+ * `locationJoin` is provided.
  *
  * The caller must already hold the dataset's DuckDB lease.
  */
 export async function loadParquetIntoDuckDb(
-  options: Readonly<
-    DuckDbLoadParquetOptions & {
-      client: DuckDbClientOperations;
-      datasetDuckDbLease: DatasetDuckDbLease;
-    }
-  >,
+  options: Readonly<LoadParquetInput>,
 ): Promise<DuckDbLoadParquetResult> {
-  const { client, tableName, blob, columnReplacements } = options;
-  await client.dropTableViewAndFile({
-    tableOrViewName: tableName,
-    datasetDuckDbLease: options.datasetDuckDbLease,
-  });
-  const db = await client.getDb();
-  await registerParquetFile({ db, tableName, blob });
-
-  const conn = await client.connect();
+  const { client, tableName, columnReplacements, locationJoin } = options;
+  let conn: duckdb.AsyncDuckDBConnection | undefined;
+  let hasCreatedAnyView = false;
   try {
-    await _createRelationViews({
+    await _prepareParquetSource(options);
+    conn = await client.connect();
+    await _populateRelationViews({
       client,
       conn,
       datasetDuckDbLease: options.datasetDuckDbLease,
       tableName,
       columnReplacements,
+      locationJoin,
+      onViewCreated: () => {
+        hasCreatedAnyView = true;
+      },
     });
     return await _getParquetLoadResult({
       client,
       tableName,
       datasetDuckDbLease: options.datasetDuckDbLease,
     });
+  } catch (error) {
+    await _cleanupFailedParquetLoad({
+      client,
+      conn,
+      datasetDuckDbLease: options.datasetDuckDbLease,
+      hasCreatedAnyView,
+      tableName,
+    });
+    throw error;
   } finally {
-    await client.closeConnection(conn);
+    if (conn !== undefined) {
+      await client.closeConnection(conn);
+    }
   }
 }

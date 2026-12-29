@@ -4,7 +4,10 @@ import { uuid } from "$/lib/uuid";
 import { abortDuckDbQuery } from "@/clients/DuckDbClient/abortDuckDbQuery/abortDuckDbQuery";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { arrowTableToJS } from "@/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults";
-import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
+import {
+  SANITIZE_RAW_QUERY_ERRORS,
+  TRUSTED_INTERNAL_SQL,
+} from "@/clients/DuckDbClient/duckDbClientOperations";
 import {
   getQueryStringFromParams,
   mergeDuckDbDatasetIds,
@@ -18,6 +21,7 @@ import type {
   RawQueryOptions,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DuckDbSqlAnalysis } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.types";
+import type { ILogger } from "@avandar/logger";
 import type * as duckdb from "@duckdb/duckdb-wasm";
 import type * as arrow from "apache-arrow";
 
@@ -158,6 +162,56 @@ async function _executeParquetQuery(
   return client.exportTableAsParquet(tempViewName, conn);
 }
 
+type RethrowLoggedRawQueryErrorOptions = {
+  error: unknown;
+  logger: ILogger;
+  queryString: string;
+  queryStringToUse: string;
+  sanitizeErrors: boolean;
+};
+
+function _rethrowLoggedRawQueryError(
+  options: Readonly<RethrowLoggedRawQueryErrorOptions>,
+): never {
+  if (options.sanitizeErrors) {
+    const sanitizedError = new Error(
+      "DuckDB query failed during a sensitive internal operation",
+    );
+    options.logger.error(sanitizedError, { redacted: true });
+    throw sanitizedError;
+  }
+  options.logger.error(options.error, {
+    executedQueryString: options.queryStringToUse,
+    templatedQueryString: options.queryString,
+  });
+  throw options.error;
+}
+
+async function _runRawQueryOnConnection<RowObject extends UnknownRow>(
+  options: Readonly<{
+    client: DuckDbClientOperations;
+    conn: duckdb.AsyncDuckDBConnection;
+    queryOptions: RawQueryOptions;
+    queryStringToUse: string;
+  }>,
+): Promise<Blob | QueryResult.T<RowObject>> {
+  const { client, conn, queryOptions, queryStringToUse } = options;
+  if (queryOptions[SANITIZE_RAW_QUERY_ERRORS] === true) {
+    client.logger.log("Executing sensitive internal query");
+  } else {
+    client.logger.log("Executing query", { query: queryStringToUse });
+  }
+  if ((queryOptions.returnType ?? "js") === "js") {
+    const arrowTable = await _queryArrowTable({
+      conn,
+      sql: queryStringToUse,
+      signal: queryOptions.signal,
+    });
+    return arrowTableToJS<RowObject>(arrowTable, { logger: client.logger });
+  }
+  return await _executeParquetQuery({ client, conn, queryStringToUse });
+}
+
 async function _executeRawQuery<RowObject extends UnknownRow>(
   input: Readonly<{
     client: DuckDbClientOperations;
@@ -176,23 +230,21 @@ async function _executeRawQuery<RowObject extends UnknownRow>(
         signal: options.signal,
         connection: conn,
       });
-    client.logger.log("Executing query", { query: queryStringToUse });
-    if ((options.returnType ?? "js") === "js") {
-      const arrowTable = await _queryArrowTable({
-        conn,
-        sql: queryStringToUse,
-        signal: options.signal,
-      });
-      return arrowTableToJS<RowObject>(arrowTable, { logger: client.logger });
-    }
-    return await _executeParquetQuery({ client, conn, queryStringToUse });
+    return await _runRawQueryOnConnection<RowObject>({
+      client,
+      conn,
+      queryOptions: options,
+      queryStringToUse,
+    });
   } catch (error) {
     options.signal?.throwIfAborted();
-    client.logger.error(error, {
-      executedQueryString: queryStringToUse,
-      templatedQueryString: queryString,
+    _rethrowLoggedRawQueryError({
+      error,
+      logger: client.logger,
+      queryString,
+      queryStringToUse,
+      sanitizeErrors: options[SANITIZE_RAW_QUERY_ERRORS] === true,
     });
-    throw error;
   } finally {
     await removeAbortListener?.();
     if (conn !== options.conn) {

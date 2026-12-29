@@ -11,6 +11,7 @@ import type {
   UnknownRow,
 } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type {
+  DuckDbDropTableViewAndFileOptions,
   DuckDbLoadParquetOptions,
   DuckDbRunRawQuery,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
@@ -37,10 +38,7 @@ export type DuckDbTableMethods = {
     options: TableNameLeaseOptions,
   ) => Promise<DuckDbColumnSchema[]>;
   dropTableViewAndFile: (
-    options: Readonly<{
-      tableOrViewName: string;
-      datasetDuckDbLease?: DatasetDuckDbLease;
-    }>,
+    options: Readonly<DuckDbDropTableViewAndFileOptions>,
   ) => Promise<void>;
 };
 

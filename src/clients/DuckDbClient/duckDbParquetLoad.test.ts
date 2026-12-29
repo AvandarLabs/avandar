@@ -6,14 +6,18 @@ import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversio
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 
-const { registerParquetFileMock } = vi.hoisted(() => {
+const { registerCsvFileMock, registerParquetFileMock } = vi.hoisted(() => {
   return {
+    registerCsvFileMock: vi.fn(async () => {}),
     registerParquetFileMock: vi.fn(async () => {}),
   };
 });
 
 vi.mock("@/clients/DuckDbClient/duckDbFileRegistry", () => {
-  return { registerParquetFile: registerParquetFileMock };
+  return {
+    registerCsvFile: registerCsvFileMock,
+    registerParquetFile: registerParquetFileMock,
+  };
 });
 
 const EXPECTED_PUBLIC_VIEW_SQL = `CREATE VIEW IF NOT EXISTS "$tableName$" AS
@@ -327,6 +331,7 @@ describe("loadParquetIntoDuckDb", () => {
       tableName: datasetId,
       blob,
     });
+    expect(registerCsvFileMock).not.toHaveBeenCalled();
     expect(db.registerFileHandle).not.toHaveBeenCalled();
     expect(db.registerFileBuffer).not.toHaveBeenCalled();
     expect(db.registerFileText).not.toHaveBeenCalled();
