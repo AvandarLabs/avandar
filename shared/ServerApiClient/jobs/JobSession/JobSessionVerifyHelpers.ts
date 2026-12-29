@@ -68,9 +68,10 @@ async function _recoverSuspendedWebTicket(options: {
   revision: number;
 }): Promise<void> {
   const { context, scope, revision } = options;
-  if (!context.allowForcedRefresh || !context.deps.isOnline()) {
+  if (!context.canForceRefresh() || !context.deps.isOnline()) {
     return;
   }
+  context.beginForcedRefresh();
   let refreshed: WebSessionRefreshResult;
   try {
     refreshed = await context.deps.refreshWebSession(
@@ -123,7 +124,7 @@ async function _applyWebSessionRead(options: {
   const suspendedSnap = context.getCurrentSnapshot();
   if (
     suspendedSnap.scope?.platform === "web" &&
-    context.allowForcedRefresh &&
+    context.canForceRefresh() &&
     context.deps.isOnline()
   ) {
     await _recoverSuspendedWebTicket({
@@ -193,6 +194,18 @@ async function _recoverDesktopOwner(options: {
   scope: DesktopJobScope;
 }): Promise<void> {
   const { context, scope } = options;
+  const snap = context.getCurrentSnapshot();
+  const alreadySuspended =
+    snap.state === "suspended" &&
+    snap.scope !== undefined &&
+    JobSessionPlatformHelpers.isSameScope(snap.scope, scope);
+  if (!alreadySuspended) {
+    context.commitSuspended(scope);
+    if (!context.isEpochCurrent() || !context.canForceRefresh()) {
+      return;
+    }
+  }
+  context.beginForcedRefresh();
   let recovered: DesktopSession;
   try {
     recovered = await context.deps.callDesktopSession(
@@ -265,20 +278,9 @@ async function _applyInspectedDesktopSession(options: {
     context.commitReady(scope);
     return;
   }
-  if (!context.allowForcedRefresh || !context.deps.isOnline()) {
+  if (!context.canForceRefresh() || !context.deps.isOnline()) {
     context.commitSuspended(scope);
     return;
-  }
-  const snap = context.getCurrentSnapshot();
-  const alreadySuspendedForScope =
-    snap.state === "suspended" &&
-    snap.scope !== undefined &&
-    JobSessionPlatformHelpers.isSameScope(snap.scope, scope);
-  if (!alreadySuspendedForScope) {
-    context.commitSuspended(scope);
-    if (!context.isEpochCurrent()) {
-      return;
-    }
   }
   await _recoverDesktopOwner({ context, scope });
 }

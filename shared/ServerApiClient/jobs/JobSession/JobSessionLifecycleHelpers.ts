@@ -16,10 +16,9 @@ export type SessionListenerEntry = Readonly<{
 /** Active coalesced verification flight scoped to one `authEpoch`. */
 export type InFlightCheck = {
   epoch: number;
-  allowForcedRefresh: boolean;
+  explicit: boolean;
   consumerDriven: boolean;
-  requestedConsumerRefresh: boolean;
-  requestedExplicitRefresh: boolean;
+  skippedForcedRefresh: boolean;
   promise: Promise<void>;
 };
 
@@ -162,7 +161,10 @@ function _syncWindowListeners(
       state.attachedEventTarget = undefined;
     }
     if (!needsListeners) {
-      _abortActiveCheck(state);
+      if (!state.inFlightCheck?.explicit) {
+        state.inFlightCheck = undefined;
+        _abortActiveCheck(state);
+      }
       _clearRecoveryTimer(state);
       _disconnectMarkerObserver(state);
     }
@@ -212,9 +214,12 @@ function _observeDelayedDesktopMarker(options: {
 }
 
 function _abortConsumerCheckIfIdle(state: MutableSessionState): void {
+  const flight = state.inFlightCheck;
   if (
     state.activeListeners.size === 0 &&
-    state.inFlightCheck?.consumerDriven
+    flight !== undefined &&
+    !flight.explicit &&
+    flight.consumerDriven
   ) {
     state.inFlightCheck = undefined;
     _abortActiveCheck(state);
@@ -225,7 +230,7 @@ function _applyOnlineEvent(options: {
   state: MutableSessionState;
   deps: Readonly<JobSessionDeps>;
   onCheck: (checkOptions: {
-    allowForcedRefresh: boolean;
+    explicit: boolean;
     consumerDriven: boolean;
   }) => void;
 }): void {
@@ -236,7 +241,7 @@ function _applyOnlineEvent(options: {
   _clearRecoveryTimer(state);
   const hasActive = state.activeListeners.size > 0;
   if (state.rootBootstrapPending) {
-    onCheck({ allowForcedRefresh: hasActive, consumerDriven: false });
+    onCheck({ explicit: false, consumerDriven: false });
     return;
   }
   if (state.rootUserId === undefined || state.snapshot.state === "ready") {
@@ -244,12 +249,12 @@ function _applyOnlineEvent(options: {
   }
   if (state.snapshot.state === "suspended" && state.requiresForcedRefresh) {
     if (hasActive) {
-      onCheck({ allowForcedRefresh: true, consumerDriven: true });
+      onCheck({ explicit: false, consumerDriven: true });
     }
     return;
   }
   onCheck({
-    allowForcedRefresh: hasActive,
+    explicit: false,
     consumerDriven: hasActive && state.rootEntries.size === 0,
   });
 }

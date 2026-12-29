@@ -54,13 +54,32 @@ async function _dispatchPlatformVerification(
   await JobSessionVerifyHelpers.verifyDesktopSession(verifyContext);
 }
 
-async function _verifyCurrentOwner(options: {
+type VerifyCurrentOwnerOptions = {
   runtime: Readonly<SessionRuntime>;
   startEpoch: number;
   expectedUserId: string;
-  allowForcedRefresh: boolean;
-}): Promise<void> {
-  const { runtime, startEpoch, expectedUserId, allowForcedRefresh } = options;
+  canForceRefresh: () => boolean;
+  beginForcedRefresh: () => void;
+};
+
+type ExecuteVerificationOptions = {
+  runtime: Readonly<SessionRuntime>;
+  startEpoch: number;
+  isExplicit: () => boolean;
+  canForceRefresh: () => boolean;
+  beginForcedRefresh: () => void;
+};
+
+async function _verifyCurrentOwner(
+  options: VerifyCurrentOwnerOptions,
+): Promise<void> {
+  const {
+    runtime,
+    startEpoch,
+    expectedUserId,
+    canForceRefresh,
+    beginForcedRefresh,
+  } = options;
   const state = runtime.getState();
   const deps = runtime.getDeps();
   JobSessionLifecycleHelpers.abortActiveCheck(state);
@@ -79,7 +98,8 @@ async function _verifyCurrentOwner(options: {
       runtime,
       startEpoch,
       expectedUserId,
-      allowForcedRefresh,
+      canForceRefresh,
+      beginForcedRefresh,
       signal: controller.signal,
       platform,
     });
@@ -94,24 +114,13 @@ async function _verifyCurrentOwner(options: {
   }
 }
 
-type PendingBootstrapOptions = {
+async function _runPendingBootstrap(options: {
   runtime: Readonly<SessionRuntime>;
   startEpoch: number;
-  allowForcedRefresh: boolean;
-  isForcedRefreshRequested: () => boolean;
+  isExplicit: () => boolean;
   bootstrapRetry: () => Promise<void>;
-};
-
-async function _runPendingBootstrap(
-  options: PendingBootstrapOptions,
-): Promise<boolean> {
-  const {
-    runtime,
-    startEpoch,
-    allowForcedRefresh,
-    isForcedRefreshRequested,
-    bootstrapRetry,
-  } = options;
+}): Promise<boolean> {
+  const { runtime, startEpoch, isExplicit, bootstrapRetry } = options;
   const state = runtime.getState();
   await bootstrapRetry();
   if (state.rootBootstrapPending) {
@@ -128,29 +137,33 @@ async function _runPendingBootstrap(
     state.rootUserId !== undefined &&
     state.snapshot.state !== "ready"
   ) {
-    const shouldForceRefresh =
-      allowForcedRefresh ||
-      isForcedRefreshRequested() ||
-      state.activeListeners.size > 0;
     await runtime.runCoalescedCheck({
-      allowForcedRefresh: shouldForceRefresh,
+      explicit: isExplicit(),
       consumerDriven: false,
     });
   }
   return true;
 }
 
-async function _executeVerification(options: {
-  runtime: Readonly<SessionRuntime>;
-  startEpoch: number;
-  allowForcedRefresh: boolean;
-  isForcedRefreshRequested: () => boolean;
-}): Promise<void> {
-  const { runtime, startEpoch, allowForcedRefresh } = options;
+async function _executeVerification(
+  options: ExecuteVerificationOptions,
+): Promise<void> {
+  const {
+    runtime,
+    startEpoch,
+    isExplicit,
+    canForceRefresh,
+    beginForcedRefresh,
+  } = options;
   const state = runtime.getState();
   const bootstrapRetry = JobSessionLifecycleHelpers.getBootstrapRetry(state);
   if (state.rootBootstrapPending && bootstrapRetry !== undefined) {
-    const handled = await _runPendingBootstrap({ ...options, bootstrapRetry });
+    const handled = await _runPendingBootstrap({
+      runtime,
+      startEpoch,
+      isExplicit,
+      bootstrapRetry,
+    });
     if (handled) {
       return;
     }
@@ -163,7 +176,8 @@ async function _executeVerification(options: {
     runtime,
     startEpoch,
     expectedUserId,
-    allowForcedRefresh,
+    canForceRefresh,
+    beginForcedRefresh,
   });
 }
 
@@ -204,10 +218,7 @@ function _tryReuseSameUser(options: {
   ) {
     state.rootUserId = userId;
     if (current.state === "suspended" && state.activeListeners.size > 0) {
-      runtime.scheduleDeferredCheck({
-        allowForcedRefresh: true,
-        consumerOnly: true,
-      });
+      runtime.scheduleDeferredCheck(true);
     }
     return true;
   }
@@ -216,9 +227,7 @@ function _tryReuseSameUser(options: {
     current.state === "checking" &&
     state.rootUserId === userId
   ) {
-    runtime.scheduleDeferredCheck({
-      allowForcedRefresh: state.activeListeners.size > 0,
-    });
+    runtime.scheduleDeferredCheck(false);
     return true;
   }
   return false;
@@ -246,9 +255,7 @@ function _resetForNewUser(options: {
     });
     runtime.notify();
   }
-  runtime.scheduleDeferredCheck({
-    allowForcedRefresh: state.activeListeners.size > 0,
-  });
+  runtime.scheduleDeferredCheck(false);
 }
 
 function _observe(options: {

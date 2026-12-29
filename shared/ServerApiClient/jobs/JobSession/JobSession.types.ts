@@ -112,7 +112,8 @@ export type JobSessionDeps = {
 export type JobSessionVerifyContext = {
   deps: Readonly<JobSessionDeps>;
   expectedUserId: string;
-  allowForcedRefresh: boolean;
+  canForceRefresh: () => boolean;
+  beginForcedRefresh: () => void;
   signal: AbortSignal;
   isEpochCurrent: () => boolean;
   getCurrentSnapshot: () => JobSessionSnapshot;

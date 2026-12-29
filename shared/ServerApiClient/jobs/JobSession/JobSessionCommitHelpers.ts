@@ -14,13 +14,10 @@ export type SessionRuntime = {
   notify: () => void;
   syncTimer: () => void;
   runCoalescedCheck: (options: {
-    allowForcedRefresh: boolean;
+    explicit: boolean;
     consumerDriven: boolean;
   }) => Promise<void>;
-  scheduleDeferredCheck: (options: {
-    allowForcedRefresh: boolean;
-    consumerOnly?: boolean;
-  }) => void;
+  scheduleDeferredCheck: (consumerOnly: boolean) => void;
 };
 
 /** Parameters for building a `JobSessionVerifyContext` for one check. */
@@ -28,13 +25,18 @@ export type VerifyContextOptions = {
   runtime: Readonly<SessionRuntime>;
   startEpoch: number;
   expectedUserId: string;
-  allowForcedRefresh: boolean;
+  canForceRefresh: () => boolean;
+  beginForcedRefresh: () => void;
   signal: AbortSignal;
 };
 
 type VerifyCallbacks = Omit<
   JobSessionVerifyContext,
-  "deps" | "expectedUserId" | "allowForcedRefresh" | "signal"
+  | "deps"
+  | "expectedUserId"
+  | "canForceRefresh"
+  | "beginForcedRefresh"
+  | "signal"
 >;
 
 function _commitReady(options: {
@@ -148,8 +150,14 @@ function _makeVerifyCallbacks(options: {
 function _buildVerifyContext(
   options: VerifyContextOptions,
 ): JobSessionVerifyContext {
-  const { runtime, startEpoch, expectedUserId, allowForcedRefresh, signal } =
-    options;
+  const {
+    runtime,
+    startEpoch,
+    expectedUserId,
+    canForceRefresh,
+    beginForcedRefresh,
+    signal,
+  } = options;
   const state = runtime.getState();
   const baseDeps = runtime.getDeps();
   const deps =
@@ -159,7 +167,8 @@ function _buildVerifyContext(
   return {
     deps,
     expectedUserId,
-    allowForcedRefresh,
+    canForceRefresh,
+    beginForcedRefresh,
     signal,
     ..._makeVerifyCallbacks({ runtime, startEpoch, signal }),
   };

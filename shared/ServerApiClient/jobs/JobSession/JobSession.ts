@@ -51,10 +51,10 @@ function _syncTimer(): void {
     state,
     deps,
     onRecoveryTick: () => {
-      const hasActive = state.activeListeners.size > 0;
       void _runCoalescedCheck({
-        allowForcedRefresh: hasActive,
-        consumerDriven: hasActive && !state.rootBootstrapPending,
+        explicit: false,
+        consumerDriven:
+          state.activeListeners.size > 0 && !state.rootBootstrapPending,
       });
     },
   });
@@ -83,11 +83,7 @@ function _syncListeners(): void {
   });
 }
 
-function _scheduleDeferredCheck(options: {
-  allowForcedRefresh: boolean;
-  consumerOnly?: boolean;
-}): void {
-  const { allowForcedRefresh, consumerOnly = false } = options;
+function _scheduleDeferredCheck(consumerOnly: boolean): void {
   if (
     (consumerOnly && state.activeListeners.size === 0) ||
     (state.rootEntries.size === 0 && state.activeListeners.size === 0)
@@ -105,17 +101,17 @@ function _scheduleDeferredCheck(options: {
     ) {
       return;
     }
-    const effectiveAllowForcedRefresh = allowForcedRefresh && hasActive;
     if (
-      !effectiveAllowForcedRefresh &&
+      !hasActive &&
       state.snapshot.state === "suspended" &&
       state.requiresForcedRefresh
     ) {
       return;
     }
     void _runCoalescedCheck({
-      allowForcedRefresh: effectiveAllowForcedRefresh,
-      consumerDriven: consumerOnly,
+      explicit: false,
+      consumerDriven:
+        consumerOnly || (hasActive && state.rootEntries.size === 0),
     });
   });
 }
@@ -136,42 +132,64 @@ const runtime: SessionRuntime = {
 function _coalesceExistingCheck(options: {
   existing: InFlightCheck;
   startEpoch: number;
-  allowForcedRefresh: boolean;
+  explicit: boolean;
   consumerDriven: boolean;
 }): Promise<void> {
-  const { existing, startEpoch, allowForcedRefresh, consumerDriven } = options;
-  if (allowForcedRefresh) {
-    if (consumerDriven) {
-      existing.requestedConsumerRefresh = true;
-    } else {
-      existing.requestedExplicitRefresh = true;
-    }
-  }
-  if (!consumerDriven) {
+  const { existing, startEpoch, explicit, consumerDriven } = options;
+  const wasExplicit = existing.explicit;
+  if (explicit) {
+    existing.explicit = true;
     existing.consumerDriven = false;
   }
-  if (existing.allowForcedRefresh || !allowForcedRefresh) {
+  if (wasExplicit || (!explicit && state.activeListeners.size === 0)) {
     return existing.promise;
   }
   return existing.promise.then(() => {
-    const allowed = !consumerDriven || state.activeListeners.size > 0;
+    const canFollowUp = explicit || state.activeListeners.size > 0;
     if (
-      allowed &&
+      existing.skippedForcedRefresh &&
+      canFollowUp &&
       state.authEpoch === startEpoch &&
       state.snapshot.state === "suspended" &&
       state.requiresForcedRefresh
     ) {
-      return _runCoalescedCheck({ allowForcedRefresh: true, consumerDriven });
+      return _runCoalescedCheck({ explicit, consumerDriven });
     }
     return undefined;
   });
 }
 
+function _makeFlightCallbacks(getCheck: () => InFlightCheck): {
+  isExplicit: () => boolean;
+  canForceRefresh: () => boolean;
+  beginForcedRefresh: () => void;
+} {
+  return {
+    isExplicit: () => {
+      return getCheck().explicit;
+    },
+    canForceRefresh: () => {
+      const check = getCheck();
+      const allowed = check.explicit || state.activeListeners.size > 0;
+      if (!allowed) {
+        check.skippedForcedRefresh = true;
+      }
+      return allowed;
+    },
+    beginForcedRefresh: () => {
+      const check = getCheck();
+      if (!check.explicit) {
+        check.consumerDriven = true;
+      }
+    },
+  };
+}
+
 function _runCoalescedCheck(options: {
-  allowForcedRefresh: boolean;
+  explicit: boolean;
   consumerDriven: boolean;
 }): Promise<void> {
-  const { allowForcedRefresh, consumerDriven } = options;
+  const { explicit, consumerDriven } = options;
   const startEpoch = state.authEpoch;
   const existing = state.inFlightCheck;
   if (existing !== undefined && existing.epoch === startEpoch) {
@@ -182,13 +200,9 @@ function _runCoalescedCheck(options: {
   const promise = JobSessionStateHelpers.executeVerification({
     runtime,
     startEpoch,
-    allowForcedRefresh,
-    isForcedRefreshRequested: () => {
-      return (
-        check.requestedExplicitRefresh ||
-        (check.requestedConsumerRefresh && state.activeListeners.size > 0)
-      );
-    },
+    ..._makeFlightCallbacks(() => {
+      return check;
+    }),
   }).finally(() => {
     if (state.inFlightCheck?.promise === promise) {
       state.inFlightCheck = undefined;
@@ -197,10 +211,9 @@ function _runCoalescedCheck(options: {
   });
   check = {
     epoch: startEpoch,
-    allowForcedRefresh,
+    explicit,
     consumerDriven,
-    requestedConsumerRefresh: allowForcedRefresh && consumerDriven,
-    requestedExplicitRefresh: allowForcedRefresh && !consumerDriven,
+    skippedForcedRefresh: false,
     promise,
   };
   state.inFlightCheck = check;
@@ -224,7 +237,7 @@ function _subscribe(
       (state.snapshot.state === "suspended" ||
         state.snapshot.state === "checking")
     ) {
-      _scheduleDeferredCheck({ allowForcedRefresh: true, consumerOnly: true });
+      _scheduleDeferredCheck(true);
     }
     _syncTimer();
   }
@@ -287,10 +300,7 @@ function _markRootBootstrapPending(
     deps,
     onReady: () => {
       if (state.rootBootstrapPending) {
-        void _runCoalescedCheck({
-          allowForcedRefresh: state.activeListeners.size > 0,
-          consumerDriven: false,
-        });
+        void _runCoalescedCheck({ explicit: false, consumerDriven: false });
       }
     },
   });
@@ -333,10 +343,7 @@ export const JobSession = {
   },
   /** Coalesces and runs live platform and session verification or recovery. */
   recheck: (): Promise<void> => {
-    return _runCoalescedCheck({
-      allowForcedRefresh: true,
-      consumerDriven: false,
-    });
+    return _runCoalescedCheck({ explicit: true, consumerDriven: false });
   },
   /** Suspends the active owner when `ticket` matches the current revision. */
   suspend: (ticket: Readonly<JobTicket>): void => {
