@@ -1,13 +1,13 @@
 /*
  * Unit tests for `BackgroundJobClient` read parsing, pagination, viewer reads,
- * and confirmed signed-out list handling.
+ * and session-state gating on unfinished reads.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BackgroundJobParsers } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import { JobTransport } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import {
+  configureJobTestTransport,
   expectClientErrorKind,
   initJobTestSession,
   JOB_1_ID,
@@ -186,6 +186,39 @@ describe("BackgroundJobClient reads", () => {
   });
 
   it(
+    "rejects direct unfinished reads as unavailable when suspended",
+    async () => {
+      const sends = vi.fn<typeof fetch>();
+      const ticket = await initJobTestSession({ fetchImpl: sends });
+      JobSession.suspend(ticket);
+
+      expect(JobSession.getSnapshot().state).toBe("suspended");
+      expect(
+        await expectClientErrorKind(
+          BackgroundJobClient.getUnfinishedForCurrentUser(),
+        ),
+      ).toBe("unavailable");
+      expect(sends).toHaveLength(0);
+    },
+  );
+
+  it(
+    "rejects direct unfinished reads as unavailable while checking",
+    async () => {
+      const sends = vi.fn<typeof fetch>();
+      configureJobTestTransport({ fetchImpl: sends });
+
+      expect(JobSession.getSnapshot().state).toBe("checking");
+      expect(
+        await expectClientErrorKind(
+          BackgroundJobClient.getUnfinishedForCurrentUser(),
+        ),
+      ).toBe("unavailable");
+      expect(sends).toHaveLength(0);
+    },
+  );
+
+  it(
     "rejects unfinished reads during auth transition as unavailable",
     async () => {
       const sends = vi.fn<typeof fetch>();
@@ -206,7 +239,7 @@ describe("BackgroundJobClient reads", () => {
     async () => {
       const ticket = await initJobTestSession();
       const sends = vi.fn<typeof fetch>();
-      JobTransport.__configureForTests({ fetchImpl: sends });
+      configureJobTestTransport({ fetchImpl: sends });
       JobSession.observe("SIGNED_OUT", undefined);
 
       expect(

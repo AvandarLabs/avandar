@@ -14,6 +14,7 @@ import {
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type { JobTransportDeps } from "$/ServerApiClient/jobs/JobTransport/JobTransport";
 import type { Session } from "@supabase/supabase-js";
 
 /** Synthetic valid user UUID for the signed-in test session. */
@@ -97,6 +98,30 @@ export function resetJobTestState(): void {
   JobTransport.__resetForTests();
 }
 
+/**
+ * Configures `JobTransport` with complete deterministic test doubles so
+ * partial overrides never revert omitted fields to live production defaults.
+ */
+export function configureJobTestTransport(
+  overrides: Readonly<Partial<JobTransportDeps>> = {},
+): void {
+  const isDesktop = overrides.callIpcExecute !== undefined;
+  const shared = _buildSharedPlatformDeps({
+    isDesktop,
+    isOnline: overrides.isOnline,
+  });
+  const webAuth = { data: { session: WEB_SESSION }, error: null };
+  JobTransport.__configureForTests({
+    ...shared,
+    getWebSession: vi.fn().mockResolvedValue(webAuth),
+    refreshForJobs: vi.fn().mockResolvedValue(undefined),
+    getSupabaseUrl: vi.fn().mockReturnValue("https://api.example.test"),
+    getSupabaseAnonKey: vi.fn().mockReturnValue("test-anon-key"),
+    fetchImpl: vi.fn<typeof fetch>(),
+    ...overrides,
+  });
+}
+
 /** Creates a manually resolvable deferred promise for race tests. */
 export function makeDeferred<T>(): {
   promise: Promise<T>;
@@ -168,27 +193,33 @@ export async function initJobTestSession(
     fetchImpl?: typeof fetch;
     callIpcExecute?: () => Promise<JobReply>;
     isOnline?: () => boolean;
+    mainGeneration?: number;
   }> = {},
 ): Promise<JobTicket> {
+  const isDesktop = options.callIpcExecute !== undefined;
   const shared = _buildSharedPlatformDeps({
-    isDesktop: options.callIpcExecute !== undefined,
+    isDesktop,
     isOnline: options.isOnline,
   });
   const webRead = vi.fn().mockResolvedValue(WEB_READ);
+  const deskSession =
+    options.mainGeneration === undefined
+      ? DESK_SESSION
+      : {
+          ...DESK_SESSION,
+          owner: { userId: USER_A_ID, generation: options.mainGeneration },
+        };
   JobSession.__configureForTests({
     ...shared,
     readWebSession: webRead,
     refreshWebSession: webRead,
-    callDesktopSession: vi.fn().mockResolvedValue(DESK_SESSION),
+    callDesktopSession: vi.fn().mockResolvedValue(deskSession),
   });
-  const webAuth = { data: { session: WEB_SESSION }, error: null };
-  JobTransport.__configureForTests({
-    ...shared,
-    getWebSession: vi.fn().mockResolvedValue(webAuth),
-    refreshForJobs: vi.fn().mockResolvedValue(undefined),
-    getSupabaseUrl: vi.fn().mockReturnValue("https://api.example.test"),
-    getSupabaseAnonKey: vi.fn().mockReturnValue("test-anon-key"),
-    fetchImpl: options.fetchImpl ?? vi.fn<typeof fetch>(),
+  configureJobTestTransport({
+    ...(options.isOnline === undefined ? {} : { isOnline: options.isOnline }),
+    ...(options.fetchImpl === undefined
+      ? {}
+      : { fetchImpl: options.fetchImpl }),
     ...(options.callIpcExecute === undefined
       ? {}
       : { callIpcExecute: options.callIpcExecute }),

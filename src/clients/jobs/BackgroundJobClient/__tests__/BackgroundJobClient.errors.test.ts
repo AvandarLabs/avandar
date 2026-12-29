@@ -7,12 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BackgroundJobParsers } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import { JobWakeError, SessionExpiredError } from "$/ServerApiClient";
 import {
+  BACKGROUND_JOB_OPS,
   catchRejection,
   expectClientErrorKind,
   initJobTestSession,
   JOB_1_ID,
   PRIVATE_SENTINEL,
   resetJobTestState,
+  runBackgroundJobOp,
   USER_B_ID,
 } from "@/clients/jobs/BackgroundJobClient/__tests__/BackgroundJobClient.fixtures";
 import { BackgroundJobClient } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
@@ -54,6 +56,43 @@ describe("BackgroundJobClient errors and mutations", () => {
       ),
     ).toBe("transient");
   });
+
+  it(
+    "maps HTTP 404 on getUnfinishedForCurrentUser to transient",
+    async () => {
+      const fetchImpl = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response(PRIVATE_SENTINEL, { status: 404 }));
+      await initJobTestSession({ fetchImpl });
+
+      expect(
+        await expectClientErrorKind(
+          BackgroundJobClient.getUnfinishedForCurrentUser(),
+        ),
+      ).toBe("transient");
+    },
+  );
+
+  it.each(BACKGROUND_JOB_OPS)(
+    "sanitizes fetch rejection on %s without leaking secrets or absence",
+    async (op) => {
+      const fetchImpl = vi
+        .fn<typeof fetch>()
+        .mockRejectedValueOnce(new Error(PRIVATE_SENTINEL));
+      await initJobTestSession({ fetchImpl });
+
+      const caught = await catchRejection(runBackgroundJobOp({ op }));
+
+      expect(String(caught)).not.toContain(PRIVATE_SENTINEL);
+      expect(caught).not.toHaveProperty("cause");
+      if (op === "wake") {
+        expect(caught).toBeInstanceOf(JobWakeError);
+        expect(caught).toMatchObject({ status: 0 });
+      } else {
+        expect(caught).toMatchObject({ kind: "transient" });
+      }
+    },
+  );
 
   it.each([
     { label: "null JSON body", body: null },

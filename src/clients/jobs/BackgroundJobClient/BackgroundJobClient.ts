@@ -64,21 +64,19 @@ export type BackgroundJobQueries = {
   getById: (params: JobIdParam) => Promise<BackgroundJob.T | undefined>;
   getUnfinishedForCurrentUser: () => Promise<BackgroundJob.T[]>;
 };
-
 /** Control mutations exposed by `BackgroundJobClient` and `forJobSession`. */
 export type BackgroundJobMutations = {
   cancel: (params: JobIdParam) => Promise<void>;
   wake: () => Promise<void>;
 };
-
 /** Combined read and control operations for scoped background job clients. */
 export type BackgroundJobClientOperations = BackgroundJobQueries &
   BackgroundJobMutations;
 
 function _freezeTicket(ticket: Readonly<JobTicket>): JobTicket {
   const { scope } = ticket;
-  const generation = scope.generation === 0 ? 0 : scope.generation;
-  const base = { userId: scope.userId, generation };
+  const gen = scope.generation === 0 ? 0 : scope.generation;
+  const base = { userId: scope.userId, generation: gen };
   const frozenScope =
     scope.platform === "desktop"
       ? Object.freeze({
@@ -93,11 +91,8 @@ function _freezeTicket(ticket: Readonly<JobTicket>): JobTicket {
 
 function _captureReadyTicket(): JobTicket {
   const snap = JobSession.getSnapshot();
-  if (
-    JobSession.isTransitioning() ||
-    snap.state !== "ready" ||
-    snap.scope === undefined
-  ) {
+  const ready = !JobSession.isTransitioning() && snap.state === "ready";
+  if (!ready || snap.scope === undefined) {
     throw new BackgroundJobClientError("unavailable");
   }
   return _freezeTicket({ scope: snap.scope, revision: snap.revision });
@@ -123,9 +118,9 @@ function _mapFailureReply(
   if (reply.reason === "session") {
     throw new BackgroundJobClientError("unavailable");
   }
-  const isForbidden =
+  const forbidden =
     opKind === "byId" && reply.reason === "http" && reply.status === 403;
-  throw new BackgroundJobClientError(isForbidden ? "forbidden" : "transient");
+  throw new BackgroundJobClientError(forbidden ? "forbidden" : "transient");
 }
 
 function _parseJobRow(rawRow: unknown): BackgroundJob.T {
@@ -144,10 +139,7 @@ async function _executeFencedOp(
   options: ScopedOp & Readonly<{ op: Exclude<JobOp, { kind: "wake" }> }>,
 ): Promise<Exclude<JobReply, { kind: "failure" }>> {
   const { op, ticket, signal } = options;
-  const hasBadId =
-    (op.kind === "byId" || op.kind === "cancel") &&
-    !BackgroundJobWire.isValidUuid(op.jobId);
-  if (hasBadId) {
+  if (op.kind !== "unfinished" && !BackgroundJobWire.isValidUuid(op.jobId)) {
     throw new BackgroundJobClientError("transient");
   }
   let reply: JobReply;
@@ -157,10 +149,17 @@ async function _executeFencedOp(
     const current = JobSession.isCurrent(ticket.scope, ticket.revision);
     throw new BackgroundJobClientError(current ? "transient" : "stale");
   }
+  const current = JobSession.isCurrent(ticket.scope, ticket.revision);
   if (reply.kind === "failure") {
+    const isSessionAuth =
+      reply.reason === "session" ||
+      (reply.reason === "http" && reply.status === 401);
+    if (!isSessionAuth && !current) {
+      throw new BackgroundJobClientError("stale");
+    }
     _mapFailureReply({ reply, opKind: op.kind });
   }
-  if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
+  if (!current) {
     throw new BackgroundJobClientError("stale");
   }
   return reply;
@@ -216,24 +215,22 @@ async function _runCancel(options: ScopedJobOp): Promise<void> {
 }
 
 async function _runWake(options: ScopedOp): Promise<void> {
+  const { ticket, signal } = options;
   try {
-    await JobTransport.wake(options.ticket, options.signal);
+    await JobTransport.wake(ticket, signal);
   } catch (caught: unknown) {
     if (caught instanceof JobUnavailableError) {
       throw new BackgroundJobClientError(caught.reason);
     }
-    if (
-      caught instanceof JobWakeError ||
-      caught instanceof SessionExpiredError
-    ) {
+    if (caught instanceof SessionExpiredError) {
       throw caught;
     }
-    if (!JobSession.isCurrent(options.ticket.scope, options.ticket.revision)) {
+    if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
       throw new BackgroundJobClientError("stale");
     }
-    throw new JobWakeError(0);
+    throw caught instanceof JobWakeError ? caught : new JobWakeError(0);
   }
-  if (!JobSession.isCurrent(options.ticket.scope, options.ticket.revision)) {
+  if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
     throw new BackgroundJobClientError("stale");
   }
 }
@@ -292,25 +289,25 @@ const internalClient = _createBackgroundJobClient();
 
 /**
  * Binds all four background job operations to a pre-captured `JobTicket` and
- * optional `AbortSignal` for async consumers such as query fetchers.
+ * optional `AbortSignal` for async consumers.
  */
 export function forJobSession(
   ticket: Readonly<JobTicket>,
   signal?: AbortSignal,
 ): BackgroundJobClientOperations {
-  const frozenTicket = _freezeTicket(ticket);
+  const frozen = _freezeTicket(ticket);
   return {
     getById: ({ jobId }) => {
-      return _runGetById({ ticket: frozenTicket, jobId, signal });
+      return _runGetById({ ticket: frozen, jobId, signal });
     },
     getUnfinishedForCurrentUser: () => {
-      return _runGetUnfinished({ ticket: frozenTicket, signal });
+      return _runGetUnfinished({ ticket: frozen, signal });
     },
     cancel: ({ jobId }) => {
-      return _runCancel({ ticket: frozenTicket, jobId, signal });
+      return _runCancel({ ticket: frozen, jobId, signal });
     },
     wake: () => {
-      return _runWake({ ticket: frozenTicket, signal });
+      return _runWake({ ticket: frozen, signal });
     },
   };
 }

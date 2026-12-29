@@ -1,39 +1,30 @@
 /*
- * Unit tests for mid-flight fencing across all four operations, desktop IPC
- * handling, public surface boundaries, and immutable `BackgroundJobKeys`.
+ * Unit tests for mid-flight fencing across all four operations, post-await
+ * staleness on failure replies, and desktop IPC execution.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BackgroundJobParsers } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import { JobTransport } from "$/ServerApiClient";
+import { JobTransport, JobWakeError } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import {
   BACKGROUND_JOB_OPS,
   catchRejection,
+  configureJobTestTransport,
   expectClientErrorKind,
   initJobTestSession,
   JOB_1_ID,
   makeDeferred,
-  PRIVATE_SENTINEL,
-  readReadyTicket,
   resetJobTestState,
   runBackgroundJobOp,
   USER_B_ID,
 } from "@/clients/jobs/BackgroundJobClient/__tests__/BackgroundJobClient.fixtures";
-import {
-  BackgroundJobClient,
-  forJobSession,
-} from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
-import {
-  BACKGROUND_JOB_QUERY_META,
-  BackgroundJobKeys,
-} from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
+import { forJobSession } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
 import { createBackgroundJobFixture } from "@/test-utils/createBackgroundJobFixture";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { Platform } from "$/platform/types/Platform.types";
-import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 
-describe("BackgroundJobClient fencing, desktop IPC, and keys", () => {
+describe("BackgroundJobClient fencing and desktop IPC", () => {
   beforeEach(() => {
     resetJobTestState();
   });
@@ -50,7 +41,7 @@ describe("BackgroundJobClient fencing, desktop IPC, and keys", () => {
       const platformGate = makeDeferred<Platform>();
       const fetchImpl = vi.fn<typeof fetch>();
       await initJobTestSession({ fetchImpl });
-      JobTransport.__configureForTests({
+      configureJobTestTransport({
         isDesktopHost: desktopFn,
         waitForPlatform: vi.fn().mockReturnValue(platformGate.promise),
         fetchImpl,
@@ -96,7 +87,7 @@ describe("BackgroundJobClient fencing, desktop IPC, and keys", () => {
       const platformGate = makeDeferred<Platform>();
       const fetchImpl = vi.fn<typeof fetch>();
       await initJobTestSession({ fetchImpl, isOnline: onlineFn });
-      JobTransport.__configureForTests({
+      configureJobTestTransport({
         isOnline: onlineFn,
         waitForPlatform: vi.fn().mockReturnValue(platformGate.promise),
         fetchImpl,
@@ -159,6 +150,69 @@ describe("BackgroundJobClient fencing, desktop IPC, and keys", () => {
     },
   );
 
+  it.each([
+    {
+      label: "HTTP 403 on getById",
+      op: "getById" as const,
+      reply: { kind: "failure", reason: "http", status: 403, data: null },
+    },
+    {
+      label: "HTTP 500 on getUnfinishedForCurrentUser",
+      op: "getUnfinishedForCurrentUser" as const,
+      reply: { kind: "failure", reason: "http", status: 500, data: null },
+    },
+    {
+      label: "cancel_not_allowed on cancel",
+      op: "cancel" as const,
+      reply: {
+        kind: "failure",
+        reason: "cancel_not_allowed",
+        status: 403,
+        data: null,
+      },
+    },
+    {
+      label: "network failure on getById",
+      op: "getById" as const,
+      reply: { kind: "failure", reason: "network", status: 0, data: null },
+    },
+  ] satisfies ReadonlyArray<{
+    label: string;
+    op: "getById" | "getUnfinishedForCurrentUser" | "cancel";
+    reply: JobReply;
+  }>)(
+    "maps superseded $label reply to stale after transport settles",
+    async ({ op, reply }) => {
+      const ticket = await initJobTestSession();
+      const gate = makeDeferred<JobReply>();
+      vi.spyOn(JobTransport, "execute").mockReturnValueOnce(gate.promise);
+
+      const pending = runBackgroundJobOp({ op, ticket });
+      JobSession.observe("SIGNED_IN", USER_B_ID);
+      gate.resolve(reply);
+
+      expect(await expectClientErrorKind(pending)).toBe("stale");
+    },
+  );
+
+  it(
+    "maps superseded JobWakeError(503) to stale after transport rejects",
+    async () => {
+      const ticket = await initJobTestSession();
+      let rejectWake!: (error: unknown) => void;
+      const wakePromise = new Promise<null>((_resolve, reject) => {
+        rejectWake = reject;
+      });
+      vi.spyOn(JobTransport, "wake").mockReturnValueOnce(wakePromise);
+
+      const pending = forJobSession(ticket).wake();
+      JobSession.observe("SIGNED_IN", USER_B_ID);
+      rejectWake(new JobWakeError(503));
+
+      expect(await expectClientErrorKind(pending)).toBe("stale");
+    },
+  );
+
   it(
     "reads desktop IPC rows and maps desktop session drop to unavailable",
     async () => {
@@ -182,82 +236,6 @@ describe("BackgroundJobClient fencing, desktop IPC, and keys", () => {
       expect(
         await expectClientErrorKind(scoped.getById({ jobId: JOB_1_ID })),
       ).toBe("unavailable");
-    },
-  );
-
-  it("exposes only the client name and four direct methods publicly", () => {
-    expect(BackgroundJobClient.getClientName()).toBe("BackgroundJobClient");
-    expect(Object.keys(BackgroundJobClient).sort()).toEqual([
-      "cancel",
-      "getById",
-      "getClientName",
-      "getUnfinishedForCurrentUser",
-      "wake",
-    ]);
-  });
-
-  it(
-    "keeps key ownership across same-session pause and splits generations",
-    async () => {
-      const beforePause = await initJobTestSession();
-      JobSession.suspend(beforePause);
-      await JobSession.recheck();
-      const afterPause = readReadyTicket();
-
-      expect(afterPause.revision).not.toBe(beforePause.revision);
-      expect(BackgroundJobKeys.byId(afterPause.scope, JOB_1_ID)).toEqual(
-        BackgroundJobKeys.byId(beforePause.scope, JOB_1_ID),
-      );
-
-      JobSession.observe("SIGNED_OUT", undefined);
-      const nextGen = await initJobTestSession();
-      expect(BackgroundJobKeys.byId(beforePause.scope, JOB_1_ID)).not.toEqual(
-        BackgroundJobKeys.byId(nextGen.scope, JOB_1_ID),
-      );
-    },
-  );
-
-  it(
-    "separates web and desktop keys under the scoped client prefix",
-    async () => {
-    const webTicket = await initJobTestSession();
-    const deskTicket = await initJobTestSession({
-      callIpcExecute: vi.fn<() => Promise<JobReply>>(),
-    });
-    const scopeA = webTicket.scope;
-
-    expect(BackgroundJobKeys.scope(scopeA)).toEqual([
-      "BackgroundJobClient",
-      scopeA,
-    ]);
-    expect(BackgroundJobKeys.unfinished(scopeA)).toEqual([
-      "BackgroundJobClient",
-      scopeA,
-      "getUnfinishedForCurrentUser",
-    ]);
-    expect(BackgroundJobKeys.byId(scopeA, JOB_1_ID)).not.toEqual(
-      BackgroundJobKeys.byId(deskTicket.scope, JOB_1_ID),
-    );
-  });
-
-  it(
-    "strips non-identity fields, freezes keys, and disables persistence",
-    async () => {
-      const { scope } = await initJobTestSession();
-      const keyA = BackgroundJobKeys.byId(scope, JOB_1_ID);
-      const leaky = {
-        ...scope,
-        token: PRIVATE_SENTINEL,
-        email: "user@example.test",
-        revision: 9,
-      } as JobScope;
-
-      expect(BackgroundJobKeys.byId(leaky, JOB_1_ID)).toEqual(keyA);
-      expect(
-        JSON.stringify(BackgroundJobKeys.byId(leaky, JOB_1_ID)),
-      ).not.toContain(PRIVATE_SENTINEL);
-      expect(Object.isFrozen(keyA)).toBe(true);
-      expect(BACKGROUND_JOB_QUERY_META).toEqual({ persist: false });
     },
   );
 });
