@@ -172,6 +172,7 @@ export async function findQuestionValues(
     datasets: readonly DataAgentDataset[];
     profiles: readonly OfflineDatasetProfile[];
     question: string;
+    onCheckingValues?: () => void;
   }>,
 ): Promise<QuestionValueMatch[]> {
   const terms = extractQuestionTerms(options.question);
@@ -179,11 +180,16 @@ export async function findQuestionValues(
     return [];
   }
   const matches = _findCodeMatches({ datasets: options.datasets, terms });
+  let hasReportedLookup = false;
   for (const profile of options.profiles) {
     for (const column of profile.columns) {
       const distinctCount = column.distinctCount ?? 0;
       if (distinctCount === 0 || distinctCount > MAX_SEARCHED_DISTINCT_VALUES) {
         continue;
+      }
+      if (!hasReportedLookup) {
+        hasReportedLookup = true;
+        options.onCheckingValues?.();
       }
       matches.push(
         ...(await _searchColumn({

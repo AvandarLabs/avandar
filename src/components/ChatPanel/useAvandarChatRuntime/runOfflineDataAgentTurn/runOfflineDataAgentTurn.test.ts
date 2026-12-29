@@ -225,6 +225,30 @@ describe("runOfflineDataAgentTurn", () => {
     expect(secondReport).not.toHaveBeenCalledWith("reading-datasets");
   });
 
+  it("reports checking-values to the active turn's progress reporter across turns", async () => {
+    const firstReport = vi.fn();
+    const secondReport = vi.fn();
+
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 23,
+        progress: _makeProgress({ report: firstReport }),
+      }),
+    );
+    _lastAgentOptions().onCheckingValues?.();
+    expect(firstReport).toHaveBeenCalledWith("checking-values");
+    expect(secondReport).not.toHaveBeenCalled();
+
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 23,
+        progress: _makeProgress({ report: secondReport }),
+      }),
+    );
+    _lastAgentOptions().onCheckingValues?.();
+    expect(secondReport).toHaveBeenCalledWith("checking-values");
+  });
+
   it("retains the offline conversation vault mask for its title", async () => {
     const titleMaskRef = {
       current: undefined as ((text: string) => string) | undefined,

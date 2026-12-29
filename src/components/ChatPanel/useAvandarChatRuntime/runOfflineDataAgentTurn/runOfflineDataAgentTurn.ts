@@ -62,6 +62,9 @@ function _createOfflineConversation({
         contextWindow: OFFLINE_CHAT_CONTEXT_WINDOW_SIZE,
         today: new Date().toISOString().slice(0, 10),
         workspaceSlug,
+        onCheckingValues: () => {
+          turnRef.current.progress?.report("checking-values");
+        },
       });
     },
   });

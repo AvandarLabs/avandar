@@ -92,6 +92,91 @@ describe("findQuestionValues", () => {
       }),
     ).toEqual(["New York"]);
   });
+
+  it("calls onCheckingValues once with no arguments before the first column value lookup", async () => {
+    const events: string[] = [];
+    const onCheckingValues = vi.fn(() => {
+      events.push("checking-values");
+    });
+    const host = createHost({
+      readColumnValues: vi.fn(async () => {
+        events.push("read");
+        return ["Ohio"];
+      }),
+    });
+    const datasets = [
+      {
+        id: US.id,
+        name: "us.csv",
+        columns: [
+          { name: "state", dataType: "varchar" },
+          { name: "county", dataType: "varchar" },
+        ],
+      },
+    ];
+    const profiles = [
+      {
+        datasetId: US.id,
+        rowCount: 10,
+        columns: [
+          { name: "state", dataType: "varchar", distinctCount: 2 },
+          { name: "county", dataType: "varchar", distinctCount: 3 },
+        ],
+      },
+    ];
+
+    await findQuestionValues(host, {
+      datasets,
+      profiles,
+      question: "Cases in Ohio",
+      onCheckingValues,
+    });
+
+    expect(onCheckingValues).toHaveBeenCalledTimes(1);
+    expect(onCheckingValues).toHaveBeenCalledWith();
+    expect(events).toEqual(["checking-values", "read", "read"]);
+  });
+
+  it("does not call onCheckingValues when no terms or no eligible columns exist", async () => {
+    const onCheckingValues = vi.fn();
+    const host = createHost({ readColumnValues: vi.fn() });
+    const eligibleProfiles = [
+      {
+        datasetId: US.id,
+        rowCount: 10,
+        columns: [{ name: "state", dataType: "varchar", distinctCount: 5 }],
+      },
+    ];
+
+    await findQuestionValues(host, {
+      datasets: [US],
+      profiles: eligibleProfiles,
+      question: "Show total",
+      onCheckingValues,
+    });
+
+    const ineligibleProfiles = [
+      {
+        datasetId: US.id,
+        rowCount: 10,
+        columns: [
+          { name: "empty_col", dataType: "varchar", distinctCount: 0 },
+          { name: "huge_col", dataType: "varchar", distinctCount: 250_000 },
+          { name: "num_col", dataType: "bigint" },
+        ],
+      },
+    ];
+
+    await findQuestionValues(host, {
+      datasets: [US],
+      profiles: ineligibleProfiles,
+      question: "Cases in Ohio",
+      onCheckingValues,
+    });
+
+    expect(onCheckingValues).not.toHaveBeenCalled();
+    expect(host.readColumnValues).not.toHaveBeenCalled();
+  });
 });
 
 describe("findQuestionValues with code lists", () => {
