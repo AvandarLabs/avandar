@@ -53,7 +53,10 @@ function _parseKindAndEnv(options) {
   if (options.kind !== "fly" && options.kind !== "edge") {
     throw new Error('--kind must be "fly" or "edge".');
   }
-  if (options.environment !== "staging" && options.environment !== "production") {
+  if (
+    options.environment !== "staging" &&
+    options.environment !== "production"
+  ) {
     throw new Error('--environment must be "staging" or "production".');
   }
   return { kind: options.kind, environment: options.environment };
@@ -209,7 +212,9 @@ function _handleSave(config) {
       throw error;
     }
     _readValidatedSnapshot(config);
-    console.error(`Keeping existing snapshot ${config.file} (not overwritten).`);
+    console.error(
+      `Keeping existing snapshot ${config.file} (not overwritten).`,
+    );
   }
 }
 

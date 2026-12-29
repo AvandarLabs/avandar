@@ -67,9 +67,11 @@ const SECRET_ENTRY_ENV = {
   SUPABASE_PROJECT_REF: "proj-ref-1",
 };
 
-function _stepQuery(
-  options: Readonly<{ step: string; contains: string }>,
-): { heading: string; step: string; contains: string } {
+function _stepQuery(options: Readonly<{ step: string; contains: string }>): {
+  heading: string;
+  step: string;
+  contains: string;
+} {
   return { heading: STEPS_HEADING, ...options };
 }
 
@@ -191,7 +193,10 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     },
     {
       name: "Step 7 edge secrets set",
-      query: _stepQuery({ step: "7.", contains: "AVA_JOB_SERVER_URL=https://" }),
+      query: _stepQuery({
+        step: "7.",
+        contains: "AVA_JOB_SERVER_URL=https://",
+      }),
       stdin: `${JOB_SECRET_SENTINEL}\n`,
       blankStdin: "\n",
       expectedPayload: [`AVA_JOB_SERVER_SECRET=${JOB_SECRET_SENTINEL}`],
@@ -201,7 +206,10 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     },
     {
       name: "Step 8b cold wake curl",
-      query: _stepQuery({ step: "8.", contains: "%{http_code} %{time_total}s" }),
+      query: _stepQuery({
+        step: "8.",
+        contains: "%{http_code} %{time_total}s",
+      }),
       stdin: `${USER_JWT_SENTINEL}\n`,
       blankStdin: "   \n",
       expectedPayload: [`Authorization: Bearer ${USER_JWT_SENTINEL}`],

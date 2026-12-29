@@ -208,7 +208,7 @@ export type MachineStatusOptions = {
   oomKilled?: boolean;
   restartCount?: number;
   revision?: string;
-  events?: readonly Record<string, unknown>[];
+  events?: ReadonlyArray<Record<string, unknown>>;
 };
 
 /** Formats a single pretty-printed `fly logs --json` LogEntry object. */
@@ -246,23 +246,25 @@ export function buildFlyLogEntry(
   );
 }
 
+function _buildExitRequest(
+  options: Readonly<MachineStatusOptions>,
+): Record<string, unknown> {
+  // `JSON.stringify` omits the fields left `undefined`.
+  return {
+    exit_event: {
+      exited_at: "2026-12-29T08:00:00Z",
+      exit_code: options.exitCode !== 0 ? options.exitCode : undefined,
+      oom_killed: options.oomKilled === true ? true : undefined,
+    },
+    restart_count:
+      options.restartCount !== 0 ? options.restartCount : undefined,
+  };
+}
+
 /** Builds an upstream-shaped `fly machine status --json` test payload. */
 export function buildFlyMachineStatus(
   options: Readonly<MachineStatusOptions> = {},
 ): string {
-  const exitEvent: Record<string, unknown> = {
-    exited_at: "2026-12-29T08:00:00Z",
-  };
-  if (options.exitCode !== undefined && options.exitCode !== 0) {
-    exitEvent.exit_code = options.exitCode;
-  }
-  if (options.oomKilled === true) {
-    exitEvent.oom_killed = true;
-  }
-  const request: Record<string, unknown> = { exit_event: exitEvent };
-  if (options.restartCount !== undefined && options.restartCount !== 0) {
-    request.restart_count = options.restartCount;
-  }
   return JSON.stringify({
     id: "mach-01",
     state: options.state ?? "stopped",
@@ -292,7 +294,7 @@ export function buildFlyMachineStatus(
         status: "stopped",
         source: "flyd",
         timestamp: 1798531200000,
-        request,
+        request: _buildExitRequest(options),
       },
     ],
   });
@@ -324,6 +326,23 @@ function _buildAcceptanceFlyScript(
     "exit 0",
     "",
   ].join("\n");
+}
+
+function _buildAcceptanceCurlScript(
+  options: Readonly<{ argvLog: string; wakeStatus: number }>,
+): string {
+  return `#!/bin/sh
+printf "curl %s\\n" "$*" >> "${options.argvLog}"
+case " $* " in
+  *"/functions/v1/jobs/wake"*)
+    printf "${options.wakeStatus}\\n"
+    ;;
+  *)
+    printf '{"status":"ok"}\\n'
+    ;;
+esac
+exit 0
+`;
 }
 
 /** Options for installing synthetic acceptance and verification mock CLIs. */
@@ -367,24 +386,13 @@ export function installAcceptanceClis(
     name: "supabase",
     scriptBody: `#!/bin/sh\nprintf "supabase %s\\n" "$*" >> "${argvLog}"\nexit 0\n`,
   });
-  const wakeStatus = options.curlWakeStatus ?? 204;
   writeMockCli({
     binDir,
     name: "curl",
-    scriptBody: [
-      "#!/bin/sh",
-      `printf "curl %s\\n" "$*" >> "${argvLog}"`,
-      'case " $* " in',
-      '  *"/functions/v1/jobs/wake"*)',
-      `    printf "${wakeStatus}\\n"`,
-      "    ;;",
-      "  *)",
-      '    printf \'{"status":"ok"}\\n\'',
-      "    ;;",
-      "esac",
-      "exit 0",
-      "",
-    ].join("\n"),
+    scriptBody: _buildAcceptanceCurlScript({
+      argvLog,
+      wakeStatus: options.curlWakeStatus ?? 204,
+    }),
   });
   return { binDir, argvLog };
 }

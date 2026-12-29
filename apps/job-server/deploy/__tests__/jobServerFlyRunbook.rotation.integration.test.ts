@@ -1,10 +1,5 @@
 /** Behavioral tests for ambiguous secret rotation failures and 204 checks. */
-import {
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTempDir } from "./deployScripts.fixtures";

@@ -55,7 +55,7 @@ export const HAS_ZSH: boolean =
   resolveShellBinary({ shell: "zsh" }) !== undefined;
 
 /** Shells available on this host for runbook behavioral tests. */
-export const AVAILABLE_SHELLS: readonly ("bash" | "zsh")[] = HAS_ZSH
+export const AVAILABLE_SHELLS: ReadonlyArray<"bash" | "zsh"> = HAS_ZSH
   ? (["bash", "zsh"] as const)
   : (["bash"] as const);
 
@@ -305,15 +305,27 @@ export function createRunbookTestEnv(
   };
 }
 
-function _runInteractiveZshSnippet(
-  options: Readonly<{
-    bin: string;
-    snippet: Readonly<RunShellSnippetOptions>;
-    histFile: string;
-    baseEnv: Readonly<Record<string, string>>;
-  }>,
+function _spawnShellSnippet(
+  options: Readonly<{ bin: string; snippet: Readonly<RunShellSnippetOptions> }>,
 ): SpawnSyncReturns<string> {
-  const { bin, snippet, histFile, baseEnv } = options;
+  const { bin, snippet } = options;
+  const baseEnv: Record<string, string> = {
+    PATH: process.env.PATH ?? "",
+    NO_COLOR: "1",
+    ...snippet.env,
+  };
+  const histFile = snippet.interactiveHistFile;
+  if (snippet.shell !== "zsh" || histFile === undefined) {
+    const command = `${snippet.traceOuter ? "set -x\n" : ""}${snippet.code}`;
+    const args =
+      snippet.shell === "bash" ? ["-c", command] : ["-f", "-c", command];
+    return spawnSync(bin, args, {
+      cwd: snippet.cwd,
+      encoding: "utf8",
+      input: snippet.stdin,
+      env: baseEnv,
+    });
+  }
   const lines = [
     "setopt INC_APPEND_HISTORY NO_PROMPT_SP",
     ...(snippet.traceOuter ? ["set -x"] : []),
@@ -342,9 +354,11 @@ function _runInteractiveZshSnippet(
  * tracing or an interactive `zsh` `HISTFILE` session. Throws if the shell
  * binary is missing or fails to spawn.
  */
-export function runShellSnippet(
-  options: Readonly<RunShellSnippetOptions>,
-): { status: number; stdout: string; stderr: string } {
+export function runShellSnippet(options: Readonly<RunShellSnippetOptions>): {
+  status: number;
+  stdout: string;
+  stderr: string;
+} {
   const bin =
     options.shellBinary ?? resolveShellBinary({ shell: options.shell });
   if (bin === undefined) {
@@ -352,30 +366,7 @@ export function runShellSnippet(
       `Shell binary not found for "${options.shell}" on PATH or default system paths.`,
     );
   }
-  const baseEnv: Record<string, string> = {
-    PATH: process.env.PATH ?? "",
-    NO_COLOR: "1",
-    ...options.env,
-  };
-  const traceLine = options.traceOuter ? "set -x\n" : "";
-  const args =
-    options.shell === "bash"
-      ? ["-c", `${traceLine}${options.code}`]
-      : ["-f", "-c", `${traceLine}${options.code}`];
-  const result =
-    options.shell === "zsh" && options.interactiveHistFile !== undefined
-      ? _runInteractiveZshSnippet({
-          bin,
-          snippet: options,
-          histFile: options.interactiveHistFile,
-          baseEnv,
-        })
-      : spawnSync(bin, args, {
-          cwd: options.cwd,
-          encoding: "utf8",
-          input: options.stdin,
-          env: baseEnv,
-        });
+  const result = _spawnShellSnippet({ bin, snippet: options });
 
   if (result.error !== undefined || result.status === null) {
     const detail =

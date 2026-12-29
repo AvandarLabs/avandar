@@ -180,7 +180,8 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
         stdin: "SYNTHETIC_SB_KEY\nSYNTHETIC_JOB_SECRET\n",
       },
       {
-        label: "Step 7 edge secrets set without production SUPABASE_PROJECT_REF",
+        label:
+          "Step 7 edge secrets set without production SUPABASE_PROJECT_REF",
         stepQuery: {
           heading: STEPS_HEADING,
           step: "7.",
@@ -188,34 +189,37 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
         },
         stdin: "SYNTHETIC_JOB_SECRET\n",
       },
-    ])("fails non-zero before invoking CLIs for $label", ({ stepQuery, stdin }) => {
-      const step2Block = _step2LoadBlock();
-      const targetBlock = findRunbookBashBlock(stepQuery);
-      const fixture = createDeployCheckoutFixture({ tempDirs });
-      writeEnvFile({
-        dir: fixture.rootDir,
-        fileName: ".env.job-server.production",
-        values: { ...FLY_ENV, FLY_APP_NAME: "example-job-server-prod" },
-      });
-      const cli = installRecordingClis({ tempDirs });
-      const { env } = createRunbookTestEnv({
-        tempDirs,
-        binDir: cli.binDir,
-        extra: STALE_STAGING_OPERATOR_ENV,
-      });
-      const code = [step2Block.code, targetBlock.code].join("\n");
+    ])(
+      "fails non-zero before invoking CLIs for $label",
+      ({ stepQuery, stdin }) => {
+        const step2Block = _step2LoadBlock();
+        const targetBlock = findRunbookBashBlock(stepQuery);
+        const fixture = createDeployCheckoutFixture({ tempDirs });
+        writeEnvFile({
+          dir: fixture.rootDir,
+          fileName: ".env.job-server.production",
+          values: { ...FLY_ENV, FLY_APP_NAME: "example-job-server-prod" },
+        });
+        const cli = installRecordingClis({ tempDirs });
+        const { env } = createRunbookTestEnv({
+          tempDirs,
+          binDir: cli.binDir,
+          extra: STALE_STAGING_OPERATOR_ENV,
+        });
+        const code = [step2Block.code, targetBlock.code].join("\n");
 
-      const result = runShellSnippet({
-        shell: "bash",
-        cwd: fixture.rootDir,
-        code,
-        env,
-        stdin,
-      });
+        const result = runShellSnippet({
+          shell: "bash",
+          cwd: fixture.rootDir,
+          code,
+          env,
+          stdin,
+        });
 
-      expect(result.status).toBeGreaterThan(0);
-      expect(existsSync(cli.argvLog)).toBe(false);
-    });
+        expect(result.status).toBeGreaterThan(0);
+        expect(existsSync(cli.argvLog)).toBe(false);
+      },
+    );
   });
 
   describe("inline # comment portability", () => {

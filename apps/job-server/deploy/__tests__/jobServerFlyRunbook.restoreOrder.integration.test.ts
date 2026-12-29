@@ -41,23 +41,18 @@ const EDGE_RESTORE_QUERY = {
   contains: "job-server-edge-restore",
 };
 
-type StatefulSupabaseOptions = {
-  tempDirs: string[];
-  initialSecrets: Readonly<Record<string, string>>;
-  unsetRc?: number;
-  setRc?: number;
-};
-
 type HistoryRecord = { op: string; state: Record<string, string> };
 
+type BuildStatefulSupabaseSourceOptions = {
+  statePath: string;
+  historyPath: string;
+  callsPath: string;
+  unsetRc: number;
+  setRc: number;
+};
+
 function _buildStatefulSupabaseSource(
-  options: Readonly<{
-    statePath: string;
-    historyPath: string;
-    callsPath: string;
-    unsetRc: number;
-    setRc: number;
-  }>,
+  options: Readonly<BuildStatefulSupabaseSourceOptions>,
 ): string {
   return [
     'import { appendFileSync, readFileSync, writeFileSync } from "node:fs";',
@@ -94,7 +89,12 @@ function _buildStatefulSupabaseSource(
 }
 
 function _installStatefulSupabaseCli(
-  options: Readonly<StatefulSupabaseOptions>,
+  options: Readonly<{
+    tempDirs: string[];
+    initialSecrets: Readonly<Record<string, string>>;
+    unsetRc?: number;
+    setRc?: number;
+  }>,
 ): { binDir: string; historyPath: string; callsPath: string } {
   const dir = createTempDir(options.tempDirs);
   const binDir = createTempDir(options.tempDirs);
@@ -238,7 +238,11 @@ describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
 
         expect(result.status).toBe(0);
         const history = _readHistory(cli.historyPath);
-        expect(history.map((step) => step.op)).toEqual(expectedOps);
+        expect(
+          history.map((step) => {
+            return step.op;
+          }),
+        ).toEqual(expectedOps);
         if (label === "url-only" || label === "secret-only") {
           history.forEach((step) => {
             const hasBoth =
@@ -277,9 +281,9 @@ describe("job-server-fly-runbook.md restore order and Fly cardinality", () => {
         });
 
         expect(result.status).toBeGreaterThan(0);
-        expect(readFileSync(cli.callsPath, "utf8").trim().split("\n")).toHaveLength(
-          1,
-        );
+        expect(
+          readFileSync(cli.callsPath, "utf8").trim().split("\n"),
+        ).toHaveLength(1);
       },
     );
 

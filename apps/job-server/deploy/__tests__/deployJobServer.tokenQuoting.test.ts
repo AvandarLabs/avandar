@@ -221,7 +221,9 @@ describe("deploy-job-server.sh token quoting", () => {
         });
 
         expect(result.status).toBeGreaterThan(0);
-        expect(readFileSync(probeFile, "utf8")).toBe("app=unset\ntoken=unset\n");
+        expect(readFileSync(probeFile, "utf8")).toBe(
+          "app=unset\ntoken=unset\n",
+        );
         expect(result.stdout).not.toContain("FlyV1");
         expect(result.stdout).not.toContain("synthetic-unquoted-leak");
         expect(result.stderr).not.toContain("FlyV1");

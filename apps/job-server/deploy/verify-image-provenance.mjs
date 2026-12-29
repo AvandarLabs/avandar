@@ -99,7 +99,11 @@ function _parseLabels(rawLabels) {
       const detail = error instanceof Error ? error.message : String(error);
       throw new Error(`Invalid Labels JSON: ${detail}`);
     }
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    if (
+      parsed === null ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    ) {
       throw new Error("Parsed Labels value must be a JSON object.");
     }
     return parsed;

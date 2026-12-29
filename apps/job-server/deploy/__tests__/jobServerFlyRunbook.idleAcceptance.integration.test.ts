@@ -39,7 +39,7 @@ function _buildTwoCycleEvents(
     firstExitRequest: Record<string, unknown>;
     secondExitRequest: Record<string, unknown>;
   }>,
-): Record<string, unknown>[] {
+): Array<Record<string, unknown>> {
   return [
     {
       id: "evt-1",
