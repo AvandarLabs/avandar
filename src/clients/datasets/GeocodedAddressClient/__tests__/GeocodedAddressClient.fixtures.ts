@@ -75,6 +75,7 @@ export type TestClientOptions = {
   sqliteError?: unknown;
   rpcResult?: unknown;
   rpcError?: unknown;
+  isOnline?: () => boolean;
   pageSize?: number;
 };
 
@@ -181,9 +182,13 @@ function _createWebBuilder(options: {
       const gtOp = options.ops.find((op) => {
         return op[0] === "gt";
       });
-      return Promise.resolve({
-        data: options.nextPage(gtOp?.[2] as string | undefined),
-      });
+      try {
+        return Promise.resolve({
+          data: options.nextPage(gtOp?.[2] as string | undefined),
+        });
+      } catch (error) {
+        return Promise.reject(error);
+      }
     },
   };
   return builder;
@@ -235,10 +240,14 @@ function _createSqliteHarness(options: {
       }
       const lastId =
         request.params.length === 3 ? (request.params[1] as string) : undefined;
-      const page = options.nextPage(lastId);
-      return Promise.resolve({
-        rows: Array.isArray(page) ? page : [],
-      });
+      try {
+        const page = options.nextPage(lastId);
+        return Promise.resolve({
+          rows: page as Array<Record<string, unknown>>,
+        });
+      } catch (error) {
+        return Promise.reject(error);
+      }
     },
     run: vi.fn(),
   };
@@ -285,6 +294,7 @@ export function createTestClient(
     isDesktop: () => {
       return desktop;
     },
+    isOnline: options.isOnline,
     sqliteTransport: sqlite.sqliteTransport,
     pageSize: options.pageSize,
   });
