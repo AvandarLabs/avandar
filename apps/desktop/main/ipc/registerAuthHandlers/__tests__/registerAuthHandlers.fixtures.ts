@@ -4,7 +4,12 @@
  */
 
 import { vi } from "vitest";
+import { AuthContracts } from "../../../../../../shared/platform/ipc/contracts/AuthContracts";
 import { createAuthState, registerAuthHandlers } from "../registerAuthHandlers";
+import type {
+  DesktopSession,
+  Owner,
+} from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract";
 import type { Keychain } from "../../../services/createKeychain/createKeychain";
 import type { IpcServer } from "../../createIpcServer/createIpcServer";
@@ -35,6 +40,12 @@ export type DeferredHandle = {
   resolve: () => void;
 };
 
+/** Paired start/finish deferred handles for pausing an async step in tests. */
+export type DeferredGate = {
+  start: DeferredHandle;
+  done: DeferredHandle;
+};
+
 /** Creates a manually resolvable promise for concurrency tests. */
 export function makeDeferred(): DeferredHandle {
   let resolveDeferred: () => void = () => {};
@@ -44,19 +55,89 @@ export function makeDeferred(): DeferredHandle {
   return { promise, resolve: resolveDeferred };
 }
 
+/** Creates a start/done deferred pair for gating an in-flight async step. */
+export function makeDeferredGate(): DeferredGate {
+  return { start: makeDeferred(), done: makeDeferred() };
+}
+
 /** Builds a synthetic OK token exchange response for a test user. */
 export function makeOkTokenResponse(
-  options: Readonly<{ accessToken: string; userId: string }>,
+  options: Readonly<{
+    accessToken: string;
+    userId: string;
+    expiresIn?: number;
+  }>,
 ): { ok: true; body: TestTokenBody } {
   return {
     ok: true,
     body: {
       access_token: options.accessToken,
       refresh_token: `refresh-${options.userId}`,
-      expires_in: 3600,
+      expires_in: options.expiresIn ?? 3600,
       user: { id: options.userId, email: `${options.userId}@example.test` },
     },
   };
+}
+
+/** Builds a synthetic JSON `fetch` reply; omitting `body` yields `!ok`. */
+export function makeJsonResponse(body?: unknown): {
+  ok: boolean;
+  json: () => Promise<unknown>;
+} {
+  return {
+    ok: body !== undefined,
+    json: async () => {
+      return body;
+    },
+  };
+}
+
+/** Builds pre-populated refresh and cached-session keychain entries. */
+export function makeCachedKeychainEntries(
+  options: Readonly<{ userId: string; expiresAt: number }>,
+): Record<string, string> {
+  const { userId, expiresAt } = options;
+  return {
+    [STORED_REFRESH_KEYCHAIN_KEY]: `refresh-${userId}`,
+    [CACHED_SESSION_KEYCHAIN_KEY]: JSON.stringify({
+      accessToken: `cached-${userId}`,
+      accessTokenExpiresAt: expiresAt,
+      userId,
+      email: `${userId}@example.test`,
+    }),
+  };
+}
+
+/** Extracts the `email` field from a JSON password-grant request body. */
+export function getEmailFromAuthRequestBody(rawBody: string): string {
+  const parsed: unknown = JSON.parse(rawBody);
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    !("email" in parsed) ||
+    typeof parsed.email !== "string"
+  ) {
+    throw new Error("auth request body is missing an email");
+  }
+  return parsed.email;
+}
+
+/** Asserts `snapshot` is an active session and returns its `Owner`. */
+export function expectSessionOwner(snapshot: Readonly<DesktopSession>): Owner {
+  if (snapshot.kind !== "session") {
+    throw new Error(`Expected session snapshot, received ${snapshot.kind}`);
+  }
+  return snapshot.owner;
+}
+
+/** Invokes `AuthContracts.signIn` for a synthetic test user id. */
+export function signInTestUser(
+  options: Readonly<{ invoke: AuthTestHarness["invoke"]; userId: string }>,
+): Promise<(typeof AuthContracts.signIn)["__response"]> {
+  return options.invoke(AuthContracts.signIn, {
+    email: `${options.userId}@example.test`,
+    password: "secret",
+  });
 }
 
 /** Builds an in-memory fake `IpcServer` and typed `invoke` caller. */

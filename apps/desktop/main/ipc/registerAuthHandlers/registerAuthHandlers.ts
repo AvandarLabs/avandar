@@ -2,6 +2,7 @@ import { match } from "ts-pattern";
 import { AuthContracts } from "../../../../../shared/platform/ipc/contracts/AuthContracts";
 import { AuthSessionCommitHelpers } from "./AuthSessionCommitHelpers";
 import { AuthSessionHelpers } from "./AuthSessionHelpers";
+import { AuthSessionRefreshHelpers } from "./AuthSessionRefreshHelpers";
 import type {
   DesktopSession,
   Owner,
@@ -10,22 +11,37 @@ import type { Keychain } from "../../services/createKeychain/createKeychain";
 import type { IpcServer } from "../createIpcServer/createIpcServer";
 import type {
   AuthLifecycleHooks,
-  AuthRefreshContext,
-  AuthRefreshControl,
   MutableAuthState,
 } from "./AuthSessionCommitHelpers";
 import type { AuthFetch } from "./AuthSessionHelpers";
+import type {
+  AuthRefreshContext,
+  AuthRefreshControl,
+} from "./AuthSessionRefreshHelpers";
 
-/** Mutable Bun-main auth state shared by auth and server-api handlers. */
+/**
+ * Mutable Bun-main auth state shared between `registerAuthHandlers` and
+ * `registerServerApiHandlers`. Only the refresh token persists in the OS
+ * keychain; access tokens stay in memory and mode/generation fence job egress.
+ */
 export type AuthState = MutableAuthState;
 
-/** Main-process job auth gate returned by `registerAuthHandlers`. */
+/**
+ * Main-process job authentication gate returned by `registerAuthHandlers` for
+ * desktop server-api handlers to inspect sessions, refresh, and suspend.
+ */
 export type JobAuth = {
   /** Returns the current non-secret desktop session snapshot. */
   snapshot: () => DesktopSession;
-  /** Forces an online refresh for `expected` when still active and current. */
+  /**
+   * Forces an online refresh for `expected` when still the active owner and
+   * generation, resolving true only after an online commit lands.
+   */
   refresh: (expected: Readonly<Owner>) => Promise<boolean>;
-  /** Marks the active session `offline-cached` if owner and token match. */
+  /**
+   * Marks the active session `offline-cached` when `expected` and
+   * `rejectedToken` match the published credentials, ignoring stale rejections.
+   */
   suspend: (expected: Readonly<Owner>, rejectedToken: string) => void;
 };
 
@@ -34,7 +50,7 @@ export function createAuthState(): AuthState {
   return { accessToken: null, user: null, mode: null, generation: 0 };
 }
 
-/** Dependencies and hooks needed to register desktop auth IPC handlers. */
+/** Dependencies, hooks, and overrides for desktop auth IPC handlers. */
 export type RegisterAuthHandlersOptions = {
   server: IpcServer;
   keychain: Keychain;
@@ -58,33 +74,6 @@ type RunSignInOptions = AuthHandlerInvocation & {
   isCurrent: () => boolean;
 };
 
-function _clearPending(
-  options: Readonly<{ control: AuthRefreshControl; token: object | undefined }>,
-): void {
-  const { control, token } = options;
-  if (token !== undefined && control.pendingTransition === token) {
-    control.pendingTransition = undefined;
-  }
-}
-
-function _beginAuthTransition(context: Readonly<AuthRefreshContext>): {
-  isCurrent: () => boolean;
-} {
-  const { authState, sessionControl } = context;
-  authState.generation += 1;
-  authState.accessToken = null;
-  authState.user = null;
-  authState.mode = null;
-  sessionControl.inFlightGetSession = undefined;
-  sessionControl.inFlightRefresh = undefined;
-  const generation = authState.generation;
-  return {
-    isCurrent: () => {
-      return authState.generation === generation;
-    },
-  };
-}
-
 function _readPublishedSessionResponse(
   authState: Readonly<AuthState>,
 ): (typeof AuthContracts.getSession)["__response"] | undefined {
@@ -101,46 +90,6 @@ function _readPublishedSessionResponse(
       mode,
     },
   };
-}
-
-async function _waitForAuthTransitions(
-  control: Readonly<AuthRefreshControl>,
-): Promise<void> {
-  // A transition can start in the same turn that the wait resolves.
-  do {
-    const pending = control.inFlightSignOut ?? control.inFlightSignIn;
-    await pending?.catch(() => {
-      return undefined;
-    });
-  } while (
-    control.inFlightSignIn !== undefined ||
-    control.inFlightSignOut !== undefined
-  );
-}
-
-async function _trackTransition<T>(
-  options: Readonly<{
-    control: AuthRefreshControl;
-    slot: "inFlightSignIn" | "inFlightSignOut";
-    isCurrent: () => boolean;
-    start: () => Promise<T>;
-  }>,
-): Promise<T> {
-  const { control, slot, isCurrent, start } = options;
-  const token = {};
-  control.pendingTransition = token;
-  const promise = start();
-  if (isCurrent()) {
-    control[slot] = promise;
-  }
-  _clearPending({ control, token });
-  try {
-    return await promise;
-  } finally {
-    if (control[slot] === promise) {
-      control[slot] = undefined;
-    }
-  }
 }
 
 async function _runSignIn(
@@ -186,9 +135,9 @@ function _signInWithPassword(
   >,
 ): Promise<(typeof AuthContracts.signIn)["__response"]> {
   const { context, hooks, request } = options;
-  const { isCurrent } = _beginAuthTransition(context);
+  const { isCurrent } = AuthSessionRefreshHelpers.beginAuthTransition(context);
   const priorSignOut = context.sessionControl.inFlightSignOut;
-  return _trackTransition({
+  return AuthSessionRefreshHelpers.trackAuthTransition({
     control: context.sessionControl,
     slot: "inFlightSignIn",
     isCurrent,
@@ -248,7 +197,7 @@ async function _getDesktopSession(
   const { authState, sessionControl: control } = context;
   const token =
     _readPublishedSessionResponse(authState) === undefined &&
-    !AuthSessionCommitHelpers.isAuthTransitioning(control)
+    !AuthSessionRefreshHelpers.isAuthTransitioning(control)
       ? {}
       : undefined;
   if (token !== undefined) {
@@ -256,21 +205,21 @@ async function _getDesktopSession(
   }
   let lookup: AuthRefreshControl["inFlightGetSession"];
   try {
-    await _waitForAuthTransitions(control);
+    await AuthSessionRefreshHelpers.waitForAuthTransitions(control);
     const published = _readPublishedSessionResponse(authState);
     if (published !== undefined) {
       return published;
     }
     if (control.inFlightGetSession !== undefined) {
-      _clearPending({ control, token });
+      AuthSessionRefreshHelpers.clearPendingTransition({ control, token });
       return await control.inFlightGetSession;
     }
     lookup = _runDesktopSessionLookup({ context, hooks });
     control.inFlightGetSession = lookup;
-    _clearPending({ control, token });
+    AuthSessionRefreshHelpers.clearPendingTransition({ control, token });
     return await lookup;
   } finally {
-    _clearPending({ control, token });
+    AuthSessionRefreshHelpers.clearPendingTransition({ control, token });
     if (lookup !== undefined && control.inFlightGetSession === lookup) {
       control.inFlightGetSession = undefined;
     }
@@ -306,7 +255,7 @@ function _signOut(
 ): Promise<(typeof AuthContracts.signOut)["__response"]> {
   const { context, hooks } = options;
   const { sessionControl: control } = context;
-  const { isCurrent } = _beginAuthTransition(context);
+  const { isCurrent } = AuthSessionRefreshHelpers.beginAuthTransition(context);
   control.inFlightSignIn = undefined;
   const priorSignOut = control.inFlightSignOut;
   const deleteOutcome = AuthSessionHelpers.deleteSessionTokensFromKeychain({
@@ -315,7 +264,7 @@ function _signOut(
   }).catch((error: unknown) => {
     return error;
   });
-  return _trackTransition({
+  return AuthSessionRefreshHelpers.trackAuthTransition({
     control,
     slot: "inFlightSignOut",
     isCurrent,
@@ -329,16 +278,16 @@ function _buildJobAuth(options: Readonly<AuthHandlerInvocation>): JobAuth {
   const { context, hooks } = options;
   return {
     snapshot: () => {
-      return AuthSessionCommitHelpers.snapshotDesktopSession(context);
+      return AuthSessionRefreshHelpers.snapshotDesktopSession(context);
     },
     refresh: async (expected) => {
-      const result = await AuthSessionCommitHelpers.refreshSessionIfNeeded({
+      const result = await AuthSessionRefreshHelpers.refreshSessionIfNeeded({
         context,
         hooks,
         force: true,
         expectedOwner: expected,
       });
-      const snap = AuthSessionCommitHelpers.snapshotDesktopSession(context);
+      const snap = AuthSessionRefreshHelpers.snapshotDesktopSession(context);
       return (
         result.refreshed &&
         snap.kind === "session" &&
@@ -348,7 +297,11 @@ function _buildJobAuth(options: Readonly<AuthHandlerInvocation>): JobAuth {
       );
     },
     suspend: (expected, rejectedToken) => {
-      AuthSessionCommitHelpers.suspendDesktopSession({ context, expected, rejectedToken });
+      AuthSessionRefreshHelpers.suspendDesktopSession({
+        context,
+        expected,
+        rejectedToken,
+      });
     },
   };
 }
@@ -389,7 +342,7 @@ export function registerAuthHandlers(
     return _getDesktopSession({ context, hooks });
   });
   server.handle(AuthContracts.refreshIfNeeded, () => {
-    return AuthSessionCommitHelpers.refreshSessionIfNeeded({ context, hooks });
+    return AuthSessionRefreshHelpers.refreshSessionIfNeeded({ context, hooks });
   });
   return _buildJobAuth({ context, hooks });
 }
