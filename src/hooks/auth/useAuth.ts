@@ -1,53 +1,173 @@
 import { hasDefinedProps } from "@avandar/utils";
 import { useEffect, useRef, useState } from "react";
+import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { DataExplorerSessionKeys } from "@/views/DataExplorerApp/DataExplorerSessionKeys";
 import type { User } from "$/models/User/User";
-import type { User as SupabaseUser } from "@supabase/supabase-js";
+import type {
+  AuthChangeEvent,
+  Session as SupabaseSession,
+  User as SupabaseUser,
+} from "@supabase/supabase-js";
 import type { AnyRouter } from "@tanstack/react-router";
 import type { RefObject } from "react";
 
-function _subscribeToAuthSession(options: {
+type AuthSessionOptions = {
   router: AnyRouter;
   pendingRedirectRef: RefObject<string | null>;
   onUserChange: (nextUser: SupabaseUser | undefined) => void;
-}): () => void {
-  const { router, pendingRedirectRef, onUserChange } = options;
-  let cancelled = false;
-  const loadSession = async () => {
-    const currentSession = await AuthClient.getCurrentSession();
-    // Guard against a stale write if the effect re-ran (or unmounted)
-    // while the session lookup was in flight.
-    if (!cancelled) {
-      onUserChange(currentSession?.user ?? undefined);
-    }
-  };
-  loadSession();
+};
 
-  const subscription = AuthClient.onAuthStateChange((event, newSession) => {
-    if (event === "SIGNED_OUT") {
-      if (!AuthClient.isManuallySignedOut() && !navigator.onLine) {
+type AuthChangeEventOptions = AuthSessionOptions & {
+  event: AuthChangeEvent;
+  newSession: SupabaseSession | null;
+};
+
+type InitialLookupState = {
+  isCancelled: () => boolean;
+  getEventSequence: () => number;
+  onUserChange: (nextUser: SupabaseUser | undefined) => void;
+};
+
+function _useDesktopHostFlag(): boolean {
+  const [desktopHost, setDesktopHost] = useState<boolean>(() => {
+    return isDesktopHost();
+  });
+
+  useEffect(() => {
+    if (desktopHost) {
+      return;
+    }
+    if (isDesktopHost()) {
+      setDesktopHost(true);
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (isDesktopHost()) {
+        setDesktopHost(true);
+      }
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-ava-platform"],
+    });
+    return () => {
+      observer.disconnect();
+    };
+  }, [desktopHost]);
+
+  return desktopHost;
+}
+
+function _onAuthChangeEvent(options: AuthChangeEventOptions): void {
+  const { event, newSession, router, pendingRedirectRef, onUserChange } =
+    options;
+  if (event === "SIGNED_OUT") {
+    JobSession.observe("SIGNED_OUT", undefined);
+    if (!AuthClient.isManuallySignedOut() && !navigator.onLine) {
+      return;
+    }
+    // Clear the guard so the AI panel auto-opens again on next login.
+    sessionStorage.removeItem(DataExplorerSessionKeys.aiPanelAutoOpened);
+    onUserChange(undefined);
+    return;
+  }
+
+  const nextUser = newSession?.user ?? undefined;
+  JobSession.observe(event, nextUser?.id);
+
+  if (nextUser) {
+    const searchParams = new URLSearchParams(router.state.location.search);
+    const redirectParam = searchParams.get("redirect");
+    if (redirectParam) {
+      pendingRedirectRef.current = redirectParam;
+    }
+  }
+  onUserChange(nextUser);
+}
+
+function _createInitialSessionLookup(
+  lookupState: InitialLookupState,
+): () => Promise<void> {
+  let lookupInFlight: Promise<void> | undefined;
+
+  return (): Promise<void> => {
+    if (lookupState.isCancelled()) {
+      return Promise.resolve();
+    }
+    if (lookupInFlight !== undefined) {
+      return lookupInFlight;
+    }
+    const lookupSequence = lookupState.getEventSequence();
+    const task = (async () => {
+      const result = await AuthClient.readSessionForAuth();
+      if (
+        lookupState.isCancelled() ||
+        lookupState.getEventSequence() !== lookupSequence
+      ) {
         return;
       }
-      // Clear the guard so the AI panel auto-opens again on next login
-      sessionStorage.removeItem(DataExplorerSessionKeys.aiPanelAutoOpened);
-    }
-
-    if (newSession?.user) {
-      const searchParams = new URLSearchParams(router.state.location.search);
-      const redirectParam = searchParams.get("redirect");
-      if (redirectParam) {
-        pendingRedirectRef.current = redirectParam;
+      if (result.kind === "unavailable") {
+        JobSession.markRootBootstrapPending();
+        return;
       }
-    }
-    onUserChange(newSession?.user ?? undefined);
+      const nextUser = result.session?.user ?? undefined;
+      JobSession.observe("INITIAL_SESSION", nextUser?.id);
+      lookupState.onUserChange(nextUser);
+    })().finally(() => {
+      if (lookupInFlight === task) {
+        lookupInFlight = undefined;
+      }
+    });
+    lookupInFlight = task;
+    return task;
+  };
+}
+
+function _subscribeToAuthSession(options: AuthSessionOptions): () => void {
+  const { router, pendingRedirectRef, onUserChange } = options;
+  let cancelled = false;
+  let eventSequence = 0;
+
+  const runInitialLookup = _createInitialSessionLookup({
+    isCancelled: () => {
+      return cancelled;
+    },
+    getEventSequence: () => {
+      return eventSequence;
+    },
+    onUserChange,
   });
+
+  const detachRoot = JobSession.attachRoot({
+    onBootstrapRetry: runInitialLookup,
+  });
+
+  // Subscribe before reading so no auth event can be missed or overwritten by
+  // a slower initial session lookup.
+  const subscription = AuthClient.onAuthStateChange((event, newSession) => {
+    if (cancelled) {
+      return;
+    }
+    eventSequence += 1;
+    _onAuthChangeEvent({
+      event,
+      newSession,
+      router,
+      pendingRedirectRef,
+      onUserChange,
+    });
+  });
+
+  void runInitialLookup();
 
   return () => {
     cancelled = true;
     subscription.unsubscribe();
+    detachRoot();
   };
 }
 
@@ -83,21 +203,18 @@ function _syncRouterOnUserChange(options: {
 }
 
 /**
- * This function should be called from the root component of the app.
- * It will return the current user and subscribes to auth state changes.
- * If the auth state changes, it invalidates the router and recomputes
- * the routes so that the appropriate page can load.
+ * Root auth hook called once from the application entry point. Subscribes to
+ * platform auth state changes before reading the initial session, binds
+ * identity to `JobSession` synchronously before updating React, and invalidates
+ * or navigates the router on auth transitions.
  *
- * @returns The current user or undefined if the user is not authenticated
- *
- * TODO(jpsyx): rename this to `useRootAuth` and then create a separate
- * `useUser` that uses RootRoute.useRouteContext().user instead.
- * `useRootAuth` should be used no where else other than in main.tsx.
+ * @returns The current user or undefined if the user is not authenticated.
  */
 export function useAuth(router: AnyRouter): { user: User.T | undefined } {
   const [user, setUser] = useState<SupabaseUser | undefined>(undefined);
   const pendingRedirectRef = useRef<string | null>(null);
   const hadUserRef = useRef(false);
+  const desktopHost = _useDesktopHostFlag();
 
   useEffect(() => {
     return _subscribeToAuthSession({
@@ -105,7 +222,7 @@ export function useAuth(router: AnyRouter): { user: User.T | undefined } {
       pendingRedirectRef,
       onUserChange: setUser,
     });
-  }, [router]);
+  }, [router, desktopHost]);
 
   useEffect(() => {
     _syncRouterOnUserChange({ user, router, hadUserRef, pendingRedirectRef });

@@ -1,0 +1,193 @@
+import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
+import { callIpc, isIpcBridgeAvailable } from "$/platform/ipc/client.ts";
+import { BackgroundJobContracts } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
+import { isDesktop } from "$/platform/isDesktop.ts";
+import {
+  isDesktopHost,
+  waitForPlatform,
+} from "$/platform/waitForPlatform/waitForPlatform.ts";
+import type {
+  BackgroundJobSessionRequest,
+  DesktopSession,
+} from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
+import type {
+  JobScope,
+  JobSessionDeps,
+  JobTicket,
+  WebSessionReadResult,
+  WebSessionRefreshResult,
+} from "$/ServerApiClient/jobs/JobSession/JobSession.types.ts";
+
+const DESKTOP_SESSION_IPC_TIMEOUT_MS = 15_000;
+
+function _isSameScope(a: Readonly<JobScope>, b: Readonly<JobScope>): boolean {
+  if (
+    a.platform !== b.platform ||
+    a.userId !== b.userId ||
+    a.generation !== b.generation
+  ) {
+    return false;
+  }
+  if (a.platform === "desktop" && b.platform === "desktop") {
+    return a.mainGeneration === b.mainGeneration;
+  }
+  return true;
+}
+
+function _normalizeUserId(userId: string | undefined): string | undefined {
+  if (typeof userId !== "string") {
+    return undefined;
+  }
+  const trimmed = userId.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function _defaultIsOnline(): boolean {
+  const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
+  return nav?.onLine !== false;
+}
+
+function _defaultEventTarget(): EventTarget | undefined {
+  const win = (globalThis as { window?: EventTarget }).window;
+  if (
+    win !== undefined &&
+    typeof win.addEventListener === "function" &&
+    typeof win.removeEventListener === "function"
+  ) {
+    return win;
+  }
+  return undefined;
+}
+
+function _extractWebExpiryMs(expiresAtSeconds: number | undefined): number {
+  if (
+    typeof expiresAtSeconds !== "number" ||
+    !Number.isFinite(expiresAtSeconds)
+  ) {
+    return 0;
+  }
+  return expiresAtSeconds * 1000;
+}
+
+async function _defaultReadWebSession(): Promise<WebSessionReadResult> {
+  try {
+    const { data, error } = await AvaSupabase.db().auth.getSession();
+    if (error) {
+      return { kind: "failed" };
+    }
+    const session = data.session;
+    if (!session) {
+      return { kind: "signedOut" };
+    }
+    const userId = _normalizeUserId(session.user.id);
+    if (userId === undefined) {
+      return { kind: "failed" };
+    }
+    return {
+      kind: "session",
+      userId,
+      expiresAt: _extractWebExpiryMs(session.expires_at),
+    };
+  } catch {
+    return { kind: "failed" };
+  }
+}
+
+async function _defaultRefreshWebSession(options: {
+  ticket: Readonly<JobTicket>;
+  isCurrent: (scope: Readonly<JobScope>, revision: number) => boolean;
+}): Promise<WebSessionRefreshResult> {
+  const { ticket, isCurrent } = options;
+  if (!isCurrent(ticket.scope, ticket.revision)) {
+    return { kind: "failed" };
+  }
+  try {
+    const { data, error } = await AvaSupabase.db().auth.refreshSession();
+    if (!isCurrent(ticket.scope, ticket.revision)) {
+      return { kind: "failed" };
+    }
+    if (error) {
+      return { kind: "failed" };
+    }
+    const session = data.session;
+    if (!session) {
+      return { kind: "signedOut" };
+    }
+    const userId = _normalizeUserId(session.user.id);
+    if (userId === undefined) {
+      return { kind: "failed" };
+    }
+    return {
+      kind: "session",
+      userId,
+      expiresAt: _extractWebExpiryMs(session.expires_at),
+    };
+  } catch {
+    return { kind: "failed" };
+  }
+}
+
+async function _defaultCallDesktopSession(
+  request: Readonly<BackgroundJobSessionRequest>,
+  signal?: AbortSignal,
+): Promise<DesktopSession> {
+  const controller = new AbortController();
+  const onParentAbort = () => {
+    controller.abort();
+  };
+  if (signal?.aborted) {
+    controller.abort();
+  } else {
+    signal?.addEventListener("abort", onParentAbort, { once: true });
+  }
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, DESKTOP_SESSION_IPC_TIMEOUT_MS);
+  try {
+    return await callIpc(
+      BackgroundJobContracts.session,
+      request,
+      controller.signal,
+    );
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onParentAbort);
+  }
+}
+
+function _createDefaultJobSessionDeps(options: {
+  isCurrent: (scope: Readonly<JobScope>, revision: number) => boolean;
+}): JobSessionDeps {
+  return {
+    now: () => {
+      return Date.now();
+    },
+    isOnline: _defaultIsOnline,
+    eventTarget: _defaultEventTarget(),
+    waitForPlatform,
+    isDesktopHost,
+    isDesktop,
+    isIpcBridgeAvailable,
+    readWebSession: _defaultReadWebSession,
+    refreshWebSession: (ticket) => {
+      return _defaultRefreshWebSession({
+        ticket,
+        isCurrent: options.isCurrent,
+      });
+    },
+    callDesktopSession: _defaultCallDesktopSession,
+  };
+}
+
+/**
+ * Low-level scope comparisons, lazy web auth readers, and bounded desktop
+ * session IPC helpers used by `JobSession` and `JobSessionVerifyHelpers`.
+ */
+export const JobSessionPlatformHelpers = {
+  /** Compares two scopes by platform, user ID, and generation fields. */
+  isSameScope: _isSameScope,
+  /** Trims a user ID string and converts empty values to `undefined`. */
+  normalizeUserId: _normalizeUserId,
+  /** Builds default runtime dependencies for `JobSession`. */
+  createDefaultDeps: _createDefaultJobSessionDeps,
+};

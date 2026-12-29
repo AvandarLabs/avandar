@@ -1,5 +1,7 @@
 import { callIpc } from "$/platform/ipc/client.ts";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts.ts";
+import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
+import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
 import type {
   AuthCredentials,
   AuthProvider,
@@ -7,29 +9,56 @@ import type {
   Unsubscribe,
 } from "$/platform/types/AuthProvider.types.ts";
 
-const listeners = new Set<(session: Session | undefined) => void>();
+const AUTH_IPC_REPLY_TIMEOUT_MS = 15_000;
 
-function notify(session: Session | undefined): void {
-  listeners.forEach((cb) => {
-    return cb(session);
+const listeners = new Set<(session: Session | undefined) => void>();
+let authOpSequence = 0;
+
+function _notify(session: Session | undefined): void {
+  Array.from(listeners).forEach((cb) => {
+    cb(session);
   });
 }
 
-async function getSession(): Promise<Session | undefined> {
-  const reply = await callIpc(AuthContracts.getSession, {});
+async function _callDesktopAuthIpc<TRequest, TResponse>(
+  contract: Readonly<IpcContract<TRequest, TResponse>>,
+  request: Readonly<TRequest>,
+): Promise<TResponse> {
+  const platform = await waitForPlatform();
+  if (platform !== "desktop") {
+    throw new Error("Desktop auth IPC requires the desktop platform");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, AUTH_IPC_REPLY_TIMEOUT_MS);
+  try {
+    return await callIpc(contract, request, controller.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function _getSession(): Promise<Session | undefined> {
+  const reply = await _callDesktopAuthIpc(AuthContracts.getSession, {});
   return reply.session ?? undefined;
 }
 
-async function signIn(credentials: AuthCredentials): Promise<Session> {
+async function _signIn(credentials: AuthCredentials): Promise<Session> {
   if (credentials.kind !== "password") {
     throw new Error(
       "DesktopAuthProvider only supports password sign-in for now",
     );
   }
-  const reply = await callIpc(AuthContracts.signIn, {
+  authOpSequence += 1;
+  const opSequence = authOpSequence;
+  const reply = await _callDesktopAuthIpc(AuthContracts.signIn, {
     email: credentials.email,
     password: credentials.password,
   });
+  if (opSequence !== authOpSequence) {
+    throw new Error("Sign-in superseded");
+  }
   const session: Session = {
     userId: reply.userId,
     email: reply.email,
@@ -37,20 +66,24 @@ async function signIn(credentials: AuthCredentials): Promise<Session> {
     accessTokenExpiresAt: reply.accessTokenExpiresAt,
     mode: "online",
   };
-  notify(session);
+  _notify(session);
   return session;
 }
 
-async function signOut(): Promise<void> {
-  await callIpc(AuthContracts.signOut, {});
-  notify(undefined);
+async function _signOut(): Promise<void> {
+  authOpSequence += 1;
+  const opSequence = authOpSequence;
+  await _callDesktopAuthIpc(AuthContracts.signOut, {});
+  if (opSequence === authOpSequence) {
+    _notify(undefined);
+  }
 }
 
-async function refreshIfNeeded(): Promise<void> {
-  await callIpc(AuthContracts.refreshIfNeeded, {});
+async function _refreshIfNeeded(): Promise<void> {
+  await _callDesktopAuthIpc(AuthContracts.refreshIfNeeded, {});
 }
 
-function onAuthChange(
+function _onAuthChange(
   callback: (session: Session | undefined) => void,
 ): Unsubscribe {
   listeners.add(callback);
@@ -62,13 +95,14 @@ function onAuthChange(
 /**
  * Desktop {@link AuthProvider} implementation that routes through IPC to
  * the Bun-main process. The refresh token lives in the OS keychain; only
- * the short-lived access token crosses the IPC boundary. Auth-change
- * listeners observe sign-in and sign-out calls from this webview process.
+ * the short-lived access token crosses the IPC boundary. Subscriptions attach
+ * immediately while IPC methods await platform readiness with bounded reply
+ * timeouts so lost replies clean up their listeners.
  */
 export const DesktopAuthProvider: AuthProvider = {
-  getSession,
-  signIn,
-  signOut,
-  refreshIfNeeded,
-  onAuthChange,
+  getSession: _getSession,
+  signIn: _signIn,
+  signOut: _signOut,
+  refreshIfNeeded: _refreshIfNeeded,
+  onAuthChange: _onAuthChange,
 };

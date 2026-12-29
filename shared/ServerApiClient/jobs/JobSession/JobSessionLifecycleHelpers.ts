@@ -1,0 +1,232 @@
+import type {
+  JobScope,
+  JobSessionDeps,
+  JobSessionSnapshot,
+  JobSessionWebRefresher,
+} from "$/ServerApiClient/jobs/JobSession/JobSession.types.ts";
+
+const RECOVERY_INTERVAL_MS = 30_000;
+
+/** Active coalesced verification flight scoped to one `authEpoch`. */
+export type InFlightCheck = {
+  epoch: number;
+  allowForcedRefresh: boolean;
+  promise: Promise<void>;
+};
+
+/** Internal singleton state shared by `JobSession` and lifecycle helpers. */
+export type MutableSessionState = {
+  snapshot: JobSessionSnapshot;
+  listeners: Set<() => void>;
+  rootUserId: string | undefined;
+  rootKnown: boolean;
+  inTransition: boolean;
+  needsFreshGeneration: boolean;
+  requiresForcedRefresh: boolean;
+  localGeneration: number;
+  revision: number;
+  authEpoch: number;
+  rootAttachedCount: number;
+  rootBootstrapPending: boolean;
+  onBootstrapRetry: (() => Promise<void>) | undefined;
+  inFlightCheck: InFlightCheck | undefined;
+  activeCheckController: AbortController | undefined;
+  recoveryTimer: ReturnType<typeof setTimeout> | undefined;
+  attachedEventTarget: EventTarget | undefined;
+  markerObserver: MutationObserver | undefined;
+  customWebRefresher: JobSessionWebRefresher | undefined;
+};
+
+type TimerSyncOptions = {
+  state: MutableSessionState;
+  deps: Readonly<JobSessionDeps>;
+  onRecoveryTick: () => void;
+};
+
+type WindowListenerSyncOptions = {
+  state: MutableSessionState;
+  deps: Readonly<JobSessionDeps>;
+  onOnline: () => void;
+  onOffline: () => void;
+};
+
+function _createInitialState(): MutableSessionState {
+  return {
+    snapshot: Object.freeze({ state: "checking", revision: 0 }),
+    listeners: new Set(),
+    rootUserId: undefined,
+    rootKnown: false,
+    inTransition: false,
+    needsFreshGeneration: false,
+    requiresForcedRefresh: false,
+    localGeneration: 0,
+    revision: 0,
+    authEpoch: 0,
+    rootAttachedCount: 0,
+    rootBootstrapPending: false,
+    onBootstrapRetry: undefined,
+    inFlightCheck: undefined,
+    activeCheckController: undefined,
+    recoveryTimer: undefined,
+    attachedEventTarget: undefined,
+    markerObserver: undefined,
+    customWebRefresher: undefined,
+  };
+}
+
+function _abortActiveCheck(state: MutableSessionState): void {
+  const controller = state.activeCheckController;
+  state.activeCheckController = undefined;
+  controller?.abort();
+}
+
+function _clearRecoveryTimer(state: MutableSessionState): void {
+  if (state.recoveryTimer !== undefined) {
+    clearTimeout(state.recoveryTimer);
+    state.recoveryTimer = undefined;
+  }
+}
+
+function _disconnectMarkerObserver(state: MutableSessionState): void {
+  if (state.markerObserver !== undefined) {
+    state.markerObserver.disconnect();
+    state.markerObserver = undefined;
+  }
+}
+
+function _shouldRunRecoveryTimer(options: {
+  state: Readonly<MutableSessionState>;
+  deps: Readonly<JobSessionDeps>;
+}): boolean {
+  const { state, deps } = options;
+  if (!deps.isOnline() || state.inTransition) {
+    return false;
+  }
+  if (state.rootBootstrapPending && state.rootAttachedCount > 0) {
+    return true;
+  }
+  return (
+    state.listeners.size > 0 &&
+    state.rootUserId !== undefined &&
+    (state.snapshot.state === "suspended" ||
+      state.snapshot.state === "checking")
+  );
+}
+
+function _syncRecoveryTimer(options: Readonly<TimerSyncOptions>): void {
+  const { state, deps, onRecoveryTick } = options;
+  if (!_shouldRunRecoveryTimer({ state, deps })) {
+    _clearRecoveryTimer(state);
+    return;
+  }
+  if (state.recoveryTimer !== undefined || state.inFlightCheck !== undefined) {
+    return;
+  }
+  state.recoveryTimer = setTimeout(() => {
+    state.recoveryTimer = undefined;
+    if (_shouldRunRecoveryTimer({ state, deps })) {
+      onRecoveryTick();
+    }
+  }, RECOVERY_INTERVAL_MS);
+}
+
+function _syncWindowListeners(
+  options: Readonly<WindowListenerSyncOptions>,
+): void {
+  const { state, deps, onOnline, onOffline } = options;
+  const needsListeners =
+    state.rootAttachedCount > 0 || state.listeners.size > 0;
+  const target = deps.eventTarget;
+  if (!needsListeners || target === undefined) {
+    if (state.attachedEventTarget !== undefined) {
+      state.attachedEventTarget.removeEventListener("online", onOnline);
+      state.attachedEventTarget.removeEventListener("offline", onOffline);
+      state.attachedEventTarget = undefined;
+    }
+    if (!needsListeners) {
+      _clearRecoveryTimer(state);
+      _disconnectMarkerObserver(state);
+    }
+    return;
+  }
+  if (state.attachedEventTarget === target) {
+    return;
+  }
+  if (state.attachedEventTarget !== undefined) {
+    state.attachedEventTarget.removeEventListener("online", onOnline);
+    state.attachedEventTarget.removeEventListener("offline", onOffline);
+  }
+  target.addEventListener("online", onOnline);
+  target.addEventListener("offline", onOffline);
+  state.attachedEventTarget = target;
+}
+
+function _observeDelayedDesktopMarker(options: {
+  state: MutableSessionState;
+  deps: Readonly<JobSessionDeps>;
+  onReady: () => void;
+}): void {
+  const { state, deps, onReady } = options;
+  if (
+    state.markerObserver !== undefined ||
+    !deps.isDesktopHost() ||
+    deps.isDesktop()
+  ) {
+    return;
+  }
+  const rootEl = (globalThis as { document?: { documentElement?: Element } })
+    .document?.documentElement;
+  if (rootEl === undefined || typeof MutationObserver === "undefined") {
+    return;
+  }
+  const observer = new MutationObserver(() => {
+    if (deps.isDesktop() && deps.isIpcBridgeAvailable()) {
+      _disconnectMarkerObserver(state);
+      onReady();
+    }
+  });
+  observer.observe(rootEl, {
+    attributes: true,
+    attributeFilter: ["data-ava-platform"],
+  });
+  state.markerObserver = observer;
+}
+
+function _suspendMatchingOwner(options: {
+  state: MutableSessionState;
+  expectedUserId: string;
+  onSuspend: (scope: JobScope) => void;
+  onKeepChecking: () => void;
+}): void {
+  const { state, expectedUserId, onSuspend, onKeepChecking } = options;
+  const current = state.snapshot.scope;
+  if (current !== undefined && current.userId === expectedUserId) {
+    onSuspend(current);
+    return;
+  }
+  onKeepChecking();
+}
+
+/**
+ * Timer, event-listener, and desktop marker lifecycle helpers used exclusively
+ * by `JobSession` to keep recovery bounded to a single active timer and clean
+ * up completely on teardown.
+ */
+export const JobSessionLifecycleHelpers = {
+  /** Builds a fresh initial `MutableSessionState` container. */
+  createInitialState: _createInitialState,
+  /** Aborts any active platform wait or desktop IPC verification flight. */
+  abortActiveCheck: _abortActiveCheck,
+  /** Clears the shared recovery timer if one is currently scheduled. */
+  clearRecoveryTimer: _clearRecoveryTimer,
+  /** Disconnects the delayed desktop marker `MutationObserver` if active. */
+  disconnectMarkerObserver: _disconnectMarkerObserver,
+  /** Schedules or cancels the single 30 s recovery timer from current state. */
+  syncRecoveryTimer: _syncRecoveryTimer,
+  /** Attaches or detaches `online`/`offline` listeners on the host target. */
+  syncWindowListeners: _syncWindowListeners,
+  /** Watches for a late desktop marker during pending root bootstrap. */
+  observeDelayedDesktopMarker: _observeDelayedDesktopMarker,
+  /** Suspends an existing matching scope or stays checking when none exists. */
+  suspendMatchingOwner: _suspendMatchingOwner,
+};
