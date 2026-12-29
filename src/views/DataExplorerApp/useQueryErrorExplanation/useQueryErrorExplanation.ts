@@ -6,7 +6,7 @@ import { OFFLINE_UNCACHED_MESSAGE } from "@/views/DataExplorerApp/formatOfflineQ
 /**
  * Turns a failed query's raw error message into one plain-language sentence
  * a user can act on, for example the Data Explorer's error alert or the
- * chat's "That query failed" banner. Undefined when there is no error.
+ * chat's failed query banner. Undefined when there is no error.
  */
 export function useQueryErrorExplanation(
   message: string | undefined,

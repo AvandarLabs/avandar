@@ -119,6 +119,13 @@ const pendingClarification = {
   turnNumber: 1,
 } satisfies ChatClarifyRequestWithAudit;
 
+/** The metadata an answer to `pendingClarification` is stored with. */
+function _makeAnswerMetadata(answer: object): object {
+  const { question } = pendingClarification;
+  const kind = "clarification-answer";
+  return { custom: { actionRecord: { version: 1, kind, question, answer } } };
+}
+
 describe("PendingClarificationBlock", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -251,8 +258,38 @@ describe("PendingClarificationBlock", () => {
         content: [
           { type: "text", text: `[Clarification answer: ${wireValue}]` },
         ],
-        metadata: { custom: { clarificationPresetLabel: label } },
+        metadata: _makeAnswerMetadata({ kind: "picked", text: label }),
       });
+    },
+  );
+
+  it.each([
+    {
+      answer: { kind: "custom" as const, text: "Sensitive answer" },
+      recordedAnswer: { kind: "typed", text: "Approved answer" },
+    },
+    {
+      answer: { kind: "none_of_above" as const },
+      recordedAnswer: { kind: "none-of-above" },
+    },
+  ])(
+    "records a $recordedAnswer.kind answer with its question",
+    async ({ answer, recordedAnswer }) => {
+      decideIfDataCanCrossBoundaryMock.mockResolvedValue({
+        approved: true,
+        payload: { text: "Approved answer" },
+      });
+      render(<PendingClarificationBlock />);
+
+      await act(async () => {
+        await clarificationCardHarness.onAnswer?.({ answer });
+      });
+
+      expect(appendMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          metadata: _makeAnswerMetadata(recordedAnswer),
+        }),
+      );
     },
   );
 
@@ -308,9 +345,18 @@ describe("PendingClarificationBlock", () => {
       id: pendingClarification.auditId,
       outcome: "cancelled",
     });
-    expect(appendMock).toHaveBeenCalledWith(
-      expect.stringContaining("different column or lookup query"),
-    );
+    expect(appendMock).toHaveBeenCalledWith({
+      role: "user",
+      content: [
+        {
+          type: "text",
+          text: expect.stringContaining("different column or lookup query"),
+        },
+      ],
+      metadata: {
+        custom: { actionRecord: { version: 1, kind: "different-lookup" } },
+      },
+    });
   });
 
   it("hides an accepted automatic discovery answer from presentation", async () => {

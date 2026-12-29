@@ -1,12 +1,15 @@
 import { useThreadRuntime } from "@assistant-ui/react";
 import { useCallback, useLayoutEffect, useRef } from "react";
+import { match } from "ts-pattern";
 import { ClarificationAuditEntryClient } from "@/clients/privacy/ClarificationAuditEntryClient/ClarificationAuditEntryClient";
+import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { ClarificationAnswer } from "@/components/ChatPanel/ClarificationCard/ClarificationAnswerModule/ClarificationAnswer";
 import { DiscoveryContinuationMessage } from "@/components/ChatPanel/DiscoveryContinuationMessage/DiscoveryContinuationMessage";
 import { resolveClarificationAnswer } from "./resolveClarificationAnswer";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ChatActionRecordData } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatClarify.types";
 import type {
   ClarificationAnswerHandler,
@@ -28,16 +31,14 @@ type SubmitClarificationOptions = {
   isInactive: () => boolean;
 };
 
-function _getPresetLabel(
+/** The labels the card showed for the picked values, in the picked order. */
+function _getPickedLabel(
   options: Readonly<{
-    answer: ClarificationSubmitAnswer;
+    answer: Extract<ClarificationSubmitAnswer, { kind: "preset" }>;
     responseShape: ChatClarifyRequestWithAudit["responseShape"];
   }>,
-): string | undefined {
+): string {
   const { answer, responseShape } = options;
-  if (answer.kind !== "preset") {
-    return undefined;
-  }
   const values = Array.isArray(answer.value) ? answer.value : [answer.value];
   if (responseShape.kind !== "fixed_options" || !responseShape.optionLabels) {
     return values.join(", ");
@@ -48,6 +49,35 @@ function _getPresetLabel(
       return optionLabels[optionValues.indexOf(value)] ?? value;
     })
     .join(", ");
+}
+
+function _makeRecordFromAnswer(
+  options: Readonly<{
+    answer: ClarificationSubmitAnswer;
+    request: ChatClarifyRequestWithAudit;
+  }>,
+): ChatActionRecordData {
+  const { answer, request } = options;
+  return {
+    version: 1,
+    kind: "clarification-answer",
+    question: request.question,
+    answer: match(answer)
+      .with({ kind: "preset" }, (preset) => {
+        const text = _getPickedLabel({
+          answer: preset,
+          responseShape: request.responseShape,
+        });
+        return { kind: "picked" as const, text };
+      })
+      .with({ kind: "custom" }, (custom) => {
+        return { kind: "typed" as const, text: custom.text.trim() };
+      })
+      .with({ kind: "none_of_above" }, () => {
+        return { kind: "none-of-above" as const };
+      })
+      .exhaustive(),
+  };
 }
 
 async function _submitClarificationAnswer(
@@ -79,21 +109,16 @@ async function _submitClarificationAnswer(
   }
   dispatch.setPendingClarification(undefined);
   const answerText = ClarificationAnswer.formatForThread(resolvedAnswer);
-  // Display labels stay in the browser's thread metadata. Model inputs use the
-  // message content, including the approved or masked answer values.
+  // The question and its labels stay in the browser's thread metadata. Model
+  // inputs use the message content, with the approved or masked values.
   runtime.append({
     role: "user",
     content: [{ type: "text", text: answerText }],
     metadata: isInternalDiscovery
       ? DiscoveryContinuationMessage.metadata
-      : {
-          custom: {
-            clarificationPresetLabel: _getPresetLabel({
-              answer: resolvedAnswer,
-              responseShape: request.responseShape,
-            }),
-          },
-        },
+      : ChatActionRecord.toMetadata(
+          _makeRecordFromAnswer({ answer: resolvedAnswer, request }),
+        ),
   });
   return true;
 }

@@ -3,6 +3,7 @@ import { prop } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
+import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { useQueryErrorExplanation } from "@/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation";
 import css from "./RegenerateErrorBanner.module.css";
@@ -16,7 +17,14 @@ function _submitRegeneratePrompt(options: {
   // Clear the error optimistically so the banner closes after one click. If
   // the regenerated SQL also fails, useDataQuery sets it again.
   dispatch.setLastQueryError(undefined);
-  aui.thread().append({ role: "user", content: [{ type: "text", text }] });
+  aui.thread().append({
+    role: "user",
+    content: [{ type: "text", text }],
+    metadata: ChatActionRecord.toMetadata({
+      version: 1,
+      kind: "fix-failed-query",
+    }),
+  });
 }
 
 /**
@@ -54,7 +62,7 @@ export function RegenerateErrorBanner(): React.ReactNode {
         />
         <Stack gap={2} className={css.messageColumn}>
           <Text size="xs" fw={600} c="danger.9">
-            <Trans>That query failed</Trans>
+            <Trans>Something went wrong with your results</Trans>
           </Text>
           <Text size="xs" c="neutral.7" className={css.errorText}>
             {explanation}
@@ -71,7 +79,7 @@ export function RegenerateErrorBanner(): React.ReactNode {
             _submitRegeneratePrompt({ dispatch, aui, text: promptText });
           }}
         >
-          <Trans>Regenerate with the error</Trans>
+          <Trans>Fix the error</Trans>
         </Button>
       </Group>
     </Stack>

@@ -15,7 +15,7 @@ export function DiscoveryRecoveryActions({
     <Group gap="xs" wrap="wrap">
       {onRetry ? (
         <Button size="xs" variant="light" onClick={onRetry}>
-          <Trans>Retry lookup</Trans>
+          <Trans>Search again</Trans>
         </Button>
       ) : null}
       {onRequestDifferentDiscovery ? (
@@ -24,7 +24,7 @@ export function DiscoveryRecoveryActions({
           variant="subtle"
           onClick={onRequestDifferentDiscovery}
         >
-          <Trans>Try a different lookup</Trans>
+          <Trans>Search a different way</Trans>
         </Button>
       ) : null}
     </Group>

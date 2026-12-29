@@ -2,6 +2,7 @@ import { useThreadRuntime } from "@assistant-ui/react";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback } from "react";
 import { ClarificationAuditEntryClient } from "@/clients/privacy/ClarificationAuditEntryClient/ClarificationAuditEntryClient";
+import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatClarify.types";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
@@ -21,9 +22,15 @@ export function useDiscoveryRecovery(
       return;
     }
     dispatch.setPendingClarification(undefined);
-    runtime?.append(
-      t`[The local discovery lookup failed. Try a different column or lookup query without asking me to select from the failed catalog.]`,
-    );
+    const text = t`[The local discovery lookup failed. Try a different column or lookup query without asking me to select from the failed catalog.]`;
+    runtime.append({
+      role: "user",
+      content: [{ type: "text", text }],
+      metadata: ChatActionRecord.toMetadata({
+        version: 1,
+        kind: "different-lookup",
+      }),
+    });
     if (request.auditId) {
       await ClarificationAuditEntryClient.recordOutcome({
         id: request.auditId as ClarificationAuditEntry.Id,
