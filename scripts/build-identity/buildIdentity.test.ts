@@ -3,7 +3,13 @@
  * enforcement.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -203,9 +209,9 @@ describe("getSourceShaFromEnv", () => {
 
   it("ignores VITE_BUILD_ID when selecting provider provenance", () => {
     expect(getSourceShaFromEnv({ VITE_BUILD_ID: shaB })).toBeUndefined();
-    expect(
-      getSourceShaFromEnv({ VITE_BUILD_ID: shaB, GITHUB_SHA: shaA }),
-    ).toBe(shaA);
+    expect(getSourceShaFromEnv({ VITE_BUILD_ID: shaB, GITHUB_SHA: shaA })).toBe(
+      shaA,
+    );
   });
 
   it("rejects a malformed provider SHA even when the other provider SHA is valid", () => {

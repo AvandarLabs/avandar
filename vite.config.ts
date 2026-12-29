@@ -329,44 +329,46 @@ function _buildTestConfig(mode: string): NonNullable<ViteUserConfig["test"]> {
 // The explicit return type keeps literal types such as `worker.format`, which
 // an async function would otherwise widen to `string`.
 /** Configures the Avandar development server and production build. */
-export default defineConfig(async ({ command, mode }): Promise<ViteUserConfig> => {
-  const env = loadEnv(mode, process.cwd(), "");
-  const supabaseApiUrl = env.VITE_SUPABASE_API_URL ?? "";
-  const buildId = getViteBuildIdFromEnv({
-    cwd: import.meta.dirname,
-    command,
-    env: process.env,
-  });
+export default defineConfig(
+  async ({ command, mode }): Promise<ViteUserConfig> => {
+    const env = loadEnv(mode, process.cwd(), "");
+    const supabaseApiUrl = env.VITE_SUPABASE_API_URL ?? "";
+    const buildId = getViteBuildIdFromEnv({
+      cwd: import.meta.dirname,
+      command,
+      env: process.env,
+    });
 
-  return {
-    define: {
-      "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
-      "import.meta.env.VITE_BUILD_ID": JSON.stringify(buildId),
-    },
-    worker: {
-      format: "es",
-    },
-    optimizeDeps: {
-      // Pre-bundling adds node polyfills to Emscripten glue; breaks workers.
-      exclude: ["@duckdb/duckdb-wasm"],
+    return {
+      define: {
+        "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
+        "import.meta.env.VITE_BUILD_ID": JSON.stringify(buildId),
+      },
+      worker: {
+        format: "es",
+      },
+      optimizeDeps: {
+        // Pre-bundling adds node polyfills to Emscripten glue; breaks workers.
+        exclude: ["@duckdb/duckdb-wasm"],
 
-      // SheetJS is imported only by `src/workers/xlsxSniff.worker.ts`, which is
-      // reached through a `?worker` import. Vite's startup dependency scanner
-      // does not crawl into worker modules, so against a cold
-      // `node_modules/.vite` it stays unbundled until the browser first
-      // requests the worker, which happens mid-import right after the user
-      // uploads an XLSX. Vite then optimizes it and broadcasts a full page
-      // reload ("new dependencies optimized: xlsx"), wiping the import form's
-      // file state. Listing it here pre-bundles it at server start instead.
-      // Locally the cache is warm so the reload never fires; CI starts cold
-      // every run, which is why only CI saw it.
-      include: ["xlsx"],
-    },
-    plugins: await _buildPlugins({ mode, supabaseApiUrl }),
-    resolve: {
-      alias: _buildResolveAliases(mode),
-    },
-    publicDir: "public",
-    test: _buildTestConfig(mode),
-  };
-});
+        // SheetJS is imported only by `src/workers/xlsxSniff.worker.ts`, which
+        // is reached through a `?worker` import. Vite's startup dependency
+        // scanner does not crawl into worker modules, so against a cold
+        // `node_modules/.vite` it stays unbundled until the browser first
+        // requests the worker, which happens mid-import right after the user
+        // uploads an XLSX. Vite then optimizes it and broadcasts a full page
+        // reload ("new dependencies optimized: xlsx"), wiping the import form's
+        // file state. Listing it here pre-bundles it at server start instead.
+        // Locally the cache is warm so the reload never fires; CI starts cold
+        // every run, which is why only CI saw it.
+        include: ["xlsx"],
+      },
+      plugins: await _buildPlugins({ mode, supabaseApiUrl }),
+      resolve: {
+        alias: _buildResolveAliases(mode),
+      },
+      publicDir: "public",
+      test: _buildTestConfig(mode),
+    };
+  },
+);

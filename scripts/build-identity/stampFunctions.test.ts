@@ -286,7 +286,10 @@ describe("stampFunctions", () => {
       label: "local-unknown provenance",
       prepare: () => {
         const nonGitDir = _createTempDir();
-        _copyRepoFile({ targetRoot: nonGitDir, relativePath: BUILD_IDENTITY_REL });
+        _copyRepoFile({
+          targetRoot: nonGitDir,
+          relativePath: BUILD_IDENTITY_REL,
+        });
         return { cwd: nonGitDir, extraEnv: {} };
       },
     },

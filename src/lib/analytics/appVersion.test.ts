@@ -26,8 +26,7 @@ function _readExpectedBaseBuildId(repoRoot: string): string {
       .toLowerCase();
   }
   const providerSha =
-    process.env.VERCEL_GIT_COMMIT_SHA?.trim() ||
-    process.env.GITHUB_SHA?.trim();
+    process.env.VERCEL_GIT_COMMIT_SHA?.trim() || process.env.GITHUB_SHA?.trim();
   return providerSha ? providerSha.toLowerCase() : "local-unknown";
 }
 
