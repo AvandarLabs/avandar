@@ -14,10 +14,6 @@ export type JobRefreshOptions = {
   isCurrent?: (ticket: Readonly<JobTicket>) => boolean;
 };
 
-type ReuseProbeOutcome =
-  | { kind: "done"; session: Session | undefined }
-  | { kind: "refresh" };
-
 async function _probeLiveAndHandleDefinitive(
   context: Readonly<JobRefreshFlightContext>,
 ): Promise<
@@ -81,7 +77,9 @@ async function _executeActualRefresh(options: {
 
 async function _tryReuseRotatedBearer(
   context: Readonly<JobRefreshFlightContext & { rejected: string }>,
-): Promise<ReuseProbeOutcome> {
+): Promise<
+  { kind: "done"; session: Session | undefined } | { kind: "refresh" }
+> {
   const probe = await _probeLiveAndHandleDefinitive(context);
   if (probe.kind === "stop" || !context.checkCurrent()) {
     return { kind: "done", session: undefined };
@@ -139,51 +137,52 @@ async function _runFlightAvoidingRejected(options: {
     : outcome.session;
 }
 
-async function _probeReuseWithCoalescing(
-  context: Readonly<JobRefreshFlightContext & { rejected: string }>,
-): Promise<ReuseProbeOutcome> {
-  const { flightKey } = context;
-  const seqBefore = ServerApiJobRefreshStateHelpers.getCompletedSeq(flightKey);
-  let pre = await _tryReuseRotatedBearer(context);
-  if (pre.kind !== "refresh") {
-    return pre;
-  }
-  const first = ServerApiJobRefreshStateHelpers.readCompletedIfAttempted({
-    context,
-    seqBefore,
-  });
-  if (first.hit) {
-    return { kind: "done", session: first.session };
-  }
-  if (!first.advanced) {
-    return pre;
-  }
-  const seqBeforeReprobe =
-    ServerApiJobRefreshStateHelpers.getCompletedSeq(flightKey);
-  pre = await _tryReuseRotatedBearer(context);
-  if (pre.kind !== "refresh") {
-    return pre;
-  }
-  const second = ServerApiJobRefreshStateHelpers.readCompletedIfAttempted({
-    context,
-    seqBefore: seqBeforeReprobe,
-  });
-  return second.hit ? { kind: "done", session: second.session } : pre;
+function _createProbeLease(flightKey: string): () => void {
+  ServerApiJobRefreshStateHelpers.beginReuseProbe(flightKey);
+  let released = false;
+  return () => {
+    if (!released) {
+      released = true;
+      ServerApiJobRefreshStateHelpers.endReuseProbe(flightKey);
+    }
+  };
 }
 
 async function _refreshAfterReuseProbe(
   context: Readonly<JobRefreshFlightContext & { rejected: string }>,
 ): Promise<Session | undefined> {
+  const state = ServerApiJobRefreshStateHelpers;
   const { flightKey } = context;
-  ServerApiJobRefreshStateHelpers.beginReuseProbe(flightKey);
+  const releaseProbe = _createProbeLease(flightKey);
   try {
-    const pre = await _probeReuseWithCoalescing(context);
+    const seqBefore = state.getCompletedSeq(flightKey);
+    let pre = await _tryReuseRotatedBearer(context);
+    if (pre.kind === "refresh") {
+      const first = state.readCompletedIfAttempted({ context, seqBefore });
+      if (first.hit) {
+        return first.session;
+      }
+      if (first.advanced) {
+        const seqBeforeReprobe = state.getCompletedSeq(flightKey);
+        pre = await _tryReuseRotatedBearer(context);
+        if (pre.kind === "refresh") {
+          const second = state.readCompletedIfAttempted({
+            context,
+            seqBefore: seqBeforeReprobe,
+          });
+          if (second.hit) {
+            return second.session;
+          }
+        }
+      }
+    }
     if (pre.kind === "done") {
       return context.checkCurrent() ? pre.session : undefined;
     }
+    releaseProbe();
     return await _runFlightAvoidingRejected({ context, preProbed: true });
   } finally {
-    ServerApiJobRefreshStateHelpers.endReuseProbe(flightKey);
+    releaseProbe();
   }
 }
 

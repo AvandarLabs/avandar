@@ -157,7 +157,7 @@ function _readCompletedIfAttempted(options: {
  * state used exclusively by `ServerApiJobRefreshHelpers`.
  */
 export const ServerApiJobRefreshStateHelpers = {
-  /** Reports whether a refresh flight is currently registered for `key`. */
+  /** Reports whether a flight is currently registered for `flightKey`. */
   hasInFlight: (flightKey: string): boolean => {
     return inFlightJobRefreshes.get(flightKey) !== undefined;
   },

@@ -36,6 +36,10 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
 });
 
 describe("JobTransport refresh edge-case regressions", () => {
+  type SessionReply = { data: { session: Session | null }; error: null };
+  const makeSessionDeferred = () => {
+    return makeDeferred<SessionReply>();
+  };
   const initWeb = (options: {
     sessionRef: { current: Session | null };
     fetchImpl?: typeof fetch;
@@ -114,10 +118,7 @@ describe("JobTransport refresh edge-case regressions", () => {
       revision: ticket1.revision,
     });
     sessionRef.current = makeFakeSession(USER_A_ID, "tok-old");
-    const caller2Probe = makeDeferred<{
-      data: { session: Session | null };
-      error: null;
-    }>();
+    const caller2Probe = makeSessionDeferred();
     let probeCalls = 0;
     fakeAuth.getSession.mockImplementation(async () => {
       probeCalls += 1;
@@ -148,10 +149,7 @@ describe("JobTransport refresh edge-case regressions", () => {
     // Staggered probe after same-token unrotated flight must not re-refresh.
     fakeAuth.refreshSession.mockClear();
     sessionRef.current = makeFakeSession(USER_A_ID, "tok-stuck");
-    const stuckProbe = makeDeferred<{
-      data: { session: Session | null };
-      error: null;
-    }>();
+    const stuckProbe = makeSessionDeferred();
     let stuckCalls = 0;
     fakeAuth.getSession.mockImplementation(async () => {
       stuckCalls += 1;
@@ -177,6 +175,54 @@ describe("JobTransport refresh edge-case regressions", () => {
     });
     expect(await stuck2).toBeUndefined();
     expect(fakeAuth.refreshSession).toHaveBeenCalledTimes(1);
+    expect(
+      ServerApiJobRefreshHelpers.__getRetainedFlightCountsForTests(),
+    ).toEqual({ completed: 0, activeProbes: 0 });
+  });
+
+  it("joins active flight when probe and refresh settle together", async () => {
+    const sessionRef = { current: null as Session | null };
+    const ticket = await initWeb({ sessionRef });
+    sessionRef.current = makeFakeSession(USER_A_ID, "tok-old");
+    const caller2Probe = makeSessionDeferred();
+    const refreshGate = makeSessionDeferred();
+    let probeCalls = 0;
+    fakeAuth.getSession.mockImplementation(async () => {
+      probeCalls += 1;
+      if (probeCalls === 2) {
+        return await caller2Probe.promise;
+      }
+      return { data: { session: sessionRef.current }, error: null };
+    });
+    fakeAuth.refreshSession.mockImplementation(async () => {
+      return await refreshGate.promise;
+    });
+
+    const caller1 = ServerApiSessionRefresher.refreshForJobs(ticket, {
+      rejectedAccessToken: "tok-old",
+    });
+    const caller2 = ServerApiSessionRefresher.refreshForJobs(ticket, {
+      rejectedAccessToken: "tok-old",
+    });
+    await vi.waitFor(() => {
+      expect(fakeAuth.refreshSession).toHaveBeenCalledTimes(1);
+    });
+
+    const fresh = makeFakeSession(USER_A_ID, "tok-fresh");
+    sessionRef.current = fresh;
+    caller2Probe.resolve({
+      data: { session: makeFakeSession(USER_A_ID, "tok-old") },
+      error: null,
+    });
+    refreshGate.resolve({ data: { session: fresh }, error: null });
+
+    const [session1, session2] = await Promise.all([caller1, caller2]);
+    expect(session1?.access_token).toBe("tok-fresh");
+    expect(session2?.access_token).toBe("tok-fresh");
+    expect(fakeAuth.refreshSession).toHaveBeenCalledTimes(1);
+    expect(
+      ServerApiJobRefreshHelpers.__getRetainedFlightCountsForTests(),
+    ).toEqual({ completed: 0, activeProbes: 0 });
   });
 
   it("isolates throwing expiry callback on pre-probe error", async () => {
