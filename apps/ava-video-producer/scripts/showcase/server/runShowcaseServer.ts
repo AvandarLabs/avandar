@@ -8,7 +8,6 @@ import {
 import path from "node:path";
 import { requireLicense } from "../../requireLicense";
 import { CliOutput } from "../../runProducerCommand/CliOutput/CliOutput.mjs";
-import { ProducerCli } from "../../runProducerCommand/ProducerCli/ProducerCli.mjs";
 import { buildStockContracts } from "../../stock/buildStockContracts/buildStockContracts";
 import { createExportJobs } from "../createExportJobs/createExportJobs";
 import { createThemeStore } from "../createThemeStore/createThemeStore";
@@ -20,6 +19,7 @@ import { SHOWCASE_PUBLIC_FILES } from "../showcaseVitePluginHelpers";
 import { StaticFiles } from "../StaticFiles/StaticFiles";
 import { watchShowcase } from "../watchShowcase";
 import { type ExportJobInput, onApiRequest } from "./handleApiRequest";
+import { ShowcasePort } from "./ShowcasePort";
 
 requireLicense();
 const clients = new Set<ServerResponse>();
@@ -188,21 +188,14 @@ const server = createServer(async (request, response) => {
     response.end();
   }
 });
-server.listen(Number(process.env.PORT ?? 4173), "127.0.0.1", () => {
+server.listen(ShowcasePort.getAddress(), () => {
   return CliOutput.success(
-    `Live showcase: http://localhost:${process.env.PORT ?? 4173}`,
+    `Live showcase: http://localhost:${ShowcasePort.getAddress().port}`,
   );
 });
-server.on("error", (error: NodeJS.ErrnoException) => {
-  if (error.code === "EADDRINUSE") {
-    const port = Number(process.env.PORT ?? 4173);
-    CliOutput.error(
-      `Port ${port} is already in use.`,
-      `Stop the existing server, or run pnpm showcase --port ${port === 65535 ? 4173 : port + 1} (equivalent: PORT=${port === 65535 ? 4173 : port + 1} pnpm showcase).`,
-    );
-  } else {
-    ProducerCli.failure("showcase", error);
-  }
+server.on("error", (error) => {
+  // Something else can take the port while the pages are built.
+  ShowcasePort.reportFailure(error);
   process.exitCode = 1;
   void _close();
 });
