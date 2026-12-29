@@ -234,4 +234,35 @@ describe("WatchedBackgroundJobsStore cancellation leases", () => {
       WatchedBackgroundJobsStore.get(scope, JOB_ID)?.cancellation.status,
     ).toBe("idle");
   });
+
+  it("orphans an abandoned in-flight cancel for fresh read settlement and no-ops after handover", () => {
+    _startActiveWatch({ scope: SCOPE_A, subscriber: "sub-1" });
+    const lease = WatchedBackgroundJobsStore.beginCancel(SCOPE_A, JOB_ID)!;
+
+    WatchedBackgroundJobsStore.abandonCancel(lease);
+    expect(
+      WatchedBackgroundJobsStore.get(SCOPE_A, JOB_ID)?.cancellation,
+    ).toEqual({
+      status: "pending",
+      awaitingConfirmation: true,
+      feedback: undefined,
+      attempt: 1,
+    });
+
+    const freshRead = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
+    WatchedBackgroundJobsStore.acceptRead(
+      freshRead,
+      _makeJob({ status: "running" }),
+    );
+    expect(
+      WatchedBackgroundJobsStore.get(SCOPE_A, JOB_ID)?.cancellation.status,
+    ).toBe("idle");
+
+    // Abandoning after watch release is a no-op because incarnation changed.
+    const lease2 = WatchedBackgroundJobsStore.beginCancel(SCOPE_A, JOB_ID)!;
+    WatchedBackgroundJobsStore.release(SCOPE_A, JOB_ID, "sub-1");
+    const versionAfterRelease = WatchedBackgroundJobsStore.getVersion();
+    WatchedBackgroundJobsStore.abandonCancel(lease2);
+    expect(WatchedBackgroundJobsStore.getVersion()).toBe(versionAfterRelease);
+  });
 });

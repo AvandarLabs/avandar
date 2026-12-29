@@ -139,12 +139,11 @@ function _applySettlementState(options: {
   });
 }
 
-function _settleCancel(options: {
+function _getMatchingCancelWatch(options: {
   state: WatchedJobsRuntimeState;
   lease: Readonly<CancelLease>;
-  outcome: CancelOutcome;
-}): boolean {
-  const { state, lease, outcome } = options;
+}): MutableWatchedJob | undefined {
+  const { state, lease } = options;
   const bucket = WatchedBackgroundJobsStoreScopeHelpers.getBucket({
     state,
     scope: lease.scope,
@@ -160,6 +159,18 @@ function _settleCancel(options: {
     !_isSameCancelLease({ first: watch.cancelLease, second: lease }) ||
     _isCancelSessionFencedOut(lease)
   ) {
+    return undefined;
+  }
+  return watch;
+}
+
+function _settleCancel(options: {
+  state: WatchedJobsRuntimeState;
+  lease: Readonly<CancelLease>;
+  outcome: CancelOutcome;
+}): boolean {
+  const watch = _getMatchingCancelWatch(options);
+  if (watch === undefined) {
     return false;
   }
   // Invalidate any prior in-flight read sequence before authoritative refetch.
@@ -169,7 +180,36 @@ function _settleCancel(options: {
   watch.verifiedLease = undefined;
   watch.cancelLease = undefined;
   watch.cancelReconcileAfterSequence = watch.readSequence;
-  _applySettlementState({ watch, attempt: lease.attempt, outcome });
+  _applySettlementState({
+    watch,
+    attempt: options.lease.attempt,
+    outcome: options.outcome,
+  });
+  watch.snapshot = undefined;
+  return true;
+}
+
+function _abandonCancel(options: {
+  state: WatchedJobsRuntimeState;
+  lease: Readonly<CancelLease>;
+}): boolean {
+  const watch = _getMatchingCancelWatch(options);
+  if (watch === undefined) {
+    return false;
+  }
+  watch.readSequence += 1;
+  watch.hasTransientReadFailure = false;
+  watch.currentLease = undefined;
+  watch.verifiedLease = undefined;
+  watch.cancelLease = undefined;
+  watch.cancelReconcileAfterSequence = watch.readSequence;
+  watch.pendingCancelFeedback = undefined;
+  watch.cancellation = Object.freeze({
+    status: "pending" as const,
+    awaitingConfirmation: true,
+    feedback: undefined,
+    attempt: options.lease.attempt,
+  });
   watch.snapshot = undefined;
   return true;
 }
@@ -240,6 +280,8 @@ export const WatchedBackgroundJobsStoreCancelHelpers = {
   beginCancel: _beginCancel,
   /** Settles a matching `CancelLease` and invalidates prior read sequences. */
   settleCancel: _settleCancel,
+  /** Transitions an abandoned in-flight lease to awaiting-confirmation mode. */
+  abandonCancel: _abandonCancel,
   /** Clears orphaned or confirmed cancellation gates on fresh active reads. */
   reconcileAcceptedActiveRead: _reconcileAcceptedActiveRead,
   /** Records a transient read failure on a current read lease. */

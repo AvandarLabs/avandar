@@ -119,6 +119,8 @@ export const WatchedBackgroundJobsStore = {
   beginCancel: baseStore.beginCancel,
   /** Settles a matching cancellation lease and invalidates prior reads. */
   settleCancel: baseStore.settleCancel,
+  /** Releases an abandoned in-flight lease to awaiting-confirmation state. */
+  abandonCancel: baseStore.abandonCancel,
   /** Records a transient read failure against a current read lease. */
   recordReadFailure: baseStore.recordReadFailure,
   /** Test-only seam clearing all scopes, watches, and listeners. */

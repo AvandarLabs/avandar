@@ -142,9 +142,15 @@ function _makeCancelSyncKey(
   if (watch === undefined) {
     return "";
   }
-  const { localId, readSequence, hasTransientReadFailure, cancellation } =
-    watch;
+  const {
+    incarnation,
+    localId,
+    readSequence,
+    hasTransientReadFailure,
+    cancellation,
+  } = watch;
   return [
+    incarnation,
     localId ?? "",
     readSequence,
     hasTransientReadFailure,

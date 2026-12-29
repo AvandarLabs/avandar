@@ -307,7 +307,7 @@ async function _executeScopedRead(
  * Lease-fenced `getById` execution, declined-read cancellation, wake
  * scheduling, and dataset outcome invalidation helpers used exclusively by
  * `BackgroundJobReadHelpers`, `useBackgroundJobRead`, and
- * `useCancelBackgroundJob`.
+ * `BackgroundJobCancelHelpers`.
  */
 export const BackgroundJobReadExecHelpers = {
   /** Normalizes a background job UUID to canonical lowercase casing. */

@@ -203,37 +203,21 @@ function _createMirrorUpdaters(
 function _createCancelUpdaters(
   state: WatchedJobsRuntimeState,
 ): WatchedJobCancelUpdaters {
+  const cancel = WatchedBackgroundJobsStoreCancelHelpers;
   return {
-    beginCancel: (
-      scope: Readonly<JobScope>,
-      id: BackgroundJob.Id,
-    ): CancelLease | undefined => {
-      const outcome = WatchedBackgroundJobsStoreCancelHelpers.beginCancel({
-        state,
-        scope,
-        id,
-      });
+    beginCancel: (scope, id) => {
+      const outcome = cancel.beginCancel({ state, scope, id });
       _bump({ state, changed: outcome.changed });
       return outcome.lease;
     },
-    settleCancel: (
-      lease: Readonly<CancelLease>,
-      outcome: CancelOutcome,
-    ): void => {
-      const changed = WatchedBackgroundJobsStoreCancelHelpers.settleCancel({
-        state,
-        lease,
-        outcome,
-      });
-      _bump({ state, changed });
+    settleCancel: (lease, outcome) => {
+      _bump({ state, changed: cancel.settleCancel({ state, lease, outcome }) });
     },
-    recordReadFailure: (lease: Readonly<WatchedJobLease>): void => {
-      const changed =
-        WatchedBackgroundJobsStoreCancelHelpers.recordReadFailure({
-          state,
-          lease,
-        });
-      _bump({ state, changed });
+    abandonCancel: (lease) => {
+      _bump({ state, changed: cancel.abandonCancel({ state, lease }) });
+    },
+    recordReadFailure: (lease) => {
+      _bump({ state, changed: cancel.recordReadFailure({ state, lease }) });
     },
   };
 }

@@ -1,0 +1,306 @@
+import { onlineManager } from "@tanstack/react-query";
+import { SessionExpiredError } from "$/ServerApiClient";
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import {
+  BackgroundJobClientError,
+  forJobSession,
+} from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
+import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
+import { BackgroundJobReadExecHelpers } from "@/hooks/jobs/useBackgroundJob/BackgroundJobReadExecHelpers";
+import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
+import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
+import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type {
+  CancelLease,
+  CancelOutcome,
+} from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
+import type { UseMutationOptions } from "@avandar/query-hooks";
+import type { RefObject } from "react";
+
+const IDLE_CANCEL_KEY = Object.freeze([
+  "BackgroundJobClient",
+  "idle",
+  "cancel",
+] as const);
+
+/** Per-target lifecycle tracking active mount state and in-flight lease. */
+export type CancelLifecycle = {
+  active: boolean;
+  scope: JobScope | undefined;
+  jobId: BackgroundJob.Id | undefined;
+  activeLease: CancelLease | undefined;
+};
+
+/** Variables passed into the cancel `useMutation` setter and handlers. */
+export type CancelMutationVariables = Readonly<{
+  lease: CancelLease;
+  lifecycle: CancelLifecycle;
+}>;
+
+/** Inputs for deriving canonical scope, job ID, and cancel mutation key. */
+export type BuildCancelKeysOptions = Readonly<{
+  platform: JobScope["platform"] | undefined;
+  userId: string | undefined;
+  gen: number | undefined;
+  main: number | undefined;
+  jobId: BackgroundJob.Id | undefined;
+}>;
+
+function _isOnlineNow(): boolean {
+  const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
+  return nav?.onLine !== false && onlineManager.isOnline();
+}
+
+function _createLifecycle(options: {
+  scope: JobScope | undefined;
+  jobId: BackgroundJob.Id | undefined;
+}): CancelLifecycle {
+  return {
+    active: true,
+    scope: options.scope,
+    jobId: options.jobId,
+    activeLease: undefined,
+  };
+}
+
+function _buildCancelKeys(options: BuildCancelKeysOptions): {
+  normScope: JobScope | undefined;
+  normJobId: BackgroundJob.Id | undefined;
+  mutationKey: readonly unknown[];
+} {
+  const { platform, userId, gen, main, jobId } = options;
+  const normScope =
+    platform && userId !== undefined && gen !== undefined
+      ? BackgroundJobKeys.scope(
+          platform === "desktop"
+            ? { platform, userId, generation: gen, mainGeneration: main ?? 0 }
+            : { platform, userId, generation: gen },
+        )[1]
+      : undefined;
+  const normJobId = jobId
+    ? BackgroundJobReadExecHelpers.normalizeJobId(jobId)
+    : undefined;
+  const mutationKey =
+    normScope !== undefined && normJobId !== undefined
+      ? ([...BackgroundJobKeys.scope(normScope), "cancel", normJobId] as const)
+      : IDLE_CANCEL_KEY;
+  return { normScope, normJobId, mutationKey };
+}
+
+function _isCancelLeaseCurrent(lease: Readonly<CancelLease>): boolean {
+  if (!BackgroundJobReadExecHelpers.isTicketCurrent(lease)) {
+    return false;
+  }
+  const watch = WatchedBackgroundJobsStore.get(lease.scope, lease.remoteId);
+  return (
+    watch !== undefined &&
+    watch.status === "active" &&
+    watch.incarnation === lease.incarnation &&
+    watch.cancellation.status === "pending" &&
+    !watch.cancellation.awaitingConfirmation &&
+    watch.cancellation.attempt === lease.attempt
+  );
+}
+
+function _canOfferCancel(options: {
+  scope: JobScope | undefined;
+  jobId: BackgroundJob.Id | undefined;
+  isOnline: boolean;
+}): boolean {
+  const { scope, jobId, isOnline } = options;
+  if (
+    scope === undefined ||
+    jobId === undefined ||
+    !isOnline ||
+    !_isOnlineNow() ||
+    BackgroundJobReadExecHelpers.captureReadyTicket(scope) === undefined
+  ) {
+    return false;
+  }
+  const watch = WatchedBackgroundJobsStore.get(scope, jobId);
+  return (
+    watch !== undefined &&
+    watch.status === "active" &&
+    watch.owner !== undefined &&
+    watch.lastRow !== undefined &&
+    BackgroundJobPolling.isActive(watch.lastRow) &&
+    !watch.hasTransientReadFailure &&
+    watch.cancellation.status === "idle" &&
+    !watch.cancellation.awaitingConfirmation
+  );
+}
+
+function _classifyCancelError(
+  caught: unknown,
+): CancelOutcome | "session_expired" {
+  if (caught instanceof SessionExpiredError) {
+    return "session_expired";
+  }
+  if (caught instanceof BackgroundJobClientError) {
+    if (caught.kind === "cancel_not_allowed") {
+      return "refused";
+    }
+    if (caught.kind === "stale" || caught.kind === "unavailable") {
+      return caught.kind;
+    }
+  }
+  return "transient";
+}
+
+async function _executeCancelMutation(
+  variables: CancelMutationVariables,
+): Promise<void> {
+  const { lease, lifecycle } = variables;
+  if (!_isOnlineNow()) {
+    throw new BackgroundJobClientError("unavailable");
+  }
+  if (!lifecycle.active || !_isCancelLeaseCurrent(lease)) {
+    throw new BackgroundJobClientError("stale");
+  }
+  await forJobSession(lease).cancel({ jobId: lease.remoteId });
+}
+
+function _matchesScopeAndJobId(options: {
+  lifecycle: CancelLifecycle;
+  scope: Readonly<JobScope>;
+  jobId: BackgroundJob.Id;
+}): boolean {
+  const { lifecycle, scope, jobId } = options;
+  if (lifecycle.scope === undefined || lifecycle.jobId === undefined) {
+    return false;
+  }
+  return (
+    WatchedBackgroundJobsStoreScopeHelpers.isSameScope({
+      first: lifecycle.scope,
+      second: scope,
+    }) &&
+    BackgroundJobReadExecHelpers.normalizeJobId(lifecycle.jobId) ===
+      BackgroundJobReadExecHelpers.normalizeJobId(jobId)
+  );
+}
+
+function _clearActiveLease(options: {
+  lifecycle: CancelLifecycle;
+  lease: Readonly<CancelLease>;
+}): void {
+  if (options.lifecycle.activeLease === options.lease) {
+    options.lifecycle.activeLease = undefined;
+  }
+}
+
+function _settleAndReconcile(options: {
+  variables: CancelMutationVariables;
+  outcome: CancelOutcome;
+  reconcileRef: RefObject<() => void>;
+}): void {
+  const { variables, outcome, reconcileRef } = options;
+  const { lease, lifecycle } = variables;
+  if (!lifecycle.active) {
+    return;
+  }
+  _clearActiveLease({ lifecycle, lease });
+  if (!_isCancelLeaseCurrent(lease)) {
+    return;
+  }
+  WatchedBackgroundJobsStore.settleCancel(lease, outcome);
+  BackgroundJobProgressMirror.syncCancelState({
+    scope: lease.scope,
+    jobId: lease.remoteId,
+  });
+  reconcileRef.current();
+}
+
+function _onCancelError(options: {
+  caught: unknown;
+  variables: CancelMutationVariables;
+  reconcileRef: RefObject<() => void>;
+}): void {
+  const { caught, variables, reconcileRef } = options;
+  const { lease, lifecycle } = variables;
+  if (!lifecycle.active) {
+    return;
+  }
+  _clearActiveLease({ lifecycle, lease });
+  if (!_isCancelLeaseCurrent(lease)) {
+    return;
+  }
+  const classified = _classifyCancelError(caught);
+  if (classified === "session_expired") {
+    JobSession.suspend(lease);
+    return;
+  }
+  WatchedBackgroundJobsStore.settleCancel(lease, classified);
+  BackgroundJobProgressMirror.syncCancelState({
+    scope: lease.scope,
+    jobId: lease.remoteId,
+  });
+  reconcileRef.current();
+}
+
+function _buildMutationOptions(options: {
+  mutationKey: readonly unknown[];
+  reconcileRef: RefObject<() => void>;
+}): UseMutationOptions<void, CancelMutationVariables, unknown> {
+  const { mutationKey, reconcileRef } = options;
+  return {
+    mutationKey,
+    mutationFn: _executeCancelMutation,
+    retry: 0,
+    networkMode: "always",
+    onSuccess: (_data, variables) => {
+      _settleAndReconcile({ variables, outcome: "accepted", reconcileRef });
+    },
+    onError: (caught, variables) => {
+      _onCancelError({ caught, variables, reconcileRef });
+    },
+  };
+}
+
+function _triggerCancel(options: {
+  scope: JobScope | undefined;
+  jobId: BackgroundJob.Id | undefined;
+  lifecycleRef: RefObject<CancelLifecycle | undefined>;
+  mutate: (variables: CancelMutationVariables) => void;
+}): void {
+  const { scope, jobId, lifecycleRef, mutate } = options;
+  const lifecycle = lifecycleRef.current;
+  if (
+    scope === undefined ||
+    jobId === undefined ||
+    !lifecycle?.active ||
+    !_matchesScopeAndJobId({ lifecycle, scope, jobId }) ||
+    !_isOnlineNow()
+  ) {
+    return;
+  }
+  const lease = WatchedBackgroundJobsStore.beginCancel(scope, jobId);
+  if (lease === undefined) {
+    return;
+  }
+  lifecycle.activeLease = lease;
+  BackgroundJobProgressMirror.syncCancelState({
+    scope: lease.scope,
+    jobId: lease.remoteId,
+  });
+  mutate({ lease, lifecycle });
+}
+
+/**
+ * Key derivation, gating, fenced mutation assembly, and lifecycle-guarded
+ * dispatch helpers used exclusively by `useCancelBackgroundJob`.
+ */
+export const BackgroundJobCancelHelpers = {
+  /** Creates a fresh per-target cancellation lifecycle container. */
+  createLifecycle: _createLifecycle,
+  /** Derives canonical scope, normalized job ID, and cancel mutation key. */
+  buildCancelKeys: _buildCancelKeys,
+  /** Reports whether cancel can be offered for `(scope, jobId)` right now. */
+  canOfferCancel: _canOfferCancel,
+  /** Builds fenced `useMutation` options with explicit hook-level handlers. */
+  buildMutationOptions: _buildMutationOptions,
+  /** Reserves a lease and dispatches cancel when lifecycle and target match. */
+  triggerCancel: _triggerCancel,
+};

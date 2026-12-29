@@ -198,6 +198,7 @@ export type WatchedJobCancelUpdaters = {
     id: BackgroundJob.Id,
   ) => CancelLease | undefined;
   settleCancel: (lease: Readonly<CancelLease>, outcome: CancelOutcome) => void;
+  abandonCancel: (lease: Readonly<CancelLease>) => void;
   recordReadFailure: (lease: Readonly<WatchedJobLease>) => void;
 };
 

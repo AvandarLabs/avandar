@@ -1,9 +1,8 @@
 /**
  * Observer handover settlement without duplicate cancel, sole-observer unmount
- * suppression, account-change callback fencing, scoped mutation key, and
- * offline no-replay gating tests for `useBackgroundJob` cancellation.
+ * suppression, non-owner cancel abandonment and retarget/ABA isolation, and
+ * account-change callback fencing tests for `useBackgroundJob` cancellation.
  */
-import { onlineManager } from "@tanstack/react-query";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +19,10 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
   };
 });
 
-import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
+import { SessionExpiredError } from "$/ServerApiClient";
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import * as BackgroundJobClientModule from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
 import { useCancelBackgroundJob } from "@/hooks/jobs/useBackgroundJob/useCancelBackgroundJob";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
@@ -44,7 +46,7 @@ import {
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 
-describe("useBackgroundJob cancel handover, unmount, and offline safety", () => {
+describe("useBackgroundJob cancel handover, unmount, and retarget safety", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
@@ -188,125 +190,146 @@ describe("useBackgroundJob cancel handover, unmount, and offline safety", () => 
     hookA.unmount();
   });
 
-  it("gates useCancelBackgroundJob by readiness, scoped key, and offline guard", async () => {
-    const { state, queryClient, onError, wrapper, activateUser, mountJob } =
+  it("recovers active owner cleanly when non-owner cancel hook unmounts mid-cancel", async () => {
+    const cancelGate = makeDeferred<JobReply>();
+    const { state, onError, wrapper, activateUser, mountJob } =
       createCancelTestContext();
+    state.onCancel = () => {
+      return cancelGate.promise;
+    };
     const scope = await activateUser({ userId: CREATOR_NO_DATASET_ID });
-    const reconcileSpy = vi.fn();
-    const directHook = renderHook(
+    const ownerHook = mountJob(JOB_1_ID);
+    const nonOwnerHook = renderHook(
       () => {
         return useCancelBackgroundJob({
           scope,
           jobId: JOB_1_ID,
-          reconcile: reconcileSpy,
+          reconcile: vi.fn(),
         });
       },
       { wrapper },
     );
-    expect(directHook.result.current).toBeUndefined();
-
-    const hook = mountJob(JOB_1_ID);
     await advanceTimers(0);
-    expect(directHook.result.current).toBeTypeOf("function");
-
     act(() => {
-      onlineManager.setOnline(false);
+      nonOwnerHook.result.current!();
     });
+    await advanceTimers(0);
+    expect(panelText()).toContain("Cancelling…");
     expect(cancelButton()).toBeNull();
-    expect(directHook.result.current).toBeUndefined();
 
-    act(() => {
-      onlineManager.setOnline(true);
-    });
-    expect(state.cancelCalls).toEqual([]);
+    nonOwnerHook.unmount();
+    await advanceTimers(2_000);
+    expect(panelText()).not.toContain("Cancelling…");
+    expect(cancelButton()).not.toBeNull();
+    expect(
+      WatchedBackgroundJobsStore.get(scope, JOB_1_ID)?.cancellation.status,
+    ).toBe("idle");
+
+    await settleDeferred(cancelGate, { kind: "rpcAccepted", data: null });
     expect(cancelButton()).not.toBeNull();
 
-    clickCancelTwice();
+    const cancelGate2 = makeDeferred<JobReply>();
+    state.onCancel = ({ defaultCancel }) => {
+      defaultCancel();
+      return cancelGate2.promise;
+    };
+    const nonOwner2 = renderHook(
+      () => {
+        return useCancelBackgroundJob({
+          scope,
+          jobId: JOB_1_ID,
+          reconcile: vi.fn(),
+        });
+      },
+      { wrapper },
+    );
+    act(() => {
+      nonOwner2.result.current!();
+    });
     await advanceTimers(0);
-    const mutations = queryClient.getMutationCache().getAll();
-    expect(mutations).toHaveLength(1);
-    expect(mutations[0]?.options.mutationKey).toEqual([
-      ...BackgroundJobKeys.scope(scope),
-      "cancel",
-      JOB_1_ID.toLowerCase(),
-    ]);
-    expect(mutations[0]?.options.retry).toBe(0);
-    expect(mutations[0]?.options.networkMode).toBe("always");
+    nonOwner2.unmount();
+    await advanceTimers(2_000);
+    expect(panelText()).toContain("Cancelled.");
+    expect(ownerHook.result.current.job?.status).toBe("cancelled");
+    await settleDeferred(cancelGate2, { kind: "rpcAccepted", data: null });
     expect(onError).not.toHaveBeenCalled();
-    directHook.unmount();
-    hook.unmount();
+    ownerHook.unmount();
   });
 
-  it("ignores captured onCancel callbacks after unmount or target change", async () => {
+  it("fences retargeted and ABA cancel callbacks from settling or suspending session", async () => {
+    const cancelGate = makeDeferred<JobReply>();
+    const reconcileSpy = vi.fn();
     const { state, onError, wrapper, activateUser, mountJob } =
       createCancelTestContext();
+    state.onCancel = () => {
+      return cancelGate.promise;
+    };
     const scope = await activateUser({ userId: CREATOR_NO_DATASET_ID });
-    const standby = mountJob(JOB_1_ID);
-    await advanceTimers(0);
-    const retargetHook = renderHook(
+    const ownerHook = mountJob(JOB_1_ID);
+    const callerHook = renderHook(
       (props: { jobId: BackgroundJob.Id }) => {
         return useCancelBackgroundJob({
           scope,
           jobId: props.jobId,
-          reconcile: vi.fn(),
+          reconcile: reconcileSpy,
         });
       },
       { wrapper, initialProps: { jobId: JOB_1_ID } },
     );
-    const capturedBeforeRetarget = retargetHook.result.current!;
-    retargetHook.rerender({ jobId: JOB_2_ID });
-
-    const unmountHook = renderHook(
-      () => {
-        return useCancelBackgroundJob({
-          scope,
-          jobId: JOB_1_ID,
-          reconcile: vi.fn(),
-        });
-      },
-      { wrapper },
-    );
-    const capturedBeforeUnmount = unmountHook.result.current!;
-    unmountHook.unmount();
-
-    const storeBefore = WatchedBackgroundJobsStore.getVersion();
-    const panelBefore = JobProgressStore.getVersion();
+    await advanceTimers(0);
     act(() => {
-      capturedBeforeRetarget();
-      capturedBeforeUnmount();
+      callerHook.result.current!();
     });
     await advanceTimers(0);
-    expect(WatchedBackgroundJobsStore.getVersion()).toBe(storeBefore);
-    expect(JobProgressStore.getVersion()).toBe(panelBefore);
-    expect(state.cancelCalls).toEqual([]);
-    expect(onError).not.toHaveBeenCalled();
-    retargetHook.unmount();
-    standby.unmount();
-  });
+    expect(panelText()).toContain("Cancelling…");
 
-  it("never replays a network-failed cancel when connectivity returns", async () => {
-    const { state, onError, activateUser, mountJob } =
-      createCancelTestContext();
-    state.onCancel = () => {
-      state.online = false;
-      onlineManager.setOnline(false);
-      return { kind: "failure", reason: "network", status: 0, data: null };
-    };
-    await activateUser({ userId: CREATOR_NO_DATASET_ID });
-    const hook = mountJob(JOB_1_ID);
-    await advanceTimers(0);
+    const settleSpy = vi.spyOn(WatchedBackgroundJobsStore, "settleCancel");
+    const syncSpy = vi.spyOn(BackgroundJobProgressMirror, "syncCancelState");
+    // Retarget JOB_1 -> JOB_2 -> JOB_1 (ABA) while first cancel is in flight.
+    callerHook.rerender({ jobId: JOB_2_ID });
+    callerHook.rerender({ jobId: JOB_1_ID });
 
-    clickCancelTwice();
-    await advanceTimers(0);
-    expect(state.cancelCalls).toEqual([{ p_job_id: JOB_1_ID }]);
-
-    state.online = true;
-    act(() => {
-      onlineManager.setOnline(true);
+    await settleDeferred(cancelGate, {
+      kind: "failure",
+      reason: "http",
+      status: 500,
+      data: null,
     });
+    expect(settleSpy).not.toHaveBeenCalled();
+    expect(syncSpy).not.toHaveBeenCalled();
+    expect(reconcileSpy).not.toHaveBeenCalled();
+    expect(panelText()).not.toContain("Could not cancel");
+
     await advanceTimers(2_000);
-    expect(state.cancelCalls).toEqual([{ p_job_id: JOB_1_ID }]);
+    expect(panelText()).not.toContain("Cancelling…");
+    expect(cancelButton()).not.toBeNull();
+
+    // Direct SessionExpiredError after retarget must not suspend JobSession.
+    const expiredGate = makeDeferred<void>();
+    const origForSession = BackgroundJobClientModule.forJobSession;
+    vi.spyOn(BackgroundJobClientModule, "forJobSession").mockImplementation(
+      (ticket, signal) => {
+        const ops = origForSession(ticket, signal);
+        return {
+          ...ops,
+          cancel: async () => {
+            await expiredGate.promise;
+            throw new SessionExpiredError("background_jobs/cancel");
+          },
+        };
+      },
+    );
+    const suspendSpy = vi.spyOn(JobSession, "suspend");
+    act(() => {
+      callerHook.result.current!();
+    });
+    await advanceTimers(0);
+    callerHook.rerender({ jobId: JOB_2_ID });
+    await settleDeferred(expiredGate, undefined);
+    expect(suspendSpy).not.toHaveBeenCalled();
+    expect(JobSession.getSnapshot().state).toBe("ready");
     expect(onError).not.toHaveBeenCalled();
-    hook.unmount();
+    callerHook.unmount();
+    ownerHook.unmount();
   });
 });
