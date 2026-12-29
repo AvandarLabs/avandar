@@ -181,3 +181,147 @@ export function createTwoCommitRepo(tempDirs: string[]): {
   runIsolatedGit({ cwd: repoDir, args: ["commit", "-q", "-m", "v2"] });
   return { repoDir, firstSha, originalBranch: "main" };
 }
+
+/** Options for synthesizing `fly machine status --json` test payloads. */
+export type MachineStatusOptions = {
+  state?: string;
+  cordoned?: boolean;
+  exitCode?: number;
+  oomKilled?: boolean;
+  restartCount?: number;
+  revision?: string;
+};
+
+/** Formats a single pretty-printed `fly logs --json` LogEntry object. */
+export function prettyFlyLogEntry(message: string): string {
+  return JSON.stringify(
+    {
+      level: "info",
+      instance: "mach-01",
+      message,
+      region: "iad",
+      timestamp: "2026-12-29T08:00:00.000Z",
+      meta: { instance: "mach-01", region: "iad" },
+    },
+    undefined,
+    4,
+  );
+}
+
+/** Builds an upstream-shaped `fly machine status --json` test payload. */
+export function buildFlyMachineStatus(
+  options: Readonly<MachineStatusOptions> = {},
+): string {
+  const exitEvent: Record<string, unknown> = {
+    exited_at: "2026-12-29T08:00:00Z",
+  };
+  if (options.exitCode !== undefined && options.exitCode !== 0) {
+    exitEvent.exit_code = options.exitCode;
+  }
+  if (options.oomKilled === true) {
+    exitEvent.oom_killed = true;
+  }
+  const request: Record<string, unknown> = { exit_event: exitEvent };
+  if (options.restartCount !== undefined && options.restartCount !== 0) {
+    request.restart_count = options.restartCount;
+  }
+  return JSON.stringify({
+    id: "mach-01",
+    state: options.state ?? "stopped",
+    region: "iad",
+    cordoned: options.cordoned ?? false,
+    image_ref: {
+      registry: "registry.fly.io",
+      repository: "example-job-server",
+      tag: "deployment-01",
+      digest: "sha256:abc123",
+      labels: {
+        "org.opencontainers.image.revision":
+          options.revision ?? "0123456789abcdef0123456789abcdef01234567",
+      },
+    },
+    events: [
+      {
+        id: "evt-1",
+        type: "exit",
+        status: "stopped",
+        source: "flyd",
+        timestamp: 1798531200000,
+        request,
+      },
+    ],
+  });
+}
+
+function _buildAcceptanceFlyScript(
+  options: Readonly<{
+    argvLog: string;
+    statusPath: string;
+    logsPath: string;
+    imagePath: string;
+  }>,
+): string {
+  return [
+    "#!/bin/sh",
+    `printf "fly %s\\n" "$*" >> "${options.argvLog}"`,
+    'if [ "$1" = "machine" ] && [ "$2" = "status" ]; then',
+    `  cat "${options.statusPath}"`,
+    "  exit 0",
+    "fi",
+    'if [ "$1" = "logs" ]; then',
+    `  cat "${options.logsPath}"`,
+    "  exit 0",
+    "fi",
+    'if [ "$1" = "image" ] && [ "$2" = "show" ]; then',
+    `  cat "${options.imagePath}"`,
+    "  exit 0",
+    "fi",
+    "exit 0",
+    "",
+  ].join("\n");
+}
+
+/**
+ * Installs fake `fly`, `supabase`, and `curl` CLIs serving synthetic JSON for
+ * runbook acceptance, provenance, and maintenance tests.
+ */
+export function installAcceptanceClis(
+  options: Readonly<{
+    tempDirs: string[];
+    machineStatusJson?: string;
+    logsStream?: string;
+    imageShowJson?: string;
+  }>,
+): { binDir: string; argvLog: string } {
+  const binDir = createTempDir(options.tempDirs);
+  const dataDir = createTempDir(options.tempDirs);
+  const argvLog = join(dataDir, "argv.log");
+  const statusPath = join(dataDir, "status.json");
+  const logsPath = join(dataDir, "logs.json");
+  const imagePath = join(dataDir, "image.json");
+  writeFileSync(statusPath, options.machineStatusJson ?? "{}");
+  writeFileSync(logsPath, options.logsStream ?? "");
+  writeFileSync(imagePath, options.imageShowJson ?? "[]");
+
+  writeMockCli({
+    binDir,
+    name: "fly",
+    scriptBody: _buildAcceptanceFlyScript({
+      argvLog,
+      statusPath,
+      logsPath,
+      imagePath,
+    }),
+  });
+  writeMockCli({
+    binDir,
+    name: "supabase",
+    scriptBody: `#!/bin/sh\nprintf "supabase %s\\n" "$*" >> "${argvLog}"\nexit 0\n`,
+  });
+  writeMockCli({
+    binDir,
+    name: "curl",
+    scriptBody: `#!/bin/sh\nprintf "curl %s\\n" "$*" >> "${argvLog}"\nprintf '{"status":"ok"}\\n'\nexit 0\n`,
+  });
+  return { binDir, argvLog };
+}

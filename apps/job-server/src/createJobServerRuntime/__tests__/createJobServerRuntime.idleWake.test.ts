@@ -1,4 +1,9 @@
 import { prop } from "@avandar/utils";
+import { createJobServerRuntime } from "@job-server/createJobServerRuntime/createJobServerRuntime";
+import { createJobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
+import { registerJobHandler } from "@job-server/jobHandlers/registerJobHandler/registerJobHandler";
+import { createFakeJobStore } from "@job-server/testing/createFakeJobStore";
+import { createNoopJobHandler } from "@job-server/testing/createNoopJobHandler";
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import { IDLE_POLL_INTERVAL_MS } from "@job-server/workLoop/workLoop.constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,9 +13,60 @@ import {
   JOB_ID_1,
   JOB_ID_2,
   makeJob,
+  SECRET,
 } from "./createJobServerRuntime.fixtures";
 import type { JobServerRuntime } from "@job-server/createJobServerRuntime/createJobServerRuntime";
 import type { ClaimNextResult } from "@job-server/jobStore/JobStore.types";
+import type { FakeJobStore } from "@job-server/testing/createFakeJobStore";
+import type { LightMyRequestResponse } from "fastify";
+
+function _createLoggedHarness(activeRuntimes: JobServerRuntime[]): {
+  jobStore: FakeJobStore;
+  exitCodes: number[];
+  logLines: string[];
+  runtime: JobServerRuntime;
+  postWake: () => Promise<LightMyRequestResponse>;
+} {
+  const jobStore = createFakeJobStore([]);
+  const exitCodes: number[] = [];
+  const logLines: string[] = [];
+  const runtime = createJobServerRuntime({
+    jobServerSecret: SECRET,
+    idleExitMs: IDLE_EXIT_MS,
+    isLoggingEnabled: true,
+    logDestination: {
+      write: (message) => {
+        logLines.push(message);
+      },
+    },
+    jobStore,
+    createHandlerRegistry: () => {
+      return createJobHandlerRegistry([
+        registerJobHandler(createNoopJobHandler()),
+      ]);
+    },
+    onExit: (code) => {
+      exitCodes.push(code);
+    },
+  });
+  activeRuntimes.push(runtime);
+  const postWake = () => {
+    return runtime.app.inject({
+      method: "POST",
+      url: "/wake",
+      headers: { authorization: `Bearer ${SECRET}` },
+    });
+  };
+  return { jobStore, exitCodes, logLines, runtime, postWake };
+}
+
+function _parseLogRecords(
+  lines: readonly string[],
+): Array<Record<string, unknown>> {
+  return lines.map((line) => {
+    return JSON.parse(line) as Record<string, unknown>;
+  });
+}
 
 describe("createJobServerRuntime idle exit and wake", () => {
   const activeRuntimes: JobServerRuntime[] = [];
@@ -128,5 +184,63 @@ describe("createJobServerRuntime idle exit and wake", () => {
     expect(exitCodes).toEqual([]);
     await vi.advanceTimersByTimeAsync(1);
     expect(exitCodes).toEqual([0]);
+  });
+
+  it("logs Claiming a job failed yet still accepts POST /wake and exits 0 on idle when claimNext rejects", async () => {
+    const { jobStore, exitCodes, logLines, runtime, postWake } =
+      _createLoggedHarness(activeRuntimes);
+    jobStore.claimNext = () => {
+      return Promise.reject(new Error("synthetic claim RPC failure"));
+    };
+    await runtime.app.ready();
+    runtime.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const wakeResponse = await postWake();
+    expect(wakeResponse.statusCode).toBe(202);
+
+    await vi.advanceTimersByTimeAsync(IDLE_EXIT_MS);
+    expect(exitCodes).toEqual([0]);
+
+    const entries = _parseLogRecords(logLines);
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        level: 50,
+        msg: "Claiming a job failed.",
+      }),
+    );
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        msg: "Shutting down.",
+        reason: "idle",
+      }),
+    );
+  });
+
+  it("logs idle shutdown before logging HTTP close failure and exiting 1", async () => {
+    const { exitCodes, logLines, runtime } =
+      _createLoggedHarness(activeRuntimes);
+    await runtime.app.ready();
+    vi.spyOn(runtime.app, "close").mockRejectedValueOnce(
+      new Error("synthetic close failure"),
+    );
+    runtime.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    await vi.advanceTimersByTimeAsync(IDLE_EXIT_MS);
+    expect(exitCodes).toEqual([1]);
+
+    const entries = _parseLogRecords(logLines);
+    const shutdownIndex = entries.findIndex((entry) => {
+      return entry.msg === "Shutting down." && entry.reason === "idle";
+    });
+    const closeFailureIndex = entries.findIndex((entry) => {
+      return (
+        entry.level === 50 &&
+        entry.msg === "Closing the HTTP server failed during shutdown."
+      );
+    });
+    expect(shutdownIndex).toBeGreaterThanOrEqual(0);
+    expect(closeFailureIndex).toBeGreaterThan(shutdownIndex);
   });
 });

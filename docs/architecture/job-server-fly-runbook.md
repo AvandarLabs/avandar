@@ -34,7 +34,7 @@ machine per environment (`pnpm deploy:job-server <environment>` passes
 | Machine | `shared-cpu-1x`, `512mb` | Lightweight Node 22 process claiming one job at a time. |
 | Machines | `1` (`--ha=false`) | Single worker machine per environment, scaling between 0 and 1. |
 | HTTP service | Port `8790`, `force_https = true` | Exposes `GET /healthz` and `POST /wake` over HTTPS only. |
-| Health check | `GET /healthz`, interval `15s`, timeout `2s`, grace `10s` | Answers `200` `{"status":"ok"}`. |
+| Health check | `GET /healthz`, interval `5s`, timeout `2s`, grace `3s` | Answers `200` `{"status":"ok"}`. |
 | Autostop / autostart | `auto_stop_machines = "off"`, `auto_start_machines = true`, `min_machines_running = 0` | Fly Proxy never stops the machine mid-job; instead, the process exits `0` when idle, and Fly Proxy boots it on incoming `POST /wake`. |
 | Restart policy | `[[restart]]` `policy = "on-failure"`, `retries = 10`, `processes = ["app"]` | Clean idle exits (`0`) keep the machine stopped; crashes (`!= 0`) restart automatically up to 10 times. |
 | Stop signal & timeout | `kill_signal = "SIGTERM"`, `kill_timeout = "30s"` | Overrides Fly's defaults (`SIGINT`, `5s`; shared-CPU max is `300s`), giving the server 30 seconds before `SIGKILL`. |
@@ -271,25 +271,40 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    )
    ```
 
-5. **Deploy (first deploy and subsequent redeploys).** From the repository
-   root:
+5. **Deploy (first deploy and subsequent redeploys).** Start from a clean git
+   checkout (`git status --porcelain` empty) for release deploys so the
+   embedded `org.opencontainers.image.revision` image label records a clean
+   40-hex commit SHA without a `-dirty` suffix. From the repository root:
 
    ```bash
    pnpm deploy:job-server <environment>
    ```
 
    On initial deploy, this renders `apps/job-server/deploy/fly.toml.template`,
-   verifies your Fly credentials, builds `apps/job-server/Dockerfile`, and
-   creates 1 machine (`--ha=false`) with the staged secrets.
+   verifies your Fly credentials, builds `apps/job-server/Dockerfile`, embeds
+   `org.opencontainers.image.revision`, and creates 1 machine (`--ha=false`)
+   with the staged secrets.
 
-   On subsequent redeploys, Fly sends `SIGTERM` to the running machine and
-   waits up to 30 seconds (`kill_timeout`). The server immediately stops
-   claiming new jobs, answers `503` to `POST /wake`, aborts any active job,
-   releases it back to `queued` with its latest saved state without consuming
-   an attempt (within the 25-second `FORCED_EXIT_MS` ceiling), and exits `0`.
-   The new machine boots and resumes the queued job.
+   On subsequent redeploys of a running machine, Fly sends `SIGTERM` and waits
+   up to 30 seconds (`kill_timeout`). The server immediately stops claiming new
+   jobs, answers `503` to `POST /wake`, and aborts `shutdownSignal` on any
+   active job. Settlement is conditional: if the handler already completed a
+   non-cancelled outcome, the server finishes it; if claim ownership was lost,
+   settlement is skipped; otherwise (on abort, throw, or the 5-second
+   `UNRESPONSIVE_HANDLER_GRACE_MS` cleanup grace timeout), the server releases
+   the job back to `queued` with its latest saved state without consuming an
+   attempt. If an in-flight claim, settlement write, HTTP server close, or the
+   25-second `FORCED_EXIT_MS` ceiling fails, the server logs the error and
+   exits `1`, leaving any unreleased job to stale-heartbeat recovery after 2
+   minutes.
 
-6. **Verify the machine, endpoints, and logs directly.**
+   **Stopped-machine redeploys:** Observed current `flyctl` can update an
+   already-stopped machine in place and leave it `stopped`, skipping
+   deploy-time smoke and health checks. Always run the step 6 post-update
+   verification below after routine redeploys, secret rotation, rollback, and
+   machine sizing changes (starting the machine if it stayed `stopped`).
+
+6. **Verify the machine, provenance, endpoints, and logs directly.**
 
    ```bash
    fly status --app "$FLY_APP_NAME"
@@ -297,22 +312,73 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    fly scale show --app "$FLY_APP_NAME"
    ```
 
-   Confirm exactly 1 machine in `iad`, size `shared-cpu-1x`, memory `512mb`.
+   Confirm exactly 1 machine in `iad`, size `shared-cpu-1x`, memory `512mb`. If
+   an update left the machine `stopped`, start it explicitly (or probe
+   `GET /healthz` below to wake it) before checking health and logs:
+
+   ```bash
+   fly machine start "${MACHINE_ID:?Set MACHINE_ID from fly machine list}" \
+     --app "$FLY_APP_NAME" --wait
+   ```
+
+   Verify deployed image provenance and record the immutable image digest (do
+   not rely on mutable `--image-label` tags). Set `EXPECTED_COMMIT` to the
+   40-hex commit SHA you deployed (optional `MACHINE_ID` narrows `fly image
+   show` to a single machine object):
+
+   ```bash
+   (
+     set -eu
+     : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+     if [ -n "${MACHINE_ID:-}" ]; then
+       image_json="$(fly image show "$MACHINE_ID" --app "$FLY_APP_NAME" --json)"
+     else
+       image_json="$(fly image show --app "$FLY_APP_NAME" --json)"
+     fi
+     printf '%s' "$image_json" | node -e '
+       const fs = require("node:fs");
+       const parsed = JSON.parse(fs.readFileSync(0, "utf8"));
+       const entries = Array.isArray(parsed) ? parsed : [parsed];
+       if (entries.length === 0) {
+         console.error("No machine image entries returned.");
+         process.exit(1);
+       }
+       const expected = process.env.EXPECTED_COMMIT || "";
+       for (const entry of entries) {
+         const labels = typeof entry.Labels === "string"
+           ? JSON.parse(entry.Labels || "{}")
+           : (entry.Labels ?? {});
+         const rev = labels["org.opencontainers.image.revision"] || "";
+         if (!/^[0-9a-f]{40}$/.test(rev)) {
+           console.error("Expected clean 40-hex image revision, got:", rev);
+           process.exit(1);
+         }
+         if (expected && rev !== expected) {
+           console.error("Revision mismatch:", rev, "expected:", expected);
+           process.exit(1);
+         }
+         console.log(entry.MachineID || "", entry.Digest || "", rev);
+       }
+     '
+   )
+   ```
 
    Check `GET /healthz` and confirm unauthenticated `POST /wake` is rejected:
 
    ```bash
-   curl -sS "https://$FLY_APP_NAME.fly.dev/healthz"
-   # Expected: {"status":"ok"}
-
-   curl -sS -o /dev/null -w "%{http_code}\n" -X POST "https://$FLY_APP_NAME.fly.dev/wake"
-   # Expected: 401
+   curl -fsS "https://${FLY_APP_NAME}.fly.dev/healthz"
+   curl -sS -o /dev/null -w '%{http_code}\n' -X POST "https://${FLY_APP_NAME}.fly.dev/wake"
    ```
 
-   Inspect logs:
+   Expected responses: `200` `{"status":"ok"}` for `GET /healthz` and `401` for
+   unauthenticated `POST /wake`.
+
+   Inspect finite recent logs (always include `--no-tail` in verification
+   commands; omit `--no-tail` only when intentionally live-tailing in an
+   interactive troubleshooting session):
 
    ```bash
-   fly logs --app "$FLY_APP_NAME"
+   fly logs --app "$FLY_APP_NAME" --no-tail
    ```
 
    Confirm structured JSON logs contain only safe metadata (IDs, statuses,
@@ -466,18 +532,112 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    before production).**
 
    a. Wait roughly 6 minutes (longer than the 5-minute
-      `JOB_SERVER_IDLE_EXIT_MS`) with no queued jobs, then verify the machine
-      stopped cleanly:
+      `JOB_SERVER_IDLE_EXIT_MS`) with no queued jobs. Set `MACHINE_ID` from
+      `fly machine list --app "$FLY_APP_NAME"`, then verify the machine stopped
+      cleanly with zero restarts, exit code `0`, no OOM kill, an idle shutdown
+      log, and zero error-level runtime logs (a broken `claimNext` RPC still
+      logs an error and exits `0` on idle, and an HTTP close failure logs an
+      error after `"Shutting down."` and exits `1`):
 
       ```bash
-      fly status --app "$FLY_APP_NAME"
-      fly logs --app "$FLY_APP_NAME"
+      (
+        set -eu
+        : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+        : "${MACHINE_ID:?Set MACHINE_ID from fly machine list}"
+        check_dir="$(mktemp -d "${TMPDIR:-/tmp}/job-server-accept.XXXXXX")"
+        trap 'rm -rf "$check_dir"' EXIT
+        fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json \
+          > "${check_dir}/status.json"
+        fly logs --app "$FLY_APP_NAME" --machine "$MACHINE_ID" --no-tail --json \
+          > "${check_dir}/logs.json"
+        node -e '
+          const fs = require("node:fs");
+          const status = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+          const rawLogs = fs.readFileSync(process.argv[2], "utf8");
+          if (status.state !== "stopped") {
+            console.error("Expected stopped state, got:", status.state);
+            process.exit(1);
+          }
+          const events = Array.isArray(status.events) ? status.events : [];
+          let sawExit = false;
+          for (const ev of events) {
+            const req = ev.request || {};
+            const exitEv = req.exit_event || (req.MonitorEvent && req.MonitorEvent.exit_event);
+            const restartCount = req.restart_count ?? 0;
+            if (restartCount > 0) {
+              console.error("Unexpected restart_count:", restartCount);
+              process.exit(1);
+            }
+            if (exitEv || ev.type === "exit") {
+              sawExit = true;
+              const code = (exitEv && exitEv.exit_code) ?? 0;
+              const oom = (exitEv && exitEv.oom_killed) ?? false;
+              if (code !== 0 || oom) {
+                console.error("Unclean machine exit:", { code, oom });
+                process.exit(1);
+              }
+            }
+          }
+          if (!sawExit) {
+            console.error("No machine exit event recorded.");
+            process.exit(1);
+          }
+          function parseJsonStream(text) {
+            const items = [];
+            let depth = 0, inStr = false, esc = false, start = -1;
+            for (let i = 0; i < text.length; i++) {
+              const ch = text[i];
+              if (inStr) {
+                if (esc) { esc = false; }
+                else if (ch === "\\") { esc = true; }
+                else if (ch === "\"") { inStr = false; }
+                continue;
+              }
+              if (ch === "\"") { inStr = true; continue; }
+              if (ch === "{") { if (depth === 0) start = i; depth++; }
+              else if (ch === "}") {
+                depth--;
+                if (depth === 0 && start >= 0) {
+                  items.push(JSON.parse(text.slice(start, i + 1)));
+                  start = -1;
+                }
+              }
+            }
+            if (depth !== 0) {
+              throw new Error("Incomplete JSON object in fly logs output.");
+            }
+            return items;
+          }
+          const entries = parseJsonStream(rawLogs);
+          let sawIdleShutdown = false;
+          for (const entry of entries) {
+            if (entry.level === "error" || entry.level === "fatal") {
+              console.error("Error-level Fly log entry:", entry.message);
+              process.exit(1);
+            }
+            if (typeof entry.message === "string" && entry.message.trim().startsWith("{")) {
+              let appLog;
+              try { appLog = JSON.parse(entry.message); } catch { continue; }
+              if (typeof appLog.level === "number" && appLog.level >= 50) {
+                console.error("Runtime error log:", appLog.msg);
+                process.exit(1);
+              }
+              if (appLog.msg === "Shutting down." && appLog.reason === "idle") {
+                sawIdleShutdown = true;
+              }
+            }
+          }
+          if (!sawIdleShutdown) {
+            console.error("Missing idle shutdown log entry.");
+            process.exit(1);
+          }
+        ' "${check_dir}/status.json" "${check_dir}/logs.json"
+      )
       ```
 
-      Confirm `fly status` shows the machine `stopped` and `fly logs` shows
-      `Shutting down.` with `"reason":"idle"`.
-
-   b. **Do not prewarm `/healthz`.** Send a real signed-in
+   b. **Do not prewarm `/healthz`.** Local checks do not prove Fly cold-start
+      latency: live staging step 8b (against an un-prewarmed stopped machine) is
+      required before production rollout. Send a real signed-in
       `POST /functions/v1/jobs/wake` request directly against the stopped
       machine (reading the user JWT silently into a private curl header file)
       and measure the total time:
@@ -509,7 +669,12 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       ```
 
       Confirm the response is HTTP `204` and `time_total` finishes comfortably
-      within the 10-second `WAKE_TIMEOUT_MS` budget.
+      within the 10-second `WAKE_TIMEOUT_MS` budget. If `time_total` approaches
+      or exceeds `10s`, inspect `fly logs --app "$FLY_APP_NAME" --no-tail` and
+      `fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json` to check
+      cold-boot and `/healthz` readiness timing (currently interval `5s`,
+      timeout `2s`, grace `3s`) and tune machine size or `WAKE_TIMEOUT_MS`
+      before proceeding to production.
 
    c. Confirm the machine started and remains a single machine:
 
@@ -520,11 +685,19 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 
       Confirm state is `started` and machine count is still `1`.
 
-   d. Wait roughly 6 minutes again with no queued work, then confirm
-      `fly status --app "$FLY_APP_NAME"` returns to `stopped` and `fly logs`
-      shows `Shutting down.` with `"reason":"idle"`.
+   d. Wait roughly 6 minutes again with no queued work, then re-run the step 8a
+      acceptance check to confirm the machine returned cleanly to `stopped`
+      with `"Shutting down."` `"reason":"idle"` and zero errors.
 
-   e. Once live acceptance passes, delete the temporary pre-change snapshot
+   e. **Redeploy-while-stopped check (separate from step 8b):** While the
+      machine is `stopped`, run `pnpm deploy:job-server "$ENVIRONMENT"` from a
+      clean checkout and verify step 6 post-update checks: note if Fly left the
+      machine `stopped`, start it via `fly machine start "$MACHINE_ID" --app
+      "$FLY_APP_NAME" --wait` (or probe `GET /healthz`), confirm `200`
+      `{"status":"ok"}`, verify provenance via `fly image show`, and inspect
+      clean `--no-tail` logs.
+
+   f. Once live acceptance passes, delete the temporary pre-change snapshot
       directory:
 
       ```bash
@@ -541,13 +714,27 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 Deploying the core job server on Fly alone does not enable dataset geocoding.
 Releasing dataset geocoding separately requires all three of the following:
 
-1. A job server build that registers the `geocode_dataset` batch handler in
-   `JOB_HANDLER_FACTORIES` (the core build has an empty handler registry and
-   fails any claimed job as `unsupported_job_type`).
+1. A job server build whose verified `org.opencontainers.image.revision` commit
+   registers the `geocode_dataset` batch handler in `JOB_HANDLER_FACTORIES`
+   (the core build has an empty handler registry and fails any claimed job as
+   `unsupported_job_type`). Confirm from the deployed commit SHA verified in
+   step 6:
+
+   ```bash
+   git show "${VERIFIED_SHA:?Set VERIFIED_SHA from step 6}:apps/job-server/src/jobHandlers/jobHandlers.ts"
+   ```
+
 2. Matching `AVA_JOB_SERVER_URL` and `AVA_JOB_SERVER_SECRET` edge secrets set
    on the target Supabase project.
 3. `GEOAPIFY_API_KEY` staged and deployed on the target environment's job
    server Fly app.
+
+**Incompatible-rollback guard:** Once geocoding producers are active, do not
+roll back to a core-only job server image while producers are enabled or
+`geocode_dataset` jobs are `queued` or `running`, unless you first pause the
+job server (unset `AVA_JOB_SERVER_URL`, cordon, and stop) and drain
+incompatible jobs. Otherwise the core-only build will claim and fail those jobs
+as `unsupported_job_type`.
 
 ## Operations
 
@@ -622,21 +809,61 @@ prior `AVA_JOB_SERVER_SECRET` on Fly via stdin so both sides match again:
 )
 ```
 
+After rotation (or restore), complete the step 6 post-update verification:
+start the machine if it stayed `stopped`, confirm `200` `{"status":"ok"}` on
+`GET /healthz`, and inspect `fly logs --app "$FLY_APP_NAME" --no-tail`.
+
 ### Pausing the job server
 
-To stop the machine without deleting the app, find its machine ID and stop it
-(Fly sends `SIGTERM` and waits up to `kill_timeout` so any running job releases
-cleanly):
+Because `auto_start_machines = true`, stopping a machine alone does not prevent
+incoming traffic from waking it. During maintenance, unset
+`AVA_JOB_SERVER_URL` only (never point `AVA_JOB_SERVER_URL` at another host,
+which would send the bearer token there), cordon the machine before stopping it
+with `--wait-timeout 60s` so Fly sends `SIGTERM` and gives running jobs time to
+release cleanly, and verify both `stopped` and `cordoned` state:
 
 ```bash
-fly machine list --app "$FLY_APP_NAME"
-fly machine stop <machine-id> --app "$FLY_APP_NAME"
+(
+  set -eu
+  : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+  : "${MACHINE_ID:?Set MACHINE_ID from fly machine list}"
+  : "${SUPABASE_PROJECT_REF:?Set SUPABASE_PROJECT_REF for this environment}"
+  supabase secrets unset --project-ref "$SUPABASE_PROJECT_REF" AVA_JOB_SERVER_URL
+  fly machine cordon "$MACHINE_ID" --app "$FLY_APP_NAME"
+  fly machine stop "$MACHINE_ID" --app "$FLY_APP_NAME" --wait-timeout 60s
+  fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json | node -e '
+    const fs = require("node:fs");
+    const status = JSON.parse(fs.readFileSync(0, "utf8"));
+    if (status.state !== "stopped" || status.cordoned !== true) {
+      console.error("Expected stopped and cordoned machine, got:", status.state, status.cordoned);
+      process.exit(1);
+    }
+  '
+)
 ```
 
-Because `auto_start_machines = true`, a subsequent `POST /wake` starts the
-machine again. To prevent wakes from starting it during maintenance, also unset
-or point away `AVA_JOB_SERVER_URL` on the Supabase project (after recording the
-current value to restore later).
+You can also confirm an unauthenticated `GET https://$FLY_APP_NAME.fly.dev/healthz`
+request does not wake the cordoned machine while paused.
+
+To resume after maintenance, uncordon the machine first, restore
+`AVA_JOB_SERVER_URL` via `--env-file`, and verify `GET /healthz` (followed by a
+signed-in wake check):
+
+```bash
+(
+  set -eu
+  : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+  : "${MACHINE_ID:?Set MACHINE_ID from fly machine list}"
+  : "${SUPABASE_PROJECT_REF:?Set SUPABASE_PROJECT_REF for this environment}"
+  umask 077
+  url_file="$(mktemp "${TMPDIR:-/tmp}/job-server-resume-url.XXXXXX")"
+  trap 'rm -f "$url_file"' EXIT
+  fly machine uncordon "$MACHINE_ID" --app "$FLY_APP_NAME"
+  printf 'AVA_JOB_SERVER_URL=https://%s.fly.dev\n' "$FLY_APP_NAME" > "$url_file"
+  supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --env-file "$url_file"
+  curl -fsS "https://${FLY_APP_NAME}.fly.dev/healthz"
+)
+```
 
 ### Deploying from CI (optional)
 
@@ -687,6 +914,11 @@ file. A CI Bash step should build that temporary file inside a private
 ```
 
 ### Rolling back
+
+**Incompatible-rollback guard:** Never roll back to a core-only image (empty
+handler registry) while job producers are active or incompatible jobs (such as
+`geocode_dataset`) are `queued` or `running`, unless you first pause the job
+server (unset `AVA_JOB_SERVER_URL`, cordon, and stop) and drain those jobs.
 
 To roll back by commit, start from a clean git working tree, set `ENVIRONMENT`
 and `TARGET_COMMIT`, and let the subshell return to your previous branch while
@@ -743,9 +975,16 @@ sourcing `.env.job-server.${ENVIRONMENT}`, and deploy:
 )
 ```
 
+After either rollback path, complete the step 6 post-update verification: start
+the machine if it stayed `stopped`, verify `GET /healthz`, confirm image
+provenance with `fly image show`, and inspect `fly logs --app "$FLY_APP_NAME"
+--no-tail`.
+
 ### Changing the machine
 
 Edit `FLY_VM_SIZE`, `FLY_VM_MEMORY`, or `JOB_SERVER_IDLE_EXIT_MS` in
 `.env.job-server.<environment>` and run `pnpm deploy:job-server <environment>`
 again. Keep `--ha=false` (1 machine) so the scale-to-zero behavior and single
-worker sizing stay consistent.
+worker sizing stay consistent. After resizing, complete the step 6 post-update
+verification (starting the machine if it stayed `stopped`, confirming machine
+size and memory, checking `GET /healthz`, and inspecting `--no-tail` logs).
