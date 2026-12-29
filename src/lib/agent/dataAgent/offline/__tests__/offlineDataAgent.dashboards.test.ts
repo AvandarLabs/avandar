@@ -3,6 +3,7 @@ import {
   buildTurnTexts,
   createHost,
   createLlm,
+  DASHBOARD_ID,
   DASHBOARD_PAGE,
   US,
 } from "@/lib/agent/dataAgent/offline/__tests__/offlineDataAgent.fixtures";
@@ -79,6 +80,10 @@ describe("offline dashboard requests", () => {
     ["How many users pinned this dashboard last week?", false],
     ["How many customers entered an invalid PIN this week on the card?", false],
     ["How many PINs were reset on this card?", false],
+    ["Pin the sales chart to the dashboard", true],
+    ["Pin the sales chart to the dashboard above the table", true],
+    ["How many users pin this dashboard?", false],
+    ["How many users pin the sales chart to the dashboard?", false],
   ])("enforces query or reply permission for %s", async (message, edit) => {
     const { llm, requests } = createLlm(
       edit
@@ -131,5 +136,48 @@ describe("offline dashboard requests", () => {
       expect(host.showQuery).toHaveBeenCalledOnce();
       expect(reply.text).toBe("Count.");
     }
+  });
+
+  it("asks which table as the first action when two tables fit a pin", async () => {
+    const message = "Pin the sales chart to the dashboard above the table";
+    const { llm, requests } = createLlm([
+      JSON.stringify({ action: "reply", text: "Which table, first or second?" }),
+    ]);
+    const addDashboardBlock = vi.fn();
+    const host = createHost({ addDashboardBlock });
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host,
+      llm,
+      models: { answer: "answer" },
+      contextWindow: 8192,
+      today: "2026-12-21",
+    });
+    const tile = {
+      title: "Cases",
+      chartType: "table",
+      sql: 'SELECT 1 FROM "t0"',
+    } as const;
+    const text = buildTurnTexts([
+      {
+        message,
+        page: {
+          app: "dashboard",
+          dashboard: {
+            id: DASHBOARD_ID,
+            name: "Budget",
+            tiles: [tile, { ...tile, title: "Deaths" }],
+          },
+        },
+      },
+    ])[0]!;
+
+    const reply = await agent.ask(text, { latestQuestion: message });
+
+    expect(reply.text).toBe("Which table, first or second?");
+    expect(requests).toHaveLength(1);
+    expect(JSON.stringify(requests[0]?.jsonSchema)).toContain('"reply"');
+    expect(host.showQuery).not.toHaveBeenCalled();
+    expect(addDashboardBlock).not.toHaveBeenCalled();
   });
 });
