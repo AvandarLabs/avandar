@@ -19,13 +19,23 @@ export function assertCleanBuildId(buildId: string): string;
 export function readBuildId(cwd: string, sourceSha?: string): string;
 
 /**
- * Computes the `VITE_BUILD_ID` embedded by Vite from the checkout and
- * environment variables. Enforces a clean 40-hex SHA for CI production builds
- * and explicit clean-build checks while allowing dirty or unknown local and
- * Vitest runs.
+ * Extracts and validates a single lowercase 40-hex commit SHA from provider
+ * environment variables (`VERCEL_GIT_COMMIT_SHA`, `GITHUB_SHA`), rejecting
+ * conflicting or malformed values. Shared by Vite config loading and edge
+ * function stamping so both paths agree on archive and CI provenance.
+ */
+export function getSourceShaFromEnv(
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined;
+
+/**
+ * Computes the `VITE_BUILD_ID` embedded by Vite from the checkout and provider
+ * environment variables. Enforces a clean 40-hex SHA for `build` commands when
+ * `CI` is enabled or `AVA_REQUIRE_CLEAN_BUILD_ID=1` is set, while keeping
+ * `serve` runs and local builds permissive.
  */
 export function getViteBuildIdFromEnv(options: {
   cwd: string;
-  mode: string;
+  command: "build" | "serve";
   env: Readonly<Record<string, string | undefined>>;
 }): string;

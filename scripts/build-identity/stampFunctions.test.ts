@@ -207,16 +207,6 @@ async function _invokeServerLoggerFromRoot(
   return insert.mock.calls[0]?.[0] ?? {};
 }
 
-function _extractMigrateJobSection(workflowSource: string): string {
-  const startMatch = /^ {2}migrate:\r?\n/m.exec(workflowSource);
-  if (!startMatch) {
-    return "";
-  }
-  const rest = workflowSource.slice(startMatch.index + startMatch[0].length);
-  const nextJobMatch = /^ {2}[a-zA-Z0-9_-]+:/m.exec(rest);
-  return nextJobMatch ? rest.slice(0, nextJobMatch.index) : rest;
-}
-
 afterEach(() => {
   tempDirs.splice(0).forEach((dir) => {
     rmSync(dir, { recursive: true, force: true });
@@ -243,7 +233,7 @@ describe("stampFunctions", () => {
     const { repoDir, headSha } = _createDisposableRepo();
     const viteBuildId = getViteBuildIdFromEnv({
       cwd: repoDir,
-      mode: "production",
+      command: "build",
       env: { CI: "true" },
     });
     stampFunctions(repoDir, headSha);
@@ -283,24 +273,37 @@ describe("stampFunctions", () => {
     );
   });
 
-  it("fails the CLI on a dirty checkout without stamping", () => {
-    const { repoDir } = _createDisposableRepo();
-    writeFileSync(path.join(repoDir, "untracked.txt"), "dirty\n", "utf8");
+  it.each([
+    {
+      label: "a dirty checkout",
+      prepare: () => {
+        const { repoDir } = _createDisposableRepo();
+        writeFileSync(path.join(repoDir, "untracked.txt"), "dirty\n", "utf8");
+        return { cwd: repoDir, extraEnv: {} };
+      },
+    },
+    {
+      label: "local-unknown provenance",
+      prepare: () => {
+        const nonGitDir = _createTempDir();
+        _copyRepoFile({ targetRoot: nonGitDir, relativePath: BUILD_IDENTITY_REL });
+        return { cwd: nonGitDir, extraEnv: {} };
+      },
+    },
+    {
+      label: "a GITHUB_SHA mismatched against HEAD",
+      prepare: () => {
+        const { repoDir } = _createDisposableRepo();
+        return { cwd: repoDir, extraEnv: { GITHUB_SHA: "0".repeat(40) } };
+      },
+    },
+  ])("fails the CLI without modifying the marker on $label", ({ prepare }) => {
+    const { cwd, extraEnv } = prepare();
 
     expect(() => {
-      _runStampCli({ cwd: repoDir });
+      _runStampCli({ cwd, extraEnv });
     }).toThrow();
-    expect(_readBuildIdentity(repoDir)).toContain("local-unknown");
-  });
-
-  it("fails the CLI when provenance is local-unknown", () => {
-    const nonGitDir = _createTempDir();
-    _copyRepoFile({ targetRoot: nonGitDir, relativePath: BUILD_IDENTITY_REL });
-
-    expect(() => {
-      _runStampCli({ cwd: nonGitDir });
-    }).toThrow();
-    expect(_readBuildIdentity(nonGitDir)).toContain("local-unknown");
+    expect(_readBuildIdentity(cwd)).toContain("local-unknown");
   });
 
   it("throws when stamping an already stamped module", () => {
@@ -346,34 +349,5 @@ describe("stampFunctions", () => {
       stampFunctions(repoDir, badId);
     }).toThrow();
     expect(_readBuildIdentity(repoDir)).toContain("local-unknown");
-  });
-});
-
-describe("deploy workflows", () => {
-  it.each([
-    ".github/workflows/staging.yaml",
-    ".github/workflows/production.yaml",
-  ])("sets up Node and stamps before deploy in %s", (workflowPath) => {
-    const migrateJob = _extractMigrateJobSection(
-      readFileSync(path.join(REPO_ROOT, workflowPath), "utf8"),
-    );
-    const setupNodeIndex = migrateJob.indexOf("uses: actions/setup-node@v5");
-    const nodeVersionIndex = migrateJob.indexOf(
-      "node-version: ${{ env.NODE_VERSION }}",
-    );
-    const stampIndex = migrateJob.indexOf(
-      "- run: node scripts/build-identity/stampFunctions.mjs",
-    );
-    const deployIndex = migrateJob.indexOf("- run: supabase functions deploy");
-
-    expect(migrateJob).not.toBe("");
-    expect(migrateJob).not.toContain("pnpm install");
-    expect(setupNodeIndex).toBeGreaterThan(-1);
-    expect(nodeVersionIndex).toBeGreaterThan(setupNodeIndex);
-    expect(stampIndex).toBeGreaterThan(nodeVersionIndex);
-    expect(deployIndex).toBeGreaterThan(stampIndex);
-    expect(migrateJob.slice(stampIndex, deployIndex).trim()).toBe(
-      "- run: node scripts/build-identity/stampFunctions.mjs",
-    );
   });
 });

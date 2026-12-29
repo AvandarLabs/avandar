@@ -3,13 +3,13 @@
  * enforcement.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   assertCleanBuildId,
-  getViteBuildIdFromEnv,
+  getSourceShaFromEnv,
   isCleanBuildId,
   readBuildId,
 } from "./buildIdentity.mjs";
@@ -163,92 +163,57 @@ describe("readBuildId", () => {
       readBuildId(nonGitDir, invalidSha);
     }).toThrow(/invalid/i);
   });
+
+  it("does not rewrite .git/index when a tracked file has a stale mtime", () => {
+    const { repoDir, headSha } = _initGitRepoWithCommit();
+    const futureTime = new Date(Date.now() + 5000);
+    utimesSync(path.join(repoDir, "tracked.txt"), futureTime, futureTime);
+    const indexPath = path.join(repoDir, ".git", "index");
+    const before = statSync(indexPath);
+
+    expect(readBuildId(repoDir)).toBe(headSha);
+
+    const after = statSync(indexPath);
+    expect(after.ino).toBe(before.ino);
+    expect(after.mtimeMs).toBe(before.mtimeMs);
+  });
 });
 
-describe("getViteBuildIdFromEnv", () => {
-  it("throws on dirty checkouts during CI production builds", () => {
-    const { repoDir } = _initGitRepoWithCommit();
-    writeFileSync(path.join(repoDir, "untracked.txt"), "dirty\n", "utf8");
+describe("getSourceShaFromEnv", () => {
+  const shaA = "a".repeat(40);
+  const shaB = "b".repeat(40);
 
+  it("rejects conflicting VERCEL_GIT_COMMIT_SHA and GITHUB_SHA values", () => {
     expect(() => {
-      getViteBuildIdFromEnv({
-        cwd: repoDir,
-        mode: "production",
-        env: { CI: "true" },
+      getSourceShaFromEnv({
+        VERCEL_GIT_COMMIT_SHA: shaB,
+        GITHUB_SHA: shaA,
       });
-    }).toThrow(/clean/i);
+    }).toThrow(/conflicting/i);
   });
 
-  it("throws on local-unknown provenance during CI production builds", () => {
-    const nonGitDir = _createTempDir();
+  it("normalizes matching case-differing provider SHAs to lowercase", () => {
+    expect(
+      getSourceShaFromEnv({
+        VERCEL_GIT_COMMIT_SHA: `  ${shaA.toUpperCase()}  `,
+        GITHUB_SHA: shaA,
+      }),
+    ).toBe(shaA);
+  });
 
+  it("ignores VITE_BUILD_ID when selecting provider provenance", () => {
+    expect(getSourceShaFromEnv({ VITE_BUILD_ID: shaB })).toBeUndefined();
+    expect(
+      getSourceShaFromEnv({ VITE_BUILD_ID: shaB, GITHUB_SHA: shaA }),
+    ).toBe(shaA);
+  });
+
+  it("rejects a malformed provider SHA even when the other provider SHA is valid", () => {
     expect(() => {
-      getViteBuildIdFromEnv({
-        cwd: nonGitDir,
-        mode: "production",
-        env: { CI: "true" },
+      getSourceShaFromEnv({
+        VERCEL_GIT_COMMIT_SHA: shaA,
+        GITHUB_SHA: "not-a-sha",
       });
-    }).toThrow(/clean/i);
-  });
-
-  it("accepts a clean VERCEL_GIT_COMMIT_SHA in CI production builds without .git", () => {
-    const nonGitDir = _createTempDir();
-    const sha = "1234567890abcdef1234567890abcdef12345678";
-
-    expect(
-      getViteBuildIdFromEnv({
-        cwd: nonGitDir,
-        mode: "production",
-        env: { CI: "true", VERCEL_GIT_COMMIT_SHA: sha },
-      }),
-    ).toBe(sha);
-  });
-
-  it("allows dirty and unknown provenance in Vitest test mode even in CI", () => {
-    const { repoDir, headSha } = _initGitRepoWithCommit();
-    writeFileSync(path.join(repoDir, "untracked.txt"), "dirty\n", "utf8");
-    const nonGitDir = _createTempDir();
-
-    expect(
-      getViteBuildIdFromEnv({
-        cwd: repoDir,
-        mode: "test",
-        env: { CI: "true" },
-      }),
-    ).toBe(`${headSha}-dirty`);
-
-    expect(
-      getViteBuildIdFromEnv({
-        cwd: nonGitDir,
-        mode: "test",
-        env: { CI: "true" },
-      }),
-    ).toBe("local-unknown");
-  });
-
-  it("allows dirty checkouts for local production builds outside CI", () => {
-    const { repoDir, headSha } = _initGitRepoWithCommit();
-    writeFileSync(path.join(repoDir, "untracked.txt"), "dirty\n", "utf8");
-
-    expect(
-      getViteBuildIdFromEnv({
-        cwd: repoDir,
-        mode: "production",
-        env: {},
-      }),
-    ).toBe(`${headSha}-dirty`);
-  });
-
-  it("ignores a propagated dirty VITE_BUILD_ID in Vitest test mode", () => {
-    const { repoDir, headSha } = _initGitRepoWithCommit();
-    writeFileSync(path.join(repoDir, "untracked.txt"), "dirty\n", "utf8");
-
-    expect(
-      getViteBuildIdFromEnv({
-        cwd: repoDir,
-        mode: "test",
-        env: { VITE_BUILD_ID: `${headSha}-dirty` },
-      }),
-    ).toBe(`${headSha}-dirty`);
+    }).toThrow(/invalid/i);
   });
 });

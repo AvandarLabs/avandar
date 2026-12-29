@@ -329,12 +329,12 @@ function _buildTestConfig(mode: string): NonNullable<ViteUserConfig["test"]> {
 // The explicit return type keeps literal types such as `worker.format`, which
 // an async function would otherwise widen to `string`.
 /** Configures the Avandar development server and production build. */
-export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
+export default defineConfig(async ({ command, mode }): Promise<ViteUserConfig> => {
   const env = loadEnv(mode, process.cwd(), "");
   const supabaseApiUrl = env.VITE_SUPABASE_API_URL ?? "";
   const buildId = getViteBuildIdFromEnv({
     cwd: import.meta.dirname,
-    mode,
+    command,
     env: process.env,
   });
 

@@ -4,8 +4,8 @@ import path from "node:path";
 
 const HEX_SHA_PATTERN = /^[0-9a-fA-F]{40}$/;
 const CLEAN_BUILD_ID_PATTERN = /^[0-9a-f]{40}$/;
-const DIRTY_BUILD_ID_PATTERN = /^[0-9a-f]{40}-dirty$/;
 const LOCAL_UNKNOWN_BUILD_ID = "local-unknown";
+const SOURCE_SHA_ENV_KEYS = ["VERCEL_GIT_COMMIT_SHA", "GITHUB_SHA"];
 
 function _normalizeSourceSha(sourceSha) {
   if (sourceSha === undefined) {
@@ -63,6 +63,7 @@ function _readGitHeadSha(resolvedCwd) {
 
 function _hasGitDirtyWorktree(resolvedCwd) {
   const statusOutput = _runGit(resolvedCwd, [
+    "--no-optional-locks",
     "status",
     "--porcelain=v1",
     "--untracked-files=normal",
@@ -70,29 +71,42 @@ function _hasGitDirtyWorktree(resolvedCwd) {
   return statusOutput.trim().length > 0;
 }
 
-function _pickSourceShaFromEnv(env) {
-  const rawViteBuildId =
-    typeof env.VITE_BUILD_ID === "string" ? env.VITE_BUILD_ID.trim() : "";
-  // Vitest propagates `define["import.meta.env.VITE_BUILD_ID"]` into
-  // `process.env.VITE_BUILD_ID` for child projects. Ignore an already-resolved
-  // dirty or unknown value so `readBuildId` recomputes from the checkout.
-  const viteBuildIdCandidate =
-    rawViteBuildId.length > 0 &&
-    rawViteBuildId !== LOCAL_UNKNOWN_BUILD_ID &&
-    !DIRTY_BUILD_ID_PATTERN.test(rawViteBuildId)
-      ? rawViteBuildId
-      : undefined;
+/**
+ * Extracts and validates a single lowercase 40-hex commit SHA from provider
+ * environment variables (`VERCEL_GIT_COMMIT_SHA`, `GITHUB_SHA`), rejecting
+ * conflicting or malformed values. Shared by Vite config loading and edge
+ * function stamping so both paths agree on archive and CI provenance.
+ */
+export function getSourceShaFromEnv(env) {
+  const entries = SOURCE_SHA_ENV_KEYS.map((key) => {
+    const rawValue = env[key];
+    if (typeof rawValue !== "string") {
+      return undefined;
+    }
+    const trimmed = rawValue.trim();
+    if (trimmed.length === 0) {
+      return undefined;
+    }
+    return { key, sha: _normalizeSourceSha(trimmed) };
+  }).filter((entry) => {
+    return entry !== undefined;
+  });
 
-  const candidates = [
-    viteBuildIdCandidate,
-    env.VERCEL_GIT_COMMIT_SHA,
-    env.GITHUB_SHA,
-  ];
-  return candidates
-    .find((candidate) => {
-      return typeof candidate === "string" && candidate.trim().length > 0;
-    })
-    ?.trim();
+  const first = entries[0];
+  if (!first) {
+    return undefined;
+  }
+
+  const conflict = entries.find((entry) => {
+    return entry.sha !== first.sha;
+  });
+  if (conflict) {
+    throw new Error(
+      `Conflicting source SHAs in environment: ${first.key}=${first.sha}, ${conflict.key}=${conflict.sha}`,
+    );
+  }
+
+  return first.sha;
 }
 
 /**
@@ -156,19 +170,27 @@ export function readBuildId(cwd, sourceSha) {
 }
 
 /**
- * Computes the `VITE_BUILD_ID` embedded by Vite from the checkout and
- * environment variables. Enforces a clean 40-hex SHA for CI production builds
- * and explicit clean-build checks while allowing dirty or unknown local and
- * Vitest runs.
+ * Computes the `VITE_BUILD_ID` embedded by Vite from the checkout and provider
+ * environment variables. Enforces a clean 40-hex SHA for `build` commands when
+ * `CI` is enabled or `AVA_REQUIRE_CLEAN_BUILD_ID=1` is set, while keeping
+ * `serve` runs and local builds permissive.
  */
 export function getViteBuildIdFromEnv(options) {
-  const { cwd, mode, env } = options;
-  const sourceSha = _pickSourceShaFromEnv(env);
-  const buildId = readBuildId(cwd, sourceSha);
+  const { cwd, command, env } = options;
+  if (command !== "build" && command !== "serve") {
+    throw new Error(
+      `Invalid Vite command: expected "build" or "serve", received "${String(command)}"`,
+    );
+  }
+
   const isCi = env.CI === "true" || env.CI === "1";
   const requiresCleanBuildId =
-    mode !== "test" &&
-    ((isCi && mode === "production") || env.AVA_REQUIRE_CLEAN_BUILD_ID === "1");
+    command === "build" && (isCi || env.AVA_REQUIRE_CLEAN_BUILD_ID === "1");
+  const resolvedCwd = path.resolve(cwd);
+  const hasCheckout = existsSync(path.join(resolvedCwd, ".git"));
+  const sourceSha =
+    requiresCleanBuildId || !hasCheckout ? getSourceShaFromEnv(env) : undefined;
+  const buildId = readBuildId(resolvedCwd, sourceSha);
 
   if (requiresCleanBuildId) {
     return assertCleanBuildId(buildId);

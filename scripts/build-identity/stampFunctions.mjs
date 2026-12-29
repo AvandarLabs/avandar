@@ -1,7 +1,11 @@
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { assertCleanBuildId, readBuildId } from "./buildIdentity.mjs";
+import {
+  assertCleanBuildId,
+  getSourceShaFromEnv,
+  readBuildId,
+} from "./buildIdentity.mjs";
 
 const FUNCTIONS_BUILD_IDENTITY_RELATIVE_PATH = path.join(
   "supabase",
@@ -82,8 +86,7 @@ export function stampFunctions(root, buildId) {
 
 if (_isDirectExecution()) {
   const cwd = process.cwd();
-  const sourceSha =
-    process.env.GITHUB_SHA === "" ? undefined : process.env.GITHUB_SHA;
+  const sourceSha = getSourceShaFromEnv(process.env);
   // Compute provenance before stamping modifies the tracked module file.
   const buildId = assertCleanBuildId(readBuildId(cwd, sourceSha));
   stampFunctions(cwd, buildId);
