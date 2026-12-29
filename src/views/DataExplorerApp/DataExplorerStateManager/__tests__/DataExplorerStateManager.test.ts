@@ -40,10 +40,13 @@ function cols(
 // implementation pieces. The DataExplorerStateManager itself wires these
 // into a React context; testing the reducers directly keeps these tests
 // fast and free of provider boilerplate.
-function syncVizFromQueryResultReducer(
-  state: DataExplorerAppState,
-  columns: readonly QueryResult.ColumnWithId[],
-): DataExplorerAppState {
+function syncVizFromQueryResultReducer({
+  state,
+  columns,
+}: {
+  state: DataExplorerAppState;
+  columns: readonly QueryResult.ColumnWithId[];
+}): DataExplorerAppState {
   const nextVizConfig = AvaVizConfigs.hydrateFromQueryResult(
     state.vizConfig,
     columns,
@@ -75,14 +78,14 @@ describe("Data Explorer state sync", () => {
       vizConfig: initialBarConfig,
     };
 
-    const afterRequery = syncVizFromQueryResultReducer(
-      startingState,
-      cols([
+    const afterRequery = syncVizFromQueryResultReducer({
+      state: startingState,
+      columns: cols([
         { id: "region" as QueryColumn.Id, name: "region", dataType: "varchar" },
         { id: "count" as QueryColumn.Id, name: "count", dataType: "bigint" },
         { id: "total" as QueryColumn.Id, name: "total", dataType: "double" },
       ]),
-    );
+    });
 
     expect(afterRequery.vizConfig.vizType).toBe("bar");
     const bar = afterRequery.vizConfig as AvaBarChartVizConfig;
@@ -110,13 +113,13 @@ describe("Data Explorer state sync", () => {
       },
     };
 
-    const afterRequery = syncVizFromQueryResultReducer(
-      startingState,
-      cols([
+    const afterRequery = syncVizFromQueryResultReducer({
+      state: startingState,
+      columns: cols([
         { id: "a" as QueryColumn.Id, name: "a", dataType: "varchar" },
         { id: "b" as QueryColumn.Id, name: "b", dataType: "double" },
       ]),
-    );
+    });
 
     const bar = afterRequery.vizConfig as AvaBarChartVizConfig;
     expect(
@@ -136,7 +139,10 @@ describe("Data Explorer state sync", () => {
       { id: "count" as QueryColumn.Id, name: "count", dataType: "bigint" },
     ]);
 
-    const nextState = syncVizFromQueryResultReducer(startingState, columns);
+    const nextState = syncVizFromQueryResultReducer({
+      state: startingState,
+      columns,
+    });
     expect(nextState.lastResultColumns).toEqual(columns);
   });
 
@@ -154,13 +160,13 @@ describe("Data Explorer state sync", () => {
       },
     };
 
-    const afterRequery = syncVizFromQueryResultReducer(
-      startingState,
-      cols([
+    const afterRequery = syncVizFromQueryResultReducer({
+      state: startingState,
+      columns: cols([
         { id: "region" as QueryColumn.Id, name: "region", dataType: "varchar" },
         { id: "count" as QueryColumn.Id, name: "count", dataType: "bigint" },
       ]),
-    );
+    });
 
     const bar = afterRequery.vizConfig as AvaBarChartVizConfig;
     expect(bar.xAxisKey).toBe("Region");

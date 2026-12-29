@@ -19,11 +19,15 @@ type MantineAxisLabelResult = {
   >;
 };
 
-function _buildXAxisChildren(
-  xLabelText: string | undefined,
-  labelColor: string | undefined,
-  fallback: ReactNode,
-): ReactNode {
+function _buildXAxisChildren({
+  xLabelText,
+  labelColor,
+  fallback,
+}: {
+  xLabelText: string | undefined;
+  labelColor: string | undefined;
+  fallback: ReactNode;
+}): ReactNode {
   if (xLabelText === undefined || xLabelText === "") {
     return fallback;
   }
@@ -36,11 +40,15 @@ function _buildXAxisChildren(
   });
 }
 
-function _buildYAxisChildren(
-  yLabelText: string | undefined,
-  labelColor: string | undefined,
-  fallback: ReactNode,
-): ReactNode {
+function _buildYAxisChildren({
+  yLabelText,
+  labelColor,
+  fallback,
+}: {
+  yLabelText: string | undefined;
+  labelColor: string | undefined;
+  fallback: ReactNode;
+}): ReactNode {
   if (yLabelText === undefined || yLabelText === "") {
     return fallback;
   }
@@ -85,19 +93,19 @@ export function buildMantineAxisLabelProps(
     },
     xAxisProps: {
       ...xAxisProps,
-      children: _buildXAxisChildren(
+      children: _buildXAxisChildren({
         xLabelText,
-        chartStyle?.xAxis?.labelColor,
-        xAxisProps?.children,
-      ),
+        labelColor: chartStyle?.xAxis?.labelColor,
+        fallback: xAxisProps?.children,
+      }),
     },
     yAxisProps: {
       ...yAxisProps,
-      children: _buildYAxisChildren(
+      children: _buildYAxisChildren({
         yLabelText,
-        chartStyle?.yAxis?.labelColor,
-        yAxisProps?.children,
-      ),
+        labelColor: chartStyle?.yAxis?.labelColor,
+        fallback: yAxisProps?.children,
+      }),
     },
     restStyleProps,
   };

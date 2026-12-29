@@ -29,16 +29,20 @@ function _buildTokenValue({
       ? String(value)
       : value;
 }
-function _getNumericControlState({
-  definition,
-  value,
-}: Readonly<Pick<Props, "definition" | "value">>): Readonly<{
+type _GetNumericControlStateResult = {
   scale: number;
   min: number;
   max: number;
   step: number;
   shown: number;
-}> {
+};
+
+function _getNumericControlState({
+  definition,
+  value,
+}: Readonly<
+  Pick<Props, "definition" | "value">
+>): Readonly<_GetNumericControlStateResult> {
   const scale = definition.unit === "%" ? 100 : 1;
   const min = (definition.min ?? 0) * scale;
   const max = (definition.max ?? 100) * scale;

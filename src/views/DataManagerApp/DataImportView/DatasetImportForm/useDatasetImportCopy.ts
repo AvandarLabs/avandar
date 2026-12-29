@@ -9,6 +9,8 @@ export type DatasetImportCopy = {
   failureTitle: string;
   offlineOnlyTitle: string;
   previewMeta: string;
+  saveErrorMessage: string;
+  saveErrorTitle: string;
 };
 
 /**
@@ -35,5 +37,7 @@ export function useDatasetImportCopy(
     failureTitle: t`Data processing failed`,
     offlineOnlyTitle: t`This dataset will be offline-only`,
     previewMeta: t`First ${options.numPreviewRows} rows`,
+    saveErrorMessage: t`An error occurred while saving the dataset`,
+    saveErrorTitle: t`Error saving dataset`,
   };
 }

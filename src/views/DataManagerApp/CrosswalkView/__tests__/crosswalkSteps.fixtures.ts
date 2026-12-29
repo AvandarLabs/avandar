@@ -43,11 +43,17 @@ export const KINGS_LAYOUT_ID =
   "10000000-0000-4000-8000-000000000002" as CrosswalkLayout.Id;
 
 /** A layout of `datasets`, named by its first dataset's columns. */
-function _layout(
-  id: CrosswalkLayout.Id,
-  datasets: readonly CrosswalkLayout.Dataset[],
-  options: { isReference: boolean; status: CrosswalkLayout.Status },
-): CrosswalkDraft.Layout {
+function _layout({
+  id,
+  datasets,
+  isReference,
+  status,
+}: Readonly<{
+  id: CrosswalkLayout.Id;
+  datasets: readonly CrosswalkLayout.Dataset[];
+  isReference: boolean;
+  status: CrosswalkLayout.Status;
+}>): CrosswalkDraft.Layout {
   const columnNames = (datasets[0]?.columns ?? []).map((column) => {
     return column.name;
   });
@@ -56,8 +62,8 @@ function _layout(
     key: CrosswalkLayout.buildLayoutKey(columnNames),
     signature: CrosswalkLayout.buildSignature(columnNames),
     columnNames,
-    isReference: options.isReference,
-    status: options.status,
+    isReference,
+    status,
     datasetIds: datasets.map((dataset) => {
       return dataset.id;
     }),
@@ -65,7 +71,9 @@ function _layout(
 }
 
 /** The reference layout: Bronx alone (case_id, sex, county). */
-export const BRONX_LAYOUT = _layout(BRONX_LAYOUT_ID, [BRONX], {
+export const BRONX_LAYOUT = _layout({
+  id: BRONX_LAYOUT_ID,
+  datasets: [BRONX],
   isReference: true,
   status: "mapped",
 });
@@ -74,18 +82,24 @@ export const BRONX_LAYOUT = _layout(BRONX_LAYOUT_ID, [BRONX], {
  * Kings March and April, which share a layout. Its column names are
  * March's (`case_id`); April spells that column `CASE_ID`.
  */
-export const KINGS_LAYOUT = _layout(
-  KINGS_LAYOUT_ID,
-  [KINGS_MARCH, KINGS_APRIL],
-  { isReference: false, status: "review" },
-);
+export const KINGS_LAYOUT = _layout({
+  id: KINGS_LAYOUT_ID,
+  datasets: [KINGS_MARCH, KINGS_APRIL],
+  isReference: false,
+  status: "review",
+});
 
-function _column(
-  index: number,
-  name: string,
-  dataType: CrosswalkDraft.Column["dataType"],
-  entryId?: DataDictionaryEntry.Id,
-): CrosswalkDraft.Column {
+function _column({
+  index,
+  name,
+  dataType,
+  entryId,
+}: Readonly<{
+  index: number;
+  name: string;
+  dataType: CrosswalkDraft.Column["dataType"];
+  entryId?: DataDictionaryEntry.Id;
+}>): CrosswalkDraft.Column {
   return {
     id: `50000000-0000-4000-8000-00000000000${index}` as CrosswalkColumn.Id,
     name,
@@ -96,13 +110,30 @@ function _column(
 }
 
 /** Case column available to crosswalk view tests. */
-export const CASE_COLUMN = _column(0, "case_id", "varchar");
+export const CASE_COLUMN = _column({
+  index: 0,
+  name: "case_id",
+  dataType: "varchar",
+});
 /** Sex column available to crosswalk view tests. */
-export const SEX_COLUMN = _column(1, "sex", "varchar", SEX_ENTRY_ID);
+export const SEX_COLUMN = _column({
+  index: 1,
+  name: "sex",
+  dataType: "varchar",
+  entryId: SEX_ENTRY_ID,
+});
 /** County column available to crosswalk view tests. */
-export const COUNTY_COLUMN = _column(2, "county", "varchar");
+export const COUNTY_COLUMN = _column({
+  index: 2,
+  name: "county",
+  dataType: "varchar",
+});
 /** A column the user added: Bronx has no onset date. */
-export const ONSET_COLUMN = _column(3, "rash_onset_date", "date");
+export const ONSET_COLUMN = _column({
+  index: 3,
+  name: "rash_onset_date",
+  dataType: "date",
+});
 /** Seeded from Bronx, then the added onset date. */
 export const COLUMNS = [CASE_COLUMN, SEX_COLUMN, COUNTY_COLUMN, ONSET_COLUMN];
 

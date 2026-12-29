@@ -19,7 +19,7 @@ function _getBindingIdentifiers(pattern) {
   }
 }
 
-function _getDeclarationEntries(declaration, anchor) {
+function _getDeclarationEntries({ declaration, anchor }) {
   if (declaration.type === "VariableDeclaration") {
     return declaration.declarations.flatMap((binding) => {
       return _getBindingIdentifiers(binding.id).map((identifier) => {
@@ -53,7 +53,7 @@ export function getDeclarationFromStatement(statement) {
     : statement;
 }
 
-function _addExportName(names, local, exported) {
+function _addExportName({ names, local, exported }) {
   if (!names.has(local)) {
     names.set(local, new Set());
   }
@@ -69,9 +69,9 @@ function _getExportNames(statements) {
     if (statement.type === "ExportNamedDeclaration") {
       statement.specifiers.forEach(({ local, exported }) => {
         const exportedName = exported.name ?? exported.value;
-        _addExportName(names, local.name, exportedName);
+        _addExportName({ names, local: local.name, exported: exportedName });
         if (exportedName === "default") {
-          _addExportName(names, local.name, local.name);
+          _addExportName({ names, local: local.name, exported: local.name });
         }
       });
     } else if (
@@ -79,8 +79,8 @@ function _getExportNames(statements) {
       statement.declaration.type === "Identifier"
     ) {
       const name = statement.declaration.name;
-      _addExportName(names, name, "default");
-      _addExportName(names, name, name);
+      _addExportName({ names, local: name, exported: "default" });
+      _addExportName({ names, local: name, exported: name });
     }
   });
   return names;
@@ -99,7 +99,7 @@ function _getPublicEntries(scope) {
     if (!declaration) {
       return [];
     }
-    const entries = _getDeclarationEntries(declaration, statement);
+    const entries = _getDeclarationEntries({ declaration, anchor: statement });
     if (statement.type === "ExportDefaultDeclaration") {
       if (declaration.type === "Identifier") {
         return [];

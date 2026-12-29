@@ -19,10 +19,13 @@ type Props = {
   actions: StatusSetEditorActions;
 };
 
-function _buildRowCallbacks(
-  status: ConceptStatus.Draft,
-  actions: StatusSetEditorActions,
-): {
+function _buildRowCallbacks({
+  status,
+  actions,
+}: Readonly<{
+  status: ConceptStatus.Draft;
+  actions: StatusSetEditorActions;
+}>): {
   onMoveByOffset: (offset: -1 | 1) => void;
   onColorChange: (color: string) => void;
   onRemove: () => void;
@@ -51,10 +54,10 @@ export function StatusSetEditorRow(props: Readonly<Props>): ReactNode {
   const sortable = useSortable({ id: status.id, index });
   const displayName = status.name.trim() || t`Untitled status`;
   const removeLabel = t`Remove ${displayName}`;
-  const { onMoveByOffset, onColorChange, onRemove } = _buildRowCallbacks(
+  const { onMoveByOffset, onColorChange, onRemove } = _buildRowCallbacks({
     status,
     actions,
-  );
+  });
 
   return (
     <li

@@ -40,11 +40,15 @@ function _hemisphereMessage(
     .exhaustive();
 }
 
-function _formatCoordinateAxis(
-  value: number,
-  axis: "lat" | "lng",
-  i18n: I18n,
-): string {
+function _formatCoordinateAxis({
+  value,
+  axis,
+  i18n,
+}: Readonly<{
+  value: number;
+  axis: "lat" | "lng";
+  i18n: I18n;
+}>): string {
   const formatted = formatNumber(Math.abs(value), {
     locale: i18n.locale,
     minimumFractionDigits: 3,
@@ -64,7 +68,7 @@ export function MapFurnitureBar({
   const coordinates = useMapPointerCoordinates(mapInstance);
   const scale = MapScale.useMapScale(mapInstance);
   const coordinateText = coordinates
-    ? `${_formatCoordinateAxis(coordinates.latitude, "lat", i18n)}, ${_formatCoordinateAxis(coordinates.longitude, "lng", i18n)}`
+    ? `${_formatCoordinateAxis({ value: coordinates.latitude, axis: "lat", i18n })}, ${_formatCoordinateAxis({ value: coordinates.longitude, axis: "lng", i18n })}`
     : t`Move the pointer over the map to read a coordinate`;
 
   return (

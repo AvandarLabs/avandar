@@ -14,6 +14,9 @@ type Props = {
   columnCodes: ReturnType<typeof useExplorerColumnCodes>;
   rawColumns: readonly QueryResult.Column[] | undefined;
   chartInput: ReturnType<typeof useCategorySplitChartInput>;
+
+  /** Opens the drawer's chart settings, for a chart that needs finishing. */
+  onOpenVizSettings: () => void;
 };
 
 /** Main visualization surface inside DataExplorerApp. */
@@ -23,6 +26,7 @@ export function DataExplorerCanvas({
   columnCodes,
   rawColumns,
   chartInput,
+  onOpenVizSettings,
 }: Props): ReactNode {
   return (
     <Box
@@ -47,6 +51,7 @@ export function DataExplorerCanvas({
           data={chartInput.data}
           dateColumns={chartInput.dateColumns}
           vizConfig={chartInput.vizConfig}
+          onOpenVizSettings={onOpenVizSettings}
         />
       </ColumnCodesContext.Provider>
     </Box>

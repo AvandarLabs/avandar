@@ -1,5 +1,4 @@
 type Point = { x: number; y: number };
-type Encounter = { from: Point; to: Point; start: Point; end: Point };
 /**
  * First travel fraction meeting a closed segment interior, excluding its ends.
  */
@@ -8,7 +7,9 @@ export function getClosedInteriorEncounterFromSegments({
   to,
   start,
   end,
-}: Readonly<Encounter>): number | undefined {
+}: Readonly<{ from: Point; to: Point; start: Point; end: Point }>):
+  | number
+  | undefined {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const sx = end.x - start.x;

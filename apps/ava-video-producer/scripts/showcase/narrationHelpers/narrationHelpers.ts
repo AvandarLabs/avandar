@@ -13,23 +13,17 @@ import { scratchTts } from "../../video/scratchTts/scratchTts";
 import { appRoot, PLANS } from "../ShowcaseFilms/ShowcaseFilms";
 import type { Film } from "../../../src/showcase/showcase.types";
 
-type PrepareNarrationParameters = {
-  film: Film;
-  root: string;
-  key: string;
-  synthesize: typeof scratchTts;
-};
-type NarrationOptions = {
-  root?: string;
-  platform?: NodeJS.Platform;
-  synthesize?: typeof scratchTts;
-};
 async function _prepareNarration({
   film,
   root,
   key,
   synthesize,
-}: Readonly<PrepareNarrationParameters>): Promise<Storyboard> {
+}: Readonly<{
+  film: Film;
+  root: string;
+  key: string;
+  synthesize: typeof scratchTts;
+}>): Promise<Storyboard> {
   const cache = path.join(root, "out/showcase/narration", `${key}.json`);
   try {
     const plan = storyboardSchema.parse(
@@ -70,7 +64,11 @@ export function createNarrationLoader({
   root = appRoot,
   platform = process.platform,
   synthesize = scratchTts,
-}: Readonly<NarrationOptions> = {}): (film: Film) => Promise<Film> {
+}: Readonly<{
+  root?: string;
+  platform?: NodeJS.Platform;
+  synthesize?: typeof scratchTts;
+}> = {}): (film: Film) => Promise<Film> {
   const pending = new Map<string, Promise<Storyboard>>();
   return async (film: Film): Promise<Film> => {
     if (

@@ -260,5 +260,8 @@ export function createFakeBrowser(): {
   };
   // FakeBrowser implements only the Browser members runCapture calls in unit
   // tests rather than Playwright's full Browser interface.
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     FakeBrowser is a Pick of Browser plus FakeContext-typed newContext, and
+     TypeScript cannot relate that subset to the full Playwright Browser */
   return { browser: browser as unknown as Browser, events, contexts };
 }

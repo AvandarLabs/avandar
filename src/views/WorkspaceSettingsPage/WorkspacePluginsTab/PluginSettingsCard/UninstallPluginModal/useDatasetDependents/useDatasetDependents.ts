@@ -72,18 +72,21 @@ function _getSlotNamesFromBinding(
   };
 }
 
+/** The inputs for listing the slots other installs read a dataset through. */
+type ListOtherInstallSlotNamesOptions = {
+  bindings: readonly PluginDataSlotBinding.T[];
+  installations: readonly PluginInstallation.T[];
+  manifestModules: readonly PluginManifestModule[];
+  installationId: PluginInstallation.Id;
+  locale: string;
+};
+
 /**
  * The names of each data slot that reads the dataset, leaving out the
  * bindings of the install being uninstalled.
  */
 function _listOtherInstallSlotNames(
-  options: Readonly<{
-    bindings: readonly PluginDataSlotBinding.T[];
-    installations: readonly PluginInstallation.T[];
-    manifestModules: readonly PluginManifestModule[];
-    installationId: PluginInstallation.Id;
-    locale: string;
-  }>,
+  options: Readonly<ListOtherInstallSlotNamesOptions>,
 ): Array<Readonly<{ key: string; names: SlotNames }>> {
   const { installations, manifestModules } = options;
   return options.bindings

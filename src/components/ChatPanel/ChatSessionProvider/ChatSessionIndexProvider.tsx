@@ -37,10 +37,13 @@ type LoadedIndex = {
 type IndexUpdate = (index: ChatSessionIndex) => ChatSessionIndex;
 type UpdateIndex = (getNextIndex: IndexUpdate) => void;
 
-function _makeIndexUpdater(
-  identityKey: string,
-  setLoaded: Dispatch<SetStateAction<LoadedIndex | undefined>>,
-): UpdateIndex {
+function _makeIndexUpdater({
+  identityKey,
+  setLoaded,
+}: {
+  identityKey: string;
+  setLoaded: Dispatch<SetStateAction<LoadedIndex | undefined>>;
+}): UpdateIndex {
   return (getNextIndex) => {
     setLoaded((current) => {
       if (!current || current.identityKey !== identityKey) {
@@ -69,11 +72,15 @@ function _createStartActions(
   };
 }
 
-function _createStoredActions(
-  identity: Readonly<SessionIdentity>,
-  update: UpdateIndex,
-  commit: UpdateIndex,
-): Omit<
+function _createStoredActions({
+  identity,
+  update,
+  commit,
+}: {
+  identity: Readonly<SessionIdentity>;
+  update: UpdateIndex;
+  commit: UpdateIndex;
+}): Omit<
   ChatSessionActions,
   "index" | "startDataSession" | "startCaseDesignSession"
 > {
@@ -106,12 +113,16 @@ function _createStoredActions(
   };
 }
 
-function _createActions(
-  identity: Readonly<SessionIdentity>,
-  identityKey: string,
-  setLoaded: Dispatch<SetStateAction<LoadedIndex | undefined>>,
-): Omit<ChatSessionActions, "index"> {
-  const update = _makeIndexUpdater(identityKey, setLoaded);
+function _createActions({
+  identity,
+  identityKey,
+  setLoaded,
+}: {
+  identity: Readonly<SessionIdentity>;
+  identityKey: string;
+  setLoaded: Dispatch<SetStateAction<LoadedIndex | undefined>>;
+}): Omit<ChatSessionActions, "index"> {
+  const update = _makeIndexUpdater({ identityKey, setLoaded });
   const commit = (getNextIndex: IndexUpdate) => {
     update((index) => {
       return commitChatSessionIndex(identity, getNextIndex(index));
@@ -119,7 +130,7 @@ function _createActions(
   };
   return {
     ..._createStartActions(commit),
-    ..._createStoredActions(identity, update, commit),
+    ..._createStoredActions({ identity, update, commit }),
   };
 }
 
@@ -146,7 +157,10 @@ export function ChatSessionIndexProvider({
 
   const index = loaded?.identityKey === identityKey ? loaded.index : undefined;
   const value = index
-    ? { index, ..._createActions(identity, identityKey, setLoaded) }
+    ? {
+        index,
+        ..._createActions({ identity, identityKey, setLoaded }),
+      }
     : undefined;
   return (
     <ChatSessionContext.Provider value={value}>

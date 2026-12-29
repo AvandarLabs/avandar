@@ -4,13 +4,6 @@ import { formatQueryResultDate } from "@/lib/ui/viz/formatQueryResultDate/format
 import type { FormattableTimezone } from "@avandar/utils";
 import type { XAxisProps } from "recharts";
 
-type DateAxisFormattersOptions = {
-  dateColumns?: ReadonlySet<string>;
-  xAxisKey: string;
-  dateFormat: string;
-  timezone?: FormattableTimezone;
-};
-
 type DateAxisFormattersResult = {
   tickFormatter: ((value: unknown) => string) | undefined;
   labelFormatter: ((label: unknown) => string) | undefined;
@@ -24,7 +17,12 @@ export function useDateAxisFormatters({
   xAxisKey,
   dateFormat,
   timezone,
-}: DateAxisFormattersOptions): DateAxisFormattersResult {
+}: {
+  dateColumns?: ReadonlySet<string>;
+  xAxisKey: string;
+  dateFormat: string;
+  timezone?: FormattableTimezone;
+}): DateAxisFormattersResult {
   const isDateAxis = dateColumns?.has(xAxisKey) ?? false;
 
   const formatDateValue = useMemo(() => {

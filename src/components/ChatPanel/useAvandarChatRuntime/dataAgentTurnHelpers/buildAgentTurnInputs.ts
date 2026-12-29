@@ -86,10 +86,11 @@ export async function readAgentPageContext(
 }
 
 /** A ref's loaded context, or `unavailable` when it was not loaded. */
-function _contextOf(
-  gadgetContext: AgentTurnGadgetContext | undefined,
-  ref: Gadget.Ref,
-): AgentGadgetContext {
+function _contextOf(options: {
+  gadgetContext: AgentTurnGadgetContext | undefined;
+  ref: Gadget.Ref;
+}): AgentGadgetContext {
+  const { gadgetContext, ref } = options;
   return (
     gadgetContext?.contexts?.get(ChatMentionToken.buildRefKey(ref)) ?? {
       kind: "unavailable",
@@ -132,11 +133,12 @@ function _gadgetSql(context: AgentGadgetContext | undefined): string[] {
  * shows it, but the recap names those gadgets, so the vault must hold the
  * values it filters on before any name is masked.
  */
-function _redactEarlierMentionSql(
-  turn: Readonly<DataAgentTurnOptions>,
-  question: string,
-  redactSql: (sql: string) => void,
-): void {
+function _redactEarlierMentionSql(options: {
+  turn: Readonly<DataAgentTurnOptions>;
+  question: string;
+  redactSql: (sql: string) => void;
+}): void {
+  const { turn, question, redactSql } = options;
   const contexts = turn.gadgetContext?.contexts;
   const questionKeys = new Set(
     ChatMentionToken.refsFromText(question).map(ChatMentionToken.buildRefKey),
@@ -160,12 +162,15 @@ function _redactEarlierMentionSql(
  * The blocks with the page block left out when it is the empty Data
  * Explorer's and the model has not been told of anything else on screen.
  */
-function _leaveOutEmptyPageBlock(
-  blocks: AgentContextBlocks,
-  previousPageBlock: string | undefined,
-): AgentContextBlocks {
-  const { pageBlock, ...otherBlocks } = blocks;
-  const kept = omitEmptyPageBlock({ pageBlock, previousPageBlock });
+function _leaveOutEmptyPageBlock(options: {
+  blocks: AgentContextBlocks;
+  previousPageBlock: string | undefined;
+}): AgentContextBlocks {
+  const { pageBlock, ...otherBlocks } = options.blocks;
+  const kept = omitEmptyPageBlock({
+    pageBlock,
+    previousPageBlock: options.previousPageBlock,
+  });
   return kept === undefined ? otherBlocks : { ...otherBlocks, pageBlock: kept };
 }
 
@@ -188,14 +193,14 @@ function _buildBlocks(
   // The raw question, which still holds the ref tokens.
   const question = getLastQuestionFromMessages(options.turn.apiMessages);
   const toContext = (ref: Gadget.Ref): AgentGadgetContext => {
-    return _contextOf(gadgetContext, ref);
+    return _contextOf({ gadgetContext, ref });
   };
   const redactSql = (sql: string): string => {
     return sqlVault.redact(sql, detectors);
   };
   // Every redaction happens before `buildAgentContextBlocks` masks a name.
   if (isHosted) {
-    _redactEarlierMentionSql(options.turn, question, redactSql);
+    _redactEarlierMentionSql({ turn: options.turn, question, redactSql });
   }
   const blocks = buildAgentContextBlocks({
     page: options.pageContext,
@@ -211,7 +216,10 @@ function _buildBlocks(
   });
   return isHosted
     ? blocks
-    : _leaveOutEmptyPageBlock(blocks, options.conversation.lastPageBlock);
+    : _leaveOutEmptyPageBlock({
+        blocks,
+        previousPageBlock: options.conversation.lastPageBlock,
+      });
 }
 
 /** The session the turn's dashboard cards belong to, when it is known. */
@@ -232,10 +240,13 @@ function _cardIdentityOf(
  * user may have picked a name the model never saw.
  */
 function _dashboardCardInputs(
-  turn: Readonly<DataAgentTurnOptions>,
-  options: Readonly<{ isHosted: boolean; mask: (text: string) => string }>,
+  options: Readonly<{
+    turn: Readonly<DataAgentTurnOptions>;
+    isHosted: boolean;
+    mask: (text: string) => string;
+  }>,
 ): Pick<AgentTurnInputs, "dashboardCardLines" | "onReplied"> {
-  const identity = _cardIdentityOf(turn);
+  const identity = _cardIdentityOf(options.turn);
   if (!identity) {
     return { dashboardCardLines: [] };
   }
@@ -306,7 +317,7 @@ export function buildAgentTurnInputs(
       ? { ...blocks, attachedBlock: conversation.lastAttachedBlock }
       : blocks,
     nameOf: (ref) => {
-      const context = _contextOf(gadgetContext, ref);
+      const context = _contextOf({ gadgetContext, ref });
       return isHosted
         ? buildAgentGadgetModelName(context, {
             isSensitive: isPersonalDataText,
@@ -320,6 +331,6 @@ export function buildAgentTurnInputs(
     ...(isHosted ? { unmaskReplyText: conversation.sqlVault.unmaskText } : {}),
     // Built after the blocks, so the vault holds every value a name could
     // match.
-    ..._dashboardCardInputs(options.turn, { isHosted, mask }),
+    ..._dashboardCardInputs({ turn: options.turn, isHosted, mask }),
   };
 }

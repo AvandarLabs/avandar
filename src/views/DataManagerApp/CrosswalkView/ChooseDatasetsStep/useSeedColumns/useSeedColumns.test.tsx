@@ -34,10 +34,13 @@ const COLUMN_NAME_BY_ID: ReadonlyMap<string, string> = new Map([
   ["col-zip", "zip"],
 ]);
 
-function _binding(
-  columnName: string,
-  overrides: Partial<DictionaryBinding.T> = {},
-): DictionaryBinding.T {
+function _binding({
+  columnName,
+  overrides = {},
+}: {
+  columnName: string;
+  overrides?: Partial<DictionaryBinding.T>;
+}): DictionaryBinding.T {
   return {
     datasetColumnId: `col-${columnName}`,
     datasetId: BRONX.id,
@@ -53,16 +56,21 @@ function _binding(
 function _catalog(overrides: Partial<CrosswalkCatalog> = {}): CrosswalkCatalog {
   return {
     ...makeCrosswalkCatalog(),
-    bindingsByDatasetId: new Map([[BRONX.id, [_binding("sex")]]]),
+    bindingsByDatasetId: new Map([
+      [BRONX.id, [_binding({ columnName: "sex" })]],
+    ]),
     columnNameById: COLUMN_NAME_BY_ID,
     ...overrides,
   };
 }
 
-function _renderSeed(
-  flow: CrosswalkFlow,
-  catalog: CrosswalkCatalog = _catalog(),
-) {
+function _renderSeed({
+  flow,
+  catalog = _catalog(),
+}: {
+  flow: CrosswalkFlow;
+  catalog?: CrosswalkCatalog;
+}) {
   return renderHook(() => {
     return useSeedColumns({ flow, catalog });
   });
@@ -73,10 +81,22 @@ describe("buildReferenceBindings", () => {
     const bindings = buildReferenceBindings({
       columnNameById: COLUMN_NAME_BY_ID,
       bindings: [
-        _binding("case_id", { mode: "reference", direction: "encode" }),
-        _binding("sex", { mode: "reference", direction: "decode" }),
-        _binding("county", { mode: "convert", direction: "decode" }),
-        _binding("zip", { mode: "convert", direction: "encode" }),
+        _binding({
+          columnName: "case_id",
+          overrides: { mode: "reference", direction: "encode" },
+        }),
+        _binding({
+          columnName: "sex",
+          overrides: { mode: "reference", direction: "decode" },
+        }),
+        _binding({
+          columnName: "county",
+          overrides: { mode: "convert", direction: "decode" },
+        }),
+        _binding({
+          columnName: "zip",
+          overrides: { mode: "convert", direction: "encode" },
+        }),
       ],
     });
 
@@ -95,7 +115,10 @@ describe("buildReferenceBindings", () => {
   it("skips a binding whose entry was deleted or whose column is gone", () => {
     const bindings = buildReferenceBindings({
       columnNameById: COLUMN_NAME_BY_ID,
-      bindings: [_binding("sex", { entryId: undefined }), _binding("gone")],
+      bindings: [
+        _binding({ columnName: "sex", overrides: { entryId: undefined } }),
+        _binding({ columnName: "gone" }),
+      ],
     });
 
     expect(bindings.size).toBe(0);
@@ -120,7 +143,7 @@ describe("useSeedColumns", () => {
     const flow = makeCrosswalkFlow({
       state: makeStateFromDraft(makeLayoutsDraft({ isSaved: false })),
     });
-    const { result } = _renderSeed(flow);
+    const { result } = _renderSeed({ flow });
     expect(result.current.isReady).toBe(true);
 
     await act(async () => {
@@ -155,7 +178,7 @@ describe("useSeedColumns", () => {
         return Promise.resolve(false);
       }),
     });
-    const { result } = _renderSeed(flow);
+    const { result } = _renderSeed({ flow });
 
     await act(async () => {
       await result.current.continueToMapping();
@@ -171,7 +194,7 @@ describe("useSeedColumns", () => {
       savedDraft: { ...draft, name: "Old name" },
     });
     const flow = makeCrosswalkFlow({ state });
-    const { result } = _renderSeed(flow);
+    const { result } = _renderSeed({ flow });
 
     await act(async () => {
       await result.current.continueToMapping();
@@ -186,7 +209,7 @@ describe("useSeedColumns", () => {
     const flow = makeCrosswalkFlow({
       state: makeStateFromDraft(makeMappedDraft()),
     });
-    const { result } = _renderSeed(flow);
+    const { result } = _renderSeed({ flow });
 
     await act(async () => {
       await result.current.continueToMapping();
@@ -201,7 +224,10 @@ describe("useSeedColumns", () => {
     const loading = makeCrosswalkFlow({
       state: makeStateFromDraft(makeLayoutsDraft()),
     });
-    const { result } = _renderSeed(loading, _catalog({ isLoading: true }));
+    const { result } = _renderSeed({
+      flow: loading,
+      catalog: _catalog({ isLoading: true }),
+    });
     expect(result.current.isReady).toBe(false);
     await act(async () => {
       await result.current.continueToMapping();
@@ -213,6 +239,8 @@ describe("useSeedColumns", () => {
         makeLayoutsDraft({ layouts: [{ ...BRONX_LAYOUT, datasetIds: [] }] }),
       ),
     });
-    expect(_renderSeed(emptyReference).result.current.isReady).toBe(false);
+    expect(_renderSeed({ flow: emptyReference }).result.current.isReady).toBe(
+      false,
+    );
   });
 });

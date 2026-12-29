@@ -88,7 +88,7 @@ function _createWebLlmBrowser(
     complete(request: Readonly<LocalLlmRequest>): Promise<LocalLlmCompletion> {
       const run = queue.then(() => {
         return page.evaluate((pageRequest) => {
-          const pageWindow = window as unknown as {
+          const pageWindow = window as typeof window & {
             __complete: (input: unknown) => Promise<LocalLlmCompletion>;
           };
           return pageWindow.__complete(pageRequest);

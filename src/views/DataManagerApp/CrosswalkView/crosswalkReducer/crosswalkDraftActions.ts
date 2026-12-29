@@ -42,10 +42,13 @@ function _nameOf(context: CrosswalkContext): (datasetId: string) => string {
   };
 }
 
-function _omitKey<Value>(
-  record: Readonly<Record<string, Value>>,
-  key: string,
-): Record<string, Value> {
+function _omitKey<Value>({
+  record,
+  key,
+}: Readonly<{
+  record: Readonly<Record<string, Value>>;
+  key: string;
+}>): Record<string, Value> {
   return Object.fromEntries(
     Object.entries(record).filter(([candidate]) => {
       return candidate !== key;
@@ -66,11 +69,15 @@ function _createLayout(group: CrosswalkLayout.Group): CrosswalkDraft.Layout {
 }
 
 /** Joins each group to the layout with its key, or makes it a new layout. */
-function _mergeGroups(
-  layouts: readonly CrosswalkDraft.Layout[],
-  groups: readonly CrosswalkLayout.Group[],
-  context: CrosswalkContext,
-): {
+function _mergeGroups({
+  layouts,
+  groups,
+  context,
+}: Readonly<{
+  layouts: readonly CrosswalkDraft.Layout[];
+  groups: readonly CrosswalkLayout.Group[];
+  context: CrosswalkContext;
+}>): {
   layouts: CrosswalkDraft.Layout[];
   createdLayoutIds: CrosswalkLayout.Id[];
 } {
@@ -152,11 +159,11 @@ export function addDatasets(
   if (addedDatasets.length === 0) {
     return draft;
   }
-  const mergedGroups = _mergeGroups(
-    draft.layouts,
-    CrosswalkLayout.groupDatasetsByLayout(addedDatasets),
+  const mergedGroups = _mergeGroups({
+    layouts: draft.layouts,
+    groups: CrosswalkLayout.groupDatasetsByLayout(addedDatasets),
     context,
-  );
+  });
   const withReference = _ensureReference({
     ...draft,
     layouts: mergedGroups.layouts,
@@ -204,7 +211,7 @@ export function removeDataset(
       layouts: draft.layouts.filter((candidate) => {
         return candidate.id !== layout.id;
       }),
-      mappings: _omitKey(draft.mappings, layout.id),
+      mappings: _omitKey({ record: draft.mappings, key: layout.id }),
     };
   }
   return {
@@ -258,11 +265,15 @@ export function chooseReference(
   };
 }
 
-function _identityMapping(
-  column: CrosswalkDraft.Column,
-  sourceColumnName: string,
-  binding: ReferenceColumnBinding | undefined,
-): CrosswalkDraft.Mapping {
+function _identityMapping({
+  column,
+  sourceColumnName,
+  binding,
+}: Readonly<{
+  column: CrosswalkDraft.Column;
+  sourceColumnName: string;
+  binding: ReferenceColumnBinding | undefined;
+}>): CrosswalkDraft.Mapping {
   const isGoverned = column.entryId !== undefined;
   const isListPending = isGoverned && binding?.codeListId === undefined;
   return {
@@ -283,12 +294,17 @@ function _identityMapping(
   };
 }
 
-function _createSeededColumns(
-  dataset: CrosswalkLayout.Dataset,
-  bindingsByColumnName: ReadonlyMap<string, ReferenceColumnBinding>,
-  codesOutputAs: CrosswalkDraft.T["codesOutputAs"],
-  context: CrosswalkContext,
-): CrosswalkDraft.Column[] {
+function _createSeededColumns({
+  dataset,
+  bindingsByColumnName,
+  codesOutputAs,
+  context,
+}: Readonly<{
+  dataset: CrosswalkLayout.Dataset;
+  bindingsByColumnName: ReadonlyMap<string, ReferenceColumnBinding>;
+  codesOutputAs: CrosswalkDraft.T["codesOutputAs"];
+  context: CrosswalkContext;
+}>): CrosswalkDraft.Column[] {
   return dataset.columns.map((sourceColumn, position) => {
     const binding = bindingsByColumnName.get(sourceColumn.name);
     const entryId =
@@ -325,22 +341,22 @@ export function seedColumns(
   if (draft.columns.length > 0 || !reference || !dataset) {
     return draft;
   }
-  const columns = _createSeededColumns(
+  const columns = _createSeededColumns({
     dataset,
     bindingsByColumnName,
-    draft.codesOutputAs,
+    codesOutputAs: draft.codesOutputAs,
     context,
-  );
+  });
   const referenceMappings = Object.fromEntries(
     columns.map((column, position) => {
       const sourceName = dataset.columns[position]?.name ?? column.name;
       return [
         column.id,
-        _identityMapping(
+        _identityMapping({
           column,
-          sourceName,
-          bindingsByColumnName.get(sourceName),
-        ),
+          sourceColumnName: sourceName,
+          binding: bindingsByColumnName.get(sourceName),
+        }),
       ];
     }),
   );

@@ -10,9 +10,7 @@ import type { ReactNode } from "react";
 const SCREEN = "avandar/screens/explorer-explorer-chart.png";
 /** The slow drift across the still: its cue and length at tempo 1. */
 const DRIFT = { at: 10, frames: 70 };
-function _getMediaReadouts({
-  drift,
-}: Readonly<{ drift: number }>): DemoReadout[] {
+function _getMediaReadouts(drift: number): DemoReadout[] {
   return [
     { name: "kind", value: "image" },
     {
@@ -43,7 +41,7 @@ export function MediaPlaneDemo({ frame, frames }: Readonly<Props>): ReactNode {
       frame={frame}
       frames={frames}
       label={`<MediaPlane frame={frame} kind="image" src="${SCREEN}" />`}
-      readouts={_getMediaReadouts({ drift })}
+      readouts={_getMediaReadouts(drift)}
     >
       <div className={css.mediaPlaneDemoCentered}>
         <div

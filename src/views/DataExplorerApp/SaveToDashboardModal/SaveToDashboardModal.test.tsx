@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import { SaveToDashboardModal } from "@/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal";
@@ -153,10 +154,10 @@ function _makeDashboard(overrides: Partial<Dashboard.T> = {}): Dashboard.T {
     ownerId: "00000000-0000-4000-8000-0000000000bb" as UserId,
     ownerProfileId: "00000000-0000-4000-8000-0000000000cc" as UserProfileId,
     workspaceId: "00000000-0000-4000-8000-0000000000aa" as Workspace.Id,
-    config: {
+    config: createPartialDoubleForTest<Dashboard.T["config"]>({
       root: { props: { title: "Existing" } },
       content: [{ type: "HeadingBlock", props: { id: "h-1", text: "Pre" } }],
-    } as unknown as Dashboard.T["config"],
+    }),
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-02T00:00:00.000Z",
     ...overrides,

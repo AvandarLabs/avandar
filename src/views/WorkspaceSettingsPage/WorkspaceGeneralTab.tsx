@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Stack } from "@mantine/core";
+import { isNotEmpty } from "@mantine/form";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaForm } from "@/components/forms/AvaForm/AvaForm";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
@@ -52,11 +53,7 @@ export function WorkspaceGeneralTab({
             type: "text",
             initialValue: workspace.name,
             label: t`Workspace Name`,
-            validateFn: (value: string) => {
-              return value.trim() === ""
-                ? t`Workspace name is required`
-                : undefined;
-            },
+            validateFn: isNotEmpty(t`Workspace name is required`),
           },
         }}
         formElements={["workspaceName"]}

@@ -22,10 +22,13 @@ type Props<TabId extends string> = {
   tabRef: (node: HTMLButtonElement | null) => void;
 };
 
-function _getTabHeaderNode<TabId extends string>(
-  renderTabHeader: TabHeaderRenderer<TabId>,
-  tabId: TabId,
-): ReactNode {
+function _getTabHeaderNode<TabId extends string>({
+  renderTabHeader,
+  tabId,
+}: {
+  renderTabHeader: TabHeaderRenderer<TabId>;
+  tabId: TabId;
+}): ReactNode {
   if (typeof renderTabHeader === "function") {
     return renderTabHeader(tabId);
   }
@@ -49,7 +52,7 @@ export function TabsHeaderItem<TabId extends string>({
       className={clsx(isFloating && classes.tab, isSmall && classes.tabSm)}
     >
       <Text span size={isSmall ? "xs" : undefined} fw={isActive ? 500 : 400}>
-        {_getTabHeaderNode(renderTabHeader, tabId)}
+        {_getTabHeaderNode({ renderTabHeader, tabId })}
       </Text>
     </MantineTabs.Tab>
   );

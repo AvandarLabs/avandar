@@ -1,0 +1,80 @@
+import { useMemo } from "react";
+import { hasProductShotsInStoryboard } from "../../storyboard/hasProductShotsInStoryboard/hasProductShotsInStoryboard";
+import { useDocumentFontReadiness } from "../../textMetrics/loading/useDocumentFontReadiness";
+import { getFilmTextFitReport } from "../textFit/getFilmTextFitReport";
+import { useGateAcknowledgement } from "./useGateAcknowledgement/useGateAcknowledgement";
+import {
+  useLastValidFrame,
+  type ValidFrameSnapshot,
+} from "./useLastValidFrame";
+import type { FontReadinessState } from "../../textMetrics/loading/fontReadiness.types";
+import type { Film } from "../showcase.types";
+import type { FilmTextFitReport } from "../textFit/filmTextFit.types";
+
+type GatedFilmReadinessOptions = {
+  film: Film;
+  previewFrames: number;
+  captions: boolean;
+  themeHash?: string;
+  requestKey?: string;
+  shouldPostToParent?: boolean;
+};
+
+/** Preflight fit report, font readiness, and retained valid snapshot. */
+export type GatedFilmReadiness = {
+  fitReport: FilmTextFitReport;
+  fontReadiness: FontReadinessState;
+  isCurrentReady: boolean;
+  rendered: ValidFrameSnapshot | undefined;
+};
+
+function useGatedFilmReports(
+  options: Readonly<
+    Pick<GatedFilmReadinessOptions, "film" | "previewFrames" | "captions">
+  >,
+): {
+  effectiveFilm: Film;
+  fitReport: FilmTextFitReport;
+} {
+  const { film, previewFrames, captions } = options;
+  const effectiveFilm = useMemo(() => {
+    return { ...film, frames: previewFrames, showCaptions: captions };
+  }, [film, previewFrames, captions]);
+  const fitReport = useMemo(() => {
+    return getFilmTextFitReport({ film: effectiveFilm });
+  }, [effectiveFilm]);
+  return { effectiveFilm, fitReport };
+}
+
+/**
+ * Evaluates text-fit preflight, loads required local fonts, retains the last
+ * valid snapshot across stale drafts, and posts parent acknowledgements.
+ */
+export function useGatedFilmReadiness(
+  options: Readonly<GatedFilmReadinessOptions>,
+): GatedFilmReadiness {
+  const { film, previewFrames, captions, themeHash, requestKey } = options;
+  const { effectiveFilm, fitReport } = useGatedFilmReports(options);
+  const fontReadiness = useDocumentFontReadiness(
+    Boolean(film.plan && hasProductShotsInStoryboard(film.plan)),
+  );
+  const isCurrentReady = fitReport.ok && fontReadiness.status === "ready";
+  const validKey = `${requestKey ?? ""}:${themeHash ?? ""}:${previewFrames}:${captions}`;
+  const rendered = useLastValidFrame({
+    isReady: isCurrentReady,
+    key: validKey,
+    film: effectiveFilm,
+    previewFrames,
+    captions,
+  });
+  useGateAcknowledgement({
+    filmId: film.id,
+    themeHash,
+    requestKey,
+    fitOk: fitReport.ok,
+    fitIssues: fitReport.issues,
+    fontStatus: fontReadiness.status,
+    shouldPostToParent: options.shouldPostToParent ?? false,
+  });
+  return { fitReport, fontReadiness, isCurrentReady, rendered };
+}

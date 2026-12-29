@@ -2,6 +2,7 @@ import { Parser } from "node-sql-parser";
 import { describe, expect, it } from "vitest";
 import { forceFromTableToDatasetId } from "@/components/ChatPanel/offlineChatHelpers/repairOfflineGeneratedSql/forceFromTableToDatasetId/forceFromTableToDatasetId";
 import { repairOfflineGeneratedSql } from "@/components/ChatPanel/offlineChatHelpers/repairOfflineGeneratedSql/repairOfflineGeneratedSql";
+import type { Select } from "node-sql-parser";
 
 describe("node-sql-parser sqlify after remap", () => {
   it("may emit unquoted FROM so force must handle it", () => {
@@ -9,12 +10,10 @@ describe("node-sql-parser sqlify after remap", () => {
     const sql = 'SELECT *\nFROM "covid_deaths"\nLIMIT 100';
     const ast = parser.astify(sql, {
       database: "postgresql",
-    }) as unknown as Record<string, unknown>;
+    }) as Select;
     const from = (ast.from as Array<{ table?: string }>)[0]!;
     from.table = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
-    const sqlified = parser.sqlify(
-      ast as unknown as Parameters<Parser["sqlify"]>[0],
-    );
+    const sqlified = parser.sqlify(ast);
     const forced = forceFromTableToDatasetId({
       sql: sqlified,
       datasetTableId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",

@@ -17,7 +17,10 @@ const SAMPLED_VIZ_TYPES: ReadonlySet<VizRenderLimitKey> = new Set([
 ]);
 
 /** Every `step`-th row from the first, plus the last row, within `max`. */
-function _sampleEvenly<TRow>(data: readonly TRow[], max: number): TRow[] {
+function _sampleEvenly<TRow>({
+  data,
+  max,
+}: Readonly<{ data: readonly TRow[]; max: number }>): TRow[] {
   const step = Math.ceil(data.length / (max - 1));
   const sampled = data.filter((_row, index) => {
     return index % step === 0;
@@ -51,7 +54,7 @@ export function useVizDataLimit<TRow>(
     if (data.length <= max) {
       return data;
     }
-    return isSampled ? _sampleEvenly(data, max) : data.slice(0, max);
+    return isSampled ? _sampleEvenly({ data, max }) : data.slice(0, max);
   }, [data, max, isSampled]);
 
   const prevExceededRef = useRef(false);

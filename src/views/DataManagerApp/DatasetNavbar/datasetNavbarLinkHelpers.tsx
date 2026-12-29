@@ -12,6 +12,7 @@ import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/Da
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
 import type { NavLinkProps } from "@avandar/ui";
+import type { ReactNode } from "react";
 
 /** A row link rendered by `NavLinkList` inside `DatasetNavbar`. */
 export type DatasetNavbarLink = NavLinkProps & { key: string };
@@ -22,20 +23,18 @@ export type DatasetGroup = {
   links: readonly DatasetNavbarLink[];
 };
 
-type MakeDatasetLinkOptions = {
-  workspaceSlug: string;
+/**
+ * The dataset's name in its row, with a tooltip when it is unavailable
+ * offline.
+ */
+function _makeDatasetNameText({
+  dataset,
+  isOfflineUnavailable,
+}: {
   dataset: Dataset.T;
   isOfflineUnavailable: boolean;
-  showOfflineBadge: boolean;
-};
-
-/** Builds a navigation row for one dataset in `DatasetNavbar`. */
-export function makeNavLinkFromDataset(
-  options: Readonly<MakeDatasetLinkOptions>,
-): DatasetNavbarLink {
-  const { workspaceSlug, dataset, isOfflineUnavailable, showOfflineBadge } =
-    options;
-  const nameText = (
+}): ReactNode {
+  return (
     <DatasetNavbarName
       name={dataset.name}
       tooltipLabel={
@@ -43,6 +42,20 @@ export function makeNavLinkFromDataset(
       }
     />
   );
+}
+
+/** Builds a navigation row for one dataset in `DatasetNavbar`. */
+export function makeNavLinkFromDataset(
+  options: Readonly<{
+    workspaceSlug: string;
+    dataset: Dataset.T;
+    isOfflineUnavailable: boolean;
+    showOfflineBadge: boolean;
+  }>,
+): DatasetNavbarLink {
+  const { workspaceSlug, dataset, isOfflineUnavailable, showOfflineBadge } =
+    options;
+  const nameText = _makeDatasetNameText({ dataset, isOfflineUnavailable });
 
   // Destination only, not the whole `AppLink`. Spreading it carried two
   // fields a nav row must not have: `isAvailableOffline`, a routing fact that

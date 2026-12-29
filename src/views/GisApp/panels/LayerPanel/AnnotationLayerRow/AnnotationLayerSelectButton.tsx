@@ -11,10 +11,13 @@ type Props = {
   onMoveByOffset: (offset: -1 | 1) => void;
 };
 
-function _onMoveKeyDown(
-  event: KeyboardEvent<HTMLButtonElement>,
-  onMoveByOffset: Props["onMoveByOffset"],
-): void {
+function _onMoveKeyDown({
+  event,
+  onMoveByOffset,
+}: Readonly<{
+  event: KeyboardEvent<HTMLButtonElement>;
+  onMoveByOffset: Props["onMoveByOffset"];
+}>): void {
   if (!event.altKey) {
     return;
   }
@@ -45,7 +48,7 @@ export function AnnotationLayerSelectButton({
       aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
       onClick={onSelect}
       onKeyDown={(event) => {
-        _onMoveKeyDown(event, onMoveByOffset);
+        _onMoveKeyDown({ event, onMoveByOffset });
       }}
     >
       <IconPencil size={14} stroke={1.5} />

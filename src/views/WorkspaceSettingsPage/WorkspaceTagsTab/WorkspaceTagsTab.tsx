@@ -46,10 +46,13 @@ type WorkspaceUserGroupsState = {
   modalProps: EditorModalProps;
 };
 
-function useUserGroupMutations(
-  workspaceId: ReturnType<typeof useCurrentWorkspace>["id"],
-  onSaved: () => void,
-): UserGroupMutations {
+function useUserGroupMutations({
+  workspaceId,
+  onSaved,
+}: {
+  workspaceId: ReturnType<typeof useCurrentWorkspace>["id"];
+  onSaved: () => void;
+}): UserGroupMutations {
   const { t } = useLingui();
   const invalidate = [
     PermissionsClient.QueryKeys.getUserGroups({ workspaceId }),
@@ -102,11 +105,15 @@ function useUserGroupDraftState(): UserGroupDraftState {
   };
 }
 
-function _buildEditorModalProps(
-  draft: UserGroupDraftState,
-  isSaving: boolean,
-  onSave: () => void,
-): EditorModalProps {
+function _buildEditorModalProps({
+  draft,
+  isSaving,
+  onSave,
+}: {
+  draft: UserGroupDraftState;
+  isSaving: boolean;
+  onSave: () => void;
+}): EditorModalProps {
   return {
     opened: draft.editorOpen,
     isEditing: Boolean(draft.editing),
@@ -128,10 +135,10 @@ function useWorkspaceUserGroupsState(): WorkspaceUserGroupsState {
     workspaceId: workspace.id,
     useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
   });
-  const { saveGroup, isSaving, deleteGroup } = useUserGroupMutations(
-    workspace.id,
-    draft.closeEditor,
-  );
+  const { saveGroup, isSaving, deleteGroup } = useUserGroupMutations({
+    workspaceId: workspace.id,
+    onSaved: draft.closeEditor,
+  });
   const onSave = (): void => {
     if (!draft.nameDraft.trim()) {
       notifyError({ title: t`Name required` });
@@ -154,7 +161,7 @@ function useWorkspaceUserGroupsState(): WorkspaceUserGroupsState {
     onDelete: (userGroupId: UserGroupRow["id"]) => {
       deleteGroup({ workspaceId: workspace.id, userGroupId });
     },
-    modalProps: _buildEditorModalProps(draft, isSaving, onSave),
+    modalProps: _buildEditorModalProps({ draft, isSaving, onSave }),
   };
 }
 

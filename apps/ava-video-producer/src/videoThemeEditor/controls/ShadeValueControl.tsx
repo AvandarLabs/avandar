@@ -17,7 +17,7 @@ export function ShadeValueControl({
     typeof value === "number"
       ? { light: value, dark: value }
       : (value as Shade);
-  const field = (side: keyof Shade, name: string) => {
+  const field = ({ side, name }: { side: keyof Shade; name: string }) => {
     return (
       <RangeNumberInput
         size="xs"
@@ -35,8 +35,8 @@ export function ShadeValueControl({
   };
   return (
     <Group gap="xs" role="group" aria-label={label}>
-      {field("dark", "On dark backgrounds")}
-      {field("light", "On light backgrounds")}
+      {field({ side: "dark", name: "On dark backgrounds" })}
+      {field({ side: "light", name: "On light backgrounds" })}
     </Group>
   );
 }

@@ -1,43 +1,48 @@
-import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
+import { ROWS } from "./installPlaces";
+import { ReadingMark } from "./ReadingMark";
+import { RecordCells } from "./RecordCells";
+import { RecordWords } from "./RecordWords";
 import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  record: Input["records"][number];
+  id: string;
   index: number;
-  input: Input;
+  categories: Input["categories"];
+  categoryIndex: number;
   accent: string;
+  isIdShown: boolean;
+  isRead: boolean;
+  isReading: boolean;
 };
-/** Original record identity and category stay together in a fixed strip row. */
+
+/** One source row. Being read marks its category cell and changes nothing. */
 export function RetainedRecord({
-  record,
-  index,
-  input,
+  isRead,
+  isReading,
   accent,
+  ...words
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const y = 153 + index * 48;
-  const category = input.categories.find(propEq("id", record.categoryId))!;
+  const quiet = useQuietLineColor({ accent, on: "surface" });
+  const { id, index, categories, categoryIndex } = words;
+  const y = ROWS.y + index * ROWS.pitch;
   return (
-    <g data-source-record={record.id} data-source-category={record.categoryId}>
-      <StockRect
-        x={45}
-        y={y}
-        width={420}
-        height={47}
-        rx={scales.corner(5)}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
-      />
-      <circle cx={53} cy={y + 14} r={3} fill={accent} />
-      {input.showRecordIds ? (
-        <LabelSlots labels={[[record.id, 63, y + 12, 180, 12, 3]]} />
-      ) : null}
-      <LabelSlots labels={[[category.label, 250, y + 12, 205, 12, 3]]} />
+    <g
+      data-source-record={id}
+      data-source-category={categories[categoryIndex].id}
+    >
+      <RecordCells id={id} y={y} />
+      <g data-record-read={isRead}>
+        <circle
+          cx={ROWS.x + 8}
+          cy={y + ROWS.height / 2}
+          r={3}
+          fill={isRead ? accent : quiet}
+        />
+      </g>
+      {isReading ? <ReadingMark {...{ id, y, accent }} /> : null}
+      <RecordWords {...words} y={y} />
     </g>
   );
 }

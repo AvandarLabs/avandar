@@ -56,10 +56,13 @@ function _renderGadgetText({ node }: { node: ProseMirrorNode }): string {
  * One ref attribute, written to HTML as the same `data-` attribute a
  * `GadgetChip` carries, so a copied chip pastes back as a node.
  */
-function _createRefAttribute(
-  attributeName: keyof Gadget.Ref,
-  dataAttributeName: string,
-): Attribute {
+function _createRefAttribute({
+  attributeName,
+  dataAttributeName,
+}: {
+  attributeName: keyof Gadget.Ref;
+  dataAttributeName: string;
+}): Attribute {
   return {
     default: null,
     parseHTML: (element) => {
@@ -74,9 +77,18 @@ function _createRefAttribute(
 
 /** The attributes both gadget nodes store: a ref, never a name. */
 const GADGET_REF_ATTRIBUTES = {
-  gadgetType: _createRefAttribute("gadgetType", "data-gadget-type"),
-  gadgetId: _createRefAttribute("gadgetId", "data-gadget-id"),
-  subId: _createRefAttribute("subId", "data-sub-id"),
+  gadgetType: _createRefAttribute({
+    attributeName: "gadgetType",
+    dataAttributeName: "data-gadget-type",
+  }),
+  gadgetId: _createRefAttribute({
+    attributeName: "gadgetId",
+    dataAttributeName: "data-gadget-id",
+  }),
+  subId: _createRefAttribute({
+    attributeName: "subId",
+    dataAttributeName: "data-sub-id",
+  }),
 };
 
 /** Matches only HTML elements that carry a valid gadget ref. */

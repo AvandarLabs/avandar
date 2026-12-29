@@ -30,16 +30,17 @@ type AnalyticsClientMutations = {
 
 type IAnalyticsClient = ServiceClient & AnalyticsClientMutations;
 
-type AnalyticsLogger = {
-  appendName: (name: string) => {
-    log: (...args: unknown[]) => void;
+async function _logAnalyticsEvent({
+  clientLogger,
+  options,
+}: {
+  clientLogger: {
+    appendName: (name: string) => {
+      log: (...args: unknown[]) => void;
+    };
   };
-};
-
-async function _logAnalyticsEvent(
-  clientLogger: AnalyticsLogger,
-  options: LogEventOptions,
-): Promise<void> {
+  options: LogEventOptions;
+}): Promise<void> {
   const logger = clientLogger.appendName("logEvent");
   logger.log("Logging analytics event", options);
   try {
@@ -93,7 +94,7 @@ function createAnalyticsClient(): WithLogger<
        * inserted `user_id` matches `auth.uid()`.
        */
       logEvent: (options: LogEventOptions): Promise<void> => {
-        return _logAnalyticsEvent(clientLogger, options);
+        return _logAnalyticsEvent({ clientLogger, options });
       },
     };
 

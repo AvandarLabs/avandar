@@ -18,7 +18,13 @@ const _LAID_OUT_RECT = {
   },
 };
 
-function _appendShareButton(rect: DOMRect, id: string): HTMLElement {
+function _appendShareButton({
+  rect,
+  id,
+}: {
+  rect: DOMRect;
+  id: string;
+}): HTMLElement {
   const element = document.createElement("button");
   element.id = id;
   element.setAttribute("data-nux", NuxAnchors.ids.dashboardShareButton);
@@ -38,14 +44,17 @@ describe("useNuxJoyrideTargetEpoch", () => {
   });
 
   it("bumps the Joyride remount epoch once after Share is replaced", async () => {
-    const firstShare = _appendShareButton(_LAID_OUT_RECT, "share-first");
+    const firstShare = _appendShareButton({
+      rect: _LAID_OUT_RECT,
+      id: "share-first",
+    });
     render(<JoyrideTargetEpoch />);
     expect(screen.getByTestId("target-epoch")).toHaveTextContent("0");
 
     act(() => {
-      _appendShareButton(_LAID_OUT_RECT, "share-second");
+      _appendShareButton({ rect: _LAID_OUT_RECT, id: "share-second" });
       firstShare.remove();
-      _appendShareButton(_LAID_OUT_RECT, "share-third");
+      _appendShareButton({ rect: _LAID_OUT_RECT, id: "share-third" });
       document.getElementById("share-second")?.remove();
     });
 

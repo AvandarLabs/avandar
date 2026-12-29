@@ -28,13 +28,24 @@ const MODULE_CAPABILITIES: readonly GuidedCapability[] = [
   ["avlint-ts-021", "handle-prefixed-declarations", "avandar/handler-names"],
   ["avlint-ts-022", "helpers-below-users", "avandar/helper-declaration-order"],
   ["avlint-ts-023", "function-expression-bindings", "func-style"],
+  [
+    "avlint-ts-032",
+    "positional-parameters",
+    "avandar/function-signature-shape",
+  ],
   ["avlint-ts-041", "unconstrained-classes", "avandar/class-declarations"],
 ];
 /** Capabilities only TypeScript modules prove under the root config. */
 const TYPESCRIPT_CAPABILITIES: readonly GuidedCapability[] = [
   ["avlint-ts-024", "object-interfaces", "avandar/object-type-style"],
   ["avlint-ts-027", "string-enums", "avandar/prefer-string-union"],
+  [
+    "avlint-ts-029",
+    "large-inline-object-types",
+    "avandar/name-large-inline-object-type",
+  ],
   ["avlint-ts-025", "explicit-any", "typescript/no-explicit-any"],
+  ["avlint-ts-026", "double-assertions", "avandar/no-double-assertion"],
   [
     "avlint-ts-030",
     "missing-boundary-return-types",
@@ -150,6 +161,7 @@ it("keeps generic guided rules in fallback and TS/JS rules not applicable for Py
   [
     "avlint-ts-020",
     "avlint-ts-022",
+    "avlint-ts-026",
     "avlint-ts-027",
     "avlint-ts-033",
     "avlint-ts-041",

@@ -3,7 +3,9 @@ name:
   message: Processing pipeline
 description:
   id: motionAtlas.data-pipeline.description
-  message: Data moves through a sequence of named stages.
+  message:
+    Up to four named stages do their work one after another, and each hands over to the
+    next only once its own work is checked.
 category:
   id: motionAtlas.data-pipeline.category
   message: Data flow
@@ -28,7 +30,10 @@ prompt:
     facts before making product claims.
 creativeDirection:
   id: motionAtlas.data-pipeline.creativeDirection
-  message: Data moves through a sequence of named stages.
+  message:
+    The stages stand in order from the start, so nothing but the work moves. One stage
+    carries a ring while it works. Its check and the meter change on the same frame, and
+    only then does a single marker cross the gap to the next stage.
 goodFor:
   - id: motionAtlas.data-pipeline.goodFor.0
     message: Explain the order of a process with only the stages verified for the product.
@@ -52,7 +57,31 @@ notFor:
     message:
       Only the fixed authored layout and declared collection bounds are supported. No
       measured relationships are inferred.
-motionBeats: []
+motionBeats:
+  - startFrame: 12
+    endFrame: 43
+    description:
+      id: motionAtlas.data-pipeline.motionBeats.0
+      message: The heading, the empty meter and every stage arrive in order.
+  - startFrame: 44
+    endFrame: 58
+    description:
+      id: motionAtlas.data-pipeline.motionBeats.1
+      message: The first stage works and earns its check, and the meter counts it.
+  - startFrame: 59
+    endFrame: 121
+    description:
+      id: motionAtlas.data-pipeline.motionBeats.2
+      message:
+        One marker at a time carries the finished work to the next stage, which works and
+        is checked in turn.
+  - startFrame: 122
+    endFrame: 167
+    description:
+      id: motionAtlas.data-pipeline.motionBeats.3
+      message: Every stage stays checked beside a full meter.
 distinction:
   id: motionAtlas.data-pipeline.distinction
-  message: Data moves through a sequence of named stages.
+  message:
+    Shows which stage is working and which are done, with a check on each and a meter
+    that counts them.

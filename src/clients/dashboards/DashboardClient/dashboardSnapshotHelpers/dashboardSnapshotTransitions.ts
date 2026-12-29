@@ -12,20 +12,6 @@ import type {
 } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import type { ILogger } from "@avandar/logger";
 
-type TransitionClaimOptions = {
-  context: DashboardMutationContext;
-  dashboard: Dashboard.T;
-  kind: Dashboard.SnapshotTransitionKind;
-  targetVisibility?: PublishedVisibility;
-};
-
-type DeleteStagedSnapshotOptions = {
-  bucket: SnapshotBucketName;
-  dashboardId: Dashboard.Id;
-  logger: ILogger;
-  snapshotRevision: string;
-};
-
 /** Clears every snapshot-transition column on a dashboard row. */
 export const CLEAR_SNAPSHOT_TRANSITION = {
   /** Snapshot transition kind exposed by `CLEAR_SNAPSHOT_TRANSITION`. */
@@ -101,7 +87,12 @@ export async function deletePriorSnapshotBestEffort(
 }
 
 async function _deleteStagedSnapshotBestEffort(
-  options: Readonly<DeleteStagedSnapshotOptions>,
+  options: Readonly<{
+    bucket: SnapshotBucketName;
+    dashboardId: Dashboard.Id;
+    logger: ILogger;
+    snapshotRevision: string;
+  }>,
 ): Promise<boolean> {
   const { bucket, dashboardId, logger, snapshotRevision } = options;
   try {
@@ -126,7 +117,12 @@ async function _deleteStagedSnapshotBestEffort(
  * whose write in fact landed.
  */
 export async function createTransitionClaim(
-  options: Readonly<TransitionClaimOptions>,
+  options: Readonly<{
+    context: DashboardMutationContext;
+    dashboard: Dashboard.T;
+    kind: Dashboard.SnapshotTransitionKind;
+    targetVisibility?: PublishedVisibility;
+  }>,
 ): Promise<Dashboard.T> {
   const transitionRevision = uuid<"DashboardSnapshotTransition">();
   const claimedDashboard = await (async () => {

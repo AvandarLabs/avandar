@@ -85,14 +85,14 @@ export function createDriveIdLookup<
   TDrive,
   TConnection,
   TScope extends EtlScope,
->(args: {
+>(options: {
   config: EtlEngineConfig<TDrive, TConnection, TScope>;
   stores: EtlStores;
   clock: EtlClock;
 }): (drive: TDrive, driveKey: string) => Promise<string | undefined> {
   const idsByDriveKey = new Map<string, string>();
   return async (drive, driveKey) => {
-    const { drives } = args.stores;
+    const { drives } = options.stores;
     if (drives === undefined) {
       return undefined;
     }
@@ -100,16 +100,16 @@ export function createDriveIdLookup<
     if (knownId !== undefined) {
       return knownId;
     }
-    const id = await createWriteThrottle({ clock: args.clock }).retryTransient(
-      () => {
-        return drives.upsert({
-          pipelineName: args.config.name,
-          driveKey,
-          organizationLabels:
-            args.config.describeDrive?.(drive).organizationLabels ?? {},
-        });
-      },
-    );
+    const id = await createWriteThrottle({
+      clock: options.clock,
+    }).retryTransient(() => {
+      return drives.upsert({
+        pipelineName: options.config.name,
+        driveKey,
+        organizationLabels:
+          options.config.describeDrive?.(drive).organizationLabels ?? {},
+      });
+    });
     idsByDriveKey.set(driveKey, id);
     return id;
   };
@@ -127,13 +127,17 @@ type RunCrawlTaskArgs<
     progressCrawl: ProgressCrawl;
   }>;
 
-function _buildFailedUncrawledResult(options: {
+type _BuildFailedUncrawledResultOptions = {
   driveKey: string;
   scopeKey: string;
   runOptions: EtlRunOptions;
   clock: EtlClock;
   error: unknown;
-}): CrawlScopeResult {
+};
+
+function _buildFailedUncrawledResult(
+  options: _BuildFailedUncrawledResultOptions,
+): CrawlScopeResult {
   return buildUncrawledCrawlResult({
     driveKey: options.driveKey,
     scopeKey: options.scopeKey,
@@ -219,10 +223,13 @@ async function _runCrawlTask<TDrive, TConnection, TScope extends EtlScope>(
   });
 }
 
-function _buildProgressCrawl<TDrive, TScope extends EtlScope>(
-  task: CrawlTask<TDrive, TScope>,
-  crawlNumber: number,
-): ProgressCrawl {
+function _buildProgressCrawl<TDrive, TScope extends EtlScope>({
+  task,
+  crawlNumber,
+}: {
+  task: CrawlTask<TDrive, TScope>;
+  crawlNumber: number;
+}): ProgressCrawl {
   return {
     driveKey: task.driveKey,
     scopeKey: task.isListed ? task.scope.key : ETL_UNLISTED_SCOPE_KEY,
@@ -253,7 +260,10 @@ export async function runCrawlTasksInOrder<
       const fetched = results.reduce((sum, { report }) => {
         return sum + report.connectionsFetched;
       }, 0);
-      const progressCrawl = _buildProgressCrawl(task, results.length + 1);
+      const progressCrawl = _buildProgressCrawl({
+        task,
+        crawlNumber: results.length + 1,
+      });
       const result = await _runCrawlTask({
         ...args,
         task,

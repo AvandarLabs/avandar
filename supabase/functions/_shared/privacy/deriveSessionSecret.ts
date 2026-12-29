@@ -13,7 +13,7 @@ const TEXT_ENCODER = new TextEncoder();
  * and verifier. The returned key material is only used inside the server or
  * returned by the authenticated session-secret endpoint.
  */
-export async function deriveSessionSecret(args: {
+export async function deriveSessionSecret(options: {
   workspaceId: string;
   userId: string;
 }): Promise<ArrayBuffer> {
@@ -25,7 +25,7 @@ export async function deriveSessionSecret(args: {
     ["sign"],
   );
   const message = TEXT_ENCODER.encode(
-    `ackToken:v1:${args.workspaceId}:${args.userId}`,
+    `ackToken:v1:${options.workspaceId}:${options.userId}`,
   );
   return crypto.subtle.sign("HMAC", key, message);
 }

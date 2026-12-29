@@ -45,10 +45,13 @@ type _KeyColumn =
   | "api_resource_id"
   | "parquet_file_name";
 
-function _groupBy<T>(
-  items: readonly T[],
-  getKey: (item: T) => string,
-): ReadonlyMap<string, readonly T[]> {
+function _groupBy<T>({
+  items,
+  getKey,
+}: {
+  items: readonly T[];
+  getKey: (item: T) => string;
+}): ReadonlyMap<string, readonly T[]> {
   const groups = new Map<string, T[]>();
   items.forEach((item) => {
     const key = getKey(item);
@@ -57,10 +60,13 @@ function _groupBy<T>(
   return groups;
 }
 
-function _uniqueValues(
-  rows: readonly ListingRowValues[],
-  column: _KeyColumn,
-): string[] {
+function _uniqueValues({
+  rows,
+  column,
+}: {
+  rows: readonly ListingRowValues[];
+  column: _KeyColumn;
+}): string[] {
   return [
     ...new Set(
       rows.flatMap((row) => {
@@ -90,11 +96,29 @@ function _toStoredRows(data: unknown): StoredListingRow[] {
   return (data ?? []) as StoredListingRow[];
 }
 
-async function _readChunk(args: {
+/**
+ * Throws when a read returned PostgREST's row cap, since the result may be cut
+ * short.
+ */
+function _throwIfRowCapReached({
+  stored,
+  listingsTable,
+}: {
+  stored: readonly StoredListingRow[];
+  listingsTable: string;
+}): void {
+  if (stored.length >= POSTGREST_MAX_ROWS) {
+    throw new Error(
+      `Reading rows from ${listingsTable} returned ${stored.length} rows, PostgREST's row cap, so the result may be missing rows.`,
+    );
+  }
+}
+
+async function _readChunk(params: {
   options: SupabaseListingsStoreOptions;
   rows: readonly ListingRowValues[];
 }): Promise<readonly StoredListingRow[]> {
-  const { options, rows } = args;
+  const { options, rows } = params;
   const [first] = rows;
   if (first === undefined) {
     return [];
@@ -108,12 +132,21 @@ async function _readChunk(args: {
           .eq("access_kind", "api_resource")
           .eq("api_service", first.api_service ?? "")
           .eq("api_base_url", first.api_base_url ?? "")
-          .in("external_dataset_id", _uniqueValues(rows, "external_dataset_id"))
-          .in("api_resource_id", _uniqueValues(rows, "api_resource_id"))
+          .in(
+            "external_dataset_id",
+            _uniqueValues({ rows, column: "external_dataset_id" }),
+          )
+          .in(
+            "api_resource_id",
+            _uniqueValues({ rows, column: "api_resource_id" }),
+          )
       : base
           .eq("access_kind", "pipeline_parquet")
           .eq("pipeline_name", first.pipeline_name)
-          .in("parquet_file_name", _uniqueValues(rows, "parquet_file_name"));
+          .in(
+            "parquet_file_name",
+            _uniqueValues({ rows, column: "parquet_file_name" }),
+          );
   const { data, error, status } = await query;
   throwOnSupabaseError({
     error,
@@ -121,25 +154,24 @@ async function _readChunk(args: {
     action: `reading rows from ${options.listingsTable}`,
   });
   const stored = _toStoredRows(data);
-  if (stored.length >= POSTGREST_MAX_ROWS) {
-    throw new Error(
-      `Reading rows from ${options.listingsTable} returned ${stored.length} rows, PostgREST's row cap, so the result may be missing rows.`,
-    );
-  }
+  _throwIfRowCapReached({ stored, listingsTable: options.listingsTable });
   return stored;
 }
 
-async function _readRowsMatching(args: {
+async function _readRowsMatching(params: {
   options: SupabaseListingsStoreOptions;
   rows: readonly ListingRowValues[];
 }): Promise<readonly StoredListingRow[]> {
   // One read matches every pairing of its rows' dataset ids and resource
   // ids, so it can return a stored row nobody asked for. The key filter keeps
   // only the ones asked for.
-  const groups = _groupBy(args.rows, (row) => {
-    return row.access_kind === "api_resource"
-      ? JSON.stringify([row.access_kind, row.api_service, row.api_base_url])
-      : JSON.stringify([row.access_kind, row.pipeline_name]);
+  const groups = _groupBy({
+    items: params.rows,
+    getKey: (row) => {
+      return row.access_kind === "api_resource"
+        ? JSON.stringify([row.access_kind, row.api_service, row.api_base_url])
+        : JSON.stringify([row.access_kind, row.pipeline_name]);
+    },
   });
   const stored = await Promise.all(
     [...groups.values()]
@@ -147,10 +179,10 @@ async function _readRowsMatching(args: {
         return splitIntoChunks(group, ROWS_PER_READ);
       })
       .map((rows) => {
-        return _readChunk({ options: args.options, rows });
+        return _readChunk({ options: params.options, rows });
       }),
   );
-  const wantedKeys = new Set(args.rows.map(buildListingKeyFromRow));
+  const wantedKeys = new Set(params.rows.map(buildListingKeyFromRow));
   return stored.flat().filter((row) => {
     return wantedKeys.has(buildListingKeyFromRow(row));
   });
@@ -171,25 +203,25 @@ function _toListingIds(data: unknown): readonly string[] {
   return data;
 }
 
-async function _upsertListingsWithColumns(args: {
+async function _upsertListingsWithColumns(params: {
   options: SupabaseListingsStoreOptions;
   entries: readonly ListingWithColumns[];
 }): Promise<readonly string[]> {
-  if (args.entries.length === 0) {
+  if (params.entries.length === 0) {
     return [];
   }
-  const { client, upsertListingsFunction } = args.options;
+  const { client, upsertListingsFunction } = params.options;
   // PostgREST caps a function's returned rows as it caps a select's, so a
   // larger call would store every listing and return only some ids.
-  if (args.entries.length > POSTGREST_MAX_ROWS) {
+  if (params.entries.length > POSTGREST_MAX_ROWS) {
     throw new Error(
-      `upsertListingsWithColumns takes at most ${POSTGREST_MAX_ROWS} listings per call, PostgREST's row cap, and this call has ${args.entries.length}.`,
+      `upsertListingsWithColumns takes at most ${POSTGREST_MAX_ROWS} listings per call, PostgREST's row cap, and this call has ${params.entries.length}.`,
     );
   }
   // One function call is one transaction, so every listing in it is stored
   // with its columns, or none is.
   const { data, error, status } = await client.rpc(upsertListingsFunction, {
-    p_listings: args.entries.map(({ row, columns }) => {
+    p_listings: params.entries.map(({ row, columns }) => {
       return {
         listing: _pickContractColumns(row),
         relation_columns: columns,

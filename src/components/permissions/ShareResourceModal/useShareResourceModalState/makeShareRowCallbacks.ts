@@ -29,11 +29,14 @@ type ShareResourceRef = Readonly<{
 }>;
 
 function _upsertFromShare(
-  resource: ShareResourceRef,
-  mutations: ResourceShareMutations,
-  share: DisplayShare,
-  overrides: Readonly<{ role?: RoleLevel; requiresAppAccess?: boolean }>,
+  options: Readonly<{
+    resource: ShareResourceRef;
+    mutations: ResourceShareMutations;
+    share: DisplayShare;
+    overrides: Readonly<{ role?: RoleLevel; requiresAppAccess?: boolean }>;
+  }>,
 ): void {
+  const { resource, mutations, share, overrides } = options;
   mutations.upsertShare({
     ...resource,
     principalType: share.principalType,
@@ -75,14 +78,19 @@ export function makeShareRowCallbacks(
     },
     onRoleChange: (share, role) => {
       if (!share.isOwnerRow) {
-        _upsertFromShare(resource, mutations, share, { role });
+        _upsertFromShare({ resource, mutations, share, overrides: { role } });
       }
     },
     onToggleRequiresAppAccess: (share, requiresAppAccess) => {
       // Only a group share can require app access: a user either has the app
       // or does not, with no per-share answer to give.
       if (!share.isOwnerRow && share.principalType === "user_group") {
-        _upsertFromShare(resource, mutations, share, { requiresAppAccess });
+        _upsertFromShare({
+          resource,
+          mutations,
+          share,
+          overrides: { requiresAppAccess },
+        });
       }
     },
     onRemoveShare: (share) => {

@@ -10,11 +10,6 @@ import type { RequestSuggestionReply } from "@/views/DataManagerApp/NewDictionar
 /** Where the search for columns that mean the same thing stands. */
 export type MeaningMatchStatus = "idle" | "finding" | "done" | "failed";
 
-type MatchesVariables = {
-  proposal: DictionaryProposal.T;
-  readId: ProposalReadId;
-};
-
 async function _requestMatches(
   options: Readonly<{
     proposal: DictionaryProposal.T;
@@ -78,7 +73,10 @@ export function useMeaningMatches(
 } {
   const { i18n } = useLingui();
   const [findMatchesFor, , result] = useMutation({
-    mutationFn: (variables: MatchesVariables) => {
+    mutationFn: (variables: {
+      proposal: DictionaryProposal.T;
+      readId: ProposalReadId;
+    }) => {
       return _requestMatches({
         proposal: variables.proposal,
         locale: i18n.locale,

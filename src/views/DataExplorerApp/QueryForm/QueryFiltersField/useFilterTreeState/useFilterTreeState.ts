@@ -8,6 +8,7 @@ import { useDebouncedFilterCommit } from "@/views/DataExplorerApp/QueryForm/Quer
 import type { QueryFilterColumnTypes } from "$/models/queries/StructuredQuery/QueryFilter.types";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { LibraryGroup } from "@/views/DataExplorerApp/QueryForm/QueryFiltersField/filterTreeConversionHelpers/filterTreeConversionHelpers";
+import type { Dispatch, SetStateAction } from "react";
 
 /**
  * Everything about a tree except the values typed into it. Two trees with the
@@ -23,14 +24,6 @@ function _structureSignature(group: LibraryGroup): string {
   });
   return `${group.id ?? ""}:${group.combinator}(${parts.join(",")})`;
 }
-
-type Options = {
-  /** The committed filter tree owned by the form. */
-  value: StructuredQuery.FilterGroup;
-  /** Live column types, used to stamp each rule's data type on commit. */
-  columnTypes: QueryFilterColumnTypes;
-  onChange: (nextFilterGroup: StructuredQuery.FilterGroup) => void;
-};
 
 type FilterTreeState = {
   /** The tree the query builder renders. Owned locally while editing. */
@@ -159,6 +152,24 @@ function useFilterTreeCallbacks(
   return { onQueryChange, commitNow: commitOnScreenTree, setMatchCase };
 }
 
+/** The local tree and match-case map, seeded from the committed value. */
+function useLocalFilterTreeState(value: StructuredQuery.FilterGroup): {
+  query: LibraryGroup;
+  setQuery: Dispatch<SetStateAction<LibraryGroup>>;
+  matchCaseById: Record<string, boolean>;
+  setMatchCaseById: Dispatch<SetStateAction<Record<string, boolean>>>;
+} {
+  const [query, setQuery] = useState<LibraryGroup>(() => {
+    return makeLibraryFilterGroupFromQueryFilterGroup(value);
+  });
+  const [matchCaseById, setMatchCaseById] = useState<Record<string, boolean>>(
+    () => {
+      return getMatchCaseByIdFromFilterGroup(value);
+    },
+  );
+  return { query, setQuery, matchCaseById, setMatchCaseById };
+}
+
 /**
  * Owns the query-builder tree while the user is editing it.
  *
@@ -177,15 +188,15 @@ export function useFilterTreeState({
   value,
   columnTypes,
   onChange,
-}: Options): FilterTreeState {
-  const [query, setQuery] = useState<LibraryGroup>(() => {
-    return makeLibraryFilterGroupFromQueryFilterGroup(value);
-  });
-  const [matchCaseById, setMatchCaseById] = useState<Record<string, boolean>>(
-    () => {
-      return getMatchCaseByIdFromFilterGroup(value);
-    },
-  );
+}: {
+  /** The committed filter tree owned by the form. */
+  value: StructuredQuery.FilterGroup;
+  /** Live column types, used to stamp each rule's data type on commit. */
+  columnTypes: QueryFilterColumnTypes;
+  onChange: (nextFilterGroup: StructuredQuery.FilterGroup) => void;
+}): FilterTreeState {
+  const { query, setQuery, matchCaseById, setMatchCaseById } =
+    useLocalFilterTreeState(value);
   const commit = useDebouncedFilterCommit({
     columnTypes,
     onChange,
@@ -197,7 +208,7 @@ export function useFilterTreeState({
       setQuery(makeLibraryFilterGroupFromQueryFilterGroup(nextValue));
       setMatchCaseById(getMatchCaseByIdFromFilterGroup(nextValue));
     },
-    [],
+    [setQuery, setMatchCaseById],
   );
 
   useAdoptExternalFilterTree({

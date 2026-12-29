@@ -10,8 +10,8 @@ import type { ListingDownloadScript } from "@etl/ListingDownload/ListingDownload
  * `socrataListingDownload.ts` exports `socrataListingDownload`. A default
  * export is not read.
  *
- * @param args.download - The config's `download` block.
- * @param args.configDir - The config file's directory. The script's path is
+ * @param options.download - The config's `download` block.
+ * @param options.configDir - The config file's directory. The script's path is
  *   relative to it.
  * @returns The script.
  * @throws When the script cannot be imported, its file name is not a valid
@@ -19,9 +19,9 @@ import type { ListingDownloadScript } from "@etl/ListingDownload/ListingDownload
  *   name.
  */
 export async function loadListingDownloadScript(
-  args: Readonly<{ download: PipelineDownloadConfig; configDir: string }>,
+  options: Readonly<{ download: PipelineDownloadConfig; configDir: string }>,
 ): Promise<ListingDownloadScript> {
-  const absolutePath = resolve(args.configDir, args.download.script);
+  const absolutePath = resolve(options.configDir, options.download.script);
   const module = (await import(
     /* @vite-ignore */ pathToFileURL(absolutePath).href
   )) as Readonly<Record<string, unknown>>;

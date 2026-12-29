@@ -38,26 +38,26 @@ function _measureWriteBytes(prepared: PreparedRelation): number {
  * cap is written alone rather than never. A listing and its columns are
  * never split.
  */
-function _countNextBatch(args: {
+function _countNextBatch(options: {
   relations: readonly PreparedRelation[];
   writeBytes: readonly number[];
   start: number;
   byteBudget: number;
 }): number {
   let count = 1;
-  let columnCount = args.relations[args.start]?.columns.length ?? 0;
-  let byteCount = args.writeBytes[args.start] ?? 0;
+  let columnCount = options.relations[options.start]?.columns.length ?? 0;
+  let byteCount = options.writeBytes[options.start] ?? 0;
   /* oxlint-disable-next-line avandar/require-imperative-reason --
      Grows a chunk until it reaches a size limit */
-  while (args.start + count < args.relations.length) {
-    const candidateIndex = args.start + count;
+  while (options.start + count < options.relations.length) {
+    const candidateIndex = options.start + count;
     const candidateColumns =
-      args.relations[candidateIndex]?.columns.length ?? 0;
-    const candidateBytes = args.writeBytes[candidateIndex] ?? 0;
+      options.relations[candidateIndex]?.columns.length ?? 0;
+    const candidateBytes = options.writeBytes[candidateIndex] ?? 0;
     const fits =
       count < LISTING_CHUNK_SIZE &&
       columnCount + candidateColumns <= COLUMNS_PER_WRITE &&
-      byteCount + candidateBytes <= args.byteBudget;
+      byteCount + candidateBytes <= options.byteBudget;
     if (!fits) {
       break;
     }
@@ -75,13 +75,13 @@ function _countNextBatch(args: {
  * relation is written exactly once and in order. Each batch is one
  * transaction, so a failed batch wrote nothing.
  */
-export async function writeChangedRelations(args: {
+export async function writeChangedRelations(options: {
   changedRelations: readonly PreparedRelation[];
   listings: ListingsStore;
   metrics: CrawlMetricsRecorder;
   writeThrottle: WriteThrottle;
 }): Promise<void> {
-  const { changedRelations: relations, metrics, writeThrottle } = args;
+  const { changedRelations: relations, metrics, writeThrottle } = options;
   relations.forEach(({ columns }) => {
     metrics.count("columnsWritten", columns.length);
   });
@@ -101,7 +101,7 @@ export async function writeChangedRelations(args: {
     try {
       await writeThrottle.timeWrite(() => {
         return metrics.time("loadWriteMs", () => {
-          return args.listings.upsertListingsWithColumns(
+          return options.listings.upsertListingsWithColumns(
             batch.map(({ row, columns }) => {
               return { row, columns };
             }),

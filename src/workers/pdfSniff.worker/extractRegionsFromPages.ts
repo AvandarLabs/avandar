@@ -34,10 +34,13 @@ export type ExtractRegionsOutcome = {
   combined: CombinedTable;
 };
 
-function _mergeRegionClips(
-  region: PdfRegion,
-  pagesByIndex: ReadonlyMap<number, PageGeometry>,
-): RegionGeometry | null {
+function _mergeRegionClips({
+  region,
+  pagesByIndex,
+}: {
+  region: PdfRegion;
+  pagesByIndex: ReadonlyMap<number, PageGeometry>;
+}): RegionGeometry | null {
   // A region spanning pages is clipped per fragment and concatenated, so
   // a table continuing across a page break arrives as one table.
   const clipped = region.fragments.flatMap((fragment) => {
@@ -63,11 +66,15 @@ function _mergeRegionClips(
   };
 }
 
-function _extractTableByShape(
-  merged: RegionGeometry,
-  shape: PdfRegionShape,
-  region: PdfRegion,
-): ExtractedTable {
+function _extractTableByShape({
+  merged,
+  shape,
+  region,
+}: {
+  merged: RegionGeometry;
+  shape: PdfRegionShape;
+  region: PdfRegion;
+}): ExtractedTable {
   // `regionId` is written last so a stored option cannot rename the
   // region the extracted table claims to come from.
   const options = { ...region.options, regionId: region.id };
@@ -101,7 +108,7 @@ export function extractRegionsFromPages(
   const resolvedShapes: Record<string, PdfRegionShape> = {};
 
   params.regions.forEach((region) => {
-    const merged = _mergeRegionClips(region, pagesByIndex);
+    const merged = _mergeRegionClips({ region, pagesByIndex });
     if (!merged) {
       return;
     }
@@ -114,7 +121,7 @@ export function extractRegionsFromPages(
     const shape =
       region.isShapeUserChosen === true ? region.shape : classification.shape;
     resolvedShapes[region.id] = shape;
-    tables.push(_extractTableByShape(merged, shape, region));
+    tables.push(_extractTableByShape({ merged, shape, region }));
   });
 
   const regionLabels = Object.fromEntries(

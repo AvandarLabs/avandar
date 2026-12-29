@@ -26,11 +26,15 @@ function _emptyRepeatingBlocksTable(regionId: string): ExtractedTable {
   };
 }
 
-function _collectMissingFieldFlags(
-  block: ReturnType<typeof parseRunInLabels>[number],
-  rowIndex: number,
-  fieldNames: readonly string[],
-): PdfCellFlag[] {
+function _collectMissingFieldFlags({
+  block,
+  rowIndex,
+  fieldNames,
+}: {
+  block: ReturnType<typeof parseRunInLabels>[number];
+  rowIndex: number;
+  fieldNames: readonly string[];
+}): PdfCellFlag[] {
   return fieldNames.flatMap((name, columnOffset) => {
     if (block.fields[name] !== undefined) {
       return [];
@@ -85,7 +89,9 @@ export function extractRepeatingBlocks(
       }),
     ]);
     rowProvenance.push({ page: region.pageIndex, bbox: region.bbox });
-    flags.push(..._collectMissingFieldFlags(block, index, fieldNames));
+    flags.push(
+      ..._collectMissingFieldFlags({ block, rowIndex: index, fieldNames }),
+    );
   });
 
   return {

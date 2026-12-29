@@ -24,13 +24,17 @@ export type { Props as ObjectDescriptionListBlockProps };
 function _getSingleRenderableValue<
   T extends DescribableObject,
   RootData extends GenericRootData,
->(
+>({
+  getRenderableValue,
+  data,
+  rootData,
+}: {
   getRenderableValue: NonNullable<
     ObjectRenderOptions<NonNullable<T>, RootData>["getRenderableValue"]
-  >,
-  data: T,
-  rootData: RootData,
-): unknown {
+  >;
+  data: T;
+  rootData: RootData;
+}): unknown {
   return typeof getRenderableValue === "function"
     ? getRenderableValue(data, rootData)
     : data[getRenderableValue];
@@ -60,7 +64,11 @@ export function ObjectDescriptionListBlock<
     return (
       <ValueItemContainer
         type="unknown"
-        value={_getSingleRenderableValue(getRenderableValue, data, rootData)}
+        value={_getSingleRenderableValue({
+          getRenderableValue,
+          data,
+          rootData,
+        })}
         rootData={rootData}
         onSubmitChange={onSubmitChange}
         {...(parentPrimitiveOptions as PrimitiveValueRenderOptions<

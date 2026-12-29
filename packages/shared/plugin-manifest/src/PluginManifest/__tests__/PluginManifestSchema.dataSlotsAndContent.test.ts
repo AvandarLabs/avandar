@@ -19,10 +19,13 @@ function _makeDataSlot(
   };
 }
 
-function _makeManifestWithDataSlots(
-  dataSlots: Record<string, unknown>,
-  permissions: string[] = ["data:context", "data:slots"],
-): Record<string, unknown> {
+function _makeManifestWithDataSlots({
+  dataSlots,
+  permissions = ["data:context", "data:slots"],
+}: {
+  dataSlots: Record<string, unknown>;
+  permissions?: string[];
+}): Record<string, unknown> {
   return { ...makeValidManifest(), permissions, dataSlots };
 }
 
@@ -34,7 +37,9 @@ describe("PluginManifestSchema dataSlots", () => {
 
   it("defaults a slot to optional and its attributes to required", () => {
     const result = PluginManifestSchema.parse(
-      _makeManifestWithDataSlots({ cases: _makeDataSlot() }),
+      _makeManifestWithDataSlots({
+        dataSlots: { cases: _makeDataSlot() },
+      }),
     );
     expect(result.dataSlots.cases?.required).toBe(false);
     expect(result.dataSlots.cases?.attributes.onsetDate?.required).toBe(true);
@@ -49,17 +54,20 @@ describe("PluginManifestSchema dataSlots", () => {
     ["geo.admin2"],
   ])("accepts a %s attribute", (type) => {
     const manifest = _makeManifestWithDataSlots({
-      cases: _makeDataSlot({
-        attributes: { value: { type, title: "%slot.cases.value%" } },
-      }),
+      dataSlots: {
+        cases: _makeDataSlot({
+          attributes: { value: { type, title: "%slot.cases.value%" } },
+        }),
+      },
     });
     expect(getManifestIssues(manifest)).toEqual([]);
   });
 
   it("rejects data slots declared without the data:slots permission", () => {
-    const manifest = _makeManifestWithDataSlots({ cases: _makeDataSlot() }, [
-      "data:context",
-    ]);
+    const manifest = _makeManifestWithDataSlots({
+      dataSlots: { cases: _makeDataSlot() },
+      permissions: ["data:context"],
+    });
     expect(getManifestIssues(manifest)).toEqual([
       {
         path: "dataSlots",
@@ -69,7 +77,7 @@ describe("PluginManifestSchema dataSlots", () => {
   });
 
   it("rejects the data:slots permission when no data slot is declared", () => {
-    const manifest = _makeManifestWithDataSlots({});
+    const manifest = _makeManifestWithDataSlots({ dataSlots: {} });
     expect(getManifestIssues(manifest)).toEqual([
       {
         path: "permissions",
@@ -80,7 +88,9 @@ describe("PluginManifestSchema dataSlots", () => {
 
   it("rejects a data slot with no attributes", () => {
     const manifest = _makeManifestWithDataSlots({
-      cases: _makeDataSlot({ attributes: {} }),
+      dataSlots: {
+        cases: _makeDataSlot({ attributes: {} }),
+      },
     });
     expect(getManifestIssues(manifest)).toEqual([
       {
@@ -92,12 +102,14 @@ describe("PluginManifestSchema dataSlots", () => {
 
   it("rejects two attribute keys in one slot that differ only by case", () => {
     const manifest = _makeManifestWithDataSlots({
-      cases: _makeDataSlot({
-        attributes: {
-          onsetDate: { type: "date", title: "%slot.cases.onsetDate%" },
-          onsetdate: { type: "date", title: "%slot.cases.onsetdate%" },
-        },
-      }),
+      dataSlots: {
+        cases: _makeDataSlot({
+          attributes: {
+            onsetDate: { type: "date", title: "%slot.cases.onsetDate%" },
+            onsetdate: { type: "date", title: "%slot.cases.onsetdate%" },
+          },
+        }),
+      },
     });
     expect(getManifestIssues(manifest)).toEqual([
       {
@@ -111,14 +123,18 @@ describe("PluginManifestSchema dataSlots", () => {
 
   it("accepts the same attribute key in two different slots", () => {
     const manifest = _makeManifestWithDataSlots({
-      cases: _makeDataSlot(),
-      deaths: _makeDataSlot(),
+      dataSlots: {
+        cases: _makeDataSlot(),
+        deaths: _makeDataSlot(),
+      },
     });
     expect(getManifestIssues(manifest)).toEqual([]);
   });
 
   it("rejects a slot id that does not start with a letter", () => {
-    const manifest = _makeManifestWithDataSlots({ "1cases": _makeDataSlot() });
+    const manifest = _makeManifestWithDataSlots({
+      dataSlots: { "1cases": _makeDataSlot() },
+    });
     expect(getManifestIssues(manifest)).toEqual([
       {
         path: "dataSlots.1cases",
@@ -129,11 +145,13 @@ describe("PluginManifestSchema dataSlots", () => {
 
   it("rejects an attribute key that holds a character other than a letter or digit", () => {
     const manifest = _makeManifestWithDataSlots({
-      cases: _makeDataSlot({
-        attributes: {
-          "onset-date": { type: "date", title: "%slot.cases.onsetDate%" },
-        },
-      }),
+      dataSlots: {
+        cases: _makeDataSlot({
+          attributes: {
+            "onset-date": { type: "date", title: "%slot.cases.onsetDate%" },
+          },
+        }),
+      },
     });
     expect(getManifestIssues(manifest)).toEqual([
       {
@@ -145,11 +163,13 @@ describe("PluginManifestSchema dataSlots", () => {
 
   it("lists the attribute types when an attribute type is unknown", () => {
     const manifest = _makeManifestWithDataSlots({
-      cases: _makeDataSlot({
-        attributes: {
-          onsetDate: { type: "datetime", title: "%slot.cases.onsetDate%" },
-        },
-      }),
+      dataSlots: {
+        cases: _makeDataSlot({
+          attributes: {
+            onsetDate: { type: "datetime", title: "%slot.cases.onsetDate%" },
+          },
+        }),
+      },
     });
     expect(getManifestIssues(manifest)).toEqual([
       {
@@ -162,7 +182,9 @@ describe("PluginManifestSchema dataSlots", () => {
 
   it("rejects a slot title that is not a %key% reference", () => {
     const manifest = _makeManifestWithDataSlots({
-      cases: _makeDataSlot({ title: "Cases" }),
+      dataSlots: {
+        cases: _makeDataSlot({ title: "Cases" }),
+      },
     });
     expect(getManifestIssues(manifest)).toEqual([
       {
@@ -174,7 +196,9 @@ describe("PluginManifestSchema dataSlots", () => {
 
   it("rejects a concept hint that is only whitespace", () => {
     const manifest = _makeManifestWithDataSlots({
-      cases: _makeDataSlot({ concept: "  " }),
+      dataSlots: {
+        cases: _makeDataSlot({ concept: "  " }),
+      },
     });
     expect(
       getManifestIssues(manifest).map((issue) => {

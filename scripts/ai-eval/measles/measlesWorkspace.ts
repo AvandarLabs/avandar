@@ -18,11 +18,15 @@ export type MeaslesDataset = Omit<CovidDataset, "columns"> & {
 };
 
 /** One code and its label, with no other spellings. */
-function _createCodePair(
-  code: string,
-  label: string,
+function _createCodePair({
+  code,
+  label,
   isMissing = false,
-): DataDictionaryCodeList.Pair {
+}: {
+  code: string;
+  label: string;
+  isMissing?: boolean;
+}): DataDictionaryCodeList.Pair {
   return { code, label, acceptedSpellings: [], isMissing };
 }
 
@@ -33,16 +37,19 @@ const HOSPITALIZED_DESCRIPTION =
 
 /** 9 has no label yet, as a dictionary learned from data can leave it. */
 const SEX_PAIRS = [
-  _createCodePair("1", "Male"),
-  _createCodePair("2", "Female"),
-  _createCodePair("9", ""),
+  _createCodePair({ code: "1", label: "Male" }),
+  _createCodePair({ code: "2", label: "Female" }),
+  _createCodePair({ code: "9", label: "" }),
 ];
-const YES_NO_PAIRS = [_createCodePair("Y", "Yes"), _createCodePair("N", "No")];
+const YES_NO_PAIRS = [
+  _createCodePair({ code: "Y", label: "Yes" }),
+  _createCodePair({ code: "N", label: "No" }),
+];
 const SES_PAIRS = [
-  _createCodePair("1", "Low"),
-  _createCodePair("2", "Lower-middle"),
-  _createCodePair("3", "Upper-middle"),
-  _createCodePair("4", "High"),
+  _createCodePair({ code: "1", label: "Low" }),
+  _createCodePair({ code: "2", label: "Lower-middle" }),
+  _createCodePair({ code: "3", label: "Upper-middle" }),
+  _createCodePair({ code: "4", label: "High" }),
 ];
 
 /**
@@ -50,11 +57,15 @@ const SES_PAIRS = [
  * `CASE`, through `ColumnConversion`, so the eval converts exactly as the
  * app does. The CSV holds no unmatched value, so nothing is kept.
  */
-function _buildDecodeSql(
-  columnName: string,
-  pairs: readonly DataDictionaryCodeList.Pair[],
-  isOrdered: boolean,
-): string {
+function _buildDecodeSql({
+  columnName,
+  pairs,
+  isOrdered,
+}: {
+  columnName: string;
+  pairs: readonly DataDictionaryCodeList.Pair[];
+  isOrdered: boolean;
+}): string {
   return ColumnConversion.toCaseSql({
     valueSql: `"${columnName}"`,
     conversion: {
@@ -138,7 +149,11 @@ const LABELED_LINE_LIST: MeaslesDataset = {
     {
       name: "GENDER",
       dataType: "varchar",
-      sourceSql: _buildDecodeSql("GENDER", SEX_PAIRS, false),
+      sourceSql: _buildDecodeSql({
+        columnName: "GENDER",
+        pairs: SEX_PAIRS,
+        isOrdered: false,
+      }),
       codes: {
         direction: "encode",
         pairs: SEX_PAIRS,
@@ -148,7 +163,11 @@ const LABELED_LINE_LIST: MeaslesDataset = {
     {
       name: "hosp_yn",
       dataType: "varchar",
-      sourceSql: _buildDecodeSql("hosp_yn", YES_NO_PAIRS, false),
+      sourceSql: _buildDecodeSql({
+        columnName: "hosp_yn",
+        pairs: YES_NO_PAIRS,
+        isOrdered: false,
+      }),
       codes: {
         direction: "encode",
         pairs: YES_NO_PAIRS,
@@ -158,7 +177,11 @@ const LABELED_LINE_LIST: MeaslesDataset = {
     {
       name: "ses_cat",
       dataType: "varchar",
-      sourceSql: _buildDecodeSql("ses_cat", SES_PAIRS, true),
+      sourceSql: _buildDecodeSql({
+        columnName: "ses_cat",
+        pairs: SES_PAIRS,
+        isOrdered: true,
+      }),
       codes: { direction: "encode", pairs: SES_PAIRS },
     },
     { name: "onset_dt", dataType: "date" },

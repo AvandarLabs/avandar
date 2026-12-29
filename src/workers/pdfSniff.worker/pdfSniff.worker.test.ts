@@ -21,7 +21,15 @@ vi.stubGlobal("close", vi.fn());
 
 await import("./pdfSniff.worker");
 
-function item(text: string, x: number, y: number): TextItem {
+function item({
+  text,
+  x,
+  y,
+}: {
+  text: string;
+  x: number;
+  y: number;
+}): TextItem {
   return {
     text,
     x,
@@ -39,12 +47,12 @@ const GRAPHIC_PAGE: PageGeometry = {
   width: 600,
   height: 700,
   textItems: [
-    item("KHARTOUM", 480, 302),
-    item("408", 490, 292),
-    item("KASSALA", 560, 402),
-    item("200", 566, 392),
-    item("SENNAR", 300, 500),
-    item("202", 306, 490),
+    item({ text: "KHARTOUM", x: 480, y: 302 }),
+    item({ text: "408", x: 490, y: 292 }),
+    item({ text: "KASSALA", x: 560, y: 402 }),
+    item({ text: "200", x: 566, y: 392 }),
+    item({ text: "SENNAR", x: 300, y: 500 }),
+    item({ text: "202", x: 306, y: 490 }),
   ],
   rules: [],
   marks: [],
@@ -58,10 +66,10 @@ const TABLE_PAGE: PageGeometry = {
   width: 600,
   height: 700,
   textItems: [
-    item("District", 100, 600),
-    item("Cases", 250, 600),
-    item("Gao", 100, 580),
-    item("1204", 250, 580),
+    item({ text: "District", x: 100, y: 600 }),
+    item({ text: "Cases", x: 250, y: 600 }),
+    item({ text: "Gao", x: 100, y: 580 }),
+    item({ text: "1204", x: 250, y: 580 }),
   ],
   rules: [
     { orientation: "horizontal", position: 590, span: [90, 400] },

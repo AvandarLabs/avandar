@@ -42,6 +42,18 @@ export type SourceColumnCatalog = {
   columns: readonly QueryColumn.T[];
 };
 
+/**
+ * Keeps compatible columns bound while a chat query runs. Manual chart
+ * edits keep that binding step but take ownership of the chart choice.
+ */
+export type PendingChatQuery = {
+  /** The SQL the chat answer put in the explorer. */
+  rawSql: string | undefined;
+
+  /** What to do if the active chart no longer fits the result. */
+  chartPolicy: "preserve" | "table" | "rebuild";
+};
+
 /** Public type for data explorer app state. */
 export type DataExplorerAppState = {
   query: PartialStructuredQuery;
@@ -85,6 +97,13 @@ export type DataExplorerAppState = {
    * drop it.
    */
   pendingUrlVizConfig?: UiVizConfig;
+
+  /**
+   * Set while a chat answer's query is still to return. Written by
+   * `applyChatQueryViz`. Ends on success, failure, or a manual query edit,
+   * even when the user submits the same SQL again.
+   */
+  pendingChatQuery?: PendingChatQuery;
 
   /**
    * The last config the user actually saw for each viz type, so switching

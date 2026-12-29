@@ -91,10 +91,13 @@ function useSavedDatasetQuery(search: string): {
   return { filtered, isLoadingDatasets };
 }
 
-function useOpenSelectedDataset(
-  selectedDataset: Dataset.T | undefined,
-  onOpen: (info: OpenDatasetInfo, rawSql: string) => void,
-): { onOpenSelected: () => void; isLoadingVirtualDataset: boolean } {
+function useOpenSelectedDataset({
+  selectedDataset,
+  onOpen,
+}: {
+  selectedDataset: Dataset.T | undefined;
+  onOpen: (info: OpenDatasetInfo, rawSql: string) => void;
+}): { onOpenSelected: () => void; isLoadingVirtualDataset: boolean } {
   const [loadVirtualDataset, isLoadingVirtualDataset] =
     useOpenVirtualDatasetMutation(onOpen);
 
@@ -164,10 +167,10 @@ export function useSavedDatasetsState(
   }, [filtered, selectedDatasetId]);
 
   const [deleteDataset, isDeletingDataset] = useDeleteSavedDataset();
-  const { onOpenSelected, isLoadingVirtualDataset } = useOpenSelectedDataset(
+  const { onOpenSelected, isLoadingVirtualDataset } = useOpenSelectedDataset({
     selectedDataset,
     onOpen,
-  );
+  });
 
   return {
     search,

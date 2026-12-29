@@ -52,10 +52,13 @@ function _xlsxColumnNamesToSchema(columnNames: string[]): DuckDbColumnSchema[] {
   });
 }
 
-async function _loadCsvManualFile(
-  options: Extract<LoadAndParseFileOptions, { type: "csv_file" }>,
-  context: LoadContext,
-): Promise<CsvFileLoadResult> {
+async function _loadCsvManualFile({
+  options,
+  context,
+}: {
+  options: Extract<LoadAndParseFileOptions, { type: "csv_file" }>;
+  context: LoadContext;
+}): Promise<CsvFileLoadResult> {
   const { datasetId, numRowsToSkip, delimiter, file } = options;
   const sniff = await LocalDatasetClient.startCsvImport({
     datasetId,
@@ -80,10 +83,13 @@ async function _loadCsvManualFile(
   };
 }
 
-async function _loadXlsxManualFile(
-  options: Extract<LoadAndParseFileOptions, { type: "xlsx_file" }>,
-  context: LoadContext,
-): Promise<XlsxFileLoadResult> {
+async function _loadXlsxManualFile({
+  options,
+  context,
+}: {
+  options: Extract<LoadAndParseFileOptions, { type: "xlsx_file" }>;
+  context: LoadContext;
+}): Promise<XlsxFileLoadResult> {
   const { datasetId, sheetName, hasHeader, numRowsToSkip, file } = options;
   const sniff = await LocalDatasetClient.startXlsxImport({
     datasetId,
@@ -107,10 +113,13 @@ async function _loadXlsxManualFile(
   };
 }
 
-function _buildNeedsSelectionPdfResult(
-  datasetId: Dataset.Id,
-  sniff: PdfSniffResult,
-): PdfFileLoadResult {
+function _buildNeedsSelectionPdfResult({
+  datasetId,
+  sniff,
+}: {
+  datasetId: Dataset.Id;
+  sniff: PdfSniffResult;
+}): PdfFileLoadResult {
   return {
     datasetId,
     numRows: 0,
@@ -130,13 +139,17 @@ function _buildNeedsSelectionPdfResult(
   };
 }
 
-function _buildExtractedPdfLoadResult(options: {
+type BuildExtractedPdfLoadResultOptions = {
   datasetId: Dataset.Id;
   sniff: PdfSniffResult;
   extracted: Awaited<ReturnType<typeof extractPdfRegions>>;
   readRegions: PdfRegion[];
   columns: DuckDbColumnSchema[];
-}): PdfFileLoadResult {
+};
+
+function _buildExtractedPdfLoadResult(
+  options: BuildExtractedPdfLoadResultOptions,
+): PdfFileLoadResult {
   const { datasetId, sniff, extracted, readRegions, columns } = options;
   return {
     datasetId,
@@ -160,11 +173,31 @@ function _buildExtractedPdfLoadResult(options: {
   };
 }
 
-async function _extractAndTranscodePdfRegions(
-  options: Extract<LoadAndParseFileOptions, { type: "pdf_file" }>,
-  sniff: PdfSniffResult,
-  context: LoadContext,
-): Promise<PdfFileLoadResult> {
+/** Keeps each drawn region, taking the shape extraction resolved for it. */
+function _resolveReadRegions({
+  regions,
+  extracted,
+}: {
+  regions: readonly PdfRegion[];
+  extracted: Awaited<ReturnType<typeof extractPdfRegions>>;
+}): PdfRegion[] {
+  return regions.map((region): PdfRegion => {
+    const shape = extracted.resolvedShapes[region.id];
+    return shape === undefined || shape === region.shape
+      ? region
+      : { ...region, shape };
+  });
+}
+
+async function _extractAndTranscodePdfRegions({
+  options,
+  sniff,
+  context,
+}: {
+  options: Extract<LoadAndParseFileOptions, { type: "pdf_file" }>;
+  sniff: PdfSniffResult;
+  context: LoadContext;
+}): Promise<PdfFileLoadResult> {
   const {
     datasetId,
     regions = [],
@@ -177,12 +210,7 @@ async function _extractAndTranscodePdfRegions(
     documentMetadata: sniff.documentMetadata,
     outputMode: isOutputModeUserChosen ? outputMode : undefined,
   });
-  const readRegions = regions.map((region): PdfRegion => {
-    const shape = extracted.resolvedShapes[region.id];
-    return shape === undefined || shape === region.shape
-      ? region
-      : { ...region, shape };
-  });
+  const readRegions = _resolveReadRegions({ regions, extracted });
   const csv = makeCsvFromPdfTable({
     cells: extracted.combined.cells,
     headerRows: extracted.combined.headerRows,
@@ -203,10 +231,13 @@ async function _extractAndTranscodePdfRegions(
   });
 }
 
-async function _loadPdfManualFile(
-  options: Extract<LoadAndParseFileOptions, { type: "pdf_file" }>,
-  context: LoadContext,
-): Promise<PdfFileLoadResult> {
+async function _loadPdfManualFile({
+  options,
+  context,
+}: {
+  options: Extract<LoadAndParseFileOptions, { type: "pdf_file" }>;
+  context: LoadContext;
+}): Promise<PdfFileLoadResult> {
   const sniff = await LocalDatasetClient.startPdfImport({
     datasetId: options.datasetId,
     workspaceId: context.workspaceId,
@@ -216,9 +247,12 @@ async function _loadPdfManualFile(
   });
   if ((options.regions ?? []).length === 0) {
     context.onPreviewRows([]);
-    return _buildNeedsSelectionPdfResult(options.datasetId, sniff);
+    return _buildNeedsSelectionPdfResult({
+      datasetId: options.datasetId,
+      sniff,
+    });
   }
-  return _extractAndTranscodePdfRegions(options, sniff, context);
+  return _extractAndTranscodePdfRegions({ options, sniff, context });
 }
 
 /** Dispatches a manual upload sniff across CSV, XLSX, and PDF pipelines. */
@@ -228,13 +262,13 @@ export function loadManualUploadFileResult(
 ): Promise<FileLoadResult> {
   return match(options)
     .with({ type: "csv_file" }, (csvOptions) => {
-      return _loadCsvManualFile(csvOptions, context);
+      return _loadCsvManualFile({ options: csvOptions, context });
     })
     .with({ type: "xlsx_file" }, (xlsxOptions) => {
-      return _loadXlsxManualFile(xlsxOptions, context);
+      return _loadXlsxManualFile({ options: xlsxOptions, context });
     })
     .with({ type: "pdf_file" }, (pdfOptions) => {
-      return _loadPdfManualFile(pdfOptions, context);
+      return _loadPdfManualFile({ options: pdfOptions, context });
     })
     .exhaustive();
 }

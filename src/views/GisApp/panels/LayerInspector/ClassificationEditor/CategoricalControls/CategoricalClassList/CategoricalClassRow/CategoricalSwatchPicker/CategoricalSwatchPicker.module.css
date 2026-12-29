@@ -1,0 +1,8 @@
+/* Same footprint as an `sm` input, so the swatch lines up with its label. */
+.categoricalClassSwatch {
+  border: 1px solid var(--ava-border-default);
+  border-radius: var(--mantine-radius-sm);
+  flex: none;
+  height: calc(2.25rem * var(--mantine-scale));
+  width: calc(2.25rem * var(--mantine-scale));
+}

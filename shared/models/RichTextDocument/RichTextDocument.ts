@@ -163,12 +163,15 @@ export function isRichTextDocument(value: unknown): value is RichTextDocumentT {
   return DocumentSchema.safeParse(value).success;
 }
 
-function _nodeToPlainText(
-  node: unknown,
+function _nodeToPlainText({
+  node,
+  options,
+}: {
+  node: unknown;
   options: Readonly<{
     getMentionLabel?: (userId: string) => string | undefined;
-  }>,
-): string {
+  }>;
+}): string {
   if (!_isObject(node)) {
     return "";
   }
@@ -190,7 +193,7 @@ function _nodeToPlainText(
     nodeType !== undefined && BLOCK_CONTAINER_TYPES.has(nodeType) ? "\n" : "";
   return _readChildren(node)
     .map((child) => {
-      return _nodeToPlainText(child, options);
+      return _nodeToPlainText({ node: child, options });
     })
     .join(separator);
 }
@@ -244,10 +247,16 @@ export function richTextToPlainText(
     getMentionLabel?: (userId: string) => string | undefined;
   }> = {},
 ): string {
-  return _nodeToPlainText(document, options).trim();
+  return _nodeToPlainText({ node: document, options }).trim();
 }
 
-function _collectMentions(node: unknown, userIds: Set<string>): void {
+function _collectMentions({
+  node,
+  userIds,
+}: {
+  node: unknown;
+  userIds: Set<string>;
+}): void {
   if (!_isObject(node)) {
     return;
   }
@@ -258,7 +267,7 @@ function _collectMentions(node: unknown, userIds: Set<string>): void {
     }
   }
   _readChildren(node).forEach((child) => {
-    _collectMentions(child, userIds);
+    _collectMentions({ node: child, userIds });
   });
 }
 
@@ -267,7 +276,7 @@ export function getMentionedUserIds(
   document: RichTextDocumentT | RichTextNode,
 ): string[] {
   const userIds = new Set<string>();
-  _collectMentions(document, userIds);
+  _collectMentions({ node: document, userIds });
   return [...userIds];
 }
 

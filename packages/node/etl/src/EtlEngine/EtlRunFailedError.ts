@@ -17,9 +17,9 @@ export class EtlRunFailedError extends Error {
   readonly errors: readonly unknown[];
 
   constructor(
-    args: Readonly<{ report: EtlRunReport; errors: readonly unknown[] }>,
+    options: Readonly<{ report: EtlRunReport; errors: readonly unknown[] }>,
   ) {
-    const { report, errors } = args;
+    const { report, errors } = options;
     const failures = report.crawls
       .map((crawl) => {
         return `${crawl.driveKey} [${crawl.scopeKey}]: ${crawl.error ?? "unknown error"}`;

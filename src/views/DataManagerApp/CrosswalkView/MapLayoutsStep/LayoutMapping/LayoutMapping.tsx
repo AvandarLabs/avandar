@@ -17,10 +17,13 @@ type Props = {
   suggestionConsent: CrosswalkSuggestionConsent;
 };
 
-function useSelectedColumn(
-  draft: CrosswalkDraft.T,
-  layoutId: CrosswalkDraft.Layout["id"],
-): [
+function useSelectedColumn({
+  draft,
+  layoutId,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  layoutId: CrosswalkDraft.Layout["id"];
+}>): [
   CrosswalkColumn.Id | undefined,
   (columnId: CrosswalkColumn.Id | undefined) => void,
 ] {
@@ -51,10 +54,10 @@ export function LayoutMapping(props: Readonly<Props>): ReactNode {
     context,
     dispatch: flow.dispatch,
   });
-  const [selectedColumnId, setSelectedColumnId] = useSelectedColumn(
+  const [selectedColumnId, setSelectedColumnId] = useSelectedColumn({
     draft,
-    layout.id,
-  );
+    layoutId: layout.id,
+  });
   return (
     <>
       <LayoutRegions

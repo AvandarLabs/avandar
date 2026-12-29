@@ -13,13 +13,6 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult.ts";
 import type { ProjectionDescriptor } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types.ts";
 
-type CreateDescriptorOptions = {
-  source: Readonly<Source>;
-  column: string;
-  queryResultColumnName: string;
-  aggregation?: QueryAggregationType.T;
-};
-
 type Source = {
   table: string;
   database?: string;
@@ -64,7 +57,12 @@ function _createDescriptor({
   column,
   queryResultColumnName,
   aggregation,
-}: CreateDescriptorOptions): ProjectionDescriptor {
+}: {
+  source: Readonly<Source>;
+  column: string;
+  queryResultColumnName: string;
+  aggregation?: QueryAggregationType.T;
+}): ProjectionDescriptor {
   const key = makeSqlExpressionKeyFromColumnExpression({
     ...source,
     column,
@@ -131,10 +129,13 @@ function _getRowCountQueryResultColumnName(
   return matches.length === 1 ? matches[0]!.name : undefined;
 }
 
-function _parseAggregateCall(
-  expression: Readonly<Record<string, unknown>>,
-  source: Readonly<Source>,
-):
+function _parseAggregateCall({
+  expression,
+  source,
+}: {
+  expression: Readonly<Record<string, unknown>>;
+  source: Readonly<Source>;
+}):
   | {
       aggregation: QueryAggregationType.T;
       argument: string;
@@ -182,7 +183,7 @@ function _getAggregateProjection({
   source: Readonly<Source>;
   columns: readonly QueryResult.Column[];
 }): ProjectionDescriptor | undefined {
-  const parsed = _parseAggregateCall(expression, source);
+  const parsed = _parseAggregateCall({ expression, source });
   if (!parsed) {
     return undefined;
   }
@@ -290,10 +291,13 @@ function _getSource(
 }
 
 // `GROUP BY 1` groups by the first SELECT item, so read that item instead.
-function _getGroupedNode(
-  node: unknown,
-  selectItems: readonly unknown[],
-): unknown {
+function _getGroupedNode({
+  node,
+  selectItems,
+}: {
+  node: unknown;
+  selectItems: readonly unknown[];
+}): unknown {
   if (!isPlainObject(node) || node.type !== "number") {
     return node;
   }
@@ -319,7 +323,7 @@ function _hasSupportedGrouping({
     Array.isArray(groupby.columns) &&
     groupby.columns.every((column: unknown) => {
       const name = _getColumn({
-        node: _getGroupedNode(column, selectItems),
+        node: _getGroupedNode({ node: column, selectItems }),
         source: source,
       });
       return name !== undefined && name !== "*";

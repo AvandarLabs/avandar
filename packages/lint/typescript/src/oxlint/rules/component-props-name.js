@@ -20,7 +20,7 @@ function _getComponent(node) {
     : undefined;
 }
 
-function _hasRepairBoundary(sourceCode, node, reference) {
+function _hasRepairBoundary({ sourceCode, node, reference }) {
   return (
     sourceCode.getTokens(node.typeAnnotation).some((token) => {
       return ["Array", "["].includes(token.value);
@@ -50,7 +50,7 @@ function _hasLeadingModuleMarker(node) {
   });
 }
 
-function _getPropsBinding(sourceCode, node, component) {
+function _getPropsBinding({ sourceCode, node, component }) {
   if (
     node.type !== "TSTypeAliasDeclaration" ||
     node.typeParameters ||
@@ -77,7 +77,7 @@ function _getPropsBinding(sourceCode, node, component) {
   return annotation?.type === "TSTypeReference" &&
     annotation.typeName === reference.identifier &&
     !annotation.typeArguments &&
-    !_hasRepairBoundary(sourceCode, node, reference) &&
+    !_hasRepairBoundary({ sourceCode, node, reference }) &&
     !hasRenameCollision(sourceCode, binding, "Props") &&
     !hasUnsafeFunctionContract(sourceCode, node, node.id.name)
     ? binding
@@ -91,12 +91,16 @@ function _getJsxOwner(node) {
   return _getJsxOwner(node.parent);
 }
 
-function _reportPropsCandidates(context, program, component) {
+function _reportPropsCandidates({ context, program, component }) {
   program.body.forEach((node, index) => {
     if (_getComponent(program.body[index + 1] ?? {}) !== component) {
       return;
     }
-    const binding = _getPropsBinding(context.sourceCode, node, component);
+    const binding = _getPropsBinding({
+      sourceCode: context.sourceCode,
+      node,
+      component,
+    });
     if (!binding) {
       return;
     }
@@ -152,7 +156,7 @@ export const componentPropsName = {
       JSXFragment: visitJsx,
       "Program:exit": (program) => {
         if (component && !hasOtherJsxOwner) {
-          _reportPropsCandidates(context, program, component);
+          _reportPropsCandidates({ context, program, component });
         }
       },
     };

@@ -10,10 +10,13 @@ type HookProps = {
   openFeatureListLayerId: MapLayer.Id | undefined;
 };
 
-function _renderLegendCollapse(
-  initialProps: HookProps,
+function _renderLegendCollapse({
+  initialProps,
   onTogglePanel = vi.fn(),
-) {
+}: Readonly<{
+  initialProps: HookProps;
+  onTogglePanel?: () => void;
+}>) {
   return renderHook(
     (props: HookProps) => {
       return useLegendCollapse({ ...props, onTogglePanel });
@@ -25,10 +28,13 @@ function _renderLegendCollapse(
 describe("useLegendCollapse", () => {
   it("follows the saved panel state while no feature list is open", () => {
     const onTogglePanel = vi.fn();
-    const { result } = _renderLegendCollapse(
-      { isPanelCollapsed: false, openFeatureListLayerId: undefined },
+    const { result } = _renderLegendCollapse({
+      initialProps: {
+        isPanelCollapsed: false,
+        openFeatureListLayerId: undefined,
+      },
       onTogglePanel,
-    );
+    });
 
     expect(result.current.isCollapsed).toBe(false);
     act(() => {
@@ -39,10 +45,13 @@ describe("useLegendCollapse", () => {
 
   it("collapses while a feature list is open, without saving it", () => {
     const onTogglePanel = vi.fn();
-    const { result, rerender } = _renderLegendCollapse(
-      { isPanelCollapsed: false, openFeatureListLayerId: undefined },
+    const { result, rerender } = _renderLegendCollapse({
+      initialProps: {
+        isPanelCollapsed: false,
+        openFeatureListLayerId: undefined,
+      },
       onTogglePanel,
-    );
+    });
 
     rerender({
       isPanelCollapsed: false,
@@ -56,10 +65,13 @@ describe("useLegendCollapse", () => {
   it("expands over an open list on request, then follows the panel again", () => {
     const onTogglePanel = vi.fn();
     const layerId = uuid<MapLayer.Id>();
-    const { result, rerender } = _renderLegendCollapse(
-      { isPanelCollapsed: false, openFeatureListLayerId: layerId },
+    const { result, rerender } = _renderLegendCollapse({
+      initialProps: {
+        isPanelCollapsed: false,
+        openFeatureListLayerId: layerId,
+      },
       onTogglePanel,
-    );
+    });
 
     act(() => {
       result.current.onToggleCollapsed();

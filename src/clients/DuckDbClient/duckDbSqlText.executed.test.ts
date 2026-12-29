@@ -23,14 +23,22 @@ const RAW_ROWS_SQL = `CREATE TABLE raw AS SELECT * FROM (VALUES
 /** The view statement `loadParquetIntoDuckDb` runs, over the table above. */
 const VIEW_TEMPLATE = `CREATE VIEW "$tableName$" AS SELECT * $excludeClause$ $replaceClause$ FROM raw`;
 
-function _pair(code: string, label: string, acceptedSpellings: string[] = []) {
+function _pair({
+  code,
+  label,
+  acceptedSpellings = [],
+}: {
+  code: string;
+  label: string;
+  acceptedSpellings?: string[];
+}) {
   return { code, label, acceptedSpellings, isMissing: false };
 }
 
 const SEX_PAIRS: DataDictionaryCodeList.Pair[] = [
-  _pair("1", "Male", ["M", "man"]),
-  _pair("2", "Female", ["F"]),
-  _pair("9", "Unknown"),
+  _pair({ code: "1", label: "Male", acceptedSpellings: ["M", "man"] }),
+  _pair({ code: "2", label: "Female", acceptedSpellings: ["F"] }),
+  _pair({ code: "9", label: "Unknown" }),
 ];
 
 const HOSTILE_LABELS = [
@@ -60,12 +68,12 @@ function _conversion(
 
 const SES_CONVERSION = _conversion({
   pairs: [
-    _pair("1", "Low"),
-    _pair("2", "Lower-middle"),
-    _pair("3", "Upper-middle"),
-    _pair("4", "High"),
-    _pair("9", "Unknown"),
-    _pair("99", "Unknown"),
+    _pair({ code: "1", label: "Low" }),
+    _pair({ code: "2", label: "Lower-middle" }),
+    _pair({ code: "3", label: "Upper-middle" }),
+    _pair({ code: "4", label: "High" }),
+    _pair({ code: "9", label: "Unknown" }),
+    _pair({ code: "99", label: "Unknown" }),
   ],
   isOrdered: true,
 });
@@ -98,16 +106,19 @@ const REPLACEMENTS: NonNullable<
   hostile: {
     valueMapping: _conversion({
       pairs: HOSTILE_LABELS.map((label, index) => {
-        return _pair(String(index + 1), label);
+        return _pair({ code: String(index + 1), label });
       }),
     }),
   },
 };
 
-async function _readAll(
-  connection: DuckDBConnection,
-  sql: string,
-): Promise<Array<Record<string, unknown>>> {
+async function _readAll({
+  connection,
+  sql,
+}: {
+  connection: DuckDBConnection;
+  sql: string;
+}): Promise<Array<Record<string, unknown>>> {
   return (await connection.runAndReadAll(sql)).getRowObjects();
 }
 
@@ -116,29 +127,29 @@ async function _readConverted(
   sql: string,
 ): Promise<Array<Record<string, unknown>>> {
   return await withDuckDb(async (connection) => {
-    await _readAll(connection, RAW_ROWS_SQL);
-    const keptRows = await _readAll(
+    await _readAll({ connection, sql: RAW_ROWS_SQL });
+    const keptRows = await _readAll({
       connection,
-      ColumnConversion.toKeptValuesSql({
+      sql: ColumnConversion.toKeptValuesSql({
         relationSql: '"raw"',
         valueSql: '"SES"',
         conversion: SES_CONVERSION,
       }),
-    );
+    });
     const keptValues = keptRows.map((row) => {
       return String(row.kept_value);
     });
     const clauses = getParquetProjectionClauses(REPLACEMENTS, {
       keptValuesByColumn: { SES: keptValues },
     });
-    await _readAll(
+    await _readAll({
       connection,
-      getQueryStringFromParams({
+      sql: getQueryStringFromParams({
         queryString: VIEW_TEMPLATE,
         params: { tableName: "converted", ...clauses },
       }),
-    );
-    return await _readAll(connection, sql);
+    });
+    return await _readAll({ connection, sql });
   });
 }
 
@@ -180,10 +191,10 @@ describe("getParquetProjectionClauses, executed", () => {
           outputDataType: "bigint",
         }),
       });
-      return await _readAll(
+      return await _readAll({
         connection,
-        `SELECT ${codeSql} AS code FROM (VALUES ('Male'), ('Other'), (' 7 ')) AS t(sex)`,
-      );
+        sql: `SELECT ${codeSql} AS code FROM (VALUES ('Male'), ('Other'), (' 7 ')) AS t(sex)`,
+      });
     });
 
     expect(rows).toEqual([{ code: 1n }, { code: null }, { code: 7n }]);
@@ -273,20 +284,26 @@ describe("getParquetProjectionClauses, executed", () => {
  * Builds a view converting `levels_sql`'s `level` column with an ordered
  * list, reading its kept values first as a load does, then reads `sql`.
  */
-async function _readOrderedLevels(
-  levelsSql: string,
-  sql: string,
-): Promise<Array<Record<string, unknown>>> {
+async function _readOrderedLevels({
+  levelsSql,
+  sql,
+}: {
+  levelsSql: string;
+  sql: string;
+}): Promise<Array<Record<string, unknown>>> {
   return await withDuckDb(async (connection) => {
-    await _readAll(connection, `CREATE TABLE levels AS ${levelsSql}`);
-    const keptRows = await _readAll(
+    await _readAll({
       connection,
-      ColumnConversion.toKeptValuesSql({
+      sql: `CREATE TABLE levels AS ${levelsSql}`,
+    });
+    const keptRows = await _readAll({
+      connection,
+      sql: ColumnConversion.toKeptValuesSql({
         relationSql: '"levels"',
         valueSql: '"level"',
         conversion: SES_CONVERSION,
       }),
-    );
+    });
     const clauses = getParquetProjectionClauses(
       { level: { valueMapping: SES_CONVERSION } },
       {
@@ -297,20 +314,20 @@ async function _readOrderedLevels(
         },
       },
     );
-    await _readAll(
+    await _readAll({
       connection,
-      `CREATE VIEW converted AS SELECT * ${clauses.excludeClause} ${clauses.replaceClause} FROM levels`,
-    );
-    return await _readAll(connection, sql);
+      sql: `CREATE VIEW converted AS SELECT * ${clauses.excludeClause} ${clauses.replaceClause} FROM levels`,
+    });
+    return await _readAll({ connection, sql });
   });
 }
 
 describe("ordered conversions an ENUM cannot hold, executed", () => {
   it("reads a kept value holding a NUL character as text", async () => {
-    const rows = await _readOrderedLevels(
-      `SELECT * FROM (VALUES ('1'), ('a' || chr(0) || 'b')) AS t(level)`,
-      `SELECT level, typeof(level) AS level_type FROM converted ORDER BY level`,
-    );
+    const rows = await _readOrderedLevels({
+      levelsSql: `SELECT * FROM (VALUES ('1'), ('a' || chr(0) || 'b')) AS t(level)`,
+      sql: `SELECT level, typeof(level) AS level_type FROM converted ORDER BY level`,
+    });
 
     expect(rows).toEqual([
       { level: "Low", level_type: "VARCHAR" },
@@ -319,19 +336,19 @@ describe("ordered conversions an ENUM cannot hold, executed", () => {
   });
 
   it("reads a column with more than 1,000 kept values as text", async () => {
-    const rows = await _readOrderedLevels(
-      `SELECT CAST(range + 100 AS VARCHAR) AS level FROM range(1001)`,
-      `SELECT count(DISTINCT level)::INTEGER AS levels, any_value(typeof(level)) AS level_type FROM converted`,
-    );
+    const rows = await _readOrderedLevels({
+      levelsSql: `SELECT CAST(range + 100 AS VARCHAR) AS level FROM range(1001)`,
+      sql: `SELECT count(DISTINCT level)::INTEGER AS levels, any_value(typeof(level)) AS level_type FROM converted`,
+    });
 
     expect(rows).toEqual([{ levels: 1001, level_type: "VARCHAR" }]);
   });
 
   it("keeps an ENUM for exactly 1,000 kept values", async () => {
-    const rows = await _readOrderedLevels(
-      `SELECT CAST(range + 100 AS VARCHAR) AS level FROM range(1000)`,
-      `SELECT any_value(typeof(level)) AS level_type FROM converted`,
-    );
+    const rows = await _readOrderedLevels({
+      levelsSql: `SELECT CAST(range + 100 AS VARCHAR) AS level FROM range(1000)`,
+      sql: `SELECT any_value(typeof(level)) AS level_type FROM converted`,
+    });
 
     expect(String(rows[0]?.level_type)).toMatch(/^ENUM\(/);
   });

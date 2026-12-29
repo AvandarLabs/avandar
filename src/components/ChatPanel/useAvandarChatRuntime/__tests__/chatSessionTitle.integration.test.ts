@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
@@ -46,9 +47,9 @@ function _sessions(
 }
 
 function _messages(
-  userText: string,
-  options: Readonly<{ isOffline?: boolean }> = {},
+  options: Readonly<{ userText: string; isOffline?: boolean }>,
 ): ThreadMessageLike[] {
+  const { userText } = options;
   return [
     {
       role: "user",
@@ -78,7 +79,7 @@ describe("stored chat session titles", () => {
     });
 
     requestStoredSessionTitle({
-      messages: _messages(`Cases for ${token}`),
+      messages: _messages({ userText: `Cases for ${token}` }),
       mask: (text) => {
         return text;
       },
@@ -99,7 +100,10 @@ describe("stored chat session titles", () => {
 
   it("masks an offline data-agent title excerpt with its vault", async () => {
     requestStoredSessionTitle({
-      messages: _messages("Cases for Jane Doe", { isOffline: true }),
+      messages: _messages({
+        userText: "Cases for Jane Doe",
+        isOffline: true,
+      }),
       mask: (text) => {
         return text.replaceAll("Jane Doe", "<value 1>");
       },
@@ -116,6 +120,54 @@ describe("stored chat session titles", () => {
     const messages = completeOfflineMock.mock.calls[0]![0].messages;
     expect(JSON.stringify(messages)).toContain("Cases for <value 1>");
     expect(JSON.stringify(messages)).not.toContain("Jane Doe");
+    expect(apiPostMock).not.toHaveBeenCalled();
+  });
+
+  it("skips posting a hosted title for excluded, unchecked consent-required, or empty turns", () => {
+    const cases: ThreadMessageLike[][] = [
+      [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Why are women in rural areas poor?" },
+          ],
+        },
+        {
+          role: "assistant",
+          content: [{ type: "text", text: "(Message not sent.)" }],
+          metadata: HostedUserMessage.toExcludedMetadata(),
+        },
+      ],
+      [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Why are women in rural areas poor?" },
+          ],
+        },
+        {
+          role: "assistant",
+          content: [{ type: "text", text: "Stored reply." }],
+        },
+      ],
+      [
+        { role: "user", content: [{ type: "text", text: "How many cases?" }] },
+        { role: "assistant", content: [] },
+      ],
+    ];
+    cases.forEach((messages) => {
+      requestStoredSessionTitle({
+        messages,
+        mask: (text) => {
+          return text;
+        },
+        sessionId: "s1",
+        workspaceId: "ws-1",
+        sessions: _sessions(vi.fn()),
+        locale: "en",
+        placeholders: { data: "New chat", "case-design": "New case type" },
+      });
+    });
     expect(apiPostMock).not.toHaveBeenCalled();
   });
 });

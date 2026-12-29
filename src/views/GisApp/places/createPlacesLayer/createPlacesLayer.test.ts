@@ -48,10 +48,13 @@ function _createColumns(names: readonly string[]): DatasetColumn.T[] {
   });
 }
 
-function _columnName(
-  layer: MapLayer.T,
-  columnId: QueryColumn.Id | undefined,
-): string | undefined {
+function _columnName({
+  layer,
+  columnId,
+}: Readonly<{
+  layer: MapLayer.T;
+  columnId: QueryColumn.Id | undefined;
+}>): string | undefined {
   const column = layer.source.queryColumns.find((candidate) => {
     return candidate.id === columnId;
   });
@@ -73,8 +76,12 @@ describe("createPlacesLayer", () => {
     const binding =
       layer.geoBinding?.type === "latLngColumns" ? layer.geoBinding : undefined;
     expect(layer.name).toBe("Exposure sites");
-    expect(_columnName(layer, binding?.latitude)).toBe("latitude");
-    expect(_columnName(layer, binding?.longitude)).toBe("longitude");
+    expect(_columnName({ layer, columnId: binding?.latitude })).toBe(
+      "latitude",
+    );
+    expect(_columnName({ layer, columnId: binding?.longitude })).toBe(
+      "longitude",
+    );
   });
 
   it("filters by the exposure start on the map's time slider", () => {
@@ -82,7 +89,9 @@ describe("createPlacesLayer", () => {
       dataset: DATASET,
       datasetColumns: ALL_COLUMNS,
     });
-    expect(_columnName(layer, layer.timeColumn)).toBe("starts_at");
+    expect(_columnName({ layer, columnId: layer.timeColumn })).toBe(
+      "starts_at",
+    );
   });
 
   it("shows every places column but the internal place_id in the popup", () => {
@@ -94,7 +103,7 @@ describe("createPlacesLayer", () => {
       layer.popup.columnIds === "all" ? [] : layer.popup.columnIds;
     expect(
       popupIds.map((columnId) => {
-        return _columnName(layer, columnId);
+        return _columnName({ layer, columnId });
       }),
     ).toEqual(
       PLACES_COLUMNS.map((column) => {

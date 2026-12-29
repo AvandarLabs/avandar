@@ -178,4 +178,31 @@ describe("makeLayerSpecFromMapLayer with aggregated rows", () => {
     expect(spec.layers).toHaveLength(1);
     expect(spec.layers[0]?.type).toBe("heatmap");
   });
+
+  it("paints aggregated multi-row bubbles neutral steel and lone cells by category", () => {
+    const layer = {
+      ...MapLayer.makeEmpty("Facilities"),
+      symbology: {
+        type: "circle" as const,
+        radius: 6,
+        color: {
+          type: "categorical" as const,
+          value: { type: "queryColumn" as const, column: valueColumnId },
+          categories: [{ value: "Clinic", label: "", color: "#0072b2" }],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+        stroke: { width: 1, color: "#ffffff" },
+      },
+    };
+    const spec = makeLayerSpecFromMapLayer({
+      layer,
+      featureCollection: AGGREGATED_CELLS,
+      stats: { valueDomain: undefined },
+      isAggregated: true,
+    });
+
+    expect(spec.layers[0]?.paint["circle-color"]).toBe("#486581");
+    expect(Array.isArray(spec.layers[2]?.paint["circle-color"])).toBe(true);
+  });
 });

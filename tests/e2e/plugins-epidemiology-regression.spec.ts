@@ -18,7 +18,13 @@ const REGRESSION_SQL = "SELECT x, 2 * x + 1 AS y FROM range(1, 21) t(x)";
 const PLUGIN_ID = "avandar.epidemiology";
 const PLUGIN_NAME = "Epidemiology";
 
-async function _confirmDialog(page: Page, buttonName: string): Promise<void> {
+async function _confirmDialog({
+  page,
+  buttonName,
+}: {
+  page: Page;
+  buttonName: string;
+}): Promise<void> {
   await page
     .getByRole("dialog")
     .getByRole("button", { name: buttonName })
@@ -83,7 +89,7 @@ test.describe("Epidemiology plugin", () => {
       await page.goto(`/${workspaceSlug}/settings/plugins`);
       const card = getPluginCard(page, PLUGIN_NAME);
       await card.getByRole("button", { name: "Uninstall" }).click();
-      await _confirmDialog(page, "Uninstall");
+      await _confirmDialog({ page, buttonName: "Uninstall" });
       await expect(
         card.getByText("Not installed", { exact: true }),
       ).toBeVisible({ timeout: MEDIUM_WAIT });

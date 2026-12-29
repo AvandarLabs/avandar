@@ -54,10 +54,13 @@ const EMPTY_FEATURE_COLLECTIONS: ReadonlyMap<
 > = new Map();
 const COORDINATE_PAD_DEGREES = 0.01;
 
-function _makePaddedCoordinateBounds(
-  longitude: number,
-  latitude: number,
-): MapBounds {
+function _makePaddedCoordinateBounds({
+  longitude,
+  latitude,
+}: {
+  longitude: number;
+  latitude: number;
+}): MapBounds {
   return [
     [
       Math.max(-180, longitude - COORDINATE_PAD_DEGREES),
@@ -116,10 +119,10 @@ function _getGoToSubmitResult(options: {
     .with({ type: "coordinate" }, (coordinate) => {
       return {
         type: "bounds" as const,
-        bounds: _makePaddedCoordinateBounds(
-          coordinate.longitude,
-          coordinate.latitude,
-        ),
+        bounds: _makePaddedCoordinateBounds({
+          longitude: coordinate.longitude,
+          latitude: coordinate.latitude,
+        }),
         coordinate: {
           latitude: coordinate.latitude,
           longitude: coordinate.longitude,
@@ -136,7 +139,13 @@ function _getGoToSubmitResult(options: {
     .exhaustive();
 }
 
-function _errorMessageFromReason(reason: GoToErrorReason, i18n: I18n): string {
+function _errorMessageFromReason({
+  reason,
+  i18n,
+}: {
+  reason: GoToErrorReason;
+  i18n: I18n;
+}): string {
   return matchLiteral(reason, {
     outOfRange: i18n._(msg`That coordinate is out of range.`),
     noBoundaryLayer: i18n._(
@@ -150,7 +159,9 @@ function _onGoToSubmit(options: GoToSubmitOptions): void {
   const result = _getGoToSubmitResult(options);
   if (!result || result.type === "error") {
     options.setError(
-      result ? _errorMessageFromReason(result.reason, options.i18n) : undefined,
+      result
+        ? _errorMessageFromReason({ reason: result.reason, i18n: options.i18n })
+        : undefined,
     );
     options.setLastCoordinate(undefined);
     return;

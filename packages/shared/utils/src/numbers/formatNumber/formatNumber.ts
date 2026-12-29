@@ -6,10 +6,13 @@ const DEFAULT_CURRENCY = "USD";
 // (locale, options).
 const formatterCache: Map<string, Intl.NumberFormat> = new Map();
 
-function _getFormatterKey(
-  locale: string | string[] | undefined,
-  options: Intl.NumberFormatOptions,
-): string {
+function _getFormatterKey({
+  locale,
+  options,
+}: {
+  locale: string | string[] | undefined;
+  options: Intl.NumberFormatOptions;
+}): string {
   // Remove undefined values to avoid key bloat.
   const cleanedOptions = Object.fromEntries(
     Object.entries(options).filter(([, value]) => {
@@ -19,11 +22,14 @@ function _getFormatterKey(
   return JSON.stringify([locale ?? "default", cleanedOptions]);
 }
 
-function _getNumberFormatter(
-  locale: string | string[] | undefined,
-  options: Intl.NumberFormatOptions,
-): Intl.NumberFormat {
-  const formatterKey: string = _getFormatterKey(locale, options);
+function _getNumberFormatter({
+  locale,
+  options,
+}: {
+  locale: string | string[] | undefined;
+  options: Intl.NumberFormatOptions;
+}): Intl.NumberFormat {
+  const formatterKey: string = _getFormatterKey({ locale, options });
   const formatter: Intl.NumberFormat | undefined =
     formatterCache.get(formatterKey);
   if (formatter) {
@@ -94,10 +100,10 @@ export function formatNumber(
   if (!Number.isFinite(num)) {
     return "";
   }
-  const formatter = _getNumberFormatter(
-    options.locale,
-    _buildIntlNumberFormatOptions(options),
-  );
+  const formatter = _getNumberFormatter({
+    locale: options.locale,
+    options: _buildIntlNumberFormatOptions(options),
+  });
   return formatter.format(num);
 }
 

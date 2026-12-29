@@ -162,7 +162,13 @@ function _parseNumber(raw: string): number {
   return Number(raw.replace(/,/gu, ""));
 }
 
-function _precedingWord(sentence: string, upTo: number): string {
+function _precedingWord({
+  sentence,
+  upTo,
+}: {
+  sentence: string;
+  upTo: number;
+}): string {
   const before = PRECEDING_WORD.exec(sentence.slice(0, upTo));
   return before ? before[1]!.toLowerCase() : "";
 }
@@ -177,12 +183,17 @@ function _precedingWord(sentence: string, upTo: number): string {
  * word all mark the number as a quantity and exempt it: "$2024 million" is
  * money and "2,024 cases" is a count.
  */
-function _isYear(
-  rawNumber: string,
-  metric: string,
-  precedingWord: string,
-  isQuantityMarked: boolean,
-): boolean {
+function _isYear({
+  rawNumber,
+  metric,
+  precedingWord,
+  isQuantityMarked,
+}: {
+  rawNumber: string;
+  metric: string;
+  precedingWord: string;
+  isQuantityMarked: boolean;
+}): boolean {
   if (isQuantityMarked || !/^(?:19|20)\d{2}$/u.test(rawNumber)) {
     return false;
   }
@@ -258,10 +269,13 @@ function _fragments(sentence: string): readonly Fragment[] {
  * `\s*`, so a match can begin on the space inside a ", " separator, which
  * belongs to no fragment. That space introduces the figure that follows it.
  */
-function _fragmentAt(
-  fragments: readonly Fragment[],
-  position: number,
-): Fragment | undefined {
+function _fragmentAt({
+  fragments,
+  position,
+}: {
+  fragments: readonly Fragment[];
+  position: number;
+}): Fragment | undefined {
   return fragments.find((fragment) => {
     return position < fragment.end;
   });
@@ -292,11 +306,19 @@ export function extractMeasurements(sentence: string): readonly Measurement[] {
     const hasMeaning = metric.length > 0 || isPercent || Boolean(currency);
     const isQuantityMarked =
       isPercent || Boolean(currency) || Boolean(scaleWord);
-    const precedingWord = _precedingWord(sentence, match.index ?? 0);
+    const precedingWord = _precedingWord({
+      sentence,
+      upTo: match.index ?? 0,
+    });
 
     if (
       !hasMeaning ||
-      _isYear(rawNumber!, metric, precedingWord, isQuantityMarked)
+      _isYear({
+        rawNumber: rawNumber!,
+        metric,
+        precedingWord,
+        isQuantityMarked,
+      })
     ) {
       return [];
     }
@@ -304,7 +326,9 @@ export function extractMeasurements(sentence: string): readonly Measurement[] {
     const scale = scaleWord ? SCALE_WORDS[scaleWord]! : 1;
     return [
       {
-        subject: _fragmentAt(fragments, match.index ?? 0)?.subject ?? null,
+        subject:
+          _fragmentAt({ fragments, position: match.index ?? 0 })?.subject ??
+          null,
         metric: isPercent && metric.length === 0 ? "percentage" : metric,
         value: _parseNumber(rawNumber!) * scale,
         unit: currency ? "usd" : isPercent ? "percent" : "n",

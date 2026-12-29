@@ -30,11 +30,15 @@ const DATASETS_BY_ID = new Map([
   [KINGS_MARCH_ID, { name: "Kings line list 2026-03" }],
 ]);
 
-function _layout(
-  id: CrosswalkLayout.Id,
-  columnNames: string[],
-  overrides: Partial<CrosswalkLayout.T> = {},
-): CrosswalkLayout.T {
+function _layout({
+  id,
+  columnNames,
+  overrides = {},
+}: {
+  id: CrosswalkLayout.Id;
+  columnNames: string[];
+  overrides?: Partial<CrosswalkLayout.T>;
+}): CrosswalkLayout.T {
   return {
     id,
     crosswalkId: CROSSWALK_ID,
@@ -73,11 +77,16 @@ const CONTENTS: CrosswalkDraft.Contents = {
   ] as CrosswalkColumn.T[],
   // Out of order on purpose: the draft sorts layouts and their datasets.
   layouts: [
-    _layout(EMPTY_LAYOUT_ID, ["zip"]),
-    _layout(KINGS_LAYOUT_ID, ["CaseNo", "county"], { status: "review" }),
-    _layout(REFERENCE_ID, ["case_id", "county"], {
-      isReference: true,
-      status: "mapped",
+    _layout({ id: EMPTY_LAYOUT_ID, columnNames: ["zip"] }),
+    _layout({
+      id: KINGS_LAYOUT_ID,
+      columnNames: ["CaseNo", "county"],
+      overrides: { status: "review" },
+    }),
+    _layout({
+      id: REFERENCE_ID,
+      columnNames: ["case_id", "county"],
+      overrides: { isReference: true, status: "mapped" },
     }),
   ],
   datasets: [

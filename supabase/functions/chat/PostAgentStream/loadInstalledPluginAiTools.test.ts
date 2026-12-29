@@ -1,5 +1,6 @@
 import { loadInstalledPluginAiTools } from "@sbfn/chat/PostAgentStream/loadInstalledPluginAiTools.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
@@ -25,7 +26,7 @@ function _buildFailingClient(): AvaSupabaseClient {
   const throwOnError = vi.fn(async () => {
     throw new Error("permission denied for table plugin_installations");
   });
-  return {
+  return createPartialDoubleForTest<AvaSupabaseClient>({
     from: () => {
       return {
         select: () => {
@@ -37,7 +38,7 @@ function _buildFailingClient(): AvaSupabaseClient {
         },
       };
     },
-  } as unknown as AvaSupabaseClient;
+  });
 }
 
 function _buildFakeClient(rows: readonly unknown[]): {
@@ -59,7 +60,7 @@ function _buildFakeClient(rows: readonly unknown[]): {
     return { select };
   });
   return {
-    client: { from } as unknown as AvaSupabaseClient,
+    client: createPartialDoubleForTest<AvaSupabaseClient>({ from }),
     from,
     select,
     eq,

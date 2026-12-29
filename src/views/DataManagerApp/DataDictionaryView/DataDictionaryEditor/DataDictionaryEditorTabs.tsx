@@ -24,10 +24,13 @@ type Props = {
   onDraftChange: (draft: DataDictionary.Draft) => void;
 };
 
-function useTabHeaders(
-  draft: DataDictionary.Draft,
-  usage: DictionaryUsage,
-): Record<DataDictionaryTabId, string> {
+function useTabHeaders({
+  draft,
+  usage,
+}: Readonly<{
+  draft: DataDictionary.Draft;
+  usage: DictionaryUsage;
+}>): Record<DataDictionaryTabId, string> {
   const { t, i18n } = useLingui();
   const entryCount = draft.entries.length;
   const codeListCount = draft.codeLists.length;
@@ -47,7 +50,7 @@ function useTabHeaders(
 /** The Entries, Code lists, and Used by tabs of one dictionary. */
 export function DataDictionaryEditorTabs(props: Readonly<Props>): ReactNode {
   const { draft, issues, canEdit, selection, usage, onDraftChange } = props;
-  const tabHeaders = useTabHeaders(draft, usage);
+  const tabHeaders = useTabHeaders({ draft, usage });
 
   return (
     <Tabs

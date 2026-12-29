@@ -18,10 +18,13 @@ function _buildJoinTargetSql(join: QueryJoin): string {
   return table;
 }
 
-function _buildJoinOnClause(
-  predicates: readonly QueryJoinOnEquality[],
-  combinator: "AND" | "OR",
-): string {
+function _buildJoinOnClause({
+  predicates,
+  combinator,
+}: {
+  predicates: readonly QueryJoinOnEquality[];
+  combinator: "AND" | "OR";
+}): string {
   return predicates
     .map((p) => {
       const left = p.leftTable
@@ -46,7 +49,10 @@ export function applyJoins(
   joins: readonly QueryJoin[],
 ): Knex.QueryBuilder {
   return joins.reduce<Knex.QueryBuilder>((current, join) => {
-    const onClause = _buildJoinOnClause(join.on, join.combinator ?? "AND");
+    const onClause = _buildJoinOnClause({
+      predicates: join.on,
+      combinator: join.combinator ?? "AND",
+    });
     const joinTarget = _buildJoinTargetSql(join);
     // All join kinds are rendered through `joinRaw`. `cross` omits the ON
     // clause; every other kind keeps it.

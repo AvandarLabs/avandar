@@ -35,10 +35,13 @@ function _sortPlanGroupsByPrice(
   });
 }
 
-function _findCurrentSubscribedPlan(
-  sortedPlanGroups: readonly SubscriptionPlanGroup[],
-  subscription: Workspace.WithSubscription["subscription"],
-): SubscriptionPlan | undefined {
+function _findCurrentSubscribedPlan({
+  sortedPlanGroups,
+  subscription,
+}: {
+  sortedPlanGroups: readonly SubscriptionPlanGroup[];
+  subscription: Workspace.WithSubscription["subscription"];
+}): SubscriptionPlan | undefined {
   if (!subscription) {
     return undefined;
   }
@@ -83,10 +86,10 @@ export function WorkspaceBillingViewContent({
   }
 
   const sortedPlanGroups = _sortPlanGroupsByPrice(subscriptionPlanGroups);
-  const currentSubscribedPlan = _findCurrentSubscribedPlan(
+  const currentSubscribedPlan = _findCurrentSubscribedPlan({
     sortedPlanGroups,
-    currentWorkspace.subscription,
-  );
+    subscription: currentWorkspace.subscription,
+  });
 
   return (
     <Stack gap="lg">

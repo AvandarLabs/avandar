@@ -27,10 +27,13 @@ const RoleOverridesSchema = z
     });
   });
 
-async function _loadBaseRoleMatrix(
-  supabaseAdminClient: AvaSupabaseDBClient,
-  baseGroupId: string,
-): Promise<UserAppRolesMatrix> {
+async function _loadBaseRoleMatrix({
+  supabaseAdminClient,
+  baseGroupId,
+}: {
+  supabaseAdminClient: AvaSupabaseDBClient;
+  baseGroupId: string;
+}): Promise<UserAppRolesMatrix> {
   const { data: baseRows } = await supabaseAdminClient
     .from("role_group_app_roles")
     .select("app, role")
@@ -104,10 +107,10 @@ export async function makeRoleGroupIdFromAcceptedInvite(
       "Invite is missing role_group_id; re-send the invite with a role group.",
     );
   }
-  const baseMatrix = await _loadBaseRoleMatrix(
+  const baseMatrix = await _loadBaseRoleMatrix({
     supabaseAdminClient,
     baseGroupId,
-  );
+  });
   const overrides = RoleOverridesSchema.parse(invite.role_overrides);
   const merged =
     overrides.length === 0

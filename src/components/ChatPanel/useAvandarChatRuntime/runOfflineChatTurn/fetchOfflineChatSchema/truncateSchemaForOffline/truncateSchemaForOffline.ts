@@ -10,10 +10,13 @@ const MAX_COLUMNS_TOTAL = 80;
 const MAX_COLUMNS_PER_DATASET = 24;
 
 function _selectTruncatedColumns(
-  datasets: readonly OfflineChatSchemaDataset[],
-  schemaColumns: readonly OfflineChatSchemaColumn[],
-  preferredDatasetId?: string,
+  options: Readonly<{
+    datasets: readonly OfflineChatSchemaDataset[];
+    schemaColumns: readonly OfflineChatSchemaColumn[];
+    preferredDatasetId?: string;
+  }>,
 ): OfflineChatSchemaColumn[] {
+  const { datasets, schemaColumns, preferredDatasetId } = options;
   const columnsByDataset = makeBucketMap(schemaColumns, { key: "dataset_id" });
   const hasPreferred =
     preferredDatasetId !== undefined &&
@@ -62,11 +65,11 @@ export function truncateSchemaForOffline(
   preferredDatasetId?: string,
 ): OfflineChatSchema {
   const datasets = schema.datasets.slice(0, MAX_DATASETS);
-  const columns = _selectTruncatedColumns(
+  const columns = _selectTruncatedColumns({
     datasets,
-    schema.columns,
+    schemaColumns: schema.columns,
     preferredDatasetId,
-  );
+  });
   const datasetIdSet = new Set(
     columns.map((column) => {
       return column.dataset_id;

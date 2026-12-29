@@ -16,10 +16,13 @@ import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/Crossw
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 
-function _renderTable(
-  draft: CrosswalkDraft.T = makeMappedDraft(),
-  selectedColumnId: CrosswalkColumn.Id | undefined = undefined,
-) {
+function _renderTable({
+  draft = makeMappedDraft(),
+  selectedColumnId,
+}: Readonly<{
+  draft?: CrosswalkDraft.T;
+  selectedColumnId?: CrosswalkColumn.Id;
+}> = {}) {
   const onSelectColumn = vi.fn();
   render(
     <MappingTable
@@ -142,8 +145,8 @@ describe("MappingTable", () => {
   });
 
   it("describes a fixed value, a Combine expression, a deleted code list, and Leave empty", () => {
-    _renderTable(
-      _withKingsFills({
+    _renderTable({
+      draft: _withKingsFills({
         [CASE_COLUMN.id]: makeMapping({ kind: "constant", value: "Kings" }),
         [SEX_COLUMN.id]: makeMapping(
           makeColumnFill("GENDER", {
@@ -156,7 +159,7 @@ describe("MappingTable", () => {
         }),
         [COUNTY_COLUMN.id]: makeMapping({ kind: "empty" }),
       }),
-    );
+    });
 
     const caseCells = _cells(CASE_COLUMN.name);
     expect(caseCells.filledFrom.getByText("Kings")).toBeInTheDocument();
@@ -178,8 +181,8 @@ describe("MappingTable", () => {
   });
 
   it("describes a trim, a multiplication, and a padding in plain words", () => {
-    _renderTable(
-      _withKingsFills({
+    _renderTable({
+      draft: _withKingsFills({
         [CASE_COLUMN.id]: makeMapping(
           makeColumnFill("case_id", {
             convert: { kind: "trim_and_fix_case", letterCase: "upper" },
@@ -202,7 +205,7 @@ describe("MappingTable", () => {
           { status: "suggested", reason: "similar_layout" },
         ),
       }),
-    );
+    });
 
     expect(
       _cells(CASE_COLUMN.name).filledFrom.getByText(
@@ -225,7 +228,10 @@ describe("MappingTable", () => {
   });
 
   it("selects a column from its name or anywhere on its row", () => {
-    const { onSelectColumn } = _renderTable(makeMappedDraft(), CASE_COLUMN.id);
+    const { onSelectColumn } = _renderTable({
+      draft: makeMappedDraft(),
+      selectedColumnId: CASE_COLUMN.id,
+    });
 
     expect(
       screen.getByRole("button", { name: CASE_COLUMN.name }),

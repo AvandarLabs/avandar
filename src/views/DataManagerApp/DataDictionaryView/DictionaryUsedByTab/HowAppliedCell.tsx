@@ -22,10 +22,13 @@ const ICON_BY_HOW = {
   crosswalk: IconArrowMerge,
 } as const satisfies Record<DictionaryUsageHow, unknown>;
 
-function useHowAppliedCopy(
-  howApplied: DictionaryUsageHow,
-  crosswalkName: string | undefined,
-): { badgeLabel: string; note: string } {
+function useHowAppliedCopy({
+  howApplied,
+  crosswalkName,
+}: Readonly<{
+  howApplied: DictionaryUsageHow;
+  crosswalkName: string | undefined;
+}>): { badgeLabel: string; note: string } {
   const { t } = useLingui();
   switch (howApplied) {
     case "reference":
@@ -60,7 +63,7 @@ export function HowAppliedCell({
   crosswalkName,
 }: Readonly<Props>): ReactNode {
   const Icon = ICON_BY_HOW[howApplied];
-  const { badgeLabel, note } = useHowAppliedCopy(howApplied, crosswalkName);
+  const { badgeLabel, note } = useHowAppliedCopy({ howApplied, crosswalkName });
 
   return (
     <Group gap="xs" wrap="nowrap">

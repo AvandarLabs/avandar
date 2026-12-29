@@ -7,6 +7,14 @@ type JoinRowVisibility = {
   showMissingPartner: boolean;
 };
 
+type GetJoinRowVisibilityArgs = {
+  input: Input;
+  side: "left" | "right";
+  isContext: boolean;
+  progress: number;
+  hasPartner: boolean;
+};
+
 /** Visibility of a source row, its key and its missing-partner marker. */
 export function getJoinRowVisibility({
   input,
@@ -14,13 +22,7 @@ export function getJoinRowVisibility({
   isContext,
   progress,
   hasPartner,
-}: Readonly<{
-  input: Input;
-  side: "left" | "right";
-  isContext: boolean;
-  progress: number;
-  hasPartner: boolean;
-}>): JoinRowVisibility {
+}: Readonly<GetJoinRowVisibilityArgs>): JoinRowVisibility {
   const isTrayHidden = isContext && !input.showUnmatchedTray;
   return {
     isHidden: isTrayHidden && progress === 1,

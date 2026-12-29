@@ -1,7 +1,6 @@
-import { match } from "ts-pattern";
 import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ScaleArrive } from "./ScaleArrive";
+import { Arrival } from "./Arrival";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -10,6 +9,7 @@ type Props = {
   index?: number;
   children: ReactNode;
 };
+
 /**
  * Fades children in with the theme's entrance motion and entrance style: a
  * rise, a plain fade, a scale up about the children's own centre, or a cut
@@ -29,30 +29,9 @@ export function Arrive({
     dur: motion.entrance.duration,
     easing: motion.entrance.easing,
   });
-  return match(motion.entranceStyle)
-    .with("none", () => {
-      return <g opacity={frame >= start ? 1 : 0}>{children}</g>;
-    })
-    .with("scale", () => {
-      return <ScaleArrive progress={progress}>{children}</ScaleArrive>;
-    })
-    .with("rise", "fade", (entranceStyle) => {
-      return (
-        <g
-          opacity={progress}
-          transform={
-            entranceStyle === "rise"
-              ? `translate(0 ${Motion.mix({
-                  t: progress,
-                  from: motion.entrance.distance,
-                  to: 0,
-                })})`
-              : undefined
-          }
-        >
-          {children}
-        </g>
-      );
-    })
-    .exhaustive();
+  return (
+    <Arrival motion={motion} frame={frame} start={start} progress={progress}>
+      {children}
+    </Arrival>
+  );
 }

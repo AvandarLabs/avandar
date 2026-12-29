@@ -64,7 +64,13 @@ function _buildMetadataXml(indicators: readonly FakeGhoIndicator[]): string {
   );
 }
 
-function _buildProbeBody(indicator: FakeGhoIndicator, url: URL): unknown {
+function _buildProbeBody({
+  indicator,
+  url,
+}: {
+  indicator: FakeGhoIndicator;
+  url: URL;
+}): unknown {
   const rows = indicator.rows ?? [];
   const top = Number(url.searchParams.get("$top") ?? rows.length);
   return {
@@ -80,18 +86,18 @@ function _buildProbeBody(indicator: FakeGhoIndicator, url: URL): unknown {
 }
 
 function _answer(
-  args: Readonly<{
+  options: Readonly<{
     url: URL;
     indicators: readonly FakeGhoIndicator[];
     dimensions: readonly FakeGhoDimension[];
   }>,
 ): Response {
-  const path = args.url.pathname.replace(/^\/api\//, "");
+  const path = options.url.pathname.replace(/^\/api\//, "");
   if (path === "$metadata") {
-    return new Response(_buildMetadataXml(args.indicators));
+    return new Response(_buildMetadataXml(options.indicators));
   }
   if (path === "Indicator") {
-    const value = args.indicators.map((indicator) => {
+    const value = options.indicators.map((indicator) => {
       return {
         IndicatorCode: indicator.code,
         IndicatorName: indicator.name,
@@ -101,23 +107,23 @@ function _answer(
     return Response.json({ value });
   }
   if (path === "Dimension") {
-    const value = args.dimensions.map((dimension) => {
+    const value = options.dimensions.map((dimension) => {
       return { Code: dimension.code, Title: dimension.title };
     });
     return Response.json({ value });
   }
-  const dimension = args.dimensions.find((candidate) => {
+  const dimension = options.dimensions.find((candidate) => {
     return path === `DIMENSION/${candidate.code}/DimensionValues`;
   });
   if (dimension !== undefined) {
     return Response.json({ value: dimension.values ?? [] });
   }
-  const indicator = args.indicators.find((candidate) => {
+  const indicator = options.indicators.find((candidate) => {
     return path === candidate.code;
   });
   return indicator === undefined
     ? new Response("not found", { status: 404 })
-    : Response.json(_buildProbeBody(indicator, args.url));
+    : Response.json(_buildProbeBody({ indicator, url: options.url }));
 }
 
 /**
@@ -126,7 +132,7 @@ function _answer(
  * extract and engine tests.
  */
 export function createFakeGhoApi(
-  args: Readonly<{
+  options: Readonly<{
     indicators?: readonly FakeGhoIndicator[];
     dimensions?: readonly FakeGhoDimension[];
     /** Answers `$metadata` with this status instead. */
@@ -137,13 +143,13 @@ export function createFakeGhoApi(
   const fetchImpl: FetchLike = async (url) => {
     requestedUrls.push(url);
     const parsedUrl = new URL(url);
-    if (parsedUrl.pathname.endsWith("$metadata") && args.metadataStatus) {
-      return new Response("unavailable", { status: args.metadataStatus });
+    if (parsedUrl.pathname.endsWith("$metadata") && options.metadataStatus) {
+      return new Response("unavailable", { status: options.metadataStatus });
     }
     return _answer({
       url: parsedUrl,
-      indicators: args.indicators ?? [],
-      dimensions: args.dimensions ?? [],
+      indicators: options.indicators ?? [],
+      dimensions: options.dimensions ?? [],
     });
   };
   const http = HttpClientFactory.create("FakeGhoHttpClient", {

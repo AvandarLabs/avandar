@@ -80,10 +80,13 @@ type LatestCommitInputs = {
   onChangeRef: RefObject<Options["onChange"]>;
 };
 
-function useLatestCommitInputs(
-  columnTypes: QueryFilterColumnTypes,
-  onChange: Options["onChange"],
-): LatestCommitInputs {
+function useLatestCommitInputs({
+  columnTypes,
+  onChange,
+}: {
+  columnTypes: QueryFilterColumnTypes;
+  onChange: Options["onChange"];
+}): LatestCommitInputs {
   // Latest-value refs. A commit scheduled 300ms ago must still convert against
   // the current column types and call the current handler, so neither can be
   // captured in the timer's closure.
@@ -121,10 +124,10 @@ export function useDebouncedFilterCommit(
   options: Options,
 ): DebouncedFilterCommit {
   const { cancel: cancelPendingCommit, schedule } = useDebouncedCommitTimer();
-  const { columnTypesRef, onChangeRef } = useLatestCommitInputs(
-    options.columnTypes,
-    options.onChange,
-  );
+  const { columnTypesRef, onChangeRef } = useLatestCommitInputs({
+    columnTypes: options.columnTypes,
+    onChange: options.onChange,
+  });
   const baseline = useCommittedBaseline(options.initialValue);
   const { setLastCommitted } = baseline;
 

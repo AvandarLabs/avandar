@@ -1,31 +1,63 @@
 type Point = { x: number; y: number };
 type Vertex = readonly [number, number];
 
-function _isInside(point: Point, center: Point, radiusPx: number): boolean {
+function _isInside({
+  point,
+  center,
+  radiusPx,
+}: {
+  point: Point;
+  center: Point;
+  radiusPx: number;
+}): boolean {
   const dx = point.x - center.x;
   const dy = point.y - center.y;
   return dx * dx + dy * dy <= radiusPx * radiusPx;
 }
 
-function _samePoint(a: Point, b: Point): boolean {
-  return Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6;
+function _samePoint({
+  first,
+  second,
+}: {
+  first: Point;
+  second: Point;
+}): boolean {
+  return (
+    Math.abs(first.x - second.x) < 1e-6 && Math.abs(first.y - second.y) < 1e-6
+  );
 }
 
-function _lerp(a: Point, b: Point, t: number): Point {
-  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+function _lerp({
+  from,
+  to,
+  fraction,
+}: {
+  from: Point;
+  to: Point;
+  fraction: number;
+}): Point {
+  return {
+    x: from.x + (to.x - from.x) * fraction,
+    y: from.y + (to.y - from.y) * fraction,
+  };
 }
 
 /** Parameter t in [0, 1] where segment AB meets the brush circle. */
-function _segmentCircleHits(
-  a: Point,
-  b: Point,
-  center: Point,
-  radiusPx: number,
-): number[] {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const fx = a.x - center.x;
-  const fy = a.y - center.y;
+function _segmentCircleHits({
+  start,
+  end,
+  center,
+  radiusPx,
+}: {
+  start: Point;
+  end: Point;
+  center: Point;
+  radiusPx: number;
+}): number[] {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const fx = start.x - center.x;
+  const fy = start.y - center.y;
   const quadA = dx * dx + dy * dy;
   if (quadA === 0) {
     return [];
@@ -46,51 +78,68 @@ function _segmentCircleHits(
     });
 }
 
-function _keptSegmentPieces(
-  a: Point,
-  b: Point,
-  eraser: Point,
-  radiusPx: number,
-): Array<[Point, Point]> {
-  const aIn = _isInside(a, eraser, radiusPx);
-  const bIn = _isInside(b, eraser, radiusPx);
-  const hits = _segmentCircleHits(a, b, eraser, radiusPx);
-  if (aIn && bIn) {
+function _keptSegmentPieces({
+  start,
+  end,
+  eraser,
+  radiusPx,
+}: {
+  start: Point;
+  end: Point;
+  eraser: Point;
+  radiusPx: number;
+}): Array<[Point, Point]> {
+  const startIn = _isInside({ point: start, center: eraser, radiusPx });
+  const endIn = _isInside({ point: end, center: eraser, radiusPx });
+  const hits = _segmentCircleHits({ start, end, center: eraser, radiusPx });
+  const lerpAt = (fraction: number): Point => {
+    return _lerp({ from: start, to: end, fraction });
+  };
+  if (startIn && endIn) {
     return [];
   }
-  if (!aIn && !bIn) {
-    if (hits.length < 2) {
-      return [[a, b]];
-    }
+  if (!startIn && !endIn) {
     const firstHit = hits[0];
     const secondHit = hits[1];
     if (firstHit === undefined || secondHit === undefined) {
-      return [[a, b]];
+      return [[start, end]];
     }
     return [
-      [a, _lerp(a, b, firstHit)],
-      [_lerp(a, b, secondHit), b],
+      [start, lerpAt(firstHit)],
+      [lerpAt(secondHit), end],
     ];
   }
   const hitT = hits[0];
   if (hitT === undefined) {
-    return aIn ? [] : [[a, b]];
+    return startIn ? [] : [[start, end]];
   }
-  const hit = _lerp(a, b, hitT);
-  return aIn ? [[hit, b]] : [[a, hit]];
+  const hit = lerpAt(hitT);
+  return startIn ? [[hit, end]] : [[start, hit]];
 }
 
-function _appendKeptSegment(pieces: Point[][], a: Point, b: Point): void {
-  if (_samePoint(a, b)) {
+function _appendKeptSegment({
+  pieces,
+  start,
+  end,
+}: {
+  pieces: Point[][];
+  start: Point;
+  end: Point;
+}): void {
+  if (_samePoint({ first: start, second: end })) {
     return;
   }
   const lastPiece = pieces[pieces.length - 1];
   const lastPoint = lastPiece?.[lastPiece.length - 1];
-  if (lastPiece && lastPoint && _samePoint(lastPoint, a)) {
-    lastPiece.push(b);
+  if (
+    lastPiece &&
+    lastPoint &&
+    _samePoint({ first: lastPoint, second: start })
+  ) {
+    lastPiece.push(end);
     return;
   }
-  pieces.push([a, b]);
+  pieces.push([start, end]);
 }
 
 type Options = {
@@ -112,13 +161,17 @@ export function clipFreehandByEraser(
     if (!nextVertex) {
       return;
     }
-    _keptSegmentPieces(
-      project(vertex),
-      project(nextVertex),
+    _keptSegmentPieces({
+      start: project(vertex),
+      end: project(nextVertex),
       eraser,
       radiusPx,
-    ).forEach(([start, end]) => {
-      _appendKeptSegment(screenPieces, start, end);
+    }).forEach(([pieceStart, pieceEnd]) => {
+      _appendKeptSegment({
+        pieces: screenPieces,
+        start: pieceStart,
+        end: pieceEnd,
+      });
     });
   });
   return screenPieces

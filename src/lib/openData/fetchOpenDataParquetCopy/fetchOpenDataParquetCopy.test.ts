@@ -41,10 +41,13 @@ function _createFakeClock(): {
   };
 }
 
-function _createFetcher(
-  answers: readonly OpenDataParquetCopyAnswer[],
-  options: { maxWaitMs?: number } = {},
-) {
+function _createFetcher({
+  answers,
+  maxWaitMs = 60_000,
+}: {
+  answers: readonly OpenDataParquetCopyAnswer[];
+  maxWaitMs?: number;
+}) {
   const clock = _createFakeClock();
   const requestCopy = vi.fn<() => Promise<OpenDataParquetCopyAnswer>>();
   answers.forEach((answer) => {
@@ -61,14 +64,16 @@ function _createFetcher(
     downloadPart,
     now: clock.now,
     wait: clock.wait,
-    maxWaitMs: options.maxWaitMs ?? 60_000,
+    maxWaitMs,
   });
   return { blobByPath, clock, downloadPart, fetchCopy, requestCopy };
 }
 
 describe("createOpenDataParquetCopyFetcher", () => {
   it("downloads a ready copy's parts in row order", async () => {
-    const { blobByPath, fetchCopy, requestCopy } = _createFetcher([READY]);
+    const { blobByPath, fetchCopy, requestCopy } = _createFetcher({
+      answers: [READY],
+    });
 
     const copy = await fetchCopy(CATALOG_LISTING_ID);
 
@@ -88,12 +93,14 @@ describe("createOpenDataParquetCopyFetcher", () => {
   });
 
   it("asks again, waiting longer each time, until a building copy is ready", async () => {
-    const { clock, fetchCopy, requestCopy } = _createFetcher([
-      { status: "building" },
-      { status: "building" },
-      { status: "building" },
-      READY,
-    ]);
+    const { clock, fetchCopy, requestCopy } = _createFetcher({
+      answers: [
+        { status: "building" },
+        { status: "building" },
+        { status: "building" },
+        READY,
+      ],
+    });
 
     const copy = await fetchCopy(CATALOG_LISTING_ID);
 
@@ -105,15 +112,15 @@ describe("createOpenDataParquetCopyFetcher", () => {
   });
 
   it("never waits longer than 15 seconds between requests", async () => {
-    const { clock, fetchCopy } = _createFetcher(
-      [
+    const { clock, fetchCopy } = _createFetcher({
+      answers: [
         ...Array.from({ length: 30 }, () => {
           return { status: "building" as const };
         }),
         READY,
       ],
-      { maxWaitMs: 60 * 60_000 },
-    );
+      maxWaitMs: 60 * 60_000,
+    });
 
     await fetchCopy(CATALOG_LISTING_ID);
 
@@ -121,12 +128,12 @@ describe("createOpenDataParquetCopyFetcher", () => {
   });
 
   it("stops waiting once a build runs past the wait limit", async () => {
-    const { fetchCopy } = _createFetcher(
-      Array.from({ length: 100 }, () => {
+    const { fetchCopy } = _createFetcher({
+      answers: Array.from({ length: 100 }, () => {
         return { status: "building" as const };
       }),
-      { maxWaitMs: 30_000 },
-    );
+      maxWaitMs: 30_000,
+    });
 
     const error = await fetchCopy(CATALOG_LISTING_ID).catch(
       (caught: unknown) => {
@@ -139,9 +146,9 @@ describe("createOpenDataParquetCopyFetcher", () => {
   });
 
   it("throws a failed build's failure code", async () => {
-    const { downloadPart, fetchCopy } = _createFetcher([
-      { status: "failed", failureCode: "source-empty" },
-    ]);
+    const { downloadPart, fetchCopy } = _createFetcher({
+      answers: [{ status: "failed", failureCode: "source-empty" }],
+    });
 
     const error = await fetchCopy(CATALOG_LISTING_ID).catch(
       (caught: unknown) => {
@@ -158,9 +165,9 @@ describe("createOpenDataParquetCopyFetcher", () => {
   });
 
   it("throws when this Avandar instance builds no copies", async () => {
-    const { downloadPart, fetchCopy } = _createFetcher([
-      { status: "unavailable", reason: "copies-unavailable" },
-    ]);
+    const { downloadPart, fetchCopy } = _createFetcher({
+      answers: [{ status: "unavailable", reason: "copies-unavailable" }],
+    });
 
     const error = await fetchCopy(CATALOG_LISTING_ID).catch(
       (caught: unknown) => {
@@ -174,7 +181,9 @@ describe("createOpenDataParquetCopyFetcher", () => {
   });
 
   it("reports a stale copy as stale", async () => {
-    const { fetchCopy } = _createFetcher([{ ...READY, isStale: true }]);
+    const { fetchCopy } = _createFetcher({
+      answers: [{ ...READY, isStale: true }],
+    });
 
     await expect(fetchCopy(CATALOG_LISTING_ID)).resolves.toMatchObject({
       isStale: true,

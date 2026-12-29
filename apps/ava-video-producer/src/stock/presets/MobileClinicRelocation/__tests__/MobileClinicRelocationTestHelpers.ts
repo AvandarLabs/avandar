@@ -3,7 +3,7 @@ import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { MobileClinicRelocation } from ".././MobileClinicRelocation";
 import { mobileClinicRelocationContract } from ".././MobileClinicRelocation.contract";
 import {
@@ -113,41 +113,16 @@ function _getLabelLineBoxes({
   markup,
   label,
 }: Readonly<{ markup: string; label: string }>): ClearanceBox[] {
-  const element = markup
-    .match(/<text\b[^>]*>[\s\S]*?<\/text>/g)
-    ?.find((text) => {
-      return text.includes(`aria-label="${label}"`);
-    });
-  assert.ok(element, "Complete authored label remains present.");
-  const fontSize = SvgAttributes.getNumberFromMarkup({
-    attributes: element,
-    name: "font-size",
+  const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
+    markup,
+  ).find((entry) => {
+    return entry.ariaLabel === label;
   });
-  let baseline = SvgAttributes.getNumberFromMarkup({
-    attributes: element,
-    name: "y",
+  assert.ok(envelope, "Complete authored label remains present.");
+  assert.equal(envelope.text.replace(/\s/g, ""), label.replace(/\s/g, ""));
+  return envelope.lines.map(({ left, right, top, bottom }) => {
+    return { left, right, top, bottom };
   });
-  const lines = Array.from(element.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g));
-  assert.equal(
-    lines
-      .map(([, , text]) => {
-        return text;
-      })
-      .join("")
-      .replace(/\s/g, ""),
-    label.replace(/\s/g, ""),
-  );
-  const boxes = lines.map(([, attributes, text]) => {
-    baseline += SvgAttributes.getNumberFromMarkup({ attributes, name: "dy" });
-    const x = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-    return {
-      left: x,
-      right: x + getConservativeWidthFromText({ text, fontSize }),
-      top: baseline - fontSize,
-      bottom: baseline + fontSize * 0.3,
-    };
-  });
-  return boxes;
 }
 
 /** Returns open vehicle envelope. */
@@ -230,118 +205,32 @@ function _assertSiteLabelClearance({
   });
 }
 
-/** Point used when testing mobile clinic relocation. */
-type Point = { x: number; y: number };
+/** The number a tag carries and the box it is painted on. */
+type NumberTag = { text: string; box: ClearanceBox };
 
-/** Sample segment available to mobile clinic relocation tests. */
-function _sampleSegment({
-  start,
-  end,
-  control,
-}: {
-  start: Point;
-  end: Point;
-  control?: Point;
-}): Point[] {
-  const numSteps = control
-    ? 2000
-    : Math.ceil(Math.hypot(end.x - start.x, end.y - start.y) * 4);
-  return Array.from({ length: numSteps }, (_, index) => {
-    const progress = (index + 1) / numSteps;
-    const remaining = 1 - progress;
-    return control
-      ? {
-          x:
-            remaining ** 2 * start.x +
-            2 * remaining * progress * control.x +
-            progress ** 2 * end.x,
-          y:
-            remaining ** 2 * start.y +
-            2 * remaining * progress * control.y +
-            progress ** 2 * end.y,
-        }
-      : {
-          x: start.x + (end.x - start.x) * progress,
-          y: start.y + (end.y - start.y) * progress,
-        };
-  });
-}
-
-/** Returns booking samples. */
-function _getBookingSamples(path: string): Point[] {
-  const geometry = path.match(/ d="([^"]+)"/)?.[1];
-  assert.ok(geometry);
-  let cursor = { x: 0, y: 0 };
-  const samples: Point[] = [];
-  Array.from(geometry.matchAll(/([A-Za-z])([^A-Za-z]*)/g)).forEach(
-    ([, command, values]) => {
-      const numbers = values.trim().split(/[ ,]+/).map(Number);
-      assert.ok(numbers.every(Number.isFinite));
-      assert.ok(
-        ["M", "Q", "H", "V", "L"].includes(command),
-        "Unsupported booking geometry.",
-      );
-      const end =
-        command === "H"
-          ? { x: numbers[0], y: cursor.y }
-          : command === "V"
-            ? { x: cursor.x, y: numbers[0] }
-            : { x: numbers.at(-2)!, y: numbers.at(-1)! };
-      if (command === "M") {
-        assert.equal(samples.length, 0, "Booking path must remain continuous.");
-        samples.push(end);
-      } else {
-        const control =
-          command === "Q" ? { x: numbers[0], y: numbers[1] } : undefined;
-        samples.push(..._sampleSegment({ start: cursor, end, control }));
-      }
-      cursor = end;
+/** Reads the tag that a slot or the person who has it carries. */
+function _getNumberTag({
+  markup,
+  attribute,
+  value,
+}: Readonly<{
+  markup: string;
+  attribute: "data-booking" | "data-slot-tag";
+  value: string;
+}>): NumberTag {
+  const [, content] =
+    markup.match(new RegExp(`<g ${attribute}="${value}"[^>]*>(.*?)</g>`)) ?? [];
+  const [box] = content?.match(/<rect [^>]*>/) ?? [];
+  assert.ok(box, `${attribute}=${value}`);
+  const [left, top, width, height] = ["x", "y", "width", "height"].map(
+    (name) => {
+      return SvgAttributes.getNumberFromMarkup({ attributes: box, name });
     },
   );
-  return samples;
-}
-
-/** Asserts booking clears labels. */
-function _assertBookingClearsLabels({
-  path,
-  boxes,
-  clearance = 0,
-}: {
-  path: string;
-  boxes: ReturnType<typeof _getLabelLineBoxes>;
-  clearance?: number;
-}): Point[] {
-  const dash = path.match(/stroke-dasharray="([\d.]+) ([\d.]+)"/);
-  assert.ok(dash, "Booking remains a painted dashed connection.");
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: path, name: "opacity" }),
-    1,
-  );
-  const paintedLength = Number(dash[1]);
-  const period = paintedLength + Number(dash[2]);
-  const samples = _getBookingSamples(path);
-  let distance = 0;
-  samples.forEach((point, index) => {
-    if (index > 0) {
-      distance += Math.hypot(
-        point.x - samples[index - 1].x,
-        point.y - samples[index - 1].y,
-      );
-    }
-    if (distance % period >= paintedLength) {
-      return;
-    }
-    boxes.forEach((box) => {
-      assert.ok(
-        point.x < box.left - clearance ||
-          point.x > box.right + clearance ||
-          point.y < box.top - clearance ||
-          point.y > box.bottom + clearance,
-        `Painted booking at ${JSON.stringify(point)} crosses label ${JSON.stringify(box)}`,
-      );
-    });
-  });
-  return samples;
+  return {
+    text: content.replace(/<[^>]*>/g, ""),
+    box: { left, top, right: left + width, bottom: top + height },
+  };
 }
 export {
   _render,
@@ -352,8 +241,5 @@ export {
   _getOpenVehicleEnvelope,
   _assertClearance,
   _assertSiteLabelClearance,
-  _sampleSegment,
-  _getBookingSamples,
-  _assertBookingClearsLabels,
+  _getNumberTag,
 };
-export type { Point };

@@ -7,12 +7,6 @@ import {
 import { MotionSettings } from "./MotionSettings/MotionSettings";
 import type { MotionSettingsTheme } from "./MotionSettings/MotionSettings";
 
-type GetOverlayPoseOptions = {
-  frame: number;
-  cue: OverlayCue;
-  source: MotionRect;
-  theme?: MotionSettingsTheme;
-};
 /** Where an overlay sits, how opaque it is, and its scale on one frame. */
 export type OverlayPose = {
   x: number;
@@ -60,7 +54,12 @@ export function getOverlayPose({
   cue,
   source,
   theme = MotionSettings.getClassicMotionSettingsTheme(),
-}: Readonly<GetOverlayPoseOptions>): OverlayPose {
+}: Readonly<{
+  frame: number;
+  cue: OverlayCue;
+  source: MotionRect;
+  theme?: MotionSettingsTheme;
+}>): OverlayPose {
   const timing = getOverlayTimings({ cue, theme });
   const travel = _getOverlayTravelFromCue({
     frame,

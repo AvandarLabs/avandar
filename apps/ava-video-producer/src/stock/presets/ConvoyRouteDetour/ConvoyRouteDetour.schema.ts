@@ -113,19 +113,18 @@ export const SEMANTIC_RULES: StockSemanticRule[] = [
   },
 ];
 
-type ValidateDetourClearanceOptions = {
-  detour: z.output<typeof baseInputSchema>["routes"][number];
-  start: z.output<typeof baseInputSchema>["routes"][number]["points"][number];
-  end: z.output<typeof baseInputSchema>["routes"][number]["points"][number];
-  issue: (path: string, message: string) => void;
-};
 /** Checks every detour segment against the closed blocked interior. */
 function _validateDetourClearance({
   detour,
   start,
   end,
   issue,
-}: Readonly<ValidateDetourClearanceOptions>): void {
+}: Readonly<{
+  detour: z.output<typeof baseInputSchema>["routes"][number];
+  start: z.output<typeof baseInputSchema>["routes"][number]["points"][number];
+  end: z.output<typeof baseInputSchema>["routes"][number]["points"][number];
+  issue: (path: string, message: string) => void;
+}>): void {
   if (
     detour.points.slice(1).some((to, index) => {
       return (

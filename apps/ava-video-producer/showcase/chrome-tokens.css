@@ -29,11 +29,19 @@
 :root {
   /* Colour. Light surfaces mix the --ava-* palette. Dark ones are fixed. */
   --atlas-color-danger: #a73135;
+  --atlas-color-danger-bg: rgba(229, 53, 35, 0.12);
+  --atlas-color-danger-border: #e53523;
   --atlas-color-danger-muted: color-mix(
     in srgb,
     var(--mantine-color-red-9) 70%,
     var(--ink)
   );
+  --atlas-color-warning-banner-bg: #fef3c7;
+  --atlas-color-warning-banner-border: #f59e0b;
+  --atlas-color-warning-banner-ink: #78350f;
+  --atlas-color-warning-bg: rgba(241, 198, 23, 0.14);
+  --atlas-color-warning-border: #d7ae06;
+  --atlas-color-warning-strong: #f1c617;
   --atlas-color-dark-hover: #ffffff06;
   --atlas-color-dark-line: #ffffff15;
   --atlas-color-dark-line-faint: #ffffff12;

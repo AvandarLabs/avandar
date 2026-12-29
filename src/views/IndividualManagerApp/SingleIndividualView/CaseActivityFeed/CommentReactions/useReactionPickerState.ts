@@ -54,6 +54,15 @@ type PickerActions = Omit<
   "isOpen" | "setIsOpen" | "isOpenedByKeyboard"
 >;
 
+/** Runs `setIsOpen` after `delayMs`, replacing any pending open or close. */
+function _scheduleOpen(
+  options: PickerActionOptions & { nextIsOpen: boolean; delayMs: number },
+): void {
+  options.timer.schedule(() => {
+    options.setIsOpen(options.nextIsOpen);
+  }, options.delayMs);
+}
+
 function _buildPickerActions(options: PickerActionOptions): PickerActions {
   const {
     timer,
@@ -62,11 +71,6 @@ function _buildPickerActions(options: PickerActionOptions): PickerActions {
     setIsOpenedByKeyboard,
     onPick,
   } = options;
-  const scheduleOpen = (nextIsOpen: boolean, delayMs: number) => {
-    timer.schedule(() => {
-      setIsOpen(nextIsOpen);
-    }, delayMs);
-  };
   return {
     pick: (kind: CommentReaction.Kind) => {
       timer.clear();
@@ -75,7 +79,7 @@ function _buildPickerActions(options: PickerActionOptions): PickerActions {
     },
     onButtonMouseEnter: () => {
       setIsOpenedByKeyboard(false);
-      scheduleOpen(true, OPEN_DELAY_MS);
+      _scheduleOpen({ ...options, nextIsOpen: true, delayMs: OPEN_DELAY_MS });
     },
     onButtonKeyDown: (event: KeyboardEvent) => {
       if (event.key === "ArrowDown") {
@@ -91,7 +95,11 @@ function _buildPickerActions(options: PickerActionOptions): PickerActions {
     onPointerLeave: () => {
       // A picker opened from the keyboard stays until a pick or Escape.
       if (!isOpenedByKeyboard) {
-        scheduleOpen(false, CLOSE_DELAY_MS);
+        _scheduleOpen({
+          ...options,
+          nextIsOpen: false,
+          delayMs: CLOSE_DELAY_MS,
+        });
       }
     },
   };

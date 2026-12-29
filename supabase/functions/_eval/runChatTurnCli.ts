@@ -41,7 +41,13 @@ function _writeLine(payload: unknown): void {
   Deno.stdout.writeSync(encoder.encode(`${JSON.stringify(payload)}\n`));
 }
 
-async function _onLine(line: string, openRouterApiKey: string) {
+async function _onLine({
+  line,
+  openRouterApiKey,
+}: {
+  line: string;
+  openRouterApiKey: string;
+}) {
   const request = JSON.parse(line) as EvalTurnRequest;
   const startedAt = performance.now();
   try {
@@ -88,7 +94,7 @@ for await (const chunk of Deno.stdin.readable.pipeThrough(decoder)) {
   buffered = lines.pop() ?? "";
   lines.forEach((line) => {
     if (line.trim()) {
-      void _onLine(line, apiKey);
+      void _onLine({ line, openRouterApiKey: apiKey });
     }
   });
 }

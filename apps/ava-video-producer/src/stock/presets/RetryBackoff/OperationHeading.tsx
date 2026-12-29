@@ -15,6 +15,7 @@ export function OperationHeading({
   return (
     <>
       <FitText
+        fit={{ slotId: "operationLabel", fieldPath: ["operationLabel"] }}
         text={label}
         x={40}
         y={72}

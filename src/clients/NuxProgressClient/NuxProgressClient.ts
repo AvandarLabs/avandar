@@ -85,10 +85,13 @@ export const NuxProgressDBReadToModelReadSchema: z.ZodType<
   });
 
 /** Reads the caller's row, or `undefined` when they have never been offered. */
-async function _fetchProgressRow(
-  dbClient: AvaSupabaseDBClient,
-  userId: string,
-): Promise<NuxProgress.T | undefined> {
+async function _fetchProgressRow({
+  dbClient,
+  userId,
+}: {
+  dbClient: AvaSupabaseDBClient;
+  userId: string;
+}): Promise<NuxProgress.T | undefined> {
   const { data } = await dbClient
     .from("user_nux_progress")
     .select("*")
@@ -141,15 +144,18 @@ async function _getForCurrentUser({
 }: NuxOpDeps): Promise<NuxProgress.T | undefined> {
   const logger = baseLogger.appendName("getForCurrentUser");
   const userId = await _requireUserId();
-  const progress = await _fetchProgressRow(dbClient, userId);
+  const progress = await _fetchProgressRow({ dbClient, userId });
   logger.log("Nux progress retrieved", { progress });
   return progress;
 }
 
-async function _getWorkspaceArtifacts(
-  { dbClient, baseLogger }: NuxOpDeps,
-  { workspaceId }: { workspaceId: Workspace.Id },
-): Promise<NuxWorkspaceArtifacts> {
+async function _getWorkspaceArtifacts({
+  dbClient,
+  baseLogger,
+  workspaceId,
+}: NuxOpDeps & {
+  workspaceId: Workspace.Id;
+}): Promise<NuxWorkspaceArtifacts> {
   const logger = baseLogger.appendName("getWorkspaceArtifacts");
   const [datasets, latestDashboards, publishedDashboards] = await Promise.all([
     dbClient
@@ -186,7 +192,7 @@ async function _ensureForCurrentUser({
 }: NuxOpDeps): Promise<NuxProgress.T> {
   const logger = baseLogger.appendName("ensureForCurrentUser");
   const userId = await _requireUserId();
-  const existing = await _fetchProgressRow(dbClient, userId);
+  const existing = await _fetchProgressRow({ dbClient, userId });
   if (existing) {
     return existing;
   }
@@ -200,7 +206,7 @@ async function _ensureForCurrentUser({
       { onConflict: "user_id,tutorial_key", ignoreDuplicates: true },
     )
     .throwOnError();
-  const created = await _fetchProgressRow(dbClient, userId);
+  const created = await _fetchProgressRow({ dbClient, userId });
   if (!created) {
     throw new Error("Failed to create Nux progress row.");
   }
@@ -208,13 +214,15 @@ async function _ensureForCurrentUser({
   return created;
 }
 
-async function _updateProgress(
-  { dbClient, baseLogger }: NuxOpDeps,
-  {
-    progressId,
-    data,
-  }: Parameters<NuxProgressClientMutations["updateProgress"]>[0],
-): Promise<NuxProgress.T> {
+async function _updateProgress({
+  dbClient,
+  baseLogger,
+  progressId,
+  data,
+}: NuxOpDeps &
+  Parameters<
+    NuxProgressClientMutations["updateProgress"]
+  >[0]): Promise<NuxProgress.T> {
   const logger = baseLogger.appendName("updateProgress");
   logger.log("Updating Nux progress", { progressId, data });
   const { data: row } = await dbClient
@@ -254,7 +262,7 @@ function _createNuxProgressClient(): WithLogger<
           return _getForCurrentUser(deps);
         },
         getWorkspaceArtifacts: (params: { workspaceId: Workspace.Id }) => {
-          return _getWorkspaceArtifacts(deps, params);
+          return _getWorkspaceArtifacts({ ...deps, ...params });
         },
         ensureForCurrentUser: () => {
           return _ensureForCurrentUser(deps);
@@ -262,7 +270,7 @@ function _createNuxProgressClient(): WithLogger<
         updateProgress: (
           params: Parameters<NuxProgressClientMutations["updateProgress"]>[0],
         ) => {
-          return _updateProgress(deps, params);
+          return _updateProgress({ ...deps, ...params });
         },
       },
       {

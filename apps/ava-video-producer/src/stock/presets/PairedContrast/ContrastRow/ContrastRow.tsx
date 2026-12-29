@@ -1,8 +1,9 @@
-import { Motion } from "../../../../motion";
-import { DrawPath } from "../../../graphics-common/DrawPath";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { ContrastBand } from "../ContrastBand";
+import { ContrastPairBrackets } from "./ContrastPairBrackets";
+import { useContrastRowLabelFits } from "./useContrastRowLabelFits";
 import { useContrastRowPresentation } from "./useContrastRowPresentation";
+import type { ContrastRowLayout } from "../ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
 import type { Input } from "../PairedContrast.schema.ts";
 import type { ReactNode } from "react";
 
@@ -10,7 +11,7 @@ type Props = {
   row: Input["criteria"][number];
   index: number;
   frame: number;
-  accent: string;
+  layout: ContrastRowLayout;
   isFocused: boolean;
   showBrackets: boolean;
 };
@@ -19,41 +20,28 @@ type Props = {
  */
 export function ContrastRow(props: Readonly<Props>): ReactNode {
   const presentation = useContrastRowPresentation(props);
+  const labels = useContrastRowLabelFits(props.index, presentation);
+  const brackets = { rowId: props.row.id, frame: props.frame, presentation };
 
   return (
     <g
       data-criterion={props.row.id}
       opacity={presentation.entrance}
-      transform={`translate(0 ${Motion.mix({ t: presentation.entrance, from: 10, to: 0 })})`}
+      transform={`translate(0 ${presentation.rise})`}
     >
       {props.isFocused ? (
         <ContrastBand
           criterionId={props.row.id}
-          y={presentation.y}
+          bandTop={props.layout.bandTop}
+          bandBottom={props.layout.bandBottom}
           frame={props.frame}
-          accent={props.accent}
         />
       ) : null}
-      {props.showBrackets ? (
-        <g data-pair-bracket={props.row.id}>
-          <DrawPath
-            d={`M388 ${presentation.y - 24} H404 V${presentation.y + 62} H388 M572 ${presentation.y - 24} H556 V${presentation.y + 62} H572`}
-            frame={props.frame}
-            at={42 + presentation.stagger}
-            color={presentation.tokens.color.line}
-          />
-        </g>
-      ) : null}
-      {presentation.labels.map((label, side) => {
+      {props.showBrackets ? <ContrastPairBrackets {...brackets} /> : null}
+      {labels.map(({ field, ...label }) => {
         return (
-          <g key={side} aria-label={label.text}>
-            <FitText
-              {...label}
-              maxLines={4}
-              breakLongWords
-              normalizeWhitespace
-              anchor="middle"
-            />
+          <g key={field} aria-label={label.text}>
+            <FitText {...label} />
           </g>
         );
       })}

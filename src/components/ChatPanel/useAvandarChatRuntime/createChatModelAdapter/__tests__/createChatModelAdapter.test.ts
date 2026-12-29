@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { Model } from "@avandar/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
 import { OfflineModeStore } from "@/stores/OfflineModeStore/OfflineModeStore";
 import {
@@ -14,6 +15,14 @@ import {
 } from "./createChatModelAdapter.fixtures";
 import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
 import type { ChatModelAdapter } from "@assistant-ui/react";
+
+function _runOptionsFromTurns(
+  messages: readonly unknown[],
+): Parameters<ChatModelAdapter["run"]>[0] {
+  return createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
+    messages,
+  });
+}
 
 const {
   apiPostMock,
@@ -52,7 +61,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn() } };
+  return {
+    PendingAcks: {
+      prepareAckForText: vi.fn().mockResolvedValue(() => {
+        return undefined;
+      }),
+    },
+  };
 });
 
 vi.mock(
@@ -111,7 +126,7 @@ vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
 });
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse",
+  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
   () => {
     return {
       applyChatModelTurnResponse: async (options: {
@@ -129,6 +144,7 @@ vi.mock(
 describe("createChatModelAdapter", () => {
   beforeEach(() => {
     isAgentEnabledMock.mockReturnValue(false);
+    detectBiasMock.mockReset().mockReturnValue({ hits: [] });
     apiPostMock
       .mockReset()
       .mockResolvedValue(
@@ -180,15 +196,15 @@ describe("createChatModelAdapter", () => {
       "Why does route=/acme/individual-manager/c1/" +
       `${CASE_INDIVIDUAL_ID} look empty?`;
 
-    await createTestAdapter("dashboards").run({
-      messages: [
+    await createTestAdapter("dashboards").run(
+      _runOptionsFromTurns([
         {
           role: "user",
           content: [{ type: "text", text: typed }],
           metadata: {},
         },
-      ],
-    } as unknown as Parameters<ChatModelAdapter["run"]>[0]);
+      ]),
+    );
 
     expect(apiPostMock.mock.calls[0]![0].body.messages[0].content).toBe(typed);
   });
@@ -262,5 +278,23 @@ describe("createChatModelAdapter", () => {
     );
     expect(apiPostMock).not.toHaveBeenCalled();
     expect(runOfflineDataAgentTurnMock).not.toHaveBeenCalled();
+  });
+
+  it("opts into supportsDashboardMaps on web but omits it on desktop", async () => {
+    await askSimple(createTestAdapter("dashboards"));
+    expect(apiPostMock.mock.calls[0]?.[0].body.supportsDashboardMaps).toBe(
+      true,
+    );
+
+    apiPostMock.mockClear();
+    document.documentElement.dataset.avaPlatform = "desktop";
+    try {
+      await askSimple(createTestAdapter("dashboards"));
+      expect(
+        apiPostMock.mock.calls[0]?.[0].body.supportsDashboardMaps,
+      ).toBeUndefined();
+    } finally {
+      delete document.documentElement.dataset.avaPlatform;
+    }
   });
 });

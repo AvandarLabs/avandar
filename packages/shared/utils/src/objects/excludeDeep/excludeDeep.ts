@@ -2,10 +2,13 @@ import { isPlainObject } from "@utils/guards/isPlainObject/isPlainObject.ts";
 import type { UnknownObject } from "@utils/types/common.types.ts";
 import type { ExcludeDeep } from "@utils/types/utilities.types.ts";
 
-function _excludeFromPlainObject<TypeToExclude>(
-  obj: UnknownObject,
-  exclude: (value: unknown) => value is TypeToExclude,
-): UnknownObject {
+function _excludeFromPlainObject<TypeToExclude>({
+  obj,
+  exclude,
+}: {
+  obj: UnknownObject;
+  exclude: (value: unknown) => value is TypeToExclude;
+}): UnknownObject {
   const newObj: UnknownObject = {};
   Object.keys(obj).forEach((key) => {
     const entryValue = obj[key];
@@ -67,7 +70,7 @@ export function excludeDeep<T, TypeToExclude>(
   }
 
   if (isPlainObject(obj)) {
-    return _excludeFromPlainObject(obj, exclude) as ExcludeDeep<
+    return _excludeFromPlainObject({ obj, exclude }) as ExcludeDeep<
       T,
       TypeToExclude
     >;

@@ -78,11 +78,15 @@ function _getRequiredSourceColumnIds(
 }
 
 /** Resolves all columns of one persisted boundary reference. */
-function _getResolvedBoundary(
-  binding: BoundaryBinding,
-  datasets: readonly Dataset.T[],
-  columns: readonly DatasetColumn.T[],
-): ResolvedBoundarySource | MapLayerMetadataResolution {
+function _getResolvedBoundary({
+  binding,
+  datasets,
+  columns,
+}: {
+  binding: BoundaryBinding;
+  datasets: readonly Dataset.T[];
+  columns: readonly DatasetColumn.T[];
+}): ResolvedBoundarySource | MapLayerMetadataResolution {
   const { boundary } = binding;
   const dataset = datasets.find(propEq("id", boundary.datasetId));
   if (!dataset) {
@@ -151,10 +155,13 @@ function _getResolvedBoundaryWithGeometry(options: {
 }
 
 /** Resolves and validates an optional non-count aggregation measure. */
-function _getAggregationMeasure(
-  layer: MapLayer.T,
-  binding: AggregatingBinding,
-): string | MapLayerMetadataResolution | undefined {
+function _getAggregationMeasure({
+  layer,
+  binding,
+}: {
+  layer: MapLayer.T;
+  binding: AggregatingBinding;
+}): string | MapLayerMetadataResolution | undefined {
   const { aggregation } = binding;
   if (aggregation.operation === "count") {
     return undefined;
@@ -177,11 +184,15 @@ function _getAggregationMeasure(
   return QueryColumn.getDerivedColumnName(queryColumn);
 }
 
-function _getQueryColumnDenominator(
-  options: Readonly<ResolveOptions>,
-  binding: AggregatingBinding | undefined,
-  columnId: QueryColumn.Id,
-): ResolvedDenominator | MapLayerRebindRequired {
+function _getQueryColumnDenominator({
+  options,
+  binding,
+  columnId,
+}: {
+  options: Readonly<ResolveOptions>;
+  binding: AggregatingBinding | undefined;
+  columnId: QueryColumn.Id;
+}): ResolvedDenominator | MapLayerRebindRequired {
   if (binding?.type === "aggregatePointsToBoundaries") {
     return createRebindRequired(
       "unsupportedNormalizationDenominator",
@@ -201,11 +212,15 @@ function _getQueryColumnDenominator(
   };
 }
 
-function _getBoundaryDenominator(
-  options: Readonly<ResolveOptions>,
-  binding: AggregatingBinding | undefined,
-  columnId: DatasetColumn.Id,
-): ResolvedDenominator | MapLayerRebindRequired {
+function _getBoundaryDenominator({
+  options,
+  binding,
+  columnId,
+}: {
+  options: Readonly<ResolveOptions>;
+  binding: AggregatingBinding | undefined;
+  columnId: DatasetColumn.Id;
+}): ResolvedDenominator | MapLayerRebindRequired {
   const boundary =
     binding && "boundary" in binding ? binding.boundary : undefined;
   if (!boundary) {
@@ -230,10 +245,13 @@ function _getBoundaryDenominator(
 }
 
 /** Resolves the optional denominator used by graduated symbology. */
-function _getNormalizationDenominator(
-  options: Readonly<ResolveOptions>,
-  binding: AggregatingBinding | undefined,
-): ResolvedDenominator | MapLayerRebindRequired | undefined {
+function _getNormalizationDenominator({
+  options,
+  binding,
+}: {
+  options: Readonly<ResolveOptions>;
+  binding: AggregatingBinding | undefined;
+}): ResolvedDenominator | MapLayerRebindRequired | undefined {
   const { symbology } = options.layer;
   const color = "color" in symbology ? symbology.color : undefined;
   const normalization =
@@ -243,9 +261,17 @@ function _getNormalizationDenominator(
   }
   const { denominator } = normalization;
   if (denominator.type === "queryColumn") {
-    return _getQueryColumnDenominator(options, binding, denominator.column);
+    return _getQueryColumnDenominator({
+      options,
+      binding,
+      columnId: denominator.column,
+    });
   }
-  return _getBoundaryDenominator(options, binding, denominator.column);
+  return _getBoundaryDenominator({
+    options,
+    binding,
+    columnId: denominator.column,
+  });
 }
 
 function _resolveSourceColumnNames(
@@ -267,10 +293,13 @@ function _resolveSourceColumnNames(
   return sourceColumnNames;
 }
 
-function _resolveBoundaryOrRebind(
-  options: Readonly<ResolveOptions>,
-  binding: BoundaryBinding | undefined,
-): ResolvedBoundarySource | MapLayerMetadataResolution | undefined {
+function _resolveBoundaryOrRebind({
+  options,
+  binding,
+}: {
+  options: Readonly<ResolveOptions>;
+  binding: BoundaryBinding | undefined;
+}): ResolvedBoundarySource | MapLayerMetadataResolution | undefined {
   if (!binding) {
     return undefined;
   }
@@ -281,11 +310,11 @@ function _resolveBoundaryOrRebind(
       source?.id ?? "unbound",
     );
   }
-  return _getResolvedBoundary(
+  return _getResolvedBoundary({
     binding,
-    options.datasets,
-    options.datasetColumns,
-  );
+    datasets: options.datasets,
+    columns: options.datasetColumns,
+  });
 }
 
 /** Resolves persisted layer references against current workspace metadata. */
@@ -298,10 +327,10 @@ export function getResolvedMapLayerMetadata(
   }
   const aggregatingBinding = _getAggregatingBinding(options.layer);
   const binding = _getBoundaryBinding(options.layer);
-  const normalizationDenominator = _getNormalizationDenominator(
+  const normalizationDenominator = _getNormalizationDenominator({
     options,
-    aggregatingBinding,
-  );
+    binding: aggregatingBinding,
+  });
   if (normalizationDenominator?.type === "rebindRequired") {
     return normalizationDenominator;
   }
@@ -310,12 +339,15 @@ export function getResolvedMapLayerMetadata(
     return disputedStatusColumn;
   }
   const aggregationMeasure = aggregatingBinding
-    ? _getAggregationMeasure(options.layer, aggregatingBinding)
+    ? _getAggregationMeasure({
+        layer: options.layer,
+        binding: aggregatingBinding,
+      })
     : undefined;
   if (typeof aggregationMeasure !== "string" && aggregationMeasure) {
     return aggregationMeasure;
   }
-  const boundary = _resolveBoundaryOrRebind(options, binding);
+  const boundary = _resolveBoundaryOrRebind({ options, binding });
   if (boundary && "type" in boundary) {
     return boundary;
   }

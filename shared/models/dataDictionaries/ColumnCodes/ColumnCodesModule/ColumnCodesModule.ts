@@ -26,7 +26,13 @@ function _toOneLine(text: string): string {
 }
 
 /** Cuts text to `maxChars`, ending in "...", when it is longer. */
-function _truncate(text: string, maxChars: number): string {
+function _truncate({
+  text,
+  maxChars,
+}: {
+  text: string;
+  maxChars: number;
+}): string {
   return text.length > maxChars
     ? `${text.slice(0, maxChars - 3).trimEnd()}...`
     : text;
@@ -34,7 +40,10 @@ function _truncate(text: string, maxChars: number): string {
 
 /** A code or label on one line, cut to 60 characters. */
 function _toPromptValue(text: string): string {
-  return _truncate(_toOneLine(text), MAX_PROMPT_VALUE_CHARS);
+  return _truncate({
+    text: _toOneLine(text),
+    maxChars: MAX_PROMPT_VALUE_CHARS,
+  });
 }
 
 /**
@@ -77,14 +86,17 @@ function _toHeldSide(
   return binding.direction === "decode" ? "encode" : "decode";
 }
 
-function _toColumnCodes(
-  binding: Readonly<ColumnCodesBindingRow>,
+function _toColumnCodes({
+  binding,
+  found,
+}: {
+  binding: Readonly<ColumnCodesBindingRow>;
   found: Readonly<{
     dictionary: ColumnCodesRows["dictionaries"][number] | undefined;
     entry: ColumnCodesRows["entries"][number] | undefined;
     codeList: ColumnCodesRows["codeLists"][number] | undefined;
-  }>,
-): ColumnCodesT | undefined {
+  }>;
+}): ColumnCodesT | undefined {
   const isPinned = binding.pinnedPairs !== undefined;
   const isSourceDeleted = !found.dictionary || !found.entry;
   if (isSourceDeleted && !isPinned) {
@@ -123,10 +135,13 @@ function fromRows(rows: Readonly<ColumnCodesRows>): Map<string, ColumnCodesT> {
   const codeLists = _byId(rows.codeLists);
   const result = new Map<string, ColumnCodesT>();
   rows.bindings.forEach((binding) => {
-    const codes = _toColumnCodes(binding, {
-      dictionary: dictionaries.get(binding.dictionaryId ?? ""),
-      entry: entries.get(binding.entryId ?? ""),
-      codeList: codeLists.get(binding.codeListId ?? ""),
+    const codes = _toColumnCodes({
+      binding,
+      found: {
+        dictionary: dictionaries.get(binding.dictionaryId ?? ""),
+        entry: entries.get(binding.entryId ?? ""),
+        codeList: codeLists.get(binding.codeListId ?? ""),
+      },
     });
     if (codes) {
       result.set(binding.datasetColumnId, codes);
@@ -229,10 +244,13 @@ function _formatValue(text: string): string {
   return /[,=[\]]/.test(value) ? `"${toPromptText(value)}"` : value;
 }
 
-function _formatPair(
-  pair: Readonly<ColumnCodePair>,
-  direction: ColumnCodesContext["direction"],
-): string {
+function _formatPair({
+  pair,
+  direction,
+}: {
+  pair: Readonly<ColumnCodePair>;
+  direction: ColumnCodesContext["direction"];
+}): string {
   const label =
     _toOneLine(pair.label) === "" ? "(no label)" : _formatValue(pair.label);
   const code = _formatValue(pair.code);
@@ -255,7 +273,7 @@ function formatPairs(codes: Readonly<ColumnCodesContext>): string {
         })
       : codes.pairs;
   const shown = pairs.slice(0, MAX_PROMPT_PAIRS).map((pair) => {
-    return _formatPair(pair, codes.direction);
+    return _formatPair({ pair, direction: codes.direction });
   });
   const hiddenCount = pairs.length - shown.length;
   return hiddenCount > 0
@@ -271,7 +289,7 @@ function formatDescription(
   if (text === "") {
     return undefined;
   }
-  return _truncate(text, MAX_PROMPT_DESCRIPTION_CHARS);
+  return _truncate({ text, maxChars: MAX_PROMPT_DESCRIPTION_CHARS });
 }
 
 /**

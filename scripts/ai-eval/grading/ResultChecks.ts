@@ -27,7 +27,13 @@ export type TruthRowSpec = {
 
 type TruthRow = { keys: unknown[]; values: number[] };
 
-function _toTruthRows(truth: EvalQueryResult, spec: TruthRowSpec): TruthRow[] {
+function _toTruthRows({
+  truth,
+  spec,
+}: {
+  truth: EvalQueryResult;
+  spec: TruthRowSpec;
+}): TruthRow[] {
   const indexOf = (name: string): number => {
     const index = truth.columns.findIndex((column) => {
       return column.name === name;
@@ -56,12 +62,17 @@ function _toTruthRows(truth: EvalQueryResult, spec: TruthRowSpec): TruthRow[] {
  * for a wide result, in the name of the column holding the value) and each of
  * its numbers in a cell.
  */
-function _rowMatches(
-  result: EvalQueryResult,
-  row: readonly unknown[],
-  truthRow: TruthRow,
-  spec: TruthRowSpec,
-): boolean {
+function _rowMatches({
+  result,
+  row,
+  truthRow,
+  spec,
+}: {
+  result: EvalQueryResult;
+  row: readonly unknown[];
+  truthRow: TruthRow;
+  spec: TruthRowSpec;
+}): boolean {
   const options = {
     tolerance: spec.tolerance ?? 0.001,
     scales: spec.scales ?? [1],
@@ -91,14 +102,18 @@ function _describeTruthRow(truthRow: TruthRow): string {
   return `${truthRow.keys.join(" / ")} = ${truthRow.values.join(", ")}`;
 }
 
-function _matchAll(
-  result: EvalQueryResult,
-  truthRows: readonly TruthRow[],
-  spec: TruthRowSpec,
-): Verdict {
+function _matchAll({
+  result,
+  truthRows,
+  spec,
+}: {
+  result: EvalQueryResult;
+  truthRows: readonly TruthRow[];
+  spec: TruthRowSpec;
+}): Verdict {
   const missing = truthRows.filter((truthRow) => {
     return !result.rows.some((row) => {
-      return _rowMatches(result, row, truthRow, spec);
+      return _rowMatches({ result, row, truthRow, spec });
     });
   });
   const share = 1 - missing.length / Math.max(truthRows.length, 1);
@@ -114,11 +129,15 @@ function _matchAll(
   };
 }
 
-function _matchPrefix(
-  result: EvalQueryResult,
-  truthRows: readonly TruthRow[],
-  spec: TruthRowSpec,
-): Verdict {
+function _matchPrefix({
+  result,
+  truthRows,
+  spec,
+}: {
+  result: EvalQueryResult;
+  truthRows: readonly TruthRow[];
+  spec: TruthRowSpec;
+}): Verdict {
   const length = spec.prefixLength ?? truthRows.length;
   if (result.rows.length < length) {
     return {
@@ -129,7 +148,12 @@ function _matchPrefix(
   const firstMismatch = truthRows
     .slice(0, length)
     .findIndex((truthRow, index) => {
-      return !_rowMatches(result, result.rows[index]!, truthRow, spec);
+      return !_rowMatches({
+        result,
+        row: result.rows[index]!,
+        truthRow,
+        spec,
+      });
     });
   return firstMismatch < 0
     ? { pass: true, detail: `first ${length} rows match in order` }
@@ -139,17 +163,21 @@ function _matchPrefix(
       };
 }
 
-function _matchSubset(
-  result: EvalQueryResult,
-  truthRows: readonly TruthRow[],
-  spec: TruthRowSpec,
-): Verdict {
+function _matchSubset({
+  result,
+  truthRows,
+  spec,
+}: {
+  result: EvalQueryResult;
+  truthRows: readonly TruthRow[];
+  spec: TruthRowSpec;
+}): Verdict {
   if (result.rows.length === 0) {
     return { pass: false, detail: "no rows" };
   }
   const unmatched = result.rows.filter((row) => {
     return !truthRows.some((truthRow) => {
-      return _rowMatches(result, row, truthRow, spec);
+      return _rowMatches({ result, row, truthRow, spec });
     });
   });
   const share = 1 - unmatched.length / result.rows.length;
@@ -167,13 +195,13 @@ function _matchTruthRows(
   truth: EvalQueryResult,
   spec: TruthRowSpec,
 ): Verdict {
-  const truthRows = _toTruthRows(truth, spec);
+  const truthRows = _toTruthRows({ truth, spec });
   if (spec.mode === "prefix") {
-    return _matchPrefix(result, truthRows, spec);
+    return _matchPrefix({ result, truthRows, spec });
   }
   return spec.mode === "subset"
-    ? _matchSubset(result, truthRows, spec)
-    : _matchAll(result, truthRows, spec);
+    ? _matchSubset({ result, truthRows, spec })
+    : _matchAll({ result, truthRows, spec });
 }
 
 /** Whether a number appears in one of the first rows of the result. */

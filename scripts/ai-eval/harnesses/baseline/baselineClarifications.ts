@@ -26,15 +26,15 @@ function _needsConsent(values: readonly string[]): boolean {
   );
 }
 
-function _recordUserAnswer(
-  options: Readonly<{
-    messages: BaselineThreadMessage[];
-    clarification: BaselineClarification;
-    userAnswer: SimulatedAnswer;
-    answer: EvalAnswer;
-    isAutomatic: boolean;
-  }>,
-): void {
+type RecordUserAnswerOptions = {
+  messages: BaselineThreadMessage[];
+  clarification: BaselineClarification;
+  userAnswer: SimulatedAnswer;
+  answer: EvalAnswer;
+  isAutomatic: boolean;
+};
+
+function _recordUserAnswer(options: Readonly<RecordUserAnswerOptions>): void {
   const { messages, clarification, userAnswer, answer, isAutomatic } = options;
   const threadText = SimulatedUser.toThreadText(userAnswer);
   const isDiscovery = clarification.responseShape.kind === "discovery";
@@ -67,11 +67,15 @@ type DiscoveryShape = Extract<
   { kind: "discovery" }
 >;
 
-async function _resolveDiscoveryAnswer(
-  database: EvalDatabase,
-  shape: DiscoveryShape,
-  question: EvalQuestion,
-): Promise<{ userAnswer: SimulatedAnswer; isAutomatic: boolean }> {
+async function _resolveDiscoveryAnswer({
+  database,
+  shape,
+  question,
+}: {
+  database: EvalDatabase;
+  shape: DiscoveryShape;
+  question: EvalQuestion;
+}): Promise<{ userAnswer: SimulatedAnswer; isAutomatic: boolean }> {
   const candidateGroups = shape.candidateGroups ?? [];
   const resolved = await resolveEvalDiscovery(database, {
     query: shape.query,
@@ -103,25 +107,27 @@ async function _resolveDiscoveryAnswer(
   return { userAnswer, isAutomatic: false };
 }
 
+type AnswerDiscoveryOptions = {
+  database: EvalDatabase;
+  messages: BaselineThreadMessage[];
+  question: EvalQuestion;
+  clarification: BaselineClarification;
+  answer: EvalAnswer;
+};
+
 async function _answerDiscovery(
-  options: Readonly<{
-    database: EvalDatabase;
-    messages: BaselineThreadMessage[];
-    question: EvalQuestion;
-    clarification: BaselineClarification;
-    answer: EvalAnswer;
-  }>,
+  options: Readonly<AnswerDiscoveryOptions>,
 ): Promise<void> {
   const { database, messages, question, clarification, answer } = options;
   const shape = clarification.responseShape;
   if (shape.kind !== "discovery") {
     return;
   }
-  const { userAnswer, isAutomatic } = await _resolveDiscoveryAnswer(
+  const { userAnswer, isAutomatic } = await _resolveDiscoveryAnswer({
     database,
     shape,
     question,
-  );
+  });
   _recordUserAnswer({
     messages,
     clarification,
@@ -131,15 +137,18 @@ async function _answerDiscovery(
   });
 }
 
+/** Inputs for `answerBaselineClarification`. */
+export type AnswerBaselineClarificationOptions = {
+  database: EvalDatabase;
+  messages: BaselineThreadMessage[];
+  question: EvalQuestion;
+  clarification: BaselineClarification;
+  answer: EvalAnswer;
+};
+
 /** Answers a clarification card (discovery, options, or free text). */
 export async function answerBaselineClarification(
-  options: Readonly<{
-    database: EvalDatabase;
-    messages: BaselineThreadMessage[];
-    question: EvalQuestion;
-    clarification: BaselineClarification;
-    answer: EvalAnswer;
-  }>,
+  options: Readonly<AnswerBaselineClarificationOptions>,
 ): Promise<void> {
   const { database, messages, question, clarification, answer } = options;
   const shape = clarification.responseShape;

@@ -46,10 +46,13 @@ type RichTextComposerState = {
   onSubmitClick: () => void;
 };
 
-function _getPlainTextLength(
-  editor: Editor,
-  membersLookup: MembersLookup,
-): number {
+function _getPlainTextLength({
+  editor,
+  membersLookup,
+}: {
+  editor: Editor;
+  membersLookup: MembersLookup;
+}): number {
   return richTextToPlainText(editor.getJSON() as RichTextDocument.T, {
     getMentionLabel: membersLookup.getMemberName,
   }).length;
@@ -110,14 +113,16 @@ function useComposerExtensions(options: {
   return extensions;
 }
 
-function _runSaveDocument(options: {
+type RunSaveDocumentOptions = {
   editor: Editor;
   membersLookup: MembersLookup;
   isSavingRef: MutableRefObject<boolean>;
   setIsSaving: (isSaving: boolean) => void;
   setHasDisallowedLink: (hasDisallowedLink: boolean) => void;
   onSubmit: UseRichTextComposerOptions["onSubmit"];
-}): void {
+};
+
+function _runSaveDocument(options: RunSaveDocumentOptions): void {
   const { editor, membersLookup, isSavingRef, setIsSaving } = options;
   const document = editor.getJSON() as RichTextDocument.T;
   // The editor only makes documents the schema accepts, except for a
@@ -152,7 +157,7 @@ function _runSaveDocument(options: {
     });
 }
 
-function useComposerEditorInstance(options: {
+type UseComposerEditorInstanceOptions = {
   label: string;
   placeholder: string;
   initialContent?: RichTextDocument.T;
@@ -161,7 +166,11 @@ function useComposerEditorInstance(options: {
   onChange?: (document: RichTextDocument.T) => void;
   submitRef: MutableRefObject<() => void>;
   onResetDisallowedLink: () => void;
-}): Editor {
+};
+
+function useComposerEditorInstance(
+  options: UseComposerEditorInstanceOptions,
+): Editor {
   const candidatesRef = useRef(options.mentionCandidates);
   candidatesRef.current = options.mentionCandidates;
   const workspaceIdRef = useRef(options.workspaceId);
@@ -198,17 +207,23 @@ function useComposerEditorInstance(options: {
   });
 }
 
-function useComposerEditorSummary(
-  editor: Editor,
-  membersLookup: MembersLookup,
-): { isEmpty: boolean; plainTextLength: number } {
+function useComposerEditorSummary({
+  editor,
+  membersLookup,
+}: {
+  editor: Editor;
+  membersLookup: MembersLookup;
+}): { isEmpty: boolean; plainTextLength: number } {
   // Stable so the selector, and the document walk inside it, only runs on
   // editor transactions or a change of members, not on every render.
   const selectEditorSummary = useCallback(
     ({ editor: currentEditor }: { editor: Editor }) => {
       return {
         isEmpty: currentEditor.isEmpty,
-        plainTextLength: _getPlainTextLength(currentEditor, membersLookup),
+        plainTextLength: _getPlainTextLength({
+          editor: currentEditor,
+          membersLookup,
+        }),
       };
     },
     [membersLookup],
@@ -216,11 +231,15 @@ function useComposerEditorSummary(
   return useEditorState({ editor, selector: selectEditorSummary });
 }
 
-function _getComposerSubmitFlags(
-  summary: { isEmpty: boolean; plainTextLength: number },
-  options: Pick<UseRichTextComposerOptions, "isSubmitBlocked" | "isSubmitting">,
-  isSaving: boolean,
-): { isOverLimit: boolean; isSubmitDisabled: boolean } {
+function _getComposerSubmitFlags({
+  summary,
+  options,
+  isSaving,
+}: {
+  summary: { isEmpty: boolean; plainTextLength: number };
+  options: Pick<UseRichTextComposerOptions, "isSubmitBlocked" | "isSubmitting">;
+  isSaving: boolean;
+}): { isOverLimit: boolean; isSubmitDisabled: boolean } {
   const isOverLimit = summary.plainTextLength > RICH_TEXT_MAX_TEXT_LENGTH;
   return {
     isOverLimit,
@@ -249,12 +268,12 @@ export function useRichTextComposer(
       setHasDisallowedLink(false);
     },
   });
-  const summary = useComposerEditorSummary(editor, membersLookup);
-  const { isOverLimit, isSubmitDisabled } = _getComposerSubmitFlags(
+  const summary = useComposerEditorSummary({ editor, membersLookup });
+  const { isOverLimit, isSubmitDisabled } = _getComposerSubmitFlags({
     summary,
     options,
     isSaving,
-  );
+  });
   const onSubmitClick = (): void => {
     if (!isSavingRef.current && !isSubmitDisabled) {
       _runSaveDocument({

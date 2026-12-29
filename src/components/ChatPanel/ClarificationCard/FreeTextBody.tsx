@@ -8,10 +8,11 @@ type Props = {
   onSubmit: (text: string) => void;
 };
 
-function _onTextareaEnter(
-  event: KeyboardEvent<HTMLTextAreaElement>,
-  onSubmitAnswer: () => void,
-): void {
+function _onTextareaEnter(options: {
+  event: KeyboardEvent<HTMLTextAreaElement>;
+  onSubmitAnswer: () => void;
+}): void {
+  const { event, onSubmitAnswer } = options;
   if (
     !event.nativeEvent.isComposing &&
     event.key === "Enter" &&
@@ -68,7 +69,7 @@ export function FreeTextBody({
           setValue(event.currentTarget.value);
         }}
         onKeyDown={(event) => {
-          _onTextareaEnter(event, onSubmitAnswer);
+          _onTextareaEnter({ event, onSubmitAnswer });
         }}
       />
       <Group

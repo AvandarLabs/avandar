@@ -53,9 +53,9 @@ type ConnectionOpDeps = {
 };
 
 async function _getAllConnections(
-  { dbClient, baseLogger }: ConnectionOpDeps,
-  { workspaceId }: Readonly<{ workspaceId: Workspace.Id }>,
+  options: ConnectionOpDeps & Readonly<{ workspaceId: Workspace.Id }>,
 ): Promise<DatabaseConnection.T[]> {
+  const { dbClient, baseLogger, workspaceId } = options;
   const logger = baseLogger.appendName("getAll");
   logger.log("Getting saved connections", { workspaceId });
   const { data } = await dbClient
@@ -67,9 +67,9 @@ async function _getAllConnections(
 }
 
 async function _getConnectionById(
-  { dbClient, baseLogger }: ConnectionOpDeps,
-  { id }: Readonly<{ id: DatabaseConnection.Id }>,
+  options: ConnectionOpDeps & Readonly<{ id: DatabaseConnection.Id }>,
 ): Promise<DatabaseConnection.T | undefined> {
+  const { dbClient, baseLogger, id } = options;
   const logger = baseLogger.appendName("getById");
   logger.log("Getting saved connection", { id });
   const { data } = await dbClient
@@ -84,9 +84,9 @@ async function _getConnectionById(
 }
 
 async function _getAllPostgresConnections(
-  { dbClient, baseLogger }: ConnectionOpDeps,
-  { workspaceId }: Readonly<{ workspaceId: Workspace.Id }>,
+  options: ConnectionOpDeps & Readonly<{ workspaceId: Workspace.Id }>,
 ): Promise<PostgresDatabaseConnectionWithDetails[]> {
+  const { dbClient, baseLogger, workspaceId } = options;
   const logger = baseLogger.appendName("getAllPostgres");
   logger.log("Getting saved Postgres connections", { workspaceId });
   const { data } = await dbClient
@@ -131,13 +131,13 @@ function _createDatabaseConnectionClient(): WithLogger<
     const deps: ConnectionOpDeps = { dbClient, baseLogger };
     const queries: DatabaseConnectionClientQueries = {
       getAll: (params) => {
-        return _getAllConnections(deps, params);
+        return _getAllConnections({ ...deps, ...params });
       },
       getById: (params) => {
-        return _getConnectionById(deps, params);
+        return _getConnectionById({ ...deps, ...params });
       },
       getAllPostgres: (params) => {
-        return _getAllPostgresConnections(deps, params);
+        return _getAllPostgresConnections({ ...deps, ...params });
       },
     };
     return withQueryHooks(

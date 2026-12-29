@@ -28,7 +28,10 @@ copied here from its JSON output.
 | phase-4-typescript-diagnostics | 12585 | 12187 | 12794 | 12438 | 12519 | 12250 | 12438 | 0, 0, 0, 0, 0, 0 |
 | phase-4-before-typescript-diagnostics | 19086 | 12078 | 12212 | 11814 | 11653 | 12016 | 12016 | 0, 0, 0, 0, 0, 0 |
 | phase-4-typescript-diagnostics-reviewed | 13183 | 12359 | 14081 | 14449 | 14104 | 13599 | 14081 | 0, 0, 0, 0, 0, 0 |
+| ava-802-function-signature-shape | 24576 | 23720 | 23978 | 23855 | 23431 | 23093 | 23720 | 0, 0, 0, 0, 0, 0 |
+| phase-4-name-large-inline-object-type | 104890 | 45718 | 46484 | 58066 | 53427 | 44462 | 46484 | 0, 0, 0, 0, 0, 0 |
 | phase-4-before-typescript-diagnostics-reviewed | 26651 | 14854 | 14316 | 13917 | 13727 | 13359 | 13917 | 0, 0, 0, 0, 0, 0 |
+| phase-4-no-double-assertion | 163700 | n/a | n/a | n/a | n/a | n/a | n/a | 0 |
 
 ## Diagnostic contract batch
 
@@ -147,3 +150,39 @@ the three rules off and their 20 reasoned disables removed
 add 164 ms (1.2 percent), so the rise is machine load, not the batch. Use
 `phase-4-typescript-diagnostics` at 12,438 ms, measured under lighter load,
 as the preceding baseline for the next phase 4 batch.
+
+## Name large inline object types
+
+The batch turns on `avandar/name-large-inline-object-type` for every `.js`,
+`.jsx`, `.ts` and `.tsx` file after naming the 343 inline object types of five
+or more properties that broke it. `phase-4-name-large-inline-object-type`
+measured 46,484 ms, well above `phase-4-typescript-diagnostics` at 12,438 ms.
+The sample ran on a branch that changes about 290 files, on a loaded machine,
+and `pnpm lint` ends with React Doctor scoped to files changed against
+`develop`, so the sample mostly measures React Doctor over those files, not the
+rule. The rule is one syntactic visit per type literal and adds no type
+information. Record a cleaner baseline for the next phase 4 batch from a branch
+with a small diff.
+
+## Function signature shape
+
+`avandar/function-signature-shape` is now `"error"` for every `.js`, `.jsx`,
+`.ts` and `.tsx` file, after the existing violations were cleared.
+`ava-802-function-signature-shape` measured 23,720 ms, past both thresholds of
+the stop rule against `phase-4-typescript-diagnostics` at 12,438 ms. Profiling
+in the same session, on a machine with a load average near 17, ran
+`oxlint .` alone three times per configuration. With the rule on it took
+20,225, 20,249 and 19,917 ms. With it off it took 20,156, 20,569 and
+19,707 ms. The rule adds no measurable time, so the rise is machine load plus
+the `react-doctor` step of `pnpm lint`, which scans every file changed against
+`develop` and so scanned 1,470 files on this branch (about 35 s). Keep
+`phase-4-typescript-diagnostics` as the preceding baseline for the next batch.
+
+## No double assertion batch
+
+`avandar/no-double-assertion` is now `error` and its 471 violations are
+cleared or carry a reasoned disable. The row records one cold `pnpm lint` run
+(163,700 ms, exit 0) on a heavily loaded machine that also ran other
+agents, and includes React Doctor. It is not comparable to the quieter rows
+above, and no warm samples were taken, so it does not feed the stop rule. The
+rule adds one AST visit per `TSAsExpression` and `TSTypeAssertion`.

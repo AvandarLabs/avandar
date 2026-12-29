@@ -81,14 +81,16 @@ async function _requestDescription(
   return description;
 }
 
+type SuggestSingleDescriptionOptions = {
+  latestRef: Latest;
+  entryKey: string;
+  rewritableEntryKeys: readonly string[];
+  locale: string;
+  setStatus: StatusSetter;
+};
+
 async function _suggestSingleDescription(
-  options: Readonly<{
-    latestRef: Latest;
-    entryKey: string;
-    rewritableEntryKeys: readonly string[];
-    locale: string;
-    setStatus: StatusSetter;
-  }>,
+  options: Readonly<SuggestSingleDescriptionOptions>,
 ): Promise<boolean> {
   const { latestRef, entryKey, rewritableEntryKeys, locale, setStatus } =
     options;
@@ -118,16 +120,18 @@ async function _suggestSingleDescription(
   }
 }
 
+type RunSequentialDescriptionSuggestionsOptions = {
+  request: SuggestDescriptionsOptions;
+  latestRef: Latest;
+  isMountedRef: RefObject<boolean>;
+  i18n: Readonly<{ locale: string }>;
+  setStatus: StatusSetter;
+  setProgress: (progress: DescriptionSuggestionProgress | undefined) => void;
+  onFilledSeveral: () => void;
+};
+
 async function _runSequentialDescriptionSuggestions(
-  options: Readonly<{
-    request: SuggestDescriptionsOptions;
-    latestRef: Latest;
-    isMountedRef: RefObject<boolean>;
-    i18n: Readonly<{ locale: string }>;
-    setStatus: StatusSetter;
-    setProgress: (progress: DescriptionSuggestionProgress | undefined) => void;
-    onFilledSeveral: () => void;
-  }>,
+  options: Readonly<RunSequentialDescriptionSuggestionsOptions>,
 ): Promise<void> {
   const { request, latestRef, isMountedRef, i18n, setStatus, setProgress } =
     options;

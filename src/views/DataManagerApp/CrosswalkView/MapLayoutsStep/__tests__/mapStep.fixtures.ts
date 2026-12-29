@@ -50,11 +50,15 @@ export const SEX_LETTERS_LIST_ID =
 export const NYS_DICTIONARY_ID =
   "99999999-9999-4999-8999-999999999999" as DataDictionary.Id;
 
-function _pair(
-  code: string,
-  label: string,
+function _pair({
+  code,
+  label,
   isMissing = false,
-): DataDictionaryCodeList.Pair {
+}: Readonly<{
+  code: string;
+  label: string;
+  isMissing?: boolean;
+}>): DataDictionaryCodeList.Pair {
   return { code, label, acceptedSpellings: [], isMissing };
 }
 
@@ -72,18 +76,18 @@ export const SEX_ENTRY: DictionaryMatch.Entry = {
       id: SEX_CODES_LIST_ID,
       name: "Sex (1/2/9)",
       pairs: [
-        _pair("1", "Male"),
-        _pair("2", "Female"),
-        _pair("9", "Unknown", true),
+        _pair({ code: "1", label: "Male" }),
+        _pair({ code: "2", label: "Female" }),
+        _pair({ code: "9", label: "Unknown", isMissing: true }),
       ],
     },
     {
       id: SEX_LETTERS_LIST_ID,
       name: "Sex (M/F/U)",
       pairs: [
-        _pair("M", "Male"),
-        _pair("F", "Female"),
-        _pair("U", "Unknown", true),
+        _pair({ code: "M", label: "Male" }),
+        _pair({ code: "F", label: "Female" }),
+        _pair({ code: "U", label: "Unknown", isMissing: true }),
       ],
     },
   ],
@@ -192,11 +196,15 @@ export const GENDER_FILL: ColumnFill = {
   codeListId: SEX_CODES_LIST_ID,
 };
 
-function _mapping(
-  id: string,
-  fill: CrosswalkMapping.Fill,
-  status: CrosswalkMapping.Status,
-): CrosswalkDraft.Mapping {
+function _mapping({
+  id,
+  fill,
+  status,
+}: Readonly<{
+  id: string;
+  fill: CrosswalkMapping.Fill;
+  status: CrosswalkMapping.Status;
+}>): CrosswalkDraft.Mapping {
   return {
     id: id as CrosswalkDraft.Mapping["id"],
     fill,
@@ -241,30 +249,34 @@ function _layouts(): CrosswalkDraft.Layout[] {
 function _mappings(): CrosswalkDraft.T["mappings"] {
   return {
     [REFERENCE_LAYOUT_ID]: {
-      [CASE_ID_COLUMN.id]: _mapping(
-        "m-ref-1",
-        columnFill("case_id"),
-        "confirmed",
-      ),
-      [SEX_COLUMN.id]: _mapping(
-        "m-ref-2",
-        { ...columnFill("sex"), codeListId: SEX_CODES_LIST_ID },
-        "confirmed",
-      ),
-      [ONSET_COLUMN.id]: _mapping(
-        "m-ref-3",
-        columnFill("rash_onset_date"),
-        "confirmed",
-      ),
+      [CASE_ID_COLUMN.id]: _mapping({
+        id: "m-ref-1",
+        fill: columnFill("case_id"),
+        status: "confirmed",
+      }),
+      [SEX_COLUMN.id]: _mapping({
+        id: "m-ref-2",
+        fill: { ...columnFill("sex"), codeListId: SEX_CODES_LIST_ID },
+        status: "confirmed",
+      }),
+      [ONSET_COLUMN.id]: _mapping({
+        id: "m-ref-3",
+        fill: columnFill("rash_onset_date"),
+        status: "confirmed",
+      }),
     },
     [QUEENS_LAYOUT_ID]: {
       [CASE_ID_COLUMN.id]: {
-        ..._mapping("m-q-1", columnFill("CaseNo"), "confirmed"),
+        ..._mapping({
+          id: "m-q-1",
+          fill: columnFill("CaseNo"),
+          status: "confirmed",
+        }),
         confidence: 0.92,
         reason: "name_and_type",
       },
       [SEX_COLUMN.id]: {
-        ..._mapping("m-q-2", GENDER_FILL, "suggested"),
+        ..._mapping({ id: "m-q-2", fill: GENDER_FILL, status: "suggested" }),
         confidence: 0.81,
         reason: "same_values",
       },
@@ -309,11 +321,11 @@ export function withFill(
       ...draft.mappings,
       [options.layoutId]: {
         ...layoutMappings,
-        [options.columnId]: _mapping(
-          `m-${options.columnId}`,
-          options.fill,
-          options.status ?? "confirmed",
-        ),
+        [options.columnId]: _mapping({
+          id: `m-${options.columnId}`,
+          fill: options.fill,
+          status: options.status ?? "confirmed",
+        }),
       },
     },
   };

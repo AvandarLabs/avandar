@@ -40,19 +40,21 @@ type InviteModalFieldsState = {
   onRolesMatrixChange: (nextRolesMatrix: UserAppRolesMatrix) => void;
 };
 
+type UseInviteModalImperativeHandleOptions = {
+  ref: ForwardedRef<WorkspaceInviteModalFieldsRef>;
+  innerFormRef: RefObject<AvaFormRef<{ email: string }> | null>;
+  rolesMatrix: UserAppRolesMatrix;
+  tagIds: string[];
+  onIncrementKey: () => void;
+};
+
 function useInviteModalImperativeHandle({
   ref,
   innerFormRef,
   rolesMatrix,
   tagIds,
   onIncrementKey,
-}: {
-  ref: ForwardedRef<WorkspaceInviteModalFieldsRef>;
-  innerFormRef: RefObject<AvaFormRef<{ email: string }> | null>;
-  rolesMatrix: UserAppRolesMatrix;
-  tagIds: string[];
-  onIncrementKey: () => void;
-}): void {
+}: UseInviteModalImperativeHandleOptions): void {
   useImperativeHandle(ref, (): WorkspaceInviteModalFieldsRef => {
     return {
       getState: () => {
@@ -63,7 +65,10 @@ function useInviteModalImperativeHandle({
         if (!innerFormRef.current) {
           return false;
         }
-        return !innerFormRef.current.getForm().validate().hasErrors;
+        // The invite form has only synchronous rules, so `validate` never
+        // returns a promise here.
+        const validation = innerFormRef.current.getForm().validate();
+        return !(validation instanceof Promise) && !validation.hasErrors;
       },
       notifyModalOpened: onIncrementKey,
     };

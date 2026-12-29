@@ -1,42 +1,30 @@
-import fs from "node:fs/promises";
 import path from "node:path";
-import {
-  getAssetReferencesFromPlan,
-  getPublicAssetPathFromAsset,
-} from "../lib/planHelpers/planHelpers";
+import { getAssetReferencesFromPlan } from "../lib/planHelpers/planHelpers";
+import { stageSelectedPublicAssets } from "../lib/stageSelectedPublicAssets";
 import { ROOT } from "./video.constants";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
-/** Preview only explicitly referenced assets, never the repository root. */
+
+/**
+ * Stages an isolated public directory with every shipped font file from the
+ * producer root and the storyboard's referenced media from `workspace`.
+ */
 export async function stageAssets({
   plan,
   directory,
   workspace,
+  fontRoot = ROOT,
 }: Readonly<{
   plan: Storyboard;
   directory: string;
   workspace: string;
+  fontRoot?: string;
 }>): Promise<string> {
   const target = path.join(directory, "bundle-public");
-  await fs.mkdir(target);
-  await fs.mkdir(path.join(target, "fonts"));
-  await fs.copyFile(
-    await getPublicAssetPathFromAsset({
-      root: ROOT,
-      asset: "fonts/figtree-latin.woff2",
-    }),
-    path.join(target, "fonts/figtree-latin.woff2"),
-  );
-  for (const asset of getAssetReferencesFromPlan(plan)) {
-    const destination = path.join(target, asset);
-    await fs.mkdir(path.dirname(destination), { recursive: true });
-    await fs.copyFile(
-      await getPublicAssetPathFromAsset({
-        root: workspace,
-        asset,
-      }),
-      destination,
-      fs.constants.COPYFILE_EXCL,
-    );
-  }
+  await stageSelectedPublicAssets({
+    targetDirectory: target,
+    fontRoot,
+    mediaRoot: workspace,
+    mediaAssets: getAssetReferencesFromPlan(plan),
+  });
   return target;
 }

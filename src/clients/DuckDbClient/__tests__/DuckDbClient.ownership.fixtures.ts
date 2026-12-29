@@ -195,13 +195,15 @@ vi.mock("@duckdb/duckdb-wasm", () => {
     query: queryMock,
   };
 
-  function _MockAsyncDuckDb(): {
+  type MockAsyncDuckDbResult = {
     connect: ReturnType<typeof vi.fn>;
     dropFile: typeof dropFileMock;
     registerFileHandle: typeof registerFileHandleMock;
     instantiate: ReturnType<typeof vi.fn>;
     terminate: ReturnType<typeof vi.fn>;
-  } {
+  };
+
+  function _MockAsyncDuckDb(): MockAsyncDuckDbResult {
     return {
       connect: vi.fn(async () => {
         return connection;

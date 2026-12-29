@@ -1,51 +1,65 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { CoverEntries } from "./CoverEntries";
+import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
 import type { Input } from "./PortableWorkTransfer.schema";
-import type { ReactNode } from "react";
+import type { ReactNode, SVGProps } from "react";
 
-type Props = { input: Input; folioX: number; opening: number; frame: number };
+/** The paint and height that the folio and its cover share. */
+export type FolioOutline = Pick<SVGProps<SVGRectElement>, "fill" | "stroke"> & {
+  y: number;
+  height: number;
+  rx: number;
+  strokeWidth: number;
+};
+
+type Props = {
+  input: Input;
+  folioX: number;
+  /** How much of the folio is covered, from 0 to 1. */
+  coverage: number;
+  /** The folio's own outline, which the cover repeats. */
+  outline: FolioOutline;
+};
+
 /**
- * The closed cover hides usable contents while retaining the exterior manifest.
+ * The cover that slides over the folio's opening. It carries each artifact's
+ * name, and its ID when the cards show theirs, so a closed folio can still be
+ * matched with its originals. It is blank while it moves, because the cards
+ * beside its edge still show the same names.
  */
 export function FolioCover({
   input,
   folioX,
-  opening,
-  frame,
+  coverage,
+  outline,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const isClosed = frame >= 92 && opening === 0;
-  const cover = {
-    x: folioX,
-    y: 198,
-    width: 264 * (1 - opening),
-    height: input.artifacts.length * 86 + 10,
-    rx: scales.corner(tokens.corner.cell),
-    fill: tokens.color.elevated,
-    stroke: tokens.color.highlight,
-    opacity: frame >= 92 ? 1 : 0,
+  const { folio } = TRANSFER_LAYOUT;
+  const isClosed = coverage === 1;
+  const container = {
+    left: folioX,
+    top: outline.y,
+    width: folio.width,
+    height: outline.height,
+    radius: outline.rx,
+    stroke: outline.strokeWidth / 2,
   };
   return (
-    <g>
-      <StockRect
+    <>
+      <SteadyRect
         data-folio-cover="true"
         data-folio-closed={isClosed ? true : undefined}
-        {...cover}
+        x={folioX}
+        width={folio.width * coverage}
+        opacity={coverage === 0 ? 0 : 1}
+        {...outline}
       />
-      {isClosed
-        ? input.artifacts.map((artifact, index) => {
-            return (
-              <LabelSlots
-                key={artifact.id}
-                labels={[
-                  [artifact.label, folioX + 22, 238 + index * 86, 220, 14, 3],
-                ]}
-              />
-            );
-          })
-        : undefined}
-    </g>
+      {isClosed ? (
+        <CoverEntries
+          input={input}
+          x={folioX + folio.padding}
+          container={container}
+        />
+      ) : undefined}
+    </>
   );
 }

@@ -24,10 +24,13 @@ type RefreshRecordsAction = {
   onRefresh: () => Promise<void>;
 };
 
-function useRefreshRecordsAction(
-  concept: Concept.T,
-  fullConcept: Concept.T<"Full">,
-): RefreshRecordsAction {
+function useRefreshRecordsAction({
+  concept,
+  fullConcept,
+}: {
+  concept: Concept.T;
+  fullConcept: Concept.T<"Full">;
+}): RefreshRecordsAction {
   const { t } = useLingui();
   const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -77,10 +80,10 @@ export function RefreshRecordsButton({
   fullConcept,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const { isRefreshing, onRefresh } = useRefreshRecordsAction(
+  const { isRefreshing, onRefresh } = useRefreshRecordsAction({
     concept,
     fullConcept,
-  );
+  });
 
   return (
     <Button

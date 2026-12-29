@@ -11,6 +11,7 @@ import {
   invalidInputs,
 } from "../../ComponentMaterialReturn.fixtures";
 import { inputSchema, type Input } from "../../ComponentMaterialReturn.schema";
+import { getGrips, getPartNames, getPartSize } from "./partExpectations";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 
 function _render({
@@ -31,9 +32,11 @@ function _render({
   );
 }
 
+/** The bench, from the lane of a carried part down to the floor. */
+const BENCH = { left: 81, right: 879, top: 150, bottom: 284 };
+
 type GetOperatorPartSampleResult = {
   index: number;
-  phase: number;
   handX: number;
   handY: number;
   parts: string[];
@@ -54,32 +57,6 @@ type GetMaterialMassTotalsResult = {
   assembled: number;
 };
 
-function _getReturnedLidBounds(markup: string): {
-  lid: { left: number; right: number; top: number; bottom: number };
-} {
-  const shell = SvgAttributes.fromMarker({
-    markup,
-    marker: "returned-shell",
-  });
-  const horizontal = shell.match(/M50 ([\d.]+)H([\d.]+)/);
-  const hinged = shell.match(/M50 290L([\d.]+) ([\d.]+)/);
-  assert.ok(horizontal || hinged);
-  const lid = horizontal
-    ? {
-        left: 50,
-        right: Number(horizontal[2]),
-        top: Number(horizontal[1]),
-        bottom: Number(horizontal[1]),
-      }
-    : {
-        left: 50,
-        right: Number(hinged![1]),
-        top: Number(hinged![2]),
-        bottom: 290,
-      };
-  return { lid };
-}
-
 function _getOperatorPartSample({
   frame,
   input,
@@ -90,7 +67,6 @@ function _getOperatorPartSample({
     attributes: hand,
     name: "data-active-part",
   });
-  const phase = frame - (36 + index * 8);
   const parts = [...markup.matchAll(/<rect[^>]*data-part="\d+"[^>]*>/g)].map(
     (match) => {
       return match[0];
@@ -105,7 +81,7 @@ function _getOperatorPartSample({
     attributes: hand,
     name: "cy",
   });
-  return { index, phase, handX, handY, parts, selected };
+  return { index, handX, handY, parts, selected };
 }
 
 function _assertPartsAcrossFrames({
@@ -113,6 +89,8 @@ function _assertPartsAcrossFrames({
   items,
   initial,
 }: AssertPartsAcrossFramesOptions): void {
+  const grips = getGrips(input);
+  const { width, height } = getPartSize(input);
   Array.from(
     { length: Math.max(0, Math.floor((120 - 24) / 0.5) + 1) },
     (_, sampleIndex) => {
@@ -127,17 +105,10 @@ function _assertPartsAcrossFrames({
     );
     assert.equal(parts.length, items.length);
     parts.forEach((part, index) => {
-      _assertPartMassAndSize({ part, massKg: items[index].massKg });
-      const x = SvgAttributes.getNumberFromMarkup({
-        attributes: part,
-        name: "x",
-      });
-      const y = SvgAttributes.getNumberFromMarkup({
-        attributes: part,
-        name: "y",
-      });
-      assert.ok(x >= 65 && x + 24 <= 914 && y >= 250 && y + 24 <= 389);
-      if (frame < 37 + index * 8) {
+      const { massKg } = items[index];
+      _assertPartMassAndSize({ part, massKg, width, height });
+      _assertPartOverBench({ part, width, height });
+      if (frame <= grips[index]) {
         assert.equal(
           part,
           initial.match(new RegExp(`<rect[^>]*data-part="${index}"[^>]*>`))![0],
@@ -147,10 +118,29 @@ function _assertPartsAcrossFrames({
   });
 }
 
+function _assertPartOverBench({
+  part,
+  width,
+  height,
+}: Readonly<{ part: string; width: number; height: number }>): void {
+  const [x, y] = ["x", "y"].map((name) => {
+    return SvgAttributes.getNumberFromMarkup({ attributes: part, name });
+  });
+  assert.ok(x >= BENCH.left && x + width <= BENCH.right);
+  assert.ok(y >= BENCH.top && y + height <= BENCH.bottom);
+}
+
 function _assertPartMassAndSize({
   part,
   massKg,
-}: Readonly<{ part: string; massKg: number }>): void {
+  width,
+  height,
+}: Readonly<{
+  part: string;
+  massKg: number;
+  width: number;
+  height: number;
+}>): void {
   assert.equal(
     SvgAttributes.getNumberFromMarkup({
       attributes: part,
@@ -163,14 +153,14 @@ function _assertPartMassAndSize({
       attributes: part,
       name: "width",
     }),
-    24,
+    width,
   );
   assert.equal(
     SvgAttributes.getNumberFromMarkup({
       attributes: part,
       name: "height",
     }),
-    24,
+    height,
   );
 }
 
@@ -207,7 +197,6 @@ function _getMaterialMassTotals(
 type AssertTheOperatorGripsEachSelectedXYOptions = Readonly<{
   parts: Array<RegExpMatchArray[][number][number]>;
   index: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
-  phase: number;
   handX: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
   handY: ReturnType<typeof SvgAttributes.getNumberFromMarkup>;
   frame: number[][number];
@@ -265,14 +254,16 @@ function _assertTheOperatorGripsEachSelectedY({
 function _assertTheOperatorGripsEachSelectedXY({
   parts,
   index,
-  phase,
   handX,
   handY,
   frame,
   input,
 }: AssertTheOperatorGripsEachSelectedXYOptions): void {
+  const { width, height } = getPartSize(input);
+  const grips = getGrips(input);
   parts.forEach((part, partIndex) => {
-    if (partIndex === index || (partIndex === index - 1 && phase < 0.3)) {
+    const isNext = partIndex === index + 1 && grips[partIndex] - frame < 0.3;
+    if (partIndex === index || isNext) {
       return;
     }
     const left =
@@ -281,9 +272,9 @@ function _assertTheOperatorGripsEachSelectedXY({
       SvgAttributes.getNumberFromMarkup({ attributes: part, name: "y" }) - 0.5;
     assert.ok(
       handX + 10 <= left ||
-        handX - 10 >= left + 25 ||
+        handX - 10 >= left + width + 1 ||
         handY + 3 <= top ||
-        handY - 48 >= top + 25,
+        handY - 48 >= top + height + 1,
       `actor intersects part ${partIndex} at ${frame} for ${input.assemblyShape}`,
     );
   });
@@ -304,10 +295,8 @@ function _getVisibleTexts({
     input.copy.recycle,
     input.copy.residue,
     input.copy.replacement,
-    ...[...input.parts, ...input.replacementInputs].map((part, index) => {
-      return `${index + 1}. ${part.label}`;
-    }),
-    ...(input.showMassEquation
+    ...getPartNames(input),
+    ...(input.showMassEquation && frame >= 116
       ? [
           `${returned} + ${replacement} = ${assembled} + ${recycle} + ${residue} ${input.copy.unit}`,
         ]
@@ -342,8 +331,6 @@ const options = {
 export const ComponentMaterialReturnTestState = {
   /** Renders the selected component return frame as SVG markup. */
   render: _render,
-  /** Returns the rendered shell lid bounds for clearance assertions. */
-  getReturnedLidBounds: _getReturnedLidBounds,
   /** Returns hand position and selected part geometry for a rendered frame. */
   getOperatorPartSample: _getOperatorPartSample,
   /**

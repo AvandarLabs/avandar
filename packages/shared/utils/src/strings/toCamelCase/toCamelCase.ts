@@ -21,10 +21,13 @@ function _splitIntoWords(input: string): string[] {
   });
 }
 
-function _processFirstSegment(
-  segment: string,
-  preserveConsecutiveUppercase: boolean,
-): string {
+function _processFirstSegment({
+  segment,
+  preserveConsecutiveUppercase,
+}: {
+  segment: string;
+  preserveConsecutiveUppercase: boolean;
+}): string {
   const words: string[] = _splitIntoWords(segment);
 
   if (words.length === 0) {
@@ -46,10 +49,13 @@ function _processFirstSegment(
     .join("");
 }
 
-function _processLaterSegment(
-  segment: string,
-  preserveConsecutiveUppercase: boolean,
-): string {
+function _processLaterSegment({
+  segment,
+  preserveConsecutiveUppercase,
+}: {
+  segment: string;
+  preserveConsecutiveUppercase: boolean;
+}): string {
   const words: string[] = _splitIntoWords(segment);
 
   if (words.length === 0) {
@@ -117,14 +123,14 @@ export function toCamelCase<
     return "" as CamelCase<T, PreserveUppercase>;
   }
 
-  const first: string = _processFirstSegment(
-    firstSegment,
+  const first: string = _processFirstSegment({
+    segment: firstSegment,
     preserveConsecutiveUppercase,
-  );
+  });
 
   const rest: string = otherSegments
     .map((segment) => {
-      return _processLaterSegment(segment, preserveConsecutiveUppercase);
+      return _processLaterSegment({ segment, preserveConsecutiveUppercase });
     })
     .join("");
 

@@ -6,16 +6,6 @@ import {
 import { isWithinRelationCallCaps } from "$/models/relations/RelationCapabilities/isWithinRelationCallCaps.ts";
 import type { RelationRowDescriptor } from "$/models/relations/RelationCapabilities/RelationCapabilities.types.ts";
 
-/** Sizes to check against the shared Postgres cap contract. */
-type PostgresCallCapsCheck = {
-  rowCount: number;
-  byteCount: number;
-  descriptor: RelationRowDescriptor;
-
-  /** Why the relation is refused, if it is over the caps. */
-  message: string;
-};
-
 /**
  * Throws `too_large` unless `byteCount`/`rowCount` both stay within the
  * shared Postgres cap contract (`PostgresCsvEstimate.postgresMaxRowsPerCall`,
@@ -23,9 +13,17 @@ type PostgresCallCapsCheck = {
  * the same contract `PostgresTableWrapper.ts`'s capability record advertises,
  * so the edge function enforces exactly what it advertises rather than a
  * second, separately-maintained threshold check.
+ *
+ * The `message` option is the reason the relation is refused, if it is over
+ * the caps.
  */
 export function assertWithinPostgresCallCaps(
-  options: Readonly<PostgresCallCapsCheck>,
+  options: Readonly<{
+    rowCount: number;
+    byteCount: number;
+    descriptor: RelationRowDescriptor;
+    message: string;
+  }>,
 ): void {
   const withinCaps = isWithinRelationCallCaps({
     rowCount: options.rowCount,

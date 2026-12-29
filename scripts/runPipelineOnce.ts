@@ -45,10 +45,13 @@ function _exitWithUsage(error: unknown): never {
  * An `EtlRunOptionsError` exits with its message and the usage line, with no
  * stack trace. Any other error is rethrown.
  */
-async function _runPipeline(
-  run: (options: PipelineRunOptions) => Promise<EtlRunReport>,
-  options: PipelineRunOptions,
-): Promise<void> {
+async function _runPipeline({
+  run,
+  options,
+}: {
+  run: (options: PipelineRunOptions) => Promise<EtlRunReport>;
+  options: PipelineRunOptions;
+}): Promise<void> {
   try {
     await runPipelineAndPrintReport({ run, options });
   } catch (error: unknown) {
@@ -99,13 +102,16 @@ async function main(): Promise<void> {
 
   const moduleUrl = pathToFileURL(runPath).href;
   const { run } = await import(moduleUrl);
-  await _runPipeline(run, {
-    ...options,
-    invocation: readLocalRunInvocation({
-      environmentValue: process.env[LOCAL_RUN_INVOCATION_ENV],
-      fallbackArgv: process.argv.slice(2),
-      fallbackHost: hostname(),
-    }),
+  await _runPipeline({
+    run,
+    options: {
+      ...options,
+      invocation: readLocalRunInvocation({
+        environmentValue: process.env[LOCAL_RUN_INVOCATION_ENV],
+        fallbackArgv: process.argv.slice(2),
+        fallbackHost: hostname(),
+      }),
+    },
   });
 }
 

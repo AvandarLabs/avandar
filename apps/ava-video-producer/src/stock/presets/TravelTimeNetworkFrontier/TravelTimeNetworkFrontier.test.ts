@@ -185,11 +185,11 @@ test("cheaper multi-edge routes and authored queue ties determine predecessor in
 });
 test("frontier advances along actual network strokes and never invents a coverage polygon", () => {
   const start = _tags({
-    markup: _render({ frame: 46 }),
+    markup: _render({ frame: 40 }),
     attribute: "data-frontier-road",
   });
   const midway = _tags({
-    markup: _render({ frame: 68 }),
+    markup: _render({ frame: 60 }),
     attribute: "data-frontier-road",
   });
   const hold = _tags({
@@ -334,7 +334,7 @@ test("cyclic roads propagate actual reached intervals from both endpoints withou
   );
   assert.deepEqual(
     _getReachedRoadGeometry({
-      markup: _render({ frame: 78, input: { ...input, budgetMinutes: 6 } }),
+      markup: _render({ frame: 79.5, input: { ...input, budgetMinutes: 6 } }),
       roadId: "ob",
     }),
     [

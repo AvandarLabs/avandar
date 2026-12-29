@@ -69,10 +69,13 @@ function _queryToRawSql(nextQuery: StructuredQuery.Partial): string {
   }
 }
 
-function _withUpdatedColumns(
-  query: StructuredQuery.Partial,
-  columns: readonly QueryColumn.T[],
-): StructuredQuery.Partial {
+function _withUpdatedColumns({
+  query,
+  columns,
+}: {
+  query: StructuredQuery.Partial;
+  columns: readonly QueryColumn.T[];
+}): StructuredQuery.Partial {
   const newColumnIds = columns.map(prop("id"));
   const newAggregations = makeObject(newColumnIds, {
     valueFn: (colId) => {
@@ -86,13 +89,16 @@ function _withUpdatedColumns(
   } as StructuredQuery.Partial;
 }
 
-function _withUpdatedColumnAggregation(
-  query: StructuredQuery.Partial,
+function _withUpdatedColumnAggregation({
+  query,
+  payload,
+}: {
+  query: StructuredQuery.Partial;
   payload: {
     columnId: QueryColumn.Id;
     aggregation: QueryAggregationType.T;
-  },
-): StructuredQuery.Partial {
+  };
+}): StructuredQuery.Partial {
   const { columnId, aggregation } = payload;
   const newQueryColumns = query.queryColumns.map((col) => {
     return col.id === columnId && col.aggregation !== aggregation
@@ -106,11 +112,15 @@ function _withUpdatedColumnAggregation(
   } as StructuredQuery.Partial;
 }
 
-function _withUpdatedDataSource(
-  query: StructuredQuery.Partial,
-  dataSource: QueryDataSource.T | undefined,
-  changeOptions?: { limit?: number },
-): StructuredQuery.Partial {
+function _withUpdatedDataSource({
+  query,
+  dataSource,
+  changeOptions,
+}: {
+  query: StructuredQuery.Partial;
+  dataSource: QueryDataSource.T | undefined;
+  changeOptions?: { limit?: number };
+}): StructuredQuery.Partial {
   return {
     ...query,
     dataSource,
@@ -120,21 +130,24 @@ function _withUpdatedDataSource(
   } as StructuredQuery.Partial;
 }
 
-function _createManualQueryHandlers(
-  query: StructuredQuery.Partial,
-  applyQueryChange: (nextQuery: StructuredQuery.Partial) => void,
-): ManualQueryFormHandlers {
+function _createManualQueryHandlers({
+  query,
+  applyQueryChange,
+}: {
+  query: StructuredQuery.Partial;
+  applyQueryChange: (nextQuery: StructuredQuery.Partial) => void;
+}): ManualQueryFormHandlers {
   return {
     onSetDataSource: (dataSource, changeOptions) => {
       applyQueryChange(
-        _withUpdatedDataSource(query, dataSource, changeOptions),
+        _withUpdatedDataSource({ query, dataSource, changeOptions }),
       );
     },
     onSetColumns: (columns) => {
-      applyQueryChange(_withUpdatedColumns(query, columns));
+      applyQueryChange(_withUpdatedColumns({ query, columns }));
     },
     onSetColumnAggregation: (payload) => {
-      applyQueryChange(_withUpdatedColumnAggregation(query, payload));
+      applyQueryChange(_withUpdatedColumnAggregation({ query, payload }));
     },
     onSetOrderByColumn: (columnId) => {
       applyQueryChange({
@@ -226,6 +239,9 @@ export function useDashboardManualQueryState(
     isStructuredQueryInSync: sqlMapping.isFullyMapped,
     sqlSyncWarnings: sqlMapping.unmappedReasons,
     isParserReady: isReady,
-    handlers: _createManualQueryHandlers(sqlMapping.query, applyQueryChange),
+    handlers: _createManualQueryHandlers({
+      query: sqlMapping.query,
+      applyQueryChange,
+    }),
   };
 }

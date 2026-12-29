@@ -56,18 +56,20 @@ function useLargeDatasetLimitHint(): {
   return { isVisible, show, hide };
 }
 
-function _shouldCheckDatasetRowCount(
-  dataSource: QueryDataSource.T | undefined,
-  query: StructuredQuery.Partial,
-): dataSource is QueryDataSource.T {
+function _shouldCheckDatasetRowCount({
+  dataSource,
+  query,
+}: {
+  dataSource: QueryDataSource.T;
+  query: StructuredQuery.Partial;
+}): boolean {
   return (
-    dataSource !== undefined &&
     Model.isOfModelType(dataSource, "Dataset") &&
     shouldAutoLimitLargeDataset(query)
   );
 }
 
-function _commitDataSourceWithRowCount(params: {
+type CommitDataSourceWithRowCountParams = {
   dataSource: QueryDataSource.T;
   query: StructuredQuery.Partial;
   workspaceId: Workspace.Id;
@@ -75,7 +77,11 @@ function _commitDataSourceWithRowCount(params: {
   applyRequestIdRef: { current: number };
   handlers: ManualQueryFormHandlers;
   showHint: () => void;
-}): void {
+};
+
+function _commitDataSourceWithRowCount(
+  params: CommitDataSourceWithRowCountParams,
+): void {
   void buildDataSourceCommitOptions({
     dataSource: params.dataSource,
     query: params.query,
@@ -104,11 +110,11 @@ function _commitDataSourceWithRowCount(params: {
  * the data source when a large-dataset auto LIMIT may apply, then applies
  * source and limit in one update so the first query is bounded.
  */
-export function useManualQueryDataSourceChange(opts: {
+export function useManualQueryDataSourceChange(options: {
   query: StructuredQuery.Partial;
   handlers: ManualQueryFormHandlers;
 }): Result {
-  const { query, handlers } = opts;
+  const { query, handlers } = options;
   const workspace = useCurrentWorkspace();
   const limitHint = useLargeDatasetLimitHint();
   const applyRequestIdRef = useRef(0);
@@ -128,7 +134,10 @@ export function useManualQueryDataSourceChange(opts: {
       limitHint.hide();
 
       const nextDataSource = dataSource ?? undefined;
-      if (!_shouldCheckDatasetRowCount(nextDataSource, query)) {
+      if (
+        nextDataSource === undefined ||
+        !_shouldCheckDatasetRowCount({ dataSource: nextDataSource, query })
+      ) {
         handlers.onSetDataSource(nextDataSource);
         return;
       }

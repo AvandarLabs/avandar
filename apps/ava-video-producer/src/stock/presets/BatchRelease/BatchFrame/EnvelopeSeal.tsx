@@ -1,4 +1,3 @@
-import { Motion } from "../../../../motion";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BatchFrameShared } from "./BatchFrameShared/BatchFrameShared";
@@ -19,7 +18,6 @@ export function EnvelopeSeal({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const seal = motion.scale(BatchFrameShared.SEAL_FRAMES);
   return (
     <g data-envelope-seal={batchId}>
       <SketchedShape
@@ -32,16 +30,12 @@ export function EnvelopeSeal({
         stroke={accent}
         strokeWidth={scales.stroke(tokens.stroke.default)}
         strokeDasharray={width + 40}
-        strokeDashoffset={
-          (width + 40) *
-          (1 -
-            Motion.ramp({
-              frame,
-              at: completeAt - seal,
-              dur: seal,
-              easing: motion.reveal.easing,
-            }))
-        }
+        strokeDashoffset={BatchFrameShared.getSealDashOffset({
+          width,
+          completeAt,
+          frame,
+          motion,
+        })}
       />
     </g>
   );

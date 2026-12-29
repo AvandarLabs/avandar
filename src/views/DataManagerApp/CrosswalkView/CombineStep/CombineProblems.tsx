@@ -53,10 +53,13 @@ function _toProblemKey(problem: CrosswalkProblem): string {
  * which is the layout's first dataset's (`getLayoutLabel`). A layout the
  * compile reports on always holds a dataset.
  */
-function _getNames(
-  props: Readonly<Props>,
-  problem: Extract<CrosswalkProblem, { layoutId: CrosswalkLayout.Id }>,
-): { columnName: string; layoutName: string } {
+function _getNames({
+  props,
+  problem,
+}: Readonly<{
+  props: Props;
+  problem: Extract<CrosswalkProblem, { layoutId: CrosswalkLayout.Id }>;
+}>): { columnName: string; layoutName: string } {
   const column = props.draft.columns.find((candidate) => {
     return candidate.id === problem.columnId;
   });
@@ -109,11 +112,11 @@ function useProblemSentence(
       case "column_types_differ":
         return toDatasetSentence(problem);
       case "invalid_expression": {
-        const { columnName, layoutName } = _getNames(props, problem);
+        const { columnName, layoutName } = _getNames({ props, problem });
         return t`The formula that fills ${columnName} for ${layoutName} isn't a valid expression. Fix it in Map each dataset.`;
       }
       case "missing_code_list": {
-        const { columnName, layoutName } = _getNames(props, problem);
+        const { columnName, layoutName } = _getNames({ props, problem });
         return t`${columnName} for ${layoutName} translates with a code list that was deleted, so its values come through unchanged.`;
       }
       case "nothing_to_combine":

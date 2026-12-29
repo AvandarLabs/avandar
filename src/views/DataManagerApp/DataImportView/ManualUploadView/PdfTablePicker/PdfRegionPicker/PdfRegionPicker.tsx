@@ -43,16 +43,18 @@ type Props = {
   }) => void;
 };
 
-function usePdfPageDisplayState(
-  focusedProvenance: { page: number; bbox: BBox } | undefined,
-): {
+type UsePdfPageDisplayStateResult = {
   pageIndex: number;
   setPageIndex: (pageIndex: number) => void;
   scale: number;
   pageSize: { widthPt: number; heightPt: number };
   onScaleChange: (nextScale: number) => void;
   onPageSizeChange: (size: { widthPt: number; heightPt: number }) => void;
-} {
+};
+
+function usePdfPageDisplayState(
+  focusedProvenance: { page: number; bbox: BBox } | undefined,
+): UsePdfPageDisplayStateResult {
   const [pageIndex, setPageIndex] = useState(0);
   const [scale, setScale] = useState(
     PREVIEW_WIDTH / FALLBACK_PAGE_SIZE.widthPt,

@@ -27,7 +27,13 @@ function findAgentsFiles(paths: readonly string[]): string[] {
     .sort();
 }
 
-function _actionFor(linkPath: string, state: PathState): RuleLinkAction {
+function _actionFor({
+  linkPath,
+  state,
+}: {
+  linkPath: string;
+  state: PathState;
+}): RuleLinkAction {
   if (state.kind === "missing") {
     return { linkPath, status: "create" };
   }
@@ -53,7 +59,10 @@ function planRuleLinks(options: {
     const directory = dirname(agentsFile);
     return options.linkNames.map((linkName) => {
       const linkPath = directory === "." ? linkName : join(directory, linkName);
-      return _actionFor(linkPath, options.inspectPath(linkPath));
+      return _actionFor({
+        linkPath,
+        state: options.inspectPath(linkPath),
+      });
     });
   });
 }

@@ -117,10 +117,13 @@ class SqlPillWidget extends WidgetType {
   }
 }
 
-function _segmentToPillPayload(
-  segment: Exclude<SqlDisplaySegment, { kind: "text" }>,
-  outOfScopeStarts: ReadonlySet<number>,
-): SqlPillClickInfo {
+function _segmentToPillPayload({
+  segment,
+  outOfScopeStarts,
+}: Readonly<{
+  segment: Exclude<SqlDisplaySegment, { kind: "text" }>;
+  outOfScopeStarts: ReadonlySet<number>;
+}>): SqlPillClickInfo {
   if (segment.kind === "dataset") {
     return {
       kind: "dataset",
@@ -144,11 +147,15 @@ function _segmentToPillPayload(
   };
 }
 
-function _buildDecorationSet(
-  view: EditorView,
-  catalog: SqlDisplayCatalog,
-  options: ExtensionOptions,
-): DecorationSet {
+function _buildDecorationSet({
+  view,
+  catalog,
+  options,
+}: Readonly<{
+  view: EditorView;
+  catalog: SqlDisplayCatalog;
+  options: ExtensionOptions;
+}>): DecorationSet {
   const sql = view.state.doc.toString();
   const segments = buildSqlDisplaySegments({ sql, catalog });
   const scope = computeSqlScope({ sql, catalog });
@@ -163,7 +170,7 @@ function _buildDecorationSet(
     if (segment.kind === "text") {
       return;
     }
-    const payload = _segmentToPillPayload(segment, outOfScopeStarts);
+    const payload = _segmentToPillPayload({ segment, outOfScopeStarts });
     builder.add(
       segment.start,
       segment.end,
@@ -194,14 +201,18 @@ export function createSqlDisplayCodeMirrorExtension(
   return ViewPlugin.define(
     (view) => {
       const state = {
-        decorations: _buildDecorationSet(view, getCatalog(), options),
+        decorations: _buildDecorationSet({
+          view,
+          catalog: getCatalog(),
+          options,
+        }),
         update(update: ViewUpdate): void {
           if (update.docChanged || update.viewportChanged) {
-            state.decorations = _buildDecorationSet(
-              update.view,
-              getCatalog(),
+            state.decorations = _buildDecorationSet({
+              view: update.view,
+              catalog: getCatalog(),
               options,
-            );
+            });
           }
         },
       };

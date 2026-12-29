@@ -81,17 +81,17 @@ function _readHttpStatus(error: unknown): number | undefined {
  * never occurs inside a multi-byte UTF-8 character, so the cut needs no
  * decoding.
  */
-function _trimToLastCompleteLine(args: {
+function _trimToLastCompleteLine(options: {
   bytes: Uint8Array;
   maxBytes: number;
 }): Uint8Array {
-  if (args.bytes.byteLength < args.maxBytes) {
-    return args.bytes;
+  if (options.bytes.byteLength < options.maxBytes) {
+    return options.bytes;
   }
-  const lastLineBreak = args.bytes.lastIndexOf(_NEWLINE_BYTE);
+  const lastLineBreak = options.bytes.lastIndexOf(_NEWLINE_BYTE);
   return lastLineBreak === -1
-    ? args.bytes
-    : args.bytes.subarray(0, lastLineBreak + 1);
+    ? options.bytes
+    : options.bytes.subarray(0, lastLineBreak + 1);
 }
 
 /**
@@ -130,13 +130,13 @@ function _isBlank(bytes: Uint8Array): boolean {
  * answer at all, is the API's own trouble, so it says nothing about the
  * resource and is reported as `ckan-unreachable`.
  */
-async function _getCkanPackage(args: {
+async function _getCkanPackage(options: {
   access: Readonly<OpenDataApiAccessFor<"ckan">>;
   http: Readonly<OpenDataHttp>;
 }): Promise<CkanPackage> {
-  const { access } = args;
+  const { access } = options;
   try {
-    return await createCkanClient(args.http).getPackage({
+    return await createCkanClient(options.http).getPackage({
       baseUrl: access.apiBaseUrl,
       ckanDatasetId: access.externalDatasetId,
     });
@@ -165,10 +165,13 @@ async function _getCkanPackage(args: {
 }
 
 /** Why reading a CKAN file failed, from what its host answered. */
-function _createFileReadFailure(
-  error: unknown,
-  ckanResourceId: string,
-): OpenDataAcquisitionFailedError {
+function _createFileReadFailure({
+  error,
+  ckanResourceId,
+}: {
+  error: unknown;
+  ckanResourceId: string;
+}): OpenDataAcquisitionFailedError {
   const status = _readHttpStatus(error) ?? 0;
   if (status === _RANGE_NOT_SATISFIABLE_STATUS) {
     return new OpenDataAcquisitionFailedError(
@@ -192,24 +195,24 @@ function _createFileReadFailure(
  * Reads the start of a CKAN file, refusing one with no content. A file that
  * ended before the byte limit was read whole.
  */
-async function _readCkanFileStart(args: {
+async function _readCkanFileStart(options: {
   url: string;
   ckanResourceId: string;
   readByteRange: ReadByteRange;
 }): Promise<OpenDataColumnTypeSample> {
   let bytes: Uint8Array;
   try {
-    bytes = await args.readByteRange({
-      url: args.url,
+    bytes = await options.readByteRange({
+      url: options.url,
       maxBytes: COLUMN_TYPE_SAMPLE_MAX_BYTES,
     });
   } catch (error) {
-    throw _createFileReadFailure(error, args.ckanResourceId);
+    throw _createFileReadFailure({ ...options, error });
   }
   if (_isBlank(bytes)) {
     throw new OpenDataAcquisitionFailedError({
       code: "resource-empty",
-      ckanResourceId: args.ckanResourceId,
+      ckanResourceId: options.ckanResourceId,
     });
   }
   return {
@@ -221,13 +224,13 @@ async function _readCkanFileStart(args: {
   };
 }
 
-async function _sampleCkanResource(args: {
+async function _sampleCkanResource(options: {
   access: Readonly<OpenDataApiAccessFor<"ckan">>;
   http: Readonly<OpenDataHttp>;
   readByteRange: ReadByteRange;
 }): Promise<OpenDataColumnTypeSample> {
-  const { access } = args;
-  const ckanPackage = await _getCkanPackage(args);
+  const { access } = options;
+  const ckanPackage = await _getCkanPackage(options);
   // Only the start of the file is read, so the file's size sets no limit.
   const resource = getCkanResourceFromPackage({
     ckanPackage,
@@ -246,7 +249,7 @@ async function _sampleCkanResource(args: {
   return await _readCkanFileStart({
     url: resource.url,
     ckanResourceId: resource.id,
-    readByteRange: args.readByteRange,
+    readByteRange: options.readByteRange,
   });
 }
 
@@ -267,14 +270,14 @@ function _buildODataSampleUrl(
 }
 
 /** Reads an OData resource's first rows, from its answer's `value` array. */
-async function _getODataRows(args: {
+async function _getODataRows(options: {
   access: Readonly<OpenDataApiAccessFor<"odata">>;
   http: Readonly<OpenDataHttp>;
 }): Promise<ReadonlyArray<Readonly<Record<string, unknown>>>> {
-  const { apiResourceId } = args.access;
+  const { apiResourceId } = options.access;
   let body: unknown;
   try {
-    body = await args.http.get(_buildODataSampleUrl(args.access));
+    body = await options.http.get(_buildODataSampleUrl(options.access));
   } catch (cause) {
     throw new OpenDataAcquisitionFailedError(
       { code: "odata-unreachable", apiResourceId },
@@ -318,11 +321,11 @@ function _readODataFields(
  * Writes an OData resource's first rows as CSV. A sample that fills the byte
  * limit is cut back to its last whole row, as a CKAN file's is.
  */
-async function _sampleODataResource(args: {
+async function _sampleODataResource(options: {
   access: Readonly<OpenDataApiAccessFor<"odata">>;
   http: Readonly<OpenDataHttp>;
 }): Promise<Uint8Array> {
-  const rows = await _getODataRows(args);
+  const rows = await _getODataRows(options);
   const csvText = buildCsvFromDatastoreRecords({
     fields: _readODataFields(rows),
     records: rows,

@@ -65,10 +65,13 @@ function _buildOverlapKey(result: SocrataDiscoveryResult): string {
  * small superset whenever the page skipped a result. A skipped result has no
  * reliable timestamp, so it is keyed by its bare id.
  */
-function _getOverlapKeys(
-  results: readonly SocrataDiscoveryResult[],
-  skippedIds: readonly string[],
-): ReadonlySet<string> {
+function _getOverlapKeys({
+  results,
+  skippedIds,
+}: {
+  results: readonly SocrataDiscoveryResult[];
+  skippedIds: readonly string[];
+}): ReadonlySet<string> {
   const tailKeys = results.slice(-SOCRATA_PAGE_OVERLAP).map(_buildOverlapKey);
   return new Set([...tailKeys, ...skippedIds]);
 }
@@ -82,13 +85,13 @@ function _getOverlapKeys(
  * purpose: it may also fail a drive where nothing was skipped, such as when
  * exactly the whole overlap moved.
  */
-function _assertOverlapKept(args: {
+function _assertOverlapKept(options: {
   drive: Readonly<ConfiguredDrive>;
   offset: number;
   previousOverlapKeys: ReadonlySet<string> | undefined;
   matchKeys: ReadonlySet<string>;
 }): void {
-  const { previousOverlapKeys, matchKeys } = args;
+  const { previousOverlapKeys, matchKeys } = options;
   if (previousOverlapKeys === undefined) {
     return;
   }
@@ -97,26 +100,32 @@ function _assertOverlapKept(args: {
   });
   if (!hasOverlap) {
     throw new Error(
-      `Socrata drive ${args.drive.baseUrl} lost its page overlap at offset ` +
-        `${String(args.offset)}: more than ${String(SOCRATA_PAGE_OVERLAP)} ` +
+      `Socrata drive ${options.drive.baseUrl} lost its page overlap at offset ` +
+        `${String(options.offset)}: more than ${String(SOCRATA_PAGE_OVERLAP)} ` +
         "datasets changed between page fetches, so some may have been missed.",
     );
   }
 }
 
-function _isBefore(
-  result: SocrataDiscoveryResult,
-  date: Date | undefined,
-): boolean {
+function _isBefore({
+  result,
+  date,
+}: {
+  result: SocrataDiscoveryResult;
+  date: Date | undefined;
+}): boolean {
   return date !== undefined && Date.parse(result.updatedAt) < date.getTime();
 }
 
-function _takeBeforeUntil(
-  results: readonly SocrataDiscoveryResult[],
-  until: Date | undefined,
-): SocrataDiscoveryResult[] {
+function _takeBeforeUntil({
+  results,
+  until,
+}: {
+  results: readonly SocrataDiscoveryResult[];
+  until: Date | undefined;
+}): SocrataDiscoveryResult[] {
   const firstAtOrAfter = results.findIndex((result) => {
-    return until !== undefined && !_isBefore(result, until);
+    return until !== undefined && !_isBefore({ result, date: until });
   });
   return firstAtOrAfter === -1
     ? [...results]
@@ -186,7 +195,7 @@ async function _fetchPage(
       }),
       ...skippedIds,
     ]),
-    overlapKeys: _getOverlapKeys(results, skippedIds),
+    overlapKeys: _getOverlapKeys({ results, skippedIds }),
   };
 }
 
@@ -204,9 +213,12 @@ async function* _pagesFrom(
   // The engine filters by the window too. This filter exists so the crawl
   // can stop early at `until`.
   const afterSince = results.filter((result) => {
-    return !_isBefore(result, args.window.since);
+    return !_isBefore({ result, date: args.window.since });
   });
-  const inWindow = _takeBeforeUntil(afterSince, args.window.until);
+  const inWindow = _takeBeforeUntil({
+    results: afterSince,
+    until: args.window.until,
+  });
   yield inWindow;
   const hasReachedUntil = inWindow.length < afterSince.length;
   // Paging advances by raw position, so a skipped result still counts.

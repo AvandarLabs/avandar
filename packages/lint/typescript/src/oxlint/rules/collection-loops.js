@@ -16,7 +16,7 @@ const LOOP_KINDS = {
 const LOOP_TYPES = new Set(Object.keys(LOOP_KINDS));
 
 /** Tells whether the loop's `child` runs on every pass: body, test, update. */
-function _runsEveryPass(loop, child) {
+function _runsEveryPass({ loop, child }) {
   return (
     child === loop.body ||
     (loop.type === "ForStatement" &&
@@ -62,13 +62,13 @@ function _markIndexWritingLoops({ context, node, exemptLoops }) {
  * functions, an `await`, `yield` or `await using` runs on every pass, or its
  * body writes its walk index. They run before the loop's exit listener.
  */
-function _createExemptionListeners(context, exemptLoops) {
+function _createExemptionListeners({ context, exemptLoops }) {
   const markEveryPass = (node) => {
     forEachEnclosingLoop({
       node,
       loopTypes: LOOP_TYPES,
       visit: (loop, child) => {
-        if (_runsEveryPass(loop, child)) {
+        if (_runsEveryPass({ loop, child })) {
           exemptLoops.add(loop);
         }
       },
@@ -133,7 +133,7 @@ export const collectionLoops = {
       before: () => {
         exemptLoops.clear();
       },
-      ..._createExemptionListeners(context, exemptLoops),
+      ..._createExemptionListeners({ context, exemptLoops }),
       "ForOfStatement:exit": (node) => {
         if (!node.await && node.left.kind !== "await using") {
           reportUnlessExempt(node);

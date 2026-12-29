@@ -17,19 +17,27 @@ function usePublishErrorMessage(): (error: Error) => string {
       return t`Please try again. Your dashboard has not been published.`;
     }
     const { mapName } = error;
+    const layerNames = error.layerNames.join(", ");
     switch (error.reason) {
       case "filtersNoLongerApply":
         return t`The map "${mapName}" has filters that no longer match its data. Open the map and fix them before publishing.`;
       case "cannotEditMap":
         return t`Only someone who can edit the map "${mapName}" can publish it. Ask an editor of the map to publish this dashboard.`;
+      case "colorsByPrivateColumn":
+        return t`The map "${mapName}" is colored by a column that is never published, such as an exact location or a place's ID. Before publishing, open the map and choose another color column for: ${layerNames}.`;
+      case "sizesAndColorsByHiddenColumn":
+        return t`The map "${mapName}" uses the same column for symbol size and color, but the popup leaves that column out, so publishing would reveal its values. Before publishing, open the map and use different columns for size and color, or include the column in the popup if its values can be public. Layers to change: ${layerNames}.`;
     }
   };
 }
 
-function _recordDashboardPublished(
-  previousDashboard: Dashboard.T,
-  updatedDashboard: Dashboard.T,
-): void {
+function _recordDashboardPublished({
+  previousDashboard,
+  updatedDashboard,
+}: {
+  previousDashboard: Dashboard.T;
+  updatedDashboard: Dashboard.T;
+}): void {
   void AnalyticsClient.logEvent({
     ...makeDashboardPublishAnalyticsEventFromDashboards({
       previousDashboard,
@@ -75,7 +83,10 @@ export function usePublishDashboardMutation(
           ? t`Dashboard published!`
           : t`Dashboard share settings updated.`,
       );
-      _recordDashboardPublished(currentDashboard, updatedDashboard);
+      _recordDashboardPublished({
+        previousDashboard: currentDashboard,
+        updatedDashboard,
+      });
       onPublished(updatedDashboard);
     },
     onError: (error: Error) => {

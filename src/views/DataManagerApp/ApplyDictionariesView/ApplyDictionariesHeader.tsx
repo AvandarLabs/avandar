@@ -20,12 +20,15 @@ type Props = {
   previewButtonRef: RefObject<HTMLButtonElement | null>;
 };
 
-function _buildDatasetLink(
-  workspaceSlug: string,
-  dataset: Dataset.T,
-): ReturnType<typeof AppLinks.dataManagerDatasetView> {
+function _buildDatasetLink({
+  workspace,
+  dataset,
+}: {
+  workspace: { slug: string };
+  dataset: Dataset.T;
+}): ReturnType<typeof AppLinks.dataManagerDatasetView> {
   return AppLinks.dataManagerDatasetView({
-    workspaceSlug,
+    workspaceSlug: workspace.slug,
     datasetId: dataset.id,
     datasetName: dataset.name,
   });
@@ -41,7 +44,7 @@ export function ApplyDictionariesHeader(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const navigate = useNavigate();
   const workspace = useCurrentWorkspace();
-  const datasetLink = _buildDatasetLink(workspace.slug, dataset);
+  const datasetLink = _buildDatasetLink({ workspace, dataset });
   return (
     <AppViewHeader
       breadcrumb={

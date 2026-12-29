@@ -85,18 +85,20 @@ function _getTargetColumns(
     });
 }
 
+type GetSourceColumnsOptions = {
+  draft: CrosswalkDraft.T;
+  layout: CrosswalkDraft.Layout;
+  mappings: Readonly<Record<string, CrosswalkDraft.Mapping>>;
+  datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
+  profilesBySourceColumn: ReadonlyMap<string, ColumnProfile.T>;
+};
+
 /**
  * The layout's columns no fill reads and no combined-dataset column is
  * named like (ignoring case), typed from the layout's first dataset.
  */
 function _getSourceColumns(
-  options: Readonly<{
-    draft: CrosswalkDraft.T;
-    layout: CrosswalkDraft.Layout;
-    mappings: Readonly<Record<string, CrosswalkDraft.Mapping>>;
-    datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
-    profilesBySourceColumn: ReadonlyMap<string, ColumnProfile.T>;
-  }>,
+  options: Readonly<GetSourceColumnsOptions>,
 ): DictionaryMatchColumn[] {
   const takenKeys = new Set([
     ..._getUsedSourceKeys(options.mappings),
@@ -137,10 +139,13 @@ function _hasSendableName(column: Readonly<{ name: string }>): boolean {
  * model drops columns from the end, so alternating keeps both sides in it
  * until the last pair.
  */
-function _interleave<Item>(
-  first: readonly Item[],
-  second: readonly Item[],
-): Item[] {
+function _interleave<Item>({
+  first,
+  second,
+}: {
+  first: readonly Item[];
+  second: readonly Item[];
+}): Item[] {
   return Array.from(
     { length: Math.max(first.length, second.length) },
     (_item, index) => {
@@ -152,10 +157,13 @@ function _interleave<Item>(
 }
 
 /** Splits a fitted request's names back into the crosswalk's two sides. */
-function _toCrosswalkRequest(
-  request: Extract<DictionarySuggestionsRequest, { task: "matches" }>,
-  targetColumns: ReadonlyArray<{ columnId: CrosswalkColumn.Id; name: string }>,
-): CrosswalkMatchesRequest | undefined {
+function _toCrosswalkRequest({
+  request,
+  targetColumns,
+}: {
+  request: Extract<DictionarySuggestionsRequest, { task: "matches" }>;
+  targetColumns: ReadonlyArray<{ columnId: CrosswalkColumn.Id; name: string }>;
+}): CrosswalkMatchesRequest | undefined {
   const sentNames = new Set(
     request.columns.map((column) => {
       return column.name;
@@ -178,6 +186,18 @@ function _toCrosswalkRequest(
     : undefined;
 }
 
+/** Inputs for one layout's meaning-match request. */
+type MakeCrosswalkMatchesRequestOptions = {
+  draft: CrosswalkDraft.T;
+  layoutId: CrosswalkLayout.Id;
+  /** Every readable dataset with its columns, for the layout's types. */
+  datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
+  targets: readonly CrosswalkMatch.Target[];
+  profilesBySourceColumn: ReadonlyMap<string, ColumnProfile.T>;
+  locale: string;
+  model: DictionarySuggestionModel;
+};
+
 /**
  * The meaning-match request for one layout: the combined dataset's columns
  * it has not filled, alternating with its own columns that no fill reads.
@@ -186,16 +206,7 @@ function _toCrosswalkRequest(
  * answer and still hold a column of each side.
  */
 export function makeCrosswalkMatchesRequest(
-  options: Readonly<{
-    draft: CrosswalkDraft.T;
-    layoutId: CrosswalkLayout.Id;
-    /** Every readable dataset with its columns, for the layout's types. */
-    datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
-    targets: readonly CrosswalkMatch.Target[];
-    profilesBySourceColumn: ReadonlyMap<string, ColumnProfile.T>;
-    locale: string;
-    model: DictionarySuggestionModel;
-  }>,
+  options: Readonly<MakeCrosswalkMatchesRequestOptions>,
 ): CrosswalkMatchesResult {
   const layout = options.draft.layouts.find((candidate) => {
     return candidate.id === options.layoutId;
@@ -216,23 +227,26 @@ export function makeCrosswalkMatchesRequest(
     return { status: "nothing_to_match" };
   }
   const request = DictionarySuggestions.makeMatchesRequestFromColumns({
-    columns: _interleave(targetColumns, sourceColumns),
+    columns: _interleave({ first: targetColumns, second: sourceColumns }),
     locale: options.locale,
     model: options.model,
   });
   const crosswalkRequest =
     request?.task === "matches"
-      ? _toCrosswalkRequest(request, targetColumns)
+      ? _toCrosswalkRequest({ request, targetColumns })
       : undefined;
   return crosswalkRequest
     ? { status: "ready", request: crosswalkRequest }
     : { status: "too_large_for_model" };
 }
 
-function _orientMatch(
-  request: CrosswalkMatchesRequest,
-  match: Readonly<DictionaryProposal.MeaningMatch>,
-): CrosswalkMeaningMatch | undefined {
+function _orientMatch({
+  request,
+  match,
+}: {
+  request: CrosswalkMatchesRequest;
+  match: Readonly<DictionaryProposal.MeaningMatch>;
+}): CrosswalkMeaningMatch | undefined {
   const fromName = request.columnIdByName.get(match.name);
   if (fromName && request.sourceNames.has(match.sameAs)) {
     return { columnId: fromName, sourceColumn: match.sameAs };
@@ -258,7 +272,7 @@ export function toCrosswalkMeaningMatches(
   const pairedColumnIds = new Set<string>();
   const pairedSources = new Set<string>();
   return options.matches.flatMap((match) => {
-    const pair = _orientMatch(options.request, match);
+    const pair = _orientMatch({ request: options.request, match });
     if (
       !pair ||
       pairedColumnIds.has(pair.columnId) ||

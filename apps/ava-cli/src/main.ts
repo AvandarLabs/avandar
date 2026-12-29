@@ -9,6 +9,7 @@ import {
   SUPABASE_COMMAND_HELP_SPECS,
   SupabaseCli,
 } from "@ava-cli/SupabaseCli/SupabaseCli";
+import { USER_COMMAND_HELP_SPECS, UserCli } from "@ava-cli/UserCli/UserCli";
 import { assertCliIsUpToDate } from "@ava-cli/utils/assertCliIsUpToDate/assertCliIsUpToDate";
 import { printError } from "@ava-cli/utils/cliOutput/cliOutput";
 import { CommandHelp } from "@ava-cli/utils/CommandHelp/CommandHelp";
@@ -42,7 +43,8 @@ const cli = Acclimate.createCli("ava")
   .addCommand("plugin", PluginCli)
   .addCommand("polar", PolarCli)
   .addCommand("release", ReleaseCli)
-  .addCommand("supabase", SupabaseCli);
+  .addCommand("supabase", SupabaseCli)
+  .addCommand("user", UserCli);
 
 // Acclimate runs a command's action for `--help` and drops flags it does not
 // know, so commands with a help spec are handled first: help prints and exits
@@ -50,7 +52,7 @@ const cli = Acclimate.createCli("ava")
 // silently ignored. The root's own global options are part of every spec.
 const helpOutcome = CommandHelp.processArgv({
   argv: process.argv.slice(2),
-  specs: SUPABASE_COMMAND_HELP_SPECS,
+  specs: [...SUPABASE_COMMAND_HELP_SPECS, ...USER_COMMAND_HELP_SPECS],
   rootCli: cli,
 });
 if (helpOutcome !== "continue") {

@@ -33,12 +33,17 @@ const E2E_PIPELINE_NAME = "e2e-gis-threshold-colors";
 const BOUNDARY_LISTING_NAME = "Quillmoor ZIP code areas";
 const SCHOOL_LISTING_NAME = "Quillmoor school immunization survey";
 
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label, exact: true }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
@@ -96,33 +101,83 @@ async function _addListingToWorkspace(
 }
 
 /** Binds the school layer to ZIP areas as an average of measles coverage. */
-async function _bindSchoolsToZipAreas(
-  page: Page,
-  inspector: Locator,
-): Promise<void> {
-  await _selectOption(
+async function _bindSchoolsToZipAreas({
+  page,
+  inspector,
+}: {
+  page: Page;
+  inspector: Locator;
+}): Promise<void> {
+  await _bindSchoolPointsToZipBoundaries({ page, inspector });
+  await _averageMeaslesPerZipArea({ page, inspector });
+}
+
+/** Aggregates the school points into the ZIP boundary polygons. */
+async function _bindSchoolPointsToZipBoundaries({
+  page,
+  inspector,
+}: {
+  page: Page;
+  inspector: Locator;
+}): Promise<void> {
+  await _selectOption({
     page,
-    inspector,
-    "Geometry",
-    "Aggregate points to boundaries",
-  );
-  await _selectOption(
+    scope: inspector,
+    label: "Geometry",
+    option: "Aggregate points to boundaries",
+  });
+  await _selectOption({
     page,
-    inspector,
-    "Point geometry",
-    "Point geometry column",
-  );
-  await _selectOption(page, inspector, "Point geometry column", "location");
-  await _selectOption(
+    scope: inspector,
+    label: "Point geometry",
+    option: "Point geometry column",
+  });
+  await _selectOption({
     page,
-    inspector,
-    "Boundary dataset",
-    BOUNDARY_LISTING_NAME,
-  );
-  await _selectOption(page, inspector, "Boundary geometry column", "the_geom");
-  await _selectOption(page, inspector, "Boundary key column", "modzcta");
-  await _selectOption(page, inspector, "Aggregation", "Average");
-  await _selectOption(page, inspector, "Measure", "percent_immunized_measles");
+    scope: inspector,
+    label: "Point geometry column",
+    option: "location",
+  });
+  await _selectOption({
+    page,
+    scope: inspector,
+    label: "Boundary dataset",
+    option: BOUNDARY_LISTING_NAME,
+  });
+  await _selectOption({
+    page,
+    scope: inspector,
+    label: "Boundary geometry column",
+    option: "the_geom",
+  });
+  await _selectOption({
+    page,
+    scope: inspector,
+    label: "Boundary key column",
+    option: "modzcta",
+  });
+}
+
+/** Averages the measles coverage measure over each ZIP area. */
+async function _averageMeaslesPerZipArea({
+  page,
+  inspector,
+}: {
+  page: Page;
+  inspector: Locator;
+}): Promise<void> {
+  await _selectOption({
+    page,
+    scope: inspector,
+    label: "Aggregation",
+    option: "Average",
+  });
+  await _selectOption({
+    page,
+    scope: inspector,
+    label: "Measure",
+    option: "percent_immunized_measles",
+  });
 }
 
 test.describe("GIS threshold colors", () => {
@@ -184,11 +239,16 @@ test.describe("GIS threshold colors", () => {
         name: SCHOOL_LISTING_NAME,
         exact: true,
       });
-      await _bindSchoolsToZipAreas(page, inspector);
+      await _bindSchoolsToZipAreas({ page, inspector });
       await inspector
         .getByRole("button", { name: "Edit classification" })
         .click();
-      await _selectOption(page, inspector, "Color mode", "Graduated");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Color mode",
+        option: "Graduated",
+      });
 
       // The shortcut can tell fractions from percents only once the layer has
       // classified its values.

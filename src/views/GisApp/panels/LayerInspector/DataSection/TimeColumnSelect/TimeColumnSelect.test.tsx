@@ -25,7 +25,10 @@ vi.mock("@/views/GisApp/panels/LayerInspector/useLayerSourceColumns", () => {
   };
 });
 
-function _column(name: string, dataType: AvaDataType.T): QueryColumn.T {
+function _column({
+  name,
+  dataType,
+}: Readonly<{ name: string; dataType: AvaDataType.T }>): QueryColumn.T {
   const now = new Date().toISOString();
   return QueryColumn.makeFromDatasetColumn(
     Model.make("DatasetColumn", {
@@ -69,8 +72,8 @@ describe("TimeColumnSelect", () => {
 
   it("does not bind a numeric column from the inspector", () => {
     sourceColumnsState.columns = [
-      _column("occurred_on", "date"),
-      _column("count", "bigint"),
+      _column({ name: "occurred_on", dataType: "date" }),
+      _column({ name: "count", dataType: "bigint" }),
     ];
     render(<TimeColumnSelect layer={_layer()} onLayerChange={vi.fn()} />);
 
@@ -112,7 +115,7 @@ describe("TimeColumnSelect", () => {
   });
 
   it("shows the bound column after source columns remint ids", () => {
-    const occurredOn = _column("occurred_on", "date");
+    const occurredOn = _column({ name: "occurred_on", dataType: "date" });
     sourceColumnsState.columns = [_remint(occurredOn)];
 
     render(
@@ -128,7 +131,7 @@ describe("TimeColumnSelect", () => {
   });
 
   it("does not append a query column that is already on the layer", () => {
-    const occurredOn = _column("occurred_on", "date");
+    const occurredOn = _column({ name: "occurred_on", dataType: "date" });
     sourceColumnsState.columns = [_remint(occurredOn)];
     const layer = {
       ..._layer(),

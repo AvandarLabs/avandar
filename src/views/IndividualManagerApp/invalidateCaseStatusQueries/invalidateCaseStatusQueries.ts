@@ -7,22 +7,6 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { AnyRouter } from "@tanstack/react-router";
 
-type Options = {
-  queryClient: QueryClient;
-
-  /** The app router. Its `invalidate` reloads the open route's loader. */
-  router: Pick<AnyRouter, "invalidate">;
-
-  conceptId: Concept.Id;
-
-  /**
-   * `recordStatus` after one record's status changes, `recordAssignment`
-   * after one record's assignee changes, `statusSet` after a case type's
-   * statuses are saved.
-   */
-  change: "recordStatus" | "recordAssignment" | "statusSet";
-};
-
 /**
  * Whether a client query reads one case type: either its params name the
  * case type (`{ conceptId }`) or its `where` filters on it, whatever else
@@ -101,7 +85,21 @@ function _invalidateCaseTypeQueries(
  * itself, whose default status may have moved.
  */
 export async function invalidateCaseStatusQueries(
-  options: Readonly<Options>,
+  options: Readonly<{
+    queryClient: QueryClient;
+
+    /** The app router. Its `invalidate` reloads the open route's loader. */
+    router: Pick<AnyRouter, "invalidate">;
+
+    conceptId: Concept.Id;
+
+    /**
+     * `recordStatus` after one record's status changes, `recordAssignment`
+     * after one record's assignee changes, `statusSet` after a case type's
+     * statuses are saved.
+     */
+    change: "recordStatus" | "recordAssignment" | "statusSet";
+  }>,
 ): Promise<void> {
   const { queryClient, router, conceptId, change } = options;
   const invalidations = [

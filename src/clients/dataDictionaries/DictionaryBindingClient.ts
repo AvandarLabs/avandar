@@ -50,9 +50,11 @@ type DictionaryBindingDeps = {
 };
 
 async function _applyToDataset(
-  { clientLogger, dbClient }: DictionaryBindingDeps,
-  options: ApplyRequest & Readonly<{ datasetId: Dataset.Id }>,
+  options: DictionaryBindingDeps &
+    ApplyRequest &
+    Readonly<{ datasetId: Dataset.Id }>,
 ): Promise<number> {
+  const { clientLogger, dbClient } = options;
   clientLogger.appendName("applyToDataset").log("Applying", {
     datasetId: options.datasetId,
     bindingCount: options.bindings.length,
@@ -68,14 +70,15 @@ async function _applyToDataset(
 }
 
 async function _applyAsLinkedDataset(
-  { clientLogger, dbClient }: DictionaryBindingDeps,
-  options: ApplyRequest &
+  options: DictionaryBindingDeps &
+    ApplyRequest &
     Readonly<{
       sourceDatasetId: Dataset.Id;
       linkedDatasetId: Dataset.Id;
       linkedDatasetName: string;
     }>,
 ): Promise<Dataset.Id> {
+  const { clientLogger, dbClient } = options;
   clientLogger.appendName("applyAsLinkedDataset").log("Linking", {
     sourceDatasetId: options.sourceDatasetId,
     linkedDatasetId: options.linkedDatasetId,
@@ -93,14 +96,18 @@ async function _applyAsLinkedDataset(
 }
 
 async function _reapplyDictionary(
-  { clientLogger, dbClient }: DictionaryBindingDeps,
-  options: Readonly<{
-    datasetId: Dataset.Id;
-    dictionaryId: DataDictionary.Id;
-  }>,
+  options: DictionaryBindingDeps &
+    Readonly<{
+      datasetId: Dataset.Id;
+      dictionaryId: DataDictionary.Id;
+    }>,
 ): Promise<number> {
+  const { clientLogger, dbClient } = options;
   const logger = clientLogger.appendName("reapplyDictionary");
-  logger.log("Re-applying a dictionary", options);
+  logger.log("Re-applying a dictionary", {
+    datasetId: options.datasetId,
+    dictionaryId: options.dictionaryId,
+  });
   const { data } = await dbClient
     .rpc("rpc_dataset_columns__reapply_dictionary", {
       p_dataset_id: options.datasetId,
@@ -129,7 +136,7 @@ export const DictionaryBindingClient = createUsableServiceClient(
         applyToDataset: (
           options: ApplyRequest & Readonly<{ datasetId: Dataset.Id }>,
         ) => {
-          return _applyToDataset(deps, options);
+          return _applyToDataset({ ...deps, ...options });
         },
         applyAsLinkedDataset: (
           options: ApplyRequest &
@@ -139,7 +146,7 @@ export const DictionaryBindingClient = createUsableServiceClient(
               linkedDatasetName: string;
             }>,
         ) => {
-          return _applyAsLinkedDataset(deps, options);
+          return _applyAsLinkedDataset({ ...deps, ...options });
         },
         reapplyDictionary: (
           options: Readonly<{
@@ -147,7 +154,7 @@ export const DictionaryBindingClient = createUsableServiceClient(
             dictionaryId: DataDictionary.Id;
           }>,
         ) => {
-          return _reapplyDictionary(deps, options);
+          return _reapplyDictionary({ ...deps, ...options });
         },
       };
     },

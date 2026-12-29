@@ -36,11 +36,15 @@ function _keys(resolved: ResolvedQueryPlan): string[] {
   return resolved.timeGrain === "none" ? groups : [PERIOD, ...groups];
 }
 
-function _periodConditions(
-  resolved: ResolvedQueryPlan,
-  table: QueryPlanTable,
-  target: string,
-): string[] {
+function _periodConditions({
+  resolved,
+  table,
+  target,
+}: {
+  resolved: ResolvedQueryPlan;
+  table: QueryPlanTable;
+  target: string;
+}): string[] {
   const dateColumn = resolved.dateColumnByAlias.get(table.alias);
   if (!dateColumn) {
     return [];
@@ -56,11 +60,15 @@ function _periodConditions(
 }
 
 /** One CTE per dataset: its measures, grouped by period and groups. */
-function _buildMeasureCte(
-  resolved: ResolvedQueryPlan,
-  table: QueryPlanTable,
-  index: number,
-): string {
+function _buildMeasureCte({
+  resolved,
+  table,
+  index,
+}: {
+  resolved: ResolvedQueryPlan;
+  table: QueryPlanTable;
+  index: number;
+}): string {
   const dateColumn = resolved.dateColumnByAlias.get(table.alias) ?? "";
   const bucket =
     resolved.timeGrain === "none"
@@ -76,7 +84,11 @@ function _buildMeasureCte(
     ...buildFilterConditions(resolved.filtersByAlias.get(table.alias) ?? []),
     ...(_isRunning(resolved)
       ? []
-      : _periodConditions(resolved, table, quoteSqlIdentifier(dateColumn))),
+      : _periodConditions({
+          resolved,
+          table,
+          target: quoteSqlIdentifier(dateColumn),
+        })),
   ];
   const groupBy = select.length > measures.length ? " GROUP BY ALL" : "";
   return `m${index} AS (SELECT ${select.join(", ")} FROM ${quoteSqlIdentifier(table.alias)}${buildWhere(conditions)}${groupBy})`;
@@ -106,11 +118,15 @@ function _buildJoined(resolved: ResolvedQueryPlan): string {
  * the largest value per place (every text column together names a place),
  * then the sum over the places in each group.
  */
-function _buildPopulationCte(
-  resolved: ResolvedQueryPlan,
-  populationTable: QueryPlanTable,
-  populationColumn: string,
-): string {
+function _buildPopulationCte({
+  resolved,
+  populationTable,
+  populationColumn,
+}: {
+  resolved: ResolvedQueryPlan;
+  populationTable: QueryPlanTable;
+  populationColumn: string;
+}): string {
   const groups = quoteColumns(resolved.groupBy);
   const placeColumns = quoteColumns(
     listTextColumns(populationTable).filter((column) => {
@@ -124,10 +140,13 @@ function _buildPopulationCte(
   return `population AS (SELECT ${[...groups, "SUM(place_population) AS population"].join(", ")} FROM (${inner}) GROUP BY ALL)`;
 }
 
-function _findPopulation(
-  resolved: ResolvedQueryPlan,
-  allTables: readonly QueryPlanTable[],
-): { table: QueryPlanTable; column: string } | undefined {
+function _findPopulation({
+  resolved,
+  allTables,
+}: {
+  resolved: ResolvedQueryPlan;
+  allTables: readonly QueryPlanTable[];
+}): { table: QueryPlanTable; column: string } | undefined {
   const wanted = resolved.plan.populationColumn.trim() || "population";
   const match = [...resolved.tables, ...allTables].find((table) => {
     const column = findColumn(table, wanted);
@@ -188,10 +207,13 @@ function _buildCalculation(resolved: ResolvedQueryPlan): {
   }
 }
 
-function _buildOrderAndLimit(
-  resolved: ResolvedQueryPlan,
-  rankColumn: string,
-): string {
+function _buildOrderAndLimit({
+  resolved,
+  rankColumn,
+}: {
+  resolved: ResolvedQueryPlan;
+  rankColumn: string;
+}): string {
   const { order, limit } = resolved.plan;
   const keys = _keys(resolved);
   const orderBy =
@@ -206,10 +228,13 @@ function _buildOrderAndLimit(
   return `${orderBy ? ` ORDER BY ${orderBy}` : ""}${limitClause}`;
 }
 
-function _buildFinalSelect(
-  resolved: ResolvedQueryPlan,
-  hasPopulation: boolean,
-): string {
+function _buildFinalSelect({
+  resolved,
+  hasPopulation,
+}: {
+  resolved: ResolvedQueryPlan;
+  hasPopulation: boolean;
+}): string {
   const { columns, rankColumn } = _buildCalculation(resolved);
   const groups = quoteColumns(resolved.groupBy);
   const join = hasPopulation
@@ -223,13 +248,18 @@ function _buildFinalSelect(
     })
     .join("")} FROM joined${join})`;
   const conditions = _isRunning(resolved)
-    ? _periodConditions(resolved, resolved.tables[0]!, PERIOD)
+    ? _periodConditions({
+        resolved,
+        table: resolved.tables[0]!,
+        target: PERIOD,
+      })
     : [];
   const qualify =
     resolved.plan.onePerGroup && groups.length > 0
       ? ` QUALIFY ROW_NUMBER() OVER (PARTITION BY ${groups.join(", ")} ORDER BY ${rankColumn} ${resolved.plan.order === "lowest" ? "ASC" : "DESC"} NULLS LAST) = 1`
       : "";
-  return `${calculated} SELECT * FROM calculated${buildWhere(conditions)}${qualify}${_buildOrderAndLimit(resolved, rankColumn)}`;
+  const orderAndLimit = _buildOrderAndLimit({ resolved, rankColumn });
+  return `${calculated} SELECT * FROM calculated${buildWhere(conditions)}${qualify}${orderAndLimit}`;
 }
 
 /**
@@ -248,11 +278,14 @@ export function compileQueryPlan(
     return { kind: "error", message: resolved.message };
   }
   const ctes = resolved.value.tables.map((table, index) => {
-    return _buildMeasureCte(resolved.value, table, index);
+    return _buildMeasureCte({ resolved: resolved.value, table, index });
   });
   ctes.push(_buildJoined(resolved.value));
   if (plan.calculation === "per_person") {
-    const population = _findPopulation(resolved.value, tables);
+    const population = _findPopulation({
+      resolved: resolved.value,
+      allTables: tables,
+    });
     if (!population) {
       return {
         kind: "error",
@@ -260,12 +293,16 @@ export function compileQueryPlan(
       };
     }
     ctes.push(
-      _buildPopulationCte(resolved.value, population.table, population.column),
+      _buildPopulationCte({
+        resolved: resolved.value,
+        populationTable: population.table,
+        populationColumn: population.column,
+      }),
     );
   }
-  const finalSelect = _buildFinalSelect(
-    resolved.value,
-    plan.calculation === "per_person",
-  );
+  const finalSelect = _buildFinalSelect({
+    resolved: resolved.value,
+    hasPopulation: plan.calculation === "per_person",
+  });
   return { kind: "sql", sql: `WITH ${ctes.join(", ")}, ${finalSelect}` };
 }

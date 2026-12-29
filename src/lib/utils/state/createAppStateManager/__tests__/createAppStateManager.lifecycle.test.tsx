@@ -186,11 +186,6 @@ describe("createAppStateManager: lifecycle and dispatch", () => {
   });
 
   describe("initArg and initFn", () => {
-    type InitArg = {
-      seed: number;
-      prefix: string;
-    };
-
     type InitState = {
       count: number;
       label: string;
@@ -200,10 +195,10 @@ describe("createAppStateManager: lifecycle and dispatch", () => {
       return createAppStateManager({
         name: "InitCounter",
         initArg: { seed: 2, prefix: "item" },
-        initFn: (arg: InitArg): InitState => {
+        initFn: (options: { seed: number; prefix: string }): InitState => {
           return {
-            count: arg.seed,
-            label: `${arg.prefix}-${arg.seed}`,
+            count: options.seed,
+            label: `${options.prefix}-${options.seed}`,
           };
         },
         actions: {

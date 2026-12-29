@@ -140,18 +140,20 @@ export function extractSingleQuotedSqlLiterals(sql: string): string[] {
  * user did not explicitly provide still needs consent. PII in literals always
  * needs consent regardless of cap.
  */
-export function reviewGeneratedSqlAssumptions(args: {
+export function reviewGeneratedSqlAssumptions(options: {
   sql: string;
   messages: readonly ThreadMessage[];
 }): GeneratedSqlAssumptionReview {
-  const clarificationCount = countClarificationAnswersInThread(args.messages);
+  const clarificationCount = countClarificationAnswersInThread(
+    options.messages,
+  );
   const assumptionCapReached =
     clarificationCount >= MAX_CLARIFICATIONS_PER_QUESTION;
-  const approved = collectApprovedClarificationValues(args.messages);
+  const approved = collectApprovedClarificationValues(options.messages);
   const seen = new Set<string>();
   const unapprovedValues: string[] = [];
 
-  extractSingleQuotedSqlLiterals(args.sql).forEach((literal) => {
+  extractSingleQuotedSqlLiterals(options.sql).forEach((literal) => {
     const key = normalizeAssumptionValue(literal);
     if (seen.has(key)) {
       return;

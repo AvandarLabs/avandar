@@ -37,21 +37,28 @@ const FIXED_FRAMES: Partial<Record<string, number[]>> = {
 } satisfies Partial<Record<ProductFeature, number[]>>;
 /** Command-line options with their defaults. */
 function _readOptions(args: readonly string[]): MeasureOptions {
-  const option = (name: string, fallback: string) => {
+  const option = ({
+    name,
+    fallback,
+  }: Readonly<{ name: string; fallback: string }>) => {
     const index = args.indexOf(name);
     return index < 0 ? fallback : args[index + 1];
   };
-  const url = new URL(option("--url", "http://localhost:4175"));
+  const url = new URL(
+    option({ name: "--url", fallback: "http://localhost:4175" }),
+  );
   if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
     throw new Error(
       "Cursor measurement is restricted to the local review server.",
     );
   }
-  const settleMs = Number(option("--settle-ms", "700"));
+  const settleMs = Number(option({ name: "--settle-ms", fallback: "700" }));
   if (!Number.isFinite(settleMs) || settleMs < 100 || settleMs > 2000) {
     throw new Error("--settle-ms must be between 100 and 2000.");
   }
-  const requestedFeatures = option("--features", "").split(",").filter(Boolean);
+  const requestedFeatures = option({ name: "--features", fallback: "" })
+    .split(",")
+    .filter(Boolean);
   if (requestedFeatures.length && !args.includes("--output")) {
     throw new Error(
       "--features requires an explicit --output so a partial run cannot replace the complete cursor plan.",
@@ -59,9 +66,14 @@ function _readOptions(args: readonly string[]): MeasureOptions {
   }
   return {
     url,
-    output: resolve(option("--output", "src/avandar/cursor-targets.json")),
+    output: resolve(
+      option({ name: "--output", fallback: "src/avandar/cursor-targets.json" }),
+    ),
     reportDirectory: resolve(
-      option("--report-dir", "out/component-review/measurement"),
+      option({
+        name: "--report-dir",
+        fallback: "out/component-review/measurement",
+      }),
     ),
     settleMs,
     requestedFeatures,

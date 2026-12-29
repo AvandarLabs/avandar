@@ -20,21 +20,28 @@ function _isPointProducingBinding(layer: MapLayer.T): boolean {
   );
 }
 
-function _isSymbologyOptionAvailable(
-  layer: MapLayer.T,
-  isDensityAvailable: boolean,
-  type: AvailableSymbologyType,
-): boolean {
+function _isSymbologyOptionAvailable({
+  layer,
+  isDensityAvailable,
+  type,
+}: Readonly<{
+  layer: MapLayer.T;
+  isDensityAvailable: boolean;
+  type: AvailableSymbologyType;
+}>): boolean {
   if (layer.sensitivity.mode === "aggregateOnly") {
     return false;
   }
   return type === "cluster" || type === "heatmap" ? isDensityAvailable : true;
 }
 
-function useSymbologyHint(
-  layer: MapLayer.T,
-  isDensityAvailable: boolean,
-): string | undefined {
+function useSymbologyHint({
+  layer,
+  isDensityAvailable,
+}: Readonly<{
+  layer: MapLayer.T;
+  isDensityAvailable: boolean;
+}>): string | undefined {
   const { t } = useLingui();
   if (layer.sensitivity.mode === "aggregateOnly") {
     return t`Aggregate-only layers require an area-producing binding.`;
@@ -53,7 +60,7 @@ export function SymbologyTypeControl(props: Readonly<Props>): ReactNode {
   const isDensityAvailable =
     layer.sensitivity.mode !== "aggregateOnly" &&
     _isPointProducingBinding(layer);
-  const hint = useSymbologyHint(layer, isDensityAvailable);
+  const hint = useSymbologyHint({ layer, isDensityAvailable });
   const labels = {
     circle: t`Point`,
     proportionalSymbol: t`Sized`,
@@ -74,7 +81,11 @@ export function SymbologyTypeControl(props: Readonly<Props>): ReactNode {
           activeType={layer.symbology.type}
           labels={labels}
           isOptionAvailable={(type) => {
-            return _isSymbologyOptionAvailable(layer, isDensityAvailable, type);
+            return _isSymbologyOptionAvailable({
+              layer,
+              isDensityAvailable,
+              type,
+            });
           }}
           onTypeChange={onTypeChange}
         />

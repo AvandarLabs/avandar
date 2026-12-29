@@ -18,12 +18,29 @@ type GetScheduleGeometryResult = {
   reserveWidth: number;
   remaining: number;
 };
-/** Exact duration geometry preserves task widths and the fixed endpoint. */
+
+/** Returns the reserve left at the interruption's current travel progress. */
+export function getRemainingScheduleReserve({
+  input: { reserveUnits, interruption },
+  progress,
+}: Readonly<{ input: Readonly<Input>; progress: number }>): number {
+  return reserveUnits - interruption.duration * progress;
+}
+
+/**
+ * Exact duration geometry preserves task widths and the fixed endpoint.
+ *
+ * Authored schedule and motion inputs for its frame geometry.
+ */
 export function getScheduleGeometryFromInputAndFrame({
   frame,
   input,
   motion,
-}: Readonly<ScheduleGeometryOptions>): GetScheduleGeometryResult {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+}>): GetScheduleGeometryResult {
   const taskUnits = input.tasks.reduce((total, task) => {
     return total + task.duration;
   }, 0);
@@ -38,6 +55,7 @@ export function getScheduleGeometryFromInputAndFrame({
     motion.travel.easing,
   );
   const delayWidth = input.interruption.duration * scale;
+  const remaining = getRemainingScheduleReserve({ input, progress });
   let units = 0;
   const tasks = input.tasks.map((task, index) => {
     const x =
@@ -51,21 +69,9 @@ export function getScheduleGeometryFromInputAndFrame({
     tasks,
     delayWidth,
     delayX: tasks[interruptionIndex].x + tasks[interruptionIndex].width,
-    delayY: Motion.mix({
-      t: progress,
-      from: 230,
-      to: 310,
-    }),
+    delayY: Motion.mix({ t: progress, from: 230, to: 310 }),
     reserveX: 40 + taskUnits * scale + delayWidth * progress,
-    reserveWidth:
-      (input.reserveUnits - input.interruption.duration * progress) * scale,
-    remaining: input.reserveUnits - input.interruption.duration * progress,
+    reserveWidth: remaining * scale,
+    remaining,
   };
 }
-
-/** Authored schedule and motion inputs for its frame geometry. */
-type ScheduleGeometryOptions = {
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-};

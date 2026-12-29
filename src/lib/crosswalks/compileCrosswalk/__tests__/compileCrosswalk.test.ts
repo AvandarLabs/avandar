@@ -259,33 +259,60 @@ describe("compileCrosswalk", () => {
   });
 
   describe("when a layout's datasets type a column differently", () => {
-    function _compileKingsTypes(
-      firstType: AvaDataType.T,
-      secondType: AvaDataType.T,
-      readColumn = "GENDER",
-    ): ReturnType<typeof compileCrosswalk> {
-      const typed = (
-        id: string,
-        name: string,
-        dataType: AvaDataType.T,
-      ): CrosswalkLayout.Dataset => {
-        return {
-          id: id as Dataset.Id,
-          name,
-          columns: KINGS_COLUMNS.map((columnName) => {
-            return {
-              name: columnName,
-              dataType: columnName === readColumn ? dataType : "varchar",
-            };
-          }),
-        };
+    function _kingsDataset({
+      id,
+      name,
+      dataType,
+      readColumn,
+    }: {
+      id: string;
+      name: string;
+      dataType: AvaDataType.T;
+      readColumn: string;
+    }): CrosswalkLayout.Dataset {
+      return {
+        id: id as Dataset.Id,
+        name,
+        columns: KINGS_COLUMNS.map((columnName) => {
+          return {
+            name: columnName,
+            dataType: columnName === readColumn ? dataType : "varchar",
+          };
+        }),
       };
+    }
+
+    function _compileKingsTypes({
+      firstType,
+      secondType,
+      readColumn = "GENDER",
+    }: {
+      firstType: AvaDataType.T;
+      secondType: AvaDataType.T;
+      readColumn?: string;
+    }): ReturnType<typeof compileCrosswalk> {
       return compileCrosswalk({
         draft: makeTestDraft(),
         datasetsById: new Map([
           ...DATASETS_BY_ID,
-          ["dataset-k1", typed("dataset-k1", "Kings 2026-03", firstType)],
-          ["dataset-k2", typed("dataset-k2", "Kings 2026-04", secondType)],
+          [
+            "dataset-k1",
+            _kingsDataset({
+              id: "dataset-k1",
+              name: "Kings 2026-03",
+              dataType: firstType,
+              readColumn,
+            }),
+          ],
+          [
+            "dataset-k2",
+            _kingsDataset({
+              id: "dataset-k2",
+              name: "Kings 2026-04",
+              dataType: secondType,
+              readColumn,
+            }),
+          ],
         ]),
         entriesById: ENTRIES_BY_ID,
       });
@@ -300,7 +327,10 @@ describe("compileCrosswalk", () => {
     ] as const)(
       "leaves out a %s dataset stacked with a %s one",
       (first, second) => {
-        const result = _compileKingsTypes(first, second);
+        const result = _compileKingsTypes({
+          firstType: first,
+          secondType: second,
+        });
 
         expect(result.status === "ready" && result.includedDatasetIds).toEqual([
           "dataset-k1",
@@ -321,7 +351,10 @@ describe("compileCrosswalk", () => {
       ["date", "varchar"],
       ["bigint", "bigint"],
     ] as const)("stacks a %s dataset with a %s one", (first, second) => {
-      const result = _compileKingsTypes(first, second);
+      const result = _compileKingsTypes({
+        firstType: first,
+        secondType: second,
+      });
 
       expect(result.status === "ready" && result.includedDatasetIds).toEqual([
         "dataset-k1",
@@ -334,7 +367,11 @@ describe("compileCrosswalk", () => {
     });
 
     it("ignores a column no fill of the layout reads", () => {
-      const result = _compileKingsTypes("bigint", "date", "unread");
+      const result = _compileKingsTypes({
+        firstType: "bigint",
+        secondType: "date",
+        readColumn: "unread",
+      });
 
       expect(result.status === "ready" && result.includedDatasetIds).toEqual([
         "dataset-k1",

@@ -21,10 +21,13 @@ function _buildCommentUrl(commentId: Comment.Id): string {
 }
 
 /** Copies a link to the comment and reports whether it worked. */
-function _copyCommentLink(
-  commentId: Comment.Id,
-  messages: { copied: string; failed: string },
-): void {
+function _copyCommentLink({
+  commentId,
+  messages,
+}: {
+  commentId: Comment.Id;
+  messages: { copied: string; failed: string };
+}): void {
   navigator.clipboard.writeText(_buildCommentUrl(commentId)).then(
     () => {
       notifySuccess(messages.copied);
@@ -40,16 +43,22 @@ type CommentMenuHandlers = {
   onRequestDelete: () => void;
 };
 
-function useCommentMenuHandlers(
-  commentId: Comment.Id,
-  onDelete: () => void,
-): CommentMenuHandlers {
+function useCommentMenuHandlers({
+  commentId,
+  onDelete,
+}: {
+  commentId: Comment.Id;
+  onDelete: () => void;
+}): CommentMenuHandlers {
   const { t } = useLingui();
 
   const onCopyLink = () => {
-    _copyCommentLink(commentId, {
-      copied: t`Link copied`,
-      failed: t`The link could not be copied.`,
+    _copyCommentLink({
+      commentId,
+      messages: {
+        copied: t`Link copied`,
+        failed: t`The link could not be copied.`,
+      },
     });
   };
 
@@ -73,10 +82,10 @@ export function CommentActionsMenu({
   onDelete,
 }: Props): ReactNode {
   const { t } = useLingui();
-  const { onCopyLink, onRequestDelete } = useCommentMenuHandlers(
-    comment.id,
+  const { onCopyLink, onRequestDelete } = useCommentMenuHandlers({
+    commentId: comment.id,
     onDelete,
-  );
+  });
 
   return (
     <Menu position="bottom-end" shadow="md" withinPortal>

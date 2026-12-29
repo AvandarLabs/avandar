@@ -13,13 +13,6 @@ import type { StructuredQueryAuth } from "@/clients/queries/runStructuredQuery/r
 import type { DashboardFilterRecord } from "@/views/DashboardApp/DashboardFilterStateManager/DashboardFilterStateManager";
 import type { QueryClient } from "@tanstack/react-query";
 
-type PrepareChartOptions = {
-  props: DataVizProps & { id: string };
-  auth: StructuredQueryAuth;
-  queryClient: QueryClient;
-  filters: readonly DashboardFilterRecord[];
-};
-
 /**
  * Binds one chart's settings and filters to its query's column IDs. A legacy
  * chart whose names do not all bind stays unchanged.
@@ -29,7 +22,12 @@ async function _prepareChart({
   auth,
   queryClient,
   filters,
-}: Readonly<PrepareChartOptions>): Promise<DataVizProps & { id: string }> {
+}: Readonly<{
+  props: DataVizProps & { id: string };
+  auth: StructuredQueryAuth;
+  queryClient: QueryClient;
+  filters: readonly DashboardFilterRecord[];
+}>): Promise<DataVizProps & { id: string }> {
   if (!props.nlQuery.rawSql.trim()) {
     return props;
   }

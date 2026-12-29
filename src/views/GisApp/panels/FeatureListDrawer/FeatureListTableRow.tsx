@@ -15,11 +15,15 @@ type Props = {
   onRowClick: (row: MapLayerFeatureList["rows"][number]) => void;
 };
 
-function _formatFeatureRowCells(
-  row: MapLayerFeatureList["rows"][number],
-  list: MapLayerFeatureList,
-  i18n: I18n,
-): Array<{ key: string; text: string }> {
+function _formatFeatureRowCells({
+  row,
+  list,
+  i18n,
+}: Readonly<{
+  row: MapLayerFeatureList["rows"][number];
+  list: MapLayerFeatureList;
+  i18n: I18n;
+}>): Array<{ key: string; text: string }> {
   return list.columns.map((column) => {
     return {
       key: column.key,
@@ -40,7 +44,7 @@ function _formatFeatureRowCells(
 export function FeatureListTableRow(props: Readonly<Props>): ReactNode {
   const { row, list, position, onRowClick } = props;
   const { i18n, t } = useLingui();
-  const cells = _formatFeatureRowCells(row, list, i18n);
+  const cells = _formatFeatureRowCells({ row, list, i18n });
   const rowLabel = getFeatureListRowLabel({ columns: list.columns, row });
   const onActivate = (): void => {
     onRowClick(row);

@@ -4,6 +4,7 @@ import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import {
   askWithPageBlock,
   createFakeConversation,
+  DEFAULT_CONVERSATION_KEY,
   makeConversationTurn,
   type FakeConversation,
 } from "./dataAgentTurnHelpers.fixtures";
@@ -28,10 +29,13 @@ vi.mock(
   },
 );
 
-function _showing(
-  sqls: readonly string[],
-  app: "data_explorer" | "dashboards" = "data_explorer",
-): FakeConversation {
+function _showing({
+  sqls,
+  app = "data_explorer",
+}: {
+  sqls: readonly string[];
+  app?: "data_explorer" | "dashboards";
+}): FakeConversation {
   const conversation = createFakeConversation(async () => {
     sqls.forEach((sql) => {
       conversation.lastShownQuery = { sql, app };
@@ -48,7 +52,7 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
 
   it("logs one event with the shown query's length", async () => {
     await askWithPageBlock(
-      new Map([["workspace-1:0", _showing(["SELECT 1"])]]),
+      new Map([[DEFAULT_CONVERSATION_KEY, _showing({ sqls: ["SELECT 1"] })]]),
       makeConversationTurn("How many?"),
     );
 
@@ -64,7 +68,10 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
   it("logs one event for three queries, with the last one's length", async () => {
     await askWithPageBlock(
       new Map([
-        ["workspace-1:0", _showing(["SELECT 1", "SELECT 22", "SELECT 333"])],
+        [
+          DEFAULT_CONVERSATION_KEY,
+          _showing({ sqls: ["SELECT 1", "SELECT 22", "SELECT 333"] }),
+        ],
       ]),
       makeConversationTurn("How many?"),
     );
@@ -77,7 +84,12 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
 
   it("names the app the host noted", async () => {
     await askWithPageBlock(
-      new Map([["workspace-1:0", _showing(["SELECT 1"], "dashboards")]]),
+      new Map([
+        [
+          DEFAULT_CONVERSATION_KEY,
+          _showing({ sqls: ["SELECT 1"], app: "dashboards" }),
+        ],
+      ]),
       makeConversationTurn("How many?"),
     );
 
@@ -88,7 +100,7 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
 
   it("logs nothing for an answer that showed no query", async () => {
     await askWithPageBlock(
-      new Map([["workspace-1:0", _showing([])]]),
+      new Map([[DEFAULT_CONVERSATION_KEY, _showing({ sqls: [] })]]),
       makeConversationTurn("How many?"),
     );
 
@@ -103,7 +115,7 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
 
     await expect(
       askWithPageBlock(
-        new Map([["workspace-1:0", conversation]]),
+        new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
         makeConversationTurn("How many?"),
       ),
     ).rejects.toThrow("model down");
@@ -113,7 +125,7 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
 
   it("logs nothing for a turn that went stale", async () => {
     await askWithPageBlock(
-      new Map([["workspace-1:0", _showing(["SELECT 1"])]]),
+      new Map([[DEFAULT_CONVERSATION_KEY, _showing({ sqls: ["SELECT 1"] })]]),
       {
         ...makeConversationTurn("How many?"),
         isStale: () => {
@@ -126,8 +138,8 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
   });
 
   it("does not log an earlier turn's query again", async () => {
-    const conversation = _showing(["SELECT 1"]);
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversation = _showing({ sqls: ["SELECT 1"] });
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     await askWithPageBlock(conversations, makeConversationTurn("How many?"));
     vi.mocked(conversation.dataAgent.ask).mockResolvedValueOnce({
       text: "Hello.",
@@ -180,12 +192,10 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
       };
     }
 
-    async function _askAndStop(
-      options: Readonly<{ isShownAfterStop: boolean }>,
-    ): Promise<void> {
+    async function _askAndStop(isShownAfterStop: boolean): Promise<void> {
       const { conversation, hasStartedFirstRun } =
-        _createStoppableQueryConversation(options.isShownAfterStop);
-      const conversations = new Map([["workspace-1:0", conversation]]);
+        _createStoppableQueryConversation(isShownAfterStop);
+      const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
 
       const firstReply = askWithPageBlock(
         conversations,
@@ -204,7 +214,7 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
     }
 
     it("logs only the newer turn's query", async () => {
-      await _askAndStop({ isShownAfterStop: false });
+      await _askAndStop(false);
 
       expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
       expect(AnalyticsClient.logEvent).toHaveBeenCalledWith(
@@ -216,7 +226,7 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
     });
 
     it("logs no query the stopped run shows after the stop", async () => {
-      await _askAndStop({ isShownAfterStop: true });
+      await _askAndStop(true);
 
       expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
       expect(AnalyticsClient.logEvent).toHaveBeenCalledWith(

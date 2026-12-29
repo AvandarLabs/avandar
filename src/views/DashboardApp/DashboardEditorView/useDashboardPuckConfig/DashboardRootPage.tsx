@@ -53,10 +53,13 @@ type RootLayout = {
   tokens: ReturnType<typeof DashboardDesignTokens.get>;
 };
 
-function _resolveRootHeaderData(
-  props: Record<string, unknown>,
-  untitledLabel: string,
-): RootHeaderData {
+function _resolveRootHeaderData({
+  props,
+  untitledLabel,
+}: {
+  props: Record<string, unknown>;
+  untitledLabel: string;
+}): RootHeaderData {
   const isTitleHidden =
     getBooleanPropFromValue({ props, key: "isTitleHidden" }) ?? false;
   const isSubtitleHidden =
@@ -125,7 +128,7 @@ export function DashboardRootPage({
   untitledLabel,
 }: Readonly<Props>): ReactNode {
   const layout = _resolveRootLayout(rootProps);
-  const header = _resolveRootHeaderData(rootProps, untitledLabel);
+  const header = _resolveRootHeaderData({ props: rootProps, untitledLabel });
   const children = (rootProps as { children?: ReactNode }).children;
 
   return (

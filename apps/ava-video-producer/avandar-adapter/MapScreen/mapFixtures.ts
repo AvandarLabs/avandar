@@ -25,18 +25,21 @@ export const BASEMAP = {
 export const BASEMAP_ATTRIBUTION =
   "OpenFreeMap · © OpenMapTiles · Data from OpenStreetMap";
 
-type PointLayerOptions = {
-  name: string;
-  id: string;
-  color: string;
-  radius: number;
-};
-
 /**
  * Builds a product `MapLayer.Standard` circle layer bound to latitude/longitude
  * columns.
  */
-function _createPointLayer({ name, id, color, radius }: PointLayerOptions) {
+function _createPointLayer({
+  name,
+  id,
+  color,
+  radius,
+}: {
+  name: string;
+  id: string;
+  color: string;
+  radius: number;
+}) {
   const layer = MapLayer.makeEmpty(name);
   return {
     ...layer,

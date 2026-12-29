@@ -9,7 +9,10 @@ import { DatasetMetaHeaderActions } from "@/views/DataManagerApp/DatasetMetaView
 import { DatasetSyncStatusPill } from "@/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetCloudSyncControl } from "@/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync";
-import type { DatasetMetaResult } from "@/views/DataManagerApp/DatasetMetaView/useDatasetMetaData";
+import type {
+  DatasetMetaData,
+  DatasetMetaResult,
+} from "@/views/DataManagerApp/DatasetMetaView/useDatasetMetaData";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -19,7 +22,7 @@ type Props = {
   isLoadingDatasetMeta: boolean;
   numColumns: number | undefined;
   isUpdatePending: boolean;
-  onSaveName: (newName: string) => void;
+  updateDataset: DatasetMetaData["updateDataset"];
 };
 
 function useHeaderFacts(
@@ -56,7 +59,10 @@ function useHeaderFacts(
   ];
 }
 
-function useEditableDatasetName(dataset: Dataset.T) {
+function useEditableDatasetName({
+  dataset,
+  updateDataset,
+}: Readonly<Pick<Props, "dataset" | "updateDataset">>) {
   const { t } = useLingui();
   const [datasetName, setDatasetName] = useState(dataset.name);
   useEffect(() => {
@@ -72,8 +78,15 @@ function useEditableDatasetName(dataset: Dataset.T) {
       trimmedLength > 0 && trimmedLength < 2
         ? t`Dataset name must be at least 2 characters.`
         : undefined,
-    onCancel: () => {
-      setDatasetName(dataset.name);
+    onSave: (newName: string, previousName: string): void => {
+      updateDataset(
+        { id: dataset.id, data: { name: newName.trim() } },
+        {
+          onError: () => {
+            setDatasetName(previousName);
+          },
+        },
+      );
     },
   };
 }
@@ -85,7 +98,7 @@ function useEditableDatasetName(dataset: Dataset.T) {
 export function DatasetMetaHeader(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { dataset } = props;
-  const editableName = useEditableDatasetName(dataset);
+  const editableName = useEditableDatasetName(props);
   const headerFacts = useHeaderFacts(props);
 
   return (
@@ -95,15 +108,13 @@ export function DatasetMetaHeader(props: Readonly<Props>): ReactNode {
           name={t`dataset name`}
           value={editableName.datasetName}
           onChange={editableName.setDatasetName}
-          onSave={props.onSaveName}
-          onCancel={editableName.onCancel}
+          onSave={editableName.onSave}
           isSaving={props.isUpdatePending}
           isSaveDisabled={editableName.isSaveDisabled}
           minRows={1}
           maxRows={2}
           error={editableName.nameError}
           emptyDisplayText={t`Untitled dataset`}
-          displayTextProps={{ fz: "inherit", fw: "inherit", m: 0 }}
           fz="inherit"
           fw="inherit"
         />

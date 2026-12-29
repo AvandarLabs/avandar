@@ -35,18 +35,24 @@ function _getNumberValue(text: string): string {
 }
 
 /** Strips the quotes around a run, which may be unterminated. */
-function _unquote(text: string, prefixLength: number): string {
+function _unquote({
+  text,
+  prefixLength,
+}: {
+  text: string;
+  prefixLength: number;
+}): string {
   const body = text.slice(prefixLength);
   const isTerminated = body.length > 1 && body.endsWith("'");
   return body.slice(1, isTerminated ? -1 : undefined);
 }
 
 function _readStringValue(text: string): string {
-  return _unquote(text, 0).replaceAll("''", "'");
+  return _unquote({ text, prefixLength: 0 }).replaceAll("''", "'");
 }
 
 function _readEscapeStringValue(text: string): string {
-  return _unquote(text, 1)
+  return _unquote({ text, prefixLength: 1 })
     .replaceAll("''", "'")
     .replace(/\\([\s\S])/g, "$1");
 }

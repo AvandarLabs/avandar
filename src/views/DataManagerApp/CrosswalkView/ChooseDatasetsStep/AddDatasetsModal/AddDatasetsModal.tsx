@@ -55,10 +55,13 @@ function useAddableDatasets(
 }
 
 /** Each dataset's column count, from the catalog. */
-function useColumnCounts(
-  datasets: readonly Dataset.T[],
-  context: CrosswalkContext,
-): ReadonlyMap<Dataset.Id, number> {
+function useColumnCounts({
+  datasets,
+  context,
+}: {
+  datasets: readonly Dataset.T[];
+  context: CrosswalkContext;
+}): ReadonlyMap<Dataset.Id, number> {
   return useMemo(() => {
     return new Map(
       datasets.map((dataset) => {
@@ -117,7 +120,10 @@ export function AddDatasetsModal(props: Readonly<Props>): ReactNode {
     context: props.context,
     outputDatasetId: props.draft.outputDatasetId,
   });
-  const columnCounts = useColumnCounts(addable.datasets, props.context);
+  const columnCounts = useColumnCounts({
+    datasets: addable.datasets,
+    context: props.context,
+  });
   const close = (): void => {
     reset();
     props.onClose();

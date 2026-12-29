@@ -11,10 +11,13 @@ type Props = {
 };
 
 /** Why a fill was suggested, with its score where it has one. */
-function useReasonText(
-  reason: CrosswalkMapping.Reason | undefined,
-  confidence: number | undefined,
-): string | undefined {
+function useReasonText({
+  reason,
+  confidence,
+}: Readonly<{
+  reason: CrosswalkMapping.Reason | undefined;
+  confidence: number | undefined;
+}>): string | undefined {
   const { t, i18n } = useLingui();
   if (!reason) {
     return undefined;
@@ -44,7 +47,10 @@ function useReasonText(
  * while it waits for Accept. Empty for a fill the user set.
  */
 export function MatchCell({ mapping }: Readonly<Props>): ReactNode {
-  const reasonText = useReasonText(mapping?.reason, mapping?.confidence);
+  const reasonText = useReasonText({
+    reason: mapping?.reason,
+    confidence: mapping?.confidence,
+  });
   if (!mapping || (!reasonText && mapping.status !== "suggested")) {
     return null;
   }

@@ -44,10 +44,13 @@ function _writeCsvFile(csv: string): string {
   return path;
 }
 
-async function _readRows(
-  connection: DuckDBConnection,
-  path: string,
-): Promise<Array<Record<string, unknown>>> {
+async function _readRows({
+  connection,
+  path,
+}: {
+  connection: DuckDBConnection;
+  path: string;
+}): Promise<Array<Record<string, unknown>>> {
   const reader = await connection.runAndReadAll(
     `SELECT * FROM read_csv('${path}', ${READ_OPTIONS})`,
   );
@@ -69,7 +72,7 @@ async function _roundTrip(params: {
 }): Promise<Array<Record<string, unknown>>> {
   const path = _writeCsvFile(buildCsvFromDatastoreRecords(params));
   return await withDuckDb(async (connection) => {
-    return await _readRows(connection, path);
+    return await _readRows({ connection, path });
   });
 }
 
@@ -186,7 +189,7 @@ describe("buildCsvFromDatastoreRecords, read back by DuckDB", () => {
       "hdx-fts-requirements-funding-covid-mwi.csv",
     );
     const rows = await withDuckDb(async (connection) => {
-      return await _readRows(connection, path);
+      return await _readRows({ connection, path });
     });
 
     expect(rows).toHaveLength(1);

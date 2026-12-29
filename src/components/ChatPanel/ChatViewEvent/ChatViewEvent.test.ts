@@ -25,10 +25,13 @@ const INDIVIDUAL_ID = "33333333-3333-4333-8333-333333333333";
 const OTHER_INDIVIDUAL_ID = "44444444-4444-4444-8444-444444444444";
 
 /** A case page snapshot for one individual of the shared concept. */
-function _caseSnapshot(
-  individualId: string,
+function _caseSnapshot({
+  individualId,
   conceptId = CONCEPT_ID,
-): ReturnType<typeof ChatViewEvent.makeSnapshotFromPageContext> {
+}: {
+  individualId: string;
+  conceptId?: string;
+}): ReturnType<typeof ChatViewEvent.makeSnapshotFromPageContext> {
   return ChatViewEvent.makeSnapshotFromPageContext({
     pageContext: { app: "other" },
     route: `/acme/individual-manager/${conceptId}/${individualId}`,
@@ -131,7 +134,9 @@ describe("ChatViewEvent", () => {
   });
 
   it("hides the case id in a case route, keeping the case type", () => {
-    const line = ChatViewEvent.format(_caseSnapshot(INDIVIDUAL_ID));
+    const line = ChatViewEvent.format(
+      _caseSnapshot({ individualId: INDIVIDUAL_ID }),
+    );
 
     expect(line).toBe(
       "[View changed: app=other; " +
@@ -155,24 +160,27 @@ describe("ChatViewEvent", () => {
   it("dedupes case pages by case type, since the case id is hidden", () => {
     const first = ChatViewEvent.applyToMessages({
       messages: [],
-      snapshot: _caseSnapshot(INDIVIDUAL_ID),
+      snapshot: _caseSnapshot({ individualId: INDIVIDUAL_ID }),
     });
 
     expect(
       ChatViewEvent.applyToMessages({
         messages: first,
-        snapshot: _caseSnapshot(INDIVIDUAL_ID),
+        snapshot: _caseSnapshot({ individualId: INDIVIDUAL_ID }),
       }),
     ).toEqual(first);
     expect(
       ChatViewEvent.applyToMessages({
         messages: first,
-        snapshot: _caseSnapshot(OTHER_INDIVIDUAL_ID),
+        snapshot: _caseSnapshot({ individualId: OTHER_INDIVIDUAL_ID }),
       }),
     ).toEqual(first);
     const otherType = ChatViewEvent.applyToMessages({
       messages: first,
-      snapshot: _caseSnapshot(INDIVIDUAL_ID, "other-concept"),
+      snapshot: _caseSnapshot({
+        individualId: INDIVIDUAL_ID,
+        conceptId: "other-concept",
+      }),
     });
     expect(otherType).toHaveLength(1);
     expect(otherType[0]?.content).toContain("other-concept/<case>");
@@ -185,7 +193,7 @@ describe("ChatViewEvent", () => {
       "dataset=none; dashboard=none]";
 
     expect(ChatViewEvent.toModelContent(storedLine)).toBe(
-      ChatViewEvent.format(_caseSnapshot(INDIVIDUAL_ID)),
+      ChatViewEvent.format(_caseSnapshot({ individualId: INDIVIDUAL_ID })),
     );
     expect(ChatViewEvent.toModelContent(ChatViewEvent.format(EXPLORER))).toBe(
       ChatViewEvent.format(EXPLORER),

@@ -17,10 +17,13 @@ type ActionOf<Type extends CrosswalkAction["type"]> = Extract<
   { type: Type }
 >;
 
-function _omitKey<Value>(
-  record: Readonly<Record<string, Value>>,
-  key: string,
-): Record<string, Value> {
+function _omitKey<Value>({
+  record,
+  key,
+}: Readonly<{
+  record: Readonly<Record<string, Value>>;
+  key: string;
+}>): Record<string, Value> {
   return Object.fromEntries(
     Object.entries(record).filter(([candidate]) => {
       return candidate !== key;
@@ -28,11 +31,15 @@ function _omitKey<Value>(
   );
 }
 
-function _hasLayoutAndColumn(
-  draft: CrosswalkDraft.T,
-  layoutId: string,
-  columnId: string,
-): boolean {
+function _hasLayoutAndColumn({
+  draft,
+  layoutId,
+  columnId,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  layoutId: string;
+  columnId: string;
+}>): boolean {
   return (
     draft.layouts.some((layout) => {
       return layout.id === layoutId;
@@ -48,7 +55,13 @@ export function setFill(
   draft: CrosswalkDraft.T,
   action: ActionOf<"fill_set">,
 ): CrosswalkDraft.T {
-  if (!_hasLayoutAndColumn(draft, action.layoutId, action.columnId)) {
+  if (
+    !_hasLayoutAndColumn({
+      draft,
+      layoutId: action.layoutId,
+      columnId: action.columnId,
+    })
+  ) {
     return draft;
   }
   const currentMappings = draft.mappings[action.layoutId] ?? {};
@@ -94,11 +107,15 @@ export function updateMappings(
   );
 }
 
-function _setLayoutStatus(
-  draft: CrosswalkDraft.T,
-  layoutId: string,
-  toStatus: (layout: CrosswalkDraft.Layout) => CrosswalkLayout.Status,
-): CrosswalkDraft.T {
+function _setLayoutStatus({
+  draft,
+  layoutId,
+  toStatus,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  layoutId: string;
+  toStatus: (layout: CrosswalkDraft.Layout) => CrosswalkLayout.Status;
+}>): CrosswalkDraft.T {
   return {
     ...draft,
     layouts: draft.layouts.map((layout) => {
@@ -143,8 +160,12 @@ export function confirmLayout(
     ...draft,
     mappings: { ...draft.mappings, [layoutId]: mappings },
   };
-  return _setLayoutStatus(withMappings, layoutId, () => {
-    return "mapped";
+  return _setLayoutStatus({
+    draft: withMappings,
+    layoutId,
+    toStatus: () => {
+      return "mapped";
+    },
   });
 }
 
@@ -153,8 +174,12 @@ export function skipLayout(
   draft: CrosswalkDraft.T,
   layoutId: CrosswalkLayout.Id,
 ): CrosswalkDraft.T {
-  return _setLayoutStatus(draft, layoutId, () => {
-    return "skipped";
+  return _setLayoutStatus({
+    draft,
+    layoutId,
+    toStatus: () => {
+      return "skipped";
+    },
   });
 }
 
@@ -163,10 +188,14 @@ export function reopenLayout(
   draft: CrosswalkDraft.T,
   layoutId: CrosswalkLayout.Id,
 ): CrosswalkDraft.T {
-  return _setLayoutStatus(draft, layoutId, (layout) => {
-    return layout.status === "skipped"
-      ? getRefreshedStatus({ ...layout, status: "to_do" }, draft)
-      : layout.status;
+  return _setLayoutStatus({
+    draft,
+    layoutId,
+    toStatus: (layout) => {
+      return layout.status === "skipped"
+        ? getRefreshedStatus({ ...layout, status: "to_do" }, draft)
+        : layout.status;
+    },
   });
 }
 
@@ -212,7 +241,7 @@ export function removeColumn(
     });
   const mappings = Object.fromEntries(
     Object.entries(draft.mappings).map(([layoutId, layoutMappings]) => {
-      return [layoutId, _omitKey(layoutMappings, columnId)];
+      return [layoutId, _omitKey({ record: layoutMappings, key: columnId })];
     }),
   );
   return refreshStatuses({ ...draft, columns, mappings });
@@ -223,11 +252,15 @@ export function removeColumn(
  * governed by an entry, each such fill is marked as matched, not chosen, so
  * reading its values picks the list that fits them.
  */
-function _clearCodeLists(
-  mappings: CrosswalkDraft.T["mappings"],
-  columnId: string,
-  isGoverned: boolean,
-): CrosswalkDraft.T["mappings"] {
+function _clearCodeLists({
+  mappings,
+  columnId,
+  isGoverned,
+}: Readonly<{
+  mappings: CrosswalkDraft.T["mappings"];
+  columnId: string;
+  isGoverned: boolean;
+}>): CrosswalkDraft.T["mappings"] {
   return Object.fromEntries(
     Object.entries(mappings).map(([layoutId, layoutMappings]) => {
       const mapping = layoutMappings[columnId];
@@ -288,7 +321,11 @@ export function changeColumn(
     mappings:
       entryId === column.entryId
         ? draft.mappings
-        : _clearCodeLists(draft.mappings, column.id, entryId !== undefined),
+        : _clearCodeLists({
+            mappings: draft.mappings,
+            columnId: column.id,
+            isGoverned: entryId !== undefined,
+          }),
   };
 }
 

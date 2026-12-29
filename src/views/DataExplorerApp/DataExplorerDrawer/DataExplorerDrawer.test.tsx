@@ -14,10 +14,12 @@ import { describe, expect, it, vi } from "vitest";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DataExplorerDrawer } from "@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawer";
+import { useDrawerDisclosure } from "@/views/DataExplorerApp/DataExplorerDrawer/useDrawerDisclosure";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UnknownDataFrame } from "@avandar/utils";
+import type { ReactNode } from "react";
 
 // The query editors need the router and dataset clients, and both are covered
 // by their own tests. Stub them so these tests stay about the drawer.
@@ -54,6 +56,22 @@ const DATA: UnknownDataFrame = [
   { county: "Fresno", population: 1_000_000 },
 ];
 
+/** Hosts the drawer the way `DataExplorerApp` does, owning its disclosure. */
+function DrawerHost(props: {
+  columns: readonly QueryResult.ColumnWithId[];
+}): ReactNode {
+  const disclosure = useDrawerDisclosure();
+  return (
+    <DataExplorerDrawer
+      columns={props.columns}
+      data={DATA}
+      splitColumnName={undefined}
+      chartRef={createRef<HTMLDivElement>()}
+      disclosure={disclosure}
+    />
+  );
+}
+
 function _renderDrawer(
   options: { columns?: readonly QueryResult.ColumnWithId[] } = {},
 ): void {
@@ -61,12 +79,7 @@ function _renderDrawer(
   render(
     <AvandarAppProvider>
       <DataExplorerStateManager.Provider>
-        <DataExplorerDrawer
-          columns={columns}
-          data={DATA}
-          splitColumnName={undefined}
-          chartRef={createRef<HTMLDivElement>()}
-        />
+        <DrawerHost columns={columns} />
       </DataExplorerStateManager.Provider>
     </AvandarAppProvider>,
   );

@@ -1,9 +1,9 @@
+import { Model } from "@avandar/models";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useShareableDashboardLimit } from "@/views/DashboardApp/DashboardShareModal/useShareableDashboardLimit/useShareableDashboardLimit";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { Subscription } from "$/models/Subscription/Subscription";
 import type { ResourceSharingState } from "@/clients/permissions/ResourceShareClient";
 
 const DASHBOARD_ID = "11111111-2222-4333-8444-555555555555";
@@ -50,10 +50,10 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
 vi.mock("@/clients/permissions/ResourceShareClient", () => {
   return {
     ResourceShareClient: {
-      useGetResourceSharingState: (args: {
+      useGetResourceSharingState: (options: {
         useQueryOptions?: { refetchOnMount?: unknown };
       }) => {
-        mocks.sharingStateQueryArgs = args;
+        mocks.sharingStateQueryArgs = options;
         return [
           mocks.sharingState,
           false,
@@ -67,15 +67,15 @@ vi.mock("@/clients/permissions/ResourceShareClient", () => {
 vi.mock("@/clients/SubscriptionPermissionsClient", () => {
   return {
     SubscriptionPermissionsClient: {
-      useCanPublishShareableDashboard: (args: {
+      useCanPublishShareableDashboard: (options: {
         subscriptionId: string;
         useQueryOptions?: { enabled?: boolean; refetchOnMount?: unknown };
       }) => {
-        mocks.permissionQueryArgs = args;
+        mocks.permissionQueryArgs = options;
         // A disabled query never resolves, so the double must answer
         // `undefined` rather than a verdict the real hook would not have.
         return [
-          args.useQueryOptions?.enabled === false
+          options.useQueryOptions?.enabled === false
             ? undefined
             : { allowed: mocks.isAllowed },
           false,
@@ -91,15 +91,22 @@ function makeDashboard(
     isRestricted: boolean;
   }>,
 ): Dashboard.T {
-  return {
-    id: DASHBOARD_ID,
-    workspaceId: "ws-1",
+  return Model.make("Dashboard", {
+    id: DASHBOARD_ID as Dashboard.Id,
+    workspaceId: "ws-1" as Dashboard.T["workspaceId"],
+    config: {},
+    createdAt: "2026-08-14T00:00:00.000Z",
+    description: undefined,
     name: "Q3 Revenue",
-    ownerId: OWNER_ID,
+    ownerId: OWNER_ID as Dashboard.T["ownerId"],
+    ownerProfileId:
+      "55555555-5555-4555-8555-555555555555" as Dashboard.T["ownerProfileId"],
+    slug: undefined,
+    updatedAt: "2026-08-14T00:00:00.000Z",
     visibility: options.visibility,
     isPublic: options.visibility === "public",
     isRestricted: options.isRestricted,
-  } as unknown as Dashboard.T;
+  });
 }
 
 function makeSharingState(
@@ -348,8 +355,6 @@ describe("useShareableDashboardLimit", () => {
     });
 
     expect(result.current.maxAllowed).toBe(1);
-    expect(result.current.subscription).toBe(
-      mocks.subscription as unknown as Subscription.T,
-    );
+    expect(result.current.subscription).toBe(mocks.subscription);
   });
 });

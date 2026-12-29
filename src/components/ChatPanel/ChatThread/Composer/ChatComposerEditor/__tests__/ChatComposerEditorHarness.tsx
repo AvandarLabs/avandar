@@ -5,7 +5,7 @@ import { DATA_PLACEHOLDER } from "./ChatComposerEditor.fixtures";
 import type { ChatModelAdapter } from "@assistant-ui/react";
 import type { MutableRefObject, ReactNode } from "react";
 
-type HarnessProps = {
+type Props = {
   adapter: ChatModelAdapter;
   placeholder?: string;
   disabled?: boolean;
@@ -13,7 +13,7 @@ type HarnessProps = {
 };
 
 /** Renders `ChatComposerEditor` inside a local AssistantRuntimeProvider. */
-export function ChatComposerEditorHarness(props: HarnessProps): ReactNode {
+export function ChatComposerEditorHarness(props: Props): ReactNode {
   const runtime = useLocalRuntime(props.adapter);
   const fallbackRef = useRef<HTMLElement | null>(null);
   return (

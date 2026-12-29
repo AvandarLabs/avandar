@@ -1,4 +1,6 @@
-"""No review skill folder couples to a viewer, the forge, a sibling, or the legacy skill."""
+"""No review skill folder couples to a viewer, the forge, a sibling, or the
+legacy skill, and no file in the public package names private tooling.
+"""
 
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ TRANSPORT_TERMS = (
     ".session-", "AF_UNIX", "socketserver", "http.server",
 )
 REMOTE_WRITE_TERMS = ("gh pr comment", "gh pr review", "addPullRequestReview", "addPullRequestReviewComment")
+PRIVATE_TOOLING_TERMS = ("super-wrapper", "super wrapper", "jpsyx-configs", "$HOME/.agents/skills", "~/.agents/skills")
 
 PATTERN_SAMPLES = (
     "run dif now",
@@ -64,6 +67,15 @@ class RealSkillFoldersTests(unittest.TestCase):
                 self.assertEqual([v.describe() for v in violations], [])
 
 
+class PublicPackageTests(unittest.TestCase):
+    """The whole public package names no tool its readers cannot get."""
+
+    def test_no_public_file_names_private_tooling(self) -> None:
+        self.assertTrue((coupling_rules.PUBLIC_PACKAGE_DIR / "README.md").is_file())
+        violations = coupling_rules.find_private_tooling_violations(coupling_rules.PUBLIC_PACKAGE_DIR)
+        self.assertEqual([v.describe() for v in violations], [])
+
+
 class ScannerSelfTests(unittest.TestCase):
     """Every rule fires on a planted violation, so the scanner cannot pass by matching nothing."""
 
@@ -82,12 +94,24 @@ class ScannerSelfTests(unittest.TestCase):
             ("viewer or legacy tooling", VIEWER_TERMS),
             ("viewer transport", TRANSPORT_TERMS),
             ("remote comment posting", REMOTE_WRITE_TERMS),
+            ("private tooling", PRIVATE_TOOLING_TERMS),
         ):
             for token in tokens:
                 with self.subTest(token=token):
                     _plant(self.skill_dir, "notes.md", f"See {token.upper()} here.\n")
                     findings = coupling_rules.find_skill_violations(self.skill_dir, "review-prep")
                     self.assertIn((rule, token), [(finding.rule, finding.detail) for finding in findings])
+
+    def test_the_package_scan_reports_only_private_tooling(self) -> None:
+        for token in PRIVATE_TOOLING_TERMS:
+            with self.subTest(token=token):
+                _plant(self.skill_dir / "docs", "notes.md", f"Open localhost.\nRun {token.upper()} first.\n")
+                findings = coupling_rules.find_private_tooling_violations(self.skill_dir)
+                self.assertEqual([(finding.line, finding.rule, finding.detail) for finding in findings], [(2, "private tooling", token)])
+
+    def test_a_public_repository_under_a_personal_account_is_allowed(self) -> None:
+        _plant(self.skill_dir, "notes.md", "Install https://github.com/jpsyx/markdown-to-pdf first.\n")
+        self.assertEqual(self._details(), [])
 
     def test_every_forbidden_pattern_is_reported(self) -> None:
         for sample in PATTERN_SAMPLES:

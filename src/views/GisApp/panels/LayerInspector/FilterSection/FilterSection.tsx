@@ -18,10 +18,13 @@ type Props = {
   showApplyAoiFilterSwitch?: boolean;
 };
 
-function _applyLayerFilters(
-  onLayerChange: LayerChangeHandler,
-  filters: MapLayer.T["source"]["filters"],
-): void {
+function _applyLayerFilters({
+  onLayerChange,
+  filters,
+}: Readonly<{
+  onLayerChange: LayerChangeHandler;
+  filters: MapLayer.T["source"]["filters"];
+}>): void {
   onLayerChange((current) => {
     return MapLayerUpdates.withFilters({ layer: current, filters });
   });
@@ -63,7 +66,7 @@ export function FilterSection(props: Readonly<Props>): ReactNode {
         columns={layer.source.sourceColumns ?? []}
         value={layer.source.filters}
         onChange={(filters) => {
-          _applyLayerFilters(onLayerChange, filters);
+          _applyLayerFilters({ onLayerChange, filters });
         }}
       />
     </InspectorSection>

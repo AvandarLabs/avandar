@@ -74,11 +74,6 @@ export function expectDispatchOutsideProviderError(
   );
 }
 
-type CounterProviderProps = {
-  children?: ReactNode;
-  initialStateOverrides?: CounterState;
-};
-
 type CounterHookSnapshot = {
   state: CounterState;
   dispatch: ReturnType<ReturnType<typeof createCounterManager>["useDispatch"]>;
@@ -90,7 +85,10 @@ type CounterHookSnapshot = {
  * `CounterManager.Provider`.
  */
 export function renderCounterHooks(
-  providerProps: CounterProviderProps = {},
+  providerProps: {
+    children?: ReactNode;
+    initialStateOverrides?: CounterState;
+  } = {},
 ): ReturnType<typeof renderHook<CounterHookSnapshot, unknown>> & {
   CounterManager: ReturnType<typeof createCounterManager>;
 } {

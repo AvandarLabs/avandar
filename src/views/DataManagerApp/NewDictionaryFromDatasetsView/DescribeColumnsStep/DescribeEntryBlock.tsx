@@ -22,11 +22,15 @@ type Props = {
   onSuggest: (options: SuggestDescriptionsOptions) => void;
 };
 
-function _dispatchEntryDescription(
-  dispatch: Dispatch<NewDictionaryAction>,
-  entryKey: string,
-  description: string,
-): void {
+function _dispatchEntryDescription({
+  dispatch,
+  entryKey,
+  description,
+}: {
+  dispatch: Dispatch<NewDictionaryAction>;
+  entryKey: string;
+  description: string;
+}): void {
   dispatch({ type: "set_entry_description", entryKey, description });
 }
 
@@ -41,7 +45,6 @@ export function DescribeEntryBlock(props: Readonly<Props>): ReactNode {
   const { entry, status, dispatch } = props;
   const { t } = useLingui();
   const nameId = useId();
-  const entryName = entry.name;
   const helpText = entry.isDescriptionSuggested
     ? t`Suggested from the column. Edit it or keep it.`
     : undefined;
@@ -58,7 +61,7 @@ export function DescribeEntryBlock(props: Readonly<Props>): ReactNode {
           onSuggest={props.onSuggest}
         />
         <Textarea
-          aria-label={t`Description of ${entryName}`}
+          aria-label={t`Description of ${entry.name}`}
           description={helpText}
           inputWrapperOrder={["input", "description"]}
           autosize
@@ -66,8 +69,11 @@ export function DescribeEntryBlock(props: Readonly<Props>): ReactNode {
           maxRows={10}
           value={entry.description}
           onChange={(event) => {
-            const { value } = event.currentTarget;
-            _dispatchEntryDescription(dispatch, entry.key, value);
+            _dispatchEntryDescription({
+              dispatch,
+              entryKey: entry.key,
+              description: event.currentTarget.value,
+            });
           }}
         />
         <div aria-live="polite">

@@ -62,10 +62,13 @@ async function _selectSqlForExecution(
 }
 
 /** Runs already-compiled SQL against the client that matches the auth mode. */
-async function _runRawSql(
-  params: RunStructuredQueryParams,
-  sqlToRun: string,
-): Promise<QueryResult.T<UnknownRow>> {
+async function _runRawSql({
+  params,
+  sqlToRun,
+}: {
+  params: RunStructuredQueryParams;
+  sqlToRun: string;
+}): Promise<QueryResult.T<UnknownRow>> {
   return await match(params)
     .with({ auth: "workspace" }, async ({ workspaceId }) => {
       return await WorkspaceQuerySession.runQuery({
@@ -175,7 +178,7 @@ export async function runStructuredQueryWithMetadata(
 
   if (sqlToRun) {
     return {
-      result: await _runRawSql(params, sqlToRun),
+      result: await _runRawSql({ params, sqlToRun }),
       didAutoLimit,
       executedSql: sqlToRun,
     };

@@ -1,11 +1,5 @@
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 
-type RechartsAxisLabelsOptions = {
-  chartStyle: Readonly<ChartStyle> | undefined;
-  xLabelOverride?: string;
-  yLabelOverride?: string;
-};
-
 type RechartsAxisLabel = {
   value: string;
   position: "insideBottom" | "insideLeft";
@@ -27,7 +21,11 @@ export function buildRechartsAxisLabels({
   chartStyle,
   xLabelOverride,
   yLabelOverride,
-}: RechartsAxisLabelsOptions): RechartsAxisLabelsResult {
+}: {
+  chartStyle: Readonly<ChartStyle> | undefined;
+  xLabelOverride?: string;
+  yLabelOverride?: string;
+}): RechartsAxisLabelsResult {
   const xLabelText = xLabelOverride ?? chartStyle?.xAxis?.label;
   const yLabelText = yLabelOverride ?? chartStyle?.yAxis?.label;
   const hasXLabel = xLabelText !== undefined && xLabelText !== "";

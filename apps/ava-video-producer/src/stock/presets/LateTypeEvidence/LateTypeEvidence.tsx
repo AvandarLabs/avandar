@@ -1,38 +1,44 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EvidenceCells } from "./EvidenceCells";
-import { RESOLVED_CUE } from "./evidenceTiming";
-import { TypeEvidenceHeadings } from "./TypeEvidenceHeadings";
+import { EVIDENCE_CUES } from "./evidenceCues.constants";
+import { TypeEvidenceHeadings } from "./TypeEvidenceHeadings/TypeEvidenceHeadings";
 import { TypeReviewBracket } from "./TypeReviewBracket";
+import { useEvidenceCopies } from "./useEvidenceCopies";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./LateTypeEvidence.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/** Type decisions retain every source string and never imply numeric safety. */
+
+/**
+ * One late word overturns the guess that a column holds numbers, and every
+ * value stays as it was typed. A held import is never shown as completed.
+ */
 export function LateTypeEvidence({
   input,
   frame,
   accent,
   background,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const isResolved = frame >= RESOLVED_CUE;
+  const { ground } = GraphicThemeHooks.useGraphicTokens().color;
+  const numRows = input.values.length;
+  const copies = useEvidenceCopies(numRows);
   const isWidened = input.policy === "widen-to-text";
+  const hasLanded = frame >= copies[numRows - 1].landed;
+  const decided = isWidened ? "text" : "review";
   return (
     <g
       data-column-type={
-        isResolved ? (isWidened ? "text" : "review") : "provisional"
+        frame < EVIDENCE_CUES.decision ? "provisional" : decided
       }
-      data-import-completed={isResolved && isWidened}
+      data-import-completed={hasLanded && isWidened}
     >
       <EvidenceCells
-        input={input}
-        frame={frame}
-        accent={accent}
-        background={background ?? tokens.color.ground}
+        {...{ input, frame, accent, copies }}
+        background={background ?? ground}
       />
-      <TypeReviewBracket input={input} frame={frame} />
-      <TypeEvidenceHeadings input={input} frame={frame} />
+      <TypeReviewBracket {...{ numRows, frame }} />
+      <TypeEvidenceHeadings {...{ input, frame }} />
     </g>
   );
 }

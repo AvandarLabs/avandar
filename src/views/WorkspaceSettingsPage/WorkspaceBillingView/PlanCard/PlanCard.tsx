@@ -72,10 +72,13 @@ function _getInitialSelectedVariant(
   return isMonthlyPlan ? "month" : "year";
 }
 
-function _getSelectedPlan(
-  props: Props,
-  selectedVariant: FreePlanVariants | PaidPlanVariants,
-): SubscriptionPlan {
+function _getSelectedPlan({
+  props,
+  selectedVariant,
+}: {
+  props: Props;
+  selectedVariant: FreePlanVariants | PaidPlanVariants;
+}): SubscriptionPlan {
   if (props.type === "free") {
     return selectedVariant === "custom"
       ? (props.planGroup.payWhatYouWantPlan ?? props.planGroup.freePlan)
@@ -103,7 +106,7 @@ function usePlanCardState(props: Props): PlanCardState {
   const [selectedVariant, setSelectedVariant] = useState<
     FreePlanVariants | PaidPlanVariants
   >(_getInitialSelectedVariant(props));
-  const selectedPlan = _getSelectedPlan(props, selectedVariant);
+  const selectedPlan = _getSelectedPlan({ props, selectedVariant });
   const isCurrentSubscribedPlan = _isCurrentSubscribedPlan({
     currentSubscription: props.currentSubscription,
     currentSubscribedPlan: props.currentSubscribedPlan,

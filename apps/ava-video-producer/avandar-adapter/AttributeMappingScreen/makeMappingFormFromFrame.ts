@@ -3,9 +3,9 @@ import { makeMappingStageFromFrame } from "./makeMappingStageFromFrame/makeMappi
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type {
+  MappingFieldPath,
   MappingFormProjection,
-  MappingInputValues,
-  MappingInputPrefix,
+  MappingInputProps,
   MappingValuesProjection,
 } from "./AttributeMappingScreen.types";
 
@@ -20,48 +20,27 @@ const ignoreEdit = () => {
   return undefined;
 };
 
-function _createFieldBindings(options: {
-  stage: ReturnType<typeof makeMappingStageFromFrame>;
-  prefix: MappingInputPrefix;
-  fields: ReadonlyArray<keyof MappingInputValues>;
-  manualFieldName: string;
-}) {
-  const { stage, prefix, fields, manualFieldName } = options;
-  const values: Partial<MappingInputValues> = prefix.endsWith("datasetColumn")
-    ? { valuePickerRuleType: stage.valuePickerRuleType }
-    : prefix.startsWith("manualEntryAttributes")
-      ? { ...stage.manualField, name: manualFieldName }
-      : stage;
+/** The input props for one field: its value, and the rule menu's open state. */
+function _createMappingInputProps(options: {
+  value: unknown;
+  path: MappingFieldPath;
+  isRuleMenuOpen: boolean;
+}): MappingInputProps {
+  const { value, path, isRuleMenuOpen } = options;
   return {
-    keys: Object.fromEntries(
-      fields.map((field) => {
-        return [field, `${prefix}.${field}`];
-      }),
-    ),
-    inputProps: Object.fromEntries(
-      fields.map((field) => {
-        return [
-          field,
-          () => {
-            return {
-              ...(typeof values[field] === "boolean"
-                ? { checked: values[field] }
-                : { value: values[field] ?? "" }),
-              onChange: ignoreEdit,
-              ...(field === "valuePickerRuleType"
-                ? {
-                    dropdownOpened: stage.isRuleMenuOpen,
-                    comboboxProps: {
-                      withinPortal: false,
-                      transitionProps: { duration: 0 },
-                    },
-                  }
-                : {}),
-            };
+    ...(typeof value === "boolean"
+      ? { checked: value }
+      : { value: value ?? "" }),
+    onChange: ignoreEdit,
+    ...(path.endsWith(".valuePickerRuleType")
+      ? {
+          dropdownOpened: isRuleMenuOpen,
+          comboboxProps: {
+            withinPortal: false,
+            transitionProps: { duration: 0 },
           },
-        ];
-      }),
-    ),
+        }
+      : {}),
   };
 }
 
@@ -91,6 +70,7 @@ function _createMappingValuesFromStage(options: {
           },
         ]
       : [],
+    sourceDatasets: [],
   };
 }
 
@@ -107,24 +87,31 @@ export function makeMappingFormFromFrame(options: {
       ? manualField.name.value
       : defaultManualFieldName;
   const values = _createMappingValuesFromStage({ stage, manualFieldName });
+  const readValue = (path: MappingFieldPath): unknown => {
+    return path.split(".").reduce<unknown>((value, key) => {
+      return value === undefined ? undefined : Reflect.get(Object(value), key);
+    }, values);
+  };
+  const getInputProps = (path: MappingFieldPath): MappingInputProps => {
+    return _createMappingInputProps({
+      value: readValue(path),
+      path,
+      isRuleMenuOpen: stage.isRuleMenuOpen,
+    });
+  };
   return {
-    getValues: () => {
-      return values;
-    },
     errors: {},
-    keysAndProps: (prefix, fields) => {
-      const { keys, inputProps } = _createFieldBindings({
-        stage,
-        prefix,
-        fields,
-        manualFieldName,
-      });
-      return [keys, inputProps];
+    useWatchValue: readValue,
+    getInputProps,
+    getField: (path) => {
+      return {
+        getInputProps: () => {
+          return getInputProps(path);
+        },
+      };
     },
     setFieldValue: ignoreEdit,
-    replaceListItem: ignoreEdit,
     removeListItem: ignoreEdit,
     insertListItem: ignoreEdit,
-    clearFieldError: ignoreEdit,
   };
 }

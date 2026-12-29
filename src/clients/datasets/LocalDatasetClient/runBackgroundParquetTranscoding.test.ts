@@ -147,10 +147,13 @@ describe("makeTranscodeCompletionUpdateFromParquet", () => {
 });
 
 describe("getReconcilableColumnsByOriginalName", () => {
-  function _makeColumn(
-    name: string,
-    dictionaryBindingId: DictionaryBinding.Id | undefined,
-  ): DatasetColumn.T {
+  function _makeColumn({
+    name,
+    dictionaryBindingId,
+  }: {
+    name: string;
+    dictionaryBindingId: DictionaryBinding.Id | undefined;
+  }): DatasetColumn.T {
     return Model.make("DatasetColumn", {
       id: `${name}-id` as DatasetColumn.Id,
       datasetId: "33333333-3333-4333-8333-333333333333" as Dataset.Id,
@@ -169,11 +172,15 @@ describe("getReconcilableColumnsByOriginalName", () => {
   }
 
   it("keeps the converted column, not its keep-original copy", () => {
-    const gender = _makeColumn("GENDER", undefined);
-    const copy = _makeColumn(
-      "GENDER_original",
-      "55555555-5555-4555-8555-555555555555" as DictionaryBinding.Id,
-    );
+    const gender = _makeColumn({
+      name: "GENDER",
+      dictionaryBindingId: undefined,
+    });
+    const copy = _makeColumn({
+      name: "GENDER_original",
+      dictionaryBindingId:
+        "55555555-5555-4555-8555-555555555555" as DictionaryBinding.Id,
+    });
 
     const byName = getReconcilableColumnsByOriginalName([gender, copy]);
 

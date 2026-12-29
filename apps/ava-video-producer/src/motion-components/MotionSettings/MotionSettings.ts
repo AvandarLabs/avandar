@@ -20,12 +20,6 @@ type GetMotionProgressOptions = {
   fallback?: (t: number) => number;
   theme?: MotionSettingsTheme;
 };
-type GetVelocityBlurOptions = {
-  distancePerFrame: number;
-  options?: MotionOptions;
-  maximum?: number;
-  theme?: MotionSettingsTheme;
-};
 const controlPoint = z.number().min(0).max(1);
 /** Bounded curves keep camera viewports inside their authored endpoints. */
 const motionEasingSchema = z.union([
@@ -248,7 +242,12 @@ function _getVelocityBlur({
   options,
   maximum,
   theme = _getClassicMotionSettingsTheme(),
-}: Readonly<GetVelocityBlurOptions>): number {
+}: Readonly<{
+  distancePerFrame: number;
+  options?: MotionOptions;
+  maximum?: number;
+  theme?: MotionSettingsTheme;
+}>): number {
   const settings = _buildMotionSettings({ options, theme });
   return (
     (Math.min(

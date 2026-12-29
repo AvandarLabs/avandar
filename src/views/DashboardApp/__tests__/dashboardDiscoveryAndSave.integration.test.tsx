@@ -18,10 +18,13 @@ const {
   _renderBlock,
 } = DashboardColumnBindingTestFixtures;
 
-function _setupTerritorySalesMock(
-  connection: Parameters<Parameters<typeof withDuckDb>[0]>[0],
-  executions: string[],
-): void {
+function _setupTerritorySalesMock({
+  connection,
+  executions,
+}: {
+  connection: Parameters<Parameters<typeof withDuckDb>[0]>[0];
+  executions: string[];
+}): void {
   mocks.filtersById = {
     filter: {
       filterId: "filter",
@@ -80,7 +83,7 @@ it("revalidates a saved SELECT star before executing a removed target and saving
       "CREATE TABLE sales AS SELECT 'West' AS territory, 42::DOUBLE AS amount",
     );
     const executions: string[] = [];
-    _setupTerritorySalesMock(connection, executions);
+    _setupTerritorySalesMock({ connection, executions });
     const props = _createProps();
     const original = JSON.stringify(props);
     const { client, view, picker } = _mountBlockAndPicker(props);

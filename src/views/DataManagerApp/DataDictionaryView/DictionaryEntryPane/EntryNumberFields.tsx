@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Group, NumberInput, Stack, TextInput } from "@mantine/core";
 import { findEntryIssue } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/findEntryIssue";
+import { useNumberDraft } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/useNumberDraft";
 import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/useDictionaryCopy";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { ReactNode } from "react";
@@ -12,15 +13,17 @@ type Props = {
   onChange: (changes: Partial<DataDictionary.EntryDraft>) => void;
 };
 
-function _toNumber(value: string | number): number | undefined {
-  return typeof value === "number" ? value : undefined;
-}
-
 /** The unit and the valid range of a number entry. */
 export function EntryNumberFields(props: Readonly<Props>): ReactNode {
   const { entry, issues, canEdit, onChange } = props;
   const { t } = useLingui();
   const copy = useDictionaryCopy();
+  const validMin = useNumberDraft(entry.validMin, (number) => {
+    onChange({ validMin: number });
+  });
+  const validMax = useNumberDraft(entry.validMax, (number) => {
+    onChange({ validMax: number });
+  });
   const rangeIssue = findEntryIssue({
     issues,
     entryId: entry.id,
@@ -41,20 +44,16 @@ export function EntryNumberFields(props: Readonly<Props>): ReactNode {
       <Group grow align="flex-start">
         <NumberInput
           label={t`Lowest valid value`}
-          value={entry.validMin ?? ""}
+          value={validMin.value}
           disabled={!canEdit}
-          onChange={(value) => {
-            onChange({ validMin: _toNumber(value) });
-          }}
+          onChange={validMin.onChange}
         />
         <NumberInput
           label={t`Highest valid value`}
-          value={entry.validMax ?? ""}
+          value={validMax.value}
           disabled={!canEdit}
           error={rangeIssue ? copy.describeIssue(rangeIssue) : undefined}
-          onChange={(value) => {
-            onChange({ validMax: _toNumber(value) });
-          }}
+          onChange={validMax.onChange}
         />
       </Group>
     </Stack>

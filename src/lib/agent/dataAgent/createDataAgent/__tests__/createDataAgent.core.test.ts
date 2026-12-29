@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import {
   createEndingStreamFn,
   FIT_DECLARATION,
@@ -36,11 +37,14 @@ const EPIDEMIOLOGY_DECLARATION = PLUGIN_AI_TOOLS.find((declaration) => {
 })!;
 
 /** Just enough of the plugin API for `runFitRegression` to read `rows`. */
-function _avandarWithRows(
-  rows: readonly Row[],
-  columnNames: readonly string[],
-): AvandarApi {
-  return {
+function _avandarWithRows({
+  rows,
+  columnNames,
+}: Readonly<{
+  rows: readonly Row[];
+  columnNames: readonly string[];
+}>): AvandarApi {
+  return createPartialDoubleForTest<AvandarApi>({
     context: {
       slotId: "agent.tool",
       queryHandle: "query-handle-1" as QueryHandle,
@@ -54,7 +58,7 @@ function _avandarWithRows(
         return Promise.resolve({ rows, isTruncated: false });
       }),
     },
-  } as unknown as AvandarApi;
+  });
 }
 
 function _createAgent(streamFn: StreamFn) {
@@ -73,13 +77,15 @@ describe("createDataAgent", () => {
       createEndingStreamFn("error", "Failed to fetch"),
     );
 
-    await expect(dataAgent.ask("How many?")).rejects.toThrow("Failed to fetch");
+    await expect(dataAgent.ask({ message: "How many?" })).rejects.toThrow(
+      "Failed to fetch",
+    );
   });
 
   it("throws a general error when the failure has no message", async () => {
     const dataAgent = _createAgent(createEndingStreamFn("error"));
 
-    await expect(dataAgent.ask("How many?")).rejects.toThrow(
+    await expect(dataAgent.ask({ message: "How many?" })).rejects.toThrow(
       "The assistant could not answer.",
     );
   });
@@ -89,7 +95,9 @@ describe("createDataAgent", () => {
       createEndingStreamFn("aborted", "Request aborted by user"),
     );
 
-    await expect(dataAgent.ask("How many?")).resolves.toMatchObject({
+    await expect(
+      dataAgent.ask({ message: "How many?" }),
+    ).resolves.toMatchObject({
       text: "",
     });
   });
@@ -110,7 +118,7 @@ describe("createDataAgent", () => {
     });
     // Installed after the agent exists, so only an ask-time read sees it.
     installedTools = [FIT_DECLARATION];
-    await agent.ask("fit it");
+    await agent.ask({ message: "fit it" });
     expect(getPluginAiTools).toHaveBeenCalled();
     expect(
       agent.agent.state.tools.map((tool) => {
@@ -125,7 +133,7 @@ describe("createDataAgent", () => {
       runPluginAiTool,
       streamFn: STOP_STREAM,
     });
-    await planAgent.ask("fit it");
+    await planAgent.ask({ message: "fit it" });
     expect(
       planAgent.agent.state.tools.map((tool) => {
         return tool.name;
@@ -156,7 +164,10 @@ describe("createDataAgent", () => {
             runQuery: vi.fn(),
             invoke: (_context, args) => {
               return runFitRegression(
-                _avandarWithRows(EXACT_LINE_ROWS, ["x", "y"]),
+                _avandarWithRows({
+                  rows: EXACT_LINE_ROWS,
+                  columnNames: ["x", "y"],
+                }),
                 {
                   xColumn: String(args.xColumn),
                   yColumn: String(args.yColumn),
@@ -171,7 +182,7 @@ describe("createDataAgent", () => {
         ]),
       });
 
-      const reply = await dataAgent.ask("Fit y on x.");
+      const reply = await dataAgent.ask({ message: "Fit y on x." });
 
       expect(reply.text).toBe("The slope is 2.");
       const toolResult = dataAgent.agent.state.messages.find((message) => {
@@ -213,7 +224,7 @@ describe("createDataAgent", () => {
         streamFn: vi.fn(streamFn),
       });
 
-      const reply = await dataAgent.ask("How many?");
+      const reply = await dataAgent.ask({ message: "How many?" });
 
       expect(reply.text).toBe("One row.");
       expect(showQuery).toHaveBeenCalledTimes(1);

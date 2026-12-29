@@ -42,10 +42,13 @@ function useWorkspaceNavPermissions() {
   };
 }
 
-function useWorkspaceNavigation(
-  workspaceId: Workspace.Id,
-  workspaceSlug: string,
-): WorkspaceNavConfig {
+function useWorkspaceNavigation({
+  workspaceId,
+  workspaceSlug,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  workspaceSlug: string;
+}>): WorkspaceNavConfig {
   const { canAccessSettings, ...mainPermissions } =
     useWorkspaceNavPermissions();
   const [concepts] = ConceptClient.useGetAll(
@@ -85,7 +88,10 @@ export function WorkspaceLayout({ children = <Outlet /> }: Props): JSX.Element {
   const { locale } = useWorkspaceLanguage(workspace.id);
   const spotlightActions = useSpotlightActions(workspace.slug);
   const { mainNavBarLinks, utilityNavBarLinks, profileLink } =
-    useWorkspaceNavigation(workspace.id, workspace.slug);
+    useWorkspaceNavigation({
+      workspaceId: workspace.id,
+      workspaceSlug: workspace.slug,
+    });
 
   // The contents are keyed by workspace so a switch remounts every
   // workspace-scoped store below them. Do not remove the key: the workspace

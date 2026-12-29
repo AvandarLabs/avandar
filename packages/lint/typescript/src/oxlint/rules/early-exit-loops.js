@@ -49,7 +49,7 @@ function _getGuardedReturn(body) {
 }
 
 /** Tells whether `identifier` refers to the variable `declarator` declares. */
-function _refersTo(sourceCode, identifier, declarator) {
+function _refersTo({ sourceCode, identifier, declarator }) {
   const [variable] = sourceCode.getDeclaredVariables(declarator);
   return (
     identifier?.type === "Identifier" &&
@@ -59,25 +59,25 @@ function _refersTo(sourceCode, identifier, declarator) {
 }
 
 /** Returns `item` when a `for...of` loop returns its own loop variable. */
-function _getForOfReturnedKind(sourceCode, loop, argument) {
+function _getForOfReturnedKind({ sourceCode, loop, argument }) {
   const declarations = loop.left.declarations;
   return declarations.length === 1 &&
     declarations[0].id.type === "Identifier" &&
-    _refersTo(sourceCode, argument, declarations[0])
+    _refersTo({ sourceCode, identifier: argument, declarator: declarations[0] })
     ? "item"
     : undefined;
 }
 
 /** Classifies an index walk return as the index or the walked element. */
-function _getIndexWalkReturnedKind(sourceCode, loop, argument) {
+function _getIndexWalkReturnedKind({ sourceCode, loop, argument }) {
   const [declarator] = loop.init.declarations;
-  if (_refersTo(sourceCode, argument, declarator)) {
+  if (_refersTo({ sourceCode, identifier: argument, declarator })) {
     return "index";
   }
   return argument?.type === "MemberExpression" &&
     argument.computed &&
     !argument.optional &&
-    _refersTo(sourceCode, argument.property, declarator) &&
+    _refersTo({ sourceCode, identifier: argument.property, declarator }) &&
     sourceCode.getText(argument.object) ===
       sourceCode.getText(loop.test.right.object)
     ? "item"
@@ -85,13 +85,13 @@ function _getIndexWalkReturnedKind(sourceCode, loop, argument) {
 }
 
 /** Returns `item`, `index`, `true` or `false` for a matching return value. */
-function _getReturnedKind(sourceCode, loop, argument) {
+function _getReturnedKind({ sourceCode, loop, argument }) {
   if (isLiteral(argument, "true") || isLiteral(argument, "false")) {
     return argument.raw;
   }
   return loop.type === "ForOfStatement"
-    ? _getForOfReturnedKind(sourceCode, loop, argument)
-    : _getIndexWalkReturnedKind(sourceCode, loop, argument);
+    ? _getForOfReturnedKind({ sourceCode, loop, argument })
+    : _getIndexWalkReturnedKind({ sourceCode, loop, argument });
 }
 
 function _isUndefinedReturn(statement) {
@@ -103,7 +103,7 @@ function _isUndefinedReturn(statement) {
 }
 
 /** Tells whether `statement` returns what a search that finds nothing gives. */
-function _isNotFoundReturn(kind, statement) {
+function _isNotFoundReturn({ kind, statement }) {
   if (kind === "item" || kind === "pair") {
     return _isUndefinedReturn(statement);
   }
@@ -131,7 +131,7 @@ function _getStatementAfter(loop) {
  * Returns the inner walk of an index walk whose body is only a unit-step
  * `for (let j = i + 1; j < X.length; j++)` walk, or `undefined`.
  */
-function _getInnerPairWalk(loop, outerName) {
+function _getInnerPairWalk({ loop, outerName }) {
   const statements = _getStatements(loop.body);
   const inner = statements.length === 1 ? statements[0] : undefined;
   const declarations =
@@ -151,26 +151,34 @@ function _getInnerPairWalk(loop, outerName) {
 }
 
 /** Tells whether an index walk is a nested pair search returning `[i, j]`. */
-function _isPairSearch(sourceCode, loop) {
+function _isPairSearch({ sourceCode, loop }) {
   const outerName = getIndexWalkName(loop);
-  const inner = outerName ? _getInnerPairWalk(loop, outerName) : undefined;
+  const inner = outerName ? _getInnerPairWalk({ loop, outerName }) : undefined;
   const argument = inner ? _getGuardedReturn(inner.body)?.argument : undefined;
   return (
     argument?.type === "ArrayExpression" &&
     argument.elements.length === 2 &&
-    _refersTo(sourceCode, argument.elements[0], loop.init.declarations[0]) &&
-    _refersTo(sourceCode, argument.elements[1], inner.init.declarations[0])
+    _refersTo({
+      sourceCode,
+      identifier: argument.elements[0],
+      declarator: loop.init.declarations[0],
+    }) &&
+    _refersTo({
+      sourceCode,
+      identifier: argument.elements[1],
+      declarator: inner.init.declarations[0],
+    })
   );
 }
 
 /** Returns the kind of search a loop body expresses, or `undefined`. */
-function _getSearchKind(sourceCode, loop) {
-  if (loop.type === "ForStatement" && _isPairSearch(sourceCode, loop)) {
+function _getSearchKind({ sourceCode, loop }) {
+  if (loop.type === "ForStatement" && _isPairSearch({ sourceCode, loop })) {
     return "pair";
   }
   const guardedReturn = _getGuardedReturn(loop.body);
   return guardedReturn
-    ? _getReturnedKind(sourceCode, loop, guardedReturn.argument)
+    ? _getReturnedKind({ sourceCode, loop, argument: guardedReturn.argument })
     : undefined;
 }
 
@@ -191,7 +199,7 @@ function _isSearchLoopShape(loop) {
  * `unsafeLoops`. A node inside a `for` loop's init or update belongs to that
  * loop's own step, so it marks nothing.
  */
-function _markEnclosingLoops(node, unsafeLoops) {
+function _markEnclosingLoops({ node, unsafeLoops }) {
   let child = node;
   let ancestor = node.parent;
   while (ancestor && !FUNCTION_TYPES.has(ancestor.type)) {
@@ -218,7 +226,7 @@ function _markEnclosingLoops(node, unsafeLoops) {
  */
 function _createHazardListeners(unsafeLoops) {
   const mark = (node) => {
-    _markEnclosingLoops(node, unsafeLoops);
+    _markEnclosingLoops({ node, unsafeLoops });
   };
   return {
     AwaitExpression: mark,
@@ -242,7 +250,7 @@ function _createHazardListeners(unsafeLoops) {
 }
 
 /** Names the loop's shape for the message. */
-function _getLoopKind(loop, searchKind) {
+function _getLoopKind({ loop, searchKind }) {
   if (searchKind === "pair") {
     return "nested index `for`";
   }
@@ -287,16 +295,22 @@ export const earlyExitLoops = {
       if (unsafeLoops.has(loop) || !_isSearchLoopShape(loop)) {
         return;
       }
-      const searchKind = _getSearchKind(context.sourceCode, loop);
+      const searchKind = _getSearchKind({
+        sourceCode: context.sourceCode,
+        loop,
+      });
       if (
         searchKind &&
-        _isNotFoundReturn(searchKind, _getStatementAfter(loop))
+        _isNotFoundReturn({
+          kind: searchKind,
+          statement: _getStatementAfter(loop),
+        })
       ) {
         context.report({
           node: loop,
           messageId: "earlyExitLoop",
           data: {
-            kind: _getLoopKind(loop, searchKind),
+            kind: _getLoopKind({ loop, searchKind }),
             method: METHODS[searchKind],
           },
         });

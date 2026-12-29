@@ -38,10 +38,13 @@ const EXTRUSION_AND_ADMIN_PAINT_PROPERTIES: readonly PaintPropertyEntry[] = [
   ["admin-fill", "fill-color", mapSemanticColors.adminFill],
 ];
 
-function _applyPaintEntries(
-  map: MapLibreMap,
-  entries: readonly PaintPropertyEntry[],
-): void {
+function _applyPaintEntries({
+  map,
+  entries,
+}: {
+  map: MapLibreMap;
+  entries: readonly PaintPropertyEntry[];
+}): void {
   entries.forEach(([layerId, property, color]) => {
     if (map.getLayer(layerId)) {
       map.setPaintProperty(layerId, property, color);
@@ -50,7 +53,7 @@ function _applyPaintEntries(
 }
 
 function _applyExactLayerStyles(map: MapLibreMap): void {
-  _applyPaintEntries(map, WATER_LAYER_PAINT_PROPERTIES);
+  _applyPaintEntries({ map, entries: WATER_LAYER_PAINT_PROPERTIES });
   const backgroundLayer = map.getLayer("background");
   if (backgroundLayer && backgroundLayer.type === "background") {
     map.setPaintProperty(
@@ -59,7 +62,7 @@ function _applyExactLayerStyles(map: MapLibreMap): void {
       mapSemanticColors.background,
     );
   }
-  _applyPaintEntries(map, LAND_AND_ROAD_PAINT_PROPERTIES);
+  _applyPaintEntries({ map, entries: LAND_AND_ROAD_PAINT_PROPERTIES });
   if (map.getLayer("building")) {
     map.setPaintProperty("building", "fill-color", mapSemanticColors.building);
     map.setPaintProperty(
@@ -68,7 +71,7 @@ function _applyExactLayerStyles(map: MapLibreMap): void {
       mapSemanticColors.buildingOutline,
     );
   }
-  _applyPaintEntries(map, EXTRUSION_AND_ADMIN_PAINT_PROPERTIES);
+  _applyPaintEntries({ map, entries: EXTRUSION_AND_ADMIN_PAINT_PROPERTIES });
 }
 
 function _getFallbackRoadColor(layerId: string): string | undefined {
@@ -102,7 +105,13 @@ function _isFallbackLanduseFill(layerId: string): boolean {
   );
 }
 
-function _applyFallbackFillLayerStyle(map: MapLibreMap, layerId: string): void {
+function _applyFallbackFillLayerStyle({
+  map,
+  layerId,
+}: {
+  map: MapLibreMap;
+  layerId: string;
+}): void {
   if (
     layerId.includes("water") &&
     !map.getPaintProperty(layerId, "fill-color")
@@ -133,10 +142,13 @@ function _applyFallbackFillLayerStyle(map: MapLibreMap, layerId: string): void {
   }
 }
 
-function _applyFallbackLayerStyle(
-  map: MapLibreMap,
-  layer: LayerSpecification,
-): void {
+function _applyFallbackLayerStyle({
+  map,
+  layer,
+}: {
+  map: MapLibreMap;
+  layer: LayerSpecification;
+}): void {
   const layerId = layer.id;
   if (
     layer.type === "line" &&
@@ -148,7 +160,7 @@ function _applyFallbackLayerStyle(
     }
   }
   if (layer.type === "fill") {
-    _applyFallbackFillLayerStyle(map, layerId);
+    _applyFallbackFillLayerStyle({ map, layerId });
   }
 }
 
@@ -162,7 +174,7 @@ export function applyMapStyles(map: MapLibreMap): void {
   const allLayers = map.getStyle().layers;
   if (allLayers) {
     allLayers.forEach((layer) => {
-      _applyFallbackLayerStyle(map, layer);
+      _applyFallbackLayerStyle({ map, layer });
     });
   }
 }

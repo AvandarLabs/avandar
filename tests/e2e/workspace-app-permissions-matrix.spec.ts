@@ -42,14 +42,18 @@ function _appRouteForType(app: AppType): WorkspaceAppRouteCase | undefined {
   return routes[app];
 }
 
-async function _assertReloadedAppRouteAccess(options: {
+type AssertReloadedAppRouteAccessOptions = {
   page: Page;
   workspaceSlug: string;
   membership: E2EGlobalViewerMembership;
   rolesMatrix: UserAppRolesMatrix;
   route: WorkspaceAppRouteCase;
   isAllowed: boolean;
-}): Promise<void> {
+};
+
+async function _assertReloadedAppRouteAccess(
+  options: AssertReloadedAppRouteAccessOptions,
+): Promise<void> {
   const { page, workspaceSlug, membership, rolesMatrix, route, isAllowed } =
     options;
   const assignResult = await assignE2ESecondaryMemberCustomMatrix({

@@ -34,7 +34,13 @@ type _SharedColumns = Omit<
 
 type _DateField = "sourceUpdatedAt" | "coverageStartDate" | "coverageEndDate";
 
-function _readIsoOrNull(relation: Relation, field: _DateField): string | null {
+function _readIsoOrNull({
+  relation,
+  field,
+}: {
+  relation: Relation;
+  field: _DateField;
+}): string | null {
   const date = relation[field];
   if (date === undefined) {
     return null;
@@ -55,7 +61,10 @@ function _buildSharedColumns(args: _BuildArgs): _SharedColumns {
     display_name: relation.displayName,
     organization1_name: relation.organization1Name,
     external_dataset_id: relation.externalDatasetId,
-    date_of_last_update: _readIsoOrNull(relation, "sourceUpdatedAt"),
+    date_of_last_update: _readIsoOrNull({
+      relation,
+      field: "sourceUpdatedAt",
+    }),
     date_of_last_sync: args.syncedAt.toISOString(),
     external_service_name: relation.externalServiceName ?? null,
     source_url: relation.sourceUrl ?? null,
@@ -74,8 +83,14 @@ function _buildSharedColumns(args: _BuildArgs): _SharedColumns {
     description: relation.description ?? null,
     notes: relation.notes ?? null,
     metadata: relation.metadata ?? null,
-    coverage_start_date: _readIsoOrNull(relation, "coverageStartDate"),
-    coverage_end_date: _readIsoOrNull(relation, "coverageEndDate"),
+    coverage_start_date: _readIsoOrNull({
+      relation,
+      field: "coverageStartDate",
+    }),
+    coverage_end_date: _readIsoOrNull({
+      relation,
+      field: "coverageEndDate",
+    }),
     pipeline_scope_keys: [args.scopeKey],
   };
 }
@@ -84,10 +99,13 @@ function _buildSharedColumns(args: _BuildArgs): _SharedColumns {
  * Whether a workspace can load an API relation: the pipeline did not rule
  * the asset out, it has a format, and the rules do not list that format.
  */
-function _isApiRelationLoadable(
-  relation: ApiResourceRelation,
-  rules: EtlWorkspaceLoadabilityRules | undefined,
-): boolean {
+function _isApiRelationLoadable({
+  relation,
+  rules,
+}: {
+  relation: ApiResourceRelation;
+  rules: EtlWorkspaceLoadabilityRules | undefined;
+}): boolean {
   const format = relation.apiResourceFormat;
   if (relation.isWorkspaceLoadable === false || format === undefined) {
     return false;
@@ -154,10 +172,10 @@ export function buildListingRowFromRelation(
     parquet_file_name: null,
     date_column_type_last_verified:
       relation.columnTypesVerifiedAt?.toISOString() ?? null,
-    is_workspace_loadable: _isApiRelationLoadable(
+    is_workspace_loadable: _isApiRelationLoadable({
       relation,
-      args.workspaceLoadability,
-    ),
+      rules: args.workspaceLoadability,
+    }),
     companion_listings: relation.companions ? [...relation.companions] : [],
     api_freshness_probe: relation.freshnessProbe ?? null,
   };

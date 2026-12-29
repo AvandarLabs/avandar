@@ -1,0 +1,148 @@
+// @vitest-environment happy-dom
+import { noop } from "@avandar/utils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MapSavePermissionError } from "@/clients/maps/AvaMapClient/MapSavePermissionError";
+import { act, renderHook, waitFor } from "@/test-utils";
+import {
+  createAvaMapFixture,
+  resetEditorMocks,
+  saveMapConfigMock,
+} from "@/views/GisApp/useAvaMapEditor/__tests__/useAvaMapEditor.fixtures";
+
+vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", async () => {
+  const fixtures =
+    await import("@/views/GisApp/useAvaMapEditor/__tests__/useAvaMapEditor.fixtures");
+  return fixtures.AvaMapClientMockModule;
+});
+
+vi.mock("@/config/AvaQueryClient", async () => {
+  const fixtures =
+    await import("@/views/GisApp/useAvaMapEditor/__tests__/useAvaMapEditor.fixtures");
+  return fixtures.AvaQueryClientMockModule;
+});
+
+vi.mock("@/utils/Logger", async () => {
+  const fixtures =
+    await import("@/views/GisApp/useAvaMapEditor/__tests__/useAvaMapEditor.fixtures");
+  return fixtures.LoggerMockModule;
+});
+
+const { useAvaMapEditor } =
+  await import("@/views/GisApp/useAvaMapEditor/useAvaMapEditor");
+
+/** Fires a cancelable `beforeunload` and reports whether it was blocked. */
+function _isPageUnloadBlocked(): boolean {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+function _renderEditor() {
+  return renderHook(() => {
+    return useAvaMapEditor(createAvaMapFixture());
+  });
+}
+
+describe("useAvaMapEditor unload warning", () => {
+  beforeEach(() => {
+    resetEditorMocks();
+  });
+
+  it("lets the page unload when every change is saved", () => {
+    _renderEditor();
+
+    expect(_isPageUnloadBlocked()).toBe(false);
+  });
+
+  it("asks before unloading while an edit waits to autosave", () => {
+    const { result } = _renderEditor();
+
+    act(() => {
+      result.current.updateName("Cholera response");
+    });
+
+    expect(result.current.saveStatus.saveState).toBe("unsaved");
+    expect(_isPageUnloadBlocked()).toBe(true);
+  });
+
+  it("asks before unloading while a save is in flight", async () => {
+    let releaseSave = noop;
+    saveMapConfigMock.mockImplementationOnce(() => {
+      return new Promise<void>((resolve) => {
+        releaseSave = resolve;
+      });
+    });
+    const { result } = _renderEditor();
+
+    act(() => {
+      result.current.updateName("Cholera response");
+      result.current.saveNow();
+    });
+
+    expect(result.current.saveStatus.saveState).toBe("saving");
+    expect(_isPageUnloadBlocked()).toBe(true);
+    await act(async () => {
+      releaseSave();
+    });
+  });
+
+  it("asks before unloading after a save fails", async () => {
+    saveMapConfigMock.mockRejectedValueOnce(new Error("offline"));
+    const { result } = _renderEditor();
+
+    act(() => {
+      result.current.updateName("Cholera response");
+      result.current.saveNow();
+    });
+    await waitFor(() => {
+      expect(result.current.saveStatus.saveState).toBe("failed");
+    });
+
+    expect(_isPageUnloadBlocked()).toBe(true);
+  });
+
+  it("lets the page unload once the map turns out to be one the user cannot edit", async () => {
+    const avaMap = createAvaMapFixture();
+    saveMapConfigMock.mockRejectedValueOnce(
+      new MapSavePermissionError(avaMap.id),
+    );
+    const { result } = renderHook(() => {
+      return useAvaMapEditor(avaMap);
+    });
+
+    act(() => {
+      result.current.updateName("Cholera response");
+      result.current.saveNow();
+    });
+    await waitFor(() => {
+      expect(result.current.saveStatus.saveState).toBe("failed");
+    });
+
+    expect(_isPageUnloadBlocked()).toBe(false);
+  });
+
+  it("lets the page unload again once the edit saves", async () => {
+    const { result } = _renderEditor();
+
+    act(() => {
+      result.current.updateName("Cholera response");
+      result.current.saveNow();
+    });
+    await waitFor(() => {
+      expect(result.current.saveStatus.saveState).toBe("saved");
+    });
+
+    expect(_isPageUnloadBlocked()).toBe(false);
+  });
+
+  it("stops asking once the editor unmounts", () => {
+    const { result, unmount } = _renderEditor();
+
+    act(() => {
+      result.current.updateName("Cholera response");
+    });
+    unmount();
+
+    expect(_isPageUnloadBlocked()).toBe(false);
+  });
+});

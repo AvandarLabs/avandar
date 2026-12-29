@@ -32,13 +32,17 @@ type EditStatusesFormState = {
   onSaveClick: () => void;
 };
 
-function useEditStatusesFormState(options: {
+type UseEditStatusesFormStateOptions = {
   conceptId: Concept.Id;
   savedStatuses: readonly ConceptStatus.T[];
   defaultStatusId: ConceptStatus.Id;
   recordCounts: Partial<Record<ConceptStatus.Id, number>>;
   onSave: (payload: ConceptStatus.SavePayload) => void;
-}): EditStatusesFormState {
+};
+
+function useEditStatusesFormState(
+  options: UseEditStatusesFormStateOptions,
+): EditStatusesFormState {
   const { conceptId, savedStatuses, defaultStatusId, recordCounts, onSave } =
     options;
   const [value, setValue] = useState<ConceptStatus.SetValue>(() => {

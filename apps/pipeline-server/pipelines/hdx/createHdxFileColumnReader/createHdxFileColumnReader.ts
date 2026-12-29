@@ -49,16 +49,16 @@ export async function readParquetColumnsWithDuckDb(
  * base URL, so a resource URL cannot point DuckDB at a local path or another
  * host.
  *
- * @param args.baseUrl - The drive's base URL, e.g. `https://data.humdata.org`.
- * @param args.readParquet - Replaces `readParquetColumnsWithDuckDb`, for
+ * @param options.baseUrl - The drive's base URL, e.g. `https://data.humdata.org`.
+ * @param options.readParquet - Replaces `readParquetColumnsWithDuckDb`, for
  *   tests.
  */
-export function createHdxFileColumnReader(args: {
+export function createHdxFileColumnReader(options: {
   baseUrl: string;
   readParquet?: _ParquetReader;
 }): HdxFileColumnReader {
-  const readParquet = args.readParquet ?? readParquetColumnsWithDuckDb;
-  const drivePrefix = `${args.baseUrl.replace(/\/+$/, "")}/`;
+  const readParquet = options.readParquet ?? readParquetColumnsWithDuckDb;
+  const drivePrefix = `${options.baseUrl.replace(/\/+$/, "")}/`;
   return async (resource) => {
     const isOnDrive =
       drivePrefix.startsWith("https://") &&

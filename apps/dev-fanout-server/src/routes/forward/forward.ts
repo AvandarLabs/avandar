@@ -66,9 +66,9 @@ function _joinURLPaths(options: {
   return joinedPath.replace(/\/+$/, "");
 }
 
-function _buildForwardedRequestHeaders(options: {
-  readonly headers: Record<string, unknown>;
-}): Record<string, string> {
+function _buildForwardedRequestHeaders(
+  headers: Record<string, unknown>,
+): Record<string, string> {
   // headers that we block from being forwarded
   const blocked: Set<string> = new Set([
     "connection",
@@ -84,7 +84,7 @@ function _buildForwardedRequestHeaders(options: {
   ]);
 
   return objectValuesMap(
-    options.headers,
+    headers,
     (value, key) => {
       const lowerKey: string = key.toLowerCase();
       if (blocked.has(lowerKey)) {
@@ -107,7 +107,7 @@ function _buildForwardedRequestHeaders(options: {
   );
 }
 
-async function _sendForwardedRequest(options: {
+type _SendForwardedRequestOptions = {
   /**
    * The dev URL registered in the `ngrok-dev-urls.json` file that is used as
    * the base of the `forwardUrl` parameter.
@@ -121,7 +121,11 @@ async function _sendForwardedRequest(options: {
   readonly method: string;
   readonly headers: Record<string, string>;
   readonly body?: Buffer;
-}): Promise<FanoutExecutionResult> {
+};
+
+async function _sendForwardedRequest(
+  options: _SendForwardedRequestOptions,
+): Promise<FanoutExecutionResult> {
   const { devUrl, method, headers, forwardUrl } = options;
   const isBodyAllowed: boolean = !["GET", "HEAD"].includes(method);
   const body: Buffer | undefined = isBodyAllowed ? options.body : undefined;
@@ -168,9 +172,9 @@ async function _fanoutToDevURLs(options: {
   request: RequestInfo;
 }): Promise<readonly FanoutExecutionResult[]> {
   const { devTargets, request } = options;
-  const headers: Record<string, string> = _buildForwardedRequestHeaders({
-    headers: request.headers,
-  });
+  const headers: Record<string, string> = _buildForwardedRequestHeaders(
+    request.headers,
+  );
 
   const fanouts: Array<Promise<FanoutExecutionResult>> = devTargets.map(
     (target) => {

@@ -1,0 +1,18 @@
+.categoricalClassRow {
+  align-items: center;
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+}
+
+.categoricalClassLabel {
+  flex: 1;
+}
+
+.categoricalClassCount {
+  color: var(--mantine-color-dimmed);
+  flex: none;
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  min-width: 2rem;
+  text-align: right;
+}

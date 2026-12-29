@@ -17,13 +17,6 @@ import type {
   SwitchPreparation,
 } from "@ava-cli/SupabaseCli/SupabaseLocalEnvironment/SupabaseLocalEnvironment.types";
 
-type RollbackSwitchOptions = {
-  io: SupabaseLocalEnvironmentIo;
-  backupDirectory: string;
-  manifest: SupabaseLocalBackupManifest;
-  switchError: unknown;
-};
-
 function _requireCommandSuccess(
   options: Readonly<{ result: Readonly<CommandResult>; stage: string }>,
 ): void {
@@ -87,13 +80,21 @@ function _manualCleanupSuffix(
     : "";
 }
 
-async function _rollbackSwitch(
-  options: Readonly<RollbackSwitchOptions>,
-): Promise<never> {
-  const cleanupError = await SupabaseDockerCleanup.cleanupTemporaryProject({
-    io: options.io,
-    temporaryProjectId: options.manifest.temporaryProjectId,
-  });
+/** What `_restoreFilesOrThrow` restores a failed switch's backup from. */
+type RestoreFilesOptions = {
+  io: SupabaseLocalEnvironmentIo;
+  backupDirectory: string;
+  manifest: SupabaseLocalBackupManifest;
+  switchError: unknown;
+  cleanupError: Error | undefined;
+};
+
+/**
+ * Restores the backed-up files, or throws the rollback error when that fails.
+ */
+async function _restoreFilesOrThrow(
+  options: Readonly<RestoreFilesOptions>,
+): Promise<void> {
   try {
     await SupabaseBackupStore.restoreFiles({
       io: options.io,
@@ -103,12 +104,27 @@ async function _rollbackSwitch(
     throw new AggregateError(
       _errorsIncludingCleanup({
         firstError: options.switchError,
-        cleanupError,
+        cleanupError: options.cleanupError,
         lastError: restoreError,
       }),
-      `Supabase switch failed and file restoration failed. Backup retained at ${options.backupDirectory}.${_manualCleanupSuffix({ temporaryProjectId: options.manifest.temporaryProjectId, cleanupError })}`,
+      `Supabase switch failed and file restoration failed. Backup retained at ${options.backupDirectory}.${_manualCleanupSuffix({ temporaryProjectId: options.manifest.temporaryProjectId, cleanupError: options.cleanupError })}`,
     );
   }
+}
+
+async function _rollbackSwitch(
+  options: Readonly<{
+    io: SupabaseLocalEnvironmentIo;
+    backupDirectory: string;
+    manifest: SupabaseLocalBackupManifest;
+    switchError: unknown;
+  }>,
+): Promise<never> {
+  const cleanupError = await SupabaseDockerCleanup.cleanupTemporaryProject({
+    io: options.io,
+    temporaryProjectId: options.manifest.temporaryProjectId,
+  });
+  await _restoreFilesOrThrow({ ...options, cleanupError });
   try {
     await options.io.removePath(options.backupDirectory);
   } catch (backupError) {

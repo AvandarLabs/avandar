@@ -23,10 +23,13 @@ type Props = {
   buildOptionId: (itemId: string) => string;
 };
 
-function _findRefreshingGroupKey(
-  groups: readonly MentionMenuGroup[],
-  isSearching: boolean,
-): MentionMenuGroup["key"] | undefined {
+function _findRefreshingGroupKey({
+  groups,
+  isSearching,
+}: {
+  groups: readonly MentionMenuGroup[];
+  isSearching: boolean;
+}): MentionMenuGroup["key"] | undefined {
   if (!isSearching) {
     return undefined;
   }
@@ -42,7 +45,7 @@ function _findRefreshingGroupKey(
  */
 export function MentionMenuGroups(props: Props): ReactNode {
   const { groups, isSearching, highlightedItemId, buildOptionId } = props;
-  const refreshingGroupKey = _findRefreshingGroupKey(groups, isSearching);
+  const refreshingGroupKey = _findRefreshingGroupKey({ groups, isSearching });
 
   return (
     <Combobox.Options

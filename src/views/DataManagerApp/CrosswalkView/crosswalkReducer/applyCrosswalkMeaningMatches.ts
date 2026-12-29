@@ -51,11 +51,15 @@ function _toMeaningFill(
  * no fill reads yet. Each column and each source is used once, first match
  * first.
  */
-function _makeMeaningMappings(
-  draft: CrosswalkDraft.T,
-  layout: CrosswalkDraft.Layout,
-  action: MeaningMatchesFound,
-): Record<string, CrosswalkDraft.Mapping> {
+function _makeMeaningMappings({
+  draft,
+  layout,
+  action,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  layout: CrosswalkDraft.Layout;
+  action: MeaningMatchesFound;
+}>): Record<string, CrosswalkDraft.Mapping> {
   const current = draft.mappings[layout.id] ?? {};
   const usedSources = getUsedSourceColumns(current);
   const added: Record<string, CrosswalkDraft.Mapping> = {};
@@ -109,7 +113,7 @@ export function applyMeaningMatches(
   ) {
     return draft;
   }
-  const added = _makeMeaningMappings(draft, layout, action);
+  const added = _makeMeaningMappings({ draft, layout, action });
   return Object.keys(added).length === 0
     ? draft
     : withLayoutMappings(draft, layout.id, {

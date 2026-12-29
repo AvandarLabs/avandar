@@ -20,20 +20,14 @@ import type {
 import type { I18n } from "@lingui/core";
 import type { Dispatch, SetStateAction } from "react";
 
-type UsePdfParseControlsInput = {
-  metadata: PdfDataSourceMetadata;
-  onDataSourceMetadataChange: (options: DataSourceMetadata) => void;
-  onRequestDataReparse: (parseOptions: FileParseOptions) => void;
-};
+type FocusedProvenance = { page: number; bbox: BBox };
 
 type PdfParseControlsState = {
   regions: readonly PdfRegion[];
   activeRegionId: string | undefined;
   setActiveRegionId: Dispatch<SetStateAction<string | undefined>>;
-  focusedProvenance: { page: number; bbox: BBox } | undefined;
-  setFocusedProvenance: Dispatch<
-    SetStateAction<{ page: number; bbox: BBox } | undefined>
-  >;
+  focusedProvenance: FocusedProvenance | undefined;
+  setFocusedProvenance: Dispatch<SetStateAction<FocusedProvenance | undefined>>;
   activeTable: ExtractedTable | undefined;
   resolution: ReturnType<typeof resolveOutputMode>;
   copy: ReturnType<typeof getOutputModeCopy>;
@@ -124,9 +118,11 @@ function _buildOutputModeState(options: {
 }
 
 /** Owns PDF region focus, output-mode resolution, and review-grid syncing. */
-export function usePdfParseControls(
-  input: UsePdfParseControlsInput,
-): PdfParseControlsState {
+export function usePdfParseControls(input: {
+  metadata: PdfDataSourceMetadata;
+  onDataSourceMetadataChange: (options: DataSourceMetadata) => void;
+  onRequestDataReparse: (parseOptions: FileParseOptions) => void;
+}): PdfParseControlsState {
   const { metadata, onDataSourceMetadataChange, onRequestDataReparse } = input;
   const { i18n } = useLingui();
   const loadResult = metadata.datasetLoadResult;
@@ -134,10 +130,8 @@ export function usePdfParseControls(
   const [activeRegionId, setActiveRegionId] = useState<string | undefined>(
     loadResult.tables[0]?.regionId,
   );
-  const [focusedProvenance, setFocusedProvenance] = useState<{
-    page: number;
-    bbox: BBox;
-  }>();
+  const [focusedProvenance, setFocusedProvenance] =
+    useState<FocusedProvenance>();
   const modeState = _buildOutputModeState({ metadata, regions, i18n });
   const reparseWithPatch = (
     patch: Partial<PdfDataSourceMetadata["parseOptions"]>,

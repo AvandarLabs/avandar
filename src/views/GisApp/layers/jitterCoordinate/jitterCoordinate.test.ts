@@ -10,10 +10,13 @@ const OTHER_MAP_SALT = "0c5d1f2a-7b3e-4c69-9d8a-2f6e4b1a3c57";
  * the public seed alone. Anyone holding a published snapshot could recompute
  * it, which is what the salt exists to prevent.
  */
-function _jitterWithPublicSeedOnly(
-  seed: string,
-  radiusMeters: number,
-): { longitude: number; latitude: number } {
+function _jitterWithPublicSeedOnly({
+  seed,
+  radiusMeters,
+}: {
+  seed: string;
+  radiusMeters: number;
+}): { longitude: number; latitude: number } {
   const hash = Array.from({ length: seed.length }, (_, index) => {
     return seed.charCodeAt(index);
   }).reduce((accumulator, charCode) => {
@@ -194,7 +197,9 @@ describe("jitterCoordinate", () => {
         seed,
       });
       expect(salted).not.toEqual(unsalted);
-      expect(salted).not.toEqual(_jitterWithPublicSeedOnly(seed, 500));
+      expect(salted).not.toEqual(
+        _jitterWithPublicSeedOnly({ seed, radiusMeters: 500 }),
+      );
     });
   });
 });

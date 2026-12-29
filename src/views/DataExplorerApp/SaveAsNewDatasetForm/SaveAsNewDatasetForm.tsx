@@ -2,6 +2,7 @@ import { useForm } from "@avandar/ui/hooks";
 import { prop } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Box, Button, Stack, TextInput } from "@mantine/core";
+import { isNotEmpty } from "@mantine/form";
 import { uuid } from "$/lib/uuid";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
@@ -69,11 +70,7 @@ function useSaveAsNewDatasetForm(
   const form = useForm({
     initialValues: { datasetName: "" },
     validate: {
-      datasetName: (value) => {
-        return value.trim().length === 0
-          ? t`Dataset name is required`
-          : undefined;
-      },
+      datasetName: isNotEmpty(t`Dataset name is required`),
     },
   });
   const onSubmit = form.onSubmit(async ({ datasetName }) => {

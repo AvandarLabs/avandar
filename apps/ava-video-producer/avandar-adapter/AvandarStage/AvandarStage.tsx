@@ -25,6 +25,8 @@ type Props = {
   width?: number;
   height?: number;
   mode?: ExplorerMode;
+  /** Explorer only: insert the dataset into the SQL editor in one step. */
+  nativeInput?: boolean;
 };
 
 i18n.setMessagesCompiler(compileMessage);
@@ -67,6 +69,7 @@ export function AvandarStage({
   width = 1600,
   height = 840,
   mode = "full",
+  nativeInput = false,
 }: Readonly<Props>): ReactNode {
   const contentWidth = width - 240;
   const contentHeight = height - 82;
@@ -94,6 +97,7 @@ export function AvandarStage({
               width={contentWidth}
               height={contentHeight}
               mode={mode}
+              nativeInput={nativeInput}
             />
           </div>
         </div>

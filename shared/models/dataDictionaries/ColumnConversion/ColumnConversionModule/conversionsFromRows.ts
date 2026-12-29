@@ -33,10 +33,13 @@ function _getCopyNamesByBindingId(
   );
 }
 
-function _toConversion(
-  binding: Binding,
-  lookups: Lookups,
-): ColumnConversionT | undefined {
+function _toConversion({
+  binding,
+  lookups,
+}: {
+  binding: Binding;
+  lookups: Lookups;
+}): ColumnConversionT | undefined {
   const column = lookups.columnsById.get(binding.datasetColumnId);
   const codeList =
     binding.codeListId === undefined
@@ -81,7 +84,7 @@ export function fromRows(
   };
   const result = new Map<string, ColumnConversionT>();
   rows.bindings.forEach((binding) => {
-    const conversion = _toConversion(binding, lookups);
+    const conversion = _toConversion({ binding, lookups });
     if (conversion !== undefined) {
       result.set(binding.datasetColumnId, conversion);
     }

@@ -18,11 +18,15 @@ type Props = {
   dispatch: Dispatch<ApplyDictionariesAction>;
 };
 
-function _findRowConflict(
-  conflicts: readonly AddedCodeConflict[],
-  columnId: string,
-  valueKey: string,
-): AddedCodeConflict | undefined {
+function _findRowConflict({
+  conflicts,
+  columnId,
+  valueKey,
+}: {
+  conflicts: readonly AddedCodeConflict[];
+  columnId: string;
+  valueKey: string;
+}): AddedCodeConflict | undefined {
   return conflicts.find((conflict) => {
     return conflict.columnId === columnId && conflict.valueKey === valueKey;
   });
@@ -60,11 +64,11 @@ export function UnmatchedValuesTable(props: Readonly<Props>): ReactNode {
               row={row}
               resolution={props.resolutions[column.id]?.[item.valueKey]}
               canEditDictionaries={props.canEditDictionaries}
-              conflict={_findRowConflict(
-                props.addedCodeConflicts,
-                column.id,
-                item.valueKey,
-              )}
+              conflict={_findRowConflict({
+                conflicts: props.addedCodeConflicts,
+                columnId: column.id,
+                valueKey: item.valueKey,
+              })}
               dispatch={props.dispatch}
             />
           );

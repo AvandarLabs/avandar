@@ -188,20 +188,26 @@ function useRegisterToolGestures(options: RegisterToolGesturesOptions): void {
   );
 }
 
-function _inProgressVerticesForMode(
-  mapToolMode: MapToolMode,
-  vertices: readonly Vertex[],
-): readonly Vertex[] {
+function _inProgressVerticesForMode({
+  mapToolMode,
+  vertices,
+}: {
+  mapToolMode: MapToolMode;
+  vertices: readonly Vertex[];
+}): readonly Vertex[] {
   if (mapToolMode.type === "aoi") {
     return vertices;
   }
   return [];
 }
 
-function _annotationPreviewVerticesForMode(
-  mapToolMode: MapToolMode,
-  vertices: readonly Vertex[],
-): readonly Vertex[] {
+function _annotationPreviewVerticesForMode({
+  mapToolMode,
+  vertices,
+}: {
+  mapToolMode: MapToolMode;
+  vertices: readonly Vertex[];
+}): readonly Vertex[] {
   if (mapToolMode.type !== "annotate") {
     return [];
   }
@@ -288,11 +294,14 @@ export function useMapToolGestures(options: Options): GestureResult {
     onPlacePicked: options.onPlacePicked ?? noop,
   });
   return {
-    inProgressVertices: _inProgressVerticesForMode(mapToolMode, state.vertices),
-    annotationPreviewVertices: _annotationPreviewVerticesForMode(
+    inProgressVertices: _inProgressVerticesForMode({
       mapToolMode,
-      state.vertices,
-    ),
+      vertices: state.vertices,
+    }),
+    annotationPreviewVertices: _annotationPreviewVerticesForMode({
+      mapToolMode,
+      vertices: state.vertices,
+    }),
     measureVertices: mapToolMode.type === "measure" ? state.vertices : [],
     invalidRingStatus: state.invalidRingStatus,
     lastCreatedAnnotationId: state.lastCreatedAnnotationId,

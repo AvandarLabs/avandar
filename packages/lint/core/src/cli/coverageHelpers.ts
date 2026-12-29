@@ -2,22 +2,6 @@ import { readdir, stat } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import type { CatalogRule, RuleCatalog } from "../catalog/RuleCatalog.types.ts";
 
-/** Inputs consumed by _probeOutcome. */
-type ProbeOutcomeOptions = {
-  base: Readonly<CoverageOutcome>;
-  probe: Readonly<CoverageProbe>;
-  cwd: string;
-  rule: CatalogRule;
-};
-
-/** Inputs consumed by _getOutcomes. */
-type GetOutcomesOptions = {
-  path: string;
-  catalog: Readonly<RuleCatalog>;
-  probes: readonly CoverageProbe[];
-  cwd: string;
-};
-
 /** Exact engine evidence required before a review detector can be skipped. */
 export type CoverageEvidence = {
   available: boolean;
@@ -146,7 +130,12 @@ async function _probeOutcome({
   probe,
   cwd,
   rule,
-}: Readonly<ProbeOutcomeOptions>): Promise<CoverageOutcome> {
+}: Readonly<{
+  base: Readonly<CoverageOutcome>;
+  probe: Readonly<CoverageProbe>;
+  cwd: string;
+  rule: CatalogRule;
+}>): Promise<CoverageOutcome> {
   try {
     const evidence = await probe.prove({ path: base.path, cwd, rule });
     const recovery = _getRecovery({ evidence: evidence, ruleId: rule.id });
@@ -168,19 +157,21 @@ async function _probeOutcome({
   }
 }
 
+type _GetRuleOutcomesArgs = {
+  rule: CatalogRule;
+  language: string;
+  path: string;
+  probes: readonly CoverageProbe[];
+  cwd: string;
+};
+
 async function _getRuleOutcomes({
   rule,
   language,
   path,
   probes,
   cwd,
-}: Readonly<{
-  rule: CatalogRule;
-  language: string;
-  path: string;
-  probes: readonly CoverageProbe[];
-  cwd: string;
-}>): Promise<CoverageOutcome[]> {
+}: Readonly<_GetRuleOutcomesArgs>): Promise<CoverageOutcome[]> {
   const base: CoverageOutcome = {
     ruleId: rule.id,
     language,
@@ -216,7 +207,12 @@ async function _getOutcomes({
   catalog,
   probes,
   cwd,
-}: Readonly<GetOutcomesOptions>): Promise<CoverageOutcome[]> {
+}: Readonly<{
+  path: string;
+  catalog: Readonly<RuleCatalog>;
+  probes: readonly CoverageProbe[];
+  cwd: string;
+}>): Promise<CoverageOutcome[]> {
   const language = LANGUAGES[extname(path).slice(1)] ?? "unknown";
   const outcomes = await Promise.all(
     catalog.rules

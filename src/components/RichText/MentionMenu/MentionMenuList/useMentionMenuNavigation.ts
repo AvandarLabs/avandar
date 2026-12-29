@@ -44,10 +44,13 @@ type MentionMenuNavigation = {
  * The index of the highlighted row: the row with `highlightedId`, or the
  * first row when nothing is highlighted yet or that row went away.
  */
-function _getHighlightedIndex(
-  items: readonly MentionMenuItem[],
-  highlightedId: string | undefined,
-): number {
+function _getHighlightedIndex({
+  items,
+  highlightedId,
+}: {
+  items: readonly MentionMenuItem[];
+  highlightedId: string | undefined;
+}): number {
   const index = items.findIndex((item) => {
     return item.id === highlightedId;
   });
@@ -59,7 +62,13 @@ function _getHighlightedIndex(
  * when the row is already in view. It moves only the list, where
  * `scrollIntoView` would also scroll the page behind the menu.
  */
-function _scrollListToRow(list: HTMLElement, row: HTMLElement): void {
+function _scrollListToRow({
+  list,
+  row,
+}: {
+  list: HTMLElement;
+  row: HTMLElement;
+}): void {
   const listBounds = list.getBoundingClientRect();
   const rowBounds = row.getBoundingClientRect();
   if (rowBounds.top < listBounds.top) {
@@ -69,10 +78,13 @@ function _scrollListToRow(list: HTMLElement, row: HTMLElement): void {
   }
 }
 
-function _buildSelection(
-  item: MentionMenuItem,
-  display: "link" | "embed",
-): MentionMenuSelection {
+function _buildSelection({
+  item,
+  display,
+}: {
+  item: MentionMenuItem;
+  display: "link" | "embed";
+}): MentionMenuSelection {
   return item.kind === "person"
     ? { kind: "person", candidate: item.candidate }
     : { kind: "gadget", display, result: item.result };
@@ -84,10 +96,13 @@ function _buildSelection(
  * Mod-Enter still submits. Shift+Enter embeds a gadget and falls through on
  * a member, where it makes a line break.
  */
-function _getSelectionFromKey(
-  event: KeyboardEvent,
-  item: MentionMenuItem,
-): MentionMenuSelection | undefined {
+function _getSelectionFromKey({
+  event,
+  item,
+}: {
+  event: KeyboardEvent;
+  item: MentionMenuItem;
+}): MentionMenuSelection | undefined {
   if (event.key !== "Enter" && event.key !== "Tab") {
     return undefined;
   }
@@ -95,10 +110,10 @@ function _getSelectionFromKey(
     return undefined;
   }
   if (!event.shiftKey) {
-    return _buildSelection(item, "link");
+    return _buildSelection({ item, display: "link" });
   }
   return event.key === "Enter" && item.kind === "gadget"
-    ? _buildSelection(item, "embed")
+    ? _buildSelection({ item, display: "embed" })
     : undefined;
 }
 
@@ -106,13 +121,19 @@ function _getSelectionFromKey(
  * Moves the highlight on arrow keys and chooses the highlighted row on
  * Enter, Shift+Enter, or Tab. Returns whether the editor must ignore the key.
  */
-function _onListKeyDown(
-  event: KeyboardEvent,
-  context: KeyDownContext,
-): boolean {
+function _onListKeyDown({
+  event,
+  context,
+}: {
+  event: KeyboardEvent;
+  context: KeyDownContext;
+}): boolean {
   const { items } = context;
   const isArrowKey = event.key === "ArrowDown" || event.key === "ArrowUp";
-  const currentIndex = _getHighlightedIndex(items, context.highlightedId);
+  const currentIndex = _getHighlightedIndex({
+    items,
+    highlightedId: context.highlightedId,
+  });
   const currentItem = items[currentIndex];
   if (!currentItem) {
     // Nothing to move through, but the caret must not move either.
@@ -126,7 +147,7 @@ function _onListKeyDown(
     }
     return true;
   }
-  const selection = _getSelectionFromKey(event, currentItem);
+  const selection = _getSelectionFromKey({ event, item: currentItem });
   if (selection) {
     context.command(selection);
   }
@@ -160,7 +181,7 @@ function useHighlightedItem(items: readonly MentionMenuItem[]) {
       highlightId(firstItemId);
     }
   }, [firstItemId, isHighlightedIdShown, highlightId]);
-  const highlightedItem = items[_getHighlightedIndex(items, highlightedId)];
+  const highlightedItem = items[_getHighlightedIndex({ items, highlightedId })];
   return { highlightedItem, highlightedIdRef, highlightId };
 }
 
@@ -183,11 +204,15 @@ function useVisibleGroups(
   return { visibleGroups, items };
 }
 
-function useScrollHighlightedRow(
-  listboxId: string,
-  highlightedOptionId: string | undefined,
-  items: readonly MentionMenuItem[],
-): void {
+function useScrollHighlightedRow({
+  listboxId,
+  highlightedOptionId,
+  items,
+}: {
+  listboxId: string;
+  highlightedOptionId: string | undefined;
+  items: readonly MentionMenuItem[];
+}): void {
   // The editor keeps focus, so the browser never scrolls to the highlight.
   // Rerun on `items` too: groups arriving above the pinned row push it out
   // of view without the highlight itself changing.
@@ -198,7 +223,7 @@ function useScrollHighlightedRow(
         ? null
         : document.getElementById(highlightedOptionId);
     if (list && row) {
-      _scrollListToRow(list, row);
+      _scrollListToRow({ list, row });
     }
   }, [listboxId, highlightedOptionId, items]);
 }
@@ -223,16 +248,19 @@ export function useMentionMenuNavigation(
   const highlightedOptionId = highlightedItem
     ? buildOptionId(highlightedItem.id)
     : undefined;
-  useScrollHighlightedRow(listboxId, highlightedOptionId, items);
+  useScrollHighlightedRow({ listboxId, highlightedOptionId, items });
   useEditingAreaComboboxAria(editingArea, listboxId, highlightedOptionId);
   useImperativeHandle(ref, () => {
     return {
       onKeyDown: (event) => {
-        return _onListKeyDown(event, {
-          items,
-          highlightedId: highlightedIdRef.current,
-          highlightId,
-          command,
+        return _onListKeyDown({
+          event,
+          context: {
+            items,
+            highlightedId: highlightedIdRef.current,
+            highlightId,
+            command,
+          },
         });
       },
     };
@@ -242,7 +270,7 @@ export function useMentionMenuNavigation(
       return item.id === itemId;
     });
     if (chosenItem) {
-      command(_buildSelection(chosenItem, "link"));
+      command(_buildSelection({ item: chosenItem, display: "link" }));
     }
   };
   return { visibleGroups, highlightedItem, buildOptionId, chooseItemById };

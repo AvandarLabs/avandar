@@ -32,18 +32,21 @@ const V2_ROOT_PROPS = {
   isTitleHidden: false,
 };
 
-function v2Dashboard(
+function v2Dashboard({
+  vizConfig,
+  vizType,
+}: {
   vizConfig: V2_AvaPageData["content"][number]["props"] extends infer P
     ? P extends { vizConfig: infer V }
       ? V
       : never
-    : never,
+    : never;
   vizType: V2_AvaPageData["content"][number]["props"] extends infer P
     ? P extends { vizType: infer T }
       ? T
       : never
-    : never,
-): V2_AvaPageData {
+    : never;
+}): V2_AvaPageData {
   return {
     root: { props: { ...V2_ROOT_PROPS, schemaVersion: 2 } },
     content: [
@@ -62,7 +65,7 @@ describe("AvaPageDataMigration - v3", () => {
 
   it("upgrades the schema version to 3", () => {
     const upgraded = AvaPageDataMigrator.upgradeOnce(
-      v2Dashboard({ vizType: "table" }, "table"),
+      v2Dashboard({ vizConfig: { vizType: "table" }, vizType: "table" }),
     );
     expect(getVersionFromAvaPageData(upgraded)).toEqual(3);
   });
@@ -95,16 +98,16 @@ describe("AvaPageDataMigration - v3", () => {
 
   it("upgrades a bar config from single-key to series array", () => {
     const upgraded = AvaPageDataMigrationV3.upgrade(
-      v2Dashboard(
-        {
+      v2Dashboard({
+        vizConfig: {
           vizType: "bar",
           xAxisKey: "month",
           yAxisKey: "revenue",
           withLegend: true,
           color: "#f00",
         },
-        "bar",
-      ),
+        vizType: "bar",
+      }),
     );
     const dataViz = upgraded.content.find(propEq("type", "DataViz")) as
       | { type: "DataViz"; props: { vizConfig: unknown } }
@@ -120,8 +123,8 @@ describe("AvaPageDataMigration - v3", () => {
 
   it("upgrades a line config preserving curveType", () => {
     const upgraded = AvaPageDataMigrationV3.upgrade(
-      v2Dashboard(
-        {
+      v2Dashboard({
+        vizConfig: {
           vizType: "line",
           xAxisKey: "month",
           yAxisKey: "revenue",
@@ -129,8 +132,8 @@ describe("AvaPageDataMigration - v3", () => {
           curveType: "linear",
           color: "#0f0",
         },
-        "line",
-      ),
+        vizType: "line",
+      }),
     );
     const dataViz = upgraded.content.find(propEq("type", "DataViz")) as
       | { type: "DataViz"; props: { vizConfig: unknown } }
@@ -152,16 +155,16 @@ describe("AvaPageDataMigration - v3", () => {
 
   it("upgrades an area config seeding default fill opacity", () => {
     const upgraded = AvaPageDataMigrationV3.upgrade(
-      v2Dashboard(
-        {
+      v2Dashboard({
+        vizConfig: {
           vizType: "area",
           xAxisKey: "month",
           yAxisKey: "revenue",
           withLegend: true,
           curveType: "monotone",
         },
-        "area",
-      ),
+        vizType: "area",
+      }),
     );
     const dataViz = upgraded.content.find(propEq("type", "DataViz")) as
       | { type: "DataViz"; props: { vizConfig: unknown } }
@@ -185,15 +188,15 @@ describe("AvaPageDataMigration - v3", () => {
 
   it("upgrades a radar config to a single radar series", () => {
     const upgraded = AvaPageDataMigrationV3.upgrade(
-      v2Dashboard(
-        {
+      v2Dashboard({
+        vizConfig: {
           vizType: "radar",
           nameKey: "category",
           valueKey: "value",
           color: "#00f",
         },
-        "radar",
-      ),
+        vizType: "radar",
+      }),
     );
     const dataViz = upgraded.content.find(propEq("type", "DataViz")) as
       | { type: "DataViz"; props: { vizConfig: unknown } }
@@ -208,15 +211,15 @@ describe("AvaPageDataMigration - v3", () => {
 
   it("upgrades a bar config without a yAxisKey to empty series", () => {
     const upgraded = AvaPageDataMigrationV3.upgrade(
-      v2Dashboard(
-        {
+      v2Dashboard({
+        vizConfig: {
           vizType: "bar",
           xAxisKey: undefined,
           yAxisKey: undefined,
           withLegend: true,
         },
-        "bar",
-      ),
+        vizType: "bar",
+      }),
     );
     const dataViz = upgraded.content.find(propEq("type", "DataViz")) as
       | { type: "DataViz"; props: { vizConfig: unknown } }
@@ -274,14 +277,14 @@ describe("AvaPageDataMigration - v3", () => {
 
   it("upgrades scatter to series-array shape", () => {
     const upgraded = AvaPageDataMigrationV3.upgrade(
-      v2Dashboard(
-        {
+      v2Dashboard({
+        vizConfig: {
           vizType: "scatter",
           xAxisKey: "x",
           yAxisKey: "y",
         },
-        "scatter",
-      ),
+        vizType: "scatter",
+      }),
     );
     const dataViz = upgraded.content.find(propEq("type", "DataViz")) as
       | { type: "DataViz"; props: { vizConfig: unknown } }

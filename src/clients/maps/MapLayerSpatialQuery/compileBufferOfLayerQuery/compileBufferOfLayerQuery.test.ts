@@ -16,14 +16,17 @@ const emptyOverlay: CompileOptions["overlay"] = {
   timeRange: undefined,
 };
 
-function _makeBufferLayer(
-  source: MapLayer.T,
-  options: {
-    dissolve?: boolean;
-    sensitivity?: MapLayer.T["sensitivity"];
-    labelColumn?: QueryColumn.Id;
-  } = {},
-): MapLayer.T {
+function _makeBufferLayer({
+  source,
+  dissolve,
+  sensitivity,
+  labelColumn,
+}: {
+  source: MapLayer.T;
+  dissolve?: boolean;
+  sensitivity?: MapLayer.T["sensitivity"];
+  labelColumn?: QueryColumn.Id;
+}): MapLayer.T {
   return MapLayer.withSensitivity(
     {
       ...MapLayer.createArea("Buffer"),
@@ -32,19 +35,32 @@ function _makeBufferLayer(
         layerId: source.id,
         distanceMeters: 1000,
         distanceUnit: "m",
-        labelColumn: options.labelColumn,
-        dissolve: options.dissolve ?? false,
+        labelColumn,
+        dissolve: dissolve ?? false,
       },
     },
-    options.sensitivity ?? source.sensitivity,
+    sensitivity ?? source.sensitivity,
   );
 }
 
-function _compileOptions(
-  layer: MapLayer.T,
-  metadata: CompileOptions["metadata"],
-  stack: readonly MapLayer.T[],
-): CompileOptions {
+const unboundMetadata: CompileOptions["metadata"] = {
+  type: "resolved",
+  sourceColumnNames: new Map(),
+  boundary: undefined,
+  aggregationMeasureColumnName: undefined,
+  normalizationDenominator: undefined,
+  disputedStatusColumn: undefined,
+};
+
+function _compileOptions({
+  layer,
+  metadata,
+  stack,
+}: {
+  layer: MapLayer.T;
+  metadata: CompileOptions["metadata"];
+  stack: readonly MapLayer.T[];
+}): CompileOptions {
   return {
     layer,
     metadata,
@@ -59,7 +75,7 @@ describe("compileBufferOfLayerQuery", () => {
   it("buffers source output in a meters crs", () => {
     const { layer: polygonSource, metadata: sourceMetadata } =
       createGeometryLayerFixture();
-    const bufferLayer = _makeBufferLayer(polygonSource);
+    const bufferLayer = _makeBufferLayer({ source: polygonSource });
     const { rawSql } = compileMapLayerSpatialQuery({
       layer: bufferLayer,
       metadata: sourceMetadata,
@@ -76,12 +92,13 @@ describe("compileBufferOfLayerQuery", () => {
   it("takes the CRS centroid from polygon centroids", () => {
     const { layer: polygonSource, metadata: sourceMetadata } =
       createGeometryLayerFixture();
-    const bufferLayer = _makeBufferLayer(polygonSource);
+    const bufferLayer = _makeBufferLayer({ source: polygonSource });
     const { rawSql } = compileMapLayerSpatialQuery(
-      _compileOptions(bufferLayer, sourceMetadata, [
-        polygonSource,
-        bufferLayer,
-      ]),
+      _compileOptions({
+        layer: bufferLayer,
+        metadata: sourceMetadata,
+        stack: [polygonSource, bufferLayer],
+      }),
     );
     expect(rawSql).toContain("avg(ST_X(ST_Centroid(geom)))");
     expect(rawSql).toContain("avg(ST_Y(ST_Centroid(geom)))");
@@ -90,12 +107,13 @@ describe("compileBufferOfLayerQuery", () => {
   it("produces SQL the DuckDB analyzer can inspect", () => {
     const { layer: polygonSource, metadata: sourceMetadata } =
       createGeometryLayerFixture();
-    const bufferLayer = _makeBufferLayer(polygonSource);
+    const bufferLayer = _makeBufferLayer({ source: polygonSource });
     const { rawSql } = compileMapLayerSpatialQuery(
-      _compileOptions(bufferLayer, sourceMetadata, [
-        polygonSource,
-        bufferLayer,
-      ]),
+      _compileOptions({
+        layer: bufferLayer,
+        metadata: sourceMetadata,
+        stack: [polygonSource, bufferLayer],
+      }),
     );
     expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(rawSql).kind).toBe(
       "read",
@@ -105,13 +123,14 @@ describe("compileBufferOfLayerQuery", () => {
   it("produces inspectable SQL for an aggregate-only grid source", () => {
     const { layer: aggregateSource, metadata: sourceMetadata } =
       createGridBinLayerFixture({ grid: "hex", minCellCount: 5 });
-    const bufferLayer = _makeBufferLayer(aggregateSource);
+    const bufferLayer = _makeBufferLayer({ source: aggregateSource });
     const analysis = DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(
       compileMapLayerSpatialQuery(
-        _compileOptions(bufferLayer, sourceMetadata, [
-          aggregateSource,
-          bufferLayer,
-        ]),
+        _compileOptions({
+          layer: bufferLayer,
+          metadata: sourceMetadata,
+          stack: [aggregateSource, bufferLayer],
+        }),
       ).rawSql,
     );
     expect(analysis).toEqual({
@@ -124,30 +143,29 @@ describe("compileBufferOfLayerQuery", () => {
   it("dissolves with ST_Union_Agg", () => {
     const { layer: polygonSource, metadata: sourceMetadata } =
       createGeometryLayerFixture();
-    const bufferLayer = _makeBufferLayer(polygonSource, { dissolve: true });
+    const bufferLayer = _makeBufferLayer({
+      source: polygonSource,
+      dissolve: true,
+    });
     const dissolvedPlan = compileMapLayerSpatialQuery(
-      _compileOptions(bufferLayer, sourceMetadata, [
-        polygonSource,
-        bufferLayer,
-      ]),
+      _compileOptions({
+        layer: bufferLayer,
+        metadata: sourceMetadata,
+        stack: [polygonSource, bufferLayer],
+      }),
     );
     expect(dissolvedPlan.rawSql).toContain("ST_Union_Agg");
   });
 
   it("throws when the source layer is missing", () => {
-    const bufferLayer = _makeBufferLayer(MapLayer.createArea("Missing"));
-    const missingSourceOptions = _compileOptions(
-      bufferLayer,
-      {
-        type: "resolved",
-        sourceColumnNames: new Map(),
-        boundary: undefined,
-        aggregationMeasureColumnName: undefined,
-        normalizationDenominator: undefined,
-        disputedStatusColumn: undefined,
-      },
-      [bufferLayer],
-    );
+    const bufferLayer = _makeBufferLayer({
+      source: MapLayer.createArea("Missing"),
+    });
+    const missingSourceOptions = _compileOptions({
+      layer: bufferLayer,
+      metadata: unboundMetadata,
+      stack: [bufferLayer],
+    });
 
     expect(() => {
       return compileMapLayerSpatialQuery(missingSourceOptions);
@@ -155,8 +173,8 @@ describe("compileBufferOfLayerQuery", () => {
   });
 
   it("throws on a cycle", () => {
-    const first = _makeBufferLayer(MapLayer.createArea("A"));
-    const second = _makeBufferLayer(first);
+    const first = _makeBufferLayer({ source: MapLayer.createArea("A") });
+    const second = _makeBufferLayer({ source: first });
     const cyclicFirst: MapLayer.T = {
       ...first,
       geoBinding: {
@@ -168,18 +186,11 @@ describe("compileBufferOfLayerQuery", () => {
         dissolve: false,
       },
     };
-    const cyclicOptions = _compileOptions(
-      cyclicFirst,
-      {
-        type: "resolved",
-        sourceColumnNames: new Map(),
-        boundary: undefined,
-        aggregationMeasureColumnName: undefined,
-        normalizationDenominator: undefined,
-        disputedStatusColumn: undefined,
-      },
-      [cyclicFirst, second],
-    );
+    const cyclicOptions = _compileOptions({
+      layer: cyclicFirst,
+      metadata: unboundMetadata,
+      stack: [cyclicFirst, second],
+    });
     expect(() => {
       return compileMapLayerSpatialQuery(cyclicOptions);
     }).toThrow(/cycle/i);
@@ -188,17 +199,19 @@ describe("compileBufferOfLayerQuery", () => {
   it("throws on a sensitivity mismatch", () => {
     const { layer: polygonSource, metadata: sourceMetadata } =
       createGeometryLayerFixture();
-    const bufferLayer = _makeBufferLayer(polygonSource, {
+    const bufferLayer = _makeBufferLayer({
+      source: polygonSource,
       sensitivity: {
         mode: "aggregateOnly",
         minCellCount: 5,
         minGeoLevel: "hex",
       },
     });
-    const mismatchOptions = _compileOptions(bufferLayer, sourceMetadata, [
-      polygonSource,
-      bufferLayer,
-    ]);
+    const mismatchOptions = _compileOptions({
+      layer: bufferLayer,
+      metadata: sourceMetadata,
+      stack: [polygonSource, bufferLayer],
+    });
     expect(() => {
       return compileMapLayerSpatialQuery(mismatchOptions);
     }).toThrow(/sensitivity/i);
@@ -207,12 +220,13 @@ describe("compileBufferOfLayerQuery", () => {
   it("does not mention source point columns for an aggregate-only source", () => {
     const { layer: aggregateSource, metadata: sourceMetadata } =
       createGridBinLayerFixture({ grid: "hex", minCellCount: 5 });
-    const bufferLayer = _makeBufferLayer(aggregateSource);
+    const bufferLayer = _makeBufferLayer({ source: aggregateSource });
     const aggregateBufferPlan = compileMapLayerSpatialQuery(
-      _compileOptions(bufferLayer, sourceMetadata, [
-        aggregateSource,
-        bufferLayer,
-      ]),
+      _compileOptions({
+        layer: bufferLayer,
+        metadata: sourceMetadata,
+        stack: [aggregateSource, bufferLayer],
+      }),
     );
     expect(aggregateBufferPlan.rawSql).not.toContain('"latitude"');
   });
@@ -228,9 +242,13 @@ describe("compileBufferOfLayerQuery", () => {
         longitude: longitude!.id,
       },
     };
-    const bufferLayer = _makeBufferLayer(latLngSource);
+    const bufferLayer = _makeBufferLayer({ source: latLngSource });
     const { rawSql } = compileMapLayerSpatialQuery(
-      _compileOptions(bufferLayer, metadata, [latLngSource, bufferLayer]),
+      _compileOptions({
+        layer: bufferLayer,
+        metadata,
+        stack: [latLngSource, bufferLayer],
+      }),
     );
 
     expect(rawSql).toContain("source_features_rows AS (");
@@ -244,11 +262,16 @@ describe("compileBufferOfLayerQuery", () => {
   it("labels each ring with the source's label column", () => {
     const { layer: polygonSource, metadata } = createGeometryLayerFixture();
     const labelColumn = polygonSource.source.queryColumns[1]!;
-    const bufferLayer = _makeBufferLayer(polygonSource, {
+    const bufferLayer = _makeBufferLayer({
+      source: polygonSource,
       labelColumn: labelColumn.id,
     });
     const plan = compileMapLayerSpatialQuery(
-      _compileOptions(bufferLayer, metadata, [polygonSource, bufferLayer]),
+      _compileOptions({
+        layer: bufferLayer,
+        metadata,
+        stack: [polygonSource, bufferLayer],
+      }),
     );
 
     expect(plan.rawSql).toContain(
@@ -260,12 +283,17 @@ describe("compileBufferOfLayerQuery", () => {
 
   it("drops ring labels when rings are dissolved", () => {
     const { layer: polygonSource, metadata } = createGeometryLayerFixture();
-    const bufferLayer = _makeBufferLayer(polygonSource, {
+    const bufferLayer = _makeBufferLayer({
+      source: polygonSource,
       dissolve: true,
       labelColumn: polygonSource.source.queryColumns[1]!.id,
     });
     const { rawSql } = compileMapLayerSpatialQuery(
-      _compileOptions(bufferLayer, metadata, [polygonSource, bufferLayer]),
+      _compileOptions({
+        layer: bufferLayer,
+        metadata,
+        stack: [polygonSource, bufferLayer],
+      }),
     );
 
     expect(rawSql).not.toContain("json_extract_string(properties");
@@ -308,9 +336,13 @@ describe("compileBufferOfLayerQuery", () => {
 
     it("refuses to buffer a latitude and longitude source", () => {
       const { source, metadata } = _makeJitterLatLngSource();
-      const bufferLayer = _makeBufferLayer(source);
+      const bufferLayer = _makeBufferLayer({ source });
       _expectViolation(
-        _compileOptions(bufferLayer, metadata, [source, bufferLayer]),
+        _compileOptions({
+          layer: bufferLayer,
+          metadata,
+          stack: [source, bufferLayer],
+        }),
       );
     });
 
@@ -325,22 +357,26 @@ describe("compileBufferOfLayerQuery", () => {
         sensitivity: jitter,
         geoBinding: { ...binding, family: "point", simplification: undefined },
       };
-      const bufferLayer = _makeBufferLayer(source);
+      const bufferLayer = _makeBufferLayer({ source });
       _expectViolation(
-        _compileOptions(bufferLayer, metadata, [source, bufferLayer]),
+        _compileOptions({
+          layer: bufferLayer,
+          metadata,
+          stack: [source, bufferLayer],
+        }),
       );
     });
 
     it("refuses a buffer chained onto a buffer of the source", () => {
       const { source, metadata } = _makeJitterLatLngSource();
-      const firstBuffer = _makeBufferLayer(source);
-      const secondBuffer = _makeBufferLayer(firstBuffer);
+      const firstBuffer = _makeBufferLayer({ source });
+      const secondBuffer = _makeBufferLayer({ source: firstBuffer });
       _expectViolation(
-        _compileOptions(secondBuffer, metadata, [
-          source,
-          firstBuffer,
-          secondBuffer,
-        ]),
+        _compileOptions({
+          layer: secondBuffer,
+          metadata,
+          stack: [source, firstBuffer, secondBuffer],
+        }),
       );
     });
 
@@ -350,9 +386,13 @@ describe("compileBufferOfLayerQuery", () => {
         ...source,
         sensitivity: { mode: "exact" } as const,
       };
-      const bufferLayer = _makeBufferLayer(exactSource);
+      const bufferLayer = _makeBufferLayer({ source: exactSource });
       const { rawSql } = compileMapLayerSpatialQuery(
-        _compileOptions(bufferLayer, metadata, [exactSource, bufferLayer]),
+        _compileOptions({
+          layer: bufferLayer,
+          metadata,
+          stack: [exactSource, bufferLayer],
+        }),
       );
       expect(rawSql).toContain("ST_Buffer");
     });

@@ -1,3 +1,4 @@
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
 /** Mocked server verdict returned by the vanity slug validation hook. */
@@ -17,7 +18,7 @@ export function createTestDashboard(
   visibility: Dashboard.Visibility,
   options: Readonly<{ isRestricted?: boolean }> = {},
 ): Dashboard.T {
-  return {
+  return createPartialDoubleForTest<Dashboard.T>({
     id: "11111111-2222-4333-8444-555555555555",
     workspaceId: "ws-1",
     name: "Q3 Revenue",
@@ -26,5 +27,5 @@ export function createTestDashboard(
     isPublic: visibility === "public",
     isRestricted: options.isRestricted ?? false,
     config: { content: [], root: {}, zones: {} },
-  } as unknown as Dashboard.T;
+  });
 }

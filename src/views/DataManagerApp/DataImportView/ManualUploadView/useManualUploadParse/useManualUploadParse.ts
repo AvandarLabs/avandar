@@ -34,13 +34,6 @@ type ReparseManualUploadParams = {
   setIsReparsePending: (isPending: boolean) => void;
 };
 
-type SubmitManualUploadFileParams = {
-  file: File | undefined;
-  requestFileParse: (params: Readonly<FileParseRequest>) => Promise<void>;
-  noFileTitle: string;
-  noFileMessage: string;
-};
-
 /** Parse, reparse, and preview state for the manual spreadsheet upload view. */
 export type ManualUploadParse = {
   uploadedFile: File | undefined;
@@ -137,7 +130,12 @@ async function _reparseManualUpload(
 }
 
 function _submitManualUploadFile(
-  options: Readonly<SubmitManualUploadFileParams>,
+  options: Readonly<{
+    file: File | undefined;
+    requestFileParse: (params: Readonly<FileParseRequest>) => Promise<void>;
+    noFileTitle: string;
+    noFileMessage: string;
+  }>,
 ): void {
   const { file, requestFileParse, noFileTitle, noFileMessage } = options;
   if (file) {
@@ -150,10 +148,13 @@ function _submitManualUploadFile(
   });
 }
 
-function useAutoParseInitialFile(
-  initialFile: File | undefined,
-  requestFileParse: (params: Readonly<FileParseRequest>) => Promise<void>,
-): void {
+function useAutoParseInitialFile({
+  initialFile,
+  requestFileParse,
+}: {
+  initialFile: File | undefined;
+  requestFileParse: (params: Readonly<FileParseRequest>) => Promise<void>;
+}): void {
   const hasAutoParsedInitialFileRef = useRef(false);
   useEffect(
     function autoParseInitialFile() {
@@ -194,7 +195,7 @@ export function useManualUploadParse(
     });
   };
 
-  useAutoParseInitialFile(initialFile, requestFileParse);
+  useAutoParseInitialFile({ initialFile, requestFileParse });
 
   return {
     ...manualFileLoad,

@@ -11,7 +11,9 @@ import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetSto
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
+import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
+import { getMessageFromError } from "../getMessageFromError/getMessageFromError";
 import { makeDatasetImportedPayloadFromSaveResult } from "./makeDatasetImportedPayloadFromSaveResult/makeDatasetImportedPayloadFromSaveResult";
 import { saveCsvDataset } from "./saveCsvDataset";
 import { saveGoogleSheetsDataset } from "./saveGoogleSheetsDataset";
@@ -87,10 +89,17 @@ function _startDatasetUploadIfAllowed(
   ) {
     return;
   }
-  void DatasetParquetStorageClient.startDatasetUpload({
-    workspaceId: options.workspaceId,
-    datasetId: options.savedDataset.id,
-    sourceType: options.params.sourceType,
+  void Promise.resolve(
+    DatasetParquetStorageClient.startDatasetUpload({
+      workspaceId: options.workspaceId,
+      datasetId: options.savedDataset.id,
+      sourceType: options.params.sourceType,
+    }),
+  ).catch((error: unknown) => {
+    Logger.error(error, {
+      devMsg: "Background dataset parquet upload failed",
+      datasetId: options.savedDataset.id,
+    });
   });
 }
 
@@ -177,9 +186,16 @@ function _notifyDatasetSaveSuccess(
 }
 
 function _notifyDatasetSaveError(
-  copy: Readonly<SaveDatasetNotificationCopy>,
+  options: Readonly<{
+    copy: SaveDatasetNotificationCopy;
+    detail: string | undefined;
+  }>,
 ): void {
-  notifyError({ title: copy.errorTitle, message: copy.errorMessage });
+  notifyError({
+    title: options.copy.errorTitle,
+    message: options.copy.errorMessage,
+    detail: options.detail,
+  });
 }
 
 function _runSaveDatasetSideEffects(input: {
@@ -239,8 +255,15 @@ function _createSaveDatasetMutationOptions(
         mutationContext,
       });
     },
-    onError: () => {
-      _notifyDatasetSaveError(options.notificationCopy);
+    onError: (error, variables) => {
+      Logger.error(error, {
+        devMsg: "Saving dataset failed",
+        sourceType: variables.sourceType,
+      });
+      _notifyDatasetSaveError({
+        copy: options.notificationCopy,
+        detail: getMessageFromError(error),
+      });
     },
   };
 }

@@ -12,7 +12,13 @@ type Props = {
   dataset: Dataset.T;
 };
 
-function _openShareDatasetModal(dataset: Dataset.T, title: string): void {
+function _openShareDatasetModal({
+  dataset,
+  title,
+}: {
+  dataset: Dataset.T;
+  title: string;
+}): void {
   modals.open({
     title,
     size: "lg",
@@ -60,7 +66,10 @@ export function ShareDatasetMenuItem({ dataset }: Readonly<Props>): ReactNode {
             return;
           }
 
-          _openShareDatasetModal(dataset, t`Share “${dataset.name}”`);
+          _openShareDatasetModal({
+            dataset,
+            title: t`Share “${dataset.name}”`,
+          });
         }}
       >
         <Text size="sm">

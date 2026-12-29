@@ -208,19 +208,23 @@ async function _askForPluginName(): Promise<string | undefined> {
   return trimmed === "" ? undefined : trimmed;
 }
 
+type RunValidatePluginCliOptions = {
+  name?: string;
+  help?: boolean;
+  isInteractive?: boolean;
+  repoRoot?: string;
+  runCommand?: RunCommand;
+};
+
 /**
  * Runs `ava plugin validate` end to end: shows help, asks which plugin in a
  * terminal when no name is given, validates, and turns a failure into an
  * error message and a nonzero exit code. The CLI action calls it, and tests
  * call it with a fake terminal, repository root, and command runner.
  */
-export function runValidatePluginCli(options: {
-  name?: string;
-  help?: boolean;
-  isInteractive?: boolean;
-  repoRoot?: string;
-  runCommand?: RunCommand;
-}): Promise<void> {
+export function runValidatePluginCli(
+  options: RunValidatePluginCliOptions,
+): Promise<void> {
   const { name, help, isInteractive, repoRoot, runCommand } = options;
   return runPluginCommandAction({
     commandName: VALIDATE_PLUGIN_HELP.command,
@@ -255,6 +259,6 @@ export const ValidatePluginCli = Acclimate.createCli("validate")
     required: false,
     description: HELP_DESCRIPTION,
   })
-  .action((args: Readonly<{ name?: string; help?: boolean }>) => {
-    return runValidatePluginCli(args);
+  .action((options: Readonly<{ name?: string; help?: boolean }>) => {
+    return runValidatePluginCli(options);
   });

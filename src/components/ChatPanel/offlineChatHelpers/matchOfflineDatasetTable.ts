@@ -31,9 +31,12 @@ function _stripTableQuotes(tableRef: string): string {
 }
 
 function _isConceptTableRef(
-  ref: string,
-  concepts: ReadonlyArray<{ id: string; name: string }>,
+  options: Readonly<{
+    ref: string;
+    concepts: ReadonlyArray<{ id: string; name: string }>;
+  }>,
 ): boolean {
+  const { ref, concepts } = options;
   if (RelationRef.fromTableName(ref)?.kind === "concept") {
     return true;
   }
@@ -42,10 +45,11 @@ function _isConceptTableRef(
   });
 }
 
-function _exactDatasetMatch(
-  tableRef: string,
-  datasets: readonly OfflineChatSchemaDataset[],
-): OfflineChatSchemaDataset | undefined {
+function _exactDatasetMatch(options: {
+  tableRef: string;
+  datasets: readonly OfflineChatSchemaDataset[];
+}): OfflineChatSchemaDataset | undefined {
+  const { tableRef, datasets } = options;
   return datasets.find((dataset) => {
     return (
       dataset.id === tableRef ||
@@ -56,13 +60,13 @@ function _exactDatasetMatch(
 }
 
 function _matchByHeuristicOrFuzzy(
-  ref: string,
-  args: MatchOfflineDatasetTableArgs,
+  options: MatchOfflineDatasetTableArgs & { ref: string },
 ): OfflineChatSchemaDataset | undefined {
+  const { ref } = options;
   const promptTokens = OfflineDatasetLabelMatch.tokenize(
-    `${args.lastUserPrompt.toLowerCase()} ${ref.toLowerCase()}`,
+    `${options.lastUserPrompt.toLowerCase()} ${ref.toLowerCase()}`,
   );
-  const { dataset: best, score: bestScore } = args.datasets.reduce<{
+  const { dataset: best, score: bestScore } = options.datasets.reduce<{
     dataset?: OfflineChatSchemaDataset;
     score: number;
   }>(
@@ -80,13 +84,13 @@ function _matchByHeuristicOrFuzzy(
   }
   const fuzzyMatch = fuzzyMatchOfflineDatasetByName({
     searchText: ref,
-    datasets: args.datasets,
+    datasets: options.datasets,
   });
   if (fuzzyMatch) {
     return fuzzyMatch;
   }
-  return args.preferredDatasetId
-    ? args.datasets.find(propEq("id", args.preferredDatasetId))
+  return options.preferredDatasetId
+    ? options.datasets.find(propEq("id", options.preferredDatasetId))
     : undefined;
 }
 
@@ -101,7 +105,7 @@ export function matchOfflineDatasetTable(
   if (!ref || FORBIDDEN_TABLE_NAMES.has(ref.toLowerCase())) {
     return undefined;
   }
-  if (_isConceptTableRef(ref, args.concepts ?? [])) {
+  if (_isConceptTableRef({ ref, concepts: args.concepts ?? [] })) {
     return undefined;
   }
 
@@ -111,7 +115,7 @@ export function matchOfflineDatasetTable(
     return args.datasets.find(propEq("id", aliasDatasetId));
   }
 
-  const exact = _exactDatasetMatch(ref, args.datasets);
+  const exact = _exactDatasetMatch({ tableRef: ref, datasets: args.datasets });
   if (exact) {
     return exact;
   }
@@ -124,5 +128,5 @@ export function matchOfflineDatasetTable(
     }
   }
 
-  return _matchByHeuristicOrFuzzy(ref, args);
+  return _matchByHeuristicOrFuzzy({ ...args, ref });
 }

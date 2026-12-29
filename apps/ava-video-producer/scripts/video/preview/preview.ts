@@ -12,12 +12,6 @@ import { renderPreviewStills } from "./renderPreviewStills";
 import type { Storyboard } from "../../../src/storyboard/schema/schema";
 import type { VideoThemeSnapshot } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
-type PreviewParameters = {
-  plan: Storyboard;
-  filename: string;
-  workspace: string;
-  theme: VideoThemeSnapshot;
-};
 async function _writePreviewManifest({
   directory,
   fingerprint,
@@ -59,13 +53,22 @@ async function _writePreviewPage({
     { flag: "wx" },
   );
 }
-/** Render actual composition frames with one reusable headless browser. */
+/**
+ * Render actual composition frames with one reusable headless browser.
+ * `runPictureCommand` passes a plan whose text fit `validate` has already
+ * checked on every frame under the same theme snapshot.
+ */
 export async function preview({
   plan,
   filename,
   workspace,
   theme,
-}: Readonly<PreviewParameters>): Promise<string> {
+}: Readonly<{
+  plan: Storyboard;
+  filename: string;
+  workspace: string;
+  theme: VideoThemeSnapshot;
+}>): Promise<string> {
   const fingerprint = await fingerprintThemedPlan({
     plan,
     filename,
@@ -75,16 +78,8 @@ export async function preview({
   // Finish source and asset fingerprint validation before creating a preview
   // output directory.
   // react-doctor-disable-next-line server-sequential-independent-await
-  const directory = await freshStage({
-    plan,
-    name: "preview",
-    workspace,
-  });
-  const publicDir = await stageAssets({
-    plan,
-    directory,
-    workspace,
-  });
+  const directory = await freshStage({ plan, name: "preview", workspace });
+  const publicDir = await stageAssets({ plan, directory, workspace });
   const serveUrl = await bundlePreviewSite({ plan, directory, publicDir });
   const samples = await renderPreviewStills({
     plan,

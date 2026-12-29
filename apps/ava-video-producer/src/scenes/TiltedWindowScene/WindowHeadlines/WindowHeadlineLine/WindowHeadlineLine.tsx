@@ -36,13 +36,16 @@ export function WindowHeadlineLine({
         ...StageTheme.getStageTextStyle({
           role: theme.semantic.text.stage.windowHeadline,
           fields: ["lineHeight", "fontWeight", "letterSpacing"],
+          sizePx: fitted.fontSize,
         }),
         fontSize: fitted.fontSize,
         color: scene.foreground,
         ...TextReveal.getLineRevealStyle({
           frame,
-          at: headline.atFrame + row * lineStagger,
-          mode: "line-fade",
+          at: headline.settled
+            ? headline.atFrame
+            : headline.atFrame + row * lineStagger,
+          mode: headline.settled ? "cut" : "line-fade",
           options: {},
           motion,
         }),

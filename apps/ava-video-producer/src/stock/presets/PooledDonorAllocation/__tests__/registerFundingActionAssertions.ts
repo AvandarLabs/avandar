@@ -7,8 +7,12 @@ import {
   unequalBatchFixtures,
 } from "../PooledDonorAllocation.fixtures";
 import { inputSchema, type Input } from "../PooledDonorAllocation.schema";
+import { getRests, HANDLING } from "./fundingTimes";
 
 type Render = (options: Readonly<{ frame: number; input: Input }>) => string;
+/** How long the coordinator has a batch. */
+const CARRY_FRAMES = HANDLING.arrival - HANDLING.pickup;
+
 type ScoopAssertion = { render: Render; input: Input };
 
 function _getScoopGeometry(markup: string) {
@@ -44,9 +48,9 @@ function _assertUnequalScoopBounds({
   input,
 }: Readonly<ScoopAssertion>): void {
   Array.from(
-    { length: Math.max(0, Math.floor((112 - 60) / 0.25) + 1) },
+    { length: Math.max(0, Math.floor((128 - 42) / 0.25) + 1) },
     (_, sampleIndex) => {
-      return 60 + sampleIndex * 0.25;
+      return 42 + sampleIndex * 0.25;
     },
   ).forEach((frame) => {
     const markup = render({ frame: frame, input: input });
@@ -80,7 +84,11 @@ function _assertScoopContinuity({
   render,
   input,
 }: Readonly<ScoopAssertion>): void {
-  [62, 63, 64, 78, 82, 83, 84, 98, 102].forEach((frame) => {
+  const boundaries = getRests(input).flatMap((rest) => {
+    const { pickup, arrival, folded } = HANDLING;
+    return [rest, rest + pickup, rest + arrival, rest + folded];
+  });
+  [42, 58, ...boundaries, 114, 127].forEach((frame) => {
     const before = _getScoopGeometry(
       render({ frame: frame - 0.0001, input: input }),
     );
@@ -143,8 +151,13 @@ function _assertBatchJourney({
   input,
   requestId,
   index,
-}: Readonly<Journey>): void {
-  const start = 64 + index * 20;
+}: Readonly<{
+  render: Render;
+  input: Input;
+  requestId: string;
+  index: number;
+}>): void {
+  const start = getRests(input)[index] + HANDLING.pickup;
   const ids = [
     ...render({ frame: start + 1, input: input }).matchAll(
       /<g data-token="([^"]*)"[^>]*>/g,
@@ -198,22 +211,22 @@ function _assertReleasedBatchClearance({
   start,
   ids,
 }: Readonly<BatchJourneyAssertionOptions>): void {
-  const released = render({ frame: start + 17, input: input });
+  const released = render({ frame: start + CARRY_FRAMES + 5, input: input });
   const points = _getBatchPoints({ markup: released, ids });
   assert.deepEqual(
     points,
     _getBatchPoints({
-      markup: render({ frame: start + 14, input: input }),
+      markup: render({ frame: start + CARRY_FRAMES, input: input }),
       ids,
     }),
   );
   const hand = released.match(/<circle data-coordinator-hand[^>]*>/);
   assert.ok(hand);
   assert.ok(
-    SvgAttributes.getNumberFromMarkup({ attributes: hand[0], name: "cy" }) >
+    SvgAttributes.getNumberFromMarkup({ attributes: hand[0], name: "cx" }) >
       Math.max(
-        ...points.map(([, y]) => {
-          return y;
+        ...points.map(([x]) => {
+          return x;
         }),
       ) +
         24,
@@ -228,12 +241,9 @@ function _assertBatchTravelSpacing({
   ids,
 }: Readonly<BatchJourneyAssertionOptions>): void {
   let relativePositions: number[][] | undefined;
-  Array.from(
-    { length: Math.max(0, Math.floor((start + 14 - start) / 1) + 1) },
-    (_, sampleIndex) => {
-      return start + sampleIndex * 1;
-    },
-  ).forEach((frame) => {
+  Array.from({ length: CARRY_FRAMES + 1 }, (_, sampleIndex) => {
+    return start + sampleIndex * 1;
+  }).forEach((frame) => {
     const markup = render({ frame: frame, input: input });
     const points = _getBatchPoints({ markup, ids });
     _assertScoopContact({ markup, points });
@@ -351,7 +361,7 @@ export function registerFundingActionAssertions(render: Render): void {
   });
   test("tipped donor credits remain supported above the actual tray edge", () => {
     fixtures.forEach(({ input }) => {
-      const markup = render({ frame: 30, input: input });
+      const markup = render({ frame: 35, input: input });
       input.contributions.forEach((_, donorIndex) => {
         return _assertTippedSupport({ markup, donorIndex });
       });
@@ -378,10 +388,3 @@ export function registerFundingActionAssertions(render: Render): void {
     });
   });
 }
-
-type Journey = {
-  render: Render;
-  input: Input;
-  requestId: string;
-  index: number;
-};

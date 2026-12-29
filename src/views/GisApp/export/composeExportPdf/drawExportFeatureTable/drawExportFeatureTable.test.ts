@@ -16,7 +16,13 @@ import type {
 const BLOCK = { x: 10, y: 20, width: 200, height: 70 };
 
 /** One millimetre holds one character, so wrapping is predictable. */
-function _wrapByCharacters(text: string, widthMm: number): string[] {
+function _wrapByCharacters({
+  text,
+  widthMm,
+}: {
+  text: string;
+  widthMm: number;
+}): string[] {
   const size = Math.max(1, Math.floor(widthMm));
   if (text.length === 0) {
     return [""];
@@ -29,7 +35,7 @@ function _wrapByCharacters(text: string, widthMm: number): string[] {
 /** One millimetre per character, in either weight, so layout is predictable. */
 const CHARACTER_MEASURER: ExportTextMeasurer = {
   wrapText: (text, widthMm) => {
-    return _wrapByCharacters(text, widthMm);
+    return _wrapByCharacters({ text, widthMm });
   },
   getTextWidthMm: (text) => {
     return text.length;
@@ -44,10 +50,10 @@ function _buildColumnLimitNote(
 }
 
 /** A two-column table of `rowCount` schools. */
-function _table(
-  rowCount: number,
-  overrides: Partial<ExportFeatureTable> = {},
-): ExportFeatureTable {
+function _table({
+  rowCount,
+  ...overrides
+}: { rowCount: number } & Partial<ExportFeatureTable>): ExportFeatureTable {
   return {
     summaryLine: `${rowCount} Schools`,
     truncationNote: undefined,
@@ -92,7 +98,7 @@ function _headerLabels(page: ExportFeatureTablePage): string[] {
 
 describe("drawExportFeatureTable", () => {
   it("prints the summary and header on one page when there are no rows", () => {
-    const pages = _pages(_table(0));
+    const pages = _pages(_table({ rowCount: 0 }));
 
     expect(pages).toHaveLength(1);
     expect(
@@ -103,18 +109,18 @@ describe("drawExportFeatureTable", () => {
   });
 
   it("prints a single row on the first page", () => {
-    const pages = _pages(_table(1));
+    const pages = _pages(_table({ rowCount: 1 }));
 
     expect(pages).toHaveLength(1);
     expect(_schoolNames(pages[0]!)).toEqual(["School 0"]);
   });
 
   it("keeps exactly one page of rows on one page", () => {
-    expect(_pages(_table(8))).toHaveLength(1);
+    expect(_pages(_table({ rowCount: 8 }))).toHaveLength(1);
   });
 
   it("starts a second page with a repeated header when one more row arrives", () => {
-    const pages = _pages(_table(9));
+    const pages = _pages(_table({ rowCount: 9 }));
 
     expect(pages).toHaveLength(2);
     expect(_headerLabels(pages[1]!)).toEqual(["School", "Distance"]);
@@ -122,7 +128,7 @@ describe("drawExportFeatureTable", () => {
   });
 
   it("prints every row once, in order, across many pages", () => {
-    const pages = _pages(_table(30));
+    const pages = _pages(_table({ rowCount: 30 }));
 
     expect(pages).toHaveLength(4);
     expect(pages.flatMap(_schoolNames)).toEqual(
@@ -133,7 +139,7 @@ describe("drawExportFeatureTable", () => {
   });
 
   it("starts each later page's header at the top of the block", () => {
-    const pages = _pages(_table(9));
+    const pages = _pages(_table({ rowCount: 9 }));
 
     expect(pages[1]!.headerRuleYMm).toBe(BLOCK.y + 7);
     expect(pages[0]!.headerRuleYMm).toBe(BLOCK.y + 14);
@@ -142,7 +148,7 @@ describe("drawExportFeatureTable", () => {
   it("prints the truncation note under the summary on the first page only", () => {
     const note =
       "Showing 30 of 90. Download the full list as CSV from the map.";
-    const pages = _pages(_table(30, { truncationNote: note }));
+    const pages = _pages(_table({ rowCount: 30, truncationNote: note }));
     const firstPageTexts = pages[0]!.texts.map((text) => {
       return text.text;
     });
@@ -159,7 +165,7 @@ describe("drawExportFeatureTable", () => {
 
   it("wraps a long cell onto lines below each other", () => {
     const longName = "x".repeat(150);
-    const pages = _pages(_table(1, { rows: [[longName, "1 mi"]] }));
+    const pages = _pages(_table({ rowCount: 1, rows: [[longName, "1 mi"]] }));
     const cellLines = pages[0]!.texts.filter((text) => {
       return !text.isHeader && text.text.startsWith("x");
     });
@@ -173,7 +179,9 @@ describe("drawExportFeatureTable", () => {
   });
 
   it("cuts a cell at four lines and marks the cut", () => {
-    const pages = _pages(_table(1, { rows: [["y".repeat(1000), "1 mi"]] }));
+    const pages = _pages(
+      _table({ rowCount: 1, rows: [["y".repeat(1000), "1 mi"]] }),
+    );
     const cellLines = pages[0]!.texts.filter((text) => {
       return !text.isHeader && text.text.startsWith("y");
     });
@@ -184,7 +192,11 @@ describe("drawExportFeatureTable", () => {
 
   it("prints characters the PDF font lacks as safe text", () => {
     const pages = _pages(
-      _table(1, { headerLabels: ["≥ 95%", "Name"], rows: [["0.98", "東京"]] }),
+      _table({
+        rowCount: 1,
+        headerLabels: ["≥ 95%", "Name"],
+        rows: [["0.98", "東京"]],
+      }),
     );
     const texts = pages[0]!.texts.map((text) => {
       return text.text;
@@ -199,7 +211,8 @@ describe("drawExportFeatureTable", () => {
       return `C${index}`;
     });
     const pages = _pages(
-      _table(1, {
+      _table({
+        rowCount: 1,
         headerLabels,
         rows: [
           headerLabels.map((label) => {
@@ -217,7 +230,11 @@ describe("drawExportFeatureTable", () => {
       return `C${index}`;
     });
     const pages = _pages(
-      _table(0, { headerLabels, truncationNote: "Showing 0 of 90." }),
+      _table({
+        rowCount: 0,
+        headerLabels,
+        truncationNote: "Showing 0 of 90.",
+      }),
     );
     const texts = pages[0]!.texts.map((text) => {
       return text.text;
@@ -231,7 +248,7 @@ describe("drawExportFeatureTable", () => {
   });
 
   it("adds no column note when every column fits", () => {
-    const pages = _pages(_table(0));
+    const pages = _pages(_table({ rowCount: 0 }));
 
     expect(
       pages[0]!.texts.some((text) => {
@@ -262,7 +279,8 @@ describe("drawExportFeatureTable with real jsPDF text measurement", () => {
     });
     const pages = drawExportFeatureTable({
       block: A4_BLOCK,
-      table: _table(5, {
+      table: _table({
+        rowCount: 5,
         headerLabels,
         rows: Array.from({ length: 5 }, (_, rowIndex) => {
           return headerLabels.map((_label, columnIndex) => {
@@ -299,7 +317,8 @@ describe("drawExportFeatureTable with real jsPDF text measurement", () => {
     const longHeader = "Distance to the nearest exposure site in miles";
     const pages = drawExportFeatureTable({
       block: A4_BLOCK,
-      table: _table(0, {
+      table: _table({
+        rowCount: 0,
         headerLabels: [
           longHeader,
           ...Array.from({ length: 9 }, () => {
@@ -332,7 +351,8 @@ describe("drawExportFeatureTable with real jsPDF text measurement", () => {
     const measurer = _createRealMeasurer();
     const pages = drawExportFeatureTable({
       block: A4_BLOCK,
-      table: _table(1, {
+      table: _table({
+        rowCount: 1,
         headerLabels: [
           "Notes",
           ...Array.from({ length: 9 }, () => {

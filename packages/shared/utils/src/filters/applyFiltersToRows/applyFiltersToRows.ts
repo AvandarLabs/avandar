@@ -9,10 +9,13 @@ import type {
 } from "@utils/filters/filters.ts";
 import type { UnknownObject } from "@utils/types/common.types.ts";
 
-function applyColumnFilters<T extends UnknownObject>(
-  data: T[],
-  filters: FiltersByColumn<T>,
-): T[] {
+function applyColumnFilters<T extends UnknownObject>({
+  data,
+  filters,
+}: {
+  data: T[];
+  filters: FiltersByColumn<T>;
+}): T[] {
   if (isEmptyFiltersObject(filters)) {
     return data;
   }
@@ -21,15 +24,18 @@ function applyColumnFilters<T extends UnknownObject>(
   });
 }
 
-function applyOperatorFilters<T extends UnknownObject>(
-  data: T[],
-  filters: FiltersByOperator<T>,
-): T[] {
+function applyOperatorFilters<T extends UnknownObject>({
+  data,
+  filters,
+}: {
+  data: T[];
+  filters: FiltersByOperator<T>;
+}): T[] {
   if (isEmptyFiltersObject(filters)) {
     return data;
   }
   const filtersByColumn = bucketFiltersByColumn(filters);
-  return applyColumnFilters(data, filtersByColumn);
+  return applyColumnFilters({ data, filters: filtersByColumn });
 }
 
 /** Applys filters to rows. */
@@ -38,11 +44,11 @@ export function applyFiltersToRows<
   Filters extends FiltersByOperator<T> | FiltersByColumn<T>,
 >(data: T[], filters: Filters): T[] {
   if (isFiltersByOperatorObject(filters)) {
-    return applyOperatorFilters(data, filters);
+    return applyOperatorFilters({ data, filters });
   }
 
   if (isFiltersByColumnObject(filters)) {
-    return applyColumnFilters(data, filters);
+    return applyColumnFilters({ data, filters });
   }
 
   return data;

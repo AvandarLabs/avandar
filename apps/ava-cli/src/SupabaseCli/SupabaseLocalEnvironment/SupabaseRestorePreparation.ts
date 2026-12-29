@@ -26,13 +26,6 @@ type DeterministicManifestFilesOptions = {
   worktreePath: string;
 };
 
-type ValidateRestoreManifestOptions = {
-  io: SupabaseLocalEnvironmentIo;
-  manifest: SupabaseBackupManifest;
-  branch: string;
-  paths: RestorePaths;
-};
-
 function _requireRestoreIdentity(
   options: Readonly<{
     manifest: SupabaseBackupManifest;
@@ -165,7 +158,12 @@ async function _requireCompleteRestoreFiles(
 }
 
 async function _validateRestoreManifest(
-  options: Readonly<ValidateRestoreManifestOptions>,
+  options: Readonly<{
+    io: SupabaseLocalEnvironmentIo;
+    manifest: SupabaseBackupManifest;
+    branch: string;
+    paths: RestorePaths;
+  }>,
 ): Promise<boolean> {
   _requireRestoreIdentity({
     manifest: options.manifest,

@@ -58,20 +58,19 @@ function _collectRowKeys({
       : {}),
   };
 }
-/** Inputs for validate. */
-type ValidateOptions = {
-  preset: StockPresetId;
-  state: ContentDraft;
-  draft: StockJsonValue;
-  rowKeys?: Record<string, string[]>;
-};
 
+/** Inputs for validate. */
 function _validate({
   preset,
   state,
   draft,
   rowKeys = state.rowKeys,
-}: ValidateOptions): ContentDraft {
+}: {
+  preset: StockPresetId;
+  state: ContentDraft;
+  draft: StockJsonValue;
+  rowKeys?: Record<string, string[]>;
+}): ContentDraft {
   const parsed = stockContracts[preset].inputSchema.safeParse(draft);
   return {
     draft,
@@ -136,23 +135,22 @@ function _makeContentDraftFromPreset(preset: StockPresetId): ContentDraft {
  */
 const _resetContentDraft: (preset: StockPresetId) => ContentDraft =
   _makeContentDraftFromPreset;
-/** Inputs for editContentDraft. */
-type EditContentDraftOptions = {
-  preset: StockPresetId;
-  state: ContentDraft;
-  path: InputPath;
-  value: StockJsonValue;
-};
 
 /**
  * Parses every edit without replacing invalid authored values with defaults.
+ * Inputs for editContentDraft.
  */
 function _editContentDraft({
   preset,
   state,
   path,
   value,
-}: Readonly<EditContentDraftOptions>): ContentDraft {
+}: Readonly<{
+  preset: StockPresetId;
+  state: ContentDraft;
+  path: InputPath;
+  value: StockJsonValue;
+}>): ContentDraft {
   return _validate({
     preset,
     state,
@@ -347,6 +345,15 @@ function _removeCollectionRowKeys({
   );
 }
 
+type _ContentDraftModuleShape = {
+  fromPreset: typeof _makeContentDraftFromPreset;
+  resetFromPreset: typeof _resetContentDraft;
+  edit: typeof _editContentDraft;
+  getBlankValueFromSchema: typeof _getBlankValueFromSchema;
+  addItem: typeof _addDraftItem;
+  removeItem: typeof _removeDraftItem;
+};
+
 /** Related content draft module operations. */
 export const ContentDraftModule = {
   /** Starts one independent, fully resolved English content document. */
@@ -370,11 +377,4 @@ export const ContentDraftModule = {
    * Removes exactly one row and retains every surviving editor-only identity.
    */
   removeItem: _removeDraftItem,
-} satisfies {
-  fromPreset: typeof _makeContentDraftFromPreset;
-  resetFromPreset: typeof _resetContentDraft;
-  edit: typeof _editContentDraft;
-  getBlankValueFromSchema: typeof _getBlankValueFromSchema;
-  addItem: typeof _addDraftItem;
-  removeItem: typeof _removeDraftItem;
-};
+} satisfies _ContentDraftModuleShape;

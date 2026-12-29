@@ -34,10 +34,13 @@ function useEmptyStateCopy(app: ChatPageContext.ChatApp) {
   return { pageLabel, heading };
 }
 
-function useEmptyStateSuggestions(
-  app: ChatPageContext.ChatApp,
-  workspaceId: Workspace.Id,
-): readonly string[] {
+function useEmptyStateSuggestions({
+  app,
+  workspaceId,
+}: {
+  app: ChatPageContext.ChatApp;
+  workspaceId: Workspace.Id;
+}): readonly string[] {
   const queryClient = useQueryClient();
   const { openDataset } = DataExplorerStateManager.useState();
   const [datasets] = DatasetClient.useGetAll(
@@ -74,7 +77,10 @@ export function ChatEmptyState(): React.ReactNode {
   const workspace = useCurrentWorkspace();
   const threadRuntime = useThreadRuntime();
   const { pageLabel, heading } = useEmptyStateCopy(context.app);
-  const suggestions = useEmptyStateSuggestions(context.app, workspace.id);
+  const suggestions = useEmptyStateSuggestions({
+    app: context.app,
+    workspaceId: workspace.id,
+  });
 
   const onSelectPrompt = (text: string): void => {
     threadRuntime?.append({

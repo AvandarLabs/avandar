@@ -11,7 +11,13 @@ import type {
 /** Fewer than this many lines is not a table. */
 const MIN_ROWS = 2;
 
-function _findColumnIndex(itemX: number, columns: readonly number[]): number {
+function _findColumnIndex({
+  itemX,
+  columns,
+}: {
+  itemX: number;
+  columns: readonly number[];
+}): number {
   // The rightmost column at or left of the item, so a value indented
   // slightly inside its column still lands in it.
   return columns.reduce((columnIndex, columnX, idx) => {
@@ -19,12 +25,18 @@ function _findColumnIndex(itemX: number, columns: readonly number[]): number {
   }, 0);
 }
 
-function _buildRowCells(line: TextLine, columns: readonly number[]): string[] {
+function _buildRowCells({
+  line,
+  columns,
+}: {
+  line: TextLine;
+  columns: readonly number[];
+}): string[] {
   const rowCells = Array.from({ length: columns.length }, () => {
     return "";
   });
   line.items.forEach((item) => {
-    const columnIndex = _findColumnIndex(item.x, columns);
+    const columnIndex = _findColumnIndex({ itemX: item.x, columns });
     const existing = rowCells[columnIndex]!;
     rowCells[columnIndex] =
       existing === "" ? item.text : `${existing} ${item.text}`;
@@ -34,11 +46,15 @@ function _buildRowCells(line: TextLine, columns: readonly number[]): string[] {
   });
 }
 
-function _buildRowProvenance(
-  lines: readonly TextLine[],
-  headerRows: number,
-  pageIndex: number,
-): Array<{ page: number; bbox: BBox }> {
+function _buildRowProvenance({
+  lines,
+  headerRows,
+  pageIndex,
+}: {
+  lines: readonly TextLine[];
+  headerRows: number;
+  pageIndex: number;
+}): Array<{ page: number; bbox: BBox }> {
   return lines.slice(headerRows).map((line) => {
     const xs = line.items.flatMap((item) => {
       return [item.x, item.x + item.width];
@@ -89,7 +105,7 @@ export function extractGridTable(
   }
 
   const cells = lines.map((line) => {
-    return _buildRowCells(line, columns);
+    return _buildRowCells({ line, columns });
   });
   const headerRows = options.headerRows ?? 1;
 
@@ -99,6 +115,10 @@ export function extractGridTable(
     headerRows,
     flags: [],
     extractedBy: "rules",
-    rowProvenance: _buildRowProvenance(lines, headerRows, region.pageIndex),
+    rowProvenance: _buildRowProvenance({
+      lines,
+      headerRows,
+      pageIndex: region.pageIndex,
+    }),
   };
 }

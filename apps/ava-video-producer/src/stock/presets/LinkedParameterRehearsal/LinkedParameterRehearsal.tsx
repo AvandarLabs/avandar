@@ -1,10 +1,18 @@
-import { Motion } from "../../../motion";
-import { normalizeFiniteRange } from "../../numeric/normalizeFiniteRange/normalizeFiniteRange";
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getRehearsalStateFromInputAndFrame } from "./getRehearsalStateFromInputAndFrame";
-import { RehearsalContext } from "./RehearsalContext";
-import { RehearsalOutputs } from "./RehearsalOutputs";
-import { SourceRulerAndBaseline } from "./SourceRulerAndBaseline";
+import { getCouplingGapsFromRows } from "./getCouplingGapsFromRows";
+import { getRowsFromInput } from "./getRowsFromInput";
+import { RehearsalCoupling } from "./RehearsalCoupling";
+import { RehearsalRow } from "./RehearsalRow";
+import {
+  getRehearsalStateFromInputAndFrame,
+  getRowOpacityFromFrame,
+  getSourceValuesFromInput,
+  type SourceValue,
+} from "./rehearsalStateHelpers";
+import { RehearsalTitles } from "./RehearsalTitles";
+import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./LinkedParameterRehearsal.schema";
 import type { ReactNode } from "react";
@@ -13,99 +21,68 @@ type Props = GraphicProps & {
   input: Input;
 };
 
-type ValueOptions = {
-  frame: Readonly<Props>["frame"];
-  input: Readonly<Props>["input"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
-type ValueResult = {
-  value: ReturnType<typeof getRehearsalStateFromInputAndFrame>["value"];
-  label: ReturnType<typeof getRehearsalStateFromInputAndFrame>["label"];
-  sourceX: number;
-  baselineX: number;
-};
-
-/** Frames the source lane takes to fade in. */
-const INTRO_FRAMES = 20;
-
-/**
- * Samples the linked parameter rehearsal value state for the current authored
- * frame.
- */
-function _getLinkedParameterRehearsalValueState({
-  frame,
-  input,
-  motion,
-}: Readonly<ValueOptions>): ValueResult {
-  const { value, label } = getRehearsalStateFromInputAndFrame({
-    frame,
-    input,
-    motion,
-  });
-  const sourceX =
-    380 +
-    270 *
-      normalizeFiniteRange({
-        value,
-        min: input.source.min,
-        max: input.source.max,
-      });
-  const baselineX =
-    380 +
-    270 *
-      normalizeFiniteRange({
-        value: input.source.baseline,
-        min: input.source.min,
-        max: input.source.max,
-      });
-  return { value, label, sourceX, baselineX };
+/** Every value whose text has to fit, whatever frame is drawn. */
+function _getWitnesses({
+  role,
+  ...rehearsal
+}: Readonly<{
+  input: Input;
+  motion: VideoMotion;
+  role: ResolvedTypeStyle;
+}>): SourceValue[] {
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic checks only the value on screen, so it needs no others. */
+  return VIDEO_FONT_REGISTRY[role.fontId].source === "curated"
+    ? getSourceValuesFromInput(rehearsal)
+    : [];
 }
 
 /**
- * Direct dependent pointers rehearse a source change and restore its baseline.
+ * One input goes to its trial value and back. The outputs tied to it follow
+ * their rules at the same time, and the others never move.
  */
 export function LinkedParameterRehearsal({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { value, label, sourceX, baselineX } =
-    _getLinkedParameterRehearsalValueState({ frame, input, motion });
-  const drawing = {
-    input,
-    accent,
-    tokens,
-    label,
-    value,
-    baselineX,
-    frame,
-    sourceX,
-  };
+  const state = getRehearsalStateFromInputAndFrame({ frame, input, motion });
+  const witnesses = _getWitnesses({ input, motion, role });
+  const rows = getRowsFromInput({ input, state, witnesses, role });
+  const opacities = rows.map((_row, row) => {
+    const numRows = rows.length;
+    return getRowOpacityFromFrame({ frame, row, numRows, motion });
+  });
   return (
-    <g>
-      <g
-        opacity={Motion.ramp({
-          frame,
-          at: 12,
-          dur: motion.scale(INTRO_FRAMES),
-          easing: motion.reveal.easing,
-        })}
-      >
-        <RehearsalContext {...drawing} />
-        <SourceRulerAndBaseline {...drawing} />
-        <circle
-          data-source-pointer="true"
-          data-value={value}
-          cx={sourceX}
-          cy={170}
-          r={6}
-          fill={accent}
-        />
+    <>
+      {rows.slice(1).map(({ key, outputId, isFixed, pointerX }, index) => {
+        return isFixed || outputId === undefined ? undefined : (
+          <g key={key} opacity={opacities[index + 1]}>
+            <RehearsalCoupling
+              id={outputId}
+              {...{ index, pointerX, accent }}
+              sourceX={rows[0].pointerX}
+              gaps={getCouplingGapsFromRows({ rows, index })}
+            />
+          </g>
+        );
+      })}
+      {rows.map(({ key, pointerX: _pointerX, ...row }, index) => {
+        return (
+          <g key={key} opacity={opacities[index]}>
+            <RehearsalRow
+              {...row}
+              {...{ state, accent }}
+              showsBaseline={input.showBaselineMarkers}
+            />
+          </g>
+        );
+      })}
+      <g opacity={opacities[0]}>
+        <RehearsalTitles {...{ frame, input, accent }} />
       </g>
-      <RehearsalOutputs {...drawing} />
-    </g>
+    </>
   );
 }

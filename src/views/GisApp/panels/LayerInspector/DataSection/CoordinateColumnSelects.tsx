@@ -14,18 +14,25 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-function _getAxisColumn(
-  layer: MapLayer.T,
-  columnId: QueryColumn.Id | undefined,
-): QueryColumn.T | null {
+function _getAxisColumn({
+  layer,
+  columnId,
+}: Readonly<{
+  layer: MapLayer.T;
+  columnId: QueryColumn.Id | undefined;
+}>): QueryColumn.T | null {
   return MapLayerUpdates.getQueryColumnFromLayer({ layer, columnId }) ?? null;
 }
 
-function _applyAxisColumn(
-  onLayerChange: LayerChangeHandler,
-  axis: "latitude" | "longitude",
-  column: QueryColumn.T | null,
-): void {
+function _applyAxisColumn({
+  onLayerChange,
+  axis,
+  column,
+}: Readonly<{
+  onLayerChange: LayerChangeHandler;
+  axis: "latitude" | "longitude";
+  column: QueryColumn.T | null;
+}>): void {
   onLayerChange((current) => {
     return MapLayerUpdates.withGeoBindingAxis({
       layer: current,
@@ -47,18 +54,18 @@ export function CoordinateColumnSelects(props: Readonly<Props>): ReactNode {
         label={t`Latitude`}
         placeholder={t`Select a column`}
         dataSourceId={dataSourceId}
-        value={_getAxisColumn(layer, binding?.latitude)}
+        value={_getAxisColumn({ layer, columnId: binding?.latitude })}
         onChange={(column) => {
-          _applyAxisColumn(onLayerChange, "latitude", column);
+          _applyAxisColumn({ onLayerChange, axis: "latitude", column });
         }}
       />
       <QueryColumnSingleSelect
         label={t`Longitude`}
         placeholder={t`Select a column`}
         dataSourceId={dataSourceId}
-        value={_getAxisColumn(layer, binding?.longitude)}
+        value={_getAxisColumn({ layer, columnId: binding?.longitude })}
         onChange={(column) => {
-          _applyAxisColumn(onLayerChange, "longitude", column);
+          _applyAxisColumn({ onLayerChange, axis: "longitude", column });
         }}
       />
     </>

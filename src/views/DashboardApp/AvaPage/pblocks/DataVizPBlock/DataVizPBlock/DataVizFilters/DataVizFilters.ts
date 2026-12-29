@@ -51,21 +51,6 @@ export type DataVizFilterProps = {
   localFilters: readonly LocalFilter[];
 };
 
-type GetSubscribedFilterIdsFromSubscriptionOptions = {
-  subscription: GlobalFilterSubscription;
-  registeredFilters: readonly DashboardFilterRecord[];
-};
-
-type ParseLocalFilterDefaultValueOptions = {
-  defaultValue: string;
-  mode: LocalFilter["mode"];
-};
-
-type LocalFilterToRecordOptions = {
-  filter: LegacyLocalFilter;
-  value: string | readonly string[] | undefined;
-};
-
 const DEFAULT_GLOBAL_FILTER_SUBSCRIPTION: GlobalFilterSubscription = {
   mode: "all",
   subscribedFilterIds: [],
@@ -77,7 +62,10 @@ const DEFAULT_DATA_VIZ_FILTER_PROPS: DataVizFilterProps = {
 };
 
 function _getSubscribedFilterIdsFromSubscription(
-  options: Readonly<GetSubscribedFilterIdsFromSubscriptionOptions>,
+  options: Readonly<{
+    subscription: GlobalFilterSubscription;
+    registeredFilters: readonly DashboardFilterRecord[];
+  }>,
 ): string[] | undefined {
   return matchLiteral(options.subscription.mode, {
     all: () => {
@@ -109,7 +97,10 @@ function _parseLocalFilterOptions(rawOptions: string): string[] {
 }
 
 function _parseLocalFilterDefaultValue(
-  options: Readonly<ParseLocalFilterDefaultValueOptions>,
+  options: Readonly<{
+    defaultValue: string;
+    mode: LocalFilter["mode"];
+  }>,
 ): string | string[] | undefined {
   if (options.mode !== "select_multi") {
     return options.defaultValue.length > 0 ? options.defaultValue : undefined;
@@ -128,7 +119,10 @@ function _parseLocalFilterDefaultValue(
 }
 
 function _localFilterToRecord(
-  options: Readonly<LocalFilterToRecordOptions>,
+  options: Readonly<{
+    filter: LegacyLocalFilter;
+    value: string | readonly string[] | undefined;
+  }>,
 ): DashboardFilterRecord {
   const operator = matchLiteral(options.filter.mode, {
     select_multi: "in" as const,

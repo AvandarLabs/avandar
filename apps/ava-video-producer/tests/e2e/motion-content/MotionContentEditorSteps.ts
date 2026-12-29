@@ -236,12 +236,6 @@ type DecisionForkTransport = {
   getDownloadPayload: () => unknown;
 };
 
-/** Browser fixtures used to intercept a configured decision-fork download. */
-type DecisionForkTransportOptions = {
-  page: Page;
-  request: APIRequestContext;
-};
-
 /** Captures copied editor JSON without accessing the system clipboard. */
 async function _installClipboardCapture(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -255,8 +249,12 @@ async function _installClipboardCapture(page: Page): Promise<void> {
   });
 }
 
+/** Browser fixtures used to intercept a configured decision-fork download. */
 async function _prepareDecisionForkTransport(
-  options: Readonly<DecisionForkTransportOptions>,
+  options: Readonly<{
+    page: Page;
+    request: APIRequestContext;
+  }>,
 ): Promise<Readonly<DecisionForkTransport>> {
   const { page, request } = options;
   await _installClipboardCapture(page);

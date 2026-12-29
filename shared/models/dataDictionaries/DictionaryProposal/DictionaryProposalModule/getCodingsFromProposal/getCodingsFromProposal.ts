@@ -30,10 +30,13 @@ type ListBuilder = {
   values: Coding;
 };
 
-function _addValues(
-  target: Coding,
-  values: Iterable<ColumnProfile.Value>,
-): void {
+function _addValues({
+  target,
+  values,
+}: {
+  target: Coding;
+  values: Iterable<ColumnProfile.Value>;
+}): void {
   [...values].forEach((item) => {
     const key = ColumnProfile.getComparisonKey(item.value);
     const current = target.get(key);
@@ -44,7 +47,13 @@ function _addValues(
   });
 }
 
-function _getOverlap(codingA: Coding, codingB: Coding): number {
+function _getOverlap({
+  codingA,
+  codingB,
+}: {
+  codingA: Coding;
+  codingB: Coding;
+}): number {
   const shared = [...codingA.keys()].filter((key) => {
     return codingB.has(key);
   }).length;
@@ -59,7 +68,7 @@ function _getTotalRows(coding: Coding): number {
 
 function _makeColumnCoding(values: readonly ColumnProfile.Value[]): Coding {
   const coding: Coding = new Map();
-  _addValues(coding, values);
+  _addValues({ target: coding, values });
   return coding;
 }
 
@@ -79,7 +88,7 @@ function _mergeOverlappingCodings(codings: readonly Coding[]): Coding[] {
   };
   codings.forEach((codingA, indexA) => {
     codings.slice(indexA + 1).forEach((codingB, offset) => {
-      if (_getOverlap(codingA, codingB) >= MIN_CODING_OVERLAP) {
+      if (_getOverlap({ codingA, codingB }) >= MIN_CODING_OVERLAP) {
         parents[findRoot(indexA + 1 + offset)] = findRoot(indexA);
       }
     });
@@ -88,7 +97,7 @@ function _mergeOverlappingCodings(codings: readonly Coding[]): Coding[] {
   codings.forEach((coding, index) => {
     const root = findRoot(index);
     const merged: Coding = groups.get(root) ?? new Map();
-    _addValues(merged, coding.values());
+    _addValues({ target: merged, values: coding.values() });
     groups.set(root, merged);
   });
   return [...groups.values()];
@@ -113,10 +122,13 @@ function _makeCodings(entry: Readonly<DictionaryProposalEntry>): Coding[] {
  * entry's first column name. Word codings need none, so it is empty. It is
  * read from the column, never the entry's name, so a rename keeps the key.
  */
-function _getGroupWord(
-  entry: Readonly<DictionaryProposalEntry>,
-  coding: Coding,
-): string {
+function _getGroupWord({
+  entry,
+  coding,
+}: {
+  entry: Readonly<DictionaryProposalEntry>;
+  coding: Coding;
+}): string {
   const isNumeric = [...coding.keys()].every((key) => {
     return NUMERIC_CODE.test(key);
   });
@@ -129,10 +141,13 @@ function _getGroupWord(
 }
 
 /** The part of a list's name before its codes. */
-function _getBaseName(
-  builder: Readonly<ListBuilder>,
-  entryNames: ReadonlyMap<string, string>,
-): string {
+function _getBaseName({
+  builder,
+  entryNames,
+}: {
+  builder: Readonly<ListBuilder>;
+  entryNames: ReadonlyMap<string, string>;
+}): string {
   const names = builder.entryKeys.map((entryKey) => {
     return entryNames.get(entryKey) ?? "";
   });
@@ -160,7 +175,7 @@ function _makeCodeList(
     : values.sort((itemA, itemB) => {
         return itemB.rowCount - itemA.rowCount;
       });
-  const base = _getBaseName(builder, entryNames);
+  const base = _getBaseName({ builder, entryNames });
   const codes = sortedValues
     .slice(0, CODES_IN_NAME)
     .map((item) => {
@@ -198,13 +213,13 @@ export function getCodingsFromProposal(
   });
   codedEntries.forEach((entry) => {
     codeListKeysByEntryKey[entry.key] = _makeCodings(entry).map((coding) => {
-      const groupWord = _getGroupWord(entry, coding);
+      const groupWord = _getGroupWord({ entry, coding });
       const key = `${groupWord}|${[...coding.keys()].sort().join("\u001f")}`;
       const builder = builders.get(key);
       if (builder) {
         builder.entryKeys.push(entry.key);
         builder.isOrdered ||= entry.kind === "ordered";
-        _addValues(builder.values, coding.values());
+        _addValues({ target: builder.values, values: coding.values() });
       } else {
         const isOrdered = entry.kind === "ordered";
         builders.set(key, {

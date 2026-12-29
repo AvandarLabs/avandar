@@ -78,15 +78,18 @@ type FinishPublishedReleaseOptions = {
  * are resolved, the tag is unused, and the CI verdict and the plan itself
  * have been accepted. Throws when any of those refuses.
  */
-async function _buildConfirmedPlan(
-  git: ReleaseCommands,
-  options: Readonly<PlanSourceOptions>,
-): Promise<ReleasePlan> {
+async function _buildConfirmedPlan({
+  git,
+  options,
+}: Readonly<{
+  git: ReleaseCommands;
+  options: Readonly<PlanSourceOptions>;
+}>): Promise<ReleasePlan> {
   const { releaseOptions, preflight } = options;
   const { yes, skipCiCheck } = releaseOptions;
   const { originSourceSha, originTargetSha } = preflight;
 
-  const plan = await _buildPlan(git, options);
+  const plan = await _buildPlan({ git, options });
   assertTagIsUnused(git, plan);
   await confirmCiVerdict(git, {
     commitSha: originSourceSha,
@@ -107,10 +110,14 @@ async function _buildConfirmedPlan(
  * target branch. `releaseSha` is the source-side commit released, and
  * `releaseCommitSha` the target's new commit, undefined on a dry run.
  */
-function _publishRelease(
-  git: ReleaseCommands,
-  options: Readonly<{ plan: ReleasePlan; preflight: SatisfiedPreflight }>,
-): { releaseSha: string; releaseCommitSha: string | undefined } {
+function _publishRelease({
+  git,
+  ...options
+}: Readonly<{
+  git: ReleaseCommands;
+  plan: ReleasePlan;
+  preflight: SatisfiedPreflight;
+}>): { releaseSha: string; releaseCommitSha: string | undefined } {
   const { plan, preflight } = options;
 
   const releaseSha = commitReleaseVersionOnSource(git, {
@@ -130,10 +137,10 @@ function _publishRelease(
  * target branch, move the source branch to its next dev version, and print
  * the summary.
  */
-function _finishPublishedRelease(
-  git: ReleaseCommands,
-  options: Readonly<FinishPublishedReleaseOptions>,
-): void {
+function _finishPublishedRelease({
+  git,
+  ...options
+}: Readonly<{ git: ReleaseCommands } & FinishPublishedReleaseOptions>): void {
   const { plan, preflight, releaseSha, releaseCommitSha } = options;
 
   updateLocalTargetRef(git, {
@@ -149,10 +156,12 @@ function _finishPublishedRelease(
  * Generates and publishes this release's GitHub release notes, unless
  * `--skip-changelog` was passed, reporting the outcome either way.
  */
-async function _publishReleaseNotesIfEnabled(
-  git: ReleaseCommands,
-  options: PublishReleaseNotesIfEnabledOptions,
-): Promise<void> {
+async function _publishReleaseNotesIfEnabled({
+  git,
+  ...options
+}: Readonly<
+  { git: ReleaseCommands } & PublishReleaseNotesIfEnabledOptions
+>): Promise<void> {
   const { skipChangelog, dryRun, plan, headRevisionOverride } = options;
   if (skipChangelog) {
     return;
@@ -195,14 +204,20 @@ function _requirePreflight(git: ReleaseCommands): SatisfiedPreflight {
  * The versions and tag this release is cut with, printing the reference block
  * and asking for whatever was not passed as an option.
  */
-async function _buildPlan(
-  git: ReleaseCommands,
-  options: Readonly<PlanSourceOptions>,
-): Promise<ReleasePlan> {
+async function _buildPlan({
+  git,
+  options,
+}: Readonly<{
+  git: ReleaseCommands;
+  options: Readonly<PlanSourceOptions>;
+}>): Promise<ReleasePlan> {
   const { version, nextVersion, yes } = options.releaseOptions;
   const { originTargetSha } = options.preflight;
 
-  const sourceVersion = _requireSourceVersion(git, options.preflight);
+  const sourceVersion = _requireSourceVersion({
+    git,
+    preflight: options.preflight,
+  });
   const suggestedRelease = toReleaseVersion(sourceVersion);
   printVersionReference({
     targetVersion: readVersionAtRevision(git, originTargetSha),
@@ -231,10 +246,13 @@ async function _buildPlan(
 }
 
 /** The version on `origin/<source>`, or a thrown error when unreadable. */
-function _requireSourceVersion(
-  git: ReleaseCommands,
-  preflight: SatisfiedPreflight,
-): string {
+function _requireSourceVersion({
+  git,
+  preflight,
+}: Readonly<{
+  git: ReleaseCommands;
+  preflight: SatisfiedPreflight;
+}>): string {
   const sourceVersion = readVersionAtRevision(git, preflight.originSourceSha);
   if (sourceVersion === undefined) {
     throw new Error(
@@ -267,8 +285,9 @@ export async function runRelease(
   // plan is confirmed.
   const preflight = _requirePreflight(git);
   const planSource = { releaseOptions: options, preflight };
-  const plan = await _buildConfirmedPlan(git, planSource);
-  const { releaseSha, releaseCommitSha } = _publishRelease(git, {
+  const plan = await _buildConfirmedPlan({ git, options: planSource });
+  const { releaseSha, releaseCommitSha } = _publishRelease({
+    git,
     plan,
     preflight,
   });
@@ -276,7 +295,8 @@ export async function runRelease(
   // A dry run pushes nothing, so the changelog preview happens here, with the
   // source-side commit standing in for the tag that was never created.
   if (releaseCommitSha === undefined) {
-    await _publishReleaseNotesIfEnabled(git, {
+    await _publishReleaseNotesIfEnabled({
+      git,
       skipChangelog,
       dryRun,
       plan,
@@ -285,7 +305,8 @@ export async function runRelease(
     return;
   }
 
-  _finishPublishedRelease(git, {
+  _finishPublishedRelease({
+    git,
     plan,
     preflight,
     releaseSha,
@@ -294,7 +315,7 @@ export async function runRelease(
 
   // Runs last, once the source branch is back on a dev version: a slow or
   // failing OpenAI/gh call must never delay getting the repo usable again.
-  await _publishReleaseNotesIfEnabled(git, { skipChangelog, dryRun, plan });
+  await _publishReleaseNotesIfEnabled({ git, skipChangelog, dryRun, plan });
 }
 
 /** Options accepted by {@link _publishReleaseNotesIfEnabled}. */

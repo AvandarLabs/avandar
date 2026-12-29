@@ -34,8 +34,8 @@ const HIDDEN_CASE_ID = "<case>";
  * type. A case's id is never shared with a model, and the case type is
  * enough to say what kind of page is open.
  */
-function _hideCaseId(text: string, pattern: RegExp): string {
-  return text.replace(pattern, `$1${HIDDEN_CASE_ID}`);
+function _hideCaseId(options: { text: string; pattern: RegExp }): string {
+  return options.text.replace(options.pattern, `$1${HIDDEN_CASE_ID}`);
 }
 
 function _messageText(message: ThreadMessageLike): string {
@@ -121,7 +121,10 @@ export const ChatViewEvent = {
    * cases of one case type therefore format, and compare, the same.
    */
   format: (snapshot: Readonly<ChatViewSnapshot>): string => {
-    const route = _hideCaseId(snapshot.route, CASE_ID_IN_ROUTE);
+    const route = _hideCaseId({
+      text: snapshot.route,
+      pattern: CASE_ID_IN_ROUTE,
+    });
     const dataset = snapshot.openDatasetId ?? "none";
     const dashboard = snapshot.dashboardId ?? "none";
     return (
@@ -136,7 +139,7 @@ export const ChatViewEvent = {
    * only for messages already known to be view-change lines.
    */
   toModelContent: (line: string): string => {
-    return _hideCaseId(line, CASE_ID_IN_LINE);
+    return _hideCaseId({ text: line, pattern: CASE_ID_IN_LINE });
   },
 
   /** Converts a snapshot into an assistant-ui thread message. */

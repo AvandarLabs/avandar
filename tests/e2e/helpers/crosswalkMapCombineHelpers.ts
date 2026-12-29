@@ -164,10 +164,13 @@ async function _importSourceDatasets(options: {
   importedIds: string[];
 }): Promise<CrosswalkSourceDatasets> {
   const { page, admin, e2eWorkerDb, importedIds } = options;
-  const importOne = async (
-    filePath: string,
-    rowCount: number,
-  ): Promise<CrosswalkSourceDataset> => {
+  const importOne = async ({
+    filePath,
+    rowCount,
+  }: {
+    filePath: string;
+    rowCount: number;
+  }): Promise<CrosswalkSourceDataset> => {
     const id = await importDatasetViaUi({
       page,
       filePath,
@@ -185,28 +188,32 @@ async function _importSourceDatasets(options: {
     workspaceSlug: e2eWorkerDb.workspaceSlug,
   });
   return {
-    kingsMarch: await importOne(
-      CROSSWALK_KINGS_MARCH_CSV_PATH,
-      CROSSWALK_KINGS_CSV_EXPECTED_ROW_COUNT,
-    ),
-    kingsApril: await importOne(
-      CROSSWALK_KINGS_APRIL_CSV_PATH,
-      CROSSWALK_KINGS_CSV_EXPECTED_ROW_COUNT,
-    ),
-    queens: await importOne(
-      CROSSWALK_QUEENS_MARCH_CSV_PATH,
-      CROSSWALK_QUEENS_CSV_EXPECTED_ROW_COUNT,
-    ),
+    kingsMarch: await importOne({
+      filePath: CROSSWALK_KINGS_MARCH_CSV_PATH,
+      rowCount: CROSSWALK_KINGS_CSV_EXPECTED_ROW_COUNT,
+    }),
+    kingsApril: await importOne({
+      filePath: CROSSWALK_KINGS_APRIL_CSV_PATH,
+      rowCount: CROSSWALK_KINGS_CSV_EXPECTED_ROW_COUNT,
+    }),
+    queens: await importOne({
+      filePath: CROSSWALK_QUEENS_MARCH_CSV_PATH,
+      rowCount: CROSSWALK_QUEENS_CSV_EXPECTED_ROW_COUNT,
+    }),
   };
 }
 
-async function _cleanupCrosswalkFixture(options: {
+type CleanupCrosswalkFixtureOptions = {
   admin: AvaSupabaseDBClient;
   workspaceId: string;
   crosswalkIds: ReadonlySet<string>;
   importedIds: readonly string[];
   dictionaryId: string;
-}): Promise<void> {
+};
+
+async function _cleanupCrosswalkFixture(
+  options: CleanupCrosswalkFixtureOptions,
+): Promise<void> {
   const { admin, workspaceId, crosswalkIds, importedIds, dictionaryId } =
     options;
   await _deleteCrosswalks({ admin, workspaceId, crosswalkIds });

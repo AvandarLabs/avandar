@@ -112,8 +112,8 @@ describe("useGooglePicker", () => {
     harness.fireCallback({
       action: "picked",
       docs: [PICKED_DOCUMENT],
-      viewToken: ["spreadsheets"],
-    } as unknown as GPickerResponseObject);
+      viewToken: ["spreadsheets", null, undefined],
+    } as GPickerResponseObject);
 
     expect(onGoogleSheetPicked).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
@@ -126,7 +126,7 @@ describe("useGooglePicker", () => {
 
     harness.fireCallback({
       action: "cancel",
-    } as unknown as GPickerResponseObject);
+    } as GPickerResponseObject);
 
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onGoogleSheetPicked).not.toHaveBeenCalled();
@@ -190,6 +190,10 @@ describe("useGooglePicker", () => {
   it("falls back to ViewId.SPREADSHEETS when DocsView is not a constructor", async () => {
     const harness = makeRecordingPickerAPI();
     harness.pickerAPI.DocsView =
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The Picker script can leave DocsView out at runtime. The
+         GooglePickerAPI type declares it a constructor, so undefined does
+         not overlap with it and no single assertion compiles. */
       undefined as unknown as GooglePickerAPI["DocsView"];
     useGooglePickerAPIMock.mockReturnValue([harness.pickerAPI, false]);
     const { useGooglePicker } =
@@ -218,7 +222,7 @@ describe("useGooglePicker", () => {
 
     const errorResponse = {
       action: "error",
-    } as unknown as GPickerResponseObject;
+    } as GPickerResponseObject;
     harness.fireCallback(errorResponse);
 
     expect(onError).toHaveBeenCalledWith(errorResponse);

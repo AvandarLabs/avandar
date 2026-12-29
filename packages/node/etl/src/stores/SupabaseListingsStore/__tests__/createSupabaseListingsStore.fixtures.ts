@@ -140,13 +140,13 @@ export async function readColumnNames(listingId: string): Promise<string[]> {
 }
 
 /** Builds `count` distinct resource rows under one dataset id. */
-export function buildResourceRows(args: {
+export function buildResourceRows(options: {
   datasetId: string;
   count: number;
 }): ListingRowValues[] {
-  return Array.from({ length: args.count }, (_, index) => {
+  return Array.from({ length: options.count }, (_, index) => {
     return buildApiRow({
-      external_dataset_id: args.datasetId,
+      external_dataset_id: options.datasetId,
       api_resource_id: `etl-fixture-resource-${index}`,
     });
   });

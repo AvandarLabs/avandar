@@ -75,7 +75,13 @@ function _getGroupLabel(options: {
     .exhaustive();
 }
 
-function _getKeepLabel(i18n: I18n, shape: PdfRegionShape | undefined): string {
+function _getKeepLabel({
+  i18n,
+  shape,
+}: Readonly<{
+  i18n: I18n;
+  shape: PdfRegionShape | undefined;
+}>): string {
   if (shape === undefined) {
     return i18n._(msg`Keep the printed columns`);
   }
@@ -102,10 +108,13 @@ function _getKeepLabel(i18n: I18n, shape: PdfRegionShape | undefined): string {
  * number" there would describe a change that does not happen: the only
  * difference is the columns it adds. Every other shape really is reshaped.
  */
-function _getNormaliseLabel(
-  i18n: I18n,
-  shape: PdfRegionShape | undefined,
-): string {
+function _getNormaliseLabel({
+  i18n,
+  shape,
+}: Readonly<{
+  i18n: I18n;
+  shape: PdfRegionShape | undefined;
+}>): string {
   return shape === "labelled_graphic"
     ? i18n._(msg`Readings with source columns`)
     : i18n._(msg`One row per number`);
@@ -133,6 +142,15 @@ function _getNote(options: {
     : i18n._(msg`Chosen from what we detected. Switch it if that reads wrong.`);
 }
 
+type GetOutputModeCopyOptions = {
+  i18n: I18n;
+  resolution: PdfOutputModeResolution;
+  observationColumns: readonly string[];
+  graphicKind: GraphicType | undefined;
+  isUserChosen: boolean;
+  regionNames: readonly string[];
+};
+
 /**
  * Names the two row shapes on offer in the words of what was detected.
  *
@@ -142,14 +160,9 @@ function _getNote(options: {
  * descriptions are read off the extracted header rather than written here, so
  * they cannot claim a column the dataset does not have.
  */
-export function getOutputModeCopy(options: {
-  i18n: I18n;
-  resolution: PdfOutputModeResolution;
-  observationColumns: readonly string[];
-  graphicKind: GraphicType | undefined;
-  isUserChosen: boolean;
-  regionNames: readonly string[];
-}): OutputModeCopy {
+export function getOutputModeCopy(
+  options: GetOutputModeCopyOptions,
+): OutputModeCopy {
   const { i18n, resolution, observationColumns, graphicKind } = options;
   const shape = _getSingleShape(resolution.populatedShapes);
   const namedColumns = observationColumns.slice(0, NAMED_OBSERVATION_COLUMNS);
@@ -165,12 +178,12 @@ export function getOutputModeCopy(options: {
       graphicKind,
       regionCount: options.regionNames.length,
     }),
-    keepLabel: _getKeepLabel(i18n, shape),
+    keepLabel: _getKeepLabel({ i18n, shape }),
     keepDescription:
       resolution.keepColumns.length > 0
         ? _columnList(resolution.keepColumns)
         : i18n._(msg`No columns yet`),
-    normaliseLabel: _getNormaliseLabel(i18n, shape),
+    normaliseLabel: _getNormaliseLabel({ i18n, shape }),
     normaliseDescription:
       remainingCount > 0
         ? i18n._(

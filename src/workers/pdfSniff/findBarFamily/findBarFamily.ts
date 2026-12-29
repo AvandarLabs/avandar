@@ -42,7 +42,13 @@ export type BarFamily = {
 
 type Orientation = BarFamily["orientation"];
 
-function _isCorner(point: { x: number; y: number }, bbox: BBox): boolean {
+function _isCorner({
+  point,
+  bbox,
+}: {
+  point: { x: number; y: number };
+  bbox: BBox;
+}): boolean {
   return (
     (Math.abs(point.x - bbox[0]) <= EDGE_TOLERANCE ||
       Math.abs(point.x - bbox[2]) <= EDGE_TOLERANCE) &&
@@ -65,12 +71,18 @@ function _isRectangle(mark: PathMark): boolean {
     mark.points.length >= 4 &&
     mark.points.length <= 5 &&
     mark.points.every((point) => {
-      return _isCorner(point, mark.bbox);
+      return _isCorner({ point, bbox: mark.bbox });
     })
   );
 }
 
-function _barOf(bbox: BBox, orientation: Orientation): Bar {
+function _barOf({
+  bbox,
+  orientation,
+}: {
+  bbox: BBox;
+  orientation: Orientation;
+}): Bar {
   return orientation === "bar"
     ? {
         bbox,
@@ -80,11 +92,23 @@ function _barOf(bbox: BBox, orientation: Orientation): Bar {
     : { bbox, categoryCenter: (bbox[0] + bbox[2]) / 2, freeEdge: bbox[3] };
 }
 
-function _baselineOf(bbox: BBox, orientation: Orientation): number {
+function _baselineOf({
+  bbox,
+  orientation,
+}: {
+  bbox: BBox;
+  orientation: Orientation;
+}): number {
   return orientation === "bar" ? bbox[0] : bbox[1];
 }
 
-function _thicknessOf(bbox: BBox, orientation: Orientation): number {
+function _thicknessOf({
+  bbox,
+  orientation,
+}: {
+  bbox: BBox;
+  orientation: Orientation;
+}): number {
   return orientation === "bar" ? bbox[3] - bbox[1] : bbox[2] - bbox[0];
 }
 
@@ -95,7 +119,13 @@ function _thicknessOf(bbox: BBox, orientation: Orientation): number {
  * stroke of the same box), and a chart with two bars on one row is a stacked
  * chart, which this reader does not claim to understand.
  */
-function _oneBarPerRow(bars: readonly Bar[], thickness: number): Bar[] {
+function _oneBarPerRow({
+  bars,
+  thickness,
+}: {
+  bars: readonly Bar[];
+  thickness: number;
+}): Bar[] {
   return [...bars]
     .sort((left, right) => {
       return left.categoryCenter - right.categoryCenter;
@@ -112,7 +142,13 @@ function _oneBarPerRow(bars: readonly Bar[], thickness: number): Bar[] {
     }, []);
 }
 
-function _distinctLengths(bars: readonly Bar[], baseline: number): number {
+function _distinctLengths({
+  bars,
+  baseline,
+}: {
+  bars: readonly Bar[];
+  baseline: number;
+}): number {
   return new Set(
     bars.map((bar) => {
       return Math.round(bar.freeEdge - baseline);
@@ -120,30 +156,35 @@ function _distinctLengths(bars: readonly Bar[], baseline: number): number {
   ).size;
 }
 
-function _familyFrom(
-  seed: BBox,
-  boxes: readonly BBox[],
-  orientation: Orientation,
-): BarFamily | undefined {
-  const baseline = _baselineOf(seed, orientation);
-  const thickness = _thicknessOf(seed, orientation);
+function _familyFrom({
+  seed,
+  boxes,
+  orientation,
+}: {
+  seed: BBox;
+  boxes: readonly BBox[];
+  orientation: Orientation;
+}): BarFamily | undefined {
+  const baseline = _baselineOf({ bbox: seed, orientation });
+  const thickness = _thicknessOf({ bbox: seed, orientation });
   const members = boxes.filter((bbox) => {
     return (
-      Math.abs(_baselineOf(bbox, orientation) - baseline) <= EDGE_TOLERANCE &&
-      Math.abs(_thicknessOf(bbox, orientation) - thickness) <=
+      Math.abs(_baselineOf({ bbox, orientation }) - baseline) <=
+        EDGE_TOLERANCE &&
+      Math.abs(_thicknessOf({ bbox, orientation }) - thickness) <=
         THICKNESS_TOLERANCE &&
-      _barOf(bbox, orientation).freeEdge > baseline + EDGE_TOLERANCE
+      _barOf({ bbox, orientation }).freeEdge > baseline + EDGE_TOLERANCE
     );
   });
-  const bars = _oneBarPerRow(
-    members.map((bbox) => {
-      return _barOf(bbox, orientation);
+  const bars = _oneBarPerRow({
+    bars: members.map((bbox) => {
+      return _barOf({ bbox, orientation });
     }),
     thickness,
-  );
+  });
   if (
     bars.length < MIN_BARS ||
-    _distinctLengths(bars, baseline) < MIN_DISTINCT_LENGTHS
+    _distinctLengths({ bars, baseline }) < MIN_DISTINCT_LENGTHS
   ) {
     return undefined;
   }
@@ -174,7 +215,7 @@ export function findBarFamily(region: RegionGeometry): BarFamily | undefined {
   });
   const families = boxes.flatMap((seed) => {
     return (["bar", "column"] as const).flatMap((orientation) => {
-      const family = _familyFrom(seed, boxes, orientation);
+      const family = _familyFrom({ seed, boxes, orientation });
       return family === undefined ? [] : [family];
     });
   });

@@ -66,10 +66,13 @@ export function collectUnsupportedSelectFlags(
   }
 }
 
-function _findOrderByColumn(
-  colName: string,
-  queryColumns: readonly QueryColumn.T[],
-): QueryColumn.T | undefined {
+function _findOrderByColumn({
+  colName,
+  queryColumns,
+}: {
+  colName: string;
+  queryColumns: readonly QueryColumn.T[];
+}): QueryColumn.T | undefined {
   const outputMatches = queryColumns.filter((column) => {
     return QueryColumn.getDerivedColumnName(column) === colName;
   });
@@ -108,7 +111,7 @@ export function parseOrderByClause(options: {
   if (!colName) {
     return { orderByColumn: undefined, orderByDirection: undefined };
   }
-  const matchCol = _findOrderByColumn(colName, queryColumns);
+  const matchCol = _findOrderByColumn({ colName, queryColumns });
   if (!matchCol) {
     unmappedReasons.push({
       code: "orderByColumnNotSelected",
@@ -169,14 +172,18 @@ function _toFilterGroup(
     : { type: "group", combinator: "AND", rules: [parsed] };
 }
 
-/** Parses WHERE and HAVING AST nodes against query columns. */
-export function parseNormalizedFilterClauses(options: {
+type ParseNormalizedFilterClausesOptions = {
   whereNode: unknown;
   havingNode: unknown;
   sourceColumns: readonly QueryColumn.T[];
   queryColumns: readonly QueryColumn.T[];
   unmappedReasons: SqlFailedMappingReason[];
-}): { filters: QueryFilterGroup; having: QueryFilterGroup } {
+};
+
+/** Parses WHERE and HAVING AST nodes against query columns. */
+export function parseNormalizedFilterClauses(
+  options: ParseNormalizedFilterClausesOptions,
+): { filters: QueryFilterGroup; having: QueryFilterGroup } {
   const { unmappedReasons } = options;
   const filters = _toFilterGroup(
     options.whereNode

@@ -13,14 +13,12 @@ const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
 const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
 
 function _makeWrite(
-  overrides: {
-    columns?: readonly string[] | "all";
-  } = {},
+  columns: readonly string[] | "all" = ["a", "b"],
 ): RelationCacheWrite {
   return {
     payload: new Blob(["parquet-bytes"]),
     staleAt: undefined,
-    columns: overrides.columns ?? ["a", "b"],
+    columns,
     identity: {
       principal: PRINCIPAL_KEY,
       relation: { kind: "dataset", id: DATASET_ID },
@@ -44,7 +42,7 @@ function _makeKey(overrides: Partial<RelationCacheKey> = {}): RelationCacheKey {
 describe("createInMemoryRelationCache column coverage", () => {
   it("serves a subset of a cached finite set", async () => {
     const cache = createInMemoryRelationCache();
-    await cache.write(_makeWrite({ columns: ["a", "b"] }));
+    await cache.write(_makeWrite(["a", "b"]));
     const { hits, misses } = await cache.probe([_makeKey({ columns: ["a"] })]);
     expect(hits).toHaveLength(1);
     expect(misses).toHaveLength(0);
@@ -52,7 +50,7 @@ describe("createInMemoryRelationCache column coverage", () => {
 
   it("misses a wider request and offers growFrom", async () => {
     const cache = createInMemoryRelationCache();
-    await cache.write(_makeWrite({ columns: ["a"] }));
+    await cache.write(_makeWrite(["a"]));
     const { hits, misses } = await cache.probe([
       _makeKey({ columns: ["a", "b"] }),
     ]);
@@ -62,7 +60,7 @@ describe("createInMemoryRelationCache column coverage", () => {
 
   it("serves any request from a cached 'all' entry", async () => {
     const cache = createInMemoryRelationCache();
-    await cache.write(_makeWrite({ columns: "all" }));
+    await cache.write(_makeWrite("all"));
     const { hits } = await cache.probe([_makeKey({ columns: ["a"] })]);
     expect(hits).toHaveLength(1);
   });

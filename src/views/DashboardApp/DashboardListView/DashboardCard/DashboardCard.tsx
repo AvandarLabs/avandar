@@ -18,10 +18,13 @@ type Props = {
   isOwnedByCurrentUser: boolean;
 };
 
-function _buildCardRootStyles(
-  isHovered: boolean,
-  isClickable: boolean,
-): { root: CSSProperties } {
+function _buildCardRootStyles({
+  isHovered,
+  isClickable,
+}: {
+  isHovered: boolean;
+  isClickable: boolean;
+}): { root: CSSProperties } {
   return {
     root: {
       cursor: isClickable ? "pointer" : "default",
@@ -66,7 +69,10 @@ export function DashboardCard(props: Readonly<Props>): ReactNode {
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onClick={onClick}
-      styles={_buildCardRootStyles(isHovered, Boolean(onClick))}
+      styles={_buildCardRootStyles({
+        isHovered,
+        isClickable: Boolean(onClick),
+      })}
     >
       <Stack gap="md">
         <Group justify="space-between" align="flex-start" wrap="nowrap">

@@ -26,10 +26,13 @@ type Options = {
   classLabels: ReadonlyArray<string | undefined>;
 };
 
-function _makeQuantileCuts(
-  sortedValues: readonly number[],
-  classCount: number,
-): number[] {
+function _makeQuantileCuts({
+  sortedValues,
+  classCount,
+}: {
+  sortedValues: readonly number[];
+  classCount: number;
+}): number[] {
   const cuts = Array.from({ length: classCount - 1 }, (_, offset) => {
     const classIndex = offset + 1;
     let cutIndex = Math.ceil((classIndex * sortedValues.length) / classCount);
@@ -46,10 +49,13 @@ function _makeQuantileCuts(
   return [...new Set(cuts)];
 }
 
-function _makeEqualIntervalCuts(
-  sortedValues: readonly number[],
-  classCount: number,
-): number[] {
+function _makeEqualIntervalCuts({
+  sortedValues,
+  classCount,
+}: {
+  sortedValues: readonly number[];
+  classCount: number;
+}): number[] {
   const minimum = sortedValues[0]!;
   const maximum = sortedValues.at(-1)!;
   const width = (maximum - minimum) / classCount;
@@ -58,10 +64,13 @@ function _makeEqualIntervalCuts(
   });
 }
 
-function _makeStandardDeviationCuts(
-  sortedValues: readonly number[],
-  classCount: number,
-): readonly number[] {
+function _makeStandardDeviationCuts({
+  sortedValues,
+  classCount,
+}: {
+  sortedValues: readonly number[];
+  classCount: number;
+}): readonly number[] {
   const mean =
     sortedValues.reduce((sum, value) => {
       return sum + value;
@@ -81,26 +90,33 @@ function _makeStandardDeviationCuts(
   });
 }
 
-function _makeCuts(
-  values: readonly number[],
-  classification: MapLayer.Classification,
-  classCount: number,
-): { cuts: readonly number[]; didSample: boolean } {
+function _makeCuts({
+  values,
+  classification,
+  classCount,
+}: {
+  values: readonly number[];
+  classification: MapLayer.Classification;
+  classCount: number;
+}): { cuts: readonly number[]; didSample: boolean } {
   if (classification.method === "manual") {
     return { cuts: classification.breaks, didSample: false };
   }
   if (classification.method === "quantile") {
-    return { cuts: _makeQuantileCuts(values, classCount), didSample: false };
+    return {
+      cuts: _makeQuantileCuts({ sortedValues: values, classCount }),
+      didSample: false,
+    };
   }
   if (classification.method === "equalInterval") {
     return {
-      cuts: _makeEqualIntervalCuts(values, classCount),
+      cuts: _makeEqualIntervalCuts({ sortedValues: values, classCount }),
       didSample: false,
     };
   }
   if (classification.method === "standardDeviation") {
     return {
-      cuts: _makeStandardDeviationCuts(values, classCount),
+      cuts: _makeStandardDeviationCuts({ sortedValues: values, classCount }),
       didSample: false,
     };
   }
@@ -129,7 +145,13 @@ export function legendBreakToLabel(value: MapLayer.LegendBreak): string {
   return `${value.lower} to ${value.upper}`;
 }
 
-function _findClassIndex(value: number, cuts: readonly number[]): number {
+function _findClassIndex({
+  value,
+  cuts,
+}: {
+  value: number;
+  cuts: readonly number[];
+}): number {
   const cutIndex = cuts.findIndex((cut) => {
     return value < cut;
   });
@@ -148,7 +170,7 @@ function _countClasses(
     return 0;
   });
   options.finiteValues.forEach(({ featureId, value }) => {
-    const classIndex = _findClassIndex(value, options.cuts);
+    const classIndex = _findClassIndex({ value, cuts: options.cuts });
     classIndexByFeatureId.set(featureId, classIndex);
     counts[classIndex] = (counts[classIndex] ?? 0) + 1;
   });
@@ -244,7 +266,11 @@ export function classifyLayerValues(
   const { cuts, didSample } =
     classCount === 0
       ? { cuts: [], didSample: false }
-      : _makeCuts(sortedNumbers, options.classification, classCount);
+      : _makeCuts({
+          values: sortedNumbers,
+          classification: options.classification,
+          classCount,
+        });
   const breaks = classCount === 0 ? [] : _buildBreaks(cuts);
   const { classIndexByFeatureId, counts } = _countClasses({
     finiteValues,

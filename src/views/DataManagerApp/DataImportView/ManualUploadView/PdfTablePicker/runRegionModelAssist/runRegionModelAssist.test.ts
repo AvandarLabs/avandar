@@ -33,7 +33,15 @@ const WORKSPACE_ID = "ws-1" as Workspace.Id;
 const IN_REGION_SENTENCE = "There were 12 cases in Kassala.";
 const OUT_OF_REGION_SENTENCE = "Confidential: 4 patient names follow.";
 
-function _item(text: string, x: number, y: number): TextItem {
+function _item({
+  text,
+  x,
+  y,
+}: {
+  text: string;
+  x: number;
+  y: number;
+}): TextItem {
   return {
     text,
     x,
@@ -50,8 +58,8 @@ const PAGE: PageGeometry = {
   width: 595,
   height: 842,
   textItems: [
-    _item(IN_REGION_SENTENCE, 50, 700),
-    _item(OUT_OF_REGION_SENTENCE, 50, 300),
+    _item({ text: IN_REGION_SENTENCE, x: 50, y: 700 }),
+    _item({ text: OUT_OF_REGION_SENTENCE, x: 50, y: 300 }),
   ],
   rules: [],
   marks: [],
@@ -166,6 +174,12 @@ describe("runRegionModelAssist", () => {
 
     await _run();
 
+    expect(PendingAcks.consumeAckForText).toHaveBeenCalledWith({
+      workspaceId: WORKSPACE_ID,
+      userId: "user-1",
+      text: IN_REGION_SENTENCE,
+      ackToken: "ack-1",
+    });
     const request = vi.mocked(APIClient.post).mock.calls[0]![0];
     expect(request.route).toBe("chat/:workspaceId/extract-measurements");
     expect(request.body).toEqual({

@@ -78,10 +78,13 @@ function _toConversations(
   return conversations;
 }
 
-async function _computeTruth(
-  database: EvalDatabase,
-  question: EvalQuestion,
-): Promise<Record<string, EvalQueryResult>> {
+async function _computeTruth({
+  database,
+  question,
+}: {
+  database: EvalDatabase;
+  question: EvalQuestion;
+}): Promise<Record<string, EvalQueryResult>> {
   const entries = await Promise.all(
     Object.entries(question.truth).map(async ([name, sql]) => {
       return [name, await database.query(sql)] as const;
@@ -105,7 +108,7 @@ async function _runConversation(
   for (const question of options.questions) {
     const [answer, truth] = await Promise.all([
       conversation.ask(question),
-      _computeTruth(options.database, question),
+      _computeTruth({ database: options.database, question }),
     ]);
     resultsById.set(question.id, answer.result);
     const parentResult =
@@ -117,11 +120,15 @@ async function _runConversation(
 }
 
 /** Runs conversations with at most `concurrency` in flight. */
-async function _runAll(
-  conversations: readonly EvalQuestion[][],
-  concurrency: number,
-  runOne: (questions: readonly EvalQuestion[]) => Promise<void>,
-): Promise<void> {
+async function _runAll({
+  conversations,
+  concurrency,
+  runOne,
+}: {
+  conversations: readonly EvalQuestion[][];
+  concurrency: number;
+  runOne: (questions: readonly EvalQuestion[]) => Promise<void>;
+}): Promise<void> {
   const queue = [...conversations];
   const workers = Array.from({ length: concurrency }, async () => {
     for (
@@ -192,10 +199,13 @@ function _getWorkspace(name: string): EvalWorkspace {
  * The questions a run asks: a workspace's own questions, cut to `ids` when
  * set, or the COVID questions `selectEvalQuestions` picks.
  */
-function _selectQuestions(
-  ids: string,
-  workspaceQuestions: readonly EvalQuestion[] | undefined,
-): readonly EvalQuestion[] {
+function _selectQuestions({
+  ids,
+  workspaceQuestions,
+}: {
+  ids: string;
+  workspaceQuestions: readonly EvalQuestion[] | undefined;
+}): readonly EvalQuestion[] {
   if (!workspaceQuestions) {
     return selectEvalQuestions(ids);
   }
@@ -217,11 +227,36 @@ function _getDefaultPage(name: string): PiEvalDefaultPage | undefined {
   return name;
 }
 
-async function _createHarness(
-  options: ReturnType<typeof _parseOptions>,
-  workspace: EvalWorkspace,
-  database: EvalDatabase,
-): Promise<EvalHarness> {
+/**
+ * Throws when the baseline harness is asked for a page or for datasets that
+ * only the Pi harnesses run.
+ */
+function _assertBaselineRunSupported({
+  defaultPage,
+  workspace,
+}: {
+  defaultPage: PiEvalDefaultPage | undefined;
+  workspace: EvalWorkspace;
+}): void {
+  if (defaultPage) {
+    throw new Error("--page runs on the pi and pi-local harnesses only");
+  }
+  if (workspace.datasets) {
+    throw new Error(
+      `The ${workspace.name} workspace runs on the pi and pi-local harnesses only`,
+    );
+  }
+}
+
+async function _createHarness({
+  options,
+  workspace,
+  database,
+}: {
+  options: ReturnType<typeof _parseOptions>;
+  workspace: EvalWorkspace;
+  database: EvalDatabase;
+}): Promise<EvalHarness> {
   const { datasets } = workspace;
   const defaultPage = _getDefaultPage(options.page);
   if (options.harness === "pi-local") {
@@ -245,14 +280,7 @@ async function _createHarness(
       defaultPage,
     });
   }
-  if (defaultPage) {
-    throw new Error("--page runs on the pi and pi-local harnesses only");
-  }
-  if (datasets) {
-    throw new Error(
-      `The ${workspace.name} workspace runs on the pi and pi-local harnesses only`,
-    );
-  }
+  _assertBaselineRunSupported({ defaultPage, workspace });
   return createBaselineHarness({
     repoRoot: REPO_ROOT,
     openRouterApiKey,
@@ -261,10 +289,13 @@ async function _createHarness(
   });
 }
 
-function _writeRun(
-  harnessLabel: string,
-  graded: readonly GradedAnswer[],
-): string {
+function _writeRun({
+  harnessLabel,
+  graded,
+}: {
+  harnessLabel: string;
+  graded: readonly GradedAnswer[];
+}): string {
   const runId = `${new Date().toISOString().replaceAll(":", "-").slice(0, 19)}-${harnessLabel.replaceAll(/[^a-z0-9.-]+/gi, "_")}`;
   const runDir = join(REPO_ROOT, ".temp/ai-eval/runs", runId);
   mkdirSync(runDir, { recursive: true });
@@ -296,13 +327,18 @@ async function main(): Promise<void> {
     dataDir: workspace.dataDir,
     datasets: workspace.datasets,
   });
-  const harness = await _createHarness(options, workspace, database);
+  const harness = await _createHarness({ options, workspace, database });
   const label = options.label || harness.label;
   const graded: GradedAnswer[] = [];
-  await _runAll(
-    _toConversations(_selectQuestions(options.questions, workspace.questions)),
-    Number(options.concurrency),
-    async (questions) => {
+  await _runAll({
+    conversations: _toConversations(
+      _selectQuestions({
+        ids: options.questions,
+        workspaceQuestions: workspace.questions,
+      }),
+    ),
+    concurrency: Number(options.concurrency),
+    runOne: async (questions) => {
       await _runConversation({
         harness,
         database,
@@ -315,10 +351,10 @@ async function main(): Promise<void> {
         },
       });
     },
-  );
+  });
   await harness.close();
   database.close();
-  const runDir = _writeRun(label, graded);
+  const runDir = _writeRun({ harnessLabel: label, graded });
   console.log(
     `\n${SUMMARY_TABLE_HEADER}\n| ${formatSummaryRow(summarizeEvalRun(label, graded))} |`,
   );

@@ -24,10 +24,13 @@ type Props = {
   barGap?: "default" | "none";
 };
 
-function _getCompositeBarProps(
-  series: readonly XYSeries[],
-  seriesName: string,
-): Partial<Omit<BarProps, "ref">> {
+function _getCompositeBarProps({
+  series,
+  seriesName,
+}: {
+  series: readonly XYSeries[];
+  seriesName: string;
+}): Partial<Omit<BarProps, "ref">> {
   const found = series.find(propEq("key", seriesName));
   if (found === undefined || found.renderAs !== "bar") {
     return {};
@@ -40,10 +43,13 @@ function _getCompositeBarProps(
   };
 }
 
-function _getCompositeLineProps(
-  series: readonly XYSeries[],
-  seriesName: string,
-): Partial<Omit<LineProps, "ref">> {
+function _getCompositeLineProps({
+  series,
+  seriesName,
+}: {
+  series: readonly XYSeries[];
+  seriesName: string;
+}): Partial<Omit<LineProps, "ref">> {
   const found = series.find(propEq("key", seriesName));
   if (found === undefined || found.renderAs !== "line") {
     return {};
@@ -57,10 +63,13 @@ function _getCompositeLineProps(
   };
 }
 
-function _getCompositeAreaProps(
-  series: readonly XYSeries[],
-  seriesName: string,
-): Partial<Omit<ComponentProps<typeof Area>, "ref">> {
+function _getCompositeAreaProps({
+  series,
+  seriesName,
+}: {
+  series: readonly XYSeries[];
+  seriesName: string;
+}): Partial<Omit<ComponentProps<typeof Area>, "ref">> {
   const found = series.find(propEq("key", seriesName));
   if (found === undefined || found.renderAs !== "area") {
     return {};
@@ -102,13 +111,13 @@ export function renderXYComposite(props: Props): JSX.Element {
       tooltipProps={props.tooltipProps}
       valueFormatter={props.valueFormatter}
       barProps={(s) => {
-        return _getCompositeBarProps(series, s.name);
+        return _getCompositeBarProps({ series, seriesName: s.name });
       }}
       lineProps={(s) => {
-        return _getCompositeLineProps(series, s.name);
+        return _getCompositeLineProps({ series, seriesName: s.name });
       }}
       areaProps={(s) => {
-        return _getCompositeAreaProps(series, s.name);
+        return _getCompositeAreaProps({ series, seriesName: s.name });
       }}
       composedChartProps={{
         margin: chartMargin,

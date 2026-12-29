@@ -9,15 +9,12 @@ export function CacheCaptions({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const caption =
-    frame < 68
-      ? input.pathLabels.miss
-      : frame < 102
-        ? input.pathLabels.store
-        : input.pathLabels.hit;
+  const pathPhase = frame < 68 ? "miss" : frame < 102 ? "store" : "hit";
+  const caption = input.pathLabels[pathPhase];
   return (
     <g>
       <FitText
+        fit={{ slotId: "request.label", fieldPath: ["request", "label"] }}
         text={input.request.label}
         x={40}
         y={64}
@@ -29,6 +26,10 @@ export function CacheCaptions({
       />
       {input.showPathLabels ? (
         <FitText
+          fit={{
+            slotId: `pathLabels.${pathPhase}`,
+            fieldPath: ["pathLabels", pathPhase],
+          }}
           text={caption}
           x={40}
           y={390}

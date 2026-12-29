@@ -14,6 +14,7 @@ export function ScopeHeading({ frame, input }: Readonly<Props>): ReactNode {
         }
       >
         <FitText
+          fit={{ slotId: "broadTopic", fieldPath: ["broadTopic"] }}
           text={input.broadTopic}
           x={480}
           y={50}

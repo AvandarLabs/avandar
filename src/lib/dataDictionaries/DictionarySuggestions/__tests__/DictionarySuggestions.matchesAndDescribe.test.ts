@@ -248,11 +248,15 @@ describe("DictionarySuggestions.makeMatchesRequestFromColumns", () => {
 });
 
 describe("DictionarySuggestions.makeDescribeRequestFromEntry", () => {
-  function _entryOf(
-    columnName: string,
-    codes: readonly string[] | undefined,
+  function _entryOf({
+    columnName,
+    codes,
     description = "",
-  ): DictionaryProposal.Entry {
+  }: {
+    columnName: string;
+    codes: readonly string[] | undefined;
+    description?: string;
+  }): DictionaryProposal.Entry {
     const proposal = DictionaryProposal.fromColumnProfiles([
       makeTestColumnProfile(columnName, codes),
     ]);
@@ -268,7 +272,7 @@ describe("DictionarySuggestions.makeDescribeRequestFromEntry", () => {
 
   it("asks about an entry with no value list from its name, kind, and dataset", () => {
     const entry = {
-      ..._entryOf("clinic_notes", undefined),
+      ..._entryOf({ columnName: "clinic_notes", codes: undefined }),
       kind: "text" as const,
     };
     const request = DictionarySuggestions.makeDescribeRequestFromEntry({
@@ -293,7 +297,11 @@ describe("DictionarySuggestions.makeDescribeRequestFromEntry", () => {
   });
 
   it("sends what the user wrote as the existing description", () => {
-    const entry = _entryOf("clinic_notes", undefined, "Nurse notes at intake");
+    const entry = _entryOf({
+      columnName: "clinic_notes",
+      codes: undefined,
+      description: "Nurse notes at intake",
+    });
     const request = DictionarySuggestions.makeDescribeRequestFromEntry({
       entry,
       locale: "en",
@@ -305,9 +313,10 @@ describe("DictionarySuggestions.makeDescribeRequestFromEntry", () => {
 
   it("sends no existing description when the text is an earlier suggestion", () => {
     const entry = DictionaryProposal.suggestEntryDescription(
-      { entries: [_entryOf("clinic_notes", undefined)] },
+      { entries: [_entryOf({ columnName: "clinic_notes", codes: undefined })] },
       {
-        entryKey: _entryOf("clinic_notes", undefined).key,
+        entryKey: _entryOf({ columnName: "clinic_notes", codes: undefined })
+          .key,
         description: "An earlier suggestion",
       },
     ).entries[0]!;
@@ -320,7 +329,11 @@ describe("DictionarySuggestions.makeDescribeRequestFromEntry", () => {
   });
 
   it("cuts a very long existing description to what the route takes", () => {
-    const entry = _entryOf("clinic_notes", undefined, "n".repeat(5000));
+    const entry = _entryOf({
+      columnName: "clinic_notes",
+      codes: undefined,
+      description: "n".repeat(5000),
+    });
     const request = DictionarySuggestions.makeDescribeRequestFromEntry({
       entry,
       locale: "en",
@@ -334,7 +347,7 @@ describe("DictionarySuggestions.makeDescribeRequestFromEntry", () => {
   });
 
   it("sends a coded entry's first values, so the model sees what it holds", () => {
-    const entry = _entryOf("GENDER", ["1", "2", "9"]);
+    const entry = _entryOf({ columnName: "GENDER", codes: ["1", "2", "9"] });
     const request = DictionarySuggestions.makeDescribeRequestFromEntry({
       entry,
       locale: "en",
@@ -347,7 +360,10 @@ describe("DictionarySuggestions.makeDescribeRequestFromEntry", () => {
   });
 
   it("withholds the values of an entry named after a person but still asks", () => {
-    const entry = _entryOf("first_name", ["Ana", "Luis"]);
+    const entry = _entryOf({
+      columnName: "first_name",
+      codes: ["Ana", "Luis"],
+    });
     const request = DictionarySuggestions.makeDescribeRequestFromEntry({
       entry,
       locale: "en",

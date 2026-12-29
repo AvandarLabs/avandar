@@ -149,13 +149,14 @@ client-side and a one-shot warning toast fires on the transition from
 
 ### 2.6 Render-time validation
 
-`VisualizationContainer` validates each config with a per-type Zod schema
-(rebuilt per render so messages follow the active Lingui locale) before
-rendering. Failures render a user-facing error instead of a broken chart.
-Bar charts use the richer `VisualizationRenderError` callout (flattened Zod
-field errors as a list, plus a summary that special-cases missing axes /
-series); the other types currently fall back to `DangerText` +
-`prettifyError`.
+`UiVizConfigRenderer` validates each config with a per-type Zod schema
+(`VizConfigSchemas`) before rendering. A config that fails renders
+`IncompleteChartEmptyState` instead of a broken chart: an instructional empty
+state that names the columns that chart type needs, in plain words, for all
+eight chart types. Given `onOpenVizSettings` it also offers an "Open chart
+settings" button. Only the Data Explorer passes it, where it opens the docked
+drawer on the Visualizations tab. Dashboards, chat result cards, and plugin
+transform charts leave it out.
 
 Schemas: `XYSeriesConfigSchema` (bar/line/area: `xAxisKey` + ≥1 series),
 `ScatterPlotConfigSchema`, `BubbleChartConfigSchema` (`key`/`xKey`(/`sizeKey`)
@@ -819,9 +820,6 @@ Recorded because they bound what exists today, not as a work plan.
   grouped-fieldset treatment and the shared control layer. Scatter and bubble
   are half-migrated: their chart-level axis settings are descriptor-driven,
   but their series editors are still hand-coded fieldsets.
-- **Error UI inconsistency** — only bar charts get the
-  `VisualizationRenderError` callout; the other seven chart types fall back
-  to raw `prettifyError` text.
 - **Chart-level `ChartStyle` coverage is uneven** — pie and funnel expose no
   `ChartStyle` settings at all. Scatter and bubble expose axis settings only:
   they have no grid or legend styling settings and no `withLegend` (scatter

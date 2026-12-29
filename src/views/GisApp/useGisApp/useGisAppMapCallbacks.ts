@@ -37,10 +37,9 @@ function _isAnnotationRenderedLayer(renderedLayerId: string): boolean {
 }
 
 function _selectAnnotationFromClick(
-  options: MapCallbackOptions,
-  feature: GeoJSON.Feature,
+  options: MapCallbackOptions & { feature: GeoJSON.Feature },
 ): void {
-  const featureId = feature.properties?.id;
+  const featureId = options.feature.properties?.id;
   if (typeof featureId !== "string") {
     return;
   }
@@ -53,10 +52,12 @@ function _selectAnnotationFromClick(
 }
 
 function _selectLayerFromClick(
-  options: MapCallbackOptions,
-  feature: GeoJSON.Feature,
-  renderedLayerId: string,
+  options: MapCallbackOptions & {
+    feature: GeoJSON.Feature;
+    renderedLayerId: string;
+  },
 ): void {
+  const { feature, renderedLayerId } = options;
   const layer = options.mapConfig.layers.find((candidate) => {
     return MapLayerIds.toLayerId(candidate.id) === renderedLayerId;
   });
@@ -70,9 +71,9 @@ function _selectLayerFromClick(
 }
 
 function _selectLayerFromCluster(
-  options: MapCallbackOptions,
-  cluster: ClusterSelection,
+  options: MapCallbackOptions & { cluster: ClusterSelection },
 ): void {
+  const { cluster } = options;
   const layer = options.mapConfig.layers.find((candidate) => {
     return MapLayerIds.toLayerId(candidate.id) === cluster.layerId;
   });
@@ -100,16 +101,16 @@ export function useGisAppMapCallbacks(
   const onMapFeatureClick = useCallback(
     (feature: GeoJSON.Feature, renderedLayerId: string) => {
       if (_isAnnotationRenderedLayer(renderedLayerId)) {
-        _selectAnnotationFromClick(options, feature);
+        _selectAnnotationFromClick({ ...options, feature });
         return;
       }
-      _selectLayerFromClick(options, feature, renderedLayerId);
+      _selectLayerFromClick({ ...options, feature, renderedLayerId });
     },
     [options],
   );
   const onMapClusterClick = useCallback(
     (cluster: ClusterSelection) => {
-      _selectLayerFromCluster(options, cluster);
+      _selectLayerFromCluster({ ...options, cluster });
     },
     [options],
   );

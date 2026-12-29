@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import { getAppVitestAliases } from "../../tests/vitestAliases";
 
 const repoRootDir: string = resolve(
@@ -12,6 +12,9 @@ const repoRootDir: string = resolve(
 export default defineConfig({
   test: {
     environment: "node",
+    // The Supabase suite needs a local stack. `vitest.supabase.config.ts`
+    // runs it.
+    exclude: [...configDefaults.exclude, "src/**/*.supabase.test.ts"],
   },
   resolve: {
     alias: getAppVitestAliases({

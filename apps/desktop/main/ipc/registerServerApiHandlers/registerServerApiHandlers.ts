@@ -1,4 +1,5 @@
 import { ServerApiContracts } from "../../../../../shared/platform/ipc/contracts/ServerApiContracts";
+import { GeocodeRequestError } from "../../../../../shared/ServerApiClient/GeocodeRequestError";
 import type { IpcServer } from "../createIpcServer/createIpcServer";
 import type { AuthState } from "../registerAuthHandlers/registerAuthHandlers";
 
@@ -19,10 +20,13 @@ export type ServerApiHandlerOptions = {
   fetchImpl?: typeof fetch;
 };
 
-function _interpolateRoute(
-  route: string,
-  pathParams: Record<string, string | number> | undefined,
-): string {
+function _interpolateRoute({
+  route,
+  pathParams,
+}: {
+  route: string;
+  pathParams: Record<string, string | number> | undefined;
+}): string {
   if (pathParams === undefined) {
     if (route.includes(":")) {
       throw new Error(
@@ -128,6 +132,39 @@ type InvokeEdgeFunctionRequestInput = {
   body?: unknown;
 };
 
+async function _invokeGeocodeSearch(
+  send: () => Promise<Response>,
+): Promise<{ data: unknown; status: number }> {
+  let response: Response;
+  try {
+    response = await send();
+  } catch {
+    return { data: null, status: 0 };
+  }
+  if (!response.ok) {
+    const { retryAfterSeconds } = GeocodeRequestError.fromResponse(response);
+    void response.body?.cancel().catch(() => {});
+    return {
+      status: response.status,
+      data: retryAfterSeconds === undefined ? null : { retryAfterSeconds },
+    };
+  }
+  try {
+    const data: unknown = await response.json();
+    if (
+      typeof data !== "object" ||
+      data === null ||
+      !("candidates" in data) ||
+      !Array.isArray(data.candidates)
+    ) {
+      return { data: null, status: 502 };
+    }
+    return { data, status: response.status };
+  } catch {
+    return { data: null, status: 502 };
+  }
+}
+
 async function _invokeEdgeFunctionRequest(
   options: Readonly<{
     context: Readonly<ServerApiContext>;
@@ -136,18 +173,32 @@ async function _invokeEdgeFunctionRequest(
 ): Promise<{ data: unknown; status: number }> {
   const { context, request } = options;
   const { fetchImpl } = context;
-  const interpolated = _interpolateRoute(request.route, request.pathParams);
+  const interpolated = _interpolateRoute({
+    route: request.route,
+    pathParams: request.pathParams,
+  });
   const query = _buildQueryString(request.queryParams);
   const url = `${context.supabaseUrl}/functions/v1/${interpolated}${query}`;
   const hasBody =
     request.method !== "GET" &&
     request.method !== "DELETE" &&
     request.body !== undefined;
-  const response = await fetchImpl(url, {
-    method: request.method,
-    headers: _buildAuthHeaders(context),
-    body: hasBody ? JSON.stringify(request.body) : undefined,
-  });
+  const isGeocode = request.route === "geocode/search";
+  const send = () => {
+    return fetchImpl(url, {
+      method: request.method,
+      headers: _buildAuthHeaders(context),
+      body: hasBody
+        ? isGeocode && typeof request.body === "string"
+          ? request.body
+          : JSON.stringify(request.body)
+        : undefined,
+    });
+  };
+  if (isGeocode) {
+    return _invokeGeocodeSearch(send);
+  }
+  const response = await send();
   const text = await response.text();
   const data = text.length === 0 ? null : (JSON.parse(text) as unknown);
   if (!response.ok) {

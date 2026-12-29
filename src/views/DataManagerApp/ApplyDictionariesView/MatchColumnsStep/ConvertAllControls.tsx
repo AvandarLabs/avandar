@@ -40,10 +40,13 @@ function _getAllModesValue(
     : "";
 }
 
-function _dispatchAllModes(
-  dispatch: Dispatch<ApplyDictionariesAction>,
-  value: string,
-): void {
+function _dispatchAllModes({
+  dispatch,
+  value,
+}: {
+  dispatch: Dispatch<ApplyDictionariesAction>;
+  value: string;
+}): void {
   dispatch({
     type: "set_all_modes",
     mode: value === "convert" ? "convert" : "reference",
@@ -70,7 +73,7 @@ export function ConvertAllControls(props: Readonly<Props>): ReactNode {
         aria-labelledby={labelId}
         value={_getAllModesValue(picks)}
         onChange={(value) => {
-          _dispatchAllModes(dispatch, value);
+          _dispatchAllModes({ dispatch, value });
         }}
         data={[
           {

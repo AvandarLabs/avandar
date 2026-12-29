@@ -15,20 +15,11 @@ export type MappingValuesProjection = {
   manualEntryAttributes: ReadonlyArray<
     Pick<Attribute, "id" | "name" | "allowManualEdit" | "isArray">
   >;
+  sourceDatasets: ConceptFormValues["sourceDatasets"];
 };
 
-/** Source-typed values exposed through the frame-owned input bindings. */
-export type MappingInputValues = Pick<
-  Attribute,
-  "isArray" | "allowManualEdit" | "name"
-> &
-  Rule;
-
-/** Prefixes consumed by the two mounted form leaves. */
-export type MappingInputPrefix =
-  | "datasetColumnAttributes.0"
-  | "datasetColumnAttributes.0.mappings.datasetColumn"
-  | "manualEntryAttributes.0";
+/** A path of the product form, as its controls pass it. */
+export type MappingFieldPath = Parameters<ProductForm["getInputProps"]>[0];
 
 /** Original input-prop return contract used by the narrow form surface. */
 export type MappingInputProps = ReturnType<ProductForm["getInputProps"]>;
@@ -37,15 +28,13 @@ export type MappingInputProps = ReturnType<ProductForm["getInputProps"]>;
 export type MappingFormProjection = Pick<
   ProductForm,
   | "errors"
+  | "getInputProps"
   | "setFieldValue"
-  | "replaceListItem"
   | "removeListItem"
   | "insertListItem"
-  | "clearFieldError"
 > & {
-  getValues: () => MappingValuesProjection;
-  keysAndProps: (
-    prefix: MappingInputPrefix,
-    fields: ReadonlyArray<keyof MappingInputValues>,
-  ) => [Record<string, string>, Record<string, () => MappingInputProps>];
+  useWatchValue: (path: MappingFieldPath) => unknown;
+  getField: (path: MappingFieldPath) => {
+    getInputProps: () => MappingInputProps;
+  };
 };

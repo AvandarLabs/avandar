@@ -1,4 +1,4 @@
-import { TextLayout } from "../../layout/TextLayout";
+import { MediaLayout } from "../MediaLayout";
 import { MediaCalloutContent } from "./MediaCalloutContent/MediaCalloutContent";
 import type { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import type { useVideoShapeScales } from "../../../videoTheme/useVideoShapeScales";
@@ -20,7 +20,6 @@ type Props = {
   caption: ReturnType<typeof useVideoTokens>["text"]["stage"]["caption"];
   bounds: Rect;
   callout: NonNullable<SceneInput["callouts"]>[number];
-  captionLineHeight: number;
 };
 /** Fits an active media cue and samples its opacity and label placement. */
 function _getMediaCalloutLayoutFromCue({
@@ -28,7 +27,6 @@ function _getMediaCalloutLayoutFromCue({
   callout,
   bounds,
   motion,
-  captionLineHeight,
   ...context
 }: Readonly<Props>): ComponentProps<typeof MediaCalloutContent> {
   const duration = Math.min(
@@ -39,19 +37,11 @@ function _getMediaCalloutLayoutFromCue({
   const opacity =
     motion.ramp(frame, callout.startFrame, duration, fade) *
     (1 - motion.ramp(frame, callout.endFrame - duration, duration, fade));
-  const labelWidth = Math.min(
-    bounds.width - 32,
-    Math.max(160, Math.min(460, TextLayout.textUnits(callout.label) * 22 + 32)),
-  );
-  const label = TextLayout.fitTextLines({
-    lines: [callout.label],
-    width: labelWidth - 32,
-    height: 72,
-    requested: 22,
-    minimum: 18,
+  const { labelWidth, labelHeight, label } = MediaLayout.fitCalloutPill({
+    label: callout.label,
+    boundsWidth: bounds.width,
+    text: context.tokens.text,
   });
-  const labelHeight =
-    label.lines.length * label.fontSize * captionLineHeight + 20;
   const labelX = Math.max(
     8,
     Math.min(bounds.width - labelWidth - 8, callout.x * bounds.width),

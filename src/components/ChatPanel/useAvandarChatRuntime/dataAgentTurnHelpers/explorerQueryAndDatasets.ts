@@ -1,5 +1,6 @@
 import { where } from "@avandar/utils";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
+import { VizTypes } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { buildLocalGadgetName } from "@/components/ChatPanel/useAvandarChatRuntime/agentMentions/loadTurnGadgetContext";
 import { DataAgentDatasetCache } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/DataAgentDatasetCache";
@@ -12,7 +13,6 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { loadColumnCodes } from "@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ChatDashboardVizType } from "$/types/chat.types";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { DataAgentQueryOutcome } from "@/lib/agent/dataAgent/DataAgentHost";
 
@@ -22,12 +22,14 @@ type ShowQueryRequest = Readonly<{
   summary: string;
   chart?: string;
   previewRowCount?: number;
+  signal?: AbortSignal;
 }>;
 
-function _getPreviewRows(
-  read: ReturnType<typeof readAppliedSqlResult>,
-  previewRowCount: number,
-): ReadonlyArray<readonly unknown[]> {
+function _getPreviewRows(options: {
+  read: ReturnType<typeof readAppliedSqlResult>;
+  previewRowCount: number;
+}): ReadonlyArray<readonly unknown[]> {
+  const { read, previewRowCount } = options;
   const columnNames = (read.result?.columns ?? []).map((column) => {
     return column.name;
   });
@@ -38,11 +40,12 @@ function _getPreviewRows(
   });
 }
 
-function _toQueryOutcome(
-  outcome: Awaited<ReturnType<typeof waitForAppliedSqlOutcome>>,
-  read: ReturnType<typeof readAppliedSqlResult>,
-  previewRowCount: number | undefined,
-): DataAgentQueryOutcome {
+function _toQueryOutcome(options: {
+  outcome: Awaited<ReturnType<typeof waitForAppliedSqlOutcome>>;
+  read: ReturnType<typeof readAppliedSqlResult>;
+  previewRowCount: number | undefined;
+}): DataAgentQueryOutcome {
+  const { outcome, read, previewRowCount } = options;
   if (outcome === "failed" || outcome === "unknown") {
     return {
       kind: "failed",
@@ -57,7 +60,7 @@ function _toQueryOutcome(
     columns,
     rowCount: read.result?.numRows ?? 0,
     ...(previewRowCount !== undefined
-      ? { previewRows: _getPreviewRows(read, previewRowCount) }
+      ? { previewRows: _getPreviewRows({ read, previewRowCount }) }
       : {}),
   };
 }
@@ -80,9 +83,9 @@ export function getTurnQuestionLabel(
 
 /** Puts the agent's SQL into the Data Explorer, which runs and shows it. */
 function _applySqlToExplorer(
-  options: Readonly<DataAgentTurnOptions>,
-  request: ShowQueryRequest,
+  options: Readonly<DataAgentTurnOptions> & { request: ShowQueryRequest },
 ): void {
+  const { request } = options;
   const { dataExplorerDispatch } = options;
   dataExplorerDispatch.setRawSql(request.sql);
   dataExplorerDispatch.setNlPrompt(getTurnQuestionLabel(options));
@@ -92,35 +95,47 @@ function _applySqlToExplorer(
   } catch {
     // The structured form stays out of sync; the SQL still runs.
   }
-  if (request.chart) {
-    dataExplorerDispatch.setActiveVizType(
-      request.chart as ChatDashboardVizType,
-    );
-  }
+  // Dispatched for every answer, chart or not, so a chart left by an earlier
+  // answer is checked against this one's columns.
+  dataExplorerDispatch.applyChatQueryViz(
+    VizTypes.find((vizType) => {
+      return vizType === request.chart;
+    }),
+  );
 }
 
 /**
  * The host's `showQuery` for the Data Explorer: applies the SQL, waits for
  * the explorer's query to settle, and reports its shape, plus its first rows
- * when the request asks for `previewRowCount` of them.
+ * when the request asks for `previewRowCount` of them. Stopping the run ends
+ * the wait. The explorer keeps the SQL and runs it, since it is on screen.
  */
 export function createExplorerShowQuery(
   options: Readonly<DataAgentTurnOptions>,
 ): (request: ShowQueryRequest) => Promise<DataAgentQueryOutcome> {
   return async (request) => {
-    _applySqlToExplorer(options, request);
+    // Approval can outlive the turn that requested it.
+    if (options.isStale?.()) {
+      return { kind: "failed", error: "The chat turn was superseded." };
+    }
+    _applySqlToExplorer({ ...options, request });
     const queryCache = AvaQueryClient.getQueryCache();
     const { workspaceId } = options;
     const outcome = await waitForAppliedSqlOutcome({
       queryCache,
       workspaceId,
       rawSql: request.sql,
+      signal: request.signal,
     });
-    return _toQueryOutcome(
+    return _toQueryOutcome({
       outcome,
-      readAppliedSqlResult({ queryCache, workspaceId, rawSql: request.sql }),
-      request.previewRowCount,
-    );
+      read: readAppliedSqlResult({
+        queryCache,
+        workspaceId,
+        rawSql: request.sql,
+      }),
+      previewRowCount: request.previewRowCount,
+    });
   };
 }
 
@@ -156,14 +171,15 @@ async function _fetchDataAgentDatasets(
  */
 export async function loadDataAgentDatasets(
   workspaceId: Workspace.Id,
+  userId?: string,
 ): Promise<DataAgentDataset[]> {
-  const cached = DataAgentDatasetCache.read(workspaceId);
+  const cached = DataAgentDatasetCache.read(workspaceId, userId);
   if (!navigator.onLine && cached) {
     return cached;
   }
   try {
     const datasets = await _fetchDataAgentDatasets(workspaceId);
-    DataAgentDatasetCache.write(workspaceId, datasets);
+    DataAgentDatasetCache.write(workspaceId, datasets, userId);
     return datasets;
   } catch (error) {
     if (cached) {

@@ -31,15 +31,13 @@ import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetS
 import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
 import type { ILogger } from "@avandar/logger";
 
-type PublishUpdateModelOptions = {
-  dashboard: Dashboard.T;
-  params: PublishDashboardParams;
-  publishConfig: PublishSliceConfig.Dashboard;
-  snapshotRevision: string;
-};
-
 function _getPublishUpdateModel(
-  options: Readonly<PublishUpdateModelOptions>,
+  options: Readonly<{
+    dashboard: Dashboard.T;
+    params: PublishDashboardParams;
+    publishConfig: PublishSliceConfig.Dashboard;
+    snapshotRevision: string;
+  }>,
 ): Partial<Dashboard.T> {
   const { dashboard, params, publishConfig, snapshotRevision } = options;
   const nextConfig = params.publishConfig

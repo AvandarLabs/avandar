@@ -1,4 +1,3 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MeasurementLabel } from "./MeasurementLabel";
@@ -8,6 +7,8 @@ import type { ReactNode } from "react";
 type Props = {
   input: Input;
   progress: number;
+  offset: { x: number; y: number };
+  panelRadius: number;
   isPractice: boolean;
   accent: string;
 };
@@ -15,6 +16,8 @@ type Props = {
 export function MeasurementMark({
   input,
   progress,
+  offset,
+  panelRadius,
   isPractice,
   accent,
 }: Readonly<Props>): ReactNode {
@@ -45,7 +48,10 @@ export function MeasurementMark({
         strokeWidth={scales.stroke(tokens.stroke.default)}
         opacity={progress}
       />
-      <MeasurementLabel task={input.task} />
+      <MeasurementLabel
+        task={input.task}
+        {...{ offset, panelRadius, isPractice }}
+      />
     </g>
   ) : undefined;
 }

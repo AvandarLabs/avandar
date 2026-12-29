@@ -1,185 +1,84 @@
-import { Motion } from "../../../motion";
-import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { getSnapshotRowSpan } from "./getSnapshotRowSpan";
+import { SNAPSHOT_CUES } from "./snapshotCues.constants";
+import {
+  getSnapshotColumn,
+  getSnapshotRowHeight,
+  SNAPSHOT_TOP,
+} from "./snapshotLayoutHelpers";
 import type { Input } from "./PublicationSnapshotSlice.schema";
 
-type Params = {
+type Options = {
   input: Input;
   frame: number;
+  /** Its row and column in the source table. */
   rowIndex: number;
   columnIndex: number;
+  /** Whether it is the published copy of the cell. */
   snapshot: boolean;
-  motion: VideoMotion;
 };
 
-/** Data for getSnapshotCellFromFrame. */
-type GetSnapshotCellFromFrameResult = {
-  row: {
-    id: string;
-    cells: string[];
-  };
-  column: {
-    id: string;
-    label: string;
-  };
-  selected: boolean;
+/** One cell of the source table or of the published copy, on one frame. */
+export type SnapshotCellState = {
+  rowId: string;
+  columnId: string;
+  isSelected: boolean;
+  /** The cell the author edits after the publication. */
   isEditTarget: boolean;
   isEdited: boolean;
-  departure: number;
-  copyOpacity: number;
-  isActiveCopy: boolean;
-  value: string;
-  x: number;
-  y: number;
-  width: number;
+  /** Whether it can be seen at all. */
   isVisible: boolean;
+  /** Whether its row is on its way to the copy. */
+  isActive: boolean;
+  value: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 };
-
-type DurationOptions = {
-  input: Readonly<Params>["input"];
-  frame: Readonly<Params>["frame"];
-  snapshot: Readonly<Params>["snapshot"];
-  motion: Readonly<Params>["motion"];
-  row: Readonly<Params>["input"]["table"]["rows"][number];
-  column: Readonly<Params>["input"]["table"]["columns"][number];
-  selectedRow: number;
-};
-
-type DurationResult = {
-  duration: number;
-  departure: number;
-  progress: number;
-  isEditTarget: boolean;
-  isEdited: boolean;
-};
-
-type GetSnapshotCellFromFrameYOptions = {
-  rowIndex: Readonly<Params>["rowIndex"];
-  snapshot: Readonly<Params>["snapshot"];
-  selectedRow: number;
-  progress: DurationResult["progress"];
-};
-
-/** Finds the source cell and its position within the authored selection. */
-function _getCellSelection({
-  input,
-  rowIndex,
-  columnIndex,
-}: Readonly<Pick<Params, "input" | "rowIndex" | "columnIndex">>): {
-  row: Input["table"]["rows"][number];
-  column: Input["table"]["columns"][number];
-  selectedRow: number;
-  selectedColumn: number;
-  selected: boolean;
-  sourceWidth: number;
-  destinationWidth: number;
-} {
-  const row = input.table.rows[rowIndex],
-    column = input.table.columns[columnIndex];
-  const selectedRow = input.selection.rowIds.indexOf(row.id),
-    selectedColumn = input.selection.columnIds.indexOf(column.id),
-    selected = selectedRow >= 0 && selectedColumn >= 0;
-  const sourceWidth = 400 / input.table.columns.length,
-    destinationWidth = 400 / input.selection.columnIds.length;
-  return {
-    row,
-    column,
-    selectedRow,
-    selectedColumn,
-    selected,
-    sourceWidth,
-    destinationWidth,
-  };
-}
-
-/** Samples the snapshot cell from frame y for the current authored frame. */
-function _getSnapshotCellFromFrameY({
-  rowIndex,
-  snapshot,
-  selectedRow,
-  progress,
-}: Readonly<GetSnapshotCellFromFrameYOptions>): number {
-  return snapshot
-    ? Motion.mix({
-        t: progress,
-        from: 204,
-        to: 240 + selectedRow * 72,
-      })
-    : 240 + rowIndex * 72;
-}
 
 /**
- * Samples the snapshot cell from frame duration state for the current authored
- * frame.
- */
-function _getSnapshotCellFromFrameDurationState({
-  input,
-  frame,
-  snapshot,
-  motion,
-  row,
-  column,
-  selectedRow,
-}: Readonly<DurationOptions>): DurationResult {
-  const duration = 36 / input.selection.rowIds.length,
-    departure =
-      56 + (input.selection.rowIds.length - 1 - selectedRow) * duration;
-  const progress = snapshot
-    ? motion.ramp(frame, departure, duration - 1, motion.travel.easing)
-    : 0;
-  const isEditTarget =
-    !snapshot &&
-    row.id === input.liveEdit.rowId &&
-    column.id === input.liveEdit.columnId;
-  const isEdited = isEditTarget && frame >= 117;
-  return { duration, departure, progress, isEditTarget, isEdited };
-}
-
-/**
- * A selected row copy descends into its explicit ordered slot before the next
- * row.
+ * Where a cell stands and what it says. A copy is there from the frame its
+ * row arrives on, in its own place in the order of the choice, and keeps the
+ * value the source had then.
  */
 export function getSnapshotCellFromFrame({
+  input: { table, selection, liveEdit, showExcludedCells },
   input,
   frame,
   rowIndex,
   columnIndex,
   snapshot,
-  motion,
-}: Readonly<Params>): GetSnapshotCellFromFrameResult {
-  const selection = _getCellSelection({ input, rowIndex, columnIndex });
-  const { duration, departure, progress, isEditTarget, isEdited } =
-    _getSnapshotCellFromFrameDurationState({
-      input,
-      frame,
-      snapshot,
-      motion,
-      row: selection.row,
-      column: selection.column,
-      selectedRow: selection.selectedRow,
-    });
+}: Readonly<Options>): SnapshotCellState {
+  const row = table.rows[rowIndex];
+  const column = table.columns[columnIndex];
+  const selectedRow = selection.rowIds.indexOf(row.id);
+  const selectedColumn = selection.columnIds.indexOf(column.id);
+  const isSelected = selectedRow >= 0 && selectedColumn >= 0;
+  const { from, contact } = getSnapshotRowSpan({
+    index: selectedRow,
+    numRows: selection.rowIds.length,
+  });
+  const isTarget = row.id === liveEdit.rowId && column.id === liveEdit.columnId;
+  const isEditTarget = !snapshot && isTarget;
+  const isEdited = isEditTarget && frame >= SNAPSHOT_CUES.edit;
+  const height = getSnapshotRowHeight(input);
   return {
-    row: selection.row,
-    column: selection.column,
-    selected: selection.selected,
+    rowId: row.id,
+    columnId: column.id,
+    isSelected,
     isEditTarget,
     isEdited,
-    departure,
-    copyOpacity: motion.ramp(frame, departure, motion.scale(1)),
-    isActiveCopy:
-      snapshot && frame >= departure && frame < departure + duration,
-    value: isEdited ? input.liveEdit.value : selection.row.cells[columnIndex],
-    x: snapshot
-      ? 508 + selection.selectedColumn * selection.destinationWidth
-      : 52 + columnIndex * selection.sourceWidth,
-    y: _getSnapshotCellFromFrameY({
-      rowIndex,
-      snapshot,
-      selectedRow: selection.selectedRow,
-      progress,
-    }),
-    width: snapshot ? selection.destinationWidth : selection.sourceWidth,
     isVisible: snapshot
-      ? selection.selected
-      : selection.selected || input.showExcludedCells,
+      ? isSelected && frame >= contact
+      : isSelected || showExcludedCells,
+    isActive: isSelected && frame >= from && frame <= contact,
+    value: isEdited ? liveEdit.value : row.cells[columnIndex],
+    ...getSnapshotColumn({
+      side: snapshot ? "result" : "source",
+      index: snapshot ? selectedColumn : columnIndex,
+      numColumns: snapshot ? selection.columnIds.length : table.columns.length,
+    }),
+    top: SNAPSHOT_TOP + (snapshot ? selectedRow : rowIndex) * height,
+    height,
   };
 }

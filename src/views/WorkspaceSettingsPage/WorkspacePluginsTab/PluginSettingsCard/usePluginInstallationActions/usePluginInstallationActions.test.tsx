@@ -128,13 +128,13 @@ const MANIFEST = {
   id: "avandar.epidemiology",
   version: "1.2.0",
   permissions: ["data:context"],
-} as unknown as PluginManifest;
+} as PluginManifest;
 
 const MANIFEST_MODULE = {
   manifest: MANIFEST,
   strings: {},
   icons: {},
-} as unknown as PluginManifestModule;
+} as PluginManifestModule;
 
 let queryClient: QueryClient;
 

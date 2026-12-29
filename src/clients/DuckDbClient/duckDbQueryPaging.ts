@@ -69,10 +69,13 @@ function _getPageNavigation(
   };
 }
 
-async function _getQueryPage<T extends UnknownRow>(
-  client: DuckDbClientOperations,
-  queryParams: Readonly<PageQueryParams>,
-): Promise<QueryResult.Page<T>> {
+async function _getQueryPage<T extends UnknownRow>({
+  client,
+  queryParams,
+}: {
+  client: DuckDbClientOperations;
+  queryParams: Readonly<PageQueryParams>;
+}): Promise<QueryResult.Page<T>> {
   const { tableName, pageSize, pageNum, totalRows } = queryParams;
   const pageData = await client.runStructuredQuery<T>({
     ...queryParams,
@@ -109,10 +112,13 @@ async function _iterateRemainingQueryPages<T extends UnknownRow>(
   while (nextPageNum !== undefined) {
     // Pages must be read in order: each one's `nextPage` cursor is only known
     // once the prior page has come back, so these awaits cannot be parallel.
-    const queryPage = await _getQueryPage<T>(options.client, {
-      ...options.query,
-      pageNum: nextPageNum,
-      totalRows: options.firstPage.totalRows,
+    const queryPage = await _getQueryPage<T>({
+      client: options.client,
+      queryParams: {
+        ...options.query,
+        pageNum: nextPageNum,
+        totalRows: options.firstPage.totalRows,
+      },
     });
     await options.callback(queryPage);
     nextPageNum = queryPage.nextPage;
@@ -136,16 +142,19 @@ export async function getDuckDbQueryPage<T extends UnknownRow>(
     "limit" | "offset"
   >,
 ): Promise<QueryResult.Page<T>> {
-  const page = await _getQueryPage<T>(client, {
-    selectColumnNames: selectColumns,
-    groupByColumnNames: groupByColumns,
-    pageSize,
-    pageNum,
-    // pass `undefined` to mean we don't know the total number of rows
-    // yet. We don't want to calculate this eagerly because there are cases
-    // where we won't need to send a separate `count` query.
-    totalRows: undefined,
-    ...restOfStructuredQuery,
+  const page = await _getQueryPage<T>({
+    client,
+    queryParams: {
+      selectColumnNames: selectColumns,
+      groupByColumnNames: groupByColumns,
+      pageSize,
+      pageNum,
+      // pass `undefined` to mean we don't know the total number of rows
+      // yet. We don't want to calculate this eagerly because there are cases
+      // where we won't need to send a separate `count` query.
+      totalRows: undefined,
+      ...restOfStructuredQuery,
+    },
   });
   return page;
 }

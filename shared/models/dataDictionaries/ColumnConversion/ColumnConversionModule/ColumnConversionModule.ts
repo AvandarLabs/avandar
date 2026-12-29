@@ -98,10 +98,13 @@ function _getPairCases(
  * What a value mapped to the pair with `code` becomes, if anything. Codes
  * compare by `isSameCode`, so every override the RPC accepts applies.
  */
-function _getMappedOutput(
-  conversion: Readonly<ColumnConversionT>,
-  code: string,
-): string | undefined {
+function _getMappedOutput({
+  conversion,
+  code,
+}: {
+  conversion: Readonly<ColumnConversionT>;
+  code: string;
+}): string | undefined {
   const pair = conversion.pairs.find((candidate) => {
     return isSameCode(candidate.code, code);
   });
@@ -119,7 +122,7 @@ function _getOverrideCases(
     if (override.action === "empty") {
       return [{ match: override.value, output: null }];
     }
-    const output = _getMappedOutput(conversion, override.code);
+    const output = _getMappedOutput({ conversion, code: override.code });
     return output === undefined ? [] : [{ match: override.value, output }];
   });
 }
@@ -168,10 +171,13 @@ function getOutputType(
 }
 
 /** The `CASE` as text, with no cast of its output. */
-function _toCaseExpressionSql(
-  valueSql: string,
-  cases: readonly ColumnConversionCase[],
-): string {
+function _toCaseExpressionSql({
+  valueSql,
+  cases,
+}: {
+  valueSql: string;
+  cases: readonly ColumnConversionCase[];
+}): string {
   const textSql = `CAST(${valueSql} AS VARCHAR)`;
   if (cases.length === 0) {
     return textSql;
@@ -217,10 +223,10 @@ function toCaseSql(
     keptValues?: readonly string[];
   }>,
 ): string {
-  const expressionSql = _toCaseExpressionSql(
-    options.valueSql,
-    getCases(options.conversion),
-  );
+  const expressionSql = _toCaseExpressionSql({
+    valueSql: options.valueSql,
+    cases: getCases(options.conversion),
+  });
   const outputType = getOutputType(options.conversion);
   if (outputType.kind === "bigint") {
     return `TRY_CAST(${expressionSql} AS BIGINT)`;
@@ -250,10 +256,10 @@ function toKeptValuesSql(
     conversion: ColumnConversionT;
   }>,
 ): string {
-  const expressionSql = _toCaseExpressionSql(
-    options.valueSql,
-    getCases(options.conversion),
-  );
+  const expressionSql = _toCaseExpressionSql({
+    valueSql: options.valueSql,
+    cases: getCases(options.conversion),
+  });
   const labels = _getEnumLabels(options.conversion);
   const notListedSql =
     labels.length === 0

@@ -22,10 +22,13 @@ export type SeedEntry = {
   otherCodeLists?: readonly SeedCodeList[];
 };
 
-async function _getOwnerProfile(
-  admin: AvaSupabaseDBClient,
-  workspaceId: string,
-): Promise<{ id: string; user_id: string }> {
+async function _getOwnerProfile({
+  admin,
+  workspaceId,
+}: {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+}): Promise<{ id: string; user_id: string }> {
   const { data: workspace } = await admin
     .from("workspaces")
     .select("owner_id")
@@ -42,15 +45,17 @@ async function _getOwnerProfile(
   return profile;
 }
 
+type SeedCodeListOptions = {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  dictionaryId: string;
+  entryId: string;
+  codeList: SeedCodeList;
+  isPrimary: boolean;
+};
+
 async function _seedCodeList(
-  options: Readonly<{
-    admin: AvaSupabaseDBClient;
-    workspaceId: string;
-    dictionaryId: string;
-    entryId: string;
-    codeList: SeedCodeList;
-    isPrimary: boolean;
-  }>,
+  options: Readonly<SeedCodeListOptions>,
 ): Promise<void> {
   const { admin, workspaceId, dictionaryId } = options;
   const { data: codeList } = await admin
@@ -76,15 +81,15 @@ async function _seedCodeList(
     .throwOnError();
 }
 
-async function _seedEntry(
-  options: Readonly<{
-    admin: AvaSupabaseDBClient;
-    workspaceId: string;
-    dictionaryId: string;
-    entry: SeedEntry;
-    position: number;
-  }>,
-): Promise<void> {
+type SeedEntryOptions = {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+  dictionaryId: string;
+  entry: SeedEntry;
+  position: number;
+};
+
+async function _seedEntry(options: Readonly<SeedEntryOptions>): Promise<void> {
   const { admin, workspaceId, dictionaryId, entry } = options;
   const { data: entryRow } = await admin
     .from("data_dictionaries__entries")
@@ -133,7 +138,7 @@ export async function seedDataDictionary(
   }>,
 ): Promise<DataDictionary.Id> {
   const { admin, workspaceId } = options;
-  const owner = await _getOwnerProfile(admin, workspaceId);
+  const owner = await _getOwnerProfile({ admin, workspaceId });
   const { data: dictionary } = await admin
     .from("data_dictionaries")
     .insert({

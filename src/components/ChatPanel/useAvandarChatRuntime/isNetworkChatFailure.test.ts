@@ -28,7 +28,7 @@ async function _askThroughProxy(): Promise<unknown> {
     },
     today: "2026-11-08",
   });
-  return dataAgent.ask("How many?").then(
+  return dataAgent.ask({ message: "How many?" }).then(
     () => {
       return undefined;
     },

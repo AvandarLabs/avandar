@@ -124,14 +124,14 @@ async function _applyClarification(
   return true;
 }
 
-type FinishTextReplyOptions = {
-  state: BaselineConversationState;
-  answer: EvalAnswer;
-  text: string;
-  error?: string;
-};
-
-function _finishTextReply(options: Readonly<FinishTextReplyOptions>): true {
+function _finishTextReply(
+  options: Readonly<{
+    state: BaselineConversationState;
+    answer: EvalAnswer;
+    text: string;
+    error?: string;
+  }>,
+): true {
   options.state.messages.push({ role: "assistant", content: options.text });
   options.answer.assistantText = options.text;
   if (options.error !== undefined) {

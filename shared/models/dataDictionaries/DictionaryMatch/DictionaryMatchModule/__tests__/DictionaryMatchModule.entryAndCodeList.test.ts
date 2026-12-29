@@ -156,10 +156,13 @@ describe("DictionaryMatch.toMatchEntries", () => {
     return { ...list, isOrdered: false } as DataDictionaryCodeList.T;
   });
 
-  function _coding(
-    codeListId: string,
-    isPrimary: boolean,
-  ): DataDictionaryEntryCoding.T {
+  function _coding({
+    codeListId,
+    isPrimary,
+  }: {
+    codeListId: string;
+    isPrimary: boolean;
+  }): DataDictionaryEntryCoding.T {
     return {
       entryId: ENTRY.id,
       codeListId,
@@ -173,9 +176,9 @@ describe("DictionaryMatch.toMatchEntries", () => {
       entries: [ENTRY],
       codeLists: LISTS,
       codings: [
-        _coding(SEX_MFU.id, false),
-        _coding("list-gone", false),
-        _coding(SEX_129.id, true),
+        _coding({ codeListId: SEX_MFU.id, isPrimary: false }),
+        _coding({ codeListId: "list-gone", isPrimary: false }),
+        _coding({ codeListId: SEX_129.id, isPrimary: true }),
       ],
     });
 

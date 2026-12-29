@@ -51,7 +51,7 @@ function _getLinkHrefs(target: Editor): string[] {
   return hrefs;
 }
 
-function _type(target: Editor, text: string): void {
+function _type({ target, text }: { target: Editor; text: string }): void {
   // Insert one character per transaction, the way typing does, so the
   // autolink plugin sees the space that ends a word.
   text.split("").forEach((character) => {
@@ -62,25 +62,25 @@ function _type(target: Editor, text: string): void {
 describe("createRichTextExtensions autolinks", () => {
   it("links a typed bare domain to its https address", () => {
     editor = new Editor({ extensions: createRichTextExtensions() });
-    _type(editor, "see example.com ");
+    _type({ target: editor, text: "see example.com " });
     expect(_getLinkHrefs(editor)).toEqual(["https://example.com"]);
   });
 
   it("links a typed www address to its https address", () => {
     editor = new Editor({ extensions: createRichTextExtensions() });
-    _type(editor, "www.example.org ");
+    _type({ target: editor, text: "www.example.org " });
     expect(_getLinkHrefs(editor)).toEqual(["https://www.example.org"]);
   });
 
   it("links a typed email address as a mailto link", () => {
     editor = new Editor({ extensions: createRichTextExtensions() });
-    _type(editor, "dana@example.org ");
+    _type({ target: editor, text: "dana@example.org " });
     expect(_getLinkHrefs(editor)).toEqual(["mailto:dana@example.org"]);
   });
 
   it("never links typed script", () => {
     editor = new Editor({ extensions: createRichTextExtensions() });
-    _type(editor, "javascript:alert(1) ");
+    _type({ target: editor, text: "javascript:alert(1) " });
     expect(_getLinkHrefs(editor)).toEqual([]);
   });
 });

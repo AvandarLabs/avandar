@@ -296,7 +296,7 @@ export const functionSignatureShape = {
       oneUseOptionsAlias: buildDiagnosticMessage({
         ruleId: RULE_ID,
         requirement: "Write a small options type inline unless it is reused",
-        fact: "`{{name}}` has fewer than four properties and only one parameter annotation uses it",
+        fact: "`{{name}}` has fewer than five properties and only one parameter annotation uses it",
         objective:
           "Inline its object type in that parameter's annotation and delete the alias",
         rulePagePath: RULE_PAGE_PATH,

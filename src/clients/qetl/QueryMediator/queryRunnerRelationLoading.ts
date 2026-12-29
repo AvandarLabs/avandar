@@ -32,10 +32,13 @@ type QueryCatalog = {
   definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
 };
 
-function _hasFiniteColumnSet(
-  neededByDatasetId: NeededColumnsByDatasetId,
-  datasetIds: readonly Dataset.Id[],
-): boolean {
+function _hasFiniteColumnSet({
+  neededByDatasetId,
+  datasetIds,
+}: {
+  neededByDatasetId: NeededColumnsByDatasetId;
+  datasetIds: readonly Dataset.Id[];
+}): boolean {
   return datasetIds.some((datasetId) => {
     return (neededByDatasetId[datasetId] ?? "all") !== "all";
   });
@@ -55,7 +58,10 @@ async function _getParquetNeededByDatasetId(
 ): Promise<NeededColumnsByDatasetId> {
   if (
     options.datasetColumnSource === "stored" ||
-    !_hasFiniteColumnSet(options.neededByDatasetId, options.datasetIds)
+    !_hasFiniteColumnSet({
+      neededByDatasetId: options.neededByDatasetId,
+      datasetIds: options.datasetIds,
+    })
   ) {
     return options.neededByDatasetId;
   }
@@ -145,20 +151,22 @@ function _reportRelationsInHand(
   });
 }
 
+type AcquireRelationsOptions = {
+  datasetIds: readonly Dataset.Id[];
+  definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
+  neededByDatasetId: NeededColumnsByDatasetId;
+  queryOptions: RunLeasedQueryOptions;
+  runQuery: QetlRunQuery;
+  runnerOptions: QetlRunnerOptions;
+};
+
 /**
  * Serves the relations the storage tier holds and acquires the rest from
  * their sources. An empty uncached list skips `getRelationSources`, which
  * does not short-circuit on its own.
  */
 async function _acquireRelations(
-  options: Readonly<{
-    datasetIds: readonly Dataset.Id[];
-    definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
-    neededByDatasetId: NeededColumnsByDatasetId;
-    queryOptions: RunLeasedQueryOptions;
-    runQuery: QetlRunQuery;
-    runnerOptions: QetlRunnerOptions;
-  }>,
+  options: Readonly<AcquireRelationsOptions>,
 ): Promise<{
   cachedRelations: AcquiredRelationBytes[];
   fetchedRelationBytes: AcquiredRelationBytes[];

@@ -5,7 +5,6 @@ import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
 import { ReviewColumnsStep } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsStep";
-import { SuggestedTag } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/SuggestedTag";
 import { ValuesSeenCell } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ValuesSeenCell";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -14,11 +13,15 @@ import type { MeaningMatchStatus } from "@/views/DataManagerApp/NewDictionaryFro
 const BRONX_ID = uuid<Dataset.Id>();
 const ERIE_ID = uuid<Dataset.Id>();
 
-function _column(
-  columnName: string,
-  codes: readonly string[] | undefined,
-  datasetId: Dataset.Id = BRONX_ID,
-): ColumnProfile.T {
+function _column({
+  columnName,
+  codes,
+  datasetId = BRONX_ID,
+}: {
+  columnName: string;
+  codes: readonly string[] | undefined;
+  datasetId?: Dataset.Id;
+}): ColumnProfile.T {
   return {
     datasetId,
     datasetName: datasetId === BRONX_ID ? "Bronx" : "Erie",
@@ -36,15 +39,15 @@ function _column(
 }
 
 const BRONX_COLUMNS = [
-  _column("GENDER", ["1", "2", "9"]),
-  _column("hosp_yn", ["Y", "N"]),
-  _column("ses_cat", ["1", "2", "3", "4"]),
-  _column("case_id", undefined),
+  _column({ columnName: "GENDER", codes: ["1", "2", "9"] }),
+  _column({ columnName: "hosp_yn", codes: ["Y", "N"] }),
+  _column({ columnName: "ses_cat", codes: ["1", "2", "3", "4"] }),
+  _column({ columnName: "case_id", codes: undefined }),
 ];
 
 const TWO_DATASETS = DictionaryProposal.fromColumnProfiles([
   ...BRONX_COLUMNS,
-  _column("sex", ["M", "F", "U"], ERIE_ID),
+  _column({ columnName: "sex", codes: ["M", "F", "U"], datasetId: ERIE_ID }),
 ]);
 
 type StepOptions = {
@@ -83,7 +86,13 @@ function _entryNamesInOrder(): string[] {
     });
 }
 
-function _keyOf(proposal: DictionaryProposal.T, name: string): string {
+function _keyOf({
+  proposal,
+  name,
+}: {
+  proposal: DictionaryProposal.T;
+  name: string;
+}): string {
   return (
     proposal.entries.find((entry) => {
       return entry.name === name;
@@ -113,7 +122,7 @@ describe("ReviewColumnsStep", () => {
     (["ordered", "text", "number", "categorical"] as const).forEach((kind) => {
       rerenderWith({
         proposal: DictionaryProposal.setEntryKind(TWO_DATASETS, {
-          entryKey: _keyOf(TWO_DATASETS, "hosp_yn"),
+          entryKey: _keyOf({ proposal: TWO_DATASETS, name: "hosp_yn" }),
           kind,
         }),
       });
@@ -152,7 +161,7 @@ describe("ReviewColumnsStep", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Include hosp_yn" }));
     expect(dispatch).toHaveBeenCalledWith({
       type: "set_entry_included",
-      entryKey: _keyOf(TWO_DATASETS, "hosp_yn"),
+      entryKey: _keyOf({ proposal: TWO_DATASETS, name: "hosp_yn" }),
       isIncluded: false,
     });
   });
@@ -167,15 +176,19 @@ describe("ReviewColumnsStep", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep apart: gender" }));
     expect(dispatch).toHaveBeenCalledWith({
       type: "keep_apart",
-      entryKey: _keyOf(TWO_DATASETS, "gender"),
+      entryKey: _keyOf({ proposal: TWO_DATASETS, name: "gender" }),
     });
   });
 
   it("describes why a guessed merge was made on its Keep apart button", () => {
     const matched = DictionaryProposal.applyMeaningMatches(
       DictionaryProposal.fromColumnProfiles([
-        _column("hosp_yn", ["Y", "N"]),
-        _column("admitted", ["0", "1"], ERIE_ID),
+        _column({ columnName: "hosp_yn", codes: ["Y", "N"] }),
+        _column({
+          columnName: "admitted",
+          codes: ["0", "1"],
+          datasetId: ERIE_ID,
+        }),
       ]),
       [{ name: "admitted", sameAs: "hosp_yn" }],
     );
@@ -196,14 +209,14 @@ describe("ReviewColumnsStep", () => {
     fireEvent.change(nameInput, { target: { value: "sex_at_intake" } });
     expect(dispatch).toHaveBeenCalledWith({
       type: "rename_entry",
-      entryKey: _keyOf(TWO_DATASETS, "gender"),
+      entryKey: _keyOf({ proposal: TWO_DATASETS, name: "gender" }),
       name: "sex_at_intake",
     });
   });
 
   it("flags a name another entry has and holds Next until it is fixed", () => {
     const proposal = DictionaryProposal.renameEntry(TWO_DATASETS, {
-      entryKey: _keyOf(TWO_DATASETS, "hosp_yn"),
+      entryKey: _keyOf({ proposal: TWO_DATASETS, name: "hosp_yn" }),
       name: " Gender",
     });
     _renderStep({ proposal });
@@ -243,7 +256,7 @@ describe("ReviewColumnsStep", () => {
 
   it("shows the select-all box as indeterminate when only some are included", () => {
     const some = DictionaryProposal.setEntryIncluded(TWO_DATASETS, {
-      entryKey: _keyOf(TWO_DATASETS, "hosp_yn"),
+      entryKey: _keyOf({ proposal: TWO_DATASETS, name: "hosp_yn" }),
       isIncluded: false,
     });
     const { dispatch } = _renderStep({ proposal: some });
@@ -310,8 +323,8 @@ describe("ReviewColumnsStep", () => {
 
   it("skips Map values and goes on to Describe when no included entry has values to map", () => {
     const proposal = DictionaryProposal.fromColumnProfiles([
-      _column("case_id", undefined),
-      _column("clinic_notes", undefined),
+      _column({ columnName: "case_id", codes: undefined }),
+      _column({ columnName: "clinic_notes", codes: undefined }),
     ]);
     const { dispatch } = _renderStep({ proposal });
     expect(
@@ -331,7 +344,7 @@ describe("ReviewColumnsStep", () => {
     pickMantineSelectOption("Kind for hosp_yn", "Ordered");
     expect(dispatch).toHaveBeenCalledWith({
       type: "set_entry_kind",
-      entryKey: _keyOf(TWO_DATASETS, "hosp_yn"),
+      entryKey: _keyOf({ proposal: TWO_DATASETS, name: "hosp_yn" }),
       kind: "ordered",
     });
   });
@@ -359,22 +372,11 @@ describe("ReviewColumnsStep", () => {
   });
 });
 
-describe("SuggestedTag", () => {
-  it("gives its explanation to screen readers, not only to hover", () => {
-    render(<SuggestedTag reason="meaning" explanationId="why" />);
-    const badge = screen.getByText("Suggested").closest("[aria-describedby]");
-    expect(badge).toHaveAccessibleDescription(
-      "Matched by meaning, not just by name. Keep apart if these record different things.",
-    );
-    expect(badge).not.toHaveAttribute("tabindex");
-  });
-});
-
 describe("ValuesSeenCell", () => {
   it("says how many more values there are beyond those spelled out", () => {
     const codes = ["a", "b", "c", "d", "e", "f", "g", "h"];
     const [entry] = DictionaryProposal.fromColumnProfiles([
-      _column("status", codes),
+      _column({ columnName: "status", codes }),
     ]).entries;
     render(
       <table>

@@ -32,6 +32,8 @@ ALLOW_EMPTY_ENV_VAR_NAMES=(
   E2E_GOOGLE_EMAIL
   # Empty turns address search off. The e2e suite mocks the geocode route.
   GEOAPIFY_API_KEY
+  # Empty turns captcha off. Only production has a key.
+  VITE_TURNSTILE_SITE_KEY
 )
 
 # Returns 0 if key is listed in ALLOW_EMPTY_ENV_VAR_NAMES.

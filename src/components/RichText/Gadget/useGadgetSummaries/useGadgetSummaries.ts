@@ -84,10 +84,13 @@ function _getChartFactsFromVizType(options: {
  * can name any id, so a row another workspace owns must not render as if it
  * were here, under this workspace's slug.
  */
-function _isInWorkspace(
-  row: { workspaceId: string },
-  workspace: { id: string },
-): boolean {
+function _isInWorkspace({
+  row,
+  workspace,
+}: {
+  row: { workspaceId: string };
+  workspace: { id: string };
+}): boolean {
   return row.workspaceId === workspace.id;
 }
 
@@ -107,7 +110,7 @@ export function useDashboardSummary(
   if (isLoading) {
     return { status: "loading" };
   }
-  if (!dashboard || !_isInWorkspace(dashboard, workspace)) {
+  if (!dashboard || !_isInWorkspace({ row: dashboard, workspace })) {
     return { status: "unavailable" };
   }
   return {
@@ -151,7 +154,9 @@ export function useDashboardTileSummary(
     return { status: "loading" };
   }
   const tile =
-    dashboard && _isInWorkspace(dashboard, workspace) && ref.subId !== null
+    dashboard &&
+    _isInWorkspace({ row: dashboard, workspace }) &&
+    ref.subId !== null
       ? findDashboardTile(dashboard.config, ref.subId)
       : undefined;
   if (!dashboard || !tile) {
@@ -198,7 +203,7 @@ export function useDatasetSummary(
   if (isLoadingDataset || isLoadingColumns) {
     return { status: "loading" };
   }
-  if (!dataset || !_isInWorkspace(dataset, workspace)) {
+  if (!dataset || !_isInWorkspace({ row: dataset, workspace })) {
     return { status: "unavailable" };
   }
   const appLink = AppLinks.dataManagerDatasetView({
@@ -235,7 +240,7 @@ export function useMapSummary(
   if (isLoading) {
     return { status: "loading" };
   }
-  if (!map || !_isInWorkspace(map, workspace)) {
+  if (!map || !_isInWorkspace({ row: map, workspace })) {
     return { status: "unavailable" };
   }
   const appLink = AppLinks.mapEditor({
@@ -278,7 +283,7 @@ export function useConceptSummary(
   if (isLoadingConcept || isLoadingRecords || isLoadingFields) {
     return { status: "loading" };
   }
-  if (!concept || !_isInWorkspace(concept, workspace)) {
+  if (!concept || !_isInWorkspace({ row: concept, workspace })) {
     return { status: "unavailable" };
   }
   const appLink = AppLinks.individualManagerHome({
@@ -318,7 +323,7 @@ export function useIndividualSummary(
   if (isLoadingIndividual || isLoadingConcept) {
     return { status: "loading" };
   }
-  if (!individual || !_isInWorkspace(individual, workspace)) {
+  if (!individual || !_isInWorkspace({ row: individual, workspace })) {
     return { status: "unavailable" };
   }
   const appLink = AppLinks.individualManagerIndividualView({

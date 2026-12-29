@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { assembleQuantities } from "./assembleQuantities";
 import type { TextItem } from "../pdfSniff.types";
 
-function item(text: string, x: number, y: number, width?: number): TextItem {
+function item({
+  text,
+  x,
+  y,
+  width,
+}: {
+  text: string;
+  x: number;
+  y: number;
+  width?: number;
+}): TextItem {
   return {
     text,
     x,
@@ -17,11 +27,11 @@ function item(text: string, x: number, y: number, width?: number): TextItem {
 /** The OCHA funding bar, as pdf.js actually delivers it. */
 function fundingBar(): readonly TextItem[] {
   return [
-    item("WASH", 334.34, 426.04, 16.44),
-    item("3", 513.06, 425.9, 3.63),
-    item("M", 516.7, 425.9, 5.42),
-    item(" ", 522.11, 425.9, 0.23),
-    item("(15%)", 523.77, 425.9, 15.78),
+    item({ text: "WASH", x: 334.34, y: 426.04, width: 16.44 }),
+    item({ text: "3", x: 513.06, y: 425.9, width: 3.63 }),
+    item({ text: "M", x: 516.7, y: 425.9, width: 5.42 }),
+    item({ text: " ", x: 522.11, y: 425.9, width: 0.23 }),
+    item({ text: "(15%)", x: 523.77, y: 425.9, width: 15.78 }),
   ];
 }
 
@@ -64,8 +74,8 @@ describe("assembleQuantities", () => {
 
   it("scales a spelled-out magnitude word", () => {
     const { quantities } = assembleQuantities([
-      item("1.2", 100, 300, 12),
-      item("million", 113, 300, 30),
+      item({ text: "1.2", x: 100, y: 300, width: 12 }),
+      item({ text: "million", x: 113, y: 300, width: 30 }),
     ]);
 
     expect(quantities[0]!.value).toBe("1200000");
@@ -74,8 +84,8 @@ describe("assembleQuantities", () => {
 
   it("scales a thousands suffix", () => {
     const { quantities } = assembleQuantities([
-      item("450", 100, 300, 12),
-      item("K", 113, 300, 6),
+      item({ text: "450", x: 100, y: 300, width: 12 }),
+      item({ text: "K", x: 113, y: 300, width: 6 }),
     ]);
 
     expect(quantities[0]!.value).toBe("450000");
@@ -85,8 +95,8 @@ describe("assembleQuantities", () => {
     // 20 points of white space is a neighbouring column, not a suffix. This
     // is `assembleLabels`' own gap test, which is the point of sharing it.
     const { quantities, labelItems } = assembleQuantities([
-      item("3", 100, 300, 4),
-      item("M", 124, 300, 5),
+      item({ text: "3", x: 100, y: 300, width: 4 }),
+      item({ text: "M", x: 124, y: 300, width: 5 }),
     ]);
 
     expect(quantities[0]!.value).toBe("3");
@@ -99,8 +109,8 @@ describe("assembleQuantities", () => {
 
   it("leaves a token on another line alone", () => {
     const { quantities, labelItems } = assembleQuantities([
-      item("3", 100, 300, 4),
-      item("M", 104, 288, 5),
+      item({ text: "3", x: 100, y: 300, width: 4 }),
+      item({ text: "M", x: 104, y: 288, width: 5 }),
     ]);
 
     expect(quantities[0]!.value).toBe("3");
@@ -109,8 +119,8 @@ describe("assembleQuantities", () => {
 
   it("reads a percent sign that arrived as its own item", () => {
     const { quantities, labelItems } = assembleQuantities([
-      item("2.6", 100, 300, 12),
-      item("%", 113, 300, 5),
+      item({ text: "2.6", x: 100, y: 300, width: 12 }),
+      item({ text: "%", x: 113, y: 300, width: 5 }),
     ]);
 
     expect(quantities[0]!.value).toBe("2.6");
@@ -119,17 +129,21 @@ describe("assembleQuantities", () => {
   });
 
   it("reads a percent that pdf.js delivered whole", () => {
-    const { quantities } = assembleQuantities([item("2.6%", 100, 300, 20)]);
+    const { quantities } = assembleQuantities([
+      item({ text: "2.6%", x: 100, y: 300, width: 20 }),
+    ]);
 
     expect(quantities[0]!.value).toBe("2.6");
     expect(quantities[0]!.unit).toBe("percent");
   });
 
   it("reads a currency symbol as the unit, leading or trailing", () => {
-    const leading = assembleQuantities([item("$3,000", 100, 300, 25)]);
+    const leading = assembleQuantities([
+      item({ text: "$3,000", x: 100, y: 300, width: 25 }),
+    ]);
     const trailing = assembleQuantities([
-      item("3,000", 100, 300, 20),
-      item("US$", 121, 300, 12),
+      item({ text: "3,000", x: 100, y: 300, width: 20 }),
+      item({ text: "US$", x: 121, y: 300, width: 12 }),
     ]);
 
     expect(leading.quantities[0]!.value).toBe("3000");
@@ -150,8 +164,8 @@ describe("assembleQuantities", () => {
     // A choropleth legend's bin boundaries sit side by side. Neither is the
     // other's magnitude.
     const { quantities } = assembleQuantities([
-      item("10", 100, 50, 10),
-      item("500", 111, 50, 15),
+      item({ text: "10", x: 100, y: 50, width: 10 }),
+      item({ text: "500", x: 111, y: 50, width: 15 }),
     ]);
 
     expect(
@@ -166,10 +180,10 @@ describe("assembleQuantities", () => {
     // break during pairing, so scanning left to right must not reorder what
     // comes out.
     const { quantities, labelItems } = assembleQuantities([
-      item("KHARTOUM", 480, 302, 45),
-      item("408", 490, 292, 15),
-      item("KASSALA", 560, 402, 40),
-      item("200", 566, 392, 15),
+      item({ text: "KHARTOUM", x: 480, y: 302, width: 45 }),
+      item({ text: "408", x: 490, y: 292, width: 15 }),
+      item({ text: "KASSALA", x: 560, y: 402, width: 40 }),
+      item({ text: "200", x: 566, y: 392, width: 15 }),
     ]);
 
     expect(
@@ -185,7 +199,9 @@ describe("assembleQuantities", () => {
   });
 
   it("leaves a plain figure exactly as normalizeCellValue leaves it", () => {
-    const { quantities } = assembleQuantities([item("1,234", 100, 300, 20)]);
+    const { quantities } = assembleQuantities([
+      item({ text: "1,234", x: 100, y: 300, width: 20 }),
+    ]);
 
     expect(quantities[0]!.value).toBe("1234");
     expect(quantities[0]!.unit).toBe("n");
@@ -194,8 +210,8 @@ describe("assembleQuantities", () => {
 
   it("drops whitespace-only items from both halves", () => {
     const { quantities, labelItems } = assembleQuantities([
-      item("408", 100, 300, 12),
-      item(" ", 112, 300, 8),
+      item({ text: "408", x: 100, y: 300, width: 12 }),
+      item({ text: " ", x: 112, y: 300, width: 8 }),
     ]);
 
     expect(quantities).toHaveLength(1);

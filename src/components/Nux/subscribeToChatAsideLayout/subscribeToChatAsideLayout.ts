@@ -41,27 +41,22 @@ function _onAsideTransformTransition(options: {
   onLayoutChange();
 }
 
-type SubscribeToChatAsideLayoutOptions = {
-  /**
-   * When true (default), `onLayoutChange` runs every animation frame while
-   * the aside is sliding, so the checklist can track the visible width.
-   * When false, it runs once at the start and once at the end: Joyride
-   * coalesces window `resize` for 100ms, so per-frame pings would stall
-   * the spotlight until the slide finished.
-   */
-  tickWhileSliding?: boolean;
-};
-
 /**
  * Calls `onLayoutChange` whenever the chat aside's on-screen width changes.
  *
  * AppShell slides the aside with a CSS transform, which does not fire
  * `ResizeObserver` on the aside or a window `resize`. The checklist docks
  * against that motion, and the tour spotlight must remeasure with it.
+ *
+ * `options.tickWhileSliding` defaults to true, so `onLayoutChange` runs every
+ * animation frame while the aside is sliding, and the checklist can track the
+ * visible width. When false, it runs once at the start and once at the end:
+ * Joyride coalesces window `resize` for 100ms, so per-frame pings would stall
+ * the spotlight until the slide finished.
  */
 export function subscribeToChatAsideLayout(
   onLayoutChange: () => void,
-  options: SubscribeToChatAsideLayoutOptions = {},
+  options: { tickWhileSliding?: boolean } = {},
 ): () => void {
   const tickWhileSliding = options.tickWhileSliding !== false;
   const aside = document.querySelector(CHAT_PANEL_ASIDE_SELECTOR);

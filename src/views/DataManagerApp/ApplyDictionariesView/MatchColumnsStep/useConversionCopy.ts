@@ -14,10 +14,13 @@ export type ConversionCopy = {
   convertUnavailable: string | undefined;
 };
 
-function useConvertUnavailable(
-  datasetName: string,
-  targets: Readonly<ApplyTargets> | undefined,
-): string | undefined {
+function useConvertUnavailable({
+  datasetName,
+  targets,
+}: {
+  datasetName: string;
+  targets: Readonly<ApplyTargets> | undefined;
+}): string | undefined {
   const { t } = useLingui();
   if (!targets || canConvert(targets) || targets.linked.isAvailable) {
     return undefined;
@@ -45,9 +48,9 @@ export function useConversionCopy(
     referenceTooltip: t`Leaves this column exactly as it is. The dictionary is attached alongside it, so anyone can hover the column to see what each value means, and Ask Avandar can use it to answer questions.`,
     convertExplanation: t`Your data will change. The dictionary stays attached too, so the column is still explained.`,
     referenceExplanation: t`Your data stays the same, which is what you want for models and exports that need the original values. Hover the column to see the target values.`,
-    convertUnavailable: useConvertUnavailable(
-      options.datasetName,
-      options.targets,
-    ),
+    convertUnavailable: useConvertUnavailable({
+      datasetName: options.datasetName,
+      targets: options.targets,
+    }),
   };
 }

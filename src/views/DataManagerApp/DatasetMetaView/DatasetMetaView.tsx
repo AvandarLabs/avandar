@@ -16,10 +16,13 @@ type Props = {
   dataset: Dataset.T;
 };
 
-function useEditableDescription(
-  dataset: Dataset.T,
-  updateDataset: DatasetMetaData["updateDataset"],
-): EditableDescriptionState {
+function useEditableDescription({
+  dataset,
+  updateDataset,
+}: {
+  dataset: Dataset.T;
+  updateDataset: DatasetMetaData["updateDataset"];
+}): EditableDescriptionState {
   const [description, setDescription] = useState(dataset.description ?? "");
   useEffect(() => {
     setDescription(dataset.description ?? "");
@@ -28,17 +31,21 @@ function useEditableDescription(
   return {
     description,
     onChange: setDescription,
-    onSave: (newDescription) => {
-      updateDataset({
-        id: dataset.id,
-        data: {
-          description:
-            newDescription.trim() === "" ? undefined : newDescription,
+    onSave: (newDescription, previousDescription) => {
+      updateDataset(
+        {
+          id: dataset.id,
+          data: {
+            description:
+              newDescription.trim() === "" ? undefined : newDescription,
+          },
         },
-      });
-    },
-    onCancel: () => {
-      setDescription(dataset.description ?? "");
+        {
+          onError: () => {
+            setDescription(previousDescription);
+          },
+        },
+      );
     },
   };
 }
@@ -57,10 +64,10 @@ export function DatasetMetaView({ dataset }: Readonly<Props>): ReactNode {
   const [activeTab, setActiveTab] = useState<DatasetTabId>("dataset-metadata");
   const [activeColumnName, setActiveColumnName] = useState<string>();
   const data = useDatasetMetaData(dataset);
-  const descriptionField = useEditableDescription(dataset, data.updateDataset);
-  const onSaveName = (newName: string): void => {
-    data.updateDataset({ id: dataset.id, data: { name: newName.trim() } });
-  };
+  const descriptionField = useEditableDescription({
+    dataset,
+    updateDataset: data.updateDataset,
+  });
 
   return (
     <AppView>
@@ -71,7 +78,7 @@ export function DatasetMetaView({ dataset }: Readonly<Props>): ReactNode {
         isLoadingDatasetMeta={data.isLoadingDatasetMeta}
         numColumns={data.numColumns}
         isUpdatePending={data.isUpdatePending}
-        onSaveName={onSaveName}
+        updateDataset={data.updateDataset}
       />
 
       <ActiveColumnContext.Provider value={setActiveColumnName}>

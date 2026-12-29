@@ -21,11 +21,15 @@ function useModeDescriptions(): Record<GlobalFilterSubscriptionMode, string> {
   };
 }
 
-function _toggleSubscribedFilterId(
-  currentIds: readonly string[],
-  filterId: string,
-  checked: boolean,
-): string[] {
+function _toggleSubscribedFilterId({
+  currentIds,
+  filterId,
+  checked,
+}: {
+  currentIds: readonly string[];
+  filterId: string;
+  checked: boolean;
+}): string[] {
   const nextFilterIds = new Set(currentIds);
   if (checked) {
     nextFilterIds.add(filterId);
@@ -35,10 +39,13 @@ function _toggleSubscribedFilterId(
   return Array.from(nextFilterIds);
 }
 
-function _buildModeChange(
-  subscription: GlobalFilterSubscription,
-  nextMode: string,
-): GlobalFilterSubscription {
+function _buildModeChange({
+  subscription,
+  nextMode,
+}: {
+  subscription: GlobalFilterSubscription;
+  nextMode: string;
+}): GlobalFilterSubscription {
   const mode = nextMode as GlobalFilterSubscriptionMode;
   return {
     mode,
@@ -72,7 +79,7 @@ export function GlobalFilterSubscriptionPField({
         size="xs"
         value={subscription.mode}
         onChange={(nextMode) => {
-          onChange(_buildModeChange(subscription, nextMode));
+          onChange(_buildModeChange({ subscription, nextMode }));
         }}
         data={[
           { value: "all", label: t`All` },
@@ -91,11 +98,11 @@ export function GlobalFilterSubscriptionPField({
           onToggleFilter={(filterId, checked) => {
             onChange({
               mode: "selected",
-              subscribedFilterIds: _toggleSubscribedFilterId(
-                subscription.subscribedFilterIds,
+              subscribedFilterIds: _toggleSubscribedFilterId({
+                currentIds: subscription.subscribedFilterIds,
                 filterId,
                 checked,
-              ),
+              }),
             });
           }}
         />

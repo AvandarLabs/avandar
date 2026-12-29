@@ -5,7 +5,13 @@ import type { TextareaProps } from "@mantine/core";
 
 type ExtraTextareaProps = Omit<
   TextareaProps,
-  "defaultValue" | "required" | "minLength" | "label" | "onSubmit"
+  | "value"
+  | "onChange"
+  | "defaultValue"
+  | "required"
+  | "minLength"
+  | "label"
+  | "onSubmit"
 >;
 
 type Props = {
@@ -44,7 +50,6 @@ export function TextareaFormContent({
   return (
     <Group gap="xs" align="start" wrap="wrap">
       <Textarea
-        key={formState.form.key("value")}
         {...formState.form.getInputProps("value")}
         required={required}
         label={hideLabel ? undefined : label}

@@ -69,20 +69,22 @@ function _getDirectShares(
     });
 }
 
+type BuildDerivedShareViewOptions = {
+  sharingState: ResourceSharingState | undefined;
+  workspaceShare: ResourceShareRow | undefined;
+  resourceType: ResourceType;
+  resourceId: string;
+  workspaceId: WorkspaceId;
+  workspaceName: string;
+  publishing: ShareResourcePublishing | undefined;
+  members: WorkspaceMemberProfile[] | undefined;
+  userById: Readonly<Record<string, string>>;
+  groupById: Readonly<Record<string, string>>;
+  i18n: I18n;
+};
+
 function _buildDerivedShareView(
-  options: Readonly<{
-    sharingState: ResourceSharingState | undefined;
-    workspaceShare: ResourceShareRow | undefined;
-    resourceType: ResourceType;
-    resourceId: string;
-    workspaceId: WorkspaceId;
-    workspaceName: string;
-    publishing: ShareResourcePublishing | undefined;
-    members: WorkspaceMemberProfile[] | undefined;
-    userById: Readonly<Record<string, string>>;
-    groupById: Readonly<Record<string, string>>;
-    i18n: I18n;
-  }>,
+  options: Readonly<BuildDerivedShareViewOptions>,
 ): { displayShares: DisplayShare[]; summarySpans: SummarySpan[] } {
   const { sharingState, workspaceShare, publishing } = options;
   if (!sharingState) {
@@ -119,14 +121,18 @@ function _buildDerivedShareView(
   };
 }
 
-function useSharePrincipalLookups(workspaceId: WorkspaceId): {
+type SharePrincipalLookups = {
   members: WorkspaceMemberProfile[] | undefined;
   userById: Record<string, string>;
   groupById: Record<string, string>;
   memberOptions: PrincipalOption[];
   groupOptions: PrincipalOption[];
   isLoadingLookups: boolean;
-} {
+};
+
+function useSharePrincipalLookups(
+  workspaceId: WorkspaceId,
+): SharePrincipalLookups {
   const [members, isLoadingMembers] = WorkspaceClient.useGetUsersForWorkspace({
     workspaceId,
     useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
@@ -171,10 +177,20 @@ type ShareModalRemoteData = {
   generalAccess: ReturnType<typeof useGeneralAccessControl>;
 };
 
-function useShareModalRemoteData(
-  options: UseShareModalOptions,
-  workspaceId: WorkspaceId,
-): ShareModalRemoteData {
+/** The workspace-wide share row, which the general access dropdown reads. */
+function _findWorkspaceShare(
+  sharingState: ResourceSharingState | undefined,
+): ResourceSharingState["shares"][number] | undefined {
+  return sharingState?.shares.find(propEq("principalType", "workspace"));
+}
+
+function useShareModalRemoteData({
+  options,
+  workspaceId,
+}: Readonly<{
+  options: UseShareModalOptions;
+  workspaceId: WorkspaceId;
+}>): ShareModalRemoteData {
   const { resourceName, resourceType, resourceId, publishing } = options;
   const queryKey = ResourceShareClient.QueryKeys.getResourceSharingState({
     workspaceId,
@@ -188,9 +204,7 @@ function useShareModalRemoteData(
       resourceId,
       useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
     });
-  const workspaceShare = sharingState?.shares.find(
-    propEq("principalType", "workspace"),
-  );
+  const workspaceShare = _findWorkspaceShare(sharingState);
   const mutations = useResourceShareMutations([queryKey]);
   const generalAccess = useGeneralAccessControl({
     resourceName,
@@ -235,7 +249,7 @@ export function useShareResourceModalState(
   const workspace = useCurrentWorkspace();
   const workspaceId = workspace.id as WorkspaceId;
   const lookups = useSharePrincipalLookups(workspaceId);
-  const remote = useShareModalRemoteData(options, workspaceId);
+  const remote = useShareModalRemoteData({ options, workspaceId });
   const derived = _buildDerivedShareView({
     sharingState: remote.sharingState,
     workspaceShare: remote.workspaceShare,

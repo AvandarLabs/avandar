@@ -72,7 +72,13 @@ export function makeColumnFill(sourceColumn: string): CrosswalkMapping.Fill {
   };
 }
 
-function _confirmed(id: string, sourceColumn: string): CrosswalkDraft.Mapping {
+function _confirmed({
+  id,
+  sourceColumn,
+}: {
+  id: string;
+  sourceColumn: string;
+}): CrosswalkDraft.Mapping {
   return {
     id: id as CrosswalkMapping.Id,
     fill: makeColumnFill(sourceColumn),
@@ -149,15 +155,24 @@ export function makeMeaningDraft(): CrosswalkDraft.T {
     layouts: _makeMeaningLayouts(),
     mappings: {
       [REFERENCE_LAYOUT]: {
-        [CASE_ID]: _confirmed(
-          "b0000000-0000-4000-8000-000000000001",
-          "case_id",
-        ),
-        [SEX]: _confirmed("b0000000-0000-4000-8000-000000000002", "sex"),
-        [DOB]: _confirmed("b0000000-0000-4000-8000-000000000003", "dob"),
+        [CASE_ID]: _confirmed({
+          id: "b0000000-0000-4000-8000-000000000001",
+          sourceColumn: "case_id",
+        }),
+        [SEX]: _confirmed({
+          id: "b0000000-0000-4000-8000-000000000002",
+          sourceColumn: "sex",
+        }),
+        [DOB]: _confirmed({
+          id: "b0000000-0000-4000-8000-000000000003",
+          sourceColumn: "dob",
+        }),
       },
       [QUEENS_LAYOUT]: {
-        [CASE_ID]: _confirmed("b0000000-0000-4000-8000-000000000004", "CaseNo"),
+        [CASE_ID]: _confirmed({
+          id: "b0000000-0000-4000-8000-000000000004",
+          sourceColumn: "CaseNo",
+        }),
       },
     },
   };

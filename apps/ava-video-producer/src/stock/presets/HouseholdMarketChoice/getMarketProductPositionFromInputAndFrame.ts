@@ -1,57 +1,40 @@
-import { prop } from "@avandar/utils";
 import { Motion } from "../../../motion";
+import { getMarketTravel, type getMarketPicks } from "./marketScheduleHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { Input } from "./HouseholdMarketChoice.schema";
-/** Inputs for getMarketProductPositionFromInputAndFrame. */
-type MarketProductPositionOptions = {
-  input: Input;
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-};
 
-/** Data for getMarketProductPositionFromInputAndFrame. */
-type GetMarketProductPositionResult = {
-  x: number;
-  y: number;
-  bodyY: number;
-  travel: number;
-};
-/**
- * Chosen products move one at a time through the clear shelf-to-basket
- * corridor.
- */
+/** Samples a shelf product and its shopper's shoulder along a pick. */
 export function getMarketProductPositionFromInputAndFrame({
-  input,
   frame,
   index,
+  pick,
   motion,
-}: Readonly<MarketProductPositionOptions>): GetMarketProductPositionResult {
-  const product = input.products[index];
-  const ordinal = input.products.slice(0, index).filter(prop("chosen")).length;
-  const travel = product.chosen
-    ? motion.ramp(
-        frame,
-        34 + ordinal * motion.scaleStagger(24),
-        motion.hero,
-        motion.travel.easing,
-      )
-    : 0;
-  const lift = Math.min(1, travel / 0.25);
-  const reach = Math.max(0, Math.min(1, (travel - 0.25) / 0.4));
-  const lower = Math.max(0, (travel - 0.65) / 0.35);
+}: Readonly<{
+  frame: number;
+  index: number;
+  pick: ReturnType<typeof getMarketPicks>[number] | undefined;
+  motion: VideoMotion;
+}>): { x: number; y: number; bodyY: number; travel: number } {
+  const shelfX = 120 + index * 176;
+  if (!pick) {
+    return { x: shelfX, y: 260, bodyY: 318, travel: 0 };
+  }
+  const travel = getMarketTravel({
+    frame,
+    from: pick.carry,
+    to: pick.dock,
+    easing: motion.travel.easing,
+  });
+  const lift = Math.min(1, travel / 0.23);
+  const reach = Math.max(0, Math.min(1, (travel - 0.23) / 0.46));
+  const lower = Math.max(0, (travel - 0.69) / 0.31);
   return {
-    x: Motion.mix({
-      t: reach,
-      from: 120 + index * 176,
-      to: 330 + ordinal * 90,
-    }),
+    x: Motion.mix({ t: reach, from: shelfX, to: 354 + pick.ordinal * 89 }),
     y: Motion.mix({
       t: lower,
-      from: Motion.mix({ t: lift, from: 260, to: 300 }),
-      to: 430,
+      from: Motion.mix({ t: lift, from: 260, to: 321 }),
+      to: 428,
     }),
-    bodyY: Motion.mix({ t: lower, from: 300, to: 370 }),
+    bodyY: Motion.mix({ t: lower, from: 318, to: 364 }),
     travel,
   };
 }

@@ -25,11 +25,19 @@ type CloseTimerBox = {
   timer: ReturnType<typeof setTimeout> | undefined;
 };
 
-function _createReasonActions(
-  reasonsRef: RefObject<Set<OpenReason>>,
-  closeTimerBoxRef: RefObject<CloseTimerBox>,
-  setIsOpen: (isOpen: boolean) => void,
-): Omit<HoverOrFocusOpen, "isOpen"> {
+/** The refs and setter the open reasons read and write. */
+type ReasonRefs = Readonly<{
+  reasonsRef: RefObject<Set<OpenReason>>;
+  closeTimerBoxRef: RefObject<CloseTimerBox>;
+  setIsOpen: (isOpen: boolean) => void;
+}>;
+
+/** Adds an open reason, and schedules a close once the last one goes. */
+function _createReasonToggles(options: ReasonRefs): {
+  add: (reason: OpenReason) => void;
+  remove: (...reasons: OpenReason[]) => void;
+} {
+  const { reasonsRef, closeTimerBoxRef, setIsOpen } = options;
   const add = (reason: OpenReason): void => {
     clearTimeout(closeTimerBoxRef.current.timer);
     reasonsRef.current.add(reason);
@@ -46,6 +54,14 @@ function _createReasonActions(
       }
     }, CLOSE_DELAY_MS);
   };
+  return { add, remove };
+}
+
+function _createReasonActions(
+  options: ReasonRefs,
+): Omit<HoverOrFocusOpen, "isOpen"> {
+  const { add, remove } = _createReasonToggles(options);
+  const { reasonsRef, closeTimerBoxRef, setIsOpen } = options;
   return {
     onPointerEnter: () => {
       add("hover");
@@ -94,6 +110,6 @@ export function useHoverOrFocusOpen(): HoverOrFocusOpen {
 
   return {
     isOpen,
-    ..._createReasonActions(reasonsRef, closeTimerBoxRef, setIsOpen),
+    ..._createReasonActions({ reasonsRef, closeTimerBoxRef, setIsOpen }),
   };
 }

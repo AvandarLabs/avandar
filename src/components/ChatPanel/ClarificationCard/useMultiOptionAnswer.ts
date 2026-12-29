@@ -5,7 +5,7 @@ import type { ClarificationSubmitAnswer } from "./ClarificationAnswerModule/Clar
 import type { Dispatch, KeyboardEventHandler, SetStateAction } from "react";
 
 function _createSubmitAnswer(
-  parameters: Readonly<{
+  options: Readonly<{
     isCustomSelected: boolean;
     onSubmit: (answer: ClarificationSubmitAnswer) => void;
     selectedPresetValues: string[];
@@ -17,7 +17,7 @@ function _createSubmitAnswer(
     onSubmit,
     selectedPresetValues,
     trimmedCustomText,
-  } = parameters;
+  } = options;
   return () => {
     if (isCustomSelected && trimmedCustomText) {
       onSubmit({ kind: "custom", text: trimmedCustomText });
@@ -28,12 +28,12 @@ function _createSubmitAnswer(
 }
 
 function _createOptionsChangeHandler(
-  parameters: Readonly<{
+  options: Readonly<{
     setSelectedOptions: Dispatch<SetStateAction<string[]>>;
     setCustomText: Dispatch<SetStateAction<string>>;
   }>,
 ): (values: string[]) => void {
-  const { setSelectedOptions, setCustomText } = parameters;
+  const { setSelectedOptions, setCustomText } = options;
   return (values) => {
     setSelectedOptions(values);
     if (!values.includes(ClarificationAnswer.somethingElse)) {
@@ -43,12 +43,12 @@ function _createOptionsChangeHandler(
 }
 
 function _createSubmitOnEnterHandler(
-  parameters: Readonly<{
+  options: Readonly<{
     canSubmit: boolean;
     onSubmitAnswer: () => void;
   }>,
 ): KeyboardEventHandler<HTMLDivElement> {
-  const { canSubmit, onSubmitAnswer } = parameters;
+  const { canSubmit, onSubmitAnswer } = options;
   return (event) => {
     if (
       !event.nativeEvent.isComposing &&

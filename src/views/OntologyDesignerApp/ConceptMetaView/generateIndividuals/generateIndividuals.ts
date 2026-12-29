@@ -139,10 +139,13 @@ function _buildExternalIdSelectors(mappings: IndividualSourceMappings): string {
     .join(" UNION ALL ");
 }
 
-function _buildStageIndividualsSql(
-  stagingTableName: string,
-  mappings: IndividualSourceMappings,
-): string {
+function _buildStageIndividualsSql({
+  stagingTableName,
+  mappings,
+}: {
+  stagingTableName: string;
+  mappings: IndividualSourceMappings;
+}): string {
   const { labelMapping, titleColumn, titleDatasetPrimaryKeyColumn } = mappings;
   return sqlTemplate(`
       DROP TABLE IF EXISTS "$stagingTableName$";
@@ -201,7 +204,7 @@ async function _stageIndividuals(options: {
   // every other column the diff needs (workspace_id, concept_id) is already a
   // plain JS value and does not need a DuckDB round-trip.
   await WorkspaceQuerySession.runQuery({
-    rawSql: _buildStageIndividualsSql(stagingTableName, mappings),
+    rawSql: _buildStageIndividualsSql({ stagingTableName, mappings }),
     workspaceId,
     neededColumnsByDatasetId: mappings.neededColumnsByDatasetId,
   });
@@ -248,10 +251,13 @@ async function _syncStagedTable(options: {
  * Synchronizes individuals for a concept using an existing progress job.
  * Called by `generateIndividuals`, resolving when the sync is complete.
  */
-async function _runGenerateIndividuals(
-  concept: BuildableConcept,
-  jobId: JobId,
-): Promise<void> {
+async function _runGenerateIndividuals({
+  concept,
+  jobId,
+}: {
+  concept: BuildableConcept;
+  jobId: JobId;
+}): Promise<void> {
   const mappings = await resolveIndividualSourceMappings(concept);
 
   // Read every existing individual for this concept before touching DuckDB,
@@ -303,7 +309,7 @@ export async function generateIndividuals(
   );
 
   try {
-    await _runGenerateIndividuals(concept, jobId);
+    await _runGenerateIndividuals({ concept, jobId });
     JobProgressStore.finishJob(jobId);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

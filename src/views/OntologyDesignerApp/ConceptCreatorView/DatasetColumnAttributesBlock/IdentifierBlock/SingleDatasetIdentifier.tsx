@@ -1,11 +1,13 @@
 import { Select } from "@avandar/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
-import type { ConceptFormType } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ComboboxItem } from "@mantine/core";
+import type { UseFieldReturnType } from "@mantine/form";
 
 type Props = {
-  conceptForm: ConceptFormType;
+  /** The form field that holds the dataset's ID column. */
+  primaryKeyField: UseFieldReturnType<DatasetColumn.Id | undefined>;
   conceptName: string;
   datasetName: string | undefined;
   fieldOptions: ComboboxItem[];
@@ -15,7 +17,7 @@ type Props = {
  * Primary-key column selector rendered by `IdentifierBlock` for one dataset.
  */
 export function SingleDatasetIdentifier(props: Readonly<Props>): JSX.Element {
-  const { conceptForm, conceptName, fieldOptions } = props;
+  const { primaryKeyField, conceptName, fieldOptions } = props;
   const { t } = useLingui();
 
   return (
@@ -34,7 +36,7 @@ export function SingleDatasetIdentifier(props: Readonly<Props>): JSX.Element {
         data={fieldOptions}
         placeholder={t`Select a field`}
         radius="md"
-        {...conceptForm.getInputProps("sourceDatasets.0.primaryKeyColumnId")}
+        {...primaryKeyField.getInputProps()}
       />
     </Stack>
   );

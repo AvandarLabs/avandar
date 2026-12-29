@@ -21,13 +21,13 @@ function _isInputOff(input: HTMLElement): boolean {
 }
 
 function _focusComposer(
-  parameters: Readonly<{
+  options: Readonly<{
     panelRef: Options["panelRef"];
     composerInputRef: Options["composerInputRef"];
     hasAutoFocusedThisOpenRef: RefObject<boolean>;
   }>,
 ): void {
-  const { panelRef, composerInputRef, hasAutoFocusedThisOpenRef } = parameters;
+  const { panelRef, composerInputRef, hasAutoFocusedThisOpenRef } = options;
   const panel = panelRef.current;
   const input = composerInputRef.current;
   if (!panel || !input || _isInputOff(input)) {
@@ -44,12 +44,12 @@ function _focusComposer(
 }
 
 function _listenForAsideTransition(
-  parameters: Readonly<{
+  options: Readonly<{
     aside: HTMLElement;
     onFocus: () => void;
   }>,
 ): () => void {
-  const { aside, onFocus } = parameters;
+  const { aside, onFocus } = options;
   let animationFrameId: number | undefined;
   const fallbackTimeoutId = setTimeout(() => {
     removeTransitionListener();
@@ -87,12 +87,12 @@ function _listenForAsideTransition(
 }
 
 function _waitForAsideTransition(
-  parameters: Readonly<{
+  options: Readonly<{
     panelRef: Options["panelRef"];
     onFocus: () => void;
   }>,
 ): () => void {
-  const { panelRef, onFocus } = parameters;
+  const { panelRef, onFocus } = options;
   let isCancelled = false;
   let animationFrameId: number | undefined;
   let stopListening: (() => void) | undefined;

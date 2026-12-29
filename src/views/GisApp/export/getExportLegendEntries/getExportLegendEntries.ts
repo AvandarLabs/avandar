@@ -8,10 +8,13 @@ type SwatchShape = ExportLegendEntry["swatch"]["type"];
 /** Every symbology except the heatmap ramp, which is handled separately. */
 type NonHeatmapSymbology = Exclude<MapLayer.Symbology, { type: "heatmap" }>;
 
-/** The low and high endpoint labels a heatmap ramp prints, localized. */
-export type HeatmapEndpointLabels = Readonly<{
+/** Localized fallback labels printed in the PDF legend. */
+export type ExportLegendLabels = Readonly<{
   heatmapLowLabel: string;
   heatmapHighLabel: string;
+  otherLabel: string;
+  noDataLabel: string;
+  suppressedLabel: string;
 }>;
 
 /** The printed swatch shape that matches a non-heatmap symbology. */
@@ -66,10 +69,13 @@ function _getFlatColor(symbology: NonHeatmapSymbology): string | undefined {
  * legend keeps the size gradation the on-screen `SizeLegend` conveys instead
  * of collapsing every entry to the layer's largest radius.
  */
-function _getSizeStopEntries(
-  sizeStops: readonly MapLayer.SizeLegendStop[],
-  color: string,
-): ExportLegendEntry[] {
+function _getSizeStopEntries({
+  sizeStops,
+  color,
+}: {
+  sizeStops: readonly MapLayer.SizeLegendStop[];
+  color: string;
+}): ExportLegendEntry[] {
   return sizeStops.map((stop) => {
     return {
       label: stop.label,
@@ -78,16 +84,38 @@ function _getSizeStopEntries(
   });
 }
 
+function _getEntryLabel(
+  options: Readonly<{
+    entry: MapLayer.LegendEntry;
+    labels: ExportLegendLabels;
+  }>,
+): string {
+  const { entry, labels } = options;
+  return (
+    entry.label.trim() ||
+    (entry.type === "suppressed"
+      ? labels.suppressedLabel
+      : entry.type === "noData"
+        ? labels.noDataLabel
+        : labels.otherLabel)
+  );
+}
+
 /**
  * One layer's printed legend rows: its classified entries when it has any,
  * a size-stop row per frozen proportional-symbol stop, else a single
  * flat-color row, matching what `MapLegendGroup` shows on screen for the
  * same layer.
  */
-function _getLayerEntries(
-  layer: MapLayer.T,
-  symbology: NonHeatmapSymbology,
-): ExportLegendEntry[] {
+function _getLayerEntries({
+  layer,
+  symbology,
+  labels,
+}: {
+  layer: MapLayer.T;
+  symbology: NonHeatmapSymbology;
+  labels: ExportLegendLabels;
+}): ExportLegendEntry[] {
   const shape = _getSwatchShape(symbology);
   const flatColor = _getFlatColor(symbology);
   if (
@@ -95,7 +123,10 @@ function _getLayerEntries(
     layer.legend.sizeStops.length > 0 &&
     flatColor !== undefined
   ) {
-    return _getSizeStopEntries(layer.legend.sizeStops, flatColor);
+    return _getSizeStopEntries({
+      sizeStops: layer.legend.sizeStops,
+      color: flatColor,
+    });
   }
   const entries = layer.legend.entries.filter((entry) => {
     return entry.type !== "noData" || layer.legend.showNoData;
@@ -112,7 +143,7 @@ function _getLayerEntries(
   }
   return entries.map((entry) => {
     return {
-      label: entry.label,
+      label: _getEntryLabel({ entry, labels }),
       swatch: _makeSwatch({ shape, color: entry.color, symbology }),
     };
   });
@@ -125,10 +156,13 @@ function _getLayerEntries(
  * colors carry no label, matching the screen, which has no per-stop data
  * for them either.
  */
-function _getHeatmapEntries(
-  ramp: readonly string[],
-  labels: HeatmapEndpointLabels,
-): ExportLegendEntry[] {
+function _getHeatmapEntries({
+  ramp,
+  labels,
+}: {
+  ramp: readonly string[];
+  labels: ExportLegendLabels;
+}): ExportLegendEntry[] {
   const lastIndex = ramp.length - 1;
   return ramp.map((color, index) => {
     const label =
@@ -155,7 +189,7 @@ function _getHeatmapEntries(
 export function getExportLegendEntries(
   options: Readonly<{
     layers: readonly MapLayer.T[];
-    labels: HeatmapEndpointLabels;
+    labels: ExportLegendLabels;
   }>,
 ): ExportLegendEntry[] {
   const { layers, labels } = options;
@@ -164,8 +198,8 @@ export function getExportLegendEntries(
       return [];
     }
     if (layer.symbology.type === "heatmap") {
-      return _getHeatmapEntries(layer.symbology.ramp, labels);
+      return _getHeatmapEntries({ ramp: layer.symbology.ramp, labels });
     }
-    return _getLayerEntries(layer, layer.symbology);
+    return _getLayerEntries({ layer, symbology: layer.symbology, labels });
   });
 }

@@ -18,13 +18,13 @@ import type {
 } from "@pipelines/socrata/configuredDrives/configuredDrives";
 
 function _transformSocrataResult(
-  args: Readonly<{
+  options: Readonly<{
     drive: ConfiguredDrive;
     connection: SocrataDiscoveryResult;
     mapper: CatalogFieldMapper;
   }>,
 ): Array<ReturnType<typeof makeApiResourceRelationFromSocrataResult>> {
-  const { drive, connection, mapper } = args;
+  const { drive, connection, mapper } = options;
   const { fields, problems } = mapper.mapFields(
     connection.sourceRecord,
     drive.baseUrl,

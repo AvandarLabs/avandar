@@ -72,15 +72,19 @@ function _groupTagsByUserId(
   return tagsByUserId;
 }
 
-function _mapMembershipToProfile(
+function _mapMembershipToProfile({
+  membership,
+  sessionUser,
+  tagsByUserId,
+}: {
   membership: {
     user_id: string;
     user_profile: ({ user_id: string } & Record<string, unknown>) | null;
     role_groups: { id: string; name: string; is_builtin: boolean } | null;
-  },
-  sessionUser: { id: string; email?: string },
-  tagsByUserId: ReadonlyMap<string, UserGroupTag[]>,
-): WorkspaceMemberProfile | undefined {
+  };
+  sessionUser: { id: string; email?: string };
+  tagsByUserId: ReadonlyMap<string, UserGroupTag[]>;
+}): WorkspaceMemberProfile | undefined {
   if (!membership.user_profile) {
     return undefined;
   }
@@ -102,13 +106,13 @@ function _mapMembershipToProfile(
   };
 }
 
-async function _getUsersForWorkspace(
-  {
-    clientLogger,
-    dbClient,
-  }: Pick<WorkspaceQueryDeps, "clientLogger" | "dbClient">,
-  { workspaceId }: { workspaceId: Workspace.Id },
-): Promise<WorkspaceMemberProfile[]> {
+async function _getUsersForWorkspace({
+  clientLogger,
+  dbClient,
+  workspaceId,
+}: Pick<WorkspaceQueryDeps, "clientLogger" | "dbClient"> & {
+  workspaceId: Workspace.Id;
+}): Promise<WorkspaceMemberProfile[]> {
   const logger = clientLogger.appendName("getUsersForWorkspace");
   logger.log("Fetching all users for workspace", { workspaceId });
 
@@ -142,15 +146,22 @@ async function _getUsersForWorkspace(
   const tagsByUserId = _groupTagsByUserId(tagMemberships ?? []);
   return (memberships ?? [])
     .map((membership) => {
-      return _mapMembershipToProfile(membership, session.user, tagsByUserId);
+      return _mapMembershipToProfile({
+        membership,
+        sessionUser: session.user,
+        tagsByUserId,
+      });
     })
     .filter(isDefined);
 }
 
-async function _isWorkspaceSlugAvailable(
-  clientLogger: ILogger,
-  options: { workspaceSlug: string },
-): Promise<boolean> {
+async function _isWorkspaceSlugAvailable({
+  clientLogger,
+  options,
+}: {
+  clientLogger: ILogger;
+  options: { workspaceSlug: string };
+}): Promise<boolean> {
   const logger = clientLogger.appendName("isWorkspaceSlugAvailable");
   logger.log("Checking if workspace slug is available", {
     workspaceSlug: options.workspaceSlug,
@@ -162,18 +173,18 @@ async function _isWorkspaceSlugAvailable(
   });
 }
 
-async function _createWorkspaceWithOwner(
-  {
-    clientLogger,
-    parsers,
-  }: Pick<WorkspaceQueryDeps, "clientLogger" | "parsers">,
+async function _createWorkspaceWithOwner({
+  clientLogger,
+  parsers,
+  params,
+}: Pick<WorkspaceQueryDeps, "clientLogger" | "parsers"> & {
   params: {
     workspaceName: string;
     workspaceSlug: string;
     ownerName: string;
     ownerDisplayName: string;
-  },
-): Promise<Workspace.T> {
+  };
+}): Promise<Workspace.T> {
   const logger = clientLogger.appendName("createWorkspaceWithOwner");
   logger.log("Creating workspace with owner", params);
   const workspace = await serverApi.rpc<
@@ -188,13 +199,13 @@ async function _createWorkspaceWithOwner(
   return parsers.fromDBReadToModelRead(workspace);
 }
 
-async function _removeWorkspaceMember(
-  {
-    clientLogger,
-    dbClient,
-  }: Pick<WorkspaceQueryDeps, "clientLogger" | "dbClient">,
-  params: { workspaceId: Workspace.Id; userId: UserId },
-): Promise<void> {
+async function _removeWorkspaceMember({
+  clientLogger,
+  dbClient,
+  params,
+}: Pick<WorkspaceQueryDeps, "clientLogger" | "dbClient"> & {
+  params: { workspaceId: Workspace.Id; userId: UserId };
+}): Promise<void> {
   const logger = clientLogger.appendName("removeMember");
   logger.log("Removing member from workspace", params);
   const { workspaceId, userId } = params;
@@ -224,14 +235,17 @@ export const WorkspaceClient = createUsableServiceClient(
           return _getWorkspacesOfCurrentUser(deps);
         },
         getUsersForWorkspace: (params: { workspaceId: Workspace.Id }) => {
-          return _getUsersForWorkspace(deps, params);
+          return _getUsersForWorkspace({ ...deps, ...params });
         },
       };
     },
     mutations: (deps) => {
       return {
         isWorkspaceSlugAvailable: (options: { workspaceSlug: string }) => {
-          return _isWorkspaceSlugAvailable(deps.clientLogger, options);
+          return _isWorkspaceSlugAvailable({
+            clientLogger: deps.clientLogger,
+            options,
+          });
         },
         createWorkspaceWithOwner: (params: {
           workspaceName: string;
@@ -239,13 +253,13 @@ export const WorkspaceClient = createUsableServiceClient(
           ownerName: string;
           ownerDisplayName: string;
         }) => {
-          return _createWorkspaceWithOwner(deps, params);
+          return _createWorkspaceWithOwner({ ...deps, params });
         },
         removeMember: (params: {
           workspaceId: Workspace.Id;
           userId: UserId;
         }) => {
-          return _removeWorkspaceMember(deps, params);
+          return _removeWorkspaceMember({ ...deps, params });
         },
         deleteWorkspace: async (params: {
           workspaceId: Workspace.Id;

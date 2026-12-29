@@ -214,12 +214,39 @@ file to `process.env`, logs credentials, or includes the private key in browser
 bundles. Remotion's CLI config relocates inherited private key variables and
 key-file paths under a server-only prefix before its browser environment is
 assembled, preserving them across Studio config reloads. Environment variables
-take precedence over the file for CI. An explicit
+take precedence over the key file. An explicit
 file override is available without copying credentials between worktrees:
 
 ```bash
 REMOTION_KEYS_FILE=/absolute/path/to/.env.local pnpm showcase
 ```
+
+Pull requests that change the producer, the product source it builds from
+(`src/`, `shared/`, `packages/` or `public/` at the workspace root) or the
+workspace's install and build configuration run `pnpm test` in CI, in the
+`test-video-producer` matrix of `.github/workflows/pr-develop.yaml`. Shard 1
+runs the showcase server tests, which build the full site twice. The other
+shards split the sorted file list and the stock text-fit presets round-robin.
+Each preset runs with all three themes and all its fixtures. To reproduce a
+single shard from the producer directory, run
+`AVA_PRODUCER_TEST_SHARD=2/9 pnpm test --test-concurrency=3`, substituting
+the shard number and total from CI. Plain `pnpm test` runs the full suite.
+
+Both runs share a Node process across up to ten test files under
+`src/stock/presets/` and `src/stock/__tests__/` so they can reuse the loaded
+stock renderers. Keep those tests independent of process state. Put tests that
+change globals, hooks or caches in a separate directory. Other files keep
+their own processes. Node options other than `--test-concurrency=N` preserve
+per-file isolation, including for focused runs and native Node sharding.
+
+CI supplies the keys through the same file override. One step writes the
+`REMOTION_PUBLIC_KEY` and `REMOTION_PRIVATE_KEY` repository secrets to a key
+file in the runner's temporary folder that only the runner user can read
+(mode 0600), and the test step receives only the file's path in
+`REMOTION_KEYS_FILE`. The key values never enter the test step's environment,
+and no step prints them. Pull requests from forks skip the job, because GitHub
+withholds secrets from them. The font gates (`fonts:oracle`, `fonts:verify`
+and `fonts:test`) stay manual.
 
 `pnpm studio` and `pnpm studio:licensed` use the same guarded configuration.
 Only the public key is passed to Studio. Server-side `renderStill()` calls receive

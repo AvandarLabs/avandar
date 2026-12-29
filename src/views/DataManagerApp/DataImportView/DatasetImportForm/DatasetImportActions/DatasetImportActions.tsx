@@ -2,6 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { Button, Group, Stack } from "@mantine/core";
 import { OfflineGated } from "@/components/offline/OfflineGated/OfflineGated";
 import css from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportActions/DatasetImportActions.module.css";
+import { SaveErrorAlert } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportActions/SaveErrorAlert";
 import { ErrorSummary } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportFeedback/ErrorSummary";
 import { OnlineStorageAllowedCheckbox } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportFeedback/OnlineStorageAllowedCheckbox/OnlineStorageAllowedCheckbox";
 import type {
@@ -21,6 +22,8 @@ export type Props = {
   isOfflineBlocked: boolean;
   isSavePending: boolean;
   onDataSourceMetadataChange: DatasetImportFormProps["onDataSourceMetadataChange"];
+  /** The last save failure, or undefined when none is active. */
+  saveError?: Error | undefined;
   validation: DatasetImportValidation;
 };
 
@@ -39,6 +42,7 @@ export function DatasetImportActions({
   isOfflineBlocked,
   isSavePending,
   onDataSourceMetadataChange,
+  saveError,
   validation,
 }: Readonly<Props>): ReactNode {
   return (
@@ -52,6 +56,7 @@ export function DatasetImportActions({
           title={copy.errorTitle}
           message={copy.errorMessage}
         />
+        <SaveErrorAlert copy={copy} saveError={saveError} />
         <Group gap="md" justify="space-between" align="center" wrap="wrap">
           <OnlineStorageAllowedCheckbox
             dataSourceMetadata={dataSourceMetadata}

@@ -79,11 +79,14 @@ function _buildOwnerShare(options: MakeDisplaySharesOptions): DisplayShare {
 }
 
 function _mapPrincipalShares(
-  directShares: readonly ResourceShareRow[],
-  principalType: "user" | "user_group",
-  nameById: Readonly<Record<string, string>>,
-  fallbackLabel: string,
+  options: Readonly<{
+    directShares: readonly ResourceShareRow[];
+    principalType: "user" | "user_group";
+    nameById: Readonly<Record<string, string>>;
+    fallbackLabel: string;
+  }>,
 ): DisplayShare[] {
+  const { directShares, principalType, nameById, fallbackLabel } = options;
   return directShares
     .filter(hasPrincipalId)
     .filter(propEq("principalType", principalType))
@@ -117,17 +120,17 @@ export function makeDisplaySharesFromSharingState(
 ): DisplayShare[] {
   const { directShares, userById, groupById, i18n } = options;
   const ownerShare = _buildOwnerShare(options);
-  const userShares = _mapPrincipalShares(
+  const userShares = _mapPrincipalShares({
     directShares,
-    "user",
-    userById,
-    i18n._(msg`Unknown user`),
-  );
-  const groupShares = _mapPrincipalShares(
+    principalType: "user",
+    nameById: userById,
+    fallbackLabel: i18n._(msg`Unknown user`),
+  });
+  const groupShares = _mapPrincipalShares({
     directShares,
-    "user_group",
-    groupById,
-    i18n._(msg`Unknown group`),
-  );
+    principalType: "user_group",
+    nameById: groupById,
+    fallbackLabel: i18n._(msg`Unknown group`),
+  });
   return [ownerShare, ...userShares, ...groupShares];
 }

@@ -6,6 +6,9 @@ export async function runWithoutVersion(): Promise<void> {
   await ReleaseNotesCli.state.action?.({
     // Acclimate types every declared option as present, but hands the action
     // `undefined` for an omitted `--version`, which is the case under test.
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       Acclimate types the option as a string, but the action receives
+       undefined when --version is omitted, and that is the case under test */
     version: undefined as unknown as string,
     dryRun: true,
     update: false,

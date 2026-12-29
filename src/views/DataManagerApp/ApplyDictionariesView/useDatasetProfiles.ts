@@ -26,10 +26,13 @@ type ProfileColumn = { name: string; dataType: DatasetColumn.T["dataType"] };
  * stored, so it takes the type its binding replaced or, without one, the
  * type detected in the data, not the type its conversion gives it.
  */
-function _getStoredDataType(
-  column: DatasetColumn.T,
-  convertBinding: DictionaryBinding.T | undefined,
-): DatasetColumn.T["dataType"] {
+function _getStoredDataType({
+  column,
+  convertBinding,
+}: {
+  column: DatasetColumn.T;
+  convertBinding: DictionaryBinding.T | undefined;
+}): DatasetColumn.T["dataType"] {
   if (!convertBinding) {
     return column.dataType;
   }
@@ -40,10 +43,13 @@ function _getStoredDataType(
 }
 
 /** The columns to profile, in the dataset's order, by their stored types. */
-function _toProfileColumns(
-  columns: readonly DatasetColumn.T[],
-  bindings: readonly DictionaryBinding.T[],
-): ProfileColumn[] {
+function _toProfileColumns({
+  columns,
+  bindings,
+}: {
+  columns: readonly DatasetColumn.T[];
+  bindings: readonly DictionaryBinding.T[];
+}): ProfileColumn[] {
   const convertBindingByColumnId = new Map(
     bindings.flatMap((binding) => {
       return binding.mode === "convert"
@@ -58,29 +64,35 @@ function _toProfileColumns(
     .map((column) => {
       return {
         name: column.name,
-        dataType: _getStoredDataType(
+        dataType: _getStoredDataType({
           column,
-          convertBindingByColumnId.get(column.id),
-        ),
+          convertBinding: convertBindingByColumnId.get(column.id),
+        }),
       };
     });
 }
 
 /** The columns to profile, kept while the columns and bindings are. */
-function useProfileColumns(
-  columns: readonly DatasetColumn.T[] | undefined,
-  bindings: readonly DictionaryBinding.T[],
-): ProfileColumn[] | undefined {
+function useProfileColumns({
+  columns,
+  bindings,
+}: {
+  columns: readonly DatasetColumn.T[] | undefined;
+  bindings: readonly DictionaryBinding.T[];
+}): ProfileColumn[] | undefined {
   return useMemo(() => {
-    return columns ? _toProfileColumns(columns, bindings) : undefined;
+    return columns ? _toProfileColumns({ columns, bindings }) : undefined;
   }, [columns, bindings]);
 }
 
 /** The tag of a read: the dataset and each column's name and stored type. */
-function _buildReadKey(
-  dataset: Dataset.T | undefined,
-  profileColumns: readonly ProfileColumn[] | undefined,
-): string | undefined {
+function _buildReadKey({
+  dataset,
+  profileColumns,
+}: {
+  dataset: Dataset.T | undefined;
+  profileColumns: readonly ProfileColumn[] | undefined;
+}): string | undefined {
   if (!dataset || !profileColumns) {
     return undefined;
   }
@@ -142,8 +154,11 @@ export function useDatasetProfiles(
 ): DatasetProfiles {
   const workspace = useCurrentWorkspace();
   const { dataset } = options;
-  const profileColumns = useProfileColumns(options.columns, options.bindings);
-  const key = _buildReadKey(dataset, profileColumns);
+  const profileColumns = useProfileColumns({
+    columns: options.columns,
+    bindings: options.bindings,
+  });
+  const key = _buildReadKey({ dataset, profileColumns });
   const [read, setRead] = useState<TaggedRead>({
     key: undefined,
     profiles: { status: "reading" },

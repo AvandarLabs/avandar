@@ -16,7 +16,13 @@ type Props = {
   onAddToWorkspace: () => void;
 };
 
-function _isAddBlocked(props: Props, isOfflineBlocked: boolean): boolean {
+function _isAddBlocked({
+  props,
+  isOfflineBlocked,
+}: Readonly<{
+  props: Props;
+  isOfflineBlocked: boolean;
+}>): boolean {
   const isAddPending = props.isAdding || props.isWaitingForColumnTypes;
   return (
     !props.listing.isWorkspaceLoadable ||
@@ -33,7 +39,10 @@ export function DataCatalogListingDetailFoot(props: Props): ReactNode {
   const { t } = useLingui();
   const offline = useOfflineGate();
   const isAddPending = props.isAdding || props.isWaitingForColumnTypes;
-  const isAddBlocked = _isAddBlocked(props, offline.isBlocked);
+  const isAddBlocked = _isAddBlocked({
+    props,
+    isOfflineBlocked: offline.isBlocked,
+  });
 
   return (
     <div className={css.dataCatalogListingDetailFoot}>

@@ -114,14 +114,16 @@ export const PdfFileDatasetParsers =
     // detector/import pipeline), so there's no boundary-validation gap the
     // way there is on the read side.
     fromModelInsertToDBInsert: (data) => {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The domain PdfRegion[] and PdfTableFingerprint fields are stronger
+         than the DB Json columns, so TypeScript cannot prove the insert shape
+         relates to DBInsert */
       return snakeCaseKeysDeep(
         data,
       ) as unknown as PdfFileDatasetModel["DBInsert"];
     },
     fromModelUpdateToDBUpdate: (data) => {
-      return snakeCaseKeysDeep(
-        data,
-      ) as unknown as PdfFileDatasetModel["DBUpdate"];
+      return snakeCaseKeysDeep(data) as PdfFileDatasetModel["DBUpdate"];
     },
   });
 

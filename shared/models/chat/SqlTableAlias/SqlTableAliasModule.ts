@@ -1,4 +1,5 @@
 import { makeBucketMap } from "@avandar/utils";
+import { makeShortColumnTypeFromNameAndDataType } from "$/models/chat/SqlTableAlias/makeShortColumnTypeFromNameAndDataType.ts";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
 import { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus.ts";
@@ -38,10 +39,13 @@ function _sortNamedRelations<T extends { id: string }>(
   });
 }
 
-function _relationTableName(
-  kind: "dataset" | "concept",
-  relationId: string,
-): string {
+function _relationTableName({
+  kind,
+  relationId,
+}: {
+  kind: "dataset" | "concept";
+  relationId: string;
+}): string {
   // Chat schema ids are unbranded Postgres strings; RelationRef needs
   // branded ids.
   if (kind === "dataset") {
@@ -65,7 +69,10 @@ function _fromDatasets(
       alias: `t${index}`,
       datasetId: dataset.id,
       name: dataset.name,
-      tableName: _relationTableName("dataset", dataset.id),
+      tableName: _relationTableName({
+        kind: "dataset",
+        relationId: dataset.id,
+      }),
     };
   });
 }
@@ -79,20 +86,23 @@ function _fromConcepts(
       alias: `c${index}`,
       conceptId: concept.id,
       name: concept.name,
-      tableName: _relationTableName("concept", concept.id),
+      tableName: _relationTableName({
+        kind: "concept",
+        relationId: concept.id,
+      }),
     };
   });
 }
 
 function _fromSchema(
-  args: Readonly<{
+  options: Readonly<{
     datasets: readonly SqlTableAliasDataset[];
     concepts?: readonly SqlTableAliasConcept[];
   }>,
 ): SqlTableAliasT[] {
   return [
-    ..._fromDatasets(args.datasets),
-    ..._fromConcepts(args.concepts ?? []),
+    ..._fromDatasets(options.datasets),
+    ..._fromConcepts(options.concepts ?? []),
   ];
 }
 
@@ -107,21 +117,20 @@ function _getDatasetIdFromAlias(
   return datasetAlias?.kind === "dataset" ? datasetAlias.datasetId : undefined;
 }
 
-function _formatAliasLine(
-  entry: SqlTableAliasT,
-  names: readonly string[],
-): string {
+function _formatAliasLine({
+  entry,
+  names,
+}: {
+  entry: SqlTableAliasT;
+  names: readonly string[];
+}): string {
   if (names.length === 0) {
     return `- ${entry.alias}: ${entry.name}`;
   }
   return `- ${entry.alias}: ${entry.name} (${names.join(", ")})`;
 }
 
-/**
- * The code list the schema block writes after a column's name: ` [1=Male,
- * 2=Female]` for a column holding codes, ` [values Male, Female]` for one
- * holding labels, and nothing otherwise.
- */
+/** Returns the code-list suffix `_formatColumnNames` appends to a column. */
 function _formatColumnCodes(column: Readonly<SchemaColumn>): string {
   const pairsText = column.codes ? ColumnCodes.formatPairs(column.codes) : "";
   if (pairsText === "") {
@@ -131,23 +140,22 @@ function _formatColumnCodes(column: Readonly<SchemaColumn>): string {
     ? ` [values ${pairsText}]`
     : ` [${pairsText}]`;
 }
-
-/**
- * Each dataset column as the schema block names it, such as `GENDER [1=Male,
- * 2=Female]`, with the note that says how many columns' lists the block's
- * code-list budget left out. A list stays whole however the block is cut,
- * because it is part of the column's name.
- */
-function _formatColumnNames(columns: readonly SchemaColumn[]): {
-  names: Array<{ dataset_id: string; label: string }>;
-  hiddenNote: string | undefined;
-} {
-  const codeTexts = columns.map(_formatColumnCodes);
+/** Returns the schema-block labels the data-agent prompt lists per dataset. */
+function _formatColumnNames(options: {
+  columns: readonly SchemaColumn[];
+  includeColumnTypes?: boolean;
+}) {
+  const codeTexts = options.columns.map(_formatColumnCodes);
   const { isKept, hiddenCount } = ColumnCodes.fitToPromptBudget(codeTexts);
-  const names = columns.map((column, index) => {
+  const names = options.columns.map((column, index) => {
+    const label = makeShortColumnTypeFromNameAndDataType({
+      name: column.name,
+      dataType: column.data_type,
+      includeColumnTypes: options.includeColumnTypes,
+    });
     return {
       dataset_id: column.dataset_id,
-      label: isKept[index] ? `${column.name}${codeTexts[index]}` : column.name,
+      label: isKept[index] ? `${label}${codeTexts[index]}` : label,
     };
   });
   const note = ColumnCodes.formatHiddenCodesNote(hiddenCount);
@@ -177,10 +185,13 @@ function _buildStatusFields(
  * brackets, then in parentheses a `list` marker (for a plain list) and, when
  * the column name differs from the field's name, `field "<name>"`.
  */
-function _formatConceptAttributeName(
-  attribute: SqlTableAliasConceptAttribute,
-  columnName: string,
-): string {
+function _formatConceptAttributeName({
+  attribute,
+  columnName,
+}: {
+  attribute: SqlTableAliasConceptAttribute;
+  columnName: string;
+}): string {
   const notes = [
     ...(attribute.is_array === true && !attribute.bucket_grain ? ["list"] : []),
     ...(columnName === attribute.name ? [] : [`field "${attribute.name}"`]),
@@ -228,12 +239,13 @@ function _formatConceptAttributeNames(
       return [
         conceptId,
         conceptAttributes.map((attribute) => {
-          return _formatConceptAttributeName(
+          return _formatConceptAttributeName({
             attribute,
-            (attribute.id === undefined
-              ? undefined
-              : columnNamesById.get(attribute.id)) ?? attribute.name,
-          );
+            columnName:
+              (attribute.id === undefined
+                ? undefined
+                : columnNamesById.get(attribute.id)) ?? attribute.name,
+          });
         }),
       ];
     }),
@@ -264,37 +276,42 @@ function _formatBucketedFieldNote(
     : "";
 }
 
+type FormatSchemaBlockOptions = {
+  aliases: readonly SqlTableAliasT[];
+  columns: readonly SchemaColumn[];
+  conceptAttributes?: readonly SqlTableAliasConceptAttribute[];
+  conceptStatuses?: readonly SqlTableAliasConceptStatus[];
+  includeColumnTypes?: boolean;
+};
+
 function _formatSchemaBlock(
-  args: Readonly<{
-    aliases: readonly SqlTableAliasT[];
-    columns: readonly SchemaColumn[];
-    conceptAttributes?: readonly SqlTableAliasConceptAttribute[];
-    conceptStatuses?: readonly SqlTableAliasConceptStatus[];
-  }>,
+  options: Readonly<FormatSchemaBlockOptions>,
 ): string {
-  const columnNames = _formatColumnNames(args.columns);
+  const columnNames = _formatColumnNames(options);
   const namesByDatasetId = makeBucketMap(columnNames.names, {
     key: "dataset_id",
     valueKey: "label",
   });
   const namesByConceptId = _formatConceptAttributeNames(
-    args.conceptAttributes ?? [],
+    options.conceptAttributes ?? [],
   );
-  const statusesByConceptId = makeBucketMap(args.conceptStatuses ?? [], {
+  const statusesByConceptId = makeBucketMap(options.conceptStatuses ?? [], {
     key: "concept_id",
   });
-  return args.aliases
+  return options.aliases
     .map((entry) => {
+      const conceptStatuses =
+        entry.kind === "concept"
+          ? _buildStatusFields(statusesByConceptId.get(entry.conceptId) ?? [])
+          : [];
       const names =
         entry.kind === "dataset"
           ? (namesByDatasetId.get(entry.datasetId) ?? [])
           : [
               ...(namesByConceptId.get(entry.conceptId) ?? []),
-              ..._buildStatusFields(
-                statusesByConceptId.get(entry.conceptId) ?? [],
-              ),
+              ...conceptStatuses,
             ];
-      return _formatAliasLine(entry, names);
+      return _formatAliasLine({ entry, names });
     })
     .concat(columnNames.hiddenNote ? [columnNames.hiddenNote] : [])
     .join("\n");

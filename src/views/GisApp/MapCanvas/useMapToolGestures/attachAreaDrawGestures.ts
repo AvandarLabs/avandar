@@ -32,7 +32,13 @@ function _lngLatToVertex(lngLat: { lng: number; lat: number }): Vertex {
   return [lngLat.lng, lngLat.lat];
 }
 
-function _pointerToVertex(map: MapLibreMap, event: PointerEvent): Vertex {
+function _pointerToVertex({
+  map,
+  event,
+}: {
+  map: MapLibreMap;
+  event: PointerEvent;
+}): Vertex {
   const rect = map.getCanvas().getBoundingClientRect();
   const lngLat = map.unproject([
     event.clientX - rect.left,
@@ -68,46 +74,67 @@ function _closeRing(vertices: readonly Vertex[]): Vertex[] {
   return [...vertices, firstVertex];
 }
 
-function _setPreview(vertices: Vertex[], callbacks: AreaDrawCallbacks): void {
+function _setPreview({
+  vertices,
+  callbacks,
+}: {
+  vertices: Vertex[];
+  callbacks: AreaDrawCallbacks;
+}): void {
   callbacks.verticesRef.current = vertices;
   callbacks.setVertices(vertices);
 }
 
-function _clearSession(
-  session: { current: DrawSession },
-  callbacks: AreaDrawCallbacks,
-): void {
+function _clearSession({
+  session,
+  callbacks,
+}: {
+  session: { current: DrawSession };
+  callbacks: AreaDrawCallbacks;
+}): void {
   session.current = { type: "idle" };
-  _setPreview([], callbacks);
+  _setPreview({ vertices: [], callbacks });
   callbacks.onInvalidRing(undefined);
 }
 
-function _tryCommit(
-  ring: Vertex[],
-  session: { current: DrawSession },
-  callbacks: AreaDrawCallbacks,
-): void {
+function _tryCommit({
+  ring,
+  session,
+  callbacks,
+}: {
+  ring: Vertex[];
+  session: { current: DrawSession };
+  callbacks: AreaDrawCallbacks;
+}): void {
   if (!isClosedRingValid(ring)) {
     callbacks.onInvalidRing(callbacks.invalidRingMessage);
     return;
   }
   callbacks.commitRing(ring);
-  _clearSession(session, callbacks);
+  _clearSession({ session, callbacks });
 }
 
-function _projectVertex(
-  map: MapLibreMap,
-  vertex: readonly [number, number],
-): { x: number; y: number } {
+function _projectVertex({
+  map,
+  vertex,
+}: {
+  map: MapLibreMap;
+  vertex: readonly [number, number];
+}): { x: number; y: number } {
   return map.project({ lng: vertex[0], lat: vertex[1] });
 }
 
-function _onPolygonClick(
-  map: MapLibreMap,
-  event: MapMouseEvent,
-  session: { current: DrawSession },
-  callbacks: AreaDrawCallbacks,
-): void {
+function _onPolygonClick({
+  map,
+  event,
+  session,
+  callbacks,
+}: {
+  map: MapLibreMap;
+  event: MapMouseEvent;
+  session: { current: DrawSession };
+  callbacks: AreaDrawCallbacks;
+}): void {
   if (session.current.type !== "polygon") {
     return;
   }
@@ -120,25 +147,34 @@ function _onPolygonClick(
       pointer: { x: event.point.x, y: event.point.y },
       vertex: firstVertex,
       project: (vertex) => {
-        return _projectVertex(map, vertex);
+        return _projectVertex({ map, vertex });
       },
       radiusPx: MAP_TOOL_SNAP_RADIUS_PX,
     })
   ) {
-    _tryCommit(_closeRing(session.current.vertices), session, callbacks);
+    _tryCommit({
+      ring: _closeRing(session.current.vertices),
+      session,
+      callbacks,
+    });
     return;
   }
   const nextVertices = [...session.current.vertices, nextVertex];
   session.current = { type: "polygon", vertices: nextVertices };
-  _setPreview(nextVertices, callbacks);
+  _setPreview({ vertices: nextVertices, callbacks });
 }
 
-function _onPointerDown(
-  map: MapLibreMap,
-  event: PointerEvent,
-  session: { current: DrawSession },
-  callbacks: AreaDrawCallbacks,
-): void {
+function _onPointerDown({
+  map,
+  event,
+  session,
+  callbacks,
+}: {
+  map: MapLibreMap;
+  event: PointerEvent;
+  session: { current: DrawSession };
+  callbacks: AreaDrawCallbacks;
+}): void {
   if (
     event.button !== 0 ||
     event.altKey ||
@@ -146,10 +182,10 @@ function _onPointerDown(
   ) {
     return;
   }
-  const vertex = _pointerToVertex(map, event);
+  const vertex = _pointerToVertex({ map, event });
   if (event.shiftKey) {
     session.current = { type: "lasso", vertices: [vertex] };
-    _setPreview([vertex], callbacks);
+    _setPreview({ vertices: [vertex], callbacks });
     return;
   }
   session.current = {
@@ -159,17 +195,25 @@ function _onPointerDown(
   };
 }
 
-function _onPointerMove(
-  map: MapLibreMap,
-  event: PointerEvent,
-  session: { current: DrawSession },
-  callbacks: AreaDrawCallbacks,
-): void {
+function _onPointerMove({
+  map,
+  event,
+  session,
+  callbacks,
+}: {
+  map: MapLibreMap;
+  event: PointerEvent;
+  session: { current: DrawSession };
+  callbacks: AreaDrawCallbacks;
+}): void {
   const current = session.current;
   if (current.type === "lasso") {
-    const nextVertices = [...current.vertices, _pointerToVertex(map, event)];
+    const nextVertices = [
+      ...current.vertices,
+      _pointerToVertex({ map, event }),
+    ];
     session.current = { type: "lasso", vertices: nextVertices };
-    _setPreview(nextVertices, callbacks);
+    _setPreview({ vertices: nextVertices, callbacks });
     return;
   }
   if (current.type === "pending") {
@@ -181,34 +225,37 @@ function _onPointerMove(
     session.current = {
       type: "rectangle",
       start: current.start,
-      current: _pointerToVertex(map, event),
+      current: _pointerToVertex({ map, event }),
     };
   }
   if (session.current.type === "rectangle") {
-    const nextVertex = _pointerToVertex(map, event);
+    const nextVertex = _pointerToVertex({ map, event });
     session.current = { ...session.current, current: nextVertex };
-    _setPreview(
-      makeRectangleRing(session.current.start, nextVertex),
+    _setPreview({
+      vertices: makeRectangleRing(session.current.start, nextVertex),
       callbacks,
-    );
+    });
   }
 }
 
-function _onPointerUp(
-  session: { current: DrawSession },
-  callbacks: AreaDrawCallbacks,
-): void {
+function _onPointerUp({
+  session,
+  callbacks,
+}: {
+  session: { current: DrawSession };
+  callbacks: AreaDrawCallbacks;
+}): void {
   const current = session.current;
   if (current.type === "rectangle") {
-    _tryCommit(
-      makeRectangleRing(current.start, current.current),
+    _tryCommit({
+      ring: makeRectangleRing(current.start, current.current),
       session,
       callbacks,
-    );
+    });
     return;
   }
   if (current.type === "lasso") {
-    _tryCommit(_closeRing(current.vertices), session, callbacks);
+    _tryCommit({ ring: _closeRing(current.vertices), session, callbacks });
     return;
   }
   if (current.type === "pending") {
@@ -216,25 +263,33 @@ function _onPointerUp(
   }
 }
 
-function _onDoubleClick(
-  event: MapMouseEvent,
-  session: { current: DrawSession },
-  callbacks: AreaDrawCallbacks,
-): void {
+function _onDoubleClick({
+  event,
+  session,
+  callbacks,
+}: {
+  event: MapMouseEvent;
+  session: { current: DrawSession };
+  callbacks: AreaDrawCallbacks;
+}): void {
   event.preventDefault();
   if (session.current.type !== "idle" && session.current.type !== "pending") {
     return;
   }
   const vertex = _lngLatToVertex(event.lngLat);
   session.current = { type: "polygon", vertices: [vertex] };
-  _setPreview([vertex], callbacks);
+  _setPreview({ vertices: [vertex], callbacks });
 }
 
-function _onKeyDown(
-  event: KeyboardEvent,
-  session: { current: DrawSession },
-  callbacks: AreaDrawCallbacks,
-): void {
+function _onKeyDown({
+  event,
+  session,
+  callbacks,
+}: {
+  event: KeyboardEvent;
+  session: { current: DrawSession };
+  callbacks: AreaDrawCallbacks;
+}): void {
   if (_isTypingTarget(event.target)) {
     return;
   }
@@ -243,12 +298,16 @@ function _onKeyDown(
       callbacks.onMapToolModeChange({ type: "pan" });
       return;
     }
-    _clearSession(session, callbacks);
+    _clearSession({ session, callbacks });
     return;
   }
   if (event.key === "Enter" && session.current.type === "polygon") {
     event.preventDefault();
-    _tryCommit(_closeRing(session.current.vertices), session, callbacks);
+    _tryCommit({
+      ring: _closeRing(session.current.vertices),
+      session,
+      callbacks,
+    });
   }
 }
 
@@ -262,22 +321,22 @@ export function attachAreaDrawGestures(
   const session = { current: { type: "idle" } as DrawSession };
   const canvas = map.getCanvas();
   const onPointerDown = (event: PointerEvent): void => {
-    _onPointerDown(map, event, session, callbacks);
+    _onPointerDown({ map, event, session, callbacks });
   };
   const onPointerMove = (event: PointerEvent): void => {
-    _onPointerMove(map, event, session, callbacks);
+    _onPointerMove({ map, event, session, callbacks });
   };
   const onPointerUp = (): void => {
-    _onPointerUp(session, callbacks);
+    _onPointerUp({ session, callbacks });
   };
   const onClick = (event: MapMouseEvent): void => {
-    _onPolygonClick(map, event, session, callbacks);
+    _onPolygonClick({ map, event, session, callbacks });
   };
   const onDoubleClick = (event: MapMouseEvent): void => {
-    _onDoubleClick(event, session, callbacks);
+    _onDoubleClick({ event, session, callbacks });
   };
   const onKeyDown = (event: KeyboardEvent): void => {
-    _onKeyDown(event, session, callbacks);
+    _onKeyDown({ event, session, callbacks });
   };
   canvas.addEventListener("pointerdown", onPointerDown);
   window.addEventListener("pointermove", onPointerMove);

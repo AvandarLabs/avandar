@@ -45,10 +45,13 @@ const VISITS_CATALOG = [
 ];
 
 /** A one-dataset proposal whose Temperature attribute takes `temperature`. */
-function _buildTemperatureProposal(
-  temperature: Record<string, unknown>,
-  labelColumnId: string = PATIENT_COLUMN_ID,
-): string {
+function _buildTemperatureProposal({
+  temperature,
+  labelColumnId = PATIENT_COLUMN_ID,
+}: {
+  temperature: Record<string, unknown>;
+  labelColumnId?: string;
+}): string {
   return JSON.stringify({
     name: "Patient",
     sourceDatasets: [
@@ -77,12 +80,13 @@ function _buildTemperatureProposal(
   });
 }
 
-function _parseTemperature(
-  argsJson: string,
-  columns: Parameters<
-    typeof parseProposeCaseType
-  >[1]["columns"] = VISITS_CATALOG,
-): ChatProposedCaseAttribute | undefined {
+function _parseTemperature({
+  argsJson,
+  columns = VISITS_CATALOG,
+}: {
+  argsJson: string;
+  columns?: Parameters<typeof parseProposeCaseType>[1]["columns"];
+}): ChatProposedCaseAttribute | undefined {
   return parseProposeCaseType(argsJson, { columns })?.attributes.find(
     (attribute) => {
       return attribute.columnId === TEMPERATURE_COLUMN_ID;
@@ -92,13 +96,15 @@ function _parseTemperature(
 
 describe("parseProposeCaseType per-period fields", () => {
   it("keeps a per-month proposal with its period, date column, and rule", () => {
-    const temperature = _parseTemperature(
-      _buildTemperatureProposal({
-        valueShape: "bucketed_list",
-        bucketGrain: "month",
-        bucketColumnId: VISIT_DATE_COLUMN_ID,
+    const temperature = _parseTemperature({
+      argsJson: _buildTemperatureProposal({
+        temperature: {
+          valueShape: "bucketed_list",
+          bucketGrain: "month",
+          bucketColumnId: VISIT_DATE_COLUMN_ID,
+        },
       }),
-    );
+    });
 
     expect(temperature).toMatchObject({
       valueShape: "bucketed_list",
@@ -111,11 +117,13 @@ describe("parseProposeCaseType per-period fields", () => {
   it("holds a per-period rule to the value column's catalog type", () => {
     const note = parseProposeCaseType(
       _buildTemperatureProposal({
-        columnId: VISIT_NOTE_COLUMN_ID,
-        valueShape: "bucketed_list",
-        bucketGrain: "week",
-        bucketColumnId: VISIT_DATE_COLUMN_ID,
-        valuePickerRuleType: "sum",
+        temperature: {
+          columnId: VISIT_NOTE_COLUMN_ID,
+          valueShape: "bucketed_list",
+          bucketGrain: "week",
+          bucketColumnId: VISIT_DATE_COLUMN_ID,
+          valuePickerRuleType: "sum",
+        },
       }),
       { columns: VISITS_CATALOG },
     )?.attributes.find((attribute) => {
@@ -158,9 +166,11 @@ describe("parseProposeCaseType per-period fields", () => {
       { bucketGrain: "month", bucketColumnId: OTHER_DATE_COLUMN_ID },
     ],
   ])("reads a per-period proposal with %s as one value", (_label, bucket) => {
-    const temperature = _parseTemperature(
-      _buildTemperatureProposal({ valueShape: "bucketed_list", ...bucket }),
-    );
+    const temperature = _parseTemperature({
+      argsJson: _buildTemperatureProposal({
+        temperature: { valueShape: "bucketed_list", ...bucket },
+      }),
+    });
 
     expect(temperature).toMatchObject({
       valueShape: "single",
@@ -171,55 +181,61 @@ describe("parseProposeCaseType per-period fields", () => {
   });
 
   it("reads a per-period proposal against an empty catalog as one value", () => {
-    const temperature = _parseTemperature(
-      _buildTemperatureProposal({
-        valueShape: "bucketed_list",
-        bucketGrain: "month",
-        bucketColumnId: VISIT_DATE_COLUMN_ID,
+    const temperature = _parseTemperature({
+      argsJson: _buildTemperatureProposal({
+        temperature: {
+          valueShape: "bucketed_list",
+          bucketGrain: "month",
+          bucketColumnId: VISIT_DATE_COLUMN_ID,
+        },
       }),
-      [],
-    );
+      columns: [],
+    });
 
     expect(temperature?.valueShape).toBe("single");
   });
 
   it("drops a period sent with a field that keeps one value", () => {
-    const temperature = _parseTemperature(
-      _buildTemperatureProposal({
-        valueShape: "single",
-        bucketGrain: "month",
-        bucketColumnId: VISIT_DATE_COLUMN_ID,
+    const temperature = _parseTemperature({
+      argsJson: _buildTemperatureProposal({
+        temperature: {
+          valueShape: "single",
+          bucketGrain: "month",
+          bucketColumnId: VISIT_DATE_COLUMN_ID,
+        },
       }),
-    );
+    });
 
     expect(temperature).not.toHaveProperty("bucketGrain");
     expect(temperature).not.toHaveProperty("bucketColumnId");
   });
 
   it("drops a period sent with a list field", () => {
-    const temperature = _parseTemperature(
-      _buildTemperatureProposal({
-        valueShape: "list",
-        bucketGrain: "month",
-        bucketColumnId: VISIT_DATE_COLUMN_ID,
+    const temperature = _parseTemperature({
+      argsJson: _buildTemperatureProposal({
+        temperature: {
+          valueShape: "list",
+          bucketGrain: "month",
+          bucketColumnId: VISIT_DATE_COLUMN_ID,
+        },
       }),
-    );
+    });
 
     expect(temperature?.valueShape).toBe("list");
     expect(temperature).not.toHaveProperty("bucketGrain");
   });
 
   it("keeps the label at one value, without a period", () => {
-    const temperature = _parseTemperature(
-      _buildTemperatureProposal(
-        {
+    const temperature = _parseTemperature({
+      argsJson: _buildTemperatureProposal({
+        temperature: {
           valueShape: "bucketed_list",
           bucketGrain: "month",
           bucketColumnId: VISIT_DATE_COLUMN_ID,
         },
-        TEMPERATURE_COLUMN_ID,
-      ),
-    );
+        labelColumnId: TEMPERATURE_COLUMN_ID,
+      }),
+    });
 
     expect(temperature?.valueShape).toBe("single");
     expect(temperature).not.toHaveProperty("bucketGrain");
@@ -229,10 +245,12 @@ describe("parseProposeCaseType per-period fields", () => {
   it("keeps a join key at one value, without a period", () => {
     const patient = parseProposeCaseType(
       _buildTemperatureProposal({
-        columnId: PATIENT_COLUMN_ID,
-        valueShape: "bucketed_list",
-        bucketGrain: "month",
-        bucketColumnId: VISIT_DATE_COLUMN_ID,
+        temperature: {
+          columnId: PATIENT_COLUMN_ID,
+          valueShape: "bucketed_list",
+          bucketGrain: "month",
+          bucketColumnId: VISIT_DATE_COLUMN_ID,
+        },
       }),
       { columns: VISITS_CATALOG },
     )?.attributes.filter((attribute) => {

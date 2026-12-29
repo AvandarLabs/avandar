@@ -35,11 +35,23 @@ function _compareCodePoints(textA: string, textB: string): number {
   return textA < textB ? -1 : 1;
 }
 
-function _toCastSql(valueSql: string, typeSql: string): string {
+function _toCastSql({
+  valueSql,
+  typeSql,
+}: {
+  valueSql: string;
+  typeSql: string;
+}): string {
   return `TRY_CAST(${valueSql} AS ${typeSql})`;
 }
 
-function _toPadSql(length: number, textSql: string): string {
+function _toPadSql({
+  length,
+  textSql,
+}: {
+  length: number;
+  textSql: string;
+}): string {
   if (!Number.isInteger(length) || length < 1) {
     throw new Error(`A pad length must be a positive integer, not ${length}`);
   }
@@ -47,21 +59,30 @@ function _toPadSql(length: number, textSql: string): string {
   return `CASE WHEN regexp_full_match(${trimmedSql}, '[0-9]+') AND length(${trimmedSql}) < ${length} THEN lpad(${trimmedSql}, ${length}, '0') ELSE ${trimmedSql} END`;
 }
 
-function _toTrimAndFixCaseSql(
-  letterCase: "keep" | "lower" | "upper",
-  textSql: string,
-): string {
+function _toTrimAndFixCaseSql({
+  letterCase,
+  textSql,
+}: {
+  letterCase: "keep" | "lower" | "upper";
+  textSql: string;
+}): string {
   const squashedSql = `regexp_replace(trim(${textSql}), '\\s+', ' ', 'g')`;
   return letterCase === "keep" ? squashedSql : `${letterCase}(${squashedSql})`;
 }
 
-function _toConvertedSql(convert: Convert, valueSql: string): string {
+function _toConvertedSql({
+  convert,
+  valueSql,
+}: {
+  convert: Convert;
+  valueSql: string;
+}): string {
   const textSql = `CAST(${valueSql} AS VARCHAR)`;
   switch (convert.kind) {
     case "parse_date":
       return `TRY_STRPTIME(${textSql}, ${quoteSqlLiteral(convert.format)})`;
     case "pad_text":
-      return _toPadSql(convert.length, textSql);
+      return _toPadSql({ length: convert.length, textSql });
     case "multiply":
       if (!Number.isFinite(convert.factor)) {
         throw new Error(
@@ -70,7 +91,7 @@ function _toConvertedSql(convert: Convert, valueSql: string): string {
       }
       return `TRY_CAST(${valueSql} AS DOUBLE) * ${String(convert.factor)}`;
     case "trim_and_fix_case":
-      return _toTrimAndFixCaseSql(convert.letterCase, textSql);
+      return _toTrimAndFixCaseSql({ letterCase: convert.letterCase, textSql });
     default: {
       const unknownConvert: never = convert;
       throw new Error(`Unknown conversion: ${JSON.stringify(unknownConvert)}`);
@@ -78,11 +99,15 @@ function _toConvertedSql(convert: Convert, valueSql: string): string {
   }
 }
 
-function _getPrimaryCodeListId(
-  column: Readonly<CrosswalkSqlColumn>,
-  codeListId: string,
-  codeLists: Readonly<CrosswalkSqlCodeLists>,
-): string {
+function _getPrimaryCodeListId({
+  column,
+  codeListId,
+  codeLists,
+}: {
+  column: Readonly<CrosswalkSqlColumn>;
+  codeListId: string;
+  codeLists: Readonly<CrosswalkSqlCodeLists>;
+}): string {
   const primaryId =
     column.entryId === undefined
       ? undefined
@@ -92,13 +117,43 @@ function _getPrimaryCodeListId(
     : codeListId;
 }
 
-function _toColumnFillSql(
-  fill: ColumnFill,
-  column: Readonly<CrosswalkSqlColumn>,
+/** A column fill with no code list: its optional conversion, then a cast. */
+function _toPlainColumnFillSql({
+  valueSql,
+  typeSql,
+  convert,
+}: {
+  valueSql: string;
+  typeSql: string;
+  convert: Convert | undefined;
+}): FillSql {
+  if (convert !== undefined) {
+    return {
+      sql: _toCastSql({
+        valueSql: _toConvertedSql({ convert, valueSql }),
+        typeSql,
+      }),
+      codeListIds: [],
+    };
+  }
+  const sql =
+    typeSql === "VARCHAR"
+      ? `CAST(${valueSql} AS VARCHAR)`
+      : _toCastSql({ valueSql, typeSql });
+  return { sql, codeListIds: [] };
+}
+
+function _toColumnFillSql({
+  fill,
+  column,
+  options,
+}: {
+  fill: ColumnFill;
+  column: Readonly<CrosswalkSqlColumn>;
   options: Readonly<
     CrosswalkSqlCodeLists & { codesOutputAs: Crosswalk.CodesOutput }
-  >,
-): FillSql {
+  >;
+}): FillSql {
   const valueSql = quoteSqlIdentifier(fill.sourceColumn);
   const typeSql = AvaDataType.toDuckDbTypeSql(column.dataType);
   const codeList =
@@ -106,7 +161,11 @@ function _toColumnFillSql(
       ? undefined
       : options.codeListsById.get(fill.codeListId);
   if (fill.codeListId !== undefined && codeList !== undefined) {
-    const primaryId = _getPrimaryCodeListId(column, fill.codeListId, options);
+    const primaryId = _getPrimaryCodeListId({
+      column,
+      codeListId: fill.codeListId,
+      codeLists: options,
+    });
     const primaryPairs =
       options.codeListsById.get(primaryId)?.pairs ?? codeList.pairs;
     const conversion = toTranslation({
@@ -117,24 +176,14 @@ function _toColumnFillSql(
       codesOutputAs: options.codesOutputAs,
     });
     return {
-      sql: _toCastSql(
-        ColumnConversion.toCaseSql({ valueSql, conversion }),
+      sql: _toCastSql({
+        valueSql: ColumnConversion.toCaseSql({ valueSql, conversion }),
         typeSql,
-      ),
+      }),
       codeListIds: [...new Set([fill.codeListId, primaryId])],
     };
   }
-  if (fill.convert !== undefined) {
-    return {
-      sql: _toCastSql(_toConvertedSql(fill.convert, valueSql), typeSql),
-      codeListIds: [],
-    };
-  }
-  const sql =
-    typeSql === "VARCHAR"
-      ? `CAST(${valueSql} AS VARCHAR)`
-      : _toCastSql(valueSql, typeSql);
-  return { sql, codeListIds: [] };
+  return _toPlainColumnFillSql({ valueSql, typeSql, convert: fill.convert });
 }
 
 function _toExpressionSql(sql: string): string {
@@ -161,16 +210,21 @@ function _toFillSql(
     return { sql: `CAST(NULL AS ${typeSql})`, codeListIds: [] };
   }
   if (fill.kind === "column") {
-    return _toColumnFillSql(fill, column, options);
+    return _toColumnFillSql({ fill, column, options });
   }
   if (fill.kind === "constant") {
     const literalSql = quoteSqlLiteral(fill.value);
     const sql =
-      typeSql === "VARCHAR" ? literalSql : _toCastSql(literalSql, typeSql);
+      typeSql === "VARCHAR"
+        ? literalSql
+        : _toCastSql({ valueSql: literalSql, typeSql });
     return { sql, codeListIds: [] };
   }
   return {
-    sql: _toCastSql(`(${_toExpressionSql(fill.sql)})`, typeSql),
+    sql: _toCastSql({
+      valueSql: `(${_toExpressionSql(fill.sql)})`,
+      typeSql,
+    }),
     codeListIds: [],
   };
 }
@@ -187,10 +241,13 @@ function _toPublicFillSql(
   return _toFillSql(options).sql;
 }
 
-function _toDatasetsSql(
-  layout: Readonly<CrosswalkSqlLayout>,
-  hasSourceColumn: boolean,
-): string {
+function _toDatasetsSql({
+  layout,
+  hasSourceColumn,
+}: {
+  layout: Readonly<CrosswalkSqlLayout>;
+  hasSourceColumn: boolean;
+}): string {
   return layout.datasets
     .map((dataset) => {
       const sourceSql = hasSourceColumn
@@ -201,10 +258,13 @@ function _toDatasetsSql(
     .join("\n  UNION ALL BY NAME\n  ");
 }
 
-function _toBranch(
-  layout: Readonly<CrosswalkSqlLayout>,
-  input: Readonly<CrosswalkSqlInput>,
-): FillSql {
+function _toBranch({
+  layout,
+  input,
+}: {
+  layout: Readonly<CrosswalkSqlLayout>;
+  input: Readonly<CrosswalkSqlInput>;
+}): FillSql {
   const fillSqls = input.columns.map((column) => {
     const fillSql = _toFillSql({
       ...input,
@@ -228,10 +288,10 @@ function _toBranch(
       return fillSql.sql;
     }),
   ];
-  const datasetsSql = _toDatasetsSql(
+  const datasetsSql = _toDatasetsSql({
     layout,
-    input.sourceColumnName !== undefined,
-  );
+    hasSourceColumn: input.sourceColumnName !== undefined,
+  });
   return {
     sql: `SELECT ${selectItems.join(",\n  ")}\nFROM (\n  ${datasetsSql}\n)`,
     codeListIds: fillSqls.flatMap((fillSql) => {
@@ -259,7 +319,7 @@ function _compile(input: Readonly<CrosswalkSqlInput>): CrosswalkSqlOutput {
     throw new Error("crosswalk-nothing-to-combine");
   }
   const branches = layouts.map((layout) => {
-    return _toBranch(layout, input);
+    return _toBranch({ layout, input });
   });
   const usedCodeListIds = branches.flatMap((branch) => {
     return branch.codeListIds;

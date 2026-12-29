@@ -33,7 +33,7 @@ test("every entry continues at the same offline cadence and leaves exactly one r
     assert.ok(hold.includes(`data-ledger-entry="${id}"`));
     assert.ok(hold.includes(`data-local-impression="${id}"`));
   });
-  [45, 61, 77].forEach((frame, index) => {
+  [55, 71, 87].forEach((frame, index) => {
     assert.equal(
       (_render({ frame: frame }).match(/data-local-impression=/g) ?? []).length,
       index + 1,
@@ -92,7 +92,7 @@ registerStockPresetAssertions({
           })
         : []),
       input.copy[frame < 36 ? "connected" : "offline"],
-      ...(frame >= 44 ? [input.copy.storage] : []),
+      ...(frame >= 55 ? [input.copy.storage] : []),
       ...(frame >= 108 ? [input.copy.retained] : []),
       input.copy.example,
     ];
@@ -103,7 +103,11 @@ test("retention captions wait for the first impression and completed notebook", 
     _render({ frame: 18 }),
     /aria-label="Saved on this device"|aria-label="Entries retained"/,
   );
-  assert.match(_render({ frame: 50 }), /aria-label="Saved on this device"/);
-  assert.doesNotMatch(_render({ frame: 50 }), /aria-label="Entries retained"/);
+  assert.doesNotMatch(
+    _render({ frame: 50 }),
+    /aria-label="Saved on this device"/,
+  );
+  assert.match(_render({ frame: 55 }), /aria-label="Saved on this device"/);
+  assert.doesNotMatch(_render({ frame: 55 }), /aria-label="Entries retained"/);
   assert.match(_render({ frame: 150 }), /aria-label="Entries retained"/);
 });

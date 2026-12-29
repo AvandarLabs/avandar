@@ -7,10 +7,13 @@ const SNIFFED: RelationColumn[] = [
   { name: "year", originalDataType: "BIGINT", castDataType: "BIGINT" },
 ];
 
-function _resource(
-  fileHeaders?: readonly string[],
+function _resource({
+  fileHeaders,
   format = "Parquet",
-): CkanResource {
+}: {
+  fileHeaders?: readonly string[];
+  format?: string;
+}): CkanResource {
   return {
     id: "res-1",
     name: "data",
@@ -47,7 +50,7 @@ describe("readHdxResourceColumns", () => {
     });
 
     const columns = await readHdxResourceColumns({
-      resource: _resource(["adm1", "value"]),
+      resource: _resource({ fileHeaders: ["adm1", "value"] }),
       readFileColumns,
       metrics: _metrics().metrics,
     });
@@ -71,7 +74,7 @@ describe("readHdxResourceColumns", () => {
     "reads a Parquet file's columns, verified, when HDX recorded %s",
     async (_label, headers) => {
       const columns = await readHdxResourceColumns({
-        resource: _resource(headers),
+        resource: _resource({ fileHeaders: headers }),
         readFileColumns: async () => {
           return SNIFFED;
         },
@@ -91,7 +94,7 @@ describe("readHdxResourceColumns", () => {
     });
 
     const columns = await readHdxResourceColumns({
-      resource: _resource(undefined, "CSV"),
+      resource: _resource({ fileHeaders: undefined, format: "CSV" }),
       readFileColumns,
       metrics: _metrics().metrics,
     });
@@ -102,7 +105,7 @@ describe("readHdxResourceColumns", () => {
 
   it("returns undefined when a Parquet file's columns cannot be read", async () => {
     const columns = await readHdxResourceColumns({
-      resource: _resource(),
+      resource: _resource({}),
       readFileColumns: async () => {
         return undefined;
       },
@@ -116,7 +119,7 @@ describe("readHdxResourceColumns", () => {
     const { metrics, values } = _metrics();
 
     await readHdxResourceColumns({
-      resource: _resource(undefined),
+      resource: _resource({ fileHeaders: undefined }),
       readFileColumns: async () => {
         return SNIFFED;
       },
@@ -133,7 +136,7 @@ describe("readHdxResourceColumns", () => {
     const { metrics, values } = _metrics();
 
     await readHdxResourceColumns({
-      resource: _resource(["adm1"]),
+      resource: _resource({ fileHeaders: ["adm1"] }),
       readFileColumns: async () => {
         return SNIFFED;
       },

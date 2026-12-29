@@ -52,22 +52,30 @@ function buildCommand(
   return `${wrapped} ${OWNER_MARKER}${hook.id}`;
 }
 
-function _handlersFor(
-  frontend: AgentFrontend,
-  hooks: readonly CanonicalHookCommand[],
-  binding: HookBinding,
-): CommandHandler[] {
+function _handlersFor({
+  frontend,
+  hooks,
+  binding,
+}: {
+  frontend: AgentFrontend;
+  hooks: readonly CanonicalHookCommand[];
+  binding: HookBinding;
+}): CommandHandler[] {
   return hooks.map((hook) => {
     return { type: "command", command: buildCommand(frontend, hook, binding) };
   });
 }
 
-function _entryFor(
-  frontend: AgentFrontend,
-  hooks: readonly CanonicalHookCommand[],
-  binding: HookBinding,
-): unknown[] {
-  const handlers = _handlersFor(frontend, hooks, binding);
+function _entryFor({
+  frontend,
+  hooks,
+  binding,
+}: {
+  frontend: AgentFrontend;
+  hooks: readonly CanonicalHookCommand[];
+  binding: HookBinding;
+}): unknown[] {
+  const handlers = _handlersFor({ frontend, hooks, binding });
   const matcher = binding.matcher ? { matcher: binding.matcher } : {};
   if (frontend.hooks.layout === "cursor") {
     return handlers.map((handler) => {
@@ -92,7 +100,7 @@ function renderOwnedEvents(
       if (hooks.length === 0) {
         return;
       }
-      const entries = _entryFor(frontend, hooks, binding);
+      const entries = _entryFor({ frontend, hooks, binding });
       events[binding.event] = [...(events[binding.event] ?? []), ...entries];
     });
   });
@@ -136,10 +144,13 @@ function _stripOwnedEvents(events: unknown): Record<string, unknown[]> {
   return kept;
 }
 
-function _appendEvents(
-  base: Record<string, unknown[]>,
-  owned: Record<string, unknown[]>,
-): Record<string, unknown[]> {
+function _appendEvents({
+  base,
+  owned,
+}: {
+  base: Record<string, unknown[]>;
+  owned: Record<string, unknown[]>;
+}): Record<string, unknown[]> {
   const merged = { ...base };
   Object.entries(owned).forEach(([eventName, entries]) => {
     merged[eventName] = [...(merged[eventName] ?? []), ...entries];
@@ -162,7 +173,10 @@ function mergeHooksConfig(options: {
     const { [NAMED_HOOK_KEY]: _previous, ...foreign } = existing;
     return { ...foreign, [NAMED_HOOK_KEY]: owned };
   }
-  const hooks = _appendEvents(_stripOwnedEvents(existing.hooks), owned);
+  const hooks = _appendEvents({
+    base: _stripOwnedEvents(existing.hooks),
+    owned,
+  });
   if (options.frontend.hooks.layout === "cursor") {
     return { version: existing.version ?? 1, ...existing, hooks };
   }

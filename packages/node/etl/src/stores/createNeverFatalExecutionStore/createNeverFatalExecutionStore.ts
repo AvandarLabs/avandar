@@ -9,12 +9,17 @@ function _describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function _runRetryOrWarn(
-  retryTransient: _RetryTransient,
-  warn: (message: string) => void,
-  run: () => Promise<void>,
-  contextLabel: string,
-): Promise<boolean> {
+async function _runRetryOrWarn({
+  retryTransient,
+  warn,
+  run,
+  contextLabel,
+}: {
+  retryTransient: _RetryTransient;
+  warn: (message: string) => void;
+  run: () => Promise<void>;
+  contextLabel: string;
+}): Promise<boolean> {
   try {
     await retryTransient(run);
     return true;
@@ -33,7 +38,7 @@ function _createAttempt(options: {
     clock: clock ?? SYSTEM_CLOCK,
   });
   return (run, contextLabel) => {
-    return _runRetryOrWarn(retryTransient, warn, run, contextLabel);
+    return _runRetryOrWarn({ retryTransient, warn, run, contextLabel });
   };
 }
 
@@ -47,17 +52,17 @@ function _createAttempt(options: {
  * only the first `finish` is recorded. A wrapper tracks one execution, so
  * create one per execution.
  *
- * @param args.store - The store to record through.
- * @param args.warn - Told about each failure, such as `console.warn`.
- * @param args.clock - Paces retries through its `sleep`. Defaults to
+ * @param options.store - The store to record through.
+ * @param options.warn - Told about each failure, such as `console.warn`.
+ * @param options.clock - Paces retries through its `sleep`. Defaults to
  *   `SYSTEM_CLOCK`.
  */
-export function createNeverFatalExecutionStore(args: {
+export function createNeverFatalExecutionStore(options: {
   store: ExecutionStore;
   warn: (message: string) => void;
   clock?: EtlClock;
 }): ExecutionStore {
-  const { store, warn, clock } = args;
+  const { store, warn, clock } = options;
   const state = { isStarted: false, isFinished: false };
   const attempt = _createAttempt({ warn, clock });
 

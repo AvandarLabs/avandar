@@ -1,102 +1,64 @@
-import { Motion } from "../../../motion";
+import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
+import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
+import { getQuarantineScheduleFromMotion } from "./getQuarantineScheduleFromMotion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./InvalidTableQuarantine.schema";
-/** Inputs for getQuarantineStateFromFrame. */
-type GetQuarantineStateFromFrameArguments = {
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-};
 
-type QuarantineState = {
-  isReplaced: boolean;
+/** What one frame shows of the table, its shutter and the two outcomes. */
+export type QuarantineState = {
+  /** The table's own rows. The attempted value is never one of them. */
   rows: Input["originalRows"];
-  arrival: number;
-  height: number;
-  readable: boolean;
-  incoming: boolean;
-  showReload: boolean;
-  showAttempt: boolean;
+  isAttemptShown: boolean;
+  /** How far the attempt has come, from 0 to stopped at the cover at 1. */
+  attemptReach: number;
+  /** How far the replacement has slid in, only while it is staged. */
+  staging: number | undefined;
+  /** Whether the replacement has taken the place of every row. */
+  isCommitted: boolean;
+  /** How much of the rows the shutter covers, from 0 to all of them at 1. */
+  cover: number;
+  /** How far the shutter has gone back up, from 0 to clear of them at 1. */
+  opening: number;
+  isReadable: boolean;
 };
-/** The cue the shutter starts to close on. */
-const CLOSE_CUE = 13;
-/** The cue a read is attempted on, once the shutter has closed. */
-const ATTEMPT_CUE = 46;
-/** The cue the replacement sheet starts to slide in on. */
-const INCOMING_CUE = 96;
-/** The cue the replacement takes the table's place on. */
-const REPLACED_CUE = 112;
-/** Frames the shutter takes to reopen after the replacement. */
-const OPEN_FRAMES = 26;
-
-/** Retains the source rows until a committed reload takes their place. */
-function _getCommittedRowsFromFrame({
-  input,
-  isReplaced,
-  frame,
-}: Readonly<GetCommittedRowsFromFrameOptions>): Input["originalRows"] {
-  return isReplaced
-    ? input.reload.rows
-    : input.originalRows.map((value, index) => {
-        return frame >= ATTEMPT_CUE &&
-          input.showAttempt &&
-          index === input.attempt.rowIndex
-          ? input.attempt.replacement
-          : value;
-      });
-}
 
 /**
- * Committed replacement timing controls rows, readability and shutter state.
+ * Blocks reads before the shutter moves, changes rows only behind it, and
+ * allows reads again on the frame a committed replacement is fully uncovered.
  */
 export function getQuarantineStateFromFrame({
   frame,
   input,
   motion,
-}: Readonly<GetQuarantineStateFromFrameArguments>): QuarantineState {
-  const travel = motion.travel.easing;
-  const isReplaced = input.reload.performed && frame >= REPLACED_CUE;
-  const rows = _getCommittedRowsFromFrame({ input, isReplaced, frame });
-  // The shutter is fully closed the frame before the attempt.
-  const closing = Motion.ramp({
-      frame,
-      at: CLOSE_CUE,
-      dur: ATTEMPT_CUE - 1 - CLOSE_CUE,
-      easing: travel,
-    }),
-    opening = input.reload.performed
-      ? Motion.ramp({
-          frame,
-          at: REPLACED_CUE + 1,
-          dur: motion.scale(OPEN_FRAMES),
-          easing: travel,
-        })
-      : 0;
-  // The replacement slides in until it takes the table's place.
-  const arrival = Motion.ramp({
-    frame,
-    at: INCOMING_CUE,
-    dur: REPLACED_CUE - INCOMING_CUE,
-    easing: travel,
-  });
-  const height = 300 * closing * (1 - opening),
-    readable = frame < CLOSE_CUE || opening === 1;
-  const incoming =
-    input.reload.performed && frame >= INCOMING_CUE && frame < REPLACED_CUE;
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+}>): QuarantineState {
+  const schedule = getQuarantineScheduleFromMotion(motion);
+  const { closing, attempt, staging, opening } = schedule;
+  const easing = getLandingEasingFromCurve(motion.travel.easing);
+  const { performed } = input.reload;
+  const isAttemptShown = input.showAttempt && frame >= attempt.from;
+  const isCommitted = performed && frame >= schedule.commitAt;
+  const isStaged = performed && frame >= staging.from && !isCommitted;
+  const closed = getForwardProgress({ frame, ...closing, easing });
+  const opened = performed
+    ? getForwardProgress({ frame, ...opening, easing })
+    : 0;
   return {
-    isReplaced,
-    rows,
-    arrival,
-    height,
-    readable,
-    incoming,
-    showReload: input.reload.performed && frame >= INCOMING_CUE,
-    showAttempt: frame >= ATTEMPT_CUE && input.showAttempt,
+    // A whole replacement takes the place of every row at once.
+    rows: isCommitted ? input.reload.rows : input.originalRows,
+    isAttemptShown,
+    attemptReach: isAttemptShown
+      ? getForwardProgress({ frame, ...attempt, easing })
+      : 0,
+    staging: isStaged
+      ? getForwardProgress({ frame, ...staging, easing })
+      : undefined,
+    isCommitted,
+    cover: closed * (1 - opened),
+    opening: opened,
+    isReadable: frame < closing.from || opened === 1,
   };
 }
-
-type GetCommittedRowsFromFrameOptions = {
-  input: Input;
-  isReplaced: boolean;
-  frame: number;
-};

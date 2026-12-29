@@ -17,10 +17,13 @@ beforeAll(() => {
 
 const DATASET_ID = uuid<Dataset.Id>();
 
-function _column(
-  columnName: string,
-  codes: readonly string[] | undefined,
-): ColumnProfile.T {
+function _column({
+  columnName,
+  codes,
+}: {
+  columnName: string;
+  codes: readonly string[] | undefined;
+}): ColumnProfile.T {
   return {
     datasetId: DATASET_ID,
     datasetName: "Kings line list",
@@ -38,8 +41,8 @@ function _column(
 }
 
 const PROPOSAL = DictionaryProposal.fromColumnProfiles([
-  _column("GENDER", ["1", "2", "9"]),
-  _column("case_id", undefined),
+  _column({ columnName: "GENDER", codes: ["1", "2", "9"] }),
+  _column({ columnName: "case_id", codes: undefined }),
 ]);
 const LABELS = DictionaryProposal.withDefaultLabels(
   {},
@@ -57,15 +60,15 @@ function _labelValues(codes: readonly string[]): DictionaryProposal.Labels {
   }, LABELS);
 }
 
-function _renderStep(
-  options: {
-    name?: string;
-    originDatasetName?: string;
-    labels?: DictionaryProposal.Labels;
-    proposal?: DictionaryProposal.T;
-    applyTargets?: readonly ApplyTarget[];
-  } = {},
-) {
+type RenderStepOptions = {
+  name?: string;
+  originDatasetName?: string;
+  labels?: DictionaryProposal.Labels;
+  proposal?: DictionaryProposal.T;
+  applyTargets?: readonly ApplyTarget[];
+};
+
+function _renderStep(options: RenderStepOptions = {}) {
   const dispatch = vi.fn();
   const onCreate = vi.fn();
   render(

@@ -20,10 +20,13 @@ type Props = TranslationChange & {
   onChange: (change: TranslationChange) => void;
 };
 
-function _hasMissingCodeList(
-  codeLists: DictionaryMatch.Entry["codeLists"],
-  codeListId: DataDictionaryCodeList.Id | undefined,
-): boolean {
+function _hasMissingCodeList({
+  codeLists,
+  codeListId,
+}: Readonly<{
+  codeLists: DictionaryMatch.Entry["codeLists"];
+  codeListId: DataDictionaryCodeList.Id | undefined;
+}>): boolean {
   return (
     codeListId !== undefined &&
     !codeLists.some((codeList) => {
@@ -42,7 +45,7 @@ export function TranslateCodesControl(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const codeLists = props.entry?.codeLists ?? [];
   const { codeListId } = props;
-  const isMissing = _hasMissingCodeList(codeLists, codeListId);
+  const isMissing = _hasMissingCodeList({ codeLists, codeListId });
   return (
     <Stack gap="xs">
       <Select

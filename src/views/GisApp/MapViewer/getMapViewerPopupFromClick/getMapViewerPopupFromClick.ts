@@ -12,6 +12,18 @@ export type MapViewerPopup = {
   rows: ReadonlyArray<{ name: string; value: string }>;
 };
 
+type GetMapViewerPopupFromClickOptions = {
+  config: AvaMapConfig.T;
+  feature: GeoJSON.Feature;
+  renderedLayerId: string;
+
+  /** The workspace's places datasets, whose `place_id` stays hidden. */
+  placesDatasetIds: ReadonlySet<Dataset.Id>;
+
+  /** Per layer, the property that holds a category its query computed. */
+  categoryValueNames: ReadonlyMap<MapLayer.Id, string>;
+};
+
 const RENDER_PROPERTY_NAMES: ReadonlySet<string> = new Set([
   ...Object.values(MapLayerSpatialFeatureProperties),
   ...Object.values(PointAggregateProperties),
@@ -30,13 +42,7 @@ function _formatPropertyValue(value: unknown): string {
  * `undefined` when the click did not land on a data layer.
  */
 export function getMapViewerPopupFromClick(
-  options: Readonly<{
-    config: AvaMapConfig.T;
-    feature: GeoJSON.Feature;
-    renderedLayerId: string;
-    /** The workspace's places datasets, whose `place_id` stays hidden. */
-    placesDatasetIds: ReadonlySet<Dataset.Id>;
-  }>,
+  options: Readonly<GetMapViewerPopupFromClickOptions>,
 ): MapViewerPopup | undefined {
   const layer = options.config.layers.find((candidate) => {
     return (
@@ -60,6 +66,7 @@ export function getMapViewerPopupFromClick(
     return (
       name in properties &&
       !RENDER_PROPERTY_NAMES.has(name) &&
+      name !== options.categoryValueNames.get(layer.id) &&
       !forbiddenNames.has(name)
     );
   });

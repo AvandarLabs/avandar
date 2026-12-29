@@ -25,6 +25,14 @@ vi.mock("@/components/sql/sql-helpers/useSqlDisplayCatalog", () => {
 // element, so `fireEvent.change` cannot drive it. CodeMirror wiring is
 // covered by SqlEditor.test.tsx and AvaSqlBlock.test.tsx; this test only
 // needs a real textbox to exercise `onSubmitSql`'s dispatch order.
+type SqlQueryEditPanelMockProps = {
+  initialSql: string;
+  submitButtonLabel: string;
+  cancelButtonLabel: string;
+  onSubmit: (sql: string) => void;
+  onCancel: () => void;
+};
+
 vi.mock("@/components/sql/SqlEditor/SqlQueryEditPanel", () => {
   return {
     SqlQueryEditPanel: ({
@@ -33,13 +41,7 @@ vi.mock("@/components/sql/SqlEditor/SqlQueryEditPanel", () => {
       cancelButtonLabel,
       onSubmit,
       onCancel,
-    }: {
-      initialSql: string;
-      submitButtonLabel: string;
-      cancelButtonLabel: string;
-      onSubmit: (sql: string) => void;
-      onCancel: () => void;
-    }) => {
+    }: SqlQueryEditPanelMockProps) => {
       const [draftSql, setDraftSql] = useState(initialSql);
       return (
         <div>

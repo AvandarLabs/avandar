@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { assertTextFitReport } from "../../../src/showcase/textFit/assertTextFitReport";
+import { getFilmTextFitReport } from "../../../src/showcase/textFit/getFilmTextFitReport";
+import { TextFitPreflightError } from "../../../src/showcase/textFit/TextFitPreflightError";
 import {
   getAssetReferencesFromPlan,
   getPublicAssetPathFromAsset,
@@ -17,8 +20,17 @@ import {
 import { withNarration } from "../narrationHelpers/narrationHelpers";
 import { appRoot, ShowcaseFilms } from "../ShowcaseFilms/ShowcaseFilms";
 import { StaticFiles } from "../StaticFiles/StaticFiles";
+import { sendJson as _sendJson } from "./sendJson";
 import type { Film } from "../../../src/showcase/showcase.types";
 import type { IncomingMessage, ServerResponse } from "node:http";
+
+type _OnReadRequestArgs = {
+  request: IncomingMessage;
+  response: ServerResponse;
+  pathname: string;
+  jobs: ApiContext["jobs"];
+  media: ApiContext["media"];
+};
 
 async function _onReadRequest({
   request,
@@ -26,13 +38,7 @@ async function _onReadRequest({
   pathname,
   jobs,
   media,
-}: Readonly<{
-  request: IncomingMessage;
-  response: ServerResponse;
-  pathname: string;
-  jobs: ApiContext["jobs"];
-  media: ApiContext["media"];
-}>): Promise<void> {
+}: Readonly<_OnReadRequestArgs>): Promise<void> {
   const filmMatch =
     /^\/api\/films\/([^/]+)(?:\/(transcript\.txt|captions\.srt))?$/.exec(
       pathname,
@@ -70,6 +76,7 @@ async function _startExport({
     rawOptions: filmRequest.options,
   });
   ShowcaseFilms.assertExportable(film);
+  assertTextFitReport(getFilmTextFitReport({ frameCoverage: "all", film }));
   const fingerprint =
     film.kind === "stock"
       ? await ShowcaseFilms.getFingerprintFromFilm(film)
@@ -110,20 +117,6 @@ const requestSchema = z.strictObject({
  * An export body: the film id, its options, and a theme patch of up to 256 KB.
  */
 const EXPORT_BODY_MAX_BYTES = 8192 + THEME_FILE_MAX_BYTES;
-function _sendJson(
-  options: Readonly<{
-    response: ServerResponse;
-    status: number;
-    body: unknown;
-  }>,
-): void {
-  options.response
-    .writeHead(options.status, {
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store",
-    })
-    .end(JSON.stringify(options.body));
-}
 async function _getPlayerFilmFromId({
   id,
   media,
@@ -216,7 +209,11 @@ function _sendCaptionFile({
       status: 400,
       body: {
         message:
+          result.report?.issues[0]?.message ??
           "Invalid theme or camera options for this film. Check the showcase terminal.",
+        ...(result.report
+          ? { report: result.report, issues: result.report.issues }
+          : {}),
       },
     });
     return;
@@ -274,7 +271,12 @@ async function _onExportRequest(
       body: {
         message: busy
           ? "Another film is already rendering. Try again when it finishes."
-          : "Invalid film or export options. Check the showcase terminal.",
+          : error instanceof TextFitPreflightError
+            ? error.message
+            : "Invalid film or export options. Check the showcase terminal.",
+        ...(error instanceof TextFitPreflightError
+          ? { report: error.report, issues: error.issues }
+          : {}),
       },
     });
   }

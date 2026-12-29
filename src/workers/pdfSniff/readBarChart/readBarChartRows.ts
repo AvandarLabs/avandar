@@ -46,25 +46,49 @@ function _isNumeric(text: string): boolean {
 }
 
 /** The coordinate the category axis runs along: y for bars, x for columns. */
-function _categoryOfItem(item: TextItem, family: BarFamily): number {
+function _categoryOfItem({
+  item,
+  family,
+}: {
+  item: TextItem;
+  family: BarFamily;
+}): number {
   return family.orientation === "bar"
     ? item.y + item.height / 2
     : item.x + item.width / 2;
 }
 
-function _categoryOfLabel(label: AssembledLabel, family: BarFamily): number {
+function _categoryOfLabel({
+  label,
+  family,
+}: {
+  label: AssembledLabel;
+  family: BarFamily;
+}): number {
   return family.orientation === "bar" ? label.cy : label.cx;
 }
 
-function _categorySpan(bar: Bar, family: BarFamily): [number, number] {
+function _categorySpan({
+  bar,
+  family,
+}: {
+  bar: Bar;
+  family: BarFamily;
+}): [number, number] {
   return family.orientation === "bar"
     ? [bar.bbox[1], bar.bbox[3]]
     : [bar.bbox[0], bar.bbox[2]];
 }
 
-function _barAt(category: number, family: BarFamily): Bar | undefined {
+function _barAt({
+  category,
+  family,
+}: {
+  category: number;
+  family: BarFamily;
+}): Bar | undefined {
   return family.bars.find((bar) => {
-    const [low, high] = _categorySpan(bar, family);
+    const [low, high] = _categorySpan({ bar, family });
     return category >= low && category <= high;
   });
 }
@@ -74,7 +98,7 @@ function _thickness(family: BarFamily): number {
   if (first === undefined) {
     return 0;
   }
-  const [low, high] = _categorySpan(first, family);
+  const [low, high] = _categorySpan({ bar: first, family });
   return high - low;
 }
 
@@ -85,7 +109,7 @@ function _rowAtCategory(params: {
   tolerance: number;
 }): BarChartRow {
   const { category, family, rowOf, tolerance } = params;
-  const bar = _barAt(category, family);
+  const bar = _barAt({ category, family });
   if (bar !== undefined) {
     return rowOf.get(bar)!;
   }
@@ -138,7 +162,7 @@ export function buildBarChartRows(
 
   labels.forEach((label) => {
     const row = _rowAtCategory({
-      category: _categoryOfLabel(label, family),
+      category: _categoryOfLabel({ label, family }),
       family,
       rowOf,
       tolerance,
@@ -151,7 +175,7 @@ export function buildBarChartRows(
   });
   quantities.forEach((quantity) => {
     const row = _rowAtCategory({
-      category: _categoryOfItem(quantity.item, family),
+      category: _categoryOfItem({ item: quantity.item, family }),
       family,
       rowOf,
       tolerance,
@@ -167,10 +191,13 @@ export function buildBarChartRows(
 }
 
 /** Numeric ticks printed along the value axis of a framed chart. */
-function _axisScale(
-  region: RegionGeometry,
-  family: BarFamily,
-): Omit<ValueScale, "source"> {
+function _axisScale({
+  region,
+  family,
+}: {
+  region: RegionGeometry;
+  family: BarFamily;
+}): Omit<ValueScale, "source"> {
   const frame = findPlotFrame(region);
   if (frame === undefined) {
     return { ticks: [], consumed: [] };
@@ -209,7 +236,7 @@ export function resolveBarValueScale(
   if (hints.length >= 2) {
     return { source: "hints", ticks: hints, consumed: [] };
   }
-  const axis = _axisScale(region, family);
+  const axis = _axisScale({ region, family });
   if (axis.ticks.length >= 2) {
     return { source: "axis", ...axis };
   }

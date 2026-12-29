@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { LicenseFixtures } from "../../tests/LicenseFixtures";
+import { SPAWN_TIME_LIMITS } from "../../tests/spawnTimeLimits.constants";
 
 const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const CONTROLLER = `
@@ -59,10 +60,13 @@ finally { terminal?.close(); }
 `;
 }
 
-async function _runProbe(
-  mode: string,
-  events: ReadonlyArray<readonly [string, string]>,
-): Promise<string> {
+async function _runProbe({
+  mode,
+  events,
+}: Readonly<{
+  mode: string;
+  events: ReadonlyArray<readonly [string, string]>;
+}>): Promise<string> {
   const directory = await mkdtemp(path.join(tmpdir(), "producer-terminal-"));
   try {
     const probe = path.join(directory, "probe.mjs");
@@ -74,7 +78,7 @@ async function _runProbe(
         cwd: APP_ROOT,
         env: LicenseFixtures.licenseTestEnvironment("/dev/null"),
         encoding: "utf8",
-        timeout: 8000,
+        timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
       },
     );
     assert.equal(result.error, undefined);
@@ -86,17 +90,23 @@ async function _runProbe(
 }
 
 test("a batched Up and Enter wraps to the last menu choice without losing Enter", async () => {
-  const output = await _runProbe("menu", [["Pick a value", "\u001b[A\r"]]);
+  const output = await _runProbe({
+    mode: "menu",
+    events: [["Pick a value", "\u001b[A\r"]],
+  });
   assert.match(output, /PROBE_RESULT="Last"/);
 });
 
 test("full wizard keeps pasted spaces and asks all optional defaults before completion", async () => {
-  const output = await _runProbe("wizard", [
-    ["Stylesheet path", "path with spaces.css\r"],
-    ["Palette", "\u001b[B\r"],
-    ["Copy easing curves", "j\r"],
-    ["Report without writing", "j\r"],
-  ]);
+  const output = await _runProbe({
+    mode: "wizard",
+    events: [
+      ["Stylesheet path", "path with spaces.css\r"],
+      ["Palette", "\u001b[B\r"],
+      ["Copy easing curves", "j\r"],
+      ["Report without writing", "j\r"],
+    ],
+  });
   assert.match(output, /PROBE_RESULT=/);
   assert.match(output, /path with spaces\.css/);
   assert.match(output, /--mode=dark/);
@@ -105,13 +115,16 @@ test("full wizard keeps pasted spaces and asks all optional defaults before comp
 });
 
 test("Ctrl-C cancels a full wizard before it returns work arguments", async () => {
-  const output = await _runProbe("wizard", [["Stylesheet path", "\u0003"]]);
+  const output = await _runProbe({
+    mode: "wizard",
+    events: [["Stylesheet path", "\u0003"]],
+  });
   assert.match(output, /PROBE_CANCELLED=.*Cancelled/);
   assert.doesNotMatch(output, /PROBE_RESULT=/);
 });
 
 test("explicit values return without opening a terminal prompt", async () => {
-  const output = await _runProbe("explicit", []);
+  const output = await _runProbe({ mode: "explicit", events: [] });
   assert.match(output, /PROBE_RESULT=/);
   assert.match(output, /out\/my exports/);
   assert.doesNotMatch(
@@ -121,7 +134,7 @@ test("explicit values return without opening a terminal prompt", async () => {
 });
 
 test("a previously prepared bare invocation validates without reopening its wizard", async () => {
-  const output = await _runProbe("prepared", []);
+  const output = await _runProbe({ mode: "prepared", events: [] });
   assert.match(output, /PROBE_RESULT=/);
   assert.doesNotMatch(output, /Stop after previews|No\r?\n|Yes\r?\n/);
 });

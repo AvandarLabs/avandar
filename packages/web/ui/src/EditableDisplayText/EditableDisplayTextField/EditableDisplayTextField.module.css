@@ -1,0 +1,15 @@
+.editableDisplayTextFieldInput {
+  border: 1px solid transparent;
+  transition:
+    background-color var(--ava-animation-duration-fast)
+      var(--ava-animation-easing-out),
+    border-color var(--ava-animation-duration-fast)
+      var(--ava-animation-easing-out);
+}
+
+.editableDisplayTextFieldInput,
+.editableDisplayTextFieldInput:focus {
+  background-color: var(--ava-surface-raised);
+  border-color: var(--ava-border-focus);
+  outline: none;
+}

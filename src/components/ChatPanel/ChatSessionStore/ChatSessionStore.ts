@@ -23,10 +23,13 @@ function _storageKey(identity: Readonly<ChatSessionIdentity>): string {
   return `ava.chat.sessions.${identity.workspaceId}.${identity.userId}`;
 }
 
-function _writeIndex(
-  identity: Readonly<ChatSessionIdentity>,
-  index: Readonly<ChatSessionIndex>,
-): boolean {
+function _writeIndex({
+  identity,
+  index,
+}: {
+  identity: Readonly<ChatSessionIdentity>;
+  index: Readonly<ChatSessionIndex>;
+}): boolean {
   if (!_hasIdentity(identity)) {
     return false;
   }
@@ -53,10 +56,13 @@ function _parseStoredIndex(raw: string): ChatSessionIndex | undefined {
   }
 }
 
-function _clearSession(
-  identity: Readonly<ChatSessionIdentity>,
-  sessionId: string,
-): void {
+function _clearSession({
+  identity,
+  sessionId,
+}: {
+  identity: Readonly<ChatSessionIdentity>;
+  sessionId: string;
+}): void {
   ChatThreadStore.clear({ ...identity, sessionId });
   ChatContextTrayStore.clear({ ...identity, sessionId });
   AgentDashboardCardStore.clear({ ...identity, sessionId });
@@ -81,14 +87,14 @@ function _migrateLegacyChat(
       refs: legacyRefs,
     });
   if (!threadDidWrite || !trayDidWrite) {
-    _clearSession(identity, index.selectedId);
+    _clearSession({ identity, sessionId: index.selectedId });
     return index;
   }
-  if (_writeIndex(identity, index)) {
+  if (_writeIndex({ identity, index })) {
     ChatThreadStore.clearLegacy(identity);
     ChatContextTrayStore.clearLegacy(identity);
   } else {
-    _clearSession(identity, index.selectedId);
+    _clearSession({ identity, sessionId: index.selectedId });
   }
   return index;
 }
@@ -110,7 +116,7 @@ export function loadChatSessions(
   const parsed = _parseStoredIndex(raw);
   if (!parsed) {
     const index = _createDataIndex();
-    _writeIndex(identity, index);
+    _writeIndex({ identity, index });
     return index;
   }
   if (parsed.openIds.length > 0) {
@@ -120,7 +126,7 @@ export function loadChatSessions(
     id: crypto.randomUUID(),
     kind: "data",
   });
-  _writeIndex(identity, index);
+  _writeIndex({ identity, index });
   return index;
 }
 
@@ -138,9 +144,9 @@ export function archiveStoredChatSession(
     sessionId,
     replacementId: crypto.randomUUID(),
   });
-  const indexDidWrite = _writeIndex(identity, result.index);
+  const indexDidWrite = _writeIndex({ identity, index: result.index });
   if (indexDidWrite && result.evictedSessionId) {
-    _clearSession(identity, result.evictedSessionId);
+    _clearSession({ identity, sessionId: result.evictedSessionId });
   }
   return result.index;
 }
@@ -150,7 +156,7 @@ export function commitChatSessionIndex(
   identity: Readonly<ChatSessionIdentity>,
   index: Readonly<ChatSessionIndex>,
 ): ChatSessionIndex {
-  _writeIndex(identity, index);
+  _writeIndex({ identity, index });
   return index;
 }
 
@@ -165,9 +171,9 @@ export function deleteStoredChatSession(
   sessionId: string,
 ): ChatSessionIndex {
   const nextIndex = deleteArchivedChatSession(index, sessionId);
-  const indexDidWrite = _writeIndex(identity, nextIndex);
+  const indexDidWrite = _writeIndex({ identity, index: nextIndex });
   if (indexDidWrite && index.archivedIds.includes(sessionId)) {
-    _clearSession(identity, sessionId);
+    _clearSession({ identity, sessionId });
   }
   return nextIndex;
 }

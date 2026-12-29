@@ -1,4 +1,4 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { PERMISSION_SLOTS } from "../permissionLayout.constants";
 import type { Input } from "../EffectivePermissionGrants.schema";
 import type { ReactNode } from "react";
 
@@ -6,27 +6,23 @@ type Props = {
   grant: Input["grants"][number];
   x: number;
   y: number;
-  closure: number;
-  color: string;
+  accent: string;
 };
-/** The grant's token at its rank, pushed aside as its gate closes. */
+
+/** The disc of a grant, at whatever height it has reached. */
 export function GrantToken({
   grant,
   x,
   y,
-  closure,
-  color,
+  accent,
 }: Readonly<Props>): ReactNode {
   return (
-    <>
-      <circle
-        data-grant-token={grant.id}
-        cx={x + closure * 23}
-        cy={y}
-        r={11}
-        fill={color}
-      />
-      <LabelSlots labels={[[grant.label, x - 40, 486, 80, 12, 5]]} />
-    </>
+    <circle
+      data-grant-token={grant.id}
+      cx={x}
+      cy={y}
+      r={PERMISSION_SLOTS.radius}
+      fill={accent}
+    />
   );
 }

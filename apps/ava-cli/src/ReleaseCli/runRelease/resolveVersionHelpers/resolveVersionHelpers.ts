@@ -29,7 +29,10 @@ export async function resolveReleaseVersion(
   const { provided, suggested, assumeYes } = options;
 
   if (provided !== undefined) {
-    return _requireValidVersion(provided, "The release version");
+    return _requireValidVersion({
+      version: provided,
+      label: "The release version",
+    });
   }
   return assumeYes
     ? suggested
@@ -47,7 +50,10 @@ export async function resolveNextVersion(
   const { provided, releaseVersion, assumeYes } = options;
 
   if (provided !== undefined) {
-    return _requireValidVersion(provided, "The next version");
+    return _requireValidVersion({
+      version: provided,
+      label: "The next version",
+    });
   }
 
   const suggested = suggestNextVersion(releaseVersion);
@@ -67,7 +73,10 @@ export async function resolveNextVersion(
 }
 
 /** The trimmed version, or a thrown error naming what was wrong with it. */
-function _requireValidVersion(version: string, label: string): string {
+function _requireValidVersion({
+  version,
+  label,
+}: Readonly<{ version: string; label: string }>): string {
   const validation = validateReleaseVersion(version, label);
   if (!validation.valid) {
     throw new Error(validation.message);

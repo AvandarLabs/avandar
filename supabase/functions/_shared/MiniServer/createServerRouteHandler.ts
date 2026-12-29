@@ -232,6 +232,9 @@ export function createDefaultRouteHandler<
       ? object(pathSchema)
       : undefined) as ValidPathParamsSchema<PathParams>,
     querySchema: undefined,
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The body schema is chosen by the method at runtime, so its output type
+       is a union that TypeScript cannot relate to DefaultBody<Method>. */
     bodySchema: (method === "GET"
       ? zUndefined()
       : record(string(), zNever())) as unknown as ZodType<

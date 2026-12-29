@@ -20,11 +20,15 @@ type Props = {
   pluginName: string;
 };
 
-function useTransformChartOutcome(
-  runtime: PluginVizRuntimeApi,
-  chartOptions: PluginVizRunOptions,
-  pluginId: string,
-) {
+function useTransformChartOutcome({
+  runtime,
+  chartOptions,
+  pluginId,
+}: {
+  runtime: PluginVizRuntimeApi;
+  chartOptions: PluginVizRunOptions;
+  pluginId: string;
+}) {
   const { definition, vizId, input, messages, locale } = chartOptions;
   const outcome = useMemo(() => {
     return runtime.runPluginVizTransform({
@@ -65,7 +69,7 @@ export function PluginVizTransformChart({
   title,
   pluginName,
 }: Props): JSX.Element {
-  const outcome = useTransformChartOutcome(runtime, chartOptions, pluginId);
+  const outcome = useTransformChartOutcome({ runtime, chartOptions, pluginId });
   const { input } = chartOptions;
   const rowCount = input.rows.length;
 

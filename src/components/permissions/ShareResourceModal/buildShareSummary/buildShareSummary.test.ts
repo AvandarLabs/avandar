@@ -32,11 +32,15 @@ function flat(spans: SummarySpan[]): string {
     .trim();
 }
 
-function userShare(
-  id: string,
-  userId: string,
-  role: "viewer" | "editor" | "admin" = "viewer",
-): ResourceShareRow {
+function userShare({
+  id,
+  userId,
+  role = "viewer",
+}: Readonly<{
+  id: string;
+  userId: string;
+  role?: "viewer" | "editor" | "admin";
+}>): ResourceShareRow {
   return {
     id,
     workspaceId: "ws-1" as WorkspaceId,
@@ -49,12 +53,17 @@ function userShare(
   };
 }
 
-function groupShare(
-  id: string,
-  groupId: string,
-  role: "viewer" | "editor" | "admin",
-  requiresAppAccess: boolean,
-): ResourceShareRow {
+function groupShare({
+  id,
+  groupId,
+  role,
+  requiresAppAccess,
+}: Readonly<{
+  id: string;
+  groupId: string;
+  role: "viewer" | "editor" | "admin";
+  requiresAppAccess: boolean;
+}>): ResourceShareRow {
   return {
     id,
     workspaceId: "ws-1" as WorkspaceId,
@@ -105,7 +114,7 @@ describe("buildShareSummary", () => {
 
   it("formats a single user share (restricted)", () => {
     const spans = buildShareSummary({
-      shares: [userShare("s-1", "u-1", "editor")],
+      shares: [userShare({ id: "s-1", userId: "u-1", role: "editor" })],
       isRestricted: true,
       workspaceShareRole: null,
       ...baseLookups,
@@ -120,7 +129,14 @@ describe("buildShareSummary", () => {
 
   it("formats a group share with `requiresAppAccess` (intersection clause)", () => {
     const spans = buildShareSummary({
-      shares: [groupShare("s-1", "g-1", "editor", true)],
+      shares: [
+        groupShare({
+          id: "s-1",
+          groupId: "g-1",
+          role: "editor",
+          requiresAppAccess: true,
+        }),
+      ],
       isRestricted: true,
       workspaceShareRole: null,
       ...baseLookups,
@@ -135,7 +151,14 @@ describe("buildShareSummary", () => {
 
   it("omits the intersection clause when `requiresAppAccess` is false", () => {
     const spans = buildShareSummary({
-      shares: [groupShare("s-1", "g-1", "editor", false)],
+      shares: [
+        groupShare({
+          id: "s-1",
+          groupId: "g-1",
+          role: "editor",
+          requiresAppAccess: false,
+        }),
+      ],
       isRestricted: true,
       workspaceShareRole: null,
       ...baseLookups,
@@ -147,7 +170,7 @@ describe("buildShareSummary", () => {
 
   it("appends the general access clause when not restricted", () => {
     const spans = buildShareSummary({
-      shares: [userShare("s-1", "u-1", "editor")],
+      shares: [userShare({ id: "s-1", userId: "u-1", role: "editor" })],
       isRestricted: false,
       workspaceShareRole: "viewer",
       ...baseLookups,
@@ -162,7 +185,7 @@ describe("buildShareSummary", () => {
 
   it("appends a surviving workspace share when restricted", () => {
     const spans = buildShareSummary({
-      shares: [userShare("s-1", "u-1", "editor")],
+      shares: [userShare({ id: "s-1", userId: "u-1", role: "editor" })],
       isRestricted: true,
       workspaceShareRole: "viewer",
       ...baseLookups,
@@ -176,10 +199,20 @@ describe("buildShareSummary", () => {
   it("joins multiple user + group shares with comma-and (restricted)", () => {
     const spans = buildShareSummary({
       shares: [
-        userShare("s-1", "u-1", "viewer"),
-        userShare("s-2", "u-2", "editor"),
-        groupShare("s-3", "g-1", "editor", true),
-        groupShare("s-4", "g-2", "viewer", false),
+        userShare({ id: "s-1", userId: "u-1", role: "viewer" }),
+        userShare({ id: "s-2", userId: "u-2", role: "editor" }),
+        groupShare({
+          id: "s-3",
+          groupId: "g-1",
+          role: "editor",
+          requiresAppAccess: true,
+        }),
+        groupShare({
+          id: "s-4",
+          groupId: "g-2",
+          role: "viewer",
+          requiresAppAccess: false,
+        }),
       ],
       isRestricted: true,
       workspaceShareRole: null,
@@ -213,8 +246,18 @@ describe("buildShareSummary", () => {
   it("uses ', and' only before the very last fragment", () => {
     const spans = buildShareSummary({
       shares: [
-        groupShare("s-1", "g-1", "viewer", false),
-        groupShare("s-2", "g-2", "viewer", false),
+        groupShare({
+          id: "s-1",
+          groupId: "g-1",
+          role: "viewer",
+          requiresAppAccess: false,
+        }),
+        groupShare({
+          id: "s-2",
+          groupId: "g-2",
+          role: "viewer",
+          requiresAppAccess: false,
+        }),
       ],
       isRestricted: false,
       workspaceShareRole: "editor",

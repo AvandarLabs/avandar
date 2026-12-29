@@ -43,9 +43,9 @@ type StagedPages = { paths: string[]; byteSize: number };
 
 /** Uploads parts in order, returning their total size in bytes. */
 async function _uploadParts(
-  args: Readonly<{ context: CopyContext; partPaths: readonly string[] }>,
+  options: Readonly<{ context: CopyContext; partPaths: readonly string[] }>,
 ): Promise<number> {
-  const { context, partPaths } = args;
+  const { context, partPaths } = options;
   let byteSize = 0;
   for (const partPath of partPaths) {
     byteSize += (await stat(partPath)).size;
@@ -72,13 +72,13 @@ function _getSourceFileName(download: WholeFileListingDownload): string {
     .exhaustive();
 }
 
-async function _convertWholeFile(args: {
+async function _convertWholeFile(options: {
   format: SourceFileFormat;
   sourcePath: string;
   partsDir: string;
   maxPartBytes: number;
 }): Promise<string[]> {
-  const { format, sourcePath, ...partOptions } = args;
+  const { format, sourcePath, ...partOptions } = options;
   return await match(format)
     .with({ contentKind: "csv" }, async () => {
       return await convertCsvFileToParquetParts({
@@ -108,13 +108,13 @@ async function _convertWholeFile(args: {
  * source file first.
  */
 async function _copySourceFile(
-  args: Readonly<{
+  options: Readonly<{
     context: CopyContext;
     sourcePath: string;
     format: SourceFileFormat;
   }>,
 ): Promise<WrittenParts> {
-  const { context, sourcePath, format } = args;
+  const { context, sourcePath, format } = options;
   const partsDir = join(context.tempDir, "parts");
   await mkdir(partsDir);
   const partPaths = await _convertWholeFile({
@@ -144,16 +144,16 @@ async function _sleep(ms: number): Promise<void> {
  * a failed download, so one dropped connection costs a page rather than the
  * whole build.
  */
-async function _downloadPage(args: {
+async function _downloadPage(options: {
   context: CopyContext;
   download: PagedListingDownload;
   afterCursor: string | undefined;
   pageIndex: number;
 }): Promise<{ parquetPath: string; rowCount: number; lastCursor?: string }> {
-  const { context, download, pageIndex } = args;
+  const { context, download, pageIndex } = options;
   const csvPath = join(context.tempDir, `page-${pageIndex}.csv`);
   const parquetPath = join(context.tempDir, `page-${pageIndex}.parquet`);
-  const url = download.buildPageUrl(args.afterCursor);
+  const url = download.buildPageUrl(options.afterCursor);
   for (let attempt = 1; ; attempt += 1) {
     try {
       await context.dependencies.downloadToFile({ url, filePath: csvPath });
@@ -176,21 +176,21 @@ async function _downloadPage(args: {
 }
 
 /** Merges the staged pages into the next part, uploads it, and clears them. */
-async function _uploadStagedPages(args: {
+async function _uploadStagedPages(options: {
   context: CopyContext;
   staged: StagedPages;
   partIndex: number;
   cursorColumn: string;
 }): Promise<number> {
-  const { context, staged } = args;
+  const { context, staged } = options;
   const partPath = join(
     context.tempDir,
-    buildParquetCachePartName(args.partIndex),
+    buildParquetCachePartName(options.partIndex),
   );
   await mergeParquetFilesIntoPart({
     parquetPaths: staged.paths,
     partPath,
-    excludedColumn: args.cursorColumn,
+    excludedColumn: options.cursorColumn,
   });
   const byteSize = await _uploadParts({ context, partPaths: [partPath] });
   await Promise.all(
@@ -209,9 +209,12 @@ async function _uploadStagedPages(args: {
  * `buildOpenDataParquetCache`.
  */
 export async function copyWholeFile(
-  args: Readonly<{ context: CopyContext; download: WholeFileListingDownload }>,
+  options: Readonly<{
+    context: CopyContext;
+    download: WholeFileListingDownload;
+  }>,
 ): Promise<WrittenParts> {
-  const { context, download } = args;
+  const { context, download } = options;
   const sourcePath = join(context.tempDir, _getSourceFileName(download));
   await context.dependencies.downloadToFile({
     url: download.url,
@@ -226,9 +229,9 @@ export async function copyWholeFile(
  * not downloaded again. Called by `buildOpenDataParquetCache`.
  */
 export async function copyCompleteSample(
-  args: Readonly<{ context: CopyContext; completeSampleCsv: string }>,
+  options: Readonly<{ context: CopyContext; completeSampleCsv: string }>,
 ): Promise<WrittenParts> {
-  const { context, completeSampleCsv } = args;
+  const { context, completeSampleCsv } = options;
   const sourcePath = join(context.tempDir, "source.csv");
   await writeFile(sourcePath, completeSampleCsv);
   return await _copySourceFile({
@@ -238,11 +241,29 @@ export async function copyCompleteSample(
   });
 }
 
-type CopyPagesArgs = {
+/**
+ * Uploads the staged pages as the next part, and counts that part in
+ * `written`.
+ */
+async function _uploadNextPart({
+  context,
+  staged,
+  written,
+  cursorColumn,
+}: {
   context: CopyContext;
-  download: PagedListingDownload;
-  pageRows: number;
-};
+  staged: StagedPages;
+  written: { partCount: number; rowCount: number; byteSize: number };
+  cursorColumn: string;
+}): Promise<void> {
+  written.byteSize += await _uploadStagedPages({
+    context,
+    staged,
+    partIndex: written.partCount,
+    cursorColumn,
+  });
+  written.partCount += 1;
+}
 
 /**
  * Downloads a paged source one page at a time, staging each page as Parquet
@@ -250,19 +271,22 @@ type CopyPagesArgs = {
  * by `buildOpenDataParquetCache`.
  */
 export async function copyPages(
-  args: Readonly<CopyPagesArgs>,
+  options: Readonly<{
+    context: CopyContext;
+    download: PagedListingDownload;
+    pageRows: number;
+  }>,
 ): Promise<WrittenParts> {
-  const { context, download, pageRows } = args;
+  const { context, download, pageRows } = options;
   const staged: StagedPages = { paths: [], byteSize: 0 };
   const written = { partCount: 0, rowCount: 0, byteSize: 0 };
   const uploadStaged = async (): Promise<void> => {
-    written.byteSize += await _uploadStagedPages({
+    await _uploadNextPart({
       context,
       staged,
-      partIndex: written.partCount,
+      written,
       cursorColumn: download.cursorColumn,
     });
-    written.partCount += 1;
   };
   let afterCursor: string | undefined;
   for (let pageIndex = 0; ; pageIndex += 1) {

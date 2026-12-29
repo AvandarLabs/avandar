@@ -11,43 +11,56 @@ type EraseCallbacks = {
   updateConfig: (update: (current: AvaMapConfig.T) => AvaMapConfig.T) => void;
 };
 
-function _clientToEraser(
-  map: MapLibreMap,
-  event: PointerEvent,
-): { x: number; y: number } {
+function _clientToEraser({
+  map,
+  event,
+}: {
+  map: MapLibreMap;
+  event: PointerEvent;
+}): { x: number; y: number } {
   const rect = map.getCanvas().getBoundingClientRect();
   return { x: event.clientX - rect.left, y: event.clientY - rect.top };
 }
 
-function _projectVertex(
-  map: MapLibreMap,
-  vertex: readonly [number, number],
-): { x: number; y: number } {
+function _projectVertex({
+  map,
+  vertex,
+}: {
+  map: MapLibreMap;
+  vertex: readonly [number, number];
+}): { x: number; y: number } {
   return map.project({ lng: vertex[0], lat: vertex[1] });
 }
 
-function _unprojectPoint(
-  map: MapLibreMap,
-  point: { x: number; y: number },
-): [number, number] {
+function _unprojectPoint({
+  map,
+  point,
+}: {
+  map: MapLibreMap;
+  point: { x: number; y: number };
+}): [number, number] {
   const lngLat = map.unproject([point.x, point.y]);
   return [lngLat.lng, lngLat.lat];
 }
 
-function _clipFreehandFeature(
-  map: MapLibreMap,
-  feature: Extract<AvaMapConfig.AnnotationFeature, { kind: "freehand" }>,
-  eraser: { x: number; y: number },
-): AvaMapConfig.AnnotationFeature[] {
+function _clipFreehandFeature({
+  map,
+  feature,
+  eraser,
+}: {
+  map: MapLibreMap;
+  feature: Extract<AvaMapConfig.AnnotationFeature, { kind: "freehand" }>;
+  eraser: { x: number; y: number };
+}): AvaMapConfig.AnnotationFeature[] {
   return clipFreehandByEraser({
     coordinates: feature.geometry.coordinates,
     eraser,
     radiusPx: MAP_TOOL_ERASER_RADIUS_PX,
     project: (vertex) => {
-      return _projectVertex(map, vertex);
+      return _projectVertex({ map, vertex });
     },
     unproject: (point) => {
-      return _unprojectPoint(map, point);
+      return _unprojectPoint({ map, point });
     },
   }).map((coordinates) => {
     return {
@@ -58,42 +71,50 @@ function _clipFreehandFeature(
   });
 }
 
-function _eraseFeatureAt(
-  map: MapLibreMap,
-  feature: AvaMapConfig.AnnotationFeature,
-  eraser: { x: number; y: number },
-): AvaMapConfig.AnnotationFeature[] | undefined {
+function _eraseFeatureAt({
+  map,
+  feature,
+  eraser,
+}: {
+  map: MapLibreMap;
+  feature: AvaMapConfig.AnnotationFeature;
+  eraser: { x: number; y: number };
+}): AvaMapConfig.AnnotationFeature[] | undefined {
   if (
     !hitTestAnnotation({
       feature,
       eraser,
       radiusPx: MAP_TOOL_ERASER_RADIUS_PX,
       project: (vertex) => {
-        return _projectVertex(map, vertex);
+        return _projectVertex({ map, vertex });
       },
     })
   ) {
     return undefined;
   }
   if (feature.kind === "freehand") {
-    return _clipFreehandFeature(map, feature, eraser);
+    return _clipFreehandFeature({ map, feature, eraser });
   }
   return [];
 }
 
-function _applyEraserDab(
-  map: MapLibreMap,
-  event: PointerEvent,
-  callbacks: EraseCallbacks,
-): void {
+function _applyEraserDab({
+  map,
+  event,
+  callbacks,
+}: {
+  map: MapLibreMap;
+  event: PointerEvent;
+  callbacks: EraseCallbacks;
+}): void {
   if (event.altKey) {
     return;
   }
-  const eraser = _clientToEraser(map, event);
+  const eraser = _clientToEraser({ map, event });
   callbacks.updateConfig((current) => {
     let nextConfig = current;
     current.annotations.features.forEach((feature) => {
-      const replacement = _eraseFeatureAt(map, feature, eraser);
+      const replacement = _eraseFeatureAt({ map, feature, eraser });
       if (replacement === undefined) {
         return;
       }
@@ -132,13 +153,13 @@ export function attachEraseGestures(
       return;
     }
     drawing.isPointerDown = true;
-    _applyEraserDab(map, event, callbacks);
+    _applyEraserDab({ map, event, callbacks });
   };
   const onPointerMove = (event: PointerEvent): void => {
     if (!drawing.isPointerDown) {
       return;
     }
-    _applyEraserDab(map, event, callbacks);
+    _applyEraserDab({ map, event, callbacks });
   };
   const onPointerUp = (): void => {
     drawing.isPointerDown = false;

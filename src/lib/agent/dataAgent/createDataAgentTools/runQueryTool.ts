@@ -1,6 +1,7 @@
 import { RUN_QUERY_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
+import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import { sanitizeQueryError } from "@/lib/agent/dataAgent/sanitizeQueryError/sanitizeQueryError";
 import { isSchemaAnswerTurn } from "@/lib/agent/schemaAnswer/isSchemaAnswerTurn";
 import type {
@@ -38,10 +39,13 @@ function _formatCell(value: unknown): string {
 }
 
 /** The first rows as a small pipe table, for a model on the device. */
-function _describePreview(
-  columns: ReadonlyArray<{ name: string }>,
-  rows: ReadonlyArray<readonly unknown[]>,
-): string {
+function _describePreview({
+  columns,
+  rows,
+}: Readonly<{
+  columns: ReadonlyArray<{ name: string }>;
+  rows: ReadonlyArray<readonly unknown[]>;
+}>): string {
   const header = columns
     .map((column) => {
       return column.name;
@@ -61,7 +65,7 @@ function _describeRowsForCheck(
   outcome: Exclude<DataAgentQueryOutcome, { kind: "failed" }>,
 ): string {
   return `Shown to the user: ${describeQueryShape(outcome.columns, outcome.rowCount)}. First rows:
-${_describePreview(outcome.columns, outcome.previewRows ?? [])}
+${_describePreview({ columns: outcome.columns, rows: outcome.previewRows ?? [] })}
 If these rows answer the question, reply with the answer in one or two sentences. If they do not, fix the SQL and run it again.`;
 }
 
@@ -198,12 +202,18 @@ export function createRunQueryTool(
   return {
     ...RUN_QUERY_TOOL,
     executionMode: "sequential",
-    execute: async (_toolCallId, params) => {
-      return runQueryForUser(options, {
-        aliasSql: params.sql,
-        summary: params.summary,
-        chart: params.chart,
-      });
+    execute: async (_toolCallId, params, signal) => {
+      return runQueryForUser(
+        {
+          ...options,
+          host: createStoppableHost({ host: options.host, signal }),
+        },
+        {
+          aliasSql: params.sql,
+          summary: params.summary,
+          chart: params.chart,
+        },
+      );
     },
   };
 }

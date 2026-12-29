@@ -35,11 +35,15 @@ const CHART_STYLE: NonNullable<
   Extract<AvaVizConfig.T, { vizType: "bar" }>["chartStyle"]
 > = { xAxis: { label: "revenue", tickColor: "blue.6" } };
 
-function _readSeriesValues(
-  row: Readonly<Record<string, string | number>>,
-  categoryKey: string | undefined,
-  series: ReadonlyArray<{ key: string }>,
-): unknown[] {
+function _readSeriesValues({
+  row,
+  categoryKey,
+  series,
+}: {
+  row: Readonly<Record<string, string | number>>;
+  categoryKey: string | undefined;
+  series: ReadonlyArray<{ key: string }>;
+}): unknown[] {
   return [
     row[categoryKey!],
     ...series.map((item) => {
@@ -60,7 +64,11 @@ function _readValues({
       return Object.values(row);
     })
     .with({ vizType: P.union("bar", "line", "area") }, (chart) => {
-      return _readSeriesValues(row, chart.xAxisKey, chart.series);
+      return _readSeriesValues({
+        row,
+        categoryKey: chart.xAxisKey,
+        series: chart.series,
+      });
     })
     .with({ vizType: "scatter" }, (chart) => {
       return chart.series.flatMap((series) => {
@@ -73,7 +81,11 @@ function _readValues({
       });
     })
     .with({ vizType: "radar" }, (chart) => {
-      return _readSeriesValues(row, chart.nameKey, chart.series);
+      return _readSeriesValues({
+        row,
+        categoryKey: chart.nameKey,
+        series: chart.series,
+      });
     })
     .with({ vizType: P.union("pie", "funnel") }, (chart) => {
       return [row[chart.nameKey!], row[chart.valueKey!]];
@@ -329,6 +341,9 @@ describe("makeUiVizConfigFromAvaVizConfig", () => {
   it.each([undefined, null])(
     "leaves a stored plugin config whose column settings are %s as it is",
     (columnSettings) => {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         AvaVizConfig.Plugin types columnSettings as undefined or an object, so
+         TypeScript cannot prove that a stored null is a valid plugin config. */
       const config = {
         ...PLUGIN_CONFIG,
         columnSettings,

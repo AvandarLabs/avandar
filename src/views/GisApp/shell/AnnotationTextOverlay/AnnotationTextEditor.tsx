@@ -13,10 +13,13 @@ type Props = {
   onCommit: () => void;
 };
 
-function _commitOnce(
-  didCommit: { current: boolean },
-  onCommit: () => void,
-): void {
+function _commitOnce({
+  didCommit,
+  onCommit,
+}: Readonly<{
+  didCommit: { current: boolean };
+  onCommit: () => void;
+}>): void {
   if (didCommit.current) {
     return;
   }
@@ -24,10 +27,13 @@ function _commitOnce(
   onCommit();
 }
 
-function useFocusOverlayEditor(
-  editorRef: RefObject<HTMLTextAreaElement | null>,
-  featureId: string,
-): void {
+function useFocusOverlayEditor({
+  editorRef,
+  featureId,
+}: Readonly<{
+  editorRef: RefObject<HTMLTextAreaElement | null>;
+  featureId: string;
+}>): void {
   useLayoutEffect(
     function focusAndSelectOverlayText() {
       const editor = editorRef.current;
@@ -48,13 +54,13 @@ export function AnnotationTextEditor(props: Readonly<Props>): ReactNode {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const didCommit = useRef(false);
   const point = useProjectedOverlayPoint(map, feature);
-  useFocusOverlayEditor(editorRef, feature.id);
+  useFocusOverlayEditor({ editorRef, featureId: feature.id });
   const onEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.key !== "Enter" || event.shiftKey) {
       return;
     }
     event.preventDefault();
-    _commitOnce(didCommit, onCommit);
+    _commitOnce({ didCommit, onCommit });
   };
   return (
     <div
@@ -78,7 +84,7 @@ export function AnnotationTextEditor(props: Readonly<Props>): ReactNode {
         }}
         onKeyDown={onEditorKeyDown}
         onBlur={() => {
-          _commitOnce(didCommit, onCommit);
+          _commitOnce({ didCommit, onCommit });
         }}
       />
     </div>

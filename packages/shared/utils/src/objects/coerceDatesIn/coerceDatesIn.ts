@@ -28,7 +28,7 @@ export function coerceDatesIn<T extends UnknownObject, K extends keyof T>(
     newObj[key] =
       obj[key] === undefined
         ? undefined
-        : new Date(obj[key] as unknown as string | number);
+        : new Date(obj[key] as string | number);
   });
   return newObj as ReplaceTypes<T, { [Key in K]: Date }>;
 }

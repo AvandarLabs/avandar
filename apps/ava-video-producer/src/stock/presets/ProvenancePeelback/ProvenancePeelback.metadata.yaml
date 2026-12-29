@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.provenance-peelback.description
   message:
-    A summary statement lifts like a transparent sheet to expose the source
-    excerpts beneath it. One cited passage is aligned with the statement so its origin
-    can be inspected without a network diagram.
+    A claim stands in front of a stack of source sheets. The sheets come out from
+    under it, and one line ties the claim to the cited passage in the selected source,
+    so its origin can be inspected without a network diagram.
 category:
   id: motionAtlas.provenance-peelback.category
   message: Layered evidence
@@ -16,11 +16,13 @@ useWhen:
 creativeDirection:
   id: motionAtlas.provenance-peelback.creativeDirection
   message:
-    Frames 12-40 hold a summary strip resting over a short stack of source sheets.
-    During frames 40-104, the summary lifts in place and the source sheets fan out with
-    their text kept upright. The selected source rises, its excerpt receives a narrow
-    underline, and a citation tab aligns with the summary edge. Hold the statement and
-    source passage side by side through frame 166, then return to the opaque ground.
+    Frames 12-37 stack blank source sheets behind the claim, which carries a quiet
+    citation mark. During frames 38-78 the selected sheet moves out to the right and the
+    others go below, tilted when the arrangement is a fan. Only then do words show. The
+    selected heading, locator and excerpt come in from frame 79, then a link runs from the
+    claim to the sheet and the excerpt is underlined by frame 99. The other sources show
+    their words from frame 100 while the selected sheet and the citation mark take the
+    accent together. Hold from frame 112 through the exit envelope.
 intent:
   id: motionAtlas.provenance-peelback.intent
   message: Connect a summary to an inspectable source passage.
@@ -114,19 +116,31 @@ notFor:
       interpretation is correct.
 motionBeats:
   - startFrame: 12
-    endFrame: 40
+    endFrame: 38
     description:
       id: motionAtlas.provenance-peelback.motionBeats.0
-      message: Hold the summary over its source sheets.
-  - startFrame: 40
-    endFrame: 104
+      message: Stack blank source sheets behind the claim and its citation mark.
+  - startFrame: 38
+    endFrame: 79
     description:
       id: motionAtlas.provenance-peelback.motionBeats.1
-      message:
-        Lift the summary, open the source sheets and align the selected passage with
-        its citation tab.
-  - startFrame: 104
-    endFrame: 166
+      message: Move the selected sheet out beside the claim and the others below.
+  - startFrame: 79
+    endFrame: 100
     description:
       id: motionAtlas.provenance-peelback.motionBeats.2
-      message: Hold the statement beside its exact selected excerpt and optional locator.
+      message:
+        Show the selected heading, locator and excerpt, then link the claim to the
+        underlined passage.
+  - startFrame: 100
+    endFrame: 112
+    description:
+      id: motionAtlas.provenance-peelback.motionBeats.3
+      message:
+        Show the other sources and give the selected sheet and the citation mark one
+        accent.
+  - startFrame: 112
+    endFrame: 166
+    description:
+      id: motionAtlas.provenance-peelback.motionBeats.4
+      message: Hold the claim beside its exact selected excerpt and optional locator.

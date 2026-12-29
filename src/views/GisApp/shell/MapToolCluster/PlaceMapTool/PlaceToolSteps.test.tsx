@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { usePlaceToolState } from "@/views/GisApp/places/usePlaceToolState";
 import { PlaceToolSteps } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceToolSteps";
@@ -33,12 +34,12 @@ const ROW: PlaceRow = {
 
 function PlaceToolHarness(props: { start: "new" | "edit" }): ReactNode {
   const state = usePlaceToolState();
-  const controller = {
+  const controller = createPartialDoubleForTest<PlaceToolController>({
     state,
     isSaving: false,
     targetDatasetId: DATASET_ID,
     savePlace: vi.fn(),
-  } as unknown as PlaceToolController;
+  });
   return (
     <>
       <button

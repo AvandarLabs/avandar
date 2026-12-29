@@ -51,10 +51,13 @@ function _buildRequestHeaders(params: {
   return headers;
 }
 
-function _isCredentialedOrigin(
-  url: URL,
-  state: Readonly<HttpClientState>,
-): boolean {
+function _isCredentialedOrigin({
+  url,
+  state,
+}: {
+  url: URL;
+  state: Readonly<HttpClientState>;
+}): boolean {
   return (
     state.auth !== undefined &&
     state.baseUrl !== undefined &&
@@ -84,13 +87,25 @@ function _addCredentials(params: {
   return { url, headers };
 }
 
-function _redirectMethod(status: number, method: HttpMethod): HttpMethod {
+function _redirectMethod({
+  status,
+  method,
+}: {
+  status: number;
+  method: HttpMethod;
+}): HttpMethod {
   const switchesToGet =
     status === 303 || ((status === 301 || status === 302) && method === "POST");
   return switchesToGet ? "GET" : method;
 }
 
-function _isAbort(error: unknown, signal: AbortSignal | undefined): boolean {
+function _isAbort({
+  error,
+  signal,
+}: {
+  error: unknown;
+  signal: AbortSignal | undefined;
+}): boolean {
   return (
     signal?.aborted === true ||
     // Checked structurally: a `DOMException` is not an `Error` instance in
@@ -116,7 +131,7 @@ async function _fetchWithoutLeakingUrl(params: {
   try {
     return await fetchImpl(url, init);
   } catch (error) {
-    if (_isAbort(error, init.signal ?? undefined)) {
+    if (_isAbort({ error, signal: init.signal ?? undefined })) {
       throw error;
     }
     throw new HttpClientError({ kind: "network", method: init.method });
@@ -149,7 +164,10 @@ async function _followRedirect(
       method: request.method,
     });
   }
-  const method = _redirectMethod(response.status, request.method);
+  const method = _redirectMethod({
+    status: response.status,
+    method: request.method,
+  });
   const isMethodKept = method === request.method;
   const headers = new Headers(request.headers);
   if (!isMethodKept) {
@@ -181,7 +199,7 @@ async function _sendHop(params: _SendHopParams): Promise<Response> {
     body: request.body,
     signal: request.signal,
   };
-  if (!_isCredentialedOrigin(url, state) || state.auth === undefined) {
+  if (!_isCredentialedOrigin({ url, state }) || state.auth === undefined) {
     return await _fetchWithoutLeakingUrl({
       fetchImpl,
       url: url.toString(),
@@ -223,6 +241,14 @@ function _buildMiddlewareChain(
   );
 }
 
+type SendHttpRequestParams = {
+  state: Readonly<HttpClientState>;
+  method: HttpMethod;
+  url: string;
+  options: Readonly<HttpRequestWithBodyOptions>;
+  accept: string | undefined;
+};
+
 /**
  * Sends one HttpClient request through the client's middlewares and returns
  * the 2xx response. Credentials are added after the middlewares, only for
@@ -230,13 +256,9 @@ function _buildMiddlewareChain(
  * Credentialed redirects are followed by hand, which needs a server runtime
  * (Node or Deno): browsers return opaque responses for `redirect: "manual"`.
  */
-export async function sendHttpRequest(params: {
-  state: Readonly<HttpClientState>;
-  method: HttpMethod;
-  url: string;
-  options: Readonly<HttpRequestWithBodyOptions>;
-  accept: string | undefined;
-}): Promise<Response> {
+export async function sendHttpRequest(
+  params: SendHttpRequestParams,
+): Promise<Response> {
   const { state, method, options } = params;
   const body =
     options.body === undefined ? undefined : JSON.stringify(options.body);

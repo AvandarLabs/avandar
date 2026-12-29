@@ -25,7 +25,7 @@
  */
 .optionRow[data-combobox-selected] {
   background-color: var(--mantine-color-primary-0);
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
 }
 
 .option {
@@ -41,7 +41,7 @@
 }
 
 .initials {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   block-size: 24px;
   border: 1px solid var(--ava-border-default);
   border-radius: 50%;
@@ -54,10 +54,10 @@
 }
 
 .iconTile {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   block-size: 26px;
   border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-neutral-8);
+  color: var(--mantine-color-neutral-palette-8);
   display: grid;
   flex: none;
   inline-size: 26px;
@@ -91,7 +91,7 @@
   align-items: flex-start;
   background-color: var(--mantine-color-warning-0);
   border-radius: var(--mantine-radius-xs);
-  color: var(--mantine-color-neutral-8);
+  color: var(--mantine-color-neutral-palette-8);
   display: flex;
   font-size: var(--mantine-font-size-xs);
   gap: 6px;

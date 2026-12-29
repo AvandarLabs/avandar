@@ -12,10 +12,13 @@ type Props = {
   datasets: readonly Dataset.T[] | undefined;
 };
 
-function _getDatasetNameForAttribute(
-  attribute: Attribute,
-  datasets: readonly Dataset.T[] | undefined,
-): string | undefined {
+function _getDatasetNameForAttribute({
+  attribute,
+  datasets,
+}: {
+  attribute: Attribute;
+  datasets: readonly Dataset.T[] | undefined;
+}): string | undefined {
   const mapping = attribute.mapping;
   if (mapping?.type !== "dataset_column") {
     return undefined;
@@ -30,7 +33,7 @@ export function CaseTypeAttributeRow({
   attribute,
   datasets,
 }: Readonly<Props>): ReactNode {
-  const sourceName = _getDatasetNameForAttribute(attribute, datasets);
+  const sourceName = _getDatasetNameForAttribute({ attribute, datasets });
 
   return (
     <Group

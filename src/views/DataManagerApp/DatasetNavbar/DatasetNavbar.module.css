@@ -8,7 +8,7 @@
  * beneath them rather than with the row icons.
  */
 .datasetNavbarGroupTitle {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -53,7 +53,7 @@
 }
 
 .datasetNavbarLink :global(.mantine-NavLink-section) {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
 }
 
 .datasetNavbarLink[data-status="active"] :global(.mantine-NavLink-section) {
@@ -61,5 +61,5 @@
 }
 
 .datasetNavbarEmptyIcon {
-  color: var(--mantine-color-neutral-5);
+  color: var(--mantine-color-neutral-palette-5);
 }

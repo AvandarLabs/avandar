@@ -332,7 +332,7 @@ describe("DataVizPBlock", () => {
           columnSettings: { date: "category" },
           settings: {},
           [malformedKey]: malformedValue,
-        } as unknown as UiVizConfig,
+        } as UiVizConfig,
       });
       expect(screen.getByText("Invalid chart settings")).toBeInTheDocument();
     },

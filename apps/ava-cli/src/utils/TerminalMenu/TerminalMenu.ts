@@ -46,22 +46,6 @@ type MenuContent = {
   isMultiSelect: boolean;
 };
 
-/** The inputs `_reduceKey` needs to apply one key press. */
-type ReduceKeyOptions = {
-  state: Readonly<MenuState>;
-  key: MenuKey;
-  numItems: number;
-  isMultiSelect: boolean;
-};
-
-/** The inputs `_applyInput` needs to apply one raw stdin chunk. */
-type ApplyInputOptions = {
-  input: string;
-  state: Readonly<MenuState>;
-  numItems: number;
-  isMultiSelect: boolean;
-};
-
 /** The inputs `_makeLines` needs to render the item lines. */
 type MakeLinesOptions = {
   state: Readonly<MenuState>;
@@ -138,7 +122,15 @@ function _getCursorIndexAfterKey(
   });
 }
 
-function _reduceKey(options: Readonly<ReduceKeyOptions>): MenuStep {
+/** The inputs `_reduceKey` needs to apply one key press. */
+function _reduceKey(
+  options: Readonly<{
+    state: Readonly<MenuState>;
+    key: MenuKey;
+    numItems: number;
+    isMultiSelect: boolean;
+  }>,
+): MenuStep {
   const { state, numItems, isMultiSelect } = options;
   const move = (key: MoveKey): MenuStep => {
     const cursorIndex = _getCursorIndexAfterKey({
@@ -169,7 +161,15 @@ function _reduceKey(options: Readonly<ReduceKeyOptions>): MenuStep {
   });
 }
 
-function _applyInput(options: Readonly<ApplyInputOptions>): MenuStep {
+/** The inputs `_applyInput` needs to apply one raw stdin chunk. */
+function _applyInput(
+  options: Readonly<{
+    input: string;
+    state: Readonly<MenuState>;
+    numItems: number;
+    isMultiSelect: boolean;
+  }>,
+): MenuStep {
   const { input, numItems, isMultiSelect } = options;
   // An escape sequence arrives as one chunk, but fast typing can batch plain
   // keys together, so a chunk that is not itself a key is read per character.

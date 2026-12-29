@@ -44,7 +44,7 @@
 
 .videoToolbar {
   background: white;
-  border-bottom: 1px solid var(--mantine-color-neutral-2);
+  border-bottom: 1px solid var(--mantine-color-neutral-palette-2);
   flex-shrink: 0;
   height: 40px;
 }

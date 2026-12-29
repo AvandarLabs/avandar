@@ -18,14 +18,16 @@ const CONCEPT_ID = uuid<Concept.Id>();
 const WORKSPACE_ID = uuid<Workspace.Id>();
 const NOW = "2026-11-06T00:00:00.000Z";
 
+type MakeAttributeOptions = {
+  name: string;
+  mappingType?: ConceptAttribute.T["mappingType"];
+  dataType?: AvaDataType.T;
+  isArray?: boolean;
+  bucketGrain?: ConceptAttribute.BucketGrain;
+};
+
 function _makeAttribute(
-  options: Readonly<{
-    name: string;
-    mappingType?: ConceptAttribute.T["mappingType"];
-    dataType?: AvaDataType.T;
-    isArray?: boolean;
-    bucketGrain?: ConceptAttribute.BucketGrain;
-  }>,
+  options: Readonly<MakeAttributeOptions>,
 ): ConceptAttribute.T {
   return Model.make("ConceptAttribute", {
     id: uuid<ConceptAttribute.Id>(),

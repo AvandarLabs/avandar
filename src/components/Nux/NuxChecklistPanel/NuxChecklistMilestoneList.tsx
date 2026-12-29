@@ -15,11 +15,15 @@ type Props = {
   unmarkDone: (key: NuxProgress.MilestoneKey) => void;
 };
 
-function _getMilestoneRowFlags(
-  milestone: NuxMilestone,
-  completedMilestones: readonly NuxProgress.MilestoneKey[],
-  artifacts: NuxWorkspaceArtifacts | undefined,
-): { isDone: boolean; isLocked: boolean; shareDashboardBlocked: boolean } {
+function _getMilestoneRowFlags({
+  milestone,
+  completedMilestones,
+  artifacts,
+}: {
+  milestone: NuxMilestone;
+  completedMilestones: readonly NuxProgress.MilestoneKey[];
+  artifacts: NuxWorkspaceArtifacts | undefined;
+}): { isDone: boolean; isLocked: boolean; shareDashboardBlocked: boolean } {
   const isDone = completedMilestones.includes(milestone.key);
   const prerequisitesMet = nuxSelectors.areMilestonePrerequisitesMet(
     milestone,
@@ -46,11 +50,11 @@ export function NuxChecklistMilestoneList(props: Readonly<Props>): ReactNode {
   return (
     <>
       {FIRST_DASHBOARD_MILESTONES.map((milestone) => {
-        const flags = _getMilestoneRowFlags(
+        const flags = _getMilestoneRowFlags({
           milestone,
-          state.completedMilestones,
+          completedMilestones: state.completedMilestones,
           artifacts,
-        );
+        });
         return (
           <NuxChecklistMilestoneRow
             key={milestone.key}

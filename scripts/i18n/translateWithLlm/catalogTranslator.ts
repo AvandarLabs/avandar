@@ -58,13 +58,13 @@ function _parseTranslationContent(content: string): TranslationBatch {
   return makeObjectFromEntries(translations);
 }
 
-function _buildTranslationRequestBody(args: {
+function _buildTranslationRequestBody(options: {
   locale: string;
   localeLabel: string;
   entries: Array<{ id: string; source: string }>;
   model: string;
 }): string {
-  const { locale, localeLabel, entries, model } = args;
+  const { locale, localeLabel, entries, model } = options;
   const userPayload = {
     target_language: localeLabel,
     target_locale: locale,
@@ -87,7 +87,7 @@ function _buildTranslationRequestBody(args: {
   });
 }
 
-async function _translateBatch(args: {
+type TranslateBatchArgs = {
   locale: string;
   localeLabel: string;
   entries: Array<{ id: string; source: string }>;
@@ -95,7 +95,11 @@ async function _translateBatch(args: {
   model: string;
   /** Allows tests to inject a custom fetch. Defaults to `globalThis.fetch`. */
   fetchImpl?: typeof fetch;
-}): Promise<TranslationBatch> {
+};
+
+async function _translateBatch(
+  args: TranslateBatchArgs,
+): Promise<TranslationBatch> {
   const { locale, localeLabel, entries, apiKey, model } = args;
   const fetchImpl = args.fetchImpl ?? globalThis.fetch;
 
@@ -187,14 +191,18 @@ function _applyBatchTranslations(options: {
   return filledCount;
 }
 
-async function _translateMissingEntries(args: {
+type TranslateMissingEntriesArgs = {
   locale: string;
   localeLabel: string;
   missing: PoEntry[];
   apiKey: string;
   model: string;
   fetchImpl?: typeof fetch;
-}): Promise<{ translated: number; remaining: number }> {
+};
+
+async function _translateMissingEntries(
+  args: TranslateMissingEntriesArgs,
+): Promise<{ translated: number; remaining: number }> {
   const { locale, localeLabel, missing, apiKey, model, fetchImpl } = args;
   const batches = _buildMissingBatches(missing);
   let translatedCount = 0;
@@ -234,14 +242,19 @@ function _findMissingEntries(
   });
 }
 
-async function _processLocale(args: {
+type ProcessLocaleArgs = {
   locale: string;
   apiKey: string;
   model: string;
   dryRun: boolean;
   scopes: string[];
   fetchImpl?: typeof fetch;
-}): Promise<{ translated: number; remaining: number }> {
+};
+
+async function _processLocale(args: ProcessLocaleArgs): Promise<{
+  translated: number;
+  remaining: number;
+}> {
   const { locale, apiKey, model, dryRun, scopes } = args;
   const localeLabel = TARGET_LOCALE_NAMES[locale];
   if (!localeLabel) {

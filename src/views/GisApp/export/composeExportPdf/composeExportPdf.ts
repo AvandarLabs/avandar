@@ -82,14 +82,14 @@ function _getFullPageBlock(page: ExportPageGeometry): ExportRectMm {
  * legend block onto the current page.
  */
 function _composePrimaryPage(
-  document: jsPDF,
   options: Readonly<{
+    document: jsPDF;
     input: ExportPdfInput;
     fit: ReturnType<typeof drawExportLegend>;
     totalPages: number;
   }>,
 ): void {
-  const { input, fit, totalPages } = options;
+  const { document, input, fit, totalPages } = options;
   paintExportPdfBackground(document, input.page.pageMm);
   drawExportPdfHeader(document, { block: input.page.headerMm, input });
   document.addImage(
@@ -122,14 +122,14 @@ function _composePrimaryPage(
  * the legend there, in full, when it did not fit alongside the map.
  */
 function _composeOverflowPage(
-  document: jsPDF,
   options: Readonly<{
+    document: jsPDF;
     input: ExportPdfInput;
     entries: readonly ExportLegendEntry[];
     totalPages: number;
   }>,
 ): void {
-  const { input, entries, totalPages } = options;
+  const { document, input, entries, totalPages } = options;
   document.addPage();
   paintExportPdfBackground(document, input.page.pageMm);
   const fullPageBlock = _getFullPageBlock(input.page);
@@ -154,9 +154,12 @@ function _composeOverflowPage(
 
 /** Lays the feature list out at the body font size, or no pages when unset. */
 function _layoutFeatureTable(
-  document: jsPDF,
-  input: Readonly<ExportPdfInput>,
+  options: Readonly<{
+    document: jsPDF;
+    input: Readonly<ExportPdfInput>;
+  }>,
 ): ExportFeatureTablePage[] {
+  const { document, input } = options;
   if (input.featureTable === undefined) {
     return [];
   }
@@ -170,17 +173,19 @@ function _layoutFeatureTable(
   });
 }
 
+type ComposeFeatureTablePageOptions = {
+  document: jsPDF;
+  input: ExportPdfInput;
+  tablePage: ExportFeatureTablePage;
+  pageNumber: number;
+  totalPages: number;
+};
+
 /** Adds one feature table page with its header rule, footer, and number. */
 function _composeFeatureTablePage(
-  document: jsPDF,
-  options: Readonly<{
-    input: ExportPdfInput;
-    tablePage: ExportFeatureTablePage;
-    pageNumber: number;
-    totalPages: number;
-  }>,
+  options: Readonly<ComposeFeatureTablePageOptions>,
 ): void {
-  const { input, tablePage, pageNumber, totalPages } = options;
+  const { document, input, tablePage, pageNumber, totalPages } = options;
   const block = _getFullPageBlock(input.page);
   document.addPage();
   paintExportPdfBackground(document, input.page.pageMm);
@@ -230,16 +235,17 @@ export async function composeExportPdf(
     orientation: input.layout.orientation,
   });
   document.setProperties({ title: input.text.title ?? "" });
-  const tablePages = _layoutFeatureTable(document, input);
+  const tablePages = _layoutFeatureTable({ document, input });
   const overflowPageCount = fit.fitsOnPage ? 0 : 1;
   const totalPages = 1 + overflowPageCount + tablePages.length;
 
-  _composePrimaryPage(document, { input, fit, totalPages });
+  _composePrimaryPage({ document, input, fit, totalPages });
   if (!fit.fitsOnPage) {
-    _composeOverflowPage(document, { input, entries, totalPages });
+    _composeOverflowPage({ document, input, entries, totalPages });
   }
   tablePages.forEach((tablePage, tablePageIndex) => {
-    _composeFeatureTablePage(document, {
+    _composeFeatureTablePage({
+      document,
       input,
       tablePage,
       pageNumber: 2 + overflowPageCount + tablePageIndex,

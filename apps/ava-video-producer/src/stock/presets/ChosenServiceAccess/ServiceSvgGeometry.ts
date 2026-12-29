@@ -143,7 +143,10 @@ type GetServiceParticipantGeometryFromMarkup =
 function _getParticipantCircleFromTag({
   tag,
   style,
-}: Readonly<GetParticipantCircleFromTagOptions>): ParticipantCircle {
+}: Readonly<{
+  tag: string;
+  style: Readonly<{ hasStroke: boolean; strokeWidth: number }>;
+}>): ParticipantCircle {
   return {
     x: SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "cx" }),
     y: SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "cy" }),
@@ -169,9 +172,4 @@ export const ServiceSvgGeometry = {
   getPathSegmentsFromTag: typeof _getServicePathSegmentsFromTag;
   getParticipantGeometryFromMarkup: GetServiceParticipantGeometryFromMarkup;
   getObstaclesFromMarkup: typeof _getServiceObstaclesFromMarkup;
-};
-
-type GetParticipantCircleFromTagOptions = {
-  tag: string;
-  style: Readonly<{ hasStroke: boolean; strokeWidth: number }>;
 };

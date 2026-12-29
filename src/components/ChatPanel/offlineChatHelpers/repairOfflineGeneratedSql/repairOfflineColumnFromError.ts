@@ -16,9 +16,12 @@ const COLUMN_ALIAS_CANDIDATES: Readonly<Record<string, readonly string[]>> = {
 };
 
 function _findColumnNameByAlias(
-  missing: string,
-  columns: readonly OfflineChatSchemaColumn[],
+  options: Readonly<{
+    missing: string;
+    columns: readonly OfflineChatSchemaColumn[];
+  }>,
 ): string | undefined {
+  const { missing, columns } = options;
   const candidates = COLUMN_ALIAS_CANDIDATES[missing.toLowerCase()];
   if (!candidates) {
     return undefined;
@@ -36,9 +39,12 @@ function _findColumnNameByAlias(
 }
 
 function _findColumnNameBySimilarity(
-  missing: string,
-  columns: readonly OfflineChatSchemaColumn[],
+  options: Readonly<{
+    missing: string;
+    columns: readonly OfflineChatSchemaColumn[];
+  }>,
 ): string | undefined {
+  const { missing, columns } = options;
   const fuse = new Fuse(columns, {
     keys: ["name"],
     threshold: 0.42,
@@ -51,14 +57,14 @@ function _findColumnNameBySimilarity(
   return top.item.name;
 }
 
-function _replaceColumnIdentifier(args: {
+function _replaceColumnIdentifier(options: {
   sql: string;
   missing: string;
   replacement: string;
 }): { sql: string; repaired: boolean; repairedColumn?: string } {
-  const quotedMissing = `"${args.missing}"`;
-  const quotedReplacement = `"${args.replacement}"`;
-  let sql = args.sql;
+  const quotedMissing = `"${options.missing}"`;
+  const quotedReplacement = `"${options.replacement}"`;
+  let sql = options.sql;
   let repaired = false;
 
   if (sql.includes(quotedMissing)) {
@@ -67,7 +73,7 @@ function _replaceColumnIdentifier(args: {
   }
 
   const unquotedPattern = new RegExp(
-    `\\b${args.missing.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+    `\\b${options.missing.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
     "gi",
   );
   if (unquotedPattern.test(sql)) {
@@ -76,10 +82,10 @@ function _replaceColumnIdentifier(args: {
   }
 
   if (!repaired) {
-    return { sql: args.sql, repaired: false };
+    return { sql: options.sql, repaired: false };
   }
 
-  return { sql, repaired: true, repairedColumn: args.replacement };
+  return { sql, repaired: true, repairedColumn: options.replacement };
 }
 
 /**
@@ -99,19 +105,19 @@ export function extractMissingColumnFromError(
  * Returns the SQL and repair status, with the replacement column on success.
  * Use it, for example, when handling a missing-column error from generated SQL.
  */
-export function repairOfflineColumnFromError(args: {
+export function repairOfflineColumnFromError(options: {
   sql: string;
   error: string;
   schema: OfflineChatSchema;
   datasetId: string;
 }): { sql: string; repaired: boolean; repairedColumn?: string } {
-  const missing = extractMissingColumnFromError(args.error);
+  const missing = extractMissingColumnFromError(options.error);
   if (!missing) {
-    return { sql: args.sql, repaired: false };
+    return { sql: options.sql, repaired: false };
   }
 
-  const columns = args.schema.columns.filter((column) => {
-    return column.dataset_id === args.datasetId;
+  const columns = options.schema.columns.filter((column) => {
+    return column.dataset_id === options.datasetId;
   });
   const hasExactColumn = columns.some((column) => {
     return (
@@ -120,15 +126,15 @@ export function repairOfflineColumnFromError(args: {
     );
   });
   if (columns.length === 0 || hasExactColumn) {
-    return { sql: args.sql, repaired: false };
+    return { sql: options.sql, repaired: false };
   }
 
   const replacement =
-    _findColumnNameByAlias(missing, columns) ??
-    _findColumnNameBySimilarity(missing, columns);
+    _findColumnNameByAlias({ missing, columns }) ??
+    _findColumnNameBySimilarity({ missing, columns });
   if (!replacement) {
-    return { sql: args.sql, repaired: false };
+    return { sql: options.sql, repaired: false };
   }
 
-  return _replaceColumnIdentifier({ sql: args.sql, missing, replacement });
+  return _replaceColumnIdentifier({ sql: options.sql, missing, replacement });
 }

@@ -18,10 +18,13 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   };
 });
 
-function _column(
-  columnName: string,
-  columnType: DuckDbColumnSchema["column_type"],
-): DuckDbColumnSchema {
+function _column({
+  columnName,
+  columnType,
+}: {
+  columnName: string;
+  columnType: DuckDbColumnSchema["column_type"];
+}): DuckDbColumnSchema {
   return {
     column_name: columnName,
     column_type: columnType,
@@ -43,7 +46,10 @@ describe("savePostgresTableDataset", () => {
         schemaName: "public",
         tableName: "customers",
         relationKind: "table",
-        columns: [_column("id", "BIGINT"), _column("zip_code", "VARCHAR")],
+        columns: [
+          _column({ columnName: "id", columnType: "BIGINT" }),
+          _column({ columnName: "zip_code", columnType: "VARCHAR" }),
+        ],
       },
       parseOptions: { type: "postgres_table" },
     } as PostgresTableDataSourceMetadata;

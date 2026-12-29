@@ -16,19 +16,17 @@ function _message({
   return { id: `motionAtlas.prose-measurement-ledger.${key}`, message };
 }
 /** Inputs for text. */
-type TextOptions = {
-  path: string;
-  minLength: number;
-  maxLength: number;
-  prefix?: string;
-};
-
 function _text({
   path,
   minLength,
   maxLength,
   prefix = path,
-}: TextOptions): StockControl {
+}: {
+  path: string;
+  minLength: number;
+  maxLength: number;
+  prefix?: string;
+}): StockControl {
   return {
     path,
     kind: "text",

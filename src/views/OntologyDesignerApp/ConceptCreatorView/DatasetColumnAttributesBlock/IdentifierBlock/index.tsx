@@ -7,10 +7,7 @@ import { MultiDatasetIdentifier } from "@/views/OntologyDesignerApp/ConceptCreat
 import { SingleDatasetIdentifier } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/SingleDatasetIdentifier";
 import { TwoDatasetIdentifier } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type {
-  ConceptFormType,
-  ConceptFormValues,
-} from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import type { ConceptFormType } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import type { ComboboxItem } from "@mantine/core";
 
 type Props = {
@@ -24,8 +21,11 @@ type IdentifierFieldOptions = {
 };
 
 function useIdentifierFieldOptions(
-  datasetColumnAttributes: ConceptFormValues["datasetColumnAttributes"],
+  conceptForm: ConceptFormType,
 ): IdentifierFieldOptions {
+  const datasetColumnAttributes = conceptForm.useWatchValue(
+    "datasetColumnAttributes",
+  );
   const datasetIdsToPullFrom = useMemo(() => {
     return [
       ...new Set(
@@ -60,23 +60,24 @@ function useIdentifierFieldOptions(
 /** Picks primary-key / join columns for each contributing dataset. */
 export function IdentifierBlock(props: Props): JSX.Element {
   const { conceptForm, conceptName } = props;
-  const { datasetColumnAttributes, sourceDatasets } = conceptForm.getValues();
+  const sourceDatasets = conceptForm.useWatchValue("sourceDatasets");
   const { fieldOptionsByDatasetId, isLoadingDatasets } =
-    useIdentifierFieldOptions(datasetColumnAttributes);
+    useIdentifierFieldOptions(conceptForm);
 
   if (isLoadingDatasets) {
     return <Loader />;
   }
   if (sourceDatasets.length <= 1) {
     const dataset = sourceDatasets[0]?.dataset;
+    const fieldOptions = dataset && fieldOptionsByDatasetId[dataset.id];
     return (
       <SingleDatasetIdentifier
-        conceptForm={conceptForm}
+        primaryKeyField={conceptForm.getField(
+          "sourceDatasets.0.primaryKeyColumnId",
+        )}
         conceptName={conceptName}
         datasetName={dataset?.name}
-        fieldOptions={
-          dataset ? (fieldOptionsByDatasetId[dataset.id] ?? []) : []
-        }
+        fieldOptions={fieldOptions ?? []}
       />
     );
   }

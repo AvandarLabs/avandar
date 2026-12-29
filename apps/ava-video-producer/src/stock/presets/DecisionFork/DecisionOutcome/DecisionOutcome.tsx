@@ -1,54 +1,96 @@
-import { Motion } from "../../../../motion";
-import { StockRect } from "../../../primitives/StockRect";
+import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ForkLabel } from "../ForkLabel/ForkLabel";
+import {
+  ARRIVE_CUE,
+  CONTACT_FRAME,
+  DISCLOSURE_FRAME,
+  HOLD_FROM,
+  getCueFadeProgress,
+} from "../DecisionFork.constants";
 import { OutcomeCard } from "./OutcomeCard";
+import { OutcomeLabel } from "./OutcomeLabel";
 import type { Props as BranchProps } from "../DecisionBranch";
 import type { ReactNode } from "react";
 
 type Props = Pick<
   BranchProps,
-  "branch" | "x" | "frame" | "accent" | "isSelected" | "showUnchosenOutcomes"
+  | "branch"
+  | "x"
+  | "frame"
+  | "accent"
+  | "index"
+  | "isSelected"
+  | "showUnchosenOutcomes"
 >;
-const SELECTION_CUE = 46;
-const HOLD_CUE = 114;
+
+type GraphicMotion = ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+
+function _getAccentProgress({
+  frame,
+  isSelected,
+  motion,
+}: Readonly<{
+  frame: number;
+  isSelected: boolean;
+  motion: GraphicMotion;
+}>): number {
+  return isSelected
+    ? getCueFadeProgress({
+        frame,
+        from: CONTACT_FRAME,
+        duration: motion.sheet,
+        finishBy: HOLD_FROM,
+        easing: motion.reveal.easing,
+      })
+    : 0;
+}
+
 /**
- * The chosen outcome opens into the hold while alternatives may stay subdued.
+ * Every outcome stands as an equal outline from the setup. Only the
+ * chosen card accents on disclosure; in hidden mode it alone mounts then.
+ * An unchosen card steps its shape back from the line color at the dimmed
+ * alpha, which lowers its contrast in every theme, while its words keep
+ * their full-strength paint.
  */
 export function DecisionOutcome({
   branch,
   x,
   frame,
   accent,
+  index,
   isSelected,
   showUnchosenOutcomes,
 }: Readonly<Props>): ReactNode {
-  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const { color, alpha } = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const selected = isSelected
-    ? Motion.ramp({
-        frame,
-        at: SELECTION_CUE,
-        dur: motion.sheet,
-        easing: motion.reveal.easing,
-      })
-    : 0;
-  const opacity = isSelected
-    ? Motion.ramp({
-        frame,
-        at: HOLD_CUE,
-        dur: motion.chip,
-        easing: motion.reveal.easing,
-      })
-    : 1;
   if (!isSelected && !showUnchosenOutcomes) {
     return null;
   }
+  if (isSelected && !showUnchosenOutcomes && frame < DISCLOSURE_FRAME) {
+    return null;
+  }
+  const accentProgress = _getAccentProgress({ frame, isSelected, motion });
+  const shapeOpacity =
+    !isSelected && frame >= DISCLOSURE_FRAME ? alpha.dimmed : undefined;
+  const opacity = isSelected && !showUnchosenOutcomes ? accentProgress : 1;
   return (
-    <g opacity={opacity}>
-      <OutcomeCard x={x} fill={color.surface} stroke={color.line} />
-      <OutcomeCard x={x} fill="none" stroke={accent} strokeOpacity={selected} />
-      <ForkLabel text={branch.outcome} x={x} y={449} width={184} />
-    </g>
+    <Arrive frame={frame} at={ARRIVE_CUE} index={index}>
+      <g opacity={opacity}>
+        <OutcomeCard
+          x={x}
+          fill={color.surface}
+          fillOpacity={shapeOpacity}
+          stroke={color.line}
+          strokeOpacity={shapeOpacity}
+        />
+        <OutcomeCard
+          x={x}
+          fill="none"
+          stroke={accent}
+          strokeOpacity={accentProgress}
+        />
+        <OutcomeLabel {...{ branch, x, index }} />
+      </g>
+    </Arrive>
   );
 }

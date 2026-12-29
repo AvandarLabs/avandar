@@ -17,10 +17,13 @@ type Props = {
   onSuggest: (options: SuggestDescriptionsOptions) => void;
 };
 
-function useSuggestEntryState(
-  entry: DictionaryProposal.Entry,
-  onSuggest: Props["onSuggest"],
-) {
+function useSuggestEntryState({
+  entry,
+  onSuggest,
+}: {
+  entry: DictionaryProposal.Entry;
+  onSuggest: Props["onSuggest"];
+}) {
   const [isConfirming, setIsConfirming] = useState(false);
   const suggest = (): void => {
     setIsConfirming(false);
@@ -45,7 +48,7 @@ export function SuggestEntryButton(props: Readonly<Props>): ReactNode {
   const { entry, isPending, isOff, onSuggest } = props;
   const { t } = useLingui();
   const entryName = entry.name;
-  const state = useSuggestEntryState(entry, onSuggest);
+  const state = useSuggestEntryState({ entry, onSuggest });
 
   return (
     <Popover

@@ -61,10 +61,13 @@ function _readColumnsFingerprint(
  * Whether an upsert keeps the stored columns and verification date, the way
  * `rpc_data_catalog_listings__upsert_with_relation_columns` decides it.
  */
-function _isKeepingStoredColumns(
-  entry: ListingWithColumns,
-  existing: StoredListingRow | undefined,
-): boolean {
+function _isKeepingStoredColumns({
+  entry,
+  existing,
+}: {
+  entry: ListingWithColumns;
+  existing: StoredListingRow | undefined;
+}): boolean {
   const storedFingerprint = _readColumnsFingerprint(existing);
   return (
     existing !== undefined &&
@@ -74,14 +77,18 @@ function _isKeepingStoredColumns(
   );
 }
 
-function _upsertEntry(
-  entry: ListingWithColumns,
-  rowsByKey: Map<string, StoredListingRow>,
-  columnsByListingId: Map<string, readonly RelationColumnRow[]>,
-): string {
+function _upsertEntry({
+  entry,
+  rowsByKey,
+  columnsByListingId,
+}: {
+  entry: ListingWithColumns;
+  rowsByKey: Map<string, StoredListingRow>;
+  columnsByListingId: Map<string, readonly RelationColumnRow[]>;
+}): string {
   const key = buildListingKeyFromRow(entry.row);
   const existing = rowsByKey.get(key);
-  const isKeepingStoredColumns = _isKeepingStoredColumns(entry, existing);
+  const isKeepingStoredColumns = _isKeepingStoredColumns({ entry, existing });
   const stored = {
     ...existing,
     ..._copyThroughJson(entry.row),
@@ -136,7 +143,7 @@ export function createInMemoryListingsStore(
       _throwOnInvalidEntries(entries);
       upsertBatches.push(_copyThroughJson([...entries]));
       return entries.map((entry) => {
-        return _upsertEntry(entry, rowsByKey, columnsByListingId);
+        return _upsertEntry({ entry, rowsByKey, columnsByListingId });
       });
     },
     getRows: () => {

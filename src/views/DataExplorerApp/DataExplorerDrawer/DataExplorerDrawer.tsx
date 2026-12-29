@@ -7,10 +7,10 @@ import { DataExplorerDrawerRail } from "@/views/DataExplorerApp/DataExplorerDraw
 import { DataExplorerDrawerVizPanel } from "@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerVizPanel";
 import { DrawerVizTabLabel } from "@/views/DataExplorerApp/DataExplorerDrawer/DrawerVizTabLabel";
 import { QueryTabPanel } from "@/views/DataExplorerApp/DataExplorerDrawer/QueryTabPanel";
-import { useDrawerDisclosure } from "@/views/DataExplorerApp/DataExplorerDrawer/useDrawerDisclosure";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { QueryEditorMode } from "@/views/DataExplorerApp/DataExplorerDrawer/QueryTabPanel";
+import type { DrawerDisclosure } from "@/views/DataExplorerApp/DataExplorerDrawer/useDrawerDisclosure";
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 
@@ -40,10 +40,15 @@ type Props = {
    * own is the region the two share, which is what caps the drag.
    */
   chartRef: RefObject<HTMLElement | null>;
+
+  /**
+   * Which tab is showing and whether the drawer is open, from
+   * `useDrawerDisclosure`. The host owns it so the canvas can open a tab too.
+   */
+  disclosure: DrawerDisclosure;
 };
 
 type DataExplorerDrawerState = {
-  disclosure: ReturnType<typeof useDrawerDisclosure>;
   queryEditorMode: QueryEditorMode;
   railProps: ComponentProps<typeof DataExplorerDrawerRail>;
   vizPanelProps: ComponentProps<typeof DataExplorerDrawerVizPanel>;
@@ -52,7 +57,7 @@ type DataExplorerDrawerState = {
 function useDataExplorerDrawerState(props: Props): DataExplorerDrawerState {
   const [{ vizConfig, isStructuredQueryInSync }, dispatch] =
     DataExplorerStateManager.useContext();
-  const disclosure = useDrawerDisclosure();
+  const { disclosure } = props;
   const [queryEditorMode, setQueryEditorMode] =
     useState<QueryEditorMode>("manual");
   const railProps: ComponentProps<typeof DataExplorerDrawerRail> = {
@@ -74,7 +79,7 @@ function useDataExplorerDrawerState(props: Props): DataExplorerDrawerState {
     splitColumnName: props.splitColumnName,
     onVizConfigChange: dispatch.setVizConfig,
   };
-  return { disclosure, queryEditorMode, railProps, vizPanelProps };
+  return { queryEditorMode, railProps, vizPanelProps };
 }
 
 /**
@@ -89,7 +94,7 @@ function useDataExplorerDrawerState(props: Props): DataExplorerDrawerState {
 export function DataExplorerDrawer(props: Props): ReactNode {
   const { t } = useLingui();
   const state = useDataExplorerDrawerState(props);
-  const { disclosure } = state;
+  const { disclosure } = props;
 
   return (
     <CanvasDrawer

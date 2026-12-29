@@ -109,16 +109,16 @@ export async function createNgrokUrlTestServer(): Promise<FastifyInstance> {
 
 /** Resets mocked fs write helpers to resolve cleanly for a test run. */
 export function resetFsWriteMocks(): void {
-  (writeFile as unknown as MockWriteFile).mockResolvedValue(undefined);
-  (rename as unknown as MockRename).mockResolvedValue(undefined);
-  (mkdir as unknown as MockMkdir).mockResolvedValue(undefined);
+  (writeFile as MockWriteFile).mockResolvedValue(undefined);
+  (rename as MockRename).mockResolvedValue(undefined);
+  (mkdir as MockMkdir).mockResolvedValue(undefined);
 }
 
 /** Stubs `readFile` to return the given serialized target list. */
 export function mockNgrokDevUrlsJson(options: {
   targets: readonly NgrokDevUrlTarget[];
 }): void {
-  const mockedReadFile = readFile as unknown as MockReadFile;
+  const mockedReadFile = readFile as MockReadFile;
   mockedReadFile.mockResolvedValue(
     JSON.stringify({ targets: options.targets }),
   );
@@ -126,7 +126,7 @@ export function mockNgrokDevUrlsJson(options: {
 
 /** Stubs `readFile` to reject with an ENOENT error for missing files. */
 export function mockNgrokDevUrlsJsonMissing(): void {
-  const mockedReadFile = readFile as unknown as MockReadFile;
+  const mockedReadFile = readFile as MockReadFile;
   const error = new Error("missing") as Error & { code: string };
   error.code = "ENOENT";
   mockedReadFile.mockRejectedValue(error);

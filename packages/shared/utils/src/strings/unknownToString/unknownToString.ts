@@ -117,10 +117,13 @@ export type UnknownToStringOptions = {
   formatNumbers?: boolean;
 };
 
-function _formatCollectionToString(
-  value: object,
-  options: UnknownToStringOptions,
-): string | undefined {
+function _formatCollectionToString({
+  value,
+  options,
+}: {
+  value: object;
+  options: UnknownToStringOptions;
+}): string | undefined {
   const {
     arraySeparator = ";",
     emptyArrayString = "[]",
@@ -160,10 +163,13 @@ function _formatCollectionToString(
   return undefined;
 }
 
-function _formatObjectToString(
-  value: object,
-  options: UnknownToStringOptions,
-): string {
+function _formatObjectToString({
+  value,
+  options,
+}: {
+  value: object;
+  options: UnknownToStringOptions;
+}): string {
   const { prettifyObject = false, jsonifyObject = false } = options;
   if (jsonifyObject) {
     return prettifyObject
@@ -173,7 +179,7 @@ function _formatObjectToString(
   if (prettifyObject) {
     return objectToPrettyString(value, options);
   }
-  return _formatCollectionToString(value, options) ?? String(value);
+  return _formatCollectionToString({ value, options }) ?? String(value);
 }
 
 /**
@@ -219,7 +225,7 @@ export function unknownToString(
     return formatDate(value, { format: dateFormat, zone: dateTimeZone });
   }
   if (typeof value === "object") {
-    return _formatObjectToString(value, options);
+    return _formatObjectToString({ value, options });
   }
   return String(value);
 }

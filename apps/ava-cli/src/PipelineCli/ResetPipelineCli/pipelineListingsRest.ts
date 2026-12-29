@@ -24,8 +24,7 @@ export function getPostgrestTarget(): PostgrestTarget {
   };
 }
 
-/** Sends one PostgREST request, throwing on a non-2xx answer. */
-async function _sendPostgrestRequest(options: {
+type _SendPostgrestRequestOptions = {
   target: PostgrestTarget;
   method: "HEAD" | "GET" | "DELETE" | "POST";
   table: string;
@@ -33,7 +32,12 @@ async function _sendPostgrestRequest(options: {
   prefer?: string;
   body?: unknown;
   signal?: AbortSignal;
-}): Promise<Response> {
+};
+
+/** Sends one PostgREST request, throwing on a non-2xx answer. */
+async function _sendPostgrestRequest(
+  options: _SendPostgrestRequestOptions,
+): Promise<Response> {
   const { target, method, table, params, prefer, body, signal } = options;
   const query = new URLSearchParams(params);
   const response = await fetch(`${target.apiUrl}/rest/v1/${table}?${query}`, {
@@ -217,18 +221,22 @@ export async function deleteCheckpoints(options: {
   return _countFromContentRange(response);
 }
 
-/**
- * Prunes one scope from a pipeline's listings and checkpoints, on one
- * drive or, with no `driveKey`, on every drive. A dry run only counts.
- * Listings a workspace uses are never deleted.
- */
-export async function pruneScope(options: {
+type PruneScopeOptions = {
   target: PostgrestTarget;
   pipelineName: string;
   scopeKey: string;
   driveKey: string | undefined;
   isDryRun: boolean;
-}): Promise<ScopePruneCounts> {
+};
+
+/**
+ * Prunes one scope from a pipeline's listings and checkpoints, on one
+ * drive or, with no `driveKey`, on every drive. A dry run only counts.
+ * Listings a workspace uses are never deleted.
+ */
+export async function pruneScope(
+  options: PruneScopeOptions,
+): Promise<ScopePruneCounts> {
   const response = await _sendPostgrestRequest({
     target: options.target,
     method: "POST",

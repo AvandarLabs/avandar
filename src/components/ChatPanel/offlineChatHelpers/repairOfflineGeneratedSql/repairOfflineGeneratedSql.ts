@@ -41,31 +41,35 @@ function _buildAllowedTableIdSet(
   return new Set([...datasetIds, ...conceptTableNames]);
 }
 
-function _applyForcedDatasetTableId(args: {
+function _applyForcedDatasetTableId(options: {
   sql: string;
   datasetTableId?: string;
   allowedTableIds: ReadonlySet<string>;
   appliedSteps: string[];
 }): string {
-  if (!args.datasetTableId) {
-    return args.sql;
+  if (!options.datasetTableId) {
+    return options.sql;
   }
   const forced = forceFromTableToDatasetId({
-    sql: args.sql,
-    datasetTableId: args.datasetTableId,
-    allowedTableIds: args.allowedTableIds,
+    sql: options.sql,
+    datasetTableId: options.datasetTableId,
+    allowedTableIds: options.allowedTableIds,
   });
   if (forced.changed) {
-    args.appliedSteps.push("force_from_to_resolved_dataset");
+    options.appliedSteps.push("force_from_to_resolved_dataset");
   }
   return forced.sql;
 }
 
-function _replaceForbiddenSystemTables(
-  sql: string,
-  preferredDatasetId: string,
-  appliedSteps: string[],
-): string {
+function _replaceForbiddenSystemTables({
+  sql,
+  preferredDatasetId,
+  appliedSteps,
+}: {
+  sql: string;
+  preferredDatasetId: string;
+  appliedSteps: string[];
+}): string {
   let current = sql;
   if (current.includes("__FORBIDDEN_TABLE_REMOVED__")) {
     current = current.replace(
@@ -84,13 +88,15 @@ function _replaceForbiddenSystemTables(
   return current;
 }
 
-function _applyPreParseRepairs(args: {
+type ApplyPreParseRepairsArgs = {
   sql: string;
   schema: OfflineChatSchema;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
   appliedSteps: string[];
-}): string {
+};
+
+function _applyPreParseRepairs(args: ApplyPreParseRepairsArgs): string {
   let sql = args.sql.trim();
   const aliases = SqlTableAlias.fromSchema({
     datasets: args.schema.datasets,
@@ -113,15 +119,21 @@ function _applyPreParseRepairs(args: {
     sql = substitutions.sql;
   }
   return args.preferredDatasetId
-    ? _replaceForbiddenSystemTables(
+    ? _replaceForbiddenSystemTables({
         sql,
-        args.preferredDatasetId,
-        args.appliedSteps,
-      )
+        preferredDatasetId: args.preferredDatasetId,
+        appliedSteps: args.appliedSteps,
+      })
     : sql;
 }
 
-function _applyFinalSubstitutions(sql: string, appliedSteps: string[]): string {
+function _applyFinalSubstitutions({
+  sql,
+  appliedSteps,
+}: {
+  sql: string;
+  appliedSteps: string[];
+}): string {
   const finalSub = OfflineSqlHallucinationSubstitutions.apply(sql);
   if (finalSub.appliedRuleIds.length === 0) {
     return sql;
@@ -135,21 +147,26 @@ function _applyFinalSubstitutions(sql: string, appliedSteps: string[]): string {
   return finalSub.sql;
 }
 
-function _applyPostParseRepairs(args: {
+type ApplyPostParseRepairsArgs = {
   sql: string;
   schema: OfflineChatSchema;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
   executionError?: string;
   appliedSteps: string[];
-}): string {
+};
+
+function _applyPostParseRepairs(args: ApplyPostParseRepairsArgs): string {
   const forcedOnce = _applyForcedDatasetTableId({
     sql: args.sql,
     datasetTableId: args.preferredDatasetId,
     allowedTableIds: args.allowedTableIds,
     appliedSteps: args.appliedSteps,
   });
-  const substituted = _applyFinalSubstitutions(forcedOnce, args.appliedSteps);
+  const substituted = _applyFinalSubstitutions({
+    sql: forcedOnce,
+    appliedSteps: args.appliedSteps,
+  });
   const forcedTwice = _applyForcedDatasetTableId({
     sql: substituted,
     datasetTableId: args.preferredDatasetId,
@@ -174,23 +191,23 @@ function _applyPostParseRepairs(args: {
   return columnRepair.sql;
 }
 
-function _logRepairStart(args: {
+function _logRepairStart(options: {
   input: RepairOfflineGeneratedSqlArgs;
   resolvedFromPrompt?: string;
   preferredDatasetId?: string;
   allowedTableIds: ReadonlySet<string>;
 }): void {
   devLogOfflineChat("repairOfflineGeneratedSql:start", {
-    sqlIn: args.input.sql.trim(),
-    datasetCount: args.input.schema.datasets.length,
-    datasetLabels: args.input.schema.datasets.map((dataset) => {
+    sqlIn: options.input.sql.trim(),
+    datasetCount: options.input.schema.datasets.length,
+    datasetLabels: options.input.schema.datasets.map((dataset) => {
       return { id: dataset.id, name: dataset.name };
     }),
-    openDatasetId: args.input.openDatasetId,
-    resolvedFromPrompt: args.resolvedFromPrompt,
-    resolvedDatasetIdArg: args.input.resolvedDatasetId,
-    preferredDatasetId: args.preferredDatasetId,
-    allowedTableIds: [...args.allowedTableIds],
+    openDatasetId: options.input.openDatasetId,
+    resolvedFromPrompt: options.resolvedFromPrompt,
+    resolvedDatasetIdArg: options.input.resolvedDatasetId,
+    preferredDatasetId: options.preferredDatasetId,
+    allowedTableIds: [...options.allowedTableIds],
   });
 }
 

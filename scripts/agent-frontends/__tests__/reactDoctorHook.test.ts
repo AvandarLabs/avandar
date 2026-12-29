@@ -5,10 +5,13 @@
 import { describe, expect, it } from "vitest";
 import { decideHookAction, formatHookOutput } from "../hooks/react-doctor.mjs";
 
-function _parseOutput(
-  format: Parameters<typeof formatHookOutput>[0],
-  message: string,
-): unknown {
+function _parseOutput({
+  format,
+  message,
+}: {
+  format: Parameters<typeof formatHookOutput>[0];
+  message: string;
+}): unknown {
   const output = formatHookOutput(format, message);
   if (output === null) {
     throw new Error("Expected hook output");
@@ -79,7 +82,9 @@ describe("decideHookAction", () => {
 
 describe("formatHookOutput", () => {
   it("returns additionalContext for a PostToolBatch hook", () => {
-    expect(_parseOutput("post-tool-batch", "fix it")).toEqual({
+    expect(
+      _parseOutput({ format: "post-tool-batch", message: "fix it" }),
+    ).toEqual({
       hookSpecificOutput: {
         hookEventName: "PostToolBatch",
         additionalContext: "fix it",
@@ -88,7 +93,9 @@ describe("formatHookOutput", () => {
   });
 
   it("returns additionalContext for a Codex PostToolUse hook", () => {
-    expect(_parseOutput("post-tool-use", "fix it")).toEqual({
+    expect(
+      _parseOutput({ format: "post-tool-use", message: "fix it" }),
+    ).toEqual({
       hookSpecificOutput: {
         hookEventName: "PostToolUse",
         additionalContext: "fix it",
@@ -97,13 +104,13 @@ describe("formatHookOutput", () => {
   });
 
   it("returns additional_context for Cursor", () => {
-    expect(_parseOutput("cursor", "fix it")).toEqual({
+    expect(_parseOutput({ format: "cursor", message: "fix it" })).toEqual({
       additional_context: "fix it",
     });
   });
 
   it("injects a system message for Antigravity", () => {
-    expect(_parseOutput("antigravity", "fix it")).toEqual({
+    expect(_parseOutput({ format: "antigravity", message: "fix it" })).toEqual({
       injectSteps: [{ systemMessage: { systemMessage: "fix it" } }],
     });
   });

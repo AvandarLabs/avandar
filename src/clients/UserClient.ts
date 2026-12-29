@@ -56,18 +56,6 @@ type TUserClient = WithSupabaseClient<
   >
 >;
 
-type TUserClientOptions = {
-  dbClient?: AvaSupabaseDBClient;
-
-  /**
-   * Builds the platform-aware server API client. Called on every use, never
-   * at module load: the desktop shell marks the page as desktop only after
-   * it has loaded, so a client built at import time can keep the browser
-   * adapter, which runs as `anon`, for the whole session.
-   */
-  getServerApi?: () => ServerApiClient;
-};
-
 /** User profile db read to model read schema available to clients callers. */
 export const UserProfileDBReadToModelReadSchema: z.ZodType<
   UserProfile.T,
@@ -105,10 +93,13 @@ type UserClientDeps = {
   getServerApi: () => ServerApiClient;
 };
 
-async function _getUserProfile(
-  deps: UserClientDeps,
-  { workspaceId }: { workspaceId: WorkspaceId },
-): Promise<UserProfile.T> {
+async function _getUserProfile({
+  deps,
+  workspaceId,
+}: {
+  deps: UserClientDeps;
+  workspaceId: WorkspaceId;
+}): Promise<UserProfile.T> {
   const logger = deps.baseLogger.appendName("getProfile");
   logger.log("Calling `getProfile` with params", { workspaceId });
 
@@ -135,13 +126,15 @@ async function _getUserProfile(
   return userProfile;
 }
 
-async function _getUserAppRoles(
-  deps: UserClientDeps,
-  {
-    workspaceId,
-    userId,
-  }: { workspaceId: WorkspaceId; userId: UserId | undefined },
-): Promise<UserAppRolesMatrix> {
+async function _getUserAppRoles({
+  deps,
+  workspaceId,
+  userId,
+}: {
+  deps: UserClientDeps;
+  workspaceId: WorkspaceId;
+  userId: UserId | undefined;
+}): Promise<UserAppRolesMatrix> {
   const logger = deps.baseLogger.appendName("getUserAppRoles");
   logger.log("Calling `getUserAppRoles`", { workspaceId, userId });
   if (userId === undefined) {
@@ -177,14 +170,17 @@ async function _getUserAppRoles(
   return appRoles;
 }
 
-async function _canAccessResource(
-  deps: UserClientDeps,
-  {
-    resourceType,
-    resourceId,
-    minRole,
-  }: { resourceType: ResourceType; resourceId: string; minRole: RoleLevel },
-): Promise<boolean> {
+async function _canAccessResource({
+  deps,
+  resourceType,
+  resourceId,
+  minRole,
+}: {
+  deps: UserClientDeps;
+  resourceType: ResourceType;
+  resourceId: string;
+  minRole: RoleLevel;
+}): Promise<boolean> {
   const logger = deps.baseLogger.appendName("canAccessResource");
   logger.log("Calling `canAccessResource`", {
     resourceType,
@@ -206,16 +202,15 @@ async function _canAccessResource(
   return canAccess ?? false;
 }
 
-async function _updateUserProfile(
-  deps: UserClientDeps,
-  {
-    profileId,
-    data,
-  }: {
-    profileId: UserProfileId;
-    data: { displayName?: string; fullName?: string };
-  },
-): Promise<UserProfile.T> {
+async function _updateUserProfile({
+  deps,
+  profileId,
+  data,
+}: {
+  deps: UserClientDeps;
+  profileId: UserProfileId;
+  data: { displayName?: string; fullName?: string };
+}): Promise<UserProfile.T> {
   const logger = deps.baseLogger.appendName("updateProfile");
   logger.log("Calling `updateProfile`", { profileId, data });
 
@@ -248,7 +243,37 @@ async function _updateUserProfile(
   return userProfile;
 }
 
-function _createUserClient(options?: TUserClientOptions): TUserClient {
+/**
+ * Adds the Supabase client members to the logged, query-hooked user client.
+ *
+ * Do not use `client.mixin(withSupabaseClient(...))`: `createModule` mixin
+ * rebuilds members from the base service client slice only, which drops
+ * `withQueryHooks` methods such as `useGetProfile` / `useGetUserAppRoles`.
+ */
+function _withSupabaseMembers({
+  client,
+  dbClient,
+}: {
+  client: object;
+  dbClient: AvaSupabaseDBClient;
+}): TUserClient {
+  return {
+    ...client,
+    ...withSupabaseClient(dbClient)().members,
+  } as TUserClient;
+}
+
+function _createUserClient(options?: {
+  dbClient?: AvaSupabaseDBClient;
+
+  /**
+   * Builds the platform-aware server API client. Called on every use, never
+   * at module load: the desktop shell marks the page as desktop only after
+   * it has loaded, so a client built at import time can keep the browser
+   * adapter, which runs as `anon`, for the whole session.
+   */
+  getServerApi?: () => ServerApiClient;
+}): TUserClient {
   const { dbClient = AvaSupabase.db(), getServerApi = createServerApiClient } =
     options ?? {};
   const baseClient = createServiceClient("UserClient");
@@ -259,26 +284,26 @@ function _createUserClient(options?: TUserClientOptions): TUserClient {
       {
         ...baseClient,
         getProfile: (params: { workspaceId: WorkspaceId }) => {
-          return _getUserProfile(deps, params);
+          return _getUserProfile({ deps, ...params });
         },
         getUserAppRoles: (params: {
           workspaceId: WorkspaceId;
           userId: UserId | undefined;
         }) => {
-          return _getUserAppRoles(deps, params);
+          return _getUserAppRoles({ deps, ...params });
         },
         canAccessResource: (params: {
           resourceType: ResourceType;
           resourceId: string;
           minRole: RoleLevel;
         }) => {
-          return _canAccessResource(deps, params);
+          return _canAccessResource({ deps, ...params });
         },
         updateProfile: (params: {
           profileId: UserProfileId;
           data: { displayName?: string; fullName?: string };
         }) => {
-          return _updateUserProfile(deps, params);
+          return _updateUserProfile({ deps, ...params });
         },
       },
       {
@@ -288,13 +313,7 @@ function _createUserClient(options?: TUserClientOptions): TUserClient {
     );
   });
 
-  // Do not use `client.mixin(withSupabaseClient(...))`: `createModule` mixin
-  // rebuilds members from the base service client slice only, which drops
-  // `withQueryHooks` methods such as `useGetProfile` / `useGetUserAppRoles`.
-  return {
-    ...client,
-    ...withSupabaseClient(dbClient)().members,
-  } as unknown as TUserClient;
+  return _withSupabaseMembers({ client, dbClient });
 }
 
 /** User client available to clients callers. */

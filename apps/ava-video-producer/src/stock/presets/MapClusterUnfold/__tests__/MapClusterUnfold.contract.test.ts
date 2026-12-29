@@ -48,7 +48,7 @@ function _assertPointsRetainAuthoredPositions({
 }
 
 function _assertPointIdentityAcrossFrames(input: Readonly<Input>): void {
-  [52, 75, 98, 120, 139, 150].forEach((frame) => {
+  [44, 75, 98, 120, 137, 150].forEach((frame) => {
     const markup = render({ frame: frame, input: input });
     const points = _marks({ markup, name: "point" });
     assert.equal(points.length, input.points.length);
@@ -71,8 +71,8 @@ function _assertPointIdentityAcrossFrames(input: Readonly<Input>): void {
 }
 
 function _assertGroupedLocationBadges(): void {
-  Array.from({ length: 18 }, (_, index) => {
-    return 82 + index;
+  Array.from({ length: 26 }, (_, index) => {
+    return 78 + index;
   }).forEach((frame) => {
     const markup = render({ frame: frame }),
       badges = _marks({ markup, name: "location-count" });
@@ -117,7 +117,7 @@ test("grouping preserves every identity and returns to authored coordinates", ()
       }),
     );
     const initial = _marks({
-        markup: render({ frame: 52, input: input }),
+        markup: render({ frame: 44, input: input }),
         name: "point",
       }),
       middle = _marks({
@@ -125,7 +125,7 @@ test("grouping preserves every identity and returns to authored coordinates", ()
         name: "point",
       }),
       final = _marks({
-        markup: render({ frame: 139, input: input }),
+        markup: render({ frame: 137, input: input }),
         name: "point",
       });
     _assertPointsRetainAuthoredPositions({ initial, final, input });
@@ -223,30 +223,19 @@ test("three coincident cluster anchors retain unequal counts and exact empty ref
   assert.doesNotMatch(markup, /data-literal-value/);
 });
 
-test("roster leaders remain attached to each moving point identity", () => {
+test("no line crosses the map from the list to a point", () => {
   [DEFAULT_INPUT, fixtures[2].input].forEach((input) => {
-    return [52, 75, 98, 120, 150].forEach((frame) => {
-      const markup = render({ frame: frame, input: input }),
-        points = _marks({ markup, name: "point" }),
-        leaders = _marks({ markup, name: "point-leader" });
-      assert.equal(leaders.length, input.points.length);
-      leaders.forEach((leader, index) => {
-        assert.equal(
-          _attribute({ markup: leader, name: "data-point-leader" }),
-          input.points[index].id,
-        );
-        assert.equal(
-          _attribute({ markup: leader, name: "d" }),
-          `M${_number({ markup: points[index], name: "cx" })} ${_number({ markup: points[index], name: "cy" })} L584 ${149 + index * 44}`,
-        );
-      });
+    [44, 75, 98, 120, 150].forEach((frame) => {
+      const markup = render({ frame, input });
+      assert.equal(_marks({ markup, name: "point-leader" }).length, 0);
+      assert.doesNotMatch(markup, /L584 /);
     });
   });
 });
 
 test("grouped map badges remain visible for every reviewed hold frame", () => {
   _assertGroupedLocationBadges();
-  [81, 100].forEach((frame) => {
+  [77, 104].forEach((frame) => {
     assert.equal(
       _marks({
         markup: render({ frame: frame }),
@@ -268,8 +257,8 @@ test("grouped map badges remain visible for every reviewed hold frame", () => {
 
 test("stationary coincident map counts stay intelligible throughout both transitions", () => {
   const input = fixtures[2].input;
-  Array.from({ length: 87 }, (_, index) => {
-    return 53 + index;
+  Array.from({ length: 94 }, (_, index) => {
+    return 44 + index;
   }).forEach((frame) => {
     const markup = render({ frame: frame, input: input }),
       badges = _marks({ markup, name: "location-count" });
@@ -296,7 +285,7 @@ test("fractional cluster anchors hold exact coordinates and complete grouped cou
       { ...DEFAULT_INPUT.clusters[1], x: 89.9, y: 89.8 },
     ],
   };
-  [82, 90, 98, 99].forEach((frame) => {
+  [78, 90, 98, 103].forEach((frame) => {
     const markup = render({ frame: frame, input: input });
     assert.deepEqual(
       _marks({ markup, name: "location-count" }).map((mark) => {

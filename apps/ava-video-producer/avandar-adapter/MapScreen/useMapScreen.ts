@@ -8,7 +8,6 @@ import { useMapFramePreparation } from "./useMapFramePreparation";
 import { useMapVideoTargets } from "./useMapVideoTargets";
 import type { RefObject } from "react";
 
-type Options = { frame: number; width: number; height: number };
 const _noop = () => {
   return undefined;
 };
@@ -30,7 +29,7 @@ export function useMapScreen({
   frame,
   width,
   height,
-}: Readonly<Options>): MapScreenState {
+}: Readonly<{ frame: number; width: number; height: number }>): MapScreenState {
   const root = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const pointTarget = useRef<HTMLSpanElement>(null);

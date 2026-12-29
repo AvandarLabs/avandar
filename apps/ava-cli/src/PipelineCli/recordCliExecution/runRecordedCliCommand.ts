@@ -54,10 +54,13 @@ const _NO_CLI_DELETIONS: CliDeletions = {
 };
 
 /** Each count of `total` plus the same count of `added`, when it has one. */
-function _addDeletions(
-  total: CliDeletions,
-  added: Partial<CliDeletions>,
-): CliDeletions {
+function _addDeletions({
+  total,
+  added,
+}: Readonly<{
+  total: CliDeletions;
+  added: Partial<CliDeletions>;
+}>): CliDeletions {
   return {
     listingsDeleted: total.listingsDeleted + (added.listingsDeleted ?? 0),
     listingsKeptInUse: total.listingsKeptInUse + (added.listingsKeptInUse ?? 0),
@@ -91,20 +94,26 @@ function _isPromptInterrupted(error: unknown): boolean {
  * prompt, `failed` with the error otherwise. Either way it carries the
  * deletions the command noted before it threw.
  */
-function _buildThrownOutcome(
-  error: unknown,
-  deletions: CliDeletions | undefined,
-): Omit<ExecutionOutcome, "finishedAt" | "setupMs"> {
+function _buildThrownOutcome({
+  error,
+  deletions,
+}: Readonly<{
+  error: unknown;
+  deletions: CliDeletions | undefined;
+}>): Omit<ExecutionOutcome, "finishedAt" | "setupMs"> {
   return _isPromptInterrupted(error)
     ? { status: "cancelled", error: undefined, deletions }
     : { status: "failed", error: _describeError(error), deletions };
 }
 
 /** A CLI command's start, with how this process was invoked. */
-function _buildCliExecutionStart(
-  executionId: string,
-  start: CliExecutionStart,
-): ExecutionStart {
+function _buildCliExecutionStart({
+  executionId,
+  start,
+}: Readonly<{
+  executionId: string;
+  start: CliExecutionStart;
+}>): ExecutionStart {
   return {
     ...start,
     id: executionId,
@@ -127,21 +136,23 @@ function _buildCliExecutionStart(
  * Either way the error is rethrown. Recording never fails the command: a
  * failed call is printed as a warning.
  *
- * @param args.target - The database the command changes.
- * @param args.start - The command, its flags, and its parsed options.
- * @param args.work - The command itself.
+ * @param options.target - The database the command changes.
+ * @param options.start - The command, its flags, and its parsed options.
+ * @param options.work - The command itself.
  */
-export async function runRecordedCliCommand(args: {
+export async function runRecordedCliCommand(options: {
   target: PostgrestTarget;
   start: CliExecutionStart;
   work: (context: CliCommandContext) => Promise<CliCommandResult>;
 }): Promise<void> {
   const store = createNeverFatalExecutionStore({
-    store: createPostgrestExecutionStore(args.target),
+    store: createPostgrestExecutionStore(options.target),
     warn: printWarn,
   });
   const executionId = randomUUID();
-  await store.start(_buildCliExecutionStart(executionId, args.start));
+  await store.start(
+    _buildCliExecutionStart({ executionId, start: options.start }),
+  );
   const finish = (
     outcome: Omit<ExecutionOutcome, "finishedAt" | "setupMs">,
   ) => {
@@ -152,20 +163,20 @@ export async function runRecordedCliCommand(args: {
   };
   let notedDeletions: CliDeletions | undefined;
   try {
-    const result = await args.work({
+    const result = await options.work({
       recordScope: (scope) => {
         return store.recordScope({ executionId, scope });
       },
       noteDeletions: (deletions) => {
-        notedDeletions = _addDeletions(
-          notedDeletions ?? _NO_CLI_DELETIONS,
-          deletions,
-        );
+        notedDeletions = _addDeletions({
+          total: notedDeletions ?? _NO_CLI_DELETIONS,
+          added: deletions,
+        });
       },
     });
     await finish({ ...result, error: undefined, deletions: result.deletions });
   } catch (error: unknown) {
-    await finish(_buildThrownOutcome(error, notedDeletions));
+    await finish(_buildThrownOutcome({ error, deletions: notedDeletions }));
     throw error;
   }
 }

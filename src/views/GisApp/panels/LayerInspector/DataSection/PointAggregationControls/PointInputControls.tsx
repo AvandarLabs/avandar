@@ -20,10 +20,13 @@ type Props = {
   updatePoints: (points: MapLayer.PointBinding) => void;
 };
 
-function _findColumn(
-  layer: MapLayer.T,
-  columnId: QueryColumn.Id | undefined,
-): QueryColumn.T | null {
+function _findColumn({
+  layer,
+  columnId,
+}: Readonly<{
+  layer: MapLayer.T;
+  columnId: QueryColumn.Id | undefined;
+}>): QueryColumn.T | null {
   return MapLayerUpdates.getQueryColumnFromLayer({ layer, columnId }) ?? null;
 }
 
@@ -57,7 +60,7 @@ export function PointInputControls(props: Readonly<Props>): ReactNode {
         label={t`Point geometry column`}
         placeholder={t`Select a point geometry column`}
         dataSourceId={dataSourceId}
-        value={_findColumn(layer, points.column)}
+        value={_findColumn({ layer, columnId: points.column })}
         onChange={(column) => {
           _selectGeometryColumn({
             points,

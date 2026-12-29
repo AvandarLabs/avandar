@@ -31,10 +31,13 @@ const ROW = {
   Date: "2016-09-21T13:42:00+02:00",
 };
 
-async function _readRows(
-  parquetPaths: readonly string[],
-  sql: string,
-): Promise<readonly unknown[]> {
+async function _readRows({
+  parquetPaths,
+  sql,
+}: {
+  parquetPaths: readonly string[];
+  sql: string;
+}): Promise<readonly unknown[]> {
   const list = parquetPaths
     .map((path) => {
       return `'${path}'`;
@@ -70,11 +73,15 @@ describe("convertJsonFileToParquetParts", () => {
     return jsonPath;
   }
 
-  async function _convert(
-    jsonPath: string,
-    columns: readonly ListingDownloadColumn[] = COLUMNS,
+  async function _convert({
+    jsonPath,
+    columns = COLUMNS,
     recordsField = "value",
-  ): Promise<string[]> {
+  }: {
+    jsonPath: string;
+    columns?: readonly ListingDownloadColumn[];
+    recordsField?: string;
+  }): Promise<string[]> {
     return await convertJsonFileToParquetParts({
       jsonPath,
       recordsField,
@@ -90,7 +97,7 @@ describe("convertJsonFileToParquetParts", () => {
       value: [ROW, { ...ROW, Id: 8, NumericValue: null }],
     });
 
-    const parts = await _convert(jsonPath);
+    const parts = await _convert({ jsonPath });
 
     expect(await summarizeParquetParts(parts)).toEqual({
       rowCount: 2,
@@ -107,10 +114,13 @@ describe("convertJsonFileToParquetParts", () => {
   it("stores a timestamp with a UTC offset as its UTC time", async () => {
     const jsonPath = await _writeGzippedJson({ value: [ROW] });
 
-    const parts = await _convert(jsonPath);
+    const parts = await _convert({ jsonPath });
 
     expect(
-      await _readRows(parts, 'SELECT "Date"::VARCHAR AS d FROM $parts'),
+      await _readRows({
+        parquetPaths: parts,
+        sql: 'SELECT "Date"::VARCHAR AS d FROM $parts',
+      }),
     ).toEqual([{ d: "2016-09-21 11:42:00" }]);
   });
 
@@ -119,7 +129,7 @@ describe("convertJsonFileToParquetParts", () => {
       value: [ROW, { ...ROW, Id: "seven" }],
     });
 
-    await expect(_convert(jsonPath)).rejects.toThrow();
+    await expect(_convert({ jsonPath })).rejects.toThrow();
   });
 
   it("reads a file whose one JSON object is larger than DuckDB's default 16 MB object limit", async () => {
@@ -128,7 +138,7 @@ describe("convertJsonFileToParquetParts", () => {
     });
     const jsonPath = await _writeGzippedJson({ value: rows });
 
-    const parts = await _convert(jsonPath);
+    const parts = await _convert({ jsonPath });
 
     expect((await summarizeParquetParts(parts)).rowCount).toBe(200_000);
   });
@@ -150,9 +160,9 @@ describe("convertJsonFileToParquetParts", () => {
     async (_label, columns, recordsField) => {
       const jsonPath = await _writeGzippedJson({ value: [ROW] });
 
-      await expect(_convert(jsonPath, columns, recordsField)).rejects.toThrow(
-        /identifier/,
-      );
+      await expect(
+        _convert({ jsonPath, columns, recordsField }),
+      ).rejects.toThrow(/identifier/);
     },
   );
 });

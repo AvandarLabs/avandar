@@ -36,10 +36,13 @@ const CATALOG_COLUMNS = [
   },
 ];
 
-function _buildDraftArgsReadingColumn(
-  columnId: string,
-  ruleType: string,
-): string {
+function _buildDraftArgsReadingColumn({
+  columnId,
+  ruleType,
+}: {
+  columnId: string;
+  ruleType: string;
+}): string {
   return JSON.stringify({
     name: "County record",
     sourceDatasets: [
@@ -178,7 +181,10 @@ describe("parseProposeCaseType reserved attribute names", () => {
 describe("parseProposeCaseType value rules", () => {
   it("replaces a sum over a text column with most_frequent", () => {
     const parsed = parseProposeCaseType(
-      _buildDraftArgsReadingColumn(STATE_COLUMN_ID, "sum"),
+      _buildDraftArgsReadingColumn({
+        columnId: STATE_COLUMN_ID,
+        ruleType: "sum",
+      }),
       { columns: CATALOG_COLUMNS },
     );
 
@@ -187,7 +193,10 @@ describe("parseProposeCaseType value rules", () => {
 
   it("keeps a sum over a whole-number column", () => {
     const parsed = parseProposeCaseType(
-      _buildDraftArgsReadingColumn(DEATHS_TOTAL_COLUMN_ID, "sum"),
+      _buildDraftArgsReadingColumn({
+        columnId: DEATHS_TOTAL_COLUMN_ID,
+        ruleType: "sum",
+      }),
       { columns: CATALOG_COLUMNS },
     );
 
@@ -196,7 +205,10 @@ describe("parseProposeCaseType value rules", () => {
 
   it("keeps the model's rule for a column the catalog does not list", () => {
     const parsed = parseProposeCaseType(
-      _buildDraftArgsReadingColumn(STATE_COLUMN_ID, "sum"),
+      _buildDraftArgsReadingColumn({
+        columnId: STATE_COLUMN_ID,
+        ruleType: "sum",
+      }),
       { columns: [] },
     );
 
@@ -205,7 +217,10 @@ describe("parseProposeCaseType value rules", () => {
 
   it("keeps the model's rule for a column whose type is not an Ava type", () => {
     const parsed = parseProposeCaseType(
-      _buildDraftArgsReadingColumn(STATE_COLUMN_ID, "sum"),
+      _buildDraftArgsReadingColumn({
+        columnId: STATE_COLUMN_ID,
+        ruleType: "sum",
+      }),
       {
         columns: [
           {

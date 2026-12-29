@@ -59,7 +59,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
 const DICTIONARY = {
   id: "dict-nys",
   name: "NYS codes",
-} as unknown as DataDictionary.T;
+} as DataDictionary.T;
 
 function openDatasetSelect(): void {
   const select = screen.getByRole("combobox", { name: /Dataset/ });

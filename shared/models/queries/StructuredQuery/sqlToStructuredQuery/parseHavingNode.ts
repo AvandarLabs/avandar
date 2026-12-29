@@ -13,10 +13,13 @@ import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sq
 
 type QueryFilter = ColumnNameQueryFilterGroup | ColumnNameQueryFilterRule;
 
-function _getHavingColumnName(
-  left: Record<string, unknown> | null,
-  unmappedReasons: SqlFailedMappingReason[],
-): string | undefined {
+function _getHavingColumnName({
+  left,
+  unmappedReasons,
+}: {
+  left: Record<string, unknown> | null;
+  unmappedReasons: SqlFailedMappingReason[];
+}): string | undefined {
   if (left?.type === "aggr_func") {
     const funcName = String(left.name ?? "");
     const args = left.args as { expr?: unknown } | undefined;
@@ -36,11 +39,15 @@ function _getHavingColumnName(
   return undefined;
 }
 
-function _parseHavingGroup(
-  obj: Record<string, unknown>,
-  operator: QueryFilterCombinator,
-  unmappedReasons: SqlFailedMappingReason[],
-): QueryFilter | undefined {
+function _parseHavingGroup({
+  obj,
+  operator,
+  unmappedReasons,
+}: {
+  obj: Record<string, unknown>;
+  operator: QueryFilterCombinator;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryFilter | undefined {
   const left = parseHavingNode(obj.left, unmappedReasons);
   const right = parseHavingNode(obj.right, unmappedReasons);
   const rules = [left, right].filter((rule): rule is QueryFilter => {
@@ -75,13 +82,13 @@ export function parseHavingNode(
   }
   const operator = String(obj.operator ?? "").toUpperCase();
   if (operator === "AND" || operator === "OR") {
-    return _parseHavingGroup(obj, operator, unmappedReasons);
+    return _parseHavingGroup({ obj, operator, unmappedReasons });
   }
 
-  const columnName = _getHavingColumnName(
-    obj.left as Record<string, unknown> | null,
+  const columnName = _getHavingColumnName({
+    left: obj.left as Record<string, unknown> | null,
     unmappedReasons,
-  );
+  });
   if (!columnName) {
     unmappedReasons.push({ code: "havingUnrepresentableLeftSide" });
     return undefined;

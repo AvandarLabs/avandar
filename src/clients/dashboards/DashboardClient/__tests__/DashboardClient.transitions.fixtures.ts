@@ -27,10 +27,6 @@ type MockClientConfig = {
   };
 };
 
-type MockClientSpec = {
-  mutations?: (config: MockClientConfig) => Record<string, unknown>;
-};
-
 const { createThrowOnErrorMock } = vi.hoisted(() => {
   return {
     createThrowOnErrorMock: (visibilityState: VisibilityState) => {
@@ -246,7 +242,9 @@ vi.mock("$/lib/uuid", () => {
 
 vi.mock("$/RdbCrudClient/createRdbCrudClient", () => {
   return {
-    createRdbCrudClient: (clientSpec: MockClientSpec) => {
+    createRdbCrudClient: (clientSpec: {
+      mutations?: (config: MockClientConfig) => Record<string, unknown>;
+    }) => {
       if (!clientSpec.mutations) {
         return {};
       }

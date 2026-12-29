@@ -5,10 +5,13 @@ import { PLACE_ID_COLUMN_NAME } from "@/views/GisApp/places/withPlaceIdColumn/wi
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
-function _getSortedDatasetQueryColumns(
-  datasetId: Dataset.Id,
-  datasetColumns: readonly DatasetColumn.T[],
-): QueryColumn.T[] {
+function _getSortedDatasetQueryColumns({
+  datasetId,
+  datasetColumns,
+}: Readonly<{
+  datasetId: Dataset.Id;
+  datasetColumns: readonly DatasetColumn.T[];
+}>): QueryColumn.T[] {
   return datasetColumns
     .filter((column) => {
       return column.datasetId === datasetId;
@@ -19,10 +22,13 @@ function _getSortedDatasetQueryColumns(
     .map(QueryColumn.makeFromDatasetColumn);
 }
 
-function _findDerivedColumn(
-  columns: readonly QueryColumn.T[],
-  name: string,
-): QueryColumn.T | undefined {
+function _findDerivedColumn({
+  columns,
+  name,
+}: Readonly<{
+  columns: readonly QueryColumn.T[];
+  name: string;
+}>): QueryColumn.T | undefined {
   return columns.find((column) => {
     return QueryColumn.getDerivedColumnName(column) === name;
   });
@@ -40,12 +46,12 @@ export function createPlacesLayer(
     datasetColumns: readonly DatasetColumn.T[];
   }>,
 ): MapLayer.T {
-  const columns = _getSortedDatasetQueryColumns(
-    options.dataset.id,
-    options.datasetColumns,
-  );
-  const latitude = _findDerivedColumn(columns, "latitude");
-  const longitude = _findDerivedColumn(columns, "longitude");
+  const columns = _getSortedDatasetQueryColumns({
+    datasetId: options.dataset.id,
+    datasetColumns: options.datasetColumns,
+  });
+  const latitude = _findDerivedColumn({ columns, name: "latitude" });
+  const longitude = _findDerivedColumn({ columns, name: "longitude" });
   if (!latitude || !longitude) {
     throw new Error(
       `Dataset '${options.dataset.id}' has no latitude and longitude columns.`,
@@ -71,7 +77,7 @@ export function createPlacesLayer(
       return QueryColumn.getDerivedColumnName(column) !== PLACE_ID_COLUMN_NAME;
     }),
   });
-  const startsAt = _findDerivedColumn(columns, "starts_at");
+  const startsAt = _findDerivedColumn({ columns, name: "starts_at" });
   return startsAt
     ? MapLayerUpdates.withTimeColumn({ layer: withPopup, column: startsAt })
     : withPopup;

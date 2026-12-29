@@ -9,19 +9,17 @@ const WORKER_STUB_SOURCE = [
   "}",
 ].join("\n");
 
-type BuildViteQueryTargetOptions = {
-  builder: PluginBuild;
-  args: OnResolveArgs;
-  suffix: string;
-  namespace: string;
-};
-
 async function _buildViteQueryTarget({
   builder,
   args,
   suffix,
   namespace,
-}: Readonly<BuildViteQueryTargetOptions>): Promise<OnResolveResult> {
+}: Readonly<{
+  builder: PluginBuild;
+  args: OnResolveArgs;
+  suffix: string;
+  namespace: string;
+}>): Promise<OnResolveResult> {
   const specifierWithoutQuery = args.path.slice(0, -suffix.length);
   const resolved = await builder.resolve(specifierWithoutQuery, {
     importer: args.importer,

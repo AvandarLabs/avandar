@@ -9,12 +9,6 @@ import { PRODUCT_ROOT } from "./buildProduct.constants";
 import type { ImportedFiles } from "./buildProduct.types";
 import type { BuildResult } from "esbuild";
 
-type FinishedBuild = {
-  result: BuildResult;
-  imported: ImportedFiles;
-  outputDirectory: string;
-  onBuilt: () => Promise<void>;
-};
 /** Appends the Tailwind utilities the imported product sources use. */
 async function _appendTailwindUtilities({
   imported,
@@ -53,7 +47,12 @@ async function _appendTailwindUtilities({
  * Used by the product build's end hook on every build and rebuild.
  */
 export async function finishProductBuild(
-  options: Readonly<FinishedBuild>,
+  options: Readonly<{
+    result: BuildResult;
+    imported: ImportedFiles;
+    outputDirectory: string;
+    onBuilt: () => Promise<void>;
+  }>,
 ): Promise<void> {
   const { result, imported, outputDirectory } = options;
   if (result.errors.length) {

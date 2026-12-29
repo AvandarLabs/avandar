@@ -1,136 +1,70 @@
 import { Motion } from "../../../motion";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { Input } from "./ReferralReturnAcknowledgement.schema";
+import type { ReferralLaneTimeline, ReferralTrip } from "./getReferralTimeline";
 
-type ReferralLaneState = {
-  travel: number;
-  x: number;
-  y: number;
-  returned: boolean;
-  receiptX: number;
-  state: "closed" | "attendedOpen" | "waiting";
+/** Where a referral stands: not attended, attended, or acknowledged. */
+export type ReferralState = "closed" | "attendedOpen" | "waiting";
+
+/** One referral at one frame, for its lane and for the ledger. */
+export type ReferralLaneState = {
+  personX: number;
+  isWalking: boolean;
+  state: ReferralState;
+  /** The left edge of the message. Undefined until it leaves. */
+  messageX: number | undefined;
 };
 
-type TravelOptions = {
-  referral: Readonly<{
-    referral: Input["referrals"][number];
-    index: number;
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["referral"];
-  index: Readonly<{
-    referral: Input["referrals"][number];
-    index: number;
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["index"];
-  frame: Readonly<{
-    referral: Input["referrals"][number];
-    index: number;
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["frame"];
-  input: Readonly<{
-    referral: Input["referrals"][number];
-    index: number;
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["input"];
-  motion: Readonly<{
-    referral: Input["referrals"][number];
-    index: number;
-    frame: number;
-    input: Input;
-    motion: VideoMotion;
-  }>["motion"];
-};
-
-type TravelResult = {
-  travel: number;
-  x: number;
-  y: number;
-  returned:
-    | Readonly<{
-        referral: Input["referrals"][number];
-        index: number;
-        frame: number;
-        input: Input;
-        motion: VideoMotion;
-      }>["referral"]["acknowledged"]
-    | boolean;
-  receiptX: number;
+/** The person's two places and the two ends of the message's track. */
+export const REFERRAL_PLACES = {
+  /** The center of a person at the referring service. */
+  clinicX: 180,
+  /** The center of a person at the receiving service. */
+  serviceX: 650,
+  /** The left edge of a message in its pocket. */
+  dockX: 228,
+  /** The left edge of a message that is about to leave. */
+  launchX: 587,
 };
 
 /**
- * Samples the referral lane state from frame travel state for the current
- * authored frame.
+ * Samples a referral's person, message and state from its own timeline. The
+ * state only changes on a contact, the frame on which a trip has ended.
  */
-function _getReferralLaneStateFromFrameTravelState({
-  referral,
-  index,
-  frame,
-  input,
-  motion,
-}: Readonly<TravelOptions>): TravelResult {
-  const travel = referral.attended
-    ? motion.ramp(
-        frame,
-        41 + index * motion.stagger.list,
-        motion.scale(36),
-        motion.travel.easing,
-      )
-    : 0;
-  const x = Motion.mix({
-    t: travel,
-    from: 180,
-    to: 650,
-  });
-  const y = 162 + index * (input.showLedger ? 58 : 72);
-  const returned = referral.acknowledged && frame >= 82 + index * 2;
-  const receiptX = Motion.mix({
-    t: motion.ramp(
-      frame,
-      82 + index * motion.stagger.list,
-      motion.scale(23),
-      motion.travel.easing,
-    ),
-    from: 616,
-    to: 228,
-  });
-  return { travel, x, y, returned, receiptX };
-}
-
-/** Travel and acknowledgement timing determine the lane's ledger state. */
 export function getReferralLaneStateFromFrame({
-  referral,
-  index,
+  timeline: { outbound, message },
   frame,
-  input,
   motion,
 }: Readonly<{
-  referral: Input["referrals"][number];
-  index: number;
+  timeline: ReferralLaneTimeline;
   frame: number;
-  input: Input;
-  motion: VideoMotion;
+  motion: Pick<VideoMotion, "travel">;
 }>): ReferralLaneState {
-  const { travel, x, y, returned, receiptX } =
-    _getReferralLaneStateFromFrameTravelState({
-      referral,
-      index,
-      frame,
-      input,
-      motion,
-    });
-  const state: "closed" | "attendedOpen" | "waiting" =
-    returned && frame >= 105 + index * 2
-      ? "closed"
-      : travel === 1
-        ? "attendedOpen"
-        : "waiting";
-  return { travel, x, y, returned, receiptX, state };
+  const getProgress = (trip: ReferralTrip | undefined) => {
+    return trip
+      ? getSteadyProgress({
+          frame,
+          from: trip.start,
+          to: trip.contact,
+          easing: motion.travel.easing,
+        })
+      : 0;
+  };
+  const travel = getProgress(outbound);
+  const { clinicX, serviceX, dockX, launchX } = REFERRAL_PLACES;
+  const hasAttended = outbound !== undefined && frame >= outbound.contact;
+  const hasReturned = message !== undefined && frame >= message.contact;
+  return {
+    personX: Motion.mix({ t: travel, from: clinicX, to: serviceX }),
+    isWalking: travel > 0 && !hasAttended,
+    state: hasReturned ? "closed" : hasAttended ? "attendedOpen" : "waiting",
+    messageX:
+      message && frame >= message.start
+        ? Motion.mix({
+            t: getProgress(message),
+            from: launchX,
+            to: dockX,
+          })
+        : undefined,
+  };
 }

@@ -94,17 +94,16 @@ export const SEMANTIC_RULES: StockSemanticRule[] = [
   },
 ];
 
-type ValidateOutputEndpointsOptions = {
-  outputs: z.output<typeof baseInputSchema>["outputs"];
-  source: z.output<typeof baseInputSchema>["source"];
-  context: z.RefinementCtx;
-};
 /** Checks affine endpoint values against increasing output bounds. */
 function _validateOutputEndpoints({
   outputs,
   source,
   context,
-}: Readonly<ValidateOutputEndpointsOptions>): void {
+}: Readonly<{
+  outputs: z.output<typeof baseInputSchema>["outputs"];
+  source: z.output<typeof baseInputSchema>["source"];
+  context: z.RefinementCtx;
+}>): void {
   outputs.forEach((output, index) => {
     const values = [source.baseline, source.trial].map((value) => {
       return evaluateAffineRule({

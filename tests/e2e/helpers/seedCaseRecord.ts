@@ -63,17 +63,21 @@ async function _createSeedCaseTypeWithOpenStatus(options: {
   return { conceptId, statusId };
 }
 
-/**
- * Inserts a case type and one record. This is pre-test setup: creating a
- * case type through the UI is covered by its own specs and is slow.
- */
-export async function seedCaseRecord(options: {
+type SeedCaseRecordOptions = {
   admin: AvaSupabaseDBClient;
   workspaceId: string;
   ownerEmail: string;
   caseTypeName: string;
   recordName: string;
-}): Promise<SeededCaseRecord> {
+};
+
+/**
+ * Inserts a case type and one record. This is pre-test setup: creating a
+ * case type through the UI is covered by its own specs and is slow.
+ */
+export async function seedCaseRecord(
+  options: SeedCaseRecordOptions,
+): Promise<SeededCaseRecord> {
   const { admin, workspaceId, ownerEmail, caseTypeName, recordName } = options;
   const ownerId = await _lookupOwnerIdByEmail({ admin, ownerEmail });
   const { conceptId, statusId } = await _createSeedCaseTypeWithOpenStatus({

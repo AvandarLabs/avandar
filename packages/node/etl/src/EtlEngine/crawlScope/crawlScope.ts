@@ -41,7 +41,7 @@ const WRITE_SLOWDOWNS_METRIC = "etl.write_slowdowns";
 const TRANSIENT_FAILURES_METRIC = "etl.transient_failures";
 const THROTTLE_PAUSE_MS_METRIC = "etl.throttle_pause_ms";
 
-function _createProgress(args: {
+function _createProgress(options: {
   remaining: number;
   checkpoint: CrawlCheckpoint | undefined;
 }): CrawlProgress {
@@ -50,9 +50,9 @@ function _createProgress(args: {
     selection: {
       seenIds: new Set(),
       lastTimestamp: undefined,
-      remaining: args.remaining,
+      remaining: options.remaining,
     },
-    checkpoint: args.checkpoint,
+    checkpoint: options.checkpoint,
   };
 }
 
@@ -81,22 +81,22 @@ function _readScopeStart<TDrive, TConnection, TScope extends EtlScope>(
  * crawl's extract stage and counting the pages. Closes the extract's
  * iterator when the crawl stops early, as `for await` would.
  */
-async function* _timePages<TConnection>(args: {
+async function* _timePages<TConnection>(options: {
   pages: AsyncIterable<readonly TConnection[]>;
   metrics: CrawlMetricsRecorder;
 }): AsyncGenerator<readonly TConnection[]> {
-  const iterator = args.pages[Symbol.asyncIterator]();
+  const iterator = options.pages[Symbol.asyncIterator]();
   try {
     // Sequential on purpose: each `next()` is timed on its own, which a
     // `for await` over the extract cannot do.
     while (true) {
-      const nextPage = await args.metrics.time("extractMs", () => {
+      const nextPage = await options.metrics.time("extractMs", () => {
         return iterator.next();
       });
       if (nextPage.done === true) {
         return;
       }
-      args.metrics.count("pageCount", 1);
+      options.metrics.count("pageCount", 1);
       yield nextPage.value;
     }
   } finally {
@@ -165,10 +165,13 @@ async function _crawlPages<TDrive, TConnection, TScope extends EtlScope>(
  * The crawl's throttle, which counts each slow write, transient failure, and
  * pause in the crawl's metrics and reports it to `onWriteThrottled`.
  */
-function _createCrawlThrottle<TDrive, TConnection, TScope extends EtlScope>(
-  args: CrawlScopeArgs<TDrive, TConnection, TScope>,
-  metrics: CrawlMetricsRecorder,
-): WriteThrottle {
+function _createCrawlThrottle<TDrive, TConnection, TScope extends EtlScope>({
+  args,
+  metrics,
+}: {
+  args: CrawlScopeArgs<TDrive, TConnection, TScope>;
+  metrics: CrawlMetricsRecorder;
+}): WriteThrottle {
   return createWriteThrottle({
     clock: args.clock,
     onEvent: (event) => {
@@ -204,7 +207,7 @@ async function _crawlFromStart<
 }): Promise<CrawlScopeResult> {
   const { args } = options;
   const metrics = createCrawlMetricsRecorder(args.clock);
-  const writeThrottle = _createCrawlThrottle(args, metrics);
+  const writeThrottle = _createCrawlThrottle({ args, metrics });
   const start = await metrics.time("setupMs", () => {
     return writeThrottle.retryTransient(() => {
       return _readScopeStart(args);

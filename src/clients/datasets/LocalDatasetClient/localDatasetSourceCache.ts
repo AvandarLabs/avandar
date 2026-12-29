@@ -73,9 +73,9 @@ export async function evictSourceCache(reservedBytes: number): Promise<void> {
 }
 
 async function _maybeCacheSourceBytes(
-  file: File,
-  options: Readonly<{ mustRetain: boolean }>,
+  options: Readonly<{ file: File; mustRetain: boolean }>,
 ): Promise<Blob | undefined> {
+  const { file } = options;
   if (!options.mustRetain && file.size > SOURCE_CACHE_PER_FILE_MAX_BYTES) {
     return undefined;
   }
@@ -92,7 +92,8 @@ export async function putParsingDataset(
   const isSourcePinned = requiresOriginalFileRetention(
     getDatasetSourceTypeFromSourceFileType(options.sourceFileType),
   );
-  const cachedBytes = await _maybeCacheSourceBytes(options.file, {
+  const cachedBytes = await _maybeCacheSourceBytes({
+    file: options.file,
     mustRetain: isSourcePinned,
   });
   await AvaDexie.DB.LocalDataset.put({

@@ -19,32 +19,26 @@ export function ConceptCreatorBasicsFields({
   pluralConceptName,
 }: Readonly<Props>): JSX.Element {
   const { t } = useLingui();
-  const [keys, inputProps] = conceptForm.keysAndProps([
-    "name",
-    "description",
-    "allowManualCreation",
-  ]);
 
   return (
     <>
       <TextInput
-        key={keys.name}
         required
         label={t`Case type name`}
         placeholder={t`For example, County or Household`}
-        {...inputProps.name()}
+        {...conceptForm.getInputProps("name")}
       />
       <TextInput
-        key={keys.description}
         label={t`Description`}
         placeholder={t`What does this case type represent?`}
-        {...inputProps.description()}
+        {...conceptForm.getInputProps("description")}
       />
       {IS_MANUAL_DATA_DISABLED ? null : (
         <Checkbox
-          key={keys.allowManualCreation}
           label={t`Allow new ${pluralConceptName} to be created manually`}
-          {...inputProps.allowManualCreation({ type: "checkbox" })}
+          {...conceptForm.getInputProps("allowManualCreation", {
+            type: "checkbox",
+          })}
         />
       )}
     </>

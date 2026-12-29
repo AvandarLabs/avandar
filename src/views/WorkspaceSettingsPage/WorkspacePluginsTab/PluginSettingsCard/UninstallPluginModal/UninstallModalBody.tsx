@@ -51,10 +51,13 @@ function useConfirmLabel(options: {
  * was checked earlier. After a failed lookup nothing loaded can be trusted,
  * so no id is returned.
  */
-function _listCheckedIdsInRowOrder(
-  content: UninstallContentRows,
-  checkedIds: ReadonlySet<Dataset.Id>,
-): Dataset.Id[] {
+function _listCheckedIdsInRowOrder({
+  content,
+  checkedIds,
+}: {
+  content: UninstallContentRows;
+  checkedIds: ReadonlySet<Dataset.Id>;
+}): Dataset.Id[] {
   if (content.hasFailed || content.isRetrying) {
     return [];
   }
@@ -96,10 +99,13 @@ function useCheckedDatasetIds(): {
  * Runs the uninstall for the modal and keeps the modal open while it runs.
  * It closes the modal as uninstalled when the run finishes.
  */
-function useModalUninstaller(
-  props: Props,
-  rows: readonly UninstallContentRow[],
-): ReturnType<typeof useRunUninstall> {
+function useModalUninstaller({
+  props,
+  rows,
+}: {
+  props: Props;
+  rows: readonly UninstallContentRow[];
+}): ReturnType<typeof useRunUninstall> {
   const uninstaller = useRunUninstall({
     pluginName: props.pluginName,
     installationId: props.installationId,
@@ -117,8 +123,8 @@ export function UninstallModalBody(props: Props): JSX.Element {
   const { t } = useLingui();
   const content = useUninstallContentRows(props.pluginId);
   const { checkedIds, setIsChecked } = useCheckedDatasetIds();
-  const uninstaller = useModalUninstaller(props, content.rows);
-  const datasetIdsToDelete = _listCheckedIdsInRowOrder(content, checkedIds);
+  const uninstaller = useModalUninstaller({ props, rows: content.rows });
+  const datasetIdsToDelete = _listCheckedIdsInRowOrder({ content, checkedIds });
   const confirmLabel = useConfirmLabel({
     checkedCount: datasetIdsToDelete.length,
     isKeepingAll: content.hasFailed || content.isRetrying,

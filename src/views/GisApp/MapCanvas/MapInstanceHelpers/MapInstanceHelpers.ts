@@ -148,10 +148,13 @@ const AGGREGATED_CELL_ZOOM_STEP = 2;
  * finer at the new zoom, which is the only way to see inside the cell, and it
  * keeps the click from doing nothing at all.
  */
-function _zoomToAggregatedCell(
-  map: MapLibreMap,
-  coordinates: [number, number],
-): void {
+function _zoomToAggregatedCell({
+  map,
+  coordinates,
+}: {
+  map: MapLibreMap;
+  coordinates: [number, number];
+}): void {
   map.easeTo({
     center: coordinates,
     zoom: map.getZoom() + AGGREGATED_CELL_ZOOM_STEP,
@@ -207,7 +210,7 @@ function _createMapClickHandler(
     }
     const aggregatedCellCoordinates = _getAggregatedCellCoordinates(feature);
     if (aggregatedCellCoordinates) {
-      _zoomToAggregatedCell(map, aggregatedCellCoordinates);
+      _zoomToAggregatedCell({ map, coordinates: aggregatedCellCoordinates });
       return;
     }
     if (_isClusterFeature(feature)) {

@@ -15,11 +15,15 @@ type Props = {
 };
 
 /** The text with `token` replacing the textarea's selection, or at its end. */
-function _insertAtSelection(
-  text: string,
-  textarea: HTMLTextAreaElement | null,
-  token: string,
-): string {
+function _insertAtSelection({
+  text,
+  textarea,
+  token,
+}: Readonly<{
+  text: string;
+  textarea: HTMLTextAreaElement | null;
+  token: string;
+}>): string {
   const start = textarea?.selectionStart ?? text.length;
   const end = textarea?.selectionEnd ?? start;
   return `${text.slice(0, start)}${token}${text.slice(end)}`;
@@ -80,7 +84,13 @@ export function CombineInput(props: Readonly<Props>): ReactNode {
       <InsertColumnMenu
         columnNames={props.columnNames}
         onInsert={(name) => {
-          update(_insertAtSelection(text, textareaRef.current, `{${name}}`));
+          update(
+            _insertAtSelection({
+              text,
+              textarea: textareaRef.current,
+              token: `{${name}}`,
+            }),
+          );
         }}
       />
     </Stack>

@@ -19,12 +19,17 @@ const DATASET_NAME = "cluster-points.csv";
 const MAP_NAME = "E2E GIS point classification";
 
 /** Selects one Mantine option by its visible label. */
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
@@ -76,7 +81,12 @@ test("classifies a latitude and longitude layer and keeps its legend keys", asyn
     await inspector
       .getByRole("button", { name: "Edit classification" })
       .click();
-    await _selectOption(page, inspector, "Color mode", "Graduated");
+    await _selectOption({
+      page,
+      scope: inspector,
+      label: "Color mode",
+      option: "Graduated",
+    });
 
     // A point layer classifies its own numeric query columns, and offers only
     // those as denominators because it is joined to no boundary set.

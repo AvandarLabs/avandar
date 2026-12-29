@@ -22,6 +22,17 @@ type CreateCachedClientOptions<
   queryClient: QueryClient;
 };
 
+type BuildWrappedQueryFnsOptions<
+  Client extends ServiceClient,
+  UseQueryFnName extends FnNameReturningPromise<Client>,
+> = {
+  client: Client;
+  callableQueryFnNames: readonly UseQueryFnName[];
+  queryKeyBuilders: QueryKeysRecord<Client, UseQueryFnName>;
+  queryClient: QueryClient;
+  queryClientFnName: keyof QueryClient;
+};
+
 function _buildWrappedQueryFns<
   Client extends ServiceClient,
   UseQueryFnName extends FnNameReturningPromise<Client>,
@@ -31,13 +42,9 @@ function _buildWrappedQueryFns<
   queryKeyBuilders,
   queryClient,
   queryClientFnName,
-}: Readonly<{
-  client: Client;
-  callableQueryFnNames: readonly UseQueryFnName[];
-  queryKeyBuilders: QueryKeysRecord<Client, UseQueryFnName>;
-  queryClient: QueryClient;
-  queryClientFnName: keyof QueryClient;
-}>): QueryFnsRecord<Client, UseQueryFnName> {
+}: Readonly<
+  BuildWrappedQueryFnsOptions<Client, UseQueryFnName>
+>): QueryFnsRecord<Client, UseQueryFnName> {
   const wrappedQueries = {} as QueryFnsRecord<Client, UseQueryFnName>;
   callableQueryFnNames.forEach((queryFnName) => {
     const clientFunction = client[queryFnName];

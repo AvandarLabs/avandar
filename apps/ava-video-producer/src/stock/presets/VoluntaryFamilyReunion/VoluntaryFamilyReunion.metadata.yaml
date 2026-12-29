@@ -23,12 +23,13 @@ intent:
 creativeDirection:
   id: motionAtlas.voluntary-family-reunion.creativeDirection
   message:
-    Over six seconds, reveal the two groups on opposite sides of a schematic local
-    setting, each holding their own invitation. Each group actively marks its invitation
-    accepted; only after both marks appear do the groups begin walking toward the chosen
-    meeting place. They arrive, turn toward each other, and make the configured greeting
-    gesture without merging their silhouettes. Hold the gathering and the two accepted
-    invitations, then fade with the standard opaque envelope.
+    Over six seconds, show the two groups on opposite sides of a schematic setting, each
+    in front of its own invitation and outside an open canopy that hangs between them.
+    The lead of each group touches the invitation. The check and the group's answer take
+    the place of the proposal at that moment. Everybody stays where they are until both
+    groups have agreed, then all walk under the canopy, turn toward each other, and make
+    the configured greeting gesture without merging their silhouettes. Hold the gathering
+    and the two accepted invitations, then fade with the standard opaque envelope.
 distinction:
   id: motionAtlas.voluntary-family-reunion.distinction
   message:
@@ -93,27 +94,39 @@ notFor:
       used.
 motionBeats:
   - startFrame: 12
-    endFrame: 59
+    endFrame: 27
     description:
       id: motionAtlas.voluntary-family-reunion.motionBeats.0
-      message: Groups independently mark their invitations accepted in sequence.
-  - startFrame: 60
-    endFrame: 107
+      message: Both groups wait outside the canopy, each in front of its proposal.
+  - startFrame: 28
+    endFrame: 57
     description:
       id: motionAtlas.voluntary-family-reunion.motionBeats.1
-      message: Only after both acceptances, each distinct person walks toward the meeting.
-  - startFrame: 108
-    endFrame: 130
+      message:
+        The lead of each group touches the invitation in turn, and the check and
+        the answer appear at the contact.
+  - startFrame: 58
+    endFrame: 70
     description:
       id: motionAtlas.voluntary-family-reunion.motionBeats.2
-      message: Turn toward one another and perform the configured greeting.
-  - startFrame: 131
-    endFrame: 167
+      message: Nobody moves while both invitations show their answer.
+  - startFrame: 71
+    endFrame: 108
     description:
       id: motionAtlas.voluntary-family-reunion.motionBeats.3
+      message: Every person walks under the canopy, whoever is nearest first.
+  - startFrame: 109
+    endFrame: 119
+    description:
+      id: motionAtlas.voluntary-family-reunion.motionBeats.4
+      message: Turn toward one another and perform the configured greeting.
+  - startFrame: 120
+    endFrame: 167
+    description:
+      id: motionAtlas.voluntary-family-reunion.motionBeats.5
       message: Hold every separate silhouette and both accepted invitations.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.voluntary-family-reunion.motionBeats.4
+      id: motionAtlas.voluntary-family-reunion.motionBeats.6
       message: Return to the opaque ground through the shared envelope.

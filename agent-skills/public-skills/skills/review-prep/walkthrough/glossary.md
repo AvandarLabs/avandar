@@ -5,11 +5,13 @@ software-engineering vocabulary: product terms with a specific meaning here,
 house terms, and the informal vocabulary of this area of the code. One table in
 alphabetical order, not split by kind, placed last as `## Appendix B. Glossary`.
 The clarity pass drafts it, per [`pass-clarity.md`](pass-clarity.md), and the
-parent pastes it in, per
-[Applying the clarity pass](../modes/walkthrough.md#applying-the-clarity-pass);
-for a small diff, which skips the clarity pass per
-[Pass tiers](../modes/walkthrough.md#pass-tiers), the parent writes it
-itself. Either way the parent then numbers it and marks every use of its terms, per
+reviser pastes it in, per
+[Applying the clarity pass](../modes/walkthrough.md#applying-the-clarity-pass),
+then numbers it and marks every use of its terms. In the small pass tier,
+which skips the clarity pass per
+[Pass tiers](../modes/walkthrough.md#pass-tiers), the author writes it into
+the draft itself, then numbers it and marks every use of its terms. Either
+way, numbering and marking follow
 [Marking glossary terms in the text](#marking-glossary-terms-in-the-text).
 
 - **A two-column table, `Term` and `Meaning`, in smaller type.** Put a line
@@ -78,9 +80,13 @@ itself. Either way the parent then numbers it and marks every use of its terms, 
 ## Marking glossary terms in the text
 
 Every use of a glossary term in the text carries the entry's number as a
-superscript straight after the word: `column ID<sup>G1</sup>`. The `G` and the
-raised type keep a marker distinct from a citation, which stays a bracketed
-numeral on the line, `[1]`, per [Citations](code-and-citations.md#citations).
+superscript straight after it: `registry<sup>G2</sup>`. After a term of several
+words, the marker opens with a no-break space inside the tag, so it stands off
+from the last word instead of looking like that word's alone.
+`markdown-to-pdf` 0.22.1 and later always print it on the same line as that
+word. The `G` and the raised type keep a marker distinct from a citation, which
+stays a bracketed numeral on the line, `[1]`, per
+[Citations](code-and-citations.md#citations).
 
 - **The first use in each block is marked.** A block is a paragraph, a list
   item, or a table cell. Later uses in the same block are not marked, because

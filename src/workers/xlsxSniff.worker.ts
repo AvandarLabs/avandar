@@ -55,10 +55,13 @@ type SniffErrorResponse = {
 
 type SniffResponse = XlsxSniffResult | SniffErrorResponse;
 
-function _extractWorkbookPreview(
-  workbook: XLSX.WorkBook,
-  req: SniffRequest,
-): SniffResponse {
+function _extractWorkbookPreview({
+  workbook,
+  req,
+}: {
+  workbook: XLSX.WorkBook;
+  req: SniffRequest;
+}): SniffResponse {
   const sheets = workbook.SheetNames;
   const defaultSheet =
     req.sheet && sheets.includes(req.sheet) ? req.sheet : (sheets[0] ?? "");
@@ -125,7 +128,7 @@ self.addEventListener("message", async (event: MessageEvent<SniffRequest>) => {
       cellHTML: false,
       cellStyles: false,
     });
-    const reply = _extractWorkbookPreview(workbook, req);
+    const reply = _extractWorkbookPreview({ workbook, req });
     (self as DedicatedWorkerGlobalScope).postMessage(reply);
   } catch (e) {
     const reply: SniffResponse = {

@@ -70,23 +70,31 @@ function _assertColumnsMatch(
   }
 }
 
-async function _fetchConceptRecordValues(
-  clientLogger: ILogger,
+/** Refuses a read naming more records than one restricted query may return. */
+function _assertWithinReadLimit(externalIdCount: number): void {
+  if (externalIdCount > MAX_RESTRICTED_EXTERNAL_IDS) {
+    throw new Error(
+      `Cannot read ${externalIdCount} records at once. At most ` +
+        `${MAX_RESTRICTED_EXTERNAL_IDS} may be read.`,
+    );
+  }
+}
+
+async function _fetchConceptRecordValues({
+  clientLogger,
+  params,
+}: {
+  clientLogger: ILogger;
   params: Parameters<
     ConceptRecordValuesClientQueries["getConceptRecordValues"]
-  >[0],
-): Promise<ConceptRecordValues[]> {
+  >[0];
+}): Promise<ConceptRecordValues[]> {
   const logger = clientLogger.appendName("getConceptRecordValues");
   const externalIds = removeDuplicates(params.externalIds);
   if (externalIds.length === 0) {
     return [];
   }
-  if (externalIds.length > MAX_RESTRICTED_EXTERNAL_IDS) {
-    throw new Error(
-      `Cannot read ${externalIds.length} records at once. At most ` +
-        `${MAX_RESTRICTED_EXTERNAL_IDS} may be read.`,
-    );
-  }
+  _assertWithinReadLimit(externalIds.length);
   const viewName = RelationRef.toTableName({
     kind: "concept",
     id: params.conceptId,
@@ -132,7 +140,7 @@ function _createConceptRecordValuesClient(): WithLogger<
   return withLogger(baseClient, (clientLogger) => {
     const queries: ConceptRecordValuesClientQueries = {
       getConceptRecordValues: (params) => {
-        return _fetchConceptRecordValues(clientLogger, params);
+        return _fetchConceptRecordValues({ clientLogger, params });
       },
     };
     return withQueryHooks(

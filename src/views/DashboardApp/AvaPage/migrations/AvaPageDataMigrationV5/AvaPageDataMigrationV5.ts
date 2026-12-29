@@ -83,7 +83,7 @@ export const AvaPageDataMigrationV5 = {
   upgradedVersion: 5,
   upgrade: (data: V4_AvaPageData): V5_AvaPageData => {
     return transformAvaPageProps<V5_PBlockPropsRegistry, V5_AvaPageRootProps>({
-      data: data as unknown as V5_AvaPageData,
+      data: data as V5_AvaPageData,
       transforms: {
         root: (props) => {
           return { ...props, schemaVersion: 5 };
@@ -98,19 +98,22 @@ export const AvaPageDataMigrationV5 = {
     }) as V5_AvaPageData;
   },
   downgrade: (data: V5_AvaPageData): V4_AvaPageData => {
-    return transformAvaPageProps<V5_PBlockPropsRegistry, V5_AvaPageRootProps>({
+    return transformAvaPageProps<
+      V5_PBlockPropsRegistry,
+      Record<string, unknown>
+    >({
       data: data,
       transforms: {
         root: (props) => {
           return {
             ...props,
             schemaVersion: 4,
-          } as unknown as V5_AvaPageRootProps;
+          };
         },
         DataViz: (props) => {
           return _downgradeChart(props) as V5_PBlockPropsRegistry["DataViz"];
         },
       },
-    }) as unknown as V4_AvaPageData;
+    }) as V4_AvaPageData;
   },
 } satisfies AvaPageDataMigration<V4_AvaPageData, V5_AvaPageData>;

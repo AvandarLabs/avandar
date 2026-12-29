@@ -13,11 +13,15 @@ import type {
  * @param baseId - Stable `baseColumn.id` (database primary key).
  * @param name - Column display name.
  */
-function _mockCol(
-  queryId: string,
-  baseId: string,
-  name: string,
-): QueryColumnRead {
+function _mockCol({
+  queryId,
+  baseId,
+  name,
+}: {
+  queryId: string;
+  baseId: string;
+  name: string;
+}): QueryColumnRead {
   return {
     id: queryId as QueryColumnId,
     aggregation: undefined,
@@ -32,7 +36,9 @@ function _mockCol(
 describe("remapColumnsByBaseId", () => {
   describe("returns undefined (no change needed)", () => {
     it("returns undefined for an empty selection", () => {
-      const available = [_mockCol("q1", "b1", "month")];
+      const available = [
+        _mockCol({ queryId: "q1", baseId: "b1", name: "month" }),
+      ];
       expect(
         remapColumnsByBaseId({
           selectedColumns: [],
@@ -42,7 +48,7 @@ describe("remapColumnsByBaseId", () => {
     });
 
     it("returns undefined when selected columns already match available", () => {
-      const col = _mockCol("q1", "b1", "month");
+      const col = _mockCol({ queryId: "q1", baseId: "b1", name: "month" });
       expect(
         remapColumnsByBaseId({
           selectedColumns: [col],
@@ -52,8 +58,12 @@ describe("remapColumnsByBaseId", () => {
     });
 
     it("returns undefined when multiple selected columns all match", () => {
-      const col1 = _mockCol("q1", "b1", "month");
-      const col2 = _mockCol("q2", "b2", "total_cases");
+      const col1 = _mockCol({ queryId: "q1", baseId: "b1", name: "month" });
+      const col2 = _mockCol({
+        queryId: "q2",
+        baseId: "b2",
+        name: "total_cases",
+      });
       expect(
         remapColumnsByBaseId({
           selectedColumns: [col1, col2],
@@ -68,8 +78,16 @@ describe("remapColumnsByBaseId", () => {
       // Simulates URL hydration: the URL sync hook creates a QueryColumn
       // with a different synthetic UUID than the one in the MultiSelect's
       // internal lookup. Both refer to the same underlying DB column.
-      const hydrated = _mockCol("hydrated-uuid", "base-db-id", "month");
-      const canonical = _mockCol("canonical-uuid", "base-db-id", "month");
+      const hydrated = _mockCol({
+        queryId: "hydrated-uuid",
+        baseId: "base-db-id",
+        name: "month",
+      });
+      const canonical = _mockCol({
+        queryId: "canonical-uuid",
+        baseId: "base-db-id",
+        name: "month",
+      });
 
       const result = remapColumnsByBaseId({
         selectedColumns: [hydrated],
@@ -82,10 +100,26 @@ describe("remapColumnsByBaseId", () => {
     });
 
     it("remaps multiple columns, preserving order", () => {
-      const hydratedMonth = _mockCol("h-month", "b-month", "month");
-      const hydratedCases = _mockCol("h-cases", "b-cases", "total_cases");
-      const canonMonth = _mockCol("c-month", "b-month", "month");
-      const canonCases = _mockCol("c-cases", "b-cases", "total_cases");
+      const hydratedMonth = _mockCol({
+        queryId: "h-month",
+        baseId: "b-month",
+        name: "month",
+      });
+      const hydratedCases = _mockCol({
+        queryId: "h-cases",
+        baseId: "b-cases",
+        name: "total_cases",
+      });
+      const canonMonth = _mockCol({
+        queryId: "c-month",
+        baseId: "b-month",
+        name: "month",
+      });
+      const canonCases = _mockCol({
+        queryId: "c-cases",
+        baseId: "b-cases",
+        name: "total_cases",
+      });
 
       const result = remapColumnsByBaseId({
         selectedColumns: [hydratedMonth, hydratedCases],
@@ -100,8 +134,16 @@ describe("remapColumnsByBaseId", () => {
 
   describe("data source change — column no longer available", () => {
     it("drops a column that is not in the new available set", () => {
-      const oldCol = _mockCol("q-old", "b-old", "old_metric");
-      const newCol = _mockCol("q-new", "b-new", "new_metric");
+      const oldCol = _mockCol({
+        queryId: "q-old",
+        baseId: "b-old",
+        name: "old_metric",
+      });
+      const newCol = _mockCol({
+        queryId: "q-new",
+        baseId: "b-new",
+        name: "new_metric",
+      });
 
       const result = remapColumnsByBaseId({
         selectedColumns: [oldCol],
@@ -112,9 +154,21 @@ describe("remapColumnsByBaseId", () => {
     });
 
     it("drops stale columns but keeps valid ones", () => {
-      const stale = _mockCol("q-stale", "b-stale", "removed_col");
-      const valid = _mockCol("q-valid", "b-valid", "kept_col");
-      const canonValid = _mockCol("c-valid", "b-valid", "kept_col");
+      const stale = _mockCol({
+        queryId: "q-stale",
+        baseId: "b-stale",
+        name: "removed_col",
+      });
+      const valid = _mockCol({
+        queryId: "q-valid",
+        baseId: "b-valid",
+        name: "kept_col",
+      });
+      const canonValid = _mockCol({
+        queryId: "c-valid",
+        baseId: "b-valid",
+        name: "kept_col",
+      });
 
       const result = remapColumnsByBaseId({
         selectedColumns: [stale, valid],
@@ -126,7 +180,11 @@ describe("remapColumnsByBaseId", () => {
     });
 
     it("returns an empty array (not undefined) when all columns are dropped", () => {
-      const stale = _mockCol("q-stale", "b-stale", "gone");
+      const stale = _mockCol({
+        queryId: "q-stale",
+        baseId: "b-stale",
+        name: "gone",
+      });
 
       const result = remapColumnsByBaseId({
         selectedColumns: [stale],
@@ -140,7 +198,7 @@ describe("remapColumnsByBaseId", () => {
 
   describe("empty available set", () => {
     it("returns empty array when available is empty and selection is non-empty", () => {
-      const col = _mockCol("q1", "b1", "month");
+      const col = _mockCol({ queryId: "q1", baseId: "b1", name: "month" });
 
       const result = remapColumnsByBaseId({
         selectedColumns: [col],

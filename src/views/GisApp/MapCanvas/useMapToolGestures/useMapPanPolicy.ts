@@ -4,11 +4,6 @@ import type { MapToolMode } from "@/views/GisApp/tools/MapToolMode.types";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { RefObject } from "react";
 
-type Options = {
-  mapRef: RefObject<MapLibreMap | undefined>;
-  mapToolMode: MapToolMode;
-};
-
 function _isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
@@ -20,12 +15,17 @@ function _isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-function _syncMapPan(
-  map: MapLibreMap,
-  mapToolMode: MapToolMode,
-  isAltPanHeld: boolean,
-  isPointerDown: boolean,
-): void {
+function _syncMapPan({
+  map,
+  mapToolMode,
+  isAltPanHeld,
+  isPointerDown,
+}: {
+  map: MapLibreMap;
+  mapToolMode: MapToolMode;
+  isAltPanHeld: boolean;
+  isPointerDown: boolean;
+}): void {
   const canPan = mapToolMode.type === "pan" || isAltPanHeld;
   if (canPan) {
     map.dragPan.enable();
@@ -77,10 +77,13 @@ function useAltPanHeld(): boolean {
   return isAltPanHeld;
 }
 
-function useCanvasPointerDown(
-  mapRef: RefObject<MapLibreMap | undefined>,
-  mapToolMode: MapToolMode,
-): boolean {
+function useCanvasPointerDown({
+  mapRef,
+  mapToolMode,
+}: {
+  mapRef: RefObject<MapLibreMap | undefined>;
+  mapToolMode: MapToolMode;
+}): boolean {
   const [isPointerDown, setIsPointerDown] = useState(false);
   useEffect(
     function bindPointerDownCursor() {
@@ -111,16 +114,22 @@ function useCanvasPointerDown(
  * double-click and box zoom out of the drawing tools, and sets the canvas
  * cursor to match the armed tool.
  */
-export function useMapPanPolicy({ mapRef, mapToolMode }: Options): void {
+export function useMapPanPolicy({
+  mapRef,
+  mapToolMode,
+}: {
+  mapRef: RefObject<MapLibreMap | undefined>;
+  mapToolMode: MapToolMode;
+}): void {
   const isAltPanHeld = useAltPanHeld();
-  const isPointerDown = useCanvasPointerDown(mapRef, mapToolMode);
+  const isPointerDown = useCanvasPointerDown({ mapRef, mapToolMode });
   useEffect(
     function syncPanAndCursor() {
       const map = mapRef.current;
       if (!map) {
         return;
       }
-      _syncMapPan(map, mapToolMode, isAltPanHeld, isPointerDown);
+      _syncMapPan({ map, mapToolMode, isAltPanHeld, isPointerDown });
     },
     [isAltPanHeld, isPointerDown, mapRef, mapToolMode],
   );

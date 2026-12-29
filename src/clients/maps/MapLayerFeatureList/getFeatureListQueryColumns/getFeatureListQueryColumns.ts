@@ -16,10 +16,13 @@ function _getBoundLocationIds(layer: MapLayer.T): QueryColumn.Id[] {
 }
 
 /** True when `column` is a location column of the layer, by id or source. */
-function _isBoundLocationColumn(
-  layer: MapLayer.T,
-  column: QueryColumn.T,
-): boolean {
+function _isBoundLocationColumn({
+  layer,
+  column,
+}: {
+  layer: MapLayer.T;
+  column: QueryColumn.T;
+}): boolean {
   const boundIds = _getBoundLocationIds(layer);
   const boundBaseIds = [
     ...layer.source.queryColumns,
@@ -61,6 +64,6 @@ export function getFeatureListQueryColumns(
     })
     .filter(isDefined)
     .filter((column) => {
-      return !_isBoundLocationColumn(layer, column);
+      return !_isBoundLocationColumn({ layer, column });
     });
 }

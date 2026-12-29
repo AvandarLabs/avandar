@@ -16,32 +16,34 @@ function _makeSvgPathFromPoints(
     .join(" ");
 }
 
-/** Inputs used to sample the trace geometry at an authored frame. */
-type TraceOptions = {
-  input: LineTraceInput;
-  frame: number;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
+/** Places each authored value on the chart, spaced across the trace points. */
+function _toChartPoints({
+  values,
+  pointCount,
+}: {
+  values: LineTraceInput["points"];
+  pointCount: number;
+}) {
+  return values.map((value, index) => {
+    return getChartPointFromValue({ value, index, pointCount });
+  });
+}
 
 /** Supplies LineTrace with frame-specific rendering geometry or progress. */
 export function getTraceGeometryFromFrame({
   input,
   frame,
   motion,
-}: Readonly<TraceOptions>): TraceGeometry {
-  const points = input.points.map((value, index) => {
-    return getChartPointFromValue({
-      value,
-      index,
-      pointCount: input.points.length,
-    });
-  });
-  const referencePoints = input.reference.map((value, index) => {
-    return getChartPointFromValue({
-      value,
-      index,
-      pointCount: input.points.length,
-    });
+}: Readonly<{
+  input: LineTraceInput;
+  frame: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): TraceGeometry {
+  const pointCount = input.points.length;
+  const points = _toChartPoints({ values: input.points, pointCount });
+  const referencePoints = _toChartPoints({
+    values: input.reference,
+    pointCount,
   });
   const tracePath = _makeSvgPathFromPoints(points);
   const referencePath = _makeSvgPathFromPoints(referencePoints);

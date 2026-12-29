@@ -5,19 +5,13 @@ import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { DuplicateReviewStack } from "../DuplicateReviewStack";
 import { DEFAULT_INPUT, fixtures } from "../DuplicateReviewStack.fixtures";
 import type { Input } from "../DuplicateReviewStack.schema";
-/** Inputs for assertRoleCaptionClearance. */
-type AssertRoleCaptionClearanceArguments = {
-  caption: string;
-  x: number;
-  width: number;
-};
 
 /** Checks the complete role caption fits the candidate and stage bounds. */
 function _assertRoleCaptionClearance({
   caption,
   x,
   width,
-}: Readonly<AssertRoleCaptionClearanceArguments>): void {
+}: Readonly<{ caption: string; x: number; width: number }>): void {
   assert.ok(
     SvgAttributes.getNumberFromMarkup({ attributes: caption, name: "x" }) +
       288 <=
@@ -30,7 +24,7 @@ function _assertRoleCaptionClearance({
     }),
     12,
   );
-  const baseline = _getComparisonCaptionBaseline({ caption });
+  const baseline = _getComparisonCaptionBaseline(caption);
   assert.ok(baseline + 4 <= 600);
 }
 
@@ -158,13 +152,8 @@ function _getOwnedComparisonCaption({
   });
 }
 
-type GetComparisonCaptionBaselineOptions = {
-  caption: string;
-};
 /** Accumulates the actual tspan offsets of the role caption. */
-function _getComparisonCaptionBaseline({
-  caption,
-}: Readonly<GetComparisonCaptionBaselineOptions>): number {
+function _getComparisonCaptionBaseline(caption: string): number {
   return (
     SvgAttributes.getNumberFromMarkup({ attributes: caption, name: "y" }) +
     [...caption.matchAll(/<tspan\b[^>]*>/g)].reduce((total, [span]) => {

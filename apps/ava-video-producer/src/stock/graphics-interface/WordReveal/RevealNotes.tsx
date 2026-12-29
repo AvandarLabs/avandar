@@ -19,14 +19,31 @@ export function RevealNotes(props: Readonly<Props>): ReactNode {
         fill={props.color.line}
       />
       <g opacity={props.motion.ramp(props.frame, NOTES_AT, props.motion.sheet)}>
-        <Text role="label" x={80} y={506} fill={props.color.textMuted}>
+        <Text
+          role="label"
+          x={80}
+          y={506}
+          fill={props.color.textMuted}
+          fit={{
+            slotId: "displayCopy.kineticTypographyOneWordAtATime",
+            fieldPath: ["displayCopy", "kineticTypographyOneWordAtATime"],
+          }}
+        >
           {getStockDisplayCopyFromDescriptor({
             descriptor:
               LEGACY_DISPLAY_COPY["word-reveal"]
                 .kineticTypographyOneWordAtATime,
           })}
         </Text>
-        <Text role="detail" x={80} y={550}>
+        <Text
+          role="detail"
+          x={80}
+          y={550}
+          fit={{
+            slotId: "displayCopy.translationMaskFixedTypeSize",
+            fieldPath: ["displayCopy", "translationMaskFixedTypeSize"],
+          }}
+        >
           {getStockDisplayCopyFromDescriptor({
             descriptor:
               LEGACY_DISPLAY_COPY["word-reveal"].translationMaskFixedTypeSize,

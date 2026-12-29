@@ -58,10 +58,13 @@ function _uniqueById(
   return [...byId.values()];
 }
 
-async function _editable(
-  candidates: readonly AgentDashboardCandidate[],
-  canEdit: (dashboardId: string) => Promise<boolean>,
-): Promise<AgentDashboardCandidate[]> {
+async function _editable({
+  candidates,
+  canEdit,
+}: Readonly<{
+  candidates: readonly AgentDashboardCandidate[];
+  canEdit: (dashboardId: string) => Promise<boolean>;
+}>): Promise<AgentDashboardCandidate[]> {
   const checks = await Promise.all(
     candidates.map((candidate) => {
       return canEdit(candidate.id);
@@ -73,11 +76,15 @@ async function _editable(
 }
 
 /** The editable matches of the first tier that has any. */
-async function _firstEditableMatch(
-  tiers: readonly TierLoader[],
-  forms: ReadonlySet<string>,
-  canEdit: (dashboardId: string) => Promise<boolean>,
-): Promise<AgentDashboardCandidate[]> {
+async function _firstEditableMatch({
+  tiers,
+  forms,
+  canEdit,
+}: Readonly<{
+  tiers: readonly TierLoader[];
+  forms: ReadonlySet<string>;
+  canEdit: (dashboardId: string) => Promise<boolean>;
+}>): Promise<AgentDashboardCandidate[]> {
   const [loadTier, ...laterTiers] = tiers;
   if (!loadTier) {
     return [];
@@ -87,10 +94,10 @@ async function _firstEditableMatch(
       return forms.has(_normalizeName(candidate.name));
     }),
   );
-  const editable = await _editable(matches, canEdit);
+  const editable = await _editable({ candidates: matches, canEdit });
   return editable.length > 0
     ? editable
-    : _firstEditableMatch(laterTiers, forms, canEdit);
+    : _firstEditableMatch({ tiers: laterTiers, forms, canEdit });
 }
 
 async function _resolveCurrent(
@@ -127,11 +134,11 @@ export async function resolveAgentDashboardTarget(
     },
     options.loadWorkspaceDashboards,
   ];
-  const editable = await _firstEditableMatch(
+  const editable = await _firstEditableMatch({
     tiers,
-    _requestedForms(options.requested),
-    options.canEdit,
-  );
+    forms: _requestedForms(options.requested),
+    canEdit: options.canEdit,
+  });
   const [onlyMatch, ...otherMatches] = editable;
   if (!onlyMatch) {
     return { kind: "not_found" };

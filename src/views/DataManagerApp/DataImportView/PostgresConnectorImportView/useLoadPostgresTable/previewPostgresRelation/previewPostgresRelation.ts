@@ -15,10 +15,13 @@ type PreviewColumn = {
   dataType: DatasetColumn.T["dataType"];
 };
 
-function _toSyntheticCsvSniff(
-  columns: readonly PreviewColumn[],
-  tableName: Dataset.Id,
-): PostgresTableDataSourceMetadata["datasetLoadResult"]["csvSniff"] {
+function _toSyntheticCsvSniff({
+  columns,
+  tableName,
+}: {
+  columns: readonly PreviewColumn[];
+  tableName: Dataset.Id;
+}): PostgresTableDataSourceMetadata["datasetLoadResult"]["csvSniff"] {
   // Not a real sniff: types come directly from Postgres schema metadata.
   return {
     Delimiter: ",",
@@ -57,14 +60,18 @@ function _toDuckDbColumnSchemas(
   });
 }
 
-function _buildPostgresTableMetadata(options: {
+type BuildPostgresTableMetadataOptions = {
   connectionId: DatabaseConnection.Id;
   relationKind: PostgresTableDataset.RelationKind;
   schemaName: string;
   tableName: string;
   previewRows: Array<Record<string, unknown>>;
   columns: readonly PreviewColumn[];
-}): PostgresTableDataSourceMetadata {
+};
+
+function _buildPostgresTableMetadata(
+  options: BuildPostgresTableMetadataOptions,
+): PostgresTableDataSourceMetadata {
   const newDatasetId = uuid() as Dataset.Id;
   return {
     sourceType: "postgres_table",
@@ -78,7 +85,10 @@ function _buildPostgresTableMetadata(options: {
       tableName: options.tableName,
       numRejectedRows: 0,
       errors: { rejectedScans: [], rejectedRows: [] },
-      csvSniff: _toSyntheticCsvSniff(options.columns, newDatasetId),
+      csvSniff: _toSyntheticCsvSniff({
+        columns: options.columns,
+        tableName: newDatasetId,
+      }),
       schemaName: options.schemaName,
       relationKind: options.relationKind,
       previewRows: options.previewRows,

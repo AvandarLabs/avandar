@@ -132,17 +132,21 @@ export async function assignE2ESecondaryMemberCustomMatrix(options: {
   };
 }
 
-/**
- * Restores a non-null previous role group and deletes a supplied custom group.
- * Use it, for example, to clean up a temporary E2E permission assignment.
- */
-export async function restoreE2ESecondaryMemberRoleGroup(options: {
+type RestoreE2ESecondaryMemberRoleGroupOptions = {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
   viewerUserId: string;
   previousRoleGroupId: string | null;
   insertedCustomRoleGroupId: string | null;
-}): Promise<void> {
+};
+
+/**
+ * Restores a non-null previous role group and deletes a supplied custom group.
+ * Use it, for example, to clean up a temporary E2E permission assignment.
+ */
+export async function restoreE2ESecondaryMemberRoleGroup(
+  options: RestoreE2ESecondaryMemberRoleGroupOptions,
+): Promise<void> {
   if (options.previousRoleGroupId) {
     await _setMembershipRoleGroupId({
       supabaseAdminClient: options.supabaseAdminClient,

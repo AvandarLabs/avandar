@@ -8,7 +8,10 @@ type Props = MappingPaneFillProps & {
   fill: Extract<CrosswalkMapping.Fill, { kind: "column" }>;
 };
 
-function _sameName(nameA: string, nameB: string): boolean {
+function _sameName({
+  nameA,
+  nameB,
+}: Readonly<{ nameA: string; nameB: string }>): boolean {
   return nameA.trim().toLowerCase() === nameB.trim().toLowerCase();
 }
 
@@ -28,7 +31,7 @@ export function ColumnTreatment(props: Readonly<Props>): ReactNode {
     );
   }
   const sourceDataType = props.sourceColumns.find((source) => {
-    return _sameName(source.name, fill.sourceColumn);
+    return _sameName({ nameA: source.name, nameB: fill.sourceColumn });
   })?.dataType;
   return (
     <ConvertControl

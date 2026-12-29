@@ -19,11 +19,15 @@ function _toNumber(value: string | number): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function _hintsFrom(
-  points: readonly PdfPoint[],
-  firstValue: string | number,
-  secondValue: string | number,
-): readonly AxisTick[] | undefined {
+function _hintsFrom({
+  points,
+  firstValue,
+  secondValue,
+}: {
+  points: readonly PdfPoint[];
+  firstValue: string | number;
+  secondValue: string | number;
+}): readonly AxisTick[] | undefined {
   const first = _toNumber(firstValue);
   const second = _toNumber(secondValue);
   if (points.length < 2 || first === undefined || second === undefined) {
@@ -43,7 +47,7 @@ export function PdfAxisTickInputs({
   const { t } = useLingui();
   const [firstValue, setFirstValue] = useState<string | number>("");
   const [secondValue, setSecondValue] = useState<string | number>("");
-  const hints = _hintsFrom(points, firstValue, secondValue);
+  const hints = _hintsFrom({ points, firstValue, secondValue });
 
   return (
     <>

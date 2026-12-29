@@ -7,10 +7,13 @@ type GraduatedClassification = Extract<
 >["classification"];
 
 /** Whether two classifications cut the values into the same intervals. */
-function _isSameClassification(
-  first: GraduatedClassification,
-  second: GraduatedClassification,
-): boolean {
+function _isSameClassification({
+  first,
+  second,
+}: {
+  first: GraduatedClassification;
+  second: GraduatedClassification;
+}): boolean {
   if (first.method !== second.method) {
     return false;
   }
@@ -29,6 +32,25 @@ function _isSameClassification(
 }
 
 /**
+ * Whether two colors sort features into the same categories, so that only
+ * their labels or swatch colors can differ.
+ */
+function _hasSameCategories(
+  options: Readonly<{ current: MapLayer.Color; color: MapLayer.Color }>,
+): boolean {
+  const { current, color } = options;
+  return (
+    current.type === "categorical" &&
+    color.type === "categorical" &&
+    current.value === color.value &&
+    current.categories.length === color.categories.length &&
+    current.categories.every((category, index) => {
+      return category.value === color.categories[index]?.value;
+    })
+  );
+}
+
+/**
  * Drops class labels that the caller left untouched when the classification
  * changed, because a label written for one interval must not move to another.
  */
@@ -40,7 +62,10 @@ function _clearStaleClassLabels(
     current.type !== "graduated" ||
     color.type !== "graduated" ||
     color.classLabels !== current.classLabels ||
-    _isSameClassification(color.classification, current.classification)
+    _isSameClassification({
+      first: color.classification,
+      second: current.classification,
+    })
   ) {
     return color;
   }
@@ -54,7 +79,9 @@ function _clearStaleClassLabels(
 }
 
 /**
- * Replaces color behavior and invalidates its derived legend output. A
+ * Replaces color behavior and invalidates its derived legend output, unless
+ * the categories are unchanged: the legend then stays on screen until it is
+ * rebuilt, which continuous typing in a label would otherwise delay. A
  * graduated color is fitted to one color and one label per class, and its
  * labels are cleared when the classification intervals change.
  */
@@ -78,7 +105,9 @@ function withLayerColor(
           ? GraduatedRamps.fitColorToClassCount(nextColor)
           : nextColor,
     },
-    legend: { ...layer.legend, breaks: [], entries: [] },
+    legend: _hasSameCategories({ current: layer.symbology.color, color })
+      ? layer.legend
+      : { ...layer.legend, breaks: [], entries: [] },
   } as MapLayer.T;
 }
 

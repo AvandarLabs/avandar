@@ -21,17 +21,17 @@ export type DiffEntry = {
  * against what's committed. Keeping the diff logic in its own module
  * lets it be unit-tested without touching the filesystem or sqlglot.
  *
- * @param args - The committed map (on-disk truth) and the freshly
+ * @param options - The committed map (on-disk truth) and the freshly
  *   regenerated map.
  * @returns Sorted by filename. Empty when the two maps are identical.
  */
 export function compare(
-  args: Readonly<{
+  options: Readonly<{
     committed: ReadonlyMap<string, string>;
     fresh: ReadonlyMap<string, string>;
   }>,
 ): DiffEntry[] {
-  const { committed, fresh } = args;
+  const { committed, fresh } = options;
   const diffs: DiffEntry[] = [];
   const allNames = new Set<string>([...committed.keys(), ...fresh.keys()]);
   [...allNames].sort().forEach((name) => {

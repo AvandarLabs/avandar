@@ -47,10 +47,13 @@ function _getEmptyConfigVizType(
 
 type ColumnIdProps = Extract<DataVizPBlockProps, { columnBindingVersion: 1 }>;
 
-function _buildDefaultColumnIdProps(
-  columnIdProps: Partial<ColumnIdProps>,
-  blockId: string,
-): ColumnIdProps {
+function _buildDefaultColumnIdProps({
+  columnIdProps,
+  blockId,
+}: {
+  columnIdProps: Partial<ColumnIdProps>;
+  blockId: string;
+}): ColumnIdProps {
   return {
     columnBindingVersion: 1,
     columnBindings: columnIdProps.columnBindings ?? {
@@ -112,19 +115,23 @@ function _applyVizTypeSwitch({
   };
 }
 
-/**
- * Creates synchronized DataViz block props and type-specific config memory
- * from the current props. Returns defaults for incomplete saved blocks and
- * restores remembered settings when the visualization type changes.
- */
-export function makeDataVizPBlockStateFromProps(options: {
+type MakeDataVizPBlockStateFromPropsOptions = {
   props: Partial<DataVizPBlockProps>;
   changed: ChangedFlags;
   trigger?: ResolveDataTrigger;
   /** Identifies the Puck block whose config memory is being updated. */
   blockId: string;
   vizConfigMemory: DataVizConfigMemory;
-}): { props: DataVizPBlockProps; vizConfigMemory: DataVizConfigMemory } {
+};
+
+/**
+ * Creates synchronized DataViz block props and type-specific config memory
+ * from the current props. Returns defaults for incomplete saved blocks and
+ * restores remembered settings when the visualization type changes.
+ */
+export function makeDataVizPBlockStateFromProps(
+  options: MakeDataVizPBlockStateFromPropsOptions,
+): { props: DataVizPBlockProps; vizConfigMemory: DataVizConfigMemory } {
   const { props, changed, trigger, blockId, vizConfigMemory } = options;
   // Puck's load pass marks every field `changed` because its resolver cache
   // is empty. Rewriting here would look like an unsaved edit, and seeding
@@ -136,10 +143,10 @@ export function makeDataVizPBlockStateFromProps(options: {
   if (props.columnBindingVersion === 0) {
     return synchronizeUiVizType({ props, changed, blockId, vizConfigMemory });
   }
-  const nextProps = _buildDefaultColumnIdProps(
-    props as Partial<ColumnIdProps>,
+  const nextProps = _buildDefaultColumnIdProps({
+    columnIdProps: props as Partial<ColumnIdProps>,
     blockId,
-  );
+  });
   // Converting needs a built-in target. A plugin chart's config is built from
   // its manifest, so a bare "plugin" type leaves the config as it is.
   if (

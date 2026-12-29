@@ -97,28 +97,24 @@ function usePublishSliceDatasets(
   };
 }
 
-function _replaceDatasetSlice(
-  publishConfig: PublishSliceConfig.Dashboard,
-  datasetId: Dataset.Id,
-  updatedSlice: PublishSliceConfig.T,
-): PublishSliceConfig.Dashboard {
+function _replaceDatasetSlice({
+  publishConfig,
+  datasetId,
+  updatedSlice,
+}: {
+  publishConfig: PublishSliceConfig.Dashboard;
+  datasetId: Dataset.Id;
+  updatedSlice: PublishSliceConfig.T;
+}): PublishSliceConfig.Dashboard {
   return {
     slices: { ...publishConfig.slices, [datasetId]: updatedSlice },
   };
 }
 
-/** Selects the data published for each dataset used by a dashboard. */
-export function PublishSliceSection(props: Readonly<Props>): ReactNode {
-  const { dashboard, publishConfig, onChange } = props;
-  const { hasConfiguredDatasets, publishSliceDatasets } =
-    usePublishSliceDatasets(dashboard);
-
-  if (!hasConfiguredDatasets) {
-    return <PublishSliceEmptyState />;
-  }
-
+/** The section title and the explanation of the data scope choices. */
+function _renderSliceHeading(): ReactNode {
   return (
-    <Stack gap="xs">
+    <>
       <Group gap={6} align="center">
         <IconShieldLock size={16} color="var(--mantine-color-blue-7)" />
         <Title order={5} fw={600}>
@@ -133,6 +129,23 @@ export function PublishSliceSection(props: Readonly<Props>): ReactNode {
           able to filter beyond your defaults.
         </Trans>
       </Text>
+    </>
+  );
+}
+
+/** Selects the data published for each dataset used by a dashboard. */
+export function PublishSliceSection(props: Readonly<Props>): ReactNode {
+  const { dashboard, publishConfig, onChange } = props;
+  const { hasConfiguredDatasets, publishSliceDatasets } =
+    usePublishSliceDatasets(dashboard);
+
+  if (!hasConfiguredDatasets) {
+    return <PublishSliceEmptyState />;
+  }
+
+  return (
+    <Stack gap="xs">
+      {_renderSliceHeading()}
       <Accordion variant="separated" multiple defaultValue={[]}>
         {publishSliceDatasets.map((dataset) => {
           const slice =
@@ -144,7 +157,11 @@ export function PublishSliceSection(props: Readonly<Props>): ReactNode {
               slice={slice}
               onChange={(updatedSlice) => {
                 onChange(
-                  _replaceDatasetSlice(publishConfig, dataset.id, updatedSlice),
+                  _replaceDatasetSlice({
+                    publishConfig,
+                    datasetId: dataset.id,
+                    updatedSlice,
+                  }),
                 );
               }}
             />

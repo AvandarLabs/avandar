@@ -16,10 +16,13 @@ type Props = {
   labels: DictionaryProposal.Labels;
 };
 
-function _describeWhere(
-  draft: DataDictionary.Draft,
-  issue: DataDictionary.DraftIssue,
-): string {
+function _describeWhere({
+  draft,
+  issue,
+}: {
+  draft: DataDictionary.Draft;
+  issue: DataDictionary.DraftIssue;
+}): string {
   if ("codeListId" in issue) {
     return (
       draft.codeLists.find((codeList) => {
@@ -35,10 +38,13 @@ function _describeWhere(
 }
 
 /** The unlabeled values and the code lists they are in. */
-function useUnlabeledValues(
-  proposal: DictionaryProposal.T,
-  labels: DictionaryProposal.Labels,
-): { valueCount: number; listNames: string } {
+function useUnlabeledValues({
+  proposal,
+  labels,
+}: {
+  proposal: DictionaryProposal.T;
+  labels: DictionaryProposal.Labels;
+}): { valueCount: number; listNames: string } {
   const { i18n } = useLingui();
   const unlabeled = useMemo(() => {
     const { codeLists } = DictionaryProposal.getCodings(proposal);
@@ -51,7 +57,13 @@ function useUnlabeledValues(
 }
 
 /** The warning for values saved without a label, worded for how many. */
-function useUnlabeledMessage(valueCount: number, listNames: string): string {
+function useUnlabeledMessage({
+  valueCount,
+  listNames,
+}: {
+  valueCount: number;
+  listNames: string;
+}): string {
   // The whole sentence sits in each plural branch, so the verb and the
   // pronoun agree with the count in every language.
   return plural(valueCount, {
@@ -74,8 +86,8 @@ export function SaveWarnings({
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const copy = useDictionaryCopy();
-  const { valueCount, listNames } = useUnlabeledValues(proposal, labels);
-  const unlabeledMessage = useUnlabeledMessage(valueCount, listNames);
+  const { valueCount, listNames } = useUnlabeledValues({ proposal, labels });
+  const unlabeledMessage = useUnlabeledMessage({ valueCount, listNames });
 
   return (
     <>
@@ -97,7 +109,7 @@ export function SaveWarnings({
             {issues.map((issue) => {
               return (
                 <List.Item key={JSON.stringify(issue)}>
-                  {`${_describeWhere(draft, issue)}: ${copy.describeIssue(issue)}`}
+                  {`${_describeWhere({ draft, issue })}: ${copy.describeIssue(issue)}`}
                 </List.Item>
               );
             })}

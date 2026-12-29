@@ -19,7 +19,7 @@
 
 .list {
   background-color: var(--mantine-color-white);
-  border: 1px solid var(--mantine-color-neutral-2);
+  border: 1px solid var(--mantine-color-neutral-palette-2);
   border-radius: var(--mantine-radius-md);
   flex: 1;
   max-height: min(52vh, 420px);
@@ -29,7 +29,7 @@
 
 .row {
   align-items: center;
-  border-bottom: 1px solid var(--mantine-color-neutral-1);
+  border-bottom: 1px solid var(--mantine-color-neutral-palette-1);
   cursor: pointer;
   display: flex;
   gap: var(--mantine-spacing-sm);
@@ -43,7 +43,7 @@
 }
 
 .row:hover {
-  background-color: var(--mantine-color-neutral-0);
+  background-color: var(--mantine-color-neutral-palette-0);
 }
 
 .row:focus-visible {
@@ -82,7 +82,7 @@
 }
 
 .footer {
-  border-top: 1px solid var(--mantine-color-neutral-2);
+  border-top: 1px solid var(--mantine-color-neutral-palette-2);
   flex-shrink: 0;
   padding-top: var(--mantine-spacing-md);
 }

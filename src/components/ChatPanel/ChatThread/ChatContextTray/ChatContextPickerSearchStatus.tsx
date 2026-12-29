@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Combobox } from "@mantine/core";
 import type { ReactNode } from "react";
 
-type SearchStatusProps = {
+type Props = {
   isSearching: boolean;
   searchFailed: boolean;
   hasResults: boolean;
@@ -20,7 +20,7 @@ export function ChatContextPickerSearchStatus({
   searchFailed,
   hasResults,
   hasOtherOptions,
-}: SearchStatusProps): ReactNode {
+}: Props): ReactNode {
   const { t } = useLingui();
   const message = searchFailed
     ? t`Search failed. Try again.`

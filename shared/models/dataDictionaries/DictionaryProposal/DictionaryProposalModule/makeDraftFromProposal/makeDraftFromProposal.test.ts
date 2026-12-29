@@ -18,11 +18,15 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
 const BRONX_ID = uuid<Dataset.Id>();
 const ERIE_ID = uuid<Dataset.Id>();
 
-function _column(
-  columnName: string,
-  codes: readonly string[],
-  datasetId: Dataset.Id = BRONX_ID,
-): ColumnProfile.T {
+function _column({
+  columnName,
+  codes,
+  datasetId = BRONX_ID,
+}: {
+  columnName: string;
+  codes: readonly string[];
+  datasetId?: Dataset.Id;
+}): ColumnProfile.T {
   return {
     datasetId,
     datasetName: "Bronx",
@@ -39,15 +43,19 @@ function _column(
   };
 }
 
-function _entry(
-  name: string,
-  kind: DataDictionaryEntry.Kind,
-  overrides: Partial<DictionaryProposalEntry> = {},
-): DictionaryProposalEntry {
+function _entry({
+  name,
+  kind,
+  overrides = {},
+}: {
+  name: string;
+  kind: DataDictionaryEntry.Kind;
+  overrides?: Partial<DictionaryProposalEntry>;
+}): DictionaryProposalEntry {
   return {
     key: `k:${name}`,
     name,
-    columns: [_column(name, ["1", "2", "9"])],
+    columns: [_column({ columnName: name, codes: ["1", "2", "9"] })],
     suggestedColumns: [],
     suggestionReason: undefined,
     kind,
@@ -66,12 +74,26 @@ describe("makeDraftFromProposal", () => {
   it("keeps included entries, coded first, with their other column names", () => {
     const proposal: DictionaryProposalT = {
       entries: [
-        _entry("case_id", "identifier"),
-        _entry("GENDER", "categorical", {
-          suggestedColumns: [_column("sex", ["M", "F", "U"], ERIE_ID)],
-          suggestionReason: "other_codes",
+        _entry({ name: "case_id", kind: "identifier" }),
+        _entry({
+          name: "GENDER",
+          kind: "categorical",
+          overrides: {
+            suggestedColumns: [
+              _column({
+                columnName: "sex",
+                codes: ["M", "F", "U"],
+                datasetId: ERIE_ID,
+              }),
+            ],
+            suggestionReason: "other_codes",
+          },
         }),
-        _entry("hosp_yn", "categorical", { isIncluded: false }),
+        _entry({
+          name: "hosp_yn",
+          kind: "categorical",
+          overrides: { isIncluded: false },
+        }),
       ],
     };
     const draft = makeDraftFromProposal({
@@ -94,7 +116,7 @@ describe("makeDraftFromProposal", () => {
 
   it("saves each value's label, and a blank label for a value without one", () => {
     const proposal: DictionaryProposalT = {
-      entries: [_entry("GENDER", "categorical")],
+      entries: [_entry({ name: "GENDER", kind: "categorical" })],
     };
     const codeListKey =
       getCodingsFromProposal(proposal).codeLists[0]?.key ?? "";
@@ -119,8 +141,8 @@ describe("makeDraftFromProposal", () => {
   it("saves a shared list once, used by both entries", () => {
     const proposal: DictionaryProposalT = {
       entries: [
-        _entry("symptom_fever", "categorical"),
-        _entry("symptom_rash", "categorical"),
+        _entry({ name: "symptom_fever", kind: "categorical" }),
+        _entry({ name: "symptom_rash", kind: "categorical" }),
       ],
     };
     const draft = makeDraftFromProposal({
@@ -136,11 +158,17 @@ describe("makeDraftFromProposal", () => {
   it("builds a draft the dictionary saves as it is, unlabeled values included", () => {
     const proposal: DictionaryProposalT = {
       entries: [
-        _entry("GENDER", "categorical"),
-        _entry("ses_cat", "ordered", {
-          columns: [_column("ses_cat", ["1", "2", "3"])],
+        _entry({ name: "GENDER", kind: "categorical" }),
+        _entry({
+          name: "ses_cat",
+          kind: "ordered",
+          overrides: {
+            columns: [
+              _column({ columnName: "ses_cat", codes: ["1", "2", "3"] }),
+            ],
+          },
         }),
-        _entry("case_id", "identifier"),
+        _entry({ name: "case_id", kind: "identifier" }),
       ],
     };
     const draft = makeDraftFromProposal({

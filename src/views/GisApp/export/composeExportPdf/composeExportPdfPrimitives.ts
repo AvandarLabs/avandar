@@ -117,10 +117,14 @@ export function drawExportPdfPageNumber(
 
 /** Draws one legend swatch at its reflowed position. */
 function _drawLegendSwatch(
-  document: jsPDF,
-  options: Readonly<{ entry: ExportLegendEntry; xMm: number; yMm: number }>,
+  options: Readonly<{
+    document: jsPDF;
+    entry: ExportLegendEntry;
+    xMm: number;
+    yMm: number;
+  }>,
 ): void {
-  const { entry, xMm, yMm } = options;
+  const { document, entry, xMm, yMm } = options;
   const swatchSizeMm = 4;
   match(entry.swatch)
     .with({ type: "fill" }, (swatch) => {
@@ -152,12 +156,16 @@ function _drawLegendSwatch(
 
 /** Draws every legend row's swatch and label. */
 function _drawLegendRows(
-  document: jsPDF,
-  rows: ReadonlyArray<{ entry: ExportLegendEntry; xMm: number; yMm: number }>,
+  options: Readonly<{
+    document: jsPDF;
+    rows: ReadonlyArray<{ entry: ExportLegendEntry; xMm: number; yMm: number }>;
+  }>,
 ): void {
+  const { document, rows } = options;
   document.setFontSize(EXPORT_PDF_BODY_FONT_SIZE_PT);
   rows.forEach((row) => {
-    _drawLegendSwatch(document, {
+    _drawLegendSwatch({
+      document,
       entry: row.entry,
       xMm: row.xMm,
       yMm: row.yMm,
@@ -169,10 +177,13 @@ function _drawLegendRows(
 
 /** Draws the north arrow at the legend block's foot or right, when shown. */
 function _drawNorthArrow(
-  document: jsPDF,
-  options: Readonly<{ block: ExportRectMm; layout: AvaMapConfig.ExportLayout }>,
+  options: Readonly<{
+    document: jsPDF;
+    block: ExportRectMm;
+    layout: AvaMapConfig.ExportLayout;
+  }>,
 ): void {
-  const { block, layout } = options;
+  const { document, block, layout } = options;
   if (!layout.northArrow) {
     return;
   }
@@ -187,14 +198,14 @@ function _drawNorthArrow(
 
 /** Draws the scale bar's label at the legend block's foot, when shown. */
 function _drawScaleBar(
-  document: jsPDF,
   options: Readonly<{
+    document: jsPDF;
     block: ExportRectMm;
     layout: AvaMapConfig.ExportLayout;
     scaleLabel: string | undefined;
   }>,
 ): void {
-  const { block, layout, scaleLabel } = options;
+  const { document, block, layout, scaleLabel } = options;
   if (!layout.scaleBar || scaleLabel === undefined) {
     return;
   }
@@ -217,9 +228,9 @@ export function drawExportPdfLegendBlock(
   }>,
 ): void {
   const { block, rows, layout, scaleLabel } = options;
-  _drawLegendRows(document, rows);
-  _drawNorthArrow(document, { block, layout });
-  _drawScaleBar(document, { block, layout, scaleLabel });
+  _drawLegendRows({ document, rows });
+  _drawNorthArrow({ document, block, layout });
+  _drawScaleBar({ document, block, layout, scaleLabel });
 }
 
 /** Prints laid-out table text, bold for the header row. */

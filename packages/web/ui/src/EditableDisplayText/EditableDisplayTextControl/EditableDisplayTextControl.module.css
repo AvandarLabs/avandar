@@ -1,0 +1,9 @@
+.editableDisplayTextControlRoot {
+  margin-inline: calc(-1 * var(--editable-text-inset));
+  max-width: calc(100% + 2 * var(--editable-text-inset));
+}
+
+/* A multi-line value fills the width, both at rest and while editing. */
+.editableDisplayTextControlRoot:has(textarea, [data-multiline]) {
+  display: flex;
+}

@@ -5,7 +5,7 @@ const WRAPPER_NAMES = new Set(["Readonly", "Partial", "Required"]);
  * The property count at which an object type must be a named type alias.
  * Below it, a one-use options type is written inline.
  */
-export const MINIMUM_NAMED_PROPERTIES = 4;
+export const MINIMUM_NAMED_PROPERTIES = 5;
 
 /**
  * Counts the property and method signatures of an object type literal,

@@ -1,51 +1,61 @@
+import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheRequestCards } from "./CacheRequestCards";
-import { CacheRequestRoutes } from "./CacheRequestRoutes/CacheRequestRoutes";
-import { MissingCacheColumns } from "./MissingCacheColumns";
-import type { getCacheSceneFromFrame } from "./getCacheSceneFromFrame";
+import type { CacheScene } from "./cacheSceneHelpers";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  scene: ReturnType<typeof getCacheSceneFromFrame>;
-  frame: number;
-  accent: string;
-};
+const SET_NOTATIONS = ["R₁ ⊆ C", "R₂ ∖ C", "C ∪ R₂"] as const;
+
+/** Where the set notation stands, over the first request. */
+const NOTATION = { x: 60, y: 32 };
 /**
- * Covered and missing-column cues retain their exact reference associations.
+ * The largest type with room for its tallest letter under the canvas edge.
+ * It is a distance on the canvas, not a step of the type scale.
  */
+const MAX_NOTATION_SIZE = 27;
+
+type Props = { input: Input; scene: CacheScene; accent: string };
+
+/** The set relation the picture shows: subset, difference, then union. */
+function _getSetNotation(scene: CacheScene): (typeof SET_NOTATIONS)[number] {
+  if (scene.isCommitted) {
+    return SET_NOTATIONS[2];
+  }
+  return SET_NOTATIONS[scene.missingProgress === undefined ? 0 : 1];
+}
+
+/** The two requests and the set notation over them. */
 export function CacheRequests({
   input,
   scene,
-  frame,
   accent,
 }: Readonly<Props>): ReactNode {
   const { text } = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <CacheRequestCards input={input} frame={frame} accent={accent} />
-      <CacheRequestRoutes
-        input={input}
-        scene={scene}
-        frame={frame}
-        accent={accent}
-      />
-      {frame >= 61 && frame < 139 ? (
-        <MissingCacheColumns input={input} missingIds={scene.missingIds} />
-      ) : undefined}
+      <CacheRequestCards input={input} scene={scene} accent={accent} />
       {input.showSetNotation ? (
-        <text
-          data-set-notation="true"
-          x={60}
-          y={32}
-          fill={accent}
-          fontSize={text.graphic.label.fontSize}
-          fontFamily={text.graphic.label.fontFamily}
-          fontWeight={text.graphic.label.fontWeight}
+        <MeasuredSvgText
+          role="label"
+          fit={{
+            slotId: "requests.setNotation",
+            fieldPath: ["requests"],
+            envelopeTexts: SET_NOTATIONS,
+          }}
         >
-          {frame < 61 ? "R₁ ⊆ C" : frame < 106 ? "R₂ ∖ C" : "C ∪ R₂"}
-        </text>
+          <text
+            data-set-notation="true"
+            x={NOTATION.x}
+            y={NOTATION.y}
+            fill={accent}
+            fontSize={Math.min(text.graphic.label.fontSize, MAX_NOTATION_SIZE)}
+            fontFamily={text.graphic.label.fontFamily}
+            fontWeight={text.graphic.label.fontWeight}
+          >
+            {_getSetNotation(scene)}
+          </text>
+        </MeasuredSvgText>
       ) : undefined}
     </g>
   );

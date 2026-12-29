@@ -3,12 +3,6 @@ import { StageTheme } from "./scenes/StageTheme/StageTheme";
 import type { VideoMotion } from "./videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ResolvedVideoComponents } from "./videoTheme/videoTheme.types";
 
-type CursorOnTargetOptions = {
-  frame: number;
-  path: readonly CursorKey[];
-  targets: readonly CursorTarget[];
-  motion?: CursorMotion;
-};
 /** A frame and position key for scripted pointer motion. */
 export type CursorKey = {
   at: number;
@@ -138,7 +132,12 @@ function _cursorOnTarget({
   path,
   targets,
   motion = _getClassicCursorMotion(),
-}: Readonly<CursorOnTargetOptions>): CursorKind {
+}: Readonly<{
+  frame: number;
+  path: readonly CursorKey[];
+  targets: readonly CursorTarget[];
+  motion?: CursorMotion;
+}>): CursorKind {
   const p = _trackPos({ frame, keys: path, motion });
   return (
     targets.find((target) => {

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 type Props = {
   cell: Input["capabilities"][number]["cells"][number];
   rowId: string;
+  fieldPath: ReadonlyArray<string | number>;
   label: string;
   x: number;
   y: number;
@@ -19,6 +20,7 @@ type Props = {
 export function CapabilityCell({
   cell,
   rowId,
+  fieldPath,
   label,
   x,
   y,
@@ -45,6 +47,11 @@ export function CapabilityCell({
         <g aria-label={cell.note}>
           <FitText
             {...note}
+            fit={{
+              slotId: `capabilities.${rowId}.cells.${cell.optionId}.note`,
+              fieldPath,
+              bounds: { x: x + 0.5, y: y + 0.5, width: width - 1, height: 65 },
+            }}
             breakLongWords
             normalizeWhitespace
             color={tokens.color.textMuted}

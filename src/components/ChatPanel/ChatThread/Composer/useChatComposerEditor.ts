@@ -27,7 +27,13 @@ type ChatComposerEditorState = {
  * redrawing the placeholder when it changes, and handing its editing area
  * to `inputRef` for the panel's autofocus.
  */
-function useSyncEditor(editor: Editor, options: Options): void {
+function useSyncEditor({
+  editor,
+  options,
+}: {
+  editor: Editor;
+  options: Options;
+}): void {
   const { disabled, placeholder, inputRef } = options;
   useEffect(
     function syncEditable() {
@@ -71,12 +77,13 @@ function useComposerEditorProps(disabled: boolean) {
   }, [t, disabled]);
 }
 
-function _submitDocument(
-  editor: Editor,
-  aui: ReturnType<typeof useAui>,
-  isBlocked: boolean,
-): void {
-  if (isBlocked) {
+function _submitDocument(options: {
+  editor: Editor;
+  aui: ReturnType<typeof useAui>;
+  latest: { isRunning: boolean; options: Options };
+}): void {
+  const { editor, aui, latest } = options;
+  if (latest.isRunning || latest.options.disabled) {
     return;
   }
   const text = serializeChatComposerDocument(editor.getJSON()).trim();
@@ -126,11 +133,10 @@ export function useChatComposerEditor(
   });
 
   submitRef.current = () => {
-    const latest = latestRef.current;
-    _submitDocument(editor, aui, latest.isRunning || latest.options.disabled);
+    _submitDocument({ editor, aui, latest: latestRef.current });
   };
 
-  useSyncEditor(editor, options);
+  useSyncEditor({ editor, options });
   return {
     editor,
     isRunning,

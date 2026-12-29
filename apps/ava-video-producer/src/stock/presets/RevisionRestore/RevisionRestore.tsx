@@ -1,6 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RestoreImpression } from "./RestoreImpression/RestoreImpression";
+import { getRestoreMomentFromMotion } from "./restoreMomentHelpers";
 import { RevisionDocument } from "./RevisionDocument";
 import { RevisionHeadings } from "./RevisionHeadings";
 import { RevisionHistory } from "./RevisionHistory";
@@ -10,7 +11,8 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
 /**
- * A selected saved revision replaces current text while history stays intact.
+ * A saved version's outline closes around the document. All of its lines then
+ * become current at once and stay, marked, while the history stays intact.
  */
 export function RevisionRestore({
   frame,
@@ -21,23 +23,17 @@ export function RevisionRestore({
   const selectedIndex = input.revisions.findIndex(
     propEq("id", input.restoreRevisionId),
   );
-  const selected = input.revisions[selectedIndex];
-  const previous = input.revisions.at(-1)!.content;
-  const numLines = Math.max(previous.length, selected.content.length);
-  const content = Array.from({ length: numLines }, (_, index) => {
-    return frame >= 78 + ((index + 1) * 48) / numLines
-      ? selected.content[index]
-      : previous[index];
+  const { isRestored, outlineProgress } = getRestoreMomentFromMotion({
+    motion,
+    frame,
   });
   return (
     <g opacity={motion.reveal(frame, 12)}>
-      <RevisionHeadings input={input} frame={frame} accent={accent} />
+      <RevisionHeadings input={input} isRestored={isRestored} accent={accent} />
       <RevisionDocument
         input={input}
-        content={content}
-        previous={previous}
-        selected={selected.content}
-        frame={frame}
+        selectedIndex={selectedIndex}
+        isRestored={isRestored}
         accent={accent}
       />
       <RevisionHistory
@@ -46,12 +42,14 @@ export function RevisionRestore({
         accent={accent}
         selectedIndex={selectedIndex}
       />
-      <RestoreImpression
-        revision={selected}
-        index={selectedIndex}
-        frame={frame}
-        accent={accent}
-      />
+      {outlineProgress !== undefined ? (
+        <RestoreImpression
+          input={input}
+          selectedIndex={selectedIndex}
+          progress={outlineProgress}
+          accent={accent}
+        />
+      ) : undefined}
     </g>
   );
 }

@@ -40,10 +40,13 @@ export function getActiveTools(context: TranscriptContext): Tool[] {
  */
 export type LocalRawOutputs = ReadonlyMap<string, string>;
 
-function _formatAssistant(
-  message: AssistantMessage,
-  rawOutputs: LocalRawOutputs,
-): string {
+function _formatAssistant({
+  message,
+  rawOutputs,
+}: {
+  message: AssistantMessage;
+  rawOutputs: LocalRawOutputs;
+}): string {
   const toolCall = message.content.find((block) => {
     return block.type === "toolCall";
   });
@@ -74,28 +77,35 @@ function _formatAssistant(
  * the current tools from the instructions and the action schema, so an empty
  * user message would only be noise in its conversation.
  */
-function _toLocalSystemUpdate(
-  message: SystemMessage,
-  isLeadingSystem: boolean,
-): LocalLlmMessage | undefined {
+function _toLocalSystemUpdate({
+  message,
+  isLeadingSystem,
+}: {
+  message: SystemMessage;
+  isLeadingSystem: boolean;
+}): LocalLlmMessage | undefined {
   const content = isLeadingSystem ? "" : renderSystemMessageUpdate(message);
   return content === "" ? undefined : { role: "user", content };
 }
 
-function _toLocalMessage(
-  message: Message,
-  isLeadingSystem: boolean,
-  rawOutputs: LocalRawOutputs,
-): LocalLlmMessage | undefined {
+function _toLocalMessage({
+  message,
+  isLeadingSystem,
+  rawOutputs,
+}: {
+  message: Message;
+  isLeadingSystem: boolean;
+  rawOutputs: LocalRawOutputs;
+}): LocalLlmMessage | undefined {
   switch (message.role) {
     case "system":
-      return _toLocalSystemUpdate(message, isLeadingSystem);
+      return _toLocalSystemUpdate({ message, isLeadingSystem });
     case "user":
       return { role: "user", content: contentText(message.content) };
     case "assistant":
       return {
         role: "assistant",
-        content: _formatAssistant(message, rawOutputs),
+        content: _formatAssistant({ message, rawOutputs }),
       };
     case "toolResult":
       return {
@@ -122,7 +132,11 @@ export function toLocalLlmMessages(
       : "";
   const instructions = buildLocalActionInstructions(getActiveTools(context));
   const conversation = context.messages.flatMap((message, index) => {
-    const localMessage = _toLocalMessage(message, index === 0, rawOutputs);
+    const localMessage = _toLocalMessage({
+      message,
+      isLeadingSystem: index === 0,
+      rawOutputs,
+    });
     return localMessage ? [localMessage] : [];
   });
   return [

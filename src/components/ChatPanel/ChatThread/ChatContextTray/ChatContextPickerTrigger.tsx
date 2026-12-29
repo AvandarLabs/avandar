@@ -8,7 +8,7 @@ import css from "./ChatContextTray.module.css";
 import type { ComboboxStore } from "@mantine/core";
 import type { MouseEvent, ReactNode, RefObject } from "react";
 
-type TriggerProps = {
+type Props = {
   combobox: ComboboxStore;
 
   /** The id of the list of choices, which the button controls. */
@@ -17,11 +17,15 @@ type TriggerProps = {
   triggerRef: RefObject<HTMLButtonElement | null>;
 };
 
-function _onTriggerClick(
-  event: MouseEvent<HTMLButtonElement>,
-  isTrayFull: boolean,
-  combobox: ComboboxStore,
-): void {
+function _onTriggerClick({
+  event,
+  isTrayFull,
+  combobox,
+}: {
+  event: MouseEvent<HTMLButtonElement>;
+  isTrayFull: boolean;
+  combobox: ComboboxStore;
+}): void {
   if (isTrayFull) {
     event.preventDefault();
     return;
@@ -35,7 +39,7 @@ function _onTriggerClick(
  * The tooltip sits on a wrapper, since the button's own handlers belong to
  * the combobox.
  */
-export function ChatContextPickerTrigger(props: TriggerProps): ReactNode {
+export function ChatContextPickerTrigger(props: Props): ReactNode {
   const { combobox, listId, isTrayFull, triggerRef } = props;
   const { t } = useLingui();
   const reasonId = useId();
@@ -63,7 +67,7 @@ export function ChatContextPickerTrigger(props: TriggerProps): ReactNode {
             data-disabled={isTrayFull || undefined}
             aria-describedby={isTrayFull ? reasonId : undefined}
             onClick={(event) => {
-              _onTriggerClick(event, isTrayFull, combobox);
+              _onTriggerClick({ event, isTrayFull, combobox });
             }}
           >
             <Trans>Add context</Trans>

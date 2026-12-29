@@ -30,7 +30,7 @@ function _renderForm(draft: PlaceDraft = NEW_DRAFT): {
   return { onSubmit, onChangeLocation };
 }
 
-function _type(name: RegExp, value: string): void {
+function _type({ name, value }: { name: RegExp; value: string }): void {
   fireEvent.change(screen.getByRole("textbox", { name }), {
     target: { value },
   });
@@ -48,8 +48,8 @@ describe("PlaceForm", () => {
 
   it("saves the typed fields with the picked location", () => {
     const { onSubmit } = _renderForm();
-    _type(/Place name/, "Restaurant, W 46th St");
-    _type(/Notes/, "Exposure 10/02 6-10pm");
+    _type({ name: /Place name/, value: "Restaurant, W 46th St" });
+    _type({ name: /Notes/, value: "Exposure 10/02 6-10pm" });
     fireEvent.click(screen.getByRole("button", { name: "Save place" }));
     expect(onSubmit).toHaveBeenCalledWith({
       name: "Restaurant, W 46th St",
@@ -89,17 +89,23 @@ describe("PlaceForm", () => {
     );
   });
 
-  it("credits OpenStreetMap only for an address that came from search", () => {
+  it("credits both providers for an address that came from search", () => {
     _renderForm({ ...NEW_DRAFT, isAddressFromSearch: true });
     expect(
       screen.getByRole("link", { name: "© OpenStreetMap contributors" }),
     ).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+    expect(
+      screen.getByRole("link", { name: "Powered by Geoapify" }),
+    ).toHaveAttribute("href", "https://www.geoapify.com/");
   });
 
-  it("does not credit OpenStreetMap for a typed address", () => {
+  it("does not show search credits for a typed address", () => {
     _renderForm();
     expect(
       screen.queryByRole("link", { name: "© OpenStreetMap contributors" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Powered by Geoapify" }),
     ).not.toBeInTheDocument();
   });
 

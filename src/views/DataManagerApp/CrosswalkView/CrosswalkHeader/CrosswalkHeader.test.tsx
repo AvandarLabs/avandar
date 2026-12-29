@@ -1,3 +1,4 @@
+import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/test-utils";
 import {
@@ -6,8 +7,13 @@ import {
 } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalk.fixtures";
 import { CrosswalkHeader } from "@/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkHeader";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
+import type { User } from "$/models/User/User";
+import type { UserProfile } from "$/models/User/UserProfile";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 const OWNER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const OWNER_PROFILE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const WORKSPACE_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const OTHER_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 const mocks = vi.hoisted(() => {
@@ -49,11 +55,21 @@ vi.mock(
   },
 );
 
-const CROSSWALK = {
-  id: "crosswalk-1",
+const CROSSWALK = Model.make("Crosswalk", {
+  id: "crosswalk-1" as Crosswalk.Id,
   name: "Measles line lists",
-  ownerId: OWNER_ID,
-} as unknown as Crosswalk.T;
+  description: undefined,
+  addsSourceColumn: false,
+  codesOutputAs: "labels",
+  compiledAt: undefined,
+  compiledCodeLists: undefined,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+  outputDatasetId: undefined,
+  ownerId: OWNER_ID as User.Id,
+  ownerProfileId: OWNER_PROFILE_ID as UserProfile.Id,
+  workspaceId: WORKSPACE_ID as Workspace.Id,
+});
 
 function _renderHeader(crosswalk: Crosswalk.T | undefined): void {
   render(

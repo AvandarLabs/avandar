@@ -5,19 +5,21 @@ import { i18n } from "@lingui/core";
 import { DATA_AGENT_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools";
 import { DATA_AGENT_MODEL_ROSTER } from "$/agent/DataAgentModelRoster";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import { isDesktop } from "$/platform/isDesktop";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
-import {
-  buildAgentTurnInputs,
-  readAgentPageContext,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import {
   askConversationDataAgent,
   buildConversationKey,
-  loadDataAgentDatasets,
+  getScopedConversations,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import { readDataAgentTurnContext } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/readDataAgentTurnContext";
+import { approveValuesForHostedModel } from "@/lib/agent/dataAgent/browser/approveValuesForHostedModel/approveValuesForHostedModel";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
+import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
+import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 import type {
@@ -33,8 +35,12 @@ import type { StreamFn } from "@earendil-works/pi-agent-core";
 /** The page state the adapter has when a turn starts. */
 export type { AgentPageInputs };
 
-/** One conversation per chat, so follow-ups see earlier turns. */
+/** Default conversation map for direct callers without an adapter scope. */
 const conversationsByChat = new Map<string, DataAgentConversation>();
+const conversationsByScope = new WeakMap<
+  object,
+  Map<string, DataAgentConversation>
+>();
 
 const models = createModels();
 models.setProvider(openrouterProvider());
@@ -62,21 +68,28 @@ function _createModelPolicy(): DataAgentModelPolicy {
  * each one the alias this conversation's host rewrites.
  */
 function _createProxyStreamFn(
-  workspaceId: Workspace.Id,
-  datasets: readonly DataAgentDataset[],
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    promptId: DataAgentPromptId;
+    datasets: readonly DataAgentDataset[];
+  }>,
 ): StreamFn {
-  const conversationDatasetIds = datasets.map((dataset) => {
+  const conversationDatasetIds = options.datasets.map((dataset) => {
     return dataset.id;
   });
   return async (model, context, streamOptions) => {
-    const { data } = await AvaSupabase.db().auth.getSession();
-    // `streamProxy` sends only the model, the context, and a fixed set of
-    // options, so the ids travel in the context.
+    const { data } = await runUntilAborted({
+      signal: streamOptions?.signal,
+      operation: () => {
+        return AvaSupabase.db().auth.getSession();
+      },
+    });
+    // Pi's proxy client forwards only the model, context, and known options.
     const proxyContext = { ...context, conversationDatasetIds };
     return streamProxy(model, proxyContext, {
       ...streamOptions,
       authToken: data.session?.access_token ?? "",
-      proxyUrl: `${AvaSupabase.getEdgeFunctionsURL()}/chat/${workspaceId}/agent/${DATA_AGENT_PROMPT_ID}`,
+      proxyUrl: `${AvaSupabase.getEdgeFunctionsURL()}/chat/${options.workspaceId}/agent/${options.promptId}`,
     });
   };
 }
@@ -86,10 +99,11 @@ function _createProxyStreamFn(
  * screen: the Data Explorer's result when the user is on it, else the last
  * chat result any turn of this conversation showed.
  */
-async function _runConversationPluginAiTool(
-  conversation: AgentConversationState,
-  request: Parameters<RunPluginAiTool>[0],
-): ReturnType<RunPluginAiTool> {
+async function _runConversationPluginAiTool(options: {
+  conversation: AgentConversationState;
+  request: Parameters<RunPluginAiTool>[0];
+}): ReturnType<RunPluginAiTool> {
+  const { conversation, request } = options;
   const { runPluginAiTool } =
     await import("@/lib/plugins/runPluginAiTool/runPluginAiTool");
   const turn = conversation.turnRef.current;
@@ -122,24 +136,43 @@ async function _runConversationPluginAiTool(
   });
 }
 
-function _createConversation(
-  turnRef: AgentConversationState["turnRef"],
-  datasets: readonly DataAgentDataset[],
-): DataAgentConversation {
+function _createConversation(options: {
+  turnRef: AgentConversationState["turnRef"];
+  datasets: readonly DataAgentDataset[];
+}): DataAgentConversation {
+  const { turnRef, datasets } = options;
+  const promptId: DataAgentPromptId = isDesktop()
+    ? "data-agent-v6"
+    : DATA_AGENT_PROMPT_ID;
   const conversation: DataAgentConversation = createAgentConversation({
     turnRef,
     datasets,
     createDataAgent: (host) => {
       return createDataAgent({
         datasets,
-        host,
+        host: {
+          ...host,
+          approveValuesForModel: (request) => {
+            const { workspaceId, currentUser } = turnRef.current;
+            return approveValuesForHostedModel({
+              request,
+              workspaceId,
+              userId: currentUser?.id,
+            });
+          },
+        },
         policy: _createModelPolicy(),
-        streamFn: _createProxyStreamFn(turnRef.current.workspaceId, datasets),
+        streamFn: _createProxyStreamFn({
+          workspaceId: turnRef.current.workspaceId,
+          promptId,
+          datasets,
+        }),
         today: new Date().toISOString().slice(0, 10),
+        promptId,
         sessionId: crypto.randomUUID(),
         getPluginAiTools: turnRef.current.getPluginAiTools,
         runPluginAiTool: (request) => {
-          return _runConversationPluginAiTool(conversation, request);
+          return _runConversationPluginAiTool({ conversation, request });
         },
       });
     },
@@ -162,26 +195,39 @@ export async function runDataAgentTurn(
   options: Readonly<DataAgentTurnOptions>,
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
-  const existing = conversationsByChat.get(buildConversationKey(options));
-  const datasets =
-    existing?.datasets ?? (await loadDataAgentDatasets(options.workspaceId));
-  const pageContext = page
-    ? await readAgentPageContext(page, datasets, options.workspaceId)
-    : undefined;
+  options.abortSignal?.throwIfAborted();
+  if (options.isStale?.()) {
+    return { content: [] };
+  }
+  const conversations = getScopedConversations({
+    byScope: conversationsByScope,
+    fallback: conversationsByChat,
+    scope: options.conversationScope,
+  });
+  const existing = conversations.get(buildConversationKey(options));
+  const { datasets, pageContext } = await readDataAgentTurnContext({
+    workspaceId: options.workspaceId,
+    userId: options.currentUser?.id,
+    existingDatasets: existing?.datasets,
+    page,
+    signal: options.abortSignal,
+  });
   return askConversationDataAgent({
-    conversations: conversationsByChat,
+    conversations,
     turn: { ...options, pageContext },
     buildTurnInputs: (conversation) => {
       return buildAgentTurnInputs({
         conversation,
-        datasets,
+        // Another first turn may have created the conversation from its own
+        // dataset list, and table aliases are positions in that list.
+        datasets: conversation.datasets,
         pageContext,
         turn: options,
         privacy: "hosted",
       });
     },
-    createConversation: async (turnRef) => {
-      return _createConversation(turnRef, datasets);
+    createConversation: (turnRef) => {
+      return _createConversation({ turnRef, datasets });
     },
   });
 }

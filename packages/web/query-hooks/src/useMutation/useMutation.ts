@@ -70,8 +70,11 @@ export type UseMutationResultTuple<
   useMutateResultObj: UseMutationResult<TData, TFnVariables, TError, TContext>,
 ];
 
-function _invalidateAndRefetchQueries(
-  queryClient: ReturnType<typeof useQueryClient>,
+function _invalidateAndRefetchQueries({
+  queryClient,
+  options,
+}: {
+  queryClient: ReturnType<typeof useQueryClient>;
   options: Readonly<
     Pick<
       UseMutationOptions,
@@ -80,8 +83,8 @@ function _invalidateAndRefetchQueries(
       | "queriesToRefetch"
       | "queryToRefetch"
     >
-  >,
-): void {
+  >;
+}): void {
   const {
     queriesToInvalidate,
     queryToInvalidate,
@@ -111,11 +114,15 @@ type DefaultMutationErrorLabels = Readonly<{
   fallbackMessage: string;
 }>;
 
-function _reportDefaultMutationError(
-  reportError: ReturnType<typeof useAvaQueryErrorReporter>,
-  error: unknown,
-  labels: DefaultMutationErrorLabels,
-): void {
+function _reportDefaultMutationError({
+  reportError,
+  error,
+  labels,
+}: {
+  reportError: ReturnType<typeof useAvaQueryErrorReporter>;
+  error: unknown;
+  labels: DefaultMutationErrorLabels;
+}): void {
   const errorMessage =
     error instanceof Error ? error.message : labels.unknownErrorMessage;
   if (isDevBuild()) {
@@ -132,6 +139,14 @@ function _reportDefaultMutationError(
     cause: error,
   });
 }
+
+/** Copy for the error notification shown when a mutation has no `onError`. */
+const DEFAULT_MUTATION_ERROR_LABELS = {
+  devTitle: "Error!",
+  unknownErrorMessage: "Unknown error encountered",
+  fallbackTitle: "An unexpected error occurred",
+  fallbackMessage: "Please contact support for assistance.",
+};
 
 /**
  * A wrapper around Tanstack's useMutation that provides a more convenient
@@ -155,7 +170,7 @@ export function useMutation<
     {
       ...options,
       onSuccess: (data, variables, onMutateResult, context) => {
-        _invalidateAndRefetchQueries(queryClient, options);
+        _invalidateAndRefetchQueries({ queryClient, options });
         options.onSuccess?.(data, variables, onMutateResult, context);
       },
       onError: (error, variables, onMutateResult, context) => {
@@ -163,11 +178,10 @@ export function useMutation<
           options.onError(error, variables, onMutateResult, context);
           return;
         }
-        _reportDefaultMutationError(reportError, error, {
-          devTitle: "Error!",
-          unknownErrorMessage: "Unknown error encountered",
-          fallbackTitle: "An unexpected error occurred",
-          fallbackMessage: "Please contact support for assistance.",
+        _reportDefaultMutationError({
+          reportError,
+          error,
+          labels: DEFAULT_MUTATION_ERROR_LABELS,
         });
       },
     },

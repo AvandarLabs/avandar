@@ -42,15 +42,15 @@ const authoredInputSchema = z.strictObject({
   showGroupCounts: z.boolean(),
   caption: z.string().min(1).max(48),
 });
-type ValidateSharedReadingCirclesLearnersOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
-};
+
 /** Checks the learners constraint and records any violations. */
 function _validateSharedReadingCirclesLearners({
   input,
   context,
-}: Readonly<ValidateSharedReadingCirclesLearnersOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
+}>): void {
   if (new Set(input.learners.map(prop("id"))).size !== input.learners.length) {
     context.addIssue({
       code: "custom",

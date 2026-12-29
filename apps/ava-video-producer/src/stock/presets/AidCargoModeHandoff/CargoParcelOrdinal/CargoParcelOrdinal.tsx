@@ -1,27 +1,56 @@
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useCargoFaces } from "../cargoLook/useCargoFaces";
+import { useNumberColor } from "../cargoLook/useNumberColor";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
+/** The largest number that stays in its parcel and off the symbol there. */
+const LARGEST = 25.5;
+
 type Props = {
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  parcelIndex: number;
+  /** Which parcel it is, from 0. */
+  index: number;
+  container: TextFitContainer;
+  /** Where the parcel is. */
+  offset: { x: number; y: number };
 };
 
-/** Renders the value label with authored geometry. */
+/**
+ * The number on a parcel. In a font with measured letters, a size that does
+ * not fit the parcel is refused. Classic has no such measure, so there the
+ * number stops growing where the parcel is full.
+ */
 export function CargoParcelOrdinal({
-  tokens,
-  parcelIndex,
+  index,
+  container,
+  offset,
 }: Readonly<Props>): ReactNode {
+  const { text, color } = GraphicThemeHooks.useGraphicTokens();
+  const { fontFamily, fontWeight, fontSize, fontId } = text.graphic.value;
+  const { surface } = useCargoFaces();
+  const fill = useNumberColor({ color: color.text, grounds: [surface] });
   return (
-    <text
-      x={6}
-      y={10}
-      fontFamily={tokens.text.graphic.value.fontFamily}
-      fontWeight={tokens.text.graphic.value.fontWeight}
-      fontSize={tokens.text.graphic.value.fontSize}
-      fill={tokens.color.text}
-      textAnchor="middle"
+    <MeasuredSvgText
+      role="value"
+      offset={offset}
+      fit={{
+        slotId: `parcels.${index}.ordinal`,
+        fieldPath: ["parcels", index],
+        container,
+      }}
     >
-      {parcelIndex + 1}
-    </text>
+      <text
+        x={6}
+        y={10}
+        fontFamily={fontFamily}
+        fontWeight={fontWeight}
+        fontSize={fontId === "arial" ? Math.min(fontSize, LARGEST) : fontSize}
+        fill={fill}
+        textAnchor="middle"
+      >
+        {index + 1}
+      </text>
+    </MeasuredSvgText>
   );
 }

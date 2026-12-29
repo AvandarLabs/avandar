@@ -30,10 +30,23 @@ type _ProgressTotals = Readonly<{
   columnsFound: number;
 }>;
 
-function _addPageToTotals(
-  totals: _ProgressTotals,
-  page: CrawledPageCounts,
-): _ProgressTotals {
+/**
+ * Totals before any page is loaded. Each page replaces the totals rather than
+ * mutating them, so this object can be shared.
+ */
+const _NO_PROGRESS_TOTALS: _ProgressTotals = {
+  connectionsFetched: 0,
+  relationsTransformed: 0,
+  columnsFound: 0,
+};
+
+function _addPageToTotals({
+  totals,
+  page,
+}: {
+  totals: _ProgressTotals;
+  page: CrawledPageCounts;
+}): _ProgressTotals {
   return {
     connectionsFetched: totals.connectionsFetched + page.connections,
     relationsTransformed: totals.relationsTransformed + page.relations,
@@ -46,32 +59,32 @@ function _addPageToTotals(
  * sends every milestone to `onProgress`. Without `onProgress` it does
  * nothing.
  *
- * @param args.onProgress - The run's progress callback, if any.
- * @param args.crawlCount - How many crawls the run has.
- * @param args.limit - The run's limit on connections, if any.
+ * @param options.onProgress - The run's progress callback, if any.
+ * @param options.crawlCount - How many crawls the run has.
+ * @param options.limit - The run's limit on connections, if any.
  * @returns The reporter.
  */
-export function createRunProgressReporter(args: {
+export function createRunProgressReporter(options: {
   onProgress: ((progress: EtlRunProgress) => void) | undefined;
   crawlCount: number;
   limit: number | undefined;
 }): RunProgressReporter {
-  const { onProgress } = args;
-  let totals: _ProgressTotals = {
-    connectionsFetched: 0,
-    relationsTransformed: 0,
-    columnsFound: 0,
-  };
-  const report = (
-    stage: EtlRunProgress["stage"],
-    crawl: ProgressCrawl,
-    details: Pick<EtlRunProgress, "status" | "throttle"> = {},
-  ): void => {
+  const { onProgress } = options;
+  let totals: _ProgressTotals = _NO_PROGRESS_TOTALS;
+  const report = ({
+    stage,
+    crawl,
+    details = {},
+  }: {
+    stage: EtlRunProgress["stage"];
+    crawl: ProgressCrawl;
+    details?: Pick<EtlRunProgress, "status" | "throttle">;
+  }): void => {
     onProgress?.({
       stage,
       ...crawl,
-      crawlCount: args.crawlCount,
-      limit: args.limit,
+      crawlCount: options.crawlCount,
+      limit: options.limit,
       ...totals,
       ...(details.status === undefined ? {} : { status: details.status }),
       ...(details.throttle === undefined ? {} : { throttle: details.throttle }),
@@ -79,17 +92,17 @@ export function createRunProgressReporter(args: {
   };
   return {
     crawlStarted: (crawl) => {
-      report("crawl_started", crawl);
+      report({ stage: "crawl_started", crawl });
     },
     pageLoaded: (crawl, page) => {
-      totals = _addPageToTotals(totals, page);
-      report("page_loaded", crawl);
+      totals = _addPageToTotals({ totals, page });
+      report({ stage: "page_loaded", crawl });
     },
     crawlFinished: (crawl, status) => {
-      report("crawl_finished", crawl, { status });
+      report({ stage: "crawl_finished", crawl, details: { status } });
     },
     writeThrottled: (crawl, throttle) => {
-      report("write_throttled", crawl, { throttle });
+      report({ stage: "write_throttled", crawl, details: { throttle } });
     },
   };
 }

@@ -54,11 +54,15 @@ vi.mock("@/clients/dataDictionaries/DataDictionaryCodeListClient", () => {
 });
 const DICTIONARY_ID = "dictionary-1" as DataDictionary.Id;
 
-function _binding(
-  datasetId: string,
-  entryId: string,
-  overrides: Record<string, unknown> = {},
-) {
+function _binding({
+  datasetId,
+  entryId,
+  overrides = {},
+}: Readonly<{
+  datasetId: string;
+  entryId: string;
+  overrides?: Record<string, unknown>;
+}>) {
   return {
     datasetId,
     entryId,
@@ -85,7 +89,9 @@ const SEX_PAIRS = [
 
 /** A crosswalk that combined `dataset-combined`, embedding the sex list. */
 function _useCombinedDataset(currentPairs: typeof SEX_PAIRS): void {
-  mocks.bindings = [_binding("dataset-combined", "entry-gender")];
+  mocks.bindings = [
+    _binding({ datasetId: "dataset-combined", entryId: "entry-gender" }),
+  ];
   mocks.datasets = [
     {
       id: "dataset-combined",
@@ -115,19 +121,31 @@ describe("useDictionaryUsage", () => {
     mocks.crosswalks = [];
     mocks.codeLists = [];
     mocks.bindings = [
-      _binding("dataset-kings", "entry-gender"),
-      _binding("dataset-kings", "entry-gender"),
-      _binding("dataset-kings", "entry-outcome"),
-      _binding("dataset-bronx", "entry-gender", {
-        ...PINNED,
-        appliedDictionaryVersion: 2,
+      _binding({ datasetId: "dataset-kings", entryId: "entry-gender" }),
+      _binding({ datasetId: "dataset-kings", entryId: "entry-gender" }),
+      _binding({ datasetId: "dataset-kings", entryId: "entry-outcome" }),
+      _binding({
+        datasetId: "dataset-bronx",
+        entryId: "entry-gender",
+        overrides: {
+          ...PINNED,
+          appliedDictionaryVersion: 2,
+        },
       }),
-      _binding("dataset-bronx", "entry-outcome", {
-        ...PINNED,
-        appliedDictionaryVersion: 3,
+      _binding({
+        datasetId: "dataset-bronx",
+        entryId: "entry-outcome",
+        overrides: {
+          ...PINNED,
+          appliedDictionaryVersion: 3,
+        },
       }),
-      _binding("dataset-labeled", "entry-gender", { mode: "convert" }),
-      _binding("dataset-hidden", "entry-gender"),
+      _binding({
+        datasetId: "dataset-labeled",
+        entryId: "entry-gender",
+        overrides: { mode: "convert" },
+      }),
+      _binding({ datasetId: "dataset-hidden", entryId: "entry-gender" }),
     ];
     mocks.datasets = [
       { id: "dataset-kings", name: "Kings line list", sourceType: "csv_file" },
@@ -184,10 +202,14 @@ describe("useDictionaryUsage", () => {
 
   it("does not count a binding pinned because its code list was deleted", () => {
     mocks.bindings = [
-      _binding("dataset-labeled", "entry-gender", {
-        ...PINNED,
-        codeListId: undefined,
-        appliedDictionaryVersion: 1,
+      _binding({
+        datasetId: "dataset-labeled",
+        entryId: "entry-gender",
+        overrides: {
+          ...PINNED,
+          codeListId: undefined,
+          appliedDictionaryVersion: 1,
+        },
       }),
     ];
     mocks.datasets = [

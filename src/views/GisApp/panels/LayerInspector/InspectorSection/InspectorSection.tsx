@@ -16,10 +16,13 @@ type Props = {
   children: ReactNode;
 };
 
-function useInspectorSectionState(
-  defaultOpen: boolean,
-  focusRequest: number | undefined,
-): {
+function useInspectorSectionState({
+  defaultOpen,
+  focusRequest,
+}: Readonly<{
+  defaultOpen: boolean;
+  focusRequest: number | undefined;
+}>): {
   isOpen: boolean;
   onToggle: () => void;
   toggleRef: RefObject<HTMLButtonElement | null>;
@@ -67,10 +70,10 @@ export function InspectorSection({
   focusRequest,
   children,
 }: Readonly<Props>): ReactNode {
-  const { isOpen, onToggle, toggleRef } = useInspectorSectionState(
+  const { isOpen, onToggle, toggleRef } = useInspectorSectionState({
     defaultOpen,
     focusRequest,
-  );
+  });
 
   return (
     <div className={css.inspectorSection} data-open={isOpen}>

@@ -83,7 +83,13 @@ function _createIsolatedGitEnv(pathPrefix: string): NodeJS.ProcessEnv {
   };
 }
 
-function _runGit(directory: string, args: readonly string[]): void {
+function _runGit({
+  directory,
+  args,
+}: {
+  directory: string;
+  args: readonly string[];
+}): void {
   const result = spawnSync("git", args, {
     cwd: directory,
     encoding: "utf8",
@@ -102,17 +108,26 @@ function _createRepository(files: Readonly<Record<string, string>>): string {
   onTestFinished(() => {
     rmSync(directory, { recursive: true, force: true });
   });
-  _runGit(directory, ["init", "--quiet", "--initial-branch", "feature"]);
-  _runGit(directory, ["config", "user.email", "test@example.com"]);
-  _runGit(directory, ["config", "user.name", "Test"]);
-  _runGit(directory, ["commit", "--quiet", "--allow-empty", "-m", "base"]);
-  _runGit(directory, ["update-ref", "refs/remotes/origin/develop", "HEAD"]);
+  _runGit({
+    directory,
+    args: ["init", "--quiet", "--initial-branch", "feature"],
+  });
+  _runGit({ directory, args: ["config", "user.email", "test@example.com"] });
+  _runGit({ directory, args: ["config", "user.name", "Test"] });
+  _runGit({
+    directory,
+    args: ["commit", "--quiet", "--allow-empty", "-m", "base"],
+  });
+  _runGit({
+    directory,
+    args: ["update-ref", "refs/remotes/origin/develop", "HEAD"],
+  });
   Object.entries(files).forEach(([path, content]) => {
     mkdirSync(join(directory, path, ".."), { recursive: true });
     writeFileSync(join(directory, path), content);
   });
-  _runGit(directory, ["add", "--all"]);
-  _runGit(directory, ["commit", "--quiet", "-m", "change"]);
+  _runGit({ directory, args: ["add", "--all"] });
+  _runGit({ directory, args: ["commit", "--quiet", "-m", "change"] });
   mkdirSync(join(directory, ".stub-bin"));
   writeFileSync(join(directory, ".stub-bin/pnpm"), STUB_PNPM);
   chmodSync(join(directory, ".stub-bin/pnpm"), 0o755);

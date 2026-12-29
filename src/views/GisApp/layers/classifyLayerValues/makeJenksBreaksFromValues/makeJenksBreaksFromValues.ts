@@ -32,22 +32,30 @@ function _buildPrefixSums(values: readonly number[]): {
   return { sums, squaredSums };
 }
 
-function _segmentVariance(
-  start: number,
-  end: number,
-  sums: Float64Array,
-  squaredSums: Float64Array,
-): number {
+function _segmentVariance({
+  start,
+  end,
+  sums,
+  squaredSums,
+}: {
+  start: number;
+  end: number;
+  sums: Float64Array;
+  squaredSums: Float64Array;
+}): number {
   const segmentLength = end - start;
   const sum = sums[end]! - sums[start]!;
   const squaredSum = squaredSums[end]! - squaredSums[start]!;
   return squaredSum - (sum * sum) / segmentLength;
 }
 
-function _calculateCuts(
-  values: readonly number[],
-  classCount: number,
-): readonly number[] {
+function _calculateCuts({
+  values,
+  classCount,
+}: {
+  values: readonly number[];
+  classCount: number;
+}): readonly number[] {
   const { sums, squaredSums } = _buildPrefixSums(values);
   let previousCosts = new Float64Array(values.length + 1).fill(Infinity);
   previousCosts[0] = 0;
@@ -61,7 +69,7 @@ function _calculateCuts(
       for (let start = classIndex - 1; start < end; start += 1) {
         const cost =
           previousCosts[start]! +
-          _segmentVariance(start, end, sums, squaredSums);
+          _segmentVariance({ start, end, sums, squaredSums });
         if (cost < costs[end]!) {
           costs[end] = cost;
           cuts[end] = start;
@@ -71,14 +79,18 @@ function _calculateCuts(
     cutRows.push(cuts);
     previousCosts = costs;
   }
-  return _backtrackCuts(values, cutRows, classCount);
+  return _backtrackCuts({ values, cutRows, classCount });
 }
 
-function _backtrackCuts(
-  values: readonly number[],
-  cutRows: readonly Int32Array[],
-  classCount: number,
-): readonly number[] {
+function _backtrackCuts({
+  values,
+  cutRows,
+  classCount,
+}: {
+  values: readonly number[];
+  cutRows: readonly Int32Array[];
+  classCount: number;
+}): readonly number[] {
   const cuts: number[] = [];
   let end = values.length;
   for (let classIndex = classCount; classIndex > 1; classIndex -= 1) {
@@ -103,7 +115,10 @@ export function makeJenksBreaksFromValues(options: {
   const distinctValueCount = new Set(sampledValues).size;
   const classCount = Math.min(options.classCount, distinctValueCount);
   return {
-    breaks: classCount <= 1 ? [] : _calculateCuts(sampledValues, classCount),
+    breaks:
+      classCount <= 1
+        ? []
+        : _calculateCuts({ values: sampledValues, classCount }),
     didSample: sortedValues.length > MAX_JENKS_VALUE_COUNT,
     sampledValueCount: sampledValues.length,
   };

@@ -20,12 +20,17 @@ function _isRegionFlag(flag: PdfCellFlag): boolean {
   return flag.rowIndex < 0;
 }
 
-function _editTableCell(
-  table: ExtractedTable,
-  rowIndex: number,
-  columnIndex: number,
-  value: string,
-): ExtractedTable {
+function _editTableCell({
+  table,
+  rowIndex,
+  columnIndex,
+  value,
+}: {
+  table: ExtractedTable;
+  rowIndex: number;
+  columnIndex: number;
+  value: string;
+}): ExtractedTable {
   const cells = table.cells.map((row) => {
     return [...row];
   });
@@ -85,7 +90,7 @@ export function PdfReviewGrid({
         cellFlags={cellFlags}
         onEditCell={(rowIndex, columnIndex, nextValue) => {
           onTableChange(
-            _editTableCell(table, rowIndex, columnIndex, nextValue),
+            _editTableCell({ table, rowIndex, columnIndex, value: nextValue }),
           );
         }}
         onRowFocus={(rowIndex) => {

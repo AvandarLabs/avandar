@@ -10,12 +10,6 @@ export type LayerLegendUpdate = {
   sizeStops: readonly MapLayer.SizeLegendStop[];
 };
 
-type Options = {
-  mapConfig: AvaMapConfig.T;
-  legendUpdates: ReadonlyMap<MapLayer.Id, LayerLegendUpdate>;
-  updateConfig: (update: (current: AvaMapConfig.T) => AvaMapConfig.T) => void;
-};
-
 function _makeFingerprintFromMapLayer(layer: MapLayer.T): string {
   return JSON.stringify({
     source: layer.source,
@@ -25,7 +19,13 @@ function _makeFingerprintFromMapLayer(layer: MapLayer.T): string {
   });
 }
 
-function _isLegendEqual(layer: MapLayer.T, update: LayerLegendUpdate): boolean {
+function _isLegendEqual({
+  layer,
+  update,
+}: {
+  layer: MapLayer.T;
+  update: LayerLegendUpdate;
+}): boolean {
   return (
     JSON.stringify(layer.legend.breaks) === JSON.stringify(update.breaks) &&
     JSON.stringify(layer.legend.entries) === JSON.stringify(update.entries) &&
@@ -33,16 +33,19 @@ function _isLegendEqual(layer: MapLayer.T, update: LayerLegendUpdate): boolean {
   );
 }
 
-function _hasApplicableUpdate(
-  mapConfig: AvaMapConfig.T,
-  updates: ReadonlyMap<MapLayer.Id, LayerLegendUpdate>,
-): boolean {
+function _hasApplicableUpdate({
+  mapConfig,
+  updates,
+}: {
+  mapConfig: AvaMapConfig.T;
+  updates: ReadonlyMap<MapLayer.Id, LayerLegendUpdate>;
+}): boolean {
   return mapConfig.layers.some((layer) => {
     const update = updates.get(layer.id);
     return (
       update !== undefined &&
       update.layerFingerprint === _makeFingerprintFromMapLayer(layer) &&
-      !_isLegendEqual(layer, update)
+      !_isLegendEqual({ layer, update })
     );
   });
 }
@@ -59,7 +62,7 @@ function _withLegendUpdates(
     if (
       !update ||
       update.layerFingerprint !== _makeFingerprintFromMapLayer(layer) ||
-      _isLegendEqual(layer, update)
+      _isLegendEqual({ layer, update })
     ) {
       return layer;
     }
@@ -76,11 +79,15 @@ function _withLegendUpdates(
   return { ...options.mapConfig, layers };
 }
 
-function usePersistedLayerLegends(options: Options): void {
+function usePersistedLayerLegends(options: {
+  mapConfig: AvaMapConfig.T;
+  legendUpdates: ReadonlyMap<MapLayer.Id, LayerLegendUpdate>;
+  updateConfig: (update: (current: AvaMapConfig.T) => AvaMapConfig.T) => void;
+}): void {
   const { legendUpdates, mapConfig, updateConfig } = options;
   useEffect(
     function persistDerivedLayerLegends() {
-      if (!_hasApplicableUpdate(mapConfig, legendUpdates)) {
+      if (!_hasApplicableUpdate({ mapConfig, updates: legendUpdates })) {
         return;
       }
       updateConfig((current) => {

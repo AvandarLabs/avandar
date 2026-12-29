@@ -146,7 +146,7 @@ function _socrataHttp(options: { rowsUpdatedAt?: number } = {}): OpenDataHttp {
     getRows: vi.fn(async () => {
       throw new Error("readOpenDataFreshnessToken must never call getRows");
     }),
-  } as unknown as OpenDataHttp;
+  } as OpenDataHttp;
 }
 
 const GHO_BASE_URL = "https://ghoapi.azureedge.net/api";

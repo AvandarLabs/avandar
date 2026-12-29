@@ -37,11 +37,15 @@ type ClientFnReturnType<
 function _makeQueryKey<
   Client extends ServiceClient,
   FnName extends keyof Client,
->(
-  client: Client,
-  queryFnName: FnName,
-  params: ClientFnFirstParameter<Client, FnName>,
-): QueryKey {
+>({
+  client,
+  queryFnName,
+  params,
+}: {
+  client: Client;
+  queryFnName: FnName;
+  params: ClientFnFirstParameter<Client, FnName>;
+}): QueryKey {
   if (
     params === undefined ||
     (typeof params === "object" && isEmptyObject(params))
@@ -56,12 +60,15 @@ function _makeQueryKey<
 function _buildUseClientQuery<
   Client extends ServiceClient,
   UseQueryFnName extends FnNameReturningPromise<Client>,
->(
-  boundClientFunction: AnyFunction,
+>({
+  boundClientFunction,
+  queryKeyBuilder,
+}: {
+  boundClientFunction: AnyFunction;
   queryKeyBuilder: (
     param: ClientFnFirstParameter<Client, UseQueryFnName>,
-  ) => QueryKey,
-) {
+  ) => QueryKey;
+}) {
   const useClientQuery = (
     options: UseClientQueryArg<Client, UseQueryFnName>,
   ) => {
@@ -89,10 +96,13 @@ function _buildUseClientQuery<
 function _buildQueryHooksAndKeys<
   Client extends ServiceClient,
   UseQueryFnName extends FnNameReturningPromise<Client>,
->(
-  client: Client,
-  callableQueryFnNames: readonly UseQueryFnName[],
-): {
+>({
+  client,
+  callableQueryFnNames,
+}: {
+  client: Client;
+  callableQueryFnNames: readonly UseQueryFnName[];
+}): {
   queryKeyBuilders: QueryKeysRecord<Client, UseQueryFnName>;
   useQueryFnsRecord: UseQueryFunctionsRecord<Client, UseQueryFnName>;
 } {
@@ -110,16 +120,16 @@ function _buildQueryHooksAndKeys<
     const queryKeyBuilder = (
       param: ClientFnFirstParameter<Client, UseQueryFnName>,
     ) => {
-      return _makeQueryKey(client, queryFnName, param);
+      return _makeQueryKey({ client, queryFnName, params: param });
     };
     // @ts-expect-error This is safe
     queryKeyBuilders[queryFnName] = queryKeyBuilder;
     // @ts-expect-error This is safe
     useQueryFnsRecord[prefix("use", capitalize(queryFnName))] =
-      _buildUseClientQuery<Client, UseQueryFnName>(
+      _buildUseClientQuery<Client, UseQueryFnName>({
         boundClientFunction,
         queryKeyBuilder,
-      );
+      });
   });
   return { queryKeyBuilders, useQueryFnsRecord };
 }
@@ -127,14 +137,17 @@ function _buildQueryHooksAndKeys<
 function _buildInvalidationKeys<
   Client extends ServiceClient,
   UseQueryFnName extends FnNameReturningPromise<Client>,
->(
-  queryKeyBuilders: QueryKeysRecord<Client, UseQueryFnName>,
+>({
+  queryKeyBuilders,
+  options,
+}: {
+  queryKeyBuilders: QueryKeysRecord<Client, UseQueryFnName>;
   options: Readonly<{
     invalidateGetAllQuery?: boolean;
     queryToInvalidate?: QueryKey;
     queriesToInvalidate?: readonly QueryKey[];
-  }>,
-): readonly QueryKey[] | undefined {
+  }>;
+}): readonly QueryKey[] | undefined {
   const singletonQuery = options.queryToInvalidate
     ? [options.queryToInvalidate]
     : undefined;
@@ -149,25 +162,37 @@ function _buildInvalidationKeys<
   return baseKeys;
 }
 
+/**
+ * The options a client mutation hook accepts, without the `mutationFn` it
+ * supplies.
+ */
+type _UseClientMutationOptions<
+  Client extends ServiceClient,
+  UseMutationFnName extends FnNameReturningPromise<Client>,
+> = Omit<
+  UseMutationOptions<
+    ClientFnReturnType<Client, UseMutationFnName>,
+    ClientFnFirstParameter<Client, UseMutationFnName>,
+    DefaultError,
+    unknown
+  >,
+  "mutationFn"
+> &
+  ExtraUseClientMutationArgs;
+
 function _buildUseClientMutation<
   Client extends ServiceClient,
   UseQueryFnName extends FnNameReturningPromise<Client>,
   UseMutationFnName extends FnNameReturningPromise<Client>,
->(
-  boundClientFunction: AnyFunction,
-  queryKeyBuilders: QueryKeysRecord<Client, UseQueryFnName>,
-) {
+>({
+  boundClientFunction,
+  queryKeyBuilders,
+}: {
+  boundClientFunction: AnyFunction;
+  queryKeyBuilders: QueryKeysRecord<Client, UseQueryFnName>;
+}) {
   const useClientMutation = (
-    useMutationOptions?: Omit<
-      UseMutationOptions<
-        ClientFnReturnType<Client, UseMutationFnName>,
-        ClientFnFirstParameter<Client, UseMutationFnName>,
-        DefaultError,
-        unknown
-      >,
-      "mutationFn"
-    > &
-      ExtraUseClientMutationArgs,
+    useMutationOptions?: _UseClientMutationOptions<Client, UseMutationFnName>,
   ) => {
     const {
       invalidateGetAllQuery,
@@ -175,10 +200,13 @@ function _buildUseClientMutation<
       queriesToInvalidate,
       ...moreOptions
     } = useMutationOptions ?? {};
-    const newQueriesToInvalidate = _buildInvalidationKeys(queryKeyBuilders, {
-      invalidateGetAllQuery,
-      queryToInvalidate,
-      queriesToInvalidate,
+    const newQueriesToInvalidate = _buildInvalidationKeys({
+      queryKeyBuilders,
+      options: {
+        invalidateGetAllQuery,
+        queryToInvalidate,
+        queriesToInvalidate,
+      },
     });
     // Disables `react-doctor/query-mutation-missing-invalidation`.
     // This wrapper performs invalidation via `queriesToInvalidate` above.
@@ -200,11 +228,15 @@ function _buildMutationHooksRecord<
   Client extends ServiceClient,
   UseQueryFnName extends FnNameReturningPromise<Client>,
   UseMutationFnName extends FnNameReturningPromise<Client>,
->(
-  client: Client,
-  mutationFns: readonly UseMutationFnName[],
-  queryKeyBuilders: QueryKeysRecord<Client, UseQueryFnName>,
-): UseMutationFunctionsRecord<Client, UseMutationFnName> {
+>({
+  client,
+  mutationFns,
+  queryKeyBuilders,
+}: {
+  client: Client;
+  mutationFns: readonly UseMutationFnName[];
+  queryKeyBuilders: QueryKeysRecord<Client, UseQueryFnName>;
+}): UseMutationFunctionsRecord<Client, UseMutationFnName> {
   const useMutationFnsRecord = {} as UseMutationFunctionsRecord<
     Client,
     UseMutationFnName
@@ -217,10 +249,10 @@ function _buildMutationHooksRecord<
     const boundClientFunction = (clientFunction as AnyFunction).bind(client);
     // @ts-expect-error This is safe
     useMutationFnsRecord[prefix("use", capitalize(mutationFnName))] =
-      _buildUseClientMutation<Client, UseQueryFnName, UseMutationFnName>(
+      _buildUseClientMutation<Client, UseQueryFnName, UseMutationFnName>({
         boundClientFunction,
         queryKeyBuilders,
-      );
+      });
   });
   return useMutationFnsRecord;
 }
@@ -228,7 +260,13 @@ function _buildMutationHooksRecord<
 function _getCallableQueryFnNames<
   Client extends ServiceClient,
   UseQueryFnName extends FnNameReturningPromise<Client>,
->(client: Client, queryFns: readonly UseQueryFnName[]): UseQueryFnName[] {
+>({
+  client,
+  queryFns,
+}: {
+  client: Client;
+  queryFns: readonly UseQueryFnName[];
+}): UseQueryFnName[] {
   return queryFns.filter((queryFnName) => {
     return (
       queryFnName in client &&
@@ -270,16 +308,16 @@ export function withQueryHooks<
     mutationFns?: readonly UseMutationFnName[];
   } = {},
 ): WithQueryHooks<Client, UseQueryFnName, UseMutationFnName> {
-  const callableQueryFnNames = _getCallableQueryFnNames(client, queryFns);
-  const { queryKeyBuilders, useQueryFnsRecord } = _buildQueryHooksAndKeys(
+  const callableQueryFnNames = _getCallableQueryFnNames({ client, queryFns });
+  const { queryKeyBuilders, useQueryFnsRecord } = _buildQueryHooksAndKeys({
     client,
     callableQueryFnNames,
-  );
-  const useMutationFnsRecord = _buildMutationHooksRecord(
+  });
+  const useMutationFnsRecord = _buildMutationHooksRecord({
     client,
     mutationFns,
     queryKeyBuilders,
-  );
+  });
 
   const returnClient: WithQueryHooks<
     Client,

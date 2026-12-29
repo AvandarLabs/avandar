@@ -2,7 +2,6 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { expect, it } from "vitest";
 import plugin from "../index";
-import type { ESLint } from "eslint";
 
 /*
  * Every rule page a diagnostic, a rule's metadata or another rule page points
@@ -32,14 +31,20 @@ type PageLink = Readonly<{ source: string; path: string; anchor?: string }>;
 function _listRuleMetas(): ReadonlyArray<
   Readonly<{ rule: string }> & RuleMeta
 > {
-  const rules = (plugin as unknown as ESLint.Plugin).rules ?? {};
+  const rules = plugin.rules ?? {};
   return Object.entries(rules).map(([rule, definition]) => {
     return { rule, ...((definition as { meta?: RuleMeta }).meta ?? {}) };
   });
 }
 
 /** Splits a documentation URL into the repo-relative path and its anchor. */
-function _createPageLinkFromUrl(source: string, url: string): PageLink {
+function _createPageLinkFromUrl({
+  source,
+  url,
+}: {
+  source: string;
+  url: string;
+}): PageLink {
   const [path = "", anchor] = url.slice(GITHUB_BLOB_PREFIX.length).split("#");
   return { source, path, anchor };
 }
@@ -55,7 +60,7 @@ function _listRulePageLinks(): PageLink[] {
     const url = meta.docs?.url;
     const urlLinks =
       url?.startsWith(GITHUB_BLOB_PREFIX) === true
-        ? [_createPageLinkFromUrl(meta.rule, url)]
+        ? [_createPageLinkFromUrl({ source: meta.rule, url })]
         : [];
     return [
       ...[...new Set(messagePaths)].map((path) => {
@@ -77,7 +82,13 @@ function _listRulePageFiles(): string[] {
 }
 
 /** Lists the relative Markdown links in `text`, resolved from `source`. */
-function _listMarkdownLinks(source: string, text: string): PageLink[] {
+function _listMarkdownLinks({
+  source,
+  text,
+}: {
+  source: string;
+  text: string;
+}): PageLink[] {
   return [...text.matchAll(MARKDOWN_LINK_PATTERN)]
     .filter(([, target = ""]) => {
       return target === "" || target.endsWith(".md");
@@ -93,7 +104,10 @@ function _listMarkdownLinks(source: string, text: string): PageLink[] {
 
 function _listRulePageDocumentLinks(): PageLink[] {
   return _listRulePageFiles().flatMap((source) => {
-    return _listMarkdownLinks(source, readFileSync(join(ROOT, source), "utf8"));
+    return _listMarkdownLinks({
+      source,
+      text: readFileSync(join(ROOT, source), "utf8"),
+    });
   });
 }
 
@@ -157,9 +171,11 @@ function _listReadmePagesTablePaths(): string[] {
   const section = readme.split(/^## /m).find((part) => {
     return part.startsWith("Pages\n");
   });
-  return _listMarkdownLinks(README_PATH, section ?? "").map((link) => {
-    return link.path;
-  });
+  return _listMarkdownLinks({ source: README_PATH, text: section ?? "" }).map(
+    (link) => {
+      return link.path;
+    },
+  );
 }
 
 const RULE_PAGE_LINKS: PageLink[] = _listRulePageLinks();

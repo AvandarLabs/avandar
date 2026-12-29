@@ -95,7 +95,7 @@ function _spanOf(cluster: Cluster): LineSpan {
   return { x0: cluster.x0, x1: cluster.x1, y: cluster.meanY };
 }
 
-function _shouldMerge(a: Cluster, b: Cluster): boolean {
+function _shouldMerge({ a, b }: { a: Cluster; b: Cluster }): boolean {
   const dy = Math.abs(a.meanY - b.meanY);
 
   if (dy < SAME_LINE_TOLERANCE) {
@@ -111,7 +111,7 @@ function _shouldMerge(a: Cluster, b: Cluster): boolean {
   return false;
 }
 
-function _merge(a: Cluster, b: Cluster): Cluster {
+function _merge({ a, b }: { a: Cluster; b: Cluster }): Cluster {
   const items = [...a.items, ...b.items];
   return {
     items,
@@ -133,7 +133,9 @@ function _findMergeablePair(
   let rightIndex = -1;
   const leftIndex = clusters.findIndex((left, leftPosition) => {
     rightIndex = clusters.findIndex((right, rightPosition) => {
-      return rightPosition > leftPosition && _shouldMerge(left, right);
+      return (
+        rightPosition > leftPosition && _shouldMerge({ a: left, b: right })
+      );
     });
     return rightIndex !== -1;
   });
@@ -188,7 +190,7 @@ export function assembleLabels(
     const mergedClusters = [...clusters];
     // Remove the higher index first so the lower index stays valid.
     mergedClusters.splice(j, 1);
-    mergedClusters.splice(i, 1, _merge(clusters[i]!, clusters[j]!));
+    mergedClusters.splice(i, 1, _merge({ a: clusters[i]!, b: clusters[j]! }));
     clusters = mergedClusters;
     pair = _findMergeablePair(clusters);
   }

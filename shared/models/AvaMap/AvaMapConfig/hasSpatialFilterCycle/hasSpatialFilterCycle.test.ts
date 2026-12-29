@@ -29,7 +29,13 @@ function _makeBufferOf(source: MapLayer.T): MapLayer.T {
   };
 }
 
-function _filteredBy(layer: MapLayer.T, filterLayer: MapLayer.T): MapLayer.T {
+function _filteredBy({
+  layer,
+  filterLayer,
+}: {
+  layer: MapLayer.T;
+  filterLayer: MapLayer.T;
+}): MapLayer.T {
   return { ...layer, spatialFilter: { layerId: filterLayer.id } };
 }
 
@@ -37,7 +43,10 @@ describe("hasSpatialFilterCycle", () => {
   it("allows schools filtered by a buffer of sites", () => {
     const sites = _makePointLayer("Sites");
     const buffer = _makeBufferOf(sites);
-    const schools = _filteredBy(_makePointLayer("Schools"), buffer);
+    const schools = _filteredBy({
+      layer: _makePointLayer("Schools"),
+      filterLayer: buffer,
+    });
 
     expect(hasSpatialFilterCycle([sites, buffer, schools], schools.id)).toBe(
       false,
@@ -47,24 +56,27 @@ describe("hasSpatialFilterCycle", () => {
   it("finds a cycle when sites are filtered by their own buffer", () => {
     const sites = _makePointLayer("Sites");
     const buffer = _makeBufferOf(sites);
-    const filteredSites = _filteredBy(sites, buffer);
+    const filteredSites = _filteredBy({ layer: sites, filterLayer: buffer });
 
     expect(hasSpatialFilterCycle([filteredSites, buffer], sites.id)).toBe(true);
   });
 
   it("finds a cycle when two layers filter each other", () => {
     const first = MapLayer.createArea("First");
-    const second = _filteredBy(MapLayer.createArea("Second"), first);
-    const filteredFirst = _filteredBy(first, second);
+    const second = _filteredBy({
+      layer: MapLayer.createArea("Second"),
+      filterLayer: first,
+    });
+    const filteredFirst = _filteredBy({ layer: first, filterLayer: second });
 
     expect(hasSpatialFilterCycle([filteredFirst, second], first.id)).toBe(true);
   });
 
   it("finds no cycle when the filtering layer is missing", () => {
-    const schools = _filteredBy(
-      _makePointLayer("Schools"),
-      MapLayer.createArea("Deleted"),
-    );
+    const schools = _filteredBy({
+      layer: _makePointLayer("Schools"),
+      filterLayer: MapLayer.createArea("Deleted"),
+    });
 
     expect(hasSpatialFilterCycle([schools], schools.id)).toBe(false);
   });

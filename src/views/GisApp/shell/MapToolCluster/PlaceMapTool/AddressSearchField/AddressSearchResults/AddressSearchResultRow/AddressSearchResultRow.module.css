@@ -1,0 +1,13 @@
+.addressSearchResultRow {
+  border-bottom: 1px solid var(--ava-border-default);
+  padding-block-end: var(--mantine-spacing-xxs);
+}
+
+.addressSearchShowOnMap {
+  margin-inline-start: auto;
+  max-inline-size: 100%;
+}
+
+.addressSearchShowOnMap :global(.mantine-Button-label) {
+  white-space: normal;
+}

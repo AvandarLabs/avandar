@@ -10,11 +10,17 @@ const CONCEPT = Model.make("Concept", {
   name: "Measles cases",
 }) as Concept.T;
 
-function _makeAttribute(
-  id: string,
-  name: string,
-  options: Readonly<{ dataType?: AvaDataType.T; isArray?: boolean }> = {},
-): ConceptAttribute.T {
+function _makeAttribute({
+  id,
+  name,
+  dataType,
+  isArray,
+}: {
+  id: string;
+  name: string;
+  dataType?: AvaDataType.T;
+  isArray?: boolean;
+}): ConceptAttribute.T {
   return Model.make("ConceptAttribute", {
     id,
     conceptId: CONCEPT.id,
@@ -23,12 +29,12 @@ function _makeAttribute(
     description: undefined,
     createdAt: "2026-11-11T00:00:00Z",
     updatedAt: "2026-11-11T00:00:00Z",
-    dataType: options.dataType ?? "varchar",
+    dataType: dataType ?? "varchar",
     mappingType: "dataset_column",
     isLabel: false,
     isIdentifier: false,
     allowManualEdit: false,
-    isArray: options.isArray ?? false,
+    isArray: isArray ?? false,
     bucketGrain: undefined,
   }) as ConceptAttribute.T;
 }
@@ -38,8 +44,12 @@ describe("makeDataSlotSourceFromConcept", () => {
     const source = makeDataSlotSourceFromConcept({
       concept: CONCEPT,
       attributes: [
-        _makeAttribute("attr_onset", "Onset date", { dataType: "date" }),
-        _makeAttribute("attr_district", "District"),
+        _makeAttribute({
+          id: "attr_onset",
+          name: "Onset date",
+          dataType: "date",
+        }),
+        _makeAttribute({ id: "attr_district", name: "District" }),
       ],
     });
 
@@ -68,8 +78,16 @@ describe("makeDataSlotSourceFromConcept", () => {
     const source = makeDataSlotSourceFromConcept({
       concept: CONCEPT,
       attributes: [
-        _makeAttribute("attr_onset", "Onset date", { dataType: "date" }),
-        _makeAttribute("attr_symptoms", "Symptoms", { isArray: true }),
+        _makeAttribute({
+          id: "attr_onset",
+          name: "Onset date",
+          dataType: "date",
+        }),
+        _makeAttribute({
+          id: "attr_symptoms",
+          name: "Symptoms",
+          isArray: true,
+        }),
       ],
     });
 
@@ -83,7 +101,7 @@ describe("makeDataSlotSourceFromConcept", () => {
   it("takes the view's suffixed column name for a field named like the record key", () => {
     const source = makeDataSlotSourceFromConcept({
       concept: CONCEPT,
-      attributes: [_makeAttribute("attr_key", "external_id")],
+      attributes: [_makeAttribute({ id: "attr_key", name: "external_id" })],
     });
 
     expect(source.fields[0]).toMatchObject({
@@ -96,8 +114,8 @@ describe("makeDataSlotSourceFromConcept", () => {
     const source = makeDataSlotSourceFromConcept({
       concept: CONCEPT,
       attributes: [
-        _makeAttribute("attr_a", "District", { isArray: true }),
-        _makeAttribute("attr_b", "District"),
+        _makeAttribute({ id: "attr_a", name: "District", isArray: true }),
+        _makeAttribute({ id: "attr_b", name: "District" }),
       ],
     });
 

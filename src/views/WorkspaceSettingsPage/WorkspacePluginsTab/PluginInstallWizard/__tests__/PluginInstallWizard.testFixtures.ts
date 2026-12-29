@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { fireEvent, screen } from "@/test-utils";
 import type { PluginDataSlotBinding } from "$/models/PluginDataSlotBinding/PluginDataSlotBinding";
 import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
@@ -65,7 +66,7 @@ export function makeWizardDraft(slotId: string): PluginDataSlotBinding.Draft {
 export function makeWizardManifestModule(
   manifestOverrides: Record<string, unknown> = {},
 ): PluginManifestModule {
-  return {
+  return createPartialDoubleForTest<PluginManifestModule>({
     manifest: {
       id: "avandar.epidemiology",
       name: "%name%",
@@ -99,7 +100,7 @@ export function makeWizardManifestModule(
       },
     },
     icons: {},
-  } as unknown as PluginManifestModule;
+  });
 }
 
 /** Creates a non-retrying QueryClient for install wizard tests. */

@@ -68,10 +68,13 @@ async function _buildCopyParts(): Promise<Uint8Array[]> {
 }
 
 /** Removes every object in one `opendata` folder. */
-async function _removeCopyFolder(
-  admin: AdminClient,
-  folderPath: string,
-): Promise<void> {
+async function _removeCopyFolder({
+  admin,
+  folderPath,
+}: {
+  admin: AdminClient;
+  folderPath: string;
+}): Promise<void> {
   const { data: objects, error: listError } = await admin.storage
     .from(OPEN_DATA_BUCKET)
     .list(folderPath);
@@ -144,7 +147,10 @@ async function _deleteFixtures(admin: AdminClient): Promise<void> {
   await _deleteDatasetsAddedFromListings({ admin, listingIds });
   for (const listing of listings) {
     if (listing.parquet_cache_folder_path !== null) {
-      await _removeCopyFolder(admin, listing.parquet_cache_folder_path);
+      await _removeCopyFolder({
+        admin,
+        folderPath: listing.parquet_cache_folder_path,
+      });
     }
   }
   const { error: deleteError } = await admin

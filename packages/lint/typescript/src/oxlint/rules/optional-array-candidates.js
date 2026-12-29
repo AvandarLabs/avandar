@@ -7,12 +7,12 @@ import {
 } from "./collectionSafety.js";
 import { getUtilityImportFromSource } from "./utilityImports.js";
 
-function _isPrimitiveType(node, allowsUndefined) {
+function _isPrimitiveType({ node, allowsUndefined }) {
   if (!node) {
     return false;
   }
   if (node.type === "TSParenthesizedType") {
-    return _isPrimitiveType(node.typeAnnotation, allowsUndefined);
+    return _isPrimitiveType({ node: node.typeAnnotation, allowsUndefined });
   }
   return (
     [
@@ -25,7 +25,7 @@ function _isPrimitiveType(node, allowsUndefined) {
     (node.type === "TSLiteralType" && isPrimitiveConstant(node.literal)) ||
     (node.type === "TSUnionType" &&
       node.types.every((type) => {
-        return _isPrimitiveType(type, allowsUndefined);
+        return _isPrimitiveType({ node: type, allowsUndefined });
       }))
   );
 }
@@ -46,7 +46,7 @@ function _getElementType(identifier) {
   return undefined;
 }
 
-function _getCandidate(statement, construction) {
+function _getCandidate({ statement, construction }) {
   const test = statement.test;
   const consequent = statement.consequent;
   const push = consequent?.body?.[0]?.expression;
@@ -83,42 +83,60 @@ function _getCandidate(statement, construction) {
   return { name: test.left.name, identifier: push.callee.object };
 }
 
-function _hasLocalBinding(scope, name) {
+function _hasLocalBinding({ scope, name }) {
   return Boolean(
     scope &&
-    (scope.set.get(name)?.defs.length || _hasLocalBinding(scope.upper, name)),
+    (scope.set.get(name)?.defs.length ||
+      _hasLocalBinding({ scope: scope.upper, name })),
   );
 }
 
-function _getArrayPlan(sourceCode, block) {
+/**
+ * Tells whether the construction's owner or initializer rules out the
+ * rewrite: a typed owner, a non-empty initializer, or a parameter or element
+ * type that is not a primitive.
+ */
+function _hasUnsupportedArrayShape(construction) {
+  return (
+    construction.owner.typeParameters ||
+    construction.entry.init.elements.length ||
+    !_isPrimitiveType({
+      node: _getElementType(construction.entry.id),
+      allowsUndefined: false,
+    }) ||
+    construction.owner.params.some((parameter) => {
+      return (
+        parameter.type !== "Identifier" ||
+        parameter.name === "undefined" ||
+        !_isPrimitiveType({
+          node: parameter.typeAnnotation?.typeAnnotation,
+          allowsUndefined: true,
+        })
+      );
+    })
+  );
+}
+
+function _getArrayPlan({ sourceCode, block }) {
   const construction = getConstructionFromBlock(
     sourceCode,
     block,
     "ArrayExpression",
   );
-  if (
-    !construction ||
-    construction.owner.typeParameters ||
-    construction.entry.init.elements.length ||
-    !_isPrimitiveType(_getElementType(construction.entry.id), false) ||
-    construction.owner.params.some((parameter) => {
-      return (
-        parameter.type !== "Identifier" ||
-        parameter.name === "undefined" ||
-        !_isPrimitiveType(parameter.typeAnnotation?.typeAnnotation, true)
-      );
-    })
-  ) {
+  if (!construction || _hasUnsupportedArrayShape(construction)) {
     return undefined;
   }
   if (
-    _hasLocalBinding(sourceCode.getScope(block), "undefined") ||
-    _hasLocalBinding(sourceCode.getScope(block), "Array")
+    _hasLocalBinding({
+      scope: sourceCode.getScope(block),
+      name: "undefined",
+    }) ||
+    _hasLocalBinding({ scope: sourceCode.getScope(block), name: "Array" })
   ) {
     return undefined;
   }
   const candidates = construction.operations.map((operation) => {
-    return _getCandidate(operation, construction);
+    return _getCandidate({ statement: operation, construction });
   });
   if (
     candidates.some((candidate) => {
@@ -136,35 +154,35 @@ function _getArrayPlan(sourceCode, block) {
   return { ...construction, candidates };
 }
 
-function _getUnionMemberTexts(sourceCode, node) {
+function _getUnionMemberTexts({ sourceCode, node }) {
   if (node.type === "TSParenthesizedType") {
-    return _getUnionMemberTexts(sourceCode, node.typeAnnotation);
+    return _getUnionMemberTexts({ sourceCode, node: node.typeAnnotation });
   }
   return node.type === "TSUnionType"
     ? node.types.flatMap((type) => {
-        return _getUnionMemberTexts(sourceCode, type);
+        return _getUnionMemberTexts({ sourceCode, node: type });
       })
     : [sourceCode.getText(node)];
 }
 
-function _preservesReturnType(sourceCode, plan) {
+function _preservesReturnType({ sourceCode, plan }) {
   if (plan.owner.returnType) {
     return true;
   }
   // Without a declared return type, the fixed literal's inferred element type
   // must match the removed array annotation exactly.
   const elementTexts = new Set(
-    _getUnionMemberTexts(sourceCode, _getElementType(plan.entry.id)),
+    _getUnionMemberTexts({ sourceCode, node: _getElementType(plan.entry.id) }),
   );
   const candidateTexts = new Set(
     plan.candidates.flatMap((candidate) => {
       const parameter = plan.owner.params.find((param) => {
         return param.name === candidate.name;
       });
-      return _getUnionMemberTexts(
+      return _getUnionMemberTexts({
         sourceCode,
-        parameter.typeAnnotation.typeAnnotation,
-      ).filter((text) => {
+        node: parameter.typeAnnotation.typeAnnotation,
+      }).filter((text) => {
         return text !== "undefined";
       });
     }),
@@ -190,13 +208,13 @@ function _buildReplacementText({ sourceCode, returned, names, imported }) {
   );
 }
 
-function _reportArrayBlock(context, node) {
+function _reportArrayBlock({ context, node }) {
   if (!/\.tsx?$/.test(context.filename)) {
     return;
   }
   const sourceCode = context.sourceCode;
-  const plan = _getArrayPlan(sourceCode, node);
-  if (!plan || !_preservesReturnType(sourceCode, plan)) {
+  const plan = _getArrayPlan({ sourceCode, block: node });
+  if (!plan || !_preservesReturnType({ sourceCode, plan })) {
     return;
   }
   const isSingle = plan.candidates.length === 1;
@@ -252,7 +270,7 @@ export const optionalArrayCandidates = {
   createOnce: (context) => {
     return {
       BlockStatement: (node) => {
-        _reportArrayBlock(context, node);
+        _reportArrayBlock({ context, node });
       },
     };
   },

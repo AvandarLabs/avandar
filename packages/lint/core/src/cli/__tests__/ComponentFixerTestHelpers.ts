@@ -16,14 +16,6 @@ import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
 
-/** Inputs consumed by fixComponentSource. */
-type FixComponentSourceOptions = {
-  source: string;
-  extension?: string;
-  rules?: string[];
-  root?: boolean;
-};
-
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
 
 const directories: string[] = [];
@@ -72,6 +64,18 @@ export function createComponentRepository(extension: string = "tsx"): string {
   return directory;
 }
 
+/** Runs oxlint with `--fix` on the fixture file inside its repository. */
+function _runOxlintFix({
+  directory,
+  extension,
+}: Readonly<{ directory: string; extension: string }>) {
+  return runProcess(
+    join(ROOT, "node_modules/.bin/oxlint"),
+    ["--fix", `src/reviewed.${extension}`],
+    { cwd: directory },
+  );
+}
+
 /** Fixes component source and verifies the second pass is idempotent. */
 export async function fixComponentSource({
   source,
@@ -80,7 +84,12 @@ export async function fixComponentSource({
     return name;
   }),
   root = false,
-}: Readonly<FixComponentSourceOptions>): Promise<string> {
+}: Readonly<{
+  source: string;
+  extension?: string;
+  rules?: string[];
+  root?: boolean;
+}>): Promise<string> {
   const directory = createComponentRepository(extension);
   const path = join(directory, `src/reviewed.${extension}`);
   const config = JSON.parse(
@@ -103,12 +112,8 @@ export async function fixComponentSource({
   disableGuidedDocumentationRules(config);
   writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
   writeFileSync(path, source);
-  const run = async () => {
-    return await runProcess(
-      join(ROOT, "node_modules/.bin/oxlint"),
-      ["--fix", `src/reviewed.${extension}`],
-      { cwd: directory },
-    );
+  const run = () => {
+    return _runOxlintFix({ directory, extension });
   };
   const first = await run();
   expect(first.error, `${first.stdout}${first.stderr}`).toBeUndefined();

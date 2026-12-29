@@ -8,10 +8,13 @@ type Props = {
   onAdd: (name: string) => void;
 };
 
-function _onEnterKey(
-  event: React.KeyboardEvent<HTMLInputElement>,
-  onSubmit: () => void,
-): void {
+function _onEnterKey({
+  event,
+  onSubmit,
+}: {
+  event: React.KeyboardEvent<HTMLInputElement>;
+  onSubmit: () => void;
+}): void {
   if (event.key === "Enter") {
     event.preventDefault();
     onSubmit();
@@ -51,7 +54,7 @@ export function CaseTypeDraftManualEntryInput(
           setNewAttributeName(event.currentTarget.value);
         }}
         onKeyDown={(event) => {
-          _onEnterKey(event, onSubmit);
+          _onEnterKey({ event, onSubmit });
         }}
       />
       <ActionIcon

@@ -2,14 +2,15 @@ import { splitArray } from "@avandar/utils";
 
 const REST_KEY = "...";
 
-function _isKeyExcluded(
-  key: string,
-  options: {
-    excludeKeySet: Set<string>;
-    excludeKeysPattern: RegExp | string | undefined;
-  },
-): boolean {
-  const { excludeKeySet, excludeKeysPattern } = options;
+function _isKeyExcluded({
+  key,
+  excludeKeySet,
+  excludeKeysPattern,
+}: {
+  key: string;
+  excludeKeySet: Set<string>;
+  excludeKeysPattern: RegExp | string | undefined;
+}): boolean {
   const isInExcludeKeySet = excludeKeySet.has(key);
   const isExcludedByKeyPattern =
     excludeKeysPattern instanceof RegExp
@@ -67,7 +68,7 @@ export function getOrderedKeys<T extends string>({
     // include nonexistent keys that the user may have passed into `includeKeys`
     if (
       allKeysSet.has(key) &&
-      !_isKeyExcluded(key, { excludeKeySet, excludeKeysPattern }) &&
+      !_isKeyExcluded({ key, excludeKeySet, excludeKeysPattern }) &&
       !addedKeys.has(key)
     ) {
       addedKeys.add(key);

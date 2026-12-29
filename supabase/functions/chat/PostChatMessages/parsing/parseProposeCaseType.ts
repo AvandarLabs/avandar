@@ -34,10 +34,13 @@ function _parseSourceDataset(raw: unknown): ChatCaseSourceDataset | undefined {
   return { datasetId, primaryKeyColumnId };
 }
 
-function _parseAttribute(
-  raw: unknown,
-  columnInfosById: ColumnInfosById,
-): ChatProposedCaseAttribute | undefined {
+function _parseAttribute({
+  raw,
+  columnInfosById,
+}: {
+  raw: unknown;
+  columnInfosById: ColumnInfosById;
+}): ChatProposedCaseAttribute | undefined {
   if (!raw || typeof raw !== "object") {
     return undefined;
   }
@@ -84,10 +87,13 @@ function _parseManualEntryAttribute(
   };
 }
 
-function _parseList<TParsed>(
-  raw: unknown,
-  parseItem: (item: unknown) => TParsed | undefined,
-): TParsed[] {
+function _parseList<TParsed>({
+  raw,
+  parseItem,
+}: {
+  raw: unknown;
+  parseItem: (item: unknown) => TParsed | undefined;
+}): TParsed[] {
   if (!Array.isArray(raw)) {
     return [];
   }
@@ -161,8 +167,14 @@ function _parseSourceAttributes(
       return sourceDataset.datasetId;
     }),
   );
-  const sourceAttributes = _parseList(options.rawAttributes, (item) => {
-    return _parseAttribute(item, options.columnInfosById);
+  const sourceAttributes = _parseList({
+    raw: options.rawAttributes,
+    parseItem: (item) => {
+      return _parseAttribute({
+        raw: item,
+        columnInfosById: options.columnInfosById,
+      });
+    },
   }).filter((attribute) => {
     return sourceDatasetIds.has(attribute.datasetId);
   });
@@ -214,7 +226,7 @@ export function parseProposeCaseType(
 
   const name = asTrimmedString(record.name);
   const sourceDatasets = _dedupeSourceDatasets(
-    _parseList(record.sourceDatasets, _parseSourceDataset),
+    _parseList({ raw: record.sourceDatasets, parseItem: _parseSourceDataset }),
   );
   if (!name || sourceDatasets.length === 0) {
     return undefined;
@@ -237,10 +249,10 @@ export function parseProposeCaseType(
     allowManualCreation: record.allowManualCreation === true,
     sourceDatasets,
     attributes,
-    manualEntryAttributes: _parseList(
-      record.manualEntryAttributes,
-      _parseManualEntryAttribute,
-    ),
+    manualEntryAttributes: _parseList({
+      raw: record.manualEntryAttributes,
+      parseItem: _parseManualEntryAttribute,
+    }),
     ...(description ? { description } : {}),
     ...(labelColumnId && hasLabelAttribute ? { labelColumnId } : {}),
     ...parseProposedCaseStatuses({

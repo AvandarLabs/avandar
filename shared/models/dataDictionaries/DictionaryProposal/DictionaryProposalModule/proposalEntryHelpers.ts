@@ -69,10 +69,13 @@ function _getBiggestSlot(slots: readonly ValueSeen[]): ValueSeen | undefined {
  * merge across columns. Two values of one column never merge with each
  * other unless their trimmed spellings are the same.
  */
-function _addColumnValues(
-  seen: ValueSeen[],
-  values: readonly ColumnProfile.Value[],
-): void {
+function _addColumnValues({
+  seen,
+  values,
+}: {
+  seen: ValueSeen[];
+  values: readonly ColumnProfile.Value[];
+}): void {
   const takenByColumn = new Set<ValueSeen>();
   values.forEach((item) => {
     const value = item.value.trim();
@@ -108,7 +111,7 @@ export function getValuesSeen(
 ): ColumnProfile.Value[] {
   const seen: ValueSeen[] = [];
   getColumns(entry).forEach((column) => {
-    _addColumnValues(seen, column.values ?? []);
+    _addColumnValues({ seen, values: column.values ?? [] });
   });
   return seen
     .sort((itemA, itemB) => {

@@ -28,7 +28,13 @@ function _readText(path: string): string | undefined {
   return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
 
-function _parseExisting(text: string | undefined, path: string): unknown {
+function _parseExisting({
+  text,
+  path,
+}: {
+  text: string | undefined;
+  path: string;
+}): unknown {
   if (text === undefined) {
     return {};
   }
@@ -39,14 +45,20 @@ function _parseExisting(text: string | undefined, path: string): unknown {
   }
 }
 
-function _planFrontend(
-  frontend: AgentFrontend,
-  canonical: CanonicalHooks,
-): FrontendHookPlan {
+function _planFrontend({
+  frontend,
+  canonical,
+}: {
+  frontend: AgentFrontend;
+  canonical: CanonicalHooks;
+}): FrontendHookPlan {
   const absolutePath = join(REPO_ROOT, frontend.hooks.configPath);
   const currentText = _readText(absolutePath);
   const desired = AgentHooksSync.mergeHooksConfig({
-    existing: _parseExisting(currentText, frontend.hooks.configPath),
+    existing: _parseExisting({
+      text: currentText,
+      path: frontend.hooks.configPath,
+    }),
     frontend,
     canonical,
   });
@@ -77,7 +89,7 @@ function _run(isCheckOnly: boolean): void {
   );
   const outOfSync = frontends
     .map((frontend) => {
-      return _planFrontend(frontend, canonical);
+      return _planFrontend({ frontend, canonical });
     })
     .filter((plan) => {
       return !plan.isInSync;

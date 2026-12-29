@@ -30,10 +30,13 @@ type Props = {
 };
 
 /** The primary button's words for a request. */
-function useSaveLabel(
-  datasetName: string,
-  request: ApplySaveRequest | undefined,
-): string {
+function useSaveLabel({
+  datasetName,
+  request,
+}: {
+  datasetName: string;
+  request: ApplySaveRequest | undefined;
+}): string {
   const { t } = useLingui();
   switch (request?.kind) {
     case "linked":
@@ -102,7 +105,7 @@ export function ConvertingSaveStep(props: Readonly<Props>): ReactNode {
   const { dataset, flow } = props;
   const { request, blocker, linkedDatasetName, conflict } =
     useConvertingSave(props);
-  const label = useSaveLabel(dataset.name, request);
+  const label = useSaveLabel({ datasetName: dataset.name, request });
   const [save, isSaving] = useSaveApply(dataset);
   return (
     <>

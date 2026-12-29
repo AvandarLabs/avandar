@@ -5,12 +5,16 @@ import type { z } from "zod";
 
 type Shot = z.infer<typeof shotSchema>;
 
-type Options = { shot: Shot | undefined; beatId?: string };
-
 /**
  * Resolve a narration window from a shot or one overlap-aware continuity beat.
  */
-export function getCueWindowFromShot({ shot, beatId }: Options): {
+export function getCueWindowFromShot({
+  shot,
+  beatId,
+}: {
+  shot: Shot | undefined;
+  beatId?: string;
+}): {
   start: number;
   duration: number;
 } {

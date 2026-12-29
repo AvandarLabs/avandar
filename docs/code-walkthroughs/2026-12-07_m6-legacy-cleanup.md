@@ -208,7 +208,7 @@ The repository still allows `diff-review` in historical documents, migration ins
 
 ## 8. Deliberately not handled
 
-The branch does not move or delete any existing `.difit/` directory, choose among conflicting worktree-local settings, update personal agent configuration outside the repository, or change `ava-review.nvim`. The global Super Wrapper skill still invokes the deleted `diff-review` skill when finishing implemented plans, and changing that external skill remains a follow-up.
+The branch does not move or delete any existing `.difit/` directory, choose among conflicting worktree-local settings, update personal agent configuration outside the repository, or change `ava-review.nvim`. Personal agent configuration that still invokes the deleted `diff-review` skill has to change separately, and that remains a follow-up.
 
 The two launcher setting names and their defaults remain unchanged. Missing, unreadable, or malformed config still loads `claude` and `codex`; only `set` distinguishes an unreadable existing file from a missing one so it does not overwrite a file it could not inspect.
 

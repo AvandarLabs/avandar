@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import {
   createAgentConversation,
   createConversationAgentHost,
@@ -57,7 +58,7 @@ vi.mock(
 );
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock",
+  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock",
   () => {
     return { addAgentDashboardBlock: addAgentDashboardBlockMock };
   },
@@ -83,7 +84,7 @@ afterEach(() => {
 describe("createAgentConversation", () => {
   it("gives the agent a host that reads the conversation it returns", async () => {
     let agentHost: DataAgentHost | undefined;
-    const dataAgent = { ask: vi.fn() } as unknown as DataAgent;
+    const dataAgent = createPartialDoubleForTest<DataAgent>({ ask: vi.fn() });
     const datasets = [{ id: "dataset-1", name: "cases.csv", columns: [] }];
 
     const conversation = createAgentConversation({
@@ -118,7 +119,7 @@ describe("createAgentConversation", () => {
       datasets: [],
       createDataAgent: (host) => {
         agentHost = host;
-        return { ask: vi.fn() } as unknown as DataAgent;
+        return createPartialDoubleForTest<DataAgent>({ ask: vi.fn() });
       },
     });
 
@@ -173,15 +174,18 @@ describe("createConversationAgentHost question cards", () => {
   });
 
   it("numbers a card after two card answers as the third", async () => {
-    const turn = makeAgentTurn("dashboard", {
-      apiMessages: [
-        { role: "user", content: "show me deaths in georgia" },
-        { role: "assistant", content: "Which Georgia?" },
-        { role: "user", content: "[Clarification answer: The US state]" },
-        { role: "assistant", content: "Which year?" },
-        { role: "user", content: "[Clarification answer: 2022]" },
-      ],
-    } as unknown as Partial<DataAgentTurnOptions>);
+    const turn = makeAgentTurn(
+      "dashboard",
+      createPartialDoubleForTest<Partial<DataAgentTurnOptions>>({
+        apiMessages: [
+          { role: "user", content: "show me deaths in georgia" },
+          { role: "assistant", content: "Which Georgia?" },
+          { role: "user", content: "[Clarification answer: The US state]" },
+          { role: "assistant", content: "Which year?" },
+          { role: "user", content: "[Clarification answer: 2022]" },
+        ],
+      }),
+    );
 
     await createConversationAgentHost(makeAgentState(turn)).askUser(CHOICE);
 
@@ -190,6 +194,25 @@ describe("createConversationAgentHost question cards", () => {
         clarification: expect.objectContaining({ turnNumber: 3 }),
       }),
     );
+  });
+
+  it("sets no card when the run stops while its audit row is written", async () => {
+    const audit = Promise.withResolvers<string>();
+    recordClarificationShownMock.mockReturnValueOnce(audit.promise);
+    const turn = makeAgentTurn("dashboard");
+    const controller = new AbortController();
+    const card = createConversationAgentHost(makeAgentState(turn)).askUser({
+      ...CHOICE,
+      signal: controller.signal,
+    });
+
+    controller.abort();
+    audit.resolve("audit-1");
+    await card;
+
+    expect(
+      turn.chatPanelDispatch.setPendingClarification,
+    ).not.toHaveBeenCalled();
   });
 
   it("sets no card when the turn went stale while its row was written", async () => {
@@ -230,7 +253,7 @@ describe("createConversationAgentHost question cards", () => {
     ).not.toHaveBeenCalled();
   });
 
-  it("bias-checks the question the user reads, with real values restored", async () => {
+  it("records the restored clarification question the user reads", async () => {
     await createConversationAgentHost(
       makeAgentStateWithKings(makeAgentTurn("dashboard")),
     ).askUser({

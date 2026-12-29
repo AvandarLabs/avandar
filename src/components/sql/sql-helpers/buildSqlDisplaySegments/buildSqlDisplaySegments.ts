@@ -63,10 +63,13 @@ function _findQuotedIdentifiers(sql: string): QuotedIdentifier[] {
   });
 }
 
-function _findDatasetByQuotedContent(
-  content: string,
-  catalog: SqlDisplayCatalog,
-): { id: DatasetId; name: string } | undefined {
+function _findDatasetByQuotedContent({
+  content,
+  catalog,
+}: Readonly<{
+  content: string;
+  catalog: SqlDisplayCatalog;
+}>): { id: DatasetId; name: string } | undefined {
   const normalized = content.toLowerCase();
   return catalog.datasets.find((d) => {
     return (
@@ -78,13 +81,16 @@ function _findDatasetByQuotedContent(
   });
 }
 
-function _collectQuotedDatasetSpans(
-  sql: string,
-  catalog: SqlDisplayCatalog,
-): AnnotatedSpan[] {
+function _collectQuotedDatasetSpans({
+  sql,
+  catalog,
+}: Readonly<{
+  sql: string;
+  catalog: SqlDisplayCatalog;
+}>): AnnotatedSpan[] {
   return _findQuotedIdentifiers(sql).flatMap<AnnotatedSpan>(
     ({ content, raw, start, end }) => {
-      const dataset = _findDatasetByQuotedContent(content, catalog);
+      const dataset = _findDatasetByQuotedContent({ content, catalog });
       if (!dataset) {
         return [];
       }
@@ -110,10 +116,13 @@ function _columnNamesInCatalog(catalog: SqlDisplayCatalog): Set<string> {
   );
 }
 
-function _collectParserColumnSpans(
-  sql: string,
-  catalog: SqlDisplayCatalog,
-): AnnotatedSpan[] {
+function _collectParserColumnSpans({
+  sql,
+  catalog,
+}: Readonly<{
+  sql: string;
+  catalog: SqlDisplayCatalog;
+}>): AnnotatedSpan[] {
   const knownColumns = _columnNamesInCatalog(catalog);
   if (knownColumns.size === 0) {
     return [];
@@ -154,10 +163,13 @@ function _collectParserColumnSpans(
     });
 }
 
-function _collectQuotedColumnSpans(
-  sql: string,
-  catalog: SqlDisplayCatalog,
-): AnnotatedSpan[] {
+function _collectQuotedColumnSpans({
+  sql,
+  catalog,
+}: Readonly<{
+  sql: string;
+  catalog: SqlDisplayCatalog;
+}>): AnnotatedSpan[] {
   const knownColumns = _columnNamesInCatalog(catalog);
   const datasetIds = new Set(
     catalog.datasets.flatMap((d) => {
@@ -235,10 +247,13 @@ function _spanToSegment(span: AnnotatedSpan): SqlDisplaySegment | undefined {
   return undefined;
 }
 
-function _spansToSegments(
-  sql: string,
-  spans: AnnotatedSpan[],
-): SqlDisplaySegment[] {
+function _spansToSegments({
+  sql,
+  spans,
+}: Readonly<{
+  sql: string;
+  spans: AnnotatedSpan[];
+}>): SqlDisplaySegment[] {
   if (spans.length === 0) {
     return [{ kind: "text", value: sql }];
   }
@@ -286,13 +301,13 @@ export function buildSqlDisplaySegments(options: {
     return [{ kind: "text", value: "" }];
   }
 
-  const datasetSpans = _collectQuotedDatasetSpans(sql, catalog);
-  const parserColumnSpans = _collectParserColumnSpans(sql, catalog);
+  const datasetSpans = _collectQuotedDatasetSpans({ sql, catalog });
+  const parserColumnSpans = _collectParserColumnSpans({ sql, catalog });
   const fallbackColumnSpans =
     parserColumnSpans.length > 0
       ? parserColumnSpans
-      : _collectQuotedColumnSpans(sql, catalog);
+      : _collectQuotedColumnSpans({ sql, catalog });
 
   const merged = _mergeSpans([...datasetSpans, ...fallbackColumnSpans]);
-  return _spansToSegments(sql, merged);
+  return _spansToSegments({ sql, spans: merged });
 }

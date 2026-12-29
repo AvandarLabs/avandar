@@ -13,10 +13,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const LARGE_PART_BYTES = 64 * 1024 * 1024;
 
-async function _readRows(
-  parquetPaths: readonly string[],
-  sql: string,
-): Promise<readonly unknown[]> {
+async function _readRows({
+  parquetPaths,
+  sql,
+}: {
+  parquetPaths: readonly string[];
+  sql: string;
+}): Promise<readonly unknown[]> {
   const list = parquetPaths
     .map((path) => {
       return `'${path}'`;
@@ -74,7 +77,10 @@ describe("convertToParquetParts", () => {
         ],
       });
       expect(
-        await _readRows(parts, "SELECT code FROM $parts WHERE region = 'west'"),
+        await _readRows({
+          parquetPaths: parts,
+          sql: "SELECT code FROM $parts WHERE region = 'west'",
+        }),
       ).toEqual([{ code: "A-1" }]);
     });
 
@@ -100,7 +106,10 @@ describe("convertToParquetParts", () => {
       });
 
       expect(
-        await _readRows(parts, "SELECT note FROM $parts ORDER BY id"),
+        await _readRows({
+          parquetPaths: parts,
+          sql: "SELECT note FROM $parts ORDER BY id",
+        }),
       ).toEqual([
         { note: "CANCELLED,CITY OWNED'" },
         { note: "CANCELLED,CITY OWNED" },
@@ -206,10 +215,10 @@ describe("convertToParquetParts", () => {
 
       expect(page).toEqual({ rowCount: 2, lastCursor: "row-aa" });
       expect(
-        await _readRows(
-          [parquetPath],
-          "SELECT typeof(cases) AS cases, typeof(reported_on) AS reported_on FROM $parts LIMIT 1",
-        ),
+        await _readRows({
+          parquetPaths: [parquetPath],
+          sql: "SELECT typeof(cases) AS cases, typeof(reported_on) AS reported_on FROM $parts LIMIT 1",
+        }),
       ).toEqual([{ cases: "DOUBLE", reported_on: "TIMESTAMP" }]);
     });
 
@@ -277,10 +286,12 @@ describe("convertToParquetParts", () => {
         excludedColumn: ":id",
       });
 
-      expect(await _readRows([partPath], "SELECT * FROM $parts")).toEqual([
-        { county: "Kings" },
-        { county: "Queens" },
-      ]);
+      expect(
+        await _readRows({
+          parquetPaths: [partPath],
+          sql: "SELECT * FROM $parts",
+        }),
+      ).toEqual([{ county: "Kings" }, { county: "Queens" }]);
     });
   });
 });

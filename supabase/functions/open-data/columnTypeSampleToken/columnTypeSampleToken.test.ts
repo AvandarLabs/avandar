@@ -65,10 +65,13 @@ describe("column type sample token", () => {
 });
 
 describe("complete sample hash", () => {
-  async function _readHash(
-    signedHash: string | undefined,
-    overrides: Partial<Parameters<typeof readCompleteSampleSha256>[0]> = {},
-  ): Promise<string | undefined> {
+  async function _readHash({
+    signedHash,
+    overrides = {},
+  }: {
+    signedHash: string | undefined;
+    overrides?: Partial<Parameters<typeof readCompleteSampleSha256>[0]>;
+  }): Promise<string | undefined> {
     const token = await signColumnTypeSampleToken({
       catalogListingId: LISTING_ID,
       secret: SECRET,
@@ -87,19 +90,20 @@ describe("complete sample hash", () => {
   it("reads back the hash a complete sample's token was signed with", async () => {
     const hash = await buildCompleteSampleSha256("borocode\n1\n");
 
-    expect(await _readHash(hash)).toBe(hash);
+    expect(await _readHash({ signedHash: hash })).toBe(hash);
   });
 
   it("reads no hash from a token for an incomplete sample", async () => {
-    expect(await _readHash(undefined)).toBeUndefined();
+    expect(await _readHash({ signedHash: undefined })).toBeUndefined();
   });
 
   it("reads no hash from a token that is not valid for the listing", async () => {
     const hash = await buildCompleteSampleSha256("borocode\n1\n");
 
     expect(
-      await _readHash(hash, {
-        catalogListingId: "6b89fc55-586d-485f-8526-3c7a9a1b0d90",
+      await _readHash({
+        signedHash: hash,
+        overrides: { catalogListingId: "6b89fc55-586d-485f-8526-3c7a9a1b0d90" },
       }),
     ).toBeUndefined();
   });
@@ -125,7 +129,7 @@ describe("complete sample hash", () => {
 describe("isCompleteSampleVouchedFor", () => {
   const CSV_TEXT = "borocode,boroname\n1,Manhattan\n";
 
-  async function _isVouchedFor(args: {
+  async function _isVouchedFor(options: {
     signedText: string | undefined;
     csvText: string;
   }): Promise<boolean> {
@@ -134,13 +138,13 @@ describe("isCompleteSampleVouchedFor", () => {
       secret: SECRET,
       now: NOW,
       completeSampleSha256:
-        args.signedText === undefined
+        options.signedText === undefined
           ? undefined
-          : await buildCompleteSampleSha256(args.signedText),
+          : await buildCompleteSampleSha256(options.signedText),
     });
     return await isCompleteSampleVouchedFor({
       token,
-      csvText: args.csvText,
+      csvText: options.csvText,
       catalogListingId: LISTING_ID,
       secret: SECRET,
       now: NOW + 1000,

@@ -26,7 +26,7 @@ export type GraphicDetection = {
   evidence: readonly string[];
 };
 
-function _plural(count: number, noun: string): string {
+function _plural({ count, noun }: { count: number; noun: string }): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
@@ -41,7 +41,7 @@ function _distinctLengths(family: BarFamily): number {
 function _barEvidence(family: BarFamily): string {
   const edge = family.orientation === "bar" ? "left" : "bottom";
   return (
-    `${_plural(family.bars.length, "bar")} growing from a shared ${edge} ` +
+    `${_plural({ count: family.bars.length, noun: "bar" })} growing from a shared ${edge} ` +
     `edge, in ${_distinctLengths(family)} different lengths.`
   );
 }
@@ -49,7 +49,7 @@ function _barEvidence(family: BarFamily): string {
 function _frameEvidence(frame: PlotFrame): string {
   return (
     `Axes meeting at a corner, ` +
-    `${_plural(frame.gridlines.length, "gridline")} across the plot`
+    `${_plural({ count: frame.gridlines.length, noun: "gridline" })} across the plot`
   );
 }
 
@@ -84,7 +84,7 @@ export function detectGraphicType(region: RegionGeometry): GraphicDetection {
         kind: "line_area_chart",
         evidence: [
           `${_frameEvidence(frame)}, and a series path of ` +
-            `${_plural(series.points.length, "point")} across it.`,
+            `${_plural({ count: series.points.length, noun: "point" })} across it.`,
         ],
       };
     }
@@ -96,7 +96,7 @@ export function detectGraphicType(region: RegionGeometry): GraphicDetection {
   return {
     kind: "unknown",
     evidence: [
-      `${_plural(_filledShapeCount(region), "filled shape")}, forming ` +
+      `${_plural({ count: _filledShapeCount(region), noun: "filled shape" })}, forming ` +
         "neither a plot's axes nor a family of bars.",
     ],
   };

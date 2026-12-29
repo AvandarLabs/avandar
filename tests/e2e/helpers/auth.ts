@@ -12,6 +12,21 @@ type SignInOptions = {
 };
 
 /**
+ * Opens `/register`, fills the form with one address and password, and submits
+ * it. It does not wait for the outcome, so each spec asserts its own.
+ */
+export async function submitRegistrationForm(
+  page: Page,
+  options: Readonly<{ email: string; password: string }>,
+): Promise<void> {
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(options.email);
+  await page.locator('input[name="password"]').fill(options.password);
+  await page.locator('input[name="confirmPassword"]').fill(options.password);
+  await page.getByRole("button", { name: "Register" }).click();
+}
+
+/**
  * Signs in via `/signin`, waits until the route leaves the sign-in page, then
  * navigates to the given workspace home.
  */

@@ -6,6 +6,9 @@ import type { ESLint } from "eslint";
 const LinterInstance: Linter = new Linter();
 const config: Linter.Config[] = [
   {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The oxlint plugin's rule type does not overlap ESLint's RuleDefinition,
+       so TypeScript cannot prove the plugin is an ESLint.Plugin. */
     plugins: { avandar: plugin as unknown as ESLint.Plugin },
     rules: { "avandar/module-context-witness": "error" as const },
   },

@@ -27,6 +27,7 @@ export function SceneTitle({
         ...StageTheme.getStageTextStyle({
           role: heading,
           fields: ["fontWeight", "lineHeight"],
+          sizePx: titleSize,
         }),
         fontSize: titleSize,
         // The role's tracking at the role's own size, so a fitted

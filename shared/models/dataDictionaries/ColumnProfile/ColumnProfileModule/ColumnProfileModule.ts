@@ -187,10 +187,13 @@ function isCodedColumn(profile: Readonly<ColumnProfileT>): boolean {
   return kind === "categorical" || kind === "ordered";
 }
 
-function _getScaleRank(
-  value: string,
-  vocabulary: readonly string[] | undefined,
-): number {
+function _getScaleRank({
+  value,
+  vocabulary,
+}: {
+  value: string;
+  vocabulary: readonly string[] | undefined;
+}): number {
   const key = normalizeValue(value);
   if (MISSING_WORDS.has(key)) {
     return Number.MAX_SAFE_INTEGER;
@@ -205,7 +208,13 @@ function _getScaleRank(
 }
 
 /** A locale-free order, so the same values sort the same everywhere. */
-function _compareCodePoints(textA: string, textB: string): number {
+function _compareCodePoints({
+  textA,
+  textB,
+}: {
+  textA: string;
+  textB: string;
+}): number {
   if (textA === textB) {
     return 0;
   }
@@ -218,9 +227,9 @@ function sortValuesInScaleOrder(
   const vocabulary = _findVocabulary(values);
   return [...values].sort((itemA, itemB) => {
     return (
-      _getScaleRank(itemA.value, vocabulary) -
-        _getScaleRank(itemB.value, vocabulary) ||
-      _compareCodePoints(itemA.value, itemB.value)
+      _getScaleRank({ value: itemA.value, vocabulary }) -
+        _getScaleRank({ value: itemB.value, vocabulary }) ||
+      _compareCodePoints({ textA: itemA.value, textB: itemB.value })
     );
   });
 }

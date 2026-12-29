@@ -29,10 +29,13 @@ type MemberPermissionsDrawerData = {
   isEditorReady: boolean;
 };
 
-function useMemberPermissionsDrawerData(
-  isOpen: boolean,
-  member: WorkspaceMemberProfile | null,
-): MemberPermissionsDrawerData {
+function useMemberPermissionsDrawerData({
+  isOpen,
+  member,
+}: {
+  isOpen: boolean;
+  member: WorkspaceMemberProfile | null;
+}): MemberPermissionsDrawerData {
   const workspace = useCurrentWorkspace();
   const [remoteMatrix, remoteMatrixLoading] =
     PermissionsClient.useGetMemberAppRoles({
@@ -74,7 +77,7 @@ export function WorkspaceUserPermissionsDrawer({
   roleGroupsFetching,
 }: Props): JSX.Element | null {
   const { t } = useLingui();
-  const data = useMemberPermissionsDrawerData(isOpen, member);
+  const data = useMemberPermissionsDrawerData({ isOpen, member });
 
   return (
     <Drawer

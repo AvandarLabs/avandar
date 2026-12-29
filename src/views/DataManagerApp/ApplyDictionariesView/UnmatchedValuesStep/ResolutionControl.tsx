@@ -36,10 +36,13 @@ function useActionLabels(isConverting: boolean): Record<Action, string> {
 }
 
 /** Why each action is unavailable for this value, if it is. */
-function useBlockers(
-  row: UnmatchedRow,
-  canEditDictionaries: boolean,
-): Partial<Record<Action, string>> {
+function useBlockers({
+  row,
+  canEditDictionaries,
+}: {
+  row: UnmatchedRow;
+  canEditDictionaries: boolean;
+}): Partial<Record<Action, string>> {
   const { t } = useLingui();
   const { value } = row.item;
   let addBlocker: string | undefined;
@@ -55,7 +58,13 @@ function useBlockers(
 }
 
 /** The resolution an action starts with when it is chosen. */
-function _startResolution(action: Action, row: UnmatchedRow): ValueResolution {
+function _startResolution({
+  action,
+  row,
+}: {
+  action: Action;
+  row: UnmatchedRow;
+}): ValueResolution {
   switch (action) {
     case "map": {
       const firstLabelled = row.codeList.pairs.find((pair) => {
@@ -82,7 +91,10 @@ export function ResolutionControl(props: Readonly<Props>): ReactNode {
   const { valueKey } = row.item;
   const isConverting = row.pick.mode === "convert";
   const labels = useActionLabels(isConverting);
-  const blockers = useBlockers(row, props.canEditDictionaries);
+  const blockers = useBlockers({
+    row,
+    canEditDictionaries: props.canEditDictionaries,
+  });
   // What the conversion does with no resolution stored: keep the value, or
   // empty it when a whole-number column cannot keep it.
   const current =
@@ -104,7 +116,7 @@ export function ResolutionControl(props: Readonly<Props>): ReactNode {
         blockers={blockers}
         current={current}
         onSelectAction={(action) => {
-          resolve(_startResolution(action, row));
+          resolve(_startResolution({ action, row }));
         }}
       />
       <ResolutionDetail

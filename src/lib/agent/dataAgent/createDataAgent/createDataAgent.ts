@@ -6,15 +6,16 @@ import {
   DATA_AGENT_TOOLS_BY_PROMPT_ID,
 } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
-import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
+import {
+  getDataAgentReplyFailureFromMessages,
+  getDataAgentReplyTextFromMessages,
+} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
+import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
-import {
-  createRunQueryTool,
-  MAX_QUERY_RUNS_PER_ANSWER,
-} from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import { createRunQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import {
   beginDataAgentRun,
   createDataAgentRunState,
@@ -24,12 +25,16 @@ import type {
   CreateDataAgentOptions,
   DataAgent,
   DataAgentReply,
-  DataAgentReplyFailure,
   DataAgentUsage,
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { AgentEvent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
+
+export {
+  getDataAgentReplyFailureFromMessages,
+  getDataAgentReplyTextFromMessages,
+} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 
 export type {
   CreateDataAgentOptions,
@@ -54,7 +59,10 @@ const EMPTY_USAGE: DataAgentUsage = {
   cost: 0,
 };
 
-function _addUsage(total: DataAgentUsage, usage: Usage): DataAgentUsage {
+function _addUsage({
+  total,
+  usage,
+}: Readonly<{ total: DataAgentUsage; usage: Usage }>): DataAgentUsage {
   return {
     calls: total.calls + 1,
     inputTokens:
@@ -91,79 +99,19 @@ function _throwIfModelCallFailed(messages: Agent["state"]["messages"]): void {
   }
 }
 
-/** Whether the answer ended on a chart whose query cap ran out. */
-function _endedOnFailedChart(
-  lastToolNames: readonly string[],
-  state: DataAgentRunState,
-): boolean {
-  return (
-    lastToolNames.includes(ADD_DASHBOARD_BLOCK_TOOL.name) &&
-    !state.dashboardBlock &&
-    state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER
-  );
-}
-
-function _toolNamesOfLastAssistant(
-  messages: Agent["state"]["messages"],
-): string[] {
-  return (_findLastAssistant(messages)?.content ?? []).flatMap((block) => {
-    return block.type === "toolCall" ? [block.name] : [];
-  });
-}
-
-/**
- * Why the answer has no text of its own, if it does not: its dashboard
- * chart could not be built because the query cap ran out. Read with
- * `getDataAgentReplyText` for every answer, so the code that shows the
- * reply can write the failure's words in the user's language.
- */
-export function getDataAgentReplyFailure(
-  messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
-): DataAgentReplyFailure | undefined {
-  return _endedOnFailedChart(_toolNamesOfLastAssistant(messages), state)
-    ? "chart_not_built"
-    : undefined;
-}
-
-/**
- * The reply to show. When the turn ended on a query, the query's summary is
- * the answer; any text the model wrote beside the tool call is narration
- * ("let me run that") written before the query ran. When it ended on a
- * dashboard block, that tool's summary is the reply. It is empty when the
- * chart could not be built, which `getDataAgentReplyFailure` reports.
- */
-export function getDataAgentReplyText(
-  messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
-): string {
-  const lastToolNames = _toolNamesOfLastAssistant(messages);
-  const endedOnToolCall = lastToolNames.length > 0;
-  if (endedOnToolCall && state.dashboardBlock) {
-    return state.dashboardBlock.summary;
-  }
-  if (_endedOnFailedChart(lastToolNames, state)) {
-    return "";
-  }
-  if (endedOnToolCall && state.lastQuery?.outcome.kind === "rows") {
-    return state.lastQuery.summary;
-  }
-  const text = (_findLastAssistant(messages)?.content ?? [])
-    .flatMap((block) => {
-      return block.type === "text" ? [block.text] : [];
-    })
-    .join("\n")
-    .trim();
-  return text || state.lastQuery?.summary || "";
-}
-
-function _buildReply(
-  messages: Agent["state"]["messages"],
-  run: Pick<DataAgentReply, "state" | "usage" | "modelIds">,
-): DataAgentReply {
+function _buildReply({
+  messages,
+  run,
+}: Readonly<{
+  messages: Agent["state"]["messages"];
+  run: Pick<DataAgentReply, "state" | "usage" | "modelIds">;
+}>): DataAgentReply {
   return {
-    text: getDataAgentReplyText(messages, run.state),
-    failure: getDataAgentReplyFailure(messages, run.state),
+    text: getDataAgentReplyTextFromMessages({ messages, state: run.state }),
+    failure: getDataAgentReplyFailureFromMessages({
+      messages,
+      state: run.state,
+    }),
     ...run,
   };
 }
@@ -210,20 +158,25 @@ function _offersDashboardTool(
  * offers it for this ask, so the browser never offers a tool the proxy
  * would refuse.
  */
-function _createBuiltInTools(
-  options: Readonly<CreateDataAgentOptions>,
-  aliases: readonly SqlTableAlias.T[],
-  state: DataAgentRunState,
-): DataAgentTool[] {
+function _createBuiltInTools({
+  options,
+  aliases,
+  state,
+}: Readonly<{
+  options: Readonly<CreateDataAgentOptions>;
+  aliases: readonly SqlTableAlias.T[];
+  state: DataAgentRunState;
+}>): DataAgentTool[] {
   const queryContext = {
     host: options.host,
     aliases,
     state,
     previewRowCount: options.previewRowCount,
   };
+  const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
   const askUser = createAskUserTool({ host: options.host, state });
   const dashboardTools = _offersDashboardTool(options)
-    ? [createAddDashboardBlockTool(queryContext)]
+    ? [createAddDashboardBlockTool({ context: queryContext, promptId })]
     : [];
   const queryTools =
     options.queryTools === "plan"
@@ -253,7 +206,7 @@ export function createDataAgentToolList(
   aliases: readonly SqlTableAlias.T[],
   state: DataAgentRunState,
 ): DataAgentTool[] {
-  const builtInTools = _createBuiltInTools(options, aliases, state);
+  const builtInTools = _createBuiltInTools({ options, aliases, state });
   const { runPluginAiTool, getPluginAiTools = _getNoPluginAiTools } = options;
   if (options.queryTools === "plan" || runPluginAiTool === undefined) {
     return builtInTools;
@@ -264,12 +217,41 @@ export function createDataAgentToolList(
   return [...builtInTools, ...pluginTools];
 }
 
-function _createAgent(
-  options: Readonly<CreateDataAgentOptions>,
-  aliases: readonly SqlTableAlias.T[],
+function _blockAfterTerminalMapOutcome(
   state: DataAgentRunState,
-  turnCounter: { turns: number },
-): Agent {
+): { block: true; reason: string; terminate: true } | undefined {
+  if (state.isStaleRun) {
+    return {
+      block: true,
+      reason: "Turn is stale; skipped remaining tool calls.",
+      terminate: true,
+    };
+  }
+  if (
+    state.mapNetworkError ||
+    state.mapUnavailable ||
+    state.dashboardBlock?.mapPlacement !== undefined
+  ) {
+    return {
+      block: true,
+      reason: "Map tool call already ended this turn.",
+      terminate: true,
+    };
+  }
+  return undefined;
+}
+
+function _createAgent({
+  options,
+  aliases,
+  state,
+  turnCounter,
+}: Readonly<{
+  options: Readonly<CreateDataAgentOptions>;
+  aliases: readonly SqlTableAlias.T[];
+  state: DataAgentRunState;
+  turnCounter: { turns: number; wasAborted: boolean };
+}>): Agent {
   const { primary, escalation } = options.policy;
   return new Agent({
     initialState: {
@@ -284,62 +266,91 @@ function _createAgent(
     },
     streamFn: options.streamFn,
     sessionId: options.sessionId,
+    beforeToolCall: () => {
+      return Promise.resolve(_blockAfterTerminalMapOutcome(state));
+    },
     prepareNextTurn: () => {
       return state.needsEscalation && escalation
         ? { model: escalation.model, thinkingLevel: escalation.thinkingLevel }
         : undefined;
     },
-    finishTurn: () => {
+    finishTurn: (_turn, signal) => {
       turnCounter.turns += 1;
-      return turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER
-        ? { action: "end" }
-        : undefined;
+      if (signal?.aborted) {
+        turnCounter.wasAborted = true;
+      }
+      const shouldEnd =
+        state.shouldEndRun || turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER;
+      // Pi asks the model again after a stopped tool call. A hosted request
+      // would fail at once, but a model on the device would answer in full.
+      return signal?.aborted || shouldEnd ? { action: "end" } : undefined;
     },
   });
+}
+
+function _subscribeAgentUsage(agent: Agent): {
+  read: () => Pick<DataAgentReply, "usage" | "modelIds">;
+  unsubscribe: () => void;
+} {
+  let usage: DataAgentUsage = EMPTY_USAGE;
+  const modelIds: string[] = [];
+  const unsubscribe = agent.subscribe((event: AgentEvent) => {
+    if (event.type === "message_end" && event.message.role === "assistant") {
+      usage = _addUsage({ total: usage, usage: event.message.usage });
+      modelIds.push(event.message.model);
+    }
+  });
+  return {
+    read: () => {
+      return { usage, modelIds };
+    },
+    unsubscribe,
+  };
 }
 
 /**
  * Creates the Pi-based data agent for one conversation: three tools (run a
  * query, look up stored values, ask the user), `add_dashboard_block` when
  * its prompt version serves it, and the installed plugin AI tools, rebuilt
- * on every `ask`, a cache-friendly system prompt, and a
- * model policy that escalates to a stronger model only when a
- * query fails or comes back empty. `ask` rejects when a model call fails,
- * so callers can show the error or offer another way to answer.
+ * on every `ask`, a cache-friendly system prompt, and a model policy that
+ * escalates to a stronger model only when a query fails or comes back empty.
  */
 export function createDataAgent(
   options: Readonly<CreateDataAgentOptions>,
 ): DataAgent {
   const state = createDataAgentRunState();
-  const turnCounter = { turns: 0 };
+  const turnCounter = { turns: 0, wasAborted: false };
   const aliases = SqlTableAlias.fromSchema({ datasets: options.datasets });
-  const agent = _createAgent(options, aliases, state, turnCounter);
+  const agent = _createAgent({ options, aliases, state, turnCounter });
   return {
     agent,
-    ask: async (message) => {
+    ask: async ({ message, signal }) => {
+      signal?.throwIfAborted();
       Object.assign(state, beginDataAgentRun(state, message));
       turnCounter.turns = 0;
+      turnCounter.wasAborted = false;
       agent.state.tools = createDataAgentToolList(options, aliases, state);
       agent.state.model = options.policy.primary.model;
       agent.state.thinkingLevel = options.policy.primary.thinkingLevel;
-      let usage: DataAgentUsage = EMPTY_USAGE;
-      const modelIds: string[] = [];
-      const unsubscribe = agent.subscribe((event: AgentEvent) => {
-        if (
-          event.type === "message_end" &&
-          event.message.role === "assistant"
-        ) {
-          usage = _addUsage(usage, event.message.usage);
-          modelIds.push(event.message.model);
-        }
-      });
+      const usageTracker = _subscribeAgentUsage(agent);
+      const onAbort = (): void => {
+        turnCounter.wasAborted = true;
+        agent.abort();
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
       try {
+        signal?.throwIfAborted();
         await agent.prompt(message);
       } finally {
-        unsubscribe();
+        signal?.removeEventListener("abort", onAbort);
+        usageTracker.unsubscribe();
+      }
+      const run = { state, ...usageTracker.read() };
+      if (signal?.aborted || turnCounter.wasAborted) {
+        return { text: "", ...run };
       }
       _throwIfModelCallFailed(agent.state.messages);
-      return _buildReply(agent.state.messages, { state, usage, modelIds });
+      return _buildReply({ messages: agent.state.messages, run });
     },
   };
 }

@@ -26,11 +26,15 @@ type Props = {
   onCreate: () => void;
 };
 
-function useSaveDraftValidation(
-  proposal: DictionaryProposal.T,
-  labels: DictionaryProposal.Labels,
-  name: string,
-) {
+function useSaveDraftValidation({
+  proposal,
+  labels,
+  name,
+}: {
+  proposal: DictionaryProposal.T;
+  labels: DictionaryProposal.Labels;
+  name: string;
+}) {
   const draft = useMemo(() => {
     return DictionaryProposal.toDraft({ proposal, labels });
   }, [proposal, labels]);
@@ -49,11 +53,11 @@ function useSaveDraftValidation(
  */
 export function SaveStep(props: Readonly<Props>): ReactNode {
   const { proposal, labels, dispatch } = props;
-  const { draft, issues, canCreate } = useSaveDraftValidation(
+  const { draft, issues, canCreate } = useSaveDraftValidation({
     proposal,
     labels,
-    props.name,
-  );
+    name: props.name,
+  });
 
   return (
     <>

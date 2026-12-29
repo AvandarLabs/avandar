@@ -164,12 +164,18 @@ function _getTextsFromInput({
   return [];
 }
 
+/** Inputs for createStressedInput. */
 function _createStressedInput({
   value,
   mode,
   excludedFields,
   key = "",
-}: CreateStressedInputOptions): unknown {
+}: {
+  value: unknown;
+  mode: string;
+  excludedFields: readonly string[];
+  key?: string;
+}): unknown {
   if (typeof value === "string") {
     return excludedFields.includes(key)
       ? value
@@ -248,11 +254,3 @@ export function registerStockPresetAssertions<Input extends object>(
     _assertTextStress(options);
   });
 }
-
-/** Inputs for createStressedInput. */
-type CreateStressedInputOptions = {
-  value: unknown;
-  mode: string;
-  excludedFields: readonly string[];
-  key?: string;
-};

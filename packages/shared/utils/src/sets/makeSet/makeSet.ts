@@ -23,6 +23,10 @@ export function makeSet<
 ): Set<HashV> {
   const { hashFn, key } = options;
   if (hashFn === undefined && key === undefined) {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       With neither key nor hashFn the items are their own hash values, so
+       T is HashV. TypeScript cannot relate T to HashV, which is constrained
+       by a conditional type on HashKey, so the list has no single assertion. */
     return new Set(list as unknown as HashV[]);
   }
   const outputSet = new Set<HashV>();
@@ -33,7 +37,11 @@ export function makeSet<
       ? (item[key] as HashV)
       : hashFn
         ? hashFn(item)
-        : (item as unknown as HashV);
+        : /* oxlint-disable-next-line avandar/no-double-assertion --
+             The item is its own hash value here. TypeScript cannot relate T
+             to HashV, which is constrained by a conditional type on HashKey,
+             so the item has no single assertion. */
+          (item as unknown as HashV);
     outputSet.add(hashValue);
   }
   return outputSet;

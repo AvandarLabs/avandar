@@ -21,7 +21,7 @@ function _isPreambleStatement(statement) {
   );
 }
 
-function _findDetachedHeaders(program, sourceCode) {
+function _findDetachedHeaders({ program, sourceCode }) {
   const boundaryIndex = program.body.findIndex((statement) => {
     return !_isPreambleStatement(statement);
   });
@@ -85,7 +85,7 @@ export const noMainExportFileHeader = {
         if (/\.(?:test|spec)$/.test(name)) {
           return;
         }
-        const headers = _findDetachedHeaders(program, sourceCode);
+        const headers = _findDetachedHeaders({ program, sourceCode });
         if (headers.length === 0) {
           return;
         }

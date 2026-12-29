@@ -5,12 +5,6 @@ import { SUPPORT_STROKE, WITHDRAW_CUE } from "./custodyShape";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ReactNode } from "react";
 
-type CreateSupportLineOptions = {
-  frame: number;
-  recipient: boolean;
-  accepted: boolean;
-  motion: VideoMotion;
-};
 type Props = {
   frame: number;
   recipient: boolean;
@@ -32,7 +26,12 @@ function _createSupportLine({
   recipient,
   accepted,
   motion,
-}: Readonly<CreateSupportLineOptions>) {
+}: Readonly<{
+  frame: number;
+  recipient: boolean;
+  accepted: boolean;
+  motion: VideoMotion;
+}>) {
   const contact = Motion.ramp({
     frame,
     at: 36,

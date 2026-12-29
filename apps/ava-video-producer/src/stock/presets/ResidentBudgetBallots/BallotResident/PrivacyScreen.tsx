@@ -1,22 +1,32 @@
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { RESIDENT_ROW } from "../ballotScene/ballotScene.constants";
 import type { ReactNode } from "react";
 
-type Props = { ballotId: string; sourceX: number };
+type Props = {
+  /** The resident's place in the row. */
+  index: number;
+  /** Left edge of the paper behind the screen. */
+  paperX: number;
+  opacity: number;
+};
 
 /** The screen that keeps a paper private until it is cast. */
 export function PrivacyScreen({
-  ballotId,
-  sourceX,
+  index,
+  paperX,
+  opacity,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { top, screen } = RESIDENT_ROW;
   return (
-    <StockRect
-      data-privacy-screen={ballotId}
-      x={sourceX - 2}
-      y={118}
-      width={42}
-      height={46}
+    <SteadyRect
+      data-privacy-screen={index}
+      x={paperX + screen.x}
+      y={top + screen.y}
+      width={screen.width}
+      height={screen.height}
+      opacity={opacity}
       fill={tokens.color.surface}
       stroke={tokens.color.line}
     />

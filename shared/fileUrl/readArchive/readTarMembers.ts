@@ -1,17 +1,20 @@
 import { archiveMemberFromPath } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 import type { ArchiveMember } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 
-function _memberFromHeader(
-  header: Uint8Array,
-  fileBytes: Uint8Array,
-): ArchiveMember | undefined {
+function _memberFromHeader({
+  header,
+  fileBytes,
+}: {
+  header: Uint8Array;
+  fileBytes: Uint8Array;
+}): ArchiveMember | undefined {
   const typeFlag = header[156] ?? 0;
   const isFile = typeFlag === 0 || typeFlag === "0".charCodeAt(0);
   if (!isFile) {
     return undefined;
   }
-  const prefix = _text(header, 345, 155);
-  const name = _text(header, 0, 100);
+  const prefix = _text({ bytes: header, start: 345, length: 155 });
+  const name = _text({ bytes: header, start: 0, length: 100 });
   const path = prefix.length > 0 ? `${prefix}/${name}` : name;
   return archiveMemberFromPath(path, fileBytes);
 }
@@ -22,15 +25,31 @@ function _isZeroBlock(header: Uint8Array): boolean {
   });
 }
 
-function _octal(bytes: Uint8Array, start: number, length: number): number {
-  const text = _text(bytes, start, length).trim();
+function _octal({
+  bytes,
+  start,
+  length,
+}: {
+  bytes: Uint8Array;
+  start: number;
+  length: number;
+}): number {
+  const text = _text({ bytes, start, length }).trim();
   if (text.length === 0) {
     return 0;
   }
   return Number.parseInt(text, 8);
 }
 
-function _text(bytes: Uint8Array, start: number, length: number): string {
+function _text({
+  bytes,
+  start,
+  length,
+}: {
+  bytes: Uint8Array;
+  start: number;
+  length: number;
+}): string {
   const slice = bytes.subarray(start, start + length);
   const end = slice.indexOf(0);
   const text = end === -1 ? slice : slice.subarray(0, end);
@@ -50,10 +69,10 @@ export function readTarMembers(bytes: Uint8Array): ArchiveMember[] {
     if (_isZeroBlock(header)) {
       break;
     }
-    const size = _octal(header, 124, 12);
+    const size = _octal({ bytes: header, start: 124, length: 12 });
     const fileBytes = bytes.subarray(offset, offset + size);
     offset += Math.ceil(size / 512) * 512;
-    const member = _memberFromHeader(header, fileBytes);
+    const member = _memberFromHeader({ header, fileBytes });
     if (member) {
       members.push(member);
     }

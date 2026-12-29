@@ -1,58 +1,65 @@
-import { Motion } from "../../../../motion";
-import { Text } from "../../../graphics-common/Text";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { DetailEventLedger } from "../DetailEventLedger";
 import { makeDetailSimplificationFromInput } from "../makeDetailSimplificationFromInput";
+import { DetailTestRow } from "./DetailTestRow";
 import { LedgerCount } from "./LedgerCount";
+import { LedgerCountLabels } from "./LedgerCountLabels";
+import { LedgerTolerance } from "./LedgerTolerance";
 import type { Input } from "../GeometryDetailBudget.schema";
+import type { DetailState } from "../getDetailStateFromInput";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
   frame: number;
+  accent: string;
+  state: DetailState;
 };
-const COUNT_AT = 111;
-const COUNT_FRAMES = 28;
-const TOLERANCE_SIZE = "md";
-/** Retained and removed counts accompany their actual algorithm outputs. */
-export function DetailLedger({ input, frame }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const counted = motion.ramp(frame, COUNT_AT, motion.scale(COUNT_FRAMES));
+
+/**
+ * How many points are known to stay and to go, what the tolerance allows, and
+ * every test so far with its verdict.
+ */
+export function DetailLedger({
+  input,
+  frame,
+  accent,
+  state: { tests, numVerdicts, vertexStates },
+}: Readonly<Props>): ReactNode {
+  const [keptCount, removedCount] = (["kept", "removed"] as const).map(
+    (wanted) => {
+      return vertexStates.filter((state) => {
+        return state === wanted;
+      }).length;
+    },
+  );
   const { keptIndices, removed } = makeDetailSimplificationFromInput(input);
-  const keptCount = Math.round(
-    Motion.mix({
-      t: counted,
-      from: 0,
-      to: keptIndices.length,
-    }),
-  );
-  const removedCount = Math.round(
-    Motion.mix({
-      t: counted,
-      from: 0,
-      to: removed.length,
-    }),
-  );
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.labels.kept, 480, 206, 340, 16, 3],
-          [input.labels.removed, 480, 270, 340, 16, 3],
-          [input.labels.unit, 480, 334, 420, 14, 2],
-        ]}
+      <LedgerCountLabels labels={input.labels} accent={accent} />
+      <LedgerCount
+        data-kept-count={keptCount}
+        kind="kept"
+        y={210}
+        count={keptCount}
+        total={keptIndices.length}
       />
-      <LedgerCount data-kept-count={keptCount} y={210} count={keptCount} />
       <LedgerCount
         data-removed-count={removedCount}
+        kind="removed"
         y={274}
         count={removedCount}
+        total={removed.length}
       />
-      <Text x={480} y={382} size={TOLERANCE_SIZE}>
-        ≤ {input.tolerance}
-      </Text>
-      <DetailEventLedger input={input} />
+      <LedgerTolerance tolerance={input.tolerance} unit={input.labels.unit} />
+      {tests.map((test, index) => {
+        return (
+          <DetailTestRow
+            key={`${test.start}:${test.end}`}
+            {...{ test, index, frame, accent }}
+            tolerance={input.tolerance}
+            isDecided={index < numVerdicts}
+          />
+        );
+      })}
     </g>
   );
 }

@@ -28,10 +28,13 @@ function _normalizePath(rawPath: string): string {
     : withLeadingSlash;
 }
 
-function _extractParamsFromParts(
-  patternParts: readonly string[],
-  urlParts: readonly string[],
-): Record<string, string> | undefined {
+function _extractParamsFromParts({
+  patternParts,
+  urlParts,
+}: {
+  patternParts: readonly string[];
+  urlParts: readonly string[];
+}): Record<string, string> | undefined {
   if (patternParts.length !== urlParts.length) {
     return undefined;
   }
@@ -91,10 +94,10 @@ export function parseURLPathParams<
       : { success: false, params: undefined };
   }
 
-  const params = _extractParamsFromParts(
-    patternToUse.split("/"),
-    urlToUse.split("/"),
-  );
+  const params = _extractParamsFromParts({
+    patternParts: patternToUse.split("/"),
+    urlParts: urlToUse.split("/"),
+  });
   if (!params) {
     return { success: false, params: undefined };
   }

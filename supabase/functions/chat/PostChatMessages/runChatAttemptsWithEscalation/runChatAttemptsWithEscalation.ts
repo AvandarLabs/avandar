@@ -16,12 +16,16 @@ type EscalationOptions = Readonly<{
   /** Catalog columns, so proposed value rules are held to their types. */
   columns: readonly DatasetColumn[];
   skipSqlExtraction?: boolean;
+  allowedMapIds?: ReadonlySet<string>;
 }>;
 
-async function _runSingleAttempt(
-  options: EscalationOptions,
-  attemptRequestBody: Record<string, unknown>,
-): Promise<{ parsed: ParsedAttempt; usage: OpenRouterUsage }> {
+async function _runSingleAttempt({
+  options,
+  attemptRequestBody,
+}: {
+  options: EscalationOptions;
+  attemptRequestBody: Record<string, unknown>;
+}): Promise<{ parsed: ParsedAttempt; usage: OpenRouterUsage }> {
   const attempt = await sendOpenRouterRequest({
     requestBody: attemptRequestBody,
     apiKey: options.apiKey,
@@ -36,6 +40,7 @@ async function _runSingleAttempt(
     concepts: options.concepts,
     columns: options.columns,
     skipSqlExtraction: options.skipSqlExtraction,
+    allowedMapIds: options.allowedMapIds,
   });
   return { parsed, usage: attempt.usage };
 }
@@ -69,7 +74,10 @@ export async function runChatAttemptsWithEscalation(
     body: Record<string, unknown>,
   ): Promise<ParsedAttempt> => {
     attemptCount += 1;
-    const result = await _runSingleAttempt(options, body);
+    const result = await _runSingleAttempt({
+      options,
+      attemptRequestBody: body,
+    });
     usage = OpenRouterUsage.add(usage, result.usage);
     return result.parsed;
   };

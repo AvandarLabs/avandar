@@ -93,10 +93,13 @@ function _fillRepoStateDefaults(
   };
 }
 
-function _getShaFromRevision(
-  state: Readonly<FilledRepoState>,
-  revision: string,
-): string | undefined {
+function _getShaFromRevision({
+  state,
+  revision,
+}: Readonly<{
+  state: FilledRepoState;
+  revision: string;
+}>): string | undefined {
   if (state.branch !== RELEASE_SOURCE_BRANCH) {
     return undefined;
   }
@@ -115,10 +118,13 @@ function _readHeadRef(state: Readonly<FilledRepoState>): string | undefined {
   return state.branch === "HEAD" ? undefined : `refs/heads/${state.branch}`;
 }
 
-function _createReadGit(
-  state: FilledRepoState,
-  executedCommands: string[],
-): (args: readonly string[]) => string | undefined {
+function _createReadGit({
+  state,
+  executedCommands,
+}: Readonly<{
+  state: FilledRepoState;
+  executedCommands: string[];
+}>): (args: readonly string[]) => string | undefined {
   return (args: readonly string[]): string | undefined => {
     executedCommands.push(`git ${args.join(" ")}`);
     const [verb] = args;
@@ -129,15 +135,18 @@ function _createReadGit(
         : verb === "symbolic-ref"
           ? _readHeadRef(state)
           : verb === "rev-parse"
-            ? _getShaFromRevision(state, args.at(-1) ?? "")
+            ? _getShaFromRevision({ state, revision: args.at(-1) ?? "" })
             : undefined;
   };
 }
 
-function _createTryGit(
-  state: FilledRepoState,
-  executedCommands: string[],
-): (args: readonly string[]) => CommandResult {
+function _createTryGit({
+  state,
+  executedCommands,
+}: Readonly<{
+  state: FilledRepoState;
+  executedCommands: string[];
+}>): (args: readonly string[]) => CommandResult {
   return (args: readonly string[]): CommandResult => {
     executedCommands.push(`git ${args.join(" ")}`);
     if (args[0] === "fetch") {
@@ -180,8 +189,8 @@ export function createFakeCommands(state: Readonly<FakeRepoState> = {}): {
   const git: ReleaseCommands = {
     repoRoot: "/tmp/fake-repo",
     dryRun: filledState.dryRun,
-    readGit: _createReadGit(filledState, executedCommands),
-    tryGit: _createTryGit(filledState, executedCommands),
+    readGit: _createReadGit({ state: filledState, executedCommands }),
+    tryGit: _createTryGit({ state: filledState, executedCommands }),
     readCommand: (command: string, args: readonly string[]): CommandResult => {
       executedCommands.push(`${command} ${args.join(" ")}`);
       return filledState.pushPermission;

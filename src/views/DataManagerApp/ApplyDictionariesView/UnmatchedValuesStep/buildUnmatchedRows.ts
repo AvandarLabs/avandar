@@ -27,11 +27,15 @@ export type UnmatchedRow = {
 /** A whole number as the conversion's `TRY_CAST` to `BIGINT` reads it. */
 const WHOLE_NUMBER = /^ *-?[0-9]{1,18} *$/;
 
-function _cannotStayAsText(
-  item: UnmatchedValue,
-  pick: ColumnPick,
-  pairs: readonly DataDictionaryCodeList.Pair[],
-): boolean {
+function _cannotStayAsText({
+  item,
+  pick,
+  pairs,
+}: {
+  item: UnmatchedValue;
+  pick: ColumnPick;
+  pairs: readonly DataDictionaryCodeList.Pair[];
+}): boolean {
   const outputDataType = ColumnConversion.getOutputDataType({
     direction: pick.direction,
     pairs: [...pairs],
@@ -43,11 +47,15 @@ function _cannotStayAsText(
   );
 }
 
-function _isInListWithoutLabel(
-  item: UnmatchedValue,
-  pick: ColumnPick,
-  codeList: DataDictionaryCodeList.T,
-): boolean {
+function _isInListWithoutLabel({
+  item,
+  pick,
+  codeList,
+}: {
+  item: UnmatchedValue;
+  pick: ColumnPick;
+  codeList: DataDictionaryCodeList.T;
+}): boolean {
   return (
     pick.direction === "decode" &&
     codeList.pairs.some((pair) => {
@@ -112,6 +120,14 @@ function _getPairsWithAdded(
   return pairsByListId;
 }
 
+type BuildUnmatchedRowsOptions = {
+  columns: readonly DatasetColumn.T[];
+  picks: Readonly<Record<string, ColumnPick>>;
+  resolutions: ApplyDictionariesState["resolutions"];
+  codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
+  unmatchedByColumnId: ReadonlyMap<string, readonly UnmatchedValue[]>;
+};
+
 /**
  * The Unmatched values step's rows, in the dataset's column order: values
  * of converted columns, and values of reference columns, which have no
@@ -119,13 +135,7 @@ function _getPairsWithAdded(
  * Add to list resolutions would add.
  */
 export function buildUnmatchedRows(
-  options: Readonly<{
-    columns: readonly DatasetColumn.T[];
-    picks: Readonly<Record<string, ColumnPick>>;
-    resolutions: ApplyDictionariesState["resolutions"];
-    codeLists: ReadonlyMap<string, DataDictionaryCodeList.T>;
-    unmatchedByColumnId: ReadonlyMap<string, readonly UnmatchedValue[]>;
-  }>,
+  options: Readonly<BuildUnmatchedRowsOptions>,
 ): { converted: UnmatchedRow[]; reference: UnmatchedRow[] } {
   const pairsByListId = _getPairsWithAdded(options);
   const rows = options.columns.flatMap((column) => {
@@ -145,12 +155,12 @@ export function buildUnmatchedRows(
         pick,
         codeList,
         item,
-        isInListWithoutLabel: _isInListWithoutLabel(item, pick, codeList),
-        cannotStayAsText: _cannotStayAsText(
+        isInListWithoutLabel: _isInListWithoutLabel({ item, pick, codeList }),
+        cannotStayAsText: _cannotStayAsText({
           item,
           pick,
-          pairsByListId.get(codeList.id) ?? codeList.pairs,
-        ),
+          pairs: pairsByListId.get(codeList.id) ?? codeList.pairs,
+        }),
       };
     });
   });

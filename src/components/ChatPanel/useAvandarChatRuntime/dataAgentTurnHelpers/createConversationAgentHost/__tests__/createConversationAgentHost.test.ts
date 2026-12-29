@@ -55,7 +55,7 @@ vi.mock(
 );
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock",
+  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock",
   () => {
     return { addAgentDashboardBlock: addAgentDashboardBlockMock };
   },
@@ -79,6 +79,27 @@ afterEach(() => {
 });
 
 describe("createConversationAgentHost", () => {
+  it("ignores late consent while a stopped turn is settling in the same chat", async () => {
+    const turn = makeAgentTurn("data-explorer", {
+      isStale: () => {
+        return false;
+      },
+    });
+    const state = makeAgentState(turn);
+    const host = createConversationAgentHost(state);
+    state.stoppedTurn = turn;
+
+    const outcome = await host.showQuery(HOST_REQUEST);
+
+    expect(explorerShowQueryMock).not.toHaveBeenCalled();
+    expect(state.lastShownQuery).toBeUndefined();
+    expect(outcome.kind).toBe("failed");
+
+    state.turnRef.current = makeAgentTurn("data-explorer");
+    await host.showQuery(HOST_REQUEST);
+    expect(explorerShowQueryMock).toHaveBeenCalledOnce();
+  });
+
   it("shows results in the explorer on the Data Explorer", async () => {
     const state = makeAgentState(makeAgentTurn("data-explorer"));
     await createConversationAgentHost(state).showQuery(HOST_REQUEST);
@@ -179,7 +200,7 @@ describe("createConversationAgentHost", () => {
     expect(explorerShowQueryMock).not.toHaveBeenCalled();
   });
 
-  it("checks a dashboard chart's SQL on the current turn's workspace", async () => {
+  it("runs a dashboard chart query against the current turn's workspace", async () => {
     checkQueryOnDeviceMock.mockResolvedValue({
       kind: "rows",
       columns: [],
@@ -193,11 +214,13 @@ describe("createConversationAgentHost", () => {
       workspaceId: laterWorkspaceId,
     });
 
-    await host.checkQuery!("SELECT 1");
+    const { signal } = new AbortController();
+    await host.checkQuery!("SELECT 1", signal);
 
     expect(checkQueryOnDeviceMock).toHaveBeenCalledWith({
       workspaceId: laterWorkspaceId,
       sql: "SELECT 1",
+      signal,
     });
   });
 });
@@ -305,13 +328,16 @@ describe("createConversationAgentHost placeholders", () => {
       makeAgentStateWithKings(makeAgentTurn("dashboard")),
     );
 
+    const { signal } = new AbortController();
     const values = await host.readColumnValues(
       `SELECT DISTINCT x FROM t WHERE x IN ('<value 1>', 'Kingston')`,
+      signal,
     );
 
     expect(runQueryMock).toHaveBeenCalledWith(
       expect.objectContaining({
         rawSql: `SELECT DISTINCT x FROM t WHERE x IN ('Kings', 'Kingston')`,
+        signal,
       }),
     );
     expect(values).toEqual(["<value 1>", "Kingston"]);

@@ -12,10 +12,13 @@ type Props = {
   dispatch: Dispatch<ApplyDictionariesAction>;
 };
 
-function useNextStepLabel(
-  isConverting: boolean,
-  isLinkedDataset: boolean,
-): string {
+function useNextStepLabel({
+  isConverting,
+  isLinkedDataset,
+}: {
+  isConverting: boolean;
+  isLinkedDataset: boolean;
+}): string {
   const { t } = useLingui();
   if (!isConverting) {
     return t`Next: attach`;
@@ -29,7 +32,7 @@ export function UnmatchedValuesFooter({
   isLinkedDataset,
   dispatch,
 }: Readonly<Props>): ReactNode {
-  const nextLabel = useNextStepLabel(isConverting, isLinkedDataset);
+  const nextLabel = useNextStepLabel({ isConverting, isLinkedDataset });
   return (
     <NewDictionaryFooter
       start={

@@ -35,13 +35,9 @@ export function CrosswalkNameField({ flow }: Readonly<Props>): ReactNode {
         }
         flow.dispatch(action);
       }}
-      onCancel={() => {
-        setName(draft.name);
-      }}
       isSaving={flow.isSaving}
       isSaveDisabled={name.trim().length === 0}
       emptyDisplayText={t`Untitled crosswalk`}
-      displayTextProps={{ fz: "inherit", fw: "inherit", m: 0 }}
       fz="inherit"
       fw="inherit"
     />

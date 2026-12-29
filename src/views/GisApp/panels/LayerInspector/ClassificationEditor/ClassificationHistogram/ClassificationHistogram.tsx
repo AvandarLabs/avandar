@@ -3,10 +3,16 @@ import css from "./ClassificationHistogram.module.css";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ReactNode } from "react";
 
-type Props = { entries: readonly MapLayer.LegendEntry[] };
+type Props = {
+  entries: readonly MapLayer.LegendEntry[];
+  isCategorical?: boolean;
+};
 
 /** Summarizes persisted classified counts as a compact histogram. */
-export function ClassificationHistogram({ entries }: Props): ReactNode {
+export function ClassificationHistogram({
+  entries,
+  isCategorical = false,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const values = entries.filter(({ type }) => {
     return type === "value";
@@ -26,12 +32,22 @@ export function ClassificationHistogram({ entries }: Props): ReactNode {
       aria-label={t`Value distribution`}
     >
       {values.map((entry, index) => {
+        const displayLabel = entry.label || t`Other`;
+        const ariaLabel = isCategorical
+          ? t`${displayLabel}: ${entry.count} values`
+          : t`Class ${index + 1}: ${entry.count} values`;
+        const barStyle = isCategorical
+          ? {
+              height: `${(entry.count / maximum) * 100}%`,
+              backgroundColor: entry.color,
+            }
+          : { height: `${(entry.count / maximum) * 100}%` };
         return (
           <span
-            aria-label={t`Class ${index + 1}: ${entry.count} values`}
+            aria-label={ariaLabel}
             className={css.classificationHistogramBar}
             key={index}
-            style={{ height: `${(entry.count / maximum) * 100}%` }}
+            style={barStyle}
           />
         );
       })}

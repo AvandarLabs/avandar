@@ -58,10 +58,13 @@ function _isDateText(value: string | number | boolean): boolean {
   return !Number.isNaN(new Date(String(value)).getTime());
 }
 
-function _validateLiteral(
-  value: string | number | boolean,
-  dataType: AvaDataTypeNs.T | undefined,
-): QueryFilterValidationReason | undefined {
+function _validateLiteral({
+  value,
+  dataType,
+}: {
+  value: string | number | boolean;
+  dataType: AvaDataTypeNs.T | undefined;
+}): QueryFilterValidationReason | undefined {
   return dataType === undefined
     ? undefined
     : AvaDataType.isNumeric(dataType) && !_isNumericText(value)
@@ -92,8 +95,8 @@ function _validatePairValue(
   }
   const [lower, upper] = pair;
   const literalReason =
-    _validateLiteral(lower, rule.columnDataType) ??
-    _validateLiteral(upper, rule.columnDataType);
+    _validateLiteral({ value: lower, dataType: rule.columnDataType }) ??
+    _validateLiteral({ value: upper, dataType: rule.columnDataType });
   if (literalReason) {
     return literalReason;
   }
@@ -107,10 +110,13 @@ function _validatePairValue(
     : undefined;
 }
 
-function _validateRuleValue(
-  rule: QueryFilterRule,
-  arity: NonNullable<ReturnType<typeof QueryFilterOperator.getSpec>>["arity"],
-): QueryFilterValidationReason | undefined {
+function _validateRuleValue({
+  rule,
+  arity,
+}: {
+  rule: QueryFilterRule;
+  arity: NonNullable<ReturnType<typeof QueryFilterOperator.getSpec>>["arity"];
+}): QueryFilterValidationReason | undefined {
   return match(arity)
     .with("none", () => {
       return undefined;
@@ -119,13 +125,16 @@ function _validateRuleValue(
       const value = QueryFilterValue.getScalar(rule.value);
       return value === undefined
         ? undefined
-        : _validateLiteral(value, rule.columnDataType);
+        : _validateLiteral({ value, dataType: rule.columnDataType });
     })
     .with("list", () => {
       return QueryFilterValue.getList({ value: rule.value }).reduce<
         QueryFilterValidationReason | undefined
       >((reason, item) => {
-        return reason ?? _validateLiteral(item, rule.columnDataType);
+        return (
+          reason ??
+          _validateLiteral({ value: item, dataType: rule.columnDataType })
+        );
       }, undefined);
     })
     .with("pair", () => {
@@ -160,7 +169,7 @@ function _validateRule(
   ) {
     return _validateRegexRule(rule);
   }
-  return _validateRuleValue(rule, spec.arity);
+  return _validateRuleValue({ rule, arity: spec.arity });
 }
 
 /**

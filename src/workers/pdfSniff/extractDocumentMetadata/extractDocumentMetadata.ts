@@ -41,7 +41,15 @@ const REPORT_NUMBER =
 /** `D:20250703121904+02'00'` */
 const PDF_DATE = /^D:(\d{4})(\d{2})(\d{2})/u;
 
-function _iso(year: number, month: number, day: number): string {
+function _iso({
+  year,
+  month,
+  day,
+}: {
+  year: number;
+  month: number;
+  day: number;
+}): string {
   const pad = (part: number): string => {
     return String(part).padStart(2, "0");
   };
@@ -126,19 +134,19 @@ function _titleFromPage(page: PageGeometry): string | null {
 function _dateFromText(text: string): string | null {
   const dayFirst = DAY_FIRST.exec(text);
   if (dayFirst) {
-    return _iso(
-      Number(dayFirst[3]),
-      MONTHS[dayFirst[2]!.toLowerCase()]!,
-      Number(dayFirst[1]),
-    );
+    return _iso({
+      year: Number(dayFirst[3]),
+      month: MONTHS[dayFirst[2]!.toLowerCase()]!,
+      day: Number(dayFirst[1]),
+    });
   }
   const monthFirst = MONTH_FIRST.exec(text);
   if (monthFirst) {
-    return _iso(
-      Number(monthFirst[3]),
-      MONTHS[monthFirst[1]!.toLowerCase()]!,
-      Number(monthFirst[2]),
-    );
+    return _iso({
+      year: Number(monthFirst[3]),
+      month: MONTHS[monthFirst[1]!.toLowerCase()]!,
+      day: Number(monthFirst[2]),
+    });
   }
   return null;
 }
@@ -183,7 +191,11 @@ export function extractDocumentMetadata(params: {
     organisation: author.length > 0 ? author : null,
     reportNumber: reportNumber ? reportNumber[1]! : null,
     publishedAt: infoDate
-      ? _iso(Number(infoDate[1]), Number(infoDate[2]), Number(infoDate[3]))
+      ? _iso({
+          year: Number(infoDate[1]),
+          month: Number(infoDate[2]),
+          day: Number(infoDate[3]),
+        })
       : _dateFromText(pageText),
   };
 }

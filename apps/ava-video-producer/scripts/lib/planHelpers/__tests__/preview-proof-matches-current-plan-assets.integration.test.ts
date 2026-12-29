@@ -233,6 +233,7 @@ async function _withWorkspaceSources(
     const root = path.join(workspace, "apps/producer");
     await fs.mkdir(path.join(root, "src"), { recursive: true });
     await fs.mkdir(path.join(root, "public"));
+    await PipelineTestFixtures.copyFontSet(root);
     await action(root);
   });
 }
@@ -251,6 +252,7 @@ async function _createPreviewProofFiles(root: string): Promise<
   await fs.writeFile(path.join(root, "public/voice.wav"), "voice");
   await fs.writeFile(path.join(root, "public/effect.wav"), "effect");
   await fs.writeFile(path.join(root, "src/renderer.tsx"), "original renderer");
+  await PipelineTestFixtures.copyFontSet(root);
   const fingerprint = await fingerprintPlan({
     root,
     filename: planPath,

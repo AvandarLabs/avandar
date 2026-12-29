@@ -44,10 +44,13 @@ export function buildCombinedPreviewSql(
   };
 }
 
-function _toPreviewRow(
-  row: Readonly<Record<string, unknown>>,
-  columnNames: readonly string[],
-): CombinedPreviewRow {
+function _toPreviewRow({
+  row,
+  columnNames,
+}: Readonly<{
+  row: Readonly<Record<string, unknown>>;
+  columnNames: readonly string[];
+}>): CombinedPreviewRow {
   return Object.fromEntries(
     columnNames.map((name) => {
       const value = row[name];
@@ -59,6 +62,15 @@ function _toPreviewRow(
   );
 }
 
+type ReadCombinedPreviewOptions = {
+  workspaceId: Workspace.Id;
+  sql: string;
+  columnNames: readonly string[];
+  /** The stacked datasets, which the timing counts as read. */
+  datasetIds: readonly Dataset.Id[];
+  onRelationFetched: (datasetId: Dataset.Id) => void;
+};
+
 /**
  * Runs the preview's two queries, the first rows and then the row count,
  * reporting each dataset as relation loading has it in hand, and records
@@ -66,14 +78,7 @@ function _toPreviewRow(
  * run records nothing: it throws before the measure.
  */
 async function _readCombinedPreview(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    sql: string;
-    columnNames: readonly string[];
-    /** The stacked datasets, which the timing counts as read. */
-    datasetIds: readonly Dataset.Id[];
-    onRelationFetched: (datasetId: Dataset.Id) => void;
-  }>,
+  options: Readonly<ReadCombinedPreviewOptions>,
 ): Promise<CombinedPreviewResult> {
   const { workspaceId, columnNames } = options;
   const timing = startCombinedPreviewTiming();
@@ -95,7 +100,7 @@ async function _readCombinedPreview(
   timing.finish({ datasetIds: options.datasetIds });
   return {
     rows: rows.data.map((row) => {
-      return _toPreviewRow(row, columnNames);
+      return _toPreviewRow({ row, columnNames });
     }),
     rowCount: Number(count.data[0]?.rows ?? 0),
   };

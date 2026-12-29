@@ -18,7 +18,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function _package(name: string, modified: string): CkanPackage {
+function _package({
+  name,
+  modified,
+}: {
+  name: string;
+  modified: string;
+}): CkanPackage {
   return {
     id: name,
     name,
@@ -29,11 +35,11 @@ function _package(name: string, modified: string): CkanPackage {
 }
 
 const CATALOG: readonly CkanPackage[] = [
-  _package("a", "2026-10-01T00:00:00.000"),
-  _package("b", "2026-10-01T00:00:00.000"),
-  _package("c", "2026-10-02T00:00:00.000"),
-  _package("d", "2026-10-03T00:00:00.000"),
-  _package("e", "2026-10-04T00:00:00.000"),
+  _package({ name: "a", modified: "2026-10-01T00:00:00.000" }),
+  _package({ name: "b", modified: "2026-10-01T00:00:00.000" }),
+  _package({ name: "c", modified: "2026-10-02T00:00:00.000" }),
+  _package({ name: "d", modified: "2026-10-03T00:00:00.000" }),
+  _package({ name: "e", modified: "2026-10-04T00:00:00.000" }),
 ];
 
 function _modifiedAt(dataset: CkanPackage): Date {
@@ -44,10 +50,13 @@ function _modifiedAt(dataset: CkanPackage): Date {
  * Builds a page the way the real client does: datasets named in
  * `invalidNames` are skipped, and the cursor sits on the last raw row.
  */
-function _page(
-  rawRows: readonly CkanPackage[],
-  invalidNames: readonly string[] = [],
-): CkanDatasetSearchPage {
+function _page({
+  rawRows,
+  invalidNames = [],
+}: {
+  rawRows: readonly CkanPackage[];
+  invalidNames?: readonly string[];
+}): CkanDatasetSearchPage {
   const lastRow = rawRows.at(-1);
   return {
     datasets: rawRows.filter((dataset) => {
@@ -73,10 +82,13 @@ function _page(
 }
 
 /** A fake `package_search` that applies the keyset cursor like CKAN does. */
-function _keysetDiscovery(
-  catalog: readonly CkanPackage[],
-  invalidNames: readonly string[] = [],
-): CkanDiscoveryClient {
+function _keysetDiscovery({
+  catalog,
+  invalidNames = [],
+}: {
+  catalog: readonly CkanPackage[];
+  invalidNames?: readonly string[];
+}): CkanDiscoveryClient {
   return {
     searchDatasets: vi.fn(async ({ after, rows }) => {
       const remaining =
@@ -90,7 +102,7 @@ function _keysetDiscovery(
                 (time === afterTime && dataset.name > after.name)
               );
             });
-      return _page(remaining.slice(0, rows), invalidNames);
+      return _page({ rawRows: remaining.slice(0, rows), invalidNames });
     }),
   };
 }
@@ -99,19 +111,23 @@ function _keysetDiscovery(
 function _cappedDiscovery(): CkanDiscoveryClient {
   return {
     searchDatasets: vi.fn(async () => {
-      return _page([CATALOG[0]!]);
+      return _page({ rawRows: [CATALOG[0]!] });
     }),
   };
 }
 
-async function _collect(
-  discovery: CkanDiscoveryClient,
-  window: EtlRunWindow = OPEN_WINDOW,
-  options: {
+async function _collect({
+  discovery,
+  window = OPEN_WINDOW,
+  options = { pageSize: 2 },
+}: {
+  discovery: CkanDiscoveryClient;
+  window?: EtlRunWindow;
+  options?: {
     pageSize?: number;
     resourceFormats?: readonly string[];
-  } = { pageSize: 2 },
-): Promise<CkanPackage[][]> {
+  };
+}): Promise<CkanPackage[][]> {
   const pages: CkanPackage[][] = [];
   // Sequential on purpose: the generator pages one request at a time.
   for await (const page of extractHdxDatasets({
@@ -139,11 +155,15 @@ function _silenceWarnings() {
 
 describe("extractHdxDatasets", () => {
   it("asks for the given resource formats on every request", async () => {
-    const discovery = _keysetDiscovery(CATALOG);
+    const discovery = _keysetDiscovery({ catalog: CATALOG });
 
-    await _collect(discovery, OPEN_WINDOW, {
-      pageSize: 2,
-      resourceFormats: ["CSV"],
+    await _collect({
+      discovery,
+      window: OPEN_WINDOW,
+      options: {
+        pageSize: 2,
+        resourceFormats: ["CSV"],
+      },
     });
 
     expect(
@@ -154,8 +174,12 @@ describe("extractHdxDatasets", () => {
   });
 
   it("requests 100 rows per page by default", async () => {
-    const discovery = _keysetDiscovery(CATALOG);
-    const pages = await _collect(discovery, OPEN_WINDOW, {});
+    const discovery = _keysetDiscovery({ catalog: CATALOG });
+    const pages = await _collect({
+      discovery,
+      window: OPEN_WINDOW,
+      options: {},
+    });
     pages.forEach((page) => {
       expect(page).toHaveLength(CATALOG.length);
     });
@@ -165,9 +189,9 @@ describe("extractHdxDatasets", () => {
   });
 
   it("asks for the next page after the last page's (metadata_modified, name)", async () => {
-    const discovery = _keysetDiscovery(CATALOG);
+    const discovery = _keysetDiscovery({ catalog: CATALOG });
 
-    await _collect(discovery);
+    await _collect({ discovery });
 
     expect(
       vi.mocked(discovery.searchDatasets).mock.calls[1]?.[0].after,
@@ -178,37 +202,40 @@ describe("extractHdxDatasets", () => {
   });
 
   it("returns every dataset exactly once", async () => {
-    expect(_names(await _collect(_keysetDiscovery(CATALOG)))).toEqual([
-      "a",
-      "b",
-      "c",
-      "d",
-      "e",
-    ]);
+    expect(
+      _names(
+        await _collect({ discovery: _keysetDiscovery({ catalog: CATALOG }) }),
+      ),
+    ).toEqual(["a", "b", "c", "d", "e"]);
   });
 
   it("drops rows at or before the cursor when the source repeats them", async () => {
     const repeating: CkanDiscoveryClient = {
       searchDatasets: vi
         .fn()
-        .mockResolvedValueOnce(_page([CATALOG[0]!, CATALOG[1]!]))
-        .mockResolvedValueOnce(_page([CATALOG[1]!, CATALOG[2]!]))
-        .mockResolvedValueOnce(_page([CATALOG[3]!])),
+        .mockResolvedValueOnce(_page({ rawRows: [CATALOG[0]!, CATALOG[1]!] }))
+        .mockResolvedValueOnce(_page({ rawRows: [CATALOG[1]!, CATALOG[2]!] }))
+        .mockResolvedValueOnce(_page({ rawRows: [CATALOG[3]!] })),
     };
 
-    expect(_names(await _collect(repeating))).toEqual(["a", "b", "c", "d"]);
+    expect(_names(await _collect({ discovery: repeating }))).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+    ]);
   });
 
   it("stops after a page shorter than the page size", async () => {
-    const discovery = _keysetDiscovery(CATALOG);
+    const discovery = _keysetDiscovery({ catalog: CATALOG });
 
-    await _collect(discovery);
+    await _collect({ discovery });
 
     expect(vi.mocked(discovery.searchDatasets).mock.calls.length).toBe(3);
   });
 
   it("sends no further request once the caller closes the crawl", async () => {
-    const discovery = _keysetDiscovery(CATALOG);
+    const discovery = _keysetDiscovery({ catalog: CATALOG });
     const pages = extractHdxDatasets({
       drive: DRIVE,
       window: OPEN_WINDOW,
@@ -225,19 +252,21 @@ describe("extractHdxDatasets", () => {
   it("stops with an error on a full page with nothing after the cursor", async () => {
     const stuck: CkanDiscoveryClient = {
       searchDatasets: vi.fn(async () => {
-        return _page([CATALOG[0]!, CATALOG[1]!]);
+        return _page({ rawRows: [CATALOG[0]!, CATALOG[1]!] });
       }),
     };
 
-    await expect(_collect(stuck)).rejects.toThrow("nothing after");
+    await expect(_collect({ discovery: stuck })).rejects.toThrow(
+      "nothing after",
+    );
   });
 
   it("passes the window to the first request", async () => {
-    const discovery = _keysetDiscovery(CATALOG);
+    const discovery = _keysetDiscovery({ catalog: CATALOG });
     const since = new Date("2026-10-02T00:00:00.000Z");
     const until = new Date("2026-10-04T00:00:00.000Z");
 
-    await _collect(discovery, { since, until });
+    await _collect({ discovery, window: { since, until } });
 
     expect(vi.mocked(discovery.searchDatasets).mock.calls[0]?.[0]).toEqual({
       baseUrl: DRIVE.baseUrl,
@@ -249,10 +278,10 @@ describe("extractHdxDatasets", () => {
   });
 
   it("keeps the window's until on every request after the first", async () => {
-    const discovery = _keysetDiscovery(CATALOG);
+    const discovery = _keysetDiscovery({ catalog: CATALOG });
     const until = new Date("2026-10-05T00:00:00.000Z");
 
-    await _collect(discovery, { since: undefined, until });
+    await _collect({ discovery, window: { since: undefined, until } });
 
     expect(
       vi
@@ -270,7 +299,7 @@ describe("extractHdxDatasets", () => {
   it("warns when a crawl from the start gets a short first page, since a server row cap would end it there", async () => {
     const warn = _silenceWarnings();
 
-    const pages = await _collect(_cappedDiscovery());
+    const pages = await _collect({ discovery: _cappedDiscovery() });
 
     expect(_names(pages)).toEqual(["a"]);
     expect(warn).toHaveBeenCalledWith(
@@ -281,9 +310,12 @@ describe("extractHdxDatasets", () => {
   it("does not warn about a short first page when the window has a lower bound", async () => {
     const warn = _silenceWarnings();
 
-    await _collect(_cappedDiscovery(), {
-      since: new Date("2026-10-01T00:00:00.000Z"),
-      until: undefined,
+    await _collect({
+      discovery: _cappedDiscovery(),
+      window: {
+        since: new Date("2026-10-01T00:00:00.000Z"),
+        until: undefined,
+      },
     });
 
     expect(warn).not.toHaveBeenCalled();
@@ -291,9 +323,12 @@ describe("extractHdxDatasets", () => {
 
   it("pages on from an invalid dataset that ends a page, and warns about it", async () => {
     const warn = _silenceWarnings();
-    const discovery = _keysetDiscovery(CATALOG, ["b"]);
+    const discovery = _keysetDiscovery({
+      catalog: CATALOG,
+      invalidNames: ["b"],
+    });
 
-    const pages = await _collect(discovery);
+    const pages = await _collect({ discovery });
 
     expect([
       _names(pages),
@@ -309,7 +344,12 @@ describe("extractHdxDatasets", () => {
   it("pages on past a full page of only invalid datasets", async () => {
     _silenceWarnings();
 
-    const pages = await _collect(_keysetDiscovery(CATALOG, ["a", "b"]));
+    const pages = await _collect({
+      discovery: _keysetDiscovery({
+        catalog: CATALOG,
+        invalidNames: ["a", "b"],
+      }),
+    });
 
     expect(_names(pages)).toEqual(["c", "d", "e"]);
   });

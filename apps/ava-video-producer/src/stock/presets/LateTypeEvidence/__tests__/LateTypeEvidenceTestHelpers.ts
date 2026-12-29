@@ -66,7 +66,7 @@ function _getVisibleTexts({
     input.labels.column,
     input.labels.rows,
     input.labels.provisional,
-    ...(frame >= 101
+    ...(frame >= 82
       ? [
           input.policy === "widen-to-text"
             ? input.labels.text
@@ -128,14 +128,18 @@ function _getBracketStrokes(markup: string): BracketStroke[] {
       /^M ([^ ]+) ([^ ]+) h ([^ ]+) v ([^ ]+) h ([^ ]+)$/,
     );
     assert.ok(path, "Expected bounded three-segment bracket geometry.");
-    const [x, y, width, height, end] = path.slice(1).map(Number),
+    const [startX, startY, width, rise, end] = path.slice(1).map(Number),
       half =
         Number(_values({ markup: tag, attribute: "stroke-width" })[0] ?? 1) / 2;
+    // Normalised so that every segment has a positive width and height.
+    const x = startX,
+      y = Math.min(startY, startY + rise),
+      height = Math.abs(rise);
     return [
       {
-        left: x - half,
+        left: Math.min(x, x + width) - half,
         top: y - half,
-        right: x + width + half,
+        right: Math.max(x, x + width) + half,
         bottom: y + half,
       },
       {
@@ -162,7 +166,12 @@ function _assertStationaryStrokeShielding({
     glyphs = paint.filter((item) => {
       return item.kind === "text" && item.ariaLabel === value;
     });
-  assert.ok(glyphs.length >= 16);
+  assert.ok(glyphs.length >= 1);
+  assert.ok(
+    glyphs.reduce((sum, glyph) => {
+      return sum + (glyph.text ?? "").length;
+    }, 0) >= 16,
+  );
   paint
     .filter((item) => {
       return (
@@ -236,8 +245,16 @@ function _getRectangleStrokeEdges(
   ];
 }
 
-/** Paint order and bounds used to verify opaque stroke backing. */
-type StrokeBackingOptions = {
+/**
+ * Checks that an opaque intervening rectangle shields the stroke overlap.
+ * Takes the paint order and the bounds used to verify opaque stroke backing.
+ */
+function _hasOpaqueStrokeBacking({
+  paint,
+  rectangle,
+  glyph,
+  edge,
+}: Readonly<{
   paint: ReadonlyArray<
     ReturnType<
       typeof SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup
@@ -254,15 +271,7 @@ type StrokeBackingOptions = {
     >[number]
   >;
   edge: Readonly<BracketStroke>;
-};
-
-/** Checks that an opaque intervening rectangle shields the stroke overlap. */
-function _hasOpaqueStrokeBacking({
-  paint,
-  rectangle,
-  glyph,
-  edge,
-}: Readonly<StrokeBackingOptions>): boolean {
+}>): boolean {
   return paint.some((backing) => {
     return (
       backing.kind === "rect" &&

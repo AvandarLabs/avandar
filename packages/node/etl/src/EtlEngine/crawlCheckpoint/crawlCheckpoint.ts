@@ -36,31 +36,31 @@ export type CrawlStart = Readonly<{
  * checkpoint store, as for a pipeline without incremental config, the
  * window is the run's own bounds.
  *
- * @param args.store - Where the checkpoint is kept, if anywhere.
- * @param args.key - The crawl's pipeline, drive, and scope.
- * @param args.options - The run's options.
+ * @param params.store - Where the checkpoint is kept, if anywhere.
+ * @param params.key - The crawl's pipeline, drive, and scope.
+ * @param params.options - The run's options.
  * @returns The window and the checkpoint.
  * @throws Whatever reading the checkpoint throws.
  */
-export async function readCrawlStart(args: {
+export async function readCrawlStart(params: {
   store: CheckpointStore | undefined;
   key: CheckpointKey;
   options: EtlRunOptions;
 }): Promise<CrawlStart> {
-  const { store, options } = args;
+  const { store, options } = params;
   if (store === undefined) {
     return {
       window: resolveRunWindow({ options, checkpoint: undefined }),
       checkpoint: undefined,
     };
   }
-  const stored = await store.read(args.key);
+  const stored = await store.read(params.key);
   const window = resolveRunWindow({ options, checkpoint: stored });
   return {
     window,
     checkpoint: {
       store,
-      key: args.key,
+      key: params.key,
       current: stored,
       canAdvance: isCrawlContiguousWithCheckpoint({
         windowSince: window.since,
@@ -75,27 +75,27 @@ export async function readCrawlStart(args: {
  * it, when the page's timestamps carry it forward (see
  * `getAdvancedCheckpoint`).
  *
- * @param args.checkpoint - The crawl's checkpoint before the page.
- * @param args.pageTimestamps - The timestamps of the page's connections.
- * @param args.syncedAt - When the run started.
- * @param args.pipelineRunId - Written with the checkpoint.
+ * @param options.checkpoint - The crawl's checkpoint before the page.
+ * @param options.pageTimestamps - The timestamps of the page's connections.
+ * @param options.syncedAt - When the run started.
+ * @param options.pipelineRunId - Written with the checkpoint.
  * @returns The checkpoint as it now stands.
  * @throws Whatever writing the checkpoint throws.
  */
-export async function advanceCrawlCheckpoint(args: {
+export async function advanceCrawlCheckpoint(options: {
   checkpoint: CrawlCheckpoint | undefined;
   pageTimestamps: readonly Date[];
   syncedAt: Date;
   pipelineRunId: EtlPipelineRunId;
 }): Promise<CrawlCheckpoint | undefined> {
-  const { checkpoint } = args;
+  const { checkpoint } = options;
   if (checkpoint === undefined || !checkpoint.canAdvance) {
     return checkpoint;
   }
   const nextCheckpoint = getAdvancedCheckpoint({
     current: checkpoint.current,
-    pageTimestamps: args.pageTimestamps,
-    syncedAt: args.syncedAt,
+    pageTimestamps: options.pageTimestamps,
+    syncedAt: options.syncedAt,
   });
   if (nextCheckpoint === undefined) {
     return checkpoint;
@@ -103,7 +103,7 @@ export async function advanceCrawlCheckpoint(args: {
   await checkpoint.store.write({
     ...checkpoint.key,
     highWaterMark: nextCheckpoint,
-    pipelineRunId: args.pipelineRunId,
+    pipelineRunId: options.pipelineRunId,
   });
   return { ...checkpoint, current: nextCheckpoint };
 }

@@ -19,10 +19,13 @@ type Props = {
   onOpenCodeList: (codeListId: DataDictionaryCodeList.Id) => void;
 };
 
-function _matchesFilter(
-  entry: DataDictionary.EntryDraft,
-  query: string,
-): boolean {
+function _matchesFilter({
+  entry,
+  query,
+}: Readonly<{
+  entry: DataDictionary.EntryDraft;
+  query: string;
+}>): boolean {
   return (
     query === "" ||
     [entry.name, ...entry.columnNames].some((name) => {
@@ -78,7 +81,7 @@ function useEntriesTabState(
   const query = DataDictionary.normalizeKey(filter);
   const rows = useMemo(() => {
     return draft.entries.filter((entry) => {
-      return _matchesFilter(entry, query);
+      return _matchesFilter({ entry, query });
     });
   }, [draft.entries, query]);
   const selected =

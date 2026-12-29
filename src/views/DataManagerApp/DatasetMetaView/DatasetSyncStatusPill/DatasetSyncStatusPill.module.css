@@ -19,7 +19,7 @@
 }
 
 .pillOfflineOnly {
-  background-color: var(--mantine-color-neutral-1);
+  background-color: var(--mantine-color-neutral-palette-1);
   border-color: var(--ava-border-default);
-  color: var(--mantine-color-neutral-8);
+  color: var(--mantine-color-neutral-palette-8);
 }

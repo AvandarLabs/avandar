@@ -8,6 +8,14 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { UseQueryResultTuple } from "@avandar/query-hooks";
 
+function _getDatasetIdsFromDashboard(
+  dashboard: Readonly<Dashboard.T> | undefined,
+): Dataset.Id[] {
+  return dashboard && dashboard.visibility !== "draft"
+    ? (getDatasetIdsFromDashboardConfig(dashboard.config) as Dataset.Id[])
+    : [];
+}
+
 type PublishedDatasetsQueryOptions = {
   dashboardId: Dashboard.Id | undefined;
   datasetIds: readonly Dataset.Id[];
@@ -15,12 +23,17 @@ type PublishedDatasetsQueryOptions = {
   visibility: Dashboard.Visibility | undefined;
 };
 
-function _getDatasetIdsFromDashboard(
-  dashboard: Readonly<Dashboard.T> | undefined,
-): Dataset.Id[] {
-  return dashboard && dashboard.visibility !== "draft"
-    ? (getDatasetIdsFromDashboardConfig(dashboard.config) as Dataset.Id[])
-    : [];
+/** Whether the query has a published snapshot and datasets to load. */
+function _isPublishedDatasetsQueryEnabled(
+  options: Readonly<PublishedDatasetsQueryOptions>,
+): boolean {
+  return (
+    !!options.dashboardId &&
+    options.visibility !== undefined &&
+    options.visibility !== "draft" &&
+    !!options.snapshotRevision &&
+    options.datasetIds.length > 0
+  );
 }
 
 function usePublishedDatasetsQuery(
@@ -55,12 +68,7 @@ function usePublishedDatasetsQuery(
         snapshotRevision,
       });
     },
-    enabled:
-      !!dashboardId &&
-      visibility !== undefined &&
-      visibility !== "draft" &&
-      !!snapshotRevision &&
-      datasetIds.length > 0,
+    enabled: _isPublishedDatasetsQueryEnabled(options),
     staleTime: 0,
     ...ALWAYS_REFETCH_ON_MOUNT,
   });

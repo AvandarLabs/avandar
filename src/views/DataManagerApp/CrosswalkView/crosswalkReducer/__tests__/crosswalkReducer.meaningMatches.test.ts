@@ -16,11 +16,15 @@ import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/Crossw
 import type { CrosswalkState } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 
 /** `state` with a column's fill removed from a layout, status refreshed. */
-function _withoutFill(
-  state: CrosswalkState,
-  layoutId: CrosswalkLayout.Id,
-  columnName: string,
-): CrosswalkState {
+function _withoutFill({
+  state,
+  layoutId,
+  columnName,
+}: Readonly<{
+  state: CrosswalkState;
+  layoutId: CrosswalkLayout.Id;
+  columnName: string;
+}>): CrosswalkState {
   const columnId = getColumn(state, columnName).id;
   const kept = Object.fromEntries(
     Object.entries(state.draft.mappings[layoutId] ?? {}).filter(
@@ -35,15 +39,23 @@ function _withoutFill(
 /** The seeded state with Kings' `sex` fill removed. */
 function _kingsWithoutSex(): CrosswalkState {
   const seeded = makeSeededState();
-  return _withoutFill(seeded, getLayoutOf(seeded, KINGS_MARCH.id).id, "sex");
+  return _withoutFill({
+    state: seeded,
+    layoutId: getLayoutOf(seeded, KINGS_MARCH.id).id,
+    columnName: "sex",
+  });
 }
 
 /** Dispatches meaning matches for a layout, Kings unless another is given. */
-function _meaningFound(
-  state: CrosswalkState,
-  matches: ReadonlyArray<{ columnName: string; sourceColumn: string }>,
-  layoutId: CrosswalkLayout.Id = getLayoutOf(state, KINGS_MARCH.id).id,
-): CrosswalkState {
+function _meaningFound({
+  state,
+  matches,
+  layoutId = getLayoutOf(state, KINGS_MARCH.id).id,
+}: Readonly<{
+  state: CrosswalkState;
+  matches: ReadonlyArray<{ columnName: string; sourceColumn: string }>;
+  layoutId?: CrosswalkLayout.Id;
+}>): CrosswalkState {
   return crosswalkReducer(state, {
     type: "meaning_matches_found",
     layoutId,
@@ -87,9 +99,10 @@ function _kingsValuesRead(state: CrosswalkState): CrosswalkState {
 describe("crosswalkReducer: meaning_matches_found", () => {
   it("adds a suggested Meaning fill, with the code list its values fit", () => {
     const state = _kingsWithoutSex();
-    const nextState = _meaningFound(state, [
-      { columnName: "sex", sourceColumn: "GENDER" },
-    ]);
+    const nextState = _meaningFound({
+      state,
+      matches: [{ columnName: "sex", sourceColumn: "GENDER" }],
+    });
 
     expect(
       fillOf(nextState, getLayoutOf(nextState, KINGS_MARCH.id).id, "sex"),
@@ -109,9 +122,10 @@ describe("crosswalkReducer: meaning_matches_found", () => {
   });
 
   it("keeps a Meaning suggestion when the layout's values are read", () => {
-    const found = _meaningFound(_kingsWithoutSex(), [
-      { columnName: "sex", sourceColumn: "GENDER" },
-    ]);
+    const found = _meaningFound({
+      state: _kingsWithoutSex(),
+      matches: [{ columnName: "sex", sourceColumn: "GENDER" }],
+    });
     const kingsId = getLayoutOf(found, KINGS_MARCH.id).id;
     const read = _kingsValuesRead(found);
 
@@ -123,9 +137,10 @@ describe("crosswalkReducer: meaning_matches_found", () => {
   });
 
   it("drops a Meaning suggestion whose source column is gone from the layout", () => {
-    const found = _meaningFound(_kingsWithoutSex(), [
-      { columnName: "sex", sourceColumn: "GENDER" },
-    ]);
+    const found = _meaningFound({
+      state: _kingsWithoutSex(),
+      matches: [{ columnName: "sex", sourceColumn: "GENDER" }],
+    });
     const kingsId = getLayoutOf(found, KINGS_MARCH.id).id;
     const withoutSource: CrosswalkState = {
       ...found,
@@ -151,18 +166,20 @@ describe("crosswalkReducer: meaning_matches_found", () => {
 
   it("moves a To do layout to Review once every column has a fill", () => {
     const state = _kingsWithoutSex();
-    const nextState = _meaningFound(state, [
-      { columnName: "sex", sourceColumn: "GENDER" },
-    ]);
+    const nextState = _meaningFound({
+      state,
+      matches: [{ columnName: "sex", sourceColumn: "GENDER" }],
+    });
 
     expect(getLayoutOf(state, KINGS_MARCH.id).status).toBe("to_do");
     expect(getLayoutOf(nextState, KINGS_MARCH.id).status).toBe("review");
   });
 
   it("spells the source as the layout does", () => {
-    const nextState = _meaningFound(_kingsWithoutSex(), [
-      { columnName: "sex", sourceColumn: "gender" },
-    ]);
+    const nextState = _meaningFound({
+      state: _kingsWithoutSex(),
+      matches: [{ columnName: "sex", sourceColumn: "gender" }],
+    });
 
     expect(
       fillOf(nextState, getLayoutOf(nextState, KINGS_MARCH.id).id, "sex")?.fill,
@@ -175,9 +192,10 @@ describe("crosswalkReducer: meaning_matches_found", () => {
     const state = makeSeededState();
 
     expect(
-      _meaningFound(state, [
-        { columnName: "case_id", sourceColumn: "onset_dt" },
-      ]),
+      _meaningFound({
+        state,
+        matches: [{ columnName: "case_id", sourceColumn: "onset_dt" }],
+      }),
     ).toBe(state);
   });
 
@@ -185,7 +203,10 @@ describe("crosswalkReducer: meaning_matches_found", () => {
     const state = _kingsWithoutSex();
 
     expect(
-      _meaningFound(state, [{ columnName: "sex", sourceColumn: "CASE_ID" }]),
+      _meaningFound({
+        state,
+        matches: [{ columnName: "sex", sourceColumn: "CASE_ID" }],
+      }),
     ).toBe(state);
   });
 
@@ -193,18 +214,28 @@ describe("crosswalkReducer: meaning_matches_found", () => {
     const state = _kingsWithoutSex();
 
     expect(
-      _meaningFound(state, [{ columnName: "sex", sourceColumn: "gender_cd" }]),
+      _meaningFound({
+        state,
+        matches: [{ columnName: "sex", sourceColumn: "gender_cd" }],
+      }),
     ).toBe(state);
   });
 
   it("uses each source for one column only, first match first", () => {
     const seeded = _kingsWithoutSex();
     const kingsId = getLayoutOf(seeded, KINGS_MARCH.id).id;
-    const state = _withoutFill(seeded, kingsId, "county");
-    const nextState = _meaningFound(state, [
-      { columnName: "sex", sourceColumn: "onset_dt" },
-      { columnName: "county", sourceColumn: "ONSET_DT" },
-    ]);
+    const state = _withoutFill({
+      state: seeded,
+      layoutId: kingsId,
+      columnName: "county",
+    });
+    const nextState = _meaningFound({
+      state,
+      matches: [
+        { columnName: "sex", sourceColumn: "onset_dt" },
+        { columnName: "county", sourceColumn: "ONSET_DT" },
+      ],
+    });
 
     expect(fillOf(nextState, kingsId, "sex")?.fill).toMatchObject({
       sourceColumn: "onset_dt",
@@ -215,14 +246,18 @@ describe("crosswalkReducer: meaning_matches_found", () => {
   it("leaves the reference layout alone", () => {
     const seeded = makeSeededState();
     const referenceId = getLayoutOf(seeded, BRONX.id).id;
-    const withoutReferenceSex = _withoutFill(seeded, referenceId, "sex");
+    const withoutReferenceSex = _withoutFill({
+      state: seeded,
+      layoutId: referenceId,
+      columnName: "sex",
+    });
 
     expect(
-      _meaningFound(
-        withoutReferenceSex,
-        [{ columnName: "sex", sourceColumn: "sex" }],
-        referenceId,
-      ),
+      _meaningFound({
+        state: withoutReferenceSex,
+        matches: [{ columnName: "sex", sourceColumn: "sex" }],
+        layoutId: referenceId,
+      }),
     ).toBe(withoutReferenceSex);
   });
 
@@ -234,7 +269,10 @@ describe("crosswalkReducer: meaning_matches_found", () => {
     });
 
     expect(
-      _meaningFound(skipped, [{ columnName: "sex", sourceColumn: "GENDER" }]),
+      _meaningFound({
+        state: skipped,
+        matches: [{ columnName: "sex", sourceColumn: "GENDER" }],
+      }),
     ).toBe(skipped);
   });
 
@@ -254,7 +292,10 @@ describe("crosswalkReducer: meaning_matches_found", () => {
     };
 
     expect(
-      _meaningFound(mapped, [{ columnName: "sex", sourceColumn: "GENDER" }]),
+      _meaningFound({
+        state: mapped,
+        matches: [{ columnName: "sex", sourceColumn: "GENDER" }],
+      }),
     ).toBe(mapped);
   });
 });

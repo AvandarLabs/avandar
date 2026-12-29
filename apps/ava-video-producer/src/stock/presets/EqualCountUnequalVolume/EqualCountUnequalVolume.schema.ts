@@ -112,15 +112,14 @@ export const SEMANTIC_RULES: StockSemanticRule[] = [
   },
 ];
 
-type ValidateGlobalItemIdentityOptions = {
-  input: z.output<typeof baseInputSchema>;
-  context: z.RefinementCtx;
-};
 /** Checks that item identities remain unique across both groups. */
 function _validateGlobalItemIdentity({
   input,
   context,
-}: Readonly<ValidateGlobalItemIdentityOptions>): void {
+}: Readonly<{
+  input: z.output<typeof baseInputSchema>;
+  context: z.RefinementCtx;
+}>): void {
   if (
     new Set(
       input.groups.flatMap((group) => {
@@ -139,15 +138,14 @@ function _validateGlobalItemIdentity({
   }
 }
 
-type ValidateUnequalByteTotalsOptions = {
-  input: z.output<typeof baseInputSchema>;
-  context: z.RefinementCtx;
-};
 /** Checks that the equally sized groups retain different byte totals. */
 function _validateUnequalByteTotals({
   input,
   context,
-}: Readonly<ValidateUnequalByteTotalsOptions>): void {
+}: Readonly<{
+  input: z.output<typeof baseInputSchema>;
+  context: z.RefinementCtx;
+}>): void {
   if (
     input.groups.length === 2 &&
     input.groups[0].items.reduce((sum, item) => {

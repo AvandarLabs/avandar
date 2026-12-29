@@ -103,10 +103,13 @@ function _withGeometryColumn(options: {
   } as MapLayer.T;
 }
 
-function _patchGeoBinding(
-  layer: MapLayer.T,
-  patch: Record<string, unknown>,
-): MapLayer.T {
+function _patchGeoBinding({
+  layer,
+  patch,
+}: Readonly<{
+  layer: MapLayer.T;
+  patch: Record<string, unknown>;
+}>): MapLayer.T {
   return {
     ...layer,
     geoBinding: { ...layer.geoBinding, ...patch },
@@ -161,10 +164,13 @@ function _withGridBin(layer: MapLayer.T): MapLayer.T {
   } as MapLayer.T;
 }
 
-function _patchGridBin(
-  layer: MapLayer.T,
-  patch: Partial<MapLayer.GridBinBinding>,
-): MapLayer.T {
+function _patchGridBin({
+  layer,
+  patch,
+}: Readonly<{
+  layer: MapLayer.T;
+  patch: Partial<MapLayer.GridBinBinding>;
+}>): MapLayer.T {
   return {
     ...layer,
     geoBinding: {
@@ -178,29 +184,39 @@ function _withGeometryEncoding(options: {
   layer: MapLayer.T;
   encoding: MapLayer.GeometryEncoding;
 }): MapLayer.T {
-  return _patchGeoBinding(options.layer, { encoding: options.encoding });
+  return _patchGeoBinding({
+    layer: options.layer,
+    patch: { encoding: options.encoding },
+  });
 }
 
 function _withGeometrySourceCrs(options: {
   layer: MapLayer.T;
   sourceCrs: number | undefined;
 }): MapLayer.T {
-  return _patchGeoBinding(options.layer, { sourceCrs: options.sourceCrs });
+  return _patchGeoBinding({
+    layer: options.layer,
+    patch: { sourceCrs: options.sourceCrs },
+  });
 }
 
 function _withGeometryFamily(options: {
   layer: MapLayer.T;
   family: MapLayer.GeometryFamily;
 }): MapLayer.T {
-  return _patchGeoBinding(options.layer, { family: options.family });
+  return _patchGeoBinding({
+    layer: options.layer,
+    patch: { family: options.family },
+  });
 }
 
 function _withGeometrySimplification(options: {
   layer: MapLayer.T;
   simplification: MapLayer.GeometrySimplification | undefined;
 }): MapLayer.T {
-  return _patchGeoBinding(options.layer, {
-    simplification: options.simplification,
+  return _patchGeoBinding({
+    layer: options.layer,
+    patch: { simplification: options.simplification },
   });
 }
 
@@ -208,8 +224,11 @@ function _withGridSizeMeters(options: {
   layer: MapLayer.T;
   sizeMeters: number;
 }): MapLayer.T {
-  return _patchGridBin(options.layer, {
-    sizeMeters: Math.min(1_000_000, Math.max(100, options.sizeMeters)),
+  return _patchGridBin({
+    layer: options.layer,
+    patch: {
+      sizeMeters: Math.min(1_000_000, Math.max(100, options.sizeMeters)),
+    },
   });
 }
 
@@ -217,7 +236,7 @@ function _withGridType(options: {
   layer: MapLayer.T;
   grid: MapLayer.GridBinBinding["grid"];
 }): MapLayer.T {
-  return _patchGridBin(options.layer, { grid: options.grid });
+  return _patchGridBin({ layer: options.layer, patch: { grid: options.grid } });
 }
 
 function _withAreaAggregation(options: { layer: MapLayer.T }): MapLayer.T {
@@ -230,6 +249,31 @@ function _withTimeColumn(options: {
 }): MapLayer.T {
   const { layer, column } = options;
   return { ...layer, timeColumn: column?.id };
+}
+
+function _withBufferDistanceMeters(options: {
+  layer: MapLayer.T;
+  distanceMeters: number;
+}): MapLayer.T {
+  return _patchGeoBinding({
+    layer: options.layer,
+    patch: {
+      distanceMeters: Math.min(
+        1_000_000,
+        Math.max(100, options.distanceMeters),
+      ),
+    },
+  });
+}
+
+function _withBufferDissolve(options: {
+  layer: MapLayer.T;
+  dissolve: boolean;
+}): MapLayer.T {
+  return _patchGeoBinding({
+    layer: options.layer,
+    patch: { dissolve: options.dissolve },
+  });
 }
 
 /** MapLayerUpdates stand-in used by DataSection tests. */
@@ -254,23 +298,8 @@ export function createDataSectionMapLayerUpdatesMock(): {
       withGridType: _withGridType,
       withAreaAggregation: _withAreaAggregation,
       withTimeColumn: _withTimeColumn,
-      withBufferDistanceMeters: (options: {
-        layer: MapLayer.T;
-        distanceMeters: number;
-      }) => {
-        return _patchGeoBinding(options.layer, {
-          distanceMeters: Math.min(
-            1_000_000,
-            Math.max(100, options.distanceMeters),
-          ),
-        });
-      },
-      withBufferDissolve: (options: {
-        layer: MapLayer.T;
-        dissolve: boolean;
-      }) => {
-        return _patchGeoBinding(options.layer, { dissolve: options.dissolve });
-      },
+      withBufferDistanceMeters: _withBufferDistanceMeters,
+      withBufferDissolve: _withBufferDissolve,
       withDisputedStatusColumn: disputedStatusUpdates.withDisputedStatusColumn,
       withDisputedStatusValues: disputedStatusUpdates.withDisputedStatusValues,
     },

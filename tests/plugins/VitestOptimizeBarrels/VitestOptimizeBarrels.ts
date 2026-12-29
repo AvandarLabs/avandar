@@ -143,14 +143,19 @@ function _indentReplacement(options: {
     .join("\n");
 }
 
-function _replaceBarrelImportMatch(options: {
+type ReplaceBarrelImportMatchOptions = {
   fullMatch: string;
   linePrefix: string;
   indent: string;
   specifierList: string;
   packageName: string;
   barrelRules: ReadonlyMap<string, ReadonlyMap<string, BarrelExportTarget>>;
-}): { text: string; changed: boolean } {
+};
+
+function _replaceBarrelImportMatch(options: ReplaceBarrelImportMatchOptions): {
+  text: string;
+  changed: boolean;
+} {
   const {
     fullMatch,
     linePrefix,

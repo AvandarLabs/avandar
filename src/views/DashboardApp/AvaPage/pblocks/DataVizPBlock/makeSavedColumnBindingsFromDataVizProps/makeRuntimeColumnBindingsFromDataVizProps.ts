@@ -9,13 +9,6 @@ import type { Props } from "../DataVizPBlock/DataVizPBlock";
 import type { DashboardFilterRecord } from "@/views/DashboardApp/DashboardFilterStateManager/DashboardFilterStateManager";
 import type { DashboardFilterTargets } from "@/views/DashboardApp/DashboardFilterStateManager/makeColumnBindingsFromDashboardFilters/makeColumnBindingsFromDashboardFilters";
 
-type MakeRuntimeColumnBindingsOptions = {
-  props: Props;
-  schema: QueryResultColumnBindings;
-  filters: readonly DashboardFilterRecord[];
-  cachedTargets?: DashboardFilterTargets;
-};
-
 /**
  * A chart's settings, local filters, and subscribed dashboard filters bound to
  * its query's column IDs, held in memory and never persisted on its own.
@@ -60,7 +53,12 @@ function _getTargets({
  * or prepare it for an explicit save.
  */
 export function makeRuntimeColumnBindingsFromDataVizProps(
-  options: Readonly<MakeRuntimeColumnBindingsOptions>,
+  options: Readonly<{
+    props: Props;
+    schema: QueryResultColumnBindings;
+    filters: readonly DashboardFilterRecord[];
+    cachedTargets?: DashboardFilterTargets;
+  }>,
 ): DataVizRuntimeColumnBindings {
   const { props, schema, filters, cachedTargets } = options;
   const result = makeSavedColumnBindingsFromDataVizProps({ props, schema });

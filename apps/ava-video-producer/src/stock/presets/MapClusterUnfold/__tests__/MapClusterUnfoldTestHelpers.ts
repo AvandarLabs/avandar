@@ -60,7 +60,11 @@ const getVisibleTexts = ({
 }: Readonly<{ input: Input; frame: number }>): string[] => {
   return [
     ...Object.values(input.copy),
-    frame > 53 && frame < 139 ? input.labels.clusters : input.labels.points,
+    frame >= 104 && frame < 137
+      ? "Unfolding"
+      : frame >= 78 && frame < 104
+        ? input.labels.clusters
+        : input.labels.points,
     ...input.points.map((point, index) => {
       return `${index + 1} · ${point.label} → ${input.clusters.findIndex(propEq("id", point.clusterId)) + 1}`;
     }),

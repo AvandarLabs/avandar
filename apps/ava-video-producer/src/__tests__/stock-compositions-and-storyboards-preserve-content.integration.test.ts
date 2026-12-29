@@ -254,7 +254,7 @@ test("storyboard rendering preserves configured content, heading space and cycle
       background: "#112233",
     }),
   );
-  const render = ({ frame }: Readonly<{ frame: number }>) => {
+  const render = (frame: number) => {
     // StoryFilm supplies the theme scenes read; a bare shot needs its own.
     return renderToStaticMarkup(
       createElement(
@@ -269,23 +269,23 @@ test("storyboard rendering preserves configured content, heading space and cycle
       ),
     );
   };
-  const markup = render({ frame: 150 });
+  const markup = render(150);
   assert.match(markup, /Authored heading/);
   assert.match(markup, /Return to the notebook/);
   assert.match(markup, /#112233/);
   assert.match(markup, /width="1280" height="600"/);
-  assert.equal(markup, render({ frame: 330 }));
+  assert.equal(markup, render(330));
 });
 
 test("standalone stock frames keep the existing clamp at both boundaries", () => {
-  const render = ({ frame }: Readonly<{ frame: number }>) => {
+  const render = (frame: number) => {
     return renderToStaticMarkup(
       createElement(StockGraphic, { preset: "decision-fork", frame }),
     );
   };
-  assert.equal(render({ frame: -15 }), render({ frame: 0 }));
-  assert.equal(render({ frame: 180 }), render({ frame: 179 }));
-  assert.equal(render({ frame: Infinity }), render({ frame: 0 }));
+  assert.equal(render(-15), render(0));
+  assert.equal(render(180), render(179));
+  assert.equal(render(Infinity), render(0));
 });
 
 test("composition metadata validates complete replacements after top-level prop resolution", () => {

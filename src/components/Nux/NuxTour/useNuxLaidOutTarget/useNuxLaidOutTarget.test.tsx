@@ -32,7 +32,13 @@ const _ORIGIN_RECT = {
   },
 };
 
-function _appendShareButton(rect: DOMRect, id: string): HTMLElement {
+function _appendShareButton({
+  rect,
+  id,
+}: {
+  rect: DOMRect;
+  id: string;
+}): HTMLElement {
   const element = document.createElement("button");
   element.id = id;
   element.setAttribute("data-nux", NuxAnchors.ids.dashboardShareButton);
@@ -52,24 +58,27 @@ describe("useNuxLaidOutTarget", () => {
   });
 
   it("returns the laid-out Share control", () => {
-    _appendShareButton(_LAID_OUT_RECT, "share-laid-out");
+    _appendShareButton({ rect: _LAID_OUT_RECT, id: "share-laid-out" });
     render(<LaidOutTargetId />);
     expect(screen.getByTestId("target-id")).toHaveTextContent("share-laid-out");
   });
 
   it("ignores a sized copy parked at the viewport origin", () => {
-    _appendShareButton(_ORIGIN_RECT, "share-origin");
+    _appendShareButton({ rect: _ORIGIN_RECT, id: "share-origin" });
     render(<LaidOutTargetId />);
     expect(screen.getByTestId("target-id")).toHaveTextContent("");
   });
 
   it("returns the replacement node after Puck remounts Share", async () => {
-    const firstShare = _appendShareButton(_LAID_OUT_RECT, "share-first");
+    const firstShare = _appendShareButton({
+      rect: _LAID_OUT_RECT,
+      id: "share-first",
+    });
     render(<LaidOutTargetId />);
     expect(screen.getByTestId("target-id")).toHaveTextContent("share-first");
 
     act(() => {
-      _appendShareButton(_LAID_OUT_RECT, "share-second");
+      _appendShareButton({ rect: _LAID_OUT_RECT, id: "share-second" });
       firstShare.remove();
     });
 
@@ -79,7 +88,10 @@ describe("useNuxLaidOutTarget", () => {
   });
 
   it("returns null when the laid-out Share control is removed", async () => {
-    const share = _appendShareButton(_LAID_OUT_RECT, "share-laid-out");
+    const share = _appendShareButton({
+      rect: _LAID_OUT_RECT,
+      id: "share-laid-out",
+    });
     render(<LaidOutTargetId />);
     expect(screen.getByTestId("target-id")).toHaveTextContent("share-laid-out");
 

@@ -75,10 +75,13 @@ const REQUEST: DictionarySuggestionsRequest = {
   },
 };
 
-async function _callRoute(
-  promptId: string,
-  request: unknown = REQUEST,
-): Promise<unknown> {
+async function _callRoute({
+  promptId,
+  request = REQUEST,
+}: {
+  promptId: string;
+  request?: unknown;
+}): Promise<unknown> {
   return await PostDictionarySuggestions.state.action({
     body: { request, ackToken: "ack-token" },
     pathParams: { workspaceId: "workspace-id", promptId },
@@ -98,7 +101,9 @@ describe("PostDictionarySuggestions", () => {
   });
 
   it("returns the model's reply to a Data Sources editor", async () => {
-    await expect(_callRoute("dictionary-suggestions-v1")).resolves.toEqual({
+    await expect(
+      _callRoute({ promptId: "dictionary-suggestions-v1" }),
+    ).resolves.toEqual({
       reply: '{"labels":[]}',
     });
     expect(assertMeetsMinAppRoleMock).toHaveBeenCalledWith(
@@ -107,7 +112,7 @@ describe("PostDictionarySuggestions", () => {
   });
 
   it("checks the consent covers exactly the request it got", async () => {
-    await _callRoute("dictionary-suggestions-v1");
+    await _callRoute({ promptId: "dictionary-suggestions-v1" });
     expect(verifyAckTokenMock).toHaveBeenCalledWith({
       token: "ack-token",
       expectedWorkspaceId: "workspace-id",
@@ -123,11 +128,11 @@ describe("PostDictionarySuggestions", () => {
       valid: false,
       reason: "payload_hash_mismatch",
     });
-    await expect(_callRoute("dictionary-suggestions-v1")).rejects.toMatchObject(
-      {
-        httpCode: 400,
-      },
-    );
+    await expect(
+      _callRoute({ promptId: "dictionary-suggestions-v1" }),
+    ).rejects.toMatchObject({
+      httpCode: 400,
+    });
     expect(sendOpenRouterRequestMock).not.toHaveBeenCalled();
   });
 
@@ -150,7 +155,10 @@ describe("PostDictionarySuggestions", () => {
         text: '{"description":"Nurse notes."}',
       });
       await expect(
-        _callRoute("dictionary-suggestions-v2", DESCRIBE_REQUEST),
+        _callRoute({
+          promptId: "dictionary-suggestions-v2",
+          request: DESCRIBE_REQUEST,
+        }),
       ).resolves.toEqual({ reply: '{"description":"Nurse notes."}' });
       expect(sendOpenRouterRequestMock).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -168,7 +176,10 @@ describe("PostDictionarySuggestions", () => {
 
     it("refuses a description request under the frozen v1 prompt before calling the model", async () => {
       await expect(
-        _callRoute("dictionary-suggestions-v1", DESCRIBE_REQUEST),
+        _callRoute({
+          promptId: "dictionary-suggestions-v1",
+          request: DESCRIBE_REQUEST,
+        }),
       ).rejects.toMatchObject({ httpCode: 400 });
       expect(sendOpenRouterRequestMock).not.toHaveBeenCalled();
       expect(verifyAckTokenMock).not.toHaveBeenCalled();
@@ -176,11 +187,11 @@ describe("PostDictionarySuggestions", () => {
   });
 
   it("refuses an unknown prompt version before calling the model", async () => {
-    await expect(_callRoute("dictionary-suggestions-v0")).rejects.toMatchObject(
-      {
-        httpCode: 400,
-      },
-    );
+    await expect(
+      _callRoute({ promptId: "dictionary-suggestions-v0" }),
+    ).rejects.toMatchObject({
+      httpCode: 400,
+    });
     expect(sendOpenRouterRequestMock).not.toHaveBeenCalled();
   });
 
@@ -188,16 +199,16 @@ describe("PostDictionarySuggestions", () => {
     assertMeetsMinAppRoleMock.mockRejectedValue(
       Object.assign(new Error("Forbidden"), { httpCode: 403 }),
     );
-    await expect(_callRoute("dictionary-suggestions-v1")).rejects.toMatchObject(
-      {
-        httpCode: 403,
-      },
-    );
+    await expect(
+      _callRoute({ promptId: "dictionary-suggestions-v1" }),
+    ).rejects.toMatchObject({
+      httpCode: 403,
+    });
     expect(sendOpenRouterRequestMock).not.toHaveBeenCalled();
   });
 
   it("asks the model for a reply in the task's JSON schema", async () => {
-    await _callRoute("dictionary-suggestions-v1");
+    await _callRoute({ promptId: "dictionary-suggestions-v1" });
     expect(sendOpenRouterRequestMock).toHaveBeenCalledWith(
       expect.objectContaining({
         requestBody: expect.objectContaining({
@@ -217,7 +228,7 @@ describe("PostDictionarySuggestions", () => {
   it("refuses an invalid request with a 400 before calling the model", async () => {
     const request = { ...REQUEST, column: { ...REQUEST.column, kind: "text" } };
     await expect(
-      _callRoute("dictionary-suggestions-v1", request),
+      _callRoute({ promptId: "dictionary-suggestions-v1", request }),
     ).rejects.toMatchObject({
       httpCode: 400,
       message: expect.stringMatching(/^INVALID_SUGGESTIONS_REQUEST: /),
@@ -234,10 +245,13 @@ describe("PostDictionarySuggestions", () => {
       return { ...REQUEST.column, name: `column_${index}`, otherNames };
     });
     await expect(
-      _callRoute("dictionary-suggestions-v1", {
-        task: "matches",
-        locale: "en",
-        columns,
+      _callRoute({
+        promptId: "dictionary-suggestions-v1",
+        request: {
+          task: "matches",
+          locale: "en",
+          columns,
+        },
       }),
     ).rejects.toMatchObject({
       httpCode: 413,
@@ -251,11 +265,11 @@ describe("PostDictionarySuggestions", () => {
     sendOpenRouterRequestMock.mockRejectedValue(
       new OpenRouterApiError(429, "bad request echoing the code 1 of GENDER"),
     );
-    const failure = await _callRoute("dictionary-suggestions-v1").catch(
-      (error: unknown) => {
-        return error;
-      },
-    );
+    const failure = await _callRoute({
+      promptId: "dictionary-suggestions-v1",
+    }).catch((error: unknown) => {
+      return error;
+    });
     expect(failure).toMatchObject({
       httpCode: 502,
       message: expect.stringContaining("429"),

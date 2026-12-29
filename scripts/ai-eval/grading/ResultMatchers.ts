@@ -50,7 +50,13 @@ function _isClose(
   return Math.abs(actual - expected) <= Math.max(tolerance * scale, 0.51);
 }
 
-function _matchesMonthParts(row: readonly Cell[], monthKey: string): boolean {
+function _matchesMonthParts({
+  row,
+  monthKey,
+}: {
+  row: readonly Cell[];
+  monthKey: string;
+}): boolean {
   const [year, month] = monthKey.split("-").map(Number);
   const monthName = MONTH_NAMES[(month ?? 1) - 1] ?? "";
   const hasYear = row.some((cell) => {
@@ -80,7 +86,7 @@ function _rowHasKey(row: readonly Cell[], key: Cell): boolean {
       row.some((cell) => {
         return _normalizeText(cell).startsWith(keyText);
       }) ||
-      (keyText.length === 7 && _matchesMonthParts(row, keyText))
+      (keyText.length === 7 && _matchesMonthParts({ row, monthKey: keyText }))
     );
   }
   const keyNumber = _toNumber(key);

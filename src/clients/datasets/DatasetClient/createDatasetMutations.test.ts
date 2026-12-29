@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createDatasetMutations } from "@/clients/datasets/DatasetClient/createDatasetMutations";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetMutationConfig } from "@/clients/datasets/DatasetClient/DatasetClient.types";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type {
+  DatasetMutationConfig,
+  GoogleSheetsDatasetInsertParams,
+} from "@/clients/datasets/DatasetClient/DatasetClient.types";
 import type { ILogger } from "@avandar/logger";
 
 const mocks = vi.hoisted(() => {
@@ -81,7 +86,7 @@ function _makeLogger(): ILogger {
       return undefined;
     },
   };
-  return logger as unknown as ILogger;
+  return createPartialDoubleForTest<ILogger>(logger);
 }
 
 const CONFIG = {
@@ -91,11 +96,11 @@ const CONFIG = {
       return row;
     },
   },
-} as unknown as DatasetMutationConfig;
+} as DatasetMutationConfig;
 
-const BASE_PARAMS = {
+const BASE_PARAMS: GoogleSheetsDatasetInsertParams = {
   datasetId: "11111111-1111-4111-8111-111111111111" as Dataset.Id,
-  workspaceId: "33333333-3333-4333-8333-333333333333",
+  workspaceId: "33333333-3333-4333-8333-333333333333" as Workspace.Id,
   datasetName: "Quarterly numbers",
   datasetDescription: "",
   columns: [],
@@ -103,11 +108,7 @@ const BASE_PARAMS = {
   // A Google `sub`, which is what `tokens__google.google_account_id` stores.
   googleAccountId: "108374652910384756291",
   googleDocumentId: "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
-} as unknown as Parameters<
-  ReturnType<
-    typeof import("@/clients/datasets/DatasetClient/createDatasetMutations").createDatasetMutations
-  >["insertGoogleSheetsDataset"]
->[0];
+};
 
 async function _insert(
   overrides: Readonly<{ sheetName?: string }> = {},
@@ -162,15 +163,19 @@ describe("fullDelete", () => {
     const config = {
       ...CONFIG,
       client: { getById: getByIdMock, delete: deleteRowMock, getAll: vi.fn() },
-    } as unknown as DatasetMutationConfig;
+    } as DatasetMutationConfig;
     return createDatasetMutations(config).fullDelete({ id: datasetId });
   };
 
-  const _recordCall = (
-    name: string,
-    mock: ReturnType<typeof vi.fn>,
-    result: unknown,
-  ): void => {
+  const _recordCall = ({
+    name,
+    mock,
+    result,
+  }: {
+    name: string;
+    mock: ReturnType<typeof vi.fn>;
+    result: unknown;
+  }): void => {
     mock.mockImplementation(async () => {
       callOrder.push(name);
       return result;
@@ -201,12 +206,32 @@ describe("fullDelete", () => {
     Object.values(mocks).forEach((mock) => {
       mock.mockReset();
     });
-    _recordCall("canAccess", mocks.canAccessResourceMock, true);
-    _recordCall("deleteParquet", mocks.deleteParquetMock, undefined);
-    _recordCall("deleteOriginal", mocks.deleteOriginalFileMock, undefined);
-    _recordCall("deleteRow", deleteRowMock, undefined);
-    _recordCall("deleteLocal", mocks.deleteLocalDatasetMock, undefined);
-    _recordCall("dropDuckDb", mocks.dropDuckDbTableMock, undefined);
+    _recordCall({
+      name: "canAccess",
+      mock: mocks.canAccessResourceMock,
+      result: true,
+    });
+    _recordCall({
+      name: "deleteParquet",
+      mock: mocks.deleteParquetMock,
+      result: undefined,
+    });
+    _recordCall({
+      name: "deleteOriginal",
+      mock: mocks.deleteOriginalFileMock,
+      result: undefined,
+    });
+    _recordCall({ name: "deleteRow", mock: deleteRowMock, result: undefined });
+    _recordCall({
+      name: "deleteLocal",
+      mock: mocks.deleteLocalDatasetMock,
+      result: undefined,
+    });
+    _recordCall({
+      name: "dropDuckDb",
+      mock: mocks.dropDuckDbTableMock,
+      result: undefined,
+    });
     mocks.getLocalDatasetMock.mockResolvedValue(undefined);
     _stubRowReads({ sourceType: "csv_file" });
   });
@@ -240,7 +265,11 @@ describe("fullDelete", () => {
     // A pdf dataset, so the retained original is in play and a check moved
     // after its deletion would turn this red.
     _stubRowReads({ sourceType: "pdf_file" });
-    _recordCall("canAccess", mocks.canAccessResourceMock, false);
+    _recordCall({
+      name: "canAccess",
+      mock: mocks.canAccessResourceMock,
+      result: false,
+    });
 
     await expect(_fullDelete()).rejects.toMatchObject({
       name: "DatasetDeleteError",

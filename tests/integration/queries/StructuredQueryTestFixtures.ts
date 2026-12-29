@@ -29,13 +29,6 @@ import type {
 } from "$/models/queries/StructuredQuery/StructuredQuery.types";
 import type { DuckDBConnection } from "@duckdb/node-api";
 
-type MakeColumnOptions = {
-  id: string;
-  name: string;
-  dataType?: AvaDataType.T;
-  aggregation?: QueryAggregationTypeT;
-};
-
 type MakeConceptAttributeColumnOptions = {
   id: string;
   name: string;
@@ -112,25 +105,30 @@ function _makeDataset(tableName: string): DatasetModel["Read"] {
   return Model.make("Dataset", {
     id: tableName,
     name: tableName,
-  }) as unknown as DatasetModel["Read"];
+  }) as DatasetModel["Read"];
 }
 
 /**
  * A query column wrapping a dataset column. `id` is passed explicitly
  * because `structuredQueryToSql` sorts the SELECT list by column id.
  */
-function _makeColumn(args: MakeColumnOptions): QueryColumnRead {
+function _makeColumn(options: {
+  id: string;
+  name: string;
+  dataType?: AvaDataType.T;
+  aggregation?: QueryAggregationTypeT;
+}): QueryColumnRead {
   return Model.make("QueryColumn", {
-    id: args.id as QueryColumnId,
+    id: options.id as QueryColumnId,
     baseColumn: Model.make("DatasetColumn", {
-      id: `dc_${args.name}`,
-      name: args.name,
-      originalName: args.name,
-      dataType: args.dataType ?? "varchar",
+      id: `dc_${options.name}`,
+      name: options.name,
+      originalName: options.name,
+      dataType: options.dataType ?? "varchar",
       columnIdx: 0,
     }),
-    aggregation: args.aggregation,
-  }) as unknown as QueryColumnRead;
+    aggregation: options.aggregation,
+  }) as QueryColumnRead;
 }
 
 /** The concept the concept cases query, as a `QueryDataSource` model row. */
@@ -138,7 +136,7 @@ function _makeConcept(): ConceptModel["Read"] {
   return Model.make("Concept", {
     id: _CONCEPT_ID,
     name: "Household",
-  }) as unknown as ConceptModel["Read"];
+  }) as ConceptModel["Read"];
 }
 
 /**
@@ -166,7 +164,7 @@ function _makeConceptAttributeColumn(
     ...(args.resultColumnName === undefined
       ? {}
       : { resultColumnName: args.resultColumnName }),
-  }) as unknown as QueryColumnRead;
+  }) as QueryColumnRead;
 }
 
 /**
@@ -174,14 +172,14 @@ function _makeConceptAttributeColumn(
  * with the same `ConceptStatusColumn.fromConceptId` the Data Explorer uses, so
  * its name is the one the concept view emits.
  */
-function _makeConceptStatusColumn(args: {
+function _makeConceptStatusColumn(options: {
   id: string;
   aggregation?: QueryAggregationTypeT;
 }): QueryColumnRead {
   return Model.make("QueryColumn", {
-    id: args.id as QueryColumnId,
+    id: options.id as QueryColumnId,
     baseColumn: ConceptStatusColumn.fromConceptId(_CONCEPT_ID as Concept.Id),
-    aggregation: args.aggregation,
+    aggregation: options.aggregation,
   });
 }
 
@@ -211,7 +209,7 @@ function _makeQuery(args: MakeQueryOptions): PartialStructuredQuery {
     joins: args.joins ?? [],
     offset: args.offset,
     limit: args.limit,
-  }) as unknown as PartialStructuredQuery;
+  }) as PartialStructuredQuery;
 }
 
 function _normalizeValue(value: unknown): unknown {

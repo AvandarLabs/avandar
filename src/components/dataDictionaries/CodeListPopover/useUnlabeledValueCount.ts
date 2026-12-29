@@ -10,10 +10,13 @@ import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBind
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 /** The binding's conversion, as the count needs it. */
-function _toConversion(
-  codes: ColumnCodes.T,
-  binding: DictionaryBinding.T,
-): Parameters<typeof buildUnlabeledValueCountSql>[0]["conversion"] {
+function _toConversion({
+  codes,
+  binding,
+}: Readonly<{
+  codes: ColumnCodes.T;
+  binding: DictionaryBinding.T;
+}>): Parameters<typeof buildUnlabeledValueCountSql>[0]["conversion"] {
   return {
     datasetColumnId: codes.datasetColumnId,
     direction: binding.direction,
@@ -54,7 +57,7 @@ export function useUnlabeledValueCount(
       ? buildUnlabeledValueCountSql({
           datasetId,
           columnName,
-          conversion: _toConversion(codes, binding),
+          conversion: _toConversion({ codes, binding }),
         })
       : undefined;
   const { data } = useQuery({

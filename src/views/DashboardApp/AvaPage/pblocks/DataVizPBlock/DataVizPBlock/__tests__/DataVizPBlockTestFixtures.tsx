@@ -5,14 +5,6 @@ import { DataVizPBlock } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBloc
 import { DashboardFilterStateManager } from "@/views/DashboardApp/DashboardFilterStateManager/DashboardFilterStateManager";
 import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { PuckContext } from "@puckeditor/core";
-import type { ReactElement } from "react";
-
-type RenderBlockOptions = {
-  prompt: string;
-  rawSql: string;
-  vizType: string;
-  vizConfig: UiVizConfig;
-};
 
 const TEST_DASHBOARD_ID = "00000000-0000-4000-8000-000000000001";
 
@@ -33,7 +25,12 @@ function fakePuckContext(): PuckContext {
   };
 }
 
-function renderBlock(props: RenderBlockOptions): ReactElement {
+function renderBlock(props: {
+  prompt: string;
+  rawSql: string;
+  vizType: string;
+  vizConfig: UiVizConfig;
+}): ReturnType<typeof render> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -60,7 +57,7 @@ function renderBlock(props: RenderBlockOptions): ReactElement {
         </DashboardFilterStateManager.Provider>
       </AvandarAppProvider>
     </QueryClientProvider>,
-  ) as unknown as ReactElement;
+  );
 }
 
 /**

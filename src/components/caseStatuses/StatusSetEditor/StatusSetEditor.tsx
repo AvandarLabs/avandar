@@ -34,7 +34,7 @@ type Props = {
   onReplacementsChange?: (replacements: StatusReplacements) => void;
 };
 
-function useStatusSetEditorModel(props: Readonly<Props>): {
+type StatusSetEditorModel = {
   savedStatuses: readonly ConceptStatus.T[];
   recordCounts: Partial<Record<ConceptStatus.Id, number>>;
   replacements: StatusReplacements;
@@ -42,7 +42,9 @@ function useStatusSetEditorModel(props: Readonly<Props>): {
   radioName: string;
   actions: ReturnType<typeof makeStatusSetEditorActions>;
   issueMessages: ReturnType<typeof useStatusSetIssueMessages>;
-} {
+};
+
+function useStatusSetEditorModel(props: Readonly<Props>): StatusSetEditorModel {
   const savedStatuses = props.savedStatuses ?? NO_SAVED_STATUSES;
   const recordCounts = props.recordCounts ?? NO_RECORD_COUNTS;
   const replacements = props.replacements ?? NO_REPLACEMENTS;

@@ -1,5 +1,6 @@
 import { matchLiteral } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { CategoricalPalettes } from "@/views/GisApp/layers/CategoricalPalettes/CategoricalPalettes";
 import { makeClusterLayerSpecsFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeClusterLayerSpecsFromMapLayer";
 import { makeColorExpressionFromColor } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeColorExpressionFromColor";
 import { makeDisputedCasingLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeDisputedCasingLayerSpecFromMapLayer";
@@ -123,6 +124,10 @@ function _getAutoClusterPaint(
 ) {
   return {
     color: makeColorExpressionFromColor(symbology.color),
+    clusterColor:
+      symbology.color.type === "single"
+        ? symbology.color.color
+        : CategoricalPalettes.defaultAutoClusterColor,
     stroke: symbology.stroke,
     radius: symbology.radius,
   };
@@ -177,15 +182,17 @@ function _buildLayerSourceSpec(
   };
 }
 
+type BuildPaintLayerSpecsOptions = {
+  layer: MapLayer.T;
+  stats: LayerStats;
+  valueColumnName: string | undefined;
+  sourceId: string;
+  isAggregated: boolean;
+  paintsAsClusters: boolean;
+};
+
 function _buildPaintLayerSpecs(
-  options: Readonly<{
-    layer: MapLayer.T;
-    stats: LayerStats;
-    valueColumnName: string | undefined;
-    sourceId: string;
-    isAggregated: boolean;
-    paintsAsClusters: boolean;
-  }>,
+  options: Readonly<BuildPaintLayerSpecsOptions>,
 ): MapLayerSpec[] {
   const { layer, stats, valueColumnName, sourceId } = options;
   const countSource: ClusterCountSource = options.isAggregated

@@ -2,8 +2,8 @@
 
 The map of the code a reader needs before the strand sections make sense. The
 background context pass writes it, per
-[The background context pass runs in a subagent](pass-background.md), or, for
-a small diff, the parent writes it by the same steps, per
+[The background context pass runs in a subagent](pass-background.md), or, in
+the small pass tier, the author writes it by the same steps, per
 [Pass tiers](../modes/walkthrough.md#pass-tiers).
 Two parts, in this order:
 

@@ -9,7 +9,13 @@ const PLOS_NCD = "public/test-data/pdf/plos-one-ncd-mobile-phone-surveys.pdf";
 const OCHA =
   "public/test-data/pdf/gate/ocha-sudan-cholera-update-2025-07-03.pdf";
 
-async function geometryForPage(path: string, pageNumber: number) {
+async function geometryForPage({
+  path,
+  pageNumber,
+}: {
+  path: string;
+  pageNumber: number;
+}) {
   const bytes = await readFile(path);
   const doc = await loadPdfDocument(new Uint8Array(bytes));
   const page = await doc.getPage(pageNumber);
@@ -23,7 +29,7 @@ async function geometryForPage(path: string, pageNumber: number) {
 
 describe("extractPageGeometry", () => {
   it("reports page dimensions in points", async () => {
-    const geometry = await geometryForPage(FRONTIERS, 1);
+    const geometry = await geometryForPage({ path: FRONTIERS, pageNumber: 1 });
     // A4 is 595 x 842 points.
     expect(Math.round(geometry.width)).toBe(595);
     expect(Math.round(geometry.height)).toBe(842);
@@ -33,7 +39,7 @@ describe("extractPageGeometry", () => {
     // pdf.js returns items in content-stream order, which routinely differs
     // from visual order. Every detector depends on this sort, so it is
     // asserted here rather than assumed.
-    const geometry = await geometryForPage(FRONTIERS, 1);
+    const geometry = await geometryForPage({ path: FRONTIERS, pageNumber: 1 });
     const items = geometry.textItems;
 
     expect(items.length).toBeGreaterThan(50);
@@ -50,7 +56,7 @@ describe("extractPageGeometry", () => {
   it("extracts horizontal ruling lines from a ruled page", async () => {
     // Journal tables are ruled horizontally. Page 4 of the Frontiers paper
     // holds Table 1's continuation.
-    const geometry = await geometryForPage(FRONTIERS, 4);
+    const geometry = await geometryForPage({ path: FRONTIERS, pageNumber: 4 });
     const horizontal = geometry.rules.filter((r) => {
       return r.orientation === "horizontal";
     });
@@ -59,7 +65,7 @@ describe("extractPageGeometry", () => {
   });
 
   it("flags a page with real text as not scanned", async () => {
-    const geometry = await geometryForPage(PLOS_NCD, 1);
+    const geometry = await geometryForPage({ path: PLOS_NCD, pageNumber: 1 });
     expect(geometry.looksScanned).toBe(false);
   });
 
@@ -69,7 +75,7 @@ describe("extractPageGeometry", () => {
     // mojibake. Verified against the raw text content: page 6 has no such
     // glyphs; page 8 does, in risk-ratio figures such as "(RR: 1<PUA>19,
     // 95% CI: 1<PUA>08-1<PUA>31, p<0.001)".
-    const geometry = await geometryForPage(PLOS_NCD, 8);
+    const geometry = await geometryForPage({ path: PLOS_NCD, pageNumber: 8 });
     const worstItem = geometry.textItems.reduce((worst, item) => {
       return item.unmappedCharRatio > worst ? item.unmappedCharRatio : worst;
     }, 0);
@@ -78,7 +84,7 @@ describe("extractPageGeometry", () => {
   });
 
   it("keeps the OCHA trend chart's area path as a closed mark", async () => {
-    const geometry = await geometryForPage(OCHA, 1);
+    const geometry = await geometryForPage({ path: OCHA, pageNumber: 1 });
     const area = geometry.marks.filter((mark) => {
       return (
         mark.kind === "closed" &&

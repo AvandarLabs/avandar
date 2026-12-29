@@ -143,8 +143,11 @@
       "files": ["**/*.{ts,tsx}"],
       "rules": {
         "avandar/export-key-jsdoc": "error",
-        "avandar/name-large-inline-object-type": "off",
-        "avandar/no-double-assertion": "off",
+        "avandar/name-large-inline-object-type": [
+          "error",
+          { "moduleDetection": "force" }
+        ],
+        "avandar/no-double-assertion": "error",
         "avandar/prefer-string-union": "error",
         "avandar/test-dom-environment-directive": "error"
       }
@@ -177,6 +180,7 @@
               "@product-assets",
               "@ava-cli",
               "@fanout-server",
+              "@job-server",
               "@pipeline-server",
               "@pipelines",
               "@avandar/",
@@ -188,7 +192,7 @@
         "avandar/early-exit-loops": "error",
         "avandar/function-body-line-comments": "error",
         "avandar/function-length": "error",
-        "avandar/function-signature-shape": "off",
+        "avandar/function-signature-shape": "error",
         "avandar/handler-names": "error",
         "avandar/helper-declaration-order": "error",
         "avandar/identifier-names": "error",
@@ -404,7 +408,8 @@
         "tests/e2e/setup/globalSetup.ts",
         "tests/e2e/setup/globalTeardown.ts",
         "shared/emails/*.tsx",
-        "plugins/*/src/index.tsx"
+        "plugins/*/src/index.tsx",
+        "apps/ava-video-producer/avandar-adapter/shims/knex.ts"
       ],
       "rules": {
         "import/no-default-export": "off"
@@ -613,7 +618,9 @@
       "files": ["apps/ava-video-producer/**/*.{js,jsx,mjs,ts,tsx}"],
       "rules": {
         "video-theme/no-restricted-imports": "error",
-        "video-theme/no-restricted-syntax": "error"
+        "video-theme/no-restricted-syntax": "error",
+        "video-theme/no-preset-painter-imports": "error",
+        "video-theme/no-preset-profile-branches": "error"
       }
     },
     {

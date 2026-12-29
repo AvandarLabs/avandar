@@ -9,13 +9,6 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 
-type GetQueryOptions = {
-  query: StructuredQuery.Partial;
-  previous: StructuredQuery.Partial | undefined;
-  previousInput: StructuredQuery.Partial | undefined;
-  columns: readonly QueryColumn.T[];
-};
-
 type MapSourceHydrationOptions = {
   config: AvaMapConfig.T;
   previousConfig?: AvaMapConfig.T;
@@ -29,20 +22,18 @@ type HydrationResult = {
   issues: ReturnType<typeof normalizeQueryFilters>["issues"];
 };
 
-type LayerHydrationInput = {
-  layer: AvaMapConfig.T["layers"][number];
-  options: Readonly<MapSourceHydrationOptions>;
-};
-
 type LayerHydrationResult = {
   layer: AvaMapConfig.T["layers"][number];
   issues: HydrationResult["issues"];
 };
 
-function _normalizeHydratedLayer(
-  layer: AvaMapConfig.T["layers"][number],
-  query: StructuredQuery.Partial,
-): LayerHydrationResult {
+function _normalizeHydratedLayer({
+  layer,
+  query,
+}: {
+  layer: AvaMapConfig.T["layers"][number];
+  query: StructuredQuery.Partial;
+}): LayerHydrationResult {
   const filters = normalizeQueryFilters({
     filter: query.filters,
     columns: query.sourceColumns ?? [],
@@ -65,7 +56,10 @@ function _normalizeHydratedLayer(
 function _getLayerFromMetadata({
   layer,
   options,
-}: LayerHydrationInput): LayerHydrationResult {
+}: {
+  layer: AvaMapConfig.T["layers"][number];
+  options: Readonly<MapSourceHydrationOptions>;
+}): LayerHydrationResult {
   const source = layer.source.dataSource;
   if (!source) {
     return { layer, issues: [] };
@@ -89,7 +83,7 @@ function _getLayerFromMetadata({
     previousInput,
     columns: metadata,
   });
-  return _normalizeHydratedLayer(layer, query);
+  return _normalizeHydratedLayer({ layer, query });
 }
 
 function _getHavingColumns(query: StructuredQuery.Partial): QueryColumn.T[] {
@@ -133,7 +127,12 @@ function _getColumns({
     : _makeConceptColumns({ conceptId: source.id, options });
 }
 
-function _getQuery(options: GetQueryOptions): StructuredQuery.Partial {
+function _getQuery(options: {
+  query: StructuredQuery.Partial;
+  previous: StructuredQuery.Partial | undefined;
+  previousInput: StructuredQuery.Partial | undefined;
+  columns: readonly QueryColumn.T[];
+}): StructuredQuery.Partial {
   const { query, previous, previousInput, columns } = options;
   const sourceKey = Model.getTypedId(query.dataSource!);
   const previousSourceKey = previous?.dataSource

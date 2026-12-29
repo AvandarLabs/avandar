@@ -20,10 +20,13 @@ type Props = {
   onSeeWhy: () => void;
 };
 
-function _getStatusIconClassName(
-  status: MapLayerViewState["status"],
-  hasPartialMapping: boolean,
-): string {
+function _getStatusIconClassName({
+  status,
+  hasPartialMapping,
+}: Readonly<{
+  status: MapLayerViewState["status"];
+  hasPartialMapping: boolean;
+}>): string {
   return clsx(
     css.mapStatusCardIcon,
     status === "error" && css.mapStatusCardIconDanger,
@@ -47,6 +50,7 @@ export function MapStatusCard(props: Readonly<Props>): ReactNode {
   if (!layer || !viewState || _shouldHideStatusCard(viewState)) {
     return null;
   }
+  const { status } = viewState;
   const hasPartialMapping =
     viewState.status === "ready" && viewState.droppedRowCount > 0;
   const totalRowCount = viewState.featureCount + viewState.droppedRowCount;
@@ -61,13 +65,10 @@ export function MapStatusCard(props: Readonly<Props>): ReactNode {
       role={viewState.status === "error" ? "alert" : "status"}
     >
       <span
-        className={_getStatusIconClassName(viewState.status, hasPartialMapping)}
+        className={_getStatusIconClassName({ status, hasPartialMapping })}
         aria-hidden
       >
-        <MapStatusIcon
-          status={viewState.status}
-          hasPartialMapping={hasPartialMapping}
-        />
+        <MapStatusIcon status={status} hasPartialMapping={hasPartialMapping} />
       </span>
       <span>
         <MapStatusContent

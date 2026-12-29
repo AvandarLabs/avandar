@@ -48,11 +48,6 @@ export type CustomValueRequest = Readonly<{
   kind: TokenKind;
   literal: unknown;
 }>;
-type CustomDraftValueOptions = {
-  draft: ThemeDraft;
-  scope: ThemeEditScope;
-  request: CustomValueRequest;
-};
 
 /**
  * The scale a custom value lands in: the scale the current reference points
@@ -112,12 +107,39 @@ function _toScaleLiteral({
       : literal;
 }
 /**
+ * The token's value once a field points at `reference`: the reference itself
+ * for the whole token, or the authored value with the reference set at the
+ * field path.
+ */
+function _buildTokenValueWithReference({
+  currentValue,
+  fieldPath,
+  reference,
+}: Readonly<{
+  currentValue: unknown;
+  fieldPath: readonly string[];
+  reference: string;
+}>): unknown {
+  const current =
+    typeof currentValue === "object" && currentValue !== null
+      ? (currentValue as Readonly<Record<string, unknown>>)
+      : {};
+  return fieldPath.length === 0
+    ? reference
+    : setValueAtPath({ source: current, path: fieldPath, value: reference });
+}
+
+/**
  * A draft where a semantic token (or one field of it) points at a new
  * scale entry holding a custom value, in the same scope. Unchanged when no
  * scale fits.
  */
 function _setCustomValueInDraft(
-  options: Readonly<CustomDraftValueOptions>,
+  options: Readonly<{
+    draft: ThemeDraft;
+    scope: ThemeEditScope;
+    request: CustomValueRequest;
+  }>,
 ): ThemeDraft {
   const { draft, scope, request } = options;
   const scale = _getCustomScaleFromReference({
@@ -141,18 +163,11 @@ function _setCustomValueInDraft(
       literal: request.literal,
     }),
   });
-  const current =
-    typeof request.currentValue === "object" && request.currentValue !== null
-      ? (request.currentValue as Readonly<Record<string, unknown>>)
-      : {};
-  const tokenValue =
-    request.fieldPath.length === 0
-      ? reference
-      : setValueAtPath({
-          source: current,
-          path: request.fieldPath,
-          value: reference,
-        });
+  const tokenValue = _buildTokenValueWithReference({
+    currentValue: request.currentValue,
+    fieldPath: request.fieldPath,
+    reference,
+  });
   return ThemeDrafts.setTokenInDraft({
     draft: withEntry,
     scope,

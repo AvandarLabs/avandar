@@ -40,10 +40,13 @@ function _flow(overrides: Partial<ApplyFlow> = {}): ApplyFlow {
   });
 }
 
-function _render(
-  flow: ApplyFlow,
-  lookups: ApplyLookups = makeApplyLookups(),
-): void {
+function _render({
+  flow,
+  lookups = makeApplyLookups(),
+}: {
+  flow: ApplyFlow;
+  lookups?: ApplyLookups;
+}): void {
   const state = {
     ...flow.state,
     picks: {
@@ -68,7 +71,7 @@ describe("UnmatchedValuesStep", () => {
   });
 
   it("lists converted values and reference values in their own sections", () => {
-    _render(_flow());
+    _render({ flow: _flow() });
 
     const section = screen.getByRole("region", {
       name: "Values being converted",
@@ -94,8 +97,8 @@ describe("UnmatchedValuesStep", () => {
   });
 
   it("shows values that differ only in case or spaces as one row", () => {
-    _render(
-      _flow({
+    _render({
+      flow: _flow({
         unmatched: {
           status: "ready",
           result: new Map([
@@ -109,7 +112,7 @@ describe("UnmatchedValuesStep", () => {
           ]),
         },
       }),
-    );
+    });
 
     expect(
       screen.getAllByRole("radiogroup", { name: /What to do with/ }),
@@ -124,7 +127,7 @@ describe("UnmatchedValuesStep", () => {
         resolutions: { [GENDER.id]: { "7": { action: "add", text: "" } } },
       },
     });
-    _render(flow);
+    _render({ flow });
 
     fireEvent.click(screen.getByRole("radio", { name: "Leave empty" }));
     fireEvent.change(
@@ -150,7 +153,7 @@ describe("UnmatchedValuesStep", () => {
 
   it("uses the first labelled pair when an existing label is chosen", () => {
     const flow = _flow();
-    _render(flow);
+    _render({ flow });
 
     fireEvent.click(
       screen.getByRole("radio", { name: "Use an existing target value" }),
@@ -174,10 +177,12 @@ describe("UnmatchedValuesStep", () => {
       },
     });
     _render({
-      ...flow,
-      state: {
-        ...flow.state,
-        picks: { [GENDER.id]: { ...SEX_PICK, direction: "encode" } },
+      flow: {
+        ...flow,
+        state: {
+          ...flow.state,
+          picks: { [GENDER.id]: { ...SEX_PICK, direction: "encode" } },
+        },
       },
     });
 
@@ -213,14 +218,16 @@ describe("UnmatchedValuesStep", () => {
       },
     });
     _render({
-      ...flow,
-      state: {
-        ...flow.state,
-        picks: { [GENDER.id]: { ...SEX_PICK, direction: "encode" } },
-        resolutions: {
-          [GENDER.id]: {
-            x: { action: "add", text: "8" },
-            y: { action: "add", text: "8" },
+      flow: {
+        ...flow,
+        state: {
+          ...flow.state,
+          picks: { [GENDER.id]: { ...SEX_PICK, direction: "encode" } },
+          resolutions: {
+            [GENDER.id]: {
+              x: { action: "add", text: "8" },
+              y: { action: "add", text: "8" },
+            },
           },
         },
       },
@@ -246,8 +253,8 @@ describe("UnmatchedValuesStep", () => {
         { code: "8", label: " ", acceptedSpellings: [], isMissing: false },
       ],
     };
-    _render(
-      _flow({
+    _render({
+      flow: _flow({
         unmatched: {
           status: "ready",
           result: new Map([
@@ -255,11 +262,11 @@ describe("UnmatchedValuesStep", () => {
           ]),
         },
       }),
-      {
+      lookups: {
         ...makeApplyLookups(),
         codeLists: new Map([[SEX_LIST.id, blankList]]),
       },
-    );
+    });
 
     const group = screen.getByRole("radiogroup", {
       name: "What to do with 8 in GENDER",
@@ -276,7 +283,7 @@ describe("UnmatchedValuesStep", () => {
 
   it("disables Add to list without edit access to dictionaries", () => {
     mocks.canEditDictionaries = false;
-    _render(_flow());
+    _render({ flow: _flow() });
 
     screen.getAllByRole("radio", { name: "Add to list" }).forEach((radio) => {
       expect(radio).toBeDisabled();
@@ -285,7 +292,7 @@ describe("UnmatchedValuesStep", () => {
 
   it("says so when nothing is unmatched, and moves on", () => {
     const flow = _flow({ unmatched: { status: "ready", result: new Map() } });
-    _render(flow);
+    _render({ flow });
 
     expect(screen.getByText("Nothing is unmatched")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next: save as" }));

@@ -7,16 +7,31 @@ import type {
   ArchiveRead,
 } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 
-function _readGzip(bytes: Uint8Array, fileName: string): ArchiveRead {
+function _readGzip({
+  bytes,
+  fileName,
+}: {
+  bytes: Uint8Array;
+  fileName: string;
+}): ArchiveRead {
   const inflated = gunzipSync(bytes);
   const innerName = fileName.replace(/\.tgz$/i, ".tar").replace(/\.gz$/i, "");
   if (innerName.toLowerCase().endsWith(".tar") || _looksLikeTar(inflated)) {
     return { kind: "archive", members: readTarMembers(inflated) };
   }
-  return { kind: "archive", members: _oneMember(innerName, inflated) };
+  return {
+    kind: "archive",
+    members: _oneMember({ path: innerName, bytes: inflated }),
+  };
 }
 
-function _oneMember(path: string, bytes: Uint8Array): ArchiveMember[] {
+function _oneMember({
+  path,
+  bytes,
+}: {
+  path: string;
+  bytes: Uint8Array;
+}): ArchiveMember[] {
   const member = archiveMemberFromPath(path, bytes);
   return member ? [member] : [];
 }
@@ -59,7 +74,7 @@ export function readArchive(input: {
     lowerName.endsWith(".tgz") ||
     _isGzipMagic(input.bytes)
   ) {
-    return _readGzip(input.bytes, input.fileName);
+    return _readGzip({ bytes: input.bytes, fileName: input.fileName });
   }
   return { kind: "file" };
 }

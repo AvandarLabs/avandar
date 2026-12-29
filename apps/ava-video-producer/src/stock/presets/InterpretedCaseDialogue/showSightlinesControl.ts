@@ -10,6 +10,6 @@ export const SHOW_SIGHTLINES_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.interpreted-case-dialogue.controls.showSightlines.help",
     message:
-      "Use subtle gaze guides to keep the participant and worker facing one another. Boolean; guides depict conversational orientation, not surveillance or measured attention.",
+      "Draw a dashed line between the participant and the worker, who talk to each other. It shows who faces whom, not measured attention.",
   },
 };

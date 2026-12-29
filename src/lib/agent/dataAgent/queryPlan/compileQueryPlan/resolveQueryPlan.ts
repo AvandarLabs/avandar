@@ -43,7 +43,13 @@ const NUMBER_TYPES = new Set([
   "number",
 ]);
 
-function _isNumberColumn(table: QueryPlanTable, name: string): boolean {
+function _isNumberColumn({
+  table,
+  name,
+}: {
+  table: QueryPlanTable;
+  name: string;
+}): boolean {
   const column = table.columns.find((candidate) => {
     return candidate.name === name;
   });
@@ -52,17 +58,21 @@ function _isNumberColumn(table: QueryPlanTable, name: string): boolean {
 }
 
 /** Explains why a measure column cannot be added up, or nothing. */
-function _checkMeasureType(
-  table: QueryPlanTable,
-  column: string,
-  aggregate: string,
-): string | undefined {
-  if (aggregate === "count" || _isNumberColumn(table, column)) {
+function _checkMeasureType({
+  table,
+  column,
+  aggregate,
+}: {
+  table: QueryPlanTable;
+  column: string;
+  aggregate: string;
+}): string | undefined {
+  if (aggregate === "count" || _isNumberColumn({ table, name: column })) {
     return undefined;
   }
   const numberColumns = table.columns
     .filter((candidate) => {
-      return _isNumberColumn(table, candidate.name);
+      return _isNumberColumn({ table, name: candidate.name });
     })
     .map((candidate) => {
       return candidate.name;
@@ -97,12 +107,17 @@ export function normalizePlanDate(text: string, isEnd: boolean): string {
 }
 
 /** A safe, unique output column name for a measure. */
-function _buildMeasureName(
-  requested: string,
-  column: string,
-  table: QueryPlanTable,
-  usedNames: Set<string>,
-): string {
+function _buildMeasureName({
+  requested,
+  column,
+  table,
+  usedNames,
+}: {
+  requested: string;
+  column: string;
+  table: QueryPlanTable;
+  usedNames: Set<string>;
+}): string {
   let name = requested.toLowerCase().replace(/[^a-z0-9]+/g, "_");
   name = name.replace(/^_+|_+$/g, "") || column.toLowerCase();
   while (usedNames.has(name)) {
@@ -112,11 +127,15 @@ function _buildMeasureName(
   return name;
 }
 
-function _buildResolvedMeasureFromPlanMeasure(
-  measure: QueryPlan["measures"][number],
-  tables: readonly QueryPlanTable[],
-  usedNames: Set<string>,
-): Result<ResolvedMeasure> {
+function _buildResolvedMeasureFromPlanMeasure({
+  measure,
+  tables,
+  usedNames,
+}: {
+  measure: QueryPlan["measures"][number];
+  tables: readonly QueryPlanTable[];
+  usedNames: Set<string>;
+}): Result<ResolvedMeasure> {
   const table = tables.find((candidate) => {
     return candidate.alias === measure.table.trim();
   });
@@ -131,18 +150,26 @@ function _buildResolvedMeasureFromPlanMeasure(
     };
   }
   const aggregate = measure.aggregate ?? "sum";
-  const typeProblem = _checkMeasureType(table, column, aggregate);
+  const typeProblem = _checkMeasureType({ table, column, aggregate });
   if (typeProblem) {
     return { ok: false, message: typeProblem };
   }
-  const name = _buildMeasureName(measure.name, column, table, usedNames);
+  const name = _buildMeasureName({
+    requested: measure.name,
+    column,
+    table,
+    usedNames,
+  });
   return { ok: true, value: { table, column, name, aggregate } };
 }
 
-function _resolveMeasures(
-  plan: QueryPlan,
-  tables: readonly QueryPlanTable[],
-): Result<ResolvedMeasure[]> {
+function _resolveMeasures({
+  plan,
+  tables,
+}: {
+  plan: QueryPlan;
+  tables: readonly QueryPlanTable[];
+}): Result<ResolvedMeasure[]> {
   if (plan.measures.length === 0 || plan.measures.length > MAX_MEASURES) {
     return { ok: false, message: "Give 1 to 3 measures." };
   }
@@ -152,11 +179,11 @@ function _resolveMeasures(
       if (!acc.ok) {
         return acc;
       }
-      const resolved = _buildResolvedMeasureFromPlanMeasure(
+      const resolved = _buildResolvedMeasureFromPlanMeasure({
         measure,
         tables,
         usedNames,
-      );
+      });
       if (!resolved.ok) {
         return resolved;
       }
@@ -167,12 +194,17 @@ function _resolveMeasures(
   );
 }
 
-function _mergeFilterIntoAliasMap(
-  filtersByAlias: Map<string, ResolvedFilter[]>,
-  table: QueryPlanTable,
-  column: string,
-  values: readonly string[],
-): void {
+function _mergeFilterIntoAliasMap({
+  filtersByAlias,
+  table,
+  column,
+  values,
+}: {
+  filtersByAlias: Map<string, ResolvedFilter[]>;
+  table: QueryPlanTable;
+  column: string;
+  values: readonly string[];
+}): void {
   // Two filters on one column mean "either": merged, not ANDed into
   // a filter nothing can pass.
   const list = filtersByAlias.get(table.alias) ?? [];
@@ -187,10 +219,13 @@ function _mergeFilterIntoAliasMap(
   filtersByAlias.set(table.alias, list);
 }
 
-function _resolveFilters(
-  plan: QueryPlan,
-  tables: readonly QueryPlanTable[],
-): Result<Map<string, ResolvedFilter[]>> {
+function _resolveFilters({
+  plan,
+  tables,
+}: {
+  plan: QueryPlan;
+  tables: readonly QueryPlanTable[];
+}): Result<Map<string, ResolvedFilter[]>> {
   return plan.filters.reduce<Result<Map<string, ResolvedFilter[]>>>(
     (acc, filter) => {
       if (!acc.ok || filter.values.length === 0) {
@@ -207,7 +242,12 @@ function _resolveFilters(
         };
       }
       matches.forEach(({ table, column }) => {
-        _mergeFilterIntoAliasMap(acc.value, table, column, filter.values);
+        _mergeFilterIntoAliasMap({
+          filtersByAlias: acc.value,
+          table,
+          column,
+          values: filter.values,
+        });
       });
       return acc;
     },
@@ -215,10 +255,13 @@ function _resolveFilters(
   );
 }
 
-function _resolveGroupBy(
-  plan: QueryPlan,
-  tables: readonly QueryPlanTable[],
-): Result<string[]> {
+function _resolveGroupBy({
+  plan,
+  tables,
+}: {
+  plan: QueryPlan;
+  tables: readonly QueryPlanTable[];
+}): Result<string[]> {
   const result = plan.groupBy.reduce<Result<string[]>>(
     (acc, name) => {
       if (!acc.ok) {
@@ -245,10 +288,13 @@ function _resolveGroupBy(
   return result.ok ? { ok: true, value: [...new Set(result.value)] } : result;
 }
 
-function _resolveDates(
-  tables: readonly QueryPlanTable[],
-  needsDates: boolean,
-): Result<Map<string, string>> {
+function _resolveDates({
+  tables,
+  needsDates,
+}: {
+  tables: readonly QueryPlanTable[];
+  needsDates: boolean;
+}): Result<Map<string, string>> {
   return tables.reduce<Result<Map<string, string>>>(
     (acc, table) => {
       if (!acc.ok) {
@@ -299,7 +345,7 @@ export function resolveQueryPlan(
   plan: QueryPlan,
   allTables: readonly QueryPlanTable[],
 ): Result<ResolvedQueryPlan> {
-  const measures = _resolveMeasures(plan, allTables);
+  const measures = _resolveMeasures({ plan, tables: allTables });
   if (!measures.ok) {
     return measures;
   }
@@ -311,9 +357,9 @@ export function resolveQueryPlan(
     ),
   ];
   const period = _resolvePeriod(plan);
-  const filters = _resolveFilters(plan, tables);
-  const groupBy = _resolveGroupBy(plan, tables);
-  const dates = _resolveDates(tables, period.needsDates);
+  const filters = _resolveFilters({ plan, tables });
+  const groupBy = _resolveGroupBy({ plan, tables });
+  const dates = _resolveDates({ tables, needsDates: period.needsDates });
   if (!filters.ok || !groupBy.ok || !dates.ok) {
     return [filters, groupBy, dates].find((step) => {
       return !step.ok;

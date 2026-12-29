@@ -162,6 +162,7 @@ export const DataExplorerStateManager = createAppStateManager({
         return {
           ...state,
           rawSql: undefined,
+          pendingChatQuery: undefined,
           isStructuredQueryInSync: true,
           sqlSyncWarnings: [],
         };
@@ -172,6 +173,7 @@ export const DataExplorerStateManager = createAppStateManager({
       return {
         ...state,
         rawSql: rawSql,
+        pendingChatQuery: undefined,
         lastResultColumns: undefined,
         isStructuredQueryInSync: false,
         sqlSyncWarnings: state.sqlSyncWarnings,
@@ -192,6 +194,7 @@ export const DataExplorerStateManager = createAppStateManager({
       return {
         ...state,
         rawSql: sql,
+        pendingChatQuery: undefined,
         queryTrigger: "plugin_command",
         isStructuredQueryInSync: false,
         lastResultColumns: undefined,
@@ -215,6 +218,7 @@ export const DataExplorerStateManager = createAppStateManager({
       return {
         ...state,
         ...snapshot,
+        pendingChatQuery: undefined,
         queryTrigger: "plugin_command",
         lastResultColumns: undefined,
         pendingUrlVizConfig: undefined,
@@ -273,7 +277,12 @@ export const DataExplorerStateManager = createAppStateManager({
       state: DataExplorerAppState,
       lastQueryError: string | undefined,
     ): DataExplorerAppState => {
-      return { ...state, lastQueryError };
+      return {
+        ...state,
+        lastQueryError,
+        pendingChatQuery:
+          lastQueryError === undefined ? state.pendingChatQuery : undefined,
+      };
     },
 
     /**

@@ -17,12 +17,17 @@ const KINGS: DatasetRef = {
 };
 const ERIE: DatasetRef = { datasetId: uuid<Dataset.Id>(), datasetName: "Erie" };
 
-function _coded(
-  dataset: DatasetRef,
-  columnName: string,
-  codes: readonly string[],
-  overrides: Partial<ColumnProfile.T> = {},
-): ColumnProfile.T {
+function _coded({
+  dataset,
+  columnName,
+  codes,
+  overrides = {},
+}: {
+  dataset: DatasetRef;
+  columnName: string;
+  codes: readonly string[];
+  overrides?: Partial<ColumnProfile.T>;
+}): ColumnProfile.T {
   return {
     ...dataset,
     columnName,
@@ -70,8 +75,8 @@ function _describeGrouping(profiles: readonly ColumnProfile.T[]): string[] {
 describe("makeProposalFromColumnProfiles", () => {
   it("gives each column of one dataset its own entry", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "GENDER", SEX_CODES),
-      _coded(BRONX, "hosp_yn", ["Y", "N"]),
+      _coded({ dataset: BRONX, columnName: "GENDER", codes: SEX_CODES }),
+      _coded({ dataset: BRONX, columnName: "hosp_yn", codes: ["Y", "N"] }),
     ]);
     expect(
       proposal.entries.map((entry) => {
@@ -85,8 +90,8 @@ describe("makeProposalFromColumnProfiles", () => {
 
   it("puts a column with the same name in two datasets in one entry", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "GENDER", SEX_CODES),
-      _coded(KINGS, "GENDER", SEX_CODES),
+      _coded({ dataset: BRONX, columnName: "GENDER", codes: SEX_CODES }),
+      _coded({ dataset: KINGS, columnName: "GENDER", codes: SEX_CODES }),
     ]);
     expect(proposal.entries).toHaveLength(1);
     expect(proposal.entries[0]?.columns).toHaveLength(2);
@@ -95,8 +100,8 @@ describe("makeProposalFromColumnProfiles", () => {
 
   it("joins GENDER and sex with other codes as a guess to review", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "GENDER", SEX_CODES),
-      _coded(ERIE, "sex", ["M", "F", "U"]),
+      _coded({ dataset: BRONX, columnName: "GENDER", codes: SEX_CODES }),
+      _coded({ dataset: ERIE, columnName: "sex", codes: ["M", "F", "U"] }),
     ]);
     const [entry] = proposal.entries;
     expect(proposal.entries).toHaveLength(1);
@@ -111,8 +116,18 @@ describe("makeProposalFromColumnProfiles", () => {
   it("joins zip_code and ZIP, whose values are not listed", () => {
     const longColumn = { values: undefined, distinctCount: 180 };
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "zip_code", [], longColumn),
-      _coded(ERIE, "ZIP", [], longColumn),
+      _coded({
+        dataset: BRONX,
+        columnName: "zip_code",
+        codes: [],
+        overrides: longColumn,
+      }),
+      _coded({
+        dataset: ERIE,
+        columnName: "ZIP",
+        codes: [],
+        overrides: longColumn,
+      }),
     ]);
     expect(proposal.entries).toHaveLength(1);
     expect(proposal.entries[0]?.columns).toHaveLength(2);
@@ -120,8 +135,8 @@ describe("makeProposalFromColumnProfiles", () => {
 
   it("joins columns with similar names and the same values as a guess", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "symptom_fever", SEX_CODES),
-      _coded(ERIE, "symptom_rash", SEX_CODES),
+      _coded({ dataset: BRONX, columnName: "symptom_fever", codes: SEX_CODES }),
+      _coded({ dataset: ERIE, columnName: "symptom_rash", codes: SEX_CODES }),
     ]);
     expect(proposal.entries).toHaveLength(1);
     expect(proposal.entries[0]?.suggestionReason).toBe("similar_name");
@@ -129,32 +144,37 @@ describe("makeProposalFromColumnProfiles", () => {
 
   it("never joins two columns of one dataset", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "symptom_fever", SEX_CODES),
-      _coded(BRONX, "symptom_rash", SEX_CODES),
+      _coded({ dataset: BRONX, columnName: "symptom_fever", codes: SEX_CODES }),
+      _coded({ dataset: BRONX, columnName: "symptom_rash", codes: SEX_CODES }),
     ]);
     expect(proposal.entries).toHaveLength(2);
   });
 
   it("names an entry after its most common column name, in lowercase words", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(ERIE, "GENDER", SEX_CODES),
-      _coded(BRONX, "sex", SEX_CODES),
-      _coded(KINGS, "Sex", SEX_CODES),
+      _coded({ dataset: ERIE, columnName: "GENDER", codes: SEX_CODES }),
+      _coded({ dataset: BRONX, columnName: "sex", codes: SEX_CODES }),
+      _coded({ dataset: KINGS, columnName: "Sex", codes: SEX_CODES }),
     ]);
     expect(proposal.entries[0]?.name).toBe("sex");
   });
 
   it("splits camelCase into words joined by underscores", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "CaseNo", [], { values: undefined, distinctCount: 300 }),
+      _coded({
+        dataset: BRONX,
+        columnName: "CaseNo",
+        codes: [],
+        overrides: { values: undefined, distinctCount: 300 },
+      }),
     ]);
     expect(proposal.entries[0]?.name).toBe("case_no");
   });
 
   it("gives two entries that would share a name different names", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "Gender", SEX_CODES),
-      _coded(BRONX, "gender", ["M", "F"]),
+      _coded({ dataset: BRONX, columnName: "Gender", codes: SEX_CODES }),
+      _coded({ dataset: BRONX, columnName: "gender", codes: ["M", "F"] }),
     ]);
     expect(
       proposal.entries.map((entry) => {
@@ -165,7 +185,7 @@ describe("makeProposalFromColumnProfiles", () => {
 
   it("avoids names that are already taken", () => {
     const proposal = makeProposalFromColumnProfiles(
-      [_coded(ERIE, "sex", ["M", "F", "U"])],
+      [_coded({ dataset: ERIE, columnName: "sex", codes: ["M", "F", "U"] })],
       { takenNames: ["Sex"] },
     );
     expect(proposal.entries[0]?.name).toBe("sex_2");
@@ -173,7 +193,11 @@ describe("makeProposalFromColumnProfiles", () => {
 
   it("gives an entry the kind its columns look like", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "ses_cat", ["1", "2", "3", "4"]),
+      _coded({
+        dataset: BRONX,
+        columnName: "ses_cat",
+        codes: ["1", "2", "3", "4"],
+      }),
     ]);
     expect(proposal.entries[0]?.kind).toBe("ordered");
   });
@@ -184,14 +208,14 @@ describe("makeProposalFromColumnProfiles", () => {
     };
     expect(
       names([
-        _coded(BRONX, "GENDER", SEX_CODES),
-        _coded(ERIE, "sex", SEX_CODES),
+        _coded({ dataset: BRONX, columnName: "GENDER", codes: SEX_CODES }),
+        _coded({ dataset: ERIE, columnName: "sex", codes: SEX_CODES }),
       ]),
     ).toBe("gender");
     expect(
       names([
-        _coded(ERIE, "sex", SEX_CODES),
-        _coded(BRONX, "GENDER", SEX_CODES),
+        _coded({ dataset: ERIE, columnName: "sex", codes: SEX_CODES }),
+        _coded({ dataset: BRONX, columnName: "GENDER", codes: SEX_CODES }),
       ]),
     ).toBe("sex");
   });
@@ -199,9 +223,9 @@ describe("makeProposalFromColumnProfiles", () => {
   it("lets a certain match take a name a guess would have blocked", () => {
     const yesNo = ["Y", "N"];
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "symptom_fever", yesNo),
-      _coded(KINGS, "symptom_rash", yesNo),
-      _coded(KINGS, "symptom_fever", yesNo),
+      _coded({ dataset: BRONX, columnName: "symptom_fever", codes: yesNo }),
+      _coded({ dataset: KINGS, columnName: "symptom_rash", codes: yesNo }),
+      _coded({ dataset: KINGS, columnName: "symptom_fever", codes: yesNo }),
     ]);
     const describeEntry = (entry: DictionaryProposalEntry): string[] => {
       return [
@@ -219,9 +243,9 @@ describe("makeProposalFromColumnProfiles", () => {
 
   it("keeps the strongest reason when several guesses join one entry", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "GENDER", SEX_CODES),
-      _coded(ERIE, "sex", ["M", "F", "U"]),
-      _coded(KINGS, "gender_group", SEX_CODES),
+      _coded({ dataset: BRONX, columnName: "GENDER", codes: SEX_CODES }),
+      _coded({ dataset: ERIE, columnName: "sex", codes: ["M", "F", "U"] }),
+      _coded({ dataset: KINGS, columnName: "gender_group", codes: SEX_CODES }),
     ]);
     expect(proposal.entries).toHaveLength(1);
     expect(proposal.entries[0]?.suggestionReason).toBe("other_codes");
@@ -229,8 +253,16 @@ describe("makeProposalFromColumnProfiles", () => {
 
   it("matches zero-padded codes with the same codes without padding", () => {
     const proposal = makeProposalFromColumnProfiles([
-      _coded(BRONX, "grade_cat", ["1", "2", "3"]),
-      _coded(ERIE, "grade_cat", ["01", "02", "03"]),
+      _coded({
+        dataset: BRONX,
+        columnName: "grade_cat",
+        codes: ["1", "2", "3"],
+      }),
+      _coded({
+        dataset: ERIE,
+        columnName: "grade_cat",
+        codes: ["01", "02", "03"],
+      }),
     ]);
     expect(proposal.entries[0]?.suggestionReason).toBeUndefined();
     expect(proposal.entries[0]?.columns).toHaveLength(2);
@@ -263,7 +295,11 @@ describe("makeProposalFromColumnProfiles", () => {
     );
     const profiles = labels.map((label) => {
       const [datasetName = "", columnName = ""] = label.split(".");
-      return _coded(datasets.get(datasetName) ?? BRONX, columnName, ["Y", "N"]);
+      return _coded({
+        dataset: datasets.get(datasetName) ?? BRONX,
+        columnName,
+        codes: ["Y", "N"],
+      });
     });
     const groupings = new Set(
       _getPermutations(profiles).map((permutation) => {
@@ -276,9 +312,21 @@ describe("makeProposalFromColumnProfiles", () => {
   it("puts both symptom_fever columns in one entry, whatever is read first", () => {
     expect(
       _describeGrouping([
-        _coded(BRONX, "symptom_rash", ["Y", "N"]),
-        _coded(KINGS, "symptom_fever", ["Y", "N"]),
-        _coded(ERIE, "symptom_fever", ["Y", "N"]),
+        _coded({
+          dataset: BRONX,
+          columnName: "symptom_rash",
+          codes: ["Y", "N"],
+        }),
+        _coded({
+          dataset: KINGS,
+          columnName: "symptom_fever",
+          codes: ["Y", "N"],
+        }),
+        _coded({
+          dataset: ERIE,
+          columnName: "symptom_fever",
+          codes: ["Y", "N"],
+        }),
       ]),
     ).toEqual(["Erie.symptom_fever,Kings.symptom_fever | Bronx.symptom_rash"]);
   });
@@ -292,11 +340,11 @@ describe("makeProposalFromColumnProfiles", () => {
       const datasetNumber = Math.floor(index / 60);
       const columnNumber = index % 60;
       const columnName = `${words[(columnNumber * 7 + datasetNumber) % 7]}_${words[columnNumber % 7]}_${columnNumber}`;
-      return _coded(datasets[datasetNumber] ?? BRONX, columnName, [
-        "Y",
-        "N",
-        String(columnNumber % 5),
-      ]);
+      return _coded({
+        dataset: datasets[datasetNumber] ?? BRONX,
+        columnName,
+        codes: ["Y", "N", String(columnNumber % 5)],
+      });
     });
     const startedAt = performance.now();
     makeProposalFromColumnProfiles(profiles);

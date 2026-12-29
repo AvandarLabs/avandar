@@ -55,7 +55,7 @@ function _getPropertyGroups(properties) {
   return groups;
 }
 
-function _reportMissingKeyDocs(context, contract, scope, getSafeMoves) {
+function _reportMissingKeyDocs({ context, contract, scope, getSafeMoves }) {
   const { properties, owners } = contract;
   const { sourceCode } = context;
   const { documentedKeys, hasOpaqueOwner } = getContractDocumentation({
@@ -126,7 +126,7 @@ export const exportKeyDocumentation = {
           entries.forEach(({ declaration }) => {
             const contract = _getObjectContract(declaration);
             if (contract) {
-              _reportMissingKeyDocs(context, contract, scope, getSafeMoves);
+              _reportMissingKeyDocs({ context, contract, scope, getSafeMoves });
             }
           });
         });

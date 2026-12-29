@@ -10,7 +10,7 @@ import type { Mock } from "vitest";
  * (mock.calls etc.) we want to assert against.
  */
 function _createFetchMock(impl: Mock): Mock & typeof fetch {
-  return impl as unknown as Mock & typeof fetch;
+  return impl as Mock & typeof fetch;
 }
 
 describe("parsePo + serializePo", () => {

@@ -88,19 +88,23 @@ describe("stacking datasets that type a column differently on DuckDB", () => {
     `CREATE TABLE "${IDS.text}" AS SELECT '7' AS cnt`,
   ];
 
-  function _typed(
-    id: string,
-    name: string,
-    dataType: AvaDataType.T,
-  ): CrosswalkLayout.Dataset {
+  function _typed({
+    id,
+    name,
+    dataType,
+  }: {
+    id: string;
+    name: string;
+    dataType: AvaDataType.T;
+  }): CrosswalkLayout.Dataset {
     return { id: id as Dataset.Id, name, columns: [{ name: "cnt", dataType }] };
   }
 
   const DATASETS = [
-    _typed(IDS.bigint, "A bigint", "bigint"),
-    _typed(IDS.double, "B double", "double"),
-    _typed(IDS.date, "C date", "date"),
-    _typed(IDS.text, "D text", "varchar"),
+    _typed({ id: IDS.bigint, name: "A bigint", dataType: "bigint" }),
+    _typed({ id: IDS.double, name: "B double", dataType: "double" }),
+    _typed({ id: IDS.date, name: "C date", dataType: "date" }),
+    _typed({ id: IDS.text, name: "D text", dataType: "varchar" }),
   ];
 
   function _compileTyped(): ReturnType<typeof compileCrosswalk> {

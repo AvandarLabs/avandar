@@ -17,21 +17,16 @@ import {
 import { inputSchema } from ".././GroupedValuePicker.schema";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import type { Input } from ".././GroupedValuePicker.schema";
-/** Inputs for render. */
-type RenderArguments = { frame: number; input: Input };
-
-/** Inputs for getVisibleTexts. */
-type GetVisibleTextsArguments = { input: Input; frame: number };
-
-/** Inputs for getMovingCopy. */
-type GetMovingCopyArguments = { markup: string; id: string };
 
 const CLASSIC_MOTION = makeVideoMotionFromTokens(
   makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE).semantic.motion,
 );
 
 /** Render available to grouped value picker tests. */
-function _render({ frame, input }: Readonly<RenderArguments>): string {
+function _render({
+  frame,
+  input,
+}: Readonly<{ frame: number; input: Input }>): string {
   return renderToStaticMarkup(
     createElement(GroupedValuePicker, {
       frame,
@@ -46,7 +41,7 @@ function _render({ frame, input }: Readonly<RenderArguments>): string {
 function _getVisibleTexts({
   input,
   frame,
-}: Readonly<GetVisibleTextsArguments>): string[] {
+}: Readonly<{ input: Input; frame: number }>): string[] {
   return [input.labels.entity, input.labels.field, input.labels.result];
 }
 
@@ -87,7 +82,7 @@ type MovingCopy = {
 function _getMovingCopy({
   markup,
   id,
-}: Readonly<GetMovingCopyArguments>): MovingCopy {
+}: Readonly<{ markup: string; id: string }>): MovingCopy {
   const body = markup.match(
     new RegExp(`<g data-picker-copy="${id}"[^>]*>([\\s\\S]*?</text>)`),
   )?.[1];

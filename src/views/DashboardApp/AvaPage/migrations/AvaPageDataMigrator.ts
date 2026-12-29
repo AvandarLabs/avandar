@@ -70,10 +70,13 @@ type IAvaPageDataMigrator = {
   ) => AvaPageGenericData;
 };
 
-function _upgradeToLatest(
-  data: AvaPageGenericData,
-  upgradeOnce: (input: AvaPageGenericData) => AvaPageGenericData,
-): AvaPageData {
+function _upgradeToLatest({
+  data,
+  upgradeOnce,
+}: {
+  data: AvaPageGenericData;
+  upgradeOnce: (input: AvaPageGenericData) => AvaPageGenericData;
+}): AvaPageData {
   let upgradedData = data;
   while (getVersionFromAvaPageData(upgradedData) !== CURRENT_SCHEMA_VERSION) {
     upgradedData = upgradeOnce(upgradedData);
@@ -81,10 +84,13 @@ function _upgradeToLatest(
   return upgradedData as AvaPageData;
 }
 
-function _downgradeDataOnce(
-  downgradeMap: ReadonlyMap<number, AnyAvaPageDataVersionMigration>,
-  data: AvaPageGenericDataWithSchemaVersion,
-): AvaPageGenericData {
+function _downgradeDataOnce({
+  downgradeMap,
+  data,
+}: {
+  downgradeMap: ReadonlyMap<number, AnyAvaPageDataVersionMigration>;
+  data: AvaPageGenericDataWithSchemaVersion;
+}): AvaPageGenericData {
   const version = getVersionFromAvaPageData(data);
   if (version === undefined) {
     // Return the data unchanged if it has no version (the initial version).
@@ -126,11 +132,11 @@ function createAvaPageDataMigrator(): IAvaPageDataMigrator {
       });
     },
     upgrade: (data: AvaPageGenericData): AvaPageData => {
-      return _upgradeToLatest(data, _upgradeOnce);
+      return _upgradeToLatest({ data, upgradeOnce: _upgradeOnce });
     },
     upgradeOnce: _upgradeOnce,
     downgradeOnce: (data: AvaPageGenericDataWithSchemaVersion) => {
-      return _downgradeDataOnce(_downgradeMap, data);
+      return _downgradeDataOnce({ downgradeMap: _downgradeMap, data });
     },
   };
 }

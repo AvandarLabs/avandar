@@ -6,6 +6,8 @@ import type { ESLint } from "eslint";
 const LinterInstance: Linter = new Linter();
 const config: Linter.Config[] = [
   {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The @oxlint/plugins Plugin type does not overlap ESLint's Plugin */
     plugins: { avandar: plugin as unknown as ESLint.Plugin },
     rules: { "avandar/class-declarations": "error" as const },
   },
@@ -81,12 +83,17 @@ it("suppresses a class under a reasoned disable", () => {
   expect(_getReports(source)).toEqual([]);
 });
 
-function _getReportsWithSources(
-  source: string,
-  firstPartySources: readonly string[],
-): string[] {
+function _getReportsWithSources({
+  source,
+  firstPartySources,
+}: {
+  source: string;
+  firstPartySources: readonly string[];
+}): string[] {
   return LinterInstance.verify(source, [
     {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The @oxlint/plugins Plugin type does not overlap ESLint's Plugin */
       plugins: { avandar: plugin as unknown as ESLint.Plugin },
       rules: {
         "avandar/class-declarations": ["error", { firstPartySources }],
@@ -103,9 +110,9 @@ it.each(["@utils/x", "@ui", "@ui/x", "scripts", "scripts/x", "./base"])(
   "reports a class extending a configured first-party source: %s",
   (importSource) => {
     const source = `import { Base } from "${importSource}";\nclass Store extends Base {}`;
-    expect(_getReportsWithSources(source, CONFIGURED_SOURCES)).toEqual([
-      `2: ${EXPECTED_MESSAGE}`,
-    ]);
+    expect(
+      _getReportsWithSources({ source, firstPartySources: CONFIGURED_SOURCES }),
+    ).toEqual([`2: ${EXPECTED_MESSAGE}`]);
   },
 );
 
@@ -113,7 +120,9 @@ it.each(["@uiw/react-codemirror", "@utilsx", "scriptsx", "@/lib/base"])(
   "does not report a class extending an unconfigured source: %s",
   (importSource) => {
     const source = `import { Base } from "${importSource}";\nclass Store extends Base {}`;
-    expect(_getReportsWithSources(source, CONFIGURED_SOURCES)).toEqual([]);
+    expect(
+      _getReportsWithSources({ source, firstPartySources: CONFIGURED_SOURCES }),
+    ).toEqual([]);
   },
 );
 

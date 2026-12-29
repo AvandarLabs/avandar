@@ -8,11 +8,15 @@ const KINGS_COLUMNS = ["CaseNo", "GENDER", "onset_dt", "zip"];
 const QUEENS_COLUMNS = ["case_id", "sex", "rash_onset", "zip_code"];
 const BRONX_COLUMNS = ["CaseNo", "GENDER", "onset_dt", "zip", "county"];
 
-function _dataset(
-  id: string,
-  name: string,
-  columnNames: readonly string[],
-): CrosswalkLayout.Dataset {
+function _dataset({
+  id,
+  name,
+  columnNames,
+}: {
+  id: string;
+  name: string;
+  columnNames: readonly string[];
+}): CrosswalkLayout.Dataset {
   return {
     id: id as Dataset.Id,
     name,
@@ -22,11 +26,15 @@ function _dataset(
   };
 }
 
-function _group(
-  key: string,
-  columnNames: readonly string[],
-  datasetCount: number,
-): CrosswalkLayout.Group {
+function _group({
+  key,
+  columnNames,
+  datasetCount,
+}: {
+  key: string;
+  columnNames: readonly string[];
+  datasetCount: number;
+}): CrosswalkLayout.Group {
   return {
     key,
     signature: `sig-${key}`,
@@ -79,10 +87,26 @@ describe("CrosswalkLayout.buildSignature", () => {
 
 describe("CrosswalkLayout.groupDatasetsByLayout", () => {
   const groups = CrosswalkLayout.groupDatasetsByLayout([
-    _dataset("q1", "Queens 2026-03", QUEENS_COLUMNS),
-    _dataset("k2", "Kings 2026-04", ["zip", "onset_dt", "gender", "caseno"]),
-    _dataset("b1", "Bronx 2026-03", BRONX_COLUMNS),
-    _dataset("k1", "Kings 2026-03", KINGS_COLUMNS),
+    _dataset({
+      id: "q1",
+      name: "Queens 2026-03",
+      columnNames: QUEENS_COLUMNS,
+    }),
+    _dataset({
+      id: "k2",
+      name: "Kings 2026-04",
+      columnNames: ["zip", "onset_dt", "gender", "caseno"],
+    }),
+    _dataset({
+      id: "b1",
+      name: "Bronx 2026-03",
+      columnNames: BRONX_COLUMNS,
+    }),
+    _dataset({
+      id: "k1",
+      name: "Kings 2026-03",
+      columnNames: KINGS_COLUMNS,
+    }),
   ]);
 
   it("orders layouts by dataset count, then by first dataset name", () => {
@@ -181,9 +205,13 @@ describe("CrosswalkLayout.chooseReferenceLayout", () => {
     // 112 of 132. Kings covers 24 of 45, Queens 48 of 97.
     expect(
       CrosswalkLayout.chooseReferenceLayout([
-        _group("kings", KINGS_COLUMNS, 23),
-        _group("queens", QUEENS_COLUMNS, 10),
-        _group("bronx", BRONX_COLUMNS, 1),
+        _group({ key: "kings", columnNames: KINGS_COLUMNS, datasetCount: 23 }),
+        _group({
+          key: "queens",
+          columnNames: QUEENS_COLUMNS,
+          datasetCount: 10,
+        }),
+        _group({ key: "bronx", columnNames: BRONX_COLUMNS, datasetCount: 1 }),
       ]),
     ).toBe("bronx");
   });
@@ -191,8 +219,8 @@ describe("CrosswalkLayout.chooseReferenceLayout", () => {
   it("breaks a coverage tie by dataset count", () => {
     expect(
       CrosswalkLayout.chooseReferenceLayout([
-        _group("one", ["postcode"], 1),
-        _group("three", ["zip"], 3),
+        _group({ key: "one", columnNames: ["postcode"], datasetCount: 1 }),
+        _group({ key: "three", columnNames: ["zip"], datasetCount: 3 }),
       ]),
     ).toBe("three");
   });
@@ -200,8 +228,12 @@ describe("CrosswalkLayout.chooseReferenceLayout", () => {
   it("breaks a coverage and dataset tie by column count", () => {
     expect(
       CrosswalkLayout.chooseReferenceLayout([
-        _group("short", ["postcode"], 1),
-        _group("long", ["zip", "zip_code"], 1),
+        _group({ key: "short", columnNames: ["postcode"], datasetCount: 1 }),
+        _group({
+          key: "long",
+          columnNames: ["zip", "zip_code"],
+          datasetCount: 1,
+        }),
       ]),
     ).toBe("long");
   });
@@ -209,8 +241,8 @@ describe("CrosswalkLayout.chooseReferenceLayout", () => {
   it("breaks a full tie by key", () => {
     expect(
       CrosswalkLayout.chooseReferenceLayout([
-        _group("zip_code", ["zip_code"], 1),
-        _group("zip", ["zip"], 1),
+        _group({ key: "zip_code", columnNames: ["zip_code"], datasetCount: 1 }),
+        _group({ key: "zip", columnNames: ["zip"], datasetCount: 1 }),
       ]),
     ).toBe("zip");
   });

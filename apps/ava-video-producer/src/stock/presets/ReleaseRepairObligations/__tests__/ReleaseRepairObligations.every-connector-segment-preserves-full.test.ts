@@ -20,7 +20,7 @@ test("every connector segment preserves full dense labels along the tab-to-regis
   cases.forEach((baseInput) => {
     return [true, false].forEach((showResolvedIssues) => {
       return ["tabs", "margin-notches"].forEach((issueMarks) => {
-        return [50, 65, 80, 89].forEach((frame) => {
+        return [66, 72, 80, 94].forEach((frame) => {
           const input: Input = {
             ...baseInput,
             showResolvedIssues,

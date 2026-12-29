@@ -33,7 +33,6 @@ export function CreatorHarness({
   onForm,
 }: Readonly<Props>): ReactNode {
   const conceptForm: FormType<ConceptFormValues> = useForm<ConceptFormValues>({
-    mode: "uncontrolled",
     validate: {
       datasetColumnAttributes: {
         bucketGrain: createBucketColumnValidator(MISSING_DATE_COLUMN_MESSAGE),

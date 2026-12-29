@@ -48,6 +48,9 @@ export function setupVitestDomGlobals(): void {
 
   if (!window.ResizeObserver) {
     window.ResizeObserver =
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The mock is a factory function, so TypeScript cannot relate it to the
+         ResizeObserver constructor type */
       _MockResizeObserver as unknown as typeof ResizeObserver;
   }
 

@@ -153,10 +153,13 @@ type DatasetWrapperDelegates = {
   getDataset: (id: Dataset.Id) => Promise<Dataset.T>;
 };
 
-async function _resolveDatasetDelegate(
-  delegates: Readonly<DatasetWrapperDelegates>,
-  ref: DatasetRef,
-): Promise<SourceWrapper<DatasetRef>> {
+async function _resolveDatasetDelegate({
+  delegates,
+  ref,
+}: {
+  delegates: Readonly<DatasetWrapperDelegates>;
+  ref: DatasetRef;
+}): Promise<SourceWrapper<DatasetRef>> {
   const dataset = await delegates.getDataset(ref.id);
   return match(dataset.sourceType)
     .with("csv_file", "xlsx_file", "pdf_file", "open_data", () => {
@@ -196,12 +199,15 @@ function _createDatasetWrapper(
     },
 
     describe: async (ref, ctx) => {
-      const delegate = await _resolveDatasetDelegate(delegates, ref);
+      const delegate = await _resolveDatasetDelegate({ delegates, ref });
       return await delegate.describe(ref, ctx);
     },
 
     acquire: async (req, ctx): Promise<AcquiredRelation> => {
-      const delegate = await _resolveDatasetDelegate(delegates, req.ref);
+      const delegate = await _resolveDatasetDelegate({
+        delegates,
+        ref: req.ref,
+      });
       if (!delegate.acquire) {
         throw new Error(
           `Wrapper '${delegate.name}' cannot acquire relation '${req.ref.id}'`,

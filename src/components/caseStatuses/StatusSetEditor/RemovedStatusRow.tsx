@@ -16,10 +16,13 @@ type Props = {
   onReplacementChange: (replacementId: ConceptStatus.Id | undefined) => void;
 };
 
-function _buildReplacementOptions(
-  remainingStatuses: readonly ConceptStatus.Draft[],
-  untitledLabel: string,
-): Array<{ value: ConceptStatus.Id; label: string }> {
+function _buildReplacementOptions({
+  remainingStatuses,
+  untitledLabel,
+}: Readonly<{
+  remainingStatuses: readonly ConceptStatus.Draft[];
+  untitledLabel: string;
+}>): Array<{ value: ConceptStatus.Id; label: string }> {
   return remainingStatuses.map((remaining) => {
     return {
       value: remaining.id,
@@ -36,10 +39,10 @@ export function RemovedStatusRow(props: Readonly<Props>): ReactNode {
   const { status, recordCount, remainingStatuses, replacementId, error } =
     props;
   const { t } = useLingui();
-  const options = _buildReplacementOptions(
+  const options = _buildReplacementOptions({
     remainingStatuses,
-    t`Untitled status`,
-  );
+    untitledLabel: t`Untitled status`,
+  });
 
   return (
     <li
