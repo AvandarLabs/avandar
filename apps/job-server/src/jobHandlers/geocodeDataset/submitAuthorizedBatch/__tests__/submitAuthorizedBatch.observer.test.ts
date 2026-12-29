@@ -131,7 +131,7 @@ describe("submitAuthorizedBatch", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("returns batchId directly and detaches without calling receiptSink on live success", async () => {
+  it("returns batchId directly and reconciles once via receiptSink on live success", async () => {
     const controller = new AbortController();
     const receiptSink = _makeReceiptSink();
     const provider = _makeProvider(async () => {
@@ -148,11 +148,16 @@ describe("submitAuthorizedBatch", () => {
     expect(result).toEqual({ batchId: "batch_live_001" });
     controller.abort();
     await vi.advanceTimersByTimeAsync(UNRESPONSIVE_HANDLER_GRACE_MS + 100);
-    expect(receiptSink).not.toHaveBeenCalled();
+    expect(receiptSink).toHaveBeenCalledTimes(1);
+    expect(receiptSink).toHaveBeenCalledWith({
+      submissionId: SUBMISSION_ID,
+      verdict: "accepted",
+      batchId: "batch_live_001",
+    });
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("rethrows live certified refusal without calling receiptSink", async () => {
+  it("rethrows live certified refusal and reconciles refused once via receiptSink", async () => {
     const controller = new AbortController();
     const receiptSink = _makeReceiptSink();
     const refusal = createGeocodeBatchProviderError({
@@ -174,7 +179,54 @@ describe("submitAuthorizedBatch", () => {
 
     controller.abort();
     await vi.advanceTimersByTimeAsync(UNRESPONSIVE_HANDLER_GRACE_MS + 100);
-    expect(receiptSink).not.toHaveBeenCalled();
+    expect(receiptSink).toHaveBeenCalledTimes(1);
+    expect(receiptSink).toHaveBeenCalledWith({
+      submissionId: SUBMISSION_ID,
+      verdict: "refused",
+    });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("reconciles live and post-abort not_dispatched as refused once via receiptSink", async () => {
+    const rejections = await _collectUnhandledRejections(async () => {
+      const liveSink = _makeReceiptSink();
+      const notDispatched = createGeocodeBatchProviderError({
+        code: "geoapify_not_dispatched",
+        classification: "not_dispatched",
+      });
+      await expect(
+        submitAuthorizedBatch({
+          submissionId: SUBMISSION_ID,
+          request: _makeRequest(new AbortController().signal),
+          provider: _makeProvider(async () => {
+            throw notDispatched;
+          }),
+          receiptSink: liveSink,
+        }),
+      ).rejects.toBe(notDispatched);
+      expect(liveSink).toHaveBeenCalledTimes(1);
+      expect(liveSink).toHaveBeenCalledWith({
+        submissionId: SUBMISSION_ID,
+        verdict: "refused",
+      });
+
+      const postAbortSink = _makeReceiptSink();
+      const pendingPost = await _abortPendingPost({
+        submissionId: SUBMISSION_ID,
+        receiptSink: postAbortSink,
+      });
+      pendingPost.reject(notDispatched);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(postAbortSink).toHaveBeenCalledTimes(1);
+      expect(postAbortSink).toHaveBeenCalledWith({
+        submissionId: SUBMISSION_ID,
+        verdict: "refused",
+      });
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    expect(rejections).toEqual([]);
   });
 
   it("rejects caller immediately on abort and reconciles late acceptance once within 5s grace", async () => {
@@ -262,13 +314,6 @@ describe("submitAuthorizedBatch", () => {
         classification: "ambiguous",
       }),
     ],
-    [
-      "not_dispatched",
-      createGeocodeBatchProviderError({
-        code: "geoapify_not_dispatched",
-        classification: "not_dispatched",
-      }),
-    ],
     ["generic network error", new Error("socket hang up")],
   ])(
     "never calls receiptSink on post-abort %s and leaks zero unhandled rejections",
@@ -285,6 +330,39 @@ describe("submitAuthorizedBatch", () => {
         await Promise.resolve();
 
         expect(receiptSink).not.toHaveBeenCalled();
+        expect(vi.getTimerCount()).toBe(0);
+      });
+
+      expect(rejections).toEqual([]);
+    },
+  );
+
+  it.each(["", "ftp:bad"])(
+    "never calls receiptSink on live or post-abort invalid batchId %j",
+    async (badBatchId) => {
+      const rejections = await _collectUnhandledRejections(async () => {
+        const liveSink = _makeReceiptSink();
+        await expect(
+          submitAuthorizedBatch({
+            submissionId: SUBMISSION_ID,
+            request: _makeRequest(new AbortController().signal),
+            provider: _makeProvider(async () => {
+              return { batchId: badBatchId };
+            }),
+            receiptSink: liveSink,
+          }),
+        ).resolves.toEqual({ batchId: badBatchId });
+        expect(liveSink).not.toHaveBeenCalled();
+
+        const postAbortSink = _makeReceiptSink();
+        const pendingPost = await _abortPendingPost({
+          submissionId: SUBMISSION_ID,
+          receiptSink: postAbortSink,
+        });
+        pendingPost.resolve({ batchId: badBatchId });
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(postAbortSink).not.toHaveBeenCalled();
         expect(vi.getTimerCount()).toBe(0);
       });
 

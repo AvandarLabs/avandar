@@ -125,12 +125,6 @@ function _onProviderFulfilled(
     }
   >,
 ): void {
-  if (!options.state.isCallerSettled) {
-    options.state.isCallerSettled = true;
-    _detachObserver({ state: options.state, abortProvider: false });
-    options.resolveCaller(options.result);
-    return;
-  }
   if (isValidGeocodeBatchId(options.result?.batchId)) {
     _reconcileSafely({
       state: options.state,
@@ -139,9 +133,13 @@ function _onProviderFulfilled(
       verdict: "accepted",
       batchId: options.result.batchId,
     });
-    return;
+  } else {
+    _detachObserver({ state: options.state, abortProvider: false });
   }
-  _detachObserver({ state: options.state, abortProvider: false });
+  if (!options.state.isCallerSettled) {
+    options.state.isCallerSettled = true;
+    options.resolveCaller(options.result);
+  }
 }
 
 function _onProviderRejected(
@@ -152,25 +150,24 @@ function _onProviderRejected(
     }
   >,
 ): void {
-  if (!options.state.isCallerSettled) {
-    options.state.isCallerSettled = true;
-    _detachObserver({ state: options.state, abortProvider: false });
-    options.rejectCaller(options.error);
-    return;
-  }
-  if (
+  const isCertifiedNonAcceptance =
     isGeocodeBatchProviderError(options.error) &&
-    options.error.classification === "refused"
-  ) {
+    (options.error.classification === "refused" ||
+      options.error.classification === "not_dispatched");
+  if (isCertifiedNonAcceptance) {
     _reconcileSafely({
       state: options.state,
       receiptSink: options.receiptSink,
       submissionId: options.submissionId,
       verdict: "refused",
     });
-    return;
+  } else {
+    _detachObserver({ state: options.state, abortProvider: false });
   }
-  _detachObserver({ state: options.state, abortProvider: false });
+  if (!options.state.isCallerSettled) {
+    options.state.isCallerSettled = true;
+    options.rejectCaller(options.error);
+  }
 }
 
 function _makeCallerAbortHandler(
@@ -239,9 +236,10 @@ function _runObservedSubmit(
 
 /**
  * Dispatches one previously authorized geocoding batch through `provider`
- * using an observer-owned abort signal so an arriving acceptance or certified
- * refusal can still be reconciled once through `receiptSink` within the
- * bounded post-abort grace window.
+ * using an observer-owned abort signal so every acquired verified acceptance
+ * or certified refusal / non-dispatch is reconciled once through `receiptSink`
+ * (on live receipt or within the bounded post-abort grace window) without
+ * blocking caller settlement.
  *
  * Called by `createGeocodeDatasetJobHandler` to supply `submitAuthorized` to
  * `runGeocodeDataset`.

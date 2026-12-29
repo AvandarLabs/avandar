@@ -361,11 +361,15 @@ only:
   the single durable read retry (`claim_read_retry`). Any post-dispatch
   ambiguity (network drop, timeout, malformed response, or abort after
   authorization) fails closed as `dispatching` or `ambiguous` with zero
-  automatic POST replay. Before sending an authorized POST, the worker
-  arms an independent receipt observer (`submitAuthorizedBatch` backed by
-  `reconcileGeocodeSubmission`) that can settle a late arriving verified
-  acceptance or certified refusal within the 5-second cleanup grace window
-  even after job cancellation or payload deletion. Unreconciled
+  automatic POST replay. Before sending an authorized POST, the worker arms
+  an independent receipt observer (`submitAuthorizedBatch` backed by
+  `reconcileGeocodeSubmission`) that durably reconciles every acquired
+  verified acceptance or certified refusal or non-dispatch once (both on
+  live receipt and within the 5-second post-abort cleanup grace window,
+  even after job cancellation, stale settings, or payload deletion).
+  Claim-fenced `geocoding_submissions__settle` remains the live handler's
+  ownership and stale-settings fence as well as a fallback if the observer
+  call fails transiently. Unreconciled
   `dispatching` and `ambiguous` holds remain protected: they block fresh
   dataset runs (`geocoding_reconciliation_required`) and continue
   consuming workspace monthly and global daily capacity until reconciled
@@ -495,7 +499,10 @@ so the following remain **unverified** against the live provider:
 - live wire semantics for echoed `query.text` correlation, exact
   missing-result and no-match wire representation, provider-side batch
   idempotency, and authoritative acceptance reconciliation by submission
-  identity.
+  identity;
+- pre-rollout operator visibility into stuck `dispatching` and `ambiguous`
+  holds and an operator reconciliation procedure grounded in the live
+  provider verification results, both required before production rollout.
 
 Because provider idempotency and authoritative reconciliation by
 submission identity are unverified, automatic POST replay remains

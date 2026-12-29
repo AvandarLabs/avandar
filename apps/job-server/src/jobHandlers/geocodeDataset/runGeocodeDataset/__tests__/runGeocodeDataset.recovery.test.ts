@@ -152,11 +152,13 @@ describe("runGeocodeDataset crash recovery and transport-loss handling", () => {
           settleAttempts += 1;
           if (settleAttempts === 1 && params.verdict === "accepted") {
             const sub = harness.ledger.submissions[0]!;
-            sub.status = "accepted";
-            sub.providerBatchId = params.batchId;
-            harness.ledger.dailyUsed += sub.lookupCount;
-            harness.ledger.monthlyUsed += sub.lookupCount;
-            harness.ledger.usageCharges += sub.lookupCount;
+            if (sub.status !== "accepted") {
+              sub.status = "accepted";
+              sub.providerBatchId = params.batchId;
+              harness.ledger.dailyUsed += sub.lookupCount;
+              harness.ledger.monthlyUsed += sub.lookupCount;
+              harness.ledger.usageCharges += sub.lookupCount;
+            }
             throw createGeocodeStoreError("timeout");
           }
           return undefined;
