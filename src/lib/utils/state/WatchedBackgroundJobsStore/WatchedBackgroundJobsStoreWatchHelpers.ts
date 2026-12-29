@@ -1,4 +1,3 @@
-import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "./WatchedBackgroundJobsStoreScopeHelpers";
 import { WatchedBackgroundJobsStoreWakeHelpers } from "./WatchedBackgroundJobsStoreWakeHelpers";
@@ -62,6 +61,7 @@ function _createWatchRecord(options: {
     owner: undefined,
     subscribers: [],
     currentLease: undefined,
+    verifiedLease: undefined,
     cancellation: IDLE_CANCELLATION,
     lastWokenAt: undefined,
     wakeFlight: undefined,
@@ -127,6 +127,7 @@ function _claim(options: {
     watch.owner = subscriber;
     watch.incarnation = _bumpIncarnation(state);
     watch.currentLease = undefined;
+    watch.verifiedLease = undefined;
     watch.snapshot = undefined;
     return { isOwner: true, changed: true };
   }
@@ -163,31 +164,9 @@ function _release(options: {
   watch.owner = watch.subscribers[0];
   watch.incarnation = _bumpIncarnation(state);
   watch.currentLease = undefined;
+  watch.verifiedLease = undefined;
   watch.snapshot = undefined;
   return true;
-}
-
-function _pickLeaseRevision(options: {
-  bucketScope: Readonly<JobScope>;
-  explicitRevision: number | undefined;
-}): number | undefined {
-  const { bucketScope, explicitRevision } = options;
-  const sessionSnap = JobSession.getSnapshot();
-  const matchesLiveSession =
-    sessionSnap.scope !== undefined &&
-    WatchedBackgroundJobsStoreScopeHelpers.isSameScope({
-      first: sessionSnap.scope,
-      second: bucketScope,
-    });
-  if (
-    matchesLiveSession &&
-    (sessionSnap.state !== "ready" || JobSession.isTransitioning())
-  ) {
-    return undefined;
-  }
-  const rawRevision =
-    explicitRevision ?? (matchesLiveSession ? sessionSnap.revision : 0);
-  return rawRevision === 0 ? 0 : rawRevision;
 }
 
 function _beginRead(
@@ -210,10 +189,11 @@ function _beginRead(
   ) {
     return { lease: undefined, changed: false };
   }
-  const leaseRevision = _pickLeaseRevision({
-    bucketScope: bucket.scope,
-    explicitRevision: revision,
-  });
+  const leaseRevision =
+    WatchedBackgroundJobsStoreScopeHelpers.pickLeaseRevision({
+      bucketScope: bucket.scope,
+      explicitRevision: revision,
+    });
   if (leaseRevision === undefined) {
     return { lease: undefined, changed: false };
   }
@@ -227,6 +207,7 @@ function _beginRead(
     readSequence: watch.readSequence,
   });
   watch.currentLease = lease;
+  watch.verifiedLease = undefined;
   watch.snapshot = undefined;
   return { lease, changed: true };
 }
@@ -249,6 +230,7 @@ function _applyTerminalRow(options: {
   watch.lastRow = job;
   watch.cancellation = IDLE_CANCELLATION;
   watch.currentLease = undefined;
+  watch.verifiedLease = undefined;
   watch.incarnation = _bumpIncarnation(state);
   watch.snapshot = undefined;
   bucket.settled.add(idKey);
@@ -280,6 +262,7 @@ function _acceptRow(options: {
   if (BackgroundJobPolling.isActive(job)) {
     watch.lastRow = job;
     watch.hasBeenActive = true;
+    watch.verifiedLease = lease;
     watch.snapshot = undefined;
     return { accepted: true, changed: true };
   }

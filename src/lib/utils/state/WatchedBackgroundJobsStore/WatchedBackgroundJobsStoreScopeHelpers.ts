@@ -133,26 +133,51 @@ function _buildPublicSnapshot(options: {
   return built;
 }
 
-function _isSessionFencedOut(lease: Readonly<WatchedJobLease>): boolean {
+function _isSessionUninitialized(): boolean {
   const sessionSnap = JobSession.getSnapshot();
-  if (lease.revision > 0) {
-    return (
-      JobSession.isTransitioning() ||
-      sessionSnap.state !== "ready" ||
-      !JobSession.isCurrent(lease.scope, lease.revision)
-    );
+  return (
+    sessionSnap.revision === 0 &&
+    sessionSnap.state === "checking" &&
+    sessionSnap.scope === undefined &&
+    !JobSession.isTransitioning()
+  );
+}
+
+function _pickLeaseRevision(options: {
+  bucketScope: Readonly<JobScope>;
+  explicitRevision: number | undefined;
+}): number | undefined {
+  const { bucketScope, explicitRevision } = options;
+  if (_isSessionUninitialized()) {
+    const rawRevision = explicitRevision ?? 0;
+    return rawRevision === 0 ? 0 : rawRevision;
   }
-  if (sessionSnap.state === "signedOut" || JobSession.isTransitioning()) {
-    return true;
-  }
+  const sessionSnap = JobSession.getSnapshot();
   if (
-    sessionSnap.scope !== undefined &&
-    _isSameScope({ first: sessionSnap.scope, second: lease.scope }) &&
-    sessionSnap.state !== "ready"
+    JobSession.isTransitioning() ||
+    sessionSnap.state !== "ready" ||
+    sessionSnap.scope === undefined ||
+    !_isSameScope({ first: sessionSnap.scope, second: bucketScope })
   ) {
-    return true;
+    return undefined;
   }
-  return false;
+  const candidateRevision = explicitRevision ?? sessionSnap.revision;
+  if (!JobSession.isCurrent(bucketScope, candidateRevision)) {
+    return undefined;
+  }
+  return candidateRevision === 0 ? 0 : candidateRevision;
+}
+
+function _isSessionFencedOut(lease: Readonly<WatchedJobLease>): boolean {
+  if (_isSessionUninitialized()) {
+    return false;
+  }
+  const sessionSnap = JobSession.getSnapshot();
+  return (
+    JobSession.isTransitioning() ||
+    sessionSnap.state !== "ready" ||
+    !JobSession.isCurrent(lease.scope, lease.revision)
+  );
 }
 
 function _isLeaseCurrent(options: {
@@ -270,6 +295,8 @@ export const WatchedBackgroundJobsStoreScopeHelpers = {
   getOrCreateBucket: _getOrCreateBucket,
   invalidateWatchSnapshot: _invalidateWatchSnapshot,
   buildPublicSnapshot: _buildPublicSnapshot,
+  isSessionUninitialized: _isSessionUninitialized,
+  pickLeaseRevision: _pickLeaseRevision,
   isLeaseCurrent: _isLeaseCurrent,
   getActiveIds: _getActiveIds,
   getMirrorState: _getMirrorState,

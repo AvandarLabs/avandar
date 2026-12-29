@@ -72,6 +72,7 @@ export type MutableWatchedJob = {
   owner: string | undefined;
   subscribers: string[];
   currentLease: WatchedJobLease | undefined;
+  verifiedLease: WatchedJobLease | undefined;
   cancellation: WatchedJobCancellationState;
   lastWokenAt: number | undefined;
   wakeFlight: WatchedJobLease | undefined;

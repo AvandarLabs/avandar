@@ -16,6 +16,7 @@ import {
   JOB_TYPE_TITLES,
 } from "@/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
+import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { screen } from "@/test-utils";
 import { JobProgressPanel } from "../JobProgressPanel";
 import {
@@ -77,10 +78,13 @@ describe("JobProgressPanel scope gating", () => {
     renderJobProgressPanel();
     expect(screen.getAllByText("Finding locations")).toHaveLength(2);
 
+    const clearScopeSpy = vi.spyOn(WatchedBackgroundJobsStore, "clearScope");
     await act(async () => {
       await activateWebJobSession(TEST_USER_B);
     });
 
+    expect(clearScopeSpy).toHaveBeenCalledTimes(1);
+    clearScopeSpy.mockRestore();
     expect(screen.queryByText("Finding locations")).toBeNull();
     expect(screen.getByText("Uploading dataset")).toBeInTheDocument();
     const entriesAfterAccountChange = JobProgressStore.getAllJobs();

@@ -5,9 +5,37 @@ import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
+  MutableWatchedJob,
   WatchedJobLease,
   WatchedJobsRuntimeState,
 } from "./WatchedBackgroundJobsStore.types";
+
+function _canReserveWake(options: {
+  watch: MutableWatchedJob;
+  lease: Readonly<WatchedJobLease>;
+  now: number;
+}): boolean {
+  const { watch, lease, now } = options;
+  const hasVerifiedLease =
+    watch.verifiedLease !== undefined &&
+    WatchedBackgroundJobsStoreScopeHelpers.isSameLease({
+      first: watch.verifiedLease,
+      second: lease,
+    });
+  if (
+    watch.lastRow === undefined ||
+    watch.wakeFlight !== undefined ||
+    !hasVerifiedLease
+  ) {
+    return false;
+  }
+  return BackgroundJobPolling.shouldWake({
+    job: watch.lastRow,
+    now,
+    lastWokenAt: watch.lastWokenAt,
+    isCancelling: watch.cancellation.status === "pending",
+  });
+}
 
 function _reserveWake(options: {
   state: WatchedJobsRuntimeState;
@@ -29,18 +57,7 @@ function _reserveWake(options: {
   const watch = bucket.watches.get(
     WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(lease.remoteId),
   )!;
-  if (watch.lastRow === undefined || watch.wakeFlight !== undefined) {
-    return { reserved: false, changed: false };
-  }
-  const isCancelling = watch.cancellation.status === "pending";
-  if (
-    !BackgroundJobPolling.shouldWake({
-      job: watch.lastRow,
-      now,
-      lastWokenAt: watch.lastWokenAt,
-      isCancelling,
-    })
-  ) {
+  if (!_canReserveWake({ watch, lease, now })) {
     return { reserved: false, changed: false };
   }
   watch.lastWokenAt = now;

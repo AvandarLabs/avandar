@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { JobProgressIndicator } from "./JobProgressIndicator";
@@ -113,7 +114,7 @@ function _clearMismatchedScopedJobs(options: {
 }): void {
   const { jobs, sessionSnapshot } = options;
   const activeScope = sessionSnapshot.scope;
-  const mismatchedScopes: JobScope[] = [];
+  const mismatchedScopesByKey = new Map<string, JobScope>();
   const mismatchedIds: JobId[] = [];
 
   jobs.forEach(({ id, entry }) => {
@@ -124,12 +125,17 @@ function _clearMismatchedScopedJobs(options: {
       activeScope !== undefined &&
       _isSameScope({ first: entry.background.scope, second: activeScope });
     if (!matchesOwner) {
-      mismatchedScopes.push(entry.background.scope);
+      const scopeKey = JSON.stringify(
+        BackgroundJobKeys.scope(entry.background.scope),
+      );
+      if (!mismatchedScopesByKey.has(scopeKey)) {
+        mismatchedScopesByKey.set(scopeKey, entry.background.scope);
+      }
       mismatchedIds.push(id);
     }
   });
 
-  mismatchedScopes.forEach((scope) => {
+  Array.from(mismatchedScopesByKey.values()).forEach((scope) => {
     WatchedBackgroundJobsStore.clearScope(scope);
   });
   mismatchedIds.forEach((id) => {

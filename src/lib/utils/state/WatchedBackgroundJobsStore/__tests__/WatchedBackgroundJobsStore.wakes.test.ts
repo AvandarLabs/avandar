@@ -46,6 +46,33 @@ function _startVerifiedWatch(options: {
   return lease;
 }
 
+async function _activateWebSession(userId: string): Promise<JobScope> {
+  JobSession.__configureForTests({
+    now: () => {
+      return 10_000;
+    },
+    isOnline: () => {
+      return true;
+    },
+    eventTarget: new EventTarget(),
+    waitForPlatform: async () => {
+      return "web";
+    },
+    isDesktopHost: () => {
+      return false;
+    },
+    readWebSession: async () => {
+      return { kind: "session", userId, expiresAt: 70_000 };
+    },
+    refreshWebSession: async () => {
+      return { kind: "session", userId, expiresAt: 70_000 };
+    },
+  });
+  JobSession.observe("SIGNED_IN", userId);
+  await JobSession.recheck();
+  return JobSession.getSnapshot().scope!;
+}
+
 describe("WatchedBackgroundJobsStore wake budget", () => {
   beforeEach(() => {
     WatchedBackgroundJobsStore.__resetForTests();
@@ -135,7 +162,7 @@ describe("WatchedBackgroundJobsStore wake budget", () => {
     );
   });
 
-  it("preserves cooldown across observer handover, running-to-queued release, reclaim, and pauses", async () => {
+  it("preserves cooldown across observer handover, running-to-queued release, and reclaim", () => {
     const stalledRunning = _makeJob({
       status: "running",
       attempt_count: 1,
@@ -243,5 +270,52 @@ describe("WatchedBackgroundJobsStore wake budget", () => {
     expect(WatchedBackgroundJobsStore.reserveWake(activeLease, 200_000)).toBe(
       false,
     );
+  });
+
+  it("refuses to wake an unverified subsequent lease until acceptRead verifies it", () => {
+    const queued = _makeJob({ status: "queued" });
+    const lease1 = _startVerifiedWatch({
+      scope: SCOPE_A,
+      subscriber: "sub-1",
+      job: queued,
+    });
+    expect(lease1.readSequence).toBe(1);
+
+    // Next beginRead has stale lastRow from lease1 but has not been verified.
+    const lease2 = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
+    expect(WatchedBackgroundJobsStore.reserveWake(lease2, 10_000)).toBe(false);
+
+    expect(WatchedBackgroundJobsStore.acceptRead(lease2, queued)).toBe(true);
+    expect(WatchedBackgroundJobsStore.reserveWake(lease2, 10_000)).toBe(true);
+    WatchedBackgroundJobsStore.settleWake(lease2);
+  });
+
+  it("blocks reads and wakes while JobSession is suspended and preserves cooldown after recheck", async () => {
+    const queued = _makeJob({ status: "queued" });
+    const liveScope = await _activateWebSession("user-a");
+    const readyRevision = JobSession.getSnapshot().revision;
+
+    const lease1 = _startVerifiedWatch({
+      scope: liveScope,
+      subscriber: "sub-1",
+      job: queued,
+    });
+    expect(WatchedBackgroundJobsStore.reserveWake(lease1, 10_000)).toBe(true);
+    WatchedBackgroundJobsStore.settleWake(lease1);
+
+    JobSession.suspend({ scope: liveScope, revision: readyRevision });
+    expect(
+      WatchedBackgroundJobsStore.beginRead(liveScope, JOB_ID),
+    ).toBeUndefined();
+    expect(WatchedBackgroundJobsStore.reserveWake(lease1, 50_000)).toBe(false);
+
+    await JobSession.recheck();
+    expect(JobSession.getSnapshot().state).toBe("ready");
+
+    const lease2 = WatchedBackgroundJobsStore.beginRead(liveScope, JOB_ID)!;
+    expect(WatchedBackgroundJobsStore.acceptRead(lease2, queued)).toBe(true);
+    expect(WatchedBackgroundJobsStore.reserveWake(lease2, 39_999)).toBe(false);
+    expect(WatchedBackgroundJobsStore.reserveWake(lease2, 40_000)).toBe(true);
+    WatchedBackgroundJobsStore.settleWake(lease2);
   });
 });

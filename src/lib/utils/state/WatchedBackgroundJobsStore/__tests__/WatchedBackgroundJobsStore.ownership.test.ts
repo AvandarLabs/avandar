@@ -223,4 +223,38 @@ describe("WatchedBackgroundJobsStore ownership and leases", () => {
       false,
     );
   });
+
+  it("fences stale scopeA reads and wakes on switch to scopeB, beginTransition, and SIGNED_OUT before clearScope", async () => {
+    const queued = _makeJob({ status: "queued" });
+    const liveScopeA = await _activateWebSession("user-a");
+
+    WatchedBackgroundJobsStore.follow(liveScopeA, JOB_ID);
+    WatchedBackgroundJobsStore.claim(liveScopeA, JOB_ID, "sub-a");
+    const leaseA = WatchedBackgroundJobsStore.beginRead(liveScopeA, JOB_ID)!;
+    expect(WatchedBackgroundJobsStore.acceptRead(leaseA, queued)).toBe(true);
+
+    // Switch live JobSession to user-b without calling clearScope(liveScopeA).
+    await _activateWebSession("user-b");
+    expect(
+      WatchedBackgroundJobsStore.beginRead(liveScopeA, JOB_ID),
+    ).toBeUndefined();
+    expect(WatchedBackgroundJobsStore.acceptRead(leaseA, queued)).toBe(false);
+    expect(WatchedBackgroundJobsStore.reserveWake(leaseA, 10_000)).toBe(false);
+
+    // During beginTransition(), stale scopeA reads and wakes are fenced out.
+    JobSession.beginTransition();
+    expect(
+      WatchedBackgroundJobsStore.beginRead(liveScopeA, JOB_ID),
+    ).toBeUndefined();
+    expect(WatchedBackgroundJobsStore.acceptRead(leaseA, queued)).toBe(false);
+    expect(WatchedBackgroundJobsStore.reserveWake(leaseA, 10_000)).toBe(false);
+
+    // After SIGNED_OUT, stale scopeA still cannot slip through with revision 0.
+    JobSession.observe("SIGNED_OUT", undefined);
+    expect(
+      WatchedBackgroundJobsStore.beginRead(liveScopeA, JOB_ID),
+    ).toBeUndefined();
+    expect(WatchedBackgroundJobsStore.acceptRead(leaseA, queued)).toBe(false);
+    expect(WatchedBackgroundJobsStore.reserveWake(leaseA, 10_000)).toBe(false);
+  });
 });
