@@ -81,6 +81,8 @@ export const WatchedBackgroundJobsStore = {
   subscribe: baseStore.subscribe,
   /** Returns the changed-only snapshot version for React subscriptions. */
   getVersion: baseStore.getVersion,
+  /** Returns the monotonic visibility-retirement counter across scopes. */
+  getRetirementSequence: baseStore.getRetirementSequence,
   /** Returns the immutable watched record for `(scope, id)`, if present. */
   get: baseStore.get,
   /** Returns every active watched remote job ID inside `scope`. */
@@ -99,7 +101,7 @@ export const WatchedBackgroundJobsStore = {
   reserveWake: baseStore.reserveWake,
   /** Releases the in-flight wake slot only when `lease` matches it. */
   settleWake: baseStore.settleWake,
-  /** Retires `(scope, id)`, erasing its row and panel entry permanently. */
+  /** Retires `(scope, id)`, erasing its row and panel until a newer list. */
   retire: baseStore.retire,
   /** Removes all watches, markers, and panel entries owned by `scope`. */
   clearScope: baseStore.clearScope,

@@ -41,11 +41,16 @@ function _createWatchUpdaters(
   state: WatchedJobsRuntimeState,
 ): WatchedJobWatchUpdaters {
   return {
-    follow: (scope: Readonly<JobScope>, id: BackgroundJob.Id): boolean => {
+    follow: (
+      scope: Readonly<JobScope>,
+      id: BackgroundJob.Id,
+      options?: Readonly<{ startedAtSequence?: number }>,
+    ): boolean => {
       const changed = WatchedBackgroundJobsStoreWatchHelpers.follow({
         state,
         scope,
         id,
+        startedAtSequence: options?.startedAtSequence,
       });
       _bump({ state, changed });
       return changed;
@@ -232,6 +237,7 @@ function _createTestUpdaters(
     resetState: (): void => {
       state.version = 0;
       state.incarnationCounter = 0;
+      state.retirementSequence = 0;
       state.scopes.clear();
     },
   };
@@ -263,6 +269,9 @@ function _createGetters(state: WatchedJobsRuntimeState): WatchedJobGetters {
   return {
     getVersion: (): number => {
       return state.version;
+    },
+    getRetirementSequence: (): number => {
+      return state.retirementSequence;
     },
     get: (
       scope: Readonly<JobScope>,

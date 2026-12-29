@@ -121,7 +121,7 @@ export type ScopeBucket = {
   watches: Map<string, MutableWatchedJob>;
   localIds: Map<string, JobId>;
   settled: Set<string>;
-  retired: Set<string>;
+  retiredAt: Map<string, number>;
   dismissed: Set<string>;
   suppressedPanel: Set<string>;
   activeIdsSnapshot: readonly BackgroundJob.Id[] | undefined;
@@ -131,6 +131,7 @@ export type ScopeBucket = {
 export type WatchedJobsRuntimeState = {
   version: number;
   incarnationCounter: number;
+  retirementSequence: number;
   scopes: Map<string, ScopeBucket>;
 };
 
@@ -142,7 +143,11 @@ export type CurrentLeaseTarget = Readonly<{
 
 /** Watch-registration and ownership updater methods on the store. */
 export type WatchedJobWatchUpdaters = {
-  follow: (scope: Readonly<JobScope>, id: BackgroundJob.Id) => boolean;
+  follow: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+    options?: Readonly<{ startedAtSequence?: number }>,
+  ) => boolean;
   claim: (
     scope: Readonly<JobScope>,
     id: BackgroundJob.Id,
@@ -213,6 +218,7 @@ export type WatchedJobTestUpdaters = {
 /** Read-only getter methods exposed by `WatchedBackgroundJobsStore`. */
 export type WatchedJobGetters = {
   getVersion: () => number;
+  getRetirementSequence: () => number;
   get: (
     scope: Readonly<JobScope>,
     id: BackgroundJob.Id,

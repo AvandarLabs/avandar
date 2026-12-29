@@ -237,4 +237,98 @@ describe("WatchedBackgroundJobsStore settlement and retirement", () => {
       detail: undefined,
     });
   });
+
+  it("compares discovery start sequence to visibility retirement while keeping final markers", async () => {
+    const scopeA = await activateStoreWebSession("user-a");
+    const running = makeWatchedJobFixture({ status: "running" });
+    const otherRunning = makeWatchedJobFixture({
+      id: STORE_TEST_OTHER_JOB_ID,
+      status: "running",
+    });
+    const otherDone = makeWatchedJobFixture({
+      id: STORE_TEST_OTHER_JOB_ID,
+      status: "succeeded",
+      result: { foundCount: 1, notFoundCount: 0 },
+    });
+
+    WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_JOB_ID);
+    WatchedBackgroundJobsStore.claim(scopeA, STORE_TEST_JOB_ID, "sub-1");
+    const activeLease = WatchedBackgroundJobsStore.beginRead(
+      scopeA,
+      STORE_TEST_JOB_ID,
+    )!;
+    WatchedBackgroundJobsStore.acceptRead(activeLease, running);
+
+    // Settle and dismiss OTHER_JOB_ID so final markers are populated.
+    WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_OTHER_JOB_ID);
+    WatchedBackgroundJobsStore.claim(scopeA, STORE_TEST_OTHER_JOB_ID, "sub-1");
+    const otherRead1 = WatchedBackgroundJobsStore.beginRead(
+      scopeA,
+      STORE_TEST_OTHER_JOB_ID,
+    )!;
+    WatchedBackgroundJobsStore.acceptRead(otherRead1, otherRunning);
+    const otherPanelId = BackgroundJobProgressMirror.show({
+      scope: scopeA,
+      job: otherRunning,
+      copy: makeProgressCopyFromBackgroundJob({ job: otherRunning }),
+      text: { title: "Finding locations", message: "Running" },
+    })!;
+    const otherRead2 = WatchedBackgroundJobsStore.beginRead(
+      scopeA,
+      STORE_TEST_OTHER_JOB_ID,
+    )!;
+    WatchedBackgroundJobsStore.acceptRead(otherRead2, otherDone);
+    JobProgressStore.finishJob(otherPanelId);
+    WatchedBackgroundJobsStore.pruneDismissed();
+
+    const seqBefore = WatchedBackgroundJobsStore.getRetirementSequence();
+    const deniedLease = WatchedBackgroundJobsStore.beginRead(
+      scopeA,
+      STORE_TEST_JOB_ID,
+    )!;
+    expect(
+      WatchedBackgroundJobsStore.acceptRead(deniedLease, { kind: "denied" }),
+    ).toBe(true);
+    const seqAfter = WatchedBackgroundJobsStore.getRetirementSequence();
+    expect(seqAfter).toBeGreaterThan(seqBefore);
+
+    // Unsequenced and pre-retirement follow calls stay rejected.
+    expect(WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_JOB_ID)).toBe(
+      false,
+    );
+    expect(
+      WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_JOB_ID, {
+        startedAtSequence: seqBefore,
+      }),
+    ).toBe(false);
+    expect(
+      WatchedBackgroundJobsStore.getMirrorState(scopeA, STORE_TEST_JOB_ID)
+        .retired,
+    ).toBe(true);
+
+    // Discovery started at or after retirement re-admits and clears retired.
+    expect(
+      WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_JOB_ID, {
+        startedAtSequence: seqAfter,
+      }),
+    ).toBe(true);
+    expect(
+      WatchedBackgroundJobsStore.getMirrorState(scopeA, STORE_TEST_JOB_ID)
+        .retired,
+    ).toBe(false);
+
+    // Final settled/dismissed markers reject even post-retirement follow calls.
+    expect(
+      WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_OTHER_JOB_ID, {
+        startedAtSequence: seqAfter + 10,
+      }),
+    ).toBe(false);
+    WatchedBackgroundJobsStore.retire(scopeA, STORE_TEST_OTHER_JOB_ID);
+    expect(
+      WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_OTHER_JOB_ID, {
+        startedAtSequence:
+          WatchedBackgroundJobsStore.getRetirementSequence() + 10,
+      }),
+    ).toBe(false);
+  });
 });

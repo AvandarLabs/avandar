@@ -239,7 +239,7 @@ function _retire(options: {
   });
   if (
     existing !== undefined &&
-    existing.retired.has(idKey) &&
+    existing.retiredAt.has(idKey) &&
     !existing.watches.has(idKey) &&
     !existing.localIds.has(idKey)
   ) {
@@ -252,10 +252,11 @@ function _retire(options: {
   const finishLocalId = bucket.localIds.get(idKey);
   bucket.localIds.delete(idKey);
   bucket.watches.delete(idKey);
-  bucket.settled.delete(idKey);
-  bucket.dismissed.delete(idKey);
-  bucket.suppressedPanel.delete(idKey);
-  bucket.retired.add(idKey);
+  if (!bucket.settled.has(idKey)) {
+    bucket.suppressedPanel.delete(idKey);
+  }
+  state.retirementSequence += 1;
+  bucket.retiredAt.set(idKey, state.retirementSequence);
   bucket.activeIdsSnapshot = undefined;
   return { changed: true, finishLocalId };
 }

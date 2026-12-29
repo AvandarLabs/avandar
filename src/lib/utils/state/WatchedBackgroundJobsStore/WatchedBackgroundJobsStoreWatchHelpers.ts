@@ -87,21 +87,30 @@ function _follow(options: {
   state: WatchedJobsRuntimeState;
   scope: Readonly<JobScope>;
   id: BackgroundJob.Id;
+  startedAtSequence?: number;
 }): boolean {
-  const { state, scope, id } = options;
+  const { state, scope, id, startedAtSequence } = options;
   const scopeHelpers = WatchedBackgroundJobsStoreScopeHelpers;
   if (!scopeHelpers.isScopeAllowedByLiveSession(scope)) {
     return false;
   }
   const idKey = scopeHelpers.normalizeJobId(id);
   const existing = scopeHelpers.getBucket({ state, scope });
-  if (
-    existing !== undefined &&
-    (existing.watches.has(idKey) ||
+  if (existing !== undefined) {
+    if (
+      existing.watches.has(idKey) ||
       existing.settled.has(idKey) ||
-      existing.retired.has(idKey))
-  ) {
-    return false;
+      existing.dismissed.has(idKey)
+    ) {
+      return false;
+    }
+    const retiredAt = existing.retiredAt.get(idKey);
+    if (retiredAt !== undefined) {
+      if (startedAtSequence === undefined || startedAtSequence < retiredAt) {
+        return false;
+      }
+      existing.retiredAt.delete(idKey);
+    }
   }
   const bucket = scopeHelpers.getOrCreateBucket({ state, scope });
   bucket.watches.set(

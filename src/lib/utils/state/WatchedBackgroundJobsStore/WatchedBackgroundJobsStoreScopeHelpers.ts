@@ -64,6 +64,7 @@ function _createInitialState(): WatchedJobsRuntimeState {
   return {
     version: 0,
     incarnationCounter: 0,
+    retirementSequence: 0,
     scopes: new Map<string, ScopeBucket>(),
   };
 }
@@ -89,7 +90,7 @@ function _getOrCreateBucket(options: {
     watches: new Map<string, MutableWatchedJob>(),
     localIds: new Map<string, JobId>(),
     settled: new Set<string>(),
-    retired: new Set<string>(),
+    retiredAt: new Map<string, number>(),
     dismissed: new Set<string>(),
     suppressedPanel: new Set<string>(),
     activeIdsSnapshot: undefined,
@@ -250,7 +251,7 @@ function _getMirrorState(options: {
   return {
     localId: bucket.localIds.get(idKey),
     settled: bucket.settled.has(idKey),
-    retired: bucket.retired.has(idKey),
+    retired: bucket.retiredAt.has(idKey),
     dismissed: bucket.dismissed.has(idKey),
     suppressPanelEntry: bucket.suppressedPanel.has(idKey),
     hasBeenActive: bucket.watches.get(idKey)?.hasBeenActive === true,

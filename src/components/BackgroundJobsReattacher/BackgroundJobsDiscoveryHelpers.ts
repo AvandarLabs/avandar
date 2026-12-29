@@ -114,8 +114,9 @@ function _abortSupersededForScope(options: {
 function _followDiscoveredJobs(options: {
   ticket: Readonly<JobTicket>;
   jobs: readonly BackgroundJob.T[];
+  startedAtSequence: number;
 }): void {
-  const { ticket, jobs } = options;
+  const { ticket, jobs, startedAtSequence } = options;
   const owner = ticket.scope.userId.toLowerCase();
   const seenIds = new Set<string>();
   jobs.forEach((job) => {
@@ -128,7 +129,9 @@ function _followDiscoveredJobs(options: {
       return;
     }
     seenIds.add(idKey);
-    WatchedBackgroundJobsStore.follow(ticket.scope, job.id);
+    WatchedBackgroundJobsStore.follow(ticket.scope, job.id, {
+      startedAtSequence,
+    });
   });
 }
 
@@ -161,9 +164,12 @@ function _scheduleRetry({ entries, entry }: EntryPair): void {
 }
 
 function _onFlightSuccess(
-  options: FlightResultOptions & { jobs: readonly BackgroundJob.T[] },
+  options: FlightResultOptions & {
+    jobs: readonly BackgroundJob.T[];
+    startedAtSequence: number;
+  },
 ): void {
-  const { entries, entry, controller, jobs } = options;
+  const { entries, entry, controller, jobs, startedAtSequence } = options;
   if (entry.inFlight?.controller === controller) {
     entry.inFlight = undefined;
   }
@@ -173,7 +179,7 @@ function _onFlightSuccess(
     entry.subscribers.size > 0 &&
     _isTicketReady(entry.ticket);
   if (canDeliver) {
-    _followDiscoveredJobs({ ticket: entry.ticket, jobs });
+    _followDiscoveredJobs({ ticket: entry.ticket, jobs, startedAtSequence });
   }
 }
 
@@ -233,6 +239,7 @@ function _runDiscoveryQuery(options: {
 
 function _startFlight({ entries, entry }: EntryPair): void {
   const controller = new AbortController();
+  const startedAtSequence = WatchedBackgroundJobsStore.getRetirementSequence();
   const promise = entry.queryClient
     .fetchQuery({
       /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
@@ -250,7 +257,13 @@ function _startFlight({ entries, entry }: EntryPair): void {
     })
     .then(
       (jobs) => {
-        _onFlightSuccess({ entries, entry, controller, jobs });
+        _onFlightSuccess({
+          entries,
+          entry,
+          controller,
+          jobs,
+          startedAtSequence,
+        });
       },
       (caught: unknown) => {
         _onFlightError({ entries, entry, controller, caught });
