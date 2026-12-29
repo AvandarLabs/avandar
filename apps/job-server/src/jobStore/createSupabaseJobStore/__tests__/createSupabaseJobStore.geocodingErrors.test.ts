@@ -98,6 +98,47 @@ const INVALID_SCOPED_CASES: Array<[string, unknown, ScopedOp]> = [
     },
   ],
   [
+    "settle accepted non-HTTP URI scheme batchId",
+    {
+      kind: "accepted",
+      batchId: "ftp:batch-1",
+      deadlineAt: VALID_DEADLINE_AT,
+      lookupCount: 1,
+    },
+    (store) => {
+      return store.settle({
+        submissionId: SUBMISSION_ID,
+        verdict: "accepted",
+        batchId: VALID_BATCH_ID,
+      });
+    },
+  ],
+  [
+    "inspect accepted non-HTTP URI scheme providerBatchId",
+    {
+      kind: "ok",
+      covered: [],
+      lookupCount: 1,
+      submissions: [
+        {
+          submissionId: SUBMISSION_ID,
+          sequenceNo: 0,
+          level: 0,
+          textRefs: [0],
+          lookupCount: 1,
+          firstCount: 1,
+          status: "accepted",
+          providerBatchId: "ftp:batch-1",
+          deadlineAt: VALID_DEADLINE_AT,
+          retryUsed: false,
+        },
+      ],
+    },
+    (store) => {
+      return store.inspect();
+    },
+  ],
+  [
     "claimReadRetry invalid discriminant",
     { kind: "ok" },
     (store) => {

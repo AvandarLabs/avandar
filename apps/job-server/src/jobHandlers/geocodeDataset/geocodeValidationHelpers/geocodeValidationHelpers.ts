@@ -2,6 +2,17 @@ import { z } from "zod";
 
 const ISO_TIMESTAMP_PATTERN =
   /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(?:[Zz]|([+-])(\d{2})(?::?(\d{2}))?)$/;
+const PRINTABLE_ASCII_PATTERN = /^[!-~]+$/;
+const FORBIDDEN_BATCH_ID_CHARS = /[/?#\\]/;
+const URI_SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/;
+
+/**
+ * Maximum character length allowed for an opaque provider batch identifier.
+ *
+ * Matches the `geocoding_submissions__provider_batch_id_valid` check
+ * constraint and `geocoding_submissions__settle_locked` guard in PostgreSQL.
+ */
+export const MAX_GEOCODE_BATCH_ID_LENGTH = 256;
 
 /**
  * Matches canonical hyphenated UUID strings in lowercase or uppercase hex.
@@ -11,6 +22,27 @@ const ISO_TIMESTAMP_PATTERN =
  */
 export const GEOCODE_UUID_PATTERN: RegExp =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+/**
+ * Checks whether a value is a bounded opaque printable ASCII provider batch
+ * identifier with no whitespace, URI scheme, or path, query, fragment, or
+ * backslash delimiters.
+ *
+ * Use across geocoding job parsers, store response validators, provider
+ * adapters, dispatch settlement, and batch polling to keep token validation
+ * aligned with PostgreSQL.
+ */
+export function isValidGeocodeBatchId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length >= 1 &&
+    value.length <= MAX_GEOCODE_BATCH_ID_LENGTH &&
+    PRINTABLE_ASCII_PATTERN.test(value) &&
+    !FORBIDDEN_BATCH_ID_CHARS.test(value) &&
+    !URI_SCHEME_PATTERN.test(value) &&
+    !value.includes("://")
+  );
+}
 
 /**
  * Checks whether a value is a plain object whose prototype is

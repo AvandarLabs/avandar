@@ -1,12 +1,14 @@
 /**
- * Unit tests for shared plain-object, UUID, and ISO-8601 timestamp validation
- * helpers used by geocoding job and store parsers.
+ * Unit tests for shared plain-object, UUID, provider batch ID, and ISO-8601
+ * timestamp validation helpers used by geocoding job and store parsers.
  */
 import {
   GEOCODE_UUID_PATTERN,
   isPlainObject,
+  isValidGeocodeBatchId,
   isValidIsoTimestamp,
   makeStrictPlainObjectSchema,
+  MAX_GEOCODE_BATCH_ID_LENGTH,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -115,5 +117,48 @@ describe("geocodeValidationHelpers", () => {
     it("rejects a non-UUID string", () => {
       expect(GEOCODE_UUID_PATTERN.test("not-a-uuid")).toBe(false);
     });
+  });
+
+  describe("isValidGeocodeBatchId", () => {
+    it.each([
+      "x",
+      "batch_123",
+      "batch+123&part=2",
+      "123:opaque",
+      "a".repeat(MAX_GEOCODE_BATCH_ID_LENGTH),
+    ])("accepts valid opaque provider batch ID %j", (token) => {
+      expect(MAX_GEOCODE_BATCH_ID_LENGTH).toBe(256);
+      expect(isValidGeocodeBatchId(token)).toBe(true);
+    });
+
+    it.each([
+      "",
+      " ",
+      " a",
+      "a ",
+      "a b",
+      "http:x",
+      "https://x",
+      "ftp:batch-1",
+      "file:batch",
+      "data:abc",
+      "custom+v1:tok",
+      "1://foo",
+      "batch/1",
+      "batch?1",
+      "batch#1",
+      "batch\\1",
+      "batch-perú",
+      "a".repeat(257),
+    ])("rejects invalid provider batch ID %j", (token) => {
+      expect(isValidGeocodeBatchId(token)).toBe(false);
+    });
+
+    it.each([null, undefined, 123, {}])(
+      "rejects non-string provider batch ID %j",
+      (value) => {
+        expect(isValidGeocodeBatchId(value)).toBe(false);
+      },
+    );
   });
 });

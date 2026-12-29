@@ -8,6 +8,7 @@ import {
   reportGeocodeRunProgress,
   saveGeocodeRunCheckpoint,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetRunHelpers";
+import { isValidGeocodeBatchId } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import type {
   GeocodeBatchRecord,
   GeocodeDatasetRun,
@@ -273,7 +274,7 @@ function _settleDispatchAttempt(
   const { run, submissionId, texts, attempt } = options;
   if (
     attempt.submitted !== undefined &&
-    attempt.submitted.batchId.trim().length > 0
+    isValidGeocodeBatchId(attempt.submitted.batchId)
   ) {
     return _settleAcceptedDispatch({
       run,

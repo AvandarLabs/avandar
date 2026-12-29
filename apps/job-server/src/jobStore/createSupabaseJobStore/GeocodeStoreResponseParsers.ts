@@ -1,6 +1,7 @@
 import { MAX_GEOCODE_BATCH_SIZE } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
 import {
   GEOCODE_UUID_PATTERN,
+  isValidGeocodeBatchId,
   isValidIsoTimestamp,
   makeStrictPlainObjectSchema,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
@@ -17,25 +18,9 @@ import type {
   GeocodeSubmissionRecord,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
-const MAX_BATCH_ID_LENGTH = 256;
-const PRINTABLE_ASCII_PATTERN = /^[!-~]+$/;
-const FORBIDDEN_BATCH_ID_CHARS = /[/?#\\]/;
-const URI_SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/;
-
-function _isValidBatchId(value: string): boolean {
-  return (
-    value.length >= 1 &&
-    value.length <= MAX_BATCH_ID_LENGTH &&
-    PRINTABLE_ASCII_PATTERN.test(value) &&
-    !FORBIDDEN_BATCH_ID_CHARS.test(value) &&
-    !URI_SCHEME_PATTERN.test(value) &&
-    !value.includes("://")
-  );
-}
-
 const UuidSchema = z.string().regex(GEOCODE_UUID_PATTERN);
 const IsoTimestampSchema = z.string().refine(isValidIsoTimestamp);
-const BatchIdSchema = z.string().refine(_isValidBatchId);
+const BatchIdSchema = z.string().refine(isValidGeocodeBatchId);
 
 const LostOrStaleSchema = z.union([
   makeStrictPlainObjectSchema({ kind: z.literal("lost") }),

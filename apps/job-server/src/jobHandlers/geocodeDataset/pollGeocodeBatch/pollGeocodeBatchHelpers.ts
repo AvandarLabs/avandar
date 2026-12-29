@@ -1,3 +1,4 @@
+import { isValidGeocodeBatchId } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type { GeocodeBatchRecord } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
@@ -88,7 +89,7 @@ export function isValidGeocodeBatchResults(
 }
 
 /**
- * Checks that a persisted batch record has a nonblank provider batch ID and a
+ * Checks that a persisted batch record has a valid provider batch ID and a
  * non-empty list of unique nonblank texts before polling begins.
  *
  * Called exclusively by `pollGeocodeBatch`.
@@ -101,7 +102,7 @@ export function isValidGeocodeBatchRecord(
 ): boolean {
   const { batch, expectedTexts } = options;
   if (
-    batch.batchId.trim().length === 0 ||
+    !isValidGeocodeBatchId(batch.batchId) ||
     batch.texts.length === 0 ||
     expectedTexts.size !== batch.texts.length
   ) {

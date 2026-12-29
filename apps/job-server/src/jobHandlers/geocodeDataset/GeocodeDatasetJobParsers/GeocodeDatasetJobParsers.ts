@@ -2,6 +2,7 @@ import { MAX_GEOCODE_BATCH_SIZE } from "@job-server/jobHandlers/geocodeDataset/c
 import {
   GEOCODE_UUID_PATTERN,
   isPlainObject,
+  isValidGeocodeBatchId,
   isValidIsoTimestamp,
   makeStrictPlainObjectSchema,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
@@ -18,26 +19,11 @@ import type {
   GeocodeDatasetState,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
-const MAX_BATCH_ID_LENGTH = 256;
 const MAX_STATE_LEVEL = MAX_CHAIN_LEVELS;
 const TWO_LETTER_LOWERCASE_PATTERN = /^[a-z]{2}$/;
 const NON_BLANK_PATTERN = /\S/;
-const PRINTABLE_ASCII_PATTERN = /^[!-~]+$/;
-const FORBIDDEN_BATCH_ID_CHARS = /[/?#\\]/;
-const URI_SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 const RESULT_TYPE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const UTF8_ENCODER = new TextEncoder();
-
-function _isValidBatchId(value: string): boolean {
-  return (
-    value.length >= 1 &&
-    value.length <= MAX_BATCH_ID_LENGTH &&
-    PRINTABLE_ASCII_PATTERN.test(value) &&
-    !FORBIDDEN_BATCH_ID_CHARS.test(value) &&
-    !URI_SCHEME_PATTERN.test(value) &&
-    !value.includes("://")
-  );
-}
 
 function _hasUniqueValues(values: readonly string[]): boolean {
   return new Set(values).size === values.length;
@@ -129,7 +115,9 @@ const PayloadSchema = makeStrictPlainObjectSchema({
 
 const BatchRecordSchema = makeStrictPlainObjectSchema({
   submissionId: UuidSchema,
-  batchId: z.string().refine(_isValidBatchId, "Invalid provider batch ID"),
+  batchId: z
+    .string()
+    .refine(isValidGeocodeBatchId, "Invalid provider batch ID"),
   texts: z
     .array(NonBlankStringSchema)
     .min(1)

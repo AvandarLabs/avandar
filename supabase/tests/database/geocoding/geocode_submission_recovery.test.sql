@@ -200,7 +200,7 @@ create temporary table rec_state (
   j jsonb
 ) on commit drop;
 
-select plan (42);
+select plan (51);
 
 -- ============================================================================
 -- 1. Commit-then-transport-loss on reserve, authorize, and accept (1 - 15)
@@ -1082,6 +1082,148 @@ select is (
   ),
   (select j from rec_state where k = 'reconcile_ws2_gone'),
   'repeating reconcile on vanished workspace accepted submission returns identical receipt'
+);
+
+-- ============================================================================
+-- 5. Provider batch ID token validation across reconcile and constraint (43 - 51)
+-- ============================================================================
+
+insert into rec_state (k, j)
+values (
+  'sub5',
+  pg_temp.svc_jsonb (
+    format(
+      $$select public.geocoding_submissions__reserve (%L::uuid, 'f3800005-0000-4000-8000-000000000001'::uuid, 0::smallint, array[0], 2400)$$,
+      (select t from rec_state where k = 'job5')
+    )
+  )
+);
+
+do $$
+begin
+  perform pg_temp.svc_jsonb (
+    format(
+      $sql$select public.geocoding_submissions__authorize (%L::uuid, 'f3800005-0000-4000-8000-000000000001'::uuid, %L::uuid, 2400)$sql$,
+      (select t from rec_state where k = 'job5'),
+      (select j ->> 'submissionId' from rec_state where k = 'sub5')
+    )
+  );
+end;
+$$;
+
+-- 43.
+select is (
+  pg_temp.svc_jsonb (
+    format(
+      $$select public.geocoding_submissions__reconcile (%L::uuid, 'accepted', 'ftp:batch-1')$$,
+      (select j ->> 'submissionId' from rec_state where k = 'sub5')
+    )
+  ),
+  '{"kind": "geocoding_reconciliation_required"}'::jsonb,
+  'reconcile rejects ftp URI scheme batch ID'
+);
+
+-- 44.
+select is (
+  pg_temp.svc_jsonb (
+    format(
+      $$select public.geocoding_submissions__reconcile (%L::uuid, 'accepted', 'data:abc')$$,
+      (select j ->> 'submissionId' from rec_state where k = 'sub5')
+    )
+  ),
+  '{"kind": "geocoding_reconciliation_required"}'::jsonb,
+  'reconcile rejects data URI scheme batch ID'
+);
+
+-- 45.
+select is (
+  pg_temp.svc_jsonb (
+    format(
+      $$select public.geocoding_submissions__reconcile (%L::uuid, 'accepted', 'custom+v1:tok')$$,
+      (select j ->> 'submissionId' from rec_state where k = 'sub5')
+    )
+  ),
+  '{"kind": "geocoding_reconciliation_required"}'::jsonb,
+  'reconcile rejects custom+v1 URI scheme batch ID'
+);
+
+-- 46.
+select is (
+  pg_temp.svc_jsonb (
+    format(
+      $$select public.geocoding_submissions__reconcile (%L::uuid, 'accepted', '1://foo')$$,
+      (select j ->> 'submissionId' from rec_state where k = 'sub5')
+    )
+  ),
+  '{"kind": "geocoding_reconciliation_required"}'::jsonb,
+  'reconcile rejects scheme-delimiter batch ID'
+);
+
+-- 47.
+select is (
+  (
+    select row(gs.status, gs.provider_batch_id, gs.accepted_at, gs.usage_date)::text
+    from public.geocoding_submissions gs
+    where gs.submission_id = (select (j ->> 'submissionId')::uuid from rec_state where k = 'sub5')
+  ),
+  '(dispatching,,,)',
+  'rejected URI scheme batch IDs leave submission in dispatching'
+);
+
+-- 48.
+select is (
+  (
+    select coalesce(sum(u.lookup_count), 0)::integer
+    from public.workspaces__geocoding_usage u
+    where u.workspace_id = 'f3100003-0000-4000-8000-000000000003'::uuid
+  ),
+  0,
+  'rejected URI scheme batch IDs incur zero usage charge'
+);
+
+-- 49.
+select throws_ok (
+  format(
+    $$update public.geocoding_submissions set status = 'accepted', accepted_at = clock_timestamp(), usage_date = (clock_timestamp() at time zone 'UTC')::date, provider_batch_id = 'ftp:batch-1' where submission_id = %L::uuid$$,
+    (select j ->> 'submissionId' from rec_state where k = 'sub5')
+  ),
+  '23514',
+  'new row for relation "geocoding_submissions" violates check constraint "geocoding_submissions__provider_batch_id_valid"',
+  'direct table update to ftp URI scheme violates provider_batch_id check constraint'
+);
+
+-- 50.
+insert into rec_state (k, j)
+values (
+  'reconcile_sub5_opaque',
+  pg_temp.svc_jsonb (
+    format(
+      $$select public.geocoding_submissions__reconcile (%L::uuid, 'accepted', 'batch+123&part=2')$$,
+      (select j ->> 'submissionId' from rec_state where k = 'sub5')
+    )
+  )
+);
+
+select is (
+  (
+    select jsonb_build_object('kind', j ->> 'kind', 'batchId', j ->> 'batchId')
+    from rec_state
+    where k = 'reconcile_sub5_opaque'
+  ),
+  '{"kind": "accepted", "batchId": "batch+123&part=2"}'::jsonb,
+  'reconcile accepts opaque token batch+123&part=2'
+);
+
+-- 51.
+select is (
+  pg_temp.svc_jsonb (
+    format(
+      $$select public.geocoding_submissions__inspect (%L::uuid, 'f3800005-0000-4000-8000-000000000001'::uuid)$$,
+      (select t from rec_state where k = 'job5')
+    )
+  ) -> 'submissions' -> 0 ->> 'providerBatchId',
+  'batch+123&part=2',
+  'opaque provider batch ID batch+123&part=2 round-trips through inspect'
 );
 
 select * from finish ();

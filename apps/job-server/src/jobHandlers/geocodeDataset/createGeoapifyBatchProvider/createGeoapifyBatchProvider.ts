@@ -1,6 +1,7 @@
 import { executeGeoapifyBatchRequest } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/executeGeoapifyBatchRequest";
 import { parseGeoapifyBatchReadBody } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/parseGeoapifyBatchReadBody";
 import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { isValidGeocodeBatchId } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type { CertifiedRefusalPredicate } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
 import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
@@ -12,12 +13,8 @@ export const MAX_GEOCODE_BATCH_SIZE = 1000;
 export const GEOAPIFY_BATCH_REQUEST_TIMEOUT_MS = 30_000;
 
 const BATCH_ENDPOINT_SUFFIX = "/v1/batch/geocode/search";
-const MAX_BATCH_ID_LENGTH = 256;
 const MAX_SET_TIMEOUT_MS = 2_147_483_647;
 const TWO_LETTER_LOWERCASE_PATTERN = /^[a-z]{2}$/;
-const PRINTABLE_ASCII_PATTERN = /^[!-~]+$/;
-const FORBIDDEN_BATCH_ID_CHARS = /[/?#\\]/;
-const URI_SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 
 type CreateGeoapifyBatchProviderOptions = {
   apiKey: string;
@@ -37,19 +34,6 @@ type ResolvedProviderConfig = {
 
 function _isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function _isValidBatchId(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    value.length >= 1 &&
-    value.length <= MAX_BATCH_ID_LENGTH &&
-    value.trim() === value &&
-    PRINTABLE_ASCII_PATTERN.test(value) &&
-    !FORBIDDEN_BATCH_ID_CHARS.test(value) &&
-    !URI_SCHEME_PATTERN.test(value) &&
-    !value.includes("://")
-  );
 }
 
 function _buildBatchEndpointUrl(baseUrl: string): URL | undefined {
@@ -134,7 +118,7 @@ function _parseSubmitBatchId(body: unknown): string {
       classification: "ambiguous",
     });
   }
-  if (!_isValidBatchId(body.id)) {
+  if (!isValidGeocodeBatchId(body.id)) {
     throw createGeocodeBatchProviderError({
       code: "geoapify_invalid_response",
       classification: "ambiguous",
@@ -198,7 +182,7 @@ async function _readBatch(
       classification: "read_failed",
     });
   }
-  if (!_isValidBatchId(request.batchId)) {
+  if (!isValidGeocodeBatchId(request.batchId)) {
     throw createGeocodeBatchProviderError({
       code: "geoapify_not_dispatched",
       classification: "read_failed",

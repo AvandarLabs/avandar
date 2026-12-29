@@ -79,16 +79,16 @@ create table public.geocoding_submissions (
     )
   ),
   -- Provider batch IDs must be bounded opaque nonblank ASCII tokens, never
-  -- URLs, paths, queries, fragments, or backslash-bearing strings.
+  -- URI schemes, paths, queries, fragments, or backslash-bearing strings.
   constraint geocoding_submissions__provider_batch_id_valid check (
     provider_batch_id is null or
     (
       length(provider_batch_id) >= 1 and
       length(provider_batch_id) <= 256 and
-      provider_batch_id = btrim(provider_batch_id) and
       provider_batch_id ~ '^[\x21-\x7e]+$' and
-      provider_batch_id !~ '[[:space:]/?#\\]' and
-      provider_batch_id !~* '^https?:'
+      provider_batch_id !~ '[/?#\\]' and
+      provider_batch_id !~ '^[A-Za-z][A-Za-z0-9+.-]*:' and
+      position('://' in provider_batch_id) = 0
     )
   ),
   -- Keeps lifecycle state, timestamps, billing date, receipt ID, and retry
@@ -581,11 +581,12 @@ begin
 
   v_batch_id_valid := (
     p_batch_id is not null and
-    length(p_batch_id) between 1 and 256 and
-    p_batch_id = btrim(p_batch_id) and
+    length(p_batch_id) >= 1 and
+    length(p_batch_id) <= 256 and
     p_batch_id ~ '^[\x21-\x7e]+$' and
-    p_batch_id !~ '[[:space:]/?#\\]' and
-    p_batch_id !~* '^https?:'
+    p_batch_id !~ '[/?#\\]' and
+    p_batch_id !~ '^[A-Za-z][A-Za-z0-9+.-]*:' and
+    position('://' in p_batch_id) = 0
   );
 
   if p_verdict = 'accepted' then

@@ -2,17 +2,13 @@ import {
   createGeocodeBatchProviderError,
   isGeocodeBatchProviderError,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { isValidGeocodeBatchId } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import { UNRESPONSIVE_HANDLER_GRACE_MS } from "@job-server/workLoop/workLoop.constants";
 import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import type {
   GeocodeBatchSubmitRequest,
   GeocodeReceiptSink,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
-
-const MAX_BATCH_ID_LENGTH = 256;
-const PRINTABLE_ASCII_PATTERN = /^[!-~]+$/;
-const FORBIDDEN_BATCH_ID_CHARS = /[/?#\\]/;
-const URI_SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 
 type SubmitAuthorizedBatchOptions = {
   submissionId: string;
@@ -41,19 +37,6 @@ type ObservedSubmitOptions = ReconcileContext & {
   provider: GeocodeBatchProvider;
   graceMs: number;
 };
-
-function _isValidVerifiedBatchId(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    value.length >= 1 &&
-    value.length <= MAX_BATCH_ID_LENGTH &&
-    value.trim() === value &&
-    PRINTABLE_ASCII_PATTERN.test(value) &&
-    !FORBIDDEN_BATCH_ID_CHARS.test(value) &&
-    !URI_SCHEME_PATTERN.test(value) &&
-    !value.includes("://")
-  );
-}
 
 function _detachObserver(
   options: Readonly<{ state: ObserverState; abortProvider: boolean }>,
@@ -148,7 +131,7 @@ function _onProviderFulfilled(
     options.resolveCaller(options.result);
     return;
   }
-  if (_isValidVerifiedBatchId(options.result?.batchId)) {
+  if (isValidGeocodeBatchId(options.result?.batchId)) {
     _reconcileSafely({
       state: options.state,
       receiptSink: options.receiptSink,
