@@ -798,12 +798,17 @@ See `## Running it locally` in
 ### Rotating the shared secret
 
 First confirm the current (prior) `AVA_JOB_SERVER_SECRET` is recorded in your
-password manager so you can restore Fly if the Supabase update fails. Generate a
-new 32-byte hex secret and save it in your password manager before rotating. The
-command below runs under `set -eu`, so if updating Fly fails, Supabase is never
-modified (during a normal rotation any `POST /jobs/wake` during the brief
+password manager so you can recover if either side fails. Generate a new
+32-byte hex secret and save it in your password manager before rotating. The
+command below runs under `set -eu`, so a Fly failure stops before Supabase is
+touched (during a normal rotation any `POST /jobs/wake` during the brief
 handoff answers `502`, while already-queued jobs remain in Postgres and are
-picked up by the next wake):
+picked up by the next wake). **Ambiguous failures on either side:** any
+non-zero exit from `fly secrets import` or `supabase secrets set` (such as a
+timeout, transport error, or machine-restart failure) can still leave remote
+state modified, including staged Fly secrets or an already-applied Supabase
+secret. Treat any failed rotation as ambiguous and run the recovery block below
+to resynchronize both sides to the prior secret:
 
 ```bash
 openssl rand -hex 32
@@ -835,17 +840,22 @@ openssl rand -hex 32
 )
 ```
 
-If `fly secrets import` succeeded and `supabase secrets set` failed, restore the
-prior `AVA_JOB_SERVER_SECRET` on Fly via stdin so both sides match again:
+If either `fly secrets import` or `supabase secrets set` fails (or exits
+ambiguously), inspect `fly secrets list --app "$FLY_APP_NAME" --json` and
+restore the prior `AVA_JOB_SERVER_SECRET` on **both** Fly (via stdin, clearing
+any staged secret and applying) and Supabase (via `--env-file`) so the two
+sides cannot remain unsynchronized:
 
 ```bash
 (
   set +x
   set -eu
   : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+  : "${SUPABASE_PROJECT_REF:?Set SUPABASE_PROJECT_REF for this environment}"
+  fly secrets list --app "$FLY_APP_NAME" --json > /dev/null
   umask 077
-  restore_file="$(mktemp "${TMPDIR:-/tmp}/job-server-rotate-restore.XXXXXX")"
-  trap 'rm -f "$restore_file"' EXIT
+  restore_dir="$(mktemp -d "${TMPDIR:-/tmp}/job-server-rotate-restore.XXXXXX")"
+  trap 'rm -rf "$restore_dir"' EXIT
   printf '%s' 'Prior AVA_JOB_SERVER_SECRET: ' >&2
   IFS= read -r -s prior_job_server_secret
   printf '\n' >&2
@@ -854,14 +864,53 @@ prior `AVA_JOB_SERVER_SECRET` on Fly via stdin so both sides match again:
     exit 1
   fi
   printf 'AVA_JOB_SERVER_SECRET=%s\n' "$prior_job_server_secret" \
-    > "$restore_file"
-  fly secrets import --app "$FLY_APP_NAME" < "$restore_file"
+    > "${restore_dir}/fly.env"
+  printf 'AVA_JOB_SERVER_SECRET=%s\n' "$prior_job_server_secret" \
+    > "${restore_dir}/edge.env"
+  fly secrets import --app "$FLY_APP_NAME" < "${restore_dir}/fly.env"
+  supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
+    --env-file "${restore_dir}/edge.env"
 )
 ```
 
-After rotation (or restore), complete the step 6 post-update verification:
-start the machine if it stayed `stopped`, confirm `200` `{"status":"ok"}` on
-`GET /healthz`, and inspect `fly logs --app "$FLY_APP_NAME" --no-tail`.
+After rotation or recovery, complete the step 6 post-update verification (start
+the machine if it stayed `stopped` and inspect `fly logs --app "$FLY_APP_NAME"
+--no-tail`) AND verify both `GET /healthz` (`200`) and a signed-in
+`POST /functions/v1/jobs/wake` (`204`, proving Fly and Supabase share the exact
+same secret):
+
+```bash
+(
+  set +x
+  set -eu
+  : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+  : "${SUPABASE_URL:?Set SUPABASE_URL for this environment}"
+  : "${SUPABASE_PUBLISHABLE_KEY:?Set SUPABASE_PUBLISHABLE_KEY for this environment}"
+  curl -fsS "https://${FLY_APP_NAME}.fly.dev/healthz" > /dev/null
+  umask 077
+  headers_file="$(mktemp "${TMPDIR:-/tmp}/job-server-rotate-wake.XXXXXX")"
+  trap 'rm -f "$headers_file"' EXIT
+  printf '%s' 'Signed-in user JWT: ' >&2
+  IFS= read -r -s user_jwt
+  printf '\n' >&2
+  if [ -z "$(printf '%s' "$user_jwt" | tr -d '[:space:]')" ]; then
+    printf 'Signed-in user JWT must be non-empty.\n' >&2
+    exit 1
+  fi
+  printf 'Authorization: Bearer %s\napikey: %s\n' \
+    "$user_jwt" "$SUPABASE_PUBLISHABLE_KEY" > "$headers_file"
+  wake_status="$(curl -sS -o /dev/null -w '%{http_code}' \
+    -X POST "${SUPABASE_URL}/functions/v1/jobs/wake" \
+    -H "@${headers_file}" \
+    -H 'Content-Type: application/json' \
+    -d '{}')"
+  if [ "$wake_status" != "204" ]; then
+    printf 'Expected HTTP 204 from jobs/wake after rotation, got %s.\n' \
+      "$wake_status" >&2
+    exit 1
+  fi
+)
+```
 
 ### Pausing the job server
 

@@ -91,14 +91,16 @@ function _buildSupabaseRecoveryScript(
   ].join("\n");
 }
 
+type InstallFlyRecoveryOptions = {
+  binDir: string;
+  logDir: string;
+  argvLog: string;
+  payloadLog: string;
+  cliOptions: Readonly<RecoveryCliOptions>;
+};
+
 function _installFlyRecoveryCli(
-  options: Readonly<{
-    binDir: string;
-    logDir: string;
-    argvLog: string;
-    payloadLog: string;
-    cliOptions: Readonly<RecoveryCliOptions>;
-  }>,
+  options: Readonly<InstallFlyRecoveryOptions>,
 ): void {
   const { binDir, logDir, argvLog, payloadLog, cliOptions } = options;
   const listPath = join(logDir, "fly-list.out");
@@ -297,17 +299,21 @@ function _buildAcceptanceFlyScript(
   ].join("\n");
 }
 
+/** Options for installing synthetic acceptance and verification mock CLIs. */
+export type AcceptanceCliOptions = {
+  tempDirs: string[];
+  machineStatusJson?: string;
+  logsStream?: string;
+  imageShowJson?: string;
+  curlWakeStatus?: number;
+};
+
 /**
  * Installs fake `fly`, `supabase`, and `curl` CLIs serving synthetic JSON for
  * runbook acceptance, provenance, and maintenance tests.
  */
 export function installAcceptanceClis(
-  options: Readonly<{
-    tempDirs: string[];
-    machineStatusJson?: string;
-    logsStream?: string;
-    imageShowJson?: string;
-  }>,
+  options: Readonly<AcceptanceCliOptions>,
 ): { binDir: string; argvLog: string } {
   const binDir = createTempDir(options.tempDirs);
   const dataDir = createTempDir(options.tempDirs);
@@ -334,10 +340,24 @@ export function installAcceptanceClis(
     name: "supabase",
     scriptBody: `#!/bin/sh\nprintf "supabase %s\\n" "$*" >> "${argvLog}"\nexit 0\n`,
   });
+  const wakeStatus = options.curlWakeStatus ?? 204;
   writeMockCli({
     binDir,
     name: "curl",
-    scriptBody: `#!/bin/sh\nprintf "curl %s\\n" "$*" >> "${argvLog}"\nprintf '{"status":"ok"}\\n'\nexit 0\n`,
+    scriptBody: [
+      "#!/bin/sh",
+      `printf "curl %s\\n" "$*" >> "${argvLog}"`,
+      'case " $* " in',
+      '  *"/functions/v1/jobs/wake"*)',
+      `    printf "${wakeStatus}\\n"`,
+      "    ;;",
+      "  *)",
+      '    printf \'{"status":"ok"}\\n\'',
+      "    ;;",
+      "esac",
+      "exit 0",
+      "",
+    ].join("\n"),
   });
   return { binDir, argvLog };
 }

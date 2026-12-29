@@ -357,18 +357,27 @@ describe("job-server-fly-runbook.md snapshots, restore, and rotation", () => {
         });
         expect(rotateResult.status).toBeGreaterThan(0);
 
+        const restoreCli = installRecoveryClis({
+          tempDirs,
+          flyListOut: JSON.stringify([{ Name: "AVA_JOB_SERVER_SECRET" }]),
+        });
+        const restoreEnv = createRunbookTestEnv({
+          tempDirs,
+          binDir: restoreCli.binDir,
+          extra: RECOVERY_ENV,
+        });
         const restoreResult = runShellSnippet({
           shell,
           code: restoreBlock.code,
-          env,
+          env: restoreEnv.env,
           stdin: "PRIOR_ROTATE_SECRET_999\n",
           traceOuter: true,
         });
         expect(restoreResult.status).toBe(0);
-        expect(readFileSync(cli.payloadLog, "utf8")).toContain(
+        expect(readFileSync(restoreCli.payloadLog, "utf8")).toContain(
           "AVA_JOB_SERVER_SECRET=PRIOR_ROTATE_SECRET_999",
         );
-        expect(readFileSync(cli.argvLog, "utf8")).not.toContain(
+        expect(readFileSync(restoreCli.argvLog, "utf8")).not.toContain(
           "PRIOR_ROTATE_SECRET_999",
         );
         expect(restoreResult.stderr).not.toContain("PRIOR_ROTATE_SECRET_999");
