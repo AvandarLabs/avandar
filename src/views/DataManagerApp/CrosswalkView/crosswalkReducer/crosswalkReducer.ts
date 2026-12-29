@@ -6,6 +6,7 @@ import {
   changeSettings,
   chooseReference,
   confirmLayout,
+  ensureReference,
   removeColumn,
   removeDataset,
   reopenLayout,
@@ -56,12 +57,16 @@ export function isCrosswalkDirty(state: CrosswalkState): boolean {
 
 /**
  * Whether another layout can become the reference: only while no other
- * layout is mapped, since its confirmed fills were made against this one.
+ * layout is mapped and none is hidden from the user, since their fills
+ * were made against this one.
  */
 export function canChangeReference(draft: CrosswalkDraft.T): boolean {
-  return !draft.layouts.some((layout) => {
-    return !layout.isReference && layout.status === "mapped";
-  });
+  return (
+    draft.hiddenLayoutCount === 0 &&
+    !draft.layouts.some((layout) => {
+      return !layout.isReference && layout.status === "mapped";
+    })
+  );
 }
 
 /** The state with a new draft, forgetting reads of layouts that are gone. */
@@ -89,7 +94,49 @@ function _withDraft({
   };
 }
 
+/** Drops layouts the save found hidden, along with any local fills for them. */
+function _omitHiddenLayouts({
+  draft,
+  hiddenLayoutIds,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  hiddenLayoutIds: ReadonlySet<string>;
+}>): CrosswalkDraft.T {
+  if (hiddenLayoutIds.size === 0) {
+    return draft;
+  }
+  return {
+    ...draft,
+    layouts: draft.layouts.filter((layout) => {
+      return !hiddenLayoutIds.has(layout.id);
+    }),
+    mappings: Object.fromEntries(
+      Object.entries(draft.mappings).filter(([layoutId]) => {
+        return !hiddenLayoutIds.has(layoutId);
+      }),
+    ),
+  };
+}
+
 const HANDLERS: Handlers = {
+  hidden_layout_count_changed: (state, { hiddenLayoutCount }) => {
+    if (state.draft.hiddenLayoutCount === hiddenLayoutCount) {
+      return state;
+    }
+    const draft = { ...state.draft, hiddenLayoutCount };
+    return {
+      ...state,
+      draft:
+        state.draft.hiddenLayoutCount === undefined &&
+        draft.columns.length === 0
+          ? ensureReference(draft)
+          : draft,
+      savedDraft: state.savedDraft && {
+        ...state.savedDraft,
+        hiddenLayoutCount,
+      },
+    };
+  },
   renamed: (state, action) => {
     return _withDraft({ state, draft: { ...state.draft, name: action.name } });
   },
@@ -223,11 +270,23 @@ const HANDLERS: Handlers = {
     return _withDraft({ state, draft: changeSettings(state.draft, action) });
   },
   saved: (state, action) => {
-    // An edit made while the save was in flight stays, unsaved.
+    // Preserve edits made during the save on layouts the user can still see.
+    const hiddenLayoutIds = new Set(action.hiddenLayoutIds);
+    const savedDraft = _omitHiddenLayouts({
+      draft: action.draft,
+      hiddenLayoutIds,
+    });
     const draft = CrosswalkDraft.isSameContent(state.draft, action.draft)
-      ? action.draft
-      : { ...state.draft, isSaved: true };
-    return { ...state, draft, savedDraft: action.draft };
+      ? savedDraft
+      : _omitHiddenLayouts({
+          draft: {
+            ...state.draft,
+            isSaved: true,
+            hiddenLayoutCount: action.draft.hiddenLayoutCount,
+          },
+          hiddenLayoutIds,
+        });
+    return { ..._withDraft({ state, draft }), savedDraft };
   },
   meaning_matches_found: (state, action) => {
     return _withDraft({

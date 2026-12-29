@@ -59,5 +59,7 @@ select
 -- memberships through this index.
 create index idx_crosswalks__datasets__dataset_id on public.crosswalks__datasets (dataset_id);
 
--- Deleting a layout finds its memberships through this index.
-create index idx_crosswalks__datasets__layout_id on public.crosswalks__datasets (layout_id);
+-- Deleting a layout finds its memberships through this index, and
+-- `crosswalks__can_view_layout` reads a layout's datasets from it without
+-- reading the table.
+create index idx_crosswalks__datasets__layout_id_dataset_id on public.crosswalks__datasets (layout_id, dataset_id);

@@ -5,9 +5,9 @@ import { prop } from "@avandar/utils";
  */
 import "../../../../tests/helpers/registerRemotionTestHooks";
 import { toRgba } from "@mantine/core";
-import { JSDOM } from "jsdom";
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { parseThemedMarkup } from "../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import {
   getAncestors,
   getOpacity,
@@ -24,7 +24,6 @@ const { TextContrast } =
 const { VideoThemeProvider } =
   await import("../../../videoTheme/VideoThemeProvider/VideoThemeProvider");
 
-const PARSER = new new JSDOM().window.DOMParser();
 const CUT = '<hr data-cut=""/>';
 
 /** Sets the clock before its children draw: the frame hook reads a global. */
@@ -80,10 +79,7 @@ export function drawFilm({
     .slice(1);
   return new Map(
     frames.map((frame, index) => {
-      return [
-        frame,
-        PARSER.parseFromString(pictures[index], "text/html").body,
-      ] as const;
+      return [frame, parseThemedMarkup(pictures[index]).body] as const;
     }),
   );
 }

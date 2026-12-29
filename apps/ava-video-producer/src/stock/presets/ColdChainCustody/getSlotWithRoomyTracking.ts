@@ -1,7 +1,9 @@
+import { cacheByOwnerAndContent } from "../../caching/cacheByOwnerAndContent/cacheByOwnerAndContent";
 import { getLastLineDepthFromLayout } from "../../primitives/LabelInRoom/getLastLineDepthFromLayout";
 import { getLetterReachFromLayout } from "../../primitives/LabelInRoom/getLetterReachFromLayout";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { getPaintedWidthFromLayout } from "./getPaintedWidthFromLayout";
+import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
 /** The room a label is painted in. */
@@ -31,28 +33,41 @@ function _isWhole({
   return lastBaseline + depth <= room.bottom;
 }
 
+const findRoomySlot = cacheByOwnerAndContent(
+  (
+    role: ResolvedTypeStyle,
+    {
+      slot: unstyled,
+      room,
+    }: Readonly<{ slot: Omit<WrappedTextSlot, "role">; room: Room }>,
+  ): WrappedTextSlot => {
+    const slot: WrappedTextSlot = { ...unstyled, role };
+    const { width } = slot;
+    const { letterSpacing = 0, ...untracked } = role;
+    if (letterSpacing <= 0) {
+      return slot;
+    }
+    const candidates = TRACKING_SHARES.flatMap((share) => {
+      const tracked = { ...role, letterSpacing: share * letterSpacing };
+      return WRAP_SHARES.map((part) => {
+        return { ...slot, role: tracked, width: part * width };
+      });
+    });
+    const roomy = candidates.find((candidate) => {
+      return _isWhole({ slot: candidate, room });
+    });
+    return roomy ?? { ...slot, role: untracked };
+  },
+);
+
 /**
  * A label's slot with as much of the theme's letter spacing as there is room
  * for. A label first takes more lines to keep all of it, and then its letters
  * move closer. Without room for any, it is set as in a theme that names none.
  */
 export function getSlotWithRoomyTracking({
-  slot,
+  slot: { role, ...slot },
   room,
 }: Readonly<{ slot: WrappedTextSlot; room: Room }>): WrappedTextSlot {
-  const { role, width } = slot;
-  const { letterSpacing = 0, ...untracked } = role;
-  if (letterSpacing <= 0) {
-    return slot;
-  }
-  const candidates = TRACKING_SHARES.flatMap((share) => {
-    const tracked = { ...role, letterSpacing: share * letterSpacing };
-    return WRAP_SHARES.map((part) => {
-      return { ...slot, role: tracked, width: part * width };
-    });
-  });
-  const roomy = candidates.find((candidate) => {
-    return _isWhole({ slot: candidate, room });
-  });
-  return roomy ?? { ...slot, role: untracked };
+  return findRoomySlot(role, { slot, room });
 }

@@ -1,4 +1,5 @@
 import { pathToFileURL } from "node:url";
+import { requireLicense } from "../requireLicense";
 import { ProducerCli } from "../runProducerCommand/ProducerCli/ProducerCli.mjs";
 
 await ProducerCli.prepare({
@@ -14,5 +15,7 @@ if (
     "./runBuildShowcase.ts",
     import.meta.url,
   ).href;
+  // Checked before the command's many modules load.
+  requireLicense();
   await import("./runBuildShowcase.ts");
 }

@@ -1,3 +1,4 @@
+import { setBoundedCacheEntry } from "../../setBoundedCacheEntry/setBoundedCacheEntry";
 import { CLASSIC_SUPPORTED_STOCK_SIZES } from "./arialAdvances.constants";
 import { getClassicWidthFromText } from "./getClassicWidthFromText";
 
@@ -16,6 +17,14 @@ export type ClassicStockWrapOptions = {
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
 });
+
+/** Most widths kept, enough for every label of a catalog's worth of frames. */
+const MAX_WIDTHS = 16384;
+/**
+ * Widths by font size and text. Wrapping measures every prefix of a label,
+ * and every frame of a graphic wraps the same labels again.
+ */
+const WIDTHS = new Map<string, number>();
 
 function _getWidthFromGrapheme({
   grapheme,
@@ -151,9 +160,24 @@ export function getClassicStockWidthFromText({
   text: string;
   fontSize: number;
 }>): number {
-  return Array.from(GRAPHEMES.segment(text)).reduce((total, { segment }) => {
-    return total + _getWidthFromGrapheme({ grapheme: segment, fontSize });
-  }, 0);
+  const key = `${fontSize} ${text}`;
+  const known = WIDTHS.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const width = Array.from(GRAPHEMES.segment(text)).reduce(
+    (total, { segment }) => {
+      return total + _getWidthFromGrapheme({ grapheme: segment, fontSize });
+    },
+    0,
+  );
+  setBoundedCacheEntry({
+    cache: WIDTHS,
+    key,
+    value: width,
+    maxEntries: MAX_WIDTHS,
+  });
+  return width;
 }
 
 /**

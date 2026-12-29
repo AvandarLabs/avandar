@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountInDom } from "../../../../../tests/helpers/mountInDom";
-import {
-  getReactErrors,
-  makeStockElement,
-} from "../../DataPipeline/__tests__/stockDrawing";
+import { getReactErrors } from "../../../../../tests/helpers/getReactErrors/getReactErrors";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
+import { makeStockElement } from "../../DataPipeline/__tests__/stockDrawing";
 import { BUS_INPUTS, makeBusInput, readBus } from "./busDrawing";
 
 const WINDOWS = [

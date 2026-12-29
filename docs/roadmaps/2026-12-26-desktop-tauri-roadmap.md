@@ -62,7 +62,7 @@ Checked against the source on 2026-12-29, without running the app.
 | Tauri app | The [trial host](../../apps/desktop/src-tauri/src/lib.rs) opens one window on the [ordinary web build](../../apps/desktop/src-tauri/tauri.conf.json). DuckDB and the credential store have [separate tests](../../apps/desktop/src-tauri/tests/cross_platform_spike.rs). The host has no app commands yet |
 | Queries and datasets | Electrobun registers native DuckDB and a file store in the [platform provider](../../src/config/platform/PlatformProvider/PlatformProvider.tsx). The product query and dataset paths still use browser DuckDB and browser storage |
 | Cloud features | Electrobun handles sign-in in the host. Several clients still expect a Supabase session in the window, including the chat stream. Desktop also disables saved-map suggestions and [map lookups in chat](../../src/clients/maps/readChatMap/readChatMap.ts) |
-| Local tables | The [handwritten list](../../apps/desktop/sync/syncable-tables.ts) includes dashboards, datasets, workspaces and memberships. It excludes maps, invitations, subscriptions, comments, activity and plugin installs. The [CRUD client](../../shared/RdbCrudClient/createRdbCrudClient.ts) routes standard calls to SQLite and custom calls to Supabase |
+| Local tables | The [handwritten list](../../apps/desktop/sync/syncable-tables.ts) includes dashboards, datasets, workspaces and memberships. It excludes maps, invitations, subscriptions, comments, activity and plugin installs. The [CRUD client](../../shared/RdbCrudClient/createRdbCrudClient.ts) routes standard calls to SQLite. Custom calls normally use Supabase, but [crosswalk mappings](../../src/clients/crosswalks/CrosswalkClient.ts) already use local rows on desktop. The hidden-layout count needs a connection |
 | Sync | At sign-in and online session refresh, the [snapshot](../../apps/desktop/main/services/SnapshotBootstrap/SnapshotBootstrap.ts) fills empty tables. Only location settings and found locations get a full refresh. There is no general pull of later changes or queue to send local edits |
 | Automated checks | The three-target spike workflow is manual only. The [develop pull request checks](../../.github/workflows/pr-develop.yaml) omit the desktop suites and desktop type-check. The [desktop TypeScript project](../../apps/desktop/tsconfig.json) leaves out the SQLite generator and other desktop scripts |
 
@@ -307,8 +307,22 @@ as done for the work that depends on it.
   compile-only check, and is listed for T33.
 - New text goes through Lingui. New screens work by keyboard and in a
   right-to-left language.
+- Before changing what a person sees after a failure or the code that decides
+  it, read the [error message rules](../rules/error-messages.md). For copy,
+  follow the [translation rules](../rules/i18n.md) and [design guide](../../DESIGN.md).
+  Test the failed action, the known reason and the next step. If the result
+  is uncertain, say what the app could not confirm.
+- Offer a one-click fix whenever the app can determine it without more input,
+  verify it with the failed check, and apply it with permission and without
+  losing work. Explain the change and wait for a click. Otherwise give
+  instructions. Offer retry only when repeating the action can safely work.
 - No token, password, SQL text or dataset content appears in logs or error
   messages. Tests plant marker values and search for them.
+
+**Crosswalk access.** Apply the [same visibility rules offline](../specs/2026-12-26-offline-first-architecture-design.md#crosswalks-with-limited-access).
+S02 to S04 cover the policies, catalog and pull. S07 and S09 carry them into
+local reads, S13 removes revoked data and S15 preserves unseen data on save.
+Check imports in S16, exports in T12 and the full flow in S23 and T31.
 
 ### Working beside Data Pages
 
@@ -324,7 +338,8 @@ still need individual approval to merge.
 
 Repeat the affected T31 and T32 checks before T33. Include publishing, exports,
 offline work and the M18 paths for adding a saved map from chat to an open
-editor or a closed page. Check that retrying a card still adds only one block,
+editor or a closed page. Preserve translated confirmations for each target.
+Check that retrying a card still adds only one block,
 even when the block sits inside a container. Carry the new user guide into
 the new editor (PX6).
 
@@ -343,7 +358,7 @@ the new editor (PX6).
 | Supabase Auth accepts an app link as the exact return address and requires PKCE | No relay server is needed (T14) | Read from its source. T06 proves it |
 | A newly signed Windows app is flagged at first. Store apps are not | Decision D12 | [Microsoft](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) |
 | The Store accepts our own installer if it is signed, silent and downloads nothing | T29 builds that form too | [Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements) |
-| Pushing to `develop` starts the staging release | The merge in U2 changes staging at once | Read from the workflows |
+| Pushing to `develop` starts the staging release | In U2 the owner holds the new web pages until the database migration finishes | Read from the workflows |
 | GitHub ends Intel Mac runners in fall 2027 | Intel checks need another home after that | [GitHub notice](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/) |
 
 ## Decisions
@@ -458,8 +473,9 @@ are separate from the owner's decisions above.
   - The packaged app shows the sign-in screen and correctly reports that it is
     running on the desktop.
   - A second launch leaves one app running and focuses its window.
-  - Each native part can be made to fail in a test, and each failure shows its
-    own message while the rest of the app works.
+  - Fail each native part in a test. Its message explains what to do while the
+    rest of the app works. Check both a temporary failure with retry and a
+    failure that needs the person's help first.
   - The window cannot call an operation outside the reviewed list, open a file, or
     run a command. A second window or an inner frame can call none.
   - Events arrive in order, and a window that missed some is told so.
@@ -546,7 +562,8 @@ are separate from the owner's decisions above.
   - Signing out removes the renewal token and the stored identity, online and offline.
   - The access token is never written to disk. Neither the window nor the logs ever contain
     a token.
-  - A locked or refused Keychain is explained and can be retried.
+  - If the credential store is locked or refuses access, explain how to
+    restore access and let the person retry when that can work.
 - **Readiness & verification:** Its own local Supabase, because the proof changes its settings. A
   fake sign-in server for failures. The real Keychain in a separate test with one stable test
   signature. The Windows Credential Manager is first used in T33.
@@ -683,9 +700,16 @@ are separate from the owner's decisions above.
     identical, and never sit whole in memory.
   - A request to any other address, table or route is refused, and so is a session header
     set by the window.
-  - With the network off, each call fails quickly with the "offline" error. A lost session
-    never looks like an empty list.
+  - With the network off, each call quickly returns a typed offline result.
+    A lost session never looks like an empty list. If a write may have reached
+    the server, the app says it could not confirm the result. It never
+    suggests a retry that could duplicate the change.
   - It works through a local test proxy that uses a private certificate.
+  - Crosswalk reads and saves respect dataset access. Preserve the complete mapping
+    result, the separate editor checks and the visibility information returned by a
+    save.
+  - A dashboard block can arrive with empty reply text. The app supplies a translated
+    confirmation when needed and preserves existing prose and query results.
 - **Readiness & verification:** A local Supabase, a fake model server for chat, and a
   local proxy.
 - **Deferred to milestone spec:** How the list is generated, and how streams cross to the window.
@@ -743,6 +767,8 @@ are separate from the owner's decisions above.
     found.
   - A search of active desktop code finds no Bun or Electrobun reference.
   - The web suites pass unchanged.
+  - Open a crosswalk through the temporary online adapter. Its mappings match the web
+    for the same person, including when the list exceeds the normal row limit.
 - **Readiness & verification:** The T01 checks, a local Supabase and the seed user. S03 should
   land first, because both change how clients are created.
 - **Deferred to milestone spec:** The order of removal and which old tests become Rust
@@ -802,7 +828,8 @@ are separate from the owner's decisions above.
     already extracted. Declining sends nothing. The PDF stays on the computer.
   - Closing the app during an import leaves either a finished file or none, and says
     which.
-  - A file that is locked, moved or unreadable gives a clear message.
+  - When a file is locked, moved or unreadable, explain the next
+    step for that cause.
   - Dragging inside the dashboard editor still works on both systems.
 - **Readiness & verification:** T01 driver and the T07 sample files. Automated tests supply the
   chosen file at the native edge. Check the real dialog and a real drop directly.
@@ -822,8 +849,11 @@ are separate from the owner's decisions above.
     content.
   - Names with accents, slashes or 200 characters are saved safely on both systems.
   - Cancelling the dialog saves nothing and shows no error.
-  - A full disk or a read-only folder gives a clear message, and an existing file is kept.
+  - If the disk is full, explain how to make space. For a read-only folder,
+    suggest choosing a writable folder. Keep the existing file in both cases.
   - Dashboard and map PDFs match the web versions page by page, within a set tolerance.
+  - Export a crosswalk mapping online and after an offline restart. The CSV includes
+    only the permitted datasets and their mappings.
 - **Readiness & verification:** T01 driver, with the save location supplied at the native
   edge. Check the real Save dialog directly.
 - **Deferred to milestone spec:** The full export list and the image comparison method.
@@ -988,7 +1018,8 @@ are separate from the owner's decisions above.
 - **Acceptance criteria:**
   - A forced native crash, a forced window crash, a crashed query helper and a forced hang each leave a
     record that is reported once.
-  - Events and reports created offline arrive once, with their original times.
+  - Events and reports created offline arrive once, with their original times. After an
+    upgrade, queued usage events keep the build ID and app version from capture.
   - With usage tracking declined, no usage event is stored or sent.
   - The preview and the sent report are identical.
   - The dialog works when the database or DuckDB failed to start.
@@ -1015,8 +1046,9 @@ are separate from the owner's decisions above.
   - Cleanup never offers to delete the only copy of something without a separate, explicit confirmation.
   - A database damaged in several ways is detected, what can be read of the unsent work is saved, gaps are
     named, and the app opens again.
-  - Filling the disk during an import, a sync and a query each gives a clear message and leaves old data
-    intact.
+  - Fill the disk during import, sync and a query. In each case the app names
+    the interrupted action, explains how to make space and keeps old data
+    intact. A fix never deletes the only copy of someone's work.
   - "Remove everything" leaves no Avandar data, models, plugins or saved session behind.
 - **Readiness & verification:** Rust tests with damaged files and small test disks, plus the T01 driver.
 - **Deferred to milestone spec:** Limits and how often checks run.
@@ -1044,6 +1076,8 @@ are separate from the owner's decisions above.
   - Stopping the update at each step, and refusing to start the new version, leaves an app that opens.
   - An app that skipped several versions, including one with a new key, still updates.
   - Being offline shows no error.
+  - Rehearsing both versions keeps the checkout clean. Each build reports the commit
+    it used.
 - **Readiness & verification:** The development Mac, both Mac versions, and a local server. The Windows update is
   first run in T33.
 - **Deferred to milestone spec:** Timing, and what forces an update.
@@ -1074,6 +1108,8 @@ are separate from the owner's decisions above.
     landed.
   - An update signed with the same test certificate still reads the saved session without a prompt.
   - Uninstalling keeps local work and says so.
+  - Check the source commit from the repository root before packaging. A release
+    requires a clean checkout and a matching build ID.
 - **Readiness & verification:** The development Mac for both Mac versions, in a keychain made for the test. The
   Windows installers are first built, signed and run in T33.
 - **Deferred to milestone spec:** The installer's options.
@@ -1111,6 +1147,9 @@ are separate from the owner's decisions above.
   - No desktop text is missing a translation, and no serious accessibility problem remains.
   - Startup, first dashboard, a large query and memory use meet the written targets.
   - The long session ends with the server and the desktop in agreement.
+  - Check crosswalk visibility, mapping exports and edits before and after access
+    changes. Check translated dashboard block confirmations, including list plurals,
+    chart names and an unsaved map.
 - **Readiness & verification:** All earlier test tools, a local Supabase and the development Mac, with both Mac
   versions. Desktop checks run locally.
 - **Deferred to milestone spec:** The targets and how the list is kept current.
@@ -1125,11 +1164,13 @@ are separate from the owner's decisions above.
   - The release commands, and the release workflow that calls them, with every signing, notarization and Store step
     written and waiting for its secret. Both refuse to publish if one is missing.
   - A complete local rehearsal for both kinds of Mac with throwaway signatures. Nothing is published.
-  - Version numbers, release notes and the update feed.
+  - Version numbers, release notes and the update feed. Keep version overrides and
+    the local test feed outside tracked files during rehearsal.
   - A rehearsal of an update that also changes the local database, using the test from S11.
   - Guides for a release, a bad release, a lost key and an expiring certificate.
   - The step-by-step guide for U1 to U3, with the exact production settings for browser sign-in, tested on local
-    Supabase. A results sheet to fill in, and an install page with its text and pictures.
+    Supabase. Give the owner the exact steps to hold and promote the web release
+    on staging and production. Include a results sheet and an illustrated install page.
   - Moving the old Electrobun specs and the finished offline design to the archive and updating links to them.
 - **Out of scope:** Running the desktop workflow on GitHub (T33). Real secrets,
   public releases and production settings. The Data Pages follow-up starts after T32.
@@ -1139,6 +1180,8 @@ are separate from the owner's decisions above.
   - An app updates from rehearsal version N to N+1 using exactly those files, with a changed local database and unsent
     work, and loses nothing.
   - Following the owner's guide with stand-in values reveals no missing step.
+  - The manifest and web bundle identify the same clean commit. Reject untracked
+    changes or a conflicting supplied commit before packaging.
 - **Readiness & verification:** Both Mac builds run locally. The release workflow stays idle.
 - **Deferred to milestone spec:** The workflow layout and the version scheme.
 
@@ -1238,9 +1281,9 @@ exact clicks and commands for U1 through U3.
 
 | # | Step, done by the owner |
 | --- | --- |
-| 1 | After one final sync and passing desktop and web checks, **the owner approves and merges the pull request from `feat/tauri` into `develop`**. This is the first time the desktop work reaches `develop`. **Merging starts the staging release at once** |
-| 2 | Check the web app on staging. The desktop milestones do not change it, but the offline milestones do: how edits are saved, conflicts that keep both versions, and dataset files with versions. The guide lists what to try |
-| 3 | Release `develop` to production the normal way, so that the database changes, server functions and web pages the desktop needs are live |
+| 1 | After one final sync and passing desktop and web checks, **the owner approves the pull request from `feat/tauri` into `develop`**, arranges to hold the new staging web pages and **merges the pull request**. The merge starts the staging release at once |
+| 2 | On staging, wait for the database migration, including `usage_analytics_events.build_id`, to finish before promoting the new web pages. Confirm the hosted build succeeds and reports the released commit. Check saves, conflicts and versioned dataset files |
+| 3 | Release `develop` to production with the same hold. Finish the database migration, deploy the server functions and verify the hosted build before promoting the web pages. Check the released commit on the live site |
 | 4 | Supabase Auth: turn on the OAuth server, set the address of the sign-in page, and register the desktop app with its one exact return address. Captcha stays on |
 | 5 | Google Cloud and the billing provider: add the return addresses T15 lists, if any |
 | 6 | Web app settings: add any new values the guide lists |
@@ -1262,6 +1305,8 @@ exact clicks and commands for U1 through U3.
 - **Out of scope:** New features. After a fix, the owner repeats the affected checks on a new beta version.
 - **Acceptance criteria:**
   - Nothing reached `develop`, staging or production before the approval in step 1.
+  - On staging and production, the first consented web usage event after release has
+    a `build_id` equal to the commit released there.
   - Every line passes on every computer, or has a fix or an accepted reason in the results sheet.
   - The Mac opens the app without a security block.
   - Windows shows the right publisher. An app from the Store shows no warning. For a direct download a SmartScreen warning is acceptable at first.
