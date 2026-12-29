@@ -121,7 +121,9 @@ describe("locationCatalog runner retry isolation", () => {
       return CATALOG_USER_A;
     });
     const assertRelationsSpy = vi.fn(
-      async ({ referencedDatasetIds }: { referencedDatasetIds: string[] }) => {
+      async ({
+        referencedDatasetIds,
+      }: Readonly<{ referencedDatasetIds: readonly string[] }>) => {
         return [...referencedDatasetIds] as Dataset.Id[];
       },
     );

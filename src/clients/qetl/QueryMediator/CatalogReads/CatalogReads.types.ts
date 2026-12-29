@@ -18,10 +18,10 @@ import type { LocationBuilderDiscardGuard } from "@/clients/qetl/QueryMediator/C
 import type {
   DefaultError,
   Query,
-  QueryBehavior,
   QueryClient,
   QueryFunctionContext,
   QueryKey,
+  QueryOptions,
 } from "@tanstack/react-query";
 
 /**
@@ -36,10 +36,14 @@ export type CatalogQuery<Data> = Readonly<{
   structuralSharing: false;
   staleTime: (query: Query<Data, DefaultError, Data, QueryKey>) => number;
   select: (data: Data) => Data | undefined;
-  behavior: QueryBehavior<Data, DefaultError, Data, QueryKey>;
+  behavior: NonNullable<
+    QueryOptions<Data, DefaultError, Data, QueryKey>["behavior"]
+  >;
 }>;
 
-/** Test dependency overrides accepted by `CatalogReads.setDependenciesForTest`. */
+/**
+ * Test dependency overrides accepted by `CatalogReads.setDependenciesForTest`.
+ */
 export type CatalogReadsTestDependencies = Readonly<{
   queryClient?: QueryClient;
   waitForPlatform?: () => Promise<Platform>;
