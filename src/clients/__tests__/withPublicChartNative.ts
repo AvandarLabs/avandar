@@ -10,7 +10,7 @@ import { primary } from "@/clients/__tests__/derivedDatasetCurrentSql.fixtures";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
-import { runDuckDbRawQuery } from "@/clients/DuckDbClient/duckDbRawQuery";
+import { runDuckDbRawQuery } from "@/clients/DuckDbClient/duckDbRawQuery/duckDbRawQuery";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
