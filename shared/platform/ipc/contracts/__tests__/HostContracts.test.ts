@@ -3,60 +3,13 @@
  * shared JSON fixture parsed by both TypeScript and Rust.
  */
 
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import {
+  makeLeakActionsFromMarker,
+  SAMPLES,
+  SECRET_MARKERS,
+} from "$/platform/ipc/contracts/__tests__/HostContracts.fixtures.ts";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts.ts";
-
-type MalformedCase = {
-  name: string;
-  value: unknown;
-};
-
-type WireSamples = {
-  eventChannel: string;
-  operations: string[];
-  parts: string[];
-  partStates: string[];
-  eventKinds: string[];
-  closeReasons: string[];
-  menuActions: string[];
-  maxSafeInteger: number;
-  maxPayloadBytes: number;
-  maxMenuLabelLength: number;
-  maxErrorDetailEntries: number;
-};
-
-type ValidSamples = {
-  snapshots: unknown[];
-  events: unknown[];
-  errors: unknown[];
-  retryRequests: unknown[];
-  setMenuRequests: unknown[];
-  closeReplyRequests: unknown[];
-};
-
-type MalformedSamples = {
-  snapshots: MalformedCase[];
-  events: MalformedCase[];
-  errors: MalformedCase[];
-  retryRequests: MalformedCase[];
-  setMenuRequests: MalformedCase[];
-  closeReplyRequests: MalformedCase[];
-};
-
-type HostSamples = {
-  wire: WireSamples;
-  valid: ValidSamples;
-  malformed: MalformedSamples;
-};
-
-const SAMPLES = JSON.parse(
-  readFileSync(
-    fileURLToPath(new URL("../host.samples.json", import.meta.url)),
-    "utf8",
-  ),
-) as HostSamples;
 
 function _captureThrownError(action: () => unknown): Error {
   try {
@@ -279,119 +232,9 @@ describe("HostContracts malformed samples", () => {
   });
 
   it("redacts planted marker secrets from thrown validation errors", () => {
-    const markers = [
-      "MARKER_BEARER_TOKEN_9f8e7d",
-      "MARKER_PASSWORD_hunter2_secret",
-      "SELECT secret_col FROM private_users",
-      "/Users/alice/Library/Application Support/Avandar/private.db",
-    ];
-
-    markers.forEach((marker) => {
-      _expectRedactedFailure({
-        marker,
-        action: () => {
-          HostContracts.parseError({
-            code: marker,
-            retryable: false,
-            details: {},
-          });
-        },
-      });
-      _expectRedactedFailure({
-        marker,
-        action: () => {
-          HostContracts.parseError({
-            code: "invalid_payload",
-            retryable: false,
-            details: { leak: marker },
-          });
-        },
-      });
-      _expectRedactedFailure({
-        marker,
-        action: () => {
-          HostContracts.parseError({
-            code: "invalid_payload",
-            retryable: false,
-            details: { [marker]: 1 },
-          });
-        },
-      });
-      _expectRedactedFailure({
-        marker,
-        action: () => {
-          HostContracts.retry.parseRequest({
-            part: "session",
-            [marker]: true,
-          });
-        },
-      });
-      _expectRedactedFailure({
-        marker,
-        action: () => {
-          HostContracts.parseSnapshot({
-            seq: 1,
-            platform: "desktop",
-            parts: {
-              session: "ready",
-              database: "ready",
-              query: "ready",
-            },
-            [marker]: marker,
-          });
-        },
-      });
-      _expectRedactedFailure({
-        marker,
-        action: () => {
-          HostContracts.parseEvent({
-            seq: 1,
-            kind: "menu",
-            payload: { action: "about", [marker]: marker },
-          });
-        },
-      });
-      _expectRedactedFailure({
-        marker,
-        action: () => {
-          HostContracts.parseSnapshot({
-            seq: 1,
-            platform: "desktop",
-            parts: {
-              session: "ready",
-              database: "ready",
-              query: "failed",
-            },
-            partErrors: {
-              query: {
-                code: "internal_error",
-                retryable: false,
-                details: { leak: marker },
-              },
-            },
-          });
-        },
-      });
-      _expectRedactedFailure({
-        marker,
-        action: () => {
-          HostContracts.parseEvent({
-            seq: 1,
-            kind: "parts",
-            payload: {
-              session: "ready",
-              database: "failed",
-              query: "ready",
-              partErrors: {
-                [marker]: {
-                  code: "internal_error",
-                  retryable: true,
-                  details: {},
-                },
-              },
-            },
-          });
-        },
+    SECRET_MARKERS.forEach((marker) => {
+      makeLeakActionsFromMarker(marker).forEach((action) => {
+        _expectRedactedFailure({ marker, action });
       });
     });
   });

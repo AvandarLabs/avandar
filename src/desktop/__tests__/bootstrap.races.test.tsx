@@ -4,105 +4,103 @@
  * diagnostic escalation and ring-buffer bounds.
  */
 
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { activateLocale } from "@/i18n/i18n";
-import { startDesktop, stopDesktop } from "../bootstrap";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   getDesktopDiagnostics,
   recordDesktopPartRetryDiagnostic,
   resetDesktopDiagnostics,
   syncDesktopPartDiagnosticsFromSnapshot,
 } from "../desktopDiagnostics";
+import { expectNoVisibleErrorCodes } from "./bootstrap.copy.fixtures";
 import {
   READY_HOST_PARTS,
-  expectNoVisibleErrorCodes,
-  getExpectedFailureCopyForPart,
   makeDeferred,
   makeHostSnapshot,
   makeMockDesktopHost,
   makeNonRetryablePartError,
   makeRetryablePartError,
-  makeSinglePartState,
-  resetDesktopDom,
 } from "./bootstrap.fixtures";
-import type { Part } from "$/platform/ipc/contracts/HostContracts";
+import {
+  preloadDesktopUi,
+  resetBootstrapHarness,
+  tearDownBootstrapHarness,
+  startDesktopInAct,
+  makeSingleFailureSnapshot,
+  findAlertForPart,
+  emitHostEventInAct,
+} from "./bootstrap.harness.fixtures";
 
 const mockHost = vi.hoisted(() => {
   return { invoke: vi.fn(), listen: vi.fn() };
 });
 
-vi.mock("@mantine/core/styles.css", () => { return {}; });
-vi.mock("@/config/Theme/animationPresets.css", () => { return {}; });
-vi.mock("../desktop.css", () => { return {}; });
+vi.mock("@mantine/core/styles.css", () => {
+  return {};
+});
+vi.mock("@/config/Theme/animationPresets.css", () => {
+  return {};
+});
+vi.mock("../desktop.css", () => {
+  return {};
+});
 vi.mock("@tauri-apps/api/core", () => {
-  return { invoke: (...a: unknown[]) => { return mockHost.invoke(...a); } };
+  return {
+    invoke: (...a: unknown[]) => {
+      return mockHost.invoke(...a);
+    },
+  };
 });
 vi.mock("@tauri-apps/api/event", () => {
-  return { listen: (...a: unknown[]) => { return mockHost.listen(...a); } };
+  return {
+    listen: (...a: unknown[]) => {
+      return mockHost.listen(...a);
+    },
+  };
 });
 
 const hostController = makeMockDesktopHost();
 
-function _findAlertForPart(part: Part): HTMLElement {
-  const title = getExpectedFailureCopyForPart(part);
-  const found = screen.getAllByRole("alert").find((el) => {
-    return el.textContent?.includes(title);
-  });
-  if (!found) {
-    throw new Error(`Expected alert for part ${part}`);
-  }
-  return found;
-}
-
-beforeAll(async () => {
-  await Promise.all([
-    import("../DesktopAppFrame"),
-    import("../DesktopRoot"),
-    import("../DesktopHandshakeRecovery"),
-  ]);
-}, 15_000);
+beforeAll(preloadDesktopUi, 15_000);
 
 beforeEach(() => {
-  hostController.reset();
-  resetDesktopDom();
+  resetBootstrapHarness({ hostController, mockHost });
   resetDesktopDiagnostics();
-  mockHost.invoke.mockImplementation((cmd: string, payload?: unknown) => {
-    return hostController.invokeMock(cmd, payload);
-  });
-  mockHost.listen.mockImplementation(
-    (channel: string, cb: (event: { payload: unknown }) => void) => {
-      return hostController.listenMock(channel, cb);
-    },
-  );
 });
 
-afterEach(async () => {
-  await act(async () => { stopDesktop(); });
-  await activateLocale("en");
-  resetDesktopDom();
-});
+afterEach(tearDownBootstrapHarness);
 
 describe("desktop retryability races and diagnostic integrity", () => {
   it("applies non-retryable rejection even when menu or close arrives mid-retry", async () => {
     const pendingRetry = makeDeferred<undefined>();
     hostController.setSnapshotHandler(async () => {
-      return makeHostSnapshot({
-        seq: 1,
-        parts: makeSinglePartState({
-          part: "query",
-          state: "failed",
-          fallback: "ready",
-        }),
-        partErrors: { query: makeRetryablePartError() },
+      return makeSingleFailureSnapshot({
+        part: "query",
+        error: makeRetryablePartError(),
       });
     });
     hostController.setRetryHandler(() => {
       return pendingRetry.promise;
     });
-    await act(async () => { await startDesktop(); });
+    await startDesktopInAct();
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
-    await waitFor(() => { expect(hostController.retried).toEqual(["query"]); });
+    await waitFor(() => {
+      expect(hostController.retried).toEqual(["query"]);
+    });
 
     await act(async () => {
       hostController.emitHostEvent({
@@ -158,7 +156,7 @@ describe("desktop retryability races and diagnostic integrity", () => {
         details: { is_failed: true },
       };
     });
-    await act(async () => { await startDesktop(); });
+    await startDesktopInAct();
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
@@ -166,8 +164,9 @@ describe("desktop retryability races and diagnostic integrity", () => {
     expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
 
     // Cross-part update leaves database unchanged -> Retry must stay hidden.
-    await act(async () => {
-      hostController.emitHostEvent({
+    await emitHostEventInAct({
+      hostController,
+      event: {
         seq: 2,
         kind: "parts",
         payload: {
@@ -176,49 +175,53 @@ describe("desktop retryability races and diagnostic integrity", () => {
           query: "ready",
           partErrors: { database: makeRetryablePartError() },
         },
-      });
+      },
     });
-    const dbAfterCrossPart = _findAlertForPart("database");
-    expect(within(dbAfterCrossPart).queryByRole("button", { name: "Retry" })).toBeNull();
+    const dbAfterCrossPart = findAlertForPart("database");
+    expect(
+      within(dbAfterCrossPart).queryByRole("button", { name: "Retry" }),
+    ).toBeNull();
     expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
 
     // Unrelated menu gap resnapshot keeps unchanged database hidden.
-    await act(async () => {
-      hostController.emitHostEvent({
+    await emitHostEventInAct({
+      hostController,
+      event: {
         seq: 4,
         kind: "menu",
         payload: { action: "about" },
-      });
+      },
     });
-    await waitFor(() => { expect(hostController.snapshotCalls).toBe(2); });
-    const dbAfterGap = _findAlertForPart("database");
-    expect(within(dbAfterGap).queryByRole("button", { name: "Retry" })).toBeNull();
+    await waitFor(() => {
+      expect(hostController.snapshotCalls).toBe(2);
+    });
+    const dbAfterGap = findAlertForPart("database");
+    expect(
+      within(dbAfterGap).queryByRole("button", { name: "Retry" }),
+    ).toBeNull();
     expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
   });
 
   it("ignores rapid double clicks on Retry while a part retry is in flight", async () => {
     const pendingRetry = makeDeferred<undefined>();
     hostController.setSnapshotHandler(async () => {
-      return makeHostSnapshot({
-        seq: 1,
-        parts: makeSinglePartState({
-          part: "session",
-          state: "failed",
-          fallback: "ready",
-        }),
-        partErrors: { session: makeRetryablePartError() },
+      return makeSingleFailureSnapshot({
+        part: "session",
+        error: makeRetryablePartError(),
       });
     });
     hostController.setRetryHandler(() => {
       return pendingRetry.promise;
     });
-    await act(async () => { await startDesktop(); });
+    await startDesktopInAct();
     const retryButton = await screen.findByRole("button", { name: "Retry" });
     await act(async () => {
       retryButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       retryButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-    await waitFor(() => { expect(hostController.retried).toEqual(["session"]); });
+    await waitFor(() => {
+      expect(hostController.retried).toEqual(["session"]);
+    });
     await act(async () => {
       pendingRetry.resolve(undefined);
       await pendingRetry.promise;
@@ -253,7 +256,12 @@ describe("desktop retryability races and diagnostic integrity", () => {
     });
     expect(escalated).toEqual([
       { scope: "part", part: "query", code: "internal_error", retryable: true },
-      { scope: "part", part: "query", code: "internal_error", retryable: false },
+      {
+        scope: "part",
+        part: "query",
+        code: "internal_error",
+        retryable: false,
+      },
     ]);
 
     resetDesktopDiagnostics();
@@ -276,20 +284,15 @@ describe("desktop retryability races and diagnostic integrity", () => {
 
   it("shows follow-up retry-failed copy without visible codes after a transient retry error", async () => {
     hostController.setSnapshotHandler(async () => {
-      return makeHostSnapshot({
-        seq: 1,
-        parts: makeSinglePartState({
-          part: "database",
-          state: "failed",
-          fallback: "ready",
-        }),
-        partErrors: { database: makeRetryablePartError() },
+      return makeSingleFailureSnapshot({
+        part: "database",
+        error: makeRetryablePartError(),
       });
     });
     hostController.setRetryHandler(async () => {
       throw new Error("MARKER_TRANSIENT_RETRY");
     });
-    await act(async () => { await startDesktop(); });
+    await startDesktopInAct();
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
@@ -312,15 +315,18 @@ describe("desktop retryability races and diagnostic integrity", () => {
         ? Promise.reject(new Error("MARKER_CLOSE_ERR_42"))
         : secondAttempt.promise;
     });
-    await act(async () => { await startDesktop(); });
-    await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
+    await startDesktopInAct();
+    await waitFor(() => {
+      expect(screen.getByRole("main")).toBeInTheDocument();
+    });
 
-    await act(async () => {
-      hostController.emitHostEvent({
+    await emitHostEventInAct({
+      hostController,
+      event: {
         seq: 2,
         kind: "close",
         payload: { id: 12, reason: "restart" },
-      });
+      },
     });
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));

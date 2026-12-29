@@ -1,5 +1,4 @@
 import { DesktopStart } from "./DesktopStart";
-import type { PartRetryUiState } from "./desktopErrorClassification";
 import type {
   HostClosePayload,
   HostCloseReplyRequest,
@@ -7,6 +6,7 @@ import type {
   MenuLabels,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { PartRetryUiState } from "./desktopErrorClassification";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -926,7 +926,7 @@ msgstr "{0, plural, one {L’appliquer à ce jeu de données après "
 msgid "Delete failed"
 msgstr "Échec de la suppression"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/LowConfidenceMatchCallout.tsx
 msgid "Dismiss"
 msgstr "Ignorer"
@@ -2415,7 +2415,7 @@ msgstr "Copié"
 msgid "Translated with a code list that was deleted"
 msgstr "Traduit avec une liste de codes qui a été supprimée"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 #: src/desktop/windowMenu.ts
 msgid "About Avandar"
 msgstr "À propos d'Avandar"
@@ -2937,7 +2937,7 @@ msgstr "Seules certaines personnes peuvent ouvrir cette vignette de tableau de "
 msgid "Link address"
 msgstr "Adresse du lien"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Quitting now may "
 "interrupt your work."
 msgstr "Vous avez des modifications non enregistrées ou une importation en "
@@ -3798,7 +3798,7 @@ msgstr "Appliquez-le à un jeu de données pour expliquer ses valeurs et décrir
 "ses colonnes. Les jeux de données auxquels il est appliqué sont "
 "répertoriés ici."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Restarting now may "
 "interrupt your work."
 msgstr "Vous avez des modifications non enregistrées ou une importation en "
@@ -3913,7 +3913,7 @@ msgstr "Êtes-vous sûr de vouloir procéder à cette action ? Cela ne peut pas 
 msgid "No datasets left"
 msgstr "Plus aucun jeu de données"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Close window?"
 msgstr "Fermer la fenêtre ?"
 
@@ -4894,7 +4894,7 @@ msgid "{convertedCount, plural, one {Changed # column of {datasetName}.} other "
 msgstr "{convertedCount, plural, one {# colonne modifiée de {datasetName}.} "
 "other {# colonnes modifiées de {datasetName}.}}"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart Avandar?"
 msgstr "Redémarrer Avandar ?"
 
@@ -6728,7 +6728,7 @@ msgstr "Cartes privées"
 msgid "About your workspace"
 msgstr "À propos de votre espace de travail"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart to update"
 msgstr "Redémarrer pour mettre à jour"
 
@@ -6855,7 +6855,7 @@ msgstr "Drôle"
 msgid "{0} distinct"
 msgstr "{0} valeurs distinctes"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogActions.tsx
 msgid "Stay"
 msgstr "Rester"
 
@@ -6969,7 +6969,7 @@ msgstr "Défini par {dictionaryName}"
 msgid "Running the layer's query."
 msgstr "Exécution de la requête de la couche."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart to update Avandar?"
 msgstr "Redémarrer pour mettre à jour Avandar ?"
 
@@ -8069,7 +8069,7 @@ msgstr "{convertedCount, plural, one {Modifier # colonne} other {Modifier # "
 msgid "Bullet list"
 msgstr "Liste à puces"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Quit Avandar?"
 msgstr "Quitter Avandar ?"
 
@@ -9994,7 +9994,7 @@ msgid "{value} is already in the list, with no target value. Add one on the "
 msgstr "{value} figure déjà dans la liste, sans valeur cible. Ajoutez-en une "
 "dans le dictionnaire."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart Avandar"
 msgstr "Redémarrer Avandar"
 
@@ -11845,7 +11845,7 @@ msgstr "Importez des feuilles de calcul, connectez-vous à Google Sheets ou "
 msgid "Please try again later."
 msgstr "Veuillez réessayer plus tard."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 #: src/desktop/windowMenu.ts
 msgid "Quit Avandar"
 msgstr "Quitter Avandar"
@@ -12191,7 +12191,7 @@ msgstr "Enregistrez d'abord vos modifications : le PDF reflète le tableau de "
 msgid "Remove column"
 msgstr "Supprimer la colonne"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Restarting to install "
 "the update may interrupt your work."
 msgstr "Vous avez des modifications non enregistrées ou une importation en "
@@ -12560,7 +12560,7 @@ msgid "Public queries are not supported for structured queries. Use raw SQL "
 msgstr "Les requêtes publiques ne sont pas prises en charge pour les requêtes "
 "structurées. Utilisez plutôt SQL brut."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Close window"
 msgstr "Fermer la fenêtre"
 
@@ -12784,7 +12784,7 @@ msgstr "Utiliser un lien"
 msgid "Dictionary deleted"
 msgstr "Dictionnaire supprimé"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 msgid "Avandar Desktop is running locally. Full version details open once the "
 "workspace is ready."
 msgstr "Avandar Bureau fonctionne en local. Les détails complets de version "
@@ -16142,7 +16142,7 @@ msgstr "Choisi d’après ce que nous avons détecté. Modifiez-le si le résult
 msgid "Delete user group"
 msgstr "Supprimer le groupe d'utilisateurs"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Closing now may "
 "interrupt your work."
 msgstr "Vous avez des modifications non enregistrées ou une importation en "
@@ -16238,7 +16238,7 @@ msgstr "Cliquez sur la carte"
 msgid "No maps yet"
 msgstr "Aucune carte pour le moment"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Could not confirm your choice with Avandar Desktop. Select Stay or try "
 "again."
 msgstr "Impossible de confirmer votre choix auprès d’Avandar Bureau. "

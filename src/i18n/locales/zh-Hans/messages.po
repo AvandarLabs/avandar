@@ -874,7 +874,7 @@ msgstr "{0, plural, one {保存后将其应用于此数据集} other {保存后�
 msgid "Delete failed"
 msgstr "删除失败"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/LowConfidenceMatchCallout.tsx
 msgid "Dismiss"
 msgstr "关闭"
@@ -2269,7 +2269,7 @@ msgstr "已复制"
 msgid "Translated with a code list that was deleted"
 msgstr "使用已删除的代码列表进行转换"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 #: src/desktop/windowMenu.ts
 msgid "About Avandar"
 msgstr "关于 Avandar"
@@ -2769,7 +2769,7 @@ msgstr "只有部分人员可以打开此仪表板磁贴。无权访问的同事
 msgid "Link address"
 msgstr "链接地址"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Quitting now may "
 "interrupt your work."
 msgstr "您有未保存的更改或正在进行的导入。现在退出可能会中断您的工作。"
@@ -3578,7 +3578,7 @@ msgid "Apply it to a dataset to explain its values and describe its columns. "
 "The datasets it is applied to are listed here."
 msgstr "将其应用于数据集，以解释其中的值并描述其列。已应用此字典的数据集会列在这里。"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Restarting now may "
 "interrupt your work."
 msgstr "您有未保存的更改或正在进行的导入。现在重启可能会中断您的工作。"
@@ -3686,7 +3686,7 @@ msgstr "您确定要继续此操作吗？此操作无法撤销。"
 msgid "No datasets left"
 msgstr "没有剩余数据集"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Close window?"
 msgstr "关闭窗口？"
 
@@ -4605,7 +4605,7 @@ msgid "{convertedCount, plural, one {Changed # column of {datasetName}.} other "
 msgstr "{convertedCount, plural, one {已更改 {datasetName} 的 # 列。} other {已更改 "
 "{datasetName} 的 # 列。}}"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart Avandar?"
 msgstr "重启 Avandar？"
 
@@ -6336,7 +6336,7 @@ msgstr "私有地图"
 msgid "About your workspace"
 msgstr "关于您的工作区"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart to update"
 msgstr "重启并更新"
 
@@ -6453,7 +6453,7 @@ msgstr "有趣"
 msgid "{0} distinct"
 msgstr "{0} 个不同值"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogActions.tsx
 msgid "Stay"
 msgstr "留下"
 
@@ -6561,7 +6561,7 @@ msgstr "由 {dictionaryName} 设置"
 msgid "Running the layer's query."
 msgstr "正在运行图层查询。"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart to update Avandar?"
 msgstr "重启以更新 Avandar？"
 
@@ -7615,7 +7615,7 @@ msgstr "{convertedCount, plural, one {更改 # 列} other {更改 # 列}}"
 msgid "Bullet list"
 msgstr "项目符号列表"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Quit Avandar?"
 msgstr "退出 Avandar？"
 
@@ -9433,7 +9433,7 @@ msgid "{value} is already in the list, with no target value. Add one on the "
 "dictionary."
 msgstr "{value} 已在列表中，但没有目标值。请在字典中添加目标值。"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart Avandar"
 msgstr "重启 Avandar"
 
@@ -11195,7 +11195,7 @@ msgstr "导入电子表格，连接到 Google 表格，或从其他来源添加�
 msgid "Please try again later."
 msgstr "请稍后再试。"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 #: src/desktop/windowMenu.ts
 msgid "Quit Avandar"
 msgstr "退出 Avandar"
@@ -11519,7 +11519,7 @@ msgstr "请先保存您的更改：PDF反映已保存的仪表板。"
 msgid "Remove column"
 msgstr "移除列"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Restarting to install "
 "the update may interrupt your work."
 msgstr "您有未保存的更改或正在进行的导入。重启以安装更新可能会中断您的工作。"
@@ -11861,7 +11861,7 @@ msgid "Public queries are not supported for structured queries. Use raw SQL "
 "instead."
 msgstr "结构化查询不支持公共查询。请改用原始 SQL。"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Close window"
 msgstr "关闭窗口"
 
@@ -12071,7 +12071,7 @@ msgstr "使用链接"
 msgid "Dictionary deleted"
 msgstr "字典已删除"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 msgid "Avandar Desktop is running locally. Full version details open once the "
 "workspace is ready."
 msgstr "Avandar 桌面版正在本地运行。工作区就绪后即可查看完整版本详情。"
@@ -15245,7 +15245,7 @@ msgstr "根据检测结果选择。若显示不正确，请切换。"
 msgid "Delete user group"
 msgstr "删除用户组"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Closing now may "
 "interrupt your work."
 msgstr "您有未保存的更改或正在进行的导入。现在关闭可能会中断您的工作。"
@@ -15337,7 +15337,7 @@ msgstr "点击地图"
 msgid "No maps yet"
 msgstr "尚无地图"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Could not confirm your choice with Avandar Desktop. Select Stay or try "
 "again."
 msgstr "无法向 Avandar 桌面版确认您的选择。请选择“留下”或重试。"

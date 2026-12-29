@@ -5,11 +5,11 @@
  */
 
 import { getDefaultDiagnosticCodeFromPart } from "./desktopErrorClassification";
-import type { DesktopDiagnosticCode } from "./desktopErrorClassification";
 import type {
   HostSnapshot,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { DesktopDiagnosticCode } from "./desktopErrorClassification";
 
 /** Static scope identifying where a redacted desktop diagnostic arose. */
 export type DesktopDiagnosticScope = "handshake" | "part" | "retry" | "close";
@@ -57,13 +57,13 @@ function _pushEntry(entry: Readonly<DesktopDiagnosticEntry>): void {
 
 function _isSamePartDiagnostic(options: {
   previous?: DesktopPartDiagnosticState;
-  next: DesktopPartDiagnosticState;
+  nextState: DesktopPartDiagnosticState;
 }): boolean {
-  const { previous, next } = options;
+  const { previous, nextState } = options;
   return (
     previous !== undefined &&
-    previous.code === next.code &&
-    previous.retryable === next.retryable
+    previous.code === nextState.code &&
+    previous.retryable === nextState.retryable
   );
 }
 
@@ -105,7 +105,7 @@ export function syncDesktopPartDiagnosticsFromSnapshot(
     };
     const previousState = _snapshotPartStates[part];
     nextSnapshotStates[part] = nextState;
-    if (_isSamePartDiagnostic({ previous: previousState, next: nextState })) {
+    if (_isSamePartDiagnostic({ previous: previousState, nextState })) {
       nextPartCodes[part] = _partCodes[part] ?? nextState.code;
       return;
     }

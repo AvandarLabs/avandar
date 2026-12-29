@@ -1,24 +1,21 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Group, Stack, Text } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import { subscribeDesktopAboutEvents } from "./desktopAboutEvents";
+import { DesktopAboutNotice } from "./DesktopAboutNotice";
 import { DesktopCloseDialog } from "./DesktopCloseDialog";
-import { DesktopPartAlert } from "./DesktopPartAlert";
+import { DesktopFailedPartsList } from "./DesktopFailedPartsList";
 import { DesktopShellLayout } from "./DesktopShellLayout";
 import { DesktopSignedOutAction } from "./DesktopSignedOutAction";
 import { DesktopStatusList } from "./DesktopStatusList";
-import css from "./DesktopStart.module.css";
-import { isPartRetryable } from "./hostEventReconciler";
 import { windowMenu } from "./windowMenu";
-import type { PartRetryUiState } from "./desktopErrorClassification";
 import type {
   HostClosePayload,
   HostCloseReplyRequest,
-  HostParts,
   HostSnapshot,
   MenuLabels,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { PartRetryUiState } from "./desktopErrorClassification";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -33,13 +30,11 @@ type Props = {
 
 type RetryingPartsMap = Partial<Record<Part, boolean>>;
 
-const PARTS_ORDER: readonly Part[] = ["session", "database", "query"];
-
-function _getFailedParts(parts: HostParts): Part[] {
-  return PARTS_ORDER.filter((part) => {
-    return parts[part] === "failed";
-  });
-}
+const START_LEAD = (
+  <Trans>
+    Sign in to open your workspaces, or check local desktop readiness below.
+  </Trans>
+);
 
 function _withPartRetrying(options: {
   current: RetryingPartsMap;
@@ -79,31 +74,9 @@ function _runSettledCloseReply(options: {
     .finally(options.onDone);
 }
 
-/**
- * Renders the local desktop start surface from a validated `HostSnapshot`,
- * syncing translated native menus, surfacing pre-mount About events, handling
- * close confirmation prompts, and exposing signed-out and per-part recovery UI.
- *
- * Rendered by `DesktopRoot` once the initial desktop handshake succeeds.
- */
-export function DesktopStart({
-  snapshot,
-  retry,
-  partRetryStates,
-  pendingClose,
-  hasCloseReplyError = false,
-  onReplyClose,
-  syncMenu,
-}: Props): ReactNode {
+function useMenuSync(syncMenu: Props["syncMenu"]): void {
   const { i18n } = useLingui();
-  const [retryingParts, setRetryingParts] = useState<RetryingPartsMap>({});
-  const [isAboutOpen, setIsAboutOpen] = useState(false);
-  const [submittingCloseId, setSubmittingCloseId] = useState<
-    number | undefined
-  >(undefined);
   const lastSyncedMenuKeyRef = useRef<string | undefined>(undefined);
-  const retryingPartsRef = useRef<Set<Part>>(new Set());
-  const failedParts = _getFailedParts(snapshot.parts);
 
   useEffect(() => {
     if (!syncMenu) {
@@ -126,12 +99,33 @@ export function DesktopStart({
         return undefined;
       });
   }, [i18n, i18n.locale, syncMenu]);
+}
+
+function useAboutNotice(): {
+  isAboutOpen: boolean;
+  onDismissAbout: () => void;
+} {
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
 
   useEffect(() => {
     return subscribeDesktopAboutEvents(() => {
       setIsAboutOpen(true);
     });
   }, []);
+
+  const onDismissAbout = () => {
+    setIsAboutOpen(false);
+  };
+
+  return { isAboutOpen, onDismissAbout };
+}
+
+function usePartRetry(retry: Props["retry"]): {
+  retryingParts: RetryingPartsMap;
+  onRetryPart: (part: Part) => void;
+} {
+  const [retryingParts, setRetryingParts] = useState<RetryingPartsMap>({});
+  const retryingPartsRef = useRef<Set<Part>>(new Set());
 
   const onRetryPart = (part: Part) => {
     if (retryingPartsRef.current.has(part)) {
@@ -150,9 +144,20 @@ export function DesktopStart({
     _runSettledRetry({ retry, part, onDone });
   };
 
-  const onDismissAbout = () => {
-    setIsAboutOpen(false);
-  };
+  return { retryingParts, onRetryPart };
+}
+
+function useCloseReply({
+  pendingClose,
+  onReplyClose,
+}: Pick<Props, "pendingClose" | "onReplyClose">): {
+  submittingCloseId: number | undefined;
+  onStay: () => void;
+  onConfirmClose: () => void;
+} {
+  const [submittingCloseId, setSubmittingCloseId] = useState<
+    number | undefined
+  >(undefined);
 
   const onSendCloseReply = (allow: boolean) => {
     if (
@@ -183,11 +188,32 @@ export function DesktopStart({
     onSendCloseReply(true);
   };
 
-  const lead = (
-    <Trans>
-      Sign in to open your workspaces, or check local desktop readiness below.
-    </Trans>
-  );
+  return { submittingCloseId, onStay, onConfirmClose };
+}
+
+/**
+ * Renders the local desktop start surface from a validated `HostSnapshot`,
+ * syncing translated native menus, surfacing pre-mount About events, handling
+ * close confirmation prompts, and exposing signed-out and per-part recovery UI.
+ *
+ * Rendered by `DesktopRoot` once the initial desktop handshake succeeds.
+ */
+export function DesktopStart({
+  snapshot,
+  retry,
+  partRetryStates,
+  pendingClose,
+  hasCloseReplyError = false,
+  onReplyClose,
+  syncMenu,
+}: Props): ReactNode {
+  useMenuSync(syncMenu);
+  const { isAboutOpen, onDismissAbout } = useAboutNotice();
+  const { retryingParts, onRetryPart } = usePartRetry(retry);
+  const { submittingCloseId, onStay, onConfirmClose } = useCloseReply({
+    pendingClose,
+    onReplyClose,
+  });
 
   const closeOverlay = pendingClose ? (
     <DesktopCloseDialog
@@ -201,59 +227,18 @@ export function DesktopStart({
 
   return (
     <DesktopShellLayout
-      lead={lead}
+      lead={START_LEAD}
       overlay={closeOverlay}
       isInert={Boolean(pendingClose)}
     >
-      {isAboutOpen ? (
-        <section
-          role="status"
-          aria-live="polite"
-          className={css.aboutNotice}
-        >
-          <Group justify="space-between" align="center" gap="sm" wrap="wrap">
-            <Stack gap={2}>
-              <Text size="sm" fw={600}>
-                <Trans>About Avandar</Trans>
-              </Text>
-              <Text size="xs" c="dimmed">
-                <Trans>
-                  Avandar Desktop is running locally. Full version details open
-                  once the workspace is ready.
-                </Trans>
-              </Text>
-            </Stack>
-            <Button
-              type="button"
-              variant="default"
-              size="xs"
-              radius="sm"
-              onClick={onDismissAbout}
-            >
-              <Trans>Dismiss</Trans>
-            </Button>
-          </Group>
-        </section>
-      ) : null}
+      {isAboutOpen ? <DesktopAboutNotice onDismiss={onDismissAbout} /> : null}
       {snapshot.parts.session !== "ready" ? <DesktopSignedOutAction /> : null}
-      {failedParts.length > 0 ? (
-        <Stack gap="sm">
-          {failedParts.map((part) => {
-            const retryState = partRetryStates?.[part];
-            const canRetry = isPartRetryable({ snapshot, part, retryState });
-            return (
-              <DesktopPartAlert
-                key={part}
-                part={part}
-                canRetry={canRetry}
-                hasFailedRetryAttempt={Boolean(retryState?.hasFailedAttempt)}
-                isRetrying={Boolean(retryingParts[part])}
-                onRetry={onRetryPart}
-              />
-            );
-          })}
-        </Stack>
-      ) : null}
+      <DesktopFailedPartsList
+        snapshot={snapshot}
+        partRetryStates={partRetryStates}
+        retryingParts={retryingParts}
+        onRetryPart={onRetryPart}
+      />
       <DesktopStatusList parts={snapshot.parts} />
     </DesktopShellLayout>
   );

@@ -902,7 +902,7 @@ msgstr "{0, plural, one {طبّقه على مجموعة البيانات هذه 
 msgid "Delete failed"
 msgstr "فشل الحذف"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/LowConfidenceMatchCallout.tsx
 msgid "Dismiss"
 msgstr "تجاهل"
@@ -2345,7 +2345,7 @@ msgstr "تم النسخ"
 msgid "Translated with a code list that was deleted"
 msgstr "تمت الترجمة باستخدام قائمة رموز حُذفت"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 #: src/desktop/windowMenu.ts
 msgid "About Avandar"
 msgstr "حول Avandar"
@@ -2857,7 +2857,7 @@ msgstr "يمكن لبعض الأشخاص فقط فتح مربع لوحة الم�
 msgid "Link address"
 msgstr "عنوان الرابط"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Quitting now may "
 "interrupt your work."
 msgstr "لديك تغييرات غير محفوظة أو عملية استيراد قيد التقدم. قد يؤدي الإنهاء "
@@ -3693,7 +3693,7 @@ msgid "Apply it to a dataset to explain its values and describe its columns. "
 msgstr "طبّقه على مجموعة بيانات لشرح قيمها ووصف أعمدتها. تُدرج مجموعات البيانات "
 "التي طُبّق عليها هنا."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Restarting now may "
 "interrupt your work."
 msgstr "لديك تغييرات غير محفوظة أو عملية استيراد قيد التقدم. قد يؤدي إعادة "
@@ -3804,7 +3804,7 @@ msgstr "هل أنت متأكد أنك تريد المتابعة مع هذا ال
 msgid "No datasets left"
 msgstr "لم تعد هناك مجموعات بيانات"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Close window?"
 msgstr "إغلاق النافذة؟"
 
@@ -4755,7 +4755,7 @@ msgid "{convertedCount, plural, one {Changed # column of {datasetName}.} other "
 msgstr "{convertedCount, plural, one {تم تغيير عمود واحد من {datasetName}.} "
 "other {تم تغيير # من أعمدة {datasetName}.}}"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart Avandar?"
 msgstr "إعادة تشغيل Avandar؟"
 
@@ -6544,7 +6544,7 @@ msgstr "الخرائط الخاصة"
 msgid "About your workspace"
 msgstr "حول مساحة العمل الخاصة بك"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart to update"
 msgstr "إعادة التشغيل للتحديث"
 
@@ -6666,7 +6666,7 @@ msgstr "مضحك"
 msgid "{0} distinct"
 msgstr "{0} قيمة مميزة"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogActions.tsx
 msgid "Stay"
 msgstr "البقاء"
 
@@ -6775,7 +6775,7 @@ msgstr "تم التعيين بواسطة {dictionaryName}"
 msgid "Running the layer's query."
 msgstr "جارٍ تشغيل استعلام الطبقة."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart to update Avandar?"
 msgstr "إعادة التشغيل لتحديث Avandar؟"
 
@@ -7860,7 +7860,7 @@ msgstr "{convertedCount, plural, one {تغيير عمود واحد} other {تغ�
 msgid "Bullet list"
 msgstr "قائمة نقطية"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Quit Avandar?"
 msgstr "إنهاء Avandar؟"
 
@@ -9734,7 +9734,7 @@ msgid "{value} is already in the list, with no target value. Add one on the "
 msgstr "القيمة {value} موجودة بالفعل في القائمة من دون قيمة مستهدفة. أضف قيمة "
 "مستهدفة في القاموس."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart Avandar"
 msgstr "إعادة تشغيل Avandar"
 
@@ -11539,7 +11539,7 @@ msgstr "استورد جداول البيانات، اتصل بـ Google Sheets،
 msgid "Please try again later."
 msgstr "يرجى المحاولة مرة أخرى لاحقًا."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 #: src/desktop/windowMenu.ts
 msgid "Quit Avandar"
 msgstr "إنهاء Avandar"
@@ -11872,7 +11872,7 @@ msgstr "احفظ تغييراتك أولاً: يعكس PDF لوحة التحكم
 msgid "Remove column"
 msgstr "إزالة العمود"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Restarting to install "
 "the update may interrupt your work."
 msgstr "لديك تغييرات غير محفوظة أو عملية استيراد قيد التقدم. قد تؤدي إعادة "
@@ -12230,7 +12230,7 @@ msgid "Public queries are not supported for structured queries. Use raw SQL "
 msgstr "لا تدعم الاستعلامات العامة الاستعلامات المنظمة. استخدم SQL الخام بدلاً "
 "من ذلك."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Close window"
 msgstr "إغلاق النافذة"
 
@@ -12448,7 +12448,7 @@ msgstr "استخدم رابطًا"
 msgid "Dictionary deleted"
 msgstr "تم حذف القاموس"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 msgid "Avandar Desktop is running locally. Full version details open once the "
 "workspace is ready."
 msgstr "يعمل Avandar لسطح المكتب محليًا. تُفتح تفاصيل الإصدار الكاملة بمجرد "
@@ -15722,7 +15722,7 @@ msgstr "تم الاختيار بناءً على ما اكتشفناه. بدّل�
 msgid "Delete user group"
 msgstr "احذف مجموعة المستخدمين"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Closing now may "
 "interrupt your work."
 msgstr "لديك تغييرات غير محفوظة أو عملية استيراد قيد التقدم. قد يؤدي الإغلاق "
@@ -15817,7 +15817,7 @@ msgstr "انقر على الخريطة"
 msgid "No maps yet"
 msgstr "لا توجد خرائط بعد"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Could not confirm your choice with Avandar Desktop. Select Stay or try "
 "again."
 msgstr "تعذّر تأكيد اختيارك مع Avandar لسطح المكتب. اختر البقاء أو حاول مرة "

@@ -5,10 +5,16 @@
  * and pre-mount About menu event delivery.
  */
 
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateLocale } from "@/i18n/i18n";
-import { startDesktop, stopDesktop } from "../bootstrap";
+import { startDesktop } from "../bootstrap";
 import {
   dispatchDesktopAboutEvent,
   getPendingDesktopAboutCount,
@@ -16,16 +22,23 @@ import {
 } from "../desktopAboutEvents";
 import { windowMenu } from "../windowMenu";
 import {
-  READY_HOST_PARTS,
   makeDeferred,
   makeHostSnapshot,
   makeMockDesktopHost,
   makeRetryablePartError,
   makeSinglePartState,
   mountStyleNonceElement,
-  resetDesktopDom,
   startUnhandledRejectionCapture,
 } from "./bootstrap.fixtures";
+import {
+  resetBootstrapHarness,
+  tearDownBootstrapHarness,
+  bootDesktopWithSnapshot,
+} from "./bootstrap.harness.fixtures";
+import {
+  emitCloseEventInAct,
+  expectGappedLifecycleEventsHeld,
+} from "./bootstrap.lifecycle.fixtures";
 import { expectAllRenderedStylesHaveNonce } from "./bootstrap.scenarios.fixtures";
 import type {
   CloseReason,
@@ -36,14 +49,28 @@ const mockHost = vi.hoisted(() => {
   return { invoke: vi.fn(), listen: vi.fn() };
 });
 
-vi.mock("@mantine/core/styles.css", () => { return {}; });
-vi.mock("@/config/Theme/animationPresets.css", () => { return {}; });
-vi.mock("../desktop.css", () => { return {}; });
+vi.mock("@mantine/core/styles.css", () => {
+  return {};
+});
+vi.mock("@/config/Theme/animationPresets.css", () => {
+  return {};
+});
+vi.mock("../desktop.css", () => {
+  return {};
+});
 vi.mock("@tauri-apps/api/core", () => {
-  return { invoke: (...a: unknown[]) => { return mockHost.invoke(...a); } };
+  return {
+    invoke: (...a: unknown[]) => {
+      return mockHost.invoke(...a);
+    },
+  };
 });
 vi.mock("@tauri-apps/api/event", () => {
-  return { listen: (...a: unknown[]) => { return mockHost.listen(...a); } };
+  return {
+    listen: (...a: unknown[]) => {
+      return mockHost.listen(...a);
+    },
+  };
 });
 
 const hostController = makeMockDesktopHost();
@@ -51,43 +78,14 @@ const hostController = makeMockDesktopHost();
 async function _bootDesktop(
   snapshot: HostSnapshot = makeHostSnapshot({ seq: 1 }),
 ): Promise<void> {
-  hostController.setSnapshotHandler(async () => { return snapshot; });
-  await act(async () => { await startDesktop(); });
-  await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
-}
-
-async function _emitClose(options: {
-  seq: number;
-  id: number;
-  reason: CloseReason;
-}): Promise<void> {
-  await act(async () => {
-    hostController.emitHostEvent({
-      seq: options.seq,
-      kind: "close",
-      payload: { id: options.id, reason: options.reason },
-    });
-  });
+  await bootDesktopWithSnapshot({ hostController, snapshot });
 }
 
 beforeEach(() => {
-  hostController.reset();
-  resetDesktopDom();
-  mockHost.invoke.mockImplementation((cmd: string, payload?: unknown) => {
-    return hostController.invokeMock(cmd, payload);
-  });
-  mockHost.listen.mockImplementation(
-    (channel: string, cb: (event: { payload: unknown }) => void) => {
-      return hostController.listenMock(channel, cb);
-    },
-  );
+  resetBootstrapHarness({ hostController, mockHost });
 });
 
-afterEach(async () => {
-  await act(async () => { stopDesktop(); });
-  await activateLocale("en");
-  resetDesktopDom();
-});
+afterEach(tearDownBootstrapHarness);
 
 describe("desktop lifecycle menus, close confirmation, and About events", () => {
   it("syncs menus once under StrictMode and updates once on Arabic locale switch", async () => {
@@ -127,7 +125,7 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
       const main = document.querySelector("main");
       expect(main).not.toBeNull();
 
-      await _emitClose({ seq: 2, id: 17, reason });
+      await emitCloseEventInAct({ hostController, seq: 2, id: 17, reason });
 
       const dialog = await screen.findByRole("alertdialog");
       expect(dialog).toHaveAttribute("aria-modal", "true");
@@ -197,7 +195,12 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
 
     // Escape closes dialog and restores focus to previously focused control.
     browserButton.focus();
-    await _emitClose({ seq: 2, id: 5, reason: "quit" });
+    await emitCloseEventInAct({
+      hostController,
+      seq: 2,
+      id: 5,
+      reason: "quit",
+    });
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => {
@@ -209,7 +212,12 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
     // Stay click also preserves state and restores focus.
     const retryButton = screen.getByRole("button", { name: "Retry" });
     retryButton.focus();
-    await _emitClose({ seq: 3, id: 6, reason: "window" });
+    await emitCloseEventInAct({
+      hostController,
+      seq: 3,
+      id: 6,
+      reason: "window",
+    });
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
     await waitFor(() => {
@@ -231,7 +239,12 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
       return pendingReply.promise;
     });
     await _bootDesktop();
-    await _emitClose({ seq: 2, id: 21, reason: "quit" });
+    await emitCloseEventInAct({
+      hostController,
+      seq: 2,
+      id: 21,
+      reason: "quit",
+    });
 
     const dialog = await screen.findByRole("alertdialog");
     const stayButton = within(dialog).getByRole("button", { name: "Stay" });
@@ -265,67 +278,7 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
   });
 
   it("retains gapped close and About events until resnapshot catches up", async () => {
-    const staleSnap = makeDeferred<HostSnapshot>();
-    const freshSnap = makeDeferred<HostSnapshot>();
-    const secondFreshSnap = makeDeferred<HostSnapshot>();
-    let calls = 0;
-    hostController.setSnapshotHandler(() => {
-      calls += 1;
-      if (calls === 1) {
-        return Promise.resolve(
-          makeHostSnapshot({ seq: 1, parts: READY_HOST_PARTS }),
-        );
-      }
-      if (calls === 2) {
-        return staleSnap.promise;
-      }
-      return calls === 3 ? freshSnap.promise : secondFreshSnap.promise;
-    });
-    await act(async () => {
-      await startDesktop();
-    });
-    await waitFor(() => {
-      expect(screen.getByRole("main")).toBeInTheDocument();
-    });
-
-    // seq 2 missed; seq 3 is close -> held until resnapshot reaches >= 3.
-    await _emitClose({ seq: 3, id: 44, reason: "quit" });
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-
-    await act(async () => {
-      staleSnap.resolve(makeHostSnapshot({ seq: 2, parts: READY_HOST_PARTS }));
-      await staleSnap.promise;
-    });
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-
-    await act(async () => {
-      freshSnap.resolve(makeHostSnapshot({ seq: 3, parts: READY_HOST_PARTS }));
-      await freshSnap.promise;
-    });
-    const dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
-    await waitFor(() => {
-      expect(hostController.closeReplies).toEqual([{ id: 44, allow: false }]);
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    });
-
-    // seq 4 missed; seq 5 is About -> held until resnapshot reaches >= 5.
-    await act(async () => {
-      hostController.emitHostEvent({
-        seq: 5,
-        kind: "menu",
-        payload: { action: "about" },
-      });
-    });
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-
-    await act(async () => {
-      secondFreshSnap.resolve(
-        makeHostSnapshot({ seq: 5, parts: READY_HOST_PARTS }),
-      );
-      await secondFreshSnap.promise;
-    });
-    expect(await screen.findByRole("status")).toHaveTextContent("About Avandar");
+    await expectGappedLifecycleEventsHeld(hostController);
   });
 
   it("clears stale close dialogs on close_reply_unknown without unhandled rejections", async () => {
@@ -335,7 +288,12 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
         throw { code: "close_reply_unknown", retryable: false, details: {} };
       });
       await _bootDesktop();
-      await _emitClose({ seq: 2, id: 9, reason: "window" });
+      await emitCloseEventInAct({
+        hostController,
+        seq: 2,
+        id: 9,
+        reason: "window",
+      });
       const dialog = await screen.findByRole("alertdialog");
       fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
       await waitFor(() => {

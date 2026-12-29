@@ -66,39 +66,34 @@ type HostHandlersState = {
   listeners: Set<(event: { payload: unknown }) => void>;
 };
 
-const EXPECTED_PART_COPY: Record<Part, string> = {
-  session: "Could not start your account session",
-  database: "Could not open local storage",
-  query: "Could not start local queries",
-};
-
-const EXPECTED_MANUAL_PART_COPY: Record<Part, string> = {
-  session: "Check your computer's keychain or credential permissions",
-  database: "Check that Avandar has permission to use its app data folder",
-  query: "Close other apps using heavy memory and restart Avandar",
-};
-
-const FORBIDDEN_VISIBLE_CODES: readonly string[] = [
-  "Diagnostic code", "desktop_session_failed", "desktop_database_failed",
-  "desktop_query_failed", "host_unavailable", "invalid_snapshot",
-  "retry_failed", "internal_error", "part_not_retryable",
-  "unauthorized_origin", "unauthorized_webview", "subframe_denied",
-  "close_reply_unknown",
-];
-
 const ZERO_WEB_COUNTERS: WebServiceCounters = {
-  mainImports: 0, serviceWorkerCalls: 0, webAuthCalls: 0,
-  dexieCalls: 0, persistedCacheCalls: 0,
+  mainImports: 0,
+  serviceWorkerCalls: 0,
+  webAuthCalls: 0,
+  dexieCalls: 0,
+  persistedCacheCalls: 0,
 };
 
 function _makeDefaultHandlers(): HostHandlersState {
   return {
-    snapshot: async () => { return makeHostSnapshot(); },
-    retry: async () => { return undefined; },
-    setMenu: async () => { return undefined; },
-    closeReply: async () => { return undefined; },
-    listen: async () => { return undefined; },
-    unlisten: () => { return undefined; },
+    snapshot: async () => {
+      return makeHostSnapshot();
+    },
+    retry: async () => {
+      return undefined;
+    },
+    setMenu: async () => {
+      return undefined;
+    },
+    closeReply: async () => {
+      return undefined;
+    },
+    listen: async () => {
+      return undefined;
+    },
+    unlisten: () => {
+      return undefined;
+    },
     listeners: new Set(),
   };
 }
@@ -227,29 +222,14 @@ export function makeHostSnapshot(
 ): HostSnapshot {
   const { seq = 1, parts = {}, partErrors } = options;
   if (partErrors && Object.keys(partErrors).length > 0) {
-    return { seq, platform: "desktop", parts: makeHostParts(parts), partErrors };
+    return {
+      seq,
+      platform: "desktop",
+      parts: makeHostParts(parts),
+      partErrors,
+    };
   }
   return { seq, platform: "desktop", parts: makeHostParts(parts) };
-}
-
-/** Returns the expected user-facing English title for a failed part. */
-export function getExpectedFailureCopyForPart(part: Part): string {
-  return EXPECTED_PART_COPY[part];
-}
-
-/** Returns the expected manual recovery instruction fragment for a part. */
-export function getExpectedManualCopyForPart(part: Part): string {
-  return EXPECTED_MANUAL_PART_COPY[part];
-}
-
-/** Asserts that no allowlisted technical diagnostic code renders in `el`. */
-export function expectNoVisibleErrorCodes(element: HTMLElement): void {
-  const text = element.textContent ?? "";
-  FORBIDDEN_VISIBLE_CODES.forEach((code) => {
-    if (text.includes(code)) {
-      throw new Error(`Unexpected visible diagnostic code "${code}" in alert`);
-    }
-  });
 }
 
 /** Builds a `HostParts` record with a single part set to the given state. */
@@ -273,6 +253,45 @@ function _resetMockHostState(state: MockHostState): void {
   state.closeReplies.length = 0;
   state.snapshotCalls = 0;
   state.unlistenCalls = 0;
+}
+
+function _makeHandlerControls(
+  handlers: HostHandlersState,
+): Pick<
+  MockDesktopHost,
+  | "setSnapshotHandler"
+  | "setRetryHandler"
+  | "setMenuHandler"
+  | "setCloseReplyHandler"
+  | "setListenHandler"
+  | "setUnlistenHandler"
+  | "emitHostEvent"
+> {
+  return {
+    setSnapshotHandler: (h) => {
+      handlers.snapshot = h;
+    },
+    setRetryHandler: (h) => {
+      handlers.retry = h;
+    },
+    setMenuHandler: (h) => {
+      handlers.setMenu = h;
+    },
+    setCloseReplyHandler: (h) => {
+      handlers.closeReply = h;
+    },
+    setListenHandler: (h) => {
+      handlers.listen = h;
+    },
+    setUnlistenHandler: (h) => {
+      handlers.unlisten = h;
+    },
+    emitHostEvent: (event) => {
+      handlers.listeners.forEach((listener) => {
+        listener({ payload: event });
+      });
+    },
+  };
 }
 
 /** Creates an isolated mock Tauri host controller for bootstrap tests. */
@@ -299,19 +318,13 @@ export function makeMockDesktopHost(): MockDesktopHost {
     retried: state.retried,
     menuUpdates: state.menuUpdates,
     closeReplies: state.closeReplies,
-    get snapshotCalls() { return state.snapshotCalls; },
-    get unlistenCalls() { return state.unlistenCalls; },
-    setSnapshotHandler: (h) => { handlers.snapshot = h; },
-    setRetryHandler: (h) => { handlers.retry = h; },
-    setMenuHandler: (h) => { handlers.setMenu = h; },
-    setCloseReplyHandler: (h) => { handlers.closeReply = h; },
-    setListenHandler: (h) => { handlers.listen = h; },
-    setUnlistenHandler: (h) => { handlers.unlisten = h; },
-    emitHostEvent: (event) => {
-      handlers.listeners.forEach((listener) => {
-        listener({ payload: event });
-      });
+    get snapshotCalls() {
+      return state.snapshotCalls;
     },
+    get unlistenCalls() {
+      return state.unlistenCalls;
+    },
+    ..._makeHandlerControls(handlers),
     invokeMock,
     listenMock,
     reset,
@@ -328,7 +341,9 @@ export function resetDesktopDom(): void {
   delete desktopWindow.__AVA_PLATFORM__;
   document
     .querySelectorAll("style[data-ava-style-nonce], style[data-mantine-styles]")
-    .forEach((element) => { element.remove(); });
+    .forEach((element) => {
+      element.remove();
+    });
 }
 
 /** Inserts a Tauri-style nonce placeholder element into `document.head`. */

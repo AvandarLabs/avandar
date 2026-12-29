@@ -84,8 +84,7 @@
   align-items: center;
   background-color: rgb(16 42 67 / 45%);
   display: flex;
-  inset-block-end: 0;
-  inset-block-start: 36px;
+  inset-block: 36px 0;
   inset-inline: 0;
   justify-content: center;
   padding-block: var(--mantine-spacing-md, 16px);

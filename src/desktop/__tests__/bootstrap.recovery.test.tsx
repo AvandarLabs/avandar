@@ -5,27 +5,54 @@
  * messages, and zero visible diagnostic codes in alerts.
  */
 
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { activateLocale } from "@/i18n/i18n";
-import { startDesktop, stopDesktop } from "../bootstrap";
 import { getDesktopDiagnostics } from "../desktopDiagnostics";
 import {
-  ALL_FAILED_HOST_PARTS,
-  READY_HOST_PARTS,
   expectNoVisibleErrorCodes,
   getExpectedFailureCopyForPart,
   getExpectedManualCopyForPart,
+} from "./bootstrap.copy.fixtures";
+import {
+  ALL_FAILED_HOST_PARTS,
+  READY_HOST_PARTS,
   makeHostSnapshot,
   makeMockDesktopHost,
   makeNonRetryablePartError,
   makeRetryablePartError,
   makeSinglePartState,
   makeZeroWebServiceCounters,
-  resetDesktopDom,
 } from "./bootstrap.fixtures";
+import {
+  preloadDesktopUi,
+  resetBootstrapHarness,
+  tearDownBootstrapHarness,
+  startDesktopInAct,
+  makeSingleFailureSnapshot,
+  findAlertForPart,
+  emitHostEventInAct,
+} from "./bootstrap.harness.fixtures";
+import type {
+  HostError,
+  HostSnapshot,
+  Part,
+} from "$/platform/ipc/contracts/HostContracts";
 import type { WebServiceCounters } from "./bootstrap.fixtures";
-import type { HostSnapshot, Part } from "$/platform/ipc/contracts/HostContracts";
 
 const mockHost = vi.hoisted(() => {
   return { invoke: vi.fn(), listen: vi.fn() };
@@ -40,95 +67,101 @@ const webCounts: WebServiceCounters = vi.hoisted(() => {
   };
 });
 
-vi.mock("@mantine/core/styles.css", () => { return {}; });
-vi.mock("@/config/Theme/animationPresets.css", () => { return {}; });
-vi.mock("../desktop.css", () => { return {}; });
+vi.mock("@mantine/core/styles.css", () => {
+  return {};
+});
+vi.mock("@/config/Theme/animationPresets.css", () => {
+  return {};
+});
+vi.mock("../desktop.css", () => {
+  return {};
+});
 vi.mock("@tauri-apps/api/core", () => {
-  return { invoke: (...a: unknown[]) => { return mockHost.invoke(...a); } };
+  return {
+    invoke: (...a: unknown[]) => {
+      return mockHost.invoke(...a);
+    },
+  };
 });
 vi.mock("@tauri-apps/api/event", () => {
-  return { listen: (...a: unknown[]) => { return mockHost.listen(...a); } };
-});
-vi.mock("@/main", () => { webCounts.mainImports += 1; return {}; });
-vi.mock("@/lib/offline/registerOfflineServiceWorker/registerOfflineServiceWorker", () => {
-  const registerOfflineServiceWorker = () => {
-    webCounts.serviceWorkerCalls += 1;
+  return {
+    listen: (...a: unknown[]) => {
+      return mockHost.listen(...a);
+    },
   };
-  return { registerOfflineServiceWorker };
 });
+vi.mock("@/main", () => {
+  webCounts.mainImports += 1;
+  return {};
+});
+vi.mock(
+  "@/lib/offline/registerOfflineServiceWorker/registerOfflineServiceWorker",
+  () => {
+    const registerOfflineServiceWorker = () => {
+      webCounts.serviceWorkerCalls += 1;
+    };
+    return { registerOfflineServiceWorker };
+  },
+);
 vi.mock("@/clients/AuthClient/AuthClient", () => {
-  const registerSessionExpiredHandler = () => { webCounts.webAuthCalls += 1; };
+  const registerSessionExpiredHandler = () => {
+    webCounts.webAuthCalls += 1;
+  };
   return { AuthClient: { registerSessionExpiredHandler } };
 });
 vi.mock("@/db/dexie/AvaDexie", () => {
-  return { AvaDexie: { syncDBVersion: () => { webCounts.dexieCalls += 1; } } };
-});
-vi.mock("@/components/providers/AvandarQueryClientProvider/AvandarQueryClientProvider", () => {
-  const AvandarQueryClientProvider = () => {
-    webCounts.persistedCacheCalls += 1;
-    return null;
+  return {
+    AvaDexie: {
+      syncDBVersion: () => {
+        webCounts.dexieCalls += 1;
+      },
+    },
   };
-  return { AvandarQueryClientProvider };
 });
+vi.mock(
+  "@/components/providers/AvandarQueryClientProvider/AvandarQueryClientProvider",
+  () => {
+    function AvandarQueryClientProvider() {
+      webCounts.persistedCacheCalls += 1;
+      return null;
+    }
+    return { AvandarQueryClientProvider };
+  },
+);
 
 const hostController = makeMockDesktopHost();
 
-function _findAlertForPart(part: Part): HTMLElement {
-  const title = getExpectedFailureCopyForPart(part);
-  const found = screen.getAllByRole("alert").find((el) => {
-    return el.textContent?.includes(title);
+async function _startWithFailure(options: {
+  part: Part;
+  error?: HostError;
+}): Promise<void> {
+  await startDesktopInAct({
+    hostController,
+    snapshot: makeSingleFailureSnapshot(options),
   });
-  if (!found) {
-    throw new Error(`Expected alert for part ${part}`);
-  }
-  return found;
 }
 
-beforeAll(async () => {
-  await Promise.all([
-    import("../DesktopAppFrame"),
-    import("../DesktopRoot"),
-    import("../DesktopHandshakeRecovery"),
-  ]);
-}, 15_000);
+beforeAll(preloadDesktopUi, 15_000);
 
 beforeEach(() => {
-  hostController.reset();
-  Object.assign(webCounts, makeZeroWebServiceCounters());
-  resetDesktopDom();
-  mockHost.invoke.mockImplementation((cmd: string, payload?: unknown) => {
-    return hostController.invokeMock(cmd, payload);
-  });
-  mockHost.listen.mockImplementation(
-    (channel: string, cb: (event: { payload: unknown }) => void) => {
-      return hostController.listenMock(channel, cb);
-    },
-  );
+  resetBootstrapHarness({ hostController, mockHost, webCounts });
 });
 
-afterEach(async () => {
-  await act(async () => { stopDesktop(); });
-  await activateLocale("en");
-  resetDesktopDom();
-});
+afterEach(tearDownBootstrapHarness);
 
 describe("desktop typed-error failure messages and recovery", () => {
   it.each(["session", "database", "query"] as const)(
     "offers Retry with no visible code for temporary %s failure",
     async (part: Part) => {
-      const snap = makeHostSnapshot({
-        seq: 1,
-        parts: makeSinglePartState({ part, state: "failed", fallback: "ready" }),
-        partErrors: { [part]: makeRetryablePartError() },
-      });
-      hostController.setSnapshotHandler(async () => { return snap; });
-      await act(async () => { await startDesktop(); });
+      await _startWithFailure({ part: part, error: makeRetryablePartError() });
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(getExpectedFailureCopyForPart(part));
       expectNoVisibleErrorCodes(alert);
       expect(getDesktopDiagnostics().parts[part]).toBe("internal_error");
       fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-      await waitFor(() => { expect(hostController.retried).toEqual([part]); });
+      await waitFor(() => {
+        expect(hostController.retried).toEqual([part]);
+      });
       expect(webCounts).toEqual(makeZeroWebServiceCounters());
     },
   );
@@ -136,13 +169,10 @@ describe("desktop typed-error failure messages and recovery", () => {
   it.each(["session", "database", "query"] as const)(
     "shows manual steps without Retry for non-retryable %s failure",
     async (part: Part) => {
-      const snap = makeHostSnapshot({
-        seq: 1,
-        parts: makeSinglePartState({ part, state: "failed", fallback: "ready" }),
-        partErrors: { [part]: makeNonRetryablePartError() },
+      await _startWithFailure({
+        part: part,
+        error: makeNonRetryablePartError(),
       });
-      hostController.setSnapshotHandler(async () => { return snap; });
-      await act(async () => { await startDesktop(); });
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(getExpectedFailureCopyForPart(part));
       expect(alert).toHaveTextContent(getExpectedManualCopyForPart(part));
@@ -155,16 +185,7 @@ describe("desktop typed-error failure messages and recovery", () => {
   );
 
   it("never offers Retry for a bare failed part with no partErrors entry", async () => {
-    const snap = makeHostSnapshot({
-      seq: 1,
-      parts: makeSinglePartState({
-        part: "database",
-        state: "failed",
-        fallback: "ready",
-      }),
-    });
-    hostController.setSnapshotHandler(async () => { return snap; });
-    await act(async () => { await startDesktop(); });
+    await _startWithFailure({ part: "database" });
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(getExpectedManualCopyForPart("database"));
     expectNoVisibleErrorCodes(alert);
@@ -192,21 +213,26 @@ describe("desktop typed-error failure messages and recovery", () => {
         ? makeHostSnapshot({ seq: 1, parts: READY_HOST_PARTS })
         : resnapshot;
     });
-    await act(async () => { await startDesktop(); });
-    await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
+    await startDesktopInAct();
+    await waitFor(() => {
+      expect(screen.getByRole("main")).toBeInTheDocument();
+    });
 
-    await act(async () => {
-      hostController.emitHostEvent({
+    await emitHostEventInAct({
+      hostController,
+      event: {
         seq: 3,
         kind: "parts",
         payload: { ...READY_HOST_PARTS, query: "failed" },
-      });
+      },
     });
 
-    await waitFor(() => { expect(screen.getAllByRole("alert")).toHaveLength(3); });
-    const sessionAlert = _findAlertForPart("session");
-    const dbAlert = _findAlertForPart("database");
-    const queryAlert = _findAlertForPart("query");
+    await waitFor(() => {
+      expect(screen.getAllByRole("alert")).toHaveLength(3);
+    });
+    const sessionAlert = findAlertForPart("session");
+    const dbAlert = findAlertForPart("database");
+    const queryAlert = findAlertForPart("query");
     [sessionAlert, dbAlert, queryAlert].forEach(expectNoVisibleErrorCodes);
 
     expect(
@@ -217,28 +243,23 @@ describe("desktop typed-error failure messages and recovery", () => {
       within(queryAlert).queryByRole("button", { name: "Retry" }),
     ).toBeNull();
 
-    fireEvent.click(within(sessionAlert).getByRole("button", { name: "Retry" }));
-    await waitFor(() => { expect(hostController.retried).toEqual(["session"]); });
+    fireEvent.click(
+      within(sessionAlert).getByRole("button", { name: "Retry" }),
+    );
+    await waitFor(() => {
+      expect(hostController.retried).toEqual(["session"]);
+    });
   });
 
   it("removes Retry immediately when a parts event switches a part to non-retryable", async () => {
-    const initial = makeHostSnapshot({
-      seq: 1,
-      parts: makeSinglePartState({
-        part: "query",
-        state: "failed",
-        fallback: "ready",
-      }),
-      partErrors: { query: makeRetryablePartError() },
-    });
-    hostController.setSnapshotHandler(async () => { return initial; });
-    await act(async () => { await startDesktop(); });
+    await _startWithFailure({ part: "query", error: makeRetryablePartError() });
     expect(
       await screen.findByRole("button", { name: "Retry" }),
     ).toBeInTheDocument();
 
-    await act(async () => {
-      hostController.emitHostEvent({
+    await emitHostEventInAct({
+      hostController,
+      event: {
         seq: 2,
         kind: "parts",
         payload: {
@@ -249,7 +270,7 @@ describe("desktop typed-error failure messages and recovery", () => {
           }),
           partErrors: { query: makeNonRetryablePartError() },
         },
-      });
+      },
     });
 
     await waitFor(() => {
@@ -264,7 +285,7 @@ describe("desktop typed-error failure messages and recovery", () => {
     hostController.setSnapshotHandler(async () => {
       return { seq: -1, platform: "web", secret: "MARKER_BAD_SNAP_77" };
     });
-    await act(async () => { await startDesktop(); });
+    await startDesktopInAct();
     const invalidAlert = await screen.findByRole("alert");
     expectNoVisibleErrorCodes(invalidAlert);
     expect(invalidAlert.textContent).not.toContain("MARKER_BAD_SNAP_77");
@@ -278,7 +299,7 @@ describe("desktop typed-error failure messages and recovery", () => {
     hostController.setSnapshotHandler(async () => {
       throw { code: "unauthorized_origin", retryable: false, details: {} };
     });
-    await act(async () => { await startDesktop(); });
+    await startDesktopInAct();
     const authAlert = await screen.findByRole("alert");
     expectNoVisibleErrorCodes(authAlert);
     expect(authAlert).toHaveTextContent(
@@ -293,7 +314,7 @@ describe("desktop typed-error failure messages and recovery", () => {
     hostController.setSnapshotHandler(async () => {
       throw { code: "internal_error", retryable: false, details: {} };
     });
-    await act(async () => { await startDesktop(); });
+    await startDesktopInAct();
     const manualAlert = await screen.findByRole("alert");
     expectNoVisibleErrorCodes(manualAlert);
     expect(manualAlert).toHaveTextContent("Could not start Avandar Desktop");
@@ -319,7 +340,7 @@ describe("desktop typed-error failure messages and recovery", () => {
       }
       return makeHostSnapshot({ seq: 1, parts: READY_HOST_PARTS });
     });
-    await act(async () => { await startDesktop(); });
+    await startDesktopInAct();
     const firstAlert = await screen.findByRole("alert");
     expectNoVisibleErrorCodes(firstAlert);
     expect(firstAlert).toHaveTextContent(/temporary startup problem/i);
@@ -356,20 +377,9 @@ describe("desktop typed-error failure messages and recovery", () => {
   });
 
   it("renders translated manual alerts across non-English locales without visible codes", async () => {
-    const snap = makeHostSnapshot({
-      seq: 1,
-      parts: makeSinglePartState({
-        part: "database",
-        state: "failed",
-        fallback: "ready",
-      }),
-      partErrors: { database: makeNonRetryablePartError() },
-    });
-    hostController.setSnapshotHandler(async () => {
-      return snap;
-    });
-    await act(async () => {
-      await startDesktop();
+    await _startWithFailure({
+      part: "database",
+      error: makeNonRetryablePartError(),
     });
     await act(async () => {
       await activateLocale("es");

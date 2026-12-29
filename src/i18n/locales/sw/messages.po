@@ -917,7 +917,7 @@ msgstr "{0, plural, one {Itumie kwenye seti hii ya data baada ya kuhifadhi} "
 msgid "Delete failed"
 msgstr "Kufuta kumeshindwa"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/LowConfidenceMatchCallout.tsx
 msgid "Dismiss"
 msgstr "Ondoa"
@@ -2383,7 +2383,7 @@ msgstr "Imeandikwa"
 msgid "Translated with a code list that was deleted"
 msgstr "Imetafsiriwa kwa orodha ya misimbo iliyofutwa"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 #: src/desktop/windowMenu.ts
 msgid "About Avandar"
 msgstr "Kuhusu Avandar"
@@ -2899,7 +2899,7 @@ msgstr "Ni baadhi tu ya watu wanaoweza kufungua kigae hiki cha dashibodi. "
 msgid "Link address"
 msgstr "Anwani ya kiungo"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Quitting now may "
 "interrupt your work."
 msgstr "Una mabadiliko ambayo hayajahifadhiwa au uingizaji unaoendelea. "
@@ -3747,7 +3747,7 @@ msgid "Apply it to a dataset to explain its values and describe its columns. "
 msgstr "Itumie kwenye mkusanyiko wa data ili kueleza thamani zake na kueleza "
 "safu wima zake. Mikusanyiko ya data iliyotumiwa imeorodheshwa hapa."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Restarting now may "
 "interrupt your work."
 msgstr "Una mabadiliko ambayo hayajahifadhiwa au uingizaji unaoendelea. "
@@ -3860,7 +3860,7 @@ msgstr "Je, uko tayari kuendelea na hatua hii? Hii haiwezi kubadilishwa."
 msgid "No datasets left"
 msgstr "Hakuna seti za data zilizosalia"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Close window?"
 msgstr "Funga dirisha?"
 
@@ -4830,7 +4830,7 @@ msgid "{convertedCount, plural, one {Changed # column of {datasetName}.} other "
 msgstr "{convertedCount, plural, one {Safu wima # ya {datasetName} "
 "imebadilishwa.} other {Safu wima # za {datasetName} zimebadilishwa.}}"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart Avandar?"
 msgstr "Anzisha upya Avandar?"
 
@@ -6638,7 +6638,7 @@ msgstr "Ramani za faragha"
 msgid "About your workspace"
 msgstr "Kuhusu eneo lako la kazi"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart to update"
 msgstr "Anzisha upya ili kusasisha"
 
@@ -6763,7 +6763,7 @@ msgstr "Inachekesha"
 msgid "{0} distinct"
 msgstr "{0} tofauti"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogActions.tsx
 msgid "Stay"
 msgstr "Baki"
 
@@ -6875,7 +6875,7 @@ msgstr "Imewekwa na {dictionaryName}"
 msgid "Running the layer's query."
 msgstr "Inaendesha hoja ya safu."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart to update Avandar?"
 msgstr "Anzisha upya ili kusasisha Avandar?"
 
@@ -7962,7 +7962,7 @@ msgstr "{convertedCount, plural, one {Badilisha safu #} other {Badilisha safu "
 msgid "Bullet list"
 msgstr "Orodha yenye vitone"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Quit Avandar?"
 msgstr "Ondoka Avandar?"
 
@@ -9862,7 +9862,7 @@ msgid "{value} is already in the list, with no target value. Add one on the "
 msgstr "{value} tayari iko kwenye orodha, bila thamani lengwa. Ongeza moja "
 "kwenye kamusi."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Restart Avandar"
 msgstr "Anzisha upya Avandar"
 
@@ -11693,7 +11693,7 @@ msgstr "Ingiza karatasi za kazi, ungana na Google Sheets, au ongeza data kutoka 
 msgid "Please try again later."
 msgstr "Tafadhali jaribu tena baadaye."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 #: src/desktop/windowMenu.ts
 msgid "Quit Avandar"
 msgstr "Ondoka Avandar"
@@ -12034,7 +12034,7 @@ msgstr "Hifadhi mabadiliko yako kwanza: PDF inaonyesha dashibodi "
 msgid "Remove column"
 msgstr "Ondoa safu"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Restarting to install "
 "the update may interrupt your work."
 msgstr "Una mabadiliko ambayo hayajahifadhiwa au uingizaji unaoendelea. "
@@ -12397,7 +12397,7 @@ msgid "Public queries are not supported for structured queries. Use raw SQL "
 msgstr "Maswali ya umma hayakubaliwi kwa maswali yaliyo na muundo. Tumia SQL ya "
 "kawaida badala yake."
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Close window"
 msgstr "Funga dirisha"
 
@@ -12616,7 +12616,7 @@ msgstr "Tumia kiungo"
 msgid "Dictionary deleted"
 msgstr "Kamusi imefutwa"
 
-#: src/desktop/DesktopStart.tsx
+#: src/desktop/DesktopAboutNotice.tsx
 msgid "Avandar Desktop is running locally. Full version details open once the "
 "workspace is ready."
 msgstr "Avandar Desktop inafanya kazi ndani ya kifaa. Maelezo kamili ya toleo "
@@ -15933,7 +15933,7 @@ msgstr "Imechaguliwa kutokana na tulichogundua. Ibadilishe ikiwa haijasomeka "
 msgid "Delete user group"
 msgstr "Futa kikundi cha mtumiaji"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Closing now may "
 "interrupt your work."
 msgstr "Una mabadiliko ambayo hayajahifadhiwa au uingizaji unaoendelea. Kufunga "
@@ -16028,7 +16028,7 @@ msgstr "Bofya ramani"
 msgid "No maps yet"
 msgstr "Bado hakuna ramani"
 
-#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/DesktopCloseDialogContent.tsx
 msgid "Could not confirm your choice with Avandar Desktop. Select Stay or try "
 "again."
 msgstr "Haikuweza kuthibitisha chaguo lako na Avandar Desktop. Chagua Baki au "

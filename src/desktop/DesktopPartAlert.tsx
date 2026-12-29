@@ -59,7 +59,7 @@ function _getPartFailureDescription(options: {
  * offering a scoped Retry button only for temporary failures and manual next
  * steps when retrying cannot help.
  *
- * Rendered by `DesktopStart` once per failing subsystem.
+ * Rendered by `DesktopFailedPartsList` once per failing subsystem.
  */
 export function DesktopPartAlert({
   part,

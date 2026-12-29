@@ -4,7 +4,6 @@
  */
 
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
-import type { PartRetryUiState } from "./desktopErrorClassification";
 import type {
   HostError,
   HostEvent,
@@ -14,6 +13,7 @@ import type {
   HostSnapshot,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { PartRetryUiState } from "./desktopErrorClassification";
 
 /** Sequence reconciliation state for the renderer host event subscriber. */
 export type HostReconcilerState = {

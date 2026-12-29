@@ -46,14 +46,14 @@ import {
   reconcileHostEvent,
   reconcilePartRetryStates,
 } from "./hostEventReconciler";
-import type { StartDesktopOptions } from "./desktopHostRuntime";
-import type { DesktopResnapshotSession } from "./desktopResnapshot";
 import type {
   HostCloseReplyRequest,
   HostEvent,
   HostSnapshot,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { StartDesktopOptions } from "./desktopHostRuntime";
+import type { DesktopResnapshotSession } from "./desktopResnapshot";
 import type { Root } from "react-dom/client";
 
 export type { StartDesktopOptions } from "./desktopHostRuntime";

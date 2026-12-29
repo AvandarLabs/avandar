@@ -9,14 +9,14 @@ import {
   applyHostSnapshot,
   reconcilePartRetryStates,
 } from "./hostEventReconciler";
-import type { PartRetryUiState } from "./desktopErrorClassification";
-import type { HostReconcilerState } from "./hostEventReconciler";
 import type {
   HostClosePayload,
   HostEvent,
   HostSnapshot,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { PartRetryUiState } from "./desktopErrorClassification";
+import type { HostReconcilerState } from "./hostEventReconciler";
 
 /** Mutable resnapshot slice owned by an active desktop bootstrap session. */
 export type DesktopResnapshotSession = {

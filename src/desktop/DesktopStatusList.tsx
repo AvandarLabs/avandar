@@ -40,7 +40,7 @@ function _getStatusDotClass(state: PartState): string {
   if (state === "starting") {
     return clsx(css.statusDot, css["statusDot--starting"]);
   }
-  return css.statusDot;
+  return clsx(css.statusDot);
 }
 
 /**

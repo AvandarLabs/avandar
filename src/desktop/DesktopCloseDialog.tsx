@@ -1,20 +1,8 @@
-import { msg } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Group, Stack, Text, Title } from "@mantine/core";
 import { useEffect, useId, useRef, useState } from "react";
+import { DesktopCloseDialogContent } from "./DesktopCloseDialogContent";
 import css from "./DesktopStart.module.css";
-import type {
-  CloseReason,
-  HostClosePayload,
-} from "$/platform/ipc/contracts/HostContracts";
-import type { MessageDescriptor } from "@lingui/core";
-import type { MouseEvent, ReactNode } from "react";
-
-type CloseReasonCopy = {
-  title: MessageDescriptor;
-  description: MessageDescriptor;
-  confirmLabel: MessageDescriptor;
-};
+import type { HostClosePayload } from "$/platform/ipc/contracts/HostContracts";
+import type { MouseEvent, ReactNode, RefObject } from "react";
 
 type Props = {
   request: HostClosePayload;
@@ -24,27 +12,10 @@ type Props = {
   onConfirm: () => void;
 };
 
-const CLOSE_REASON_COPY: Record<CloseReason, CloseReasonCopy> = {
-  window: {
-    title: msg`Close window?`,
-    description: msg`You have unsaved changes or an import in progress. Closing now may interrupt your work.`,
-    confirmLabel: msg`Close window`,
-  },
-  quit: {
-    title: msg`Quit Avandar?`,
-    description: msg`You have unsaved changes or an import in progress. Quitting now may interrupt your work.`,
-    confirmLabel: msg`Quit Avandar`,
-  },
-  restart: {
-    title: msg`Restart Avandar?`,
-    description: msg`You have unsaved changes or an import in progress. Restarting now may interrupt your work.`,
-    confirmLabel: msg`Restart Avandar`,
-  },
-  update: {
-    title: msg`Restart to update Avandar?`,
-    description: msg`You have unsaved changes or an import in progress. Restarting to install the update may interrupt your work.`,
-    confirmLabel: msg`Restart to update`,
-  },
+type CloseDialogRefs = {
+  dialogRef: RefObject<HTMLDivElement | null>;
+  stayButtonRef: RefObject<HTMLButtonElement | null>;
+  confirmButtonRef: RefObject<HTMLButtonElement | null>;
 };
 
 function _restorePreviousFocus(previous: Element | null): void {
@@ -54,7 +25,7 @@ function _restorePreviousFocus(previous: Element | null): void {
 }
 
 function _getEnabledButtons(
-  buttons: readonly (HTMLButtonElement | null)[],
+  buttons: ReadonlyArray<HTMLButtonElement | null>,
 ): HTMLButtonElement[] {
   return buttons.filter((button): button is HTMLButtonElement => {
     return button !== null && !button.disabled;
@@ -64,7 +35,7 @@ function _getEnabledButtons(
 function _trapDialogTabKey(options: {
   event: globalThis.KeyboardEvent;
   dialog: HTMLDivElement | null;
-  buttons: readonly (HTMLButtonElement | null)[];
+  buttons: ReadonlyArray<HTMLButtonElement | null>;
 }): void {
   const { event, dialog, buttons } = options;
   event.preventDefault();
@@ -93,6 +64,73 @@ function _getCurrentActiveElement(): Element | null {
   return typeof document === "undefined" ? null : document.activeElement;
 }
 
+function _onDialogKeyDown(options: {
+  event: globalThis.KeyboardEvent;
+  refs: CloseDialogRefs;
+  isSubmitting: boolean;
+  onStay: () => void;
+}): void {
+  const { event, refs, isSubmitting, onStay } = options;
+  if (event.key === "Escape") {
+    if (!isSubmitting) {
+      event.preventDefault();
+      onStay();
+    }
+    return;
+  }
+  if (event.key === "Tab") {
+    _trapDialogTabKey({
+      event,
+      dialog: refs.dialogRef.current,
+      buttons: [refs.stayButtonRef.current, refs.confirmButtonRef.current],
+    });
+  }
+}
+
+function useCloseDialogFocus({
+  requestId,
+  isSubmitting,
+  onStay,
+}: {
+  requestId: number;
+  isSubmitting: boolean;
+  onStay: () => void;
+}): CloseDialogRefs {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const stayButtonRef = useRef<HTMLButtonElement>(null);
+  const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const [previousFocus] = useState<Element | null>(_getCurrentActiveElement);
+
+  useEffect(() => {
+    stayButtonRef.current?.focus();
+  }, [requestId]);
+
+  useEffect(() => {
+    return () => {
+      _restorePreviousFocus(previousFocus);
+    };
+  }, [previousFocus]);
+
+  useEffect(() => {
+    const refs = { dialogRef, stayButtonRef, confirmButtonRef };
+    const onWindowKeyDown = (event: globalThis.KeyboardEvent) => {
+      _onDialogKeyDown({ event, refs, isSubmitting, onStay });
+    };
+    window.addEventListener("keydown", onWindowKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onWindowKeyDown);
+    };
+  }, [isSubmitting, onStay]);
+
+  return { dialogRef, stayButtonRef, confirmButtonRef };
+}
+
+function _onBackdropMouseDown(event: MouseEvent<HTMLDivElement>): void {
+  if (event.target === event.currentTarget) {
+    event.preventDefault();
+  }
+}
+
 /**
  * Accessible CSS-Module alertdialog asking the user to Stay or confirm closing
  * when the desktop host reports an active close, quit, restart, or update
@@ -108,56 +146,16 @@ export function DesktopCloseDialog({
   onStay,
   onConfirm,
 }: Props): ReactNode {
-  const { i18n } = useLingui();
   const titleId = useId();
   const descriptionId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const stayButtonRef = useRef<HTMLButtonElement>(null);
-  const confirmButtonRef = useRef<HTMLButtonElement>(null);
-  const [previousFocus] = useState<Element | null>(_getCurrentActiveElement);
-  const copy = CLOSE_REASON_COPY[request.reason];
-
-  useEffect(() => {
-    stayButtonRef.current?.focus();
-  }, [request.id]);
-
-  useEffect(() => {
-    return () => {
-      _restorePreviousFocus(previousFocus);
-    };
-  }, [previousFocus]);
-
-  useEffect(() => {
-    const onWindowKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        if (!isSubmitting) {
-          event.preventDefault();
-          onStay();
-        }
-        return;
-      }
-      if (event.key === "Tab") {
-        _trapDialogTabKey({
-          event,
-          dialog: dialogRef.current,
-          buttons: [stayButtonRef.current, confirmButtonRef.current],
-        });
-      }
-    };
-    window.addEventListener("keydown", onWindowKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onWindowKeyDown);
-    };
-  }, [isSubmitting, onStay]);
-
-  const onBackdropMouseDown = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      event.preventDefault();
-    }
-  };
+  const { dialogRef, stayButtonRef, confirmButtonRef } = useCloseDialogFocus({
+    requestId: request.id,
+    isSubmitting,
+    onStay,
+  });
 
   return (
-    <div className={css.closeBackdrop} onMouseDown={onBackdropMouseDown}>
+    <div className={css.closeBackdrop} onMouseDown={_onBackdropMouseDown}>
       <div
         ref={dialogRef}
         tabIndex={-1}
@@ -167,48 +165,17 @@ export function DesktopCloseDialog({
         aria-describedby={descriptionId}
         className={css.closeDialog}
       >
-        <Stack gap="md">
-          <Stack gap="xs">
-            <Title id={titleId} order={2} size="1.125rem" fw={650}>
-              {i18n._(copy.title)}
-            </Title>
-            <Text id={descriptionId} size="sm" c="dimmed">
-              {i18n._(copy.description)}
-            </Text>
-            {hasReplyError ? (
-              <Text size="sm" c="danger" role="alert">
-                <Trans>
-                  Could not confirm your choice with Avandar Desktop. Select
-                  Stay or try again.
-                </Trans>
-              </Text>
-            ) : null}
-          </Stack>
-          <Group justify="flex-end" gap="sm">
-            <Button
-              ref={stayButtonRef}
-              type="button"
-              variant="default"
-              radius="sm"
-              disabled={isSubmitting}
-              onClick={onStay}
-            >
-              <Trans>Stay</Trans>
-            </Button>
-            <Button
-              ref={confirmButtonRef}
-              type="button"
-              color="danger"
-              variant="filled"
-              radius="sm"
-              loading={isSubmitting}
-              disabled={isSubmitting}
-              onClick={onConfirm}
-            >
-              {i18n._(copy.confirmLabel)}
-            </Button>
-          </Group>
-        </Stack>
+        <DesktopCloseDialogContent
+          reason={request.reason}
+          titleId={titleId}
+          descriptionId={descriptionId}
+          stayButtonRef={stayButtonRef}
+          confirmButtonRef={confirmButtonRef}
+          isSubmitting={isSubmitting}
+          hasReplyError={hasReplyError}
+          onStay={onStay}
+          onConfirm={onConfirm}
+        />
       </div>
     </div>
   );
