@@ -5,6 +5,7 @@ import {
 import { reconcileGeocodeRunWithInspect } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
 import {
   awaitRunOperation,
+  collectResolvedAddressesFromRun,
   findEarliestPendingLevel,
   makeGeocodeDatasetResultFromRun,
   reportGeocodeRunProgress,
@@ -263,24 +264,32 @@ async function _finishOrReplanAfterSweep(
 ): Promise<JobHandlerOutcome> {
   const { run, replanCount } = options;
   const totalChains = run.context.payload.chains.length;
-  if (run.coveredByChainIndex.size < totalChains) {
+  if (run.coveredByChainIndex.size >= totalChains) {
+    return _finishSucceededRun({ run, includeAllowanceReason: true });
+  }
+  if (collectResolvedAddressesFromRun(run).length > 0) {
+    if (replanCount >= MAX_REPLAN_PASSES) {
+      throw createGeocodeStoreError("rpc_failed");
+    }
     const writeStop = await persistResolvedGeocodeChains(run);
     if (writeStop !== "ok") {
       return await _buildOutcomeForLevelStop({ run, levelOutcome: writeStop });
     }
-    if (run.coveredByChainIndex.size < totalChains && !run.didHitAllowance) {
-      const earliestPendingLevel = findEarliestPendingLevel(run);
-      if (earliestPendingLevel !== undefined) {
-        if (replanCount >= MAX_REPLAN_PASSES) {
-          throw createGeocodeStoreError("rpc_failed");
-        }
-        return _runLevelsFrom({
-          run,
-          level: earliestPendingLevel,
-          replanCount: replanCount + 1,
-        });
-      }
+    return _finishOrReplanAfterSweep({ run, replanCount: replanCount + 1 });
+  }
+  if (!run.didHitAllowance) {
+    const earliestPendingLevel = findEarliestPendingLevel(run);
+    if (
+      earliestPendingLevel === undefined ||
+      replanCount >= MAX_REPLAN_PASSES
+    ) {
+      throw createGeocodeStoreError("rpc_failed");
     }
+    return _runLevelsFrom({
+      run,
+      level: earliestPendingLevel,
+      replanCount: replanCount + 1,
+    });
   }
   return _finishSucceededRun({ run, includeAllowanceReason: true });
 }
