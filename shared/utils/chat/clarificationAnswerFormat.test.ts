@@ -83,14 +83,11 @@ describe("clarificationAnswerFormat", () => {
   it.each([
     "(Matched automatically ",
     "(Matched automatically to your candidate values.) trailing text)",
-  ])(
-    "leaves an incomplete or extended match note as part of the message",
-    (note) => {
-      expect(
-        parseClarificationAnswerBody(`[Clarification answer: North]\n${note}`),
-      ).toBeUndefined();
-    },
-  );
+  ])("returns undefined for an incomplete or extended match note", (note) => {
+    expect(
+      parseClarificationAnswerBody(`[Clarification answer: North]\n${note}`),
+    ).toBeUndefined();
+  });
 
   it.each([
     "[Clarification answer:   ]",
