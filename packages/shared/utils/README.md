@@ -154,10 +154,18 @@ narrows the value in the matching branch.
 
 ### Higher-order guards
 
+The four comparison helpers here, and their `prop` versions under
+[Higher-order functions](#higher-order-functions), compare numbers, strings,
+bigints and dates. Both sides must be the same kind.
+
 | Export     | Description                                                              |
 | ---------- | ------------------------------------------------------------------------ |
 | `valEq`    | `(target) => (value) => value === target`                                |
 | `valNotEq` | `(target) => (value) => value !== target`                                |
+| `valGt`    | `(threshold) => (value) => value > threshold`                            |
+| `valGte`   | `(threshold) => (value) => value >= threshold`                           |
+| `valLt`    | `(threshold) => (value) => value < threshold`                            |
+| `valLte`   | `(threshold) => (value) => value <= threshold`                           |
 | `valIsEmpty`    | `() => (value) => isEmpty(value)`, for `.filter(valIsEmpty())`        |
 | `valIsNotEmpty` | `() => (value) => isNotEmpty(value)`, for `.filter(valIsNotEmpty())`  |
 
