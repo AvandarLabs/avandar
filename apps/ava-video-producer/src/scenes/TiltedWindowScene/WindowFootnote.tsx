@@ -1,3 +1,7 @@
+import {
+  getReadableColor,
+  LEAST_CONTRAST,
+} from "../../stock/graphics-charts/BarRace/getReadableColor";
 import { useVideoTheme } from "../../videoTheme/videoThemeHelpers";
 import { StageTheme } from "../StageTheme/StageTheme";
 import { useWindowStage } from "./useWindowStage";
@@ -11,13 +15,17 @@ type Props = {
   exit: TiltedWindowSceneProps["exit"];
 };
 
-/** A small muted note at the bottom left that fades out with the exit. */
+/**
+ * A small note at the bottom left that fades out with the exit. It is muted,
+ * or in the text's own color where a theme's muted one is lost on the field.
+ */
 export function WindowFootnote({
   frame,
   text,
   exit,
 }: Readonly<Props>): ReactNode {
   const theme = useVideoTheme();
+  const { scene } = theme.semantic.color;
   const { motion } = useWindowStage();
   const fade = exit
     ? 1 -
@@ -38,7 +46,12 @@ export function WindowFootnote({
           sizePx: fontSizePx,
         }),
         fontSize: theme.mantine.fontSizes.xl,
-        color: theme.semantic.color.scene.mutedForeground,
+        color: getReadableColor({
+          color: scene.mutedForeground,
+          textColor: scene.foreground,
+          ground: scene.ground,
+          least: LEAST_CONTRAST.text,
+        }),
         opacity: arrive * fade,
       }}
     >

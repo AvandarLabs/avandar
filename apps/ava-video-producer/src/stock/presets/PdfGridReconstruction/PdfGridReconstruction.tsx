@@ -1,54 +1,49 @@
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RESULT_CUE } from "./getEvidenceFromFrame";
-import { GridEvidence } from "./GridEvidence";
+import { GridEvidence } from "./GridEvidence/GridEvidence";
+import { PAGE } from "./gridLayoutHelpers";
 import { GridSceneHeadings } from "./GridSceneHeadings";
 import { GridSourceLinks } from "./GridSourceLinks";
 import { ReconstructionGrid } from "./ReconstructionGrid/ReconstructionGrid";
+import { SetupFadeIn } from "./SetupFadeIn";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PdfGridReconstruction.schema";
 import type { ReactNode } from "react";
+
 /** Frame-driven authored study props. */
 export type Props = GraphicProps & { input: Input };
+
 /**
- * Page evidence registers literal cells before their adjacent reconstruction.
+ * A page shows by its own lines, tags or gaps where its cells are. That
+ * evidence is traced, and then the same words stand beside it as a table.
  */
 export function PdfGridReconstruction({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { color, corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokeWidth = useCappedStroke("hairline");
+  const scene = { input, frame, accent };
   return (
     <g>
-      <GridSceneHeadings input={input} />
-      <StockRect
+      <GridSceneHeadings {...{ input, frame }} />
+      <SteadyRect
         data-source-page="true"
-        x={40}
-        y={192}
-        width={424}
-        height={372}
-        rx={scales.corner(tokens.corner.chip)}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
+        {...PAGE}
+        rx={scales.corner(corner.chip)}
+        fill={color.surface}
+        stroke={color.line}
+        strokeWidth={strokeWidth}
       />
-      <GridSourceLinks input={input} frame={frame} accent={accent} />
-      <GridEvidence input={input} frame={frame} accent={accent} />
-      <ReconstructionGrid
-        input={input}
-        frame={frame}
-        accent={accent}
-        isResult={false}
-      />
-      {frame >= RESULT_CUE ? (
-        <ReconstructionGrid
-          input={input}
-          frame={frame}
-          accent={accent}
-          isResult
-        />
-      ) : undefined}
+      <GridSourceLinks {...scene} />
+      <GridEvidence {...scene} />
+      <SetupFadeIn frame={frame}>
+        <ReconstructionGrid {...scene} region="source" />
+      </SetupFadeIn>
+      <ReconstructionGrid {...scene} region="result" />
     </g>
   );
 }

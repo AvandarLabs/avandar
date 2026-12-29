@@ -1,11 +1,5 @@
-import { StageTheme } from "../../scenes/StageTheme/StageTheme";
-import { useVideoMotion } from "../../videoTheme/useVideoMotion";
-import {
-  useVideoProps,
-  useVideoTokens,
-} from "../../videoTheme/videoThemeHelpers";
-import css from "./ContinuityThesis.module.css";
-import { ContinuityThesisEmphasis } from "./ContinuityThesisEmphasis/ContinuityThesisEmphasis";
+import { PlacedThesis } from "./PlacedThesis/PlacedThesis";
+import { StaggeredThesis } from "./StaggeredThesis/StaggeredThesis";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
 import type { ReactNode } from "react";
 
@@ -19,43 +13,20 @@ type Props = {
   frame: number;
   accent: string;
 };
-/** Staggered statement with a single deterministic teaching underline. */
-export function ContinuityThesis({ content, frame, accent }: Props): ReactNode {
-  const thesis = useVideoProps({
-    name: "Thesis",
-    props: {},
-  });
-  const tokens = useVideoTokens();
-  const motion = useVideoMotion();
-  const thesisTextStyle = StageTheme.getStageTextStyle({
-    role: tokens.text.stage.thesis,
-    fields: [],
-  });
-  return (
-    <div className={css.continuityThesis}>
-      {content.lines.map((line, index) => {
-        return (
-          <div
-            className={css.continuityThesisLine}
-            key={line}
-            style={{
-              ...thesisTextStyle,
-              ...motion.enter(frame, index * motion.scale(thesis.lineStagger), {
-                y: thesis.lineDistance,
-                dur: motion.scale(thesis.lineDuration),
-                easing: motion.curve(thesis.lineEasing),
-              }),
-            }}
-          >
-            {line}
-          </div>
-        );
-      })}
-      <ContinuityThesisEmphasis
-        emphasis={content.emphasis}
-        frame={frame}
-        accent={accent}
-      />
-    </div>
+/** Whether a statement sets one of its options, which place it by its rows. */
+function _isPlaced({
+  settled,
+  leads,
+  underline,
+}: Readonly<Props["content"]>): boolean {
+  return Boolean(settled || leads || underline);
+}
+
+/** A statement and its takeaway, which one teaching underline points out. */
+export function ContinuityThesis(props: Readonly<Props>): ReactNode {
+  return _isPlaced(props.content) ? (
+    <PlacedThesis {...props} />
+  ) : (
+    <StaggeredThesis {...props} />
   );
 }

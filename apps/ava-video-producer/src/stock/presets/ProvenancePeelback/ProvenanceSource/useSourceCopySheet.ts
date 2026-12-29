@@ -1,7 +1,7 @@
 import { STOCK_LOOP_FRAMES } from "../../../registry/legacyStockEntry";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSourceSheetGeometryFromSelectionAndFrame } from "../getSourceSheetGeometryFromSelectionAndFrame";
+import { getSourceSheetGeometryFromSelectionAndFrame } from "../sourceSheetGeometryHelpers";
 import type { SourceCopySheet } from "./getSourceCopyBounds";
 
 type Options = Parameters<

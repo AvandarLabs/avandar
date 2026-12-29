@@ -92,7 +92,7 @@ export function createMentionQuestion(
  */
 function _createStubDataAgent(options: {
   messages: unknown[];
-  ask: (message: string) => Promise<unknown>;
+  ask: (options: Readonly<{ message: string }>) => Promise<unknown>;
 }): DataAgent {
   return createPartialDoubleForTest<DataAgent>({
     agent: { state: { messages: options.messages } },
@@ -140,8 +140,8 @@ export function createPlaceholderAgent(
 ): DataAgent {
   return _createStubDataAgent({
     messages: [],
-    ask: async (text: string) => {
-      asked.push(text);
+    ask: async ({ message }) => {
+      asked.push(message);
       await host.showQuery({
         sql: `SELECT 1 FROM t WHERE "Admin2" = '<value 1>'`,
         summary: "Weekly",
@@ -162,8 +162,8 @@ export function createPlaceholderAgent(
 export function createRecordingAgent(asked: string[]): DataAgent {
   return _createStubDataAgent({
     messages: [],
-    ask: async (text: string) => {
-      asked.push(text);
+    ask: async ({ message }) => {
+      asked.push(message);
       return {
         text: "Done.",
         state: { questions: [], valuesSentToModel: [] },
@@ -229,8 +229,8 @@ export function createQueryingAgent(
 ): DataAgent {
   return _createStubDataAgent({
     messages: [],
-    ask: async (text: string) => {
-      asked.push(text);
+    ask: async ({ message }) => {
+      asked.push(message);
       await host.showQuery({ sql, summary: "Totals" });
       return {
         text: "Done.",
@@ -252,8 +252,8 @@ export function createTwoAttemptAgent(
 ): DataAgent {
   return _createStubDataAgent({
     messages: [],
-    ask: async (text: string) => {
-      asked.push(text);
+    ask: async ({ message }) => {
+      asked.push(message);
       if (cardAnswers) {
         cardAnswers.push(
           await host.askUser({
@@ -288,8 +288,8 @@ export function createFailingFirstAttemptAgent(
   const dataAgent = createTwoAttemptAgent(host, asked);
   return {
     ...dataAgent,
-    ask: async (text: string) => {
-      const reply = await dataAgent.ask(text);
+    ask: async ({ message }) => {
+      const reply = await dataAgent.ask({ message });
       if (asked.length === 1) {
         throw new Error("429 Too Many Requests");
       }

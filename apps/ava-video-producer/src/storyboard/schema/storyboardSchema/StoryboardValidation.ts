@@ -41,6 +41,90 @@ function _checkShotTransition({
   }
   return [];
 }
+
+type WindowPicture = NonNullable<TiltedWindowProps["windows"]>[number];
+type PictureArea = NonNullable<WindowPicture["region"]>;
+
+/** Fractions that add up to a whole may miss it by a rounding error. */
+const AREA_ROUNDING = 1e-9;
+
+/** Explains why a headline's own end cannot work beside its neighbors. */
+function _checkHeadlineEnds(
+  headlines: NonNullable<TiltedWindowProps["headlines"]>,
+): string[] {
+  return [
+    headlines.some(({ atFrame, until }) => {
+      return until !== undefined && until <= atFrame;
+    })
+      ? "a headline must stay until after it arrives"
+      : "",
+    headlines.some(({ until }, index) => {
+      const nextArrival = headlines[index + 1]?.atFrame ?? Infinity;
+      return until !== undefined && until > nextArrival;
+    })
+      ? "a headline must be gone when the next one arrives"
+      : "",
+  ];
+}
+
+function _isAreaInside({
+  inner,
+  outer,
+}: Readonly<{ inner: PictureArea; outer: PictureArea }>): boolean {
+  return (
+    inner.x >= outer.x - AREA_ROUNDING &&
+    inner.y >= outer.y - AREA_ROUNDING &&
+    inner.x + inner.width <= outer.x + outer.width + AREA_ROUNDING &&
+    inner.y + inner.height <= outer.y + outer.height + AREA_ROUNDING
+  );
+}
+
+/** Explains why a picture's region or highlight cannot be shown. */
+function _checkPictureAreas(pictures: readonly WindowPicture[]): string[] {
+  const whole = { x: 0, y: 0, width: 1, height: 1 };
+  return [
+    pictures.some(({ region }) => {
+      return region && !_isAreaInside({ inner: region, outer: whole });
+    })
+      ? "a region must lie inside its picture"
+      : "",
+    pictures.some(({ highlight, region = whole }) => {
+      return highlight && !_isAreaInside({ inner: highlight, outer: region });
+    })
+      ? "a highlight must lie inside the part of the picture shown"
+      : "",
+    pictures.some(({ region, scrollSteps }) => {
+      return region && scrollSteps;
+    })
+      ? "a still either scrolls or shows a region"
+      : "",
+  ];
+}
+
+/** Explains why a flip of a set length cannot part when it is told to. */
+function _checkFlipSplit(enter: TiltedWindowProps["enter"]): string[] {
+  if (enter?.kind !== "flip-split" || !enter.split) {
+    return [];
+  }
+  const { atFrame = 1, durationInFrames = 0, split } = enter;
+  return split.atFrame < atFrame + durationInFrames
+    ? ["the split must start after the flip ends"]
+    : [];
+}
+
+/** Explains why the timing or picture options of a shot contradict it. */
+function _checkWindowOptions(props: TiltedWindowProps): string[] {
+  return [
+    ..._checkHeadlineEnds(props.headlines ?? []),
+    ..._checkPictureAreas([
+      ...(props.windows ?? []),
+      ...(props.secondary ? [props.secondary] : []),
+      ...(props.pair ?? []).map(prop("window")),
+    ]),
+    ..._checkFlipSplit(props.enter),
+  ];
+}
+
 /** Explains why a tilted-window shot cannot render as authored. */
 function _checkTiltedWindow({
   props,
@@ -84,6 +168,7 @@ function _checkTiltedWindow({
     props.exit && props.exit.atFrame >= durationInFrames
       ? "the exit must start inside the shot"
       : "",
+    ..._checkWindowOptions(props),
   ].filter(Boolean);
 }
 function _areFramesIncreasing(frames: readonly number[]): boolean {

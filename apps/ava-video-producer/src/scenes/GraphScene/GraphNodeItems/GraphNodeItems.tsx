@@ -33,6 +33,7 @@ export function GraphNodeItems({
   node,
   frame,
   at,
+  staggerFrames,
   motion,
   color,
   role,
@@ -59,7 +60,7 @@ export function GraphNodeItems({
               color,
               ...motion.enter(
                 frame,
-                at + index * motion.stagger.list * 2,
+                at + index * staggerFrames * 2,
                 { y: ITEM_RISE },
               ),
             }}

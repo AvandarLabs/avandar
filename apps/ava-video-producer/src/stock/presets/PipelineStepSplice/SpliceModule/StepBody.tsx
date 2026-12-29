@@ -1,4 +1,4 @@
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SpliceModuleShared } from "./SpliceModuleShared/SpliceModuleShared";
 import { type Props as SpliceModuleSharedProps } from "./SpliceModuleShared/SpliceModuleShared.types";
@@ -11,7 +11,7 @@ export function StepBody({ step, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <StockRect
+    <SteadyRect
       data-step-body={step.id}
       x={SpliceModuleShared.STEP_BOX.left}
       y={SpliceModuleShared.STEP_BOX.top}

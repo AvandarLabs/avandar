@@ -11,13 +11,13 @@ export function SatchelHeading({ input }: Readonly<Props>): ReactNode {
         fit={{ slotId: "periodLabel", fieldPath: ["periodLabel"] }}
         text={input.periodLabel}
         anchor="middle"
-        slot={[480, 52, 830, 18, 2]}
+        slot={[480, 44, 830, 18, 2]}
       />
       <SceneText
         fit={{ slotId: "unitLabel", fieldPath: ["unitLabel"] }}
         text={input.unitLabel}
         anchor="middle"
-        slot={[600, 120, 570, 14, 1]}
+        slot={[480, 72, 570, 14, 1]}
       />
       <SceneText
         fit={{

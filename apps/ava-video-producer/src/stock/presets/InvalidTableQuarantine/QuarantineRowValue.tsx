@@ -1,6 +1,6 @@
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
 import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
@@ -11,7 +11,11 @@ type Props = {
   fieldPath: Array<string | number>;
   slotId: string;
   value: string;
+  isWithheld: boolean;
 };
+
+/** Every bar is this size, so it tells nothing about the value behind it. */
+const WITHHELD_BAR = { width: 200, height: 10 };
 
 function _getSlot({
   props: { box, y, fieldPath, slotId, value },
@@ -42,11 +46,25 @@ function _getSlot({
   });
 }
 
-/** Measures the row's exact displayed value inside its current cell. */
+/**
+ * One row's exact value, or a bar in its place while it is withheld. The value
+ * is measured either way, so one that does not fit is refused on any frame.
+ */
 export function QuarantineRowValue(props: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
   const slot = _getSlot({ props, theme });
   const fitted = measureSlotForPaint({ collector, slot });
-  return <PaintedLiteralDataText fitted={fitted} />;
+  if (!props.isWithheld) {
+    return <PaintedLiteralDataText fitted={fitted} />;
+  }
+  return (
+    <rect
+      data-withheld-value="true"
+      x={slot.x}
+      y={props.box.y + (props.box.height - WITHHELD_BAR.height) / 2}
+      {...WITHHELD_BAR}
+      fill={theme.semantic.color.line}
+    />
+  );
 }

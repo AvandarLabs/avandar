@@ -213,16 +213,26 @@ test("Classic admits and draws Coordinate Quality Triage under an overshooting t
   });
 });
 
-test("Portable Work Transfer's motion-curve refusals name the travel curve", () => {
-  const messages = _getRefusalMessages(
+test("Portable Work Transfer admits an overshooting travel curve and draws its folio inside bounds", () => {
+  const request: StockRequest = { preset: "portable-work-transfer" };
+  const { report, source } = prepareStockFitWitness(
     _createWitness({
-      request: { preset: "portable-work-transfer" },
+      request,
       themeId: "figtree-studio",
       patch: _createTravelPatch(OVERSHOOT),
     }),
   );
-  messages.forEach((message) => {
-    assert.equal(message, _buildMotionCurveMessage("motion.travel.easing"));
+  assert.deepEqual(report.issues, []);
+  // The folio leaves the gap between the tools at 300 and stops at 492.
+  Array.from({ length: 24 }, (_, index) => {
+    return 85 + index;
+  }).forEach((frame) => {
+    const folioX = Number(
+      drawStock(request, source, frame).match(
+        /data-folio="one"[^>]* x="([^"]+)"/u,
+      )?.[1],
+    );
+    assert.ok(folioX >= 300 && folioX <= 492, `f${frame}: ${folioX}`);
   });
 });
 

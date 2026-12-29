@@ -1,51 +1,44 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RehearsalRulerMaximum } from "./RehearsalRulerMaximum/RehearsalRulerMaximum";
-import { RehearsalRulerMinimum } from "./RehearsalRulerMinimum/RehearsalRulerMinimum";
-import { RehearsalRulerTitle } from "./RehearsalRulerTitle/RehearsalRulerTitle";
-import { RehearsalRulerUnitLabel } from "./RehearsalRulerUnitLabel/RehearsalRulerUnitLabel";
-import { RehearsalValue } from "./RehearsalValue";
+import { RehearsalEndLabel } from "./RehearsalEndLabel";
+import { RULER } from "./rehearsalLayout.constants";
+import type { LanePath } from "./RehearsalReadout";
 import type { ReactNode } from "react";
 
 type Props = {
-  label: string;
-  unit: string;
   min: number;
   max: number;
-  value: number;
   y: number;
-  lane: readonly ["source"] | readonly ["outputs", number];
-  envelopeTexts: readonly string[];
+  lane: LanePath;
 };
-/** Each numeric lane owns a fixed range, label, unit and current-value slot. */
+
+/** The widest line that stays clear of the numbers at its ends. */
+const MOST_STROKE = 4;
+
+/** A fixed range with the number at either end. */
 export function RehearsalRuler({
-  label,
-  unit,
   min,
   max,
-  value,
   y,
   lane,
-  envelopeTexts,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { color, sketch, stroke } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { left, right, tick } = RULER;
+  const [top, bottom] = [y - tick, y + tick];
   return (
-    <g>
-      <RehearsalRulerTitle label={label} y={y} lane={lane} />
-      <SketchedShape
+    <>
+      <SteadyShape
         shape={{
           kind: "path",
-          d: `M380 ${y} H650 M380 ${y - 7} V${y + 7} M650 ${y - 7} V${y + 7}`,
+          d: `M${left} ${y} H${right} M${left} ${top} V${bottom} M${right} ${top} V${bottom}`,
         }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        profile={sketch.shape}
+        stroke={color.line}
+        strokeWidth={Math.min(scales.stroke(stroke.default), MOST_STROKE)}
       />
-      <RehearsalRulerMinimum {...{ min, y, tokens, lane }} />
-      <RehearsalRulerMaximum {...{ max, y, tokens, lane }} />
-      <RehearsalRulerUnitLabel {...{ unit, y, tokens, lane }} />
-      <RehearsalValue {...{ value, y, lane, envelopeTexts }} />
-    </g>
+      <RehearsalEndLabel end="min" value={min} {...{ y, lane }} />
+      <RehearsalEndLabel end="max" value={max} {...{ y, lane }} />
+    </>
   );
 }

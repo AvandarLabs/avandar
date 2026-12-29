@@ -21,7 +21,11 @@ export function AgentDashboardStatusActions({
       />
     );
   }
-  if (status.status === "failed" && status.reason !== "unavailable") {
+  if (
+    status.status === "failed" &&
+    status.reason !== "unavailable" &&
+    status.reason !== "map_unavailable"
+  ) {
     return (
       <Group>
         <Button variant="default" size="xs" onClick={onRetry}>

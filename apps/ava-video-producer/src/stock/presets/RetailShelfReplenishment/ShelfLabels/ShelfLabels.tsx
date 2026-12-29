@@ -1,54 +1,48 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getShelfQuantityEnvelopeTexts } from "../getShelfQuantityEnvelopeTexts";
-import { DeliveryAndUnitLabels } from "./DeliveryAndUnitLabels";
-import { GoodQuantityLabel } from "./GoodQuantityLabel";
-import { RetailerAndShopperLabels } from "./RetailerAndShopperLabels";
+import { GoodName } from "./GoodName";
+import { GoodQuantity } from "./GoodQuantity";
+import { ShelfCaptions } from "./ShelfCaptions";
 import type { Input } from "../RetailShelfReplenishment.schema";
+import type { ShopLayout } from "../shopLayout/getShopLayout";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; shelfQuantities: number[] };
+type Props = {
+  input: Input;
+  layout: ShopLayout;
+  shelfQuantities: number[];
+  color: string;
+};
 
-/** Fixed copy rails remain clear of all product and hand travel. */
+/** Names and counts over their rows, and the captions around the shop. */
 export function ShelfLabels({
   input,
+  layout,
   shelfQuantities,
+  color,
 }: Readonly<Props>): ReactNode {
-  const { motion } = GraphicThemeHooks.useGraphicTokens();
   const envelopes = input.showQuantityLabels
-    ? getShelfQuantityEnvelopeTexts({ input, motionTokens: motion })
+    ? getShelfQuantityEnvelopeTexts(input)
     : undefined;
   return (
     <g>
-      {input.goods.map((good, index) => {
+      {input.goods.map(({ id, label }, index) => {
         return (
-          <GoodQuantityLabel
-            key={good.id}
-            quantity={shelfQuantities[index]}
-            envelopeTexts={envelopes?.[index]}
-            good={good}
-            index={index}
-          />
+          <g key={id}>
+            <GoodName text={label} index={index} room={layout.names[index]} />
+            {envelopes ? (
+              <GoodQuantity
+                goodId={id}
+                index={index}
+                quantity={shelfQuantities[index]}
+                envelopeTexts={envelopes[index]}
+                at={layout.counts[index]}
+                color={color}
+              />
+            ) : undefined}
+          </g>
         );
       })}
-      <RetailerAndShopperLabels labels={input.labels} />
-      <DeliveryAndUnitLabels labels={input.labels} />
-      <FitText
-        text={input.scenarioCaption}
-        fit={{
-          slotId: "scenarioCaption",
-          fieldPath: ["scenarioCaption"],
-          bounds: STOCK_TEXT_CANVAS,
-        }}
-        x={42}
-        y={576}
-        width={870}
-        fontSize={12}
-        maxLines={2}
-        breakLongWords
-        normalizeWhitespace
-      />
+      <ShelfCaptions input={input} layout={layout} />
     </g>
   );
 }

@@ -1,53 +1,63 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { getSpliceGeometryFromInputAndFrame } from "./getSpliceGeometryFromInputAndFrame";
 import type { Input } from "./PipelineStepSplice.schema";
 import type { ReactNode } from "react";
 
-type Step = ReturnType<typeof getSpliceGeometryFromInputAndFrame>[number];
 type Props = {
-  from: Step;
-  to: Step;
-  index: number;
-  closing: number;
+  /** Where the joint leaves the card on its left. */
+  left: number;
+  /** Where it meets the card on its right. */
+  right: number;
   joinStyle: Input["joinStyle"];
-  accent: string;
+  color: string;
+  /** Whether the end at the right card is part of this piece. */
+  hasTab: boolean;
 };
 /** A continuous ribbon joint's line weight before the theme scales it. */
 const RIBBON_STROKE = 12;
-/** Closing joints meet the actual adjacent module boundaries. */
+/** The height every joint runs at. */
+const JOINT_Y = 345;
+const TAB = { width: 14, height: 16 };
+
+/**
+ * A joint between two cards, or the half of one that a card keeps while the
+ * chain is open. Drawn by `PipelineStrip` in the authored style from the first
+ * frame on.
+ */
 export function SpliceJoint({
-  from,
-  to,
-  index,
-  closing,
+  left,
+  right,
   joinStyle,
-  accent,
+  color,
+  hasTab,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const isRibbon = joinStyle === "continuous-ribbon";
   return (
-    <g opacity={closing}>
-      <g data-final-join={index} data-from={from.id} data-to={to.id}>
-        <SketchedShape
-          shape={{ kind: "line", x1: from.x + 140, y1: 345, x2: to.x, y2: 345 }}
-          profile={tokens.sketch.shape}
-          stroke={accent}
-          strokeWidth={scales.stroke(
-            joinStyle === "continuous-ribbon"
-              ? RIBBON_STROKE
-              : tokens.stroke.default,
-          )}
-        />
-      </g>
-      {joinStyle === "tabbed" ? (
-        <SketchedShape
-          shape={{ kind: "path", d: `M${to.x - 14} 337h14v16h-14Z` }}
+    <>
+      <SteadyShape
+        shape={{ kind: "line", x1: left, y1: JOINT_Y, x2: right, y2: JOINT_Y }}
+        profile={tokens.sketch.shape}
+        stroke={color}
+        strokeWidth={scales.stroke(
+          isRibbon ? RIBBON_STROKE : tokens.stroke.default,
+        )}
+      />
+      {hasTab && !isRibbon ? (
+        <SteadyShape
+          shape={{
+            kind: "rect",
+            x: right - TAB.width,
+            y: JOINT_Y - TAB.height / 2,
+            ...TAB,
+          }}
           profile={tokens.sketch.shape}
           fill={tokens.color.elevated}
-          stroke={accent}
+          stroke={color}
+          strokeWidth={scales.stroke(tokens.stroke.hairline)}
         />
       ) : undefined}
-    </g>
+    </>
   );
 }

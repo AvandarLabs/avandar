@@ -1,6 +1,7 @@
 import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useOrdinalSize } from "./useOrdinalSize";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -23,6 +24,7 @@ export function ConvoyOrdinal({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const role = tokens.text.graphic.value;
+  const fontSize = useOrdinalSize();
   return (
     <MeasuredSvgText
       role="value"
@@ -39,7 +41,7 @@ export function ConvoyOrdinal({
         fill={tokens.color.accentAlt}
         fontFamily={role.fontFamily}
         fontWeight={role.fontWeight}
-        fontSize={role.fontSize}
+        fontSize={fontSize}
         textAnchor={anchor}
       >
         {ordinal}

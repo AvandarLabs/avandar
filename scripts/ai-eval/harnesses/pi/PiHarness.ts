@@ -197,8 +197,8 @@ async function _askPiQuestion({
   });
   const pageBlock = _getPageBlockToSend({ state, blocks: inputs.blocks });
   try {
-    const reply = await dataAgent.ask(
-      buildAgentTurnText({
+    const reply = await dataAgent.ask({
+      message: buildAgentTurnText({
         message: ChatMentionToken.toModelText(shown.prompt, inputs.nameOf),
         pageBlock,
         previousPageBlock: state.lastPageBlock,
@@ -207,7 +207,7 @@ async function _askPiQuestion({
         mentionedBlock: inputs.blocks.mentionedBlock,
         isRetry: attempt.isRetry && state.privacy === "hosted",
       }),
-    );
+    });
     state.isLastAskKept = true;
     state.lastPageBlock = pageBlock ?? state.lastPageBlock;
     state.lastAttachedBlock = inputs.blocks.attachedBlock;

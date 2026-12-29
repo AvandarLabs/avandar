@@ -10,6 +10,8 @@ type Props = {
   fontSizePx: number;
   fontSizeToken: string;
   color: string;
+  /** Whether the letters stand as far apart as the role says. */
+  isSpaced: boolean;
 };
 
 /** Renders cap-centered curated text or classic-central SVG text on an edge. */
@@ -20,6 +22,7 @@ export function GraphEdgeText({
   fontSizePx,
   fontSizeToken,
   color,
+  isSpaced,
 }: Readonly<Props>): ReactNode {
   if (!run) {
     return (
@@ -28,6 +31,11 @@ export function GraphEdgeText({
         fontSize={fontSizeToken}
         textAnchor="middle"
         dominantBaseline="central"
+        style={
+          isSpaced && role.letterSpacing
+            ? { letterSpacing: `${role.letterSpacing}em` }
+            : undefined
+        }
       >
         {label}
       </text>
@@ -41,7 +49,9 @@ export function GraphEdgeText({
       textAnchor="middle"
       style={StageTheme.getStageTextStyle({
         role,
-        fields: ["fontFamily", "fontWeight"],
+        fields: isSpaced
+          ? ["fontFamily", "fontWeight", "letterSpacing"]
+          : ["fontFamily", "fontWeight"],
         sizePx: fontSizePx,
       })}
     >

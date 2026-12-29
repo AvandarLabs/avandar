@@ -19,13 +19,18 @@ prompt:
 creativeDirection:
   id: motionAtlas.release-repair-obligations.creativeDirection
   message:
-    Frames 12..40 reveal an artifact with its authored issue tabs and an empty
-    repair register. Frames 41..90 unfold each open follow-up tab into a matching
-    register entry with its owner and due label, leaving the original limitation
-    attached to the artifact. Resolved issues keep a resolved mark. Frames 91..130 move
-    the artifact to the recipient only if every blocking issue is resolved. Otherwise
-    keep it behind a held bracket. Frames 131..167 hold the actual artifact location and
-    all unresolved obligations. A due label is a commitment, never a completed repair.
+    Frames 12..35 reveal the artifact with its numbered issue marks under the headings
+    Resolved and Still open, the recipient's empty place and the heading of the repair
+    register. Frames 36..65 trace each open follow-up from its mark to its own register
+    row, where its owner and due label stand beside it. All lines hold through frame 81.
+    Frames 82..94 say whether the artifact may go, right above the register. The usual
+    ready words name an open follow-up, and authored ones stay as they are. Frames
+    95..106 fade the lines while the numbered marks stay on both sides. Frames 107..139
+    carry the artifact with its headings and marks to the recipient only if no blocking
+    issue is open. Otherwise it stays behind a held bracket. In frames 141..146 the
+    marks of the open follow-ups answer once in both places. Frames 147..167 hold the
+    actual artifact location and all unresolved obligations. A due label is a
+    commitment, never a completed repair.
     Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the
     shared palette. Reveal during frames 0..11 and fade to the common opaque ground
     during frames 168..179.
@@ -85,22 +90,27 @@ notFor:
       enforces structural bounds and explicit cross-field rules.
 motionBeats:
   - startFrame: 12
-    endFrame: 40
+    endFrame: 35
     description:
       id: motionAtlas.release-repair-obligations.motionBeats.0
-      message: Reveal the artifact, attached issue marks and empty repair register.
-  - startFrame: 41
-    endFrame: 90
+      message: Show the artifact with its numbered issues, and the recipient's empty place.
+  - startFrame: 36
+    endFrame: 81
     description:
       id: motionAtlas.release-repair-obligations.motionBeats.1
-      message: Unfold every open follow-up into its owned, dated register entry.
-  - startFrame: 91
-    endFrame: 130
+      message: Trace every open follow-up to its register row with an owner and a due label.
+  - startFrame: 82
+    endFrame: 106
     description:
       id: motionAtlas.release-repair-obligations.motionBeats.2
-      message: Deliver only when no open blocker remains.
-  - startFrame: 131
-    endFrame: 167
+      message: Say whether the artifact may go, and let the lines fade.
+  - startFrame: 107
+    endFrame: 146
     description:
       id: motionAtlas.release-repair-obligations.motionBeats.3
+      message: Deliver only when no open blocker remains, and answer with the matching marks.
+  - startFrame: 147
+    endFrame: 167
+    description:
+      id: motionAtlas.release-repair-obligations.motionBeats.4
       message: Hold the actual location with every open limitation and obligation.

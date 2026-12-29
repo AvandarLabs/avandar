@@ -1,37 +1,40 @@
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PlannerColumns } from "./PlannerColumns";
-import { PlannerTimeBands } from "./PlannerTimeBands";
+import { PlannerPlaces } from "./plannerPlaces";
 import type { Input } from "./PersonLedSupportCalendar.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input };
-/** Fixed tabletop grid keeps all authored commitments in discrete cells. */
-export function PlannerGrid({ input }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+/** The board and its cells. The lane is the free strip over them. */
+export function PlannerGrid({ input }: Readonly<{ input: Input }>): ReactNode {
+  const { color, corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const board = { x: 180, y: 110, width: 620, height: 355 };
-  const radius = scales.corner(tokens.corner.panel);
   return (
     <g>
-      <StockRect
-        {...board}
-        rx={radius}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
+      <SteadyRect
+        x={34}
+        y={80}
+        width={896}
+        height={457}
+        rx={scales.corner(corner.panel)}
+        fill={color.surface}
+        stroke={color.line}
       />
-      <PlannerColumns
-        input={input}
-        board={{
-          left: board.x,
-          top: board.y,
-          width: board.width,
-          height: board.height,
-          radius,
-          stroke: 0.5,
-        }}
-      />
-      <PlannerTimeBands input={input} />
+      {input.days.flatMap((day, column) => {
+        return input.timeBands.map((band, row) => {
+          return (
+            <SteadyRect
+              key={JSON.stringify([day.id, band.id])}
+              data-planner-cell={`${column},${row}`}
+              {...PlannerPlaces.getCellBox({
+                calendar: input,
+                cell: { column, row },
+              })}
+              fill="none"
+              stroke={color.line}
+            />
+          );
+        });
+      })}
     </g>
   );
 }

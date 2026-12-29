@@ -3,7 +3,9 @@ name:
   message: Ranking in motion
 description:
   id: motionAtlas.bar-race.description
-  message: Bars grow and change rank between two sample periods.
+  message:
+    Bars change value and rank between two sample periods on one 0 to 100 scale. Names
+    and values stay readable through every crossing.
 category:
   id: motionAtlas.bar-race.category
   message: Charts
@@ -30,7 +32,11 @@ prompt:
     content with approved facts before making product claims.
 creativeDirection:
   id: motionAtlas.bar-race.creativeDirection
-  message: Bars grow and change rank between two sample periods.
+  message:
+    Grow every bar to its first value and hold. Then run one race to the second period,
+    with names and values in fixed places and a line from each to its moving bar. Where
+    bars meet, each keeps a stripe of its own. A shape and a hatch name each bar without
+    its color.
 goodFor:
   - id: motionAtlas.bar-race.goodFor.0
     message:
@@ -58,7 +64,33 @@ notFor:
     message:
       Only the fixed authored layout and declared collection bounds are supported. No
       measured relationships are inferred.
-motionBeats: []
+motionBeats:
+  - startFrame: 12
+    endFrame: 28
+    description:
+      id: motionAtlas.bar-race.motionBeats.0
+      message:
+        The bars grow from the origin to their first values, with names and values
+        beside them.
+  - startFrame: 29
+    endFrame: 51
+    description:
+      id: motionAtlas.bar-race.motionBeats.1
+      message: Period 01 holds to be read.
+  - startFrame: 52
+    endFrame: 116
+    description:
+      id: motionAtlas.bar-race.motionBeats.2
+      message:
+        One race takes every bar to its new value and rank. Bars that cross run side
+        by side as stripes.
+  - startFrame: 117
+    endFrame: 167
+    description:
+      id: motionAtlas.bar-race.motionBeats.3
+      message: Period 02 holds, each bar level with its name and value.
 distinction:
   id: motionAtlas.bar-race.distinction
-  message: Bars grow and change rank between two sample periods.
+  message:
+    Ranks trade places while every name and value stays on screen, tied to its bar by a
+    line.

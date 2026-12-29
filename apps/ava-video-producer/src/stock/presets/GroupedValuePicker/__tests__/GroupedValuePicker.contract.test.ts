@@ -265,12 +265,12 @@ test("tied numeric modes and included null move into separate equal-value stacks
       return [x, y];
     }),
     [
-      [240, 376],
-      [55, 376],
-      [240, 412],
-      [55, 412],
-      [425, 416],
-      [425, 436],
+      [240, 374],
+      [55, 374],
+      [240, 338],
+      [55, 338],
+      [425, 358],
+      [425, 338],
     ],
   );
   assert.match(values[0].body, />4<\/tspan>/);

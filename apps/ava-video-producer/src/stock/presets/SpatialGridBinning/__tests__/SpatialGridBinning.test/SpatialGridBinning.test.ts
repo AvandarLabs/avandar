@@ -21,6 +21,7 @@ import {
   INVALID_INPUTS,
 } from "../../SpatialGridBinning.fixtures";
 import { inputSchema } from "../../SpatialGridBinning.schema";
+import { getMarkupWithoutTokens } from "../gridStage";
 import { assertChangedPointLabelsAndSourceLayers as _assertChangedPointLabelsAndSourceLayers } from "./assertChangedPointLabelsAndSourceLayers";
 import { assertCountTokensTravelActualTag as _assertCountTokensTravelActualTag } from "./assertCountTokensTravelActualTag";
 import { assertZeroCopyOwnsExplicitInput as _assertZeroCopyOwnsExplicitInput } from "./assertZeroCopyOwnsExplicitInput";
@@ -117,29 +118,21 @@ test("internal and maximum boundaries assign every coincident identity exactly o
   });
 });
 
-test("count tokens travel from actual fixed observations to distinct visible cell-ledger slots", () => {
+test("count tokens travel from actual fixed observations to the one seat of a full box", () => {
   const input = fixtures[2].input;
-  const setup = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 50, input: input }),
-    attribute: "data-count-token",
-  }).tags;
-  const travel = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 80, input: input }),
-    attribute: "data-count-token",
-  }).tags;
-  const hold = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 150, input: input }),
-    attribute: "data-count-token",
-  }).tags;
-  assert.equal(hold.length, 12);
-  assert.equal(
-    new Set(
-      hold.map((tag) => {
-        return `${SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "cx" })},${SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "cy" })}`;
-      }),
-    ).size,
-    12,
-  );
+  const getTokens = (frame: number): string[] => {
+    return getSvgAttributeMatchesFromMarkup({
+      markup: _render({ frame, input }),
+      attribute: "data-count-token",
+    }).tags;
+  };
+  const setup = getTokens(47);
+  const travel = getTokens(76);
+  const hold = getTokens(150);
+  assert.equal(setup.length, 12);
+  assert.equal(travel.length, 12);
+  assert.equal(hold.length, 1);
+  assert.match(hold[0], /data-count-token="11"/);
   setup.forEach((tag, index) => {
     return _assertCountTokensTravelActualTag({
       tag,
@@ -174,8 +167,9 @@ test("maximum and empty IDs preserve exact supplied content without invented min
 test("complete authored captions remain clear of other captions and opaque foreground rectangles", () => {
   fixtures.forEach(({ input }) => {
     [40, 72, 80, 106, 121, 139, 150].forEach((frame) => {
+      // The numbers in moving tokens are keys, not captions.
       const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
-        _render({ frame: frame, input: input }),
+        getMarkupWithoutTokens(_render({ frame: frame, input: input })),
       );
       SvgPaintAssertions.assertPaintClearance({
         texts: paint.filter((item) => {

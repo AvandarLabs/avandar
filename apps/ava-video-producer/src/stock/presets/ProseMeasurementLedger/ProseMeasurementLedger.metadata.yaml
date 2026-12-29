@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.prose-measurement-ledger.description
   message:
-    An authored sentence separates into subject, metric, value, unit and period
-    strips that assemble into an observation row. Uncertainty qualifiers remain attached
-    to the value.
+    An authored sentence stays whole while its parts drop into the named fields of
+    one row. The qualifier, the value and the unit are held by one frame, so a number
+    never loses what it counts or how sure it is.
 category:
   id: motionAtlas.prose-measurement-ledger.category
   message: Observation extraction
@@ -22,12 +22,14 @@ prompt:
 creativeDirection:
   id: motionAtlas.prose-measurement-ledger.creativeDirection
   message:
-    960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-55 underline the supplied sentence fragments with
-    distinct patterns. Frames 56-110 move copies of those exact fragments into labeled
-    observation slots. Frames 111-139 hold the original sentence above the structured
-    row and keep the qualifier visible. Hold the resolved relationship at frames
-    140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+    "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. From frame
+    12 the whole sentence stands over a named row of empty fields. Frames 30-52 mark
+    the parts in reading order. From 53 to 100 a card for each part shows under its
+    word with the name of its field and drops into its own column: in the default the
+    subject at 53, the qualifier, value and unit one after the other from 63 into one
+    frame, the metric at 83 and the period at 92. The row rests from 101. Frame 114
+    adds the method and the review state as two notes. Hold until the fade to the same
+    opaque ground at 166-179. Reset is editorial."
 intent:
   id: motionAtlas.prose-measurement-ledger.intent
   message: Preserve the context that gives a number meaning.
@@ -96,25 +98,28 @@ notFor:
       Prose meaning is an author responsibility. Runtime validation enforces
       structural bounds, exact references and numeric/geometric rules.
 motionBeats:
-  - startFrame: 0
-    endFrame: 12
+  - startFrame: 12
+    endFrame: 29
     description:
       id: motionAtlas.prose-measurement-ledger.motionBeats.0
-      message: Reveal the original authored sentence.
-  - startFrame: 13
-    endFrame: 55
+      message: Show the whole sentence over a row of empty fields.
+  - startFrame: 30
+    endFrame: 52
     description:
       id: motionAtlas.prose-measurement-ledger.motionBeats.1
-      message: Underline exact authored UTF-16 spans with distinct patterns.
-  - startFrame: 56
-    endFrame: 110
+      message: Mark the parts of the sentence in reading order.
+  - startFrame: 53
+    endFrame: 100
     description:
       id: motionAtlas.prose-measurement-ledger.motionBeats.2
-      message: Move selected semantic fragment copies into labeled observation slots.
-  - startFrame: 111
-    endFrame: 165
+      message: Drop each part with its name into its field, the measurement as one group.
+  - startFrame: 101
+    endFrame: 113
     description:
       id: motionAtlas.prose-measurement-ledger.motionBeats.3
-      message:
-        Hold the original sentence, all extracted fields, qualifier and independent
-        method/review status. The outer renderer fades at 166..179.
+      message: Rest on the six filled fields under the whole sentence.
+  - startFrame: 114
+    endFrame: 165
+    description:
+      id: motionAtlas.prose-measurement-ledger.motionBeats.4
+      message: Note the method and the review state beside the row and hold.

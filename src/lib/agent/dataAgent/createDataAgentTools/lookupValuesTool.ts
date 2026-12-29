@@ -11,6 +11,7 @@ import {
   findColumnCodes,
   readPlaceholder,
 } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesMatches";
+import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import type { LookupMatch } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesMatches";
@@ -352,7 +353,7 @@ export function createLookupValuesTool(
   return {
     ...LOOKUP_VALUES_TOOL,
     executionMode: "sequential",
-    execute: async (_toolCallId, params) => {
+    execute: async (_toolCallId, params, signal) => {
       const alias = options.aliases.find((entry) => {
         return entry.alias === params.table;
       });
@@ -363,7 +364,7 @@ export function createLookupValuesTool(
       }
       return await _execute({
         context: {
-          host: options.host,
+          host: createStoppableHost({ host: options.host, signal }),
           state: options.state,
           tableName: alias.tableName,
           column: params.column,

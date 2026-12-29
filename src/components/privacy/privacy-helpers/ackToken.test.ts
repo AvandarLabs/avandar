@@ -1,16 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { uint8ToBase64 } from "@avandar/utils/encoding";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { toHex } from "$/utils/privacy/sessionSecretUtils";
 import { SessionSecret } from "@/components/privacy/privacy-helpers/SessionSecret";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
-/**
- * Sanity check that the client-side ack-token issuance produces a
- * well-shaped token. The full round trip (issue → backend verify) is
- * exercised once we can run the supabase edge function locally; for
- * now we lock in the header shape so refactors don't silently break
- * the contract with the server.
- *
- * `crypto.subtle` is available in Node 22's web-crypto polyfill which
- * vitest picks up via jsdom: no shim needed.
- */
+/** Verifies payload hashing and signatures using Web Crypto. */
+
+const getSecretMock = vi.hoisted(() => {
+  return vi.fn();
+});
+
+vi.mock("@/clients/APIClient", () => {
+  return { APIClient: { get: getSecretMock } };
+});
+
+afterEach(() => {
+  SessionSecret.clearAll();
+  getSecretMock.mockReset();
+});
 
 describe("hashTextPayload", () => {
   it("returns a 64-char hex digest", async () => {
@@ -39,10 +46,51 @@ describe("hashTextPayload", () => {
   });
 });
 
-// `issueAckToken` is exercised end-to-end (issue then backend verify) inside
-// the `useAvandarChatRuntime` integration tests once the harness can stub the
-// `/chat/:workspaceId/session-secret` edge function. No unit test here: a bare
-// existence/type check would be tautological (see docs/rules/testing.md).
-describe.todo(
-  "issueAckToken: happy-path once the edge function can be stubbed",
-);
+describe("issueAckToken", () => {
+  it("signs acknowledgements with the current account's secret after a same-workspace account switch", async () => {
+    const workspaceId = "workspace-1" as Workspace.Id;
+    const payloadHash = await SessionSecret.hashTextPayload("Approved text");
+    const firstSecret = new Uint8Array(32).fill(1);
+    const secondSecret = new Uint8Array(32).fill(2);
+    getSecretMock
+      .mockResolvedValueOnce({
+        sessionSecret: uint8ToBase64(firstSecret),
+        issuedAt: 1,
+      })
+      .mockResolvedValueOnce({
+        sessionSecret: uint8ToBase64(secondSecret),
+        issuedAt: 2,
+      });
+
+    await SessionSecret.issueAckToken({
+      workspaceId,
+      userId: "user-a",
+      payloadHash,
+    });
+    await SessionSecret.issueAckToken({
+      workspaceId,
+      userId: "user-a",
+      payloadHash,
+    });
+    const secondToken = await SessionSecret.issueAckToken({
+      workspaceId,
+      userId: "user-b",
+      payloadHash,
+    });
+    const [header, signature] = secondToken.split(".");
+    const secondKey = await crypto.subtle.importKey(
+      "raw",
+      secondSecret,
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const expectedSignature = await crypto.subtle.sign(
+      "HMAC",
+      secondKey,
+      new TextEncoder().encode(header),
+    );
+    expect(signature).toBe(toHex(new Uint8Array(expectedSignature)));
+    expect(getSecretMock).toHaveBeenCalledTimes(2);
+  });
+});

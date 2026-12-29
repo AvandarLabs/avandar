@@ -1,53 +1,54 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSeedSceneFromFrame } from "./getSeedSceneFromFrame";
-import { SeedCaptions } from "./SeedCaptions";
-import { SeedContainers } from "./SeedContainers/SeedContainers";
-import { SeedCultivator } from "./SeedCultivator";
-import { SeedMaterial } from "./SeedMaterial";
+import { SeedContainers } from "./SeedContainers";
+import { SEED_CUES } from "./seedCues.constants";
+import { SeedCultivator } from "./SeedCultivator/SeedCultivator";
+import { SeedHeader } from "./SeedHeader/SeedHeader";
+import { SeedSmallPrint } from "./SeedHeader/SeedSmallPrint";
+import { SeedMaterial } from "./SeedMaterial/SeedMaterial";
+import { CarriedAmount } from "./SeedPlaceLabels/CarriedAmount";
+import { SeedPlaceLabels } from "./SeedPlaceLabels/SeedPlaceLabels";
+import { SeedSplitBar } from "./SeedPlaceLabels/SeedSplitBar";
+import { useSeedRows } from "./SeedPlaceLabels/useSeedRows";
+import { SeedPlot } from "./SeedPlot";
+import { useSeedScene } from "./useSeedScene/useSeedScene";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SavedSeedSeasonReturn.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
 /**
- * A retained seed lot crosses a fallow interval and stops at authored sowing.
+ * A harvest is split into what is for use and what is kept as seed. The kept
+ * part is stored, some of it may be lost, and some of it is sown in the same
+ * bed a season later. A bar at the end accounts for all that was kept.
  */
 export function SavedSeedSeasonReturn({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const scene = getSeedSceneFromFrame({ input, frame, motion });
+  const { balances, furrowX, ledger, lid, pose, shares, stubble } =
+    useSeedScene({ frame, input });
+  const rows = useSeedRows({ input, balances });
+  const { carried, placed } = ledger;
   return (
     <g>
-      <SeedContainers scene={scene} frame={frame} accent={accent} />
-      <SeedMaterial scene={scene} frame={frame} accent={accent} />
-      <SeedCultivator
-        input={input}
-        scene={scene}
-        frame={frame}
-        accent={accent}
-      />
-      <g data-crop-symbol={input.crop.symbol}>
-        <SketchedShape
-          shape={{
-            kind: "path",
-            d:
-              input.crop.symbol === "bean"
-                ? "M422 82 C402 80 402 102 414 100 C430 98 414 89 422 82 Z"
-                : "M414 80 V102 M414 88 l-8 -6 M414 94 l8 -8",
-          }}
-          profile={tokens.sketch.shape}
-          fill="none"
-          stroke={accent}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
+      <SeedHeader {...{ accent, frame, input }} />
+      <SeedPlot {...{ accent, furrowX, stubble }} />
+      <SeedContainers {...{ accent, lid }} />
+      <SeedMaterial {...{ frame, shares }} />
+      <SeedCultivator {...{ accent, pose }} mode={input.cultivator.mode} />
+      <SeedPlaceLabels {...{ accent, frame, input, placed, rows }} />
+      {carried && pose.hand && input.showQuantities ? (
+        <CarriedAmount
+          hundredths={carried.amount}
+          unit={input.crop.unitLabel}
+          hand={pose.hand}
         />
-      </g>
-      <SeedCaptions input={input} scene={scene} frame={frame} />
+      ) : undefined}
+      {frame >= SEED_CUES.account && balances.reserve > 0 ? (
+        <SeedSplitBar {...{ input, balances, rows }} />
+      ) : undefined}
+      <SeedSmallPrint text={input.evidenceLabel} type={rows.print.type} />
     </g>
   );
 }

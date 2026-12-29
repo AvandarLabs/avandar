@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { usePocketDeviceContainer } from "../pocketEnclosureHelpers";
 import { PocketFitText } from "../PocketFitText";
-import { usePocketDeviceContainer } from "../usePocketEnclosures";
 import { ResponseStroke } from "./ResponseStroke";
 import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";
@@ -9,7 +9,7 @@ type Props = { input: Input; accent: string };
 function useResponseEnclosures(deviceShape: Input["deviceShape"]) {
   const { stroke } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  // The fold reveals the fixed text inside the response card's settled box.
+  // The words are measured against the box the border opens to.
   const device = usePocketDeviceContainer(deviceShape);
   const container = {
     left: 202,
@@ -20,6 +20,7 @@ function useResponseEnclosures(deviceShape: Input["deviceShape"]) {
     stroke: 0.5,
   };
   const containers = [container, device];
+  // As with the casing, the border counts at the theme's own width.
   const border = scales.stroke(stroke.default) / 2;
   // The accent path paints only the top and right edges of the card.
   const bounds = {
@@ -42,6 +43,7 @@ function _createResponseLabels({
       text: input.response.label,
       y: 354,
       maxLines: 1,
+      bottom: 364,
       color: accent,
     },
     ...input.response.lines.map((text, index) => {
@@ -50,6 +52,7 @@ function _createResponseLabels({
         text,
         y: 378 + index * 34,
         maxLines: 2,
+        bottom: 396 + index * 34,
         color: textColor,
       };
     }),

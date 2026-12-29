@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.late-type-evidence.description
   message:
-    A column initially appears numeric. A later text value widens the proposed type
-    to text while every original cell stays intact, showing why a short initial sample
-    must not silently discard contrary evidence.
+    A column initially appears numeric. A later text value overturns that guess, and
+    the decision, to widen the type to text or to hold the import for review, stands
+    in a place of its own before a copy of every value moves over unchanged. This shows
+    why a short initial sample must not silently discard contrary evidence.
 category:
   id: motionAtlas.late-type-evidence.category
   message: Schema inference and evidence
@@ -17,22 +18,30 @@ prompt:
   id: motionAtlas.late-type-evidence.prompt
   message:
     960x600 React/SVG with shared palette, deterministic 180 frames at 30fps.
-    Reveal at frames 0-12. Frames 13-55 reveal the initial numeric-looking rows under a
-    provisional numeric type label. Frames 56-100 append the authored text row and open
-    a type-review bracket. Frames 101-139 widen the column type to text or hold the
-    import for review according to policy, preserving all input values. Hold the
-    resolved state at 140-165; fade to the same opaque ground at 166-179. Reset is
-    editorial.
+    Reveal at frames 0-12. Frames 13-48 fill the first rows with numeric-looking values
+    under a provisional numeric type label, over one row that is still empty. On frame
+    49 the authored text value arrives in that row with a highlighted frame and is
+    readable by frame 57. From frame 58 to 80 a review bracket grows from it over the
+    whole column. From frame 82 the decision appears in a place of its own, before any
+    value leaves. Frames 101-124 send one copy of each value across, row by row and at
+    the height of its row, to a text column or, when the policy holds the import, into
+    an open panel where dashed copies wait. Originals stay in place, or if hidden leave
+    only once their copy is readable. Hold the resolved state at 128-165; fade to the
+    same opaque ground at 166-179. Reset is editorial.
 creativeDirection:
   id: motionAtlas.late-type-evidence.creativeDirection
   message:
     960x600 React/SVG with shared palette, deterministic 180 frames at 30fps.
-    Reveal at frames 0-12. Frames 13-55 reveal the initial numeric-looking rows under a
-    provisional numeric type label. Frames 56-100 append the authored text row and open
-    a type-review bracket. Frames 101-139 widen the column type to text or hold the
-    import for review according to policy, preserving all input values. Hold the
-    resolved state at 140-165; fade to the same opaque ground at 166-179. Reset is
-    editorial.
+    Reveal at frames 0-12. Frames 13-48 fill the first rows with numeric-looking values
+    under a provisional numeric type label, over one row that is still empty. On frame
+    49 the authored text value arrives in that row with a highlighted frame and is
+    readable by frame 57. From frame 58 to 80 a review bracket grows from it over the
+    whole column. From frame 82 the decision appears in a place of its own, before any
+    value leaves. Frames 101-124 send one copy of each value across, row by row and at
+    the height of its row, to a text column or, when the policy holds the import, into
+    an open panel where dashed copies wait. Originals stay in place, or if hidden leave
+    only once their copy is readable. Hold the resolved state at 128-165; fade to the
+    same opaque ground at 166-179. Reset is editorial.
 intent:
   id: motionAtlas.late-type-evidence.intent
   message: Preserve contrary late evidence during column-type inference.
@@ -92,29 +101,34 @@ motionBeats:
     endFrame: 12
     description:
       id: motionAtlas.late-type-evidence.beat.0
-      message: Reveal the column.
+      message: Reveal the column and its empty rows.
   - startFrame: 13
-    endFrame: 55
+    endFrame: 48
     description:
       id: motionAtlas.late-type-evidence.beat.1
-      message: Reveal numeric-looking strings under provisional type.
-  - startFrame: 56
-    endFrame: 100
+      message: Fill in numeric-looking strings under the provisional type.
+  - startFrame: 49
+    endFrame: 81
     description:
       id: motionAtlas.late-type-evidence.beat.2
-      message: Append contradictory evidence and open review bracket.
-  - startFrame: 101
-    endFrame: 139
+      message: A word arrives with its frame, and a bracket puts the column under review.
+  - startFrame: 82
+    endFrame: 100
     description:
       id: motionAtlas.late-type-evidence.beat.3
-      message: Widen to text or hold for review without changing cells.
-  - startFrame: 140
-    endFrame: 165
+      message: The decision appears in its own place while no value moves.
+  - startFrame: 101
+    endFrame: 127
     description:
       id: motionAtlas.late-type-evidence.beat.4
+      message: Copies go row by row into a text column, or wait in an open panel.
+  - startFrame: 128
+    endFrame: 165
+    description:
+      id: motionAtlas.late-type-evidence.beat.5
       message: Hold the resolved study.
   - startFrame: 166
     endFrame: 179
     description:
-      id: motionAtlas.late-type-evidence.beat.5
+      id: motionAtlas.late-type-evidence.beat.6
       message: The enclosing StockGraphic fades to opaque ground.

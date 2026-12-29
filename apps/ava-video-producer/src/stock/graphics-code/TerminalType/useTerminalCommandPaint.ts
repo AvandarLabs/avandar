@@ -1,5 +1,5 @@
 import { getCodeTextSlot } from "../../presets/legacy/getCodeTextSlot";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PROMPT_SIZE } from "./TerminalType.constants";

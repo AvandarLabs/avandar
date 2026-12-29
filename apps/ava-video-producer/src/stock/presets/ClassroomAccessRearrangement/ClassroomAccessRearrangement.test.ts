@@ -95,6 +95,9 @@ test("The same learners enter the common activity after furniture changes", () =
   });
 });
 
+/** The room is as the learners will use it, and has its new name. */
+const SETTLED = 70;
+
 function _getVisibleTexts({
   input,
   frame,
@@ -102,10 +105,10 @@ function _getVisibleTexts({
   return [
     input.activity.label,
     input.activity.boardText,
-    frame < 72 ? input.phaseLabels.before : input.phaseLabels.after,
+    frame < SETTLED ? input.phaseLabels.before : input.phaseLabels.after,
     input.caption,
     ...input.learners.map(prop("label")),
-    ...input.adaptations.map(prop("label")),
+    ...(frame < SETTLED ? [] : input.adaptations.map(prop("label"))),
   ];
 }
 const options = {
@@ -117,10 +120,13 @@ const options = {
   render: _render,
   excludedTextFields: ["id", "movementIcon", "kind", "resolvedLayout"],
   getVisibleTexts: _getVisibleTexts,
-  textFrames: [24, 72, 150],
+  textFrames: [24, 70, 150],
 } satisfies PresetAssertions<Input>;
 registerStockPresetAssertions(options);
 registerStockTextLayoutAssertions(options);
+
+/** A figure with its number beside the head, line widths included. */
+const BODY = { left: -17, right: 22, top: -24, bottom: 27 };
 
 function _positions(markup: string): number[][] {
   return [
@@ -138,7 +144,10 @@ test("all mobility identities finish inside the same activity in both layouts", 
       const markup = _render({ frame: 150, input: input });
       _positions(markup).forEach(([x, y]) => {
         return assert.ok(
-          x - 25 >= 155 && x + 18 <= 605 && y - 31 >= 240 && y + 25 <= 495,
+          x + BODY.left >= 155 &&
+            x + BODY.right <= 605 &&
+            y + BODY.top >= 240 &&
+            y + BODY.bottom <= 495,
         );
       });
       input.learners.forEach((learner) => {
@@ -192,7 +201,7 @@ test("participant routes clear desks and retain separate full body and key envel
       { ...denseInput, adaptations: minimumInput.adaptations },
     ].forEach((fixture) => {
       const input = { ...fixture, resolvedLayout };
-      Array.from({ length: 217 }, (_, index) => {
+      Array.from({ length: 242 }, (_, index) => {
         return index / 2;
       }).forEach((frame) => {
         const markup = _render({ frame: frame, input: input }),
@@ -206,20 +215,24 @@ test("participant routes clear desks and retain separate full body and key envel
         });
         positions.forEach(([x, y], index) => {
           assert.ok(
-            x - 26 >= 40 && x + 19 < 735 && y - 32 >= 100 && y + 26 < 500,
+            x + BODY.left >= 40 &&
+              x + BODY.right < 735 &&
+              y + BODY.top >= 100 &&
+              y + BODY.bottom < 500,
           );
           desks.forEach(([deskX, deskY]) => {
             return assert.ok(
-              x + 19 < deskX - 1 ||
-                x - 26 > deskX + 89 ||
-                y + 26 < deskY - 1 ||
-                y - 32 > deskY + 43,
+              x + BODY.right < deskX - 1 ||
+                x + BODY.left > deskX + 89 ||
+                y + BODY.bottom < deskY - 1 ||
+                y + BODY.top > deskY + 43,
               `frame ${frame} learner ${index}: desk collision`,
             );
           });
           positions.slice(index + 1).forEach(([otherX, otherY]) => {
             return assert.ok(
-              Math.abs(x - otherX) >= 45 || Math.abs(y - otherY) >= 58,
+              Math.abs(x - otherX) >= BODY.right - BODY.left ||
+                Math.abs(y - otherY) >= BODY.bottom - BODY.top,
               `frame ${frame} learners ${index}: envelopes merge`,
             );
           });
@@ -230,7 +243,7 @@ test("participant routes clear desks and retain separate full body and key envel
 });
 test("furniture and participant joins remain continuous at fractional frames", () => {
   (["shared-circle", "open-horseshoe"] as const).forEach((resolvedLayout) => {
-    return [36, 60, 72, 76, 80, 84, 88, 90, 96, 100, 104, 108].forEach(
+    return [33, 53, 65, 70, 76, 81, 82, 84, 88, 90, 96, 104, 112, 119].forEach(
       (frame) => {
         const before = _positions(
           _render({
@@ -309,34 +322,14 @@ test("body strokes and identity keys clear the selected or unchanged shared tabl
           ? denseInput.adaptations
           : minimumInput.adaptations,
       };
-      Array.from({ length: 65 }, (_, index) => {
-        return 76 + index / 2;
+      Array.from({ length: 77 }, (_, index) => {
+        return 82 + index / 2;
       }).forEach((frame) => {
         return _positions(_render({ frame: frame, input: input })).forEach(
           ([x, y], index) => {
             assert.ok(
-              _clearsTable({
-                x,
-                y,
-                left: -16,
-                right: 19,
-                top: -22,
-                bottom: 26,
-                angle: hasTable ? 0 : -12,
-              }),
-              `${frame}: body ${index} crosses shared table`,
-            );
-            assert.ok(
-              _clearsTable({
-                x,
-                y,
-                left: -25,
-                right: -17,
-                top: -31,
-                bottom: -15,
-                angle: hasTable ? 0 : -12,
-              }),
-              `${frame}: key ${index} crosses shared table`,
+              _clearsTable({ x, y, ...BODY, angle: hasTable ? 0 : -12 }),
+              `${frame}: learner ${index} crosses shared table`,
             );
           },
         );

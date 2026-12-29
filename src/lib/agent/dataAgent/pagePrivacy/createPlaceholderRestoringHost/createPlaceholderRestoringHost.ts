@@ -1,4 +1,4 @@
-import { mapDashboardBlockText } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import type {
   DataAgentHost,
   DataAgentQueryOutcome,
@@ -43,13 +43,13 @@ function _restoringCheckQuery({
   checkQuery: NonNullable<DataAgentHost["checkQuery"]>;
   vault: SqlPlaceholderVault;
 }): NonNullable<DataAgentHost["checkQuery"]> {
-  return async (sql) => {
+  return async (sql, signal) => {
     const problem = vault.getPlaceholderError(sql);
     if (problem !== undefined) {
       return { kind: "failed", error: problem };
     }
     return _maskOutcome({
-      outcome: await checkQuery(vault.restore(sql)),
+      outcome: await checkQuery(vault.restore(sql), signal),
       vault,
     });
   };
@@ -71,7 +71,8 @@ function _restoringAddDashboardBlock({
     return addDashboardBlock({
       ...request,
       dashboard: vault.unmaskText(request.dashboard),
-      block: mapDashboardBlockText(request.block, {
+      block: DashboardBlockFields.mapDashboardBlockText({
+        block: request.block,
         mapSql: vault.restore,
         mapText: vault.unmaskText,
       }),
@@ -160,13 +161,13 @@ export function createPlaceholderRestoringHost(
     ...host,
     showQuery: _restoringShowQuery({ showQuery: host.showQuery, vault }),
     askUser: _restoringAskUser({ askUser: host.askUser, vault }),
-    readColumnValues: async (sql) => {
+    readColumnValues: async (sql, signal) => {
       const problem = vault.getPlaceholderError(sql);
       if (problem !== undefined) {
         return { error: problem };
       }
       const restoredSql = vault.restore(sql);
-      const values = await host.readColumnValues(restoredSql);
+      const values = await host.readColumnValues(restoredSql, signal);
       if (!Array.isArray(values)) {
         return { error: vault.maskResultText(values.error) };
       }

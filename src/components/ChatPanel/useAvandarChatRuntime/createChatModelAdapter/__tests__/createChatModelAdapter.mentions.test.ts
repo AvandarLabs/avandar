@@ -54,7 +54,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn() } };
+  return {
+    PendingAcks: {
+      prepareAckForText: vi.fn().mockResolvedValue(() => {
+        return undefined;
+      }),
+    },
+  };
 });
 
 vi.mock(
@@ -113,7 +119,7 @@ vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
 });
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse",
+  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
   () => {
     return {
       applyChatModelTurnResponse: async (options: {
@@ -239,9 +245,11 @@ describe("createChatModelAdapter with mentions", () => {
     expect(decideConsentMock).toHaveBeenCalledWith(
       expect.objectContaining({ text: 'Show @"a dataset"' }),
     );
-    expect(PendingAcks.consumeAckForText).toHaveBeenCalledWith(
-      'Show @"a dataset"',
-    );
+    expect(PendingAcks.prepareAckForText).toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      userId: "user-1",
+      text: 'Show @"a dataset"',
+    });
   });
 
   it("runs the agent path's consent check on the named text", async () => {
@@ -258,9 +266,11 @@ describe("createChatModelAdapter with mentions", () => {
     expect(decideConsentMock).toHaveBeenCalledWith(
       expect.objectContaining({ text: 'Show @"US deaths"' }),
     );
-    expect(PendingAcks.consumeAckForText).toHaveBeenCalledWith(
-      'Show @"US deaths"',
-    );
+    expect(PendingAcks.prepareAckForText).toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      userId: "user-1",
+      text: 'Show @"US deaths"',
+    });
   });
 
   it("logs counts of mentions and attached items, never names", async () => {
@@ -346,7 +356,7 @@ describe("createChatModelAdapter with mentions", () => {
     );
   });
 
-  it("checks consent for the user from when the turn started", async () => {
+  it("asks consent for the user who started the turn", async () => {
     detectBiasMock.mockReturnValue({
       hits: [{ category: "loaded_framing", label: "x", sample: "x" }],
     });

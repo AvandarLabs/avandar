@@ -2,77 +2,31 @@ import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedF
 import {
   measureSlotForPaint,
   type SlotWitness,
-} from "../../textFit/measureSlotForPaint";
-import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
+} from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import {
+  getEnvelopeTextSlot,
+  type EnvelopeTextRoom,
+} from "./getEnvelopeTextSlot";
 import type { ReactNode } from "react";
 
-type Props = SlotWitness & {
-  x: number;
-  y: number;
-  canvasOffset?: { x: number; y: number };
-  bounds?: StockTextRectangle;
-  fittedSize: 12 | 14;
-  width?: number;
+type Props = EnvelopeTextRoom & {
+  /** Other texts that take the same place on other frames. */
   witnesses?: readonly SlotWitness[];
-  anchor?: "middle";
   color?: string;
 };
 
-function _getSlotAtCanvasPose({
-  props,
-  role,
-}: Readonly<{
-  props: Readonly<Props>;
-  role: ReturnType<
-    typeof GraphicThemeHooks.useGraphicTokens
-  >["text"]["graphic"]["data"];
-}>) {
-  const {
-    text,
-    x,
-    y,
-    canvasOffset = { x: 0, y: 0 },
-    bounds,
-    slotId,
-    fieldPath,
-    fittedSize,
-    anchor,
-    width = 464,
-  } = props;
-  return getWrappedSlotFromHint({
-    item: "sealed-handoff",
-    tokenPath: "text.graphic.data",
-    role,
-    text,
-    x: x + canvasOffset.x,
-    y: y + canvasOffset.y,
-    width,
-    fontSize: fittedSize,
-    maxLines: 2,
-    anchor,
-    normalizeWhitespace: true,
-    breakLongWords: true,
-    hint: {
-      slotId,
-      fieldPath,
-      bounds: bounds && {
-        ...bounds,
-        x: bounds.x + canvasOffset.x,
-        y: bounds.y + canvasOffset.y,
-      },
-    },
-  });
-}
-
 /** Measures handoff text at its painted pose, including envelope travel. */
-export function EnvelopeLabel(props: Readonly<Props>): ReactNode {
-  const { x, y, witnesses, color } = props;
+export function EnvelopeLabel({
+  witnesses,
+  color,
+  ...room
+}: Readonly<Props>): ReactNode {
+  const { x, y } = room;
   const collector = useTextFitCollector();
-  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const slot = _getSlotAtCanvasPose({ props, role });
+  const { data } = GraphicThemeHooks.useGraphicTokens().text.graphic;
+  const slot = getEnvelopeTextSlot({ ...room, role: data });
   const measured = measureSlotForPaint({ collector, slot, witnesses });
   return <PaintedFitText fitted={measured} position={{ x, y }} color={color} />;
 }

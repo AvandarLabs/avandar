@@ -1,82 +1,80 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../primitives/StockRect";
-import { LockLiteral } from "./LockLiteral";
-import { TILE_CORNER } from "./lockShape";
-import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getRequestPoseFromFrame } from "./getRequestPoseFromFrame";
+import { LockCard, type LabelSource } from "./LockCard";
+import { LOCK_CUES } from "./lockCues.constants";
+import { LOCK_TILE } from "./lockLayout.constants";
+import { LOCK_ROOMS } from "./useLockLabelTypes";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./OrderedLockAcquisition.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  resourceId: string;
-  operation: Input["operations"][number];
-  resource: Input["resources"][number];
-  canonicalIndex: number;
-  index: number;
+  input: Input;
+  frame: number;
+  operationIndex: number;
   requestIndex: number;
-  x: number;
-  arc: number;
-  y: number;
-  sorting: number;
+  type: RoomyType;
   accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
 };
 
-function _createTileContainer(x: number, y: number, radius: number) {
-  return { left: x, top: y, width: 200, height: 94, radius, stroke: 0.5 };
-}
-
-function _getTileLabelFit({
-  prefix,
-  canonicalIndex,
-  container,
+/** The fields that a tile's name and ID are taken from. */
+function _getSources({
+  operationIndex,
+  requestIndex,
+  resourceIndex,
 }: Readonly<{
-  prefix: string;
-  canonicalIndex: number;
-  container: ReturnType<typeof _createTileContainer>;
-}>) {
+  operationIndex: number;
+  requestIndex: number;
+  resourceIndex: number;
+}>): { labelSource: LabelSource; idSource: LabelSource } {
+  const slotId = `operations.${operationIndex}.requests.${requestIndex}`;
   return {
-    slotId: `${prefix}.label`,
-    fieldPath: ["resources", canonicalIndex, "label"],
-    container,
+    labelSource: {
+      slotId: `${slotId}.label`,
+      fieldPath: ["resources", resourceIndex, "label"],
+    },
+    idSource: {
+      slotId: `${slotId}.id`,
+      fieldPath: ["operations", operationIndex, "requestedIds", requestIndex],
+    },
   };
 }
 
-/** Each literal request keeps its keyed tile and original SVG contents. */
-export function LockRequestTile(props: Readonly<Props>): ReactNode {
-  const { resourceId, operation, resource, canonicalIndex, index } = props;
-  const { requestIndex, x, arc, y, sorting, accent, tokens, scales } = props;
-  const container = _createTileContainer(
-    x,
-    y + arc,
-    scales.corner(TILE_CORNER),
-  );
-  const prefix = `operations.${index}.requests.${requestIndex}`;
+/** One key an operation asks for, in the place its turn has in the strip. */
+export function LockRequestTile({
+  input,
+  frame,
+  operationIndex,
+  requestIndex,
+  type,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { resourceIndex, x, y } = getRequestPoseFromFrame({
+    frame,
+    input,
+    operationIndex,
+    requestIndex,
+    motion,
+  });
+  const resource = input.resources[resourceIndex];
   return (
-    <g data-request-resource={resourceId} data-request-operation={operation.id}>
-      <StockRect
-        data-request-tile={resourceId}
-        x={x}
-        y={y + arc}
-        width={200}
-        height={94}
-        rx={scales.corner(TILE_CORNER)}
-        fill={tokens.color.surface}
-        stroke={sorting === 1 ? accent : tokens.color.line}
-      />
-      <LabelSlots
-        fits={[_getTileLabelFit({ prefix, canonicalIndex, container })]}
-        labels={[[resource.label, x + 12, y + 20 + arc, 176, 14, 3]]}
-      />
-      <LockLiteral
-        value={resourceId}
-        x={x + 12}
-        y={y + 82 + arc}
-        fit={{
-          slotId: `${prefix}.id`,
-          fieldPath: ["operations", index, "requestedIds", requestIndex],
-          container,
-        }}
+    <g
+      data-request-resource={resource.id}
+      data-request-operation={input.operations[operationIndex].id}
+    >
+      <LockCard
+        data-request-tile={resource.id}
+        resource={resource}
+        card="surface"
+        stroke={frame >= LOCK_CUES.land.last ? accent : color.line}
+        box={{ x, y, ...LOCK_TILE }}
+        room={LOCK_ROOMS.tile}
+        type={type}
+        inset={12}
+        idY={82}
+        {..._getSources({ operationIndex, requestIndex, resourceIndex })}
       />
     </g>
   );

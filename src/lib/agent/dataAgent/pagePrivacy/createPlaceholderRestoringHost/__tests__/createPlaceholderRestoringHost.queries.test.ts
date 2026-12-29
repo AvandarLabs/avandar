@@ -29,9 +29,10 @@ describe("createPlaceholderRestoringHost (queries and lookups)", () => {
     });
     const host = createPlaceholderRestoringHost(inner, createVault());
 
-    const values = await host.readColumnValues(MODEL_SQL);
+    const { signal } = new AbortController();
+    const values = await host.readColumnValues(MODEL_SQL, signal);
 
-    expect(inner.readColumnValues).toHaveBeenCalledWith(RESTORED_SQL);
+    expect(inner.readColumnValues).toHaveBeenCalledWith(RESTORED_SQL, signal);
     // A placeholder's value found by its own lookup goes back as the
     // placeholder, so the lookup never tells the model what it stands for.
     expect(values).toEqual(["<value 1>", "Queens"]);

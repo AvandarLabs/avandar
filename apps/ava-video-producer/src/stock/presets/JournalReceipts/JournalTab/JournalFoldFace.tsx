@@ -1,74 +1,64 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getNotchedPath } from "../getNotchedPath";
 import { JournalEntryText } from "../JournalEntryText";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { getJournalGeometryFromFrame } from "../getJournalGeometryFromFrame";
+import { useJournalLineWidth } from "../useJournalLineWidth";
 import type { Input } from "../JournalReceipts.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = {
+type Props = {
   entry: Input["entries"][number];
   index: number;
   input: Input;
   frame: number;
   accent: string;
-};
-
-type Props = {
-  entry: Readonly<ParentProps>["entry"];
-  index: number;
   canvasOffset: { x: number; y: number };
-  input: Readonly<ParentProps>["input"];
-  frame: Readonly<ParentProps>["frame"];
-  accent: Readonly<ParentProps>["accent"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  closing: number;
+  /** Whether the note's own receipt has closed its tab. */
+  isClosed: boolean;
+  /** How far the tab still stands out from the note. */
   rise: number;
-  horizontal: boolean;
-  width: ReturnType<typeof getJournalGeometryFromFrame>["width"];
-  height: ReturnType<typeof getJournalGeometryFromFrame>["height"];
+  width: number;
+  height: number;
 };
 
-/** Renders the journal fold face in authored paint order. */
-export function JournalFoldFace(options: Readonly<Props>): ReactNode {
+/** A retained note, the tab folded out of it, and its words. */
+export function JournalFoldFace({
+  accent,
+  isClosed,
+  rise,
+  ...note
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const strokeWidth = useJournalLineWidth();
+  const { entry, input, width, height } = note;
+  const direction = input.foldDirection;
+  const line = { profile: tokens.sketch.shape, strokeWidth };
   return (
     <>
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
-          d: `M0 0 h${options.width} v${options.height} h-${options.width} z`,
+          d: getNotchedPath({ width, height, direction }),
         }}
-        profile={options.tokens.sketch.shape}
-        fill={options.tokens.color.surface}
-        stroke={options.tokens.color.line}
+        {...line}
+        fill={tokens.color.surface}
+        stroke={tokens.color.line}
       />
-      <g data-fold-face={options.entry.id}>
-        <SketchedShape
+      <g data-fold-face={entry.id}>
+        <SteadyShape
           shape={{
             kind: "path",
-            d: options.horizontal
-              ? `M0 0 l12 ${-options.rise} h${options.width - 24} l12 ${options.rise} z`
-              : `M0 0 l${-options.rise} 10 v${options.height - 20} l${options.rise} 10 z`,
+            d:
+              direction === "horizontal"
+                ? `M0 0 l12 ${-rise} h${width - 24} l12 ${rise} z`
+                : `M0 0 l${-rise} 10 v${height - 20} l${rise} 10 z`,
           }}
-          profile={options.tokens.sketch.shape}
-          fill={options.tokens.color.elevated}
-          stroke={
-            options.closing === 1
-              ? options.accent
-              : options.tokens.color.highlight
-          }
+          {...line}
+          fill={tokens.color.elevated}
+          stroke={isClosed ? accent : tokens.color.highlight}
         />
       </g>
-      <JournalEntryText
-        {...{
-          entry: options.entry,
-          input: options.input,
-          frame: options.frame,
-          index: options.index,
-          canvasOffset: options.canvasOffset,
-          width: options.width,
-          height: options.height,
-        }}
-      />
+      <JournalEntryText {...note} />
     </>
   );
 }
