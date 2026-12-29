@@ -1,0 +1,20 @@
+.record {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+/* Centers the icon on the first line of text. */
+.icon {
+  color: var(--mantine-color-neutral-palette-6);
+  flex-shrink: 0;
+  margin-block-start: 4px;
+}
+
+/* Keeps the line breaks of a question or a typed answer. */
+.lines {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
