@@ -1,4 +1,5 @@
 import { createModuleFactory } from "@avandar/modules";
+import { collectAddressChains } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChains";
 import { createQetlQueryRunner } from "@/clients/qetl/QueryMediator/queryRunner";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -11,6 +12,8 @@ import type {
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type { ConceptSpineRestriction } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type {
+  CollectAddressChainsOptions,
+  CollectAddressChainsResult,
   DatasetColumnSource,
   NeededColumnsByDatasetId,
   QetlRunnerOptions,
@@ -82,6 +85,13 @@ export type IQueryMediator = Module<
         onRelationFetched?: RelationFetchedListener;
       }): Promise<Blob>;
     };
+    /**
+     * Collects authorized lookup chains and full physical, distinct, and
+     * missing address totals from a dataset's registered Parquet file.
+     */
+    collectAddressChains: (
+      options: Readonly<CollectAddressChainsOptions>,
+    ) => Promise<CollectAddressChainsResult>;
   }
 >;
 
@@ -119,7 +129,20 @@ export const QueryMediatorFactory = createModuleFactory("QueryMediator", {
   },
   builder: (
     module: BuilderModule<StateOfModule<IQueryMediator>>,
-  ): Pick<IQueryMediator, "runQuery"> => {
-    return { runQuery: createQetlQueryRunner(module.getState()) };
+  ): Pick<IQueryMediator, "runQuery" | "collectAddressChains"> => {
+    const runnerOptions = module.getState();
+    const runQuery = createQetlQueryRunner(runnerOptions);
+    return {
+      runQuery,
+      collectAddressChains: (
+        collectOptions: Readonly<CollectAddressChainsOptions>,
+      ): Promise<CollectAddressChainsResult> => {
+        return collectAddressChains({
+          runnerOptions,
+          runQuery,
+          collectOptions,
+        });
+      },
+    };
   },
 });

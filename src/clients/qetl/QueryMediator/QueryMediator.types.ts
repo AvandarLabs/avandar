@@ -16,6 +16,7 @@ import type {
 import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type {
   DatasetDuckDbLease,
   PublicSnapshotDuckDbOwner,
@@ -284,4 +285,28 @@ export type RunLeasedQueryOptions = {
   locationReadScopeTicketsByDatasetId?: Readonly<
     Record<string, LocationReadScopeTicket>
   >;
+};
+
+/**
+ * Options for collecting authorized lookup chains and full address totals for
+ * one dataset's selected stored address columns.
+ */
+export type CollectAddressChainsOptions = {
+  datasetId: Dataset.Id;
+  addressColumnOriginalNames: readonly string[];
+  countryName: string;
+  onlyMissing: boolean;
+  limit?: number;
+};
+
+/**
+ * Authorized lookup chains and full physical, distinct, and missing address
+ * totals collected from one dataset's registered Parquet file.
+ */
+export type CollectAddressChainsResult = {
+  chains: GeocodeChain[];
+  rowCountByAddressKey: Record<string, number>;
+  rowCount: number;
+  distinctAddressCount: number;
+  missingAddressCount: number;
 };
