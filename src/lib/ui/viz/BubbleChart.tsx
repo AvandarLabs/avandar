@@ -5,6 +5,7 @@
  * `xKey`/`key`/`sizeKey` triples for Excel parity, where a bubble chart
  * can compare multiple independent clouds of bubbles on the same canvas.
  */
+import { prop } from "@avandar/utils";
 import { Box } from "@mantine/core";
 import { useMemo } from "react";
 import {
@@ -133,9 +134,11 @@ export function BubbleChart(props: Props): JSX.Element {
   const seriesData = useMemo(() => {
     return _buildBubbleSeriesData({ data, series });
   }, [data, series]);
+  const points = useMemo(() => {
+    return seriesData.flatMap(prop("points"));
+  }, [seriesData]);
   const styleProps = useBubbleChartStyleProps({
-    data,
-    series,
+    points,
     chartStyle,
   });
   const { margin, xAxisProps, yAxisProps } = _buildBubbleAxisConfig({

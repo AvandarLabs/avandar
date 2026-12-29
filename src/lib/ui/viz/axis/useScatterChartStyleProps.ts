@@ -1,24 +1,25 @@
+import { prop } from "@avandar/utils";
 import { useMemo } from "react";
 import { getAxisRolesFromVizType } from "$/models/vizs/getAxisRolesFromVizType/getAxisRolesFromVizType";
 import { applyChartStyle } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
-import { useValueAxisData } from "@/lib/ui/viz/axis/useValueAxisData";
+import { makeValueAxisDataFromNumbers } from "@/lib/ui/viz/axis/makeValueAxisDataFromNumbers/makeValueAxisDataFromNumbers";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
-import type { ScatterSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
-import type { UnknownDataFrame } from "@avandar/utils";
 
 /** Returns the resolved axis style props for a scatter chart. */
 export function useScatterChartStyleProps({
-  data,
-  series,
+  points,
   chartStyle,
 }: Readonly<{
-  data: Readonly<UnknownDataFrame>;
-  series: readonly ScatterSeries[];
+  points: ReadonlyArray<Readonly<{ x: number; y: number }>>;
   chartStyle: Readonly<ChartStyle> | undefined;
 }>): ChartStyleProps {
-  const xAxisData = useValueAxisData({ data, series, seriesKey: "xKey" });
-  const yAxisData = useValueAxisData({ data, series, seriesKey: "key" });
+  const xAxisData = useMemo(() => {
+    return makeValueAxisDataFromNumbers(points.map(prop("x")));
+  }, [points]);
+  const yAxisData = useMemo(() => {
+    return makeValueAxisDataFromNumbers(points.map(prop("y")));
+  }, [points]);
 
   return useMemo(() => {
     return applyChartStyle({

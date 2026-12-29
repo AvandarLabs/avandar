@@ -7,6 +7,7 @@
  * renders per-series color/label explicitly, and lets each axis label carry
  * its own color instead of Mantine's single shared `axisLabel` style.
  */
+import { prop } from "@avandar/utils";
 import { Box } from "@mantine/core";
 import { useMemo } from "react";
 import {
@@ -27,7 +28,6 @@ import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type { ScatterSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { UnknownDataFrame } from "@avandar/utils";
-import type { ScatterChartSeries } from "@mantine/charts";
 import type { XAxisProps, YAxisProps } from "recharts";
 
 type Props = {
@@ -50,7 +50,7 @@ function _buildScatterSeries({
 }: {
   data: UnknownDataFrame;
   series: readonly ScatterSeries[];
-}): ScatterChartSeries[] {
+}): Array<{ name: string; color: string; data: Array<{ x: number; y: number }> }> {
   return series.map((s, idx) => {
     const color =
       s.color ?? CHART_COLOR_SWATCHES[idx % CHART_COLOR_SWATCHES.length]!;
@@ -115,9 +115,11 @@ export function ScatterChart(props: Props): JSX.Element {
   const scatterSeries = useMemo(() => {
     return _buildScatterSeries({ data, series });
   }, [data, series]);
+  const points = useMemo(() => {
+    return scatterSeries.flatMap(prop("data"));
+  }, [scatterSeries]);
   const styleProps = useScatterChartStyleProps({
-    data,
-    series,
+    points,
     chartStyle,
   });
   const { margin, xAxisProps, yAxisProps } = _buildScatterAxisConfig({
