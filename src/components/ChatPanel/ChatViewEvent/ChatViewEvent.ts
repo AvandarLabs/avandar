@@ -38,9 +38,11 @@ function _hideCaseId(options: { text: string; pattern: RegExp }): string {
   return options.text.replace(options.pattern, `$1${HIDDEN_CASE_ID}`);
 }
 
-function _messageText(message: ThreadMessageLike): string {
-  if (typeof message.content === "string") {
-    return message.content;
+function _messageText(
+  message: Readonly<Pick<Partial<ThreadMessageLike>, "content">>,
+): string {
+  if (message.content === undefined || typeof message.content === "string") {
+    return message.content ?? "";
   }
   return message.content
     .filter((part): part is { type: "text"; text: string } => {
@@ -79,6 +81,22 @@ export const ChatViewEvent = {
   /** Returns whether content is a formatted view-change line. */
   isViewChangeContent: (content: string): boolean => {
     return content.startsWith(CONTENT_PREFIX);
+  },
+
+  /**
+   * Returns whether a message is a view change, by its metadata or, for one
+   * saved without that metadata, by its text.
+   */
+  isViewChange: (
+    message: Readonly<{
+      content?: ThreadMessageLike["content"];
+      metadata?: Readonly<{ custom?: Record<string, unknown> }>;
+    }>,
+  ): boolean => {
+    return (
+      ChatViewEvent.isInternal(message.metadata) ||
+      ChatViewEvent.isViewChangeContent(_messageText(message))
+    );
   },
 
   /** Builds a route-scoped snapshot from page context, omitting live SQL. */

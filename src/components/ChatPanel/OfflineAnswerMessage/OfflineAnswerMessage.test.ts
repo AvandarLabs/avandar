@@ -22,6 +22,23 @@ describe("OfflineAnswerMessage", () => {
     expect(OfflineAnswerMessage.isOfflineAnswer({ custom: {} })).toBe(false);
   });
 
+  it.each([
+    {
+      text: "_(Understanding your question…)_\n\n_(Writing query…)_\n\nTwo rows.",
+      expected: "Two rows.",
+    },
+    { text: "_(Fixing query…)_\n\n", expected: "" },
+    { text: "Two rows.", expected: "Two rows." },
+    {
+      text: "Two rows.\n\n_(Fixing query…)_\n\n",
+      expected: "Two rows.\n\n_(Fixing query…)_\n\n",
+    },
+  ])("reads $text without the status lines it starts with", (example) => {
+    expect(OfflineAnswerMessage.getTextWithoutStatusLines(example.text)).toBe(
+      example.expected,
+    );
+  });
+
   it("keeps the mark when the thread is stored", () => {
     const stored = makeLikeFromThreadMessage({
       id: "m1",

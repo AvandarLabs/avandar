@@ -1,6 +1,6 @@
 /**
  * Draws saved threads with the real chat runtime and checks what the user
- * reads: a record for each answered question.
+ * reads: a record for each answered question, and the question once.
  */
 import {
   AssistantRuntimeProvider,
@@ -143,5 +143,35 @@ describe("records in the transcript", () => {
 
     expect(await screen.findByText(text)).toBeVisible();
     expect(screen.queryByTestId("chat-action-record")).toBeNull();
+  });
+});
+
+describe("a question its answer shows", () => {
+  it("shows a question once when the reply before the answer repeats it", async () => {
+    render(<Transcript messages={[_reply(QUESTION), PICKED_NORTH]} />);
+
+    await screen.findByTestId("chat-action-record");
+    expect(screen.getAllByText(QUESTION)).toHaveLength(1);
+  });
+
+  it("keeps a reply that said something else before the question", async () => {
+    render(
+      <Transcript messages={[_reply("Two regions match."), PICKED_NORTH]} />,
+    );
+
+    expect(await screen.findByText("Two regions match.")).toBeVisible();
+    expect(screen.getByText(QUESTION)).toBeVisible();
+  });
+
+  it("shows nothing for a blank reply that asked it", async () => {
+    render(
+      <Transcript
+        messages={[{ role: "assistant", content: [] }, PICKED_NORTH]}
+      />,
+    );
+
+    await screen.findByTestId("chat-action-record");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

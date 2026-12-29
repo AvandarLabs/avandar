@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
+import { DiscoveryContinuationMessage } from "@/components/ChatPanel/DiscoveryContinuationMessage/DiscoveryContinuationMessage";
+import { isReplyCoveredByAnswer } from "./isReplyCoveredByAnswer";
+import type { TranscriptMessage } from "@/components/ChatPanel/ChatThread/ChatThread.types";
+
+const QUESTION = "Which region?";
+
+type MessageOptions = Readonly<{
+  text: string;
+  metadata?: TranscriptMessage["metadata"];
+}>;
+
+function _makeUserMessage(options: MessageOptions): TranscriptMessage {
+  const { text, metadata } = options;
+  return { role: "user", content: [{ type: "text", text }], metadata };
+}
+
+function _makeReply(text: string): TranscriptMessage {
+  return { role: "assistant", content: [{ type: "text", text }] };
+}
+
+const ANSWER = _makeUserMessage({
+  text: "[Clarification answer: North]",
+  metadata: ChatActionRecord.toMetadata({
+    version: 1,
+    kind: "clarification-answer",
+    question: QUESTION,
+    answer: { kind: "picked", text: "North" },
+  }),
+});
+const OLDER_ANSWER = _makeUserMessage({
+  text: "[Clarification answer: North]",
+});
+const AUTOMATIC_MATCH = _makeUserMessage({
+  text: "[Clarification answer: North]",
+  metadata: DiscoveryContinuationMessage.metadata,
+});
+const DIFFERENT_LOOKUP = _makeUserMessage({
+  text: "[The local discovery lookup failed.]",
+  metadata: ChatActionRecord.toMetadata({
+    version: 1,
+    kind: "different-lookup",
+  }),
+});
+const FIX_FAILED_QUERY = _makeUserMessage({
+  text: "That query failed.",
+  metadata: ChatActionRecord.toMetadata({
+    version: 1,
+    kind: "fix-failed-query",
+  }),
+});
+const VIEW_CHANGE = _makeUserMessage({
+  text: "[View changed: app=other; route=/acme; dataset=none; dashboard=none]",
+  metadata: ChatViewEvent.metadata,
+});
+
+function _isCovered(
+  reply: TranscriptMessage,
+  ...after: readonly TranscriptMessage[]
+): boolean {
+  return isReplyCoveredByAnswer({
+    messages: [_makeUserMessage({ text: "show cases" }), reply, ...after],
+    index: 1,
+  });
+}
+
+describe("isReplyCoveredByAnswer", () => {
+  it.each([
+    ["an answer", ANSWER],
+    ["an older answer", OLDER_ANSWER],
+    ["an automatic match", AUTOMATIC_MATCH],
+    ["a request for a different lookup", DIFFERENT_LOOKUP],
+  ])("covers a blank reply before %s", (_label, answer) => {
+    expect(_isCovered(_makeReply(" \n"), answer)).toBe(true);
+  });
+
+  it("covers a reply that only repeats the answered question", () => {
+    expect(_isCovered(_makeReply(` ${QUESTION}\n`), ANSWER)).toBe(true);
+  });
+
+  it("looks past a view change to the answer", () => {
+    expect(_isCovered(_makeReply(QUESTION), VIEW_CHANGE, ANSWER)).toBe(true);
+  });
+
+  it("ignores the status lines an offline reply starts with", () => {
+    const offlineReply: TranscriptMessage = {
+      ..._makeReply(
+        `_(Understanding your question…)_\n\n_(Writing query…)_\n\n${QUESTION}`,
+      ),
+      metadata: { custom: { isOfflineAnswer: true } },
+    };
+
+    expect(_isCovered(offlineReply, ANSWER)).toBe(true);
+  });
+
+  it("keeps a hosted reply that starts like an offline status line", () => {
+    expect(
+      _isCovered(_makeReply(`_(Writing query…)_\n\n${QUESTION}`), ANSWER),
+    ).toBe(false);
+  });
+
+  it.each([
+    [
+      "has more than the question",
+      _makeReply(`Two match. ${QUESTION}`),
+      ANSWER,
+    ],
+    ["comes before an older answer", _makeReply(QUESTION), OLDER_ANSWER],
+    ["comes before a different lookup", _makeReply(QUESTION), DIFFERENT_LOOKUP],
+    ["is blank before a fixed error", _makeReply(""), FIX_FAILED_QUERY],
+    [
+      "is blank before a typed message",
+      _makeReply(""),
+      _makeUserMessage({ text: "And by year?" }),
+    ],
+  ])("keeps a reply that %s", (_label, reply, userMessage) => {
+    expect(_isCovered(reply, userMessage)).toBe(false);
+  });
+
+  it("keeps a reply that holds a result", () => {
+    const reply: TranscriptMessage = {
+      role: "assistant",
+      content: [
+        { type: "text", text: "" },
+        { type: "data", name: "agent-query-result", data: {} },
+      ],
+    };
+
+    expect(_isCovered(reply, ANSWER)).toBe(false);
+  });
+
+  it("keeps the last reply in the thread", () => {
+    expect(_isCovered(_makeReply(""))).toBe(false);
+  });
+});

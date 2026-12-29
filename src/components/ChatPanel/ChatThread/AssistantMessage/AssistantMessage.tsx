@@ -2,6 +2,7 @@ import {
   ActionBarPrimitive,
   MessagePrimitive,
   useMessage,
+  useThread,
 } from "@assistant-ui/react";
 import { useLingui } from "@lingui/react/macro";
 import { Loader } from "@mantine/core";
@@ -11,6 +12,7 @@ import { AgentDashboardBlockPartLazy } from "@/components/ChatPanel/ChatThread/A
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { AgentQueryResultPartLazy } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResultPartLazy";
 import { isHiddenChatThreadMessage } from "@/components/ChatPanel/ChatThread/isHiddenChatThreadMessage";
+import { isReplyCoveredByAnswer } from "@/components/ChatPanel/ChatThread/isReplyCoveredByAnswer/isReplyCoveredByAnswer";
 import { MarkdownTextPart } from "@/components/ChatPanel/ChatThread/MarkdownTextPart/MarkdownTextPart";
 import css from "./AssistantMessage.module.css";
 
@@ -30,16 +32,29 @@ const MESSAGE_PART_COMPONENTS = {
   },
 };
 
+/** Whether the message says nothing the user's next message does not show. */
+function useIsCoveredByAnswer(): boolean {
+  const index = useMessage((message) => {
+    return message.index;
+  });
+  return useThread((thread) => {
+    return isReplyCoveredByAnswer({ messages: thread.messages, index });
+  });
+}
+
 /**
  * Renders a single assistant turn in the thread: the message row and its
  * bubble. Selected by `ThreadPrimitive.Messages` for messages with the
  * `assistant` role. Shows a typing loader while the turn has no content yet,
- * then delegates content rendering to `MessagePrimitive.Parts`.
+ * then delegates content rendering to `MessagePrimitive.Parts`. A reply that
+ * only asks the question the user's next message answered is left out,
+ * because that message's record shows the question.
  */
 export function AssistantMessage(): React.ReactNode {
   const { t } = useLingui();
   const isHidden = useMessage(isHiddenChatThreadMessage);
-  return isHidden ? null : (
+  const isCovered = useIsCoveredByAnswer();
+  return isHidden || isCovered ? null : (
     <MessagePrimitive.Root className={css.assistantMessageRow}>
       <div className={css.assistantMessageStack}>
         <div className={css.assistantMessageBubble}>

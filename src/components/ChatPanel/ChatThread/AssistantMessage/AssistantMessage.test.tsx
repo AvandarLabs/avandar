@@ -13,6 +13,9 @@ const { messageState, partsProps } = vi.hoisted(() => {
   return {
     partsProps: { current: undefined as unknown },
     messageState: {
+      index: 0,
+      role: "assistant",
+      content: [{ type: "text", text: "Two rows." }],
       metadata: { custom: {} } as {
         custom: Record<string, unknown>;
       },
@@ -26,6 +29,13 @@ vi.mock("@assistant-ui/react", () => {
       selector: (message: typeof messageState) => Selected,
     ): Selected => {
       return selector(messageState);
+    },
+    useThread: <Selected,>(
+      selector: (thread: {
+        messages: ReadonlyArray<typeof messageState>;
+      }) => Selected,
+    ): Selected => {
+      return selector({ messages: [messageState] });
     },
     MessagePrimitive: {
       Root: ({ children }: { children: ReactNode }) => {
