@@ -46,7 +46,17 @@ create table public.usage_analytics_events (
   client public.usage_analytics_events__client not null default 'web',
   -- Build version of the emitting app, for correlating a regression with a
   -- release. Null for `db` and `server` rows, which have no build version.
-  app_version text
+  app_version text,
+  -- Git build identity of the emitting build (`<40-hex-sha>`,
+  -- `<40-hex-sha>-dirty`, or `local-unknown`), for tracing an event back to
+  -- the source revision that produced it. Null for `db` rows and writers
+  -- that omit build identity.
+  build_id text,
+  constraint usage_analytics_events__build_id_valid check (
+    build_id is null or
+    build_id = 'local-unknown' or
+    build_id ~ '^[0-9a-f]{40}(-dirty)?$'
+  )
 );
 
 create index usage_analytics_events__workspace_id__created_at_idx on public.usage_analytics_events (workspace_id, created_at desc);
@@ -72,7 +82,8 @@ grant insert (
   app,
   payload,
   client,
-  app_version
+  app_version,
+  build_id
 ) on public.usage_analytics_events to authenticated;
 
 -- SELECT is table-level, stated here alongside the column-level INSERT above
