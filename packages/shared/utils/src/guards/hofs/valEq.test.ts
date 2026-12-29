@@ -35,4 +35,20 @@ describe("valEq", () => {
       Array<"" | "draft" | "open">
     >();
   });
+
+  it("narrows a bigint literal union only for a single bigint literal", () => {
+    type BigIntBrand = bigint & { readonly brand: "BigIntBrand" };
+    const values: Array<1n | 2n> = [1n, 2n];
+    const wide = 1n as bigint;
+    const branded = 1n as BigIntBrand;
+    const union = 1n as 1n | 2n;
+
+    expect(values.filter(valEq(1n))).toEqual([1n]);
+    expectTypeOf(values.filter(valEq(1n))).toEqualTypeOf<Array<1n>>();
+    expectTypeOf(values.filter(valEq(wide))).toEqualTypeOf<Array<1n | 2n>>();
+    expectTypeOf(values.filter(valEq(branded))).toEqualTypeOf<
+      Array<1n | 2n>
+    >();
+    expectTypeOf(values.filter(valEq(union))).toEqualTypeOf<Array<1n | 2n>>();
+  });
 });
