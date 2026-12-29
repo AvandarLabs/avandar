@@ -1,4 +1,4 @@
-import { where } from "@avandar/utils";
+import { makeMap, where } from "@avandar/utils";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import { VizTypes } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -164,10 +164,17 @@ async function _fetchDataAgentDatasets(
   });
 }
 
+/** Keeps repeated rows from taking another slot in the agent's alias list. */
+function _getDistinctDatasets(
+  datasets: readonly DataAgentDataset[],
+): DataAgentDataset[] {
+  return Array.from(makeMap(datasets, { key: "id" }).values());
+}
+
 /**
- * The workspace's datasets and columns for the agent's prompt. Loaded from
- * the server when online and kept for this tab; offline, or when the server
- * cannot be reached, the kept copy answers instead.
+ * The workspace's distinct datasets and columns for the agent's prompt.
+ * Loaded from the server when online and kept for this tab; offline, or
+ * when the server cannot be reached, the kept copy answers instead.
  */
 export async function loadDataAgentDatasets(
   workspaceId: Workspace.Id,
@@ -175,15 +182,17 @@ export async function loadDataAgentDatasets(
 ): Promise<DataAgentDataset[]> {
   const cached = DataAgentDatasetCache.read(workspaceId, userId);
   if (!navigator.onLine && cached) {
-    return cached;
+    return _getDistinctDatasets(cached);
   }
   try {
-    const datasets = await _fetchDataAgentDatasets(workspaceId);
+    const datasets = _getDistinctDatasets(
+      await _fetchDataAgentDatasets(workspaceId),
+    );
     DataAgentDatasetCache.write(workspaceId, datasets, userId);
     return datasets;
   } catch (error) {
     if (cached) {
-      return cached;
+      return _getDistinctDatasets(cached);
     }
     throw error;
   }

@@ -5,6 +5,7 @@ import { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 import { corsHeaders } from "@sbfn/_shared/cors.ts";
 import { BAD_REQUEST } from "@sbfn/_shared/httpCodes.ts";
 import { POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
+import { AgentStreamRequestBodySchema } from "@sbfn/chat/PostAgentStream/AgentStreamRequestBodySchema.ts";
 import { loadAgentStreamContext } from "@sbfn/chat/PostAgentStream/loadAgentStreamContext/loadAgentStreamContext.ts";
 import { toProxyEvent } from "@sbfn/chat/PostAgentStream/toProxyEvent.ts";
 import { z } from "zod";
@@ -83,35 +84,7 @@ export const PostAgentStream = POST({
   path: "/:workspaceId/agent/:promptId/api/stream",
   schema: { workspaceId: z.uuid(), promptId: z.string() },
 })
-  .bodySchema({
-    model: z.looseObject({ id: z.string() }),
-    context: z.looseObject({
-      messages: z.array(z.unknown()),
-      // Optional: when omitted, aliases follow all workspace datasets.
-      conversationDatasetIds: z
-        .array(z.uuid())
-        .refine(
-          (ids) => {
-            const uniqueIds = new Set(
-              ids.map((id) => {
-                return id.toLowerCase();
-              }),
-            );
-            return uniqueIds.size === ids.length;
-          },
-          { error: "Conversation dataset IDs must be unique" },
-        )
-        .optional(),
-    }),
-    options: z
-      .looseObject({
-        reasoning: z.enum(["minimal", "low", "medium"]).optional(),
-        sessionId: z.string().max(100).optional(),
-        temperature: z.number().min(0).max(1).optional(),
-        maxTokens: z.number().int().positive().optional(),
-      })
-      .optional(),
-  })
+  .bodySchema(AgentStreamRequestBodySchema)
   .action(async ({ pathParams, body, supabaseClient }) => {
     if (!openRouterApiKey) {
       throw new Error("OPEN_ROUTER_API_KEY environment variable is not set");

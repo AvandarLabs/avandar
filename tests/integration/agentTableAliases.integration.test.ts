@@ -6,6 +6,7 @@
  * dataset on every turn. Runs the real turn, agent, proxy client, and the
  * proxy's prompt builder, with the model and data sources stood in.
  */
+import { AgentStreamRequestBodySchema } from "@sbfn/chat/PostAgentStream/AgentStreamRequestBodySchema";
 import { buildDataAgentProxyContext } from "@sbfn/chat/PostAgentStream/buildDataAgentProxyContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DATA_AGENT_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools";
@@ -81,26 +82,33 @@ const MODEL_REPLY_EVENTS: readonly ProxyAssistantMessageEvent[] = [
   },
 ];
 
-const MODEL_QUERY_EVENTS: readonly ProxyAssistantMessageEvent[] = [
-  { type: "start" },
-  {
-    type: "toolcall_start",
-    contentIndex: 0,
-    id: "count-cases",
-    toolName: "run_query",
-  },
-  {
-    type: "toolcall_end",
-    contentIndex: 0,
-    toolCall: {
-      type: "toolCall",
+function _createModelQueryEvents(
+  tableAlias: string,
+): readonly ProxyAssistantMessageEvent[] {
+  return [
+    { type: "start" },
+    {
+      type: "toolcall_start",
+      contentIndex: 0,
       id: "count-cases",
-      name: "run_query",
-      arguments: { sql: "SELECT COUNT(*) AS count FROM t0", summary: "Cases" },
+      toolName: "run_query",
     },
-  },
-  { type: "done", reason: "toolUse", usage: NO_USAGE },
-];
+    {
+      type: "toolcall_end",
+      contentIndex: 0,
+      toolCall: {
+        type: "toolCall",
+        id: "count-cases",
+        name: "run_query",
+        arguments: {
+          sql: `SELECT COUNT(*) AS count FROM ${tableAlias}`,
+          summary: "Cases",
+        },
+      },
+    },
+    { type: "done", reason: "toolUse", usage: NO_USAGE },
+  ];
+}
 
 /** The workspace's datasets, as both the browser and the proxy load them. */
 let workspaceDatasets: readonly DataAgentDataset[] = [];
@@ -114,7 +122,9 @@ async function _answerAsProxy(
   _url: string,
   request: RequestInit,
 ): Promise<Response> {
-  const { context } = JSON.parse(String(request.body));
+  const { context } = AgentStreamRequestBodySchema.parse(
+    JSON.parse(String(request.body)),
+  );
   const proxyContext = buildDataAgentProxyContext({
     clientMessages: context.messages,
     datasets: workspaceDatasets,
@@ -155,7 +165,7 @@ describe("a conversation's table aliases", () => {
       makeDataAgentTurn("workspace-added-dataset", "How many?"),
     );
     workspaceDatasets = [DATASET_A, DATASET_B];
-    modelEvents = MODEL_QUERY_EVENTS;
+    modelEvents = _createModelQueryEvents("t0");
 
     await runDataAgentTurn(
       makeDataAgentTurn("workspace-added-dataset", [
@@ -188,5 +198,22 @@ describe("a conversation's table aliases", () => {
 
     expect(systemPrompts[1]).toContain('t0 = "deaths.csv"');
     expect(systemPrompts[1]).toContain('t1 = "cases.csv"');
+  });
+
+  it("query the dataset the proxy names when a dataset repeats across pages", async () => {
+    workspaceDatasets = [DATASET_B, DATASET_A];
+    getAllDatasetsMock.mockResolvedValueOnce([DATASET_B, DATASET_B, DATASET_A]);
+    modelEvents = _createModelQueryEvents("t1");
+
+    await runDataAgentTurn(
+      makeDataAgentTurn("workspace-repeated-dataset", "How many cases?"),
+    );
+
+    expect(systemPrompts[0]).toContain('t1 = "cases.csv"');
+    expect(runQueryMock).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        rawSql: `SELECT COUNT(*) AS count FROM "${DATASET_A.id}"`,
+      }),
+    );
   });
 });
