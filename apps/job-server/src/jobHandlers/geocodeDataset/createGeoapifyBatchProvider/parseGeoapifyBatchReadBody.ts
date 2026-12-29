@@ -50,9 +50,7 @@ function _parseCoordinatePair(
   };
 }
 
-function _extractOptionalEvidence(
-  record: Readonly<Record<string, unknown>>,
-): {
+function _extractOptionalEvidence(record: Readonly<Record<string, unknown>>): {
   label: string | undefined;
   confidence: number | undefined;
   resultType: string | undefined;

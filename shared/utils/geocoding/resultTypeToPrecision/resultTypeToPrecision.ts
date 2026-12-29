@@ -1,4 +1,4 @@
-import type { GeocodePrecision } from "../geocoding.types.ts";
+import type { GeocodePrecision } from "$/utils/geocoding/geocoding.types.ts";
 
 const RESULT_TYPE_PRECISION: ReadonlyMap<string, GeocodePrecision> = new Map([
   ["building", "address"],

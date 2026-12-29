@@ -1,3 +1,6 @@
+import { reconcileGeocodeRunWithInspect } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
+import { createGeocodeStoreError } from "@job-server/jobStore/createSupabaseJobStore/geocodeStoreRpcHelpers";
+import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
 /**
  * Pure and claim-fenced helper functions shared by `runGeocodeDataset`,
  * `runGeocodeLevel`, `geocodeDatasetBatchHelpers`, and
@@ -5,14 +8,11 @@
  * planning, checkpointing, progress reporting, and result counting.
  */
 import { resolveGeocodeChain } from "$/utils/geocoding/resolveGeocodeChain/resolveGeocodeChain";
-import { reconcileGeocodeRunWithInspect } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
-import { createGeocodeStoreError } from "@job-server/jobStore/createSupabaseJobStore/geocodeStoreRpcHelpers";
-import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
-import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type {
   GeocodeLookupResult,
   ResolvedGeocodeAddress,
 } from "$/utils/geocoding/geocodeResolution.types";
+import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type {
   GeocodeDatasetResult,
   GeocodeDatasetRun,
@@ -27,9 +27,14 @@ import type {
 /** Maximum number of resolved rows written in one provider upsert call. */
 export const MAX_GEOCODE_WRITE_CHUNK_SIZE = 1_000;
 
-const ALLOWLISTED_STORE_CODES: ReadonlySet<string> = new Set<
-  GeocodeStoreErrorCode
->(["aborted", "timeout", "invalid_response", "rpc_failed", "location_invalid"]);
+const ALLOWLISTED_STORE_CODES: ReadonlySet<string> =
+  new Set<GeocodeStoreErrorCode>([
+    "aborted",
+    "timeout",
+    "invalid_response",
+    "rpc_failed",
+    "location_invalid",
+  ]);
 
 function _collectFirstLookupRefSet(
   run: Readonly<GeocodeDatasetRun>,

@@ -1,10 +1,13 @@
+import { MIN_ADDRESS_LEVEL_CONFIDENCE } from "$/utils/geocoding/geocoding.constants.ts";
+import { resultTypeToPrecision } from "$/utils/geocoding/resultTypeToPrecision/resultTypeToPrecision.ts";
 import type {
   GeocodeLookupResult,
   ResolvedGeocodeAddress,
-} from "../geocodeResolution.types.ts";
-import { MIN_ADDRESS_LEVEL_CONFIDENCE } from "../geocoding.constants.ts";
-import type { GeocodeChain } from "../geocoding.types.ts";
-import { resultTypeToPrecision } from "../resultTypeToPrecision/resultTypeToPrecision.ts";
+} from "$/utils/geocoding/geocodeResolution.types.ts";
+import type {
+  GeocodeChain,
+  GeocodeChainLevel,
+} from "$/utils/geocoding/geocoding.types.ts";
 
 type ResolveGeocodeChainOutcome =
   | { kind: "resolved"; address: ResolvedGeocodeAddress }
@@ -59,6 +62,78 @@ function _isAcceptableMatch(options: {
   return true;
 }
 
+function _buildFoundAddress(options: {
+  chain: Readonly<GeocodeChain>;
+  level: number;
+  result: GeocodeLookupResult;
+  normalizedConfidence: number | undefined;
+}): ResolvedGeocodeAddress {
+  const { chain, level, result, normalizedConfidence } = options;
+  return {
+    addressKey: chain.addressKey,
+    addressText: chain.addressText,
+    status: "found",
+    latitude: result.latitude,
+    longitude: result.longitude,
+    precision: resultTypeToPrecision({
+      resultType: result.resultType,
+      level,
+    }),
+    matchedLevel: level,
+    matchedLabel: result.label,
+    confidence: normalizedConfidence,
+  };
+}
+
+function _buildNotFoundAddress(
+  chain: Readonly<GeocodeChain>,
+): ResolvedGeocodeAddress {
+  return {
+    addressKey: chain.addressKey,
+    addressText: chain.addressText,
+    status: "not_found",
+    latitude: undefined,
+    longitude: undefined,
+    precision: undefined,
+    matchedLevel: undefined,
+    matchedLabel: undefined,
+    confidence: undefined,
+  };
+}
+
+function _decideLevelOutcome(options: {
+  chain: Readonly<GeocodeChain>;
+  level: GeocodeChainLevel;
+  resultsByText: ReadonlyMap<string, GeocodeLookupResult>;
+}): ResolveGeocodeChainOutcome | undefined {
+  const { chain, level, resultsByText } = options;
+  const result = resultsByText.get(level.text);
+  if (result === undefined) {
+    return { kind: "needsLookup", text: level.text };
+  }
+
+  const normalizedConfidence = _normalizeConfidence(result.confidence);
+  if (
+    !_isAcceptableMatch({
+      level: level.level,
+      result,
+      normalizedConfidence,
+    })
+  ) {
+    return undefined;
+  }
+
+  return {
+    kind: "resolved",
+    address: _buildFoundAddress({
+      chain,
+      level: level.level,
+      result,
+      normalizedConfidence,
+    }),
+  };
+}
+
 /**
  * Resolves a geocode fallback chain against the lookup results known so far.
  *
@@ -80,40 +155,7 @@ export function resolveGeocodeChain(
       if (decided !== undefined) {
         return decided;
       }
-
-      const result = resultsByText.get(level.text);
-      if (result === undefined) {
-        return { kind: "needsLookup", text: level.text };
-      }
-
-      const normalizedConfidence = _normalizeConfidence(result.confidence);
-      if (
-        !_isAcceptableMatch({
-          level: level.level,
-          result,
-          normalizedConfidence,
-        })
-      ) {
-        return undefined;
-      }
-
-      return {
-        kind: "resolved",
-        address: {
-          addressKey: chain.addressKey,
-          addressText: chain.addressText,
-          status: "found",
-          latitude: result.latitude,
-          longitude: result.longitude,
-          precision: resultTypeToPrecision({
-            resultType: result.resultType,
-            level: level.level,
-          }),
-          matchedLevel: level.level,
-          matchedLabel: result.label,
-          confidence: normalizedConfidence,
-        },
-      };
+      return _decideLevelOutcome({ chain, level, resultsByText });
     },
     undefined,
   );
@@ -122,18 +164,5 @@ export function resolveGeocodeChain(
     return outcome;
   }
 
-  return {
-    kind: "resolved",
-    address: {
-      addressKey: chain.addressKey,
-      addressText: chain.addressText,
-      status: "not_found",
-      latitude: undefined,
-      longitude: undefined,
-      precision: undefined,
-      matchedLevel: undefined,
-      matchedLabel: undefined,
-      confidence: undefined,
-    },
-  };
+  return { kind: "resolved", address: _buildNotFoundAddress(chain) };
 }

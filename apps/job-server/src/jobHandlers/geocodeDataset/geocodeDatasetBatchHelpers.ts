@@ -17,7 +17,10 @@ import type {
 
 type DispatchOutcome =
   | { kind: "accepted"; batch: GeocodeBatchRecord }
-  | { kind: "stop"; outcome: GeocodeLevelOutcome };
+  | {
+      kind: "stop";
+      outcome: Exclude<GeocodeLevelOutcome, "completed" | "allowanceReached">;
+    };
 
 type RecordAcceptedOptions = {
   run: GeocodeDatasetRun;

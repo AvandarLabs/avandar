@@ -22,7 +22,9 @@ describe("createGeoapifyBatchProvider response shims and direct request guards",
 
   it("falls back to response.text() and maps results when response.body is undefined", async () => {
     const response = new Response(
-      JSON.stringify([{ query: { text: SECRET_ADDRESS }, status: "not_found" }]),
+      JSON.stringify([
+        { query: { text: SECRET_ADDRESS }, status: "not_found" },
+      ]),
       { status: 200 },
     );
     Object.defineProperty(response, "body", { value: undefined });

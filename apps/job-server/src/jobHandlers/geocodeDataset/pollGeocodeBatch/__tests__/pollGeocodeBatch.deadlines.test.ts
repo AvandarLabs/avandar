@@ -1,8 +1,3 @@
-/**
- * Behavioral tests for `pollGeocodeBatch` single original deadline enforcement,
- * sleep clamping, stalled-operation bounds, and delayed-response rejection.
- */
-import { armGeocodePollDeadlineTimer } from "@job-server/jobHandlers/geocodeDataset/pollGeocodeBatch/pollGeocodeBatchHelpers";
 import {
   BASE_TIME_MS,
   collectUnhandledRejections,
@@ -11,6 +6,11 @@ import {
   makeFoundResult,
   THIRTY_MINUTES_MS,
 } from "@job-server/jobHandlers/geocodeDataset/pollGeocodeBatch/__tests__/pollGeocodeBatch.fixtures";
+/**
+ * Behavioral tests for `pollGeocodeBatch` single original deadline enforcement,
+ * sleep clamping, stalled-operation bounds, and delayed-response rejection.
+ */
+import { armGeocodePollDeadlineTimer } from "@job-server/jobHandlers/geocodeDataset/pollGeocodeBatch/pollGeocodeBatchHelpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 
@@ -76,10 +76,7 @@ describe("pollGeocodeBatch deadline enforcement and stalled operations", () => {
       "already expired deadline",
       { deadlineAt: new Date(BASE_TIME_MS).toISOString() },
     ],
-    [
-      "past deadline",
-      { deadlineAt: new Date(BASE_TIME_MS - 1).toISOString() },
-    ],
+    ["past deadline", { deadlineAt: new Date(BASE_TIME_MS - 1).toISOString() }],
     ["empty batch texts", { texts: [] }],
     ["duplicate batch texts", { texts: ["Lima", "Lima"] }],
     ["blank batch text", { texts: ["   "] }],

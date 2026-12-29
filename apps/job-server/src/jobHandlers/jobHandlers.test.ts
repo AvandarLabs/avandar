@@ -3,7 +3,6 @@
  * single `geocode_dataset` handler registration.
  */
 import { prop } from "@avandar/utils";
-import { uuid } from "$/lib/uuid";
 import { createJobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
 import {
   CLAIM_ID_A,
@@ -18,6 +17,7 @@ import { createJobServerSupabaseClient } from "@job-server/supabase/createJobSer
 import { createRecordingLogger } from "@job-server/testing/createRecordingLogger";
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import { describe, expect, it, vi } from "vitest";
+import { uuid } from "$/lib/uuid";
 import type { JobServerEnv } from "@job-server/readJobServerEnv/readJobServerEnv";
 
 function _makeStartupEnv(
@@ -67,7 +67,6 @@ describe("JOB_HANDLER_FACTORIES", () => {
       initialAddresses: [
         {
           addressKey: "k-registry-covered",
-          addressText: "Av. Pardo 100, Lima",
           status: "found",
           source: "provider",
           latitude: -12.119,

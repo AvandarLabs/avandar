@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resultTypeToPrecision } from "./resultTypeToPrecision.ts";
+import { resultTypeToPrecision } from "$/utils/geocoding/resultTypeToPrecision/resultTypeToPrecision.ts";
 
 describe("resultTypeToPrecision", () => {
   it("maps building and amenity result types to address precision", () => {
@@ -48,9 +48,9 @@ describe("resultTypeToPrecision", () => {
     expect(resultTypeToPrecision({ resultType: undefined, level: 0 })).toBe(
       "street",
     );
-    expect(resultTypeToPrecision({ resultType: "unknown_type", level: 0 })).toBe(
-      "street",
-    );
+    expect(
+      resultTypeToPrecision({ resultType: "unknown_type", level: 0 }),
+    ).toBe("street");
     expect(resultTypeToPrecision({ resultType: "", level: 0 })).toBe("street");
   });
 
@@ -61,12 +61,12 @@ describe("resultTypeToPrecision", () => {
     expect(resultTypeToPrecision({ resultType: undefined, level: 2 })).toBe(
       "district",
     );
-    expect(resultTypeToPrecision({ resultType: "unknown_type", level: 1 })).toBe(
-      "district",
-    );
-    expect(resultTypeToPrecision({ resultType: "unknown_type", level: 2 })).toBe(
-      "district",
-    );
+    expect(
+      resultTypeToPrecision({ resultType: "unknown_type", level: 1 }),
+    ).toBe("district");
+    expect(
+      resultTypeToPrecision({ resultType: "unknown_type", level: 2 }),
+    ).toBe("district");
   });
 
   it("treats prototype-like result types as unknown at levels 0, 1, and 2", () => {

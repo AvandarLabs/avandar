@@ -1,16 +1,15 @@
+import {
+  makeHandlerRunContext,
+  makeHandlerTestEnv,
+  makeSingleChainPayload,
+  makeUnusedRpcClient,
+} from "@job-server/jobHandlers/geocodeDataset/createGeocodeDatasetJobHandler/__tests__/createGeocodeDatasetJobHandler.fixtures";
 /**
  * Unit tests for `createGeocodeDatasetJobHandler` preparation validation,
  * missing store capability fencing, missing or blank API key handling, and
  * all-covered shortcut behavior.
  */
 import { createGeocodeDatasetJobHandler } from "@job-server/jobHandlers/geocodeDataset/createGeocodeDatasetJobHandler/createGeocodeDatasetJobHandler";
-import {
-  makeHandlerRunContext,
-  makeHandlerTestEnv,
-  makeSingleChainPayload,
-  makeUnusedRpcClient,
-  SENTINEL_ADDRESS,
-} from "@job-server/jobHandlers/geocodeDataset/createGeocodeDatasetJobHandler/__tests__/createGeocodeDatasetJobHandler.fixtures";
 import { CLAIM_ID_A } from "@job-server/jobHandlers/geocodeDataset/runGeocodeDataset/__tests__/runGeocodeDataset.fixtures";
 import { createFakeGeocodeLedger } from "@job-server/jobHandlers/geocodeDataset/runGeocodeDataset/__tests__/runGeocodeDataset.store.fixtures";
 import { createRecordingLogger } from "@job-server/testing/createRecordingLogger";
@@ -127,7 +126,6 @@ describe("createGeocodeDatasetJobHandler guards", () => {
       initialAddresses: [
         {
           addressKey: "k-covered",
-          addressText: SENTINEL_ADDRESS,
           status: "found",
           source: "manual",
           latitude: -12.1219,

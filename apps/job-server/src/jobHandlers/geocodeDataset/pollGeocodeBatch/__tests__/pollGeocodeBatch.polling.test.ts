@@ -1,3 +1,4 @@
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 /**
  * Behavioral tests for `pollGeocodeBatch` normal polling, exponential backoff,
  * and durable read retry handling.
@@ -10,7 +11,6 @@ import {
   makeNotFoundResult,
   SUBMISSION_ID,
 } from "@job-server/jobHandlers/geocodeDataset/pollGeocodeBatch/__tests__/pollGeocodeBatch.fixtures";
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import { describe, expect, it } from "vitest";
 
 describe("pollGeocodeBatch polling, backoff, and durable read retry", () => {

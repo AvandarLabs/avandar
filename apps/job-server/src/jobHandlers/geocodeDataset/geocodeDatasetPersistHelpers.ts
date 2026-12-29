@@ -26,7 +26,10 @@ import type {
 export type AuthorizeSubmissionStep =
   | { kind: "dispatch"; submissionId: string; textRefs: number[] }
   | { kind: "refresh" }
-  | { kind: "stop"; outcome: GeocodeLevelOutcome };
+  | {
+      kind: "stop";
+      outcome: Exclude<GeocodeLevelOutcome, "completed" | "allowanceReached">;
+    };
 
 type PersistedWriteOutcome =
   | "ok"
@@ -49,7 +52,7 @@ function _chunkAddresses(
 async function _writeChunkAtIndex(
   options: Readonly<{
     run: GeocodeDatasetRun;
-    chunks: readonly (readonly ResolvedGeocodeAddress[])[];
+    chunks: ReadonlyArray<readonly ResolvedGeocodeAddress[]>;
     index: number;
   }>,
 ): Promise<"ok" | "cancelled" | "stale"> {

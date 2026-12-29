@@ -1,3 +1,4 @@
+import { MAX_GEOCODE_BATCH_SIZE } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
 import { z } from "zod";
 import {
   MAX_ADDRESS_COLUMNS,
@@ -5,7 +6,6 @@ import {
   MAX_CHAIN_LEVELS,
   MAX_CHAINS_PER_JOB,
 } from "$/utils/geocoding/geocoding.constants";
-import { MAX_GEOCODE_BATCH_SIZE } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type {
   GeocodeDatasetPayload,

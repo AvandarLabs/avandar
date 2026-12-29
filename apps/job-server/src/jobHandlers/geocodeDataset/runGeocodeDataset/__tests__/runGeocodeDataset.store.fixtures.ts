@@ -95,7 +95,7 @@ export type FakeGeocodeLedger = {
 async function _runHookOrDefault<TOutcome extends { kind: string }>(
   options: Readonly<{
     ctx: FakeBoundClaimContext;
-    hookResult: Promise<TOutcome | undefined> | TOutcome | undefined;
+    hookResult: Promise<TOutcome | undefined> | TOutcome | undefined | void;
     fallback: () => TOutcome;
   }>,
 ): Promise<TOutcome> {

@@ -1,8 +1,8 @@
-import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type {
   GeocodeLookupResult,
   ResolvedGeocodeAddress,
 } from "$/utils/geocoding/geocodeResolution.types";
+import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import type { JobHandlerContext } from "@job-server/jobHandlers/JobHandler.types";
 import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";

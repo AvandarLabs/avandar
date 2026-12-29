@@ -1,4 +1,3 @@
-import { MAX_CHAIN_LEVELS } from "$/utils/geocoding/geocoding.constants";
 import { dispatchAndSettleAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetBatchHelpers";
 import {
   authorizeGeocodeSubmission,
@@ -17,6 +16,7 @@ import {
   saveGeocodeRunCheckpoint,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetRunHelpers";
 import { runGeocodeLevel } from "@job-server/jobHandlers/geocodeDataset/runGeocodeLevel";
+import { MAX_CHAIN_LEVELS } from "$/utils/geocoding/geocoding.constants";
 import type {
   GeocodeBatchRecord,
   GeocodeDatasetDependencies,

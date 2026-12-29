@@ -13,10 +13,7 @@
  * @param p_claim_id Active fencing claim token.
  * @returns Inspection JSON object.
  */
-create or replace function public.geocoding_submissions__inspect (
-  p_job_id uuid,
-  p_claim_id uuid
-) returns jsonb language plpgsql security definer
+create or replace function public.geocoding_submissions__inspect (p_job_id uuid, p_claim_id uuid) returns jsonb language plpgsql security definer
 set
   search_path = '' as $$
 declare

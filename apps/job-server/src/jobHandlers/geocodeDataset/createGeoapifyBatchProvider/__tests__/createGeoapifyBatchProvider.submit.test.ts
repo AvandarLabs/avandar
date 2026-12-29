@@ -1,8 +1,4 @@
 import {
-  createGeocodeBatchProviderError,
-  isGeocodeBatchProviderError,
-} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
-import {
   BASE_URL,
   captureRejection,
   expectSanitizedProviderError,
@@ -15,6 +11,10 @@ import {
   createGeoapifyBatchProvider,
   MAX_GEOCODE_BATCH_SIZE,
 } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
+import {
+  createGeocodeBatchProviderError,
+  isGeocodeBatchProviderError,
+} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import { describe, expect, it, vi } from "vitest";
 
 describe("isGeocodeBatchProviderError", () => {
@@ -49,7 +49,6 @@ describe("isGeocodeBatchProviderError", () => {
 });
 
 describe("createGeoapifyBatchProvider submitBatch validation and acceptance", () => {
-
   it("rejects before calling fetch when caller signal is already aborted", async () => {
     let postCount = 0;
     const fetchFn = vi.fn<typeof fetch>(async () => {
@@ -85,12 +84,9 @@ describe("createGeoapifyBatchProvider submitBatch validation and acceptance", ()
     { label: "empty texts", texts: [] as string[] },
     {
       label: "more than 1000 texts",
-      texts: Array.from(
-        { length: MAX_GEOCODE_BATCH_SIZE + 1 },
-        (_, index) => {
-          return `Address ${index}`;
-        },
-      ),
+      texts: Array.from({ length: MAX_GEOCODE_BATCH_SIZE + 1 }, (_, index) => {
+        return `Address ${index}`;
+      }),
     },
     { label: "blank text entry", texts: ["   "] },
   ])("rejects $label with zero POST requests", async ({ texts }) => {

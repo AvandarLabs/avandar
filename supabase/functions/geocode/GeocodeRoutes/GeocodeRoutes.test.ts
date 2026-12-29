@@ -219,7 +219,7 @@ describe("GeocodeRoutes /search", () => {
   );
 
   it("uses GEOAPIFY_BASE_URL from Deno.env when configured on the deployed route", async () => {
-    const fetchFn = vi.fn(async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => {
       return Response.json({ results: [] });
     });
     vi.stubGlobal("Deno", {
@@ -272,18 +272,18 @@ describe("GeocodeRoutes /search", () => {
     });
     vi.stubGlobal("fetch", fetchFn);
     const { state } = GeocodeRoutes.geocode["/search"].POST;
-    const error = await state
-      .action(
+    const error = await Promise.resolve(
+      state.action(
         createPartialDoubleForTest<Parameters<typeof state.action>[0]>({
           body: GeocodeSearchBodySchema.parse({ text: ADDRESS }),
           request: new Request("https://example.test/geocode/search", {
             method: "POST",
           }),
         }),
-      )
-      .catch((caught: unknown) => {
-        return caught;
-      });
+      ),
+    ).catch((caught: unknown) => {
+      return caught;
+    });
     expect(error).toMatchObject({
       httpCode: 503,
       message: "Address search is not configured.",

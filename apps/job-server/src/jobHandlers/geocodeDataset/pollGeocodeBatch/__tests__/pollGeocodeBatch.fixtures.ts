@@ -241,9 +241,9 @@ function _makeDefaultInspect(
   };
 }
 
-function _makeDefaultClaimReadRetry(
-  retryState: { consumed: boolean },
-): () => Promise<GeocodeStoreClaimReadRetryOutcome> {
+function _makeDefaultClaimReadRetry(retryState: {
+  consumed: boolean;
+}): () => Promise<GeocodeStoreClaimReadRetryOutcome> {
   return async () => {
     if (retryState.consumed) {
       return { kind: "exhausted" };

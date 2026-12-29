@@ -59,7 +59,8 @@ type BudgetedCallResult<T> =
 
 type GuardedReadResult =
   | { kind: "stop"; outcome: GeocodeBatchPollOutcome }
-  | { kind: "ok"; value: GeocodeLookupResult[] | undefined }
+  | { kind: "ok"; value: GeocodeLookupResult[] }
+  | { kind: "pending" }
   | { kind: "error" };
 
 function _sampleRemainingBudget(
@@ -282,9 +283,12 @@ async function _executeGuardedRead(
   if (postProgress !== undefined) {
     return { kind: "stop", outcome: postProgress };
   }
-  return readResult.kind === "ok"
-    ? { kind: "ok", value: readResult.value }
-    : { kind: "error" };
+  if (readResult.kind !== "ok") {
+    return { kind: "error" };
+  }
+  return readResult.value === undefined
+    ? { kind: "pending" }
+    : { kind: "ok", value: readResult.value };
 }
 
 async function _pollStep(
@@ -295,7 +299,7 @@ async function _pollStep(
   if (attempt.kind === "stop") {
     return attempt.outcome;
   }
-  if (attempt.kind === "ok" && attempt.value === undefined) {
+  if (attempt.kind === "pending") {
     const sleepStop = await _sleepBeforeNextPoll({ context, waitMs });
     if (sleepStop !== undefined) {
       return sleepStop;

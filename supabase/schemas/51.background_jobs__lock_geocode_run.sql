@@ -22,10 +22,7 @@
  * @param p_claim_id Active fencing claim token for the running job.
  * @returns `'ok'`, `'lost'`, or `'stale'`.
  */
-create or replace function public.background_jobs__lock_geocode_run (
-  p_job_id uuid,
-  p_claim_id uuid
-) returns text language plpgsql security definer
+create or replace function public.background_jobs__lock_geocode_run (p_job_id uuid, p_claim_id uuid) returns text language plpgsql security definer
 set
   search_path = '' as $$
 declare

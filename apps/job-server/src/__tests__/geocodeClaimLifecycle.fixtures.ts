@@ -1,8 +1,3 @@
-/**
- * Shared test harness builders and privacy assertions for
- * `geocodeClaimLifecycle.integration.test.ts`.
- */
-import { uuid } from "$/lib/uuid";
 import { createJobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
 import { GeocodeDatasetJobParsers } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJobParsers/GeocodeDatasetJobParsers";
 import {
@@ -25,6 +20,11 @@ import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import { runClaimedJob } from "@job-server/workLoop/runClaimedJob/runClaimedJob";
 import { HEARTBEAT_INTERVAL_MS } from "@job-server/workLoop/workLoop.constants";
 import { expect } from "vitest";
+/**
+ * Shared test harness builders and privacy assertions for
+ * `geocodeClaimLifecycle.integration.test.ts`.
+ */
+import { uuid } from "$/lib/uuid";
 import type { JobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
 import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import type {

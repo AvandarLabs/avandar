@@ -1,8 +1,3 @@
-/**
- * Shared chain builders and harness factory for `runGeocodeDataset` unit
- * suites and lifecycle integration tests.
- */
-import { uuid } from "$/lib/uuid";
 import {
   BASE_TIME_MS,
   collectUnhandledRejections,
@@ -16,9 +11,14 @@ import { runGeocodeDataset } from "@job-server/jobHandlers/geocodeDataset/runGeo
 import { submitAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/submitAuthorizedBatch/submitAuthorizedBatch";
 import { createRecordingLogger } from "@job-server/testing/createRecordingLogger";
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
+/**
+ * Shared chain builders and harness factory for `runGeocodeDataset` unit
+ * suites and lifecycle integration tests.
+ */
+import { uuid } from "$/lib/uuid";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
+import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
 import type {
   GeocodeDatasetDependencies,
   GeocodeDatasetPayload,

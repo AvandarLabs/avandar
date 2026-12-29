@@ -1,9 +1,3 @@
-/**
- * Unit tests for `createGeocodeDatasetJobHandler` synthetic batch execution,
- * per-run store isolation, signal-aware wait interruption, and late post-abort
- * receipt reconciliation through `supabaseAdminClient`.
- */
-import { createGeocodeDatasetJobHandler } from "@job-server/jobHandlers/geocodeDataset/createGeocodeDatasetJobHandler/createGeocodeDatasetJobHandler";
 import {
   makeHandlerRunContext,
   makeHandlerTestEnv,
@@ -14,6 +8,12 @@ import {
   SENTINEL_API_KEY,
   STUB_BASE_URL,
 } from "@job-server/jobHandlers/geocodeDataset/createGeocodeDatasetJobHandler/__tests__/createGeocodeDatasetJobHandler.fixtures";
+/**
+ * Unit tests for `createGeocodeDatasetJobHandler` synthetic batch execution,
+ * per-run store isolation, signal-aware wait interruption, and late post-abort
+ * receipt reconciliation through `supabaseAdminClient`.
+ */
+import { createGeocodeDatasetJobHandler } from "@job-server/jobHandlers/geocodeDataset/createGeocodeDatasetJobHandler/createGeocodeDatasetJobHandler";
 import {
   CLAIM_ID_A,
   CLAIM_ID_B,
@@ -97,7 +97,6 @@ describe("createGeocodeDatasetJobHandler execution", () => {
       initialAddresses: [
         {
           addressKey: "k-run-b",
-          addressText: "Plaza de Armas, Cusco",
           status: "found",
           source: "provider",
           latitude: -13.5167,

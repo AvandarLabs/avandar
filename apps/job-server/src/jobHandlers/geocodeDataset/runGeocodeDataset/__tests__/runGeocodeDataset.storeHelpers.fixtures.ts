@@ -1,9 +1,9 @@
+import type { ResolvedGeocodeAddress } from "$/utils/geocoding/geocodeResolution.types";
 /**
  * Pure dictionary, quota, and settlement helpers backing the in-memory
  * compare-and-set fake `GeocodeDatasetStore` used in `runGeocodeDataset` tests.
  */
 import type { GeocodeChain } from "$/utils/geocoding/geocoding.types";
-import type { ResolvedGeocodeAddress } from "$/utils/geocoding/geocodeResolution.types";
 import type {
   GeocodeSettlementOutcome,
   GeocodeSettlementVerdict,

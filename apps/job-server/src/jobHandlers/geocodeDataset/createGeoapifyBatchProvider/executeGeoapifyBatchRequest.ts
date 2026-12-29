@@ -1,17 +1,17 @@
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import {
   cancelGeoapifyResponseBody,
   makeGeoapifyFailureFromAbortCause,
   readGeoapifyResponseText,
 } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
-import type { GeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import type {
   BatchRequestAbortCause,
   BatchRequestDeadline,
   CertifiedRefusalPredicate,
   PostDispatchClassification,
 } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
+import type { GeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 
 type ExecuteGeoapifyBatchRequestOptions = {
   url: URL;

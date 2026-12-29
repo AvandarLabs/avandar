@@ -1,8 +1,3 @@
-/**
- * Shared test fixtures for `createGeocodeDatasetJobHandler` guard and
- * execution unit test suites.
- */
-import { uuid } from "$/lib/uuid";
 import {
   DATASET_ID,
   makeChain,
@@ -12,15 +7,18 @@ import {
 import { createFakeRpcClient } from "@job-server/jobStore/createSupabaseJobStore/__tests__/createSupabaseJobStore.fixtures";
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import { vi } from "vitest";
+/**
+ * Shared test fixtures for `createGeocodeDatasetJobHandler` guard and
+ * execution unit test suites.
+ */
+import { uuid } from "$/lib/uuid";
 import type {
   GeocodeDatasetPayload,
   GeocodeDatasetStore,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 import type { JobRunContext } from "@job-server/jobHandlers/JobHandler.types";
-import type {
-  JobStoreRpcClient,
-} from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";
 import type { RecordedRpcCall } from "@job-server/jobStore/createSupabaseJobStore/__tests__/createSupabaseJobStore.fixtures";
+import type { JobStoreRpcClient } from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";
 import type { JobServerEnv } from "@job-server/readJobServerEnv/readJobServerEnv";
 
 /** Trusted local stub base URL used across handler factory tests. */

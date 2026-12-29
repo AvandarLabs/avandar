@@ -56,10 +56,9 @@ create table public.geocoding_submissions (
   constraint geocoding_submissions__text_refs_valid check (
     case
       when array_ndims(text_refs) = 1 and
-        array_lower(text_refs, 1) = 1 and
-        cardinality(text_refs) between 1 and 1000 then
-        array_position(text_refs, null) is null and
-        0 <= all (text_refs)
+      array_lower(text_refs, 1) = 1 and
+      cardinality(text_refs) between 1 and 1000  then array_position(text_refs, null) is null and
+      0 <= all (text_refs)
       else false
     end
   ),
@@ -68,9 +67,7 @@ create table public.geocoding_submissions (
     lookup_count <= 1000 and
     lookup_count = cardinality(text_refs)
   ),
-  constraint geocoding_submissions__first_count_range check (
-    first_count between 0 and lookup_count
-  ),
+  constraint geocoding_submissions__first_count_range check (first_count between 0 and lookup_count),
   constraint geocoding_submissions__status_valid check (
     status in (
       'reserved',
@@ -98,47 +95,41 @@ create table public.geocoding_submissions (
   -- flag mutually consistent.
   constraint geocoding_submissions__state_consistent check (
     case status
-      when 'reserved' then
-        authorized_at is null and
-        accepted_at is null and
-        deadline_at is null and
-        usage_date is null and
-        provider_batch_id is null and
-        retry_used = false
-      when 'released' then
-        authorized_at is null and
-        accepted_at is null and
-        deadline_at is null and
-        usage_date is null and
-        provider_batch_id is null and
-        retry_used = false
-      when 'dispatching' then
-        authorized_at is not null and
-        deadline_at is not null and
-        accepted_at is null and
-        usage_date is null and
-        provider_batch_id is null and
-        retry_used = false
-      when 'ambiguous' then
-        authorized_at is not null and
-        deadline_at is not null and
-        accepted_at is null and
-        usage_date is null and
-        provider_batch_id is null and
-        retry_used = false
-      when 'accepted' then
-        authorized_at is not null and
-        deadline_at is not null and
-        accepted_at is not null and
-        usage_date is not null and
-        provider_batch_id is not null
-      when 'refused' then
-        authorized_at is not null and
-        deadline_at is not null and
-        accepted_at is null and
-        usage_date is null and
-        provider_batch_id is null and
-        retry_used = false
+      when 'reserved' then authorized_at is null and
+      accepted_at is null and
+      deadline_at is null and
+      usage_date is null and
+      provider_batch_id is null and
+      retry_used = false
+      when 'released' then authorized_at is null and
+      accepted_at is null and
+      deadline_at is null and
+      usage_date is null and
+      provider_batch_id is null and
+      retry_used = false
+      when 'dispatching' then authorized_at is not null and
+      deadline_at is not null and
+      accepted_at is null and
+      usage_date is null and
+      provider_batch_id is null and
+      retry_used = false
+      when 'ambiguous' then authorized_at is not null and
+      deadline_at is not null and
+      accepted_at is null and
+      usage_date is null and
+      provider_batch_id is null and
+      retry_used = false
+      when 'accepted' then authorized_at is not null and
+      deadline_at is not null and
+      accepted_at is not null and
+      usage_date is not null and
+      provider_batch_id is not null
+      when 'refused' then authorized_at is not null and
+      deadline_at is not null and
+      accepted_at is null and
+      usage_date is null and
+      provider_batch_id is null and
+      retry_used = false
       else false
     end
   )
@@ -319,10 +310,7 @@ execute function public.background_jobs__payloads__release_reserved_submissions 
  * @param p_dataset_id Locked dataset id.
  * @param p_payload Locked canonical `geocode_dataset` payload.
  */
-create or replace function public.geocoding_submissions__payload_dictionary (
-  p_dataset_id uuid,
-  p_payload jsonb
-) returns table (
+create or replace function public.geocoding_submissions__payload_dictionary (p_dataset_id uuid, p_payload jsonb) returns table (
   text_ref integer,
   level smallint,
   has_uncovered boolean,

@@ -287,7 +287,13 @@ $$;
 
 -- Service role only: called by the job server for claim-scoped runs.
 revoke
-execute on function public.geocoding_submissions__reserve (uuid, uuid, smallint, integer[], integer)
+execute on function public.geocoding_submissions__reserve (
+  uuid,
+  uuid,
+  smallint,
+  integer[],
+  integer
+)
 from
   public,
   anon,
@@ -295,4 +301,10 @@ from
   service_role;
 
 grant
-execute on function public.geocoding_submissions__reserve (uuid, uuid, smallint, integer[], integer) to service_role;
+execute on function public.geocoding_submissions__reserve (
+  uuid,
+  uuid,
+  smallint,
+  integer[],
+  integer
+) to service_role;

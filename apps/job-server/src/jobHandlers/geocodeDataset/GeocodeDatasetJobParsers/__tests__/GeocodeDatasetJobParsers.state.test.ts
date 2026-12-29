@@ -1,15 +1,15 @@
+import {
+  makeValidState,
+  SUBMISSION_ID_1,
+  SUBMISSION_ID_2,
+} from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJobParsers/__tests__/GeocodeDatasetJobParsers.fixtures";
+import { GeocodeDatasetJobParsers } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJobParsers/GeocodeDatasetJobParsers";
 /**
  * Unit tests for `GeocodeDatasetJobParsers.parseState`, covering empty-state
  * defaults, batch record uniqueness and bounds, coordinate validation, and
  * prototype-safe `resultsByText` decoding.
  */
 import { describe, expect, it } from "vitest";
-import { GeocodeDatasetJobParsers } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJobParsers/GeocodeDatasetJobParsers";
-import {
-  makeValidState,
-  SUBMISSION_ID_1,
-  SUBMISSION_ID_2,
-} from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJobParsers/__tests__/GeocodeDatasetJobParsers.fixtures";
 
 describe("GeocodeDatasetJobParsers.parseState", () => {
   it("returns default empty state for an empty plain object", () => {

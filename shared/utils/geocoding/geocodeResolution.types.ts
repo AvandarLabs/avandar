@@ -1,4 +1,4 @@
-import type { GeocodePrecision } from "./geocoding.types.ts";
+import type { GeocodePrecision } from "$/utils/geocoding/geocoding.types.ts";
 
 /**
  * Outcome of looking up one address text with a geocoding provider.
