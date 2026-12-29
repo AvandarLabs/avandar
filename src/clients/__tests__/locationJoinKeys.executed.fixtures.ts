@@ -5,6 +5,7 @@
  * `createJoinedParquetViews` and `createRawValuesParquetView`).
  */
 
+import { Model } from "@avandar/models";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createNodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
@@ -239,14 +240,15 @@ async function _runLeasedCrossCheck(
 
 /** Builds a `GeocodedAddress.T` fixture row for cross-check tests. */
 export function makeFoundLocationFixture(
-  overrides: Partial<GeocodedAddress.T> &
-    Readonly<{
+  overrides: Readonly<
+    Partial<GeocodedAddress.T> & {
       id: GeocodedAddress.Id;
       addressKey: string;
       addressText: string;
-    }>,
+    }
+  >,
 ): GeocodedAddress.T {
-  return {
+  return Model.make("GeocodedAddress", {
     datasetId: DEFAULT_DATASET_ID,
     workspaceId: WORKSPACE_ID,
     status: "found",
@@ -260,7 +262,7 @@ export function makeFoundLocationFixture(
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
     ...overrides,
-  };
+  });
 }
 
 /** Maps collected core rows into provider, manual, and not-found rows. */
