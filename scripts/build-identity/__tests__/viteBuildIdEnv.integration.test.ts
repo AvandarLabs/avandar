@@ -57,6 +57,11 @@ function _initGitRepoWithCommit(): { repoDir: string; headSha: string } {
   return { repoDir, headSha };
 }
 
+function _modifyCheckoutLikeHost(repoDir: string): void {
+  writeFileSync(path.join(repoDir, "tracked.txt"), "rewritten\n", "utf8");
+  writeFileSync(path.join(repoDir, "host-output.json"), "{}\n", "utf8");
+}
+
 afterEach(() => {
   vi.unstubAllEnvs();
   tempDirs.splice(0).forEach((dir) => {
@@ -220,6 +225,110 @@ describe("getViteBuildIdFromEnv", () => {
         cwd: repoDir,
         command: "serve",
         env: { AVA_REQUIRE_CLEAN_BUILD_ID: "1" },
+      }),
+    ).toBe(`${headSha}-dirty`);
+  });
+
+  it("uses the Vercel commit when Vercel modified its own checkout", () => {
+    const { repoDir, headSha } = _initGitRepoWithCommit();
+    _modifyCheckoutLikeHost(repoDir);
+
+    [headSha, ` ${headSha.toUpperCase()} `].forEach((providerSha) => {
+      expect(
+        getViteBuildIdFromEnv({
+          cwd: repoDir,
+          command: "build",
+          env: { CI: "1", VERCEL: "1", VERCEL_GIT_COMMIT_SHA: providerSha },
+        }),
+      ).toBe(headSha);
+    });
+  });
+
+  it("uses the Vercel commit when the Vercel checkout has no readable HEAD", () => {
+    const { repoDir, headSha } = _initGitRepoWithCommit();
+    rmSync(path.join(repoDir, ".git", "HEAD"));
+
+    expect(
+      getViteBuildIdFromEnv({
+        cwd: repoDir,
+        command: "build",
+        env: { CI: "1", VERCEL: "1", VERCEL_GIT_COMMIT_SHA: headSha },
+      }),
+    ).toBe(headSha);
+  });
+
+  it.each([
+    {
+      label: "differs from HEAD",
+      env: { VERCEL_GIT_COMMIT_SHA: "0".repeat(40) },
+      expectedError: /does not match/i,
+    },
+    {
+      label: "is malformed",
+      env: { VERCEL_GIT_COMMIT_SHA: "main" },
+      expectedError: /invalid sourceSha/i,
+    },
+    {
+      label: "conflicts with GITHUB_SHA",
+      env: {
+        VERCEL_GIT_COMMIT_SHA: "0".repeat(40),
+        GITHUB_SHA: "1".repeat(40),
+      },
+      expectedError: /conflicting/i,
+    },
+    {
+      label: "is empty",
+      env: { VERCEL_GIT_COMMIT_SHA: "" },
+      expectedError: /clean/i,
+    },
+  ])(
+    "rejects a modified Vercel checkout when its commit $label",
+    ({ env, expectedError }) => {
+      const { repoDir } = _initGitRepoWithCommit();
+      _modifyCheckoutLikeHost(repoDir);
+
+      expect(() => {
+        getViteBuildIdFromEnv({
+          cwd: repoDir,
+          command: "build",
+          env: { CI: "1", VERCEL: "1", ...env },
+        });
+      }).toThrow(expectedError);
+    },
+  );
+
+  it.each([
+    { label: "GitHub Actions", env: { GITHUB_ACTIONS: "true", VERCEL: "1" } },
+    {
+      label: "AVA_REQUIRE_CLEAN_BUILD_ID=1",
+      env: { AVA_REQUIRE_CLEAN_BUILD_ID: "1", VERCEL: "1" },
+    },
+    { label: "CI without VERCEL=1", env: {} },
+  ])(
+    "keeps rejecting modified checkouts under $label despite a Vercel commit",
+    ({ env }) => {
+      const { repoDir, headSha } = _initGitRepoWithCommit();
+      _modifyCheckoutLikeHost(repoDir);
+
+      expect(() => {
+        getViteBuildIdFromEnv({
+          cwd: repoDir,
+          command: "build",
+          env: { CI: "true", VERCEL_GIT_COMMIT_SHA: headSha, ...env },
+        });
+      }).toThrow(/clean/i);
+    },
+  );
+
+  it("marks modified checkouts dirty when Vercel variables are set outside CI", () => {
+    const { repoDir, headSha } = _initGitRepoWithCommit();
+    _modifyCheckoutLikeHost(repoDir);
+
+    expect(
+      getViteBuildIdFromEnv({
+        cwd: repoDir,
+        command: "build",
+        env: { VERCEL: "1", VERCEL_GIT_COMMIT_SHA: headSha },
       }),
     ).toBe(`${headSha}-dirty`);
   });

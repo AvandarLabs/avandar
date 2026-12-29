@@ -68,6 +68,29 @@ function _hasGitDirtyWorktree(resolvedCwd) {
   return statusOutput.trim().length > 0;
 }
 
+function _assertSourceShaMatchesHead({ sourceSha, headSha }) {
+  if (
+    sourceSha !== undefined &&
+    headSha !== undefined &&
+    sourceSha !== headSha
+  ) {
+    throw new Error(
+      `sourceSha ${sourceSha} does not match Git HEAD ${headSha}`,
+    );
+  }
+}
+
+// `VERCEL=1` alone is not enough: `vercel build` also sets it on a developer
+// machine or inside a GitHub Actions job, where the checkout is ours.
+function _isVercelHostedBuild(env) {
+  return (
+    env.VERCEL === "1" &&
+    Boolean(env.VERCEL_GIT_COMMIT_SHA?.trim()) &&
+    env.GITHUB_ACTIONS !== "true" &&
+    env.AVA_REQUIRE_CLEAN_BUILD_ID !== "1"
+  );
+}
+
 /**
  * Extracts and validates a single lowercase 40-hex commit SHA from provider
  * environment variables (`VERCEL_GIT_COMMIT_SHA`, `GITHUB_SHA`), rejecting
@@ -152,11 +175,7 @@ export function readBuildId(cwd, sourceSha) {
     return LOCAL_UNKNOWN_BUILD_ID;
   }
 
-  if (normalizedSourceSha !== undefined && normalizedSourceSha !== headSha) {
-    throw new Error(
-      `sourceSha ${normalizedSourceSha} does not match Git HEAD ${headSha}`,
-    );
-  }
+  _assertSourceShaMatchesHead({ sourceSha: normalizedSourceSha, headSha });
 
   try {
     const isDirty = _hasGitDirtyWorktree(resolvedCwd);
@@ -170,7 +189,8 @@ export function readBuildId(cwd, sourceSha) {
  * Computes the `VITE_BUILD_ID` embedded by Vite from the checkout and provider
  * environment variables. Enforces a clean 40-hex SHA for `build` commands when
  * `CI` is enabled or `AVA_REQUIRE_CLEAN_BUILD_ID=1` is set, while keeping
- * `serve` runs and local builds permissive.
+ * `serve` runs and local builds permissive. A build hosted by Vercel reports
+ * the commit Vercel supplies, even when Vercel modified the checkout.
  */
 export function getViteBuildIdFromEnv(options) {
   const { cwd, command, env } = options;
@@ -187,6 +207,22 @@ export function getViteBuildIdFromEnv(options) {
   const hasCheckout = existsSync(path.join(resolvedCwd, ".git"));
   const sourceSha =
     requiresCleanBuildId || !hasCheckout ? getSourceShaFromEnv(env) : undefined;
+
+  if (
+    sourceSha !== undefined &&
+    command === "build" &&
+    isCi &&
+    _isVercelHostedBuild(env)
+  ) {
+    // Vercel writes its own files into the checkout before the build starts,
+    // so `git status` there does not say whether the source was modified.
+    _assertSourceShaMatchesHead({
+      sourceSha,
+      headSha: hasCheckout ? _readGitHeadSha(resolvedCwd) : undefined,
+    });
+    return sourceSha;
+  }
+
   const buildId = readBuildId(resolvedCwd, sourceSha);
 
   return requiresCleanBuildId ? assertCleanBuildId(buildId) : buildId;

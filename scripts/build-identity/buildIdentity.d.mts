@@ -34,7 +34,8 @@ export function getSourceShaFromEnv(
  * Computes the `VITE_BUILD_ID` embedded by Vite from the checkout and provider
  * environment variables. Enforces a clean 40-hex SHA for `build` commands when
  * `CI` is enabled or `AVA_REQUIRE_CLEAN_BUILD_ID=1` is set, while keeping
- * `serve` runs and local builds permissive.
+ * `serve` runs and local builds permissive. A build hosted by Vercel reports
+ * the commit Vercel supplies, even when Vercel modified the checkout.
  */
 export function getViteBuildIdFromEnv(
   options: Readonly<{
