@@ -17,9 +17,11 @@ import {
   it,
   vi,
 } from "vitest";
+import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
 import {
   DASHBOARD_ID,
+  makeChatSessions,
   makeHostedReplyPrivacyFixture,
 } from "./hostedReplyPrivacy.fixtures";
 import type {
@@ -27,7 +29,6 @@ import type {
   AgentPageTile,
 } from "$/agent/pageContext/AgentPageContext";
 import type { HostedReplyPrivacyFixture } from "./hostedReplyPrivacy.fixtures";
-import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type {
   ChatModelAdapter,
   ChatModelRunResult,
@@ -137,6 +138,9 @@ function _userMessage(text: string): ThreadMessageLike {
   return { role: "user", content: [{ type: "text", text }], metadata: {} };
 }
 
+/** What the browser stores with an answer and no model may read. */
+const HIDDEN_WORDS = /Doe|did you mean|Kings|actionRecord/;
+
 const LAST_WEEK_QUESTION = _userMessage("And last week?");
 
 /**
@@ -177,24 +181,6 @@ async function _firstTurn(fixture: HostedReplyPrivacyFixture): Promise<{
   const question = _userMessage("Who visited?");
   const result = await _run({ fixture, messages: [question] });
   return { result, thread: [question, _storedReply(result)] };
-}
-
-function _sessions(): ChatSessionActions {
-  return {
-    index: {
-      selectedId: "s1",
-      openIds: ["s1"],
-      archivedIds: [],
-      sessions: { s1: { id: "s1", kind: "data", titleIsPlaceholder: true } },
-    },
-    startDataSession: vi.fn(),
-    startCaseDesignSession: vi.fn(),
-    selectSession: vi.fn(),
-    archiveSession: vi.fn(),
-    reopenSession: vi.fn(),
-    deleteArchivedSession: vi.fn(),
-    setSessionTitle: vi.fn(),
-  };
 }
 
 describe("hosted reply privacy", () => {
@@ -266,7 +252,7 @@ describe("hosted reply privacy", () => {
       mask: fixture.titleMaskRef.current,
       sessionId: "s1",
       workspaceId: "ws-1",
-      sessions: _sessions(),
+      sessions: makeChatSessions(),
       locale: "en",
       placeholders: { data: "New chat", "case-design": "New case type" },
     });
@@ -279,31 +265,42 @@ describe("hosted reply privacy", () => {
     expect(excerpt).not.toContain("Doe");
   });
 
-  it("omits the clarification label from agent input and the hosted title request", async () => {
+  it("keeps an answer's question and labels out of every hosted request", async () => {
     const fixture = makeHostedReplyPrivacyFixture();
     const { thread } = await _firstTurn(fixture);
     const wireAnswer = "[Clarification answer: <value 1>]";
-    const label = "Kings";
     const messages = [
       ...thread,
       {
         ..._userMessage(wireAnswer),
-        metadata: { custom: { clarificationPresetLabel: label } },
+        metadata: ChatActionRecord.toMetadata({
+          version: 1,
+          kind: "clarification-answer",
+          question: "Which Doe did you mean?",
+          answer: { kind: "picked", text: "Kings" },
+        }),
       },
     ];
-    createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
-    askMock.mockResolvedValueOnce({ text: "Ok." });
+    createAgentPageContextMock.mockResolvedValue(PAGE_WITHOUT_VALUES);
+    askMock.mockResolvedValue({ text: "Ok." });
 
     const reply = await _run({ fixture, messages });
     expect(_askedText(1)).toContain(wireAnswer);
-    expect(JSON.stringify(askMock.mock.calls[1])).not.toContain(label);
+    // The reload starts a new conversation, whose first ask is the recap.
+    fixture.chatGenerationRef.current += 1;
+    await _run({
+      fixture,
+      messages: [...messages, _storedReply(reply), LAST_WEEK_QUESTION],
+    });
+    expect(_askedText(2)).toContain("Clarification answer:");
+    expect(JSON.stringify(askMock.mock.calls)).not.toMatch(HIDDEN_WORDS);
 
     requestStoredSessionTitle({
       messages: [...messages, _storedReply(reply)],
       mask: fixture.titleMaskRef.current,
       sessionId: "s1",
       workspaceId: "ws-1",
-      sessions: _sessions(),
+      sessions: makeChatSessions(),
       locale: "en",
       placeholders: { data: "New chat", "case-design": "New case type" },
     });
@@ -313,7 +310,7 @@ describe("hosted reply privacy", () => {
     });
     const { excerpt } = apiPostMock.mock.calls[0]![0].body;
     expect(excerpt).toContain(`user: ${wireAnswer}`);
-    expect(JSON.stringify(apiPostMock.mock.calls[0])).not.toContain(label);
+    expect(JSON.stringify(apiPostMock.mock.calls)).not.toMatch(HIDDEN_WORDS);
   });
 
   it("gives the same number to a different value in a new conversation", async () => {

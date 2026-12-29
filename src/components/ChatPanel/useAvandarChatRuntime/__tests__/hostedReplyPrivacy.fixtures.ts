@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type { ChatModelAdapter } from "@assistant-ui/react";
 
@@ -53,4 +54,23 @@ export function makeHostedReplyPrivacyFixture(): HostedReplyPrivacyFixture {
     }),
   );
   return { adapter, chatGenerationRef, titleMaskRef };
+}
+
+/** One open data session, `s1`, still under its placeholder title. */
+export function makeChatSessions(): ChatSessionActions {
+  return {
+    index: {
+      selectedId: "s1",
+      openIds: ["s1"],
+      archivedIds: [],
+      sessions: { s1: { id: "s1", kind: "data", titleIsPlaceholder: true } },
+    },
+    startDataSession: vi.fn(),
+    startCaseDesignSession: vi.fn(),
+    selectSession: vi.fn(),
+    archiveSession: vi.fn(),
+    reopenSession: vi.fn(),
+    deleteArchivedSession: vi.fn(),
+    setSessionTitle: vi.fn(),
+  };
 }
