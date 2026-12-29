@@ -67,6 +67,12 @@ const STATEMENTS: Readonly<Record<string, string>> = {
     "export const found = has([]); const limit = 1; function has(xs: number[]) { return xs.some((x) => x > limit); }",
   hoistedTransitiveBeforeConst:
     "export const found = a([]); const limit = 1; function a(xs: number[]) { return b(xs); } function b(xs: number[]) { return xs.some((x) => x > limit); }",
+  varHoistedLazyIterator:
+    "export function list(xs: number[]) { const kept = pick(); var limit = 1; function pick() { return xs.values().filter((x) => x > limit); } return [...kept]; }",
+  switchSiblingConst:
+    "export function check(kind: number, xs: number[]) { switch (kind) { case 1: const limit = 1; return true; default: return xs.some((x) => x > limit); } }",
+  switchSiblingHoisted:
+    "export function check(kind: number, xs: number[]) { switch (kind) { case 1: const limit = 1; function has() { return xs.some((x) => x > limit); } return has(); default: return has(); } }",
   laterDefaultParameter:
     "export function f(xs: number[], hit = xs.some((x) => x > limit), limit = 1) { return hit; }",
   selfDefaultParameter:

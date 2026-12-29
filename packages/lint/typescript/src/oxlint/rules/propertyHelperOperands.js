@@ -72,11 +72,26 @@ function _getEnclosingHoistedFunctions({ sourceCode, variable, node }) {
   return result;
 }
 
+/**
+ * Tells whether `node` can run before the declaration does: it comes first in
+ * the source, or in another clause of the `switch` whose clause declares it.
+ */
+function _isBeforeDeclaration({ definition, node }) {
+  const declaration = definition.parent;
+  const clause = declaration.parent;
+  return (
+    node.range[0] < definition.node.range[1] ||
+    (declaration.kind !== "var" &&
+      clause.type === "SwitchCase" &&
+      !_isInsideRange({ node, container: clause }))
+  );
+}
+
 function _hasEarlierReference({
   sourceCode,
   variable,
   fnVar,
-  initEnd,
+  definition,
   visited,
 }) {
   if (visited.has(fnVar)) {
@@ -84,7 +99,7 @@ function _hasEarlierReference({
   }
   visited.add(fnVar);
   return fnVar.references.some((reference) => {
-    if (reference.identifier.range[0] < initEnd) {
+    if (_isBeforeDeclaration({ definition, node: reference.identifier })) {
       return true;
     }
     return _getEnclosingHoistedFunctions({
@@ -96,7 +111,7 @@ function _hasEarlierReference({
         sourceCode,
         variable,
         fnVar: outerFnVar,
-        initEnd,
+        definition,
         visited,
       });
     });
@@ -115,11 +130,8 @@ function _isUninitialized({ sourceCode, variable, definition, callback }) {
   if (definition.type !== "Variable") {
     return false;
   }
-  if (definition.node.range[1] > callback.range[0]) {
+  if (_isBeforeDeclaration({ definition, node: callback })) {
     return true;
-  }
-  if (definition.parent?.kind === "var") {
-    return false;
   }
   return _getEnclosingHoistedFunctions({
     sourceCode,
@@ -130,7 +142,7 @@ function _isUninitialized({ sourceCode, variable, definition, callback }) {
       sourceCode,
       variable,
       fnVar,
-      initEnd: definition.node.range[1],
+      definition,
       visited: new Set(),
     });
   });

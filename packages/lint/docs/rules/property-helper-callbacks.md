@@ -110,7 +110,7 @@ items.map(({ id }) => {
 | Callback | Why it stays inline |
 | --- | --- |
 | Compares with a call, a member read or another expression | The helper would evaluate it once, not once per item |
-| Compares with a `const` declared later in the same function | The helper would read it before it has a value |
+| Compares with a variable that may not have its value yet: one declared later, one declared in another clause of the same `switch`, or one a hoisted function reads before its declaration runs | The helper would read it before it has a value |
 | `row.key` as a true or false test, as in `filter((row) => row.key)` | `prop` returns the value and loses the narrowing. Use `propIsDefined` or `propPasses` where one fits |
 | Reads or compares `.length` | It reads better inline |
 | Reads `row.a.b`, or compares it with `===` or `!==` | A dotted path throws when a key is missing, while inline code gives `undefined`. Ordering is reported without an automatic fix so the author confirms every key exists |
