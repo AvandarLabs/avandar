@@ -1,10 +1,3 @@
-/**
- * Async dataset-read authorization helper for `LocationReadScope`: waits for
- * platform readiness, verifies workspace membership and per-dataset relation
- * access, guards every await against session or dataset epoch advances, and
- * revokes affected scopes on authorization denial.
- */
-
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
@@ -16,8 +9,9 @@ import type {
   AuthorizeDatasetReadOptions,
   LocationReadScopeTicket,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
+import type { AdoptedSyncTransition } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 
-/** Internal callbacks passed from `LocationReadScope` to avoid circular imports. */
+/** Callbacks passed from `LocationReadScope` to avoid circular imports. */
 export type AuthorizeDatasetReadCallbacks = Readonly<{
   capture: (
     options: Readonly<{
@@ -30,7 +24,7 @@ export type AuthorizeDatasetReadCallbacks = Readonly<{
   defaultWaitForPlatform: () => Promise<Platform>;
   getAuthenticatedUserId: () => User.Id | undefined;
   getDatasetEpoch: (datasetId: Dataset.Id) => number;
-  getLastAdoptedSyncGeneration: () => number | undefined;
+  getLastAdoptedSyncTransition: () => AdoptedSyncTransition | undefined;
   getSessionGeneration: () => number;
   getSignOutSequence: () => number;
   getWorkspaceEpoch: (workspaceId: Workspace.Id) => number;
@@ -110,6 +104,22 @@ function _rethrowMembershipDenial(
   throw options.error;
 }
 
+function _resolveEffectiveGeneration(
+  options: Readonly<{ guard: EpochGuard; userId: User.Id }>,
+): number {
+  const { guard, userId } = options;
+  const currentGen = guard.callbacks.getSessionGeneration();
+  const adoptedTransition = guard.callbacks.getLastAdoptedSyncTransition();
+  const adopted =
+    guard.callbacks.getSignOutSequence() === guard.expectedSignOutSequence &&
+    adoptedTransition !== undefined &&
+    adoptedTransition.fromGeneration === guard.expectedGeneration &&
+    adoptedTransition.toGeneration === currentGen &&
+    currentGen === guard.expectedGeneration + 1 &&
+    guard.callbacks.getAuthenticatedUserId() === userId;
+  return adopted ? currentGen : guard.expectedGeneration;
+}
+
 async function _authorizeMembershipStep(
   options: Readonly<{
     authorizeOptions: AuthorizeDatasetReadOptions;
@@ -133,12 +143,7 @@ async function _authorizeMembershipStep(
     const userId = await assertMembership({
       workspaceId: authorizeOptions.workspaceId,
     });
-    const currentGen = guard.callbacks.getSessionGeneration();
-    const adopted =
-      guard.callbacks.getSignOutSequence() === guard.expectedSignOutSequence &&
-      guard.callbacks.getLastAdoptedSyncGeneration() === currentGen &&
-      guard.callbacks.getAuthenticatedUserId() === userId;
-    const effectiveGeneration = adopted ? currentGen : guard.expectedGeneration;
+    const effectiveGeneration = _resolveEffectiveGeneration({ guard, userId });
     _assertScopeEpochUnchanged({
       ...guard,
       expectedGeneration: effectiveGeneration,
@@ -199,8 +204,11 @@ async function _authorizeRelationsStep(
 }
 
 /**
- * Authorizes a single dataset location read after platform readiness, guarding
- * every await against session or dataset epoch advances.
+ * Authorizes a single dataset location read for `LocationReadScope`.
+ *
+ * Waits for platform readiness, verifies workspace membership and per-dataset
+ * relation access, guards every await against session, workspace, or dataset
+ * epoch advances, and revokes affected scopes on authorization denial.
  */
 export async function authorizeLocationDatasetRead(
   options: Readonly<{

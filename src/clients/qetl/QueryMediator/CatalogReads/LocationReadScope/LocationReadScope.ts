@@ -139,8 +139,8 @@ function _authorizeDatasetRead(
         return scopeState.authenticatedUserId;
       },
       getDatasetEpoch,
-      getLastAdoptedSyncGeneration: () => {
-        return scopeState.lastAdoptedSyncGeneration;
+      getLastAdoptedSyncTransition: () => {
+        return scopeState.lastAdoptedSyncTransition;
       },
       getSessionGeneration: () => {
         return scopeState.sessionGeneration;

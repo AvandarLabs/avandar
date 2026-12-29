@@ -46,6 +46,12 @@ export type LocationScopeDependencies = {
     | undefined;
 };
 
+/** Single-hop owner-sync transition eligible for adoption across an await. */
+export type AdoptedSyncTransition = Readonly<{
+  fromGeneration: number;
+  toGeneration: number;
+}>;
+
 /** Internal generation and identity state tracked across the session. */
 export type LocationScopeState = {
   sessionGeneration: number;
@@ -55,7 +61,7 @@ export type LocationScopeState = {
   isSignedOut: boolean;
   hasObservedNonInitialAuthEvent: boolean;
   currentPlatform: Platform | undefined;
-  lastAdoptedSyncGeneration: number | undefined;
+  lastAdoptedSyncTransition: AdoptedSyncTransition | undefined;
 };
 
 const datasetEpochByDatasetId = new Map<Dataset.Id, number>();
@@ -84,7 +90,7 @@ export const scopeState: LocationScopeState = {
   isSignedOut: false,
   hasObservedNonInitialAuthEvent: false,
   currentPlatform: undefined,
-  lastAdoptedSyncGeneration: undefined,
+  lastAdoptedSyncTransition: undefined,
 };
 
 let dependencies: LocationScopeDependencies = { ...defaultDependencies };
@@ -224,13 +230,13 @@ export function advanceSessionGeneration(
   options: Readonly<{
     reason: LocationReadScopeSessionReason;
     invalidateAuthAndColumns: boolean;
-    preserveAdoptedSyncGeneration?: boolean;
+    preserveAdoptedSyncTransition?: boolean;
   }>,
 ): number {
   const obsoleteGeneration = scopeState.sessionGeneration;
   scopeState.sessionGeneration += 1;
-  if (options.preserveAdoptedSyncGeneration !== true) {
-    scopeState.lastAdoptedSyncGeneration = undefined;
+  if (options.preserveAdoptedSyncTransition !== true) {
+    scopeState.lastAdoptedSyncTransition = undefined;
   }
   cancelResetAndRemoveLocationQueries({ queryClient: dependencies.queryClient });
   if (options.invalidateAuthAndColumns) {
@@ -361,7 +367,7 @@ export function resetScopeStateForTest(): void {
   scopeState.isSignedOut = false;
   scopeState.hasObservedNonInitialAuthEvent = false;
   scopeState.currentPlatform = undefined;
-  scopeState.lastAdoptedSyncGeneration = undefined;
+  scopeState.lastAdoptedSyncTransition = undefined;
   datasetEpochByDatasetId.clear();
   workspaceEpochByWorkspaceId.clear();
   datasetIdsByWorkspaceId.clear();

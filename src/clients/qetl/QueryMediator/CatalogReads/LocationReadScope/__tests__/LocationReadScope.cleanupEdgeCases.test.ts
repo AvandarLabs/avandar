@@ -11,7 +11,10 @@ import {
   resetTrackedLocationLookupsForTest,
 } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
-import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -19,6 +22,7 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const USER_A = "11111111-1111-4111-8111-111111111111" as User.Id;
+const USER_B = "22222222-2222-4222-8222-222222222222" as User.Id;
 const WORKSPACE_ID = "33333333-3333-4333-8333-333333333333" as Workspace.Id;
 const DATASET_A = "44444444-4444-4444-8444-444444444444" as Dataset.Id;
 const DASHBOARD_ID = "66666666-6666-4666-8666-666666666666" as Dashboard.Id;
@@ -226,5 +230,74 @@ describe("LocationReadScope back-to-back cleanups and public snapshot isolation"
         owner: PUBLIC_OWNER,
       }),
     ).toBe(true);
+  });
+
+  it("rejects multi-hop generation jumps in verifyWorkspaceSessionEntry while allowing single-hop owner sync", () => {
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+    const generationBefore = LocationReadScope.getSessionGeneration();
+    const signOutSequenceBefore = LocationReadScope.getSignOutSequence();
+    const workspaceEpochBefore =
+      LocationReadScope.getWorkspaceEpoch(WORKSPACE_ID);
+
+    // Multi-hop: gen 2 -> sync(B) 3 -> SIGNED_IN(A) 4 -> sync(B) 5.
+    LocationReadScope.syncAuthenticatedUser(USER_B);
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+    LocationReadScope.syncAuthenticatedUser(USER_B);
+
+    expect(() => {
+      LocationReadScope.verifyWorkspaceSessionEntry({
+        workspaceId: WORKSPACE_ID,
+        userId: USER_B,
+        generationBefore,
+        signOutSequenceBefore,
+        workspaceEpochBefore,
+      });
+    }).toThrow(LocationReadScopeError);
+
+    // Genuine single-hop owner sync (gen 5 -> gen 6) is still adopted.
+    const singleHopBefore = LocationReadScope.getSessionGeneration();
+    LocationReadScope.syncAuthenticatedUser(USER_A);
+    expect(
+      LocationReadScope.verifyWorkspaceSessionEntry({
+        workspaceId: WORKSPACE_ID,
+        userId: USER_A,
+        generationBefore: singleHopBefore,
+        signOutSequenceBefore,
+        workspaceEpochBefore,
+      }),
+    ).toEqual({
+      sessionGeneration: singleHopBefore + 1,
+      workspaceEpoch: workspaceEpochBefore,
+    });
+  });
+
+  it("rejects multi-hop generation jumps across authorizeDatasetRead membership verification", async () => {
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+    const assertRelationsFn = vi.fn(async () => {
+      return [DATASET_A];
+    });
+
+    await expect(
+      LocationReadScope.authorizeDatasetRead({
+        workspaceId: WORKSPACE_ID,
+        datasetId: DATASET_A,
+        waitForPlatformFn: async () => {
+          return "web";
+        },
+        assertMembershipFn: async () => {
+          // Multi-hop: TOKEN_REFRESHED(A) advances generation before a
+          // concurrent syncAuthenticatedUser(B) advances it again.
+          LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A);
+          LocationReadScope.syncAuthenticatedUser(USER_B);
+          return USER_B;
+        },
+        assertRelationsFn,
+      }),
+    ).rejects.toMatchObject({
+      name: "LocationReadScopeError",
+      code: "session-generation-mismatch",
+    });
+
+    expect(assertRelationsFn).not.toHaveBeenCalled();
   });
 });

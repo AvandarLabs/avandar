@@ -142,40 +142,80 @@ function _finalizeSuccessfulDrop(options: FinalizeDropOptions): void {
   }
 }
 
+function _recordCleanupFailure(
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    error: unknown;
+    onCleanupError?: CleanupErrorCallback;
+  }>,
+): void {
+  failedDropDatasetIds.add(options.datasetId);
+  _markDatasetInvalidIfNotPublic(options.datasetId);
+  options.onCleanupError?.({
+    datasetId: options.datasetId,
+    error: options.error,
+  });
+}
+
+async function _runLeasedDatasetCleanup(
+  options: QueuedCleanupOptions &
+    Readonly<{
+      datasetDuckDbLease: DatasetDuckDbLease;
+      revocationSeq: number;
+    }>,
+): Promise<void> {
+  const { datasetId, datasetDuckDbLease, duckDbClient, onCleanupError } =
+    options;
+  // Lease-first ownership and generation guard: re-check inside the acquired
+  // lease after any active work has yielded.
+  if (DatasetDuckDbCoordinator.hasActivePublicSnapshotOwner(datasetId)) {
+    QueryableRelationColumns.clearReloadRequired(datasetId);
+    return;
+  }
+  if (_wasReloadedAfterRevocation(options)) {
+    return;
+  }
+  try {
+    const dropped = await _dropObsoleteDatasetUnderLease({
+      datasetId,
+      datasetDuckDbLease,
+      duckDbClient,
+    });
+    if (dropped || !failedDropDatasetIds.has(datasetId)) {
+      _finalizeSuccessfulDrop(options);
+    }
+  } catch (error: unknown) {
+    // Record failure while holding the lease before queue slots release.
+    if (!_wasReloadedAfterRevocation(options)) {
+      _recordCleanupFailure({ datasetId, error, onCleanupError });
+    }
+  }
+}
+
 function _queueDatasetPhysicalCleanup(options: QueuedCleanupOptions): void {
-  const { datasetId, duckDbClient, onCleanupError } = options;
+  const { datasetId, onCleanupError } = options;
   const revocationSeq = _nextRevocationSeq(datasetId);
 
-  const cleanupPromise = DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-    datasetIds: [datasetId],
-    operation: async (datasetDuckDbLease) => {
-      // Lease-first ownership and generation guard: re-check inside the
-      // acquired lease after any active work has yielded.
-      if (DatasetDuckDbCoordinator.hasActivePublicSnapshotOwner(datasetId)) {
-        QueryableRelationColumns.clearReloadRequired(datasetId);
-        return;
-      }
-      if (_wasReloadedAfterRevocation(options)) {
-        return;
-      }
-      const dropped = await _dropObsoleteDatasetUnderLease({
-        datasetId,
-        datasetDuckDbLease,
-        duckDbClient,
-      });
-      if (dropped || !failedDropDatasetIds.has(datasetId)) {
-        _finalizeSuccessfulDrop({ ...options, revocationSeq });
-      }
-    },
-  })
-    .catch((error: unknown) => {
-      failedDropDatasetIds.add(datasetId);
-      _markDatasetInvalidIfNotPublic(datasetId);
-      onCleanupError?.({ datasetId, error });
+  const cleanupPromise =
+    DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+      datasetIds: [datasetId],
+      operation: async (datasetDuckDbLease) => {
+        await _runLeasedDatasetCleanup({
+          ...options,
+          datasetDuckDbLease,
+          revocationSeq,
+        });
+      },
     })
-    .finally(() => {
-      pendingCleanups.delete(cleanupPromise);
-    });
+      .catch((error: unknown) => {
+        // Unexpected lease-acquisition error before entering the operation.
+        if (!_wasReloadedAfterRevocation(options)) {
+          _recordCleanupFailure({ datasetId, error, onCleanupError });
+        }
+      })
+      .finally(() => {
+        pendingCleanups.delete(cleanupPromise);
+      });
 
   pendingCleanups.add(cleanupPromise);
 }

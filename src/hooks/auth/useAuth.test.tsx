@@ -213,6 +213,39 @@ describe("useAuth LocationReadScope integration", () => {
     unmount();
   });
 
+  it("ignores a late initial getCurrentSession rejection after a newer auth event", async () => {
+    const initialSession = _createDeferred<Session | undefined>();
+    getCurrentSessionMock.mockReturnValueOnce(initialSession.promise);
+    const router = _makeRouter();
+    const { result, unmount } = renderHook(() => {
+      return useAuth(router);
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(authCallback).toBeDefined();
+
+    act(() => {
+      authCallback?.("SIGNED_IN", _makeSession(USER_B));
+    });
+    expect(result.current.user?.id).toBe(USER_B);
+    const genAfterSignIn = LocationReadScope.getSessionGeneration();
+
+    // Late initial getCurrentSession rejection must not sign out USER_B.
+    await act(async () => {
+      initialSession.reject(new Error("transient session lookup failure"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(result.current.user?.id).toBe(USER_B);
+    expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER_B);
+    expect(LocationReadScope.isSignedOut()).toBe(false);
+    expect(LocationReadScope.getSessionGeneration()).toBe(genAfterSignIn);
+    unmount();
+  });
+
   it("waits for platform readiness before subscribing or reading auth and revokes scope on readiness timeout", async () => {
     const platformDeferred = _createDeferred<Platform>();
     waitForPlatformMock.mockReturnValueOnce(platformDeferred.promise);

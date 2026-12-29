@@ -109,7 +109,7 @@ function _startAuthSubscription(options: StartAuthSubscriptionOptions): void {
     });
   };
   void initializeAuth().catch(() => {
-    if (!options.isCancelled()) {
+    if (!options.isCancelled() && !options.hasObservedAuthEvent()) {
       LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
       options.onUserChange(undefined);
     }

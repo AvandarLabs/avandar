@@ -29,10 +29,70 @@ const EMPTY_PROJECTION_KEY = getProjectionKey([]);
 
 function _createDeferred() {
   let resolve!: () => void;
-  const promise = new Promise<void>((res) => {
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<void>((res, rej) => {
     resolve = res;
+    reject = rej;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
+}
+
+function _seedTrackedDatasetA(userId: User.Id = USER_A): void {
+  LocationReadScope.onAuthChange("SIGNED_IN", userId);
+  const ticket = LocationReadScope.capture({
+    userId,
+    workspaceId: WORKSPACE_ID,
+    datasetId: DATASET_A,
+  });
+  markLocationLookupTracked(DATASET_A);
+  LocationReadScope.trackJoinedDataset({
+    datasetId: DATASET_A,
+    ticket,
+  });
+}
+
+function _reloadDatasetA(
+  options: Readonly<{ userId: User.Id; projectionKey: string }>,
+): void {
+  const ticket = LocationReadScope.capture({
+    userId: options.userId,
+    workspaceId: WORKSPACE_ID,
+    datasetId: DATASET_A,
+  });
+  DatasetDuckDbCoordinator.markDatasetDuckDbTableValidForWorkspace(DATASET_A);
+  QueryableRelationColumns.remember({
+    datasetId: DATASET_A,
+    columns: "all",
+    staleAt: undefined,
+    projectionKey: options.projectionKey,
+  });
+  LocationReadScope.trackJoinedDataset({
+    datasetId: DATASET_A,
+    ticket,
+  });
+}
+
+async function _holdDatasetALease(
+  onRelease?: () => void,
+): Promise<{ releaseAndAwait: () => Promise<void> }> {
+  const leaseEntered = _createDeferred();
+  const releaseLease = _createDeferred();
+  const activeWork =
+    DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+      datasetIds: [DATASET_A],
+      operation: async () => {
+        leaseEntered.resolve();
+        await releaseLease.promise;
+        onRelease?.();
+      },
+    });
+  await leaseEntered.promise;
+  return {
+    releaseAndAwait: async () => {
+      releaseLease.resolve();
+      await activeWork;
+    },
+  };
 }
 
 let dropTableViewAndFileMock: ReturnType<typeof vi.fn>;
@@ -67,35 +127,15 @@ afterEach(async () => {
 
 describe("LocationReadScope physical invalidation", () => {
   it("invalidates projection and marks coordinator invalid immediately, waits for active lease, then drops without deadlock", async () => {
-    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-    const ticketA = LocationReadScope.capture({
-      userId: USER_A,
-      workspaceId: WORKSPACE_ID,
-      datasetId: DATASET_A,
-    });
+    _seedTrackedDatasetA();
     QueryableRelationColumns.remember({
       datasetId: DATASET_A,
       columns: "all",
       staleAt: undefined,
       projectionKey: EMPTY_PROJECTION_KEY,
     });
-    markLocationLookupTracked(DATASET_A);
-    LocationReadScope.trackJoinedDataset({
-      datasetId: DATASET_A,
-      ticket: ticketA,
-    });
 
-    const leaseEntered = _createDeferred();
-    const releaseActiveLease = _createDeferred();
-    const activeWork =
-      DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-        datasetIds: [DATASET_A],
-        operation: async () => {
-          leaseEntered.resolve();
-          await releaseActiveLease.promise;
-        },
-      });
-    await leaseEntered.promise;
+    const lease = await _holdDatasetALease();
 
     // Revoke while the active query holds the lease (and with zero observers).
     try {
@@ -115,9 +155,8 @@ describe("LocationReadScope physical invalidation", () => {
       }).toThrow(/invalid/i);
       expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
     } finally {
-      releaseActiveLease.resolve();
+      await lease.releaseAndAwait();
     }
-    await activeWork;
     await LocationReadScope.flushPendingCleanups();
 
     expect(dropTableViewAndFileMock).toHaveBeenCalledTimes(1);
@@ -134,55 +173,21 @@ describe("LocationReadScope physical invalidation", () => {
   });
 
   it("guards queued cleanup inside the lease so an obsolete generation never drops a dataset reloaded under a newer generation", async () => {
-    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-    const ticketA = LocationReadScope.capture({
-      userId: USER_A,
-      workspaceId: WORKSPACE_ID,
-      datasetId: DATASET_A,
-    });
-    markLocationLookupTracked(DATASET_A);
-    LocationReadScope.trackJoinedDataset({
-      datasetId: DATASET_A,
-      ticket: ticketA,
-    });
+    _seedTrackedDatasetA();
 
-    const leaseEntered = _createDeferred();
-    const releaseActiveLease = _createDeferred();
-    const activeWork =
-      DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-        datasetIds: [DATASET_A],
-        operation: async () => {
-          leaseEntered.resolve();
-          await releaseActiveLease.promise;
-          // User B signs in and reloads DATASET_A before the obsolete cleanup
-          // from User A acquires the lease.
-          LocationReadScope.onAuthChange("SIGNED_IN", USER_B);
-          const ticketB = LocationReadScope.capture({
-            userId: USER_B,
-            workspaceId: WORKSPACE_ID,
-            datasetId: DATASET_A,
-          });
-          DatasetDuckDbCoordinator.markDatasetDuckDbTableValidForWorkspace(
-            DATASET_A,
-          );
-          QueryableRelationColumns.remember({
-            datasetId: DATASET_A,
-            columns: "all",
-            staleAt: undefined,
-            projectionKey: "user-b-projection",
-          });
-          LocationReadScope.trackJoinedDataset({
-            datasetId: DATASET_A,
-            ticket: ticketB,
-          });
-        },
+    const lease = await _holdDatasetALease(() => {
+      // User B signs in and reloads DATASET_A before the obsolete cleanup
+      // from User A acquires the lease.
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_B);
+      _reloadDatasetA({
+        userId: USER_B,
+        projectionKey: "user-b-projection",
       });
-    await leaseEntered.promise;
+    });
 
     // Queue cleanup for User A's obsolete generation while lease is held.
     LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
-    releaseActiveLease.resolve();
-    await activeWork;
+    await lease.releaseAndAwait();
     await LocationReadScope.flushPendingCleanups();
 
     expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
@@ -201,37 +206,17 @@ describe("LocationReadScope physical invalidation", () => {
       dashboardId: DASHBOARD_ID,
       snapshotRevision: "77777777-7777-4777-8777-777777777777",
     };
-    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-    const ticketA = LocationReadScope.capture({
-      userId: USER_A,
-      workspaceId: WORKSPACE_ID,
-      datasetId: DATASET_A,
-    });
-    markLocationLookupTracked(DATASET_A);
-    LocationReadScope.trackJoinedDataset({
-      datasetId: DATASET_A,
-      ticket: ticketA,
-    });
+    _seedTrackedDatasetA();
 
-    const leaseEntered = _createDeferred();
-    const releasePublicLoad = _createDeferred();
-    const publicLoad =
-      DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-        datasetIds: [DATASET_A],
-        operation: async () => {
-          leaseEntered.resolve();
-          await releasePublicLoad.promise;
-          DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
-            datasetId: DATASET_A,
-            owner: publicOwner,
-          });
-        },
+    const lease = await _holdDatasetALease(() => {
+      DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
+        datasetId: DATASET_A,
+        owner: publicOwner,
       });
-    await leaseEntered.promise;
+    });
 
     LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
-    releasePublicLoad.resolve();
-    await publicLoad;
+    await lease.releaseAndAwait();
     await LocationReadScope.flushPendingCleanups();
 
     expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
@@ -271,17 +256,7 @@ describe("LocationReadScope physical invalidation", () => {
         cleanupErrors.push(error);
       },
     });
-    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-    const ticketA = LocationReadScope.capture({
-      userId: USER_A,
-      workspaceId: WORKSPACE_ID,
-      datasetId: DATASET_A,
-    });
-    markLocationLookupTracked(DATASET_A);
-    LocationReadScope.trackJoinedDataset({
-      datasetId: DATASET_A,
-      ticket: ticketA,
-    });
+    _seedTrackedDatasetA();
 
     LocationReadScope.revoke(DATASET_A);
     await LocationReadScope.flushPendingCleanups();
@@ -308,56 +283,22 @@ describe("LocationReadScope physical invalidation", () => {
   });
 
   it("never drops a dataset reloaded under the new epoch when revokeWorkspace cleanup acquires the lease", async () => {
-    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-    const ticketBeforeRevoke = LocationReadScope.capture({
-      userId: USER_A,
-      workspaceId: WORKSPACE_ID,
-      datasetId: DATASET_A,
-    });
-    markLocationLookupTracked(DATASET_A);
-    LocationReadScope.trackJoinedDataset({
-      datasetId: DATASET_A,
-      ticket: ticketBeforeRevoke,
-    });
+    _seedTrackedDatasetA();
 
-    const leaseEntered = _createDeferred();
-    const releaseActiveLease = _createDeferred();
-    const activeWork =
-      DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-        datasetIds: [DATASET_A],
-        operation: async () => {
-          leaseEntered.resolve();
-          await releaseActiveLease.promise;
-          // Reload under the post-revocation epoch within the same session
-          // generation before the queued workspace cleanup acquires the lease.
-          const ticketAfterRevoke = LocationReadScope.capture({
-            userId: USER_A,
-            workspaceId: WORKSPACE_ID,
-            datasetId: DATASET_A,
-          });
-          DatasetDuckDbCoordinator.markDatasetDuckDbTableValidForWorkspace(
-            DATASET_A,
-          );
-          QueryableRelationColumns.remember({
-            datasetId: DATASET_A,
-            columns: "all",
-            staleAt: undefined,
-            projectionKey: "post-workspace-revoke-reload",
-          });
-          LocationReadScope.trackJoinedDataset({
-            datasetId: DATASET_A,
-            ticket: ticketAfterRevoke,
-          });
-        },
+    const lease = await _holdDatasetALease(() => {
+      // Reload under the post-revocation epoch within the same session
+      // generation before the queued workspace cleanup acquires the lease.
+      _reloadDatasetA({
+        userId: USER_A,
+        projectionKey: "post-workspace-revoke-reload",
       });
-    await leaseEntered.promise;
+    });
 
     try {
       LocationReadScope.revokeWorkspace(WORKSPACE_ID);
     } finally {
-      releaseActiveLease.resolve();
+      await lease.releaseAndAwait();
     }
-    await activeWork;
     await LocationReadScope.flushPendingCleanups();
 
     expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
@@ -366,6 +307,80 @@ describe("LocationReadScope physical invalidation", () => {
       QueryableRelationColumns.isProjectionCurrent({
         datasetId: DATASET_A,
         projectionKey: "post-workspace-revoke-reload",
+      }),
+    ).toBe(true);
+  });
+
+  it("records drop errors while holding the DuckDB lease and ignores stale errors after a newer-generation reload", async () => {
+    const cleanupErrors: unknown[] = [];
+    const leaseHeldDuringError: boolean[] = [];
+    let leaseHeld = false;
+    const originalRun =
+      DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation;
+    const coordinatorSpy = vi
+      .spyOn(DatasetDuckDbCoordinator, "runCoordinatedDatasetDuckDbOperation")
+      .mockImplementation(async (options) => {
+        if (options.lease !== undefined) {
+          return await originalRun(options);
+        }
+        return await originalRun({
+          ...options,
+          operation: async (lease) => {
+            leaseHeld = true;
+            try {
+              return await options.operation(lease);
+            } finally {
+              leaseHeld = false;
+            }
+          },
+        });
+      });
+
+    try {
+      dropTableViewAndFileMock.mockRejectedValueOnce(new Error("drop failed"));
+      LocationReadScope.setDependenciesForTest({
+        queryClient,
+        duckDbClient: { dropTableViewAndFile: dropTableViewAndFileMock },
+        onCleanupError: ({ error }) => {
+          leaseHeldDuringError.push(leaseHeld);
+          cleanupErrors.push(error);
+        },
+      });
+      _seedTrackedDatasetA();
+
+      LocationReadScope.revoke(DATASET_A);
+      await LocationReadScope.flushPendingCleanups();
+
+      expect(leaseHeldDuringError).toEqual([true]);
+      expect(cleanupErrors).toHaveLength(1);
+
+      // Lease-acquisition error after a newer-generation reload must not
+      // poison the freshly reloaded dataset or report a stale error.
+      const leaseFailureDeferred = _createDeferred();
+      coordinatorSpy.mockImplementationOnce(() => {
+        return leaseFailureDeferred.promise;
+      });
+      LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_B);
+      _reloadDatasetA({
+        userId: USER_B,
+        projectionKey: "user-b-after-lease-error",
+      });
+      leaseFailureDeferred.reject(new Error("lock acquisition failed"));
+      await LocationReadScope.flushPendingCleanups();
+    } finally {
+      coordinatorSpy.mockRestore();
+    }
+
+    expect(cleanupErrors).toHaveLength(1);
+    expect(QueryableRelationColumns.isReloadRequired(DATASET_A)).toBe(false);
+    expect(DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A)).toBe(
+      false,
+    );
+    expect(
+      QueryableRelationColumns.isProjectionCurrent({
+        datasetId: DATASET_A,
+        projectionKey: "user-b-after-lease-error",
       }),
     ).toBe(true);
   });

@@ -112,27 +112,35 @@ export function applyScopeAuthChange(
   _applyAuthenticatedEvent({ event, normalizedUserId });
 }
 
+function _applyMissingIdentitySync(): Readonly<{
+  ownerChanged: boolean;
+  sessionGeneration: number;
+}> {
+  const hadOwner =
+    scopeState.authenticatedUserId !== undefined || !scopeState.isSignedOut;
+  scopeState.authenticatedUserId = undefined;
+  scopeState.isSignedOut = true;
+  scopeState.signOutSequence += 1;
+  scopeState.lastAdoptedSyncTransition = undefined;
+  if (hadOwner) {
+    advanceSessionGeneration({
+      reason: "missing-identity",
+      invalidateAuthAndColumns: true,
+    });
+  }
+  return {
+    ownerChanged: hadOwner,
+    sessionGeneration: scopeState.sessionGeneration,
+  };
+}
+
 /** Syncs an observed session user and invalidates caches on owner switches. */
 export function syncScopeAuthenticatedUser(
   userId: User.Id | string | null | undefined,
 ): Readonly<{ ownerChanged: boolean; sessionGeneration: number }> {
   const normalizedUserId = normalizeScopeId(userId) as User.Id | undefined;
   if (normalizedUserId === undefined) {
-    const hadOwner =
-      scopeState.authenticatedUserId !== undefined || !scopeState.isSignedOut;
-    scopeState.authenticatedUserId = undefined;
-    scopeState.isSignedOut = true;
-    scopeState.signOutSequence += 1;
-    if (hadOwner) {
-      advanceSessionGeneration({
-        reason: "missing-identity",
-        invalidateAuthAndColumns: true,
-      });
-    }
-    return {
-      ownerChanged: hadOwner,
-      sessionGeneration: scopeState.sessionGeneration,
-    };
+    return _applyMissingIdentitySync();
   }
   const ownerChanged = _hasDifferentPreviousOwner(normalizedUserId);
   const wasSignedOut = scopeState.isSignedOut;
@@ -141,13 +149,14 @@ export function syncScopeAuthenticatedUser(
   scopeState.isSignedOut = false;
   if (ownerChanged || wasSignedOut) {
     const adoptOwnerSwitch = !wasSignedOut && ownerChanged;
-    scopeState.lastAdoptedSyncGeneration = adoptOwnerSwitch
-      ? scopeState.sessionGeneration + 1
+    const fromGeneration = scopeState.sessionGeneration;
+    scopeState.lastAdoptedSyncTransition = adoptOwnerSwitch
+      ? Object.freeze({ fromGeneration, toGeneration: fromGeneration + 1 })
       : undefined;
     advanceSessionGeneration({
       reason: ownerChanged ? "account-switch" : "signed-in",
       invalidateAuthAndColumns: ownerChanged,
-      preserveAdoptedSyncGeneration: adoptOwnerSwitch,
+      preserveAdoptedSyncTransition: adoptOwnerSwitch,
     });
     return { ownerChanged, sessionGeneration: scopeState.sessionGeneration };
   }
@@ -178,8 +187,12 @@ export function verifyWorkspaceSessionEntry(
     throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
   const currentGeneration = scopeState.sessionGeneration;
+  const adoptedTransition = scopeState.lastAdoptedSyncTransition;
   const adoptedCurrentSync =
-    scopeState.lastAdoptedSyncGeneration === currentGeneration &&
+    adoptedTransition !== undefined &&
+    adoptedTransition.fromGeneration === options.generationBefore &&
+    adoptedTransition.toGeneration === currentGeneration &&
+    currentGeneration === options.generationBefore + 1 &&
     scopeState.authenticatedUserId === options.userId;
   if (currentGeneration !== options.generationBefore && !adoptedCurrentSync) {
     throw new LocationReadScopeError("session-generation-mismatch");

@@ -16,42 +16,64 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
 import type { QueryClient } from "@tanstack/react-query";
 
+/** Primary test user ID shared across location scope integration suites. */
 export const USER_A = "11111111-1111-4111-8111-111111111111" as User.Id;
+/** Secondary test user ID for account-switch integration scenarios. */
 export const USER_B = "22222222-2222-4222-8222-222222222222" as User.Id;
+/** Primary workspace ID shared across location scope integration suites. */
 export const WORKSPACE_1 = "33333333-3333-4333-8333-333333333333" as Workspace.Id;
+/** Foreign workspace ID used to verify membership denial boundaries. */
 export const FOREIGN_WORKSPACE =
   "33333333-3333-4333-8333-333333333399" as Workspace.Id;
+/** Primary dataset ID belonging to `WORKSPACE_1`. */
 export const DATASET_1 = "44444444-4444-4444-8444-444444444444" as Dataset.Id;
+/** Foreign dataset ID outside `WORKSPACE_1` for relation-denial checks. */
 export const FOREIGN_DATASET =
   "44444444-4444-4444-8444-444444444499" as Dataset.Id;
+/** Primary concept ID belonging to `WORKSPACE_1`. */
 export const CONCEPT_1 = "55555555-5555-4555-8555-555555555555" as Concept.Id;
 
+/** TanStack Query key for the current user's workspace list. */
 export const WORKSPACES_KEY = [
   "WorkspaceClient",
   "getWorkspacesOfCurrentUser",
 ];
+/** Builds the TanStack Query key for a workspace's dataset list. */
 export function getDatasetsKey(workspaceId: Workspace.Id): unknown[] {
   return ["DatasetClient", "getAll", workspaceId];
 }
+/** Builds the TanStack Query key for a workspace's concept list. */
 export function getConceptsKey(workspaceId: Workspace.Id): unknown[] {
   return ["ConceptClient", "getAll", workspaceId];
 }
+/** Builds the TanStack Query key for a dataset's geocoding binding entry. */
 export function getBindingKey(datasetId: Dataset.Id): unknown[] {
   return ["DatasetGeocodingBindingClient", "getByDatasetId", { datasetId }];
 }
+/** Builds the TanStack Query key for a dataset's found locations entry. */
 export function getFoundKey(datasetId: Dataset.Id): unknown[] {
   return ["GeocodedAddressClient", "getAllByDatasetId", { datasetId }];
 }
 
+/** Spy for `DuckDbClient.dropTableViewAndFile`. */
 export const dropTableViewAndFileMock = vi.fn();
+/** Spy for `ConceptClient` workspace list reads. */
 export const fetchConceptsMock = vi.fn();
+/** Spy for `DatasetClient` workspace list reads. */
 export const fetchDatasetsMock = vi.fn();
+/** Spy for `WorkspaceClient` current-user workspace list reads. */
 export const fetchWorkspacesMock = vi.fn();
+/** Spy for `getConceptRelationPlansFromSql` concept expansion reads. */
 export const getConceptRelationPlansFromSqlMock = vi.fn();
+/** Spy for `AuthClient.getCurrentSession`. */
 export const getCurrentSessionMock = vi.fn();
+/** Spy for `DuckDbClient.getTableOrViewNames`. */
 export const getTableOrViewNamesMock = vi.fn();
+/** Spy for scoped location transport reads. */
 export const locationTransportMock = vi.fn();
+/** Spy for `DuckDbClient.runRawQuery`. */
 export const runRawQueryMock = vi.fn();
+/** Spy for `waitForPlatform`. */
 export const waitForPlatformMock = vi.fn();
 
 /** Builds a deferred promise with explicit resolve/reject controls. */
@@ -85,7 +107,10 @@ type CachedWorkspaceListClient = {
   };
 };
 
-/** Builds a cached client double wired to `withFetchQuery` and `withEnsureQueryData`. */
+/**
+ * Builds a cached client double wired to `withFetchQuery` and
+ * `withEnsureQueryData`.
+ */
 export function makeCachedWorkspaceListClient(
   options: Readonly<{
     clientName: string;

@@ -33,6 +33,31 @@ function _assertRelationsEpochUnchanged(
   }
 }
 
+async function _readWorkspaceDatasetIdSet(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    referencedIds: readonly Dataset.Id[];
+  }>,
+): Promise<Set<Dataset.Id>> {
+  const generationBefore = LocationReadScope.getSessionGeneration();
+  const epochsBefore = options.referencedIds.map(
+    LocationReadScope.getDatasetEpoch,
+  );
+  const workspaceDatasetIds = new Set(
+    (
+      await DatasetClient.withCache(AvaQueryClient)
+        .withFetchQuery()
+        .getAll(where("workspace_id", "eq", options.workspaceId))
+    ).map(prop("id")),
+  );
+  _assertRelationsEpochUnchanged({
+    referencedIds: options.referencedIds,
+    generationBefore,
+    epochsBefore,
+  });
+  return workspaceDatasetIds;
+}
+
 /**
  * Rejects a query that names a relation outside `workspaceId`, and returns the
  * referenced relations once every one of them is accounted for.
@@ -75,31 +100,6 @@ function _assertRelationsEpochUnchanged(
  * workspace. Rethrows the underlying error if the dataset list could not be
  * read.
  */
-async function _readWorkspaceDatasetIdSet(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    referencedIds: readonly Dataset.Id[];
-  }>,
-): Promise<Set<Dataset.Id>> {
-  const generationBefore = LocationReadScope.getSessionGeneration();
-  const epochsBefore = options.referencedIds.map(
-    LocationReadScope.getDatasetEpoch,
-  );
-  const workspaceDatasetIds = new Set(
-    (
-      await DatasetClient.withCache(AvaQueryClient)
-        .withFetchQuery()
-        .getAll(where("workspace_id", "eq", options.workspaceId))
-    ).map(prop("id")),
-  );
-  _assertRelationsEpochUnchanged({
-    referencedIds: options.referencedIds,
-    generationBefore,
-    epochsBefore,
-  });
-  return workspaceDatasetIds;
-}
-
 export async function assertWorkspaceRelations(
   options: Readonly<{
     workspaceId: Workspace.Id;
