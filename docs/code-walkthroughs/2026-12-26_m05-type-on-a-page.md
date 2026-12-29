@@ -739,7 +739,9 @@ Live screenshots are blocked because no development server is running in this en
 
 PageBar when another tab saved a newer revision (SaveStatus stale state):
 +------------------------------------------------------------------------------+
-| Page  [ Not saved. This page was changed somewhere else ]  [ Undo ] [ Redo ] |
+| Page  [ Not saved. This page was changed somewhere else. ]                   |
+|       [ Copy anything you want to keep, then reload.     ]                   |
+|       [ Reloading loses your unsaved changes.            ] [ Undo ] [ Redo ] |
 +------------------------------------------------------------------------------+
 
 Wireframe key:
@@ -763,8 +765,10 @@ DataPageMessage (full-page error, invalid-document, or unreadable-newer state):
 |                                                                              |
 |   +----------------------------------------------------------------------+   |
 |   | (!) failed:  This page couldn't be loaded.           [ Try again ]   |   |  <- DataPageProblem
-|   |     invalid: This page can't be opened. Nothing in it was changed.   |   |     (one alert rendered
-|   |     newer:   This page was made with a newer version of Avandar.     |   |      per load failure
+|   |     invalid: This page can't be opened because its saved copy can't  |   |     (one alert rendered
+|   |              be read. Nothing in it was changed. Email               |   |      per load failure
+|   |              support@avandarlabs.com for help with it.               |   |
+|   |     newer:   This page was made with a newer version of Avandar.     |   |
 |   |              Reload to edit it.                      [ Reload ]      |   |      reason)
 |   +----------------------------------------------------------------------+   |
 |                                                                              |
@@ -927,7 +931,7 @@ marked "No action required".
 
 7. Confirm the top bar transitions from **Saving...** to **Saved in this browser** after about one second, then reload the page and verify the title, formatted text, quote, and link persist with `https://example.org/report`.
 
-8. Open a second browser tab to `/avandar-labs/page-editor-dev`, make an edit in the second tab and wait for **Saved in this browser**, then edit the first tab and wait for its save attempt. Confirm the first tab refuses to overwrite the newer revision<sup>G11</sup> and displays **Not saved. This page was changed somewhere else**.
+8. Open a second browser tab to `/avandar-labs/page-editor-dev`, make an edit in the second tab and wait for **Saved in this browser**, then edit the first tab and wait for its save attempt. Confirm the first tab refuses to overwrite the newer revision<sup>G11</sup> and displays **Not saved. This page was changed somewhere else. Copy anything you want to keep, then reload. Reloading loses your unsaved changes.**
 
 9. To exercise live gadget<sup>G6</sup> hosting, locked blocks<sup> G8</sup>, keyboard navigation, paste sanitization, and add-line undo history without manually crafting `localStorage` payloads, run the focused unit/integration suites and each data-page Playwright spec one at a time.
 

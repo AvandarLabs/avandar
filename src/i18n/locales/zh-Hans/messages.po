@@ -241,10 +241,6 @@ msgstr "为此案例类型命名，并说明其字段来源。您可以映射现
 msgid "Value column"
 msgstr "值列"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
-msgid "This page can't be opened. Nothing in it was changed."
-msgstr "无法打开此页面。其中的内容未被更改。"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/PadLengthInput.tsx
 msgid "Values made only of digits get leading zeros up to this length. Longer "
 "values stay as they are."
@@ -532,10 +528,6 @@ msgstr "HAVING 将“{columnName}”与非字面量表达式进行比较。"
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "UNION/INTERSECT/EXCEPT is not supported in the form."
 msgstr "表单不支持 UNION/INTERSECT/EXCEPT。"
-
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
-msgid "Not saved. This page was changed somewhere else"
-msgstr "未保存。此页面已在其他位置更改"
 
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsGroup.tsx
@@ -4270,6 +4262,11 @@ msgstr "使用数据探索器分析您的数据集，创建可视化并发现数
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Case"
 msgstr "案例"
+
+#: src/views/DataPageView/page/DataPageProblem.tsx
+msgid "This page can't be opened because its saved copy can't be read. Nothing "
+"in it was changed. Email {SUPPORT_EMAIL} for help with it."
+msgstr "无法打开此页面，因为无法读取其保存的副本。页面中的任何内容都未被更改。如需帮助，请发送电子邮件至 {SUPPORT_EMAIL}。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -11653,6 +11650,11 @@ msgstr "黄色"
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "You can't edit any dataset in this workspace"
 msgstr "您无法编辑此工作区中的任何数据集"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+"to keep, then reload. Reloading loses your unsaved changes."
+msgstr "未保存。此页面已在其他位置被更改。请复制任何需要保留的内容，然后重新加载。重新加载将丢失未保存的更改。"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"

@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Alert, Button, Stack, Text } from "@mantine/core";
 import { IconAlertCircle } from "@tabler/icons-react";
+import { SUPPORT_EMAIL } from "$/config/GlobalAppConfig";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -27,7 +28,10 @@ export function DataPageProblem({ reason, onRetry }: Props): ReactNode {
               it.
             </Trans>
           ) : (
-            <Trans>This page can't be opened. Nothing in it was changed.</Trans>
+            <Trans>
+              This page can't be opened because its saved copy can't be read.
+              Nothing in it was changed. Email {SUPPORT_EMAIL} for help with it.
+            </Trans>
           )}
         </Text>
         {reason === "newer" ? (

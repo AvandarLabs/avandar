@@ -254,10 +254,6 @@ msgstr "Ipe aina hii ya kesi jina na eleza sehemu zinakotoka. Panga safu kutoka 
 msgid "Value column"
 msgstr "Safu ya thamani"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
-msgid "This page can't be opened. Nothing in it was changed."
-msgstr "Ukurasa huu hauwezi kufunguliwa. Hakuna kilichobadilishwa ndani yake."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/PadLengthInput.tsx
 msgid "Values made only of digits get leading zeros up to this length. Longer "
 "values stay as they are."
@@ -561,10 +557,6 @@ msgstr "HAVING inalinganisha \"{columnName}\" na usemi usio wa literal."
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "UNION/INTERSECT/EXCEPT is not supported in the form."
 msgstr "UNION/INTERSECT/EXCEPT haitumiki katika fomu hii."
-
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
-msgid "Not saved. This page was changed somewhere else"
-msgstr "Haijahifadhiwa. Ukurasa huu umebadilishwa mahali pengine"
 
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsGroup.tsx
@@ -4460,6 +4452,13 @@ msgstr "Tumia Mchambuzi wa Data kuchambua seti zako za data, kuunda picha, na "
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Case"
 msgstr "Kesi"
+
+#: src/views/DataPageView/page/DataPageProblem.tsx
+msgid "This page can't be opened because its saved copy can't be read. Nothing "
+"in it was changed. Email {SUPPORT_EMAIL} for help with it."
+msgstr "Ukurasa huu hauwezi kufunguliwa kwa sababu nakala yake iliyohifadhiwa "
+"haiwezi kusomeka. Hakuna kilichobadilishwa ndani yake. Tuma barua pepe "
+"kwa {SUPPORT_EMAIL} ili kupata usaidizi kuhusu suala hili."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -12151,6 +12150,13 @@ msgstr "Njano"
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "You can't edit any dataset in this workspace"
 msgstr "Huwezi kuhariri seti yoyote ya data katika nafasi hii ya kazi"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+"to keep, then reload. Reloading loses your unsaved changes."
+msgstr "Haijahifadhiwa. Ukurasa huu umebadilishwa mahali pengine. Nakili "
+"chochote unachotaka kuhifadhi, kisha pakia upya. Kupakia upya "
+"kutapoteza mabadiliko yako ambayo hayajahifadhiwa."
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"

@@ -260,10 +260,6 @@ msgstr "Nommez ce type de dossier et indiquez l’origine de ses champs. Faites 
 msgid "Value column"
 msgstr "Colonne de valeur"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
-msgid "This page can't be opened. Nothing in it was changed."
-msgstr "Cette page ne peut pas être ouverte. Rien n'y a été modifié."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/PadLengthInput.tsx
 msgid "Values made only of digits get leading zeros up to this length. Longer "
 "values stay as they are."
@@ -570,10 +566,6 @@ msgstr "HAVING compare « {columnName} » à une expression non littérale."
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "UNION/INTERSECT/EXCEPT is not supported in the form."
 msgstr "UNION/INTERSECT/EXCEPT n’est pas pris en charge sous cette forme."
-
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
-msgid "Not saved. This page was changed somewhere else"
-msgstr "Non enregistré. Cette page a été modifiée ailleurs"
 
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsGroup.tsx
@@ -4518,6 +4510,13 @@ msgstr "Utilisez l'Explorateur de données pour analyser vos ensembles de "
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Case"
 msgstr "Dossier"
+
+#: src/views/DataPageView/page/DataPageProblem.tsx
+msgid "This page can't be opened because its saved copy can't be read. Nothing "
+"in it was changed. Email {SUPPORT_EMAIL} for help with it."
+msgstr "Cette page ne peut pas être ouverte, car sa copie enregistrée est "
+"illisible. Son contenu n’a pas été modifié. Pour obtenir de l’aide, "
+"écrivez à {SUPPORT_EMAIL}."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -12313,6 +12312,13 @@ msgstr "Jaune"
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "You can't edit any dataset in this workspace"
 msgstr "Vous ne pouvez modifier aucun jeu de données dans cet espace de travail"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+"to keep, then reload. Reloading loses your unsaved changes."
+msgstr "Non enregistrée. Cette page a été modifiée ailleurs. Copiez les "
+"éléments à conserver, puis rechargez la page. Le rechargement "
+"supprimera vos modifications non enregistrées."
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
