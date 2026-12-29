@@ -583,34 +583,7 @@ function _browserInitScript(config: BrowserSyncHostConfig): void {
       listeners.add(listener);
       if (wasEmpty) {
         pollGeneration += 1;
-        const generation = pollGeneration;
-        controller = new AbortController();
-        void fetch(`${config.url}/status`, {
-          headers,
-          signal: controller.signal,
-        })
-          .then(async (res) => {
-            if (generation !== pollGeneration || !res.ok) {
-              return;
-            }
-            const json = (await res.json()) as {
-              status?: { changeSeq?: number };
-            };
-            if (
-              generation === pollGeneration &&
-              typeof json.status?.changeSeq === "number"
-            ) {
-              lastSeq = json.status.changeSeq;
-            }
-          })
-          .catch(() => {
-            return undefined;
-          })
-          .finally(() => {
-            if (generation === pollGeneration && listeners.size > 0) {
-              void poll(generation);
-            }
-          });
+        void poll(pollGeneration);
       }
       return () => {
         listeners.delete(listener);
@@ -876,13 +849,15 @@ async function _handleOnlineGateRoute(options: {
   const method = req.method().toUpperCase();
   const pathname = new URL(req.url()).pathname;
   const response = await options.route.fetch();
+  const status = response.status();
   const fulfilled: CachedGateResponse = {
-    status: response.status(),
+    status,
     headers: _sanitizeGateHeaders(response.headers()),
     body: await response.body(),
   };
   const isRead = method === "GET" || method === "HEAD";
-  if (isRead && _classifySupabasePath(pathname) === "meta") {
+  const isCacheable = status >= 200 && status < 400;
+  if (isRead && isCacheable && _classifySupabasePath(pathname) === "meta") {
     options.startupCache.set(`${method} ${req.url()}`, fulfilled);
   }
   await options.route.fulfill(fulfilled);

@@ -481,10 +481,10 @@ export function caseProjection(
       Record<typeof SYNC_TEST_HOST_GLOBAL_KEY, TestHostRegistry>
     >
   )[SYNC_TEST_HOST_GLOBAL_KEY];
-  const host =
-    registry?.getHostForTable?.("activity_events") ??
-    registry?.getHostForTable?.("comments") ??
-    registry?.host;
+  const host = registry?.getHostForTable
+    ? (registry.getHostForTable("activity_events") ??
+      registry.getHostForTable("comments"))
+    : registry?.host;
   if (!host) {
     throw new Error(
       "No injected sync test host is registered for caseProjection.",

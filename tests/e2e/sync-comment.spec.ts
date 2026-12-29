@@ -89,20 +89,25 @@ async function _openCasePage(options: OpenCasePageOptions): Promise<{
   const context = await _createIsolatedContext({
     browser: options.browser, baseURL: options.baseURL,
   });
-  if (options.host) {
-    await options.host.installInPage(context, { tables: [...BOUND_TABLES] });
+  try {
+    if (options.host) {
+      await options.host.installInPage(context, { tables: [...BOUND_TABLES] });
+    }
+    const supabaseOrigin = new URL(getSupabaseUrlFromEnv()).origin;
+    const gate = options.withGate
+      ? await installOfflineSupabaseGate({ context, supabaseOrigin })
+      : undefined;
+    const page = await context.newPage();
+    await signInWithEmailPassword(page, {
+      email: options.email, password: options.password,
+      workspaceSlug: options.workspaceSlug,
+    });
+    await page.goto(options.casePath);
+    return { context, page, gate };
+  } catch (error) {
+    await context.close().catch(() => {});
+    throw error;
   }
-  const supabaseOrigin = new URL(getSupabaseUrlFromEnv()).origin;
-  const gate = options.withGate
-    ? await installOfflineSupabaseGate({ context, supabaseOrigin })
-    : undefined;
-  const page = await context.newPage();
-  await signInWithEmailPassword(page, {
-    email: options.email, password: options.password,
-    workspaceSlug: options.workspaceSlug,
-  });
-  await page.goto(options.casePath);
-  return { context, page, gate };
 }
 
 function _card(options: { page: Page; text: string }): Locator {
@@ -189,11 +194,14 @@ async function _cleanup(options: CleanupOptions): Promise<void> {
       return item?.dispose().catch(() => {});
     }),
   );
-  await deleteSeededCaseRecord({
-    admin: options.admin, conceptId: options.conceptId,
-  });
-  if (options.secondaryWorkspace) {
-    await teardownE2EWorkspaceBySlug(options.secondaryWorkspace);
+  try {
+    await deleteSeededCaseRecord({
+      admin: options.admin, conceptId: options.conceptId,
+    });
+  } finally {
+    if (options.secondaryWorkspace) {
+      await teardownE2EWorkspaceBySlug(options.secondaryWorkspace);
+    }
   }
 }
 
@@ -247,8 +255,10 @@ test("a local comment becomes one server card and shows a web edit", async ({
     const localCommentId = String(localRows[0]?.id ?? "");
     expect(localRows[0]?.body_text).toBe("local edit");
     const { count: offlineCount } = await admin
-      .from("comments").select("id", { count: "exact", head: true })
-      .eq("individual_id", setup.individualId);
+      .from("comments")
+      .select("id", { count: "exact", head: true })
+      .eq("individual_id", setup.individualId)
+      .throwOnError();
     expect(offlineCount).toBe(0);
 
     await host.kill();

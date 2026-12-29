@@ -85,8 +85,7 @@ function _readProjectedCaseActivityPage(
   )[SYNC_TEST_HOST_GLOBAL_KEY];
   const injectedSyncHost =
     registry?.getHostForTable("activity_events") ??
-    registry?.getHostForTable("comments") ??
-    registry?.host;
+    registry?.getHostForTable("comments");
   if (injectedSyncHost === undefined) {
     return undefined;
   }
