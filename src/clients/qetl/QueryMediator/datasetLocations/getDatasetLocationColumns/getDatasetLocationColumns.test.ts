@@ -303,5 +303,11 @@ describe("getDatasetLocationColumns", () => {
         columns,
       }),
     ).toBeUndefined();
+    expect(
+      getDatasetLocationColumns({
+        binding: _makeBinding({ longitudeColumnId: LAT_OUT_ID }),
+        columns,
+      }),
+    ).toBeUndefined();
   });
 });

@@ -60,6 +60,46 @@ function _getAddressOriginalNames(
   return allPresent ? originalNames : undefined;
 }
 
+function _getOutputColumns(
+  options: Readonly<{
+    binding: Readonly<DatasetGeocodingBinding.T>;
+    columnsById: ReadonlyMap<string, Readonly<DatasetColumn.T>>;
+  }>,
+):
+  | Readonly<{
+      outputIds: ReadonlySet<string>;
+      outputColumnNames: DuckDbLocationColumnNames;
+    }>
+  | undefined {
+  const { binding, columnsById } = options;
+  const outputIds = new Set<string>([
+    binding.latitudeColumnId,
+    binding.longitudeColumnId,
+    binding.matchColumnId,
+  ]);
+  if (outputIds.size !== 3) {
+    return undefined;
+  }
+  const latitudeColumn = columnsById.get(binding.latitudeColumnId);
+  const longitudeColumn = columnsById.get(binding.longitudeColumnId);
+  const matchColumn = columnsById.get(binding.matchColumnId);
+  if (
+    latitudeColumn === undefined ||
+    longitudeColumn === undefined ||
+    matchColumn === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    outputIds,
+    outputColumnNames: {
+      latitude: latitudeColumn.name,
+      longitude: longitudeColumn.name,
+      locationMatch: matchColumn.name,
+    },
+  };
+}
+
 /**
  * Looks up a dataset's bound address input `originalName`s (in binding order)
  * and current output column `name`s strictly by column ID within the binding's
@@ -79,28 +119,14 @@ export function getDatasetLocationColumns(
   if (binding === null || binding === undefined) {
     return undefined;
   }
-  const outputIds = new Set<string>([
-    binding.latitudeColumnId,
-    binding.longitudeColumnId,
-    binding.matchColumnId,
-  ]);
-  if (outputIds.size !== 3) {
-    return undefined;
-  }
   const columnsById = _indexScopedColumns({ binding, columns });
-  const latitudeColumn = columnsById.get(binding.latitudeColumnId);
-  const longitudeColumn = columnsById.get(binding.longitudeColumnId);
-  const matchColumn = columnsById.get(binding.matchColumnId);
-  if (
-    latitudeColumn === undefined ||
-    longitudeColumn === undefined ||
-    matchColumn === undefined
-  ) {
+  const outputs = _getOutputColumns({ binding, columnsById });
+  if (outputs === undefined) {
     return undefined;
   }
   const addressColumnOriginalNames = _getAddressOriginalNames({
     addressColumnIds: binding.addressColumnIds,
-    outputIds,
+    outputIds: outputs.outputIds,
     columnsById,
   });
   if (addressColumnOriginalNames === undefined) {
@@ -108,10 +134,6 @@ export function getDatasetLocationColumns(
   }
   return {
     addressColumnOriginalNames,
-    outputColumnNames: {
-      latitude: latitudeColumn.name,
-      longitude: longitudeColumn.name,
-      locationMatch: matchColumn.name,
-    },
+    outputColumnNames: outputs.outputColumnNames,
   };
 }
