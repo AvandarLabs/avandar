@@ -106,7 +106,7 @@ click.
 **Prefer CSV to xlsx for a remote spreadsheet.** A tab downloaded as CSV
 reads only that tab. Use the same tab CSV reader for
 import, refresh and acquisition. Manual XLSX import scans the complete
-selected table before producing its typed preview and normalized CSV.
+selected table and converts it to Parquet before it shows the preview.
 
 **One download path per source, shared by import, refresh and acquisition.**
 A dataset's rows are read at import, again when the user refreshes it, and

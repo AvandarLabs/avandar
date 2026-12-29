@@ -643,36 +643,59 @@ Live sources also run the live connector contract.
 New and changed dataset source or import paths require this coverage even
 when no E2E file is initially touched.
 
-**Workbook preparation:** The worker resolves the selected OOXML sheet via
-package relationships and streams its XML through a namespace-aware parser.
-Other worksheet parts are left compressed. Selected deflate members must
-consume the advertised compressed range and finish within the XML output
-limit. Shared strings and styles are read when present. Number formats
-are scanned once per distinct style format into reusable type evidence. Cached formulas are read as values. Calendar formats
-and native dates establish dates or timestamps under the workbook epoch.
-Compatible General serials join the calendar interpretation. Built-in formats
-with ambiguous locale-specific meanings and accounting measures are numeric
-evidence. Explicit formats take precedence. Native dates
-preserve wall-clock time and fractional seconds. Mixed or invalid evidence
-widens only its own column to text.
+**Workbook preparation:** `DuckDbClient.sniffXlsx` turns one worksheet into
+Parquet, for the import preview, the background load, a resumed import and a
+resync alike. Three steps, in `src/clients/DuckDbClient/xlsxParse/`:
 
-The worker applies the skip count from the used-range origin, including
-styled blanks and earlier physical cells, irrespective of the declared end.
-Sparse maps retain only populated cells. It stops at the first wholly empty
-data row and accumulates column evidence before emitting a preview of at most 200 rows and
-a CSV File in 16 Ki-character chunks. Limits are 200 MiB for the workbook,
-128 MiB per compressed or inflated XML part, 131,072 characters per stored
-string, 100,000 relationships, sheets, number formats or styles per table,
-128 MiB of estimated shared-string storage, 256 MiB of estimated sparse
-cell storage, 1 MiB of estimated expanded header names including generated
-suffixes and SQL escaping, 5 million populated cells, 10 million output cells including
-gaps, and 128 MiB of encoded CSV.
-These limits reject oversized inputs with an error before materializing
-unbounded output.
+1. `readXlsxPackage` reads the sheet list, the date system and the number
+   format of every cell style from the workbook's small metadata parts.
+2. `scanXlsxSheet` reads the selected worksheet once and records what each
+   cell holds: its stored type, and whether its number format makes it a date,
+   a timestamp or a plain number. It never converts a value. DuckDB cannot
+   supply this: its `read_xlsx` types a column from the first data row alone
+   and does not report formats. The scan runs on the main thread in slices of
+   about 10 ms.
+3. `XlsxSql` builds one `COPY` that has `read_xlsx` return every cell as the
+   text stored in the file, casts each column strictly to the type the scan
+   chose, and writes ZSTD Parquet. A cell that does not fit fails the import
+   instead of becoming null.
 
-The file and schema are transient. DuckDB reads the file via a browser handle
-under the dataset lease with explicit types, then writes ZSTD Parquet. Save
-uses the same ordered schema regardless of COPY completion order. Original
+The preview is read back from that Parquet, so it cannot differ from what is
+saved, and a conversion error appears before Save.
+
+**The table** starts `rowsToSkip` rows below the first row that has cells,
+including cells with only a style, and ends at the first row without a value.
+Its columns span every header and data cell with a value.
+
+**Column types:**
+
+| The column's cells hold | Type |
+| --- | --- |
+| Any text, or true/false values mixed with anything else | `VARCHAR` |
+| Only true/false values | `BOOLEAN` |
+| Dates, and numbers without a format that are valid dates | `DATE` |
+| The same, where any cell has a time of day | `TIMESTAMP` |
+| Dates and numbers that have a number format or cannot be dates | `VARCHAR` |
+| Only whole numbers JavaScript can hold exactly | `BIGINT` |
+| Any other numbers | `DOUBLE` |
+
+Dates follow the workbook's 1900 or 1904 system, and a stored ISO date keeps
+its wall-clock time. Formula cells use their stored result. Text that looks
+like a number stays text.
+
+**Limits:** 200 MiB per file and 20 million cells per table, set by what a
+browser tab can hold in memory. A larger workbook, an `.xls` file, a missing
+tab and a damaged file are refused with an `XlsxImportError`, whose code
+`getXlsxImportErrorCopy` turns into the message a person sees.
+
+DuckDB fetches its `excel` extension from `extensions.duckdb.org` the first
+time a workbook is read. A failed fetch is not remembered, so the next import
+tries again.
+
+The workbook, the scan's notes and the Parquet are registered with DuckDB
+under names no other import uses, and dropped when the conversion ends,
+fails or is cancelled. Loading then registers the Parquet under the dataset
+lease and checks its columns and row count against the preview. Original
 bytes and resolved parse settings allow the callable `resumeImport` mutation
 to restart supported interrupted imports under the existing cache limits.
 A durable source owner identifies each import attempt across tabs. Preview
@@ -685,10 +708,11 @@ Explicit drops cancel pending workbook attempts and discard the current
 derived data under the lease.
 Failed registrations are discarded under that lease even if the durable
 owner can no longer be read. Stored row mutations check durable ownership.
-Automatic startup resume is tracked separately. Worker and staging handles
-are released on completion and failure. Resync verifies the expected saved
-column identities, reconstructs legacy header names when they match
-unambiguously, stops impossible legacy comparisons early, and awaits the usable workbook projection. Physical column
+Automatic startup resume is tracked separately. Resync checks the workbook's
+column names against the saved dataset's, first as columns are named now and
+then as SheetJS named them for older datasets (`__EMPTY` for a blank header,
+`_1` for a repeat), refuses a workbook that matches neither, and awaits the
+usable workbook projection. Physical column
 types are cached locally with the Parquet so casts honor saved effective
 types and dictionary copies even when detected-type metadata is stale.
 Resync refreshes matching dataset and workspace catalog snapshots before

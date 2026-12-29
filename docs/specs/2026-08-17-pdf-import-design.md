@@ -93,7 +93,7 @@ PDFs, where it would beat our current `jspdf` dependency.
 
 ### Why in-browser
 
-It mirrors the existing `xlsxSniff.worker` pattern, keeps the document on the
+It runs in a worker that handles one file, keeps the document on the
 user's device, and continues to work offline and in the desktop app. The cost
 is that we own the detection algorithm and add roughly 400KB gzipped to a lazy
 chunk. Both are acceptable; the algorithm is something we would want to tune
@@ -144,7 +144,7 @@ presents as medium or low with a visible "guessed from text alignment" caveat.
 ## Architecture
 
 New worker `src/workers/pdfSniff.worker.ts` plus a `sniffPdfFile` main-thread
-driver, copying `xlsxSniff.ts` exactly: one worker per call, self-closing after
+driver: one worker per call, self-closing after
 reply, `terminate()` as the error-path fallback.
 
 ```

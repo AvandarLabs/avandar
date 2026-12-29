@@ -14,10 +14,9 @@ Invalid Input Error: read_xlsx: Failed to parse cell 'B702':
 Could not convert string 'Female share of graduates ...' to DOUBLE
 ```
 
-Workbook preparation scans every row before choosing the ordered schema, so
-the late sentence widens only the indicator column to VARCHAR and all 701
-rows survive the typed CSV-to-Parquet conversion. Sheets downloads individual
-tabs as CSV.
+Workbook preparation scans every row before it chooses the column types, so
+the late sentence makes only the indicator column text, and all 701 rows are
+converted. Sheets downloads individual tabs as CSV.
 
 The second tab (`Country`) exists so the tab selector has more than one option,
 which keeps a first-tab default from passing by accident.

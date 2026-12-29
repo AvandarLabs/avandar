@@ -2,9 +2,9 @@
 const E2E_REQUIRED_VITE_FEATURE_FLAGS = ["enable-shared-with-me"] as const;
 
 /**
- * Marks a spec that cannot pass once `disable-duckdb-spatial` is set, which
- * turns off `spatial` and `excel`. It does not mean "needs the CDN": `parquet`
- * is fetched too, and every dataset spec needs that.
+ * Marks a spec that cannot pass once `disable-duckdb-spatial` is set. It does
+ * not mean "needs the CDN": `parquet` and `excel` are fetched too, and every
+ * dataset spec needs the first.
  *
  * Decide by running `pnpm test:e2e:offline <spec>`, not by reading the query
  * gate, which under-reports. `gis-map-layers` builds a lat/lng layer that
@@ -65,9 +65,9 @@ export function isE2EOfflineMode(): boolean {
  * CI has these flags in `.env.development`, but a local gitignored env file
  * may omit them, so the run sets them instead of trusting the environment. An
  * offline run also sets `disable-duckdb-spatial`, which stops DuckDB fetching
- * `spatial` and `excel` from `extensions.duckdb.org`. Specs needing either are
- * tagged {@link E2E_ONLINE_TAG} and skipped by the config rather than left to
- * time out.
+ * `spatial` from `extensions.duckdb.org`. Specs needing it are tagged
+ * {@link E2E_ONLINE_TAG} and skipped by the config rather than left to time
+ * out.
  */
 export function ensureE2EViteFeatureFlags(): void {
   E2E_REQUIRED_VITE_FEATURE_FLAGS.forEach((flag) => {
