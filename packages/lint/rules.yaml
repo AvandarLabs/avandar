@@ -193,7 +193,7 @@ rules:
     boundary: Boolean comparison or negation in declaration-owned JSX children with an attribute-free self-closing element; exact false arm preserves child values; other shapes remain fallback
   - id: avlint-ts-012
     slug: prefer-prop-callback
-    title: Exact `prop` and `propEq` callbacks
+    title: Named helpers for read and compare callbacks
     scope: TS/JS with `@avandar/utils`
     applicability:
       - typescript
@@ -202,7 +202,7 @@ rules:
     phases:
       - 3
     owner: lint
-    boundary: Anonymous ordinary callbacks on literal plain-data arrays with dot-free identifier keys and non-null literal strict equality; existing leading runtime utils imports, capture-safe helper bindings and isolated import edits; other shapes remain fallback
+    boundary: With `canImportUtils`, TS/TSX one-parameter callbacks that only read a key or compare the item or a key with a literal or never-reassigned name; adds missing imports in one combined edit; reports without a fix a callback with a comment, a taken helper name and a script without imports or exports; otherwise anonymous ordinary callbacks on literal plain-data arrays with existing leading runtime utils imports; other shapes remain fallback
   - id: avlint-ts-013
     slug: straight-line-object
     title: Straight-line object construction

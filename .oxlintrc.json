@@ -149,7 +149,30 @@
         ],
         "avandar/no-double-assertion": "error",
         "avandar/prefer-string-union": "error",
+        "avandar/property-helper-callbacks": [
+          "error",
+          { "canImportUtils": true }
+        ],
         "avandar/test-dom-environment-directive": "error"
+      }
+    },
+    {
+      "files": [
+        "**/*.config.ts",
+        "apps/{desktop,difit-wrapper}/**/*.{ts,tsx}",
+        "packages/lint/**/*.{ts,tsx}",
+        "packages/shared/{logger,plugin-manifest,utils}/**/*.{ts,tsx}",
+        "packages/web/{browser-utils,hooks,plugin-sdk,plugin-ui}/**/*.{ts,tsx}",
+        "plugins/**/*.{ts,tsx}",
+        "scripts/{agent-frontends,ci,docs,lint-benchmark,plugins,reviews,skills,test-runners,vite-plugin-ava-plugins,vitest-test-classifier}/**/*.{ts,tsx}",
+        "tests/plugins/**/*.{ts,tsx}",
+        "tests/vitestAliases.ts"
+      ],
+      "rules": {
+        "avandar/property-helper-callbacks": [
+          "error",
+          { "canImportUtils": false }
+        ]
       }
     },
     {

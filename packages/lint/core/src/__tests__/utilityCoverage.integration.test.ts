@@ -113,14 +113,41 @@ it.each([
   "const marker = 'import \"@avandar/utils\";';",
   '/* import "@avandar/utils"; */',
   'import type { prop } from "@avandar/utils";',
+  'import { prop } from "@avandar/utils";',
 ])(
-  "does not manufacture utility availability or module context: %s",
+  "proves property helpers, but not optional candidates, without their import: %s",
   async (source) => {
     const result = await _coverage({
       directory: _createRepository({ extension: "ts", source: source }),
     });
     SAFE.filter(([ruleId]) => {
       return ruleId !== "avlint-ts-013";
+    }).forEach(([ruleId, capability]) => {
+      expect(result.outcomes).toContainEqual(
+        expect.objectContaining({
+          ruleId,
+          capability,
+          state: ruleId === "avlint-ts-012" ? "enforced" : "fallback",
+        }),
+      );
+    });
+  },
+);
+
+it.each([
+  "const globalValue = 1;",
+  "export {};",
+  "const marker = 'import \"@avandar/utils\";';",
+  '/* import "@avandar/utils"; */',
+])(
+  "does not manufacture utility availability in JavaScript: %s",
+  async (source) => {
+    const result = await _coverage({
+      directory: _createRepository({ extension: "js", source: source }),
+      extension: "js",
+    });
+    SAFE.filter(([ruleId]) => {
+      return ruleId === "avlint-ts-012";
     }).forEach(([ruleId, capability]) => {
       expect(result.outcomes).toContainEqual(
         expect.objectContaining({ ruleId, capability, state: "fallback" }),
@@ -132,9 +159,10 @@ it.each([
 it("keeps two import-dependent capabilities independent in the seeded proof", async () => {
   const result = await _coverage({
     directory: _createRepository({
-      extension: "ts",
+      extension: "js",
       source: 'import { prop } from "@avandar/utils";\n',
     }),
+    extension: "js",
   });
   expect(result.outcomes).toContainEqual(
     expect.objectContaining({
@@ -150,21 +178,15 @@ it("keeps two import-dependent capabilities independent in the seeded proof", as
       state: "fallback",
     }),
   );
-  expect(result.outcomes).toContainEqual(
-    expect.objectContaining({
-      ruleId: "avlint-ts-014",
-      capability: "optional-parameter-candidates",
-      state: "fallback",
-    }),
-  );
 });
 
 it("does not credit the map capability from an equality diagnostic", async () => {
   const result = await _coverage({
     directory: _createRepository({
-      extension: "ts",
+      extension: "js",
       source: 'import { propEq } from "@avandar/utils";\n',
     }),
+    extension: "js",
   });
   expect(result.outcomes).toContainEqual(
     expect.objectContaining({

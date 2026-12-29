@@ -82,7 +82,7 @@ it.each([
 );
 
 it.each([true, false])(
-  "preserves missing-import refusal after an existing-helper root repair, enabled %s",
+  "adds a missing import beside an existing-helper root repair, enabled %s",
   async (enabled) => {
     const source = [
       'import { isDefined } from "@avandar/utils";',
@@ -111,26 +111,28 @@ it.each([true, false])(
         disabled: enabled ? undefined : "optional-array-candidates",
       })
     ).fixed;
-    expect(fixed).toContain(".map(function(row)");
-    expect(fixed).not.toContain(".map(prop(");
+    expect(fixed).toContain('import { isDefined, prop } from "@avandar/utils";');
+    expect(fixed).toContain('.map(prop("id"))');
     expect(fixed.includes("return [first, second].filter(isDefined);")).toBe(
       enabled,
     );
   },
 );
 
-it("keeps a type-only helper use outside competing native import repairs", async () => {
+it("adds a runtime import beside a native type-import repair", async () => {
   const source = [
-    'import { prop } from "@avandar/utils";',
+    'import { Empty } from "@avandar/utils";',
     "",
-    "export type Reader = typeof prop;",
+    "export type Blank = Empty<string>;",
     "export const mapped = [{ id: 1 }].map(function(row) {",
     "  return row.id;",
     "});",
   ].join("\n");
-  expect(
-    (await _fix({ source: source, extension: "ts", root: true })).fixed,
-  ).toContain(".map(function(row)");
+  const fixed = (await _fix({ source: source, extension: "ts", root: true }))
+    .fixed;
+  expect(fixed).toContain('import type { Empty } from "@avandar/utils";');
+  expect(fixed).toContain('import { prop } from "@avandar/utils";');
+  expect(fixed).toContain('.map(prop("id"))');
 });
 
 it("keeps constructed object lines within the real root line limit", async () => {
