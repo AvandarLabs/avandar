@@ -118,7 +118,7 @@ run_migration_replay \
 
 # Publish settings: move each page's choices to their own row, with dataset
 # ids and filter keys as the app writes them.
-publish_settings_migration="$repo_root/supabase/migrations/20261226101458_data_pages_publish_settings.sql"
+publish_settings_migration="$repo_root/supabase/migrations/20261229205853_data_pages_publish_settings.sql"
 run_migration_replay \
   "$repo_root/supabase/migration-upgrade-tests/data_pages_publish_settings.prelude.sql" \
   "$publish_settings_migration" \
