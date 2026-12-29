@@ -67,11 +67,22 @@ function _showBox(options: {
   title.value = node.attrs.title ?? "";
 }
 
-/** Saves a focused box title before a drag or resize starts. */
+/** Saves and blurs a focused box title before a drag or resize starts. */
 export function commitFocusedBoxTitle(view: EditorView): void {
+  if (view.isDestroyed || !view.editable) {
+    return;
+  }
   const active = view.dom.ownerDocument.activeElement;
-  if (active && view.dom.contains(active)) {
-    titleCommitters.get(active)?.();
+  if (!active || !view.dom.contains(active)) {
+    return;
+  }
+  const commit = titleCommitters.get(active);
+  if (!commit) {
+    return;
+  }
+  commit();
+  if (active instanceof HTMLElement) {
+    active.blur();
   }
 }
 

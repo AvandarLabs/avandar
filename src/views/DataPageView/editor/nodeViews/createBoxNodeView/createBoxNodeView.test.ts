@@ -4,6 +4,7 @@ import { undoDepth } from "@tiptap/pm/history";
 import { expect, it, vi } from "vitest";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
+import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
 import { startLayoutDrag } from "@/views/DataPageView/editor/interactions/startLayoutDrag";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
@@ -99,6 +100,10 @@ it("carries the committed title through a drop with separate undo steps", () => 
         clientY: 140,
       }),
     });
+    expect(document.activeElement).not.toBe(title);
+    expect(undoDepth(editor.state)).toBe(1);
+    title.dispatchEvent(new Event("change"));
+    expect(undoDepth(editor.state)).toBe(1);
     expect(interactions.getSnapshot().isMenuOpen).toBe(false);
     window.dispatchEvent(
       new PointerEvent("pointermove", {
@@ -183,4 +188,27 @@ it("avoids an undo step for an unchanged title and hides a cleared title", () =>
   } finally {
     close();
   }
+});
+
+
+it("blurs an unchanged title at resize start without adding history", () => {
+  const { editor, title, close } = _boxEditor();
+  try {
+    title.focus();
+    startLayoutDrag({ view: editor.view, event: new PointerEvent("pointerdown", { pointerId: 1 }), cursor: "row-resize", getChanges: () => { return []; } });
+    expect(document.activeElement).not.toBe(title);
+    expect(undoDepth(editor.state)).toBe(0);
+    window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 }));
+  } finally { close(); }
+});
+
+it("does not blur an unrelated input inside the editor", () => {
+  const { editor, close } = _boxEditor();
+  try {
+    const input = document.createElement("input");
+    editor.view.dom.append(input);
+    input.focus();
+    commitFocusedBoxTitle(editor.view);
+    expect(document.activeElement).toBe(input);
+  } finally { close(); }
 });
