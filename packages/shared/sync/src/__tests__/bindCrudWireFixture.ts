@@ -235,9 +235,7 @@ export function loadWireValuesFixture(): WireValuesFixture {
 }
 
 /** Binds the structural `Note` model to a `SyncHost`. */
-export function bindNoteCrud(
-  host: SyncHost,
-): SyncCrudFunctions<NoteCrudTypes> {
+export function bindNoteCrud(host: SyncHost): SyncCrudFunctions<NoteCrudTypes> {
   return bindCrud<NoteCrudTypes>(
     {
       modelName: "Note",

@@ -5,11 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import {
-  isSyncBindError,
-  SyncBindError,
-  type Operation,
-} from "../bindCrud.ts";
+import { isSyncBindError, SyncBindError, type Operation } from "../bindCrud.ts";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   createInMemorySyncHost,

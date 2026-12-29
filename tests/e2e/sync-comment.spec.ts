@@ -351,9 +351,9 @@ test("a caller without workspace access sees only what a normal read allows", as
     await expect(secondary.page).toHaveURL(/\/invalid-workspace/, {
       timeout: MEDIUM_WAIT,
     });
-    await expect(
-      secondary.page.getByText("workspace member note"),
-    ).toHaveCount(0);
+    await expect(secondary.page.getByText("workspace member note")).toHaveCount(
+      0,
+    );
   } finally {
     await cleanupSyncCaseTest({
       contexts: [secondaryContext, primaryContext],

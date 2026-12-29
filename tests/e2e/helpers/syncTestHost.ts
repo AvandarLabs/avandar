@@ -121,12 +121,9 @@ function _sendControlRequest<T>(options: {
   });
 }
 
-function _createHostControlMethods(
+function _createHostConnectionMethods(
   state: MutableHostState,
-): Pick<
-  TestHost,
-  "disconnect" | "reconnect" | "sync" | "pull" | "status" | "operations"
-> {
+): Pick<TestHost, "disconnect" | "reconnect"> {
   return {
     disconnect: async () => {
       await _sendControlRequest({
@@ -146,6 +143,13 @@ function _createHostControlMethods(
       });
       state.isDisconnected = false;
     },
+  };
+}
+
+function _createHostControlMethods(
+  state: Readonly<MutableHostState>,
+): Pick<TestHost, "sync" | "pull" | "status" | "operations"> {
+  return {
     sync: () => {
       return _sendControlRequest({
         state,
@@ -221,12 +225,9 @@ function _createHostLifecycleMethods(
   };
 }
 
-function _createHostPageMethods(
+function _createHostRequestMethods(
   state: Readonly<MutableHostState>,
-): Pick<
-  TestHost,
-  "request" | "read" | "asSyncHost" | "buildBrowserConfig" | "installInPage"
-> {
+): Pick<TestHost, "request" | "read" | "asSyncHost"> {
   const sendPageRequest = (op: Read | Operation): Promise<unknown> => {
     return fetchSyncHostJson<unknown>({
       url: `${_requireRunningHost(state).url}/request`,
@@ -235,16 +236,6 @@ function _createHostPageMethods(
       token: state.config.pageToken,
       body: op,
     });
-  };
-  const buildBrowserConfig = (
-    tables: readonly string[] = DEFAULT_BOUND_TABLES,
-  ): BrowserSyncHostConfig => {
-    return {
-      url: state.boundUrl,
-      pageToken: state.config.pageToken,
-      tables: [...tables],
-      globalKey: SYNC_TEST_HOST_GLOBAL_KEY,
-    };
   };
   return {
     request: sendPageRequest,
@@ -259,6 +250,23 @@ function _createHostPageMethods(
         },
       };
     },
+  };
+}
+
+function _createHostPageMethods(
+  state: Readonly<MutableHostState>,
+): Pick<TestHost, "buildBrowserConfig" | "installInPage"> {
+  const buildBrowserConfig = (
+    tables: readonly string[] = DEFAULT_BOUND_TABLES,
+  ): BrowserSyncHostConfig => {
+    return {
+      url: state.boundUrl,
+      pageToken: state.config.pageToken,
+      tables: [...tables],
+      globalKey: SYNC_TEST_HOST_GLOBAL_KEY,
+    };
+  };
+  return {
     buildBrowserConfig,
     installInPage: async (page, installOptions) => {
       await page.addInitScript(
@@ -306,8 +314,10 @@ export async function startSyncHost(
     dbPath: config.dbPath,
     workspaceId: config.workspaceId,
     personId: config.personId,
+    ..._createHostConnectionMethods(state),
     ..._createHostControlMethods(state),
     ..._createHostLifecycleMethods(state),
+    ..._createHostRequestMethods(state),
     ..._createHostPageMethods(state),
   };
 }
