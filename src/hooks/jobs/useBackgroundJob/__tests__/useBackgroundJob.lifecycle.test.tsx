@@ -28,6 +28,7 @@ import {
   createJobTestContext,
   DATASET_A_ID,
   JOB_1_ID,
+  JOB_2_ID,
   makeDeferred,
   makeJobModel,
   makeJobRow,
@@ -299,5 +300,33 @@ describe("useBackgroundJob lifecycle aborts and transient recovery", () => {
     expect(invalidateSpy).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
     hookB.unmount();
+  });
+
+  it("keeps Fetch #2 abortable after stale Fetch #1 settles", async () => {
+    const fetch1 = makeDeferred<JobReply>();
+    const fetch2 = makeDeferred<JobReply>();
+    const { onError, harness, mountJob } = createJobTestContext({
+      initialById: ({ jobId }) => {
+        return jobId === JOB_1_ID ? fetch1.promise : fetch2.promise;
+      },
+    });
+    const scope = await harness.activateUser({ userId: USER_A_ID });
+    const hook = mountJob(JOB_1_ID);
+    await advanceTimers(0);
+    expect(harness.byIdSignals[0]?.aborted).toBe(false);
+    hook.rerender({ jobId: JOB_2_ID });
+    await advanceTimers(0);
+    expect(harness.byIdSignals[0]?.aborted).toBe(true);
+    expect(harness.byIdSignals[1]?.aborted).toBe(false);
+
+    await settleDeferred(fetch1, rowsReply(makeRunningRow({ id: JOB_1_ID })));
+    act(() => {
+      WatchedBackgroundJobsStore.retire(scope, JOB_2_ID);
+    });
+    await advanceTimers(0);
+    expect(harness.byIdSignals[1]?.aborted).toBe(true);
+    await settleDeferred(fetch2, rowsReply(makeRunningRow({ id: JOB_2_ID })));
+    expect(onError).not.toHaveBeenCalled();
+    hook.unmount();
   });
 });

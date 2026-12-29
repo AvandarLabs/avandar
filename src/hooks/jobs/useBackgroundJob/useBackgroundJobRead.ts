@@ -47,7 +47,6 @@ export type BackgroundJobReadQueryData =
       sequence: number;
     }>
   | Readonly<{ kind: "transient"; sequence: number }>;
-
 const IDLE_KEY = Object.freeze(["BackgroundJobClient", "idle"] as const);
 type ReadQueryKey = ReturnType<typeof BackgroundJobKeys.byId> | typeof IDLE_KEY;
 type WatchContext = Readonly<{
@@ -56,8 +55,9 @@ type WatchContext = Readonly<{
   subscriber: string;
   queryClient: QueryClient;
 }>;
+type SignalRef = MutableRefObject<AbortSignal | undefined>;
 type ScopedReadOptions = WatchContext &
-  Readonly<{ signal: AbortSignal; inFlightRef: MutableRefObject<boolean> }>;
+  Readonly<{ signal: AbortSignal; signalRef: SignalRef }>;
 function _useWatchContext(options: {
   scope: Readonly<JobScope> | undefined;
   id: BackgroundJob.Id | undefined;
@@ -199,12 +199,10 @@ function _handleReadFailure(options: {
 async function _executeScopedRead(
   options: ScopedReadOptions,
 ): Promise<BackgroundJobReadQueryData> {
-  const { scope, id, subscriber, signal, queryClient, inFlightRef } = options;
+  const { scope, id, subscriber, signal, queryClient, signalRef } = options;
   const ticket = signal.aborted ? undefined : _captureReadyTicket(scope);
   const lastRow = WatchedBackgroundJobsStore.get(scope, id)?.lastRow;
-  const readArg = ticket
-    ? { subscriber, revision: ticket.revision }
-    : undefined;
+  const readArg = ticket ? { subscriber, revision: ticket.revision } : null;
   const lease = readArg
     ? WatchedBackgroundJobsStore.beginRead(scope, id, readArg)
     : undefined;
@@ -216,11 +214,13 @@ async function _executeScopedRead(
   const seq = lease.readSequence;
   try {
     let row: BackgroundJob.T | undefined;
-    inFlightRef.current = true;
+    signalRef.current = signal;
     try {
       row = await forJobSession(lease, signal).getById({ jobId: id });
     } finally {
-      inFlightRef.current = false;
+      if (signalRef.current === signal) {
+        signalRef.current = undefined;
+      }
     }
     if (signal.aborted) {
       return { kind: "transient", sequence: seq };
@@ -239,20 +239,20 @@ async function _executeScopedRead(
 function _buildReadQueryOptions(options: {
   enabled: boolean;
   context: WatchContext | undefined;
-  inFlightRef: MutableRefObject<boolean>;
+  signalRef: SignalRef;
 }): UseQueryOptions<
   BackgroundJobReadQueryData,
   BackgroundJobReadQueryData,
   ReadQueryKey
 > {
-  const { enabled, context, inFlightRef } = options;
+  const { enabled, context, signalRef } = options;
   return {
     queryKey: context
       ? BackgroundJobKeys.byId(context.scope, context.id)
       : IDLE_KEY,
     queryFn: ({ signal }) => {
       return context
-        ? _executeScopedRead({ ...context, signal, inFlightRef })
+        ? _executeScopedRead({ ...context, signal, signalRef })
         : Promise.resolve({ kind: "transient", sequence: 0 });
     },
     enabled,
@@ -310,7 +310,7 @@ export function useBackgroundJobRead(
   subscriber: string,
 ): Readonly<{ reconcile: () => void }> {
   const queryClient = useQueryClient();
-  const inFlightRef = useRef(false);
+  const inFlightSignalRef = useRef<AbortSignal | undefined>(undefined);
   const getSnap = JobSession.getSnapshot;
   const getVer = WatchedBackgroundJobsStore.getVersion;
   useSyncExternalStore(JobSession.subscribe, getSnap, getSnap);
@@ -318,7 +318,7 @@ export function useBackgroundJobRead(
   const context = _useWatchContext({ scope, id, subscriber, queryClient });
   const enabled = _isActiveOwner(context);
   const [, , { refetch }] = useQuery(
-    _buildReadQueryOptions({ enabled, context, inFlightRef }),
+    _buildReadQueryOptions({ enabled, context, signalRef: inFlightSignalRef }),
   );
   useEffect(() => {
     if (!enabled || !context) {
@@ -326,8 +326,8 @@ export function useBackgroundJobRead(
     }
     const queryKey = BackgroundJobKeys.byId(context.scope, context.id);
     return () => {
-      if (inFlightRef.current) {
-        inFlightRef.current = false;
+      if (inFlightSignalRef.current !== undefined) {
+        inFlightSignalRef.current = undefined;
         void context.queryClient.cancelQueries({ queryKey, exact: true });
       }
     };
