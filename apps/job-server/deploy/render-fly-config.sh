@@ -69,13 +69,13 @@ is_valid_value() {
   fi
   case "$name" in
     FLY_APP_NAME)
-      [[ "$val" =~ ^[a-z0-9][a-z0-9-]*$ ]]
+      (( ${#val} >= 1 && ${#val} <= 63 )) && [[ "$val" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]
       ;;
     FLY_PRIMARY_REGION)
       [[ "$val" =~ ^[a-z]{3}$ ]]
       ;;
     FLY_VM_SIZE)
-      [[ "$val" =~ ^[a-z0-9][a-z0-9-]*$ ]]
+      [[ "$val" =~ ^(shared-cpu|performance)-[1-9][0-9]*x$ ]]
       ;;
     FLY_VM_MEMORY)
       [[ "$val" =~ ^[1-9][0-9]*(mb|gb)$ ]]

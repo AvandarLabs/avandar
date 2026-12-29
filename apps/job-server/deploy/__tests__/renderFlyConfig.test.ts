@@ -75,6 +75,9 @@ describe("render-fly-config.sh", () => {
     { variable: "FLY_APP_NAME", value: "line1\nline2" },
     { variable: "FLY_APP_NAME", value: "Example-App" },
     { variable: "FLY_APP_NAME", value: "example app" },
+    { variable: "FLY_APP_NAME", value: "-leading-hyphen" },
+    { variable: "FLY_APP_NAME", value: "trailing-hyphen-" },
+    { variable: "FLY_APP_NAME", value: "a".repeat(64) },
     { variable: "FLY_PRIMARY_REGION", value: "IAD" },
     { variable: "FLY_PRIMARY_REGION", value: "us-east" },
     { variable: "FLY_PRIMARY_REGION", value: "ia" },
@@ -83,6 +86,11 @@ describe("render-fly-config.sh", () => {
     { variable: "FLY_VM_SIZE", value: "shared cpu 1x" },
     { variable: "FLY_VM_SIZE", value: "Shared-CPU-1x" },
     { variable: "FLY_VM_SIZE", value: 'shared"1x' },
+    { variable: "FLY_VM_SIZE", value: "512mb" },
+    { variable: "FLY_VM_SIZE", value: "shared-cpu-0x" },
+    { variable: "FLY_VM_SIZE", value: "performance-0x" },
+    { variable: "FLY_VM_SIZE", value: "shared-cpu-01x" },
+    { variable: "FLY_VM_SIZE", value: "dedicated-cpu-1x" },
     { variable: "FLY_VM_MEMORY", value: "512" },
     { variable: "FLY_VM_MEMORY", value: "0mb" },
     { variable: "FLY_VM_MEMORY", value: "512tb" },
@@ -140,6 +148,49 @@ describe("render-fly-config.sh", () => {
 
       expect(result.status).toBe(0);
       expect(result.stdout).toContain(`JOB_SERVER_IDLE_EXIT_MS = "${value}"`);
+    },
+  );
+
+  it.each(["a", "a1", "example-job-server-1", "a".repeat(63)])(
+    "writes valid FLY_APP_NAME %s to the rendered config",
+    (value) => {
+      const result = runDeployScript({
+        script: RENDER_SCRIPT,
+        args: [],
+        env: { ...FLY_ENV, FLY_APP_NAME: value },
+      });
+
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain(`app = "${value}"`);
+    },
+  );
+
+  it.each([
+    "shared-cpu-1x",
+    "shared-cpu-2x",
+    "shared-cpu-4x",
+    "shared-cpu-6x",
+    "shared-cpu-8x",
+    "performance-1x",
+    "performance-2x",
+    "performance-4x",
+    "performance-6x",
+    "performance-8x",
+    "performance-10x",
+    "performance-12x",
+    "performance-14x",
+    "performance-16x",
+  ])(
+    "writes documented FLY_VM_SIZE preset %s to the rendered config",
+    (value) => {
+      const result = runDeployScript({
+        script: RENDER_SCRIPT,
+        args: [],
+        env: { ...FLY_ENV, FLY_VM_SIZE: value },
+      });
+
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain(`size = "${value}"`);
     },
   );
 

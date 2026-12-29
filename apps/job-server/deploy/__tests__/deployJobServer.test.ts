@@ -104,54 +104,79 @@ describe("deploy-job-server.sh", () => {
     },
   );
 
-  it.each([
-    {
-      label: "a missing variable",
-      values: {
-        FLY_PRIMARY_REGION: "iad",
-        FLY_VM_SIZE: "shared-cpu-1x",
-        FLY_VM_MEMORY: "512mb",
-        JOB_SERVER_IDLE_EXIT_MS: "300000",
-      },
-      expectedVariable: "FLY_APP_NAME",
-    },
-    {
-      label: "a malformed FLY_APP_NAME",
-      values: { ...FLY_ENV, FLY_APP_NAME: "Bad App" },
-      expectedVariable: "FLY_APP_NAME",
-    },
-    {
-      label: "an out-of-bounds JOB_SERVER_IDLE_EXIT_MS",
-      values: { ...FLY_ENV, JOB_SERVER_IDLE_EXIT_MS: "2147483648" },
-      expectedVariable: "JOB_SERVER_IDLE_EXIT_MS",
-    },
-  ])(
-    "validates config before invoking fly when env file has $label",
-    ({ values, expectedVariable }) => {
-      const dir = createTempDir(tempDirs);
-      const envFile = writeEnvFile({
-        dir,
-        fileName: ".env.job-server.staging",
-        values,
-      });
-      const fakeFly = createFakeFly({ tempDirs, authExitCode: 1 });
-
-      const result = runDeployScript({
-        script: DEPLOY_SCRIPT,
-        args: ["staging"],
-        env: {
-          AVA_JOB_SERVER_DEPLOY_ENV_FILE: envFile,
-          PATH: `${fakeFly.fakeBin}:${process.env.PATH ?? ""}`,
-          FAKE_FLY_LOG: fakeFly.logPath,
-          FAKE_FLY_TOKEN_LOG: fakeFly.tokenLogPath,
-          FAKE_FLY_CONFIG_COPY: fakeFly.configCopyPath,
+  describe.each(["staging", "production"])(
+    "pre-fly validation for %s",
+    (environment) => {
+      it.each([
+        {
+          label: "a missing variable",
+          values: {
+            FLY_PRIMARY_REGION: "iad",
+            FLY_VM_SIZE: "shared-cpu-1x",
+            FLY_VM_MEMORY: "512mb",
+            JOB_SERVER_IDLE_EXIT_MS: "300000",
+          },
+          expectedVariable: "FLY_APP_NAME",
         },
-      });
+        {
+          label: "a malformed FLY_APP_NAME",
+          values: { ...FLY_ENV, FLY_APP_NAME: "Bad App" },
+          expectedVariable: "FLY_APP_NAME",
+        },
+        {
+          label: "an out-of-bounds JOB_SERVER_IDLE_EXIT_MS",
+          values: { ...FLY_ENV, JOB_SERVER_IDLE_EXIT_MS: "2147483648" },
+          expectedVariable: "JOB_SERVER_IDLE_EXIT_MS",
+        },
+        {
+          label: "FLY_VM_SIZE 512mb",
+          values: { ...FLY_ENV, FLY_VM_SIZE: "512mb" },
+          expectedVariable: "FLY_VM_SIZE",
+        },
+        {
+          label: "FLY_VM_SIZE shared-cpu-0x",
+          values: { ...FLY_ENV, FLY_VM_SIZE: "shared-cpu-0x" },
+          expectedVariable: "FLY_VM_SIZE",
+        },
+        {
+          label: "trailing-hyphen FLY_APP_NAME",
+          values: { ...FLY_ENV, FLY_APP_NAME: "bad-trailing-" },
+          expectedVariable: "FLY_APP_NAME",
+        },
+        {
+          label: "64-character FLY_APP_NAME",
+          values: { ...FLY_ENV, FLY_APP_NAME: "a".repeat(64) },
+          expectedVariable: "FLY_APP_NAME",
+        },
+      ])(
+        "rejects $label before invoking fly",
+        ({ values, expectedVariable }) => {
+          const dir = createTempDir(tempDirs);
+          const envFile = writeEnvFile({
+            dir,
+            fileName: `.env.job-server.${environment}`,
+            values,
+          });
+          const fakeFly = createFakeFly({ tempDirs, authExitCode: 1 });
 
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain("❌");
-      expect(result.stderr).toContain(expectedVariable);
-      expect(existsSync(fakeFly.logPath)).toBe(false);
+          const result = runDeployScript({
+            script: DEPLOY_SCRIPT,
+            args: [environment],
+            env: {
+              AVA_JOB_SERVER_DEPLOY_ENV_FILE: envFile,
+              PATH: `${fakeFly.fakeBin}:${process.env.PATH ?? ""}`,
+              FAKE_FLY_LOG: fakeFly.logPath,
+              FAKE_FLY_TOKEN_LOG: fakeFly.tokenLogPath,
+              FAKE_FLY_CONFIG_COPY: fakeFly.configCopyPath,
+            },
+          });
+
+          expect(result.status).toBe(1);
+          expect(result.stderr).toContain("❌");
+          expect(result.stderr).toContain(expectedVariable);
+          expect(existsSync(fakeFly.logPath)).toBe(false);
+        },
+      );
     },
   );
 
