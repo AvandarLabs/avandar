@@ -1,11 +1,15 @@
 import { prop } from "@avandar/utils";
+import { isStagingIndividualsTableName } from "@/clients/DuckDbClient/duckDbSqlText";
 import { getCopyDirection } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlCopyStatements";
 import {
   getDatasetIdFromRelationAtIndex,
   getIdentifierParts,
-  isInspectableInternalTableName,
+  isRejectInternalTableName,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlIdentifiers";
-import { getTopLevelMutationIndexes } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
+import {
+  getTopLevelMutationIndexes,
+  getTopLevelMutationStatementAnalysis,
+} from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
 import {
   getKeywordIndex,
   getParenthesisDepths,
@@ -165,26 +169,35 @@ function _getNonCopyRelationIndex(
   return undefined;
 }
 
+const STAGING_MUTATION_VERBS = new Set(["CREATE", "DROP"]);
+
 /**
  * Reports whether the mutation target at `relationIndex` is a dataset UUID or
- * a bare single-part inspectable internal table. Any other target fails closed
- * as `uninspectable-source`.
+ * a bare single-part inspectable internal table allowed for `mutationKeyword`.
+ * Any other target fails closed as `uninspectable-source`.
  */
 function _isInspectableMutationTarget(
-  options: Readonly<{ tokens: readonly SqlToken[]; relationIndex: number }>,
+  options: Readonly<{
+    mutationKeyword: string;
+    relationIndex: number;
+    tokens: readonly SqlToken[];
+  }>,
 ): boolean {
-  if (getDatasetIdFromRelationAtIndex(options) !== undefined) {
+  const { mutationKeyword, relationIndex, tokens } = options;
+  if (getDatasetIdFromRelationAtIndex({ tokens, relationIndex }) !== undefined) {
     return true;
   }
-  const identifier = getIdentifierParts({
-    tokens: options.tokens,
-    startIndex: options.relationIndex,
-  });
+  const identifier = getIdentifierParts({ tokens, startIndex: relationIndex });
   const tableName = identifier?.parts[0]?.toLowerCase();
+  if (identifier?.parts.length !== 1 || tableName === undefined) {
+    return false;
+  }
+  if (isRejectInternalTableName(tableName)) {
+    return mutationKeyword === "DROP";
+  }
   return (
-    identifier?.parts.length === 1 &&
-    tableName !== undefined &&
-    isInspectableInternalTableName(tableName)
+    isStagingIndividualsTableName(tableName) &&
+    STAGING_MUTATION_VERBS.has(mutationKeyword)
   );
 }
 
@@ -216,8 +229,9 @@ function _buildMutationTargetAnalysis(
     indexes: targetIndexes,
     isComplete: targetIndexes.every((targetIndex) => {
       return _isInspectableMutationTarget({
-        tokens,
+        mutationKeyword,
         relationIndex: targetIndex,
+        tokens,
       });
     }),
   };
@@ -273,13 +287,14 @@ function _getMutationTargetsForIndex(
 export function getMutationTargetAnalysis(
   tokens: readonly SqlToken[],
 ): MutationTargetAnalysis {
-  const targetAnalyses = getTopLevelMutationIndexes(tokens).map(
-    (mutationIndex) => {
-      return _getMutationTargetsForIndex({ tokens, mutationIndex });
-    },
-  );
+  const { hasUnresolvedMutation, indexes } =
+    getTopLevelMutationStatementAnalysis(tokens);
+  const targetAnalyses = indexes.map((mutationIndex) => {
+    return _getMutationTargetsForIndex({ tokens, mutationIndex });
+  });
   return {
     indexes: targetAnalyses.flatMap(prop("indexes")),
-    isComplete: targetAnalyses.every(prop("isComplete")),
+    isComplete:
+      !hasUnresolvedMutation && targetAnalyses.every(prop("isComplete")),
   };
 }

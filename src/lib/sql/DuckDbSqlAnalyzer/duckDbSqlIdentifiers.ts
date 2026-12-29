@@ -10,17 +10,25 @@ import type {
 export const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const INSPECTABLE_INTERNAL_TABLES = new Set(["reject_errors", "reject_scans"]);
+const REJECT_INTERNAL_TABLES = new Set(["reject_errors", "reject_scans"]);
+
+/**
+ * Reports whether a bare single-part table name is one of DuckDB's CSV reject
+ * tables (`reject_errors` or `reject_scans`).
+ */
+export function isRejectInternalTableName(tableName: string): boolean {
+  return REJECT_INTERNAL_TABLES.has(tableName);
+}
 
 /**
  * Reports whether a bare single-part table name is an inspectable internal
  * DuckDB table (`reject_errors`, `reject_scans`, or an individual-generation
- * staging table). Used by both read and mutation analysis so any other
- * internal table fails closed without trusted internal SQL.
+ * staging table). Used by read analysis so any other internal table fails
+ * closed without trusted internal SQL.
  */
 export function isInspectableInternalTableName(tableName: string): boolean {
   return (
-    INSPECTABLE_INTERNAL_TABLES.has(tableName) ||
+    isRejectInternalTableName(tableName) ||
     isStagingIndividualsTableName(tableName)
   );
 }

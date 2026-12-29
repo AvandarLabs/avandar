@@ -3,10 +3,15 @@ import {
   getCopyRelationSourceIndexes,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlCopyStatements";
 import { getDmlUsingKeywordIndexes } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlMutations";
-import { getStatementStartIndexes } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
 import {
+  getStatementStartIndexes,
+  getStatementVerbIndex,
+} from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
+import {
+  getClosingParenthesisIndex,
   getParenthesisDepths,
   isKeywordToken,
+  isPrecededByDoubleColon,
   isSymbolToken,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlTokens";
 import type { SqlToken } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.types";
@@ -137,22 +142,77 @@ function _isSourceKeywordIndex(
 }
 
 /**
+ * Returns whether `ON` at `index` starts an `INSERT ... ON CONFLICT` clause
+ * rather than a join predicate such as `JOIN t ON conflict = 1`.
+ */
+function _isInsertOnConflictClause(
+  options: Readonly<{
+    tokens: readonly SqlToken[];
+    index: number;
+    insertStatementStartIndexes: ReadonlySet<number>;
+  }>,
+): boolean {
+  const { index, insertStatementStartIndexes, tokens } = options;
+  if (!isKeywordToken({ token: tokens[index + 1], keywords: "CONFLICT" })) {
+    return false;
+  }
+  const statementStartIndex = getStatementStartIndexes(tokens).findLast(
+    (startIndex) => {
+      return startIndex <= index;
+    },
+  );
+  if (
+    statementStartIndex === undefined ||
+    !insertStatementStartIndexes.has(statementStartIndex)
+  ) {
+    return false;
+  }
+  const afterConflictToken = tokens[index + 2];
+  if (isKeywordToken({ token: afterConflictToken, keywords: "DO" })) {
+    return true;
+  }
+  if (!isSymbolToken({ token: afterConflictToken, value: "(" })) {
+    return false;
+  }
+  const closingIndex = getClosingParenthesisIndex({
+    tokens,
+    openingIndex: index + 2,
+  });
+  return (
+    closingIndex !== undefined &&
+    isKeywordToken({
+      token: tokens[closingIndex + 1],
+      keywords: new Set(["DO", "WHERE"]),
+    })
+  );
+}
+
+/**
  * Returns whether the token at `index` ends the `FROM` list it sits in.
  *
- * `ON CONFLICT` ends an upsert's source list. `WHEN` ends a `MERGE`'s, and only
- * there: in any other statement it belongs to a `CASE`. A dot-preceded member
- * access such as `r.where` or `r.limit` is an expression column, never a
- * clause boundary.
+ * `ON CONFLICT` ends an `INSERT`'s source list, and only there. `WHEN` ends a
+ * `MERGE`'s, and only there: in any other statement it belongs to a `CASE`.
+ * Expression-position tokens after `.`, `::`, or `AS` never end a `FROM` list.
  */
 function _endsSourceList(
   options: Readonly<{
     tokens: readonly SqlToken[];
     index: number;
+    insertStatementStartIndexes: ReadonlySet<number>;
     mergeStatementStartIndexes: ReadonlySet<number>;
   }>,
 ): boolean {
-  const { index, mergeStatementStartIndexes, tokens } = options;
-  if (isSymbolToken({ token: tokens[index - 1], value: "." })) {
+  const {
+    index,
+    insertStatementStartIndexes,
+    mergeStatementStartIndexes,
+    tokens,
+  } = options;
+  if (
+    isSymbolToken({ token: tokens[index - 1], value: "." }) ||
+    isPrecededByDoubleColon({ tokens, index }) ||
+    isKeywordToken({ token: tokens[index - 1], keywords: "AS" })
+  ) {
     return false;
   }
   const token = tokens[index];
@@ -160,7 +220,11 @@ function _endsSourceList(
     return true;
   }
   if (isKeywordToken({ token, keywords: "ON" })) {
-    return isKeywordToken({ token: tokens[index + 1], keywords: "CONFLICT" });
+    return _isInsertOnConflictClause({
+      tokens,
+      index,
+      insertStatementStartIndexes,
+    });
   }
   if (!isKeywordToken({ token, keywords: "WHEN" })) {
     return false;
@@ -218,32 +282,76 @@ export function getDirectSourceIndexes(tokens: readonly SqlToken[]): number[] {
   ];
 }
 
+function _getStatementStartIndexesByVerb(
+  options: Readonly<{
+    tokens: readonly SqlToken[];
+    statementStartIndexes: readonly number[];
+    verb: string;
+  }>,
+): Set<number> {
+  const { statementStartIndexes, tokens, verb } = options;
+  return new Set(
+    statementStartIndexes.filter((statementStartIndex) => {
+      const verbIndex = getStatementVerbIndex({ tokens, statementStartIndex });
+      return (
+        verbIndex !== undefined &&
+        isKeywordToken({ token: tokens[verbIndex], keywords: verb })
+      );
+    }),
+  );
+}
+
+function _getSourceClauseIndexes(
+  options: Readonly<{
+    tokens: readonly SqlToken[];
+    functionArgumentFromIndexes: ReadonlySet<number>;
+  }>,
+): Set<number> {
+  return new Set([
+    ...options.tokens.flatMap((token, index) => {
+      return isKeywordToken({ token, keywords: "FROM" }) &&
+        !options.functionArgumentFromIndexes.has(index)
+        ? [index]
+        : [];
+    }),
+    ...getDmlUsingKeywordIndexes(options.tokens),
+  ]);
+}
+
 /** Returns token indexes of sources introduced after commas in FROM lists. */
 export function getCommaSourceIndexes(tokens: readonly SqlToken[]): number[] {
   const activeFromDepths = new Set<number>();
   const depths = getParenthesisDepths(tokens);
   const functionArgumentFromIndexes = _getFunctionArgumentFromIndexes(tokens);
-  const mergeStatementStartIndexes = new Set(
-    getStatementStartIndexes(tokens).filter((startIndex) => {
-      return isKeywordToken({ token: tokens[startIndex], keywords: "MERGE" });
-    }),
-  );
-  const sourceClauseIndexes = new Set([
-    ...tokens.flatMap((token, index) => {
-      return isKeywordToken({ token, keywords: "FROM" }) &&
-        !functionArgumentFromIndexes.has(index)
-        ? [index]
-        : [];
-    }),
-    ...getDmlUsingKeywordIndexes(tokens),
-  ]);
+  const statementStartIndexes = getStatementStartIndexes(tokens);
+  const insertStatementStartIndexes = _getStatementStartIndexesByVerb({
+    tokens,
+    statementStartIndexes,
+    verb: "INSERT",
+  });
+  const mergeStatementStartIndexes = _getStatementStartIndexesByVerb({
+    tokens,
+    statementStartIndexes,
+    verb: "MERGE",
+  });
+  const sourceClauseIndexes = _getSourceClauseIndexes({
+    tokens,
+    functionArgumentFromIndexes,
+  });
   return tokens.flatMap((token, index) => {
     const depth = depths[index] ?? 0;
     if (sourceClauseIndexes.has(index)) {
       activeFromDepths.add(depth);
       return [];
     }
-    if (_endsSourceList({ tokens, index, mergeStatementStartIndexes })) {
+    if (
+      _endsSourceList({
+        tokens,
+        index,
+        insertStatementStartIndexes,
+        mergeStatementStartIndexes,
+      })
+    ) {
       activeFromDepths.delete(depth);
       return [];
     }

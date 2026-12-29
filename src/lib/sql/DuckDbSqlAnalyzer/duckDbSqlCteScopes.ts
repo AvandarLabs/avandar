@@ -2,6 +2,7 @@ import {
   getClosingParenthesisIndex,
   getParenthesisDepths,
   isKeywordToken,
+  isPrecededByDoubleColon,
   isSymbolToken,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlTokens";
 import type {
@@ -64,13 +65,51 @@ type GetOwnNameScopeStartOptions = {
 };
 
 /**
+ * Returns whether `index` holds a set operator rather than a member access
+ * (`r.union`), type cast (`1::UNION(...)`), or `AS union` column alias.
+ */
+function _isSetOperatorAt(
+  options: Readonly<{
+    tokens: readonly SqlToken[];
+    index: number;
+    keywords: string | ReadonlySet<string>;
+  }>,
+): boolean {
+  const { index, keywords, tokens } = options;
+  return (
+    !isSymbolToken({ token: tokens[index - 1], value: "." }) &&
+    !isPrecededByDoubleColon({ tokens, index }) &&
+    !isKeywordToken({ token: tokens[index - 1], keywords: "AS" }) &&
+    isKeywordToken({ token: tokens[index], keywords })
+  );
+}
+
+/**
+ * Returns whether the `UNION` at `unionIndex` is `UNION [ALL | DISTINCT] BY
+ * NAME`, which DuckDB executes non-recursively inside `WITH RECURSIVE`.
+ */
+function _isUnionByName(
+  options: Readonly<{ tokens: readonly SqlToken[]; unionIndex: number }>,
+): boolean {
+  const { tokens, unionIndex } = options;
+  const afterUnionIndex = isKeywordToken({
+    token: tokens[unionIndex + 1],
+    keywords: new Set(["ALL", "DISTINCT"]),
+  })
+    ? unionIndex + 2
+    : unionIndex + 1;
+  return isKeywordToken({ token: tokens[afterUnionIndex], keywords: "BY" });
+}
+
+/**
  * Returns where a CTE's name starts to mean the CTE inside its own body.
  *
  * A plain CTE does not see itself: a read of its own name inside the body is a
  * read of the real table of that name. A recursive CTE sees itself only from
  * the last top-level `UNION` of its body, because the terms before it are the
- * base and read the real table too. When an `EXCEPT` or `INTERSECT` follows
- * that `UNION`, DuckDB does not run it recursively, so it sees no name at all.
+ * base and read the real table too. When that `UNION` uses `BY NAME`, or an
+ * `EXCEPT` or `INTERSECT` follows it, DuckDB does not run it recursively, so
+ * it sees no name at all.
  */
 function _getOwnNameScopeStart(
   options: Readonly<GetOwnNameScopeStartOptions>,
@@ -87,23 +126,25 @@ function _getOwnNameScopeStart(
       ? [{ index, token }]
       : [];
   });
-  const lastUnionIndex = topLevelIndexes.findLast(({ index, token }) => {
-    return (
-      !isSymbolToken({ token: tokens[index - 1], value: "." }) &&
-      isKeywordToken({ token, keywords: "UNION" })
-    );
+  const lastUnionIndex = topLevelIndexes.findLast(({ index }) => {
+    return _isSetOperatorAt({ tokens, index, keywords: "UNION" });
   })?.index;
-  // DuckDB runs a CTE recursively only when its top-level operation is the
-  // `UNION`. An `EXCEPT` or `INTERSECT` after it makes the CTE a plain one.
-  const hasLaterSetOperation = topLevelIndexes.some(({ index, token }) => {
+  // DuckDB runs a CTE recursively only when its top-level operation is a plain
+  // `UNION`. `UNION ... BY NAME`, `EXCEPT`, and `INTERSECT` run as plain CTEs.
+  const hasLaterSetOperation = topLevelIndexes.some(({ index }) => {
     return (
       lastUnionIndex !== undefined &&
       index > lastUnionIndex &&
-      !isSymbolToken({ token: tokens[index - 1], value: "." }) &&
-      isKeywordToken({ token, keywords: new Set(["EXCEPT", "INTERSECT"]) })
+      _isSetOperatorAt({
+        tokens,
+        index,
+        keywords: new Set(["EXCEPT", "INTERSECT"]),
+      })
     );
   });
-  return lastUnionIndex === undefined || hasLaterSetOperation
+  return lastUnionIndex === undefined ||
+    _isUnionByName({ tokens, unionIndex: lastUnionIndex }) ||
+    hasLaterSetOperation
     ? bodyClosingIndex + 1
     : lastUnionIndex;
 }

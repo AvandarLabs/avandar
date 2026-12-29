@@ -63,6 +63,21 @@ export function isSymbolToken(
   );
 }
 
+/** Returns whether the token at `index` immediately follows a `::` cast. */
+export function isPrecededByDoubleColon(
+  options: Readonly<{ tokens: readonly SqlToken[]; index: number }>,
+): boolean {
+  const { index, tokens } = options;
+  const previous = tokens[index - 1];
+  const beforePrevious = tokens[index - 2];
+  return (
+    previous?.kind === "other" &&
+    previous.value === ":" &&
+    beforePrevious?.kind === "other" &&
+    beforePrevious.value === ":"
+  );
+}
+
 /** Returns whether an unquoted identifier token is one of `keywords`. */
 export function isKeywordToken(
   options: Readonly<{
