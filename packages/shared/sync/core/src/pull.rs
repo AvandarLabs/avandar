@@ -55,7 +55,12 @@ pub fn pull(core: &mut Core, transport: &dyn Transport) -> Result<(), SyncError>
 
     let response: PullResponse =
         serde_json::from_slice(&response_bytes).map_err(|err| SyncError::InvalidResponse {
-            detail: format!("malformed pull response: {err}"),
+            detail: format!(
+                "malformed pull response ({:?} at line {}, column {})",
+                err.classify(),
+                err.line(),
+                err.column(),
+            ),
         })?;
 
     if !response.complete {
@@ -75,7 +80,11 @@ pub fn pull(core: &mut Core, transport: &dyn Transport) -> Result<(), SyncError>
 
         let mut validated_rows = Vec::with_capacity(rows.len());
         for row in rows {
-            validated_rows.push(validate_pulled_row(table_spec, row)?);
+            validated_rows.push(validate_pulled_row(
+                table_spec,
+                core.catalog().workspace_id,
+                row,
+            )?);
         }
         validated_tables.insert(table_name.clone(), validated_rows);
     }

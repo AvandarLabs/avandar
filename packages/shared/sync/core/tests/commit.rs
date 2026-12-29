@@ -4,7 +4,7 @@ use std::io::{BufRead, BufReader, Read as IoRead, Write as IoWrite};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags};
 use serde_json::{Map, Value, json};
 use sync_core::{
     ApplyResponse, ApplyStatus, Catalog, Change, ColumnSpec, ColumnType, ColumnWritePolicy, Core,
@@ -920,50 +920,397 @@ fn pull_installs_complete_snapshot_retires_accepted_and_preserves_waiting_overla
         final_notes[0].get("edited_at"),
         Some(&json!("2026-12-29T12:05:00.000000+00:00"))
     );
+
+    let raw = Connection::open(&db_path).expect("open raw sqlite for cleanup check");
+    let op_key_count: i64 = raw
+        .query_row("SELECT COUNT(*) FROM operation_keys", [], |row| row.get(0))
+        .expect("count operation_keys");
+    let base_row_count: i64 = raw
+        .query_row("SELECT COUNT(*) FROM base_rows", [], |row| row.get(0))
+        .expect("count base_rows");
+    assert_eq!(
+        op_key_count, 0,
+        "retired ops must cascade-delete operation_keys"
+    );
+    assert_eq!(
+        base_row_count, 0,
+        "complete pull with empty queue must clear base_rows"
+    );
 }
 
 #[test]
-fn wire_fixture_examples_deserialize_to_wire_types() {
-    let raw = std::fs::read_to_string(wire_fixture_path()).expect("read wire.json");
-    let fixture: Value = serde_json::from_str(&raw).expect("parse wire.json");
-    let examples = fixture
-        .get("examples")
-        .expect("wire.json must have top-level examples key");
-
-    assert_eq!(
-        examples
-            .get("applyInsertRequest")
-            .and_then(|v| v.get("contract")),
-        Some(&json!(1))
-    );
-
-    let apply_ok: ApplyResponse = serde_json::from_value(
-        examples
-            .get("applyAcceptedResponse")
-            .expect("applyAcceptedResponse")
-            .clone(),
-    )
+fn wire_envelopes_deserialize_to_wire_types() {
+    let apply_ok: ApplyResponse = serde_json::from_value(json!({
+        "operationId": INSERT_ID,
+        "status": "accepted",
+        "rows": {
+            "notes": [server_note_row(NOTE_ID, "initial body", "2026-12-29T12:00:00Z", None)]
+        }
+    }))
     .expect("parse ApplyResponse accepted");
     assert_eq!(apply_ok.status, ApplyStatus::Accepted);
 
-    let apply_refused: ApplyResponse = serde_json::from_value(
-        examples
-            .get("applyRefusedResponse")
-            .expect("applyRefusedResponse")
-            .clone(),
-    )
+    let apply_refused: ApplyResponse = serde_json::from_value(json!({
+        "operationId": EDIT_ID,
+        "status": "refused",
+        "reason": "unavailable"
+    }))
     .expect("parse ApplyResponse refused");
     assert_eq!(apply_refused.status, ApplyStatus::Refused);
 
-    let pull_request: PullRequest =
-        serde_json::from_value(examples.get("pullRequest").expect("pullRequest").clone())
-            .expect("parse PullRequest");
+    let pull_request: PullRequest = serde_json::from_value(json!({
+        "contract": 1,
+        "workspaceId": WORKSPACE_ID
+    }))
+    .expect("parse PullRequest");
     assert_eq!(pull_request.contract, 1);
 
-    let pull_response: PullResponse =
-        serde_json::from_value(examples.get("pullResponse").expect("pullResponse").clone())
-            .expect("parse PullResponse");
+    let pull_response: PullResponse = serde_json::from_value(json!({
+        "rows": {
+            "records": [server_record_row()],
+            "notes": [server_note_row(NOTE_ID, "edited", "2026-12-29T12:00:00Z", None)],
+            "events": []
+        },
+        "complete": true
+    }))
+    .expect("parse PullResponse");
     assert!(pull_response.complete);
+}
+
+#[test]
+fn errors_and_last_error_never_leak_raw_user_data_or_sql() {
+    const SENTINEL: &str = "SENSITIVE_SENTINEL_PAYLOAD_98765";
+
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("redacted.sqlite");
+    let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
+
+    // Invalid timestamp value must not echo the rejected input.
+    let mut bad_ts_op = insert_note_op(INSERT_ID, NOTE_ID, "body");
+    bad_ts_op.changes[0]
+        .data
+        .insert("deleted_at".to_owned(), json!(SENTINEL));
+    let ts_err = core
+        .submit(bad_ts_op)
+        .expect_err("sentinel timestamp must fail");
+    assert!(!ts_err.to_string().contains(SENTINEL));
+
+    // Invalid UUID value must not echo the rejected input.
+    let mut bad_uuid_op = insert_note_op(INSERT_ID, NOTE_ID, "body");
+    bad_uuid_op.operation_id = SENTINEL.to_owned();
+    let uuid_err = core
+        .submit(bad_uuid_op)
+        .expect_err("sentinel uuid must fail");
+    assert!(!uuid_err.to_string().contains(SENTINEL));
+
+    // Malformed apply response carrying sensitive text must not leak into SyncError or last_error.
+    core.submit(insert_note_op(INSERT_ID, NOTE_ID, "body"))
+        .expect("submit valid note");
+    let bad_apply = RecordingTransport::new(vec![Ok(
+        format!(r#"{{"status": "{SENTINEL}"}}"#).into_bytes()
+    )]);
+    let send_err = send_next(&mut core, &bad_apply).expect_err("malformed apply must fail");
+    assert!(!send_err.to_string().contains(SENTINEL));
+    let last_error = core.operations().expect("ops")[0]
+        .last_error
+        .clone()
+        .expect("last_error recorded");
+    assert!(!last_error.contains(SENTINEL));
+
+    // Settle the in-flight operation so pull can run, then return malformed pull JSON with sentinel.
+    let settle = RecordingTransport::new(vec![Ok(accepted_response(INSERT_ID))]);
+    send_next(&mut core, &settle).expect("settle op");
+
+    let bad_pull = RecordingTransport::new(vec![Ok(
+        format!(r#"{{"complete": "{SENTINEL}"}}"#).into_bytes()
+    )]);
+    let pull_err = pull(&mut core, &bad_pull).expect_err("malformed pull must fail");
+    assert!(!pull_err.to_string().contains(SENTINEL));
+
+    // SQLite storage errors must not echo trigger messages, SQL, or paths in Display.
+    let raw = Connection::open(&db_path).expect("open raw sqlite");
+    raw.execute_batch(&format!(
+        "CREATE TRIGGER test_sentinel_abort BEFORE INSERT ON operations
+         BEGIN
+             SELECT RAISE(ABORT, '{SENTINEL}');
+         END;"
+    ))
+    .expect("install sentinel trigger");
+    drop(raw);
+
+    let storage_err = core
+        .submit(insert_note_op(EDIT_ID, NOTE_ID_TWO, "blocked"))
+        .expect_err("trigger abort must fail");
+    assert!(matches!(storage_err, SyncError::Storage(_)));
+    assert!(!storage_err.to_string().contains(SENTINEL));
+}
+
+#[test]
+fn pull_rejects_cross_workspace_rows_without_mutating_sqlite() {
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("workspace-isolation.sqlite");
+    let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
+
+    let good_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(
+        &[server_record_row()],
+        &[server_note_row(
+            NOTE_ID,
+            "trusted",
+            "2026-12-29T12:00:00Z",
+            None,
+        )],
+        &[],
+        true,
+    ))]);
+    pull(&mut core, &good_pull).expect("initial valid pull");
+    let seq_before = core.change_seq();
+
+    let foreign_ws = Uuid::new_v4().to_string();
+    let foreign_note = json!({
+        "id": NOTE_ID_TWO,
+        "workspace_id": foreign_ws,
+        "parent_id": PARENT_ID,
+        "author_id": PERSON_ID,
+        "body": doc_json("foreign"),
+        "body_text": "foreign",
+        "body_schema_version": 1,
+        "created_at": "2026-12-29T12:05:00Z",
+        "updated_at": "2026-12-29T12:05:00Z",
+        "edited_at": null,
+        "deleted_at": null,
+        "pinned": false
+    });
+    let cross_ws_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(
+        &[server_record_row()],
+        &[foreign_note],
+        &[],
+        true,
+    ))]);
+
+    let err = pull(&mut core, &cross_ws_pull).expect_err("cross-workspace pull must fail");
+    assert!(matches!(err, SyncError::WorkspaceMismatch { .. }));
+    assert_eq!(core.change_seq(), seq_before);
+
+    let notes = core
+        .read(Read::table("notes"))
+        .expect("read preserved notes");
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].get("id"), Some(&json!(NOTE_ID)));
+    assert_eq!(notes[0].get("body_text"), Some(&json!("trusted")));
+}
+
+#[test]
+fn catalog_rejects_updatable_identity_columns_and_normalizes_defaults() {
+    let dir = TempDir::new().expect("tempdir");
+
+    let mut bad_pk_catalog = fixture_catalog();
+    bad_pk_catalog.tables[1].columns[0].write_policy = ColumnWritePolicy::InsertOptionalUpdatable;
+    assert!(matches!(
+        Core::open(&dir.path().join("bad-pk.sqlite"), bad_pk_catalog),
+        Err(SyncError::InvalidCatalog { .. })
+    ));
+
+    let mut bad_ws_catalog = fixture_catalog();
+    bad_ws_catalog.tables[1].columns[1].write_policy = ColumnWritePolicy::InsertOptionalUpdatable;
+    assert!(matches!(
+        Core::open(&dir.path().join("bad-ws.sqlite"), bad_ws_catalog),
+        Err(SyncError::InvalidCatalog { .. })
+    ));
+
+    // Uppercase UUID default is normalized to canonical lowercase on open and insert.
+    let uppercase_author = "11111111-1111-4111-8111-ABCDEFABCDEF";
+    let expected_lowercase = "11111111-1111-4111-8111-abcdefabcdef";
+    let mut upper_catalog = fixture_catalog();
+    upper_catalog.tables[1].columns[3].default_value = Some(json!(uppercase_author));
+
+    let mut core = Core::open(&dir.path().join("norm-default.sqlite"), upper_catalog)
+        .expect("open catalog with uppercase UUID default");
+    assert_eq!(
+        core.catalog().tables[1].columns[3].default_value,
+        Some(json!(expected_lowercase))
+    );
+
+    core.submit(insert_note_op(INSERT_ID, NOTE_ID, "default author"))
+        .expect("insert using normalized default");
+    let row = &core
+        .read(Read::table("notes").filter_eq("id", json!(NOTE_ID)))
+        .expect("read inserted row")[0];
+    assert_eq!(row.get("author_id"), Some(&json!(expected_lowercase)));
+
+    // Updating primary key or workspace column is always rejected.
+    let mut pk_update = Map::new();
+    pk_update.insert("id".to_owned(), json!(NOTE_ID_TWO));
+    assert!(matches!(
+        core.submit(Operation::new(
+            parse_uuid(EDIT_ID),
+            parse_uuid(WORKSPACE_ID),
+            vec![Change::update("notes", parse_uuid(NOTE_ID), pk_update)],
+        )),
+        Err(SyncError::ColumnNotWritable { .. })
+    ));
+
+    let mut ws_update = Map::new();
+    ws_update.insert("workspace_id".to_owned(), json!(WORKSPACE_ID));
+    assert!(matches!(
+        core.submit(Operation::new(
+            parse_uuid(THIRD_OP_ID),
+            parse_uuid(WORKSPACE_ID),
+            vec![Change::update("notes", parse_uuid(NOTE_ID), ws_update)],
+        )),
+        Err(SyncError::ColumnNotWritable { .. })
+    ));
+}
+
+#[test]
+fn timestamps_sort_and_filter_by_utc_instant_while_preserving_original_strings() {
+    let raw = std::fs::read_to_string(wire_fixture_path()).expect("read wire.json");
+    let fixture: Value = serde_json::from_str(&raw).expect("parse wire.json");
+    let valid_timestamps: Vec<String> = fixture["values"]["timestamps"]["valid"]
+        .as_array()
+        .expect("values.timestamps.valid")
+        .iter()
+        .map(|v| v.as_str().expect("timestamp string").to_owned())
+        .collect();
+
+    // Include `.123Z` beside `.123456+00:00` and `-05:00` to catch lexical string ordering bugs.
+    let mut all_timestamps = valid_timestamps;
+    all_timestamps.push("2026-12-29T12:34:56.123Z".to_owned());
+
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("timestamps.sqlite");
+    let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
+
+    let pulled_notes: Vec<Value> = all_timestamps
+        .iter()
+        .enumerate()
+        .map(|(idx, ts)| {
+            let id = Uuid::new_v4().to_string();
+            server_note_row(&id, &format!("ts-{idx}"), ts, None)
+        })
+        .collect();
+
+    let seed =
+        RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &pulled_notes, &[], true))]);
+    pull(&mut core, &seed).expect("seed timestamp rows");
+
+    let ordered_asc = core
+        .read(Read::table("notes").order_by("created_at", SortDirection::Asc))
+        .expect("order timestamps asc");
+    let asc_strings: Vec<&str> = ordered_asc
+        .iter()
+        .map(|r| r["created_at"].as_str().expect("timestamp"))
+        .collect();
+    assert_eq!(
+        asc_strings,
+        vec![
+            "2024-02-29T23:59:59.999999+02:30",
+            "2026-12-29T12:00:00Z",
+            "2026-12-29T12:34:56.123Z",
+            "2026-12-29T07:34:56.5-05:00",
+            "2026-12-29T12:34:56.789123+00:00",
+        ]
+    );
+
+    // Eq compares UTC instants across offsets and preserves the stored string verbatim.
+    let eq_rows = core
+        .read(Read::table("notes").filter_eq("created_at", json!("2026-12-29T12:34:56.500000Z")))
+        .expect("filter eq across offsets");
+    assert_eq!(eq_rows.len(), 1);
+    assert_eq!(
+        eq_rows[0].get("created_at"),
+        Some(&json!("2026-12-29T07:34:56.5-05:00"))
+    );
+
+    // Lt compares UTC instants across offsets and fractional lengths.
+    let lt_rows = core
+        .read(
+            Read::table("notes")
+                .filter(Filter {
+                    column: "created_at".to_owned(),
+                    op: FilterOp::Lt(json!("2026-12-29T12:34:56.5Z")),
+                })
+                .order_by("created_at", SortDirection::Asc),
+        )
+        .expect("filter lt");
+    let lt_strings: Vec<&str> = lt_rows
+        .iter()
+        .map(|r| r["created_at"].as_str().expect("timestamp"))
+        .collect();
+    assert_eq!(
+        lt_strings,
+        vec![
+            "2024-02-29T23:59:59.999999+02:30",
+            "2026-12-29T12:00:00Z",
+            "2026-12-29T12:34:56.123Z",
+        ]
+    );
+
+    // Gt compares UTC instants across offsets and fractional lengths.
+    let gt_rows = core
+        .read(
+            Read::table("notes")
+                .filter(Filter {
+                    column: "created_at".to_owned(),
+                    op: FilterOp::Gt(json!("2026-12-29T07:34:56.123-05:00")),
+                })
+                .order_by("created_at", SortDirection::Asc),
+        )
+        .expect("filter gt");
+    let gt_strings: Vec<&str> = gt_rows
+        .iter()
+        .map(|r| r["created_at"].as_str().expect("timestamp"))
+        .collect();
+    assert_eq!(
+        gt_strings,
+        vec![
+            "2026-12-29T07:34:56.5-05:00",
+            "2026-12-29T12:34:56.789123+00:00",
+        ]
+    );
+}
+
+#[test]
+fn send_next_persists_sending_state_before_transport_dispatch() {
+    struct InspectingTransport {
+        db_path: PathBuf,
+        expected_op_id: String,
+    }
+
+    impl Transport for InspectingTransport {
+        fn request(&self, route: Route, _bytes: &[u8]) -> Result<Vec<u8>, DeliveryError> {
+            assert_eq!(route, Route::Apply);
+            let reader =
+                Connection::open_with_flags(&self.db_path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+                    .expect("open independent read-only connection during dispatch");
+            let (state, attempts): (String, i64) = reader
+                .query_row(
+                    "SELECT state, attempts FROM operations WHERE operation_id = ?1",
+                    [self.expected_op_id.as_str()],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .expect("operation must be durably persisted before dispatch");
+            assert_eq!(state, "sending");
+            assert_eq!(attempts, 1);
+            Ok(accepted_response(&self.expected_op_id))
+        }
+    }
+
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("pre-dispatch.sqlite");
+    let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
+
+    core.submit(insert_note_op(INSERT_ID, NOTE_ID, "durable before send"))
+        .expect("submit");
+
+    let transport = InspectingTransport {
+        db_path,
+        expected_op_id: INSERT_ID.to_owned(),
+    };
+    send_next(&mut core, &transport).expect("send succeeds after pre-dispatch check");
+    assert_eq!(
+        core.operations().expect("ops")[0].state,
+        OperationState::Accepted
+    );
 }
 
 fn assert_fixture_timestamps_and_uuids(core: &mut Core, values: &Value) {

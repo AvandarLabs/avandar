@@ -66,19 +66,21 @@ pub fn send_next(core: &mut Core, transport: &dyn Transport) -> Result<(), SyncE
     let response: ApplyResponse = match serde_json::from_slice(&response_bytes) {
         Ok(parsed) => parsed,
         Err(err) => {
-            let detail = format!("malformed apply response: {err}");
+            let detail = format!(
+                "malformed apply response ({:?} at line {}, column {})",
+                err.classify(),
+                err.line(),
+                err.column(),
+            );
             core.record_unknown_delivery(claimed.record.seq, &detail)?;
             return Err(SyncError::InvalidResponse { detail });
         }
     };
 
-    let response_op_id = match Uuid::parse_str(&response.operation_id) {
-        Ok(id) => id,
-        Err(err) => {
-            let detail = format!("invalid operationId in apply response: {err}");
-            core.record_unknown_delivery(claimed.record.seq, &detail)?;
-            return Err(SyncError::InvalidResponse { detail });
-        }
+    let Ok(response_op_id) = Uuid::parse_str(&response.operation_id) else {
+        let detail = "invalid operationId in apply response".to_owned();
+        core.record_unknown_delivery(claimed.record.seq, &detail)?;
+        return Err(SyncError::InvalidResponse { detail });
     };
 
     if response_op_id != claimed.record.operation_id {

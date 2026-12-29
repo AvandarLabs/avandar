@@ -1,5 +1,6 @@
 //! Catalog-driven local `SQLite` store and atomic operation persistence.
 
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -23,6 +24,8 @@ const RESERVED_TABLES: &[&str] = &[
     "answers",
     "files",
 ];
+
+const RFC3339_UTC_COLLATION: &str = "RFC3339_UTC";
 
 /// Supported catalog column types.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -605,11 +608,37 @@ pub enum SyncError {
         detail: String,
     },
     /// Underlying `SQLite` storage error.
-    #[error("sqlite error: {0}")]
+    #[error("sqlite storage error ({})", sqlite_error_label(.0))]
     Storage(#[from] rusqlite::Error),
     /// JSON serialization or deserialization error.
-    #[error("json error: {0}")]
+    #[error(
+        "json encoding error ({:?} at line {}, column {})",
+        .0.classify(),
+        .0.line(),
+        .0.column()
+    )]
     Json(#[from] serde_json::Error),
+}
+
+fn sqlite_error_label(err: &rusqlite::Error) -> String {
+    match err {
+        rusqlite::Error::SqliteFailure(ffi_err, _) => {
+            format!("{:?}:{}", ffi_err.code, ffi_err.extended_code)
+        }
+        rusqlite::Error::QueryReturnedNoRows => "query_returned_no_rows".to_owned(),
+        rusqlite::Error::QueryReturnedMoreThanOneRow => {
+            "query_returned_more_than_one_row".to_owned()
+        }
+        rusqlite::Error::InvalidColumnType(..) => "invalid_column_type".to_owned(),
+        rusqlite::Error::FromSqlConversionFailure(..) => "from_sql_conversion_failure".to_owned(),
+        rusqlite::Error::ToSqlConversionFailure(..) => "to_sql_conversion_failure".to_owned(),
+        rusqlite::Error::InvalidParameterCount(..) => "invalid_parameter_count".to_owned(),
+        rusqlite::Error::InvalidParameterName(..) => "invalid_parameter_name".to_owned(),
+        rusqlite::Error::InvalidPath(..) => "invalid_path".to_owned(),
+        rusqlite::Error::NulError(..) => "nul_error".to_owned(),
+        rusqlite::Error::Utf8Error(..) => "utf8_error".to_owned(),
+        _ => "sqlite_error".to_owned(),
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -666,8 +695,8 @@ impl Core {
     ///
     /// Returns [`SyncError`] if the catalog is invalid, persisted identity metadata
     /// mismatches, or `SQLite` initialization fails.
-    pub fn open(path: &Path, catalog: Catalog) -> Result<Self, SyncError> {
-        validate_catalog(&catalog)?;
+    pub fn open(path: &Path, mut catalog: Catalog) -> Result<Self, SyncError> {
+        validate_and_normalize_catalog(&mut catalog)?;
 
         let mut conn = Connection::open(path)?;
         configure_connection(&conn)?;
@@ -821,17 +850,25 @@ impl Core {
         if !order_by.is_empty() {
             let mut orders = Vec::with_capacity(order_by.len());
             for order in order_by {
-                if table_spec.column(&order.column).is_none() {
-                    return Err(SyncError::UnknownColumn {
-                        table: table_spec.name.clone(),
-                        column: order.column,
-                    });
-                }
+                let col_spec =
+                    table_spec
+                        .column(&order.column)
+                        .ok_or_else(|| SyncError::UnknownColumn {
+                            table: table_spec.name.clone(),
+                            column: order.column.clone(),
+                        })?;
                 let dir = match order.direction {
                     SortDirection::Asc => "ASC",
                     SortDirection::Desc => "DESC",
                 };
-                orders.push(format!("\"{}\" {dir}", order.column));
+                if col_spec.column_type == ColumnType::Timestamp {
+                    orders.push(format!(
+                        "\"{}\" COLLATE {RFC3339_UTC_COLLATION} {dir}",
+                        order.column
+                    ));
+                } else {
+                    orders.push(format!("\"{}\" {dir}", order.column));
+                }
             }
             sql.push_str(" ORDER BY ");
             sql.push_str(&orders.join(", "));
@@ -1257,6 +1294,7 @@ impl Host for Core {
 }
 
 fn configure_connection(conn: &Connection) -> Result<(), SyncError> {
+    conn.pragma_update(None, "busy_timeout", 5_000_i64)?;
     let mode: String = conn.query_row("PRAGMA journal_mode = WAL", [], |row| row.get(0))?;
     if !mode.eq_ignore_ascii_case("wal") && !mode.eq_ignore_ascii_case("memory") {
         return Err(SyncError::CorruptState {
@@ -1265,7 +1303,7 @@ fn configure_connection(conn: &Connection) -> Result<(), SyncError> {
     }
     conn.pragma_update(None, "synchronous", "FULL")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
-    conn.pragma_update(None, "busy_timeout", 5_000_i64)?;
+    conn.create_collation(RFC3339_UTC_COLLATION, compare_rfc3339_utc)?;
     Ok(())
 }
 
@@ -1382,7 +1420,7 @@ fn initialize_or_verify_state(tx: &Transaction<'_>, catalog: &Catalog) -> Result
     Ok(0)
 }
 
-fn validate_catalog(catalog: &Catalog) -> Result<(), SyncError> {
+fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncError> {
     if catalog.contract != 1 {
         return Err(SyncError::InvalidCatalog {
             detail: format!("unsupported contract version {}", catalog.contract),
@@ -1395,7 +1433,7 @@ fn validate_catalog(catalog: &Catalog) -> Result<(), SyncError> {
     }
 
     let mut seen_tables = BTreeSet::new();
-    for table in &catalog.tables {
+    for table in &mut catalog.tables {
         if !is_valid_identifier(&table.name) {
             return Err(SyncError::InvalidCatalog {
                 detail: format!("invalid table identifier: {}", table.name),
@@ -1406,26 +1444,27 @@ fn validate_catalog(catalog: &Catalog) -> Result<(), SyncError> {
                 detail: format!("reserved table name: {}", table.name),
             });
         }
-        if !seen_tables.insert(table.name.as_str()) {
+        if !seen_tables.insert(table.name.clone()) {
             return Err(SyncError::InvalidCatalog {
                 detail: format!("duplicate table name: {}", table.name),
             });
         }
 
         let mut seen_cols = BTreeSet::new();
-        for col in &table.columns {
+        for col in &mut table.columns {
             if !is_valid_identifier(&col.name) {
                 return Err(SyncError::InvalidCatalog {
                     detail: format!("invalid column identifier: {}.{}", table.name, col.name),
                 });
             }
-            if !seen_cols.insert(col.name.as_str()) {
+            if !seen_cols.insert(col.name.clone()) {
                 return Err(SyncError::InvalidCatalog {
                     detail: format!("duplicate column: {}.{}", table.name, col.name),
                 });
             }
-            if let Some(default_val) = &col.default_value {
-                validate_and_normalize_value(&table.name, col, default_val)?;
+            if let Some(default_val) = col.default_value.as_ref() {
+                let normalized = validate_and_normalize_value(&table.name, col, default_val)?;
+                col.default_value = Some(normalized);
             }
         }
 
@@ -1445,6 +1484,14 @@ fn validate_catalog(catalog: &Catalog) -> Result<(), SyncError> {
                 ),
             });
         }
+        if pk.write_policy.is_writable_on_update() {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "primary key {}.{} cannot be writable on update",
+                    table.name, pk.name
+                ),
+            });
+        }
 
         if let Some(ws_col_name) = &table.workspace_column {
             let ws_col = table
@@ -1459,6 +1506,14 @@ fn validate_catalog(catalog: &Catalog) -> Result<(), SyncError> {
                 return Err(SyncError::InvalidCatalog {
                     detail: format!(
                         "workspace column {}.{ws_col_name} must be a non-null UUID",
+                        table.name
+                    ),
+                });
+            }
+            if ws_col.write_policy.is_writable_on_update() {
+                return Err(SyncError::InvalidCatalog {
+                    detail: format!(
+                        "workspace column {}.{ws_col_name} cannot be writable on update",
                         table.name
                     ),
                 });
@@ -1487,9 +1542,9 @@ pub(crate) fn parse_uuid(field: &str, raw: &str) -> Result<Uuid, SyncError> {
             detail: "UUID must be pre-assigned before submit".to_owned(),
         });
     }
-    Uuid::parse_str(raw).map_err(|err| SyncError::InvalidUuid {
+    Uuid::parse_str(raw).map_err(|_| SyncError::InvalidUuid {
         field: field.to_owned(),
-        detail: err.to_string(),
+        detail: "expected valid RFC 4122 UUID".to_owned(),
     })
 }
 
@@ -1577,6 +1632,17 @@ fn validate_change_data(
                 column: col_name.clone(),
             })?;
 
+        if kind == ChangeKind::Update
+            && (col_name == &table_spec.primary_key
+                || table_spec.workspace_column.as_deref() == Some(col_name.as_str()))
+        {
+            return Err(SyncError::ColumnNotWritable {
+                table: table_spec.name.clone(),
+                column: col_name.clone(),
+                kind: kind.as_str(),
+            });
+        }
+
         let writable = match kind {
             ChangeKind::Insert => col_spec.write_policy.is_writable_on_insert(),
             ChangeKind::Update => col_spec.write_policy.is_writable_on_update(),
@@ -1640,7 +1706,11 @@ fn validate_change_data(
     Ok(normalized)
 }
 
-pub(crate) fn validate_pulled_row(table_spec: &TableSpec, raw: &Row) -> Result<Row, SyncError> {
+pub(crate) fn validate_pulled_row(
+    table_spec: &TableSpec,
+    expected_workspace_id: Uuid,
+    raw: &Row,
+) -> Result<Row, SyncError> {
     let mut normalized = Row::new();
     for (col_name, value) in raw {
         let col_spec = table_spec
@@ -1675,6 +1745,24 @@ pub(crate) fn validate_pulled_row(table_spec: &TableSpec, raw: &Row) -> Result<R
         }
     }
 
+    if let Some(ws_col_name) = &table_spec.workspace_column {
+        let ws_val = normalized
+            .get(ws_col_name)
+            .and_then(Value::as_str)
+            .ok_or_else(|| SyncError::InvalidValue {
+                table: table_spec.name.clone(),
+                column: ws_col_name.clone(),
+                detail: "pulled row missing workspace UUID".to_owned(),
+            })?;
+        let actual_ws = parse_uuid(ws_col_name, ws_val)?;
+        if actual_ws != expected_workspace_id {
+            return Err(SyncError::WorkspaceMismatch {
+                expected: expected_workspace_id,
+                actual: actual_ws,
+            });
+        }
+    }
+
     Ok(normalized)
 }
 
@@ -1701,10 +1789,10 @@ fn validate_and_normalize_value(
                 column: col.name.clone(),
                 detail: "expected UUID string".to_owned(),
             })?;
-            let parsed = Uuid::parse_str(s).map_err(|err| SyncError::InvalidValue {
+            let parsed = Uuid::parse_str(s).map_err(|_| SyncError::InvalidValue {
                 table: table_name.to_owned(),
                 column: col.name.clone(),
-                detail: format!("invalid UUID: {err}"),
+                detail: "expected valid RFC 4122 UUID".to_owned(),
             })?;
             Ok(Value::String(parsed.to_string()))
         }
@@ -1738,11 +1826,11 @@ fn validate_and_normalize_value(
                 column: col.name.clone(),
                 detail: "expected RFC 3339 timestamp string".to_owned(),
             })?;
-            if !is_valid_rfc3339_timestamp(s) {
+            if parse_rfc3339_utc_nanos(s).is_none() {
                 return Err(SyncError::InvalidValue {
                     table: table_name.to_owned(),
                     column: col.name.clone(),
-                    detail: format!("invalid RFC 3339 timestamp with offset: {s}"),
+                    detail: "expected RFC 3339 timestamp with timezone offset".to_owned(),
                 });
             }
             Ok(Value::String(s.to_owned()))
@@ -1761,22 +1849,28 @@ fn validate_and_normalize_value(
     }
 }
 
-fn is_valid_rfc3339_timestamp(input: &str) -> bool {
+fn compare_rfc3339_utc(left: &str, right: &str) -> Ordering {
+    match (
+        parse_rfc3339_utc_nanos(left),
+        parse_rfc3339_utc_nanos(right),
+    ) {
+        (Some(lhs), Some(rhs)) => lhs.cmp(&rhs),
+        _ => left.cmp(right),
+    }
+}
+
+fn parse_rfc3339_utc_nanos(input: &str) -> Option<(i64, u32)> {
     let bytes = input.as_bytes();
     if bytes.len() < 20 {
-        return false;
+        return None;
     }
 
-    let (Some(year), Some(month), Some(day), Some(hour), Some(minute), Some(second)) = (
-        parse_ascii_u32(&bytes[0..4]),
-        parse_ascii_u32(&bytes[5..7]),
-        parse_ascii_u32(&bytes[8..10]),
-        parse_ascii_u32(&bytes[11..13]),
-        parse_ascii_u32(&bytes[14..16]),
-        parse_ascii_u32(&bytes[17..19]),
-    ) else {
-        return false;
-    };
+    let year = parse_ascii_u32(&bytes[0..4])?;
+    let month = parse_ascii_u32(&bytes[5..7])?;
+    let day = parse_ascii_u32(&bytes[8..10])?;
+    let hour = parse_ascii_u32(&bytes[11..13])?;
+    let minute = parse_ascii_u32(&bytes[14..16])?;
+    let second = parse_ascii_u32(&bytes[17..19])?;
 
     if bytes[4] != b'-'
         || bytes[7] != b'-'
@@ -1784,7 +1878,7 @@ fn is_valid_rfc3339_timestamp(input: &str) -> bool {
         || bytes[13] != b':'
         || bytes[16] != b':'
     {
-        return false;
+        return None;
     }
 
     if !(1..=12).contains(&month)
@@ -1794,38 +1888,63 @@ fn is_valid_rfc3339_timestamp(input: &str) -> bool {
         || minute > 59
         || second > 59
     {
-        return false;
+        return None;
     }
 
     let mut pos = 19;
+    let mut subsec_nanos = 0u32;
     if bytes.get(pos) == Some(&b'.') {
         pos += 1;
         let frac_start = pos;
+        let mut scale = 100_000_000u32;
         while pos < bytes.len() && bytes[pos].is_ascii_digit() {
+            if scale == 0 {
+                return None;
+            }
+            subsec_nanos += u32::from(bytes[pos] - b'0') * scale;
+            scale /= 10;
             pos += 1;
         }
-        let frac_len = pos - frac_start;
-        if frac_len == 0 || frac_len > 9 {
-            return false;
+        if pos == frac_start {
+            return None;
         }
     }
 
-    match bytes.get(pos) {
-        Some(&b'Z') => pos + 1 == bytes.len(),
-        Some(&b'+' | &b'-') => {
+    let offset_seconds = match bytes.get(pos) {
+        Some(&b'Z') if pos + 1 == bytes.len() => 0i64,
+        Some(&sign @ (b'+' | b'-')) => {
             if pos + 6 != bytes.len() || bytes[pos + 3] != b':' {
-                return false;
+                return None;
             }
-            let (Some(off_h), Some(off_m)) = (
-                parse_ascii_u32(&bytes[pos + 1..pos + 3]),
-                parse_ascii_u32(&bytes[pos + 4..pos + 6]),
-            ) else {
-                return false;
-            };
-            off_h <= 23 && off_m <= 59
+            let off_h = parse_ascii_u32(&bytes[pos + 1..pos + 3])?;
+            let off_m = parse_ascii_u32(&bytes[pos + 4..pos + 6])?;
+            if off_h > 23 || off_m > 59 {
+                return None;
+            }
+            let magnitude = i64::from(off_h) * 3_600 + i64::from(off_m) * 60;
+            if sign == b'+' { magnitude } else { -magnitude }
         }
-        _ => false,
-    }
+        _ => return None,
+    };
+
+    let days = days_from_civil(i64::from(year), i64::from(month), i64::from(day));
+    let local_seconds =
+        days * 86_400 + i64::from(hour) * 3_600 + i64::from(minute) * 60 + i64::from(second);
+    Some((local_seconds - offset_seconds, subsec_nanos))
+}
+
+const fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let adjusted_year = if month <= 2 { year - 1 } else { year };
+    let era = if adjusted_year >= 0 {
+        adjusted_year
+    } else {
+        adjusted_year - 399
+    } / 400;
+    let yoe = adjusted_year - era * 400;
+    let shifted_month = if month > 2 { month - 3 } else { month + 9 };
+    let doy = (153 * shifted_month + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
 }
 
 fn parse_ascii_u32(slice: &[u8]) -> Option<u32> {
@@ -1984,33 +2103,38 @@ fn build_filter_clause(
             column: filter.column.clone(),
         })?;
     let col_ident = format!("\"{}\"", col.name);
+    let col_expr = if col.column_type == ColumnType::Timestamp {
+        format!("{col_ident} COLLATE {RFC3339_UTC_COLLATION}")
+    } else {
+        col_ident.clone()
+    };
 
     match &filter.op {
         FilterOp::IsNull => Ok(format!("{col_ident} IS NULL")),
         FilterOp::IsNotNull => Ok(format!("{col_ident} IS NOT NULL")),
         FilterOp::Eq(v) => {
             params.push(encode_filter_value(&table_spec.name, col, v)?);
-            Ok(format!("{col_ident} = ?"))
+            Ok(format!("{col_expr} = ?"))
         }
         FilterOp::Neq(v) => {
             params.push(encode_filter_value(&table_spec.name, col, v)?);
-            Ok(format!("{col_ident} <> ?"))
+            Ok(format!("{col_expr} <> ?"))
         }
         FilterOp::Lt(v) => {
             params.push(encode_filter_value(&table_spec.name, col, v)?);
-            Ok(format!("{col_ident} < ?"))
+            Ok(format!("{col_expr} < ?"))
         }
         FilterOp::Lte(v) => {
             params.push(encode_filter_value(&table_spec.name, col, v)?);
-            Ok(format!("{col_ident} <= ?"))
+            Ok(format!("{col_expr} <= ?"))
         }
         FilterOp::Gt(v) => {
             params.push(encode_filter_value(&table_spec.name, col, v)?);
-            Ok(format!("{col_ident} > ?"))
+            Ok(format!("{col_expr} > ?"))
         }
         FilterOp::Gte(v) => {
             params.push(encode_filter_value(&table_spec.name, col, v)?);
-            Ok(format!("{col_ident} >= ?"))
+            Ok(format!("{col_expr} >= ?"))
         }
         FilterOp::In(values) => {
             if values.is_empty() {
@@ -2021,7 +2145,7 @@ fn build_filter_clause(
                 params.push(encode_filter_value(&table_spec.name, col, v)?);
                 placeholders.push("?");
             }
-            Ok(format!("{col_ident} IN ({})", placeholders.join(", ")))
+            Ok(format!("{col_expr} IN ({})", placeholders.join(", ")))
         }
     }
 }
