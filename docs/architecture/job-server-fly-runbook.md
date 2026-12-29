@@ -254,24 +254,34 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    machine cardinality (`fly machine list --json`: `0` machines stages only, `1`
    machine stages and applies with `fly secrets deploy`, anything else fails
    closed before writing secrets). Then classify the keys against the
-   identity-bound snapshot, feed each pre-existing key's exact prior bytes via a
-   private `0600` file created under `umask 077` outside the repository without
-   appending a trailing newline (or via a readable password-manager descriptor
-   such as `/dev/fd/...`), encode all prior values with
+   identity-bound snapshot, encode all prior values with
    `format-dotenv-entry.mjs` before any mutating Fly call, restore pre-existing
    keys via stdin (`fly secrets import --stage`), unset newly added keys (`fly
    secrets unset --stage`), deploy only when cardinality is `1`, and verify with
-   `fly secrets list` (removing temporary prior-value files with `rm -f` once
-   verified). If a pre-existing secret contains a single quote (`'`), trailing
-   backslash (`\`), line breaks, NUL bytes, or invalid UTF-8 (rejected
-   fail-closed before mutating Fly), `fly secrets set <KEY>=- --app "$FLY_APP_NAME" < "$prior_file"`
-   (adding `--stage` when cardinality is `0`) requires piped or redirected stdin
-   (never an interactive TTY), enforces a 64 KiB cap, and trims leading and
-   trailing whitespace (`strings.TrimSpace`), so use it only for values with
-   `'`, trailing `\`, or interior newlines that have no significant leading or
-   trailing whitespace; for values with significant leading or trailing
-   whitespace, a terminal newline, NUL bytes, or size over 64 KiB, restore via
-   the Fly Dashboard or Fly Machines Secrets API:
+   `fly secrets list`.
+
+   - **Prior-value file and descriptor hygiene:** When creating temporary
+     prior-value files under `umask 077` (`0600`) outside the repository, write
+     exact bytes without appending a trailing newline or an accidental editor
+     UTF-8 BOM. Alternatively, pass a readable password-manager descriptor such
+     as `/dev/fd/...`, but never reuse a consumed `/dev/fd/...` descriptor (a
+     pipe or process-substitution descriptor is at EOF after one read). Remove
+     temporary prior-value files with `rm -f` once verified.
+   - **Valid UTF-8 text unsupported by single-quoted dotenv** (contains `'`,
+     trailing `\`, or line breaks): the block stops before any Fly or Supabase
+     write. Do not reuse a consumed `/dev/fd/...` descriptor. Restore the
+     verified UTF-8 text value manually from a fresh source via the Fly
+     Dashboard, or plan a coordinated secret replacement/rotation on both sides
+     (do not assume any UI or API preserves arbitrary binary bytes).
+   - **Malformed or non-representable backup material** (empty/EOF file,
+     consumed descriptor, NUL bytes, or invalid UTF-8 bytes): the block stops
+     before any Fly or Supabase write. Stop immediately: Fly secrets are
+     injected as UTF-8 process environment strings and Supabase Edge Function
+     secrets are UTF-8 text strings (`Deno.env.get`), so neither Dashboard nor
+     API can be relied on to restore raw NUL bytes or invalid UTF-8 bytes
+     verbatim. Reacquire a verified valid UTF-8 original from your password
+     manager before retrying, or plan a coordinated secret replacement/rotation
+     across both Fly and Supabase.
 
    ```bash
    (
@@ -551,15 +561,32 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    - Only `AVA_JOB_SERVER_SECRET` existed: unset `AVA_JOB_SERVER_URL` first,
      then restore prior `AVA_JOB_SERVER_SECRET` via `--env-file`.
 
-   Feed each prior value's exact bytes from a private `0600` file created under
-   `umask 077` outside the repository without appending a trailing newline (or
-   from a readable file descriptor such as `/dev/fd/...`), and remove temporary
-   prior-value files (`rm -f`) after verification. Every prior value is encoded
-   literally with `format-dotenv-entry.mjs` before any `supabase` call. If a
-   pre-existing edge secret contains a single quote (`'`), trailing backslash
-   (`\`), line breaks, NUL bytes, or invalid UTF-8 (rejected fail-closed before
-   mutating Supabase), restore that exact value in the Supabase Dashboard
-   (`Edge Functions` -> `Secrets`).
+   Every prior value is encoded literally with `format-dotenv-entry.mjs` before
+   any `supabase` call:
+
+   - **Prior-value file and descriptor hygiene:** When creating temporary
+     prior-value files under `umask 077` (`0600`) outside the repository, write
+     exact bytes without appending a trailing newline or an accidental editor
+     UTF-8 BOM. Alternatively, pass a readable file descriptor such as
+     `/dev/fd/...`, but never reuse a consumed `/dev/fd/...` descriptor (a pipe
+     or process-substitution descriptor is at EOF after one read). Remove
+     temporary prior-value files with `rm -f` once verified.
+   - **Valid UTF-8 text unsupported by single-quoted dotenv** (contains `'`,
+     trailing `\`, or line breaks): the block stops before any Fly or Supabase
+     write. Do not reuse a consumed `/dev/fd/...` descriptor. Restore the
+     verified UTF-8 text value manually from a fresh source via the Supabase
+     Dashboard (`Edge Functions` -> `Secrets`), or plan a coordinated secret
+     replacement/rotation on both sides (do not assume any UI or API preserves
+     arbitrary binary bytes).
+   - **Malformed or non-representable backup material** (empty/EOF file,
+     consumed descriptor, NUL bytes, or invalid UTF-8 bytes): the block stops
+     before any Fly or Supabase write. Stop immediately: Fly secrets are
+     injected as UTF-8 process environment strings and Supabase Edge Function
+     secrets are UTF-8 text strings (`Deno.env.get`), so neither Dashboard nor
+     API can be relied on to restore raw NUL bytes or invalid UTF-8 bytes
+     verbatim. Reacquire a verified valid UTF-8 original from your password
+     manager before retrying, or plan a coordinated secret replacement/rotation
+     across both Fly and Supabase.
 
    ```bash
    (
@@ -892,21 +919,30 @@ If either `fly secrets import` or `supabase secrets set` fails (or exits
 ambiguously), inspect `fly secrets list --app "$FLY_APP_NAME" --json` and
 restore the prior `AVA_JOB_SERVER_SECRET` on **both** Fly (via stdin, clearing
 any staged secret and applying) and Supabase (via `--env-file`) so the two
-sides cannot remain unsynchronized. Provide the prior secret's exact bytes from
-a private `0600` file created under `umask 077` outside the repository without
-appending a trailing newline (or from a readable file descriptor such as
-`/dev/fd/...`), and remove temporary prior-value files (`rm -f`) after
-verification. If the prior secret contains a single quote (`'`), trailing
-backslash (`\`), line breaks, NUL bytes, or invalid UTF-8 (rejected fail-closed
-before invoking Fly or Supabase), restore it on Supabase in the Supabase
-Dashboard (`Edge Functions` -> `Secrets`), and on Fly note that
-`fly secrets set AVA_JOB_SERVER_SECRET=- --app "$FLY_APP_NAME" < "$prior_secret_file"`
-requires piped or redirected stdin (never an interactive TTY), enforces a 64 KiB
-cap, and trims leading and trailing whitespace (`strings.TrimSpace`), so use it
-only for values with `'`, trailing `\`, or interior newlines that have no
-significant leading or trailing whitespace; for values with significant leading
-or trailing whitespace, a terminal newline, NUL bytes, or size over 64 KiB,
-restore via the Fly Dashboard or Fly Machines Secrets API:
+sides cannot remain unsynchronized:
+
+- **Prior-value file and descriptor hygiene:** When creating a temporary
+  prior-value file under `umask 077` (`0600`) outside the repository, write
+  exact bytes without appending a trailing newline or an accidental editor
+  UTF-8 BOM. Alternatively, pass a readable file descriptor such as
+  `/dev/fd/...`, but never reuse a consumed `/dev/fd/...` descriptor (a pipe or
+  process-substitution descriptor is at EOF after one read). Remove temporary
+  prior-value files with `rm -f` once verified.
+- **Valid UTF-8 text unsupported by single-quoted dotenv** (contains `'`,
+  trailing `\`, or line breaks): the block stops before any Fly or Supabase
+  write. Do not reuse a consumed `/dev/fd/...` descriptor. Restore the verified
+  UTF-8 text value manually from a fresh source via both the Fly Dashboard and
+  the Supabase Dashboard (`Edge Functions` -> `Secrets`), or plan a coordinated
+  secret replacement/rotation on both sides (do not assume any UI or API
+  preserves arbitrary binary bytes).
+- **Malformed or non-representable backup material** (empty/EOF file, consumed
+  descriptor, NUL bytes, or invalid UTF-8 bytes): the block stops before any
+  Fly or Supabase write. Stop immediately: Fly secrets are injected as UTF-8
+  process environment strings and Supabase Edge Function secrets are UTF-8 text
+  strings (`Deno.env.get`), so neither Dashboard nor API can be relied on to
+  restore raw NUL bytes or invalid UTF-8 bytes verbatim. Reacquire a verified
+  valid UTF-8 original from your password manager before retrying, or plan a
+  coordinated secret replacement/rotation across both Fly and Supabase.
 
 ```bash
 (

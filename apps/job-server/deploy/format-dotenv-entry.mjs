@@ -27,7 +27,10 @@ function _parseKey(argv) {
 
 function _readUtf8Stdin(key) {
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(0));
+    return new TextDecoder("utf-8", {
+      fatal: true,
+      ignoreBOM: true,
+    }).decode(readFileSync(0));
   } catch {
     throw new Error(`Value for ${key} must be valid UTF-8.`);
   }

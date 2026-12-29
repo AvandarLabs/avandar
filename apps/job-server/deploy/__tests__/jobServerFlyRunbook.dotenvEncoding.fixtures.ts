@@ -21,12 +21,91 @@ import {
   writePriorSecretFile,
 } from "./jobServerFlyRunbook.recovery.fixtures";
 
-const SNAPSHOT_ENV = {
+/** Sentinel exported as `WORD` to detect unintended variable expansion. */
+export const EXPANSION_SENTINEL = "SHOULD_NOT_EXPAND";
+
+/** Shared environment variables for dotenv recovery integration tests. */
+export const BASE_RECOVERY_ENV = {
+  /** Target deployment environment name for snapshot validation. */
   ENVIRONMENT: "staging",
+  /** Target Fly organization slug for snapshot validation. */
   FLY_ORG: "example-org",
+  /** Target Fly application name for snapshot validation. */
   FLY_APP_NAME: "example-job-server",
+  /** Target Supabase project reference for snapshot validation. */
   SUPABASE_PROJECT_REF: "proj-ref-1",
+  /** Exported variable checked for unintended shell expansion. */
+  WORD: EXPANSION_SENTINEL,
+} as const;
+
+/** Metadata selecting one fail-closed recovery bash block in the runbook. */
+export type RecoveryBlockSpec = {
+  /** Human-readable test label for the recovery section. */
+  blockLabel: string;
+  /** Runbook lookup query passed to `findRunbookBashBlock`. */
+  query: { heading: string; step?: string; contains: string };
+  /** Snapshot kind for Step 4/7 restores, or `undefined` for rotation. */
+  kind: "fly" | "edge" | undefined;
 };
+
+/** Runbook block metadata for Step 4 Fly restore recovery tests. */
+export const STEP4_RESTORE_BLOCK: RecoveryBlockSpec = {
+  blockLabel: "Step 4 Fly restore",
+  query: {
+    heading: "Steps per environment",
+    step: "4.",
+    contains: "job-server-fly-restore",
+  },
+  kind: "fly",
+};
+
+/** Runbook block metadata for Step 7 Edge restore recovery tests. */
+export const STEP7_RESTORE_BLOCK: RecoveryBlockSpec = {
+  blockLabel: "Step 7 Edge restore",
+  query: {
+    heading: "Steps per environment",
+    step: "7.",
+    contains: "job-server-edge-restore",
+  },
+  kind: "edge",
+};
+
+/** Runbook block metadata for secret rotation recovery tests. */
+export const ROTATE_RECOVERY_BLOCK: RecoveryBlockSpec = {
+  blockLabel: "Rotation recovery",
+  query: {
+    heading: "Rotating the shared secret",
+    contains: "Prior AVA_JOB_SERVER_SECRET:",
+  },
+  kind: undefined,
+};
+
+/** All three fail-closed recovery bash blocks covered by dotenv tests. */
+export const RECOVERY_BLOCKS: readonly RecoveryBlockSpec[] = [
+  STEP4_RESTORE_BLOCK,
+  STEP7_RESTORE_BLOCK,
+  ROTATE_RECOVERY_BLOCK,
+];
+
+/**
+ * Prepares a shell snippet and stdin line for a prior-secret file or
+ * pipe-backed `/dev/fd/3` descriptor. Used by dotenv recovery test suites.
+ */
+export function makeRunbookSnippetFromPriorFile(
+  options: Readonly<{
+    blockCode: string;
+    filePath: string;
+    inputMode: "file" | "pipe-fd";
+  }>,
+): { code: string; stdinLine: string } {
+  if (options.inputMode === "pipe-fd") {
+    return {
+      code: `exec 3< <(cat "${options.filePath}")\n${options.blockCode}`,
+      stdinLine: "/dev/fd/3",
+    };
+  }
+  return { code: options.blockCode, stdinLine: options.filePath };
+}
 
 /** Options for checking secret leak hygiene across outputs and temp files. */
 export type SecretLeakCheckOptions = {
@@ -55,12 +134,15 @@ export function writeRecoverySnapshot(
       : "edge-secrets-before.json";
   const target =
     options.kind === "fly"
-      ? { org: SNAPSHOT_ENV.FLY_ORG, app: SNAPSHOT_ENV.FLY_APP_NAME }
-      : { projectRef: SNAPSHOT_ENV.SUPABASE_PROJECT_REF };
+      ? {
+          org: BASE_RECOVERY_ENV.FLY_ORG,
+          app: BASE_RECOVERY_ENV.FLY_APP_NAME,
+        }
+      : { projectRef: BASE_RECOVERY_ENV.SUPABASE_PROJECT_REF };
   const payload = {
     schemaVersion: 1,
     kind: options.kind,
-    environment: SNAPSHOT_ENV.ENVIRONMENT,
+    environment: BASE_RECOVERY_ENV.ENVIRONMENT,
     target,
     secretNames: options.secretNames,
   };
@@ -89,11 +171,27 @@ export function expectZeroSecretLeaks(
   expect(readdirSync(options.tmpDir)).toEqual(expected);
 }
 
+/** Asserts no mutating `fly` or `supabase` secret commands ran in `argvLog`. */
+export function expectNoSecretMutations(
+  options: Readonly<{ argvLog: string; expectZeroCalls: boolean }>,
+): void {
+  const argvText = existsSync(options.argvLog)
+    ? readFileSync(options.argvLog, "utf8")
+    : "";
+  expect(argvText).not.toContain("secrets import");
+  expect(argvText).not.toContain("secrets unset");
+  expect(argvText).not.toContain("secrets deploy");
+  expect(argvText).not.toContain("secrets set");
+  if (options.expectZeroCalls) {
+    expect(argvText).toBe("");
+  }
+}
+
 /** Builds a stdin line pointing to an invalid secret file or invalid path. */
 export function buildInvalidPriorInput(
   options: Readonly<{
     tempDirs: string[];
-    value?: string;
+    value?: string | Buffer;
     pathMode?: "blank" | "missing" | "dir";
   }>,
 ): string {
@@ -216,4 +314,62 @@ export function installStatefulSecretClis(
     statePath: edgeStatePath,
   });
   return { binDir, flyStatePath, edgeStatePath, argvLog };
+}
+
+/** Paths, environment, and baseline states for stateful invariance tests. */
+export type PreparedStatefulInvarianceRun = {
+  cwd: string;
+  tmpDir: string;
+  env: Record<string, string>;
+  flyBefore: Record<string, string>;
+  edgeBefore: Record<string, string>;
+  flyStatePath: string;
+  edgeStatePath: string;
+  argvLog: string;
+};
+
+const DEFAULT_FLY_STATE = { AVA_JOB_SERVER_SECRET: "CURRENT_FLY_SECRET" };
+const DEFAULT_EDGE_STATE = {
+  AVA_JOB_SERVER_URL: "https://current.fly.dev",
+  AVA_JOB_SERVER_SECRET: "CURRENT_EDGE_SECRET",
+};
+
+/**
+ * Prepares a checkout, stateful fake `fly`/`supabase` CLIs, baseline state
+ * payloads, and optional edge snapshot for stateful invariance tests.
+ */
+export function prepareStatefulInvarianceRun(
+  options: Readonly<{
+    tempDirs: string[];
+    extraEnv: Readonly<Record<string, string>>;
+    snapshotKeys: readonly string[];
+  }>,
+): PreparedStatefulInvarianceRun {
+  const { tempDirs, extraEnv, snapshotKeys } = options;
+  const fixture = createDeployCheckoutFixture({ tempDirs });
+  const flyBefore = { ...DEFAULT_FLY_STATE };
+  const edgeBefore = { ...DEFAULT_EDGE_STATE };
+  const cli = installStatefulSecretClis({
+    tempDirs,
+    flyState: flyBefore,
+    edgeState: edgeBefore,
+  });
+  const { tmpDir, env } = createRunbookTestEnv({
+    tempDirs,
+    binDir: cli.binDir,
+    extra: extraEnv,
+  });
+  if (snapshotKeys.length > 0) {
+    writeRecoverySnapshot({ tmpDir, kind: "edge", secretNames: snapshotKeys });
+  }
+  return {
+    cwd: fixture.rootDir,
+    tmpDir,
+    env,
+    flyBefore,
+    edgeBefore,
+    flyStatePath: cli.flyStatePath,
+    edgeStatePath: cli.edgeStatePath,
+    argvLog: cli.argvLog,
+  };
 }

@@ -91,6 +91,40 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
       expect(result.stdout).toBe(`AVA_JOB_SERVER_SECRET='${value}'\n`);
     });
 
+    it("preserves a leading UTF-8 BOM verbatim as raw stdout bytes", () => {
+      const bomBytes = Buffer.from([0xef, 0xbb, 0xbf]);
+      const input = Buffer.concat([bomBytes, Buffer.from(LITERAL_SECRET)]);
+      const expectedBuf = Buffer.concat([
+        Buffer.from("AVA_JOB_SERVER_SECRET='"),
+        bomBytes,
+        Buffer.from(`${LITERAL_SECRET}'\n`),
+      ]);
+      const result = spawnSync(
+        process.execPath,
+        [ENCODER_SCRIPT, "--key", "AVA_JOB_SERVER_SECRET"],
+        { input },
+      );
+
+      expect(result.status).toBe(0);
+      expect(Buffer.compare(result.stdout, expectedBuf)).toBe(0);
+    });
+
+    it("exits non-zero on a bare UTF-8 BOM without echoing bytes", () => {
+      const result = spawnSync(
+        process.execPath,
+        [ENCODER_SCRIPT, "--key", "AVA_JOB_SERVER_SECRET"],
+        {
+          encoding: "utf8",
+          input: Buffer.from([0xef, 0xbb, 0xbf]),
+        },
+      );
+
+      expect(result.status).toBeGreaterThan(0);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain("non-empty");
+      expect(result.stderr).not.toContain("\ufeff");
+    });
+
     it.each([
       { label: "empty value", key: "AVA_JOB_SERVER_SECRET", value: "" },
       {
