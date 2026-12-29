@@ -50,6 +50,10 @@ export type CrosswalkState = {
 
 /** Everything the user can do to a crosswalk, and what loading tells it. */
 export type CrosswalkAction =
+  | {
+      type: "hidden_layout_count_changed";
+      hiddenLayoutCount: number | undefined;
+    }
   | { type: "renamed"; name: string }
   | {
       type: "datasets_added";

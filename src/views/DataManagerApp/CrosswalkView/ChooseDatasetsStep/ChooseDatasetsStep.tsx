@@ -37,9 +37,10 @@ export function ChooseDatasetsStep({
             context={catalog.context}
             dispatch={flow.dispatch}
             onAdd={openAdd}
+            isAddDisabled={flow.isSaving}
           />
         ) : (
-          <NoDatasetsYet onAdd={openAdd} />
+          <NoDatasetsYet onAdd={openAdd} isAddDisabled={flow.isSaving} />
         )}
       </AppViewBody>
       <AddDatasetsDialog

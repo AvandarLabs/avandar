@@ -17,6 +17,7 @@ type Props = {
   draft: CrosswalkDraft.T;
   context: CrosswalkContext;
   isCatalogLoading: boolean;
+  isAddDisabled?: boolean;
   /** Called with the newly picked datasets only. */
   onAdd: (datasetIds: readonly Dataset.Id[]) => void;
   onClose: () => void;
@@ -146,8 +147,12 @@ export function AddDatasetsModal(props: Readonly<Props>): ReactNode {
         />
         <AddDatasetsActions
           pickedCount={pickedIds.length}
+          isAddDisabled={props.isAddDisabled ?? false}
           onCancel={close}
           onAdd={() => {
+            if (props.isAddDisabled) {
+              return;
+            }
             props.onAdd(pickedIds);
             reset();
           }}

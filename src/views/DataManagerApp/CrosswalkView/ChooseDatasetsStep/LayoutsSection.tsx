@@ -16,6 +16,7 @@ type Props = {
   context: CrosswalkContext;
   dispatch: CrosswalkFlow["dispatch"];
   onAdd: () => void;
+  isAddDisabled: boolean;
 };
 
 /** The Layouts section: the reference Select, then the layouts table. */
@@ -27,7 +28,12 @@ export function LayoutsSection(props: Readonly<Props>): ReactNode {
     <AppViewSection
       title={t`Layouts`}
       meta={i18n.number(draft.layouts.length)}
-      actions={<AddDatasetsButton onClick={props.onAdd} />}
+      actions={
+        <AddDatasetsButton
+          onClick={props.onAdd}
+          isDisabled={props.isAddDisabled}
+        />
+      }
     >
       <Stack gap="lg">
         {CrosswalkDraft.hasHiddenReference(draft) &&

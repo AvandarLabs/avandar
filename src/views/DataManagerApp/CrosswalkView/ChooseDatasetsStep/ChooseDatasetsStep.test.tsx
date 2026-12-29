@@ -7,6 +7,7 @@ import {
   KINGS_MARCH,
   makeCrosswalkCatalog,
   makeCrosswalkFlow,
+  QUEENS,
 } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalk.fixtures";
 import {
   BRONX_LAYOUT,
@@ -16,6 +17,7 @@ import {
   makeLayoutsDraft,
   makeMappedDraft,
   makeStateFromDraft,
+  toDatasetRecord,
 } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalkSteps.fixtures";
 import { ChooseDatasetsStep } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ChooseDatasetsStep";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
@@ -36,8 +38,11 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   };
 });
 
-function _renderStep(draft: CrosswalkDraft.T): CrosswalkFlow {
-  const flow = makeCrosswalkFlow({ state: makeStateFromDraft(draft) });
+function _renderStep(draft: CrosswalkDraft.T, isSaving = false): CrosswalkFlow {
+  const flow = makeCrosswalkFlow({
+    state: makeStateFromDraft(draft),
+    isSaving,
+  });
   render(
     <ChooseDatasetsStep
       flow={flow}
@@ -256,5 +261,52 @@ describe("ChooseDatasetsStep", () => {
     expect(
       await screen.findByRole("dialog", { name: "Add datasets" }),
     ).toBeInTheDocument();
+  });
+
+  it.each([makeEmptyDraft(), makeLayoutsDraft()])(
+    "blocks opening the dataset picker while saving",
+    (draft) => {
+      _renderStep(draft, true);
+
+      expect(
+        screen.getByRole("button", { name: "Add datasets" }),
+      ).toBeDisabled();
+    },
+  );
+
+  it("blocks confirming a dataset selection if saving starts with the picker open", async () => {
+    mocks.datasetsMock.mockReturnValue([[toDatasetRecord(QUEENS)], false, {}]);
+    const flow = makeCrosswalkFlow({
+      state: makeStateFromDraft(makeLayoutsDraft()),
+    });
+    const catalog = makeCrosswalkCatalog();
+    const { rerender } = render(
+      <ChooseDatasetsStep
+        flow={flow}
+        catalog={catalog}
+        crosswalk={undefined}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add datasets" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Add datasets" }),
+    );
+    fireEvent.click(
+      dialog.getByRole("checkbox", { name: `Pick ${QUEENS.name}` }),
+    );
+    expect(dialog.getByRole("button", { name: "Add 1 dataset" })).toBeEnabled();
+
+    rerender(
+      <ChooseDatasetsStep
+        flow={{ ...flow, isSaving: true }}
+        catalog={catalog}
+        crosswalk={undefined}
+      />,
+    );
+
+    const confirm = dialog.getByRole("button", { name: "Add 1 dataset" });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
+    expect(flow.dispatch).not.toHaveBeenCalled();
   });
 });

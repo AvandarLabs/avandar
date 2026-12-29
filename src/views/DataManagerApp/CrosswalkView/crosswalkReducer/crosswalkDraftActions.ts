@@ -117,8 +117,9 @@ function _mergeGroups({
  * Marks the layout that covers the others best as the reference, unless
  * the crosswalk has one already, seen or hidden.
  */
-function _ensureReference(draft: CrosswalkDraft.T): CrosswalkDraft.T {
+export function ensureReference(draft: CrosswalkDraft.T): CrosswalkDraft.T {
   if (
+    draft.layouts.length === 0 ||
     draft.hiddenLayoutCount === undefined ||
     CrosswalkDraft.getReferenceLayout(draft) ||
     CrosswalkDraft.hasHiddenReference(draft)
@@ -171,7 +172,7 @@ export function addDatasets(
     groups: CrosswalkLayout.groupDatasetsByLayout(addedDatasets),
     context,
   });
-  const withReference = _ensureReference({
+  const withReference = ensureReference({
     ...draft,
     layouts: mergedGroups.layouts,
   });

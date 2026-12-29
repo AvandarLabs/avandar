@@ -6,6 +6,7 @@ import {
   changeSettings,
   chooseReference,
   confirmLayout,
+  ensureReference,
   removeColumn,
   removeDataset,
   reopenLayout,
@@ -113,6 +114,24 @@ function _omitHiddenLayouts(
 }
 
 const HANDLERS: Handlers = {
+  hidden_layout_count_changed: (state, { hiddenLayoutCount }) => {
+    if (state.draft.hiddenLayoutCount === hiddenLayoutCount) {
+      return state;
+    }
+    const draft = { ...state.draft, hiddenLayoutCount };
+    return {
+      ...state,
+      draft:
+        state.draft.hiddenLayoutCount === undefined &&
+        draft.columns.length === 0
+          ? ensureReference(draft)
+          : draft,
+      savedDraft: state.savedDraft && {
+        ...state.savedDraft,
+        hiddenLayoutCount,
+      },
+    };
+  },
   renamed: (state, action) => {
     return _withDraft({ state, draft: { ...state.draft, name: action.name } });
   },

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook } from "@/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, renderHook } from "@/test-utils";
 import { useCrosswalkContents } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkContents/useCrosswalkContents";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 
@@ -76,6 +76,10 @@ describe("useCrosswalkContents", () => {
     mocks.args = {};
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("is ready with every table once each has fetched since mount", () => {
     const result = _render();
 
@@ -143,6 +147,66 @@ describe("useCrosswalkContents", () => {
       status: "ready",
       contents: { crosswalk: CROSSWALK, hiddenLayoutCount: undefined },
     });
+  });
+
+  it.each([undefined, 0])(
+    "opens on a cold offline start without using the cached count %s",
+    (count) => {
+      vi.stubGlobal("navigator", { onLine: false });
+      mocks.queries.hiddenLayoutCount = {
+        ..._settled(count),
+        isFetchedAfterMount: false,
+      };
+
+      expect(_render()).toMatchObject({
+        status: "ready",
+        contents: { crosswalk: CROSSWALK, hiddenLayoutCount: undefined },
+      });
+      expect(mocks.args.hiddenLayoutCount).toMatchObject({
+        useQueryOptions: { enabled: false },
+      });
+    },
+  );
+
+  it("keeps local contents mounted while the count is pending or fails after reconnect", () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    mocks.queries.hiddenLayoutCount = {
+      ..._settled(undefined),
+      isFetchedAfterMount: false,
+      fetchStatus: "paused",
+    };
+    const { result, rerender } = renderHook(() =>
+      useCrosswalkContents(CROSSWALK_ID),
+    );
+    expect(result.current.status).toBe("ready");
+
+    mocks.queries.hiddenLayoutCount = {
+      ...mocks.queries.hiddenLayoutCount,
+      fetchStatus: "fetching",
+    };
+    act(() => {
+      vi.stubGlobal("navigator", { onLine: true });
+      window.dispatchEvent(new Event("online"));
+    });
+    rerender();
+    expect(result.current).toMatchObject({
+      status: "ready",
+      contents: { hiddenLayoutCount: undefined },
+    });
+    expect(mocks.args.hiddenLayoutCount).toMatchObject({
+      useQueryOptions: { enabled: true },
+    });
+
+    mocks.queries.hiddenLayoutCount = {
+      ..._settled(undefined),
+      isLoadingError: true,
+    };
+    rerender();
+    expect(result.current.status).toBe("ready");
+
+    mocks.queries.hiddenLayoutCount = _settled(2);
+    rerender();
+    expect(result.current.contents?.hiddenLayoutCount).toBe(2);
   });
 
   it("says failed when a table could not be read", () => {
