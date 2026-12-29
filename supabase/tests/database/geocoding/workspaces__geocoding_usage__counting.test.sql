@@ -242,7 +242,7 @@ values
 -- unaffected by local session timezone.
 set local timezone to 'America/Lima';
 
-select plan (84);
+select plan (86);
 
 -- ============================================================================
 -- 1. Privilege, overload, and non-existence checks (1 - 10)
@@ -1733,7 +1733,7 @@ select is (
 );
 
 -- ============================================================================
--- 7. Fallback chain eligibility at reserve and authorize (75 - 84)
+-- 7. Fallback chain eligibility at reserve and authorize (75 - 86)
 -- ============================================================================
 
 -- Seed four isolated datasets on ws5 (active basic plan = 5,000/mo) so each
@@ -2045,6 +2045,39 @@ select is (
   ),
   '{"kind": "allowance_reached"}'::jsonb,
   'mixed-first level-1 ref blocks with allowance_reached at zero monthly room even with eligible fallback'
+);
+
+-- 85 - 86: A saved non-matching result without an accepted ledger submission
+-- for that prior-level text does not unlock level-1 fallback eligibility.
+update public.background_jobs__payloads
+set state = jsonb_build_object(
+  'level', 1,
+  'batches', '[]'::jsonb,
+  'resultsByText', jsonb_build_object(
+    'A0', jsonb_build_object('text', 'A0', 'isFound', false),
+    'B0', jsonb_build_object('text', 'B0', 'isFound', false)
+  )
+)
+where job_id = 'f1700061-0000-4000-8000-000000000061'::uuid;
+
+-- 85.
+select is (
+  pg_temp.call_service_jsonb (
+    $$select public.geocoding_submissions__reserve ('f1700061-0000-4000-8000-000000000061'::uuid, 'f1800061-0000-4000-8000-000000000061'::uuid, 1::smallint, array[1], 10000)$$
+  ),
+  '{"kind": "refresh"}'::jsonb,
+  'saved miss without an accepted ledger submission cannot reserve level-1 fallback'
+);
+
+-- 86.
+select is (
+  (
+    select count(*)::integer
+    from public.geocoding_submissions gs
+    where gs.job_id = 'f1700061-0000-4000-8000-000000000061'::uuid and gs.level = 1
+  ),
+  0,
+  'saved miss without an accepted ledger submission creates zero level-1 rows'
 );
 
 select * from finish ();
