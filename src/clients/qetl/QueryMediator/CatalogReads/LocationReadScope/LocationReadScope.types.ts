@@ -1,0 +1,100 @@
+/**
+ * Public types for `LocationReadScope` tickets, lifecycle events, listeners,
+ * authorization options, and test dependency overrides.
+ */
+
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { Platform } from "$/platform/types/Platform.types";
+import type { DuckDbTableMethods } from "@/clients/DuckDbClient/duckDbClientMethods.types";
+import type { QueryClient } from "@tanstack/react-query";
+
+/** Immutable ticket binding a dataset location read to an authenticated scope. */
+export type LocationReadScopeTicket = Readonly<{
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+  datasetId: Dataset.Id;
+  sessionGeneration: number;
+  datasetEpoch: number;
+  platform: Platform;
+}>;
+
+/** Reason a session-wide location read scope generation advanced. */
+export type LocationReadScopeSessionReason =
+  | "revoke"
+  | "signed-out"
+  | "missing-identity"
+  | "account-switch"
+  | "signed-in"
+  | "token-refreshed"
+  | "initial-session"
+  | "reconnect";
+
+/** Notification emitted synchronously when a location read scope changes. */
+export type LocationReadScopeEvent =
+  | Readonly<{
+      scope: "session";
+      reason: LocationReadScopeSessionReason;
+      sessionGeneration: number;
+      authenticatedUserId: User.Id | undefined;
+    }>
+  | Readonly<{
+      scope: "workspace";
+      reason: "workspace-denied";
+      workspaceId: Workspace.Id;
+      sessionGeneration: number;
+    }>
+  | Readonly<{
+      scope: "dataset";
+      reason: "revoke" | "relation-denied";
+      datasetId: Dataset.Id;
+      sessionGeneration: number;
+      datasetEpoch: number;
+    }>;
+
+/** Listener notified synchronously on scope revocations and auth transitions. */
+export type LocationReadScopeListener = (event: LocationReadScopeEvent) => void;
+
+/** Inputs for authorizing one dataset location read against the active session. */
+export type AuthorizeDatasetReadOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  datasetId: Dataset.Id;
+  verifiedUserId?: User.Id;
+  verifiedRelationForRequest?: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id;
+    sessionGeneration: number;
+  }>;
+  waitForPlatformFn?: () => Promise<Platform>;
+  assertMembershipFn?: (
+    options: Readonly<{ workspaceId: Workspace.Id; userId?: User.Id }>,
+  ) => Promise<User.Id>;
+  assertRelationsFn?: (
+    options: Readonly<{
+      workspaceId: Workspace.Id;
+      referencedDatasetIds: readonly string[];
+    }>,
+  ) => Promise<Dataset.Id[]>;
+  queryClient?: QueryClient;
+}>;
+
+/** Inputs for tracking a joined dataset loaded in DuckDB for cleanup. */
+export type TrackJoinedDatasetOptions = Readonly<{
+  datasetId: Dataset.Id;
+  ticket?: LocationReadScopeTicket;
+  workspaceId?: Workspace.Id;
+  sessionGeneration?: number;
+  datasetEpoch?: number;
+}>;
+
+/** Dependency overrides for deterministic unit tests in shared worker pools. */
+export type LocationReadScopeTestDependencies = Readonly<{
+  queryClient?: QueryClient;
+  duckDbClient?: Pick<DuckDbTableMethods, "dropTableViewAndFile">;
+  waitForPlatform?: () => Promise<Platform>;
+  isDesktop?: () => boolean;
+  onCleanupError?: (
+    options: Readonly<{ datasetId: Dataset.Id; error: unknown }>,
+  ) => void;
+}>;

@@ -3,6 +3,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { SessionExpiredError } from "$/ServerApiClient";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 
 const MINUTE_MS = 60 * 1000;
@@ -46,7 +47,8 @@ export const AvaQueryClient = new QueryClient({
         if (
           error instanceof WorkspaceMembershipDeniedError ||
           error instanceof WorkspaceRelationsDeniedError ||
-          error instanceof ConceptRelationDeniedError
+          error instanceof ConceptRelationDeniedError ||
+          error instanceof LocationReadScopeError
         ) {
           return false;
         }

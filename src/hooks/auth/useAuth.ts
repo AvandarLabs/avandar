@@ -1,32 +1,38 @@
 import { hasDefinedProps } from "@avandar/utils";
 import { useEffect, useRef, useState } from "react";
+import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { DataExplorerSessionKeys } from "@/views/DataExplorerApp/DataExplorerSessionKeys";
 import type { User } from "$/models/User/User";
-import type { User as SupabaseUser } from "@supabase/supabase-js";
+import type {
+  AuthChangeEvent,
+  Session,
+  Subscription,
+  User as SupabaseUser,
+} from "@supabase/supabase-js";
 import type { AnyRouter } from "@tanstack/react-router";
 import type { RefObject } from "react";
 
-function _subscribeToAuthSession(options: {
+function _createAuthStateChangeHandler(options: {
   router: AnyRouter;
   pendingRedirectRef: RefObject<string | null>;
   onUserChange: (nextUser: SupabaseUser | undefined) => void;
-}): () => void {
-  const { router, pendingRedirectRef, onUserChange } = options;
-  let cancelled = false;
-  const loadSession = async () => {
-    const currentSession = await AuthClient.getCurrentSession();
-    // Guard against a stale write if the effect re-ran (or unmounted)
-    // while the session lookup was in flight.
-    if (!cancelled) {
-      onUserChange(currentSession?.user ?? undefined);
-    }
-  };
-  loadSession();
+  markAuthEventObserved: () => void;
+}): (event: AuthChangeEvent, newSession: Session | null) => void {
+  const { router, pendingRedirectRef, onUserChange, markAuthEventObserved } =
+    options;
+  return (event, newSession) => {
+    markAuthEventObserved();
+    // Notify LocationReadScope before any UI-only offline early return so
+    // revoked scopes and caches clear synchronously on every auth transition.
+    LocationReadScope.onAuthChange(
+      event,
+      newSession?.user?.id as User.Id | undefined,
+    );
 
-  const subscription = AuthClient.onAuthStateChange((event, newSession) => {
     if (event === "SIGNED_OUT") {
       if (!AuthClient.isManuallySignedOut() && !navigator.onLine) {
         return;
@@ -43,11 +49,111 @@ function _subscribeToAuthSession(options: {
       }
     }
     onUserChange(newSession?.user ?? undefined);
-  });
+  };
+}
 
+async function _loadInitialSession(options: {
+  generationBeforePlatform: number;
+  isStale: () => boolean;
+  onUserChange: (nextUser: SupabaseUser | undefined) => void;
+}): Promise<void> {
+  if (
+    options.isStale() ||
+    LocationReadScope.getSessionGeneration() !==
+      options.generationBeforePlatform
+  ) {
+    return;
+  }
+  const generationBeforeSession = LocationReadScope.getSessionGeneration();
+  const currentSession = await AuthClient.getCurrentSession();
+  // Guard against unmount, a newer auth event, or a generation advance while
+  // platform readiness or the initial session lookup was in flight.
+  if (
+    options.isStale() ||
+    LocationReadScope.getSessionGeneration() !==
+      options.generationBeforePlatform ||
+    LocationReadScope.getSessionGeneration() !== generationBeforeSession
+  ) {
+    return;
+  }
+  LocationReadScope.onAuthChange(
+    "INITIAL_SESSION",
+    currentSession?.user?.id as User.Id | undefined,
+  );
+  options.onUserChange(currentSession?.user ?? undefined);
+}
+
+type StartAuthSubscriptionOptions = {
+  onAuthChange: (event: AuthChangeEvent, newSession: Session | null) => void;
+  onUserChange: (nextUser: SupabaseUser | undefined) => void;
+  isCancelled: () => boolean;
+  hasObservedAuthEvent: () => boolean;
+  setSubscription: (sub: Subscription) => void;
+};
+
+function _startAuthSubscription(options: StartAuthSubscriptionOptions): void {
+  const initializeAuth = async (): Promise<void> => {
+    const generationBeforePlatform = LocationReadScope.getSessionGeneration();
+    const platform = await waitForPlatform();
+    if (options.isCancelled()) {
+      return;
+    }
+    LocationReadScope.recordPlatform(platform);
+    options.setSubscription(AuthClient.onAuthStateChange(options.onAuthChange));
+    await _loadInitialSession({
+      generationBeforePlatform,
+      isStale: () => {
+        return options.isCancelled() || options.hasObservedAuthEvent();
+      },
+      onUserChange: options.onUserChange,
+    });
+  };
+  void initializeAuth().catch(() => {
+    if (!options.isCancelled()) {
+      LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
+      options.onUserChange(undefined);
+    }
+  });
+}
+
+function _subscribeToAuthSession(options: {
+  router: AnyRouter;
+  pendingRedirectRef: RefObject<string | null>;
+  onUserChange: (nextUser: SupabaseUser | undefined) => void;
+}): () => void {
+  const { router, pendingRedirectRef, onUserChange } = options;
+  let cancelled = false;
+  let hasObservedAuthEvent = false;
+  let subscription: Subscription | undefined;
+  const onOnline = () => {
+    LocationReadScope.onReconnect();
+  };
+  globalThis.window?.addEventListener("online", onOnline);
+  const onAuthChange = _createAuthStateChangeHandler({
+    router,
+    pendingRedirectRef,
+    onUserChange,
+    markAuthEventObserved: () => {
+      hasObservedAuthEvent = true;
+    },
+  });
+  _startAuthSubscription({
+    onAuthChange,
+    onUserChange,
+    isCancelled: () => {
+      return cancelled;
+    },
+    hasObservedAuthEvent: () => {
+      return hasObservedAuthEvent;
+    },
+    setSubscription: (sub) => {
+      subscription = sub;
+    },
+  });
   return () => {
     cancelled = true;
-    subscription.unsubscribe();
+    globalThis.window?.removeEventListener("online", onOnline);
+    subscription?.unsubscribe();
   };
 }
 

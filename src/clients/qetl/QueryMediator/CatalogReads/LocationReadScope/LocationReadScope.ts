@@ -1,0 +1,296 @@
+import { authorizeLocationDatasetRead } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/authorizeLocationDatasetRead";
+import {
+  flushPendingPhysicalCleanups,
+  getTrackedJoinedDatasetIds,
+  trackJoinedDatasetLoad,
+  untrackJoinedDatasetLoad,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationPhysicalInvalidation";
+import {
+  clearLocationQueryScope,
+  evictUnownedLocationEntry,
+  getLocationQueryScope,
+  hasMatchingLocationQueryScope,
+  recordLocationQueryScope,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
+import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
+import {
+  applyScopeAuthChange,
+  syncScopeAuthenticatedUser,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeAuthTransitions";
+import {
+  advanceSessionGeneration,
+  assertTicketCurrent,
+  getDatasetEpoch,
+  getScopeDependencies,
+  isTicketCurrent,
+  normalizeScopeId,
+  rememberWorkspaceDataset,
+  resetScopeStateForTest,
+  revokeDatasetScope,
+  revokeWorkspaceScope,
+  scopeState,
+  setScopeDependencies,
+  subscribeScopeListener,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { Platform } from "$/platform/types/Platform.types";
+import type {
+  AuthorizeDatasetReadOptions,
+  LocationReadScopeTestDependencies,
+  LocationReadScopeTicket,
+  TrackJoinedDatasetOptions,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
+import type { AuthChangeEvent } from "@supabase/supabase-js";
+import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
+
+export { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
+export type { LocationReadScopeErrorCode } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
+export type { LocationQueryScopeRecord } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
+export type {
+  AuthorizeDatasetReadOptions,
+  LocationReadScopeEvent,
+  LocationReadScopeListener,
+  LocationReadScopeSessionReason,
+  LocationReadScopeTestDependencies,
+  LocationReadScopeTicket,
+  TrackJoinedDatasetOptions,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
+
+function _captureTicket(
+  options: Readonly<{
+    userId: User.Id;
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id;
+    platform?: Platform;
+  }>,
+): LocationReadScopeTicket {
+  const userId = normalizeScopeId(options.userId) as User.Id | undefined;
+  const workspaceId = normalizeScopeId(options.workspaceId) as
+    | Workspace.Id
+    | undefined;
+  const datasetId = normalizeScopeId(options.datasetId) as
+    | Dataset.Id
+    | undefined;
+  if (
+    userId === undefined ||
+    workspaceId === undefined ||
+    datasetId === undefined
+  ) {
+    throw new LocationReadScopeError("missing-identity");
+  }
+  if (scopeState.isSignedOut) {
+    throw new LocationReadScopeError("not-authenticated");
+  }
+  if (
+    scopeState.authenticatedUserId !== undefined &&
+    scopeState.authenticatedUserId !== userId
+  ) {
+    throw new LocationReadScopeError("owner-mismatch");
+  }
+  const platform =
+    options.platform ??
+    scopeState.currentPlatform ??
+    (getScopeDependencies().isDesktop() ? "desktop" : "web");
+  rememberWorkspaceDataset({ workspaceId, datasetId });
+  return Object.freeze({
+    userId,
+    workspaceId,
+    datasetId,
+    sessionGeneration: scopeState.sessionGeneration,
+    datasetEpoch: getDatasetEpoch(datasetId),
+    platform,
+  });
+}
+
+function _authorizeDatasetRead(
+  authorizeOptions: AuthorizeDatasetReadOptions,
+): Promise<LocationReadScopeTicket> {
+  return authorizeLocationDatasetRead({
+    authorizeOptions,
+    callbacks: {
+      capture: _captureTicket,
+      defaultWaitForPlatform: () => {
+        return getScopeDependencies().waitForPlatform();
+      },
+      getAuthenticatedUserId: () => {
+        return scopeState.authenticatedUserId;
+      },
+      getDatasetEpoch,
+      getLastAdoptedSyncGeneration: () => {
+        return scopeState.lastAdoptedSyncGeneration;
+      },
+      getSessionGeneration: () => {
+        return scopeState.sessionGeneration;
+      },
+      getSignOutSequence: () => {
+        return scopeState.signOutSequence;
+      },
+      isSignedOut: () => {
+        return scopeState.isSignedOut;
+      },
+      recordPlatform: (platform) => {
+        scopeState.currentPlatform = platform;
+      },
+      revokeDatasetForDenial: (datasetId) => {
+        revokeDatasetScope({ datasetId, reason: "relation-denied" });
+      },
+      revokeSessionForDenial: () => {
+        advanceSessionGeneration({
+          reason: "revoke",
+          invalidateAuthAndColumns: true,
+        });
+      },
+      revokeWorkspace: revokeWorkspaceScope,
+    },
+  });
+}
+
+/**
+ * Binds location catalog authorization, TanStack Query cache lifetime, and
+ * DuckDB joined-view invalidation to the active authenticated session.
+ *
+ * Used by `useAuth`, `WorkspaceQuerySession`, `assertWorkspaceMembership`,
+ * `assertWorkspaceRelations`, query runner policy, and location catalog
+ * readers to capture immutable read tickets, revoke obsolete sessions or
+ * datasets synchronously, and coordinate lease-safe DuckDB cleanup.
+ */
+export const LocationReadScope = {
+  /** Captures an immutable read ticket bound to the current session and epoch. */
+  capture: _captureTicket,
+  /** Throws `LocationReadScopeError` when `ticket` is no longer current. */
+  assertCurrent: assertTicketCurrent,
+  /** Reports whether `ticket` still matches the active session and epochs. */
+  isCurrent: isTicketCurrent,
+  /** Revokes one dataset when `datasetId` is given, or the entire session. */
+  revoke: (datasetId?: Dataset.Id): void => {
+    if (datasetId !== undefined) {
+      revokeDatasetScope({ datasetId, reason: "revoke" });
+      return;
+    }
+    advanceSessionGeneration({
+      reason: "revoke",
+      invalidateAuthAndColumns: false,
+    });
+  },
+  /** Revokes all cached location scopes and mediators attributed to a workspace. */
+  revokeWorkspace: revokeWorkspaceScope,
+  /** Advances scope generations and revokes obsolete caches on auth transitions. */
+  onAuthChange: (
+    event: AuthChangeEvent,
+    userId: User.Id | string | null | undefined,
+  ): void => {
+    applyScopeAuthChange({ event, userId });
+  },
+  /** Requires fresh reads after reconnect without clearing offline mirrors. */
+  onReconnect: (): void => {
+    if (!scopeState.isSignedOut) {
+      advanceSessionGeneration({
+        reason: "reconnect",
+        invalidateAuthAndColumns: true,
+      });
+    }
+  },
+  /** Authorizes a dataset location read after platform readiness with epoch guards. */
+  authorizeDatasetRead: _authorizeDatasetRead,
+  /** Syncs the observed session user and invalidates stale caches on owner change. */
+  syncAuthenticatedUser: syncScopeAuthenticatedUser,
+  /** Records the resolved runtime platform once `waitForPlatform` completes. */
+  recordPlatform: (platform: Platform): void => {
+    scopeState.currentPlatform = platform;
+  },
+  /** Returns the current monotonically increasing session generation. */
+  getSessionGeneration: (): number => {
+    return scopeState.sessionGeneration;
+  },
+  /** Returns the current per-dataset revocation epoch. */
+  getDatasetEpoch,
+  /** Returns the currently authenticated user ID, if known. */
+  getAuthenticatedUserId: (): User.Id | undefined => {
+    return scopeState.authenticatedUserId;
+  },
+  /** Returns the last resolved runtime platform, if observed. */
+  getCurrentPlatform: (): Platform | undefined => {
+    return scopeState.currentPlatform;
+  },
+  /** Reports whether the session is explicitly signed out or missing identity. */
+  isSignedOut: (): boolean => {
+    return scopeState.isSignedOut;
+  },
+  /** Subscribes to synchronous scope revocation and auth transition events. */
+  subscribe: subscribeScopeListener,
+  /** Tracks a joined dataset loaded in DuckDB for lease-guarded revocation cleanup. */
+  trackJoinedDataset: (options: TrackJoinedDatasetOptions): void => {
+    if (options.ticket !== undefined) {
+      assertTicketCurrent(options.ticket);
+    }
+    const workspaceId = options.ticket?.workspaceId ?? options.workspaceId;
+    if (workspaceId !== undefined) {
+      rememberWorkspaceDataset({ workspaceId, datasetId: options.datasetId });
+    }
+    trackJoinedDatasetLoad({
+      datasetId: options.datasetId,
+      workspaceId,
+      sessionGeneration:
+        options.ticket?.sessionGeneration ??
+        options.sessionGeneration ??
+        scopeState.sessionGeneration,
+      datasetEpoch:
+        options.ticket?.datasetEpoch ??
+        options.datasetEpoch ??
+        getDatasetEpoch(options.datasetId),
+    });
+  },
+  /** Removes a dataset from joined-location cleanup tracking. */
+  untrackJoinedDataset: untrackJoinedDatasetLoad,
+  /** Returns every dataset ID currently tracked for physical location cleanup. */
+  getTrackedJoinedDatasetIds,
+  /** Associates a verified scope ticket with a cached TanStack Query instance. */
+  recordQueryScope: (
+    options: Readonly<{
+      query: Query;
+      ticket: LocationReadScopeTicket;
+      dataUpdateCount?: number;
+    }>,
+  ): void => {
+    assertTicketCurrent(options.ticket);
+    recordLocationQueryScope(options);
+  },
+  /** Returns the scope proof stored for a TanStack Query instance, if any. */
+  getQueryScope: getLocationQueryScope,
+  /** Reports whether a cached Query carries a current proof matching `ticket`. */
+  hasCurrentQueryScope: (
+    options: Readonly<{ query: Query; ticket: LocationReadScopeTicket }>,
+  ): boolean => {
+    return hasMatchingLocationQueryScope({
+      ...options,
+      isTicketCurrent,
+    });
+  },
+  /** Removes any stored scope proof from a TanStack Query instance. */
+  clearQueryScope: clearLocationQueryScope,
+  /** Evicts a cached location entry if it lacks a current proof matching `ticket`. */
+  evictUnownedLocationEntry: (
+    options: Readonly<{
+      queryClient?: QueryClient;
+      queryKey: QueryKey;
+      ticket: LocationReadScopeTicket;
+    }>,
+  ): boolean => {
+    return evictUnownedLocationEntry({
+      queryClient: options.queryClient ?? getScopeDependencies().queryClient,
+      queryKey: options.queryKey,
+      ticket: options.ticket,
+      isTicketCurrent,
+    });
+  },
+  /** Awaits all queued physical DuckDB cleanups triggered by revocations. */
+  flushPendingCleanups: flushPendingPhysicalCleanups,
+  /** Overrides runtime collaborators for isolated or shared-pool unit tests. */
+  setDependenciesForTest: (overrides: LocationReadScopeTestDependencies): void => {
+    setScopeDependencies(overrides);
+  },
+  /** Resets all module state and dependency overrides between tests. */
+  resetForTest: resetScopeStateForTest,
+};

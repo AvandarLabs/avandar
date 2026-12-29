@@ -1,10 +1,102 @@
 import { propEq } from "@avandar/utils";
+import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
+
+function _rejectChangedGeneration(workspaceId: Workspace.Id): never {
+  if (LocationReadScope.isSignedOut()) {
+    throw new WorkspaceMembershipDeniedError({
+      code: "not-authenticated",
+      workspaceId,
+    });
+  }
+  throw new LocationReadScopeError("session-generation-mismatch");
+}
+
+async function _readAuthenticatedUserId(
+  workspaceId: Workspace.Id,
+): Promise<UserId> {
+  const generationBeforePlatform = LocationReadScope.getSessionGeneration();
+  const platform = await waitForPlatform();
+  if (LocationReadScope.getSessionGeneration() !== generationBeforePlatform) {
+    _rejectChangedGeneration(workspaceId);
+  }
+  LocationReadScope.recordPlatform(platform);
+
+  const generationBeforeSession = LocationReadScope.getSessionGeneration();
+  const session = await AuthClient.getCurrentSession();
+  if (LocationReadScope.getSessionGeneration() !== generationBeforeSession) {
+    _rejectChangedGeneration(workspaceId);
+  }
+  const rawUserId = session?.user?.id;
+  const authenticatedUserId =
+    typeof rawUserId === "string" && rawUserId.trim().length > 0
+      ? (rawUserId.trim() as UserId)
+      : undefined;
+
+  // `UserId` is a compile-time brand and constrains nothing at runtime, so a
+  // caller can hand over an `undefined` principal. Establish that someone is
+  // authenticated before comparing anything: otherwise `undefined ===
+  // undefined` would admit an unauthenticated caller, and the membership read
+  // below would answer from whatever list a previously signed-in user left in
+  // the query cache for this tab.
+  if (!authenticatedUserId) {
+    LocationReadScope.syncAuthenticatedUser(undefined);
+    throw new WorkspaceMembershipDeniedError({
+      code: "not-authenticated",
+      workspaceId,
+    });
+  }
+  return authenticatedUserId;
+}
+
+async function _readCurrentUserWorkspaces(
+  options: Readonly<{
+    authenticatedUserId: UserId;
+    workspaceId: Workspace.Id;
+  }>,
+): Promise<Array<{ id: Workspace.Id }>> {
+  const { ownerChanged } = LocationReadScope.syncAuthenticatedUser(
+    options.authenticatedUserId,
+  );
+  if (ownerChanged) {
+    const workspacesKey =
+      WorkspaceClient.QueryKeys?.getWorkspacesOfCurrentUser?.();
+    if (workspacesKey !== undefined) {
+      void AvaQueryClient.cancelQueries(
+        { queryKey: workspacesKey },
+        { revert: false, silent: true },
+      );
+      void AvaQueryClient.invalidateQueries({
+        queryKey: workspacesKey,
+        refetchType: "none",
+      });
+    }
+  }
+
+  const generationBeforeMembership = LocationReadScope.getSessionGeneration();
+  // `fetchQuery` serves a fresh cache entry with no network call, dedupes
+  // concurrent callers on the key, and honors invalidation, so the workspace
+  // invalidation `useAuth` fires on sign-in actually lands here. A plain
+  // `getQueryData` read would skip all three and would also trust forever the
+  // empty list `WorkspaceClient.getWorkspacesOfCurrentUser` caches as a
+  // success when the session read fails.
+  const workspaces = await WorkspaceClient.withCache(AvaQueryClient)
+    .withFetchQuery()
+    .getWorkspacesOfCurrentUser();
+  if (LocationReadScope.getSessionGeneration() !== generationBeforeMembership) {
+    _rejectChangedGeneration(options.workspaceId);
+  }
+  return workspaces;
+}
 
 /**
  * Rejects a caller who is not a member of `workspaceId`, and returns the
@@ -55,40 +147,25 @@ export async function assertWorkspaceMembership(
     userId?: UserId;
   }>,
 ): Promise<UserId> {
-  const session = await AuthClient.getCurrentSession();
-  const authenticatedUserId = session?.user?.id as UserId | undefined;
-
-  // `UserId` is a compile-time brand and constrains nothing at runtime, so a
-  // caller can hand over an `undefined` principal. Establish that someone is
-  // authenticated before comparing anything: otherwise `undefined ===
-  // undefined` would admit an unauthenticated caller, and the membership read
-  // below would answer from whatever list a previously signed-in user left in
-  // the query cache for this tab.
-  if (!authenticatedUserId) {
-    throw new WorkspaceMembershipDeniedError({
-      code: "not-authenticated",
-      workspaceId: options.workspaceId,
-    });
-  }
+  const authenticatedUserId = await _readAuthenticatedUserId(
+    options.workspaceId,
+  );
   if (options.userId !== undefined && options.userId !== authenticatedUserId) {
+    LocationReadScope.revoke();
     throw new WorkspaceMembershipDeniedError({
       code: "principal-mismatch",
       workspaceId: options.workspaceId,
     });
   }
 
-  // `fetchQuery` serves a fresh cache entry with no network call, dedupes
-  // concurrent callers on the key, and honors invalidation, so the workspace
-  // invalidation `useAuth` fires on sign-in actually lands here. A plain
-  // `getQueryData` read would skip all three and would also trust forever the
-  // empty list `WorkspaceClient.getWorkspacesOfCurrentUser` caches as a
-  // success when the session read fails.
-  const workspaces = await WorkspaceClient.withCache(AvaQueryClient)
-    .withFetchQuery()
-    .getWorkspacesOfCurrentUser();
+  const workspaces = await _readCurrentUserWorkspaces({
+    authenticatedUserId,
+    workspaceId: options.workspaceId,
+  });
 
   // An empty list is an answer (deny), never a cache miss worth retrying.
   if (!workspaces.some(propEq("id", options.workspaceId))) {
+    LocationReadScope.revokeWorkspace(options.workspaceId);
     throw new WorkspaceMembershipDeniedError({
       code: "not-a-member",
       workspaceId: options.workspaceId,

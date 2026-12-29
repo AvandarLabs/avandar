@@ -17,6 +17,8 @@ const loadedRelationsByDatasetId = new Map<
   }
 >();
 
+const reloadRequiredDatasetIds = new Set<string>();
+
 function _remember(
   options: Readonly<{
     datasetId: Dataset.Id;
@@ -25,6 +27,7 @@ function _remember(
     projectionKey?: string;
   }>,
 ): void {
+  reloadRequiredDatasetIds.delete(options.datasetId);
   loadedRelationsByDatasetId.set(options.datasetId, {
     columns: normalizeColumns(options.columns),
     staleAt: options.staleAt,
@@ -34,6 +37,23 @@ function _remember(
 
 function _forget(datasetId: Dataset.Id): void {
   loadedRelationsByDatasetId.delete(datasetId);
+}
+
+function _markReloadRequired(datasetId: Dataset.Id): void {
+  loadedRelationsByDatasetId.delete(datasetId);
+  reloadRequiredDatasetIds.add(datasetId);
+}
+
+function _clearReloadRequired(datasetId: Dataset.Id): void {
+  reloadRequiredDatasetIds.delete(datasetId);
+}
+
+function _isReloadRequired(datasetId: Dataset.Id): boolean {
+  return reloadRequiredDatasetIds.has(datasetId);
+}
+
+function _getRecordedDatasetIds(): Dataset.Id[] {
+  return Array.from(loadedRelationsByDatasetId.keys()) as Dataset.Id[];
 }
 
 function _getColumns(
@@ -52,6 +72,9 @@ function _isStale(
 function _isProjectionCurrent(
   options: Readonly<{ datasetId: Dataset.Id; projectionKey: string }>,
 ): boolean {
+  if (reloadRequiredDatasetIds.has(options.datasetId)) {
+    return false;
+  }
   const loaded = loadedRelationsByDatasetId.get(options.datasetId);
   if (loaded === undefined) {
     // Loaded outside this recorder, such as by an upload's transcode, which
@@ -76,6 +99,7 @@ function _getEarliestStaleAt(
 
 function _clear(): void {
   loadedRelationsByDatasetId.clear();
+  reloadRequiredDatasetIds.clear();
 }
 
 /**
@@ -94,6 +118,21 @@ export const QueryableRelationColumns = {
 
   /** Drops the recorded column set for this dataset, if any. */
   forget: _forget,
+
+  /**
+   * Invalidates any recorded projection and requires a full reload before a
+   * still-resident DuckDB view can be served again.
+   */
+  markReloadRequired: _markReloadRequired,
+
+  /** Clears a pending forced-reload marker after a safe drop or replacement. */
+  clearReloadRequired: _clearReloadRequired,
+
+  /** Returns whether this dataset must reload before reuse. */
+  isReloadRequired: _isReloadRequired,
+
+  /** Returns every dataset ID currently recorded in this process. */
+  getRecordedDatasetIds: _getRecordedDatasetIds,
 
   /**
    * The column set last loaded into DuckDB for this dataset, or `undefined`

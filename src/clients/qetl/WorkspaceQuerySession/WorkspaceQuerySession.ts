@@ -6,7 +6,13 @@ import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCo
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { assertWorkspaceMembership } from "@/clients/qetl/assertWorkspaceMembership/assertWorkspaceMembership";
+import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { assertWorkspaceRelations } from "@/clients/qetl/assertWorkspaceRelations/assertWorkspaceRelations";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 import { getConceptRelationPlansFromSql } from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql";
 import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
 import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
@@ -18,7 +24,10 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
-import type { ConceptSpineRestriction } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type {
+  ConceptRelationPlan,
+  ConceptSpineRestriction,
+} from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type {
   NeededColumnsByDatasetId,
@@ -62,7 +71,14 @@ export type IWorkspaceQetlClient = Module<
 type WorkspaceQetlClientOptions = {
   userId: UserId;
   workspaceId: Workspace.Id;
+  sessionGeneration: number;
 };
+
+type CachedWorkspaceQetlClient = Readonly<{
+  client: IQueryMediator;
+  sessionGeneration: number;
+  workspaceId: Workspace.Id;
+}>;
 
 async function _getAllWorkspaceDatasetIds(
   workspaceId: Workspace.Id,
@@ -72,6 +88,23 @@ async function _getAllWorkspaceDatasetIds(
       .withEnsureQueryData()
       .getAll(where("workspace_id", "eq", workspaceId))
   ).map(prop("id"));
+}
+
+async function _getFreshWorkspaceDatasetIds(
+  options: Readonly<{ workspaceId: Workspace.Id; sessionGeneration: number }>,
+): Promise<Dataset.Id[]> {
+  const datasetIds = (
+    await DatasetClient.withCache(AvaQueryClient)
+      .withFetchQuery()
+      .getAll(where("workspace_id", "eq", options.workspaceId))
+  ).map(prop("id"));
+  if (
+    LocationReadScope.isSignedOut() ||
+    LocationReadScope.getSessionGeneration() !== options.sessionGeneration
+  ) {
+    throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  return datasetIds;
 }
 
 /**
@@ -85,18 +118,24 @@ async function _getAllWorkspaceDatasetIds(
  * has always existed; adding concepts to the loading path without adding them
  * here would open exactly the hole the dataset half closes.
  *
- * Read through the shared query cache for the same reason the dataset list is:
- * it is consulted once per query that names a concept, and a concept-free query
- * never reaches it at all.
+ * Read with `withFetchQuery` so invalidation and staleness take effect on
+ * owner changes, and never reached by a concept-free query.
  */
 async function _getAllWorkspaceConceptIds(
-  workspaceId: Workspace.Id,
+  options: Readonly<{ workspaceId: Workspace.Id; sessionGeneration: number }>,
 ): Promise<Concept.Id[]> {
-  return (
+  const conceptIds = (
     await ConceptClient.withCache(AvaQueryClient)
-      .withEnsureQueryData()
-      .getAll(where("workspace_id", "eq", workspaceId))
+      .withFetchQuery()
+      .getAll(where("workspace_id", "eq", options.workspaceId))
   ).map(prop("id"));
+  if (
+    LocationReadScope.isSignedOut() ||
+    LocationReadScope.getSessionGeneration() !== options.sessionGeneration
+  ) {
+    throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  return conceptIds;
 }
 
 async function _prepareWorkspaceDatasets(
@@ -120,18 +159,52 @@ async function _prepareWorkspaceDatasets(
   );
 }
 
+async function _planWorkspaceConceptRelations(
+  options: Readonly<{
+    clientOptions: WorkspaceQetlClientOptions;
+    rawSql: string;
+    conceptSpineRestrictions: readonly ConceptSpineRestriction[];
+  }>,
+): Promise<ConceptRelationPlan[]> {
+  const { clientOptions, rawSql, conceptSpineRestrictions } = options;
+  try {
+    return await getConceptRelationPlansFromSql({
+      rawSql,
+      conceptSpineRestrictions,
+      allowlist: {
+        getAllowedConceptIds: async () => {
+          return await _getAllWorkspaceConceptIds(clientOptions);
+        },
+        getAllowedDatasetIds: async () => {
+          return await _getFreshWorkspaceDatasetIds(clientOptions);
+        },
+      },
+    });
+  } catch (error) {
+    if (error instanceof ConceptRelationDeniedError) {
+      if (error.deniedDatasetIds.length > 0) {
+        error.deniedDatasetIds.forEach((datasetId) => {
+          LocationReadScope.revoke(datasetId);
+        });
+      } else {
+        LocationReadScope.revokeWorkspace(clientOptions.workspaceId);
+      }
+    }
+    throw error;
+  }
+}
+
 function _createWorkspaceQetlClient(
   options: Readonly<WorkspaceQetlClientOptions>,
 ): IQueryMediator {
-  const getAllDatasetIds = async (): Promise<Dataset.Id[]> => {
-    return await _getAllWorkspaceDatasetIds(options.workspaceId);
-  };
   return QueryMediatorFactory.create("QueryMediator", {
     state: {
-      // The per-relation half of authorization. Membership is checked once per
-      // `runQuery` above; this checks what the statement actually named, and
-      // refuses rather than silently dropping a reference the workspace does
-      // not own.
+      // Explicit verified workspace/user pair bound to the active generation.
+      workspaceAuthorization: Object.freeze({
+        userId: options.userId,
+        workspaceId: options.workspaceId,
+        sessionGeneration: options.sessionGeneration,
+      }),
       getQueryDependencies: async (rawSql) => {
         return await assertWorkspaceRelations({
           workspaceId: options.workspaceId,
@@ -139,22 +212,22 @@ function _createWorkspaceQetlClient(
             DuckDbSqlAnalyzer.getReadDatasetIdsFromSql(rawSql),
         });
       },
-      planConceptRelations: async ({ rawSql, conceptSpineRestrictions }) => {
-        return await getConceptRelationPlansFromSql({
-          rawSql,
-          conceptSpineRestrictions,
-          allowlist: {
-            getAllowedConceptIds: async () => {
-              return await _getAllWorkspaceConceptIds(options.workspaceId);
-            },
-            getAllowedDatasetIds: getAllDatasetIds,
-          },
+      assertQueryDependencies: async (datasetIds) => {
+        return await assertWorkspaceRelations({
+          workspaceId: options.workspaceId,
+          referencedDatasetIds: datasetIds,
         });
       },
-      getDuckDbLeaseDatasetIds: getAllDatasetIds,
-      // The workspace tier, scoped to this workspace and this user. A public
-      // session holds `LocalPublicDatasetRelationCache` instead, so neither can
-      // reach the other's entries by construction rather than by a predicate.
+      planConceptRelations: async ({ rawSql, conceptSpineRestrictions }) => {
+        return await _planWorkspaceConceptRelations({
+          clientOptions: options,
+          rawSql,
+          conceptSpineRestrictions,
+        });
+      },
+      getDuckDbLeaseDatasetIds: async () => {
+        return await _getAllWorkspaceDatasetIds(options.workspaceId);
+      },
       relationCache: DexieRelationCache,
       principalKey: makePrincipalKeyFromWorkspaceSession({
         workspaceId: options.workspaceId,
@@ -168,17 +241,39 @@ function _createWorkspaceQetlClient(
 function _createGetWorkspaceQetlClient(): (
   options: Readonly<WorkspaceQetlClientOptions>,
 ) => Promise<IQueryMediator> {
-  const clientCache: Record<`${Workspace.Id}_${UserId}`, IQueryMediator> = {};
+  const clientCache = new Map<string, CachedWorkspaceQetlClient>();
+  LocationReadScope.subscribe((event) => {
+    if (event.scope === "session") {
+      clientCache.clear();
+      return;
+    }
+    if (event.scope === "workspace") {
+      Array.from(clientCache.entries()).forEach(([key, entry]) => {
+        if (entry.workspaceId === event.workspaceId) {
+          clientCache.delete(key);
+        }
+      });
+    }
+  });
   return async (
     options: Readonly<WorkspaceQetlClientOptions>,
   ): Promise<IQueryMediator> => {
-    const cacheKey = `${options.workspaceId}_${options.userId}` as const;
-    const cachedClient = clientCache[cacheKey];
-    if (cachedClient) {
-      return cachedClient;
+    const cacheKey = `${options.workspaceId}_${options.userId}`;
+    const cachedEntry = clientCache.get(cacheKey);
+    if (
+      cachedEntry !== undefined &&
+      cachedEntry.sessionGeneration === options.sessionGeneration &&
+      cachedEntry.sessionGeneration === LocationReadScope.getSessionGeneration()
+    ) {
+      return cachedEntry.client;
     }
+    clientCache.delete(cacheKey);
     const client = _createWorkspaceQetlClient(options);
-    clientCache[cacheKey] = client;
+    clientCache.set(cacheKey, {
+      client,
+      sessionGeneration: options.sessionGeneration,
+      workspaceId: options.workspaceId,
+    });
     return client;
   };
 }
@@ -193,49 +288,55 @@ type RunQueryOptions = {
   onRelationFetched?: RelationFetchedListener;
 };
 
+async function _authorizeWorkspaceSessionEntry(
+  workspaceId: Workspace.Id,
+): Promise<WorkspaceQetlClientOptions> {
+  // The assertion owns the session read and hands back the principal it
+  // verified, so a query costs one session read rather than two.
+  const userId = await assertWorkspaceMembership({ workspaceId });
+  const sessionGeneration = LocationReadScope.getSessionGeneration();
+  const currentUserId = LocationReadScope.getAuthenticatedUserId();
+  if (
+    LocationReadScope.isSignedOut() ||
+    (currentUserId !== undefined && currentUserId !== userId)
+  ) {
+    throw new WorkspaceMembershipDeniedError({
+      code: "not-authenticated",
+      workspaceId,
+    });
+  }
+  return { workspaceId, userId, sessionGeneration };
+}
+
+async function _runAuthorizedWorkspaceQuery<
+  RowObject extends UnknownRow = UnknownRow,
+>(
+  options: Readonly<{
+    getClient: (
+      clientOptions: Readonly<WorkspaceQetlClientOptions>,
+    ) => Promise<IQueryMediator>;
+    params: Readonly<RunQueryOptions>;
+  }>,
+): Promise<QueryResult.T<RowObject> | Blob> {
+  const { workspaceId, returnType = "js", ...queryParams } = options.params;
+  const auth = await _authorizeWorkspaceSessionEntry(workspaceId);
+  const client = await options.getClient(auth);
+  return returnType === "parquet"
+    ? await client.runQuery({ ...queryParams, returnType: "parquet" })
+    : await client.runQuery<RowObject>({ ...queryParams, returnType: "js" });
+}
+
 /** Runs QETL queries against datasets belonging to the active workspace. */
 export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
   builder: () => {
     const getClient = _createGetWorkspaceQetlClient();
-
     return {
-      runQuery: async <RowObject extends UnknownRow = UnknownRow>({
-        rawSql,
-        workspaceId,
-        returnType = "js",
-        signal,
-        neededColumnsByDatasetId,
-        conceptSpineRestrictions,
-        onRelationFetched,
-      }: Readonly<RunQueryOptions>): Promise<
-        QueryResult.T<RowObject> | Blob
-      > => {
-        // The assertion owns the session read and hands back the principal it
-        // verified, so a query costs one session read rather than two. That
-        // read is a keychain IPC round trip on desktop, and column summaries
-        // issue several queries per column.
-        const userId = await assertWorkspaceMembership({ workspaceId });
-
-        const client = await getClient({ workspaceId, userId });
-
-        if (returnType === "parquet") {
-          return await client.runQuery({
-            rawSql,
-            returnType: "parquet",
-            signal,
-            neededColumnsByDatasetId,
-            conceptSpineRestrictions,
-            onRelationFetched,
-          });
-        }
-
-        return await client.runQuery<RowObject>({
-          rawSql,
-          returnType: "js",
-          signal,
-          neededColumnsByDatasetId,
-          conceptSpineRestrictions,
-          onRelationFetched,
+      runQuery: async <RowObject extends UnknownRow = UnknownRow>(
+        params: Readonly<RunQueryOptions>,
+      ): Promise<QueryResult.T<RowObject> | Blob> => {
+        return await _runAuthorizedWorkspaceQuery<RowObject>({
+          getClient,
+          params,
         });
       },
     };

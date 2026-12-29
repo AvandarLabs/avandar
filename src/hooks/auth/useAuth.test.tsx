@@ -1,0 +1,261 @@
+/**
+ * Tests `useAuth` integration with `waitForPlatform` and `LocationReadScope`:
+ * hooking auth callbacks before offline early returns, ignoring late initial
+ * session reads, and handling reconnect and unready desktop timeouts.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { useAuth } from "@/hooks/auth/useAuth";
+import { act, renderHook } from "@/test-utils";
+import type { User } from "$/models/User/User";
+import type { Platform } from "$/platform/types/Platform.types";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+import type { AnyRouter } from "@tanstack/react-router";
+
+const USER_A = "11111111-1111-4111-8111-111111111111" as User.Id;
+const USER_B = "22222222-2222-4222-8222-222222222222" as User.Id;
+
+const {
+  getCurrentSessionMock,
+  invalidateQueriesMock,
+  isManuallySignedOutMock,
+  onAuthStateChangeMock,
+  waitForPlatformMock,
+} = vi.hoisted(() => {
+  return {
+    getCurrentSessionMock: vi.fn(),
+    invalidateQueriesMock: vi.fn(),
+    isManuallySignedOutMock: vi.fn(),
+    onAuthStateChangeMock: vi.fn(),
+    waitForPlatformMock: vi.fn(),
+  };
+});
+
+vi.mock("$/platform/waitForPlatform/waitForPlatform", () => {
+  return { waitForPlatform: waitForPlatformMock };
+});
+
+vi.mock("@/clients/AuthClient/AuthClient", () => {
+  return {
+    AuthClient: {
+      getCurrentSession: getCurrentSessionMock,
+      onAuthStateChange: onAuthStateChangeMock,
+      isManuallySignedOut: isManuallySignedOutMock,
+    },
+  };
+});
+
+vi.mock("@/config/AvaQueryClient", () => {
+  return {
+    AvaQueryClient: {
+      invalidateQueries: invalidateQueriesMock,
+      cancelQueries: vi.fn(async () => {}),
+      removeQueries: vi.fn(),
+      getQueryCache: () => {
+        return {
+          findAll: () => {
+            return [];
+          },
+          find: () => {
+            return undefined;
+          },
+          remove: vi.fn(),
+        };
+      },
+    },
+  };
+});
+
+vi.mock("@/clients/WorkspaceClient", () => {
+  return {
+    WorkspaceClient: {
+      getClientName: () => {
+        return "WorkspaceClient";
+      },
+    },
+  };
+});
+
+function _createDeferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function _makeRouter(): AnyRouter {
+  return createPartialDoubleForTest<AnyRouter>({
+    state: createPartialDoubleForTest<AnyRouter["state"]>({
+      location: createPartialDoubleForTest<AnyRouter["state"]["location"]>({
+        search: "",
+      }),
+    }),
+    invalidate: vi.fn(),
+    navigate: vi.fn(),
+  });
+}
+
+function _makeSession(userId: User.Id): Session {
+  return {
+    access_token: "token",
+    refresh_token: "refresh",
+    expires_in: 3600,
+    token_type: "bearer",
+    user: {
+      id: userId,
+      email: `${userId}@example.com`,
+      app_metadata: {},
+      user_metadata: {},
+      aud: "authenticated",
+      created_at: "",
+    },
+  } as Session;
+}
+
+let authCallback:
+  | ((event: AuthChangeEvent, session: Session | null) => void)
+  | undefined;
+let originalOnLineDescriptor: PropertyDescriptor | undefined;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  LocationReadScope.resetForTest();
+  authCallback = undefined;
+  originalOnLineDescriptor = Object.getOwnPropertyDescriptor(
+    window.navigator,
+    "onLine",
+  );
+  Object.defineProperty(window.navigator, "onLine", {
+    configurable: true,
+    value: true,
+  });
+  waitForPlatformMock.mockResolvedValue("web" as Platform);
+  isManuallySignedOutMock.mockReturnValue(false);
+  getCurrentSessionMock.mockResolvedValue(_makeSession(USER_A));
+  onAuthStateChangeMock.mockImplementation(
+    (cb: (event: AuthChangeEvent, session: Session | null) => void) => {
+      authCallback = cb;
+      return { id: "sub-1", callback: cb, unsubscribe: vi.fn() };
+    },
+  );
+});
+
+afterEach(() => {
+  LocationReadScope.resetForTest();
+  if (originalOnLineDescriptor) {
+    Object.defineProperty(window.navigator, "onLine", originalOnLineDescriptor);
+  }
+});
+
+describe("useAuth LocationReadScope integration", () => {
+  it("notifies LocationReadScope on offline SIGNED_OUT before the UI-only offline early return", async () => {
+    const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
+    const router = _makeRouter();
+    const { result, unmount } = renderHook(() => {
+      return useAuth(router);
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(result.current.user?.id).toBe(USER_A);
+
+    Object.defineProperty(window.navigator, "onLine", {
+      configurable: true,
+      value: false,
+    });
+    isManuallySignedOutMock.mockReturnValue(false);
+
+    act(() => {
+      authCallback?.("SIGNED_OUT", null);
+    });
+
+    // UI keeps the offline user, yet LocationReadScope still received SIGNED_OUT.
+    expect(result.current.user?.id).toBe(USER_A);
+    expect(onAuthChangeSpy).toHaveBeenCalledWith("SIGNED_OUT", undefined);
+    unmount();
+  });
+
+  it("ignores a late initial getCurrentSession result after a newer auth event", async () => {
+    const initialSession = _createDeferred<Session | undefined>();
+    getCurrentSessionMock.mockReturnValueOnce(initialSession.promise);
+    const router = _makeRouter();
+    const { result, unmount } = renderHook(() => {
+      return useAuth(router);
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(authCallback).toBeDefined();
+
+    // Newer auth event switches to USER_B while initial session is still pending.
+    act(() => {
+      authCallback?.("SIGNED_IN", _makeSession(USER_B));
+    });
+    expect(result.current.user?.id).toBe(USER_B);
+
+    // Late initial session for USER_A resolves and must be ignored.
+    await act(async () => {
+      initialSession.resolve(_makeSession(USER_A));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(result.current.user?.id).toBe(USER_B);
+    expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER_B);
+    unmount();
+  });
+
+  it("waits for platform readiness before subscribing or reading auth and revokes scope on readiness timeout", async () => {
+    const platformDeferred = _createDeferred<Platform>();
+    waitForPlatformMock.mockReturnValueOnce(platformDeferred.promise);
+    const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
+    const router = _makeRouter();
+    const { unmount } = renderHook(() => {
+      return useAuth(router);
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(onAuthStateChangeMock).not.toHaveBeenCalled();
+    expect(getCurrentSessionMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      platformDeferred.reject(new Error("desktop platform timeout"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(onAuthStateChangeMock).not.toHaveBeenCalled();
+    expect(getCurrentSessionMock).not.toHaveBeenCalled();
+    expect(onAuthChangeSpy).toHaveBeenCalledWith("SIGNED_OUT", undefined);
+    unmount();
+  });
+
+  it("notifies LocationReadScope on browser online reconnect", async () => {
+    const onReconnectSpy = vi.spyOn(LocationReadScope, "onReconnect");
+    const router = _makeRouter();
+    const { unmount } = renderHook(() => {
+      return useAuth(router);
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+
+    expect(onReconnectSpy).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+});

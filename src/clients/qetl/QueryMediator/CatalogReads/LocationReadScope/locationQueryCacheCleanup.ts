@@ -1,0 +1,275 @@
+/**
+ * QueryCache scope records and synchronous cache cleanup helpers for
+ * `LocationReadScope`: cancels in-flight reads without reverting, resets
+ * observer data to `undefined`, removes location prefixes, and invalidates
+ * authorization and column prefixes on owner changes.
+ */
+
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
+
+/** Client query-key prefixes holding dataset location settings and rows. */
+export const LOCATION_CLIENT_QUERY_PREFIXES = [
+  "DatasetGeocodingBindingClient",
+  "GeocodedAddressClient",
+] as const;
+
+/** Client query-key prefixes holding workspace authorization and columns. */
+export const AUTH_AND_COLUMN_QUERY_PREFIXES = [
+  "WorkspaceClient",
+  "DatasetClient",
+  "DatasetColumnClient",
+  "ConceptClient",
+] as const;
+
+/** Scope ownership proof associated with a cached TanStack Query instance. */
+export type LocationQueryScopeRecord = Readonly<{
+  ticket: LocationReadScopeTicket;
+  dataUpdateCount: number;
+}>;
+
+const scopeRecordByQuery = new WeakMap<Query, LocationQueryScopeRecord>();
+
+function _resetQueryObserverState(query: Query): void {
+  void query.cancel({ revert: false, silent: true });
+  query.reset();
+  if (query.state.data !== undefined) {
+    query.setState({
+      ...query.state,
+      data: undefined,
+      dataUpdatedAt: 0,
+      status: "pending",
+    });
+  }
+}
+
+function _removeLocationQuery(options: {
+  queryClient: QueryClient;
+  query: Query;
+}): void {
+  scopeRecordByQuery.delete(options.query);
+  _resetQueryObserverState(options.query);
+  options.queryClient.getQueryCache().remove(options.query);
+}
+
+function _whereClauseMatchesDatasetId(
+  options: Readonly<{ whereClause: unknown; datasetId: Dataset.Id }>,
+): boolean | undefined {
+  const { whereClause, datasetId } = options;
+  if (typeof whereClause !== "object" || whereClause === null) {
+    return undefined;
+  }
+  const datasetFilter = (whereClause as Record<string, unknown>).dataset_id;
+  if (typeof datasetFilter !== "object" || datasetFilter === null) {
+    return undefined;
+  }
+  const filterRecord = datasetFilter as Record<string, unknown>;
+  if (typeof filterRecord.eq === "string") {
+    return filterRecord.eq === datasetId;
+  }
+  if (Array.isArray(filterRecord.in)) {
+    return filterRecord.in.includes(datasetId);
+  }
+  return undefined;
+}
+
+function _queryKeyMatchesDatasetId(
+  options: Readonly<{ queryKey: QueryKey; datasetId: Dataset.Id }>,
+): boolean {
+  const { queryKey, datasetId } = options;
+  if (queryKey.length <= 2) {
+    return true;
+  }
+  const params = queryKey[2];
+  if (typeof params === "string") {
+    return params === datasetId;
+  }
+  if (typeof params !== "object" || params === null) {
+    return true;
+  }
+  const paramRecord = params as Record<string, unknown>;
+  if (typeof paramRecord.datasetId === "string") {
+    return paramRecord.datasetId === datasetId;
+  }
+  const whereMatch = _whereClauseMatchesDatasetId({
+    whereClause: paramRecord.where,
+    datasetId,
+  });
+  return whereMatch ?? true;
+}
+
+function _queryMatchesDataset(
+  options: Readonly<{ query: Query; datasetId: Dataset.Id }>,
+): boolean {
+  const recordedDatasetId = scopeRecordByQuery.get(options.query)?.ticket
+    .datasetId;
+  if (recordedDatasetId !== undefined) {
+    return recordedDatasetId === options.datasetId;
+  }
+  return _queryKeyMatchesDatasetId({
+    queryKey: options.query.queryKey,
+    datasetId: options.datasetId,
+  });
+}
+
+function _findLocationQueries(queryClient: QueryClient): Query[] {
+  const queryCache = queryClient.getQueryCache();
+  return LOCATION_CLIENT_QUERY_PREFIXES.flatMap((prefix) => {
+    return queryCache.findAll({ queryKey: [prefix] });
+  });
+}
+
+/** Records the verified scope ticket and update count on a live Query. */
+export function recordLocationQueryScope(
+  options: Readonly<{
+    query: Query;
+    ticket: LocationReadScopeTicket;
+    dataUpdateCount?: number;
+  }>,
+): void {
+  scopeRecordByQuery.set(
+    options.query,
+    Object.freeze({
+      ticket: options.ticket,
+      dataUpdateCount:
+        options.dataUpdateCount ?? options.query.state.dataUpdateCount,
+    }),
+  );
+}
+
+/** Returns the recorded scope proof for a Query instance, if any. */
+export function getLocationQueryScope(
+  query: Query,
+): LocationQueryScopeRecord | undefined {
+  return scopeRecordByQuery.get(query);
+}
+
+/** Removes any recorded scope proof from a Query instance. */
+export function clearLocationQueryScope(query: Query): void {
+  scopeRecordByQuery.delete(query);
+}
+
+/** Reports whether a Query carries a matching current scope proof. */
+export function hasMatchingLocationQueryScope(
+  options: Readonly<{
+    query: Query;
+    ticket: LocationReadScopeTicket;
+    isTicketCurrent: (ticket: Readonly<LocationReadScopeTicket>) => boolean;
+  }>,
+): boolean {
+  const { query, ticket, isTicketCurrent } = options;
+  if (!isTicketCurrent(ticket)) {
+    return false;
+  }
+  const record = scopeRecordByQuery.get(query);
+  if (record === undefined) {
+    return false;
+  }
+  return (
+    record.dataUpdateCount === query.state.dataUpdateCount &&
+    record.ticket.userId === ticket.userId &&
+    record.ticket.workspaceId === ticket.workspaceId &&
+    record.ticket.datasetId === ticket.datasetId &&
+    record.ticket.sessionGeneration === ticket.sessionGeneration &&
+    record.ticket.datasetEpoch === ticket.datasetEpoch &&
+    record.ticket.platform === ticket.platform
+  );
+}
+
+/**
+ * Cancels, resets observer state, clears scope records, and removes matching
+ * location queries from `queryClient`.
+ */
+export function cancelResetAndRemoveLocationQueries(
+  options: Readonly<{
+    queryClient: QueryClient;
+    datasetId?: Dataset.Id;
+    predicate?: (query: Query) => boolean;
+  }>,
+): void {
+  const { queryClient, datasetId, predicate } = options;
+  _findLocationQueries(queryClient)
+    .filter((query) => {
+      if (
+        datasetId !== undefined &&
+        !_queryMatchesDataset({ query, datasetId })
+      ) {
+        return false;
+      }
+      return predicate === undefined || predicate(query);
+    })
+    .forEach((query) => {
+      _removeLocationQuery({ queryClient, query });
+    });
+}
+
+/**
+ * Cancels in-flight reads and marks cached authorization and column entries
+ * invalidated so the next read fetches fresh data for the new owner.
+ */
+export function cancelAndInvalidateAuthAndColumnQueries(
+  queryClient: QueryClient,
+): void {
+  AUTH_AND_COLUMN_QUERY_PREFIXES.forEach((prefix) => {
+    void queryClient.cancelQueries(
+      { queryKey: [prefix] },
+      { revert: false, silent: true },
+    );
+    void queryClient.invalidateQueries({
+      queryKey: [prefix],
+      refetchType: "none",
+    });
+  });
+}
+
+/**
+ * Removes a single location query when it has no valid matching scope record
+ * (such as an unowned hydrated entry). Returns whether an entry was evicted.
+ */
+export function evictUnownedLocationEntry(
+  options: Readonly<{
+    queryClient: QueryClient;
+    queryKey: QueryKey;
+    ticket: LocationReadScopeTicket;
+    isTicketCurrent: (ticket: Readonly<LocationReadScopeTicket>) => boolean;
+  }>,
+): boolean {
+  const query = options.queryClient.getQueryCache().find({
+    queryKey: options.queryKey,
+  });
+  if (query === undefined) {
+    return false;
+  }
+  if (
+    hasMatchingLocationQueryScope({
+      query,
+      ticket: options.ticket,
+      isTicketCurrent: options.isTicketCurrent,
+    })
+  ) {
+    return false;
+  }
+  _removeLocationQuery({ queryClient: options.queryClient, query });
+  return true;
+}
+
+/** Removes any location query whose scope record is missing or no longer current. */
+export function purgeUnownedLocationQueries(
+  options: Readonly<{
+    queryClient: QueryClient;
+    isTicketCurrent: (ticket: Readonly<LocationReadScopeTicket>) => boolean;
+  }>,
+): void {
+  cancelResetAndRemoveLocationQueries({
+    queryClient: options.queryClient,
+    predicate: (query) => {
+      const record = scopeRecordByQuery.get(query);
+      return (
+        record === undefined ||
+        record.dataUpdateCount !== query.state.dataUpdateCount ||
+        !options.isTicketCurrent(record.ticket)
+      );
+    },
+  });
+}

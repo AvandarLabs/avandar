@@ -24,6 +24,10 @@ export type IQueryMediator = Module<
   {
     /** Get the necessary relation to answer the given SQL query. */
     getQueryDependencies: (rawSql: string) => Promise<Dataset.Id[]>;
+    /** Verify expanded dataset dependencies belong to the active workspace. */
+    assertQueryDependencies?: QetlRunnerOptions["assertQueryDependencies"];
+    /** Explicit verified workspace/user pair and generation for workspace runs. */
+    workspaceAuthorization?: QetlRunnerOptions["workspaceAuthorization"];
     /**
      * Plan the concept relations the query names, refusing any the caller may
      * not read. Optional: a session with no ontology access supplies none.
@@ -104,6 +108,8 @@ export type IQueryMediator = Module<
  */
 export const QueryMediatorFactory = createModuleFactory("QueryMediator", {
   defaultState: {
+    assertQueryDependencies: undefined,
+    workspaceAuthorization: undefined,
     planConceptRelations: undefined,
     getDuckDbLeaseDatasetIds: undefined,
     duckDbReadMode: undefined,

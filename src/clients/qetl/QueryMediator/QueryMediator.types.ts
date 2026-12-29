@@ -14,11 +14,14 @@ import type {
   PrincipalKey,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type { RelationCachePort } from "$/models/relations/RelationCachePort/RelationCachePort.types";
+import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   DatasetDuckDbLease,
   PublicSnapshotDuckDbOwner,
 } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
+import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type {
   ConceptRelationPlan,
   ConceptSpineRestriction,
@@ -119,9 +122,29 @@ export type NeededColumnsByDatasetId = Readonly<
   Record<string, readonly string[] | "all">
 >;
 
+/** Verified workspace session identity passed explicitly into runner policy. */
+export type WorkspaceRunnerAuthorization = Readonly<{
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+  sessionGeneration: number;
+}>;
+
 /** The per-workspace or per-snapshot policy a query runner is built from. */
 export type QetlRunnerOptions = {
   getQueryDependencies: (rawSql: string) => Promise<Dataset.Id[]>;
+  /**
+   * Verifies that expanded dataset dependencies (such as concept contributors)
+   * belong to the active workspace before loading or querying them.
+   */
+  assertQueryDependencies?: (
+    datasetIds: readonly Dataset.Id[],
+  ) => Promise<Dataset.Id[]>;
+  /**
+   * Explicit verified workspace and user pair from the workspace session
+   * entry, bound to the session generation at creation. Omitted on public
+   * snapshot sessions.
+   */
+  workspaceAuthorization?: WorkspaceRunnerAuthorization;
   /**
    * Plans the concept relations one statement names, and refuses the statement
    * when it names one the caller may not read.
@@ -256,4 +279,8 @@ export type RunLeasedQueryOptions = {
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   /** The caller's progress callback, passed down to relation loading. */
   onRelationFetched?: RelationFetchedListener;
+  /** Verified per-dataset location read scope tickets for workspace queries. */
+  locationReadScopeTicketsByDatasetId?: Readonly<
+    Record<string, LocationReadScopeTicket>
+  >;
 };

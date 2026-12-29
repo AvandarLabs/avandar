@@ -75,6 +75,16 @@ function _isPublicSnapshotDatasetOwner(
   );
 }
 
+/** Returns whether a published snapshot currently owns the dataset table. */
+function _hasActivePublicSnapshotOwner(datasetId: Dataset.Id): boolean {
+  return loadedSnapshotOwnerByDatasetId.has(datasetId);
+}
+
+/** Returns whether the dataset table is currently marked invalid. */
+function _isDatasetDuckDbTableInvalid(datasetId: Dataset.Id): boolean {
+  return invalidDatasetTableIds.has(datasetId);
+}
+
 /** Returns whether any public snapshot currently owns the dataset table. */
 function _hasPublicSnapshotDatasetOwner(datasetId: Dataset.Id): boolean {
   return (
@@ -287,8 +297,12 @@ export const DatasetDuckDbCoordinator = {
   assertWorkspaceDatasetTables: _assertWorkspaceDatasetTables,
   /** Clears public ownership before a table is dropped or replaced. */
   clearPublicSnapshotDatasetOwner: _clearPublicSnapshotDatasetOwner,
+  /** Returns whether a published snapshot currently owns the dataset table. */
+  hasActivePublicSnapshotOwner: _hasActivePublicSnapshotOwner,
   /** Returns whether any public snapshot owns the dataset table. */
   hasPublicSnapshotDatasetOwner: _hasPublicSnapshotDatasetOwner,
+  /** Returns whether the dataset table is currently marked invalid. */
+  isDatasetDuckDbTableInvalid: _isDatasetDuckDbTableInvalid,
   /** Returns whether a dataset table belongs to the given snapshot. */
   isPublicSnapshotDatasetOwner: _isPublicSnapshotDatasetOwner,
   /** Marks a possibly mutated table as unsafe for every data source. */

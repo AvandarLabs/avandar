@@ -1,9 +1,37 @@
 import { prop, where } from "@avandar/utils";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
+
+function _assertRelationsEpochUnchanged(
+  options: Readonly<{
+    referencedIds: readonly Dataset.Id[];
+    generationBefore: number;
+    epochsBefore: readonly number[];
+  }>,
+): void {
+  if (LocationReadScope.isSignedOut()) {
+    throw new LocationReadScopeError("not-authenticated");
+  }
+  if (LocationReadScope.getSessionGeneration() !== options.generationBefore) {
+    throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  const hasRevokedDataset = options.referencedIds.some((datasetId, index) => {
+    return (
+      LocationReadScope.getDatasetEpoch(datasetId) !==
+      options.epochsBefore[index]
+    );
+  });
+  if (hasRevokedDataset) {
+    throw new LocationReadScopeError("dataset-epoch-mismatch");
+  }
+}
 
 /**
  * Rejects a query that names a relation outside `workspaceId`, and returns the
@@ -47,6 +75,31 @@ import type { Workspace } from "$/models/Workspace/Workspace";
  * workspace. Rethrows the underlying error if the dataset list could not be
  * read.
  */
+async function _readWorkspaceDatasetIdSet(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    referencedIds: readonly Dataset.Id[];
+  }>,
+): Promise<Set<Dataset.Id>> {
+  const generationBefore = LocationReadScope.getSessionGeneration();
+  const epochsBefore = options.referencedIds.map(
+    LocationReadScope.getDatasetEpoch,
+  );
+  const workspaceDatasetIds = new Set(
+    (
+      await DatasetClient.withCache(AvaQueryClient)
+        .withFetchQuery()
+        .getAll(where("workspace_id", "eq", options.workspaceId))
+    ).map(prop("id")),
+  );
+  _assertRelationsEpochUnchanged({
+    referencedIds: options.referencedIds,
+    generationBefore,
+    epochsBefore,
+  });
+  return workspaceDatasetIds;
+}
+
 export async function assertWorkspaceRelations(
   options: Readonly<{
     workspaceId: Workspace.Id;
@@ -62,15 +115,14 @@ export async function assertWorkspaceRelations(
   if (referencedIds.length === 0) {
     return [];
   }
+  if (LocationReadScope.isSignedOut()) {
+    throw new LocationReadScopeError("not-authenticated");
+  }
 
-  const workspaceDatasetIds = new Set(
-    (
-      await DatasetClient.withCache(AvaQueryClient)
-        .withFetchQuery()
-        .getAll(where("workspace_id", "eq", options.workspaceId))
-    ).map(prop("id")),
-  );
-
+  const workspaceDatasetIds = await _readWorkspaceDatasetIdSet({
+    workspaceId: options.workspaceId,
+    referencedIds,
+  });
   const deniedDatasetIds = referencedIds.filter((datasetId) => {
     return !workspaceDatasetIds.has(datasetId);
   });
@@ -78,6 +130,9 @@ export async function assertWorkspaceRelations(
   // An empty workspace list is an answer (deny every reference), never a cache
   // miss worth retrying, exactly as it is for membership.
   if (deniedDatasetIds.length > 0) {
+    deniedDatasetIds.forEach((datasetId) => {
+      LocationReadScope.revoke(datasetId);
+    });
     throw new WorkspaceRelationsDeniedError({
       workspaceId: options.workspaceId,
       deniedDatasetIds,
