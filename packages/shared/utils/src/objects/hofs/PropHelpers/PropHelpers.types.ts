@@ -5,6 +5,38 @@ import type { IsAny } from "type-fest";
 declare const MISSING_PATH: unique symbol;
 type MissingPath = { readonly [MISSING_PATH]: true };
 
+type IsBroadKey<K> = string extends K
+  ? true
+  : number extends K
+    ? true
+    : symbol extends K
+      ? true
+      : [K] extends [string | number]
+        ? Record<never, never> extends Record<K & (string | number), 1>
+          ? true
+          : false
+        : false;
+
+/**
+ * The subset of `T` keeping only explicitly declared keys and omitting broad
+ * index signatures. Use it to separate guaranteed keys from unchecked lookups.
+ */
+export type KnownKeys<T> = {
+  [K in keyof T as IsBroadKey<K> extends true ? never : K]: T[K];
+};
+
+/**
+ * Explicitly declared dot-free keys of `T`, excluding broad index signatures
+ * and own keys containing dots. Use it for plain top-level `prop` reads.
+ */
+export type PlainKnownKeys<T> = {
+  [K in keyof T as IsBroadKey<K> extends true
+    ? never
+    : K extends `${string}.${string}`
+      ? never
+      : K]: T[K];
+};
+
 type StepPropValue<T, Key> = 0 extends 1 & T
   ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` object
     any
@@ -12,13 +44,19 @@ type StepPropValue<T, Key> = 0 extends 1 & T
     ? MissingPath
     : T extends readonly unknown[]
       ? Key extends `${number}`
-        ? T[number]
-        : Key extends keyof T
+        ? Key extends keyof KnownKeys<T>
           ? T[Key]
-          : MissingPath
-      : Key extends keyof T
+          : T[number] | undefined
+        : Key extends keyof KnownKeys<T>
+          ? T[Key]
+          : Key extends keyof T
+            ? T[Key] | undefined
+            : MissingPath
+      : Key extends keyof KnownKeys<T>
         ? T[Key]
-        : MissingPath;
+        : Key extends keyof T
+          ? T[Key] | undefined
+          : MissingPath;
 
 type ResolvePropValue<T, Path> = 0 extends 1 & T
   ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` object

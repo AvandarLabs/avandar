@@ -71,4 +71,17 @@ describe("propGt", () => {
     expect(anyRows.filter(propGt("n", "x"))).toEqual([]);
     expect(anyRows.filter(propGt("n", new Date("2026-01-01")))).toEqual([]);
   });
+
+  it("rejects unchecked index-signature keys while allowing declared keys", () => {
+    const dictRows: Array<Record<string, number>> = [];
+    const nestedDict: Array<{ totals: Record<string, number> }> = [];
+    const mixed: Array<{ score: number; [key: string]: number }> = [];
+
+    // @ts-expect-error -- unchecked index key may be undefined
+    dictRows.some(propGt("score", 1));
+    // @ts-expect-error -- nested unchecked index key may be undefined
+    nestedDict.some(propGt("totals.open", 1));
+
+    expect(mixed.some(propGt("score", 1))).toBe(false);
+  });
 });

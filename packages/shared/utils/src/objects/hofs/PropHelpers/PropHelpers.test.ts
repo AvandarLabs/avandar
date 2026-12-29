@@ -75,4 +75,19 @@ describe("PropValue", () => {
       >
     >().toEqualTypeOf<number>();
   });
+
+  it("adds undefined for unchecked index-signature keys while keeping known keys", () => {
+    expectTypeOf<PropValue<Record<string, number>, "score">>().toEqualTypeOf<
+      number | undefined
+    >();
+    expectTypeOf<
+      PropValue<{ totals: Record<string, number> }, "totals.open">
+    >().toEqualTypeOf<number | undefined>();
+    expectTypeOf<
+      PropValue<
+        { properties: Record<string, unknown> & { kind: { const: string } } },
+        "properties.kind.const"
+      >
+    >().toEqualTypeOf<string>();
+  });
 });

@@ -53,6 +53,45 @@ describe("prop", () => {
       return items.map(prop("key"));
     }
 
+    function listGenericId<T extends { id: string }>(
+      items: readonly T[],
+    ): Array<T["id"]> {
+      return items.map(prop("id"));
+    }
+
     expect(listKeys([{ key: "a" }, { key: "b" }])).toEqual(["a", "b"]);
+    expect(listGenericId([{ id: "1" }, { id: "2" }])).toEqual(["1", "2"]);
+  });
+
+  it("preserves undefined for unchecked index signatures and dotted conflicts", () => {
+    const dictRows: Array<Record<string, number>> = [];
+    const mixedRows: Array<{ score: number; [key: string]: number }> = [];
+    const nestedMixed: Array<{
+      meta: { count: string };
+      [key: string]: unknown;
+    }> = [];
+    const dottedConflict: Array<{
+      meta: { count: string };
+      "meta.count": number;
+    }> = [];
+    const finiteDict: Array<Record<"a" | "b", number>> = [];
+    const unionDict: Array<{ a: number } | Record<string, number>> = [];
+
+    expectTypeOf(dictRows.map(prop("score"))).toEqualTypeOf<
+      Array<number | undefined>
+    >();
+    expectTypeOf(mixedRows.map(prop("score"))).toEqualTypeOf<number[]>();
+    expectTypeOf(mixedRows.map(prop("other"))).toEqualTypeOf<
+      Array<number | undefined>
+    >();
+    expectTypeOf(nestedMixed.map(prop("meta.count"))).toEqualTypeOf<string[]>();
+    expectTypeOf(nestedMixed.map(prop("other"))).toEqualTypeOf<unknown[]>();
+    expectTypeOf(dottedConflict.map(prop("meta.count"))).toEqualTypeOf<
+      string[]
+    >();
+    expectTypeOf(finiteDict.map(prop("a"))).toEqualTypeOf<number[]>();
+    expectTypeOf(unionDict.map(prop("a"))).toEqualTypeOf<
+      Array<number | undefined>
+    >();
   });
 });
