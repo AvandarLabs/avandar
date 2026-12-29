@@ -7,6 +7,9 @@ import type { PlotGeometry } from "@/lib/ui/viz/axis/categoryAxis/CategoryAxisLa
 export type ChartGeometry = PlotGeometry & {
   /** The font its axis labels use, as a CSS `font` value. */
   font: string;
+
+  /** Whether the chart's SVG inherits a right-to-left writing direction. */
+  isRtl: boolean;
 };
 
 type Props = {
@@ -39,12 +42,15 @@ export function ChartGeometryObserver({
     ) {
       return;
     }
-    const { fontFamily, fontWeight } = getComputedStyle(elementRef.current);
+    const { direction, fontFamily, fontWeight } = getComputedStyle(
+      elementRef.current,
+    );
     onGeometryChange({
       chartHeight,
       plotLeft,
       plotWidth,
       font: `${fontWeight} ${AXIS_TICK_FONT_SIZE}px ${fontFamily}`,
+      isRtl: direction === "rtl",
     });
   }, [chartHeight, plotLeft, plotWidth, onGeometryChange]);
 

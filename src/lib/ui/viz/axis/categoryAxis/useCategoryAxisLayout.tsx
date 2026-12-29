@@ -25,9 +25,11 @@ type UseCategoryAxisLayoutParams = {
 function _makeXAxisProps({
   layout,
   tickColor,
+  isRtl,
 }: Readonly<{
   layout: CategoryAxisLayout;
   tickColor: string | undefined;
+  isRtl: boolean;
 }>): Omit<XAxisProps, "ref"> {
   return {
     height: layout.height,
@@ -42,6 +44,7 @@ function _makeXAxisProps({
           angle={layout.angle}
           color={tickColor ?? "currentColor"}
           label={label}
+          isRtl={isRtl}
         />
       );
     },
@@ -126,11 +129,12 @@ export function useCategoryAxisLayout({
   }, [data, xAxisKey, geometry, isHidden, slotType, fixedAngle, dateFormatter]);
 
   const tickColor = xAxisStyle?.tickColor;
+  const isRtl = geometry?.isRtl ?? false;
   const xAxisLayoutProps = useMemo(() => {
     return layout === undefined
       ? undefined
-      : _makeXAxisProps({ layout, tickColor });
-  }, [layout, tickColor]);
+      : _makeXAxisProps({ layout, tickColor, isRtl });
+  }, [layout, tickColor, isRtl]);
 
   return {
     xAxisLayoutProps,

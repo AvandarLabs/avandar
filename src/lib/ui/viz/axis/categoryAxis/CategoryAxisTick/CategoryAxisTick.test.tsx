@@ -6,6 +6,7 @@ import type { CategoryAxisLabel } from "@/lib/ui/viz/axis/categoryAxis/CategoryA
 function _renderTick(options: {
   label: CategoryAxisLabel;
   angle: number;
+  isRtl?: boolean;
 }): void {
   render(
     <svg>
@@ -63,5 +64,30 @@ describe("CategoryAxisTick", () => {
     });
     fireEvent.mouseEnter(screen.getByText("Otro"));
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("swaps slanted text anchors when rendered in an RTL direction", () => {
+    _renderTick({ label: SHORTENED_LABEL, angle: -45, isRtl: true });
+    expect(screen.getByText("Sumarse…")).toHaveAttribute(
+      "text-anchor",
+      "start",
+    );
+
+    _renderTick({
+      label: { fullText: "Positivo", lines: ["Positivo"], isShortened: false },
+      angle: 45,
+      isRtl: true,
+    });
+    expect(screen.getByText("Positivo")).toHaveAttribute("text-anchor", "end");
+
+    _renderTick({
+      label: { fullText: "Plano", lines: ["Plano"], isShortened: false },
+      angle: 0,
+      isRtl: true,
+    });
+    expect(screen.getByText("Plano").closest("text")).toHaveAttribute(
+      "text-anchor",
+      "middle",
+    );
   });
 });

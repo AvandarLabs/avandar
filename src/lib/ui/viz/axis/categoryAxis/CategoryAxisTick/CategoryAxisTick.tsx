@@ -17,13 +17,22 @@ type Props = {
   angle: number;
   color: string;
   label: CategoryAxisLabel;
+
+  /** Whether the SVG text inherits `direction: rtl`. */
+  isRtl?: boolean;
 };
 
 function _makePositionProps({
   x,
   y,
   angle,
-}: Readonly<Pick<Props, "x" | "y" | "angle">>): SVGProps<SVGTextElement> {
+  isRtl,
+}: Readonly<{
+  x: number;
+  y: number;
+  angle: number;
+  isRtl: boolean;
+}>): SVGProps<SVGTextElement> {
   if (angle === 0) {
     return { y: y + FLAT_LABEL_OFFSET, textAnchor: "middle" };
   }
@@ -32,7 +41,7 @@ function _makePositionProps({
     x,
     y: slantedY,
     dy: "0.35em",
-    textAnchor: angle < 0 ? "end" : "start",
+    textAnchor: angle < 0 !== isRtl ? "end" : "start",
     transform: `rotate(${angle} ${x} ${slantedY})`,
   };
 }
@@ -48,13 +57,14 @@ export function CategoryAxisTick({
   angle,
   color,
   label,
+  isRtl = false,
 }: Readonly<Props>): JSX.Element {
   const text = (
     <text
       className="recharts-cartesian-axis-tick-value"
       fill={color}
       fontSize={AXIS_TICK_FONT_SIZE}
-      {..._makePositionProps({ x, y, angle })}
+      {..._makePositionProps({ x, y, angle, isRtl })}
     >
       {angle === 0
         ? label.lines.map((line, index) => {
