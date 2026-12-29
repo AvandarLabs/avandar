@@ -4,6 +4,7 @@ import {
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlCopyStatements";
 import { getDmlUsingKeywordIndexes } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlMutations";
 import {
+  getExplainTargetIndex,
   getStatementStartIndexes,
   getStatementVerbIndex,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
@@ -38,11 +39,38 @@ const TABLE_DECLARATION_KEYWORDS = new Set([
 ]);
 
 /**
- * Keywords that can sit directly before a query starting with `SHOW`.
- * Structural delimiters (statement start, `;`, `(`, and `)`) are checked
- * directly in `_isSourceKeywordIndex`.
+ * Keywords that can sit directly before a query starting with `SHOW` or `DESC`.
+ * Statement boundaries, `(`, and `EXPLAIN (...)` targets are checked directly
+ * in `_isSourceKeywordIndex`.
  */
 const QUERY_START_KEYWORDS = new Set(["AS", "ANALYZE", "EXPLAIN"]);
+
+/** Query-start-only keywords that introduce a catalog-introspection target. */
+const QUERY_START_SOURCE_KEYWORDS = new Set(["DESC", "SHOW"]);
+
+/** Keywords that unconditionally introduce a direct relation source. */
+const DIRECT_SOURCE_KEYWORDS = new Set([
+  "DESCRIBE",
+  "FROM",
+  "JOIN",
+  "PIVOT",
+  "PIVOT_LONGER",
+  "PIVOT_WIDER",
+  "SUMMARIZE",
+  "UNPIVOT",
+]);
+
+/**
+ * Catalog-introspection commands whose direct target must never be suppressed
+ * by an in-scope CTE alias (DuckDB treats names like `TABLES` or `"tables"`
+ * as catalog keywords even when a CTE shares that name).
+ */
+const CATALOG_INTROSPECTION_KEYWORDS = new Set([
+  "DESC",
+  "DESCRIBE",
+  "SHOW",
+  "SUMMARIZE",
+]);
 
 /**
  * Scalar functions whose SQL-standard syntax puts a `FROM` between their
@@ -87,20 +115,34 @@ function _getFunctionArgumentFromIndexes(
   return fromIndexes;
 }
 
+/** Returns token indexes of statements wrapped by top-level `EXPLAIN`. */
+function _getExplainTargetIndexes(tokens: readonly SqlToken[]): Set<number> {
+  return new Set(
+    getStatementStartIndexes(tokens).flatMap((statementStartIndex) => {
+      const targetIndex = getExplainTargetIndex({
+        tokens,
+        statementStartIndex,
+      });
+      return targetIndex === undefined ? [] : [targetIndex];
+    }),
+  );
+}
+
 /**
  * Returns whether the token at `index` introduces a relation.
  *
- * `TABLE` and `SHOW` are also ordinary words, so they count only where a query
- * can start.
+ * `TABLE`, `SHOW`, and `DESC` are also ordinary words or sort modifiers, so
+ * they count only where a query can start (including right after an `EXPLAIN`
+ * option list, never after an arbitrary `)` such as `ORDER BY (id + 1) DESC`).
  */
 function _isSourceKeywordIndex(
   options: Readonly<{
-    tokens: readonly SqlToken[];
+    explainTargetIndexes: ReadonlySet<number>;
     index: number;
-    sourceKeywords: ReadonlySet<string>;
+    tokens: readonly SqlToken[];
   }>,
 ): boolean {
-  const { index, sourceKeywords, tokens } = options;
+  const { explainTargetIndexes, index, tokens } = options;
   const token = tokens[index];
   const previousToken = tokens[index - 1];
   if (isKeywordToken({ token, keywords: "TABLE" })) {
@@ -109,42 +151,36 @@ function _isSourceKeywordIndex(
       keywords: TABLE_DECLARATION_KEYWORDS,
     });
   }
-  if (isKeywordToken({ token, keywords: "SHOW" })) {
+  if (isKeywordToken({ token, keywords: QUERY_START_SOURCE_KEYWORDS })) {
     return (
       previousToken === undefined ||
       isSymbolToken({ token: previousToken, value: ";" }) ||
       isSymbolToken({ token: previousToken, value: "(" }) ||
-      isSymbolToken({ token: previousToken, value: ")" }) ||
+      explainTargetIndexes.has(index) ||
       isKeywordToken({ token: previousToken, keywords: QUERY_START_KEYWORDS })
     );
   }
-  return isKeywordToken({ token, keywords: sourceKeywords });
+  return isKeywordToken({ token, keywords: DIRECT_SOURCE_KEYWORDS });
 }
 
-/** Returns token indexes of sources directly introduced by clause keywords. */
-export function getDirectSourceIndexes(tokens: readonly SqlToken[]): number[] {
-  const sourceKeywords = new Set([
-    "DESCRIBE",
-    "FROM",
-    "JOIN",
-    "PIVOT",
-    "PIVOT_LONGER",
-    "PIVOT_WIDER",
-    "SUMMARIZE",
-    "UNPIVOT",
-  ]);
+/**
+ * Returns direct source token indexes introduced by clause keywords, together
+ * with the subset directly introduced by catalog-introspection commands.
+ */
+export function getDirectSourceIndexes(tokens: readonly SqlToken[]): {
+  introspectionSourceIndexes: Set<number>;
+  sourceIndexes: number[];
+} {
   const copyDirectionKeywordIndexes = getCopyDirectionKeywordIndexes(tokens);
+  const explainTargetIndexes = _getExplainTargetIndexes(tokens);
   const functionArgumentFromIndexes = _getFunctionArgumentFromIndexes(tokens);
-  const directIndexes = tokens.flatMap((_token, index) => {
-    if (
-      !_isSourceKeywordIndex({ tokens, index, sourceKeywords }) ||
-      copyDirectionKeywordIndexes.has(index) ||
-      functionArgumentFromIndexes.has(index)
-    ) {
-      return [];
-    }
+  const introspectionSourceIndexes = new Set<number>();
+  const directIndexes = tokens.flatMap((token, index) => {
     const sourceIndex = index + 1;
     if (
+      !_isSourceKeywordIndex({ explainTargetIndexes, index, tokens }) ||
+      copyDirectionKeywordIndexes.has(index) ||
+      functionArgumentFromIndexes.has(index) ||
       isKeywordToken({
         token: tokens[sourceIndex],
         keywords: new Set(["SELECT", "FROM"]),
@@ -152,15 +188,21 @@ export function getDirectSourceIndexes(tokens: readonly SqlToken[]): number[] {
     ) {
       return [];
     }
+    if (isKeywordToken({ token, keywords: CATALOG_INTROSPECTION_KEYWORDS })) {
+      introspectionSourceIndexes.add(sourceIndex);
+    }
     return [sourceIndex];
   });
-  return [
-    ...directIndexes,
-    ...getDmlUsingKeywordIndexes(tokens).map((index) => {
-      return index + 1;
-    }),
-    ...getCopyRelationSourceIndexes(tokens),
-  ];
+  return {
+    introspectionSourceIndexes,
+    sourceIndexes: [
+      ...directIndexes,
+      ...getDmlUsingKeywordIndexes(tokens).map((index) => {
+        return index + 1;
+      }),
+      ...getCopyRelationSourceIndexes(tokens),
+    ],
+  };
 }
 
 function _getStatementStartIndexesByVerb(

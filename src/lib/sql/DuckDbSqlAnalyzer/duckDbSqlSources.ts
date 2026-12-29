@@ -19,6 +19,7 @@ import {
   getCommaSourceIndexes,
   getDirectSourceIndexes,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlSourceIndexes";
+import { SUBQUERY_START_KEYWORDS } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
 import {
   getClosingParenthesisIndex,
   isKeywordToken,
@@ -43,6 +44,7 @@ type TableFunctionOptions = {
 
 type IdentifierSourceOptions = {
   aliases: readonly CteAlias[];
+  allowCteSuppression: boolean;
   getNestedSqlAnalysis: NestedSqlAnalyzer;
   identifier: IdentifierParts;
   recursionDepth: number;
@@ -52,6 +54,7 @@ type IdentifierSourceOptions = {
 
 type SourceOptions = {
   aliases: readonly CteAlias[];
+  allowCteSuppression: boolean;
   getNestedSqlAnalysis: NestedSqlAnalyzer;
   recursionDepth: number;
   sourceIndex: number;
@@ -65,21 +68,8 @@ const INSPECTABLE_TABLE_FUNCTIONS = new Set([
   "json_each",
 ]);
 
-/** Words that start a query inside parentheses. */
-const SUBQUERY_START_KEYWORDS = new Set([
-  "DESCRIBE",
-  "FROM",
-  "PIVOT",
-  "PIVOT_LONGER",
-  "PIVOT_WIDER",
-  "SELECT",
-  "SHOW",
-  "SUMMARIZE",
-  "TABLE",
-  "UNPIVOT",
-  "VALUES",
-  "WITH",
-]);
+/** Table-factor prefix modifiers that sit directly before a source relation. */
+const SOURCE_PREFIX_KEYWORDS = new Set(["LATERAL", "ONLY"]);
 
 /**
  * Builds a read-only source analysis over the given relation table names and,
@@ -260,6 +250,7 @@ function _getAnalysisFromIdentifierSource(
   }
   const tableName = identifier.parts.at(-1)?.toLowerCase();
   if (
+    options.allowCteSuppression &&
     isSuppressedCteAlias({
       aliases,
       index: sourceIndex,
@@ -301,6 +292,11 @@ function _getAnalysisFromSource(
       ? _readSourceAnalysis({ relationTableNames: [] })
       : _getAnalysisFromSource({ ...options, sourceIndex: sourceIndex + 1 });
   }
+  if (
+    isKeywordToken({ token: sourceToken, keywords: SOURCE_PREFIX_KEYWORDS })
+  ) {
+    return _getAnalysisFromSource({ ...options, sourceIndex: sourceIndex + 1 });
+  }
   if (isKeywordToken({ token: sourceToken, keywords: "VALUES" })) {
     return _readSourceAnalysis({ relationTableNames: [] });
   }
@@ -333,11 +329,10 @@ export function getSourceAnalyses(
   const copyRelationSourceIndexes = new Set(
     getCopyRelationSourceIndexes(tokens),
   );
+  const { introspectionSourceIndexes, sourceIndexes: directSourceIndexes } =
+    getDirectSourceIndexes(tokens);
   const sourceIndexes = Array.from(
-    new Set([
-      ...getDirectSourceIndexes(tokens),
-      ...getCommaSourceIndexes(tokens),
-    ]),
+    new Set([...directSourceIndexes, ...getCommaSourceIndexes(tokens)]),
   ).sort((leftIndex, rightIndex) => {
     return leftIndex - rightIndex;
   });
@@ -350,6 +345,7 @@ export function getSourceAnalyses(
     }
     return _getAnalysisFromSource({
       aliases,
+      allowCteSuppression: !introspectionSourceIndexes.has(sourceIndex),
       getNestedSqlAnalysis: options.getNestedSqlAnalysis,
       recursionDepth,
       sourceIndex,
