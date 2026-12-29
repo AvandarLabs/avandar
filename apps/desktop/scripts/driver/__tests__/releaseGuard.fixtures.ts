@@ -336,7 +336,11 @@ export async function writeCleanExternalReleaseDirs(
     ),
     writeFile(
       join(distDir, "auth-vendor.js"),
-      'const d={url:"http://localhost:9999",storageKey:"supabase.auth.token"};const g="http://localhost:9999",s="supabase.auth.token";',
+      [
+        'const d={url:"http://localhost:9999",storageKey:"supabase.auth.token"};',
+        'const g="http://localhost:9999",s="supabase.auth.token";',
+        'window.origin!=="null"?this.origin=window.origin:this.origin="http://localhost";',
+      ].join(""),
     ),
   ]);
   return { capsDir, distDir };

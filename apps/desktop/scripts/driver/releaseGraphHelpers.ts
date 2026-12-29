@@ -105,10 +105,13 @@ const FORBIDDEN_ACL_HOST_PATTERNS: readonly RegExp[] = [
 ];
 
 // Upstream `@supabase/auth-js` ships an unreachable default option literal for
-// `GOTRUE_URL` alongside `STORAGE_KEY` that Vite preserves in bundled JS.
+// `GOTRUE_URL` alongside `STORAGE_KEY`, and `@tanstack/router-core` falls back
+// to `"http://localhost"` when `window.origin === "null"`, both preserved in
+// bundled JS.
 const ALLOWED_BUNDLED_SCRIPT_PATTERNS: readonly RegExp[] = [
   /url\s*:\s*["'`]http:\/\/localhost:9999["'`]\s*,\s*storageKey\s*:\s*["'`]supabase\.auth\.token["'`]/g,
   /=\s*["'`]http:\/\/localhost:9999["'`]\s*[,;]\s*(?:(?:const|let|var)\s+)?[A-Za-z_$][\w$]*\s*=\s*["'`]supabase\.auth\.token["'`]/g,
+  /window\.origin\s*!==\s*["']null["']\s*\?\s*this\.origin\s*=\s*window\.origin\s*:\s*this\.origin\s*=\s*["']http:\/\/localhost["']/g,
 ];
 
 function _stripAllowedBundledScriptLiterals(content: string): string {
