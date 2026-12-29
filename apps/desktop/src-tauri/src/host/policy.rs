@@ -111,7 +111,9 @@ impl TrustedOriginPolicy {
     }
 }
 
-/// Validates that a Content Security Policy string blocks child frames and framing.
+/// Validates that a Content Security Policy string blocks child frames, objects, and framing.
+///
+/// Follows CSP3 first-directive-wins semantics when a directive appears more than once.
 #[must_use]
 pub fn csp_disallows_child_frames(csp: &str) -> bool {
     let mut directives: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -121,7 +123,9 @@ pub fn csp_disallows_child_frames(csp: &str) -> bool {
             continue;
         };
         let values = tokens.map(str::to_ascii_lowercase).collect::<Vec<_>>();
-        directives.insert(name.to_ascii_lowercase(), values);
+        directives
+            .entry(name.to_ascii_lowercase())
+            .or_insert(values);
     }
 
     let is_none_only = |values: Option<&Vec<String>>| matches!(values, Some(items) if items.len() == 1 && items[0] == "'none'");
@@ -129,8 +133,9 @@ pub fn csp_disallows_child_frames(csp: &str) -> bool {
     let default_src = directives.get("default-src");
     let frame_src_blocked = is_none_only(directives.get("frame-src").or(default_src));
     let child_src_blocked = is_none_only(directives.get("child-src").or(default_src));
+    let object_src_blocked = is_none_only(directives.get("object-src").or(default_src));
     let ancestors_blocked = is_none_only(directives.get("frame-ancestors"));
-    frame_src_blocked && child_src_blocked && ancestors_blocked
+    frame_src_blocked && child_src_blocked && object_src_blocked && ancestors_blocked
 }
 
 /// Re-verifies caller frame, window, webview, and origin identity before executing any host command.

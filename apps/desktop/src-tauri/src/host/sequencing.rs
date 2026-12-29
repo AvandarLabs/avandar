@@ -32,7 +32,7 @@ pub const fn next_action(last_seq: u64, incoming_seq: u64) -> Action {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct EventReconciler {
     last_seq: u64,
-    needs_resnapshot: bool,
+    resnapshot_target_seq: Option<u64>,
 }
 
 impl EventReconciler {
@@ -41,7 +41,7 @@ impl EventReconciler {
     pub const fn new(initial_seq: u64) -> Self {
         Self {
             last_seq: initial_seq,
-            needs_resnapshot: false,
+            resnapshot_target_seq: None,
         }
     }
 
@@ -51,25 +51,39 @@ impl EventReconciler {
         self.last_seq
     }
 
-    /// Returns whether a sequence gap is awaiting a fresh snapshot.
+    /// Returns whether a sequence gap is awaiting a fresh snapshot at or above the observed gap.
     #[must_use]
     pub const fn needs_resnapshot(&self) -> bool {
-        self.needs_resnapshot
+        self.resnapshot_target_seq.is_some()
     }
 
-    /// Applies a fresh [`HostSnapshot`], advancing state and clearing any pending gap.
+    /// Returns the minimum snapshot sequence required to clear an active gap, if any.
+    #[must_use]
+    pub const fn resnapshot_target_seq(&self) -> Option<u64> {
+        self.resnapshot_target_seq
+    }
+
+    /// Applies a [`HostSnapshot`], advancing `last_seq` and clearing any gap only when
+    /// `snapshot.seq` reaches or exceeds the highest observed gap sequence.
     pub const fn apply_snapshot(&mut self, snapshot: &HostSnapshot) {
         if snapshot.seq >= self.last_seq {
             self.last_seq = snapshot.seq;
-            self.needs_resnapshot = false;
+            if let Some(target_seq) = self.resnapshot_target_seq
+                && snapshot.seq >= target_seq
+            {
+                self.resnapshot_target_seq = None;
+            }
         }
     }
 
     /// Evaluates an incoming [`HostEvent`] against the current sequence state.
     pub const fn on_event(&mut self, event: &HostEvent) -> Action {
-        if self.needs_resnapshot {
+        if let Some(target_seq) = self.resnapshot_target_seq {
             if event.seq <= self.last_seq {
                 return Action::IgnoreDuplicate;
+            }
+            if event.seq > target_seq {
+                self.resnapshot_target_seq = Some(event.seq);
             }
             return Action::Resnapshot;
         }
@@ -80,7 +94,7 @@ impl EventReconciler {
                 Action::Apply
             }
             Action::Resnapshot => {
-                self.needs_resnapshot = true;
+                self.resnapshot_target_seq = Some(event.seq);
                 Action::Resnapshot
             }
         }
@@ -100,11 +114,15 @@ impl HostEventQueue {
     /// Creates an empty bounded queue holding at most `capacity` unread events.
     #[must_use]
     pub fn with_capacity(capacity: usize) -> Self {
+        Self::with_capacity_and_seq(capacity, 0)
+    }
+
+    pub(super) fn with_capacity_and_seq(capacity: usize, initial_seq: u64) -> Self {
         let effective_capacity = capacity.max(1);
         Self {
             capacity: effective_capacity,
             events: VecDeque::with_capacity(effective_capacity),
-            seq: 0,
+            seq: initial_seq,
             dropped_count: 0,
         }
     }

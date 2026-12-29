@@ -234,7 +234,7 @@ const HostErrorCodeSchema: z.ZodType<HostErrorCode> = z.enum([
 ]);
 
 const HostErrorDetailValueSchema: z.ZodType<HostErrorDetailValue> = z.union([
-  z.number().finite(),
+  z.number().finite().min(-MAX_SAFE_INTEGER).max(MAX_SAFE_INTEGER),
   z.boolean(),
 ]);
 
@@ -278,7 +278,11 @@ function _parseWithSchema<T>(options: {
   raw: unknown;
 }): T {
   _assertWithinPayloadBytes(options.raw);
-  return options.schema.parse(options.raw);
+  const parsed = options.schema.safeParse(options.raw);
+  if (!parsed.success) {
+    throw new TypeError("Invalid host IPC payload");
+  }
+  return parsed.data;
 }
 
 function _parseVoidAck(raw: unknown): undefined {

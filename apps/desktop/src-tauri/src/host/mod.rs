@@ -8,8 +8,8 @@ mod sequencing;
 mod state;
 
 pub use commands::{
-    ManagedHost, guard_plugin, host_close_reply, host_retry, host_set_menu, host_snapshot,
-    policy_from_config,
+    ManagedHost, caller_context_from_parts, guard_plugin, host_close_reply, host_retry,
+    host_set_menu, host_snapshot, policy_from_config, serialize_bounded_json_body,
 };
 pub use error::{HostError, HostErrorCode, HostErrorDetail, parse_error_json};
 pub use policy::{

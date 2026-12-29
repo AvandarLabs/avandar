@@ -7,9 +7,11 @@ use serde::de::Error as DeError;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use super::protocol::{
-    MAX_ERROR_DETAIL_ENTRIES, MAX_ERROR_DETAIL_KEY_LENGTH, MAX_SAFE_WIRE_INT, ensure_payload_size,
-    parse_strict_json,
+    MAX_ERROR_DETAIL_ENTRIES, MAX_ERROR_DETAIL_KEY_LENGTH, ensure_payload_size, parse_strict_json,
 };
+
+const MAX_SAFE_WIRE_I64: i64 = 9_007_199_254_740_991;
+const MAX_SAFE_WIRE_F64: f64 = 9_007_199_254_740_991.0;
 
 /// Machine-readable error code returned across the desktop host IPC boundary.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -101,17 +103,17 @@ impl HostError {
         Self::simple(HostErrorCode::InvalidPayload, false)
     }
 
-    /// Builds a payload-too-large error reporting only numeric byte counts.
+    /// Builds a payload-too-large error reporting only numeric byte counts clamped to safe wire ints.
     #[must_use]
     pub fn payload_too_large(bytes: usize, max_bytes: usize) -> Self {
         let mut details = BTreeMap::new();
         details.insert(
             "bytes".to_owned(),
-            HostErrorDetail::Integer(i64::try_from(bytes).unwrap_or(i64::MAX)),
+            HostErrorDetail::Integer(clamp_usize_to_safe_wire_int(bytes)),
         );
         details.insert(
             "max_bytes".to_owned(),
-            HostErrorDetail::Integer(i64::try_from(max_bytes).unwrap_or(i64::MAX)),
+            HostErrorDetail::Integer(clamp_usize_to_safe_wire_int(max_bytes)),
         );
         Self {
             code: HostErrorCode::PayloadTooLarge,
@@ -210,13 +212,18 @@ fn is_valid_detail_key(key: &str) -> bool {
         && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
 }
 
+fn clamp_usize_to_safe_wire_int(value: usize) -> i64 {
+    i64::try_from(value).map_or(MAX_SAFE_WIRE_I64, |signed| signed.min(MAX_SAFE_WIRE_I64))
+}
+
 fn is_valid_detail_value(detail: HostErrorDetail) -> bool {
     match detail {
         HostErrorDetail::Boolean(_) => true,
         HostErrorDetail::Integer(value) => {
-            let limit = i64::try_from(MAX_SAFE_WIRE_INT).unwrap_or(i64::MAX);
-            (-limit..=limit).contains(&value)
+            (-MAX_SAFE_WIRE_I64..=MAX_SAFE_WIRE_I64).contains(&value)
         }
-        HostErrorDetail::Number(value) => value.is_finite(),
+        HostErrorDetail::Number(value) => {
+            value.is_finite() && (-MAX_SAFE_WIRE_F64..=MAX_SAFE_WIRE_F64).contains(&value)
+        }
     }
 }

@@ -58,6 +58,26 @@ const SAMPLES = JSON.parse(
   ),
 ) as HostSamples;
 
+function _captureThrownError(action: () => unknown): Error {
+  try {
+    action();
+  } catch (error) {
+    expect(error).toBeInstanceOf(Error);
+    return error as Error;
+  }
+  throw new Error("Expected validator to throw");
+}
+
+function _expectRedactedFailure(options: {
+  action: () => unknown;
+  marker: string;
+}): void {
+  const error = _captureThrownError(options.action);
+  expect(error.message).not.toContain(options.marker);
+  expect(String(error)).not.toContain(options.marker);
+  expect(JSON.stringify(error)).not.toContain(options.marker);
+}
+
 describe("HostContracts wire names and limits", () => {
   it("matches the reviewed operation names, event channel, and limits", () => {
     expect(HostContracts.EVENT_CHANNEL).toBe(SAMPLES.wire.eventChannel);
@@ -258,7 +278,7 @@ describe("HostContracts malformed samples", () => {
     }).toThrow("maximum byte budget");
   });
 
-  it("rejects planted marker secrets inside HostError fields", () => {
+  it("redacts planted marker secrets from thrown validation errors", () => {
     const markers = [
       "MARKER_BEARER_TOKEN_9f8e7d",
       "MARKER_PASSWORD_hunter2_secret",
@@ -267,27 +287,70 @@ describe("HostContracts malformed samples", () => {
     ];
 
     markers.forEach((marker) => {
-      expect(() => {
-        HostContracts.parseError({
-          code: marker,
-          retryable: false,
-          details: {},
-        });
-      }).toThrow();
-      expect(() => {
-        HostContracts.parseError({
-          code: "invalid_payload",
-          retryable: false,
-          details: { leak: marker },
-        });
-      }).toThrow();
-      expect(() => {
-        HostContracts.parseError({
-          code: "invalid_payload",
-          retryable: false,
-          details: { [marker]: 1 },
-        });
-      }).toThrow();
+      _expectRedactedFailure({
+        marker,
+        action: () => {
+          HostContracts.parseError({
+            code: marker,
+            retryable: false,
+            details: {},
+          });
+        },
+      });
+      _expectRedactedFailure({
+        marker,
+        action: () => {
+          HostContracts.parseError({
+            code: "invalid_payload",
+            retryable: false,
+            details: { leak: marker },
+          });
+        },
+      });
+      _expectRedactedFailure({
+        marker,
+        action: () => {
+          HostContracts.parseError({
+            code: "invalid_payload",
+            retryable: false,
+            details: { [marker]: 1 },
+          });
+        },
+      });
+      _expectRedactedFailure({
+        marker,
+        action: () => {
+          HostContracts.retry.parseRequest({
+            part: "session",
+            [marker]: true,
+          });
+        },
+      });
+      _expectRedactedFailure({
+        marker,
+        action: () => {
+          HostContracts.parseSnapshot({
+            seq: 1,
+            platform: "desktop",
+            parts: {
+              session: "ready",
+              database: "ready",
+              query: "ready",
+            },
+            [marker]: marker,
+          });
+        },
+      });
+      _expectRedactedFailure({
+        marker,
+        action: () => {
+          HostContracts.parseEvent({
+            seq: 1,
+            kind: "menu",
+            payload: { action: "about", [marker]: marker },
+          });
+        },
+      });
     });
   });
 });

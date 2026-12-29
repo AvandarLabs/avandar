@@ -486,6 +486,46 @@
           "retryable": "yes",
           "details": {}
         }
+      },
+      {
+        "name": "unsafe_positive_integer_detail",
+        "value": {
+          "code": "payload_too_large",
+          "retryable": false,
+          "details": {
+            "bytes": 9007199254740992
+          }
+        }
+      },
+      {
+        "name": "unsafe_negative_integer_detail",
+        "value": {
+          "code": "payload_too_large",
+          "retryable": false,
+          "details": {
+            "delta": -9007199254740992
+          }
+        }
+      },
+      {
+        "name": "unsafe_float_detail",
+        "value": {
+          "code": "payload_too_large",
+          "retryable": false,
+          "details": {
+            "bytes": 9007199254740992.0
+          }
+        }
+      },
+      {
+        "name": "exceeds_i64_detail",
+        "value": {
+          "code": "payload_too_large",
+          "retryable": false,
+          "details": {
+            "bytes": 9223372036854775808
+          }
+        }
       }
     ],
     "retryRequests": [

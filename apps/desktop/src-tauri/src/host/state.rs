@@ -2,6 +2,7 @@
 
 use std::collections::VecDeque;
 
+use super::commands::serialize_bounded_json_body;
 use super::error::{HostError, HostErrorCode};
 use super::policy::{CallerContext, TrustedOriginPolicy, authorize_caller};
 use super::protocol::{
@@ -130,6 +131,12 @@ impl HostState {
         self.menu_labels.as_ref()
     }
 
+    /// Returns the active pending close confirmation identifier, if any.
+    #[must_use]
+    pub const fn pending_close_id(&self) -> Option<u64> {
+        self.pending_close_id
+    }
+
     /// Returns the current ordered readiness snapshot.
     #[must_use]
     pub const fn snapshot(&self) -> HostSnapshot {
@@ -140,24 +147,26 @@ impl HostState {
         }
     }
 
-    /// Transitions one native part's state and enqueues an ordered `parts` event.
+    /// Atomically transitions one native part's state and enqueues an ordered `parts` event.
     ///
     /// # Errors
     ///
-    /// Returns [`HostErrorCode::InternalError`] if the event sequence overflows [`MAX_SAFE_WIRE_INT`].
+    /// Returns [`HostErrorCode::InternalError`] if the event sequence overflows [`MAX_SAFE_WIRE_INT`],
+    /// leaving `parts` unchanged.
     pub fn set_part_state(&mut self, part: Part, state: PartState) -> Result<HostEvent, HostError> {
-        self.write_part_state(part, state);
-        let event = self.queue.push(HostEventPayload::Parts(self.parts))?;
+        let candidate_parts = with_updated_part(self.parts, part, state);
+        let event = self.queue.push(HostEventPayload::Parts(candidate_parts))?;
+        self.parts = candidate_parts;
         self.record_diagnostic("part_state_changed", None, Some(event.seq), None);
         Ok(event)
     }
 
-    /// Registers an in-flight close confirmation request and enqueues a `close` event.
+    /// Atomically registers an in-flight close confirmation request and enqueues a `close` event.
     ///
     /// # Errors
     ///
     /// Returns [`HostErrorCode::InvalidPayload`] if `id` is out of wire bounds or
-    /// [`HostErrorCode::InternalError`] if sequence numbering overflows.
+    /// [`HostErrorCode::InternalError`] if sequence numbering overflows, leaving state unchanged.
     pub fn enqueue_close_request(
         &mut self,
         id: u64,
@@ -166,10 +175,10 @@ impl HostState {
         if id == 0 || id > MAX_SAFE_WIRE_INT {
             return Err(HostError::invalid_payload());
         }
-        self.pending_close_id = Some(id);
         let event = self
             .queue
             .push(HostEventPayload::Close(HostClosePayload { id, reason }))?;
+        self.pending_close_id = Some(id);
         self.record_diagnostic("close_requested", None, Some(event.seq), Some(id));
         Ok(event)
     }
@@ -190,6 +199,16 @@ impl HostState {
     /// Drains all buffered events in ascending sequence order.
     pub fn drain_events(&mut self) -> Vec<HostEvent> {
         self.queue.drain()
+    }
+
+    /// Records a redacted diagnostic when emitting an ordered host event fails.
+    pub fn record_emit_failure(&mut self, seq: u64) {
+        self.record_diagnostic(
+            "event_emit_failed",
+            Some(HostErrorCode::InternalError),
+            Some(seq),
+            None,
+        );
     }
 
     /// Returns a snapshot of bounded, redacted diagnostic records.
@@ -252,6 +271,28 @@ impl HostState {
         self.dispatch_raw_authorized(operation, payload_json)
     }
 
+    /// Authorizes `caller` first, then serializes `body` with a hard byte bound and dispatches.
+    ///
+    /// # Errors
+    ///
+    /// Returns caller-denial errors before inspecting `body`, or a structured [`HostError`]
+    /// if serialization, size, parsing, or state checks fail.
+    pub fn dispatch_invoke_body(
+        &mut self,
+        caller: &CallerContext,
+        operation: &str,
+        body: &tauri::ipc::InvokeBody,
+    ) -> Result<HostResponse, HostError> {
+        if let Err(error) = authorize_caller(caller, &self.policy) {
+            self.record_diagnostic("caller_denied", Some(error.code), None, None);
+            return Err(error);
+        }
+        let payload_json = serialize_bounded_json_body(body).inspect_err(|error| {
+            self.record_diagnostic("payload_rejected", Some(error.code), None, None);
+        })?;
+        self.dispatch_raw_authorized(operation, &payload_json)
+    }
+
     fn dispatch_raw_authorized(
         &mut self,
         operation: &str,
@@ -309,8 +350,9 @@ impl HostState {
             .retry_handler
             .as_ref()
             .map_or(PartState::Starting, |handler| handler(request.part));
-        self.write_part_state(request.part, next_state);
-        let event = self.queue.push(HostEventPayload::Parts(self.parts))?;
+        let candidate_parts = with_updated_part(self.parts, request.part, next_state);
+        let event = self.queue.push(HostEventPayload::Parts(candidate_parts))?;
+        self.parts = candidate_parts;
         self.record_diagnostic("host_retry", None, Some(event.seq), None);
         Ok(event)
     }
@@ -320,8 +362,11 @@ impl HostState {
             self.record_diagnostic("menu_rejected", Some(error.code), None, None);
             return Err(error);
         }
-        if let Some(handler) = &self.menu_handler {
-            handler(&request.labels)?;
+        if let Some(handler) = &self.menu_handler
+            && let Err(error) = handler(&request.labels)
+        {
+            self.record_diagnostic("menu_handler_failed", Some(error.code), None, None);
+            return Err(error);
         }
         self.menu_labels = Some(request.labels);
         self.record_diagnostic("host_set_menu", None, Some(self.queue.current_seq()), None);
@@ -339,10 +384,18 @@ impl HostState {
             self.record_diagnostic("close_reply_rejected", Some(error.code), None, None);
             return Err(error);
         }
-        self.pending_close_id = None;
-        if let Some(handler) = &self.close_reply_handler {
-            handler(request.id, request.allow)?;
+        if let Some(handler) = &self.close_reply_handler
+            && let Err(error) = handler(request.id, request.allow)
+        {
+            self.record_diagnostic(
+                "close_reply_handler_failed",
+                Some(error.code),
+                None,
+                Some(request.id),
+            );
+            return Err(error);
         }
+        self.pending_close_id = None;
         self.record_diagnostic("host_close_reply", None, None, Some(request.id));
         Ok(())
     }
@@ -352,14 +405,6 @@ impl HostState {
             Part::Session => self.parts.session,
             Part::Database => self.parts.database,
             Part::Query => self.parts.query,
-        }
-    }
-
-    const fn write_part_state(&mut self, part: Part, state: PartState) {
-        match part {
-            Part::Session => self.parts.session = state,
-            Part::Database => self.parts.database = state,
-            Part::Query => self.parts.query = state,
         }
     }
 
@@ -379,5 +424,71 @@ impl HostState {
             seq,
             count,
         });
+    }
+}
+
+const fn with_updated_part(mut parts: HostParts, part: Part, state: PartState) -> HostParts {
+    match part {
+        Part::Session => parts.session = state,
+        Part::Database => parts.database = state,
+        Part::Query => parts.query = state,
+    }
+    parts
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::host::protocol::{MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL};
+
+    fn trusted_caller() -> CallerContext {
+        CallerContext {
+            window_label: MAIN_WINDOW_LABEL.to_owned(),
+            webview_label: MAIN_WEBVIEW_LABEL.to_owned(),
+            origin_url: "tauri://localhost/".to_owned(),
+            is_main_frame: true,
+        }
+    }
+
+    #[test]
+    fn queue_overflow_leaves_parts_and_pending_close_unchanged() {
+        let mut host = HostState::new(
+            HostParts {
+                session: PartState::Failed,
+                database: PartState::Inactive,
+                query: PartState::Inactive,
+            },
+            TrustedOriginPolicy::for_runtime(None, false, true),
+        );
+        host.queue = HostEventQueue::with_capacity_and_seq(4, MAX_SAFE_WIRE_INT);
+
+        assert_eq!(
+            host.set_part_state(Part::Database, PartState::Ready)
+                .expect_err("sequence overflow must fail")
+                .code,
+            HostErrorCode::InternalError
+        );
+        assert_eq!(host.snapshot().parts.database, PartState::Inactive);
+
+        assert_eq!(
+            host.dispatch(
+                &trusted_caller(),
+                HostRequest::Retry(HostRetryRequest {
+                    part: Part::Session,
+                }),
+            )
+            .expect_err("retry sequence overflow must fail")
+            .code,
+            HostErrorCode::InternalError
+        );
+        assert_eq!(host.snapshot().parts.session, PartState::Failed);
+
+        assert_eq!(
+            host.enqueue_close_request(7, CloseReason::Quit)
+                .expect_err("close request sequence overflow must fail")
+                .code,
+            HostErrorCode::InternalError
+        );
+        assert_eq!(host.pending_close_id(), None);
     }
 }

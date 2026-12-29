@@ -1,14 +1,15 @@
 //! Thin Tauri command handlers, managed host state, and navigation/window guard plugin.
 
+use std::io::{self, Write};
 use std::sync::Mutex;
 
-use tauri::{Emitter, Manager, Url, Webview};
+use tauri::{Emitter, EventTarget, Manager, Url};
 
 use super::error::HostError;
 use super::policy::{CallerContext, OriginTuple, TrustedOriginPolicy};
 use super::protocol::{
     HOST_EVENT_CHANNEL, HostEvent, HostSnapshot, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL,
-    ensure_payload_size,
+    MAX_PAYLOAD_BYTES,
 };
 use super::state::{HostResponse, HostState};
 
@@ -38,12 +39,38 @@ impl ManagedHost {
         let mut guard = self.state.lock().map_err(|_| HostError::internal())?;
         operation(&mut guard)
     }
+
+    /// Drains queued events and emits them synchronously in strict monotonic order while serialized.
+    ///
+    /// Records a redacted diagnostic entry on [`HostState`] for each emission error without
+    /// releasing the lock across `.await` points.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`super::HostErrorCode::InternalError`] if the mutex is poisoned.
+    pub fn flush_events_with<E, F>(&self, mut emit: F) -> Result<(), HostError>
+    where
+        F: FnMut(&HostEvent) -> Result<(), E>,
+    {
+        self.with_state(|state| {
+            let events = state.drain_events();
+            for event in &events {
+                if emit(event).is_err() {
+                    state.record_emit_failure(event.seq);
+                }
+            }
+            Ok(())
+        })
+    }
 }
 
-/// Native caller identity and raw JSON body extracted from a Tauri command invocation.
+/// Native caller identity and unparsed IPC body extracted from a Tauri command invocation.
+///
+/// Body validation and bounded serialization happen only after caller authorization inside
+/// [`HostState::dispatch_invoke_body`], so unauthorized callers always receive caller-denial errors.
 pub struct HostCommandInput {
     caller: CallerContext,
-    payload_json: String,
+    body: tauri::ipc::InvokeBody,
     app_handle: tauri::AppHandle,
 }
 
@@ -53,13 +80,115 @@ impl<'de> tauri::ipc::CommandArg<'de, tauri::Wry> for HostCommandInput {
     ) -> Result<Self, tauri::ipc::InvokeError> {
         let webview = command.message.webview();
         let app_handle = webview.app_handle().clone();
-        let caller = caller_from_webview(&webview, command.message.headers());
-        let payload_json = extract_json_body(command.message.payload())?;
+        let webview_url = webview.url().ok().map(|url| url.to_string());
+        let caller = caller_context_from_parts(
+            webview.window().label(),
+            webview.label(),
+            webview_url.as_deref(),
+            command.message.headers(),
+        );
+        let body = command.message.payload().clone();
         Ok(Self {
             caller,
-            payload_json,
+            body,
             app_handle,
         })
+    }
+}
+
+/// Builds a fail-closed [`CallerContext`] from native webview metadata and request headers.
+///
+/// Tauri 2's `InvokeMessage` exposes the originating `Webview` (`window_label`, `webview_label`,
+/// and current document `url`) plus `headers`. Custom-protocol IPC carries the WebView-supplied
+/// `Origin` header, whereas `postMessage` IPC carries only JS-supplied `options.headers` and
+/// relies on Tauri's main-frame invoke key plus CSP frame restrictions rather than `Sec-Fetch-Dest`.
+///
+/// Rules enforced here:
+/// - If `webview_url` is missing, unparseable, or has no valid origin, `origin_url` fails closed
+///   to an empty string regardless of any `Origin` header.
+/// - If any `Origin` header is duplicated, non-UTF-8, empty, `"null"`, unparseable, or disagrees
+///   with `webview_url`'s origin, the caller fails closed (with `is_main_frame = false` for opaque
+///   `"null"` origins). An `Origin` header is never promoted over `webview_url`.
+#[must_use]
+pub fn caller_context_from_parts(
+    window_label: &str,
+    webview_label: &str,
+    webview_url: Option<&str>,
+    headers: &tauri::http::HeaderMap,
+) -> CallerContext {
+    let parsed_webview_origin = webview_url
+        .and_then(|raw| Url::parse(raw).ok())
+        .and_then(|parsed| OriginTuple::from_url(&parsed));
+
+    let mut origin_headers = headers.get_all("origin").iter();
+    let (origin_url, is_main_frame) = if let Some(header_value) = origin_headers.next() {
+        if origin_headers.next().is_some() {
+            // Duplicated Origin headers are ambiguous and always fail closed.
+            (String::new(), true)
+        } else {
+            header_value.to_str().map_or_else(
+                |_| (String::new(), true),
+                |raw_origin| {
+                    let trimmed = raw_origin.trim();
+                    if trimmed.eq_ignore_ascii_case("null") {
+                        (String::new(), false)
+                    } else if trimmed.is_empty() {
+                        (String::new(), true)
+                    } else {
+                        let parsed_header_origin = Url::parse(trimmed)
+                            .ok()
+                            .and_then(|parsed| OriginTuple::from_url(&parsed));
+                        match (webview_url, &parsed_webview_origin, &parsed_header_origin) {
+                            (Some(url), Some(webview_origin), Some(header_origin))
+                                if webview_origin == header_origin =>
+                            {
+                                (url.to_owned(), true)
+                            }
+                            _ => (String::new(), true),
+                        }
+                    }
+                },
+            )
+        }
+    } else {
+        match (webview_url, parsed_webview_origin) {
+            (Some(url), Some(_)) => (url.to_owned(), true),
+            _ => (String::new(), true),
+        }
+    };
+
+    CallerContext {
+        window_label: window_label.to_owned(),
+        webview_label: webview_label.to_owned(),
+        origin_url,
+        is_main_frame,
+    }
+}
+
+/// Serializes an [`tauri::ipc::InvokeBody`] JSON value into a UTF-8 string bounded by
+/// [`MAX_PAYLOAD_BYTES`] without allocating past the cap.
+///
+/// # Errors
+///
+/// Returns [`super::HostErrorCode::InvalidPayload`] for raw binary bodies or serialization errors,
+/// and [`super::HostErrorCode::PayloadTooLarge`] when serialized bytes exceed [`MAX_PAYLOAD_BYTES`].
+pub fn serialize_bounded_json_body(body: &tauri::ipc::InvokeBody) -> Result<String, HostError> {
+    match body {
+        tauri::ipc::InvokeBody::Json(value) => {
+            let mut writer = BoundedJsonWriter::new(MAX_PAYLOAD_BYTES);
+            if let Err(error) = serde_json::to_writer(&mut writer, value) {
+                if writer.exceeded {
+                    return Err(HostError::payload_too_large(
+                        writer.attempted_bytes,
+                        MAX_PAYLOAD_BYTES,
+                    ));
+                }
+                let _ = error;
+                return Err(HostError::invalid_payload());
+            }
+            String::from_utf8(writer.buffer).map_err(|_| HostError::invalid_payload())
+        }
+        tauri::ipc::InvokeBody::Raw(_) => Err(HostError::invalid_payload()),
     }
 }
 
@@ -108,11 +237,11 @@ pub fn guard_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 pub fn host_snapshot(input: HostCommandInput) -> Result<HostSnapshot, HostError> {
     let HostCommandInput {
         caller,
-        payload_json,
+        body,
         app_handle,
     } = input;
     let host = app_handle.state::<ManagedHost>();
-    match host.with_state(|state| state.dispatch_raw(&caller, "host_snapshot", &payload_json))? {
+    match host.with_state(|state| state.dispatch_invoke_body(&caller, "host_snapshot", &body))? {
         HostResponse::Snapshot(snapshot) => Ok(snapshot),
         HostResponse::Ack => Err(HostError::internal()),
     }
@@ -127,15 +256,26 @@ pub fn host_snapshot(input: HostCommandInput) -> Result<HostSnapshot, HostError>
 pub fn host_retry(input: HostCommandInput) -> Result<(), HostError> {
     let HostCommandInput {
         caller,
-        payload_json,
+        body,
         app_handle,
     } = input;
-    let events = app_handle.state::<ManagedHost>().with_state(|state| {
-        let _ = state.dispatch_raw(&caller, "host_retry", &payload_json)?;
-        Ok(state.drain_events())
-    })?;
-    emit_events_to_main(&app_handle, &events);
-    Ok(())
+    app_handle.state::<ManagedHost>().with_state(|state| {
+        let _ = state.dispatch_invoke_body(&caller, "host_retry", &body)?;
+        let events = state.drain_events();
+        for event in &events {
+            if app_handle
+                .emit_to(
+                    EventTarget::webview(MAIN_WEBVIEW_LABEL),
+                    HOST_EVENT_CHANNEL,
+                    event,
+                )
+                .is_err()
+            {
+                state.record_emit_failure(event.seq);
+            }
+        }
+        Ok(())
+    })
 }
 
 /// Tauri command updating localized native menu labels.
@@ -147,12 +287,12 @@ pub fn host_retry(input: HostCommandInput) -> Result<(), HostError> {
 pub fn host_set_menu(input: HostCommandInput) -> Result<(), HostError> {
     let HostCommandInput {
         caller,
-        payload_json,
+        body,
         app_handle,
     } = input;
     let _ = app_handle
         .state::<ManagedHost>()
-        .with_state(|state| state.dispatch_raw(&caller, "host_set_menu", &payload_json))?;
+        .with_state(|state| state.dispatch_invoke_body(&caller, "host_set_menu", &body))?;
     Ok(())
 }
 
@@ -165,77 +305,49 @@ pub fn host_set_menu(input: HostCommandInput) -> Result<(), HostError> {
 pub fn host_close_reply(input: HostCommandInput) -> Result<(), HostError> {
     let HostCommandInput {
         caller,
-        payload_json,
+        body,
         app_handle,
     } = input;
     let _ = app_handle
         .state::<ManagedHost>()
-        .with_state(|state| state.dispatch_raw(&caller, "host_close_reply", &payload_json))?;
+        .with_state(|state| state.dispatch_invoke_body(&caller, "host_close_reply", &body))?;
     Ok(())
 }
 
-fn emit_events_to_main<R: tauri::Runtime>(app_handle: &tauri::AppHandle<R>, events: &[HostEvent]) {
-    for event in events {
-        let _ = app_handle.emit_to(MAIN_WEBVIEW_LABEL, HOST_EVENT_CHANNEL, event);
+struct BoundedJsonWriter {
+    max_bytes: usize,
+    attempted_bytes: usize,
+    exceeded: bool,
+    buffer: Vec<u8>,
+}
+
+impl BoundedJsonWriter {
+    const fn new(max_bytes: usize) -> Self {
+        Self {
+            max_bytes,
+            attempted_bytes: 0,
+            exceeded: false,
+            buffer: Vec::new(),
+        }
     }
 }
 
-fn caller_from_webview<R: tauri::Runtime>(
-    webview: &Webview<R>,
-    headers: &tauri::http::HeaderMap,
-) -> CallerContext {
-    let header_origin = headers
-        .get("origin")
-        .and_then(|value| value.to_str().ok())
-        .map(str::trim);
-    let sec_fetch_dest = headers
-        .get("sec-fetch-dest")
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_ascii_lowercase);
-
-    let is_subframe_dest = matches!(
-        sec_fetch_dest.as_deref(),
-        Some("iframe" | "frame" | "fencedframe" | "embed" | "object")
-    );
-    let is_opaque_origin = header_origin.is_some_and(|origin| origin.eq_ignore_ascii_case("null"));
-    let is_main_frame = !is_subframe_dest && !is_opaque_origin;
-
-    let webview_url = webview
-        .url()
-        .map_or_else(|_| String::new(), |url| url.to_string());
-
-    let origin_url = match header_origin {
-        Some(origin) if !origin.is_empty() => {
-            let webview_origin = Url::parse(&webview_url)
-                .ok()
-                .and_then(|parsed| OriginTuple::from_url(&parsed));
-            let request_origin = Url::parse(origin)
-                .ok()
-                .and_then(|parsed| OriginTuple::from_url(&parsed));
-            if webview_origin.is_some() && webview_origin == request_origin {
-                webview_url
-            } else {
-                origin.to_owned()
-            }
+impl Write for BoundedJsonWriter {
+    fn write(&mut self, chunk: &[u8]) -> io::Result<usize> {
+        let next_len = self.buffer.len().saturating_add(chunk.len());
+        if next_len > self.max_bytes {
+            self.attempted_bytes = next_len;
+            self.exceeded = true;
+            return Err(io::Error::new(
+                io::ErrorKind::WriteZero,
+                "payload exceeds maximum byte budget",
+            ));
         }
-        _ => webview_url,
-    };
-
-    CallerContext {
-        window_label: webview.window().label().to_owned(),
-        webview_label: webview.label().to_owned(),
-        origin_url,
-        is_main_frame,
+        self.buffer.extend_from_slice(chunk);
+        Ok(chunk.len())
     }
-}
 
-fn extract_json_body(body: &tauri::ipc::InvokeBody) -> Result<String, HostError> {
-    let encoded = match body {
-        tauri::ipc::InvokeBody::Json(value) => {
-            serde_json::to_string(value).map_err(|_| HostError::invalid_payload())?
-        }
-        tauri::ipc::InvokeBody::Raw(_) => return Err(HostError::invalid_payload()),
-    };
-    ensure_payload_size(encoded.len())?;
-    Ok(encoded)
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
 }

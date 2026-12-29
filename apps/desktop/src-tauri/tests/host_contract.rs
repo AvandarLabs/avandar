@@ -1,20 +1,26 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use avandar_desktop::host::{
     Action, CallerContext, CloseReason, EventReconciler, HOST_EVENT_CHANNEL,
-    HOST_EVENT_QUEUE_CAPACITY, HostCloseReplyRequest, HostErrorCode, HostErrorDetail, HostEvent,
-    HostEventPayload, HostEventQueue, HostMenuPayload, HostParts, HostPlatform, HostRequest,
-    HostResponse, HostRetryRequest, HostSnapshot, HostState, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL,
-    MAX_ERROR_DETAIL_ENTRIES, MAX_MENU_LABEL_LENGTH, MAX_PAYLOAD_BYTES, MAX_SAFE_WIRE_INT,
-    MenuAction, Part, PartState, REVIEWED_HOST_COMMANDS, REVIEWED_HOST_PERMISSION_IDENTIFIERS,
-    REVIEWED_MAIN_CAPABILITY_PERMISSIONS, TrustedOriginPolicy, csp_disallows_child_frames,
-    next_action, parse_close_reply_request_json, parse_error_json, parse_event_json,
-    parse_retry_request_json, parse_set_menu_request_json, parse_snapshot_json,
+    HOST_EVENT_QUEUE_CAPACITY, HostCloseReplyRequest, HostError, HostErrorCode, HostErrorDetail,
+    HostEvent, HostEventPayload, HostEventQueue, HostMenuPayload, HostParts, HostPlatform,
+    HostRequest, HostResponse, HostRetryRequest, HostSetMenuRequest, HostSnapshot, HostState,
+    MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, MAX_ERROR_DETAIL_ENTRIES, MAX_MENU_LABEL_LENGTH,
+    MAX_PAYLOAD_BYTES, MAX_SAFE_WIRE_INT, ManagedHost, MenuAction, MenuLabels, Part, PartState,
+    REVIEWED_HOST_COMMANDS, REVIEWED_HOST_PERMISSION_IDENTIFIERS,
+    REVIEWED_MAIN_CAPABILITY_PERMISSIONS, TrustedOriginPolicy, authorize_caller,
+    caller_context_from_parts, csp_disallows_child_frames, next_action,
+    parse_close_reply_request_json, parse_error_json, parse_event_json, parse_retry_request_json,
+    parse_set_menu_request_json, parse_snapshot_json, serialize_bounded_json_body,
 };
 use serde::Deserialize;
 use serde_json::Value;
+use tauri::http::{HeaderMap, HeaderValue};
+use tauri::ipc::InvokeBody;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -447,11 +453,23 @@ fn navigation_and_csp_policies_deny_remote_and_child_frame_access() {
     assert!(csp_disallows_child_frames(
         "default-src 'none'; script-src 'self'; frame-src 'none'; child-src 'none'; frame-ancestors 'none'"
     ));
+    assert!(csp_disallows_child_frames(
+        "default-src 'none'; frame-src 'none'; frame-src https://evil.example; child-src 'none'; object-src 'none'; frame-ancestors 'none'"
+    ));
+    assert!(!csp_disallows_child_frames(
+        "frame-src 'self'; frame-src 'none'; child-src 'none'; object-src 'none'; frame-ancestors 'none'"
+    ));
     assert!(!csp_disallows_child_frames(
         "default-src 'self'; frame-src 'self'"
     ));
     assert!(!csp_disallows_child_frames(
-        "default-src 'none'; frame-src 'none'; child-src https://plugin.example"
+        "default-src 'none'; frame-src 'none'; child-src https://plugin.example; frame-ancestors 'none'"
+    ));
+    assert!(!csp_disallows_child_frames(
+        "default-src 'none'; frame-src 'none'; child-src 'none'; object-src 'self'; frame-ancestors 'none'"
+    ));
+    assert!(!csp_disallows_child_frames(
+        "default-src 'self'; frame-src 'none'; child-src 'none'; frame-ancestors 'none'"
     ));
 }
 
@@ -772,5 +790,519 @@ fn lib_preserves_spike_unsafe_forbid_and_single_tauri_builder() {
         lib_source.matches("tauri::Builder::default()").count(),
         1,
         "lib.rs must contain exactly one literal tauri::Builder::default()"
+    );
+}
+
+fn sample_menu_labels(app_title: &str) -> MenuLabels {
+    MenuLabels {
+        app: app_title.to_owned(),
+        file: "File".to_owned(),
+        edit: "Edit".to_owned(),
+        window: "Window".to_owned(),
+        help: "Help".to_owned(),
+        about: "About Avandar".to_owned(),
+        close: "Close Window".to_owned(),
+        quit: "Quit Avandar".to_owned(),
+        undo: "Undo".to_owned(),
+        redo: "Redo".to_owned(),
+        cut: "Cut".to_owned(),
+        copy: "Copy".to_owned(),
+        paste: "Paste".to_owned(),
+        select_all: "Select All".to_owned(),
+        minimize: "Minimize".to_owned(),
+        zoom: "Zoom".to_owned(),
+    }
+}
+
+#[test]
+fn caller_context_from_parts_never_promotes_origin_header_over_webview_url() {
+    let policy = TrustedOriginPolicy::for_runtime(None, false, true);
+
+    let mut trusted_origin_headers = HeaderMap::new();
+    trusted_origin_headers.insert("origin", HeaderValue::from_static("tauri://localhost"));
+
+    // Unreadable or unparseable webview URL never promotes a trusted Origin header.
+    let unreadable = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        MAIN_WEBVIEW_LABEL,
+        None,
+        &trusted_origin_headers,
+    );
+    assert_eq!(
+        authorize_caller(&unreadable, &policy)
+            .expect_err("unreadable webview URL must be denied")
+            .code,
+        HostErrorCode::UnauthorizedOrigin
+    );
+
+    let unparseable = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        MAIN_WEBVIEW_LABEL,
+        Some("not-a-valid-url"),
+        &trusted_origin_headers,
+    );
+    assert_eq!(
+        authorize_caller(&unparseable, &policy)
+            .expect_err("unparseable webview URL must be denied")
+            .code,
+        HostErrorCode::UnauthorizedOrigin
+    );
+
+    let untrusted_webview = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        MAIN_WEBVIEW_LABEL,
+        Some("https://evil.example/app"),
+        &trusted_origin_headers,
+    );
+    assert_eq!(
+        authorize_caller(&untrusted_webview, &policy)
+            .expect_err("untrusted webview URL must not be overridden by Origin header")
+            .code,
+        HostErrorCode::UnauthorizedOrigin
+    );
+
+    let mut untrusted_origin_headers = HeaderMap::new();
+    untrusted_origin_headers.insert("origin", HeaderValue::from_static("https://evil.example"));
+    let mismatched_origin = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        MAIN_WEBVIEW_LABEL,
+        Some("tauri://localhost/"),
+        &untrusted_origin_headers,
+    );
+    assert_eq!(
+        authorize_caller(&mismatched_origin, &policy)
+            .expect_err("mismatched Origin header must be denied")
+            .code,
+        HostErrorCode::UnauthorizedOrigin
+    );
+
+    let valid_with_header = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        MAIN_WEBVIEW_LABEL,
+        Some("tauri://localhost/index.html"),
+        &trusted_origin_headers,
+    );
+    assert!(authorize_caller(&valid_with_header, &policy).is_ok());
+
+    let valid_without_header = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        MAIN_WEBVIEW_LABEL,
+        Some("tauri://localhost/index.html"),
+        &HeaderMap::new(),
+    );
+    assert!(authorize_caller(&valid_without_header, &policy).is_ok());
+}
+
+#[test]
+fn caller_context_from_parts_rejects_malformed_origin_headers_and_wrong_labels() {
+    let policy = TrustedOriginPolicy::for_runtime(None, false, true);
+
+    let mut duplicate_origin_headers = HeaderMap::new();
+    duplicate_origin_headers.append("origin", HeaderValue::from_static("tauri://localhost"));
+    duplicate_origin_headers.append("origin", HeaderValue::from_static("tauri://localhost"));
+    let duplicate_origin = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        MAIN_WEBVIEW_LABEL,
+        Some("tauri://localhost/"),
+        &duplicate_origin_headers,
+    );
+    assert_eq!(
+        authorize_caller(&duplicate_origin, &policy)
+            .expect_err("duplicate Origin header must fail closed")
+            .code,
+        HostErrorCode::UnauthorizedOrigin
+    );
+
+    let mut empty_origin_headers = HeaderMap::new();
+    empty_origin_headers.insert("origin", HeaderValue::from_static("   "));
+    let empty_origin = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        MAIN_WEBVIEW_LABEL,
+        Some("tauri://localhost/"),
+        &empty_origin_headers,
+    );
+    assert_eq!(
+        authorize_caller(&empty_origin, &policy)
+            .expect_err("empty Origin header must fail closed")
+            .code,
+        HostErrorCode::UnauthorizedOrigin
+    );
+
+    let mut non_utf8_headers = HeaderMap::new();
+    non_utf8_headers.insert(
+        "origin",
+        HeaderValue::from_bytes(b"tauri://\xff").expect("bytes header must build"),
+    );
+    let non_utf8_origin = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        MAIN_WEBVIEW_LABEL,
+        Some("tauri://localhost/"),
+        &non_utf8_headers,
+    );
+    assert_eq!(
+        authorize_caller(&non_utf8_origin, &policy)
+            .expect_err("non-UTF-8 Origin header must fail closed")
+            .code,
+        HostErrorCode::UnauthorizedOrigin
+    );
+
+    let mut null_origin_headers = HeaderMap::new();
+    null_origin_headers.insert("origin", HeaderValue::from_static("null"));
+    let null_origin = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        MAIN_WEBVIEW_LABEL,
+        Some("tauri://localhost/"),
+        &null_origin_headers,
+    );
+    assert!(!null_origin.is_main_frame);
+    assert_eq!(
+        authorize_caller(&null_origin, &policy)
+            .expect_err("opaque null Origin header must be denied as subframe")
+            .code,
+        HostErrorCode::SubframeDenied
+    );
+
+    let mut trusted_origin_headers = HeaderMap::new();
+    trusted_origin_headers.insert("origin", HeaderValue::from_static("tauri://localhost"));
+    let wrong_webview = caller_context_from_parts(
+        MAIN_WINDOW_LABEL,
+        "plugin-webview",
+        Some("tauri://localhost/"),
+        &trusted_origin_headers,
+    );
+    assert_eq!(
+        authorize_caller(&wrong_webview, &policy)
+            .expect_err("non-main webview label must be denied")
+            .code,
+        HostErrorCode::UnauthorizedWebview
+    );
+
+    let wrong_window = caller_context_from_parts(
+        "secondary",
+        MAIN_WEBVIEW_LABEL,
+        Some("tauri://localhost/"),
+        &trusted_origin_headers,
+    );
+    assert_eq!(
+        authorize_caller(&wrong_window, &policy)
+            .expect_err("non-main window label must be denied")
+            .code,
+        HostErrorCode::UnauthorizedWebview
+    );
+}
+
+#[test]
+fn invoke_body_authorizes_caller_before_payload_and_bounds_serialization() {
+    assert_eq!(
+        serialize_bounded_json_body(&InvokeBody::Raw(vec![1, 2, 3]))
+            .expect_err("raw binary body must be rejected")
+            .code,
+        HostErrorCode::InvalidPayload
+    );
+
+    let oversized_value = serde_json::json!({
+        "part": "session",
+        "padding": "x".repeat(MAX_PAYLOAD_BYTES + 128),
+    });
+    let oversized_err = serialize_bounded_json_body(&InvokeBody::Json(oversized_value.clone()))
+        .expect_err("oversized JSON body must be rejected");
+    assert_eq!(oversized_err.code, HostErrorCode::PayloadTooLarge);
+
+    let mut host = HostState::default();
+    let raw_body = InvokeBody::Raw(vec![9, 8, 7]);
+    let oversized_body = InvokeBody::Json(oversized_value);
+
+    assert_eq!(
+        host.dispatch_invoke_body(&remote_page(), "host_retry", &raw_body)
+            .expect_err("remote caller with raw body must get caller denial first")
+            .code,
+        HostErrorCode::UnauthorizedOrigin
+    );
+    assert_eq!(
+        host.diagnostics().last().map(|entry| entry.event),
+        Some("caller_denied")
+    );
+
+    assert_eq!(
+        host.dispatch_invoke_body(&subframe(), "host_retry", &oversized_body)
+            .expect_err("subframe with oversized body must get subframe denial first")
+            .code,
+        HostErrorCode::SubframeDenied
+    );
+    assert_eq!(
+        host.diagnostics().last().map(|entry| entry.event),
+        Some("caller_denied")
+    );
+
+    assert_eq!(
+        host.dispatch_invoke_body(&second_window(), "host_retry", &oversized_body)
+            .expect_err("second window with oversized body must get webview denial first")
+            .code,
+        HostErrorCode::UnauthorizedWebview
+    );
+
+    assert_eq!(
+        host.dispatch_invoke_body(&main_frame(), "host_retry", &raw_body)
+            .expect_err("main frame with raw body must get invalid payload")
+            .code,
+        HostErrorCode::InvalidPayload
+    );
+    assert_eq!(
+        host.diagnostics().last().map(|entry| entry.event),
+        Some("payload_rejected")
+    );
+}
+
+#[test]
+fn payload_too_large_clamps_counts_to_safe_wire_integer() {
+    let error = HostError::payload_too_large(usize::MAX, usize::MAX);
+    let expected = HostErrorDetail::Integer(
+        i64::try_from(MAX_SAFE_WIRE_INT).expect("MAX_SAFE_WIRE_INT fits i64"),
+    );
+    assert_eq!(error.details.get("bytes"), Some(&expected));
+    assert_eq!(error.details.get("max_bytes"), Some(&expected));
+
+    let serialized = serde_json::to_string(&error).expect("HostError must serialize");
+    let round_tripped = parse_error_json(&serialized).expect("clamped error must round-trip");
+    assert_eq!(round_tripped, error);
+}
+
+#[test]
+fn stale_snapshot_after_gap_does_not_clear_resnapshot_requirement() {
+    let mut reconciler = EventReconciler::new(7);
+    let event_9 = HostEvent {
+        seq: 9,
+        payload: HostEventPayload::Menu(HostMenuPayload {
+            action: MenuAction::About,
+        }),
+    };
+    let event_10 = HostEvent {
+        seq: 10,
+        payload: HostEventPayload::Menu(HostMenuPayload {
+            action: MenuAction::About,
+        }),
+    };
+    let event_11 = HostEvent {
+        seq: 11,
+        payload: HostEventPayload::Menu(HostMenuPayload {
+            action: MenuAction::About,
+        }),
+    };
+    let event_12 = HostEvent {
+        seq: 12,
+        payload: HostEventPayload::Menu(HostMenuPayload {
+            action: MenuAction::About,
+        }),
+    };
+
+    assert_eq!(reconciler.on_event(&event_9), Action::Resnapshot);
+    assert_eq!(reconciler.resnapshot_target_seq(), Some(9));
+    assert_eq!(reconciler.on_event(&event_10), Action::Resnapshot);
+    assert_eq!(reconciler.resnapshot_target_seq(), Some(10));
+
+    let stale_snapshot_8 = HostSnapshot {
+        seq: 8,
+        platform: HostPlatform::Desktop,
+        parts: HostParts::default(),
+    };
+    reconciler.apply_snapshot(&stale_snapshot_8);
+    assert!(reconciler.needs_resnapshot());
+    assert_eq!(reconciler.last_seq(), 8);
+
+    let stale_snapshot_9 = HostSnapshot {
+        seq: 9,
+        platform: HostPlatform::Desktop,
+        parts: HostParts::default(),
+    };
+    reconciler.apply_snapshot(&stale_snapshot_9);
+    assert!(reconciler.needs_resnapshot());
+    assert_eq!(reconciler.last_seq(), 9);
+    assert_eq!(reconciler.on_event(&event_11), Action::Resnapshot);
+    assert_eq!(reconciler.resnapshot_target_seq(), Some(11));
+
+    let fresh_snapshot_11 = HostSnapshot {
+        seq: 11,
+        platform: HostPlatform::Desktop,
+        parts: HostParts::default(),
+    };
+    reconciler.apply_snapshot(&fresh_snapshot_11);
+    assert!(!reconciler.needs_resnapshot());
+    assert_eq!(reconciler.resnapshot_target_seq(), None);
+    assert_eq!(reconciler.last_seq(), 11);
+    assert_eq!(reconciler.on_event(&event_12), Action::Apply);
+    assert_eq!(reconciler.last_seq(), 12);
+}
+
+#[test]
+fn managed_host_serializes_event_emission_and_records_emit_failure() {
+    let managed = ManagedHost::new(HostState::default());
+    managed
+        .with_state(|state| {
+            let _ = state.enqueue_menu_action(MenuAction::About)?;
+            let _ = state.enqueue_menu_action(MenuAction::About)?;
+            Ok(())
+        })
+        .expect("enqueue must succeed");
+
+    managed
+        .flush_events_with(|event| {
+            if event.seq == 1 {
+                Err("simulated emit failure")
+            } else {
+                Ok(())
+            }
+        })
+        .expect("flush must succeed");
+
+    let diagnostics = managed
+        .with_state(|state| Ok(state.diagnostics()))
+        .expect("diagnostics read must succeed");
+    assert!(diagnostics.iter().any(|entry| {
+        entry.event == "event_emit_failed"
+            && entry.code == Some(HostErrorCode::InternalError)
+            && entry.seq == Some(1)
+    }));
+
+    let emitted_seqs = Arc::new(Mutex::new(Vec::<u64>::new()));
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            let managed_ref = &managed;
+            let seqs_ref = Arc::clone(&emitted_seqs);
+            scope.spawn(move || {
+                for _ in 0..8 {
+                    managed_ref
+                        .with_state(|state| {
+                            let _ = state.enqueue_menu_action(MenuAction::About)?;
+                            let events = state.drain_events();
+                            seqs_ref
+                                .lock()
+                                .expect("test log mutex must lock")
+                                .extend(events.into_iter().map(|event| event.seq));
+                            Ok(())
+                        })
+                        .expect("serialized enqueue and emit must succeed");
+                }
+            });
+        }
+    });
+
+    let recorded = emitted_seqs.lock().expect("test log mutex must lock");
+    assert_eq!(recorded.len(), 32);
+    for pair in recorded.windows(2) {
+        assert_eq!(pair[1], pair[0] + 1);
+    }
+}
+
+#[test]
+fn host_state_retry_and_menu_handlers_preserve_atomicity_on_failure() {
+    let mut host = HostState::default();
+    let _ = host
+        .set_part_state(Part::Session, PartState::Failed)
+        .expect("setting session failed must succeed");
+    host.set_retry_handler(|_| PartState::Ready);
+
+    host.dispatch(
+        &main_frame(),
+        HostRequest::Retry(HostRetryRequest {
+            part: Part::Session,
+        }),
+    )
+    .expect("retry with custom handler must succeed");
+    assert_eq!(host.snapshot().parts.session, PartState::Ready);
+
+    let fail_menu = Arc::new(AtomicBool::new(true));
+    let fail_menu_flag = Arc::clone(&fail_menu);
+    host.set_menu_handler(move |_| {
+        if fail_menu_flag.load(Ordering::SeqCst) {
+            Err(HostError::internal())
+        } else {
+            Ok(())
+        }
+    });
+
+    let first_labels = sample_menu_labels("Avandar");
+    assert_eq!(
+        host.dispatch(
+            &main_frame(),
+            HostRequest::SetMenu(Box::new(HostSetMenuRequest {
+                labels: first_labels.clone(),
+            })),
+        )
+        .expect_err("failing menu handler must fail dispatch")
+        .code,
+        HostErrorCode::InternalError
+    );
+    assert_eq!(host.current_menu_labels(), None);
+    assert_eq!(
+        host.diagnostics().last().map(|entry| entry.event),
+        Some("menu_handler_failed")
+    );
+
+    fail_menu.store(false, Ordering::SeqCst);
+    host.dispatch(
+        &main_frame(),
+        HostRequest::SetMenu(Box::new(HostSetMenuRequest {
+            labels: first_labels.clone(),
+        })),
+    )
+    .expect("succeeding menu handler must commit labels");
+    assert_eq!(host.current_menu_labels(), Some(&first_labels));
+}
+
+#[test]
+fn host_state_close_reply_handler_preserves_pending_id_on_failure() {
+    let mut host = HostState::default();
+    let _ = host
+        .enqueue_close_request(21, CloseReason::Quit)
+        .expect("close request must enqueue");
+    let fail_close = Arc::new(AtomicBool::new(true));
+    let fail_close_flag = Arc::clone(&fail_close);
+    host.set_close_reply_handler(move |_, _| {
+        if fail_close_flag.load(Ordering::SeqCst) {
+            Err(HostError::internal())
+        } else {
+            Ok(())
+        }
+    });
+
+    assert_eq!(
+        host.dispatch(
+            &main_frame(),
+            HostRequest::CloseReply(HostCloseReplyRequest {
+                id: 21,
+                allow: true,
+            }),
+        )
+        .expect_err("failing close reply handler must fail dispatch")
+        .code,
+        HostErrorCode::InternalError
+    );
+    assert_eq!(host.pending_close_id(), Some(21));
+    assert_eq!(
+        host.diagnostics().last().map(|entry| entry.event),
+        Some("close_reply_handler_failed")
+    );
+
+    fail_close.store(false, Ordering::SeqCst);
+    host.dispatch(
+        &main_frame(),
+        HostRequest::CloseReply(HostCloseReplyRequest {
+            id: 21,
+            allow: true,
+        }),
+    )
+    .expect("retrying close reply after handler recovers must succeed");
+    assert_eq!(host.pending_close_id(), None);
+    assert_eq!(
+        host.dispatch(
+            &main_frame(),
+            HostRequest::CloseReply(HostCloseReplyRequest {
+                id: 21,
+                allow: true,
+            }),
+        )
+        .expect_err("duplicate close reply after commit must fail")
+        .code,
+        HostErrorCode::CloseReplyUnknown
     );
 }
