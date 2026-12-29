@@ -3,7 +3,7 @@ import {
   makeGeoapifyFailureFromAbortCause,
   readGeoapifyResponseText,
 } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
 import type {
   BatchRequestAbortCause,
@@ -11,7 +11,7 @@ import type {
   CertifiedRefusalPredicate,
   PostDispatchClassification,
 } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
-import type { GeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { GeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 
 type ExecuteGeoapifyBatchRequestOptions = {
   url: URL;

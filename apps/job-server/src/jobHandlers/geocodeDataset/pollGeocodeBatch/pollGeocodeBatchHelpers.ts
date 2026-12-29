@@ -1,7 +1,4 @@
-import {
-  isNonBlankGeocodeText,
-  isValidGeocodeBatchId,
-} from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
+import { GeocodeInputValidation } from "@job-server/jobHandlers/geocodeDataset/GeocodeInputValidation/GeocodeInputValidation";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type { GeocodeBatchRecord } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
@@ -105,13 +102,13 @@ export function isValidGeocodeBatchRecord(
 ): boolean {
   const { batch, expectedTexts } = options;
   if (
-    !isValidGeocodeBatchId(batch.batchId) ||
+    !GeocodeInputValidation.isValidGeocodeBatchId(batch.batchId) ||
     batch.texts.length === 0 ||
     expectedTexts.size !== batch.texts.length
   ) {
     return false;
   }
-  return batch.texts.every(isNonBlankGeocodeText);
+  return batch.texts.every(GeocodeInputValidation.isNonBlankGeocodeText);
 }
 
 function _isTimerBudgetExhausted(

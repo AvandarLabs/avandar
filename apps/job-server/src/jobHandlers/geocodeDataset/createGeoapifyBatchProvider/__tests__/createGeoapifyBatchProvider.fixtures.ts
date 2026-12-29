@@ -1,11 +1,11 @@
-import { isGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { isGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import { describeErrorForLog } from "@job-server/logging/describeErrorForLog";
 import { expect } from "vitest";
 import type {
   GeocodeBatchErrorClassification,
   GeocodeBatchProviderError,
   GeocodeBatchProviderErrorCode,
-} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 
 /** Synthetic trusted provider base URL used across adapter tests. */
 export const BASE_URL = "https://api.geoapify.test";

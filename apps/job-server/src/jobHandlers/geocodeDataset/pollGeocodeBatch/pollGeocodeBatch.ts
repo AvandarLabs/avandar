@@ -5,7 +5,7 @@ import {
 } from "@job-server/jobHandlers/geocodeDataset/pollGeocodeBatch/pollGeocodeBatchHelpers";
 import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
-import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import type {
   GeocodeBatchRecord,
   GeocodeDatasetStore,

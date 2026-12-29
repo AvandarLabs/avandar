@@ -1,8 +1,5 @@
-import {
-  drainPendingAcceptedBatches,
-  persistResolvedGeocodeChains,
-} from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetPersistHelpers";
-import { reconcileGeocodeRunWithInspect } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
+import { GeocodeBatchPersistence } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchPersistence";
+import { GeocodeDatasetReconciliation } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetReconciliation";
 import {
   awaitRunOperation,
   collectResolvedAddressesFromRun,
@@ -167,7 +164,10 @@ async function _buildStaleOutcome(
     });
   }
   run.pendingReceiptLookupCount = undefined;
-  reconcileGeocodeRunWithInspect({ run, inspect: raced.value });
+  GeocodeDatasetReconciliation.reconcileGeocodeRunWithInspect({
+    run,
+    inspect: raced.value,
+  });
   return _makeFailureOutcome({
     run,
     errorCode: "geocoding_settings_changed",
@@ -233,11 +233,12 @@ async function _inspectInitialRun(
   if (initialInspect.value.kind === "stale") {
     return _makeStaleFailureOutcome({ run, counts: initialInspect.value });
   }
-  const reconciled = reconcileGeocodeRunWithInspect({
-    run,
-    inspect: initialInspect.value,
-    initialState: run.context.state,
-  });
+  const reconciled =
+    GeocodeDatasetReconciliation.reconcileGeocodeRunWithInspect({
+      run,
+      inspect: initialInspect.value,
+      initialState: run.context.state,
+    });
   if (reconciled === "reconciliationRequired") {
     return await _buildOutcomeForLevelStop({
       run,
@@ -271,7 +272,8 @@ async function _finishOrReplanAfterSweep(
     if (replanCount >= MAX_REPLAN_PASSES) {
       throw createGeocodeStoreError("rpc_failed");
     }
-    const writeStop = await persistResolvedGeocodeChains(run);
+    const writeStop =
+      await GeocodeBatchPersistence.persistResolvedGeocodeChains(run);
     if (writeStop !== "ok") {
       return await _buildOutcomeForLevelStop({ run, levelOutcome: writeStop });
     }
@@ -349,7 +351,8 @@ export async function runGeocodeDataset(
   if (initialOutcome !== undefined) {
     return initialOutcome;
   }
-  const drainStop = await drainPendingAcceptedBatches(run);
+  const drainStop =
+    await GeocodeBatchPersistence.drainPendingAcceptedBatches(run);
   if (drainStop !== undefined) {
     return await _buildOutcomeForLevelStop({ run, levelOutcome: drainStop });
   }

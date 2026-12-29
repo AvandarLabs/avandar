@@ -5,7 +5,7 @@
 import { pollGeocodeBatch } from "@job-server/jobHandlers/geocodeDataset/pollGeocodeBatch/pollGeocodeBatch";
 import { vi } from "vitest";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
-import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import type {
   GeocodeBatchRecord,
   GeocodeDatasetStore,

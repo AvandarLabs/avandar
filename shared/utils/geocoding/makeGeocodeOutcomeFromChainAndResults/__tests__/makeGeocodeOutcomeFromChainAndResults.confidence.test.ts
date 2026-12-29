@@ -1,16 +1,16 @@
 /**
- * Unit tests for how `resolveGeocodeChain` applies provider confidence: the
+ * Tests provider confidence in geocode chain outcomes: the
  * minimum at level 0 and the handling of invalid values at every level.
  */
 import { describe, expect, it } from "vitest";
 import {
   makeChain,
   makeFoundResult,
-} from "$/utils/geocoding/resolveGeocodeChain/__tests__/resolveGeocodeChain.fixtures.ts";
-import { resolveGeocodeChain } from "$/utils/geocoding/resolveGeocodeChain/resolveGeocodeChain.ts";
+} from "$/utils/geocoding/makeGeocodeOutcomeFromChainAndResults/__tests__/makeGeocodeOutcomeFromChainAndResults.fixtures.ts";
+import { makeGeocodeOutcomeFromChainAndResults } from "$/utils/geocoding/makeGeocodeOutcomeFromChainAndResults/makeGeocodeOutcomeFromChainAndResults.ts";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types.ts";
 
-describe("resolveGeocodeChain", () => {
+describe("makeGeocodeOutcomeFromChainAndResults", () => {
   it("accepts a level 0 match at the minimum confidence threshold of 0.4", () => {
     const chain = makeChain([
       { level: 0, text: "Av Larco 123, Miraflores, Lima, Peru" },
@@ -28,7 +28,9 @@ describe("resolveGeocodeChain", () => {
       ],
     ]);
 
-    expect(resolveGeocodeChain({ chain, resultsByText })).toEqual({
+    expect(
+      makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText }),
+    ).toEqual({
       kind: "resolved",
       address: {
         addressKey: chain.addressKey,
@@ -59,7 +61,9 @@ describe("resolveGeocodeChain", () => {
       ],
     ]);
 
-    expect(resolveGeocodeChain({ chain, resultsByText })).toEqual({
+    expect(
+      makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText }),
+    ).toEqual({
       kind: "needsLookup",
       text: "Miraflores, Lima, Peru",
     });
@@ -90,7 +94,9 @@ describe("resolveGeocodeChain", () => {
         ],
       ]);
 
-      expect(resolveGeocodeChain({ chain, resultsByText })).toEqual({
+      expect(
+        makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText }),
+      ).toEqual({
         kind: "needsLookup",
         text: "Miraflores, Lima, Peru",
       });
@@ -123,7 +129,9 @@ describe("resolveGeocodeChain", () => {
           ],
         ]);
 
-        expect(resolveGeocodeChain({ chain, resultsByText })).toEqual({
+        expect(
+          makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText }),
+        ).toEqual({
           kind: "resolved",
           address: {
             addressKey: chain.addressKey,
@@ -160,7 +168,9 @@ describe("resolveGeocodeChain", () => {
           ],
         ]);
 
-        expect(resolveGeocodeChain({ chain, resultsByText })).toEqual({
+        expect(
+          makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText }),
+        ).toEqual({
           kind: "resolved",
           address: {
             addressKey: chain.addressKey,
@@ -204,7 +214,9 @@ describe("resolveGeocodeChain", () => {
       ],
     ]);
 
-    expect(resolveGeocodeChain({ chain, resultsByText })).toEqual({
+    expect(
+      makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText }),
+    ).toEqual({
       kind: "resolved",
       address: {
         addressKey: chain.addressKey,
@@ -247,7 +259,10 @@ describe("resolveGeocodeChain", () => {
     ]);
 
     expect(
-      resolveGeocodeChain({ chain, resultsByText: zeroConfidence }),
+      makeGeocodeOutcomeFromChainAndResults({
+        chain,
+        resultsByText: zeroConfidence,
+      }),
     ).toEqual({
       kind: "resolved",
       address: {
@@ -263,7 +278,10 @@ describe("resolveGeocodeChain", () => {
       },
     });
     expect(
-      resolveGeocodeChain({ chain, resultsByText: missingConfidence }),
+      makeGeocodeOutcomeFromChainAndResults({
+        chain,
+        resultsByText: missingConfidence,
+      }),
     ).toEqual({
       kind: "resolved",
       address: {
@@ -306,7 +324,10 @@ describe("resolveGeocodeChain", () => {
     ]);
 
     expect(
-      resolveGeocodeChain({ chain, resultsByText: zeroConfidence }),
+      makeGeocodeOutcomeFromChainAndResults({
+        chain,
+        resultsByText: zeroConfidence,
+      }),
     ).toEqual({
       kind: "resolved",
       address: {
@@ -322,7 +343,10 @@ describe("resolveGeocodeChain", () => {
       },
     });
     expect(
-      resolveGeocodeChain({ chain, resultsByText: missingConfidence }),
+      makeGeocodeOutcomeFromChainAndResults({
+        chain,
+        resultsByText: missingConfidence,
+      }),
     ).toEqual({
       kind: "resolved",
       address: {

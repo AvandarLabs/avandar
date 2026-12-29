@@ -1,8 +1,3 @@
-/**
- * Authoritative ledger validation and pending-batch reconstruction helpers
- * shared by `runGeocodeDataset`, `geocodeDatasetPersistHelpers`, and
- * `geocodeDatasetRunHelpers`.
- */
 import type {
   GeocodeBatchRecord,
   GeocodeDatasetRun,
@@ -251,14 +246,7 @@ function _buildPendingAcceptedEntries(
   return pending;
 }
 
-/**
- * Reconciles the mutable run against an authoritative `store.inspect()` reply,
- * updating covered chains, submissions, lookup total, and active batches.
- * Returns `"reconciliationRequired"` on unresolved dispatches or conflicts.
- *
- * Called by `runGeocodeDataset` and `refreshGeocodeRunInspect`.
- */
-export function reconcileGeocodeRunWithInspect(
+function _reconcileGeocodeRunWithInspect(
   options: Readonly<{
     run: GeocodeDatasetRun;
     inspect: Extract<GeocodeStoreInspectOutcome, { kind: "ok" }>;
@@ -301,14 +289,7 @@ export function reconcileGeocodeRunWithInspect(
   return "ok";
 }
 
-/**
- * Returns all authoritative pending `accepted` batches across levels sorted
- * strictly by ascending `sequenceNo` that still lack complete results in
- * `run.resultsByText` and serve at least one uncovered chain.
- *
- * Called by `drainPendingAcceptedBatches` before reserving fresh work.
- */
-export function getPendingAcceptedBatches(
+function _getPendingAcceptedBatches(
   run: Readonly<GeocodeDatasetRun>,
 ): PendingAcceptedBatch[] {
   const acceptedById = _validateLedgerSubmissions({
@@ -320,3 +301,26 @@ export function getPendingAcceptedBatches(
   }
   return _buildPendingAcceptedEntries({ run, acceptedById });
 }
+
+/**
+ * Reconciles a geocode run against the durable submission ledger and finds
+ * accepted batches that still need polling.
+ */
+export const GeocodeDatasetReconciliation = {
+  /**
+   * Reconciles the run against an authoritative `store.inspect()` reply,
+   * updating covered chains, submissions, lookup total, and active batches.
+   * Returns `"reconciliationRequired"` on unresolved dispatches or conflicts.
+   *
+   * Called by `runGeocodeDataset` and `refreshGeocodeRunInspect`.
+   */
+  reconcileGeocodeRunWithInspect: _reconcileGeocodeRunWithInspect,
+  /**
+   * Returns all authoritative pending `accepted` batches across levels sorted
+   * strictly by ascending `sequenceNo` that still lack complete results in
+   * `run.resultsByText` and serve at least one uncovered chain.
+   *
+   * Called by `drainPendingAcceptedBatches` before reserving fresh work.
+   */
+  getPendingAcceptedBatches: _getPendingAcceptedBatches,
+};

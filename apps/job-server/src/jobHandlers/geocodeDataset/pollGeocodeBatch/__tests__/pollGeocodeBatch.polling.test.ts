@@ -1,4 +1,4 @@
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 /**
  * Behavioral tests for `pollGeocodeBatch` normal polling, exponential backoff,
  * and durable read retry handling.

@@ -4,11 +4,10 @@
  * accepted lookup total.
  *
  * Returns `{"kind": "lost"}` with zero count fields if ownership was lost.
- * When ownership is live and location settings changed, returns
- * `{"kind": "stale", "foundCount": ..., "notFoundCount": ..., "lookupCount": ...}`
- * computed from retained rows and accepted submissions for this job only, with
- * zero mutations and without exposing address text, keys, coordinates, or
- * submissions.
+ * When ownership is live and location settings changed, a `stale` result
+ * includes `foundCount`, `notFoundCount`, and `lookupCount` for this job only.
+ * The inspection uses retained rows and accepted submissions without changing
+ * state or exposing address text, keys, coordinates, or submissions.
  *
  * SECURITY DEFINER: only `service_role` may invoke this function.
  *

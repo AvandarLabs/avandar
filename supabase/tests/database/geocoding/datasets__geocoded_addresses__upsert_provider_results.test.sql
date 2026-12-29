@@ -1589,7 +1589,7 @@ select is (
 );
 
 -- ============================================================================
--- 6. Locale-independent ASCII non-blank checks (76 - 78)
+-- 6. ASCII whitespace and non-breaking spaces in result text (76 - 78)
 -- ============================================================================
 
 -- 76.

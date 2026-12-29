@@ -3,7 +3,7 @@
  * `runGeocodeDataset` unit suites and lifecycle integration tests.
  */
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
-import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import type { GeocodeDatasetDependencies } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
 /** Base epoch timestamp shared by fake clocks in geocode dataset tests. */

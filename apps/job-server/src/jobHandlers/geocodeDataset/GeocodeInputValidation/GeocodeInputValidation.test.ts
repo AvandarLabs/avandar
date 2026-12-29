@@ -2,51 +2,47 @@
  * Unit tests for shared plain-object, UUID, provider batch ID, and ISO-8601
  * timestamp validation helpers used by geocoding job and store parsers.
  */
-import {
-  GEOCODE_UUID_PATTERN,
-  isNonBlankGeocodeText,
-  isPlainObject,
-  isValidGeocodeBatchId,
-  isValidIsoTimestamp,
-  makeStrictPlainObjectSchema,
-  MAX_GEOCODE_BATCH_ID_LENGTH,
-} from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
+import { GeocodeInputValidation } from "@job-server/jobHandlers/geocodeDataset/GeocodeInputValidation/GeocodeInputValidation";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-describe("geocodeValidationHelpers", () => {
-  describe("isPlainObject", () => {
+describe("GeocodeInputValidation", () => {
+  describe("GeocodeInputValidation.isPlainObject", () => {
     it("accepts an empty object literal", () => {
-      expect(isPlainObject({})).toBe(true);
+      expect(GeocodeInputValidation.isPlainObject({})).toBe(true);
     });
 
     it("accepts a null-prototype object", () => {
-      expect(isPlainObject(Object.create(null))).toBe(true);
+      expect(GeocodeInputValidation.isPlainObject(Object.create(null))).toBe(
+        true,
+      );
     });
 
     it("rejects null", () => {
-      expect(isPlainObject(null)).toBe(false);
+      expect(GeocodeInputValidation.isPlainObject(null)).toBe(false);
     });
 
     it("rejects undefined", () => {
-      expect(isPlainObject(undefined)).toBe(false);
+      expect(GeocodeInputValidation.isPlainObject(undefined)).toBe(false);
     });
 
     it("rejects an array", () => {
-      expect(isPlainObject([])).toBe(false);
+      expect(GeocodeInputValidation.isPlainObject([])).toBe(false);
     });
 
     it("rejects a Date instance", () => {
-      expect(isPlainObject(new Date())).toBe(false);
+      expect(GeocodeInputValidation.isPlainObject(new Date())).toBe(false);
     });
 
     it("rejects a class instance", () => {
-      expect(isPlainObject(new Map())).toBe(false);
+      expect(GeocodeInputValidation.isPlainObject(new Map())).toBe(false);
     });
   });
 
-  describe("makeStrictPlainObjectSchema", () => {
-    const schema = makeStrictPlainObjectSchema({ a: z.string() });
+  describe("GeocodeInputValidation.makeStrictPlainObjectSchema", () => {
+    const schema = GeocodeInputValidation.makeStrictPlainObjectSchema({
+      a: z.string(),
+    });
 
     it("accepts a plain object matching the declared shape", () => {
       expect(schema.safeParse({ a: "ok" })).toEqual({
@@ -72,64 +68,86 @@ describe("geocodeValidationHelpers", () => {
     });
   });
 
-  describe("isValidIsoTimestamp", () => {
+  describe("GeocodeInputValidation.isValidIsoTimestamp", () => {
     it("accepts a UTC timestamp with fractional seconds", () => {
-      expect(isValidIsoTimestamp("2026-12-29T05:30:00.123456Z")).toBe(true);
+      expect(
+        GeocodeInputValidation.isValidIsoTimestamp(
+          "2026-12-29T05:30:00.123456Z",
+        ),
+      ).toBe(true);
     });
 
     it("accepts a timestamp with a colon-separated offset", () => {
-      expect(isValidIsoTimestamp("2026-12-29T05:30:00-05:00")).toBe(true);
+      expect(
+        GeocodeInputValidation.isValidIsoTimestamp("2026-12-29T05:30:00-05:00"),
+      ).toBe(true);
     });
 
     it("accepts a lowercase t separator with a compact offset", () => {
-      expect(isValidIsoTimestamp("2026-12-29t05:30:00+0200")).toBe(true);
+      expect(
+        GeocodeInputValidation.isValidIsoTimestamp("2026-12-29t05:30:00+0200"),
+      ).toBe(true);
     });
 
     it("rejects a timestamp without a timezone designator", () => {
-      expect(isValidIsoTimestamp("2026-12-29T05:30:00")).toBe(false);
+      expect(
+        GeocodeInputValidation.isValidIsoTimestamp("2026-12-29T05:30:00"),
+      ).toBe(false);
     });
 
     it("rejects an impossible calendar date", () => {
-      expect(isValidIsoTimestamp("2026-02-30T05:30:00Z")).toBe(false);
+      expect(
+        GeocodeInputValidation.isValidIsoTimestamp("2026-02-30T05:30:00Z"),
+      ).toBe(false);
     });
 
     it("rejects a timezone offset whose hour exceeds 23", () => {
-      expect(isValidIsoTimestamp("2026-12-29T05:30:00+25:00")).toBe(false);
+      expect(
+        GeocodeInputValidation.isValidIsoTimestamp("2026-12-29T05:30:00+25:00"),
+      ).toBe(false);
     });
 
     it("rejects a timezone offset whose minute exceeds 59", () => {
-      expect(isValidIsoTimestamp("2026-12-29T05:30:00+00:60")).toBe(false);
+      expect(
+        GeocodeInputValidation.isValidIsoTimestamp("2026-12-29T05:30:00+00:60"),
+      ).toBe(false);
     });
   });
 
-  describe("GEOCODE_UUID_PATTERN", () => {
+  describe("GeocodeInputValidation.GEOCODE_UUID_PATTERN", () => {
     it("matches a canonical lowercase UUID", () => {
       expect(
-        GEOCODE_UUID_PATTERN.test("550e8400-e29b-41d4-a716-446655440000"),
+        GeocodeInputValidation.GEOCODE_UUID_PATTERN.test(
+          "550e8400-e29b-41d4-a716-446655440000",
+        ),
       ).toBe(true);
     });
 
     it("matches an uppercase UUID", () => {
       expect(
-        GEOCODE_UUID_PATTERN.test("550E8400-E29B-41D4-A716-446655440000"),
+        GeocodeInputValidation.GEOCODE_UUID_PATTERN.test(
+          "550E8400-E29B-41D4-A716-446655440000",
+        ),
       ).toBe(true);
     });
 
     it("rejects a non-UUID string", () => {
-      expect(GEOCODE_UUID_PATTERN.test("not-a-uuid")).toBe(false);
+      expect(
+        GeocodeInputValidation.GEOCODE_UUID_PATTERN.test("not-a-uuid"),
+      ).toBe(false);
     });
   });
 
-  describe("isValidGeocodeBatchId", () => {
+  describe("GeocodeInputValidation.isValidGeocodeBatchId", () => {
     it.each([
       "x",
       "batch_123",
       "batch+123&part=2",
       "123:opaque",
-      "a".repeat(MAX_GEOCODE_BATCH_ID_LENGTH),
+      "a".repeat(GeocodeInputValidation.MAX_GEOCODE_BATCH_ID_LENGTH),
     ])("accepts valid opaque provider batch ID %j", (token) => {
-      expect(MAX_GEOCODE_BATCH_ID_LENGTH).toBe(256);
-      expect(isValidGeocodeBatchId(token)).toBe(true);
+      expect(GeocodeInputValidation.MAX_GEOCODE_BATCH_ID_LENGTH).toBe(256);
+      expect(GeocodeInputValidation.isValidGeocodeBatchId(token)).toBe(true);
     });
 
     it.each([
@@ -152,25 +170,27 @@ describe("geocodeValidationHelpers", () => {
       "batch-perú",
       "a".repeat(257),
     ])("rejects invalid provider batch ID %j", (token) => {
-      expect(isValidGeocodeBatchId(token)).toBe(false);
+      expect(GeocodeInputValidation.isValidGeocodeBatchId(token)).toBe(false);
     });
 
     it.each([null, undefined, 123, {}])(
       "rejects non-string provider batch ID %j",
       (value) => {
-        expect(isValidGeocodeBatchId(value)).toBe(false);
+        expect(GeocodeInputValidation.isValidGeocodeBatchId(value)).toBe(false);
       },
     );
   });
 
-  describe("isNonBlankGeocodeText", () => {
+  describe("GeocodeInputValidation.isNonBlankGeocodeText", () => {
     it("treats non-breaking space U+00A0 as non-blank text", () => {
-      expect(isNonBlankGeocodeText("\u00A0")).toBe(true);
+      expect(GeocodeInputValidation.isNonBlankGeocodeText("\u00A0")).toBe(true);
     });
 
     it("rejects empty and ASCII whitespace-only strings", () => {
-      expect(isNonBlankGeocodeText("")).toBe(false);
-      expect(isNonBlankGeocodeText(" \t\r\n\v\f ")).toBe(false);
+      expect(GeocodeInputValidation.isNonBlankGeocodeText("")).toBe(false);
+      expect(GeocodeInputValidation.isNonBlankGeocodeText(" \t\r\n\v\f ")).toBe(
+        false,
+      );
     });
   });
 });

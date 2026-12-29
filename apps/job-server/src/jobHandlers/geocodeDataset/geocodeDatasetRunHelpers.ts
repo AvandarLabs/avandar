@@ -1,13 +1,13 @@
-import { reconcileGeocodeRunWithInspect } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
+import { GeocodeDatasetReconciliation } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetReconciliation";
 import { createGeocodeStoreError } from "@job-server/jobStore/createSupabaseJobStore/geocodeStoreRpcHelpers";
 import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
 /**
  * Pure and claim-fenced helper functions shared by `runGeocodeDataset`,
- * `runGeocodeLevel`, `geocodeDatasetBatchHelpers`, and
- * `geocodeDatasetPersistHelpers` for dictionary derivation, candidate
+ * `runGeocodeLevel`, `dispatchAndSettleAuthorizedBatch`, and
+ * `GeocodeBatchPersistence` for dictionary derivation, candidate
  * planning, checkpointing, progress reporting, and result counting.
  */
-import { resolveGeocodeChain } from "$/utils/geocoding/resolveGeocodeChain/resolveGeocodeChain";
+import { makeGeocodeOutcomeFromChainAndResults } from "$/utils/geocoding/makeGeocodeOutcomeFromChainAndResults/makeGeocodeOutcomeFromChainAndResults";
 import type {
   GeocodeLookupResult,
   ResolvedGeocodeAddress,
@@ -169,7 +169,7 @@ function _chainNeedsLevel(
     return false;
   }
   const chain = run.context.payload.chains[chainIndex]!;
-  const outcome = resolveGeocodeChain({
+  const outcome = makeGeocodeOutcomeFromChainAndResults({
     chain,
     resultsByText: run.resultsByText,
   });
@@ -217,7 +217,7 @@ export function collectPendingLevelTextRefs(
     if (run.coveredByChainIndex.has(chainIndex)) {
       return;
     }
-    const outcome = resolveGeocodeChain({
+    const outcome = makeGeocodeOutcomeFromChainAndResults({
       chain,
       resultsByText: run.resultsByText,
     });
@@ -248,7 +248,7 @@ export function collectPendingLevelTextRefs(
  * Collects all uncovered chains that now match a confirmed final `found` or
  * `not_found` address using `run.resultsByText`.
  *
- * Called by `geocodeDatasetPersistHelpers` before chunked provider writes.
+ * Called by `GeocodeBatchPersistence` before chunked provider writes.
  */
 export function collectResolvedAddressesFromRun(
   run: Readonly<GeocodeDatasetRun>,
@@ -258,7 +258,7 @@ export function collectResolvedAddressesFromRun(
     if (run.coveredByChainIndex.has(chainIndex)) {
       return;
     }
-    const outcome = resolveGeocodeChain({
+    const outcome = makeGeocodeOutcomeFromChainAndResults({
       chain,
       resultsByText: run.resultsByText,
     });
@@ -274,8 +274,8 @@ export function collectResolvedAddressesFromRun(
  * late rejections after abort and sanitizing live errors.
  *
  * Called by `runGeocodeDataset`, `runGeocodeLevel`,
- * `geocodeDatasetRunHelpers`, `geocodeDatasetBatchHelpers`, and
- * `geocodeDatasetPersistHelpers`.
+ * `geocodeDatasetRunHelpers`, `dispatchAndSettleAuthorizedBatch`, and
+ * `GeocodeBatchPersistence`.
  */
 export async function awaitRunOperation<T>(
   options: Readonly<{ promise: Promise<T>; signal: AbortSignal }>,
@@ -306,7 +306,7 @@ export async function awaitRunOperation<T>(
  * run aborted or lost ownership.
  *
  * Called at every required progress boundary across `runGeocodeLevel`,
- * `geocodeDatasetBatchHelpers`, and `geocodeDatasetPersistHelpers`.
+ * `dispatchAndSettleAuthorizedBatch`, and `GeocodeBatchPersistence`.
  */
 export async function reportGeocodeRunProgress(
   run: Readonly<GeocodeDatasetRun>,
@@ -325,8 +325,8 @@ export async function reportGeocodeRunProgress(
  * Persists the current in-memory checkpoint state through `context.saveState`,
  * stopping cleanly as `"cancelled"` on abort.
  *
- * Called by `runGeocodeDataset`, `geocodeDatasetBatchHelpers`, and
- * `geocodeDatasetPersistHelpers`.
+ * Called by `runGeocodeDataset`, `dispatchAndSettleAuthorizedBatch`, and
+ * `GeocodeBatchPersistence`.
  */
 export async function saveGeocodeRunCheckpoint(
   run: Readonly<GeocodeDatasetRun>,
@@ -343,7 +343,7 @@ export async function saveGeocodeRunCheckpoint(
  * store and reconciles `run` in place.
  *
  * Called by `runGeocodeDataset`, `runGeocodeLevel`, and
- * `geocodeDatasetPersistHelpers`.
+ * `GeocodeBatchPersistence`.
  */
 export async function refreshGeocodeRunInspect(
   run: GeocodeDatasetRun,
@@ -358,5 +358,8 @@ export async function refreshGeocodeRunInspect(
   if (raced.value.kind === "stale") {
     return "stale";
   }
-  return reconcileGeocodeRunWithInspect({ run, inspect: raced.value });
+  return GeocodeDatasetReconciliation.reconcileGeocodeRunWithInspect({
+    run,
+    inspect: raced.value,
+  });
 }

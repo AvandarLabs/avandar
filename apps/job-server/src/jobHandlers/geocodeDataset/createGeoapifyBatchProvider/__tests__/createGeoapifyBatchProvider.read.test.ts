@@ -325,7 +325,7 @@ describe("createGeoapifyBatchProvider readBatch validation and mapping", () => {
     });
   });
 
-  it("parses all 1,000 valid read items under default response byte limits", async () => {
+  it("returns 1,000 items including the first and last under default response byte limits", async () => {
     const items = Array.from({ length: 1_000 }, (_, index) => {
       return {
         query: { text: `Av. Ejemplo ${index + 1}, Lima, Peru` },

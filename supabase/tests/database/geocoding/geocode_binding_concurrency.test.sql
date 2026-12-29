@@ -403,7 +403,7 @@ begin
     -- 20: same-attempt replacement claim (attempt_count = 1)
     -- 21: multi-column delete (input col then latitude col cascade)
     -- 22: writer wins before multi-column delete (input + latitude cols)
-    -- 23: stale inspect partial counts (language-only vs country change vs lost)
+    -- 23: stale inspect counts after language or country changes or lost claim
     insert into public.datasets (id, workspace_id, owner_id, owner_profile_id, name, source_type, is_restricted)
     select
       ('a6400000-0000-4000-8000-' || lpad(g.i::text, 12, '0'))::uuid,

@@ -1,9 +1,5 @@
 import { createRunningJobTracker } from "@job-server/workLoop/createRunningJobTracker";
-import {
-  finishClaimedJobAsFailed,
-  releaseClaimedJobForShutdown,
-  settleClaimedJobRun,
-} from "@job-server/workLoop/runClaimedJob/runClaimedJobSettlementHelpers";
+import { ClaimedJobSettlement } from "@job-server/workLoop/runClaimedJob/ClaimedJobSettlement";
 import {
   FINISH_RETRY_BASE_DELAY_MS,
   HANDLER_INACTIVITY_TIMEOUT_MS,
@@ -21,7 +17,7 @@ import type { RunningJobTracker } from "@job-server/workLoop/createRunningJobTra
 import type {
   ClaimedJobRunResult,
   ClaimedJobSettlementContext,
-} from "@job-server/workLoop/runClaimedJob/runClaimedJobSettlementHelpers";
+} from "@job-server/workLoop/runClaimedJob/ClaimedJobSettlement";
 
 type RunClaimedJobOptions = {
   claimedJob: ClaimedJob;
@@ -240,7 +236,7 @@ async function _executePreparedRun(
     runAbortController,
     runSignal,
   });
-  await settleClaimedJobRun({
+  await ClaimedJobSettlement.settleClaimedJobRun({
     ...settlement,
     shutdownSignal: runOptions.shutdownSignal,
     runResult,
@@ -266,7 +262,7 @@ export async function runClaimedJob(
       options.finishRetryDelayMs ?? FINISH_RETRY_BASE_DELAY_MS,
   };
   if (options.shutdownSignal.aborted) {
-    await releaseClaimedJobForShutdown({
+    await ClaimedJobSettlement.releaseClaimedJobForShutdown({
       ...settlement,
       state: claimedJob.state,
     });
@@ -274,7 +270,7 @@ export async function runClaimedJob(
   }
   const handler = options.handlerRegistry.get(claimedJob.job.jobType);
   if (!handler) {
-    await finishClaimedJobAsFailed({
+    await ClaimedJobSettlement.finishClaimedJobAsFailed({
       ...settlement,
       errorCode: "unsupported_job_type",
     });
@@ -283,7 +279,7 @@ export async function runClaimedJob(
   const initialState = structuredClone(claimedJob.state);
   const preparedRun = _prepareRun({ handler, claimedJob });
   if (!preparedRun) {
-    await finishClaimedJobAsFailed({
+    await ClaimedJobSettlement.finishClaimedJobAsFailed({
       ...settlement,
       errorCode: "invalid_payload",
     });

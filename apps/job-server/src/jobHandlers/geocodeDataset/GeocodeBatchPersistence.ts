@@ -1,8 +1,4 @@
-/**
- * Claim-fenced submission authorization, batch polling, and chunked provider
- * upsert helpers shared by `runGeocodeLevel` and `runGeocodeDataset`.
- */
-import { getPendingAcceptedBatches } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
+import { GeocodeDatasetReconciliation } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetReconciliation";
 import {
   awaitRunOperation,
   collectResolvedAddressesFromRun,
@@ -22,7 +18,7 @@ import type {
   GeocodeLevelOutcome,
   GeocodeStoreAuthorizeOutcome,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
-import type { PendingAcceptedBatch } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
+import type { PendingAcceptedBatch } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetReconciliation";
 
 /** Outcome of attempting to authorize one reserved submission for dispatch. */
 export type AuthorizeSubmissionStep =
@@ -44,8 +40,6 @@ type PersistedWriteOutcome =
   | "stale"
   | "reconciliationRequired";
 
-type PollAndPersistOutcome = PersistedWriteOutcome | "providerUnavailable";
-
 async function _drainPendingEntryAtIndex(
   options: Readonly<{
     run: GeocodeDatasetRun;
@@ -59,7 +53,7 @@ async function _drainPendingEntryAtIndex(
   }
   const entry = entries[index]!;
   run.level = entry.level;
-  const polled = await pollAndPersistAcceptedBatch({
+  const polled = await _pollAndPersistAcceptedBatch({
     run,
     batch: entry.batch,
   });
@@ -121,7 +115,7 @@ async function _persistPolledResults(
   if ((await saveGeocodeRunCheckpoint(run)) === "cancelled") {
     return "cancelled";
   }
-  const writeOutcome = await persistResolvedGeocodeChains(run);
+  const writeOutcome = await _persistResolvedGeocodeChains(run);
   if (writeOutcome !== "ok") {
     return writeOutcome;
   }
@@ -155,15 +149,7 @@ function _mapAuthorizeOutcome(
   };
 }
 
-/**
- * Persists every currently resolvable uncovered chain in chunks of at most
- * `MAX_GEOCODE_WRITE_CHUNK_SIZE` with a progress check before each chunk, then
- * refreshes authoritative covered counts from the scoped store.
- *
- * Called by `runGeocodeLevel`, `runGeocodeDataset`, and
- * `pollAndPersistAcceptedBatch`.
- */
-export async function persistResolvedGeocodeChains(
+async function _persistResolvedGeocodeChains(
   run: GeocodeDatasetRun,
 ): Promise<PersistedWriteOutcome> {
   const resolved = collectResolvedAddressesFromRun(run);
@@ -182,19 +168,12 @@ export async function persistResolvedGeocodeChains(
   return (await reportGeocodeRunProgress(run)) ? "ok" : "cancelled";
 }
 
-/**
- * Polls one accepted batch under its original deadline, saves complete
- * validated lookup results before removing the pending batch, and persists
- * newly resolved chains in chunks.
- *
- * Called by `runGeocodeLevel` and `runGeocodeDataset`.
- */
-export async function pollAndPersistAcceptedBatch(
+async function _pollAndPersistAcceptedBatch(
   options: Readonly<{
     run: GeocodeDatasetRun;
     batch: Readonly<GeocodeBatchRecord>;
   }>,
-): Promise<PollAndPersistOutcome> {
+): Promise<PersistedWriteOutcome | "providerUnavailable"> {
   const { run, batch } = options;
   const provider = run.dependencies.provider;
   if (provider === undefined) {
@@ -223,29 +202,20 @@ export async function pollAndPersistAcceptedBatch(
   return _persistPolledResults({ run, batch, results: outcome.results });
 }
 
-/**
- * Persists any already-resolved chains from validated cached results, then
- * drains all pending `accepted` batches across levels in ascending
- * `sequenceNo` order before fresh reservations can run.
- *
- * Called by `runGeocodeDataset` after initial inspect and by
- * `runGeocodeLevel` at the start of each level iteration.
- */
-export async function drainPendingAcceptedBatches(
+async function _drainPendingAcceptedBatches(
   run: GeocodeDatasetRun,
 ): Promise<DrainStopOutcome | undefined> {
-  const writeStop = await persistResolvedGeocodeChains(run);
+  const writeStop = await _persistResolvedGeocodeChains(run);
   if (writeStop !== "ok") {
     return writeStop;
   }
-  const pending = getPendingAcceptedBatches(run);
+  const pending = GeocodeDatasetReconciliation.getPendingAcceptedBatches(run);
   return _drainPendingEntryAtIndex({ run, entries: pending, index: 0 });
 }
 
 /**
- * Awaits progress and authorizes one reserved submission for a single provider
- * POST, inspecting the ledger first on transport loss so a committed dispatch
- * fails closed without a replay.
+ * Authorizes one reserved submission for a single provider POST. An
+ * uncertain authorization stops the run without replaying the dispatch.
  *
  * Called by `runGeocodeLevel` and `runGeocodeDataset`.
  */
@@ -273,3 +243,32 @@ export async function authorizeGeocodeSubmission(
     throw error;
   }
 }
+
+/**
+ * Persists resolved chains and drains accepted provider batches for
+ * `runGeocodeDataset` and `runGeocodeLevel`.
+ */
+export const GeocodeBatchPersistence = {
+  /**
+   * Persists every currently resolvable uncovered chain and refreshes the
+   * run's authoritative counts. Called by `runGeocodeLevel`,
+   * `runGeocodeDataset`, and `pollAndPersistAcceptedBatch`.
+   */
+  persistResolvedGeocodeChains: _persistResolvedGeocodeChains,
+  /**
+   * Polls one accepted batch under its original deadline and persists its
+   * validated results and newly resolved chains.
+   *
+   * Called by `runGeocodeLevel` and `runGeocodeDataset`.
+   */
+  pollAndPersistAcceptedBatch: _pollAndPersistAcceptedBatch,
+  /**
+   * Drains accepted batches across all levels in ascending sequence order
+   * before the run can make fresh reservations. Returns a reason to stop if
+   * persisting resolved chains or draining pending batches cannot finish.
+   *
+   * Called by `runGeocodeDataset` after initial inspect and by
+   * `runGeocodeLevel` at the start of each level iteration.
+   */
+  drainPendingAcceptedBatches: _drainPendingAcceptedBatches,
+};

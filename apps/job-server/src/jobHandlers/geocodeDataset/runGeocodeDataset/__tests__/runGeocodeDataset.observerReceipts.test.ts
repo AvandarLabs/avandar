@@ -4,7 +4,7 @@
  * transient receipt-sink failures, malformed batch tokens, and ambiguous
  * post-dispatch errors.
  */
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import {
   collectUnhandledRejections,
   createRunGeocodeDatasetHarness,

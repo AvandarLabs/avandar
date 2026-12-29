@@ -103,9 +103,8 @@ function _mapCaughtErrorToGeocodeStoreError(
 }
 
 /**
- * Executes one geocoding RPC through `executeJobStoreRpc` with pre-call and
- * post-await abort guards, non-cooperative promise racing, and allowlisted
- * error sanitization.
+ * Returns the result of one geocoding RPC or throws an allowlisted store
+ * error. Rejects on cancellation even if the RPC call continues running.
  *
  * Called by `createSupabaseGeocodeDatasetStore` and
  * `reconcileGeocodeSubmission`.

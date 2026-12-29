@@ -23,7 +23,7 @@ The database tables, settings and manual location RPCs, batch lookup start
 RPC (`rpc_background_jobs__start_geocode_dataset`), service submission
 ledger (`geocoding_submissions`), claim-scoped reservation, dispatch,
 receipt, and provider result upsert RPCs, shared precision and chain
-resolution helpers (`resultTypeToPrecision` and `resolveGeocodeChain`),
+resolution helpers (`getGeocodePrecisionFromResultTypeAndLevel` and `makeGeocodeOutcomeFromChainAndResults`),
 registered `geocode_dataset` job handler, additive `geocode/search` edge
 route extensions, models, and clients all exist.
 
@@ -443,15 +443,15 @@ the most addresses one run sends.
 Batch workers and future previews share two pure resolution helpers in
 `shared/utils/geocoding/`:
 
-- `resultTypeToPrecision({ resultType, level })`
-  (`shared/utils/geocoding/resultTypeToPrecision/resultTypeToPrecision.ts`)
+- `getGeocodePrecisionFromResultTypeAndLevel({ resultType, level })`
+  (`shared/utils/geocoding/getGeocodePrecisionFromResultTypeAndLevel/getGeocodePrecisionFromResultTypeAndLevel.ts`)
   maps provider `resultType` strings through a closed map: `building` and
   `amenity` to `address`, `street` to `street`, `suburb`, `district`,
   `postcode`, `city`, and `county` to `district`, and `state` and
   `country` to `region`. Absent or unknown values fall back to `street`
   at level 0 and `district` at levels 1 to 2.
-- `resolveGeocodeChain({ chain, resultsByText })`
-  (`shared/utils/geocoding/resolveGeocodeChain/resolveGeocodeChain.ts`)
+- `makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText })`
+  (`shared/utils/geocoding/makeGeocodeOutcomeFromChainAndResults/makeGeocodeOutcomeFromChainAndResults.ts`)
   walks `chain.levels` in order against a `ReadonlyMap<string, GeocodeLookupResult>`,
   returning `{ kind: "needsLookup", text }` for the first unanswered level
   without skipping ahead, or `{ kind: "resolved", address }` once a level

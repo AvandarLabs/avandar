@@ -5,7 +5,7 @@
  */
 import { submitAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/submitAuthorizedBatch/submitAuthorizedBatch";
 import { describe, expect, it, vi } from "vitest";
-import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import type {
   GeocodeBatchSubmitRequest,
   GeocodeReceiptSink,

@@ -78,11 +78,11 @@ function _countPrecision(
 }
 
 type SearchInput = Parameters<GeocoderProvider["search"]>[0];
-type ProviderOptions = Readonly<{
+type ProviderOptions = {
   apiKey: string;
   baseUrl?: string;
   fetchFn: typeof fetch;
-}>;
+};
 
 function _buildSearchEndpointUrl(baseUrl: string): URL {
   if (
@@ -131,7 +131,7 @@ async function _searchCandidates({
   onAttempt,
 }: {
   input: SearchInput;
-  options: ProviderOptions;
+  options: Readonly<ProviderOptions>;
   endpointUrl: URL;
   onAttempt: () => void;
 }): Promise<GeocodeCandidate[]> {
@@ -176,7 +176,7 @@ async function _searchCandidates({
  * search. Invalid `baseUrl` configuration throws a 503.
  */
 export function createGeoapifyGeocoder(
-  options: ProviderOptions,
+  options: Readonly<ProviderOptions>,
 ): GeocoderProvider {
   const endpointUrl = _buildSearchEndpointUrl(
     options.baseUrl ?? DEFAULT_GEOAPIFY_BASE_URL,

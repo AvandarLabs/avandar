@@ -1,15 +1,11 @@
 import { executeGeoapifyBatchRequest } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/executeGeoapifyBatchRequest";
 import { hasContradictoryGeoapifyErrorFields } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
 import { parseGeoapifyBatchReadBody } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/parseGeoapifyBatchReadBody";
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
-import {
-  isNonBlankGeocodeText,
-  isValidGeocodeBatchId,
-  isWithinGeocodeTextByteLimit,
-} from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
+import { GeocodeInputValidation } from "@job-server/jobHandlers/geocodeDataset/GeocodeInputValidation/GeocodeInputValidation";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type { CertifiedRefusalPredicate } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
-import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 
 /** Maximum number of address texts accepted in a single batch submission. */
 export const MAX_GEOCODE_BATCH_SIZE = 1000;
@@ -122,7 +118,10 @@ function _validateSubmitInputs(
   }>,
 ): void {
   const hasInvalidText = options.texts.some((text) => {
-    return !isNonBlankGeocodeText(text) || !isWithinGeocodeTextByteLimit(text);
+    return (
+      !GeocodeInputValidation.isNonBlankGeocodeText(text) ||
+      !GeocodeInputValidation.isWithinGeocodeTextByteLimit(text)
+    );
   });
   if (
     options.texts.length === 0 ||
@@ -151,7 +150,7 @@ function _parseSubmitBatchId(body: unknown): string {
     body.status === "pending" ||
     body.status === "accepted";
   if (
-    !isValidGeocodeBatchId(body.id) ||
+    !GeocodeInputValidation.isValidGeocodeBatchId(body.id) ||
     hasContradictoryGeoapifyErrorFields(body) ||
     !hasValidStatus
   ) {
@@ -219,7 +218,7 @@ async function _readBatch(
       classification: "read_failed",
     });
   }
-  if (!isValidGeocodeBatchId(request.batchId)) {
+  if (!GeocodeInputValidation.isValidGeocodeBatchId(request.batchId)) {
     throw createGeocodeBatchProviderError({
       code: "geoapify_not_dispatched",
       classification: "read_failed",

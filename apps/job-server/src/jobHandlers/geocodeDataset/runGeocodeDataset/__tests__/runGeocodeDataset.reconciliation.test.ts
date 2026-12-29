@@ -3,7 +3,7 @@
  * undecodable text references, complete-checkpoint write resumption, and
  * preservation of committed rows across failures.
  */
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import {
   BASE_TIME_MS,
   createRunGeocodeDatasetHarness,

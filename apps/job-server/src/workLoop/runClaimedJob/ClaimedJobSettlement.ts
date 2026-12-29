@@ -74,7 +74,7 @@ async function _settleShutdownRun(
       "The job's handler did not stop in time during shutdown.",
     );
   }
-  await releaseClaimedJobForShutdown({
+  await _releaseClaimedJobForShutdown({
     ...options,
     state: options.tracker.getLatestState(),
   });
@@ -120,12 +120,7 @@ async function _settleThrownRun(
   }
 }
 
-/**
- * Releases a claimed job back to the queue during shutdown with its latest
- * intended state snapshot. Called by `runClaimedJob` and
- * `settleClaimedJobRun`.
- */
-export async function releaseClaimedJobForShutdown(
+async function _releaseClaimedJobForShutdown(
   options: Readonly<ClaimedJobSettlementContext & { state: unknown }>,
 ): Promise<void> {
   const { job, claimId } = options.claimedJob;
@@ -149,11 +144,7 @@ export async function releaseClaimedJobForShutdown(
   });
 }
 
-/**
- * Finishes a claimed job that cannot start (unsupported job type or invalid
- * payload) with a fixed error code. Called by `runClaimedJob`.
- */
-export async function finishClaimedJobAsFailed(
+async function _finishClaimedJobAsFailed(
   options: Readonly<ClaimedJobSettlementContext & { errorCode: string }>,
 ): Promise<void> {
   const { job } = options.claimedJob;
@@ -167,11 +158,7 @@ export async function finishClaimedJobAsFailed(
   });
 }
 
-/**
- * Settles a completed, thrown, timed-out, or aborted job run, skipping queue
- * mutations whenever claim ownership was lost. Called by `runClaimedJob`.
- */
-export async function settleClaimedJobRun(
+async function _settleClaimedJobRun(
   options: Readonly<SettleClaimedJobRunOptions>,
 ): Promise<void> {
   if (options.tracker.hasLostOwnership()) {
@@ -194,3 +181,25 @@ export async function settleClaimedJobRun(
     await _finishWithRetry({ ...options, outcome: options.runResult.outcome });
   }
 }
+
+/**
+ * Settles a claimed job on shutdown, execution failure, or handler completion.
+ */
+export const ClaimedJobSettlement = {
+  /**
+   * Releases a claimed job back to the queue during shutdown with its latest
+   * intended state snapshot. Called by `runClaimedJob` and
+   * `settleClaimedJobRun`.
+   */
+  releaseClaimedJobForShutdown: _releaseClaimedJobForShutdown,
+  /**
+   * Finishes a claimed job that cannot start (unsupported job type or invalid
+   * payload) with a fixed error code. Called by `runClaimedJob`.
+   */
+  finishClaimedJobAsFailed: _finishClaimedJobAsFailed,
+  /**
+   * Settles a completed, thrown, timed-out, or aborted job run, skipping queue
+   * mutations whenever claim ownership was lost. Called by `runClaimedJob`.
+   */
+  settleClaimedJobRun: _settleClaimedJobRun,
+};

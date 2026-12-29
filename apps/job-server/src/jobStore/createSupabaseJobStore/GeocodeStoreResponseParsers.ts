@@ -1,10 +1,6 @@
+import { prop } from "@avandar/utils";
 import { MAX_GEOCODE_BATCH_SIZE } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
-import {
-  GEOCODE_UUID_PATTERN,
-  isValidGeocodeBatchId,
-  isValidIsoTimestamp,
-  makeStrictPlainObjectSchema,
-} from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
+import { GeocodeInputValidation } from "@job-server/jobHandlers/geocodeDataset/GeocodeInputValidation/GeocodeInputValidation";
 import { createGeocodeStoreError } from "@job-server/jobStore/createSupabaseJobStore/geocodeStoreRpcHelpers";
 import { z } from "zod";
 import type {
@@ -18,13 +14,23 @@ import type {
   GeocodeSubmissionRecord,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
-const UuidSchema = z.string().regex(GEOCODE_UUID_PATTERN);
-const IsoTimestampSchema = z.string().refine(isValidIsoTimestamp);
-const BatchIdSchema = z.string().refine(isValidGeocodeBatchId);
+const UuidSchema = z
+  .string()
+  .regex(GeocodeInputValidation.GEOCODE_UUID_PATTERN);
+const IsoTimestampSchema = z
+  .string()
+  .refine(GeocodeInputValidation.isValidIsoTimestamp);
+const BatchIdSchema = z
+  .string()
+  .refine(GeocodeInputValidation.isValidGeocodeBatchId);
 
 const LostOrStaleSchema = z.union([
-  makeStrictPlainObjectSchema({ kind: z.literal("lost") }),
-  makeStrictPlainObjectSchema({ kind: z.literal("stale") }),
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    kind: z.literal("lost"),
+  }),
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    kind: z.literal("stale"),
+  }),
 ]);
 
 const TextRefsSchema = z
@@ -35,71 +41,70 @@ const TextRefsSchema = z
     return new Set(refs).size === refs.length;
   });
 
-const CoveredChainSchema = makeStrictPlainObjectSchema({
+const CoveredChainSchema = GeocodeInputValidation.makeStrictPlainObjectSchema({
   chainIndex: z.number().int().min(0),
   status: z.enum(["found", "not_found"]),
   source: z.enum(["provider", "manual"]),
 });
 
-const RawSubmissionRecordSchema = makeStrictPlainObjectSchema({
-  submissionId: UuidSchema,
-  sequenceNo: z.number().int().min(0),
-  level: z.number().int().min(0).max(2),
-  textRefs: TextRefsSchema,
-  lookupCount: z.number().int().min(1).max(MAX_GEOCODE_BATCH_SIZE),
-  firstCount: z.number().int().min(0).max(MAX_GEOCODE_BATCH_SIZE),
-  status: z.enum([
-    "reserved",
-    "dispatching",
-    "ambiguous",
-    "accepted",
-    "refused",
-    "released",
-  ]),
-  providerBatchId: BatchIdSchema.nullable().optional(),
-  deadlineAt: IsoTimestampSchema.nullable().optional(),
-  retryUsed: z.boolean(),
-}).refine((record) => {
-  if (
-    record.lookupCount !== record.textRefs.length ||
-    record.firstCount > record.lookupCount
-  ) {
-    return false;
-  }
-  const hasBatchId = typeof record.providerBatchId === "string";
-  const hasDeadline = typeof record.deadlineAt === "string";
-  if (record.status === "accepted") {
-    return hasBatchId && hasDeadline;
-  }
-  if (record.status === "reserved" || record.status === "released") {
-    return !hasBatchId && !hasDeadline && !record.retryUsed;
-  }
-  return !hasBatchId && hasDeadline && !record.retryUsed;
-});
+const RawSubmissionRecordSchema =
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    submissionId: UuidSchema,
+    sequenceNo: z.number().int().min(0),
+    level: z.number().int().min(0).max(2),
+    textRefs: TextRefsSchema,
+    lookupCount: z.number().int().min(1).max(MAX_GEOCODE_BATCH_SIZE),
+    firstCount: z.number().int().min(0).max(MAX_GEOCODE_BATCH_SIZE),
+    status: z.enum([
+      "reserved",
+      "dispatching",
+      "ambiguous",
+      "accepted",
+      "refused",
+      "released",
+    ]),
+    providerBatchId: BatchIdSchema.nullable().optional(),
+    deadlineAt: IsoTimestampSchema.nullable().optional(),
+    retryUsed: z.boolean(),
+  }).refine((record) => {
+    if (
+      record.lookupCount !== record.textRefs.length ||
+      record.firstCount > record.lookupCount
+    ) {
+      return false;
+    }
+    const hasBatchId = typeof record.providerBatchId === "string";
+    const hasDeadline = typeof record.deadlineAt === "string";
+    if (record.status === "accepted") {
+      return hasBatchId && hasDeadline;
+    }
+    if (record.status === "reserved" || record.status === "released") {
+      return !hasBatchId && !hasDeadline && !record.retryUsed;
+    }
+    return !hasBatchId && hasDeadline && !record.retryUsed;
+  });
 
 const RawInspectOutcomeSchema = z.union([
-  makeStrictPlainObjectSchema({ kind: z.literal("lost") }),
-  makeStrictPlainObjectSchema({
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    kind: z.literal("lost"),
+  }),
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
     kind: z.literal("stale"),
     foundCount: z.number().int().min(0),
     notFoundCount: z.number().int().min(0),
     lookupCount: z.number().int().min(0),
   }),
-  makeStrictPlainObjectSchema({
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
     kind: z.literal("ok"),
     covered: z.array(CoveredChainSchema).refine((items) => {
-      const indexes = items.map((item) => {
-        return item.chainIndex;
-      });
+      const indexes = items.map(prop("chainIndex"));
       return new Set(indexes).size === indexes.length;
     }),
     submissions: z.array(RawSubmissionRecordSchema).refine((items) => {
       const ids = items.map((item) => {
         return item.submissionId.toLowerCase();
       });
-      const sequences = items.map((item) => {
-        return item.sequenceNo;
-      });
+      const sequences = items.map(prop("sequenceNo"));
       return (
         new Set(ids).size === ids.length &&
         new Set(sequences).size === sequences.length
@@ -111,54 +116,68 @@ const RawInspectOutcomeSchema = z.union([
 
 const ReserveOutcomeSchema = z.union([
   LostOrStaleSchema,
-  makeStrictPlainObjectSchema({
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
     kind: z.literal("reserved"),
     submissionId: UuidSchema,
     textRefs: TextRefsSchema,
   }),
-  makeStrictPlainObjectSchema({ kind: z.literal("refresh") }),
-  makeStrictPlainObjectSchema({ kind: z.literal("allowance_reached") }),
-  makeStrictPlainObjectSchema({ kind: z.literal("daily_capacity_reached") }),
-  makeStrictPlainObjectSchema({
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    kind: z.literal("refresh"),
+  }),
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    kind: z.literal("allowance_reached"),
+  }),
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    kind: z.literal("daily_capacity_reached"),
+  }),
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
     kind: z.literal("geocoding_reconciliation_required"),
   }),
 ]);
 
 const AuthorizeOutcomeSchema = z.union([
   LostOrStaleSchema,
-  makeStrictPlainObjectSchema({
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
     kind: z.literal("dispatch"),
     submissionId: UuidSchema,
     textRefs: TextRefsSchema,
   }),
-  makeStrictPlainObjectSchema({ kind: z.literal("refresh") }),
-  makeStrictPlainObjectSchema({
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    kind: z.literal("refresh"),
+  }),
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
     kind: z.literal("geocoding_reconciliation_required"),
   }),
 ]);
 
 const SettlementOutcomeSchema = z.union([
-  makeStrictPlainObjectSchema({
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
     kind: z.literal("accepted"),
     batchId: BatchIdSchema,
     deadlineAt: IsoTimestampSchema,
     lookupCount: z.number().int().min(1),
   }),
-  makeStrictPlainObjectSchema({ kind: z.literal("refused") }),
-  makeStrictPlainObjectSchema({
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    kind: z.literal("refused"),
+  }),
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
     kind: z.literal("geocoding_reconciliation_required"),
   }),
 ]);
 
 const ClaimReadRetryOutcomeSchema = z.union([
   LostOrStaleSchema,
-  makeStrictPlainObjectSchema({ kind: z.literal("retry") }),
-  makeStrictPlainObjectSchema({ kind: z.literal("exhausted") }),
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    kind: z.literal("retry"),
+  }),
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
+    kind: z.literal("exhausted"),
+  }),
 ]);
 
 const UpsertOutcomeSchema = z.union([
   LostOrStaleSchema,
-  makeStrictPlainObjectSchema({
+  GeocodeInputValidation.makeStrictPlainObjectSchema({
     kind: z.literal("ok"),
     written: z.number().int().min(0),
   }),

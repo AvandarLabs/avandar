@@ -21,18 +21,15 @@ const RESULT_TYPE_PRECISION: ReadonlyMap<string, GeocodePrecision> = new Map([
  * location precision, such as during batch resolution or single-address
  * previews.
  */
-export function resultTypeToPrecision(
+export function getGeocodePrecisionFromResultTypeAndLevel(
   options: Readonly<{
     resultType: string | undefined;
     level: number;
   }>,
 ): GeocodePrecision {
-  if (options.resultType !== undefined) {
-    const mapped = RESULT_TYPE_PRECISION.get(options.resultType);
-    if (mapped !== undefined) {
-      return mapped;
-    }
-  }
-
-  return options.level === 0 ? "street" : "district";
+  const mapped =
+    options.resultType === undefined
+      ? undefined
+      : RESULT_TYPE_PRECISION.get(options.resultType);
+  return mapped ?? (options.level === 0 ? "street" : "district");
 }

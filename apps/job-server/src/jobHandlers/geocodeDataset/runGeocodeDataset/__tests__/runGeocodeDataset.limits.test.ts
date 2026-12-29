@@ -3,7 +3,7 @@
  * paid results, certified refusals, missing provider handling, and stale
  * binding checks.
  */
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import {
   createRunGeocodeDatasetHarness,
   makeChain,

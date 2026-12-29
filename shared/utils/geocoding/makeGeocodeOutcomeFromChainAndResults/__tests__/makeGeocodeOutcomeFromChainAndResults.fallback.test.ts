@@ -1,13 +1,13 @@
 /**
- * Unit tests for how `resolveGeocodeChain` walks fallback levels, validates
+ * Tests how geocode chain outcomes walk fallback levels, validate
  * coordinates, and reports a chain with no match.
  */
 import { describe, expect, it } from "vitest";
 import {
   makeChain,
   makeFoundResult,
-} from "$/utils/geocoding/resolveGeocodeChain/__tests__/resolveGeocodeChain.fixtures.ts";
-import { resolveGeocodeChain } from "$/utils/geocoding/resolveGeocodeChain/resolveGeocodeChain.ts";
+} from "$/utils/geocoding/makeGeocodeOutcomeFromChainAndResults/__tests__/makeGeocodeOutcomeFromChainAndResults.fixtures.ts";
+import { makeGeocodeOutcomeFromChainAndResults } from "$/utils/geocoding/makeGeocodeOutcomeFromChainAndResults/makeGeocodeOutcomeFromChainAndResults.ts";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types.ts";
 
 function _makeMissResult(text: string): GeocodeLookupResult {
@@ -22,14 +22,19 @@ function _makeMissResult(text: string): GeocodeLookupResult {
   };
 }
 
-describe("resolveGeocodeChain", () => {
+describe("makeGeocodeOutcomeFromChainAndResults", () => {
   it("requests lookup for the first level when resultsByText is empty", () => {
     const chain = makeChain([
       { level: 0, text: "Av Larco 123, Miraflores, Lima, Peru" },
       { level: 1, text: "Miraflores, Lima, Peru" },
     ]);
 
-    expect(resolveGeocodeChain({ chain, resultsByText: new Map() })).toEqual({
+    expect(
+      makeGeocodeOutcomeFromChainAndResults({
+        chain,
+        resultsByText: new Map(),
+      }),
+    ).toEqual({
       kind: "needsLookup",
       text: chain.levels[0]!.text,
     });
@@ -50,7 +55,9 @@ describe("resolveGeocodeChain", () => {
       ],
     ]);
 
-    expect(resolveGeocodeChain({ chain, resultsByText })).toEqual({
+    expect(
+      makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText }),
+    ).toEqual({
       kind: "needsLookup",
       text: "Av Larco 123, Miraflores, Lima, Peru",
     });
@@ -78,7 +85,9 @@ describe("resolveGeocodeChain", () => {
         ["L0", makeFoundResult({ text: "L0", latitude, longitude })],
       ]);
 
-      expect(resolveGeocodeChain({ chain, resultsByText })).toEqual({
+      expect(
+        makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText }),
+      ).toEqual({
         kind: "needsLookup",
         text: "L1",
       });
@@ -99,7 +108,9 @@ describe("resolveGeocodeChain", () => {
       ],
     ]);
 
-    expect(resolveGeocodeChain({ chain, resultsByText })).toEqual({
+    expect(
+      makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText }),
+    ).toEqual({
       kind: "resolved",
       address: {
         addressKey: chain.addressKey,
@@ -130,7 +141,9 @@ describe("resolveGeocodeChain", () => {
       ["Lima, Peru", _makeMissResult("Lima, Peru")],
     ]);
 
-    expect(resolveGeocodeChain({ chain, resultsByText })).toEqual({
+    expect(
+      makeGeocodeOutcomeFromChainAndResults({ chain, resultsByText }),
+    ).toEqual({
       kind: "resolved",
       address: {
         addressKey: chain.addressKey,

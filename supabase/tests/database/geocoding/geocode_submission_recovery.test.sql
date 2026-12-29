@@ -1085,7 +1085,7 @@ select is (
 );
 
 -- ============================================================================
--- 5. Provider batch ID token validation across reconcile and constraint (43 - 51)
+-- 5. Provider batch ID validation in reconciliation and storage (43 - 51)
 -- ============================================================================
 
 insert into rec_state (k, j)

@@ -1374,7 +1374,7 @@ begin
 end;
 $$;
 
-create trigger tr__test_fail_payload_insert before insert on public.background_jobs__payloads for each row
+create trigger tr__background_jobs__payloads__test_fail_payload_insert before insert on public.background_jobs__payloads for each row
 execute function pg_temp.fail_payload_insert ();
 
 select is (
@@ -1388,7 +1388,7 @@ select is (
   'forced payload insert failure propagates out of the start RPC'
 );
 
-drop trigger tr__test_fail_payload_insert on public.background_jobs__payloads;
+drop trigger tr__background_jobs__payloads__test_fail_payload_insert on public.background_jobs__payloads;
 
 -- 68.
 select is (
@@ -2032,7 +2032,7 @@ select is (
 );
 
 -- ============================================================================
--- 8. Locale-independent ASCII non-blank rules (109 - 112)
+-- 8. ASCII whitespace and non-breaking spaces in chain text (109 - 112)
 -- ============================================================================
 
 -- 109.
@@ -2197,7 +2197,7 @@ select is (
 );
 
 -- ============================================================================
--- 10. Storage-aligned Unicode blank checks on addressKey/addressText (117 - 123)
+-- 10. Storage-aligned Unicode blank checks for keys and texts (117 - 123)
 -- ============================================================================
 
 -- Clear prior ds3 job so zero-row assertions on ds3 start from 0.

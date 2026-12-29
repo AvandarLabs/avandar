@@ -1,9 +1,9 @@
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
 import type {
   GeocodeBatchErrorClassification,
   GeocodeBatchProviderError,
-} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 
 const BODY_SIZE_EXCEEDED_ERROR = new Error("body_size_exceeded");
 const CONTRADICTORY_ERROR_KEYS = [
@@ -263,10 +263,8 @@ export function hasContradictoryGeoapifyErrorFields(
   const hasErrorKey = CONTRADICTORY_ERROR_KEYS.some((key) => {
     return Object.hasOwn(record, key) && record[key] !== undefined;
   });
-  if (hasErrorKey) {
-    return true;
-  }
   return (
+    hasErrorKey ||
     (Object.hasOwn(record, "ok") && record.ok === false) ||
     (Object.hasOwn(record, "success") && record.success === false)
   );

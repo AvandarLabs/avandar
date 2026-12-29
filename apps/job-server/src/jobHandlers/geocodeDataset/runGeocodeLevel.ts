@@ -1,9 +1,8 @@
-import { dispatchAndSettleAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetBatchHelpers";
+import { dispatchAndSettleAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/dispatchAndSettleAuthorizedBatch";
 import {
+  GeocodeBatchPersistence,
   authorizeGeocodeSubmission,
-  drainPendingAcceptedBatches,
-  pollAndPersistAcceptedBatch,
-} from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetPersistHelpers";
+} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchPersistence";
 import {
   awaitRunOperation,
   collectPendingLevelTextRefs,
@@ -114,7 +113,7 @@ async function _executeOneBatchStep(
   if (dispatched.kind === "stop") {
     return dispatched;
   }
-  const polled = await pollAndPersistAcceptedBatch({
+  const polled = await GeocodeBatchPersistence.pollAndPersistAcceptedBatch({
     run: options.run,
     batch: dispatched.batch,
   });
@@ -155,7 +154,8 @@ async function _runLevelLoop(
     return "cancelled";
   }
   const currentLevel = run.level;
-  const drainStop = await drainPendingAcceptedBatches(run);
+  const drainStop =
+    await GeocodeBatchPersistence.drainPendingAcceptedBatches(run);
   if (drainStop !== undefined) {
     return drainStop;
   }
@@ -175,11 +175,8 @@ async function _runLevelLoop(
 }
 
 /**
- * Executes one fallback level (`0`, `1`, or `2`) of a `geocode_dataset` run:
- * resumes accepted batches for this level, persists already-resolvable chains,
- * reserves and authorizes one batch at a time, and persists confirmed results.
- *
- * Called by `runGeocodeDataset` in strict level order `0 -> 1 -> 2`.
+ * Executes the current fallback level and returns its completion or stop
+ * outcome. Called by `runGeocodeDataset` to resolve remaining chains.
  */
 export function runGeocodeLevel(
   run: GeocodeDatasetRun,

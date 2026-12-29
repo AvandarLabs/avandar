@@ -4,7 +4,7 @@
  * lookup-count validation, and ambiguous settlement returning an accepted
  * receipt.
  */
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import {
   BASE_TIME_MS,
   createRunGeocodeDatasetHarness,

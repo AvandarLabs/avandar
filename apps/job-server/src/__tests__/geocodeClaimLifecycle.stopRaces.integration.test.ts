@@ -12,7 +12,7 @@ import {
   SENTINEL_ADDRESS,
   SENTINEL_LABEL,
 } from "@job-server/__tests__/geocodeClaimLifecycle.fixtures";
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import {
   BASE_TIME_MS,
   CLAIM_ID_B,

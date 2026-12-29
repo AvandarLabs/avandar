@@ -1,8 +1,8 @@
 import { hasContradictoryGeoapifyErrorFields } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
-import { isNonBlankGeocodeText } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
+import { GeocodeInputValidation } from "@job-server/jobHandlers/geocodeDataset/GeocodeInputValidation/GeocodeInputValidation";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
-import type { GeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { GeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 
 /** Maximum number of candidates accepted inside one wrapped read item. */
 export const MAX_READ_CANDIDATES_PER_ITEM = 50;
@@ -185,15 +185,14 @@ function _parseReadItem(rawItem: unknown): GeocodeLookupResult {
     !_isPlainRecord(query) ||
     !Object.hasOwn(query, "text") ||
     typeof query.text !== "string" ||
-    !isNonBlankGeocodeText(query.text)
+    !GeocodeInputValidation.isNonBlankGeocodeText(query.text)
   ) {
     throw _invalidReadError();
   }
   const text = query.text;
-  if (Object.hasOwn(rawItem, "results")) {
-    return _parseWrappedItem({ text, item: rawItem });
-  }
-  return _parseFlatItem({ text, item: rawItem });
+  return Object.hasOwn(rawItem, "results")
+    ? _parseWrappedItem({ text, item: rawItem })
+    : _parseFlatItem({ text, item: rawItem });
 }
 
 /**

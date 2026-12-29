@@ -1,13 +1,6 @@
+import { prop } from "@avandar/utils";
 import { MAX_GEOCODE_BATCH_SIZE } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
-import {
-  GEOCODE_UUID_PATTERN,
-  isNonBlankGeocodeText,
-  isPlainObject,
-  isValidGeocodeBatchId,
-  isValidIsoTimestamp,
-  isWithinGeocodeTextByteLimit,
-  makeStrictPlainObjectSchema,
-} from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
+import { GeocodeInputValidation } from "@job-server/jobHandlers/geocodeDataset/GeocodeInputValidation/GeocodeInputValidation";
 import { z } from "zod";
 import {
   MAX_ADDRESS_COLUMNS,
@@ -39,22 +32,27 @@ function _hasUniqueCaseInsensitiveValues(values: readonly string[]): boolean {
   return seen.size === values.length;
 }
 
-const UuidSchema = z.string().regex(GEOCODE_UUID_PATTERN, "Invalid UUID");
+const UuidSchema = z
+  .string()
+  .regex(GeocodeInputValidation.GEOCODE_UUID_PATTERN, "Invalid UUID");
 const NonBlankStringSchema = z
   .string()
   .refine(
-    isNonBlankGeocodeText,
+    GeocodeInputValidation.isNonBlankGeocodeText,
     "String must contain non-whitespace characters",
   );
 const BoundedLookupTextSchema = NonBlankStringSchema.refine(
-  isWithinGeocodeTextByteLimit,
+  GeocodeInputValidation.isWithinGeocodeTextByteLimit,
   "Geocode text exceeds UTF-8 byte limit",
 );
 const IsoTimestampSchema = z
   .string()
-  .refine(isValidIsoTimestamp, "Invalid ISO-8601 timestamp with offset");
+  .refine(
+    GeocodeInputValidation.isValidIsoTimestamp,
+    "Invalid ISO-8601 timestamp with offset",
+  );
 
-const ChainLevelSchema = makeStrictPlainObjectSchema({
+const ChainLevelSchema = GeocodeInputValidation.makeStrictPlainObjectSchema({
   level: z
     .number()
     .int()
@@ -63,7 +61,7 @@ const ChainLevelSchema = makeStrictPlainObjectSchema({
   text: BoundedLookupTextSchema,
 });
 
-const ChainSchema = makeStrictPlainObjectSchema({
+const ChainSchema = GeocodeInputValidation.makeStrictPlainObjectSchema({
   addressKey: NonBlankStringSchema.refine((value) => {
     return UTF8_ENCODER.encode(value).byteLength <= MAX_ADDRESS_KEY_BYTES;
   }, "Address key exceeds UTF-8 byte limit"),
@@ -82,9 +80,7 @@ const ChainSchema = makeStrictPlainObjectSchema({
           message: "Chain levels must be strictly increasing",
         });
       }
-      const texts = levels.map((entry) => {
-        return entry.text;
-      });
+      const texts = levels.map(prop("text"));
       if (!_hasUniqueValues(texts)) {
         ctx.addIssue({
           code: "custom",
@@ -94,7 +90,7 @@ const ChainSchema = makeStrictPlainObjectSchema({
     }),
 });
 
-const PayloadSchema = makeStrictPlainObjectSchema({
+const PayloadSchema = GeocodeInputValidation.makeStrictPlainObjectSchema({
   id: UuidSchema,
   updatedAt: IsoTimestampSchema,
   datasetId: UuidSchema,
@@ -114,18 +110,19 @@ const PayloadSchema = makeStrictPlainObjectSchema({
     .min(1)
     .max(MAX_CHAINS_PER_JOB)
     .refine((chains) => {
-      const keys = chains.map((chain) => {
-        return chain.addressKey;
-      });
+      const keys = chains.map(prop("addressKey"));
       return _hasUniqueValues(keys);
     }, "Chain address keys must be unique"),
 });
 
-const BatchRecordSchema = makeStrictPlainObjectSchema({
+const BatchRecordSchema = GeocodeInputValidation.makeStrictPlainObjectSchema({
   submissionId: UuidSchema,
   batchId: z
     .string()
-    .refine(isValidGeocodeBatchId, "Invalid provider batch ID"),
+    .refine(
+      GeocodeInputValidation.isValidGeocodeBatchId,
+      "Invalid provider batch ID",
+    ),
   texts: z
     .array(BoundedLookupTextSchema)
     .min(1)
@@ -135,7 +132,7 @@ const BatchRecordSchema = makeStrictPlainObjectSchema({
   retryUsed: z.boolean(),
 });
 
-const LookupResultSchema = makeStrictPlainObjectSchema({
+const LookupResultSchema = GeocodeInputValidation.makeStrictPlainObjectSchema({
   text: BoundedLookupTextSchema,
   isFound: z.boolean(),
   latitude: z.number().finite().min(-90).max(90).optional(),
@@ -161,21 +158,17 @@ const LookupResultSchema = makeStrictPlainObjectSchema({
   }
 });
 
-const StateEnvelopeSchema = makeStrictPlainObjectSchema({
+const StateEnvelopeSchema = GeocodeInputValidation.makeStrictPlainObjectSchema({
   level: z.number().int().min(0).max(MAX_STATE_LEVEL),
   batches: z.array(BatchRecordSchema).superRefine((batches, ctx) => {
-    const submissionIds = batches.map((batch) => {
-      return batch.submissionId;
-    });
+    const submissionIds = batches.map(prop("submissionId"));
     if (!_hasUniqueCaseInsensitiveValues(submissionIds)) {
       ctx.addIssue({
         code: "custom",
         message: "Batch submission IDs must be unique",
       });
     }
-    const batchIds = batches.map((batch) => {
-      return batch.batchId;
-    });
+    const batchIds = batches.map(prop("batchId"));
     if (!_hasUniqueValues(batchIds)) {
       ctx.addIssue({
         code: "custom",
@@ -185,7 +178,10 @@ const StateEnvelopeSchema = makeStrictPlainObjectSchema({
   }),
   resultsByText: z
     .unknown()
-    .refine(isPlainObject, "resultsByText must be a plain object"),
+    .refine(
+      GeocodeInputValidation.isPlainObject,
+      "resultsByText must be a plain object",
+    ),
 });
 
 function _parseResultsByText(
@@ -223,7 +219,7 @@ function _parseResultsByText(
 }
 
 function _parseState(raw: unknown): GeocodeDatasetState {
-  if (!isPlainObject(raw)) {
+  if (!GeocodeInputValidation.isPlainObject(raw)) {
     throw new z.ZodError([
       {
         code: "custom",

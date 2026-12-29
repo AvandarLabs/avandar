@@ -14,7 +14,7 @@ import {
 import {
   createGeocodeBatchProviderError,
   isGeocodeBatchProviderError,
-} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import { describe, expect, it, vi } from "vitest";
 
 describe("isGeocodeBatchProviderError", () => {

@@ -2,11 +2,11 @@
  * Precondition checks, initial run construction, and resumed-hold recovery
  * helpers used exclusively by `runGeocodeDataset`.
  */
-import { dispatchAndSettleAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetBatchHelpers";
+import { dispatchAndSettleAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/dispatchAndSettleAuthorizedBatch";
 import {
+  GeocodeBatchPersistence,
   authorizeGeocodeSubmission,
-  pollAndPersistAcceptedBatch,
-} from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetPersistHelpers";
+} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchPersistence";
 import {
   makeGeocodeTextDictionaryFromChains,
   refreshGeocodeRunInspect,
@@ -39,7 +39,7 @@ async function _dispatchAndPollReservedBatch(
   if (dispatched.kind === "stop") {
     return dispatched.outcome;
   }
-  const polled = await pollAndPersistAcceptedBatch({
+  const polled = await GeocodeBatchPersistence.pollAndPersistAcceptedBatch({
     run: options.run,
     batch: dispatched.batch,
   });

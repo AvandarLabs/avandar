@@ -2,7 +2,7 @@
  * Unit tests for `runGeocodeDataset` false-progress stop boundaries, verifying
  * zero handler calls after `reportProgress` returns `false` at every boundary.
  */
-import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import {
   createRunGeocodeDatasetHarness,
   makeChain,

@@ -1,10 +1,10 @@
 import {
   createGeocodeBatchProviderError,
   isGeocodeBatchProviderError,
-} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
-import { isValidGeocodeBatchId } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
+} from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
+import { GeocodeInputValidation } from "@job-server/jobHandlers/geocodeDataset/GeocodeInputValidation/GeocodeInputValidation";
 import { UNRESPONSIVE_HANDLER_GRACE_MS } from "@job-server/workLoop/workLoop.constants";
-import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import type {
   AuthorizedBatchSubmitResult,
   GeocodeBatchSubmitRequest,
@@ -133,7 +133,7 @@ function _onProviderFulfilled(
   >,
 ): void {
   const batchId = options.result?.batchId;
-  if (isValidGeocodeBatchId(batchId)) {
+  if (GeocodeInputValidation.isValidGeocodeBatchId(batchId)) {
     const confirmedLookupCount = _reconcileSafely({
       state: options.state,
       receiptSink: options.receiptSink,

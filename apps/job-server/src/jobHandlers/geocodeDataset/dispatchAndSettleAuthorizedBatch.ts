@@ -2,13 +2,13 @@
  * Claim-fenced dispatch and idempotent settlement helpers shared by
  * `runGeocodeLevel` and `runGeocodeDataset`.
  */
-import { isGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import { isGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import {
   awaitRunOperation,
   reportGeocodeRunProgress,
   saveGeocodeRunCheckpoint,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetRunHelpers";
-import { isValidGeocodeBatchId } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
+import { GeocodeInputValidation } from "@job-server/jobHandlers/geocodeDataset/GeocodeInputValidation/GeocodeInputValidation";
 import type {
   AuthorizedBatchSubmitResult,
   GeocodeBatchRecord,
@@ -55,10 +55,9 @@ function _recordAcceptedInMemory(
     options;
   run.lookupCount = lookupCount;
   run.submissions = run.submissions.map((sub) => {
-    if (sub.submissionId !== submissionId) {
-      return sub;
-    }
-    return { ...sub, status: "accepted", providerBatchId: batchId, deadlineAt };
+    return sub.submissionId === submissionId
+      ? { ...sub, status: "accepted", providerBatchId: batchId, deadlineAt }
+      : sub;
   });
   const batch: GeocodeBatchRecord = {
     submissionId,
@@ -277,7 +276,7 @@ function _settleDispatchAttempt(
   const { run, submissionId, texts, attempt } = options;
   if (
     attempt.submitted !== undefined &&
-    isValidGeocodeBatchId(attempt.submitted.batchId)
+    GeocodeInputValidation.isValidGeocodeBatchId(attempt.submitted.batchId)
   ) {
     run.pendingReceiptLookupCount = attempt.submitted.confirmedLookupCount;
     return _settleAcceptedDispatch({
@@ -297,10 +296,8 @@ function _settleDispatchAttempt(
 }
 
 /**
- * Dispatches one freshly authorized batch through
- * `dependencies.submitAuthorized`, awaits progress immediately after the
- * response, settles the ledger idempotently, and mirrors the accepted batch
- * checkpoint before polling.
+ * Dispatches one freshly authorized batch and returns its durable settlement
+ * or the reason the run must stop. An accepted result is ready for polling.
  *
  * Called by `runGeocodeLevel` and `runGeocodeDataset`.
  */

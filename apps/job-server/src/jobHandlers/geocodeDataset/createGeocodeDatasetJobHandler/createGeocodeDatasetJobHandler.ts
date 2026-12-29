@@ -5,7 +5,7 @@ import { runGeocodeDataset } from "@job-server/jobHandlers/geocodeDataset/runGeo
 import { submitAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/submitAuthorizedBatch/submitAuthorizedBatch";
 import { registerJobHandler } from "@job-server/jobHandlers/registerJobHandler/registerJobHandler";
 import { reconcileGeocodeSubmission } from "@job-server/jobStore/createSupabaseJobStore/reconcileGeocodeSubmission";
-import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import type { SubmitAuthorizedBatchFn } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 import type { RegisteredJobHandler } from "@job-server/jobHandlers/JobHandler.types";
 import type { JobStoreRpcClient } from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";

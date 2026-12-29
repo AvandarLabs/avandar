@@ -1,5 +1,5 @@
 /**
- * Chain and lookup result builders shared by the `resolveGeocodeChain` unit
+ * Chain and lookup result builders shared by the geocode outcome unit
  * test suites.
  */
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types.ts";

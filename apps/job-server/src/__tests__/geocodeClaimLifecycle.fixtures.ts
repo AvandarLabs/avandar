@@ -26,7 +26,7 @@ import { expect } from "vitest";
  */
 import { uuid } from "$/lib/uuid";
 import type { JobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
-import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
+import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider";
 import type {
   GeocodeDatasetPayload,
   GeocodeDatasetState,

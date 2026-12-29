@@ -1,4 +1,4 @@
-import { resolveGeocodeChain } from "$/utils/geocoding/resolveGeocodeChain/resolveGeocodeChain";
+import { makeGeocodeOutcomeFromChainAndResults } from "$/utils/geocoding/makeGeocodeOutcomeFromChainAndResults/makeGeocodeOutcomeFromChainAndResults";
 import type {
   GeocodeLookupResult,
   ResolvedGeocodeAddress,
@@ -105,7 +105,7 @@ function _hasFailedPriorLevels(
   if (!allAccepted) {
     return false;
   }
-  const resolved = resolveGeocodeChain({
+  const resolved = makeGeocodeOutcomeFromChainAndResults({
     chain: { ...options.chain, levels: priorLevels },
     resultsByText: options.savedResultsByText,
   });

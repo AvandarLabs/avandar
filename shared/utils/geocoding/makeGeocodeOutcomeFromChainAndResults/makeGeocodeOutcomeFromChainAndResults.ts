@@ -1,5 +1,5 @@
 import { MIN_ADDRESS_LEVEL_CONFIDENCE } from "$/utils/geocoding/geocoding.constants.ts";
-import { resultTypeToPrecision } from "$/utils/geocoding/resultTypeToPrecision/resultTypeToPrecision.ts";
+import { getGeocodePrecisionFromResultTypeAndLevel } from "$/utils/geocoding/getGeocodePrecisionFromResultTypeAndLevel/getGeocodePrecisionFromResultTypeAndLevel.ts";
 import type {
   GeocodeLookupResult,
   ResolvedGeocodeAddress,
@@ -9,7 +9,7 @@ import type {
   GeocodeChainLevel,
 } from "$/utils/geocoding/geocoding.types.ts";
 
-type ResolveGeocodeChainOutcome =
+type GeocodeChainOutcome =
   | { kind: "resolved"; address: ResolvedGeocodeAddress }
   | { kind: "needsLookup"; text: string };
 
@@ -75,7 +75,7 @@ function _buildFoundAddress(options: {
     status: "found",
     latitude: result.latitude,
     longitude: result.longitude,
-    precision: resultTypeToPrecision({
+    precision: getGeocodePrecisionFromResultTypeAndLevel({
       resultType: result.resultType,
       level,
     }),
@@ -105,7 +105,7 @@ function _decideLevelOutcome(options: {
   chain: Readonly<GeocodeChain>;
   level: GeocodeChainLevel;
   resultsByText: ReadonlyMap<string, GeocodeLookupResult>;
-}): ResolveGeocodeChainOutcome | undefined {
+}): GeocodeChainOutcome | undefined {
   const { chain, level, resultsByText } = options;
   const result = resultsByText.get(level.text);
   if (result === undefined) {
@@ -142,15 +142,15 @@ function _decideLevelOutcome(options: {
  * in both batch workers and single-address previews so matching rules stay
  * identical.
  */
-export function resolveGeocodeChain(
+export function makeGeocodeOutcomeFromChainAndResults(
   options: Readonly<{
     chain: Readonly<GeocodeChain>;
     resultsByText: ReadonlyMap<string, GeocodeLookupResult>;
   }>,
-): ResolveGeocodeChainOutcome {
+): GeocodeChainOutcome {
   const { chain, resultsByText } = options;
 
-  const outcome = chain.levels.reduce<ResolveGeocodeChainOutcome | undefined>(
+  const outcome = chain.levels.reduce<GeocodeChainOutcome | undefined>(
     (decided, level) => {
       if (decided !== undefined) {
         return decided;
