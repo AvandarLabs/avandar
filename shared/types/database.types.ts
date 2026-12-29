@@ -4351,6 +4351,10 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["datasets__duckdb_data_type"]
       }
+      datasets__geocoded_addresses__upsert_provider_results: {
+        Args: { p_claim_id: string; p_job_id: string; p_results: Json }
+        Returns: Json
+      }
       datasets__geocoding_bindings__add_location_columns: {
         Args: { p_dataset_id: string; p_workspace_id: string }
         Returns: string[]

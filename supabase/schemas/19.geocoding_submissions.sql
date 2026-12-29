@@ -64,7 +64,8 @@ create table public.geocoding_submissions (
     end
   ),
   constraint geocoding_submissions__lookup_count_matches check (
-    lookup_count between 1 and 1000 and
+    lookup_count >= 1 and
+    lookup_count <= 1000 and
     lookup_count = cardinality(text_refs)
   ),
   constraint geocoding_submissions__first_count_range check (
@@ -85,7 +86,8 @@ create table public.geocoding_submissions (
   constraint geocoding_submissions__provider_batch_id_valid check (
     provider_batch_id is null or
     (
-      length(provider_batch_id) between 1 and 256 and
+      length(provider_batch_id) >= 1 and
+      length(provider_batch_id) <= 256 and
       provider_batch_id = btrim(provider_batch_id) and
       provider_batch_id ~ '^[\x21-\x7e]+$' and
       provider_batch_id !~ '[[:space:]/?#\\]' and
