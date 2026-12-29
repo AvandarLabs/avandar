@@ -16,6 +16,35 @@ type DesktopIpcAttemptOutcome =
   | { kind: "reply"; rawReply: JobReply }
   | { kind: "failure"; reply: JobReply };
 
+function _checkDesktopFence(options: {
+  ticket: Readonly<JobTicket>;
+  signal?: AbortSignal;
+  deps: Readonly<JobTransportDeps>;
+  suspendOnUnavailable: boolean;
+}): JobReply | undefined {
+  const { ticket, signal, deps, suspendOnUnavailable } = options;
+  if (
+    ticket.scope.platform !== "desktop" ||
+    !JobSession.isCurrent(ticket.scope, ticket.revision) ||
+    !deps.isDesktopHost()
+  ) {
+    return JobTransportHelpers.staleFailure();
+  }
+  if (signal?.aborted) {
+    return JobTransportHelpers.networkFailure();
+  }
+  if (JobSession.getSnapshot().state !== "ready") {
+    return JobTransportHelpers.sessionFailure(0);
+  }
+  if (!deps.isOnline() || !deps.isDesktop() || !deps.isIpcBridgeAvailable()) {
+    if (suspendOnUnavailable) {
+      JobSession.suspend(ticket);
+    }
+    return JobTransportHelpers.sessionFailure(0);
+  }
+  return undefined;
+}
+
 function _bindDesktopIpcController(options: {
   ticket: DesktopTicket;
   signal?: AbortSignal;
@@ -65,13 +94,16 @@ function _classifyDesktopIpcError(options: {
   deps: Readonly<JobTransportDeps>;
 }): JobReply {
   const { ticket, signal, timedOut, deps } = options;
-  if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
+  if (
+    !JobSession.isCurrent(ticket.scope, ticket.revision) ||
+    !deps.isDesktopHost()
+  ) {
     return JobTransportHelpers.staleFailure();
   }
   if (signal?.aborted || timedOut) {
     return JobTransportHelpers.networkFailure();
   }
-  if (!deps.isDesktop() || !deps.isIpcBridgeAvailable()) {
+  if (!deps.isOnline() || !deps.isDesktop() || !deps.isIpcBridgeAvailable()) {
     JobSession.suspend(ticket);
     return JobTransportHelpers.sessionFailure(0);
   }
@@ -128,21 +160,14 @@ async function _executeDesktop(
   }>,
 ): Promise<JobReply> {
   const { op, ticket, signal, deps } = options;
-  if (
-    ticket.scope.platform !== "desktop" ||
-    !JobSession.isCurrent(ticket.scope, ticket.revision)
-  ) {
-    return JobTransportHelpers.staleFailure();
-  }
-  if (JobSession.getSnapshot().state !== "ready" || !deps.isOnline()) {
-    return JobTransportHelpers.sessionFailure(0);
-  }
-  if (signal?.aborted) {
-    return JobTransportHelpers.networkFailure();
-  }
-  if (!deps.isDesktop() || !deps.isIpcBridgeAvailable()) {
-    JobSession.suspend(ticket);
-    return JobTransportHelpers.sessionFailure(0);
+  const preFence = _checkDesktopFence({
+    ticket,
+    signal,
+    deps,
+    suspendOnUnavailable: true,
+  });
+  if (preFence !== undefined || ticket.scope.platform !== "desktop") {
+    return preFence ?? JobTransportHelpers.staleFailure();
   }
   const attempt = await _sendDesktopIpcAttempt({
     op,
@@ -153,11 +178,14 @@ async function _executeDesktop(
   if (attempt.kind === "failure") {
     return attempt.reply;
   }
-  if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
-    return JobTransportHelpers.staleFailure();
-  }
-  if (signal?.aborted) {
-    return JobTransportHelpers.networkFailure();
+  const postFence = _checkDesktopFence({
+    ticket,
+    signal,
+    deps,
+    suspendOnUnavailable: true,
+  });
+  if (postFence !== undefined) {
+    return postFence;
   }
   const reply = JobTransportHelpers.validateReplyForOp({
     op,
@@ -165,7 +193,9 @@ async function _executeDesktop(
   });
   if (
     reply.kind === "failure" &&
-    (reply.reason === "session" || reply.reason === "stale")
+    (reply.reason === "session" ||
+      reply.reason === "stale" ||
+      (reply.reason === "http" && reply.status === 401))
   ) {
     JobSession.suspend(ticket);
   }

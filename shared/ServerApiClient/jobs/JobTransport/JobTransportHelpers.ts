@@ -135,7 +135,7 @@ function _validateReplyForOp(options: {
     op.kind === "byId" &&
     (parsed.rows.length > 1 ||
       parsed.rows.some((row) => {
-        return row.id !== op.jobId;
+        return row.id.toLowerCase() !== op.jobId.toLowerCase();
       }))
   ) {
     return _invalidFailure(0);

@@ -16,10 +16,7 @@ import {
 import { __setIpcBridgeForTests } from "$/platform/ipc/client.ts";
 import { BackgroundJobContracts } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
-import {
-  ServerApiSessionRefresher,
-  SessionExpiredError,
-} from "$/ServerApiClient/ServerApiSessionRefresher.ts";
+import { ServerApiSessionRefresher } from "$/ServerApiClient/ServerApiSessionRefresher.ts";
 import type {
   BackgroundJobExecuteRequest,
   DesktopSession,
@@ -149,7 +146,15 @@ async function _loadWakeModules() {
 }
 
 describe("APIClient jobs/wake", () => {
+  let loadedMods: Awaited<ReturnType<typeof _loadWakeModules>> | undefined;
+
+  const loadMods = async () => {
+    loadedMods = await _loadWakeModules();
+    return loadedMods;
+  };
+
   beforeEach(() => {
+    loadedMods = undefined;
     vi.resetModules();
     JobSession.__resetForTests();
     ServerApiSessionRefresher.setOnExpired(undefined);
@@ -160,13 +165,16 @@ describe("APIClient jobs/wake", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.resetAllMocks();
+    loadedMods?.JobSession.__resetForTests();
+    loadedMods?.ServerApiSessionRefresher.setOnExpired(undefined);
+    loadedMods?.__setIpcBridgeForTests(undefined);
     JobSession.__resetForTests();
     ServerApiSessionRefresher.setOnExpired(undefined);
     __setIpcBridgeForTests(undefined);
   });
 
   it("returns null for HTTP 204 in the browser without sending a default body", async () => {
-    const mods = await _loadWakeModules();
+    const mods = await loadMods();
     fakeDbClient.auth.getSession.mockResolvedValue({
       data: { session: _makeSession("test-old") },
       error: null,
@@ -194,7 +202,7 @@ describe("APIClient jobs/wake", () => {
   });
 
   it("preserves 502, 503, and transport status 0 in the browser through APIClient", async () => {
-    const mods = await _loadWakeModules();
+    const mods = await loadMods();
     fakeDbClient.auth.getSession.mockResolvedValue({
       data: { session: _makeSession("test-old") },
       error: null,
@@ -236,7 +244,7 @@ describe("APIClient jobs/wake", () => {
 
   it("returns null on desktop via backgroundJobs.execute even when imported before desktop readiness", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const mods = await _loadWakeModules();
+    const mods = await loadMods();
 
     vi.stubGlobal("window", {
       __AVA_PLATFORM__: "desktop",
@@ -270,7 +278,7 @@ describe("APIClient jobs/wake", () => {
   });
 
   it("maps desktop unrecovered 401 to SessionExpiredError, forwards abort signal, and never defers unauthenticated wake", async () => {
-    const mods = await _loadWakeModules();
+    const mods = await loadMods();
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
     mods.JobSession.observe("SIGNED_OUT", undefined);

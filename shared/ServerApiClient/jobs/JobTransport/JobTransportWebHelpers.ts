@@ -40,6 +40,7 @@ function _isCurrentReadyWeb(options: {
   return (
     ticket.scope.platform === "web" &&
     !deps.isDesktopHost() &&
+    deps.isOnline() &&
     JobSession.isCurrent(ticket.scope, ticket.revision) &&
     JobSession.getSnapshot().state === "ready"
   );
@@ -64,13 +65,14 @@ async function _sendWebAttempt(
   options: Readonly<SendWebAttemptOptions>,
 ): Promise<JobReply> {
   const { op, ticket, config, accessToken, signal, deps } = options;
-  if (!_isCurrentReadyWeb({ ticket, deps })) {
-    return JobSession.isCurrent(ticket.scope, ticket.revision)
-      ? JobTransportHelpers.sessionFailure(0)
-      : JobTransportHelpers.staleFailure();
-  }
-  if (signal?.aborted) {
-    return JobTransportHelpers.networkFailure();
+  const preFence = JobTransportWebAuthHelpers.checkWebFence({
+    ticket,
+    signal,
+    deps,
+    suspendOnUnavailable: true,
+  });
+  if (preFence !== undefined) {
+    return preFence;
   }
   const rawReply = await JobHttp.send({
     op,
@@ -84,8 +86,14 @@ async function _sendWebAttempt(
       return _isCurrentReadyWeb({ ticket, deps });
     },
   });
-  if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
-    return JobTransportHelpers.staleFailure();
+  const postFence = JobTransportWebAuthHelpers.checkWebFence({
+    ticket,
+    signal,
+    deps,
+    suspendOnUnavailable: true,
+  });
+  if (postFence !== undefined) {
+    return postFence;
   }
   return JobTransportHelpers.validateReplyForOp({ op, rawReply });
 }
@@ -112,8 +120,14 @@ async function _recoverWebAfter401(
     signal,
     deps,
   });
-  if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
-    return JobTransportHelpers.staleFailure();
+  const postFence = JobTransportWebAuthHelpers.checkWebFence({
+    ticket,
+    signal,
+    deps,
+    suspendOnUnavailable: true,
+  });
+  if (postFence !== undefined) {
+    return postFence;
   }
   if (
     retryReply.kind === "failure" &&
@@ -135,11 +149,11 @@ async function _executeWeb(
   }>,
 ): Promise<JobReply> {
   const { op, ticket, signal, deps } = options;
-  const preFence = JobTransportWebAuthHelpers.checkPostAwaitWebFence({
+  const preFence = JobTransportWebAuthHelpers.checkWebFence({
     ticket,
     signal,
     deps,
-    sessionStatus: 0,
+    suspendOnUnavailable: false,
   });
   if (preFence !== undefined) {
     return preFence;

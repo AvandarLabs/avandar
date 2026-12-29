@@ -135,7 +135,6 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     ServerApiSessionRefresher.setOnExpired(undefined);
     __setIpcBridgeForTests(undefined);
   });
-
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -151,7 +150,9 @@ describe("createBrowserServerApiClient jobs/wake", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     const postWake = (): Promise<null> => {
-      return _invokeWake(undefined, { body: JSON.stringify({ ignored: true }) });
+      return _invokeWake(undefined, {
+        body: JSON.stringify({ ignored: true }),
+      });
     };
     expectTypeOf(postWake).returns.resolves.toEqualTypeOf<null>();
     expect(await postWake()).toBeNull();
@@ -165,33 +166,22 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
   });
 
-  it("preserves HTTP 502 without retrying or reading the error body", async () => {
-    await _signInWeb({ current: null });
-    const readErrorBody = vi.fn();
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      _makeStreamResponse({ status: 502, onRead: readErrorBody }),
-    );
-    const error = await _catchRejection(_invokeWake());
-    expect(error).toBeInstanceOf(JobWakeError);
-    expect(error).toMatchObject({ status: 502 });
-    expect(error).not.toHaveProperty("cause");
-    expect(readErrorBody).not.toHaveBeenCalled();
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it("preserves HTTP 503 without retrying or reading the error body", async () => {
-    await _signInWeb({ current: null });
-    const readErrorBody = vi.fn();
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      _makeStreamResponse({ status: 503, onRead: readErrorBody }),
-    );
-    const error = await _catchRejection(_invokeWake());
-    expect(error).toBeInstanceOf(JobWakeError);
-    expect(error).toMatchObject({ status: 503 });
-    expect(error).not.toHaveProperty("cause");
-    expect(readErrorBody).not.toHaveBeenCalled();
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-  });
+  it.each([502, 503])(
+    "preserves HTTP %i without retrying or reading the error body",
+    async (status) => {
+      await _signInWeb({ current: null });
+      const readErrorBody = vi.fn();
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        _makeStreamResponse({ status, onRead: readErrorBody }),
+      );
+      const error = await _catchRejection(_invokeWake());
+      expect(error).toBeInstanceOf(JobWakeError);
+      expect(error).toMatchObject({ status });
+      expect(error).not.toHaveProperty("cause");
+      expect(readErrorBody).not.toHaveBeenCalled();
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("maps network throw and aborted signal to status 0 without suspending session", async () => {
     await _signInWeb({ current: null });
@@ -252,18 +242,26 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     const cancelInitial401 = vi.fn(() => {
       order.push("cancel");
     });
-    const refresh = fakeDbClient.auth.refreshSession.mockImplementationOnce(async () => {
-      order.push("refresh");
-      sessionRef.current = _makeSession(USER_A_ID, "test-fresh");
-      return { data: { session: sessionRef.current, user: sessionRef.current.user }, error: null };
-    });
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (_u, init) => {
-      authorizationSequence.push(new Headers(init?.headers).get("Authorization") ?? "");
-      return _makeStreamResponse({
-        status: 401,
-        onCancel: authorizationSequence.length === 1 ? cancelInitial401 : undefined,
+    const refresh = fakeDbClient.auth.refreshSession.mockImplementationOnce(
+      async () => {
+        order.push("refresh");
+        sessionRef.current = _makeSession(USER_A_ID, "test-fresh");
+        return {
+          data: { session: sessionRef.current, user: sessionRef.current.user },
+          error: null,
+        };
+      },
+    );
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (_u, init) => {
+        authorizationSequence.push(
+          new Headers(init?.headers).get("Authorization") ?? "",
+        );
+        const onCancel =
+          authorizationSequence.length === 1 ? cancelInitial401 : undefined;
+        return _makeStreamResponse({ status: 401, onCancel });
       });
-    });
 
     await expect(_invokeWake()).rejects.toBeInstanceOf(SessionExpiredError);
     expect(order).toEqual(["cancel", "refresh"]);
@@ -308,6 +306,18 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     expect(await _catchRejection(pending)).toBeInstanceOf(JobUnavailableError);
     expect(expireNewAccount).not.toHaveBeenCalled();
 
+    // Retained browser adapter cannot send renderer fetch under active web
+    // scope once desktop host globals appear.
+    vi.stubGlobal("window", {
+      __AVA_PLATFORM__: "desktop",
+      __electrobunWebviewId: 1,
+    });
+    expect(await _catchRejection(_invokeWake(retainedClient))).toMatchObject({
+      name: "JobUnavailableError",
+      reason: "stale",
+    });
+    vi.unstubAllGlobals();
+
     JobSession.observe("SIGNED_OUT", undefined);
     const signedOutErr = await _catchRejection(_invokeWake(retainedClient));
     expect(signedOutErr).toBeInstanceOf(JobUnavailableError);
@@ -315,11 +325,6 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     expect(
       await _catchRejection(_invokeWake(retainedClient, { method: "GET" })),
     ).toMatchObject({ name: "JobWakeError", status: 0 });
-
-    vi.stubGlobal("window", { __AVA_PLATFORM__: "desktop", __electrobunWebviewId: 1 });
-    expect(await _catchRejection(_invokeWake(retainedClient))).toBeInstanceOf(
-      JobUnavailableError,
-    );
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(fakeDbClient.functions.invoke).not.toHaveBeenCalled();
   });

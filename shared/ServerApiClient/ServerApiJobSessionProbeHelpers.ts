@@ -1,0 +1,181 @@
+import {
+  isAuthApiError,
+  isAuthRetryableFetchError,
+  isAuthSessionMissingError,
+} from "@supabase/supabase-js";
+import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
+import type { Session } from "@supabase/supabase-js";
+
+/** Non-secret classification of a live `auth.getSession()` probe for jobs. */
+export type LiveSessionProbe =
+  | { kind: "session"; session: Session }
+  | { kind: "empty" }
+  | { kind: "crossOwner" }
+  | { kind: "definitiveError" }
+  | { kind: "transient" };
+
+function _isDefinitiveRefreshRejection(options: {
+  error: unknown;
+  hasSession: boolean;
+}): boolean {
+  const { error, hasSession } = options;
+  if (error === null || error === undefined) {
+    return !hasSession;
+  }
+  if (isAuthRetryableFetchError(error)) {
+    return false;
+  }
+  if (isAuthSessionMissingError(error)) {
+    return true;
+  }
+  const status =
+    typeof error === "object" &&
+    "status" in error &&
+    typeof error.status === "number"
+      ? error.status
+      : undefined;
+  if (status !== undefined) {
+    return status === 400 || status === 401 || status === 403;
+  }
+  return isAuthApiError(error);
+}
+
+function _extractSessionUserId(session: unknown): string | undefined {
+  if (
+    typeof session !== "object" ||
+    session === null ||
+    !("user" in session)
+  ) {
+    return undefined;
+  }
+  const user = (session as { user?: unknown }).user;
+  if (typeof user !== "object" || user === null || !("id" in user)) {
+    return undefined;
+  }
+  const userId = (user as { id?: unknown }).id;
+  return typeof userId === "string" && userId.trim().length > 0
+    ? userId
+    : undefined;
+}
+
+function _isSessionUsableForUser(options: {
+  session: unknown;
+  expectedUserId: string;
+}): Session | undefined {
+  const { session, expectedUserId } = options;
+  if (
+    _extractSessionUserId(session) !== expectedUserId ||
+    typeof session !== "object" ||
+    session === null ||
+    !("access_token" in session)
+  ) {
+    return undefined;
+  }
+  const token = (session as { access_token?: unknown }).access_token;
+  if (typeof token !== "string" || token.trim().length === 0) {
+    return undefined;
+  }
+  return session as Session;
+}
+
+function _isSessionUnexpired(session: Session): boolean {
+  const expiresAt = session.expires_at;
+  if (typeof expiresAt !== "number" || !Number.isFinite(expiresAt)) {
+    return true;
+  }
+  return expiresAt * 1000 > Date.now();
+}
+
+function _unpackAuthReply(rawReply: unknown): {
+  valid: boolean;
+  error: unknown;
+  session: unknown;
+} {
+  if (typeof rawReply !== "object" || rawReply === null) {
+    return { valid: false, error: undefined, session: undefined };
+  }
+  const record = rawReply as { data?: unknown; error?: unknown };
+  const data =
+    typeof record.data === "object" && record.data !== null
+      ? (record.data as { session?: unknown })
+      : undefined;
+  return {
+    valid: data !== undefined,
+    error: record.error,
+    session: data?.session,
+  };
+}
+
+async function _probeLiveJobSession(options: {
+  expectedUserId: string;
+  checkCurrent: () => boolean;
+}): Promise<LiveSessionProbe> {
+  try {
+    const rawReply: unknown = await AvaSupabase.db().auth.getSession();
+    if (!options.checkCurrent()) {
+      return { kind: "transient" };
+    }
+    const unpacked = _unpackAuthReply(rawReply);
+    if (!unpacked.valid) {
+      return { kind: "transient" };
+    }
+    const liveUserId = _extractSessionUserId(unpacked.session);
+    if (liveUserId !== undefined && liveUserId !== options.expectedUserId) {
+      return { kind: "crossOwner" };
+    }
+    if (unpacked.error !== null && unpacked.error !== undefined) {
+      return _isDefinitiveRefreshRejection({
+        error: unpacked.error,
+        hasSession: Boolean(unpacked.session),
+      })
+        ? { kind: "definitiveError" }
+        : { kind: "transient" };
+    }
+    if (unpacked.session === null) {
+      return { kind: "empty" };
+    }
+    const verified = _isSessionUsableForUser({
+      session: unpacked.session,
+      expectedUserId: options.expectedUserId,
+    });
+    return verified !== undefined
+      ? { kind: "session", session: verified }
+      : { kind: "transient" };
+  } catch {
+    return { kind: "transient" };
+  }
+}
+
+async function _isDifferentUserLive(expectedUserId: string): Promise<boolean> {
+  try {
+    const auth = AvaSupabase.db().auth;
+    if (typeof auth.getSession !== "function") {
+      return false;
+    }
+    const rawReply: unknown = await auth.getSession();
+    const unpacked = _unpackAuthReply(rawReply);
+    const liveUserId = _extractSessionUserId(unpacked.session);
+    return liveUserId !== undefined && liveUserId !== expectedUserId;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Live Supabase session probing and refresh-rejection classification helpers
+ * used exclusively by `ServerApiJobRefreshHelpers`.
+ */
+export const ServerApiJobSessionProbeHelpers = {
+  /** Classifies whether an auth failure is definitive vs transient/network. */
+  isDefinitiveRefreshRejection: _isDefinitiveRefreshRejection,
+  /** Validates a session payload for `expectedUserId` with non-blank token. */
+  isSessionUsableForUser: _isSessionUsableForUser,
+  /** Reports whether a session's `expires_at` is absent or still in future. */
+  isSessionUnexpired: _isSessionUnexpired,
+  /** Safely extracts `{ valid, error, session }` from an untrusted reply. */
+  unpackAuthReply: _unpackAuthReply,
+  /** Reads and classifies the live SDK session for an expected owner. */
+  probeLiveJobSession: _probeLiveJobSession,
+  /** Reports whether the live SDK session belongs to a different user. */
+  isDifferentUserLive: _isDifferentUserLive,
+};

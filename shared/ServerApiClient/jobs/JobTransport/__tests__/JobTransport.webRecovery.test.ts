@@ -1,7 +1,8 @@
 /*
  * Unit tests for web 401 recovery in `JobTransport` and
  * `ServerApiSessionRefresher.refreshForJobs`: concurrent single-flight
- * coalescing, delayed rotation reuse, reads/cancel retry, and T3 recovery.
+ * coalescing, delayed rotation reuse, reads/cancel retry, and JobSession
+ * recovery.
  */
 
 import {
@@ -166,7 +167,7 @@ describe("JobTransport web 401 recovery and coalescing", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
-  it("fires expiry once on definitive rejection, never on temporary error, and recovers via T3 recheck", async () => {
+  it("fires expiry once on definitive rejection, never on temporary error, and recovers via JobSession recheck", async () => {
     const sessionRef = { current: null as Session | null };
     const onExpired = vi.fn();
     ServerApiSessionRefresher.setOnExpired(onExpired);

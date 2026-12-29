@@ -71,15 +71,24 @@ function _extractWebExpiryMs(expiresAtSeconds: number | undefined): number {
 
 async function _defaultReadWebSession(): Promise<WebSessionReadResult> {
   try {
-    const { data, error } = await AvaSupabase.db().auth.getSession();
-    if (error) {
+    const reply = await AvaSupabase.db().auth.getSession();
+    if (
+      typeof reply !== "object" ||
+      reply === null ||
+      reply.error ||
+      typeof reply.data !== "object" ||
+      reply.data === null
+    ) {
       return { kind: "failed" };
     }
-    const session = data.session;
-    if (!session) {
+    const session = reply.data.session;
+    if (session === null) {
       return { kind: "signedOut" };
     }
-    const userId = _normalizeUserId(session.user.id);
+    if (typeof session !== "object") {
+      return { kind: "failed" };
+    }
+    const userId = _normalizeUserId(session.user?.id);
     if (userId === undefined) {
       return { kind: "failed" };
     }
@@ -113,10 +122,19 @@ async function _defaultRefreshWebSession(options: {
         return isCurrent(candidate.scope, candidate.revision);
       },
     });
-    if (!isCurrent(ticket.scope, ticket.revision) || session === undefined) {
+    if (!isCurrent(ticket.scope, ticket.revision)) {
       return { kind: "failed" };
     }
-    const userId = _normalizeUserId(session.user.id);
+    if (session === undefined) {
+      const live = await _defaultReadWebSession();
+      if (!isCurrent(ticket.scope, ticket.revision)) {
+        return { kind: "failed" };
+      }
+      return live.kind === "signedOut"
+        ? { kind: "signedOut" }
+        : { kind: "failed" };
+    }
+    const userId = _normalizeUserId(session.user?.id);
     if (userId === undefined) {
       return { kind: "failed" };
     }

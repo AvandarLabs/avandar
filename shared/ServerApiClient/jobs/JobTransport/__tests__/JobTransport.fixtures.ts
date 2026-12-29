@@ -146,11 +146,13 @@ export async function initWebSession(options: {
 /** Configures `JobSession` and `JobTransport` for deterministic desktop IPC. */
 export function configureDesktopTransport(options: {
   isBridgeAvailable: () => boolean;
+  isOnline?: () => boolean;
   callIpcExecute: (
     request: Readonly<BackgroundJobExecuteRequest>,
     signal?: AbortSignal,
   ) => Promise<JobReply>;
 }): void {
+  const onlineFn = options.isOnline ?? _yes;
   JobSession.__configureForTests({
     isOnline: _yes,
     isDesktopHost: _yes,
@@ -165,7 +167,7 @@ export function configureDesktopTransport(options: {
     },
   });
   JobTransport.__configureForTests({
-    isOnline: _yes,
+    isOnline: onlineFn,
     isDesktop: _yes,
     isDesktopHost: _yes,
     isIpcBridgeAvailable: options.isBridgeAvailable,
