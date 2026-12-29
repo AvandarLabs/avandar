@@ -109,6 +109,7 @@ async function _askPrepared({
     latestAllowDatasetMention: askOptions?.latestAllowDatasetMention,
     previousUserText: askOptions?.previousUserText,
     priorUserTurns: askOptions?.priorUserTurns,
+    languageInstruction: askOptions?.languageInstruction,
   });
   signal?.throwIfAborted();
   _replaceSystemPrompt({

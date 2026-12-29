@@ -264,6 +264,7 @@ type PrepareOfflineQuestionOptions = {
   latestAllowDatasetMention?: boolean;
   previousUserText?: string;
   priorUserTurns?: readonly DataAgentPriorUserTurn[];
+  languageInstruction?: string;
 };
 
 /**
@@ -301,6 +302,7 @@ export async function prepareOfflineQuestion(
     hasDashboardContext,
     isMapRequest,
     workspaceSlug: agentOptions.workspaceSlug,
+    languageInstruction: options.languageInstruction,
   });
   const messageText = await _buildTurnMessageText({
     agentOptions,

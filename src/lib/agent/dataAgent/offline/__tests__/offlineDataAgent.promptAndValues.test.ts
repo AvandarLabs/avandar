@@ -119,6 +119,27 @@ describe("findQuestionValues with code lists", () => {
   });
 });
 
+describe("offline prompt language", () => {
+  const base = { datasets: [], profiles: [], today: "2026-12-29" } as const;
+
+  it("ends with the language to write in", () => {
+    const prompt = buildOfflineDataAgentSystemPrompt({
+      ...base,
+      languageInstruction: "Write every reply in Spanish.",
+    });
+
+    expect(prompt.endsWith("\n\nWrite every reply in Spanish.")).toBe(true);
+  });
+
+  it("ends with today's date when the model should write English", () => {
+    expect(
+      buildOfflineDataAgentSystemPrompt(base).endsWith(
+        "\n\nToday is 2026-12-29.",
+      ),
+    ).toBe(true);
+  });
+});
+
 describe("offline prompt with code lists", () => {
   it("lists a coded column's codes and marks a code with no label", async () => {
     const host = createHost({

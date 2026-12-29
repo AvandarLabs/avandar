@@ -328,6 +328,8 @@ type BuildOfflineDataAgentSystemPromptOptions = {
   isMapRequest?: boolean;
   /** Trusted active workspace slug used to format Maps creation links. */
   workspaceSlug?: string;
+  /** Which language to write in. Absent when the model should use English. */
+  languageInstruction?: string;
 };
 
 /**
@@ -348,12 +350,15 @@ export function buildOfflineDataAgentSystemPrompt(
     datasets: options.datasets,
     workspaceSlug: options.workspaceSlug,
   });
-  return `${instructions}
+  const prompt = `${instructions}
 
 DATASETS
 ${_formatDatasets({ datasets: options.datasets, profiles: options.profiles })}
 
 Today is ${options.today}.`;
+  return options.languageInstruction
+    ? `${prompt}\n\n${options.languageInstruction}`
+    : prompt;
 }
 
 /**
