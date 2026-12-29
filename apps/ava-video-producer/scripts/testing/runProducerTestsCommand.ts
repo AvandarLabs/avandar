@@ -8,7 +8,10 @@ import {
 } from "../showcase/makeShowcasePathsFromAppRoot";
 import { refreshPalette } from "../showcase/refreshPalette";
 import { enumerateProducerTests } from "./enumerateProducerTests/enumerateProducerTests";
-import { withStockTestBatches } from "./withStockTestBatches/withStockTestBatches";
+import { getTestLanes } from "./getTestLanes/getTestLanes";
+import { getTestShard } from "./getTestShard/getTestShard";
+import { makeTestGroups } from "./makeTestGroups/makeTestGroups";
+import { withTestEntries } from "./withTestEntries/withTestEntries";
 
 requireLicense();
 const appRoot: string = process.cwd();
@@ -23,10 +26,8 @@ await refreshPalette({
   outputDirectory: showcasePaths.theme,
   paletteFile: showcasePaths.palette,
 });
-const files = await enumerateProducerTests(
-  appRoot,
-  process.env.AVA_PRODUCER_TEST_SHARD,
-);
+const shard = process.env.AVA_PRODUCER_TEST_SHARD;
+const files = await enumerateProducerTests(appRoot);
 const options = process.argv.slice(2);
 function _run(entries: readonly string[]): ReturnType<typeof spawnSync> {
   return spawnSync(
@@ -45,13 +46,24 @@ function _run(entries: readonly string[]): ReturnType<typeof spawnSync> {
 }
 
 // File-oriented options such as --test-shard and --watch need the original
-// file list. Only batch plain suite runs and the CI concurrency option.
-const canBatch = options.every((option) => {
+// file list. Only plain suite runs and the CI concurrency option share
+// processes between files.
+const canShareProcesses = options.every((option) => {
   return option.startsWith("--test-concurrency=");
 });
-const result = canBatch
-  ? withStockTestBatches(appRoot, files, _run)
-  : _run(files);
+const result = canShareProcesses
+  ? withTestEntries({
+      root: appRoot,
+      groups: getTestShard({
+        items: makeTestGroups({
+          files,
+          lanes: getTestLanes({ root: appRoot, files }),
+        }),
+        shard,
+      }),
+      run: _run,
+    })
+  : _run(getTestShard({ items: files, shard }));
 if (result.error) {
   throw result.error;
 }

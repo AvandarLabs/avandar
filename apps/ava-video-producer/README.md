@@ -224,20 +224,29 @@ REMOTION_KEYS_FILE=/absolute/path/to/.env.local pnpm showcase
 Pull requests that change the producer, the product source it builds from
 (`src/`, `shared/`, `packages/` or `public/` at the workspace root) or the
 workspace's install and build configuration run `pnpm test` in CI, in the
-`test-video-producer` matrix of `.github/workflows/pr-develop.yaml`. Shard 1
-runs the showcase server tests, which build the full site twice. The other
-shards split the sorted file list and the stock text-fit presets round-robin.
-Each preset runs with all three themes and all its fixtures. To reproduce a
-single shard from the producer directory, run
-`AVA_PRODUCER_TEST_SHARD=2/9 pnpm test --test-concurrency=3`, substituting
+`test-video-producer` matrix of `.github/workflows/pr-develop.yaml`. To
+reproduce a single shard from the producer directory, run
+`AVA_PRODUCER_TEST_SHARD=2/5 pnpm test --test-concurrency=3`, substituting
 the shard number and total from CI. Plain `pnpm test` runs the full suite.
 
-Both runs share a Node process across up to ten test files under
-`src/stock/presets/` and `src/stock/__tests__/` so they can reuse the loaded
-stock renderers. Keep those tests independent of process state. Put tests that
-change globals, hooks or caches in a separate directory. Other files keep
-their own processes. Node options other than `--test-concurrency=N` preserve
-per-file isolation, including for focused runs and native Node sharding.
+Both runs load up to twelve test files into one Node process, because loading
+the renderers takes several seconds and most files need the same ones.
+`scripts/testing/getTestLanes/` reads the test sources to decide which files
+may share:
+
+- A file that changes its process keeps a process of its own: one that sets a
+  global or an environment variable, mocks a method, or registers hooks at the
+  top level, itself or through a test helper. A helper that puts everything
+  back says so with `@restores-process` in its comment.
+- Files that share run React's production build, which draws the same markup in
+  less time. A file that uses `act`, or that reads what React reports about a
+  component, runs the development build, because only that one has them. Read
+  those reports with `tests/helpers/getReactErrors/`, which refuses to run
+  where React reports nothing.
+
+A shared process fails when one of its files leaves a change behind, and names
+what changed. Node options other than `--test-concurrency=N` keep one process
+per file, including for focused runs and native Node sharding.
 
 CI supplies the keys through the same file override. One step writes the
 `REMOTION_PUBLIC_KEY` and `REMOTION_PRIVATE_KEY` repository secrets to a key

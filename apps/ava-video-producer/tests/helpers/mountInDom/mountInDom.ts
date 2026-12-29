@@ -34,7 +34,11 @@ function _getSortedMarkup(container: Element): string {
   return copy.innerHTML;
 }
 
-/** Puts the page's globals in place and restores the old ones afterwards. */
+/**
+ * Puts the page's globals in place and restores the old ones afterwards.
+ *
+ * @restores-process
+ */
 function _installGlobals({
   context,
   dom,
