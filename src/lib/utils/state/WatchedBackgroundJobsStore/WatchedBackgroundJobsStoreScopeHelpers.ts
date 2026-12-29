@@ -1,0 +1,277 @@
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
+import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
+import type {
+  MutableWatchedJob,
+  ScopeBucket,
+  WatchedBackgroundJob,
+  WatchedJobLease,
+  WatchedJobMirrorState,
+  WatchedJobsRuntimeState,
+} from "./WatchedBackgroundJobsStore.types";
+
+const EMPTY_ACTIVE_IDS: readonly BackgroundJob.Id[] = Object.freeze([]);
+
+function _normalizeScope(scope: Readonly<JobScope>): JobScope {
+  return BackgroundJobKeys.scope(scope)[1];
+}
+
+function _makeScopeKey(scope: Readonly<JobScope>): string {
+  return JSON.stringify(BackgroundJobKeys.scope(scope));
+}
+
+function _normalizeJobId(id: BackgroundJob.Id): string {
+  return id.toLowerCase();
+}
+
+function _isSameScope(options: {
+  first: Readonly<JobScope>;
+  second: Readonly<JobScope>;
+}): boolean {
+  const { first, second } = options;
+  if (
+    first.platform !== second.platform ||
+    first.userId !== second.userId ||
+    first.generation !== second.generation
+  ) {
+    return false;
+  }
+  if (first.platform === "desktop" && second.platform === "desktop") {
+    return first.mainGeneration === second.mainGeneration;
+  }
+  return true;
+}
+
+function _isSameLease(options: {
+  first: Readonly<WatchedJobLease>;
+  second: Readonly<WatchedJobLease>;
+}): boolean {
+  const { first, second } = options;
+  return (
+    _isSameScope({ first: first.scope, second: second.scope }) &&
+    first.revision === second.revision &&
+    _normalizeJobId(first.remoteId) === _normalizeJobId(second.remoteId) &&
+    first.incarnation === second.incarnation &&
+    first.observer === second.observer &&
+    first.readSequence === second.readSequence
+  );
+}
+
+function _createInitialState(): WatchedJobsRuntimeState {
+  return {
+    version: 0,
+    incarnationCounter: 0,
+    scopes: new Map<string, ScopeBucket>(),
+  };
+}
+
+function _getBucket(options: {
+  state: WatchedJobsRuntimeState;
+  scope: Readonly<JobScope>;
+}): ScopeBucket | undefined {
+  return options.state.scopes.get(_makeScopeKey(options.scope));
+}
+
+function _getOrCreateBucket(options: {
+  state: WatchedJobsRuntimeState;
+  scope: Readonly<JobScope>;
+}): ScopeBucket {
+  const key = _makeScopeKey(options.scope);
+  const existing = options.state.scopes.get(key);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const created: ScopeBucket = {
+    scope: _normalizeScope(options.scope),
+    watches: new Map<string, MutableWatchedJob>(),
+    localIds: new Map<string, JobId>(),
+    settled: new Set<string>(),
+    retired: new Set<string>(),
+    dismissed: new Set<string>(),
+    suppressedPanel: new Set<string>(),
+    activeIdsSnapshot: undefined,
+  };
+  options.state.scopes.set(key, created);
+  return created;
+}
+
+function _invalidateWatchSnapshot(watch: MutableWatchedJob | undefined): void {
+  if (watch !== undefined) {
+    watch.snapshot = undefined;
+  }
+}
+
+function _buildPublicSnapshot(options: {
+  bucket: ScopeBucket;
+  watch: MutableWatchedJob;
+}): WatchedBackgroundJob {
+  const { bucket, watch } = options;
+  if (watch.snapshot !== undefined) {
+    return watch.snapshot;
+  }
+  const idKey = _normalizeJobId(watch.remoteId);
+  const built: WatchedBackgroundJob = Object.freeze({
+    scope: watch.scope,
+    remoteId: watch.remoteId,
+    status: watch.status,
+    localId: bucket.localIds.get(idKey),
+    lastRow: watch.lastRow,
+    readSequence: watch.readSequence,
+    incarnation: watch.incarnation,
+    owner: watch.owner,
+    currentLease: watch.currentLease,
+    cancellation: watch.cancellation,
+    lastWokenAt: watch.lastWokenAt,
+    wakeInFlight: watch.wakeFlight !== undefined,
+    dismissed: bucket.dismissed.has(idKey),
+    suppressPanelEntry: bucket.suppressedPanel.has(idKey),
+  });
+  watch.snapshot = built;
+  return built;
+}
+
+function _isSessionFencedOut(lease: Readonly<WatchedJobLease>): boolean {
+  const sessionSnap = JobSession.getSnapshot();
+  if (lease.revision > 0) {
+    return (
+      JobSession.isTransitioning() ||
+      sessionSnap.state !== "ready" ||
+      !JobSession.isCurrent(lease.scope, lease.revision)
+    );
+  }
+  if (sessionSnap.state === "signedOut" || JobSession.isTransitioning()) {
+    return true;
+  }
+  if (
+    sessionSnap.scope !== undefined &&
+    _isSameScope({ first: sessionSnap.scope, second: lease.scope }) &&
+    sessionSnap.state !== "ready"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function _isLeaseCurrent(options: {
+  state: WatchedJobsRuntimeState;
+  lease: Readonly<WatchedJobLease>;
+}): boolean {
+  const { state, lease } = options;
+  const bucket = _getBucket({ state, scope: lease.scope });
+  if (bucket === undefined) {
+    return false;
+  }
+  const watch = bucket.watches.get(_normalizeJobId(lease.remoteId));
+  if (watch === undefined || watch.status !== "active") {
+    return false;
+  }
+  if (
+    watch.incarnation !== lease.incarnation ||
+    watch.owner !== lease.observer ||
+    watch.readSequence !== lease.readSequence ||
+    watch.currentLease === undefined ||
+    !_isSameLease({ first: watch.currentLease, second: lease })
+  ) {
+    return false;
+  }
+  return !_isSessionFencedOut(lease);
+}
+
+function _getActiveIds(options: {
+  state: WatchedJobsRuntimeState;
+  scope: Readonly<JobScope>;
+}): readonly BackgroundJob.Id[] {
+  const bucket = _getBucket(options);
+  if (bucket === undefined) {
+    return EMPTY_ACTIVE_IDS;
+  }
+  if (bucket.activeIdsSnapshot !== undefined) {
+    return bucket.activeIdsSnapshot;
+  }
+  const active = Object.freeze(
+    Array.from(bucket.watches.values())
+      .filter((watch) => {
+        return watch.status === "active";
+      })
+      .map((watch) => {
+        return watch.remoteId;
+      }),
+  );
+  bucket.activeIdsSnapshot = active;
+  return active;
+}
+
+function _getMirrorState(options: {
+  state: WatchedJobsRuntimeState;
+  scope: Readonly<JobScope>;
+  id: BackgroundJob.Id;
+}): WatchedJobMirrorState {
+  const { state, scope, id } = options;
+  const bucket = _getBucket({ state, scope });
+  if (bucket === undefined) {
+    return {
+      localId: undefined,
+      retired: false,
+      dismissed: false,
+      suppressPanelEntry: false,
+      hasBeenActive: false,
+    };
+  }
+  const idKey = _normalizeJobId(id);
+  const watch = bucket.watches.get(idKey);
+  return {
+    localId: bucket.localIds.get(idKey),
+    retired: bucket.retired.has(idKey),
+    dismissed: bucket.dismissed.has(idKey),
+    suppressPanelEntry: bucket.suppressedPanel.has(idKey),
+    hasBeenActive: watch?.hasBeenActive === true,
+  };
+}
+
+function _collectScopedPanelJobIds(options: {
+  bucket: ScopeBucket | undefined;
+  scope: Readonly<JobScope>;
+}): JobId[] {
+  const normalizedScope = _normalizeScope(options.scope);
+  const collected = new Set<JobId>();
+  if (options.bucket !== undefined) {
+    Array.from(options.bucket.localIds.values()).forEach((localId) => {
+      collected.add(localId);
+    });
+  }
+  JobProgressStore.getAllJobs().forEach(({ id, entry }) => {
+    if (
+      entry.background !== undefined &&
+      _isSameScope({ first: entry.background.scope, second: normalizedScope })
+    ) {
+      collected.add(id);
+    }
+  });
+  return Array.from(collected);
+}
+
+/**
+ * Scope normalization, bucket lookup, lease fencing, and snapshot helpers used
+ * exclusively by `WatchedBackgroundJobsStore`,
+ * `WatchedBackgroundJobsStoreWatchHelpers`, and
+ * `WatchedBackgroundJobsStoreWakeHelpers`.
+ */
+export const WatchedBackgroundJobsStoreScopeHelpers = {
+  normalizeScope: _normalizeScope,
+  makeScopeKey: _makeScopeKey,
+  normalizeJobId: _normalizeJobId,
+  isSameScope: _isSameScope,
+  isSameLease: _isSameLease,
+  createInitialState: _createInitialState,
+  getBucket: _getBucket,
+  getOrCreateBucket: _getOrCreateBucket,
+  invalidateWatchSnapshot: _invalidateWatchSnapshot,
+  buildPublicSnapshot: _buildPublicSnapshot,
+  isLeaseCurrent: _isLeaseCurrent,
+  getActiveIds: _getActiveIds,
+  getMirrorState: _getMirrorState,
+  collectScopedPanelJobIds: _collectScopedPanelJobIds,
+};

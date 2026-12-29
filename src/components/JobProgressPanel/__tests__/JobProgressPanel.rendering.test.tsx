@@ -1,42 +1,35 @@
-import { i18n, setupI18n } from "@lingui/core";
+/**
+ * Rendering, accessibility, localization, progress bar, cancel/dismiss, and
+ * inline feedback tests for `JobProgressPanel`.
+ */
+import { setupI18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { I18nProvider } from "@lingui/react";
 import { cleanup, fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { JOB_TYPE_TITLES } from "@/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
-import { render, screen } from "@/test-utils";
-import { JobProgressPanel } from "./JobProgressPanel";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import type { I18n } from "@lingui/core";
+import { screen } from "@/test-utils";
+import {
+  activateWebJobSession,
+  putDoneBackgroundEntry,
+  putRunningBackgroundEntry,
+  REMOTE_JOB_ID,
+  renderJobProgressPanel,
+} from "./JobProgressPanel.fixtures";
 
-const REMOTE_JOB_ID =
-  "33333333-3333-4333-8333-333333333333" as BackgroundJob.Id;
-const TEST_SCOPE: JobScope = {
-  platform: "web",
-  userId: "11111111-1111-4111-8111-111111111111",
-};
-
-function _renderPanel(i18nInstance: I18n = i18n): void {
-  render(
-    <I18nProvider i18n={i18nInstance}>
-      <JobProgressPanel />
-    </I18nProvider>,
-  );
-}
-
-describe("JobProgressPanel", () => {
+describe("JobProgressPanel rendering", () => {
   afterEach(() => {
     cleanup();
+    JobSession.__resetForTests();
     JobProgressStore.getAllJobs().forEach(({ id }) => {
       JobProgressStore.finishJob(id);
     });
   });
 
   it("shows a job started after mount, its progress, and hides it once finished", () => {
-    _renderPanel();
+    renderJobProgressPanel();
     let jobId: ReturnType<typeof JobProgressStore.startJob>;
 
     act(() => {
@@ -64,7 +57,7 @@ describe("JobProgressPanel", () => {
   });
 
   it("renders nothing when no job is live", () => {
-    _renderPanel();
+    renderJobProgressPanel();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
@@ -72,7 +65,7 @@ describe("JobProgressPanel", () => {
     JobProgressStore.startJob("Refreshing Facility records");
     JobProgressStore.startJob("Uploading dataset");
 
-    _renderPanel();
+    renderJobProgressPanel();
 
     expect(screen.getByText("Refreshing Facility records")).toBeInTheDocument();
     expect(screen.getByText("Uploading dataset")).toBeInTheDocument();
@@ -88,7 +81,7 @@ describe("JobProgressPanel", () => {
       total: 4,
     });
 
-    _renderPanel();
+    renderJobProgressPanel();
 
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
@@ -100,33 +93,24 @@ describe("JobProgressPanel", () => {
     const jobId = JobProgressStore.startJob("Uploading dataset");
     JobProgressStore.failJob(jobId, "Network error");
 
-    _renderPanel();
+    renderJobProgressPanel();
 
     expect(screen.getByText("Network error")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /dismiss/i }));
-
     expect(JobProgressStore.getJob(jobId)).toBeUndefined();
   });
 
-  it("renders Cancel for an eligible active background entry and invokes onCancel", () => {
+  it("renders Cancel for an eligible active background entry and invokes onCancel", async () => {
+    const scope = await activateWebJobSession();
     const cancel = vi.fn();
-    JobProgressStore.putBackgroundJob(undefined, {
-      status: "determinate",
-      label: "stale-label",
+    putRunningBackgroundEntry({
+      scope,
       current: 2,
       total: 4,
       onCancel: cancel,
-      background: {
-        scope: TEST_SCOPE,
-        jobId: REMOTE_JOB_ID,
-        copy: {
-          jobType: "geocode_dataset",
-          phase: { kind: "running", current: 2, total: 4 },
-        },
-      },
     });
 
-    _renderPanel();
+    renderJobProgressPanel();
 
     const indicator = screen.getByRole("status", {
       name: "Finding locations",
@@ -151,19 +135,20 @@ describe("JobProgressPanel", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
-  it("omits Cancel when cancellation is already pending", () => {
+  it("omits Cancel when cancellation is already pending", async () => {
+    const scope = await activateWebJobSession();
     JobProgressStore.putBackgroundJob(undefined, {
       status: "indeterminate",
       label: "Finding locations",
       onCancel: vi.fn(),
       background: {
-        scope: TEST_SCOPE,
+        scope,
         jobId: REMOTE_JOB_ID,
         copy: { jobType: "geocode_dataset", phase: { kind: "cancelling" } },
       },
     });
 
-    _renderPanel();
+    renderJobProgressPanel();
 
     expect(screen.getByText("Cancelling…")).toBeInTheDocument();
     expect(
@@ -171,23 +156,11 @@ describe("JobProgressPanel", () => {
     ).toBeNull();
   });
 
-  it("omits Cancel for an active background entry when no cancel handler is provided", () => {
-    JobProgressStore.putBackgroundJob(undefined, {
-      status: "determinate",
-      label: "Finding locations",
-      current: 1,
-      total: 4,
-      background: {
-        scope: TEST_SCOPE,
-        jobId: REMOTE_JOB_ID,
-        copy: {
-          jobType: "geocode_dataset",
-          phase: { kind: "running", current: 1, total: 4 },
-        },
-      },
-    });
+  it("omits Cancel for an active background entry when no cancel handler is provided", async () => {
+    const scope = await activateWebJobSession();
+    putRunningBackgroundEntry({ scope, current: 1, total: 4 });
 
-    _renderPanel();
+    renderJobProgressPanel();
 
     expect(
       screen.getByText("This keeps going if you close the tab."),
@@ -195,7 +168,8 @@ describe("JobProgressPanel", () => {
     expect(screen.queryByRole("button", { name: /cancel/i })).toBeNull();
   });
 
-  it("renders a done background entry as polite status with Dismiss and re-translates on locale change", () => {
+  it("renders a done background entry as polite status with Dismiss and re-translates on locale change", async () => {
+    const scope = await activateWebJobSession();
     const titleId = JOB_TYPE_TITLES.geocode_dataset.id;
     const finishedId = msg`Finished.`.id;
     const testI18n = setupI18n({
@@ -209,18 +183,8 @@ describe("JobProgressPanel", () => {
       },
     });
 
-    const jobId = JobProgressStore.putBackgroundJob(undefined, {
-      status: "done",
-      label: "Stale English Title",
-      message: "Stale English Body",
-      background: {
-        scope: TEST_SCOPE,
-        jobId: REMOTE_JOB_ID,
-        copy: { jobType: "geocode_dataset", phase: { kind: "finished" } },
-      },
-    });
-
-    _renderPanel(testI18n);
+    const jobId = putDoneBackgroundEntry({ scope, jobId: REMOTE_JOB_ID });
+    renderJobProgressPanel(testI18n);
 
     const status = screen.getByRole("status", { name: "Finding locations" });
     expect(status).toHaveAttribute("aria-live", "polite");
@@ -237,19 +201,18 @@ describe("JobProgressPanel", () => {
     expect(screen.getByText("Buscando ubicaciones")).toBeInTheDocument();
     expect(screen.getByText("Terminado.")).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /dismiss bus/i }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /dismiss bus/i }));
     expect(JobProgressStore.getJob(jobId)).toBeUndefined();
   });
 
-  it("renders a failed background entry as an alert with Dismiss and no banned terms", () => {
+  it("renders a failed background entry as an alert with Dismiss and no banned terms", async () => {
+    const scope = await activateWebJobSession();
     const jobId = JobProgressStore.putBackgroundJob(undefined, {
       status: "error",
       label: "private-sentinel",
       message: "private-sentinel",
       background: {
-        scope: TEST_SCOPE,
+        scope,
         jobId: REMOTE_JOB_ID,
         copy: {
           jobType: "geocode_dataset",
@@ -258,7 +221,7 @@ describe("JobProgressPanel", () => {
       },
     });
 
-    _renderPanel();
+    renderJobProgressPanel();
 
     const alert = screen.getByRole("alert", { name: "Finding locations" });
     expect(alert).not.toHaveAttribute("aria-live");
@@ -277,23 +240,15 @@ describe("JobProgressPanel", () => {
     expect(JobProgressStore.getJob(jobId)).toBeUndefined();
   });
 
-  it("renders indeterminate bar for zero total and bounded percent for out-of-range totals", () => {
-    const zeroTotalId = JobProgressStore.putBackgroundJob(undefined, {
-      status: "determinate",
-      label: "Finding locations",
+  it("renders indeterminate bar for zero total and bounded percent for out-of-range totals", async () => {
+    const scope = await activateWebJobSession();
+    const zeroTotalId = putRunningBackgroundEntry({
+      scope,
       current: 0,
       total: 0,
-      background: {
-        scope: TEST_SCOPE,
-        jobId: REMOTE_JOB_ID,
-        copy: {
-          jobType: "geocode_dataset",
-          phase: { kind: "running", current: 0, total: 0 },
-        },
-      },
     });
 
-    _renderPanel();
+    renderJobProgressPanel();
 
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
@@ -307,7 +262,7 @@ describe("JobProgressPanel", () => {
         current: 15,
         total: 10,
         background: {
-          scope: TEST_SCOPE,
+          scope,
           jobId: REMOTE_JOB_ID,
           copy: {
             jobType: "geocode_dataset",
@@ -323,19 +278,20 @@ describe("JobProgressPanel", () => {
     );
   });
 
-  it("renders inline owner-bound feedback inside the active indicator", () => {
+  it("renders inline owner-bound feedback inside the active indicator", async () => {
+    const scope = await activateWebJobSession();
     JobProgressStore.putBackgroundJob(undefined, {
       status: "indeterminate",
       label: "Finding locations",
       background: {
-        scope: TEST_SCOPE,
+        scope,
         jobId: REMOTE_JOB_ID,
         copy: { jobType: "geocode_dataset", phase: { kind: "waiting" } },
         feedback: "refused",
       },
     });
 
-    _renderPanel();
+    renderJobProgressPanel();
 
     expect(screen.getByText("Waiting to start…")).toBeInTheDocument();
     expect(
