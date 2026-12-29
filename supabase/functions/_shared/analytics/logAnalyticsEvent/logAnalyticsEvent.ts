@@ -1,3 +1,4 @@
+import { BUILD_ID } from "@sbfn/_shared/buildIdentity.ts";
 import type {
   AnalyticsApp,
   ServerAnalyticsEvent,
@@ -29,6 +30,7 @@ export async function logAnalyticsEvent(
         payload: (payload as never) ?? null,
         client: "server",
         app_version: null,
+        build_id: BUILD_ID,
       })
       .throwOnError();
   } catch (error) {

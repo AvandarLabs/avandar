@@ -9,6 +9,7 @@ export type HealthzAPI = APITypeDef<
       GET: {
         returnType: {
           status: "ok";
+          buildId: string;
         };
       };
     };

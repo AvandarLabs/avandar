@@ -1,4 +1,5 @@
 import { logAnalyticsEvent } from "@sbfn/_shared/analytics/logAnalyticsEvent/logAnalyticsEvent.ts";
+import { BUILD_ID } from "@sbfn/_shared/buildIdentity.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
@@ -45,7 +46,7 @@ afterEach(() => {
 });
 
 describe("logAnalyticsEvent", () => {
-  it("stamps the row as server-emitted with no app version", async () => {
+  it("stamps the row as server-emitted with the build identity and no app version", async () => {
     const fakeClient = _createFakeClient();
 
     await logAnalyticsEvent({
@@ -66,6 +67,7 @@ describe("logAnalyticsEvent", () => {
       payload: { modelId: "openai/gpt-4o-mini" },
       client: "server",
       app_version: null,
+      build_id: BUILD_ID,
     });
     expect(fakeClient.throwOnError).toHaveBeenCalledOnce();
   });
@@ -86,6 +88,7 @@ describe("logAnalyticsEvent", () => {
       payload: null,
       client: "server",
       app_version: null,
+      build_id: BUILD_ID,
     });
   });
 

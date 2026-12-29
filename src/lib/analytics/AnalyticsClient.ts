@@ -67,6 +67,7 @@ async function _logAnalyticsEvent({
         user_id: userId,
         client: isDesktop() ? "desktop" : "web",
         app_version: import.meta.env.VITE_APP_VERSION ?? null,
+        build_id: import.meta.env.VITE_BUILD_ID ?? null,
       })
       .throwOnError();
   } catch (error) {
