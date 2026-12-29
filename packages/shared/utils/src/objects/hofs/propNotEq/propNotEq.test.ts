@@ -73,4 +73,49 @@ describe("propNotEq", () => {
       Shape[]
     >();
   });
+
+  it("does not narrow across overlapping enum, branded, or any fields", () => {
+    // oxlint-disable-next-line avandar/prefer-string-union -- enum overlap is the case
+    enum Mode {
+      X = "x",
+    }
+    type EnumRow = { status: "x"; x: string } | { status: Mode.X; y: string };
+    const enumRows: EnumRow[] = [{ status: Mode.X, y: "ok" }];
+    expectTypeOf(enumRows.filter(propNotEq("status", "x"))).toEqualTypeOf<
+      EnumRow[]
+    >();
+
+    type Branded = string & { readonly brand: "Branded" };
+    type BrandRow = { s: "x"; x: string } | { s: Branded; y: string };
+    const brandRows: BrandRow[] = [];
+    expectTypeOf(brandRows.filter(propNotEq("s", "x"))).toEqualTypeOf<
+      BrandRow[]
+    >();
+
+    type AnyRow =
+      // oxlint-disable-next-line typescript/no-explicit-any -- `any` is the case
+      { k: any; a: 1 } | { k: "a"; b: 2 } | { k: "z"; c: 3 };
+    const anyRows: AnyRow[] = [];
+    expectTypeOf(anyRows.filter(propNotEq("k", "a"))).toEqualTypeOf<AnyRow[]>();
+  });
+
+  it("narrows a bigint literal union only for a single bigint literal", () => {
+    type BigIntBrand = bigint & { readonly brand: "BigIntBrand" };
+    type Row = { k: 1n; a: number } | { k: 2n; b: string };
+    const rows: Row[] = [
+      { k: 1n, a: 10 },
+      { k: 2n, b: "two" },
+    ];
+    const wide = 1n as bigint;
+    const branded = 1n as BigIntBrand;
+    const union = 1n as 1n | 2n;
+
+    expect(rows.filter(propNotEq("k", 1n))).toEqual([{ k: 2n, b: "two" }]);
+    expectTypeOf(rows.filter(propNotEq("k", 1n))).toEqualTypeOf<
+      Array<{ k: 2n; b: string }>
+    >();
+    expectTypeOf(rows.filter(propNotEq("k", wide))).toEqualTypeOf<Row[]>();
+    expectTypeOf(rows.filter(propNotEq("k", branded))).toEqualTypeOf<Row[]>();
+    expectTypeOf(rows.filter(propNotEq("k", union))).toEqualTypeOf<Row[]>();
+  });
 });

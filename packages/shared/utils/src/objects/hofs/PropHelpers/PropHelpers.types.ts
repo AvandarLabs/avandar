@@ -98,6 +98,71 @@ export type CanEqual<Candidate, Value> = [Candidate & Value] extends [never]
   ? never
   : unknown;
 
+type SamePrimitiveKind<A, B> = [A] extends [string]
+  ? [B] extends [string]
+    ? true
+    : false
+  : [A] extends [number]
+    ? [B] extends [number]
+      ? true
+      : false
+    : [A] extends [bigint]
+      ? [B] extends [bigint]
+        ? true
+        : false
+      : [A] extends [boolean]
+        ? [B] extends [boolean]
+          ? true
+          : false
+        : false;
+
+type CanOverlap<P, Value> = true extends (
+  P extends unknown
+    ? IsAny<P> extends true
+      ? true
+      : [P] extends [never]
+        ? false
+        : [Value] extends [P]
+          ? true
+          : [P] extends [Value]
+            ? true
+            : [Value & P] extends [never]
+              ? SamePrimitiveKind<P, Value> extends true
+                ? [P] extends [string | number | bigint | boolean]
+                  ? [Value] extends [string | number | bigint | boolean]
+                    ? `${P}` extends `${Value}`
+                      ? true
+                      : `${Value}` extends `${P}`
+                        ? true
+                        : false
+                    : false
+                  : false
+                : false
+              : true
+    : never
+)
+  ? true
+  : false;
+
+type HasAnyProp<T, Key> = true extends (
+  T extends unknown
+    ? Key extends keyof T
+      ? IsAny<PropValue<T, Key>>
+      : false
+    : never
+)
+  ? true
+  : false;
+
+type IsExactValue<P, Value> =
+  IsAny<P> extends true
+    ? false
+    : [P] extends [never]
+      ? false
+      : [P] extends [Value]
+        ? true
+        : false;
+
 /**
  * The members of the union `T` whose property `Key` can be `Value`. Use it to
  * narrow a discriminated union, as in `obj is MembersWithValue<Shape, "kind",
@@ -105,7 +170,7 @@ export type CanEqual<Candidate, Value> = [Candidate & Value] extends [never]
  */
 export type MembersWithValue<T, Key, Value> = T extends unknown
   ? Key extends keyof T
-    ? [Value] extends [T[Key]]
+    ? CanOverlap<PropValue<T, Key>, Value> extends true
       ? T
       : never
     : never
@@ -124,11 +189,23 @@ export type IsDiscriminatingValue<
   Members = MembersWithValue<T, Key, Value>,
 > =
   IsSingleLiteral<Value> extends true
-    ? [Members] extends [never]
+    ? [Key] extends [`${string}.${string}`]
       ? false
-      : [Exclude<T, Members>] extends [never]
-        ? false
-        : [Key extends keyof Members ? Members[Key] : never] extends [Value]
-          ? true
-          : false
+      : Key extends keyof T
+        ? HasAnyProp<T, Key> extends true
+          ? false
+          : [Members] extends [never]
+            ? false
+            : [Exclude<T, Members>] extends [never]
+              ? false
+              : (
+                    Members extends unknown
+                      ? Key extends keyof Members
+                        ? IsExactValue<PropValue<Members, Key>, Value>
+                        : false
+                      : never
+                  ) extends true
+                ? true
+                : false
+        : false
     : false;

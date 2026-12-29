@@ -2,6 +2,7 @@ import { describe, expectTypeOf, it } from "vitest";
 import type {
   CanEqual,
   IsDiscriminatingValue,
+  MembersWithValue,
   PropValue,
 } from "@utils/objects/hofs/PropHelpers/PropHelpers.types.ts";
 
@@ -47,6 +48,73 @@ describe("IsDiscriminatingValue", () => {
     expectTypeOf<
       IsDiscriminatingValue<Wide, "kind", "circle">
     >().toEqualTypeOf<false>();
+  });
+
+  it("handles enums, branded strings, any, index signatures, missing keys, and bigints", () => {
+    // oxlint-disable-next-line avandar/prefer-string-union -- enum overlap is the case
+    enum Mode {
+      X = "x",
+      Y = "y",
+    }
+    enum NumMode {
+      A = 1,
+      B = 2,
+    }
+    const dyn = Math.random();
+    enum Dyn {
+      X = dyn,
+    }
+
+    type EnumTwo = { status: "x"; x: string } | { status: Mode.X; y: string };
+    type EnumThree = EnumTwo | { status: "y"; z: number };
+    type Branded = string & { readonly brand: "B" };
+    type BrandTwo = { s: "x"; x: string } | { s: Branded; y: string };
+    type BrandThree = BrandTwo | { s: "y"; z: number };
+    type AnyUnion =
+      // oxlint-disable-next-line typescript/no-explicit-any -- `any` is the case
+      { k: any; a: 1 } | { k: "a"; b: 2 } | { k: "z"; c: 3 };
+    type DictUnion =
+      | { k: "a"; x: 1 }
+      | Record<string, "a">
+      | { k: "b"; y: 2 };
+    type MissingKeyUnion = { k: "a"; x: 1 } | { other: 2 };
+    type BigIntUnion = { k: 1n; a: number } | { k: 2n; b: string };
+
+    expectTypeOf<
+      IsDiscriminatingValue<EnumTwo, "status", "x">
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsDiscriminatingValue<EnumThree, "status", "x">
+    >().toEqualTypeOf<true>();
+    expectTypeOf<
+      MembersWithValue<EnumThree, "status", "x">
+    >().toEqualTypeOf<EnumTwo>();
+
+    expectTypeOf<
+      IsDiscriminatingValue<{ n: 1 } | { n: NumMode.A }, "n", 1>
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsDiscriminatingValue<{ n: 1 } | { n: Dyn.X } | { n: 2 }, "n", 1>
+    >().toEqualTypeOf<false>();
+
+    expectTypeOf<
+      IsDiscriminatingValue<BrandTwo, "s", "x">
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsDiscriminatingValue<BrandThree, "s", "x">
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsDiscriminatingValue<AnyUnion, "k", "a">
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsDiscriminatingValue<DictUnion, "k", "a">
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsDiscriminatingValue<MissingKeyUnion, "k", "a">
+    >().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsDiscriminatingValue<BigIntUnion, "k", 1n>
+    >().toEqualTypeOf<true>();
   });
 });
 
