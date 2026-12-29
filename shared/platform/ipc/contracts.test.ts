@@ -219,7 +219,7 @@ describe("BackgroundJobContracts wire validation", () => {
     });
   });
 
-  it("rejects forged DesktopSession replies to signedOut without leaking fields", () => {
+  it("accepts unavailable and rejects forged DesktopSession replies to unavailable without leaking fields", () => {
     const valid = {
       kind: "session" as const,
       owner: { userId: USER_UUID, generation: 1 },
@@ -227,10 +227,20 @@ describe("BackgroundJobContracts wire validation", () => {
       expiresAt: 1_700_000_000_000,
     };
     expect(BackgroundJobContracts.session.parseResponse(valid)).toEqual(valid);
+    expect(
+      BackgroundJobContracts.session.parseResponse({ kind: "signedOut" }),
+    ).toEqual({ kind: "signedOut" });
+    expect(
+      BackgroundJobContracts.session.parseResponse({ kind: "transition" }),
+    ).toEqual({ kind: "transition" });
+    expect(
+      BackgroundJobContracts.session.parseResponse({ kind: "unavailable" }),
+    ).toEqual({ kind: "unavailable" });
 
     const forgedReplies: unknown[] = [
       null,
       { kind: "signedOut", extra: PRIVATE_SENTINEL },
+      { kind: "unavailable", extra: PRIVATE_SENTINEL },
       { ...valid, accessToken: PRIVATE_SENTINEL },
       { ...valid, mode: "admin" },
       { ...valid, owner: { userId: "bad", generation: 1 } },
@@ -239,7 +249,7 @@ describe("BackgroundJobContracts wire validation", () => {
     ];
     forgedReplies.forEach((raw) => {
       const parsed = BackgroundJobContracts.session.parseResponse(raw);
-      expect(parsed).toEqual({ kind: "signedOut" });
+      expect(parsed).toEqual({ kind: "unavailable" });
       expect(JSON.stringify(parsed)).not.toContain(PRIVATE_SENTINEL);
     });
   });

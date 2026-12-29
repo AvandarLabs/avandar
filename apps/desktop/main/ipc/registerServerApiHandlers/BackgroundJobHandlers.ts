@@ -94,7 +94,7 @@ async function _runSessionRequest(
   try {
     const request = BackgroundJobWire.parseSessionRequest(options.rawRequest);
     if (request === undefined) {
-      return { kind: "signedOut" };
+      return { kind: "unavailable" };
     }
     if (request.kind === "inspect") {
       return BackgroundJobWire.parseDesktopSession(options.jobAuth.snapshot());
@@ -109,7 +109,7 @@ async function _runSessionRequest(
     }
     return BackgroundJobWire.parseDesktopSession(options.jobAuth.snapshot());
   } catch {
-    return { kind: "signedOut" };
+    return { kind: "unavailable" };
   }
 }
 

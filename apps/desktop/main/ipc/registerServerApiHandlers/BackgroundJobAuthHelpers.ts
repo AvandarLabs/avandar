@@ -77,7 +77,7 @@ function _inspectOwnerSession(
   const { authState, jobAuth, now } = options.context;
   const { owner } = options;
   const snap = jobAuth.snapshot();
-  if (snap.kind === "signedOut" || snap.kind === "transition") {
+  if (snap.kind !== "session") {
     return authState.generation !== owner.generation
       ? { kind: "stale" }
       : { kind: "session" };

@@ -262,6 +262,7 @@ async function _applyInspectedDesktopSession(options: {
   }
   if (
     inspected.kind === "transition" ||
+    inspected.kind === "unavailable" ||
     inspected.owner.userId !== context.expectedUserId
   ) {
     _failMatchingOwnerOrKeepChecking(context);

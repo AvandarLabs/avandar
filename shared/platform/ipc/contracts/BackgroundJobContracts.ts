@@ -31,12 +31,15 @@ export type Owner = {
  * - `signedOut`: no active desktop session is published.
  * - `transition`: a sign-in, sign-out, or unresolved session restore is in
  *   flight and credentials are hidden.
+ * - `unavailable`: session inspection or recovery failed or returned a
+ *   malformed envelope, so callers must suspend rather than sign out.
  * - `session`: a published session owned by `owner` in either `online` or
  *   `offline-cached` mode, with `expiresAt` as epoch milliseconds.
  */
 export type DesktopSession =
   | { kind: "signedOut" }
   | { kind: "transition" }
+  | { kind: "unavailable" }
   | {
       kind: "session";
       owner: Owner;

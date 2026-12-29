@@ -122,7 +122,7 @@ function _parseExecuteRequest(
 
 function _parseDesktopSession(raw: unknown): DesktopSession {
   if (!_isTaggedRecord(raw)) {
-    return { kind: "signedOut" };
+    return { kind: "unavailable" };
   }
   const hasKeys = (keys: readonly string[]) => {
     return BackgroundJobRowHelpers.hasExactKeys({ record: raw, keys });
@@ -132,6 +132,9 @@ function _parseDesktopSession(raw: unknown): DesktopSession {
   }
   if (raw.kind === "transition" && hasKeys(["kind"])) {
     return { kind: "transition" };
+  }
+  if (raw.kind === "unavailable" && hasKeys(["kind"])) {
+    return { kind: "unavailable" };
   }
   if (
     raw.kind === "session" &&
@@ -151,7 +154,7 @@ function _parseDesktopSession(raw: unknown): DesktopSession {
       };
     }
   }
-  return { kind: "signedOut" };
+  return { kind: "unavailable" };
 }
 
 function _isValidFailureStatus(
@@ -277,7 +280,7 @@ export const BackgroundJobWire = {
   /** Validates a strict `backgroundJobs.execute` request payload. */
   parseExecuteRequest: _parseExecuteRequest,
 
-  /** Validates a `DesktopSession` reply, failing closed to `signedOut`. */
+  /** Validates a `DesktopSession` reply, failing closed to `unavailable`. */
   parseDesktopSession: _parseDesktopSession,
 
   /** Validates a `JobReply`, failing closed to `invalid` on forged shapes. */

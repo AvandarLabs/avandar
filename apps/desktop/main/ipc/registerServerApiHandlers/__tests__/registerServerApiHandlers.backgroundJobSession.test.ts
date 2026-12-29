@@ -108,9 +108,9 @@ describe("registerServerApiHandlers background job session and boundaries", () =
       kind: "inspect" as const,
       extra: PRIVATE_SENTINEL,
     } as BackgroundJobSessionRequest;
-    expect(await callIpc(BackgroundJobContracts.session, badSession)).toEqual({
-      kind: "signedOut",
-    });
+    const badReply = await callIpc(BackgroundJobContracts.session, badSession);
+    expect(badReply).toEqual({ kind: "unavailable" });
+    expect(JSON.stringify(badReply)).not.toContain(PRIVATE_SENTINEL);
   });
 
   it("maps cancel refusal and unreadable bodies without leaking sentinels", async () => {
@@ -193,14 +193,26 @@ describe("registerServerApiHandlers background job session and boundaries", () =
       status: 0,
       data: null,
     });
-    expect(thrownSession).toEqual({ kind: "signedOut" });
+    expect(thrownSession).toEqual({ kind: "unavailable" });
 
-    harness.replyRaw(BackgroundJobContracts.execute.name, {
+    const recoverHarness = makeDesktopApiHarness();
+    await recoverHarness.signInUser(USER_A_ID);
+    const recoverOwner = expectSessionOwner(recoverHarness.jobAuth.snapshot());
+    vi.spyOn(recoverHarness.jobAuth, "refresh").mockRejectedValueOnce(
+      new Error(`refresh:${PRIVATE_SENTINEL}`),
+    );
+    const thrownRecover = await callIpc(BackgroundJobContracts.session, {
+      kind: "recover",
+      owner: recoverOwner,
+    });
+    expect(thrownRecover).toEqual({ kind: "unavailable" });
+
+    recoverHarness.replyRaw(BackgroundJobContracts.execute.name, {
       kind: "accepted",
       status: 200,
       data: PRIVATE_SENTINEL,
     });
-    harness.replyRaw(BackgroundJobContracts.session.name, {
+    recoverHarness.replyRaw(BackgroundJobContracts.session.name, {
       kind: "session",
       owner: { userId: USER_A_ID, generation: 0 },
       mode: "online",
@@ -221,9 +233,15 @@ describe("registerServerApiHandlers background job session and boundaries", () =
       status: 0,
       data: null,
     });
-    expect(forgedSession).toEqual({ kind: "signedOut" });
+    expect(forgedSession).toEqual({ kind: "unavailable" });
     expect(
-      JSON.stringify([thrownExec, thrownSession, forgedExec, forgedSession]),
+      JSON.stringify([
+        thrownExec,
+        thrownSession,
+        thrownRecover,
+        forgedExec,
+        forgedSession,
+      ]),
     ).not.toContain(PRIVATE_SENTINEL);
   });
 
