@@ -216,10 +216,44 @@ function _classifyRefreshReply(options: {
   return isDefinitive ? { kind: "definitiveRejection" } : { kind: "none" };
 }
 
+function _matchesToken(options: {
+  session: Session | undefined;
+  token?: string;
+}): boolean {
+  const { session, token } = options;
+  return (
+    token !== undefined &&
+    session !== undefined &&
+    session.access_token.trim() === token
+  );
+}
+
+async function _executeRefreshSession(options: {
+  expectedUserId: string;
+  checkCurrent: () => boolean;
+}): Promise<
+  | { kind: "session"; session: Session }
+  | { kind: "definitiveRejection" }
+  | { kind: "none" }
+> {
+  try {
+    const rawReply: unknown = await AvaSupabase.db().auth.refreshSession();
+    if (!options.checkCurrent()) {
+      return { kind: "none" };
+    }
+    return _classifyRefreshReply({
+      rawReply,
+      expectedUserId: options.expectedUserId,
+    });
+  } catch {
+    return { kind: "none" };
+  }
+}
+
 /**
  * Live Supabase session probing, auth reply unpacking, and refresh-rejection
- * classification helpers shared by `ServerApiJobRefreshHelpers` and
- * `JobTransportWebAuthHelpers`.
+ * classification helpers shared by `ServerApiJobRefreshHelpers`,
+ * `ServerApiJobRefreshStateHelpers`, and `JobTransportWebAuthHelpers`.
  */
 export const ServerApiJobSessionProbeHelpers = {
   /** Classifies whether an auth failure is definitive vs transient/network. */
@@ -228,10 +262,14 @@ export const ServerApiJobSessionProbeHelpers = {
   isSessionUsableForUser: _isSessionUsableForUser,
   /** Reports whether a session's `expires_at` is absent or still in future. */
   isSessionUnexpired: _isSessionUnexpired,
+  /** Reports whether `session`'s trimmed access token matches `token`. */
+  matchesToken: _matchesToken,
   /** Safely extracts `{ valid, error, session }` from an untrusted reply. */
   unpackAuthReply: _unpackAuthReply,
   /** Classifies a `refreshSession()` reply into session, rejection, or none. */
   classifyRefreshReply: _classifyRefreshReply,
+  /** Runs `auth.refreshSession()` and classifies the reply for the owner. */
+  executeRefreshSession: _executeRefreshSession,
   /** Reads and classifies the live SDK session for an expected owner. */
   probeLiveJobSession: _probeLiveJobSession,
   /**

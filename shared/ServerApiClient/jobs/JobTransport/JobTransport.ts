@@ -48,7 +48,7 @@ function _checkPrePlatformFence(options: {
   const { ticket, signal } = options;
   if (
     !JobSession.isCurrent(ticket.scope, ticket.revision) ||
-    (ticket.scope.platform === "web" && deps.isDesktopHost())
+    (ticket.scope.platform === "desktop") !== deps.isDesktopHost()
   ) {
     return JobTransportHelpers.staleFailure();
   }
@@ -72,7 +72,7 @@ function _classifyPlatformWaitError(options: {
   const { ticket, signal } = options;
   if (
     !JobSession.isCurrent(ticket.scope, ticket.revision) ||
-    (ticket.scope.platform === "web" && deps.isDesktopHost())
+    (ticket.scope.platform === "desktop") !== deps.isDesktopHost()
   ) {
     return JobTransportHelpers.staleFailure();
   }

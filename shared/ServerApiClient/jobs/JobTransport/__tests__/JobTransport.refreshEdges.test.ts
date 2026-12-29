@@ -8,13 +8,16 @@ import { AuthApiError } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import {
+  configureDesktopTransport,
   configureWebTransport,
   initWebSession,
   makeDeferred,
   makeFakeSession,
+  readReadyTicket,
   USER_A_ID,
 } from "$/ServerApiClient/jobs/JobTransport/__tests__/JobTransport.fixtures.ts";
 import { JobTransport } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
+import { ServerApiJobRefreshHelpers } from "$/ServerApiClient/ServerApiJobRefreshHelpers.ts";
 import { ServerApiSessionRefresher } from "$/ServerApiClient/ServerApiSessionRefresher.ts";
 import type { Session } from "@supabase/supabase-js";
 
@@ -220,5 +223,68 @@ describe("JobTransport refresh edge-case regressions", () => {
     expect(JobSession.getSnapshot().state).toBe("suspended");
     expect(waitForPlatform).not.toHaveBeenCalled();
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("returns undefined if ticket turns stale during reuse probe", async () => {
+    const sessionRef = { current: null as Session | null };
+    const ticket = await initWeb({ sessionRef });
+    sessionRef.current = makeFakeSession(USER_A_ID, "tok-fresh");
+    let currentChecks = 0;
+
+    const reused = await ServerApiSessionRefresher.refreshForJobs(ticket, {
+      rejectedAccessToken: "tok-old",
+      isCurrent: () => {
+        currentChecks += 1;
+        return currentChecks <= 3;
+      },
+    });
+    expect(reused).toBeUndefined();
+    expect(fakeAuth.refreshSession).not.toHaveBeenCalled();
+  });
+
+  it("evicts completed flight records after active probes finish", async () => {
+    const sessionRef = { current: null as Session | null };
+    const ticket = await initWeb({ sessionRef });
+    sessionRef.current = makeFakeSession(USER_A_ID, "tok-old");
+    fakeAuth.refreshSession.mockImplementationOnce(async () => {
+      sessionRef.current = makeFakeSession(USER_A_ID, "tok-fresh");
+      return { data: { session: sessionRef.current }, error: null };
+    });
+
+    const refreshed = await ServerApiSessionRefresher.refreshForJobs(ticket, {
+      rejectedAccessToken: "tok-old",
+    });
+    expect(refreshed?.access_token).toBe("tok-fresh");
+    expect(
+      ServerApiJobRefreshHelpers.__getRetainedFlightCountsForTests(),
+    ).toEqual({ completed: 0, activeProbes: 0 });
+  });
+
+  it("fences desktop ticket as stale when desktop host is absent", async () => {
+    configureDesktopTransport({
+      isBridgeAvailable: () => {
+        return true;
+      },
+      callIpcExecute: async () => {
+        return { kind: "accepted", status: 204, data: null };
+      },
+    });
+    JobSession.observe("SIGNED_IN", USER_A_ID);
+    await JobSession.recheck();
+    const ticket = readReadyTicket();
+
+    JobTransport.__configureForTests({
+      isOnline: () => {
+        return false;
+      },
+      isDesktopHost: () => {
+        return false;
+      },
+    });
+    await expect(JobTransport.wake(ticket)).rejects.toMatchObject({
+      name: "JobUnavailableError",
+      reason: "stale",
+    });
+    expect(JobSession.getSnapshot().state).toBe("ready");
   });
 });

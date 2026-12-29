@@ -1,0 +1,204 @@
+import { ServerApiJobSessionProbeHelpers } from "$/ServerApiClient/ServerApiJobSessionProbeHelpers.ts";
+import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
+import type { Session } from "@supabase/supabase-js";
+
+/** Shared per-call flight metadata passed across job refresh helpers. */
+export type JobRefreshFlightContext = {
+  ticket: Readonly<JobTicket>;
+  flightKey: string;
+  rejected?: string;
+  checkCurrent: () => boolean;
+  notifyExpired: () => void;
+};
+
+type InFlightRefreshEntry = {
+  promise: Promise<Session | undefined>;
+  attemptedToken?: string;
+};
+
+const inFlightJobRefreshes = new Map<string, InFlightRefreshEntry>();
+const activeReuseProbesByKey = new Map<string, number>();
+const completedFlightsByKey = new Map<
+  string,
+  { seq: number; attemptedToken?: string; session: Session | undefined }
+>();
+const expiredScopeKeys = new Set<string>();
+
+async function _notifyExpiredIfCurrent(options: {
+  context: Readonly<JobRefreshFlightContext>;
+  skipLiveCheck: boolean;
+}): Promise<void> {
+  const { context, skipLiveCheck } = options;
+  const { ticket, rejected, checkCurrent, notifyExpired } = context;
+  if (!checkCurrent()) {
+    return;
+  }
+  const superseded =
+    !skipLiveCheck &&
+    (await ServerApiJobSessionProbeHelpers.isExpirySupersededByLiveSession({
+      expectedUserId: ticket.scope.userId,
+      rejected,
+    }));
+  if (superseded || !checkCurrent()) {
+    return;
+  }
+  const scopeKey = `web:${ticket.scope.userId}:${ticket.scope.generation}`;
+  if (expiredScopeKeys.has(scopeKey)) {
+    return;
+  }
+  expiredScopeKeys.add(scopeKey);
+  try {
+    notifyExpired();
+  } catch {
+    // Isolate app-layer expiry callback failures from refresh resolution.
+  }
+}
+
+function _startEntry(options: {
+  context: Readonly<JobRefreshFlightContext>;
+  runFlight: (
+    onObservedToken: (observedToken: string) => void,
+  ) => Promise<Session | undefined>;
+}): InFlightRefreshEntry {
+  const { context, runFlight } = options;
+  const { flightKey } = context;
+  const entry: InFlightRefreshEntry = {
+    promise: Promise.resolve(undefined),
+    attemptedToken: context.rejected,
+  };
+  let settledSession: Session | undefined = undefined;
+  const flight = runFlight((observedToken) => {
+    if (entry.attemptedToken === undefined) {
+      entry.attemptedToken = observedToken;
+    }
+  })
+    .then((session) => {
+      settledSession = session;
+      return session;
+    })
+    .finally(() => {
+      if ((activeReuseProbesByKey.get(flightKey) ?? 0) > 0) {
+        const priorSeq = completedFlightsByKey.get(flightKey)?.seq ?? 0;
+        completedFlightsByKey.set(flightKey, {
+          seq: priorSeq + 1,
+          attemptedToken: entry.attemptedToken,
+          session: settledSession,
+        });
+      }
+      if (inFlightJobRefreshes.get(flightKey) === entry) {
+        inFlightJobRefreshes.delete(flightKey);
+      }
+    });
+  entry.promise = flight;
+  inFlightJobRefreshes.set(flightKey, entry);
+  return entry;
+}
+
+function _joinOrStartFlight(options: {
+  context: Readonly<JobRefreshFlightContext>;
+  runFlight: (
+    onObservedToken: (observedToken: string) => void,
+  ) => Promise<Session | undefined>;
+}): Promise<{
+  session: Session | undefined;
+  joinedExisting: boolean;
+  attemptedToken?: string;
+}> {
+  const { flightKey, checkCurrent } = options.context;
+  const existing = inFlightJobRefreshes.get(flightKey);
+  if (existing !== undefined) {
+    return existing.promise.then((session) => {
+      return {
+        session: checkCurrent() ? session : undefined,
+        joinedExisting: true,
+        attemptedToken: existing.attemptedToken,
+      };
+    });
+  }
+  const entry = _startEntry(options);
+  return entry.promise.then((session) => {
+    return {
+      session,
+      joinedExisting: false,
+      attemptedToken: entry.attemptedToken,
+    };
+  });
+}
+
+function _readCompletedIfAttempted(options: {
+  context: Readonly<JobRefreshFlightContext & { rejected: string }>;
+  seqBefore: number;
+}):
+  | { hit: true; session: Session | undefined }
+  | { hit: false; advanced: boolean } {
+  const { flightKey, rejected, checkCurrent } = options.context;
+  if (inFlightJobRefreshes.get(flightKey) !== undefined) {
+    return { hit: false, advanced: false };
+  }
+  const completed = completedFlightsByKey.get(flightKey);
+  if (completed === undefined || completed.seq === options.seqBefore) {
+    return { hit: false, advanced: false };
+  }
+  if (completed.attemptedToken === rejected) {
+    const isRejected = ServerApiJobSessionProbeHelpers.matchesToken({
+      session: completed.session,
+      token: rejected,
+    });
+    return {
+      hit: true,
+      session: checkCurrent() && !isRejected ? completed.session : undefined,
+    };
+  }
+  return { hit: false, advanced: true };
+}
+
+/**
+ * In-flight registry, active reuse-probe eviction, and per-scope expiry dedupe
+ * state used exclusively by `ServerApiJobRefreshHelpers`.
+ */
+export const ServerApiJobRefreshStateHelpers = {
+  /** Reports whether a refresh flight is currently registered for `key`. */
+  hasInFlight: (flightKey: string): boolean => {
+    return inFlightJobRefreshes.get(flightKey) !== undefined;
+  },
+  /** Returns the current completion sequence number for `flightKey`. */
+  getCompletedSeq: (flightKey: string): number => {
+    return completedFlightsByKey.get(flightKey)?.seq ?? 0;
+  },
+  /** Increments the active reuse-probe reference count for `flightKey`. */
+  beginReuseProbe: (flightKey: string): void => {
+    activeReuseProbesByKey.set(
+      flightKey,
+      (activeReuseProbesByKey.get(flightKey) ?? 0) + 1,
+    );
+  },
+  /** Decrements active probes and evicts completed records when zero remain. */
+  endReuseProbe: (flightKey: string): void => {
+    const remaining = (activeReuseProbesByKey.get(flightKey) ?? 0) - 1;
+    if (remaining <= 0) {
+      activeReuseProbesByKey.delete(flightKey);
+      completedFlightsByKey.delete(flightKey);
+    } else {
+      activeReuseProbesByKey.set(flightKey, remaining);
+    }
+  },
+  /** Notifies `onSessionExpired` once per scope/generation when still valid. */
+  notifyExpiredIfCurrent: _notifyExpiredIfCurrent,
+  /** Joins an active flight or starts and registers one synchronously. */
+  joinOrStartFlight: _joinOrStartFlight,
+  /** Reads a completed flight if it advanced past `seqBefore` on `rejected`. */
+  readCompletedIfAttempted: _readCompletedIfAttempted,
+  /** Clears expiry dedupe and completed-flight registries. */
+  resetAll: (): void => {
+    expiredScopeKeys.clear();
+    activeReuseProbesByKey.clear();
+    completedFlightsByKey.clear();
+  },
+  /** Test-only non-secret counts verifying zero retained refresh entries. */
+  getRetainedFlightCounts: (): { completed: number; activeProbes: number } => {
+    return {
+      completed: completedFlightsByKey.size,
+      activeProbes: activeReuseProbesByKey.size,
+    };
+  },
+};
