@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
-import { mountInDom } from "../../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import {
   DECISION_FORK_DEFAULT_INPUT,

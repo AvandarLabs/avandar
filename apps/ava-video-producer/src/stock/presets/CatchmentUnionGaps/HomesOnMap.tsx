@@ -1,10 +1,10 @@
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { AreaAnswers } from "./AreaAnswers";
+import { getHomePlaces } from "./getHomePlaces";
 import { getWitnessFromHomes } from "./getWitnessFromHomes";
 import { HomeBadge } from "./HomeBadge";
 import { HomeDots } from "./HomeDots";
 import { HomeLine } from "./HomeLine";
-import { useHomePlaces } from "./useHomePlaces";
 import type { Input } from "./CatchmentUnionGaps.schema";
 import type { Home } from "./getHomesFromInput";
 import type { ReactNode } from "react";
@@ -29,7 +29,7 @@ export function HomesOnMap({
   isHatched,
 }: Readonly<Props>): ReactNode {
   const quiet = useQuietLineColor({ accent, on: "surface" });
-  const { points, badges, leaders } = useHomePlaces({
+  const { points, badges, leaders } = getHomePlaces({
     households: [...homes],
     catchments,
   });
