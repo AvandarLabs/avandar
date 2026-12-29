@@ -3,10 +3,12 @@
  *
  * Covers pinned archive digest enforcement, input-digest cache invalidation,
  * damaged cache rejection, extension allowlisting, Mach-O target verification,
- * separate GEOS archive preservation, and atomic cache publication.
+ * archive inventory and containment checks, separate GEOS archive preservation,
+ * and atomic cache publication.
  */
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -32,7 +34,7 @@ const REQUIRED_EXTENSIONS = [
 ];
 
 const KIT_ARCHIVES = [
-  "libduckdb_static.a",
+  "libduckdb.a",
   "libduckdb_generated_extension_loader.a",
   "libcore_functions_extension.a",
   "libparquet_extension.a",
@@ -49,21 +51,25 @@ const KIT_ARCHIVES = [
 ];
 
 const VALID_TEST_SYMBOLS = {
-  "libduckdb_static.a": ["_duckdb_open", "_duckdb_query"],
+  "libduckdb.a": ["_duckdb_open", "_duckdb_query"],
   "libduckdb_generated_extension_loader.a": [
-    "__ZN6duckdb22CoreFunctionsExtension4LoadERNS_15ExtensionLoaderE",
-    "__ZN6duckdb16ParquetExtension4LoadERNS_15ExtensionLoaderE",
-    "__ZN6duckdb13JsonExtension4LoadERNS_15ExtensionLoaderE",
-    "__ZN6duckdb12IcuExtension4LoadERNS_15ExtensionLoaderE",
-    "__ZN6duckdb16SpatialExtension4LoadERNS_15ExtensionLoaderE",
+    "__ZN6duckdb6DuckDB19LoadStaticExtensionINS_22CoreFunctionsExtensionEEEvv",
+    "__ZN6duckdb6DuckDB19LoadStaticExtensionINS_16ParquetExtensionEEEvv",
+    "__ZN6duckdb6DuckDB19LoadStaticExtensionINS_13JsonExtensionEEEvv",
+    "__ZN6duckdb6DuckDB19LoadStaticExtensionINS_12IcuExtensionEEEvv",
+    "__ZN6duckdb6DuckDB19LoadStaticExtensionINS_16SpatialExtensionEEEvv",
   ],
   "libspatial_extension.a": ["_spatial_duckdb_cpp_init"],
+  "libgdal.a": ["_GDALAllRegister"],
   "libgeos_c.a": ["_GEOSversion", "_GEOSBuffer_r"],
 };
 
 const FAKE_TOOLCHAIN = {
   compilerVersion: "Apple clang version 21.0.0 (test)",
   macosSdkVersion: "26.4",
+  macosSdkPath: "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+  ccPath: "/usr/bin/clang",
+  cxxPath: "/usr/bin/clang++",
   deploymentTarget: "15.0",
 };
 
@@ -87,7 +93,12 @@ function _makeMachOArchive(target) {
     "ascii",
   );
   const pad = header.length % 2 === 1 ? Buffer.from("\n") : Buffer.alloc(0);
-  return Buffer.concat([Buffer.from("!<arch>\n", "ascii"), memberHeader, header, pad]);
+  return Buffer.concat([
+    Buffer.from("!<arch>\n", "ascii"),
+    memberHeader,
+    header,
+    pad,
+  ]);
 }
 
 function _walkFilesRelative(rootDir, currentDir = rootDir) {
@@ -127,6 +138,12 @@ function _makeFixtureKitDirectory(options) {
     extensions = REQUIRED_EXTENSIONS,
     inputDigest = "a".repeat(64),
     omitGeosFromLinkFlags = false,
+    extraArchives = [],
+    omitArchiveNames = [],
+    overrideLinkFlags,
+    overrideIncludeDir,
+    overrideProjData,
+    overrideLicensePath,
   } = options;
 
   const includeDir = path.join(rootDir, "include");
@@ -140,25 +157,33 @@ function _makeFixtureKitDirectory(options) {
   fs.mkdirSync(licensesDir, { recursive: true });
 
   fs.writeFileSync(path.join(includeDir, "duckdb.h"), "/* duckdb C header */\n");
-  fs.writeFileSync(path.join(includeDir, "duckdb.hpp"), "/* duckdb C++ header */\n");
+  fs.writeFileSync(
+    path.join(includeDir, "duckdb.hpp"),
+    "/* duckdb C++ header */\n",
+  );
   fs.writeFileSync(path.join(projData, "proj.db"), "SQLite format 3\0");
 
   const archiveBytes = _makeMachOArchive(binaryTarget);
-  KIT_ARCHIVES.forEach((archiveName) => {
+  [...KIT_ARCHIVES, ...extraArchives].forEach((archiveName) => {
     fs.writeFileSync(path.join(libDir, archiveName), archiveBytes);
   });
 
   const licensePath = path.join(licensesDir, "duckdb.txt");
   fs.writeFileSync(licensePath, "MIT License\n");
 
-  const transitiveArchives = KIT_ARCHIVES.slice(1).filter((archiveName) => {
-    if (omitGeosFromLinkFlags && archiveName.startsWith("libgeos")) {
-      return false;
-    }
-    return true;
-  });
+  const transitiveArchives = [...KIT_ARCHIVES.slice(1), ...extraArchives].filter(
+    (archiveName) => {
+      if (omitGeosFromLinkFlags && archiveName.startsWith("libgeos")) {
+        return false;
+      }
+      if (omitArchiveNames.includes(archiveName)) {
+        return false;
+      }
+      return true;
+    },
+  );
 
-  const linkFlags = [
+  const linkFlags = overrideLinkFlags ?? [
     ...transitiveArchives.map((archiveName) => path.join(libDir, archiveName)),
     "-liconv",
     "-framework",
@@ -174,23 +199,30 @@ function _makeFixtureKitDirectory(options) {
     target,
     inputDigest,
     artifactDigest,
-    includeDir,
-    library: path.join(libDir, "libduckdb_static.a"),
+    includeDir: overrideIncludeDir ?? includeDir,
+    library: path.join(libDir, "libduckdb.a"),
     linkFlags,
     extensions,
-    projData,
+    projData: overrideProjData ?? projData,
     licenses: [
       {
         name: "duckdb",
         version: "1.5.5",
         license: "MIT",
-        path: licensePath,
+        path: overrideLicensePath ?? licensePath,
       },
     ],
-    sdk: FAKE_TOOLCHAIN,
+    sdk: {
+      deploymentTarget: FAKE_TOOLCHAIN.deploymentTarget,
+      macosSdkVersion: FAKE_TOOLCHAIN.macosSdkVersion,
+      compilerVersion: FAKE_TOOLCHAIN.compilerVersion,
+    },
   };
 
-  fs.writeFileSync(path.join(rootDir, "kit.json"), `${JSON.stringify(kit, null, 2)}\n`);
+  fs.writeFileSync(
+    path.join(rootDir, "kit.json"),
+    `${JSON.stringify(kit, null, 2)}\n`,
+  );
   return kit;
 }
 
@@ -198,13 +230,16 @@ function _makeTempDir(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-function _makeTestInputs(cacheDir, payloadByName) {
+function _makeTestInputs(cacheDir, payloadByName, extraFields = {}) {
   const sourcesDir = path.join(cacheDir, "sources");
   fs.mkdirSync(sourcesDir, { recursive: true });
 
   const sources = Object.entries(payloadByName).map(([name, entry]) => {
     const filename = `${name}-${entry.version}.tar.gz`;
-    fs.writeFileSync(path.join(sourcesDir, filename), entry.diskBytes ?? entry.bytes);
+    fs.writeFileSync(
+      path.join(sourcesDir, filename),
+      entry.diskBytes ?? entry.bytes,
+    );
     return {
       name,
       version: entry.version,
@@ -221,7 +256,15 @@ function _makeTestInputs(cacheDir, payloadByName) {
     duckdbVersion: "1.5.5",
     deploymentTarget: "15.0",
     extensions: REQUIRED_EXTENSIONS,
+    buildOptions: {
+      cmakeBuildType: "Release",
+      extensionStaticBuild: true,
+      disableExtensionLoad: true,
+      spatialUseGeos: true,
+      spatialUseNetwork: false,
+    },
     sources,
+    ...extraFields,
   };
 }
 
@@ -322,7 +365,7 @@ describe("native DuckDB kit builder and validator", () => {
     );
   });
 
-  it("rejects missing required extension or linked disallowed extension symbol", (t) => {
+  it("rejects unlisted or missing extension classes in loader symbols", (t) => {
     const tempDir = _makeTempDir("duckdb-kit-ext-symbols-");
     t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
 
@@ -336,28 +379,176 @@ describe("native DuckDB kit builder and validator", () => {
       /extension/i,
     );
 
-    const hiddenExcel = _makeFixtureKitDirectory({
-      rootDir: path.join(tempDir, "hidden-excel"),
+    const hiddenUnlisted = _makeFixtureKitDirectory({
+      rootDir: path.join(tempDir, "hidden-unlisted"),
       extensions: REQUIRED_EXTENSIONS,
     });
 
-    const symbolsWithExcel = (archivePath) => {
-      if (path.basename(archivePath) === "libduckdb_generated_extension_loader.a") {
+    const symbolsWithUnlistedStatic = (archivePath) => {
+      if (
+        path.basename(archivePath) === "libduckdb_generated_extension_loader.a"
+      ) {
         return [
           ...VALID_TEST_SYMBOLS["libduckdb_generated_extension_loader.a"],
-          "__ZN6duckdb14ExcelExtension4LoadERNS_15ExtensionLoaderE",
+          "__ZN6duckdb6DuckDB19LoadStaticExtensionINS_23CustomUnlistedExtensionEEEvv",
         ];
       }
       return _fakeInspectSymbols(archivePath);
     };
 
     assert.throws(
-      () => validateKit(hiddenExcel, { inspectSymbols: symbolsWithExcel }),
+      () =>
+        validateKit(hiddenUnlisted, {
+          inspectSymbols: symbolsWithUnlistedStatic,
+        }),
+      /extension/i,
+    );
+
+    const symbolsWithUnlistedLoad = (archivePath) => {
+      if (
+        path.basename(archivePath) === "libduckdb_generated_extension_loader.a"
+      ) {
+        return [
+          ...VALID_TEST_SYMBOLS["libduckdb_generated_extension_loader.a"],
+          "__ZN6duckdb18ArbitraryExtension4LoadERNS_15ExtensionLoaderE",
+        ];
+      }
+      return _fakeInspectSymbols(archivePath);
+    };
+
+    assert.throws(
+      () =>
+        validateKit(hiddenUnlisted, {
+          inspectSymbols: symbolsWithUnlistedLoad,
+        }),
       /extension/i,
     );
   });
 
-  it("rejects kit when GEOS is missing as a separate linkable archive", (t) => {
+  it("rejects linkFlags with extra, missing, duplicate, or invalid archive entries", (t) => {
+    const tempDir = _makeTempDir("duckdb-kit-linkflags-");
+    t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+
+    const withExtraArchive = _makeFixtureKitDirectory({
+      rootDir: path.join(tempDir, "extra-archive"),
+      extraArchives: ["libunexpected_extension.a"],
+    });
+
+    assert.throws(
+      () =>
+        validateKit(withExtraArchive, { inspectSymbols: _fakeInspectSymbols }),
+      /archive/i,
+    );
+
+    const withMissingArchive = _makeFixtureKitDirectory({
+      rootDir: path.join(tempDir, "missing-archive"),
+      omitArchiveNames: ["libgdal.a"],
+    });
+
+    assert.throws(
+      () =>
+        validateKit(withMissingArchive, {
+          inspectSymbols: _fakeInspectSymbols,
+        }),
+      /archive/i,
+    );
+
+    const baseKit = _makeFixtureKitDirectory({
+      rootDir: path.join(tempDir, "non-string-flag"),
+    });
+    const withDuplicateArchive = {
+      ...baseKit,
+      linkFlags: [...baseKit.linkFlags, path.join(tempDir, "non-string-flag", "lib", "libz.a")],
+    };
+
+    assert.throws(
+      () =>
+        validateKit(withDuplicateArchive, {
+          inspectSymbols: _fakeInspectSymbols,
+        }),
+      /duplicate|archive/i,
+    );
+
+    const withEmptyFlag = {
+      ...baseKit,
+      linkFlags: [...baseKit.linkFlags, ""],
+    };
+
+    assert.throws(
+      () => validateKit(withEmptyFlag, { inspectSymbols: _fakeInspectSymbols }),
+      /linkFlags/i,
+    );
+
+    const withoutCoreFoundation = {
+      ...baseKit,
+      linkFlags: baseKit.linkFlags.filter((flag) => flag !== "CoreFoundation"),
+    };
+
+    assert.throws(
+      () =>
+        validateKit(withoutCoreFoundation, {
+          inspectSymbols: _fakeInspectSymbols,
+        }),
+      /linkFlags|framework/i,
+    );
+  });
+
+  it("rejects manifest paths that escape kitDir or fail expectedKitDir", (t) => {
+    const tempDir = _makeTempDir("duckdb-kit-escape-");
+    t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+
+    const outsideInclude = path.join(tempDir, "outside-include");
+    const outsideProj = path.join(tempDir, "outside-proj");
+    const outsideLicense = path.join(tempDir, "outside-license.txt");
+    fs.mkdirSync(outsideInclude, { recursive: true });
+    fs.mkdirSync(outsideProj, { recursive: true });
+    fs.writeFileSync(path.join(outsideInclude, "duckdb.h"), "");
+    fs.writeFileSync(path.join(outsideInclude, "duckdb.hpp"), "");
+    fs.writeFileSync(path.join(outsideProj, "proj.db"), "SQLite format 3\0");
+    fs.writeFileSync(outsideLicense, "MIT\n");
+
+    const escapedIncludeKit = _makeFixtureKitDirectory({
+      rootDir: path.join(tempDir, "escaped-include"),
+      overrideIncludeDir: outsideInclude,
+    });
+    assert.throws(
+      () =>
+        validateKit(escapedIncludeKit, { inspectSymbols: _fakeInspectSymbols }),
+      /kit directory|inside/i,
+    );
+
+    const escapedProjKit = _makeFixtureKitDirectory({
+      rootDir: path.join(tempDir, "escaped-proj"),
+      overrideProjData: outsideProj,
+    });
+    assert.throws(
+      () => validateKit(escapedProjKit, { inspectSymbols: _fakeInspectSymbols }),
+      /kit directory|inside/i,
+    );
+
+    const escapedLicenseKit = _makeFixtureKitDirectory({
+      rootDir: path.join(tempDir, "escaped-license"),
+      overrideLicensePath: outsideLicense,
+    });
+    assert.throws(
+      () =>
+        validateKit(escapedLicenseKit, { inspectSymbols: _fakeInspectSymbols }),
+      /kit directory|inside/i,
+    );
+
+    const validKitDir = path.join(tempDir, "valid-kit");
+    const validKit = _makeFixtureKitDirectory({ rootDir: validKitDir });
+    assert.throws(
+      () =>
+        validateKit(validKit, {
+          expectedKitDir: path.join(tempDir, "other-kit-dir"),
+          inspectSymbols: _fakeInspectSymbols,
+        }),
+      /kit directory|inside/i,
+    );
+  });
+
+  it("rejects kit when GEOS is missing or defined inside duckdb, spatial, or gdal", (t) => {
     const tempDir = _makeTempDir("duckdb-kit-geos-");
     t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
 
@@ -371,27 +562,31 @@ describe("native DuckDB kit builder and validator", () => {
       /geos/i,
     );
 
-    const symbolsWithMergedGeos = (archivePath) => {
-      if (path.basename(archivePath) === "libduckdb_static.a") {
-        return [...VALID_TEST_SYMBOLS["libduckdb_static.a"], "_GEOSversion"];
-      }
-      return _fakeInspectSymbols(archivePath);
-    };
-
     const separateArchiveKit = _makeFixtureKitDirectory({
-      rootDir: path.join(tempDir, "geos-in-core"),
+      rootDir: path.join(tempDir, "geos-in-forbidden"),
     });
 
-    assert.throws(
-      () =>
-        validateKit(separateArchiveKit, {
-          inspectSymbols: symbolsWithMergedGeos,
-        }),
-      /geos/i,
+    ["libduckdb.a", "libspatial_extension.a", "libgdal.a"].forEach(
+      (archiveName) => {
+        const symbolsWithMergedGeos = (archivePath) => {
+          if (path.basename(archivePath) === archiveName) {
+            return [..._fakeInspectSymbols(archivePath), "_GEOSversion"];
+          }
+          return _fakeInspectSymbols(archivePath);
+        };
+
+        assert.throws(
+          () =>
+            validateKit(separateArchiveKit, {
+              inspectSymbols: symbolsWithMergedGeos,
+            }),
+          /geos/i,
+        );
+      },
     );
   });
 
-  it("invalidates cached kit when an input digest changes and reuses cache when unchanged", async (t) => {
+  it("invalidates cached kit when inputs or buildOptions change and reuses warm cache", async (t) => {
     const cacheDir = _makeTempDir("duckdb-kit-cache-");
     t.after(() => fs.rmSync(cacheDir, { recursive: true, force: true }));
 
@@ -418,6 +613,7 @@ describe("native DuckDB kit builder and validator", () => {
     });
 
     assert.equal(buildCount, 1);
+    assert.equal(path.basename(firstKit.library), "libduckdb.a");
 
     const warmKit = await buildKit({
       target: "aarch64-apple-darwin",
@@ -452,6 +648,27 @@ describe("native DuckDB kit builder and validator", () => {
 
     assert.equal(buildCount, 2);
     assert.notEqual(rebuiltKit.inputDigest, firstKit.inputDigest);
+
+    const inputsDebugOption = {
+      ...inputsV2,
+      buildOptions: {
+        ...inputsV2.buildOptions,
+        cmakeBuildType: "RelWithDebInfo",
+      },
+    };
+
+    const debugKit = await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      inputsOverride: inputsDebugOption,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      inspectSymbols: _fakeInspectSymbols,
+      buildRunner: _makeFakeBuildRunner({ onBuild }),
+    });
+
+    assert.equal(buildCount, 3);
+    assert.notEqual(debugKit.inputDigest, rebuiltKit.inputDigest);
   });
 
   it("rejects damaged cached kit when a published archive is modified", async (t) => {
@@ -491,6 +708,52 @@ describe("native DuckDB kit builder and validator", () => {
     );
   });
 
+  it("rejects cached kit whose manifest points to another directory", async (t) => {
+    const cacheDir = _makeTempDir("duckdb-kit-wrong-dir-");
+    t.after(() => fs.rmSync(cacheDir, { recursive: true, force: true }));
+
+    const inputsOverride = _makeTestInputs(cacheDir, {
+      duckdb: {
+        version: "1.5.5",
+        bytes: Buffer.from("valid-source-bytes"),
+      },
+    });
+
+    const publishedKit = await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      inputsOverride,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      inspectSymbols: _fakeInspectSymbols,
+      buildRunner: _makeFakeBuildRunner(),
+    });
+
+    const decoyDir = path.join(cacheDir, "decoy-kit");
+    const decoyKit = _makeFixtureKitDirectory({
+      rootDir: decoyDir,
+      inputDigest: publishedKit.inputDigest,
+    });
+    const publishedKitJson = path.join(
+      path.dirname(path.dirname(publishedKit.library)),
+      "kit.json",
+    );
+    fs.writeFileSync(publishedKitJson, `${JSON.stringify(decoyKit, null, 2)}\n`);
+
+    await assert.rejects(
+      buildKit({
+        target: "aarch64-apple-darwin",
+        cacheDir,
+        offline: true,
+        inputsOverride,
+        toolchainOverride: FAKE_TOOLCHAIN,
+        inspectSymbols: _fakeInspectSymbols,
+        buildRunner: _makeFakeBuildRunner(),
+      }),
+      /kit directory|inside/i,
+    );
+  });
+
   it("does not publish cache directory when staged build fails validation", async (t) => {
     const cacheDir = _makeTempDir("duckdb-kit-atomic-");
     t.after(() => fs.rmSync(cacheDir, { recursive: true, force: true }));
@@ -510,14 +773,113 @@ describe("native DuckDB kit builder and validator", () => {
         inputsOverride,
         toolchainOverride: FAKE_TOOLCHAIN,
         inspectSymbols: _fakeInspectSymbols,
-        buildRunner: _makeFakeBuildRunner({ binaryTarget: "x86_64-apple-darwin" }),
+        buildRunner: _makeFakeBuildRunner({
+          binaryTarget: "x86_64-apple-darwin",
+        }),
       }),
       /target/i,
     );
 
     const versionDir = path.join(cacheDir, "aarch64-apple-darwin", "1.5.5");
-    const entries = fs.existsSync(versionDir) ? fs.readdirSync(versionDir) : [];
+    const entries = fs.existsSync(versionDir)
+      ? fs.readdirSync(versionDir)
+      : [];
     assert.deepEqual(entries, []);
+  });
+
+  it("rejects missing extensions.cmake and drifted commit metadata", async (t) => {
+    const cacheDir = _makeTempDir("duckdb-kit-metadata-");
+    t.after(() => fs.rmSync(cacheDir, { recursive: true, force: true }));
+
+    const inputsOverride = _makeTestInputs(cacheDir, {
+      duckdb: {
+        version: "1.5.5",
+        ref: "d8cdaa33fda8df955cc76ef58a280f68f4cd43fa",
+        bytes: Buffer.from("duckdb-bytes"),
+      },
+      "duckdb-spatial": {
+        version: "eb1e57c9d92c",
+        ref: "eb1e57c9d92c0f3f76eb03eaa52c315090f328cc",
+        bytes: Buffer.from("spatial-bytes"),
+      },
+    });
+
+    await assert.rejects(
+      buildKit({
+        target: "aarch64-apple-darwin",
+        cacheDir,
+        offline: true,
+        extensionsCmakePath: path.join(cacheDir, "does-not-exist.cmake"),
+        inputsOverride,
+        toolchainOverride: FAKE_TOOLCHAIN,
+      }),
+      /extensions/i,
+    );
+
+    const driftedInputs = {
+      ...inputsOverride,
+      duckdbCommit: "0000000000000000000000000000000000000000",
+    };
+
+    await assert.rejects(
+      buildKit({
+        target: "aarch64-apple-darwin",
+        cacheDir,
+        offline: true,
+        inputsOverride: driftedInputs,
+        toolchainOverride: FAKE_TOOLCHAIN,
+        inspectSymbols: _fakeInspectSymbols,
+        buildRunner: _makeFakeBuildRunner(),
+      }),
+      /commit|ref/i,
+    );
+  });
+
+  it("completes warm cache lookup when ninja is absent from PATH", async (t) => {
+    const cacheDir = _makeTempDir("duckdb-kit-no-ninja-");
+    t.after(() => fs.rmSync(cacheDir, { recursive: true, force: true }));
+
+    const inputsOverride = _makeTestInputs(cacheDir, {
+      duckdb: {
+        version: "1.5.5",
+        bytes: Buffer.from("warm-no-ninja-bytes"),
+      },
+    });
+    const inputsFile = path.join(cacheDir, "inputs.json");
+    fs.writeFileSync(inputsFile, JSON.stringify(inputsOverride, null, 2));
+
+    const published = await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      inputsPath: inputsFile,
+      offline: true,
+      inspectSymbols: _fakeInspectSymbols,
+      buildRunner: _makeFakeBuildRunner(),
+    });
+
+    const probeScript = `
+      import { buildKit } from ${JSON.stringify(path.join(__dirname, "build.mjs"))};
+      const symbols = ${JSON.stringify(VALID_TEST_SYMBOLS)};
+      const kit = await buildKit({
+        target: "aarch64-apple-darwin",
+        cacheDir: ${JSON.stringify(cacheDir)},
+        inputsPath: ${JSON.stringify(inputsFile)},
+        offline: true,
+        inspectSymbols: (p) => symbols[p.split("/").pop()] ?? [],
+      });
+      process.stdout.write(kit.inputDigest);
+    `;
+
+    const output = execFileSync(
+      process.execPath,
+      ["--input-type=module", "-e", probeScript],
+      {
+        encoding: "utf8",
+        env: { PATH: "/usr/bin:/bin" },
+      },
+    ).trim();
+
+    assert.equal(output, published.inputDigest);
   });
 
   it("pins DuckDB 1.5.5, matching spatial revision, and offline extensions config", () => {

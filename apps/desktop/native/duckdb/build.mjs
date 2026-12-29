@@ -43,7 +43,7 @@ const TARGET_CONFIG = {
 export const SUPPORTED_TARGETS = Object.keys(TARGET_CONFIG);
 
 const KIT_STATIC_ARCHIVES = [
-  "libduckdb_static.a",
+  "libduckdb.a",
   "libduckdb_generated_extension_loader.a",
   "libcore_functions_extension.a",
   "libparquet_extension.a",
@@ -67,30 +67,14 @@ const REQUIRED_EXTENSION_CLASSES = {
   spatial: "SpatialExtension",
 };
 
-const DISALLOWED_EXTENSION_CLASSES = [
-  "AutocompleteExtension",
-  "AvroExtension",
-  "AwsExtension",
-  "AzureExtension",
-  "DeltaExtension",
-  "DemoCapiExtension",
-  "DucklakeExtension",
-  "EncodingsExtension",
-  "ExcelExtension",
-  "FtsExtension",
-  "HttpfsExtension",
-  "IcebergExtension",
-  "InetExtension",
-  "JemallocExtension",
-  "MysqlScannerExtension",
-  "OdbcScannerExtension",
-  "PostgresScannerExtension",
-  "QuackExtension",
-  "SqliteScannerExtension",
-  "SqlsmithExtension",
-  "TpcdsExtension",
-  "TpchExtension",
-  "VssExtension",
+const REQUIRED_FRAMEWORKS = ["CoreFoundation", "SystemConfiguration"];
+
+const REQUIRED_SYSTEM_LIBS = ["-liconv", "-lc++"];
+
+const FORBIDDEN_GEOS_HOST_ARCHIVES = [
+  "libduckdb.a",
+  "libspatial_extension.a",
+  "libgdal.a",
 ];
 
 const OGR_ENABLED_DRIVERS = [
@@ -154,6 +138,12 @@ const SQLITE_PUBLIC_DOMAIN_NOTICE = [
   "",
 ].join("\n");
 
+const LOAD_STATIC_EXTENSION_PATTERN =
+  /^_?_ZN6duckdb6DuckDB19LoadStaticExtensionINS_(\d+)([A-Za-z0-9_]+)EEEvv$/;
+
+const EXTENSION_LOAD_PATTERN =
+  /^_?_ZN6duckdb(\d+)([A-Za-z0-9_]+)4LoadERNS_15ExtensionLoaderE$/;
+
 function _sha256Buffer(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
 }
@@ -186,6 +176,34 @@ function _canonicalizeJson(value) {
   return value;
 }
 
+function _normalizeBuildOptions(rawOptions = {}) {
+  return {
+    cmakeBuildType: rawOptions.cmakeBuildType ?? "Release",
+    extensionStaticBuild: rawOptions.extensionStaticBuild ?? true,
+    disableExtensionLoad: rawOptions.disableExtensionLoad ?? true,
+    spatialUseGeos: rawOptions.spatialUseGeos ?? true,
+    spatialUseNetwork: rawOptions.spatialUseNetwork ?? false,
+  };
+}
+
+function _getVerifiedSourceRef(inputs, sourceName, topLevelField) {
+  const source = inputs.sources.find((entry) => entry.name === sourceName);
+  if (!source) {
+    return inputs[topLevelField];
+  }
+  const topLevelValue = inputs[topLevelField];
+  if (topLevelValue && source.ref && topLevelValue !== source.ref) {
+    throw new Error(
+      `Commit ref mismatch for '${sourceName}': top-level '${topLevelField}' (${topLevelValue}) does not match source ref (${source.ref})`,
+    );
+  }
+  const ref = source.ref ?? topLevelValue;
+  if (!ref) {
+    throw new Error(`Missing commit ref for source '${sourceName}'`);
+  }
+  return ref;
+}
+
 function _getTargetConfig(target) {
   const config = TARGET_CONFIG[target];
   if (!config) {
@@ -201,12 +219,6 @@ function _detectToolchain(deploymentTarget) {
     encoding: "utf8",
   }).trim();
   const cxxPath = execFileSync("xcrun", ["--find", "clang++"], {
-    encoding: "utf8",
-  }).trim();
-  const ninjaPath = execFileSync("which", ["ninja"], {
-    encoding: "utf8",
-  }).trim();
-  const python3Path = execFileSync("which", ["python3"], {
     encoding: "utf8",
   }).trim();
   const compilerOutput = execFileSync(cxxPath, ["--version"], {
@@ -226,8 +238,6 @@ function _detectToolchain(deploymentTarget) {
     macosSdkPath,
     ccPath,
     cxxPath,
-    ninjaPath,
-    python3Path,
     deploymentTarget,
   };
 }
@@ -239,17 +249,18 @@ function _makeInputDigest(options) {
     toolchain,
     extensionsCmakeSha256,
     inputs,
+    buildOptions,
   } = options;
 
   const normalized = _canonicalizeJson({
-    schemaVersion: 1,
+    schemaVersion: 2,
     duckdbVersion: inputs.duckdbVersion,
     target,
     deploymentTarget,
     compilerVersion: toolchain.compilerVersion,
     macosSdkVersion: toolchain.macosSdkVersion,
     extensions: [...inputs.extensions].sort(),
-    buildOptions: inputs.buildOptions ?? {},
+    buildOptions,
     extensionsCmakeSha256,
     sources: [...inputs.sources]
       .map((source) => ({
@@ -304,9 +315,10 @@ function _inspectArchiveArchsDefault(archivePath) {
 }
 
 function _inspectArchiveSymbolsDefault(archivePath) {
-  const raw = execFileSync("nm", ["-g", archivePath], {
+  const raw = execFileSync("nm", ["-g", "--defined-only", archivePath], {
     encoding: "utf8",
     maxBuffer: 128 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"],
   });
   return raw
     .split("\n")
@@ -319,11 +331,54 @@ function _inspectArchiveSymbolsDefault(archivePath) {
     .filter((symbol) => symbol.length > 0);
 }
 
+function _extractExtensionClassesFromSymbols(symbols) {
+  const classes = symbols.flatMap((symbol) => {
+    const staticMatch = symbol.match(LOAD_STATIC_EXTENSION_PATTERN);
+    if (staticMatch && staticMatch[2].length === Number(staticMatch[1])) {
+      return [staticMatch[2]];
+    }
+    const loadMatch = symbol.match(EXTENSION_LOAD_PATTERN);
+    if (loadMatch && loadMatch[2].length === Number(loadMatch[1])) {
+      return [loadMatch[2]];
+    }
+    return [];
+  });
+  return [...new Set(classes)].sort();
+}
+
 function _getArchivePathsFromKit(kit) {
-  const linkFlagArchives = kit.linkFlags.filter((flag) =>
-    flag.endsWith(".a"),
-  );
+  const linkFlagArchives = kit.linkFlags.filter((flag) => flag.endsWith(".a"));
   return [kit.library, ...linkFlagArchives];
+}
+
+function _assertPathInsideKitDir(kitDir, candidatePath, label) {
+  const resolvedKitDir = path.resolve(kitDir);
+  const resolvedCandidate = path.resolve(candidatePath);
+  const relativePath = path.relative(resolvedKitDir, resolvedCandidate);
+  if (
+    relativePath.length === 0 ||
+    relativePath.startsWith("..") ||
+    path.isAbsolute(relativePath)
+  ) {
+    throw new Error(
+      `Kit manifest path '${label}' (${candidatePath}) must stay inside kit directory (${resolvedKitDir})`,
+    );
+  }
+
+  if (fs.existsSync(resolvedKitDir) && fs.existsSync(resolvedCandidate)) {
+    const realKitDir = fs.realpathSync(resolvedKitDir);
+    const realCandidate = fs.realpathSync(resolvedCandidate);
+    const realRelative = path.relative(realKitDir, realCandidate);
+    if (
+      realRelative.length === 0 ||
+      realRelative.startsWith("..") ||
+      path.isAbsolute(realRelative)
+    ) {
+      throw new Error(
+        `Kit manifest path '${label}' (${candidatePath}) resolves outside kit directory (${realKitDir})`,
+      );
+    }
+  }
 }
 
 function _assertKitSchema(kit) {
@@ -342,7 +397,9 @@ function _assertKitSchema(kit) {
   ];
   requiredStringFields.forEach((field) => {
     if (typeof kit[field] !== "string" || kit[field].length === 0) {
-      throw new Error(`Kit manifest field '${field}' must be a non-empty string`);
+      throw new Error(
+        `Kit manifest field '${field}' must be a non-empty string`,
+      );
     }
   });
 
@@ -355,6 +412,14 @@ function _assertKitSchema(kit) {
   if (!Array.isArray(kit.linkFlags) || kit.linkFlags.length === 0) {
     throw new Error("Kit manifest field 'linkFlags' must be a non-empty array");
   }
+  const hasInvalidFlag = kit.linkFlags.some(
+    (flag) => typeof flag !== "string" || flag.trim().length === 0,
+  );
+  if (hasInvalidFlag) {
+    throw new Error(
+      "Kit manifest field 'linkFlags' must contain only non-empty strings",
+    );
+  }
 
   if (!Array.isArray(kit.extensions) || kit.extensions.length === 0) {
     throw new Error(
@@ -365,6 +430,23 @@ function _assertKitSchema(kit) {
   if (!Array.isArray(kit.licenses) || kit.licenses.length === 0) {
     throw new Error("Kit manifest field 'licenses' must be a non-empty array");
   }
+  kit.licenses.forEach((entry) => {
+    const validEntry =
+      entry &&
+      typeof entry.name === "string" &&
+      entry.name.length > 0 &&
+      typeof entry.version === "string" &&
+      entry.version.length > 0 &&
+      typeof entry.license === "string" &&
+      entry.license.length > 0 &&
+      typeof entry.path === "string" &&
+      entry.path.length > 0;
+    if (!validEntry) {
+      throw new Error(
+        "Kit manifest field 'licenses' entries must define non-empty name, version, license, and path",
+      );
+    }
+  });
 
   if (!/^[0-9a-f]{64}$/.test(kit.inputDigest)) {
     throw new Error(
@@ -404,13 +486,18 @@ function _assertAllowedExtensions(extensions) {
   }
 }
 
-function _assertSeparateGeosArchives(kit) {
+function _assertLinkFlagsAndArchives(kit) {
+  if (path.basename(kit.library) !== KIT_STATIC_ARCHIVES[0]) {
+    throw new Error(
+      `Core DuckDB archive must be named '${KIT_STATIC_ARCHIVES[0]}', got '${path.basename(kit.library)}'`,
+    );
+  }
+
   const linkArchiveNames = kit.linkFlags
     .filter((flag) => flag.endsWith(".a"))
     .map((archivePath) => path.basename(archivePath));
 
-  const requiredGeosArchives = ["libgeos_c.a", "libgeos.a"];
-  const missingGeos = requiredGeosArchives.filter(
+  const missingGeos = ["libgeos_c.a", "libgeos.a"].filter(
     (name) => !linkArchiveNames.includes(name),
   );
   if (missingGeos.length > 0) {
@@ -418,6 +505,90 @@ function _assertSeparateGeosArchives(kit) {
       `Kit linkFlags must preserve separate GEOS archive(s): missing ${missingGeos.join(", ")}`,
     );
   }
+
+  const allArchiveNames = [path.basename(kit.library), ...linkArchiveNames];
+  const uniqueArchiveNames = new Set(allArchiveNames);
+  if (uniqueArchiveNames.size !== allArchiveNames.length) {
+    throw new Error(
+      "Duplicate static archive entries found in kit library and linkFlags",
+    );
+  }
+
+  const unexpectedArchives = allArchiveNames.filter(
+    (name) => !KIT_STATIC_ARCHIVES.includes(name),
+  );
+  if (unexpectedArchives.length > 0) {
+    throw new Error(
+      `Unexpected static archive(s) in kit linkFlags: ${unexpectedArchives.join(", ")}`,
+    );
+  }
+
+  const missingArchives = KIT_STATIC_ARCHIVES.filter(
+    (name) => !uniqueArchiveNames.has(name),
+  );
+  if (missingArchives.length > 0) {
+    throw new Error(
+      `Missing required static archive(s) in kit linkFlags: ${missingArchives.join(", ")}`,
+    );
+  }
+
+  const nonArchiveFlags = kit.linkFlags.filter((flag) => !flag.endsWith(".a"));
+  REQUIRED_SYSTEM_LIBS.forEach((flag) => {
+    if (!nonArchiveFlags.includes(flag)) {
+      throw new Error(`Missing required system linkFlags entry '${flag}'`);
+    }
+  });
+
+  const declaredFrameworks = nonArchiveFlags.flatMap((flag, index) => {
+    if (flag === "-framework" && index + 1 < nonArchiveFlags.length) {
+      return [nonArchiveFlags[index + 1]];
+    }
+    return [];
+  });
+  REQUIRED_FRAMEWORKS.forEach((framework) => {
+    if (!declaredFrameworks.includes(framework)) {
+      throw new Error(
+        `Missing required macOS framework '${framework}' in kit linkFlags`,
+      );
+    }
+  });
+
+  const allowedNonArchiveTokens = new Set([
+    ...REQUIRED_SYSTEM_LIBS,
+    "-framework",
+    ...REQUIRED_FRAMEWORKS,
+  ]);
+  const unexpectedFlags = nonArchiveFlags.filter(
+    (flag) => !allowedNonArchiveTokens.has(flag),
+  );
+  if (unexpectedFlags.length > 0) {
+    throw new Error(
+      `Unexpected linkFlags entries in kit manifest: ${unexpectedFlags.join(", ")}`,
+    );
+  }
+}
+
+function _assertKitContainment(kit, kitDir) {
+  _assertPathInsideKitDir(kitDir, kit.library, "library");
+  _assertPathInsideKitDir(kitDir, kit.includeDir, "includeDir");
+  _assertPathInsideKitDir(kitDir, kit.projData, "projData");
+
+  const expectedLibDir = path.join(path.resolve(kitDir), "lib");
+  if (path.dirname(path.resolve(kit.library)) !== expectedLibDir) {
+    throw new Error(
+      `Kit library (${kit.library}) must reside directly in ${expectedLibDir}`,
+    );
+  }
+
+  kit.linkFlags
+    .filter((flag) => flag.endsWith(".a"))
+    .forEach((archivePath) => {
+      _assertPathInsideKitDir(kitDir, archivePath, "linkFlags archive");
+    });
+
+  kit.licenses.forEach((entry) => {
+    _assertPathInsideKitDir(kitDir, entry.path, `license:${entry.name}`);
+  });
 }
 
 function _assertKitFilesystem(kit) {
@@ -442,9 +613,9 @@ function _assertKitFilesystem(kit) {
   });
 
   kit.licenses.forEach((entry) => {
-    if (!entry || typeof entry.path !== "string" || !fs.existsSync(entry.path)) {
+    if (!fs.existsSync(entry.path)) {
       throw new Error(
-        `Missing license file for '${entry?.name ?? "unknown"}': ${entry?.path ?? ""}`,
+        `Missing license file for '${entry.name}': ${entry.path}`,
       );
     }
   });
@@ -462,15 +633,17 @@ function _assertKitArchitectures(kit, targetConfig, inspectArchs) {
 }
 
 function _assertKitSymbols(kit, inspectSymbols) {
-  const archivePaths = _getArchivePathsFromKit(kit);
-  const archiveByName = archivePaths.reduce((acc, archivePath) => {
-    acc[path.basename(archivePath)] = archivePath;
-    return acc;
-  }, {});
+  const archiveByName = _getArchivePathsFromKit(kit).reduce(
+    (acc, archivePath) => {
+      acc[path.basename(archivePath)] = archivePath;
+      return acc;
+    },
+    {},
+  );
 
   const coreSymbols = inspectSymbols(kit.library);
-  const hasDuckdbOpen = coreSymbols.some((symbol) =>
-    symbol.includes("duckdb_open"),
+  const hasDuckdbOpen = coreSymbols.some(
+    (symbol) => symbol === "_duckdb_open" || symbol === "duckdb_open",
   );
   if (!hasDuckdbOpen) {
     throw new Error(
@@ -478,48 +651,54 @@ function _assertKitSymbols(kit, inspectSymbols) {
     );
   }
 
-  const hasMergedGeos = coreSymbols.some(
-    (symbol) => symbol === "_GEOSversion" || symbol === "GEOSversion",
-  );
-  if (hasMergedGeos) {
-    throw new Error(
-      "GEOS symbols must not be merged into libduckdb_static.a; keep GEOS archives separate",
+  FORBIDDEN_GEOS_HOST_ARCHIVES.forEach((archiveName) => {
+    const archivePath = archiveByName[archiveName];
+    const symbols =
+      archiveName === path.basename(kit.library)
+        ? coreSymbols
+        : inspectSymbols(archivePath);
+    const definesGeos = symbols.some(
+      (symbol) => symbol === "_GEOSversion" || symbol === "GEOSversion",
     );
-  }
-
-  const loaderArchive = archiveByName["libduckdb_generated_extension_loader.a"];
-  if (!loaderArchive) {
-    throw new Error(
-      "Missing libduckdb_generated_extension_loader.a in kit linkFlags",
-    );
-  }
-
-  const loaderSymbols = inspectSymbols(loaderArchive);
-  Object.entries(REQUIRED_EXTENSION_CLASSES).forEach(([extName, className]) => {
-    const isLinked = loaderSymbols.some((symbol) => symbol.includes(className));
-    if (!isLinked) {
+    if (definesGeos) {
       throw new Error(
-        `Required static extension '${extName}' (${className}) is not linked in extension loader`,
+        `GEOS symbol 'GEOSversion' must not be defined in ${archiveName}; keep GEOS archives separate`,
       );
     }
   });
 
-  const unexpectedLinked = DISALLOWED_EXTENSION_CLASSES.filter((className) =>
-    loaderSymbols.some((symbol) => symbol.includes(className)),
+  const loaderArchive = archiveByName["libduckdb_generated_extension_loader.a"];
+  const loaderSymbols = inspectSymbols(loaderArchive);
+  const linkedClasses = _extractExtensionClassesFromSymbols(loaderSymbols);
+  const allowedClasses = Object.values(REQUIRED_EXTENSION_CLASSES).sort();
+
+  const unexpectedClasses = linkedClasses.filter(
+    (className) => !allowedClasses.includes(className),
   );
-  if (unexpectedLinked.length > 0) {
+  if (unexpectedClasses.length > 0) {
     throw new Error(
-      `Disallowed extension(s) linked in extension loader: ${unexpectedLinked.join(", ")}`,
+      `Unexpected extension class(es) linked in extension loader: ${unexpectedClasses.join(", ")}`,
+    );
+  }
+
+  const missingClasses = allowedClasses.filter(
+    (className) => !linkedClasses.includes(className),
+  );
+  if (missingClasses.length > 0) {
+    throw new Error(
+      `Missing required extension class(es) in extension loader: ${missingClasses.join(", ")}`,
     );
   }
 
   const geosCArchive = archiveByName["libgeos_c.a"];
   const geosSymbols = inspectSymbols(geosCArchive);
-  const hasGeosVersion = geosSymbols.some((symbol) =>
-    symbol.includes("GEOSversion"),
+  const hasGeosVersion = geosSymbols.some(
+    (symbol) => symbol === "_GEOSversion" || symbol === "GEOSversion",
   );
   if (!hasGeosVersion) {
-    throw new Error("GEOS C API symbol 'GEOSversion' missing from libgeos_c.a");
+    throw new Error(
+      "GEOS C API symbol 'GEOSversion' missing from libgeos_c.a",
+    );
   }
 }
 
@@ -595,7 +774,7 @@ async function _acquireAndVerifySources(options) {
   const sourcesDir = path.join(cacheDir, "sources");
   fs.mkdirSync(sourcesDir, { recursive: true });
 
-  const resolved = {};
+  const verified = {};
   await inputs.sources.reduce(async (previous, source) => {
     await previous;
     const archivePath = path.join(sourcesDir, source.filename);
@@ -628,13 +807,13 @@ async function _acquireAndVerifySources(options) {
       }
     }
 
-    resolved[source.name] = {
+    verified[source.name] = {
       ...source,
       archivePath,
     };
   }, Promise.resolve());
 
-  return resolved;
+  return verified;
 }
 
 async function _extractTarball(archivePath, destinationDir) {
@@ -669,14 +848,15 @@ function _makeBuildEnv(depsPrefix, deploymentTarget) {
 }
 
 function _makeCommonCmakeArgs(options) {
-  const { targetConfig, toolchain, depsPrefix } = options;
+  const { targetConfig, toolchain, depsPrefix, ninjaPath, buildOptions } =
+    options;
   return [
     "-G",
     "Ninja",
-    `-DCMAKE_MAKE_PROGRAM=${toolchain.ninjaPath}`,
+    `-DCMAKE_MAKE_PROGRAM=${ninjaPath}`,
     `-DCMAKE_C_COMPILER=${toolchain.ccPath}`,
     `-DCMAKE_CXX_COMPILER=${toolchain.cxxPath}`,
-    "-DCMAKE_BUILD_TYPE=Release",
+    `-DCMAKE_BUILD_TYPE=${buildOptions.cmakeBuildType}`,
     "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
     `-DCMAKE_OSX_ARCHITECTURES=${targetConfig.osxArch}`,
     `-DCMAKE_OSX_DEPLOYMENT_TARGET=${toolchain.deploymentTarget}`,
@@ -931,7 +1111,22 @@ async function _buildNativeKitDefault(options) {
     workDir,
     stagingDir,
     inputs,
+    buildOptions,
   } = options;
+
+  const ninjaPath = execFileSync("which", ["ninja"], {
+    encoding: "utf8",
+  }).trim();
+  const python3Path = execFileSync("which", ["python3"], {
+    encoding: "utf8",
+  }).trim();
+
+  const duckdbCommit = _getVerifiedSourceRef(inputs, "duckdb", "duckdbCommit");
+  const spatialCommit = _getVerifiedSourceRef(
+    inputs,
+    "duckdb-spatial",
+    "spatialCommit",
+  );
 
   const jobs = Math.max(1, os.cpus().length);
   const srcRoot = path.join(workDir, "src");
@@ -947,6 +1142,8 @@ async function _buildNativeKitDefault(options) {
     targetConfig,
     toolchain,
     depsPrefix,
+    ninjaPath,
+    buildOptions,
   });
 
   // Extract all verified source archives offline.
@@ -977,7 +1174,9 @@ async function _buildNativeKitDefault(options) {
   _removeDylibsInDir(path.join(depsPrefix, "lib"));
 
   // 2. expat
-  const expatCmakeDir = fs.existsSync(path.join(extracted.expat, "CMakeLists.txt"))
+  const expatCmakeDir = fs.existsSync(
+    path.join(extracted.expat, "CMakeLists.txt"),
+  )
     ? extracted.expat
     : path.join(extracted.expat, "expat");
   await _cmakeConfigureBuildInstall({
@@ -1113,9 +1312,13 @@ async function _buildNativeKitDefault(options) {
     );
   }
 
+  const networkFlag = buildOptions.spatialUseNetwork ? "ON" : "OFF";
+  const geosFlag = buildOptions.spatialUseGeos ? "ON" : "OFF";
   const gdalDriverArgs = [
     ...OGR_ENABLED_DRIVERS.map((driver) => `-DOGR_ENABLE_DRIVER_${driver}=ON`),
-    ...OGR_NETWORK_DRIVERS.map((driver) => `-DOGR_ENABLE_DRIVER_${driver}=OFF`),
+    ...OGR_NETWORK_DRIVERS.map(
+      (driver) => `-DOGR_ENABLE_DRIVER_${driver}=${networkFlag}`,
+    ),
   ];
 
   await _cmakeConfigureBuildInstall({
@@ -1143,12 +1346,12 @@ async function _buildNativeKitDefault(options) {
       "-DGDAL_USE_QHULL_INTERNAL=OFF",
       "-DGDAL_USE_LERC=OFF",
       "-DGDAL_USE_LERC_INTERNAL=OFF",
-      "-DGDAL_USE_GEOS=ON",
+      `-DGDAL_USE_GEOS=${geosFlag}`,
       "-DGDAL_USE_SQLITE3=ON",
       "-DGDAL_USE_EXPAT=ON",
       "-DGDAL_USE_ICONV=ON",
-      "-DGDAL_USE_CURL=OFF",
-      "-DGDAL_USE_OPENSSL=OFF",
+      `-DGDAL_USE_CURL=${networkFlag}`,
+      `-DGDAL_USE_OPENSSL=${networkFlag}`,
       "-DGDAL_USE_ARROW=OFF",
       "-DGDAL_USE_HDF5=OFF",
       "-DGDAL_USE_LIBKML=OFF",
@@ -1193,26 +1396,26 @@ async function _buildNativeKitDefault(options) {
   }
 
   const duckdbBuildDir = path.join(buildRoot, "duckdb");
-  const duckdbCommitShort = inputs.duckdbCommit.slice(0, 10);
+  const duckdbCommitShort = duckdbCommit.slice(0, 10);
   await _cmakeConfigureBuildInstall({
     name: `duckdb (${target})`,
     sourceDir: extracted.duckdb,
     buildDir: duckdbBuildDir,
     cmakeArgs: [
       ...commonCmakeArgs,
-      `-DPython3_EXECUTABLE=${toolchain.python3Path}`,
+      `-DPython3_EXECUTABLE=${python3Path}`,
       `-DOVERRIDE_GIT_DESCRIBE=v${inputs.duckdbVersion}-0-g${duckdbCommitShort}`,
       `-DDUCKDB_EXPLICIT_PLATFORM=${targetConfig.duckdbPlatform}`,
       `-DDUCKDB_EXTENSION_CONFIGS=${extensionsCmakePath}`,
       `-DDUCKDB_SPATIAL_SOURCE_DIR=${extracted["duckdb-spatial"]}`,
-      `-DDUCKDB_SPATIAL_EXTENSION_VERSION=${inputs.spatialCommit}`,
+      `-DDUCKDB_SPATIAL_EXTENSION_VERSION=${spatialCommit}`,
       "-DBUILD_MAIN_DUCKDB_LIBRARY=ON",
-      "-DEXTENSION_STATIC_BUILD=ON",
-      "-DDISABLE_EXTENSION_LOAD=ON",
+      `-DEXTENSION_STATIC_BUILD=${buildOptions.extensionStaticBuild ? "ON" : "OFF"}`,
+      `-DDISABLE_EXTENSION_LOAD=${buildOptions.disableExtensionLoad ? "ON" : "OFF"}`,
       "-DBUILD_SHELL=OFF",
       "-DBUILD_UNITTESTS=OFF",
-      "-DSPATIAL_USE_GEOS=ON",
-      "-DSPATIAL_USE_NETWORK=OFF",
+      `-DSPATIAL_USE_GEOS=${geosFlag}`,
+      `-DSPATIAL_USE_NETWORK=${networkFlag}`,
       `-DZLIB_INCLUDE_DIR=${path.join(depsPrefix, "include")}`,
       `-DZLIB_LIBRARY=${path.join(depsPrefix, "lib", "libz.a")}`,
       `-DEXPAT_INCLUDE_DIR=${path.join(depsPrefix, "include")}`,
@@ -1242,9 +1445,11 @@ async function _buildNativeKitDefault(options) {
   fs.mkdirSync(licensesDir, { recursive: true });
 
   const duckdbIncludeSrc = path.join(extracted.duckdb, "src", "include");
-  fs.cpSync(path.join(duckdbIncludeSrc, "duckdb"), path.join(includeDir, "duckdb"), {
-    recursive: true,
-  });
+  fs.cpSync(
+    path.join(duckdbIncludeSrc, "duckdb"),
+    path.join(includeDir, "duckdb"),
+    { recursive: true },
+  );
   ["duckdb.h", "duckdb.hpp", "duckdb_extension.h"].forEach((header) => {
     fs.copyFileSync(
       path.join(duckdbIncludeSrc, header),
@@ -1253,7 +1458,7 @@ async function _buildNativeKitDefault(options) {
   });
 
   const archiveSources = {
-    "libduckdb_static.a": path.join(duckdbBuildDir, "src", "libduckdb_static.a"),
+    "libduckdb.a": path.join(duckdbBuildDir, "src", "libduckdb_static.a"),
     "libduckdb_generated_extension_loader.a": path.join(
       duckdbBuildDir,
       "extension",
@@ -1385,7 +1590,7 @@ function _makeKitManifest(options) {
     inputDigest,
     artifactDigest,
     includeDir: path.join(kitRoot, "include"),
-    library: path.join(libDir, "libduckdb_static.a"),
+    library: path.join(libDir, KIT_STATIC_ARCHIVES[0]),
     linkFlags,
     extensions,
     projData: path.join(kitRoot, "share", "proj"),
@@ -1401,14 +1606,16 @@ function _makeKitManifest(options) {
 /**
  * Validates a native DuckDB kit manifest and its on-disk artifacts.
  *
- * Checks schema, allowed extensions, target triple, Mach-O archive
- * architectures, linked symbols, separate GEOS archives, and the artifact
- * digest. Use before consuming any cached or freshly staged native kit.
+ * Checks schema, allowed extensions, target triple, path containment, exact
+ * static archive inventory, Mach-O archive architectures, defined symbols,
+ * separate GEOS archives, and the artifact digest. Use before consuming any
+ * cached or freshly staged native kit.
  */
 export function validateKit(kit, options = {}) {
   const {
     expectedTarget,
     expectedInputDigest,
+    expectedKitDir,
     inspectArchs = _inspectArchiveArchsDefault,
     inspectSymbols = _inspectArchiveSymbolsDefault,
   } = options;
@@ -1429,10 +1636,23 @@ export function validateKit(kit, options = {}) {
   }
 
   _assertAllowedExtensions(kit.extensions);
-  _assertSeparateGeosArchives(kit);
-  _assertKitFilesystem(kit);
+  _assertLinkFlagsAndArchives(kit);
 
-  const kitDir = path.dirname(path.dirname(kit.library));
+  const derivedKitDir = path.resolve(path.dirname(path.dirname(kit.library)));
+  if (expectedKitDir) {
+    const resolvedExpectedKitDir = path.resolve(expectedKitDir);
+    if (derivedKitDir !== resolvedExpectedKitDir) {
+      throw new Error(
+        `Kit directory mismatch: manifest library resides in '${derivedKitDir}', outside expected kit directory '${resolvedExpectedKitDir}'`,
+      );
+    }
+  }
+
+  const kitDir = expectedKitDir ? path.resolve(expectedKitDir) : derivedKitDir;
+  _assertKitContainment(kit, kitDir);
+  _assertKitFilesystem(kit);
+  _assertKitContainment(kit, kitDir);
+
   const actualArtifactDigest = _makeArtifactDigest(kitDir);
   if (actualArtifactDigest !== kit.artifactDigest) {
     throw new Error(
@@ -1449,9 +1669,9 @@ export function validateKit(kit, options = {}) {
 /**
  * Builds or reuses a verified target-specific native DuckDB and spatial kit.
  *
- * Resolves pinned archives from inputs.json, verifies source SHA-256 digests,
- * checks the target cache, builds offline into a staging directory on a miss,
- * validates every output, and publishes atomically to kit.json.
+ * Verifies pinned source SHA-256 digests, checks the target cache, builds
+ * offline into a staging directory on a miss, validates every output, and
+ * publishes atomically to kit.json.
  */
 export async function buildKit(options) {
   const {
@@ -1472,6 +1692,19 @@ export async function buildKit(options) {
   const resolvedCacheDir = path.resolve(cacheDir);
   const inputs =
     inputsOverride ?? JSON.parse(fs.readFileSync(inputsPath, "utf8"));
+  const buildOptions = _normalizeBuildOptions(inputs.buildOptions);
+
+  _getVerifiedSourceRef(inputs, "duckdb", "duckdbCommit");
+  _getVerifiedSourceRef(inputs, "duckdb-spatial", "spatialCommit");
+
+  if (!fs.existsSync(extensionsCmakePath)) {
+    if (buildRunner === _buildNativeKitDefault) {
+      throw new Error(
+        `Missing required extensions CMake configuration file: ${extensionsCmakePath}`,
+      );
+    }
+  }
+
   const deploymentTarget = inputs.deploymentTarget ?? "15.0";
   const toolchain = toolchainOverride ?? _detectToolchain(deploymentTarget);
   const extensionsCmakeSha256 = fs.existsSync(extensionsCmakePath)
@@ -1484,6 +1717,7 @@ export async function buildKit(options) {
     toolchain,
     extensionsCmakeSha256,
     inputs,
+    buildOptions,
   });
 
   const versionDir = path.join(resolvedCacheDir, target, inputs.duckdbVersion);
@@ -1507,6 +1741,7 @@ export async function buildKit(options) {
     return validateKit(cachedKit, {
       expectedTarget: target,
       expectedInputDigest: inputDigest,
+      expectedKitDir: finalKitDir,
       inspectArchs,
       inspectSymbols,
     });
@@ -1546,6 +1781,7 @@ export async function buildKit(options) {
       stagingDir,
       inputDigest,
       inputs,
+      buildOptions,
     });
 
     const artifactDigest = _makeArtifactDigest(stagingDir);
@@ -1569,6 +1805,7 @@ export async function buildKit(options) {
     validateKit(stagedManifest, {
       expectedTarget: target,
       expectedInputDigest: inputDigest,
+      expectedKitDir: stagingDir,
       inspectArchs,
       inspectSymbols,
     });
@@ -1597,6 +1834,7 @@ export async function buildKit(options) {
     return validateKit(publishedKit, {
       expectedTarget: target,
       expectedInputDigest: inputDigest,
+      expectedKitDir: finalKitDir,
       inspectArchs,
       inspectSymbols,
     });
@@ -1687,7 +1925,8 @@ async function _main() {
 }
 
 const isEntrypoint =
-  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isEntrypoint) {
   _main().catch((error) => {
