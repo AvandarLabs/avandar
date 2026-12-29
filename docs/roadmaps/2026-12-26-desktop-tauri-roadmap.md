@@ -307,6 +307,15 @@ as done for the work that depends on it.
   compile-only check, and is listed for T33.
 - New text goes through Lingui. New screens work by keyboard and in a
   right-to-left language.
+- Before changing what a person sees after a failure or the code that decides
+  it, read the [error message rules](../rules/error-messages.md). For copy,
+  follow the [translation rules](../rules/i18n.md) and [design guide](../../DESIGN.md).
+  Test the failed action, the known reason and the next step. If the result
+  is uncertain, say what the app could not confirm.
+- Offer a one-click fix whenever the app can determine it without more input,
+  verify it with the failed check, and apply it with permission and without
+  losing work. Explain the change and wait for a click. Otherwise give
+  instructions. Offer retry only when repeating the action can safely work.
 - No token, password, SQL text or dataset content appears in logs or error
   messages. Tests plant marker values and search for them.
 
@@ -458,8 +467,9 @@ are separate from the owner's decisions above.
   - The packaged app shows the sign-in screen and correctly reports that it is
     running on the desktop.
   - A second launch leaves one app running and focuses its window.
-  - Each native part can be made to fail in a test, and each failure shows its
-    own message while the rest of the app works.
+  - Fail each native part in a test. Its message explains what to do while the
+    rest of the app works. Check both a temporary failure with retry and a
+    failure that needs the person's help first.
   - The window cannot call an operation outside the reviewed list, open a file, or
     run a command. A second window or an inner frame can call none.
   - Events arrive in order, and a window that missed some is told so.
@@ -546,7 +556,8 @@ are separate from the owner's decisions above.
   - Signing out removes the renewal token and the stored identity, online and offline.
   - The access token is never written to disk. Neither the window nor the logs ever contain
     a token.
-  - A locked or refused Keychain is explained and can be retried.
+  - If the credential store is locked or refuses access, explain how to
+    restore access and let the person retry when that can work.
 - **Readiness & verification:** Its own local Supabase, because the proof changes its settings. A
   fake sign-in server for failures. The real Keychain in a separate test with one stable test
   signature. The Windows Credential Manager is first used in T33.
@@ -683,8 +694,10 @@ are separate from the owner's decisions above.
     identical, and never sit whole in memory.
   - A request to any other address, table or route is refused, and so is a session header
     set by the window.
-  - With the network off, each call fails quickly with the "offline" error. A lost session
-    never looks like an empty list.
+  - With the network off, each call quickly returns a typed offline result.
+    A lost session never looks like an empty list. If a write may have reached
+    the server, the app says it could not confirm the result. It never
+    suggests a retry that could duplicate the change.
   - It works through a local test proxy that uses a private certificate.
 - **Readiness & verification:** A local Supabase, a fake model server for chat, and a
   local proxy.
@@ -802,7 +815,8 @@ are separate from the owner's decisions above.
     already extracted. Declining sends nothing. The PDF stays on the computer.
   - Closing the app during an import leaves either a finished file or none, and says
     which.
-  - A file that is locked, moved or unreadable gives a clear message.
+  - When a file is locked, moved or unreadable, explain the next
+    step for that cause.
   - Dragging inside the dashboard editor still works on both systems.
 - **Readiness & verification:** T01 driver and the T07 sample files. Automated tests supply the
   chosen file at the native edge. Check the real dialog and a real drop directly.
@@ -822,7 +836,8 @@ are separate from the owner's decisions above.
     content.
   - Names with accents, slashes or 200 characters are saved safely on both systems.
   - Cancelling the dialog saves nothing and shows no error.
-  - A full disk or a read-only folder gives a clear message, and an existing file is kept.
+  - If the disk is full, explain how to make space. For a read-only folder,
+    suggest choosing a writable folder. Keep the existing file in both cases.
   - Dashboard and map PDFs match the web versions page by page, within a set tolerance.
 - **Readiness & verification:** T01 driver, with the save location supplied at the native
   edge. Check the real Save dialog directly.
@@ -1015,8 +1030,9 @@ are separate from the owner's decisions above.
   - Cleanup never offers to delete the only copy of something without a separate, explicit confirmation.
   - A database damaged in several ways is detected, what can be read of the unsent work is saved, gaps are
     named, and the app opens again.
-  - Filling the disk during an import, a sync and a query each gives a clear message and leaves old data
-    intact.
+  - Fill the disk during import, sync and a query. In each case the app names
+    the interrupted action, explains how to make space and keeps old data
+    intact. A fix never deletes the only copy of someone's work.
   - "Remove everything" leaves no Avandar data, models, plugins or saved session behind.
 - **Readiness & verification:** Rust tests with damaged files and small test disks, plus the T01 driver.
 - **Deferred to milestone spec:** Limits and how often checks run.
