@@ -1,4 +1,10 @@
 import { MAX_GEOCODE_BATCH_SIZE } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
+import {
+  GEOCODE_UUID_PATTERN,
+  isPlainObject,
+  isValidIsoTimestamp,
+  makeStrictPlainObjectSchema,
+} from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import { z } from "zod";
 import {
   MAX_ADDRESS_COLUMNS,
@@ -14,83 +20,13 @@ import type {
 
 const MAX_BATCH_ID_LENGTH = 256;
 const MAX_STATE_LEVEL = MAX_CHAIN_LEVELS;
-const UUID_PATTERN =
-  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const TWO_LETTER_LOWERCASE_PATTERN = /^[a-z]{2}$/;
 const NON_BLANK_PATTERN = /\S/;
-const ISO_TIMESTAMP_PATTERN =
-  /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(?:[Zz]|([+-])(\d{2})(?::?(\d{2}))?)$/;
 const PRINTABLE_ASCII_PATTERN = /^[!-~]+$/;
 const FORBIDDEN_BATCH_ID_CHARS = /[/?#\\]/;
 const URI_SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 const RESULT_TYPE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const UTF8_ENCODER = new TextEncoder();
-
-function _isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
-  }
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
-
-function _makeStrictPlainObjectSchema<TShape extends z.ZodRawShape>(
-  shape: TShape,
-): z.ZodPipe<z.ZodUnknown, z.ZodObject<TShape>> {
-  const allowedKeys = new Set(Object.keys(shape));
-  return z
-    .unknown()
-    .refine((value) => {
-      if (!_isPlainObject(value)) {
-        return false;
-      }
-      return Object.keys(value).every((key) => {
-        return allowedKeys.has(key);
-      });
-    }, "Unexpected or non-plain object")
-    .pipe(z.object(shape).strict());
-}
-
-function _isValidIsoTimestamp(value: string): boolean {
-  const match = ISO_TIMESTAMP_PATTERN.exec(value);
-  if (match === null) {
-    return false;
-  }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const hour = Number(match[4]);
-  const minute = Number(match[5]);
-  const second = Number(match[6]);
-  if (
-    month < 1 ||
-    month > 12 ||
-    day < 1 ||
-    day > 31 ||
-    hour > 23 ||
-    minute > 59 ||
-    second > 59
-  ) {
-    return false;
-  }
-  const probe = new Date(0);
-  probe.setUTCFullYear(year, month - 1, day);
-  if (
-    probe.getUTCFullYear() !== year ||
-    probe.getUTCMonth() !== month - 1 ||
-    probe.getUTCDate() !== day
-  ) {
-    return false;
-  }
-  if (match[7] !== undefined) {
-    const offsetHour = Number(match[8]);
-    const offsetMinute = match[9] === undefined ? 0 : Number(match[9]);
-    if (offsetHour > 23 || offsetMinute > 59) {
-      return false;
-    }
-  }
-  return true;
-}
 
 function _isValidBatchId(value: string): boolean {
   return (
@@ -116,15 +52,15 @@ function _hasUniqueCaseInsensitiveValues(values: readonly string[]): boolean {
   return seen.size === values.length;
 }
 
-const UuidSchema = z.string().regex(UUID_PATTERN, "Invalid UUID");
+const UuidSchema = z.string().regex(GEOCODE_UUID_PATTERN, "Invalid UUID");
 const NonBlankStringSchema = z
   .string()
   .regex(NON_BLANK_PATTERN, "String must contain non-whitespace characters");
 const IsoTimestampSchema = z
   .string()
-  .refine(_isValidIsoTimestamp, "Invalid ISO-8601 timestamp with offset");
+  .refine(isValidIsoTimestamp, "Invalid ISO-8601 timestamp with offset");
 
-const ChainLevelSchema = _makeStrictPlainObjectSchema({
+const ChainLevelSchema = makeStrictPlainObjectSchema({
   level: z
     .number()
     .int()
@@ -133,7 +69,7 @@ const ChainLevelSchema = _makeStrictPlainObjectSchema({
   text: NonBlankStringSchema,
 });
 
-const ChainSchema = _makeStrictPlainObjectSchema({
+const ChainSchema = makeStrictPlainObjectSchema({
   addressKey: NonBlankStringSchema.refine((value) => {
     return UTF8_ENCODER.encode(value).byteLength <= MAX_ADDRESS_KEY_BYTES;
   }, "Address key exceeds UTF-8 byte limit"),
@@ -164,7 +100,7 @@ const ChainSchema = _makeStrictPlainObjectSchema({
     }),
 });
 
-const PayloadSchema = _makeStrictPlainObjectSchema({
+const PayloadSchema = makeStrictPlainObjectSchema({
   id: UuidSchema,
   updatedAt: IsoTimestampSchema,
   datasetId: UuidSchema,
@@ -191,7 +127,7 @@ const PayloadSchema = _makeStrictPlainObjectSchema({
     }, "Chain address keys must be unique"),
 });
 
-const BatchRecordSchema = _makeStrictPlainObjectSchema({
+const BatchRecordSchema = makeStrictPlainObjectSchema({
   submissionId: UuidSchema,
   batchId: z.string().refine(_isValidBatchId, "Invalid provider batch ID"),
   texts: z
@@ -203,7 +139,7 @@ const BatchRecordSchema = _makeStrictPlainObjectSchema({
   retryUsed: z.boolean(),
 });
 
-const LookupResultSchema = _makeStrictPlainObjectSchema({
+const LookupResultSchema = makeStrictPlainObjectSchema({
   text: NonBlankStringSchema,
   isFound: z.boolean(),
   latitude: z.number().finite().min(-90).max(90).optional(),
@@ -229,7 +165,7 @@ const LookupResultSchema = _makeStrictPlainObjectSchema({
   }
 });
 
-const StateEnvelopeSchema = _makeStrictPlainObjectSchema({
+const StateEnvelopeSchema = makeStrictPlainObjectSchema({
   level: z.number().int().min(0).max(MAX_STATE_LEVEL),
   batches: z.array(BatchRecordSchema).superRefine((batches, ctx) => {
     const submissionIds = batches.map((batch) => {
@@ -253,7 +189,7 @@ const StateEnvelopeSchema = _makeStrictPlainObjectSchema({
   }),
   resultsByText: z
     .unknown()
-    .refine(_isPlainObject, "resultsByText must be a plain object"),
+    .refine(isPlainObject, "resultsByText must be a plain object"),
 });
 
 function _parseResultsByText(
@@ -291,7 +227,7 @@ function _parseResultsByText(
 }
 
 function _parseState(raw: unknown): GeocodeDatasetState {
-  if (!_isPlainObject(raw)) {
+  if (!isPlainObject(raw)) {
     throw new z.ZodError([
       {
         code: "custom",

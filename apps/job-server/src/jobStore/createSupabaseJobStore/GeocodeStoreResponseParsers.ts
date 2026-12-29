@@ -1,4 +1,9 @@
 import { MAX_GEOCODE_BATCH_SIZE } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
+import {
+  GEOCODE_UUID_PATTERN,
+  isValidIsoTimestamp,
+  makeStrictPlainObjectSchema,
+} from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import { createGeocodeStoreError } from "@job-server/jobStore/createSupabaseJobStore/geocodeStoreRpcHelpers";
 import { z } from "zod";
 import type {
@@ -13,62 +18,9 @@ import type {
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
 const MAX_BATCH_ID_LENGTH = 256;
-const UUID_PATTERN =
-  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-const ISO_TIMESTAMP_PATTERN =
-  /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(?:[Zz]|([+-])(\d{2})(?::?(\d{2}))?)$/;
 const PRINTABLE_ASCII_PATTERN = /^[!-~]+$/;
 const FORBIDDEN_BATCH_ID_CHARS = /[/?#\\]/;
 const URI_SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/;
-
-function _isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
-  }
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
-
-function _isValidIsoTimestamp(value: string): boolean {
-  const match = ISO_TIMESTAMP_PATTERN.exec(value);
-  if (match === null) {
-    return false;
-  }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const hour = Number(match[4]);
-  const minute = Number(match[5]);
-  const second = Number(match[6]);
-  if (
-    month < 1 ||
-    month > 12 ||
-    day < 1 ||
-    day > 31 ||
-    hour > 23 ||
-    minute > 59 ||
-    second > 59
-  ) {
-    return false;
-  }
-  const probe = new Date(0);
-  probe.setUTCFullYear(year, month - 1, day);
-  if (
-    probe.getUTCFullYear() !== year ||
-    probe.getUTCMonth() !== month - 1 ||
-    probe.getUTCDate() !== day
-  ) {
-    return false;
-  }
-  if (match[7] !== undefined) {
-    const offsetHour = Number(match[8]);
-    const offsetMinute = match[9] === undefined ? 0 : Number(match[9]);
-    if (offsetHour > 23 || offsetMinute > 59) {
-      return false;
-    }
-  }
-  return true;
-}
 
 function _isValidBatchId(value: string): boolean {
   return (
@@ -81,30 +33,13 @@ function _isValidBatchId(value: string): boolean {
   );
 }
 
-function _makeStrictPlainObjectSchema<TShape extends z.ZodRawShape>(
-  shape: TShape,
-): z.ZodPipe<z.ZodUnknown, z.ZodObject<TShape>> {
-  const allowedKeys = new Set(Object.keys(shape));
-  return z
-    .unknown()
-    .refine((value) => {
-      if (!_isPlainObject(value)) {
-        return false;
-      }
-      return Object.keys(value).every((key) => {
-        return allowedKeys.has(key);
-      });
-    }, "Unexpected or non-plain object")
-    .pipe(z.object(shape).strict());
-}
-
-const UuidSchema = z.string().regex(UUID_PATTERN);
-const IsoTimestampSchema = z.string().refine(_isValidIsoTimestamp);
+const UuidSchema = z.string().regex(GEOCODE_UUID_PATTERN);
+const IsoTimestampSchema = z.string().refine(isValidIsoTimestamp);
 const BatchIdSchema = z.string().refine(_isValidBatchId);
 
 const LostOrStaleSchema = z.union([
-  _makeStrictPlainObjectSchema({ kind: z.literal("lost") }),
-  _makeStrictPlainObjectSchema({ kind: z.literal("stale") }),
+  makeStrictPlainObjectSchema({ kind: z.literal("lost") }),
+  makeStrictPlainObjectSchema({ kind: z.literal("stale") }),
 ]);
 
 const TextRefsSchema = z
@@ -115,13 +50,13 @@ const TextRefsSchema = z
     return new Set(refs).size === refs.length;
   });
 
-const CoveredChainSchema = _makeStrictPlainObjectSchema({
+const CoveredChainSchema = makeStrictPlainObjectSchema({
   chainIndex: z.number().int().min(0),
   status: z.enum(["found", "not_found"]),
   source: z.enum(["provider", "manual"]),
 });
 
-const RawSubmissionRecordSchema = _makeStrictPlainObjectSchema({
+const RawSubmissionRecordSchema = makeStrictPlainObjectSchema({
   submissionId: UuidSchema,
   sequenceNo: z.number().int().min(0),
   level: z.number().int().min(0).max(2),
@@ -159,7 +94,7 @@ const RawSubmissionRecordSchema = _makeStrictPlainObjectSchema({
 
 const RawInspectOutcomeSchema = z.union([
   LostOrStaleSchema,
-  _makeStrictPlainObjectSchema({
+  makeStrictPlainObjectSchema({
     kind: z.literal("ok"),
     covered: z.array(CoveredChainSchema).refine((items) => {
       const indexes = items.map((item) => {
@@ -185,54 +120,54 @@ const RawInspectOutcomeSchema = z.union([
 
 const ReserveOutcomeSchema = z.union([
   LostOrStaleSchema,
-  _makeStrictPlainObjectSchema({
+  makeStrictPlainObjectSchema({
     kind: z.literal("reserved"),
     submissionId: UuidSchema,
     textRefs: TextRefsSchema,
   }),
-  _makeStrictPlainObjectSchema({ kind: z.literal("refresh") }),
-  _makeStrictPlainObjectSchema({ kind: z.literal("allowance_reached") }),
-  _makeStrictPlainObjectSchema({ kind: z.literal("daily_capacity_reached") }),
-  _makeStrictPlainObjectSchema({
+  makeStrictPlainObjectSchema({ kind: z.literal("refresh") }),
+  makeStrictPlainObjectSchema({ kind: z.literal("allowance_reached") }),
+  makeStrictPlainObjectSchema({ kind: z.literal("daily_capacity_reached") }),
+  makeStrictPlainObjectSchema({
     kind: z.literal("geocoding_reconciliation_required"),
   }),
 ]);
 
 const AuthorizeOutcomeSchema = z.union([
   LostOrStaleSchema,
-  _makeStrictPlainObjectSchema({
+  makeStrictPlainObjectSchema({
     kind: z.literal("dispatch"),
     submissionId: UuidSchema,
     textRefs: TextRefsSchema,
   }),
-  _makeStrictPlainObjectSchema({ kind: z.literal("refresh") }),
-  _makeStrictPlainObjectSchema({
+  makeStrictPlainObjectSchema({ kind: z.literal("refresh") }),
+  makeStrictPlainObjectSchema({
     kind: z.literal("geocoding_reconciliation_required"),
   }),
 ]);
 
 const SettlementOutcomeSchema = z.union([
-  _makeStrictPlainObjectSchema({
+  makeStrictPlainObjectSchema({
     kind: z.literal("accepted"),
     batchId: BatchIdSchema,
     deadlineAt: IsoTimestampSchema,
     lookupCount: z.number().int().min(1),
   }),
-  _makeStrictPlainObjectSchema({ kind: z.literal("refused") }),
-  _makeStrictPlainObjectSchema({
+  makeStrictPlainObjectSchema({ kind: z.literal("refused") }),
+  makeStrictPlainObjectSchema({
     kind: z.literal("geocoding_reconciliation_required"),
   }),
 ]);
 
 const ClaimReadRetryOutcomeSchema = z.union([
   LostOrStaleSchema,
-  _makeStrictPlainObjectSchema({ kind: z.literal("retry") }),
-  _makeStrictPlainObjectSchema({ kind: z.literal("exhausted") }),
+  makeStrictPlainObjectSchema({ kind: z.literal("retry") }),
+  makeStrictPlainObjectSchema({ kind: z.literal("exhausted") }),
 ]);
 
 const UpsertOutcomeSchema = z.union([
   LostOrStaleSchema,
-  _makeStrictPlainObjectSchema({
+  makeStrictPlainObjectSchema({
     kind: z.literal("ok"),
     written: z.number().int().min(0),
   }),
