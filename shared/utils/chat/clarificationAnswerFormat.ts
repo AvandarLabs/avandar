@@ -14,6 +14,7 @@ export const CLARIFICATION_NONE_OF_ABOVE_BODY = "(none of the listed options)";
 
 /** Matches a body that wraps a user-typed custom answer. */
 const CUSTOM_BODY_RE = /^\(custom answer: (.+)\)$/s;
+const AUTOMATIC_MATCH_NOTE_RE = /^\(Matched automatically [^()\r\n]+\)$/;
 
 /**
  * Single source of truth for how a clarification answer is rendered into the
@@ -65,7 +66,7 @@ export function parseClarificationAnswerBody(
   const answerLine =
     !content.endsWith(ANSWER_SUFFIX) &&
     noteLineStart > 0 &&
-    content.slice(noteLineStart + 1).startsWith("(Matched automatically ") &&
+    AUTOMATIC_MATCH_NOTE_RE.test(content.slice(noteLineStart + 1)) &&
     content.slice(0, noteLineStart).endsWith(ANSWER_SUFFIX)
       ? content.slice(0, noteLineStart)
       : content;
@@ -107,7 +108,8 @@ export function getClarificationAnswerFromContent(
   if (body.startsWith("(custom answer:") && !custom) {
     return undefined;
   }
-  if (custom === undefined && body.includes("\n")) {
+  // A closing bracket before a line break may end a complete answer.
+  if (custom === undefined && /\][ \t]*[\r\n]/.test(body)) {
     return undefined;
   }
   return custom === undefined

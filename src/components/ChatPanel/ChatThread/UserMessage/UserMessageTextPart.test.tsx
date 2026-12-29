@@ -121,6 +121,27 @@ describe("UserMessageTextPart", () => {
     });
   });
 
+  it.each([
+    ["[Clarification answer: <value 1>]", "Kings"],
+    ["[Clarification answer: North]\nSouth]", "North]\nSouth"],
+  ])("shows the submitted preset label for %s", async (content, label) => {
+    render(
+      <Thread
+        messages={[
+          {
+            role: "user",
+            content,
+            metadata: { custom: { clarificationPresetLabel: label } },
+          },
+        ]}
+      />,
+    );
+    const container = screen.getByTestId("thread");
+    await waitFor(() => {
+      expect(container.textContent).toBe(label);
+    });
+  });
+
   it("draws a mention as a chip and the rest as text", async () => {
     const container = _renderUserMessage(`Show ${DATASET_TOKEN} by week`);
 

@@ -69,11 +69,36 @@ describe("clarificationAnswerFormat", () => {
     ).toEqual({ kind: "preset", text: "New York" });
   });
 
+  it("returns the full preset text when the answer spans multiple lines", () => {
+    const content = clarificationAnswerToLine({
+      kind: "preset",
+      value: "North\nSouth",
+    });
+    expect(getClarificationAnswerFromContent(content)).toEqual({
+      kind: "preset",
+      text: "North\nSouth",
+    });
+  });
+
+  it.each([
+    "(Matched automatically ",
+    "(Matched automatically to your candidate values.) trailing text)",
+  ])(
+    "leaves an incomplete or extended match note as part of the message",
+    (note) => {
+      expect(
+        parseClarificationAnswerBody(`[Clarification answer: North]\n${note}`),
+      ).toBeUndefined();
+    },
+  );
+
   it.each([
     "[Clarification answer:   ]",
     "[Clarification answer: foo",
     "[Clarification answer: North]\nActually include South",
     "[Clarification answer: North]\nActually include South]",
+    "[Clarification answer: North]\r\nActually include South]",
+    "[Clarification answer: North] \nActually include South]",
     "[Clarification answer: (custom answer: Use [foo]\nNot bar",
     "[Clarification answer: (custom answer:   )]",
     "[Clarification answer: (custom answer: )]",

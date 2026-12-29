@@ -1,4 +1,4 @@
-import { useMessagePartText } from "@assistant-ui/react";
+import { useMessage, useMessagePartText } from "@assistant-ui/react";
 import { match } from "ts-pattern";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { noneOfAboveLabel } from "$/copy/noneOfAboveLabel";
@@ -15,6 +15,12 @@ import type { ReactNode } from "react";
  */
 export function UserMessageTextPart(): ReactNode {
   const { text } = useMessagePartText();
+  const presetLabel = useMessage((message) => {
+    return message.metadata.custom.clarificationPresetLabel;
+  });
+  if (typeof presetLabel === "string") {
+    return <div className={css.messageText}>{presetLabel}</div>;
+  }
   const answer = getClarificationAnswerFromContent(text);
   if (answer) {
     const display = match(answer)
