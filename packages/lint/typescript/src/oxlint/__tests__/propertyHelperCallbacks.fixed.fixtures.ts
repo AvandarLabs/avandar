@@ -338,4 +338,58 @@ export const PROPERTY_HELPER_FIXED_FIXTURES: readonly PropertyHelperFixture[] =
         "}",
       ],
     }),
+    createPropertyHelperFixture({
+      path: "src/cases/doMockFactoryHelper.ts",
+      lines: [
+        'import { prop } from "@avandar/utils";',
+        'vi.doMock("./rows", () => ({ ids: list() }));',
+        "function list() {",
+        "  return [{ id: 1 }].map((x) => x.id);",
+        "}",
+      ],
+      reports: [{ line: 4, method: "map", helperCall: 'prop("id")' }],
+      fixedLines: [
+        'import { prop } from "@avandar/utils";',
+        'vi.doMock("./rows", () => ({ ids: list() }));',
+        "function list() {",
+        '  return [{ id: 1 }].map(prop("id"));',
+        "}",
+      ],
+    }),
+    createPropertyHelperFixture({
+      path: "src/cases/helperNoMockReaches.ts",
+      lines: [
+        'import { prop } from "@avandar/utils";',
+        'vi.mock("./rows", () => ({ ids: [] }));',
+        "function list() {",
+        "  return [{ id: 1 }].map((x) => x.id);",
+        "}",
+      ],
+      reports: [{ line: 4, method: "map", helperCall: 'prop("id")' }],
+      fixedLines: [
+        'import { prop } from "@avandar/utils";',
+        'vi.mock("./rows", () => ({ ids: [] }));',
+        "function list() {",
+        '  return [{ id: 1 }].map(prop("id"));',
+        "}",
+      ],
+    }),
+    createPropertyHelperFixture({
+      path: "src/cases/mockInsideFunction.ts",
+      lines: [
+        'import { prop } from "@avandar/utils";',
+        "export function setup(ids: number[]) {",
+        '  vi.mock("./rows", () => ({ ids }));',
+        "  return [{ id: 1 }].map((x) => x.id);",
+        "}",
+      ],
+      reports: [{ line: 4, method: "map", helperCall: 'prop("id")' }],
+      fixedLines: [
+        'import { prop } from "@avandar/utils";',
+        "export function setup(ids: number[]) {",
+        '  vi.mock("./rows", () => ({ ids }));',
+        '  return [{ id: 1 }].map(prop("id"));',
+        "}",
+      ],
+    }),
   ];

@@ -96,6 +96,14 @@ const STATEMENTS: Readonly<Record<string, string>> = {
     "function factory() { return [{ id: 1 }].map((x) => x.id); } vi.hoisted(factory);",
   mockNamedFactory:
     'function factory() { return [{ id: 1 }].map((x) => x.id); } vi.mock("./rows", factory);',
+  hoistedFactoryHelper:
+    "vi.hoisted(() => list()); function list() { return [{ id: 1 }].map((x) => x.id); }",
+  mockFactoryHelper:
+    'vi.mock("./rows", () => ({ ids: list() })); function list() { return [{ id: 1 }].map((x) => x.id); }',
+  mockFactoryNestedHelpers:
+    'vi.mock("./rows", () => ({ ids: list() })); function list() { return read(); } function read() { return list.length ? [] : [{ id: 1 }].map((x) => x.id); }',
+  mockFactoryCall:
+    'vi.mock("./rows", build()); function build() { return () => [{ id: 1 }].map((x) => x.id); }',
   doMockNamedFactory:
     'function factory() { return [{ id: 1 }].map((x) => x.id); } vi.doMock("./rows", factory);',
 };

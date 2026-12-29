@@ -118,7 +118,7 @@ items.map(({ id }) => {
 | Has a type annotation, a type parameter, a default value, a name or `async` | The helper would drop it |
 | Uses `?.` or `!` | No helper does the same |
 | Runs in a browser page, through `evaluate`, `addInitScript` and similar calls | The imported helper does not exist in the page |
-| Runs in a `vi.mock`, `vi.doMock` or `vi.hoisted` factory | The factory can run before the imports |
+| Runs in a `vi.mock`, `vi.doMock` or `vi.hoisted` factory, or in a function declaration of the file that a `vi.mock` or `vi.hoisted` factory refers to | The factory can run before the imports |
 
 The rule finds page code that is written inline, or as a function named in the
 same file. It cannot see that another file sends an exported function into a

@@ -10,6 +10,8 @@ const PAGE_METHODS = new Set([
   "waitForFunction",
 ]);
 const MOCK_METHODS = new Set(["doMock", "hoisted", "mock"]);
+// Vitest moves these calls above the file's imports. `doMock` stays in place.
+const HOISTED_MOCK_METHODS = new Set(["hoisted", "mock"]);
 const WRAPPED_EXPRESSION_TYPES = new Set([
   "ParenthesizedExpression",
   "TSAsExpression",
@@ -87,8 +89,53 @@ function _collectDetachedFromIdentifier({
 }
 
 /**
- * Collects function AST nodes passed by binding into a browser page call or a
- * `vi.mock` / `vi.hoisted` factory, including wrapped expressions and aliases.
+ * Adds the file's function declarations that code inside `node` refers to, and
+ * those they refer to in turn. Only a declaration can be called above the
+ * imports: a function held by a `const` has no value there yet.
+ */
+function _collectReachableDeclarations({
+  sourceCode,
+  node,
+  detachedNodes,
+  visited,
+}) {
+  sourceCode.scopeManager.scopes
+    .flatMap((scope) => {
+      return scope.references;
+    })
+    .filter(({ identifier }) => {
+      return (
+        identifier.range[0] >= node.range[0] &&
+        identifier.range[1] <= node.range[1]
+      );
+    })
+    .flatMap(({ resolved }) => {
+      return resolved?.defs ?? [];
+    })
+    .forEach(({ type, node: fn }) => {
+      if (
+        type !== "FunctionName" ||
+        fn.type !== "FunctionDeclaration" ||
+        visited.has(fn)
+      ) {
+        return;
+      }
+      visited.add(fn);
+      detachedNodes.add(fn);
+      _collectReachableDeclarations({
+        sourceCode,
+        node: fn,
+        detachedNodes,
+        visited,
+      });
+    });
+}
+
+/**
+ * Collects function AST nodes that run in a browser page or above the file's
+ * imports although they are written elsewhere: those passed by binding into a
+ * page call or a mock factory, including wrapped expressions and aliases, and
+ * the declarations that a hoisted `vi.mock` or `vi.hoisted` call can reach.
  * Used by `propertyHelperCallbacks` so `isInDetachedCode` ignores them.
  */
 export function collectDetachedFunctionNodes({
@@ -96,10 +143,22 @@ export function collectDetachedFunctionNodes({
   call,
   detachedNodes,
 }) {
-  if (!PAGE_METHODS.has(_getMethodName(call)) && !_isMockCall(call)) {
+  const isMockCall = _isMockCall(call);
+  if (!PAGE_METHODS.has(_getMethodName(call)) && !isMockCall) {
     return;
   }
+  const isHoisted =
+    isMockCall && HOISTED_MOCK_METHODS.has(_getMethodName(call));
+  const visited = new Set();
   call.arguments.forEach((argument) => {
+    if (isHoisted) {
+      _collectReachableDeclarations({
+        sourceCode,
+        node: argument,
+        detachedNodes,
+        visited,
+      });
+    }
     const unwrapped = _unwrapExpression(argument);
     if (unwrapped?.type === "Identifier") {
       _collectDetachedFromIdentifier({
