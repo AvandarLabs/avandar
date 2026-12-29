@@ -263,4 +263,83 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
       archiveMismatch.differences.some((entry) => /libgeos_c\.a/i.test(entry)),
     );
   });
+
+  it("preserves existing outputPath and leaks no binary or temp dir on failed relink", async (t) => {
+    const workDir = _makeTempDir("duckdb-relink-atomic-");
+    t.after(() => fs.rmSync(workDir, { recursive: true, force: true }));
+
+    const disableLvEntitlements = path.join(workDir, "disable-lv.plist");
+    fs.writeFileSync(
+      disableLvEntitlements,
+      [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+        '<plist version="1.0"><dict>',
+        "  <key>com.apple.security.cs.disable-library-validation</key>",
+        "  <true/>",
+        "</dict></plist>",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const existingOutputPath = path.join(workDir, "existing-probe");
+    const sentinel = "valid-existing-probe-sentinel\n";
+    fs.writeFileSync(existingOutputPath, sentinel, "utf8");
+
+    await assert.rejects(
+      relink(armKit, replacementGeosDir, {
+        outputPath: existingOutputPath,
+        entitlementsPath: disableLvEntitlements,
+      }),
+      /hardened runtime|library-validation/i,
+    );
+    assert.equal(fs.readFileSync(existingOutputPath, "utf8"), sentinel);
+
+    const badReferencePath = path.join(workDir, "bad-reference.json");
+    fs.writeFileSync(
+      badReferencePath,
+      JSON.stringify({
+        duckdbVersion: "v1.5.5",
+        jsonRows: [],
+        monthCounts: [3],
+        monthBreakdown: [{ month: "2026-02", count: 3 }],
+        x: 0,
+        y: 0,
+        projectedCrsPoint: { x: 0, y: 0 },
+        intersects: false,
+        disjointIntersects: true,
+        bufferArea: 0,
+      }),
+      "utf8",
+    );
+
+    const absentOutputPath = path.join(workDir, "never-published-probe");
+    await assert.rejects(
+      relink(armKit, replacementGeosDir, {
+        outputPath: absentOutputPath,
+        referencePath: badReferencePath,
+      }),
+      /offline verification|calculation/i,
+    );
+    assert.equal(fs.existsSync(absentOutputPath), false);
+
+    const tmpBefore = new Set(
+      fs
+        .readdirSync(os.tmpdir())
+        .filter((name) => name.startsWith("duckdb-relink-")),
+    );
+    await assert.rejects(
+      relink(armKit, replacementGeosDir, {
+        entitlementsPath: disableLvEntitlements,
+      }),
+      /hardened runtime|library-validation/i,
+    );
+    const leakedTmpEntries = fs
+      .readdirSync(os.tmpdir())
+      .filter(
+        (name) => name.startsWith("duckdb-relink-") && !tmpBefore.has(name),
+      );
+    assert.deepEqual(leakedTmpEntries, []);
+  });
 });

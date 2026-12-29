@@ -556,6 +556,45 @@ function _detectHostCmakeToolchain(deploymentTarget) {
   };
 }
 
+function _publishBinaryAtomically(stagedBinaryPath, outputPath) {
+  const createdOutDir = outputPath
+    ? undefined
+    : fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-relink-out-"));
+  const finalBinaryPath = outputPath
+    ? path.resolve(outputPath)
+    : path.join(createdOutDir, path.basename(stagedBinaryPath));
+
+  try {
+    fs.mkdirSync(path.dirname(finalBinaryPath), { recursive: true });
+    try {
+      fs.renameSync(stagedBinaryPath, finalBinaryPath);
+    } catch (error) {
+      if (error?.code !== "EXDEV") {
+        throw error;
+      }
+      const nonce = crypto.randomBytes(6).toString("hex");
+      const tempDest = path.join(
+        path.dirname(finalBinaryPath),
+        `.${path.basename(finalBinaryPath)}.tmp-${process.pid}-${nonce}`,
+      );
+      try {
+        fs.copyFileSync(stagedBinaryPath, tempDest);
+        fs.chmodSync(tempDest, 0o755);
+        fs.renameSync(tempDest, finalBinaryPath);
+      } catch (copyError) {
+        fs.rmSync(tempDest, { force: true });
+        throw copyError;
+      }
+    }
+    return finalBinaryPath;
+  } catch (error) {
+    if (createdOutDir) {
+      fs.rmSync(createdOutDir, { recursive: true, force: true });
+    }
+    throw error;
+  }
+}
+
 /**
  * Computes the deterministic SHA-256 digest of a replacement GEOS static
  * archive or directory containing libgeos_c.a and libgeos.a.
@@ -1097,15 +1136,13 @@ export async function relink(kit, geosLibrary, options = {}) {
     extensions: [...kit.extensions].sort(),
   };
 
-  const finalBinaryPath = outputPath
-    ? path.resolve(outputPath)
-    : path.join(
-        fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-relink-out-")),
-        "probe",
-      );
+  const stagedName = outputPath
+    ? path.basename(path.resolve(outputPath))
+    : "probe";
   const scratchDir = fs.mkdtempSync(
     path.join(os.tmpdir(), "duckdb-relink-work-"),
   );
+  const stagedBinaryPath = path.join(scratchDir, stagedName);
   const provenancePath = path.join(scratchDir, "geos-provenance.json");
   const linkMapPath = path.join(scratchDir, "probe.map");
 
@@ -1118,7 +1155,7 @@ export async function relink(kit, geosLibrary, options = {}) {
 
     await compileProbe(relinkKit, {
       probeSourcePath,
-      outputPath: finalBinaryPath,
+      outputPath: stagedBinaryPath,
       extraCompileFlags: [
         "-Wl,-u,_GEOSversion",
         `-Wl,-map,${linkMapPath}`,
@@ -1146,7 +1183,7 @@ export async function relink(kit, geosLibrary, options = {}) {
       effectiveGeosCPath,
     });
 
-    const signInfo = await signAndInspectProbe(finalBinaryPath, {
+    const signInfo = await signAndInspectProbe(stagedBinaryPath, {
       entitlementsPath,
     });
     if (
@@ -1160,7 +1197,7 @@ export async function relink(kit, geosLibrary, options = {}) {
       );
     }
 
-    const verifiedDigest = await linkedGeos(finalBinaryPath);
+    const verifiedDigest = await linkedGeos(stagedBinaryPath);
     if (verifiedDigest !== geosDigest) {
       throw new Error(
         `Relinked probe provenance mismatch: expected ${geosDigest}, inspected ${verifiedDigest}`,
@@ -1169,7 +1206,7 @@ export async function relink(kit, geosLibrary, options = {}) {
 
     if (verifyOffline) {
       const report = await verifyKit(relinkKit, {
-        probeBinaryOverride: finalBinaryPath,
+        probeBinaryOverride: stagedBinaryPath,
         referencePath,
         entitlementsPath,
       });
@@ -1187,7 +1224,7 @@ export async function relink(kit, geosLibrary, options = {}) {
       }
     }
 
-    return finalBinaryPath;
+    return _publishBinaryAtomically(stagedBinaryPath, outputPath);
   } finally {
     fs.rmSync(scratchDir, { recursive: true, force: true });
   }

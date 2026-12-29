@@ -55,7 +55,7 @@ statically linked extension list (`core_functions`, `icu`, `json`, `parquet`,
 | `duckdb` | `1.5.5` | `d8cdaa33fda8df955cc76ef58a280f68f4cd43fa` | MIT | Core engine + `core_functions`, `icu`, `json`, `parquet` |
 | `duckdb-spatial` | `eb1e57c9d92c` | `eb1e57c9d92c0f3f76eb03eaa52c315090f328cc` | MIT | Spatial SQL functions, geometry types, OGR/PROJ/GEOS bindings |
 | `geos` | `3.14.1` | `7db6f62d50221a7ccac91c329a9a4fe61d172a56` | LGPL-2.1-only | Geometry predicates and operations (`ST_Intersects`, `ST_Buffer`) |
-| `gdal` | `3.8.5` | `v3.8.5` | MIT | Offline OGR vector format drivers (41 offline drivers; network drivers off) |
+| `gdal` | `3.8.5` | `v3.8.5` | MIT | Offline OGR vector format drivers (42 offline drivers; network drivers off) |
 | `proj` | `9.1.1` | `9.1.1` | MIT | Coordinate transformations (`ST_Transform`) and `share/proj/proj.db` |
 | `sqlite3` | `3.49.1` | `3490100` | Public Domain | Static SQLite required by PROJ `proj.db` and GDAL SQLite/GPKG drivers |
 | `expat` | `2.7.3` | `R_2_7_3` | MIT | XML parsing for GDAL GML/KML/GPX/SVG vector drivers |
@@ -527,16 +527,23 @@ Extract all 8 verified archives into `C:\duckdb-build\src\<name>` and set
    `$CommonArgs`, `-DBUILD_DOCS=OFF`, `-DBUILD_TESTING=OFF`, `-DBUILD_APPS=OFF`,
    `-DBUILD_PYTHON_BINDINGS=OFF`, `-DGDAL_USE_EXTERNAL_LIBS=OFF`,
    `-DGDAL_USE_INTERNAL_LIBS=ON`, `-DGDAL_USE_ZLIB=ON`,
-   `-DGDAL_USE_ZLIB_INTERNAL=OFF`, `-DGDAL_USE_GEOS=ON`,
+   `-DGDAL_USE_ZLIB_INTERNAL=OFF`, `-DGDAL_USE_PNG=OFF`,
+   `-DGDAL_USE_PNG_INTERNAL=OFF`, `-DGDAL_USE_JPEG=OFF`,
+   `-DGDAL_USE_JPEG_INTERNAL=OFF`, `-DGDAL_USE_GIF=OFF`,
+   `-DGDAL_USE_GIF_INTERNAL=OFF`, `-DGDAL_USE_QHULL=OFF`,
+   `-DGDAL_USE_QHULL_INTERNAL=OFF`, `-DGDAL_USE_LERC=OFF`,
+   `-DGDAL_USE_LERC_INTERNAL=OFF`, `-DGDAL_USE_GEOS=ON`,
    `-DGDAL_USE_SQLITE3=ON`, `-DGDAL_USE_EXPAT=ON`, `-DGDAL_USE_ICONV=OFF`,
-   `-DGDAL_USE_CURL=OFF`, `-DGDAL_USE_OPENSSL=OFF`, `-DGDAL_USE_PNG=OFF`,
-   `-DGDAL_USE_JPEG=OFF`, `-DGDAL_USE_GIF=OFF`, `-DGDAL_USE_QHULL=OFF`,
-   `-DGDAL_USE_LERC=OFF`, `-DGDAL_USE_ARROW=OFF`, `-DGDAL_USE_HDF5=OFF`,
-   `-DGDAL_USE_LIBKML=OFF`, `-DGDAL_BUILD_OPTIONAL_DRIVERS=OFF`,
-   `-DOGR_BUILD_OPTIONAL_DRIVERS=OFF`, the 41 offline `OGR_ENABLE_DRIVER_*=ON`
-   flags matching `build.mjs`, the 7 network `OGR_ENABLE_DRIVER_*=OFF` flags,
-   and explicit `ZLIB_*`, `EXPAT_*`, and `SQLite3_*` paths inside `$Deps`.
-   Produces `$Deps\lib\gdal.lib`.
+   `-DGDAL_USE_CURL=OFF`, `-DGDAL_USE_OPENSSL=OFF`, `-DGDAL_USE_ARROW=OFF`,
+   `-DGDAL_USE_HDF5=OFF`, `-DGDAL_USE_LIBKML=OFF`,
+   `-DCMAKE_DISABLE_FIND_PACKAGE_Arrow=ON`,
+   `-DCMAKE_DISABLE_FIND_PACKAGE_HDF5=ON`,
+   `-DACCEPT_MISSING_SQLITE3_RTREE=ON`,
+   `-DACCEPT_MISSING_SQLITE3_MUTEX_ALLOC=ON`,
+   `-DGDAL_BUILD_OPTIONAL_DRIVERS=OFF`, `-DOGR_BUILD_OPTIONAL_DRIVERS=OFF`,
+   the 42 offline `OGR_ENABLE_DRIVER_*=ON` flags matching `build.mjs`, the 7
+   network `OGR_ENABLE_DRIVER_*=OFF` flags, and explicit `ZLIB_*`, `EXPAT_*`,
+   and `SQLite3_*` paths inside `$Deps`. Produces `$Deps\lib\gdal.lib`.
 7. **duckdb `1.5.5` + `duckdb-spatial`:**
    Apply DuckDB's release patch
    `<duckdb-src>\.github\patches\extensions\spatial\0001-reset-storage.patch` to
@@ -578,8 +585,12 @@ the same manifest schema as macOS:
 
 ### Windows Probe Compilation and Offline Verification
 
+Static Windows C and C++ consumers linking `duckdb.lib` must define
+`DUCKDB_STATIC_BUILD` (`/DDUCKDB_STATIC_BUILD`) so DuckDB headers do not emit
+`__declspec(dllimport)` declarations.
+
 ```powershell
-cl.exe /nologo /std:c++17 /O2 /EHsc /MD `
+cl.exe /nologo /std:c++17 /O2 /EHsc /MD /DDUCKDB_STATIC_BUILD `
   /I"$Kit\include" `
   apps\desktop\native\duckdb\probe.cpp `
   "$Kit\lib\duckdb.lib" `
@@ -670,8 +681,8 @@ Per-archive breakdown inside `<kit>/lib/` (Measured):
 
 The eight spatial-stack archives (`libspatial_extension.a`, `libgdal.a`,
 `libgeos.a`, `libproj.a`, `libsqlite3.a`, `libgeos_c.a`, `libexpat.a`,
-`libz.a`) total `49.59 MiB` (`51,975,792 B`) on `arm64` and `50.96 MiB`
-(`53,437,672 B`) on `x86_64` before linker dead-stripping and relocation.
+`libz.a`) total `49.66 MiB` (`52,075,792 B`) on `arm64` and `50.97 MiB`
+(`53,447,680 B`) on `x86_64` before linker dead-stripping and relocation.
 
 ### Comparison with Dynamic Extension Fallback
 
