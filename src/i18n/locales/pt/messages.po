@@ -2218,6 +2218,7 @@ msgid "Metadata"
 msgstr "Metadados"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
+#: src/desktop/DesktopAlertCard.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
@@ -2296,6 +2297,10 @@ msgstr "CSV"
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/BuiltinRoleGroupsSection.tsx
 msgid "Preset"
 msgstr "Predefinição"
+
+#: src/desktop/DesktopAlertCard.tsx
+msgid "Diagnostic code: <0>{diagnosticCode}</0>"
+msgstr "Código de diagnóstico: <0>{diagnosticCode}</0>"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeNote.tsx
 msgid "Reading a sample of this dataset to confirm its columns and their types. "
@@ -3538,6 +3543,12 @@ msgstr "Agrupar por"
 msgid "Please select a file to import"
 msgstr "Por favor, selecione um arquivo para importar"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not start the local desktop query engine. Retry to start "
+"it again."
+msgstr "O Avandar não conseguiu iniciar o mecanismo local de consultas do "
+"desktop. Clique em Tentar novamente para iniciá-lo outra vez."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 msgid "Role for everyone in the workspace"
 msgstr "Função para todos no espaço de trabalho"
@@ -4527,6 +4538,10 @@ msgid "Their contributor counts stay hidden because they are below the layer's "
 msgstr "As contagens de contribuidores permanecem ocultas porque estão abaixo "
 "do mínimo da camada."
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local desktop status"
+msgstr "Status local do desktop"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Allow new {pluralConceptName} to be created manually"
 msgstr "Permitir que novos {pluralConceptName} sejam criados manualmente"
@@ -4615,6 +4630,10 @@ msgstr "Insira valores estritamente crescentes, separados por vírgulas."
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapWeightSelect.tsx
 msgid "Unweighted"
 msgstr "Sem ponderação"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Ready"
+msgstr "Pronto"
 
 #: src/components/AppDropzone/openFileImportFlow.tsx
 #: src/components/DataManagerEmptyState.tsx
@@ -5956,6 +5975,10 @@ msgstr "Identidade"
 msgid "Installed"
 msgstr "Instalado"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local storage"
+msgstr "Armazenamento local"
+
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not verify access to this map right now. Check your connection and "
@@ -6155,6 +6178,10 @@ msgstr "Nenhum dashboard para exibir"
 msgid "Column source"
 msgstr "Origem da coluna"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local storage could not start"
+msgstr "Não foi possível iniciar o armazenamento local"
+
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from these {regionCount} regions"
 msgstr "Linhas destas {regionCount} regiões"
@@ -6162,6 +6189,10 @@ msgstr "Linhas destas {regionCount} regiões"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis maximum"
 msgstr "Máximo do eixo Y"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Needs attention"
+msgstr "Requer atenção"
 
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateFooter.tsx
 msgid "Create dashboard & save"
@@ -6373,6 +6404,10 @@ msgstr "Por favor, verifique seu e-mail"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
 msgid "Add them too"
 msgstr "Adicione-os também"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Desktop services could not be reached"
+msgstr "Não foi possível acessar os serviços do desktop"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Pick columns and add row constraints (enum, number range, date range)."
@@ -7882,6 +7917,10 @@ msgstr " m"
 msgid "You need access"
 msgstr "Você precisa de acesso"
 
+#: src/desktop/DesktopSignedOutAction.tsx
+msgid "Continue in your browser"
+msgstr "Continuar no navegador"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 "download from a link."
@@ -8276,6 +8315,10 @@ msgstr "Qualquer pessoa com o link pode visualizar este {resource}. As pessoas "
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueShapeFields.tsx
 msgid "The title field keeps one value."
 msgstr "O campo do título mantém um único valor."
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Account session"
+msgstr "Sessão da conta"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
@@ -9003,6 +9046,11 @@ msgstr "Novo campo"
 msgid "Workspace created successfully!"
 msgstr "Espaço de trabalho criado com sucesso!"
 
+#: src/desktop/DesktopStart.tsx
+msgid "Sign in to open your workspaces, or check local desktop readiness below."
+msgstr "Entre para abrir seus espaços de trabalho ou confira a prontidão local "
+"do desktop abaixo."
+
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
 msgstr "Tentar novamente a pesquisa"
@@ -9125,6 +9173,10 @@ msgstr "Lista de códigos: {codeListName}"
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Clear Disputed status column"
 msgstr "Limpar coluna de status Contestado"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Starting"
+msgstr "Iniciando"
 
 #: src/components/caseFields/useFieldValueFormatter/useFieldValueFormatter.ts
 #: src/components/providers/AvandarAppProvider.tsx
@@ -9900,6 +9952,10 @@ msgstr "Nenhum conjunto de dados salvo encontrado."
 msgid "Case Manager"
 msgstr "Gerenciador de casos"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Not started"
+msgstr "Não iniciado"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "Couldn't load map details. Check your connection and try again."
 msgstr "Não foi possível carregar os detalhes do mapa. Verifique sua conexão e "
@@ -10173,6 +10229,10 @@ msgstr "Comprimento"
 msgid "You wrote:"
 msgstr "Você escreveu:"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local query engine could not start"
+msgstr "Não foi possível iniciar o mecanismo local de consultas"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkNoAccess.tsx
 msgid "You can't edit crosswalks"
 msgstr "Não é possível editar tabelas de correspondência"
@@ -10248,6 +10308,12 @@ msgstr "tipo"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "Below {threshold}%"
 msgstr "Abaixo de {threshold}%"
+
+#: src/desktop/DesktopSignedOutAction.tsx
+msgid "Browser sign-in is not available in this desktop build yet. Local "
+"readiness checks remain available below."
+msgstr "O acesso pelo navegador ainda não está disponível nesta compilação para "
+"desktop. As verificações locais continuam disponíveis abaixo."
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
@@ -10378,6 +10444,12 @@ msgstr "Alguns dados devem ser inseridos manualmente"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Not bound"
 msgstr "Não vinculado"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not open the local desktop database. Retry to open it "
+"again."
+msgstr "O Avandar não conseguiu abrir o banco de dados local do desktop. Clique "
+"em Tentar novamente para abri-lo outra vez."
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeToggle.tsx
 msgid "Running offline"
@@ -10700,6 +10772,10 @@ msgstr "\"{operator}\" não é um operador compatível com este formulário."
 msgid "Open sidebar"
 msgstr "Abrir barra lateral"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local query engine"
+msgstr "Mecanismo local de consultas"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 msgid "Red to blue"
 msgstr "Vermelho para azul"
@@ -10837,6 +10913,10 @@ msgstr "Ordem padrão"
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid "This {resource} is shared with: "
 msgstr "Este {resource} é compartilhado com: "
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Account session could not start"
+msgstr "Não foi possível iniciar a sessão da conta"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionRadioGroup.tsx
 msgid "What to do with {value} in {columnName}"
@@ -11445,6 +11525,10 @@ msgstr "Seu checkout foi bem-sucedido!"
 msgid "Parts of the SQL cannot be represented in the manual form."
 msgstr "Partes do SQL não podem ser representadas no formulário manual."
 
+#: src/desktop/DesktopShellLayout.tsx
+msgid "Avandar Desktop"
+msgstr "Avandar Desktop"
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Dark"
 msgstr "Escuro"
@@ -11928,6 +12012,12 @@ msgstr "Valores sendo convertidos"
 msgid "Data processing failed"
 msgstr "Falha no processamento de dados"
 
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not finish starting local desktop services. Retry to "
+"connect again."
+msgstr "O Avandar não conseguiu concluir a inicialização dos serviços locais do "
+"desktop. Clique em Tentar novamente para reconectar."
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "E"
@@ -12233,6 +12323,12 @@ msgid "The file is hosted on a different site from the one that lists it, so "
 "Avandar doesn't download it."
 msgstr "O arquivo está hospedado em um site diferente daquele que o lista, "
 "portanto o Avandar não o baixa."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not prepare your desktop account session. Retry to start "
+"it again."
+msgstr "O Avandar não conseguiu preparar a sessão da sua conta no desktop. "
+"Clique em Tentar novamente para iniciá-la outra vez."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Filled from this dataset"

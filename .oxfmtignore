@@ -7,6 +7,7 @@
 
 node_modules
 dist
+dist-desktop/
 build
 .agents/**
 src/routeTree.gen.ts

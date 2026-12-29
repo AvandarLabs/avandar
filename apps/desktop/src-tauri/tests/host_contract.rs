@@ -1375,3 +1375,60 @@ fn host_state_close_reply_handler_preserves_pending_id_on_failure() {
         HostErrorCode::CloseReplyUnknown
     );
 }
+
+#[test]
+fn tauri_config_enforces_strict_csp_and_windows_https_scheme() {
+    let base_raw = fs::read_to_string(manifest_dir().join("tauri.conf.json"))
+        .expect("tauri.conf.json must be readable");
+    let base_config: Value =
+        serde_json::from_str(&base_raw).expect("tauri.conf.json must parse as JSON");
+
+    assert_eq!(
+        base_config["build"]["beforeBuildCommand"].as_str(),
+        Some("pnpm --dir ../.. exec vite build --config vite.desktop.config.ts")
+    );
+    assert_eq!(
+        base_config["build"]["frontendDist"].as_str(),
+        Some("../../../dist-desktop")
+    );
+    assert!(
+        base_config["build"]["devUrl"]
+            .as_str()
+            .is_some_and(|url| url.ends_with("/desktop.html")),
+        "devUrl must target the desktop entry page"
+    );
+    assert_eq!(
+        base_config["bundle"]["macOS"]["minimumSystemVersion"].as_str(),
+        Some("15.0")
+    );
+
+    let csp = base_config["app"]["security"]["csp"]
+        .as_str()
+        .expect("app.security.csp must be configured as a string");
+    assert!(
+        csp_disallows_child_frames(csp),
+        "configured CSP must disallow child frames and objects"
+    );
+    assert!(csp.contains("default-src 'none'"));
+    assert!(csp.contains("base-uri 'none'"));
+    assert!(csp.contains("form-action 'none'"));
+    assert!(csp.contains("ipc:"));
+    assert!(csp.contains("https://ipc.localhost"));
+    assert!(!csp.contains("'unsafe-eval'"));
+
+    let windows_raw = fs::read_to_string(manifest_dir().join("tauri.windows.conf.json"))
+        .expect("tauri.windows.conf.json must be readable");
+    let windows_config: Value =
+        serde_json::from_str(&windows_raw).expect("tauri.windows.conf.json must parse as JSON");
+    let main_window = windows_config["app"]["windows"]
+        .as_array()
+        .expect("tauri.windows.conf.json must declare app.windows")
+        .iter()
+        .find(|window| window["label"].as_str() == Some(MAIN_WINDOW_LABEL))
+        .expect("tauri.windows.conf.json must configure the main window");
+
+    assert_eq!(main_window["useHttpsScheme"].as_bool(), Some(true));
+    assert_eq!(main_window["decorations"].as_bool(), Some(true));
+    assert_eq!(main_window["titleBarStyle"].as_str(), Some("Visible"));
+    assert_eq!(main_window["hiddenTitle"].as_bool(), Some(false));
+}

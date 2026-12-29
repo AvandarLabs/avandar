@@ -2209,6 +2209,7 @@ msgid "Metadata"
 msgstr "Metadata"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
+#: src/desktop/DesktopAlertCard.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
@@ -2287,6 +2288,10 @@ msgstr "CSV"
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/BuiltinRoleGroupsSection.tsx
 msgid "Preset"
 msgstr "Kuweka awali"
+
+#: src/desktop/DesktopAlertCard.tsx
+msgid "Diagnostic code: <0>{diagnosticCode}</0>"
+msgstr "Msimbo wa uchunguzi: <0>{diagnosticCode}</0>"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeNote.tsx
 msgid "Reading a sample of this dataset to confirm its columns and their types. "
@@ -3528,6 +3533,12 @@ msgstr "Panga kwa"
 msgid "Please select a file to import"
 msgstr "Tafadhali chagua faili ya kuagiza"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not start the local desktop query engine. Retry to start "
+"it again."
+msgstr "Avandar haikuweza kuanzisha injini ya hoja ya ndani ya kompyuta. Bofya "
+"Jaribu tena ili kuianzisha tena."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 msgid "Role for everyone in the workspace"
 msgstr "Jukumu kwa kila mtu katika eneo la kazi"
@@ -4513,6 +4524,10 @@ msgid "Their contributor counts stay hidden because they are below the layer's "
 msgstr "Idadi zao za wachangiaji imesalia kufichwa kwa sababu iko chini ya "
 "kiwango cha chini cha tabaka."
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local desktop status"
+msgstr "Hali ya ndani ya kompyuta"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Allow new {pluralConceptName} to be created manually"
 msgstr "Ruhusu {pluralConceptName} mpya kuundwa kwa mikono"
@@ -4601,6 +4616,10 @@ msgstr "Weka thamani zinazoongezeka mfululizo zikitenganishwa kwa koma."
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapWeightSelect.tsx
 msgid "Unweighted"
 msgstr "Bila uzani"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Ready"
+msgstr "Tayari"
 
 #: src/components/AppDropzone/openFileImportFlow.tsx
 #: src/components/DataManagerEmptyState.tsx
@@ -5936,6 +5955,10 @@ msgstr "Utambulisho"
 msgid "Installed"
 msgstr "Imesakinishwa"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local storage"
+msgstr "Hifadhi ya ndani"
+
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not verify access to this map right now. Check your connection and "
@@ -6134,6 +6157,10 @@ msgstr "Hakuna dashibodi za kuonyesha"
 msgid "Column source"
 msgstr "Chanzo cha safu"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local storage could not start"
+msgstr "Hifadhi ya ndani haikuweza kuanza"
+
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from these {regionCount} regions"
 msgstr "Mistari kutoka kwenye maeneo haya {regionCount}"
@@ -6141,6 +6168,10 @@ msgstr "Mistari kutoka kwenye maeneo haya {regionCount}"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis maximum"
 msgstr "Kima cha juu cha mhimili wa Y"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Needs attention"
+msgstr "Inahitaji uangalizi"
 
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateFooter.tsx
 msgid "Create dashboard & save"
@@ -6351,6 +6382,10 @@ msgstr "Tafadhali angalia barua yako pepe"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
 msgid "Add them too"
 msgstr "Ongeza pia"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Desktop services could not be reached"
+msgstr "Huduma za kompyuta hazikupatikana"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Pick columns and add row constraints (enum, number range, date range)."
@@ -7857,6 +7892,10 @@ msgstr " m"
 msgid "You need access"
 msgstr "Unahitaji ufikiaji"
 
+#: src/desktop/DesktopSignedOutAction.tsx
+msgid "Continue in your browser"
+msgstr "Endelea kwenye kivinjari chako"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 "download from a link."
@@ -8250,6 +8289,10 @@ msgstr "Mtu yeyote aliye na kiungo anaweza kutazama {resource} hii. Watu na "
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueShapeFields.tsx
 msgid "The title field keeps one value."
 msgstr "Sehemu ya kichwa hubaki na thamani moja."
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Account session"
+msgstr "Kipindi cha akaunti"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
@@ -8974,6 +9017,11 @@ msgstr "Uwanja mpya"
 msgid "Workspace created successfully!"
 msgstr "Ofisi imeundwa kwa mafanikio!"
 
+#: src/desktop/DesktopStart.tsx
+msgid "Sign in to open your workspaces, or check local desktop readiness below."
+msgstr "Ingia ili kufungua nafasi zako za kazi, au angalia utayari wa ndani wa "
+"kompyuta hapa chini."
+
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
 msgstr "Jaribu tena utafutaji"
@@ -9095,6 +9143,10 @@ msgstr "Orodha ya misimbo: {codeListName}"
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Clear Disputed status column"
 msgstr "Futa safu ya hali ya Zinazobishaniwa"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Starting"
+msgstr "Inaanza"
 
 #: src/components/caseFields/useFieldValueFormatter/useFieldValueFormatter.ts
 #: src/components/providers/AvandarAppProvider.tsx
@@ -9867,6 +9919,10 @@ msgstr "Hakuna datasets zilizohifadhiwa zilizopatikana."
 msgid "Case Manager"
 msgstr "Msimamizi wa Kesi"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Not started"
+msgstr "Haijaanza"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "Couldn't load map details. Check your connection and try again."
 msgstr "Imeshindikana kupakia maelezo ya ramani. Angalia muunganisho wako kisha "
@@ -10140,6 +10196,10 @@ msgstr "Urefu"
 msgid "You wrote:"
 msgstr "Umeandika:"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local query engine could not start"
+msgstr "Injini ya hoja ya ndani haikuweza kuanza"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkNoAccess.tsx
 msgid "You can't edit crosswalks"
 msgstr "Huwezi kuhariri majabala"
@@ -10216,6 +10276,12 @@ msgstr "aina"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "Below {threshold}%"
 msgstr "Chini ya {threshold}%"
+
+#: src/desktop/DesktopSignedOutAction.tsx
+msgid "Browser sign-in is not available in this desktop build yet. Local "
+"readiness checks remain available below."
+msgstr "Kuingia kupitia kivinjari bado hakupatikani katika toleo hili la "
+"kompyuta. Ukaguzi wa utayari wa ndani unabaki kupatikana hapa chini."
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
@@ -10346,6 +10412,12 @@ msgstr "Baadhi ya data inapaswa kuingizwa kwa mikono"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Not bound"
 msgstr "Haijaunganishwa"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not open the local desktop database. Retry to open it "
+"again."
+msgstr "Avandar haikuweza kufungua hifadhidata ya ndani ya kompyuta. Bofya "
+"Jaribu tena ili kuifungua tena."
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeToggle.tsx
 msgid "Running offline"
@@ -10668,6 +10740,10 @@ msgstr "\"{operator}\" si opereta ambayo fomu hii inaweza kuelewa."
 msgid "Open sidebar"
 msgstr "Fungua upande wa sidebar"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local query engine"
+msgstr "Injini ya hoja ya ndani"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 msgid "Red to blue"
 msgstr "Kutoka nyekundu hadi bluu"
@@ -10805,6 +10881,10 @@ msgstr "Mpangilio chaguomsingi"
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid "This {resource} is shared with: "
 msgstr "Hii {resource} inashirikiwa na: "
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Account session could not start"
+msgstr "Kipindi cha akaunti hakikuweza kuanza"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionRadioGroup.tsx
 msgid "What to do with {value} in {columnName}"
@@ -11411,6 +11491,10 @@ msgstr "Malipo yako yalifanikiwa!"
 msgid "Parts of the SQL cannot be represented in the manual form."
 msgstr "Baadhi ya sehemu za SQL haziwezi kuwakilishwa katika fomu ya mwongozo."
 
+#: src/desktop/DesktopShellLayout.tsx
+msgid "Avandar Desktop"
+msgstr "Avandar Desktop"
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Dark"
 msgstr "Giza"
@@ -11892,6 +11976,12 @@ msgstr "Thamani zinazobadilishwa"
 msgid "Data processing failed"
 msgstr "Usindikaji wa data umeshindwa"
 
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not finish starting local desktop services. Retry to "
+"connect again."
+msgstr "Avandar haikuweza kumaliza kuanzisha huduma za ndani za kompyuta. Bofya "
+"Jaribu tena ili kuunganisha tena."
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "Na"
@@ -12195,6 +12285,12 @@ msgid "The file is hosted on a different site from the one that lists it, so "
 "Avandar doesn't download it."
 msgstr "Faili imepangishwa kwenye tovuti tofauti na ile inayoiorodhesha, kwa "
 "hivyo Avandar haipakui."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not prepare your desktop account session. Retry to start "
+"it again."
+msgstr "Avandar haikuweza kuandaa kipindi cha akaunti yako ya kompyuta. Bofya "
+"Jaribu tena ili kukianzisha tena."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Filled from this dataset"

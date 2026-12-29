@@ -1,0 +1,41 @@
+import { Trans } from "@lingui/react/macro";
+import { Group, Stack, Text, Title } from "@mantine/core";
+import css from "./DesktopStart.module.css";
+import type { ReactNode } from "react";
+
+type Props = {
+  lead?: ReactNode;
+  children: ReactNode;
+};
+
+/**
+ * Shared desktop window shell with macOS overlay drag region, raised slate
+ * surface, and Avandar Desktop header.
+ *
+ * Rendered by `DesktopStart` and `DesktopHandshakeRecovery`.
+ */
+export function DesktopShellLayout({ lead, children }: Props): ReactNode {
+  return (
+    <div className={css.shell}>
+      <div className={css.dragRegion} data-tauri-drag-region="" />
+      <main className={css.slate}>
+        <Stack className={css.content} gap="lg">
+          <Stack gap="xs">
+            <Group gap="sm" align="center">
+              <img className={css.brandMark} src="/logo.png" alt="" />
+              <Title order={1} size="1.625rem" fw={650} className={css.heading}>
+                <Trans>Avandar Desktop</Trans>
+              </Title>
+            </Group>
+            {lead ? (
+              <Text c="dimmed" className={css.lead}>
+                {lead}
+              </Text>
+            ) : null}
+          </Stack>
+          {children}
+        </Stack>
+      </main>
+    </div>
+  );
+}

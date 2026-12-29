@@ -2107,6 +2107,7 @@ msgid "Metadata"
 msgstr "元数据"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
+#: src/desktop/DesktopAlertCard.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
@@ -2182,6 +2183,10 @@ msgstr "CSV"
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/BuiltinRoleGroupsSection.tsx
 msgid "Preset"
 msgstr "预设"
+
+#: src/desktop/DesktopAlertCard.tsx
+msgid "Diagnostic code: <0>{diagnosticCode}</0>"
+msgstr "诊断代码：<0>{diagnosticCode}</0>"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeNote.tsx
 msgid "Reading a sample of this dataset to confirm its columns and their types. "
@@ -3373,6 +3378,11 @@ msgstr "按组"
 msgid "Please select a file to import"
 msgstr "请选择一个文件进行导入"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not start the local desktop query engine. Retry to start "
+"it again."
+msgstr "Avandar 无法启动本地桌面查询引擎。请点击重试以重新启动。"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 msgid "Role for everyone in the workspace"
 msgstr "工作区中的每个人的角色"
@@ -4313,6 +4323,10 @@ msgid "Their contributor counts stay hidden because they are below the layer's "
 "minimum."
 msgstr "贡献者数量低于图层的最低要求，因此保持隐藏。"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local desktop status"
+msgstr "本地桌面状态"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Allow new {pluralConceptName} to be created manually"
 msgstr "允许手动创建新的 {pluralConceptName}"
@@ -4396,6 +4410,10 @@ msgstr "请输入以逗号分隔的严格递增值。"
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapWeightSelect.tsx
 msgid "Unweighted"
 msgstr "未加权"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Ready"
+msgstr "就绪"
 
 #: src/components/AppDropzone/openFileImportFlow.tsx
 #: src/components/DataManagerEmptyState.tsx
@@ -5673,6 +5691,10 @@ msgstr "恒等"
 msgid "Installed"
 msgstr "已安装"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local storage"
+msgstr "本地存储"
+
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not verify access to this map right now. Check your connection and "
@@ -5866,6 +5888,10 @@ msgstr "没有可显示的仪表板"
 msgid "Column source"
 msgstr "列来源"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local storage could not start"
+msgstr "本地存储无法启动"
+
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from these {regionCount} regions"
 msgstr "来自这 {regionCount} 个区域的行"
@@ -5873,6 +5899,10 @@ msgstr "来自这 {regionCount} 个区域的行"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis maximum"
 msgstr "Y 轴最大值"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Needs attention"
+msgstr "需要处理"
 
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateFooter.tsx
 msgid "Create dashboard & save"
@@ -6074,6 +6104,10 @@ msgstr "请检查您的电子邮件"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
 msgid "Add them too"
 msgstr "也添加它们"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Desktop services could not be reached"
+msgstr "无法连接到桌面服务"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Pick columns and add row constraints (enum, number range, date range)."
@@ -7531,6 +7565,10 @@ msgstr " 米"
 msgid "You need access"
 msgstr "您需要访问权限"
 
+#: src/desktop/DesktopSignedOutAction.tsx
+msgid "Continue in your browser"
+msgstr "在浏览器中继续"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 "download from a link."
@@ -7901,6 +7939,10 @@ msgstr "任何拥有链接的人都可以查看此{resource}。下方的人员�
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueShapeFields.tsx
 msgid "The title field keeps one value."
 msgstr "标题字段只保留一个值。"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Account session"
+msgstr "账户会话"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
@@ -8596,6 +8638,10 @@ msgstr "新字段"
 msgid "Workspace created successfully!"
 msgstr "工作区创建成功！"
 
+#: src/desktop/DesktopStart.tsx
+msgid "Sign in to open your workspaces, or check local desktop readiness below."
+msgstr "登录以打开你的工作区，或在下方查看本地桌面就绪状态。"
+
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
 msgstr "重试查找"
@@ -8713,6 +8759,10 @@ msgstr "代码列表：{codeListName}"
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Clear Disputed status column"
 msgstr "清除有争议状态列"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Starting"
+msgstr "正在启动"
 
 #: src/components/caseFields/useFieldValueFormatter/useFieldValueFormatter.ts
 #: src/components/providers/AvandarAppProvider.tsx
@@ -9456,6 +9506,10 @@ msgstr "未找到已保存的数据集。"
 msgid "Case Manager"
 msgstr "案例管理器"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Not started"
+msgstr "未启动"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "Couldn't load map details. Check your connection and try again."
 msgstr "无法加载地图详情。请检查网络连接后重试。"
@@ -9715,6 +9769,10 @@ msgstr "长度"
 msgid "You wrote:"
 msgstr "您写道："
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local query engine could not start"
+msgstr "本地查询引擎无法启动"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkNoAccess.tsx
 msgid "You can't edit crosswalks"
 msgstr "无法编辑交叉映射"
@@ -9790,6 +9848,11 @@ msgstr "类型"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "Below {threshold}%"
 msgstr "低于 {threshold}%"
+
+#: src/desktop/DesktopSignedOutAction.tsx
+msgid "Browser sign-in is not available in this desktop build yet. Local "
+"readiness checks remain available below."
+msgstr "此桌面版本暂不支持浏览器登录。你仍可在下方查看本地就绪检查状态。"
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
@@ -9917,6 +9980,11 @@ msgstr "某些数据应手动输入"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Not bound"
 msgstr "未绑定"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not open the local desktop database. Retry to open it "
+"again."
+msgstr "Avandar 无法打开本地桌面数据库。请点击重试以重新打开。"
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeToggle.tsx
 msgid "Running offline"
@@ -10228,6 +10296,10 @@ msgstr "“{operator}”不是此表单支持的运算符。"
 msgid "Open sidebar"
 msgstr "打开侧边栏"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local query engine"
+msgstr "本地查询引擎"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 msgid "Red to blue"
 msgstr "红到蓝"
@@ -10359,6 +10431,10 @@ msgstr "默认排序"
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid "This {resource} is shared with: "
 msgstr "此 {resource} 与以下人员共享："
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Account session could not start"
+msgstr "账户会话无法启动"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionRadioGroup.tsx
 msgid "What to do with {value} in {columnName}"
@@ -10944,6 +11020,10 @@ msgstr "您的结账成功！"
 msgid "Parts of the SQL cannot be represented in the manual form."
 msgstr "SQL 的部分内容无法在手动表单中表示。"
 
+#: src/desktop/DesktopShellLayout.tsx
+msgid "Avandar Desktop"
+msgstr "Avandar 桌面版"
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Dark"
 msgstr "深色"
@@ -11401,6 +11481,11 @@ msgstr "正在转换的值"
 msgid "Data processing failed"
 msgstr "数据处理失败"
 
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not finish starting local desktop services. Retry to "
+"connect again."
+msgstr "Avandar 无法完成本地桌面服务的启动。请点击重试以重新连接。"
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "且"
@@ -11685,6 +11770,11 @@ msgstr "此填充内容仅为建议。你可以接受、修改或拒绝。"
 msgid "The file is hosted on a different site from the one that lists it, so "
 "Avandar doesn't download it."
 msgstr "文件托管在列出该文件的网站之外的其他网站上，因此 Avandar 不会下载它。"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not prepare your desktop account session. Retry to start "
+"it again."
+msgstr "Avandar 无法准备你的桌面账户会话。请点击重试以重新启动。"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Filled from this dataset"

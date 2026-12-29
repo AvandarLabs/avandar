@@ -1,0 +1,48 @@
+/* Base styles for the desktop entry document without Tailwind. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  background-color: var(--mantine-navbar-background, #486581);
+  color: var(--mantine-color-text, #102a43);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+::selection {
+  background-color: var(--mantine-color-primary-0, #edf6ff);
+  color: var(--mantine-color-neutral-9, #102a43);
+}
+
+:focus-visible {
+  outline: 2px solid var(--mantine-primary-color, #1563fe);
+  outline-offset: 2px;
+}
+
+button:disabled,
+button[data-disabled] {
+  cursor: not-allowed;
+}
+
+/*
+ * Tablet scale downshift matching the web application theme rules so desktop
+ * windows resized to compact widths rescale spacing and type proportionally.
+ */
+@media (width >= 48em) and (width <= 74.99em) {
+  :root {
+    --mantine-scale: 0.8 !important;
+  }
+}
+
+@media (width >= 75em) and (width <= 87.99em) {
+  :root {
+    --mantine-scale: 0.9 !important;
+  }
+}

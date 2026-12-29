@@ -2172,6 +2172,7 @@ msgid "Metadata"
 msgstr "البيانات الوصفية"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
+#: src/desktop/DesktopAlertCard.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
@@ -2249,6 +2250,10 @@ msgstr "CSV"
 #: src/views/WorkspaceSettingsPage/WorkspaceRolesTab/BuiltinRoleGroupsSection.tsx
 msgid "Preset"
 msgstr "إعداد مسبق"
+
+#: src/desktop/DesktopAlertCard.tsx
+msgid "Diagnostic code: <0>{diagnosticCode}</0>"
+msgstr "رمز التشخيص: <0>{diagnosticCode}</0>"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeNote.tsx
 msgid "Reading a sample of this dataset to confirm its columns and their types. "
@@ -3477,6 +3482,12 @@ msgstr "تجميع بواسطة"
 msgid "Please select a file to import"
 msgstr "يرجى اختيار ملف للاستيراد"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not start the local desktop query engine. Retry to start "
+"it again."
+msgstr "تعذّر على Avandar تشغيل محرك الاستعلام المحلي لسطح المكتب. اضغط على "
+"إعادة المحاولة لتشغيله مجددًا."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 msgid "Role for everyone in the workspace"
 msgstr "دور للجميع في مساحة العمل"
@@ -4444,6 +4455,10 @@ msgid "Their contributor counts stay hidden because they are below the layer's "
 "minimum."
 msgstr "تبقى أعداد المساهمين فيها مخفية لأنها أقل من الحد الأدنى للطبقة."
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local desktop status"
+msgstr "حالة سطح المكتب المحلية"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Allow new {pluralConceptName} to be created manually"
 msgstr "السماح بإنشاء {pluralConceptName} جديدة يدويًا"
@@ -4530,6 +4545,10 @@ msgstr "أدخل قيمًا متزايدة بشكل صارم، مفصولة بف
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapWeightSelect.tsx
 msgid "Unweighted"
 msgstr "غير موزون"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Ready"
+msgstr "جاهز"
 
 #: src/components/AppDropzone/openFileImportFlow.tsx
 #: src/components/DataManagerEmptyState.tsx
@@ -5850,6 +5869,10 @@ msgstr "الهوية"
 msgid "Installed"
 msgstr "مثبّت"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local storage"
+msgstr "التخزين المحلي"
+
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not verify access to this map right now. Check your connection and "
@@ -6048,6 +6071,10 @@ msgstr "لا توجد لوحات معلومات لعرضها"
 msgid "Column source"
 msgstr "مصدر العمود"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local storage could not start"
+msgstr "تعذّر تشغيل التخزين المحلي"
+
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from these {regionCount} regions"
 msgstr "الصفوف من هذه المناطق وعددها {regionCount}"
@@ -6055,6 +6082,10 @@ msgstr "الصفوف من هذه المناطق وعددها {regionCount}"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis maximum"
 msgstr "الحد الأقصى للمحور Y"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Needs attention"
+msgstr "يتطلب الانتباه"
 
 #: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateFooter.tsx
 msgid "Create dashboard & save"
@@ -6263,6 +6294,10 @@ msgstr "يرجى التحقق من بريدك الإلكتروني"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useAddCatalogListing.ts
 msgid "Add them too"
 msgstr "إضافة هذه العناصر أيضًا"
+
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Desktop services could not be reached"
+msgstr "تعذّر الوصول إلى خدمات سطح المكتب"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Pick columns and add row constraints (enum, number range, date range)."
@@ -7759,6 +7794,10 @@ msgstr " م"
 msgid "You need access"
 msgstr "تحتاج إلى الوصول"
 
+#: src/desktop/DesktopSignedOutAction.tsx
+msgid "Continue in your browser"
+msgstr "المتابعة في المتصفح"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 "download from a link."
@@ -8144,6 +8183,10 @@ msgstr "يمكن لأي شخص لديه الرابط عرض هذا {resource}. �
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueShapeFields.tsx
 msgid "The title field keeps one value."
 msgstr "حقل العنوان يحتفظ بقيمة واحدة."
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Account session"
+msgstr "جلسة الحساب"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
@@ -8859,6 +8902,11 @@ msgstr "حقل جديد"
 msgid "Workspace created successfully!"
 msgstr "تم إنشاء مساحة العمل بنجاح!"
 
+#: src/desktop/DesktopStart.tsx
+msgid "Sign in to open your workspaces, or check local desktop readiness below."
+msgstr "سجّل الدخول لفتح مساحات العمل الخاصة بك، أو تحقّق من جاهزية سطح المكتب "
+"المحلية أدناه."
+
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Retry lookup"
 msgstr "إعادة محاولة البحث"
@@ -8979,6 +9027,10 @@ msgstr "قائمة الرموز: {codeListName}"
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Clear Disputed status column"
 msgstr "مسح عمود الحالة المتنازع عليها"
+
+#: src/desktop/DesktopStatusList.tsx
+msgid "Starting"
+msgstr "جارٍ التشغيل"
 
 #: src/components/caseFields/useFieldValueFormatter/useFieldValueFormatter.ts
 #: src/components/providers/AvandarAppProvider.tsx
@@ -9741,6 +9793,10 @@ msgstr "لم يتم العثور على مجموعات بيانات محفوظة
 msgid "Case Manager"
 msgstr "مدير الحالات"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Not started"
+msgstr "لم يبدأ"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "Couldn't load map details. Check your connection and try again."
 msgstr "تعذّر تحميل تفاصيل الخريطة. تحقّق من اتصالك وحاول مرة أخرى."
@@ -10010,6 +10066,10 @@ msgstr "الطول"
 msgid "You wrote:"
 msgstr "لقد كتبت:"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local query engine could not start"
+msgstr "تعذّر تشغيل محرك الاستعلام المحلي"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkNoAccess.tsx
 msgid "You can't edit crosswalks"
 msgstr "لا يمكنك تعديل جداول المطابقة"
@@ -10085,6 +10145,12 @@ msgstr "نوع"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/HighlightValuesBelowInput.tsx
 msgid "Below {threshold}%"
 msgstr "أقل من {threshold}%"
+
+#: src/desktop/DesktopSignedOutAction.tsx
+msgid "Browser sign-in is not available in this desktop build yet. Local "
+"readiness checks remain available below."
+msgstr "تسجيل الدخول عبر المتصفح غير متاح في إصدار سطح المكتب هذا بعد. تبقى "
+"فحوصات الجاهزية المحلية متاحة أدناه."
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
@@ -10214,6 +10280,12 @@ msgstr "يجب إدخال بعض البيانات يدويًا"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Not bound"
 msgstr "غير مرتبط"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not open the local desktop database. Retry to open it "
+"again."
+msgstr "تعذّر على Avandar فتح قاعدة بيانات سطح المكتب المحلية. اضغط على إعادة "
+"المحاولة لفتحها مجددًا."
 
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeToggle.tsx
 msgid "Running offline"
@@ -10534,6 +10606,10 @@ msgstr "\"{operator}\" ليس عاملًا يفهمه هذا النموذج."
 msgid "Open sidebar"
 msgstr "فتح الشريط الجانبي"
 
+#: src/desktop/DesktopStatusList.tsx
+msgid "Local query engine"
+msgstr "محرك الاستعلام المحلي"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedRampSelect.tsx
 msgid "Red to blue"
 msgstr "من الأحمر إلى الأزرق"
@@ -10668,6 +10744,10 @@ msgstr "الترتيب الافتراضي"
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid "This {resource} is shared with: "
 msgstr "هذا {resource} مشترك مع: "
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Account session could not start"
+msgstr "تعذّر بدء جلسة الحساب"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionRadioGroup.tsx
 msgid "What to do with {value} in {columnName}"
@@ -11263,6 +11343,10 @@ msgstr "تمت عملية الدفع بنجاح!"
 msgid "Parts of the SQL cannot be represented in the manual form."
 msgstr "لا يمكن تمثيل أجزاء من SQL في النموذج اليدوي."
 
+#: src/desktop/DesktopShellLayout.tsx
+msgid "Avandar Desktop"
+msgstr "Avandar لسطح المكتب"
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Dark"
 msgstr "داكن"
@@ -11734,6 +11818,12 @@ msgstr "القيم التي يتم تحويلها"
 msgid "Data processing failed"
 msgstr "فشل معالجة البيانات"
 
+#: src/desktop/DesktopHandshakeRecovery.tsx
+msgid "Avandar could not finish starting local desktop services. Retry to "
+"connect again."
+msgstr "تعذّر على Avandar إتمام تشغيل خدمات سطح المكتب المحلية. اضغط على إعادة "
+"المحاولة للاتصال مجددًا."
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "و"
@@ -12034,6 +12124,12 @@ msgid "The file is hosted on a different site from the one that lists it, so "
 "Avandar doesn't download it."
 msgstr "الملف مستضاف على موقع مختلف عن الموقع الذي يعرضه، لذلك لا يقوم Avandar "
 "بتنزيله."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar could not prepare your desktop account session. Retry to start "
+"it again."
+msgstr "تعذّر على Avandar تجهيز جلسة حسابك على سطح المكتب. اضغط على إعادة "
+"المحاولة لبدئها مجددًا."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Filled from this dataset"

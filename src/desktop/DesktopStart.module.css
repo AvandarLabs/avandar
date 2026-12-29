@@ -1,0 +1,145 @@
+/* Layout and surface styles for the desktop start and recovery views. */
+
+.shell {
+  background-color: var(--mantine-navbar-background, #486581);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 100dvh;
+  padding-block-end: var(--mantine-spacing-xs, 8px);
+  padding-inline: var(--mantine-spacing-xs, 8px);
+}
+
+.dragRegion {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  height: 36px;
+  justify-content: center;
+  user-select: none;
+}
+
+.slate {
+  --ava-paper-border-color: var(--mantine-color-neutral-7, #334e68);
+
+  background-color: var(--ava-surface-body, #f8fafc);
+  border: 1px solid var(--mantine-color-neutral-7, #334e68);
+  border-end-end-radius: 12px;
+  border-end-start-radius: 8px;
+  border-start-end-radius: 8px;
+  border-start-start-radius: 8px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 20%),
+    0 8px 24px rgb(0 0 0 / 25%);
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  z-index: var(--mantine-z-index-app-slate, 150);
+}
+
+.content {
+  animation: desktop-slate-enter var(--ava-animation-duration-normal, 200ms)
+    var(--ava-animation-easing-out, cubic-bezier(0.16, 1, 0.3, 1));
+  margin-block: auto;
+  margin-inline: auto;
+  max-width: 640px;
+  padding-block: var(--mantine-spacing-xl, 32px);
+  padding-inline: var(--mantine-spacing-lg, 24px);
+  width: 100%;
+}
+
+.brandMark {
+  border-radius: var(--mantine-radius-sm, 6px);
+  display: block;
+  height: 32px;
+  width: 32px;
+}
+
+.heading {
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 62ch;
+}
+
+.browserNote {
+  background-color: var(--ava-surface-raised, #fff);
+  border: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));
+  border-radius: var(--mantine-radius-sm, 6px);
+  padding-block: var(--mantine-spacing-sm, 12px);
+  padding-inline: var(--mantine-spacing-md, 16px);
+}
+
+.statusPanel {
+  background-color: var(--ava-surface-raised, #fff);
+  border: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));
+  border-radius: var(--mantine-radius-sm, 6px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.statusRow {
+  align-items: center;
+  display: flex;
+  gap: var(--mantine-spacing-md, 16px);
+  justify-content: space-between;
+  padding-block: var(--mantine-spacing-sm, 12px);
+  padding-inline: var(--mantine-spacing-md, 16px);
+}
+
+.statusRow + .statusRow {
+  border-block-start: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));
+}
+
+.statusValue {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--mantine-spacing-xs, 8px);
+}
+
+.statusDot {
+  background-color: var(--mantine-color-neutral-4, #829ab1);
+  border-radius: 999px;
+  flex-shrink: 0;
+  height: 8px;
+  width: 8px;
+}
+
+.statusDot--ready {
+  background-color: var(--mantine-color-success-6, #40cf5e);
+}
+
+.statusDot--failed {
+  background-color: var(--mantine-color-danger-6, #e53523);
+}
+
+.statusDot--starting {
+  background-color: var(--mantine-primary-color, #1563fe);
+}
+
+.diagnosticCode {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes desktop-slate-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+}
