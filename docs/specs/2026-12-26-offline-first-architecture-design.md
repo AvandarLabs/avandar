@@ -66,12 +66,12 @@ Actions that reach other people or cost money are different. They can be prepare
 | Every key in a table that would sync is a UUID. Column defaults that call a function use only a new UUID, the current time or the current user | The computer can create every id itself. No temporary ids and no id translation are needed. |
 | Nearly every place that updates or deletes a record has that record in scope | An edit can name the record it changes. That is all conflict detection needs. |
 | TanStack Query replaces changed objects with new copies after a background refresh ([structural sharing](https://tanstack.com/query/latest/docs/framework/react/guides/render-optimizations)) | A hidden version attached to an object in memory would be lost. Compare plain values instead. |
-| The [local baseline](../../apps/desktop/migrations/README.md) is generated from the Postgres schema. The [table list](../../apps/desktop/sync/syncable-tables.ts) is kept by hand and leaves out comments, maps, roles and invitations | Keep the generator. Replace the list with one built from the clients that exist. |
+| The [local baseline](../../apps/desktop/migrations/README.md) is generated from the Postgres schema. The [table list](../../apps/desktop/sync/syncable-tables.ts) is kept by hand and leaves out comments, maps, roles and invitations | Keep the generator. Replace the list with one built from the clients that exist. Check the two timestamped crosswalk files beside the baseline when regenerating the membership index. |
 | [SyncEngine](../../shared/platform/types/SyncEngine.types.ts) only declares methods. The [Tauri app](../../apps/desktop/src-tauri/src) contains trials | There is no working engine to preserve. |
 
 ### The server approach
 
-A throwaway proof ran the two server functions on Postgres 15 with this branch's real schema: 60 tables and all 166 row policies. The data was one workspace with 20 people, 1,000 datasets, 40,000 dataset columns and 60,000 people in cases. These are local measurements on one Mac, not capacity claims. Milestone S02 turns them into tests.
+A throwaway proof ran the two server functions on Postgres 15 with the 60 tables and 166 row policies in the schema at the time. Repeat the role comparisons on the current policies, including crosswalks. The data was one workspace with 20 people, 1,000 datasets, 40,000 dataset columns and 60,000 people in cases. These are local measurements on one Mac, not capacity claims. Milestone S02 turns them into tests.
 
 | Question | Result |
 | --- | --- |
@@ -159,7 +159,7 @@ export const saveCrosswalk = defineCommand({
   id: "crosswalks.save",
   input: SaveCrosswalkInput,
   procedure: "rpc_crosswalks__save",
-  // The rows on the screen now, next to the rows the person started from.
+  // Compare only the rows this person could see when editing.
   preview: ({ input, from }) => replaceRows(from, input),
   confirm: "no",
 });
@@ -273,8 +273,8 @@ Transaction numbers are 32 bits. A wrong match needs a row to be rewritten exact
 
 **A disconnected copy can only reflect the last check.** The promise is: nothing beyond what the server last allowed, no extra access from local changes, and a fresh check by the server for everything that is sent. Taking back data that was already delivered to a disconnected computer is not physically possible.
 
-- **The server filters.** Only rows and columns this person can read leave the server. The desktop never downloads more and hides it.
-- **No copy of the permission rules.** Row policies decide what is on the computer. Whether a button is enabled comes from the same checks as today, over synced rows and saved answers. A list such as "my role on each resource" is a view, so it syncs like a table. If a local answer is out of date, the worst case is a refused edit that the person can see and copy.
+- **The server filters.** Only rows and columns this person can read leave the server. For [crosswalks](#crosswalks-with-limited-access), layout visibility depends on the datasets in that layout. The desktop never downloads more and hides it.
+- **No copy of the permission rules.** Row policies decide what is on the computer. Whether a button is enabled comes from the same checks as today, over synced rows and saved answers. A list such as "my role on each resource" is a view, so it syncs like a table. Recheck access before sending. If access changed, follow the [rules for missing records](#proof-of-deletion-px5). A saved answer cannot grant new access.
 - **A prepared access change never changes local access.** It appears in the list of prepared actions and next to the current state, not in the tables that decide access.
 - **A time limit.** After a completed check, the workspace opens without a connection for 7 days (O1). Then the app keeps the data and the unsent work, and asks for a connection. An end date the server already sent, such as the end of a plan, still applies. The clock used is the later of the system clock and the latest time the app has ever seen. If the system clock goes back, the app asks for an online check. An administrator of the computer can defeat this, and it does not claim otherwise. A limit set by a workspace admin, or per person, is later work (AVA-989). The limit is one stored value, so adding that needs no redesign.
 - **Checks come first.** At start, wake and reconnect the core refreshes the session before it pulls or sends. A session that was ended on the server cannot be refreshed, so an old token that has not expired yet is not enough. A rejected session locks the app. A failed connection does not.
@@ -386,6 +386,44 @@ A workspace adds saved chart labels. The author writes the table with its usual 
 ### Import a file, then use it in a crosswalk
 
 The import writes the Parquet file and saves the dataset, its columns and its source as one command. The [procedure](../../supabase/schemas/60.rpc_datasets__add_dataset.sql) gets an optional id for each column, so the computer can name them. [Saving the crosswalk](../../supabase/schemas/50.rpc_crosswalks__save.sql) is a command whose preview is the document on the screen. It refers to the new dataset, so it waits for the import. Hidden members stay hidden: the preview covers only what the person saw, and the procedure keeps the rest as it does today. [Combining](../../supabase/schemas/71.rpc_crosswalks__save_combined_dataset.sql) runs locally and lists what it used in `requires`. If a member changed, the server refuses it and the app combines again. If the import is refused, the crosswalk edit waits with it and the file stays.
+
+### Crosswalks with limited access
+
+The [layout and mapping policies](../../supabase/schemas/23.rls.crosswalks__layouts_and_mappings.sql)
+apply to every pull. A Data Sources viewer sees the shared output columns.
+A layout is visible if it is empty on the server or holds at least one dataset
+the person can open. Its mappings follow it. Each membership still requires
+access to its own dataset. A mixed layout can therefore be visible with only
+some of its members. An empty local membership list cannot prove that a layout
+is empty on the server.
+
+- **Reads (S02 to S04, S07, S09).** Compare the full set of permitted rows
+  with the [web mapping query](../../supabase/schemas/50.rpc_crosswalks__list_mappings.sql),
+  including results larger than one page. The [desktop client](../../src/clients/crosswalks/CrosswalkClient.ts)
+  reads mappings from the local rows for this crosswalk. Apply the same visibility rules
+  to drafts, previews and mapping exports after a restart.
+- **Editing (S07).** The [hidden-layout count](../../supabase/schemas/50.rpc_crosswalks__count_hidden_layouts.sql)
+  is an editor-only, online answer. For a saved crosswalk, allow local rows
+  to open offline. While the count is unknown or positive, keep the reference
+  and column removal locked. A failed or cached count never means zero.
+  A fresh count of zero still leaves the usual mapping checks in force.
+- **Combining (S07, S15, S16).** Keep the separate check for unreadable
+  datasets in layouts that are not skipped. A visible layout can still
+  contain an unreadable member. Use the last authorized answer for the same
+  inputs when available offline. An unknown answer or missing input cannot
+  authorize a combined save. Check again on the server before applying it.
+- **Saving (S12, S15).** Preview only the rows the person could see.
+  The [save procedure](../../supabase/schemas/50.rpc_crosswalks__save.sql)
+  keeps unreadable memberships and omitted layouts that still hold them,
+  including their mappings. It protects the reference and columns those
+  layouts depend on. Apply its new hidden count and the IDs of submitted
+  layouts that became hidden. Remove their layouts and fills from the saved
+  and working drafts, keeping other edits made during the save. An older
+  count request must never overwrite this result.
+- **Losing access (S04, S13, S23).** Use the last complete authorized
+  snapshot offline. When a fresh check removes access, clear the affected
+  rows, saved answers, previews and local edits under the existing access
+  rules. A queued change or an old draft cannot restore hidden data.
 
 ### An invitation that needs a seat
 
@@ -632,8 +670,9 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   2. The same edits through `sync_apply` and through a normal write give the same rows or the same refusal, including triggers that check the role.
   3. Repeats, five copies at once, a reused id, a deadlock and a deferred check all give the answer this document promises.
   4. Three readers and a constant writer end equal to the server, with no pull over ten requests.
-  5. A person who is not signed in, or who calls the helper functions directly, gets nothing.
+  5. A caller who is not signed in cannot sync. The private sync helpers cannot be called directly by a client.
   6. [Deletion evidence](#proof-of-deletion-px5) and the prior writer check work for every synced table. The access results match today's rules.
+  7. Compare crosswalk layouts, memberships and mappings with direct reads for each role. A visible crosswalk alone does not grant access to its children.
 
 ### S03. Every client is found by itself
 
@@ -650,6 +689,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
      consent and title requests, the [map and dataset reads](../../src/clients/maps/readChatMap/readChatMap.ts)
      and the conditional dashboard write from a chat card. They use existing
      tables. Chat history and cards are local records (S10). The [consent secret](2026-08-11-tauri-desktop-migration-design.md#desktop-consent-px1) is live and native-only on desktop.
+  6. Inventory the five crosswalk tables, the two mapping read paths, both editor checks and the new save result. Generate the current membership index once.
 
 ### S04. A whole workspace arrives and stays correct
 
@@ -665,6 +705,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   5. With 100,000 rows, no single request takes over 4 seconds on the development Mac, an unchanged check takes under 1 second, and the window keeps responding. If this fails, stop and report the numbers before continuing.
   6. For a dashboard that references a map with separate source and boundary
      datasets, each record follows its own visibility rules.
+  7. After a grant or withdrawal, the offline copy has exactly the layouts, memberships and mappings the server returns. Test an empty layout, a mixed layout and one with no readable dataset.
 
 ### S05. The queue survives anything
 
@@ -701,7 +742,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 - **Out of scope:** Custom writes (S12, S15).
 - **Done when:**
   1. No custom query is left on the list of exceptions.
-  2. Members with roles, invitations with groups, workspaces with their plan, "which datasets may I edit" and the crosswalk read check work offline after one sync.
+  2. Members with roles, invitations with groups, workspaces with their plan, "which datasets may I edit" and permitted crosswalk mappings work offline after one sync. For unchanged inputs, reuse the last authorized answer about unreadable datasets offline. The hidden-layout count still needs a connection. An unknown count keeps the reference and column removal locked.
   3. The same `include` gives the same result on SQLite and on the server, with missing parents, nulls and sorting.
   4. A question with new parameters asked offline says it needs a connection. It never returns an empty answer.
   5. After an offline restart, chat can read permitted datasets, columns and
@@ -731,6 +772,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   2. A call that is not in the catalog, or that names another person's folder, is refused by the native side.
   3. No token appears in the window, the logs or the local database.
   4. Killing the app and reloading its window during a save both end correctly.
+  5. Open a synced crosswalk offline after restarting the app. Only permitted mappings appear, even without a fresh hidden-layout count.
 
 ### S10. Records for this computer only
 
@@ -793,6 +835,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   6. A change of account or workspace stops the outgoing chat. A late result
      or approval cannot act in the new chat. Reopening an old card after loss
      of access cannot show a preview or place the map.
+  7. When the last readable dataset in a layout becomes inaccessible and only hidden members remain, remove the layout and its mappings from local data, drafts and future exports. Keep the parts still allowed.
 
 ### S14. Dataset files have versions
 
@@ -815,7 +858,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 - **Done when:**
   1. No custom write is left on the list of exceptions, apart from those named in S16 to S20.
   2. Each command passes the preview comparison and the standard tests.
-  3. Saving a crosswalk with a member the person cannot see keeps that member.
+  3. Saving a crosswalk preserves unreadable members and omitted layouts that still hold them, including their mappings. Apply the returned count and remove newly hidden layouts from both drafts without losing other edits.
   4. A combined dataset whose inputs changed before sending is refused and computed again.
   5. An offline edit of a dictionary and of a crosswalk that uses it arrive in the right order.
   6. A confirmed saved-map card keeps the [dashboard's conditional save](../../src/clients/dashboards/updateDashboardRowIfUnchanged.ts).
@@ -831,7 +874,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 - **Scope:** File fields. Edits that wait for a file. Uploads and downloads that resume. Background download within limits. **Keep on this computer only**. Missing files in queries. Space and removal of files that can be downloaded again.
 - **Out of scope:** The import screens and DuckDB itself.
 - **Done when:**
-  1. In the desktop app: import offline, use the dataset in a crosswalk and a dashboard, restart, reconnect. A second test user sees the details and the data.
+  1. In the desktop app, import offline, use the dataset in a crosswalk and a dashboard, restart and reconnect. A second permitted person sees the details and data. A person without access sees neither the membership nor layouts and mappings that depend solely on hidden datasets.
   2. A 200 MB upload and download survive repeated disconnects and a restart, with steady memory use and matching digests.
   3. Test text in the original source file is never in any request.
   4. Changing the cloud version during **Keep on this computer only** never leaves zero complete copies.
@@ -924,3 +967,4 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   2. The simulation runs for an hour with no failure, and its seeds are saved.
   3. With 100,000 rows, a local save shows in under 100 ms and the limits of S04 still hold.
   4. A search of the app, its folder, logs and requests finds no secret, no original source file and no test-only code.
+  5. During the disconnected day, withdraw access to the last readable member of a mixed layout. After reconnecting and restarting offline, compare the visible rows and exported mapping with a fresh authorized read.
