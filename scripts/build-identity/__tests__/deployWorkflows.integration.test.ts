@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
+const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 
 function _extractMigrateJobSection(workflowSource: string): string {
   const startMatch = /^ {2}migrate:\r?\n/m.exec(workflowSource);

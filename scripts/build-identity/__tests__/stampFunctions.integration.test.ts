@@ -1,7 +1,7 @@
 /**
  * Behavioral tests for stamping the edge-function build identity module and
- * propagating one clean commit SHA through HealthzRoutes, logAnalyticsEvent,
- * and deployment workflows.
+ * propagating one clean commit SHA through Vite build resolution,
+ * HealthzRoutes, and logAnalyticsEvent.
  */
 import { execFileSync } from "node:child_process";
 import {
@@ -14,20 +14,18 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { excludeUndefinedShallow } from "@avandar/utils";
 import { runnerImport } from "vite";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getViteBuildIdFromEnv, readBuildId } from "./buildIdentity.mjs";
-import { stampFunctions } from "./stampFunctions.mjs";
+import { getViteBuildIdFromEnv, readBuildId } from "../buildIdentity.mjs";
+import { stampFunctions } from "../stampFunctions.mjs";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
-const STAMP_SCRIPT = path.join(
-  REPO_ROOT,
-  "scripts/build-identity/stampFunctions.mjs",
-);
-const BUILD_IDENTITY_REL = "supabase/functions/_shared/buildIdentity.ts";
+const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
+const BUILD_IDENTITY_RELATIVE_PATH =
+  "supabase/functions/_shared/buildIdentity.ts";
 const VALID_CLEAN_SHA = "1234567890abcdef1234567890abcdef12345678";
 const FUNCTION_FIXTURE_FILES = [
-  BUILD_IDENTITY_REL,
+  BUILD_IDENTITY_RELATIVE_PATH,
   "supabase/functions/healthz/HealthzRoutes.ts",
   "supabase/functions/healthz/HealthzRoutes.types.ts",
   "supabase/functions/_shared/analytics/logAnalyticsEvent/logAnalyticsEvent.ts",
@@ -36,17 +34,6 @@ const MINI_SERVER_STUB =
   "export function defineRoutes(n, r) { return { [n]: r }; }\nexport function GET() { const h = { disableJWTVerification() { return h; }, action(fn) { return { state: { action: fn } }; } }; return h; }";
 
 type HealthzResponse = { status: string; buildId?: string };
-type HealthzRoutesModule = {
-  HealthzRoutes: {
-    healthz: { "/": { GET: { state: { action: () => HealthzResponse } } } };
-  };
-};
-type LogAnalyticsEventModule = {
-  logAnalyticsEvent: (options: {
-    supabaseAdminClient: unknown;
-    event: string;
-  }) => Promise<void>;
-};
 
 const tempDirs: string[] = [];
 
@@ -57,23 +44,19 @@ function _createTempDir(): string {
 }
 
 function _readBuildIdentity(rootDir: string): string {
-  return readFileSync(path.join(rootDir, BUILD_IDENTITY_REL), "utf8");
+  return readFileSync(path.join(rootDir, BUILD_IDENTITY_RELATIVE_PATH), "utf8");
 }
 
-function _makeIsolatedGitEnv(
-  options: Readonly<{
-    cwd: string;
-    extraEnv?: Readonly<Record<string, string | undefined>>;
-  }>,
-): Record<string, string> {
-  const extra = Object.entries(options.extraEnv ?? {}).filter(
-    (entry): entry is [string, string] => {
-      return entry[1] !== undefined;
-    },
-  );
+function _makeIsolatedGitEnv({
+  cwd,
+  extraEnv = {},
+}: Readonly<{
+  cwd: string;
+  extraEnv?: Readonly<Record<string, string | undefined>>;
+}>): Record<string, string> {
   return {
     PATH: process.env.PATH ?? "",
-    GIT_CEILING_DIRECTORIES: path.dirname(options.cwd),
+    GIT_CEILING_DIRECTORIES: path.dirname(cwd),
     GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_CONFIG_SYSTEM: "/dev/null",
     GIT_CONFIG_NOSYSTEM: "1",
@@ -81,7 +64,7 @@ function _makeIsolatedGitEnv(
     GIT_AUTHOR_EMAIL: "test@avandar.local",
     GIT_COMMITTER_NAME: "Avandar Test",
     GIT_COMMITTER_EMAIL: "test@avandar.local",
-    ...Object.fromEntries(extra),
+    ...excludeUndefinedShallow(extraEnv),
   };
 }
 
@@ -132,12 +115,19 @@ function _runStampCli(
     extraEnv?: Readonly<Record<string, string | undefined>>;
   }>,
 ): string {
-  return execFileSync(process.execPath, [STAMP_SCRIPT], {
-    cwd: options.cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    env: _makeIsolatedGitEnv({ cwd: options.cwd, extraEnv: options.extraEnv }),
-  });
+  return execFileSync(
+    process.execPath,
+    [path.join(REPO_ROOT, "scripts/build-identity/stampFunctions.mjs")],
+    {
+      cwd: options.cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: _makeIsolatedGitEnv({
+        cwd: options.cwd,
+        extraEnv: options.extraEnv,
+      }),
+    },
+  );
 }
 
 async function _invokeHealthzFromRoot(
@@ -148,29 +138,30 @@ async function _invokeHealthzFromRoot(
     functionsRoot,
     "_shared/MiniServer/MiniServer.ts",
   );
-  const { module } = await runnerImport<HealthzRoutesModule>(
-    path.join(functionsRoot, "healthz/HealthzRoutes.ts"),
-    {
-      root: functionsRoot,
-      logLevel: "silent",
-      resolve: { alias: { "@sbfn": functionsRoot } },
-      plugins: [
-        {
-          name: "stub-mini-server",
-          enforce: "pre",
-          resolveId: (id) => {
-            return id === "@sbfn/_shared/MiniServer/MiniServer.ts" ||
-              id === miniServer
-              ? "\0stub:mini-server"
-              : undefined;
-          },
-          load: (id) => {
-            return id === "\0stub:mini-server" ? MINI_SERVER_STUB : undefined;
-          },
+  const { module } = await runnerImport<{
+    HealthzRoutes: {
+      healthz: { "/": { GET: { state: { action: () => HealthzResponse } } } };
+    };
+  }>(path.join(functionsRoot, "healthz/HealthzRoutes.ts"), {
+    root: functionsRoot,
+    logLevel: "silent",
+    resolve: { alias: { "@sbfn": functionsRoot } },
+    plugins: [
+      {
+        name: "stub-mini-server",
+        enforce: "pre",
+        resolveId: (id) => {
+          return id === "@sbfn/_shared/MiniServer/MiniServer.ts" ||
+            id === miniServer
+            ? "\0stub:mini-server"
+            : undefined;
         },
-      ],
-    },
-  );
+        load: (id) => {
+          return id === "\0stub:mini-server" ? MINI_SERVER_STUB : undefined;
+        },
+      },
+    ],
+  });
   return module.HealthzRoutes.healthz["/"].GET.state.action();
 }
 
@@ -178,7 +169,12 @@ async function _invokeServerLoggerFromRoot(
   rootDir: string,
 ): Promise<Record<string, unknown>> {
   const functionsRoot = path.join(rootDir, "supabase/functions");
-  const { module } = await runnerImport<LogAnalyticsEventModule>(
+  const { module } = await runnerImport<{
+    logAnalyticsEvent: (options: {
+      supabaseAdminClient: unknown;
+      event: string;
+    }) => Promise<void>;
+  }>(
     path.join(
       functionsRoot,
       "_shared/analytics/logAnalyticsEvent/logAnalyticsEvent.ts",
@@ -288,7 +284,7 @@ describe("stampFunctions", () => {
         const nonGitDir = _createTempDir();
         _copyRepoFile({
           targetRoot: nonGitDir,
-          relativePath: BUILD_IDENTITY_REL,
+          relativePath: BUILD_IDENTITY_RELATIVE_PATH,
         });
         return { cwd: nonGitDir, extraEnv: {} };
       },
@@ -330,7 +326,11 @@ describe("stampFunctions", () => {
     },
   ])("throws without stamping on $label", ({ content }) => {
     const { repoDir, headSha } = _createDisposableRepo();
-    writeFileSync(path.join(repoDir, BUILD_IDENTITY_REL), content, "utf8");
+    writeFileSync(
+      path.join(repoDir, BUILD_IDENTITY_RELATIVE_PATH),
+      content,
+      "utf8",
+    );
 
     expect(() => {
       stampFunctions(repoDir, headSha);

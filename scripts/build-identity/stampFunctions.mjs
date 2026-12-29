@@ -7,12 +7,6 @@ import {
   readBuildId,
 } from "./buildIdentity.mjs";
 
-const FUNCTIONS_BUILD_IDENTITY_RELATIVE_PATH = path.join(
-  "supabase",
-  "functions",
-  "_shared",
-  "buildIdentity.ts",
-);
 const UNSTAMPED_MARKER_PATTERN =
   /^export const BUILD_ID: string = "local-unknown";(?=\r?$)/gm;
 const LOCAL_UNKNOWN_LITERAL = "local-unknown";
@@ -47,7 +41,13 @@ export function stampFunctions(root, buildId) {
   }
 
   const cleanBuildId = assertCleanBuildId(buildId);
-  const targetPath = path.resolve(root, FUNCTIONS_BUILD_IDENTITY_RELATIVE_PATH);
+  const targetPath = path.resolve(
+    root,
+    "supabase",
+    "functions",
+    "_shared",
+    "buildIdentity.ts",
+  );
   const source = readFileSync(targetPath, "utf8");
   const matches = source.match(UNSTAMPED_MARKER_PATTERN) ?? [];
 

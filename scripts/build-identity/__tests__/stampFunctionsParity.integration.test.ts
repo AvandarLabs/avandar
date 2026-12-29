@@ -12,15 +12,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { excludeUndefinedShallow } from "@avandar/utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { getViteBuildIdFromEnv } from "./buildIdentity.mjs";
+import { getViteBuildIdFromEnv } from "../buildIdentity.mjs";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
-const STAMP_SCRIPT = path.join(
-  REPO_ROOT,
-  "scripts/build-identity/stampFunctions.mjs",
-);
-const BUILD_IDENTITY_REL = "supabase/functions/_shared/buildIdentity.ts";
+const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
+const BUILD_IDENTITY_RELATIVE_PATH =
+  "supabase/functions/_shared/buildIdentity.ts";
 
 const tempDirs: string[] = [];
 
@@ -31,13 +29,13 @@ function _createTempDir(): string {
 }
 
 function _copyBuildIdentityFixture(targetRoot: string): void {
-  const destination = path.join(targetRoot, BUILD_IDENTITY_REL);
+  const destination = path.join(targetRoot, BUILD_IDENTITY_RELATIVE_PATH);
   mkdirSync(path.dirname(destination), { recursive: true });
-  copyFileSync(path.join(REPO_ROOT, BUILD_IDENTITY_REL), destination);
+  copyFileSync(path.join(REPO_ROOT, BUILD_IDENTITY_RELATIVE_PATH), destination);
 }
 
 function _readBuildIdentity(rootDir: string): string {
-  return readFileSync(path.join(rootDir, BUILD_IDENTITY_REL), "utf8");
+  return readFileSync(path.join(rootDir, BUILD_IDENTITY_RELATIVE_PATH), "utf8");
 }
 
 function _runStampCli(
@@ -46,24 +44,23 @@ function _runStampCli(
     extraEnv: Readonly<Record<string, string | undefined>>;
   }>,
 ): string {
-  const extra = Object.entries(options.extraEnv).filter(
-    (entry): entry is [string, string] => {
-      return entry[1] !== undefined;
+  return execFileSync(
+    process.execPath,
+    [path.join(REPO_ROOT, "scripts/build-identity/stampFunctions.mjs")],
+    {
+      cwd: options.cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        PATH: process.env.PATH ?? "",
+        GIT_CEILING_DIRECTORIES: path.dirname(options.cwd),
+        GIT_CONFIG_GLOBAL: "/dev/null",
+        GIT_CONFIG_SYSTEM: "/dev/null",
+        GIT_CONFIG_NOSYSTEM: "1",
+        ...excludeUndefinedShallow(options.extraEnv),
+      },
     },
   );
-  return execFileSync(process.execPath, [STAMP_SCRIPT], {
-    cwd: options.cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      PATH: process.env.PATH ?? "",
-      GIT_CEILING_DIRECTORIES: path.dirname(options.cwd),
-      GIT_CONFIG_GLOBAL: "/dev/null",
-      GIT_CONFIG_SYSTEM: "/dev/null",
-      GIT_CONFIG_NOSYSTEM: "1",
-      ...Object.fromEntries(extra),
-    },
-  });
 }
 
 afterEach(() => {

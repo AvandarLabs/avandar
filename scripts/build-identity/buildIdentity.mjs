@@ -5,7 +5,6 @@ import path from "node:path";
 const HEX_SHA_PATTERN = /^[0-9a-fA-F]{40}$/;
 const CLEAN_BUILD_ID_PATTERN = /^[0-9a-f]{40}$/;
 const LOCAL_UNKNOWN_BUILD_ID = "local-unknown";
-const SOURCE_SHA_ENV_KEYS = ["VERCEL_GIT_COMMIT_SHA", "GITHUB_SHA"];
 
 function _normalizeSourceSha(sourceSha) {
   if (sourceSha === undefined) {
@@ -27,47 +26,45 @@ function _buildGitEnv(resolvedCwd) {
     ...baseEnv
   } = process.env;
   const parentDir = path.dirname(resolvedCwd);
-  if (parentDir !== resolvedCwd) {
-    return {
-      ...baseEnv,
-      GIT_CEILING_DIRECTORIES: parentDir,
-    };
-  }
-  return baseEnv;
+  return parentDir !== resolvedCwd
+    ? {
+        ...baseEnv,
+        GIT_CEILING_DIRECTORIES: parentDir,
+      }
+    : baseEnv;
 }
 
-function _runGit(resolvedCwd, args) {
+function _runGit({ cwd, args }) {
   return execFileSync("git", args, {
-    cwd: resolvedCwd,
+    cwd,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
-    env: _buildGitEnv(resolvedCwd),
+    env: _buildGitEnv(cwd),
   });
 }
 
 function _readGitHeadSha(resolvedCwd) {
   try {
-    const rawSha = _runGit(resolvedCwd, [
-      "rev-parse",
-      "--verify",
-      "HEAD",
-    ]).trim();
-    if (!HEX_SHA_PATTERN.test(rawSha)) {
-      return undefined;
-    }
-    return rawSha.toLowerCase();
+    const rawSha = _runGit({
+      cwd: resolvedCwd,
+      args: ["rev-parse", "--verify", "HEAD"],
+    }).trim();
+    return HEX_SHA_PATTERN.test(rawSha) ? rawSha.toLowerCase() : undefined;
   } catch {
     return undefined;
   }
 }
 
 function _hasGitDirtyWorktree(resolvedCwd) {
-  const statusOutput = _runGit(resolvedCwd, [
-    "--no-optional-locks",
-    "status",
-    "--porcelain=v1",
-    "--untracked-files=normal",
-  ]);
+  const statusOutput = _runGit({
+    cwd: resolvedCwd,
+    args: [
+      "--no-optional-locks",
+      "status",
+      "--porcelain=v1",
+      "--untracked-files=normal",
+    ],
+  });
   return statusOutput.trim().length > 0;
 }
 
@@ -78,19 +75,17 @@ function _hasGitDirtyWorktree(resolvedCwd) {
  * function stamping so both paths agree on archive and CI provenance.
  */
 export function getSourceShaFromEnv(env) {
-  const entries = SOURCE_SHA_ENV_KEYS.map((key) => {
-    const rawValue = env[key];
-    if (typeof rawValue !== "string") {
-      return undefined;
-    }
-    const trimmed = rawValue.trim();
-    if (trimmed.length === 0) {
-      return undefined;
-    }
-    return { key, sha: _normalizeSourceSha(trimmed) };
-  }).filter((entry) => {
-    return entry !== undefined;
-  });
+  const entries = ["VERCEL_GIT_COMMIT_SHA", "GITHUB_SHA"]
+    .map((key) => {
+      const rawValue = env[key];
+      const trimmed = typeof rawValue === "string" ? rawValue.trim() : "";
+      return trimmed.length > 0
+        ? { key, sha: _normalizeSourceSha(trimmed) }
+        : undefined;
+    })
+    .filter((entry) => {
+      return entry !== undefined;
+    });
 
   const first = entries[0];
   if (!first) {
@@ -134,7 +129,9 @@ export function assertCleanBuildId(buildId) {
  * Reads the reproducible build identity for `cwd`, returning a lowercase
  * 40-hex commit SHA, `<sha>-dirty` for uncommitted edits, or `local-unknown`
  * when Git provenance is unavailable. Validates an explicit `sourceSha` and
- * rejects mismatches against `HEAD` when `.git` is present.
+ * rejects mismatches against `HEAD` when `.git` is present. Used during build
+ * and packaging, such as Vite bundling and edge-function stamping, to embed
+ * source provenance.
  */
 export function readBuildId(cwd, sourceSha) {
   const normalizedSourceSha = _normalizeSourceSha(sourceSha);
@@ -192,9 +189,5 @@ export function getViteBuildIdFromEnv(options) {
     requiresCleanBuildId || !hasCheckout ? getSourceShaFromEnv(env) : undefined;
   const buildId = readBuildId(resolvedCwd, sourceSha);
 
-  if (requiresCleanBuildId) {
-    return assertCleanBuildId(buildId);
-  }
-
-  return buildId;
+  return requiresCleanBuildId ? assertCleanBuildId(buildId) : buildId;
 }

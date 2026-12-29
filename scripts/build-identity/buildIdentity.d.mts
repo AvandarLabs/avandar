@@ -14,7 +14,9 @@ export function assertCleanBuildId(buildId: string): string;
  * Reads the reproducible build identity for `cwd`, returning a lowercase
  * 40-hex commit SHA, `<sha>-dirty` for uncommitted edits, or `local-unknown`
  * when Git provenance is unavailable. Validates an explicit `sourceSha` and
- * rejects mismatches against `HEAD` when `.git` is present.
+ * rejects mismatches against `HEAD` when `.git` is present. Used during build
+ * and packaging, such as Vite bundling and edge-function stamping, to embed
+ * source provenance.
  */
 export function readBuildId(cwd: string, sourceSha?: string): string;
 
@@ -34,8 +36,10 @@ export function getSourceShaFromEnv(
  * `CI` is enabled or `AVA_REQUIRE_CLEAN_BUILD_ID=1` is set, while keeping
  * `serve` runs and local builds permissive.
  */
-export function getViteBuildIdFromEnv(options: {
-  cwd: string;
-  command: "build" | "serve";
-  env: Readonly<Record<string, string | undefined>>;
-}): string;
+export function getViteBuildIdFromEnv(
+  options: Readonly<{
+    cwd: string;
+    command: "build" | "serve";
+    env: Readonly<Record<string, string | undefined>>;
+  }>,
+): string;

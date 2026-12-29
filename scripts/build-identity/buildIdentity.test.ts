@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { match } from "ts-pattern";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   assertCleanBuildId,
@@ -88,26 +89,30 @@ describe("readBuildId", () => {
     (changeKind) => {
       const { repoDir, headSha } = _initGitRepoWithCommit();
 
-      if (changeKind === "staged") {
-        writeFileSync(
-          path.join(repoDir, "tracked.txt"),
-          "staged edit\n",
-          "utf8",
-        );
-        _runIsolatedGit({ cwd: repoDir, args: ["add", "tracked.txt"] });
-      } else if (changeKind === "unstaged") {
-        writeFileSync(
-          path.join(repoDir, "tracked.txt"),
-          "unstaged edit\n",
-          "utf8",
-        );
-      } else {
-        writeFileSync(
-          path.join(repoDir, "untracked.txt"),
-          "new file\n",
-          "utf8",
-        );
-      }
+      match(changeKind)
+        .with("staged", () => {
+          writeFileSync(
+            path.join(repoDir, "tracked.txt"),
+            "staged edit\n",
+            "utf8",
+          );
+          _runIsolatedGit({ cwd: repoDir, args: ["add", "tracked.txt"] });
+        })
+        .with("unstaged", () => {
+          writeFileSync(
+            path.join(repoDir, "tracked.txt"),
+            "unstaged edit\n",
+            "utf8",
+          );
+        })
+        .with("untracked", () => {
+          writeFileSync(
+            path.join(repoDir, "untracked.txt"),
+            "new file\n",
+            "utf8",
+          );
+        })
+        .exhaustive();
 
       expect(readBuildId(repoDir)).toBe(`${headSha}-dirty`);
     },
