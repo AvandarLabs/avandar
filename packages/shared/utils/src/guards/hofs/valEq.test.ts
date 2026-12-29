@@ -49,4 +49,16 @@ describe("valEq", () => {
     expectTypeOf(values.filter(valEq(branded))).toEqualTypeOf<Array<1n | 2n>>();
     expectTypeOf(values.filter(valEq(union))).toEqualTypeOf<Array<1n | 2n>>();
   });
+
+  it("does not give plain booleans the brand of a branded one", () => {
+    type Verified = true & { readonly brand: "Verified" };
+    const verified = true as Verified;
+    const flags: boolean[] = [true, false];
+
+    const matches = flags.filter(valEq(verified));
+
+    expect(matches).toEqual([true]);
+    expectTypeOf(matches).toEqualTypeOf<boolean[]>();
+    expectTypeOf(flags.filter(valEq(true))).toEqualTypeOf<Array<true>>();
+  });
 });

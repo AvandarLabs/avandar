@@ -22,13 +22,20 @@ type IsSingleBigIntLiteral<T extends bigint> =
  */
 export type IsSingleLiteral<T> = true extends IsAny<T> | IsNever<T> | IsUnion<T>
   ? false
-  : [T] extends [boolean | null | undefined]
+  : [T] extends [null | undefined]
     ? true
-    : [T] extends [bigint]
-      ? IsSingleBigIntLiteral<T & bigint>
-      : [T] extends [string | number]
-        ? // Only a wide key type makes every property of the record optional.
-          Record<never, never> extends Record<T & (string | number), 1>
-          ? false
-          : true
-        : false;
+    : [T] extends [boolean]
+      ? // A branded boolean does not accept the plain literal it extends.
+        [true] extends [T]
+        ? true
+        : [false] extends [T]
+          ? true
+          : false
+      : [T] extends [bigint]
+        ? IsSingleBigIntLiteral<T & bigint>
+        : [T] extends [string | number]
+          ? // Only a wide key type makes every property of the record optional.
+            Record<never, never> extends Record<T & (string | number), 1>
+            ? false
+            : true
+          : false;

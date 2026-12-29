@@ -9,6 +9,7 @@ describe("IsSingleLiteral", () => {
     expectTypeOf<IsSingleLiteral<1n>>().toEqualTypeOf<true>();
     expectTypeOf<IsSingleLiteral<-42n>>().toEqualTypeOf<true>();
     expectTypeOf<IsSingleLiteral<true>>().toEqualTypeOf<true>();
+    expectTypeOf<IsSingleLiteral<false>>().toEqualTypeOf<true>();
     expectTypeOf<IsSingleLiteral<null>>().toEqualTypeOf<true>();
     expectTypeOf<IsSingleLiteral<undefined>>().toEqualTypeOf<true>();
   });
@@ -17,6 +18,8 @@ describe("IsSingleLiteral", () => {
     type ItemId = string & { readonly brand: "ItemId" };
     type BigIntId = bigint & { readonly brand: "BigIntId" };
     type OneId = 1n & { readonly brand: "OneId" };
+    type Verified = true & { readonly brand: "Verified" };
+    type Rejected = false & { readonly brand: "Rejected" };
 
     expectTypeOf<IsSingleLiteral<"a" | "b">>().toEqualTypeOf<false>();
     expectTypeOf<IsSingleLiteral<string>>().toEqualTypeOf<false>();
@@ -25,6 +28,8 @@ describe("IsSingleLiteral", () => {
     expectTypeOf<IsSingleLiteral<1n | 2n>>().toEqualTypeOf<false>();
     expectTypeOf<IsSingleLiteral<BigIntId>>().toEqualTypeOf<false>();
     expectTypeOf<IsSingleLiteral<OneId>>().toEqualTypeOf<false>();
+    expectTypeOf<IsSingleLiteral<Verified>>().toEqualTypeOf<false>();
+    expectTypeOf<IsSingleLiteral<Rejected>>().toEqualTypeOf<false>();
     expectTypeOf<IsSingleLiteral<boolean>>().toEqualTypeOf<false>();
     expectTypeOf<IsSingleLiteral<`id-${string}`>>().toEqualTypeOf<false>();
     expectTypeOf<IsSingleLiteral<ItemId>>().toEqualTypeOf<false>();
