@@ -1,29 +1,113 @@
 import { uuid } from "$/lib/uuid";
 import { createExternalStore } from "@/lib/utils/state/createExternalStore";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type { BackgroundJobProgressCopy } from "@/lib/jobs/makeProgressCopyFromBackgroundJob/makeProgressCopyFromBackgroundJob";
 import type { UUID } from "@avandar/utils";
 
 /** Identifies one live entry in {@link JobProgressStore}. */
 export type JobId = UUID<"Job">;
 
+/** Inline feedback kinds shown on a background job progress indicator. */
+export type BackgroundJobFeedback =
+  | "offline"
+  | "refresh"
+  | "refused"
+  | "cancelFailed";
+
+/**
+ * Structured metadata attached to a {@link JobEntry} backed by a server
+ * background job so the panel can translate copy reactively and bind inline
+ * feedback to the owning session scope.
+ */
+export type BackgroundJobEntryMeta = {
+  scope: JobScope;
+  jobId: BackgroundJob.Id;
+  copy: BackgroundJobProgressCopy;
+  feedback?: BackgroundJobFeedback;
+};
+
 /** The progress state of one job tracked by {@link JobProgressStore}. */
 export type JobEntry =
-  | { status: "indeterminate"; label: string; detail?: string }
+  | {
+      status: "indeterminate";
+      label: string;
+      detail?: string;
+      onCancel?: () => void;
+      background?: BackgroundJobEntryMeta;
+    }
   | {
       status: "determinate";
       label: string;
       current: number;
       total: number;
       detail?: string;
+      onCancel?: () => void;
+      background?: BackgroundJobEntryMeta;
     }
-  | { status: "error"; label: string; message: string };
+  | {
+      status: "done";
+      label: string;
+      message: string;
+      background?: BackgroundJobEntryMeta;
+    }
+  | {
+      status: "error";
+      label: string;
+      message: string;
+      background?: BackgroundJobEntryMeta;
+    };
 
-function _createJobUpdaters({
-  jobs,
-  bumpVersion,
-}: {
+type JobStoreContext = {
   jobs: Map<JobId, JobEntry>;
   bumpVersion: () => void;
-}) {
+};
+
+function _transitionToTerminal(
+  options: Readonly<{
+    context: JobStoreContext;
+    jobId: JobId;
+    status: "done" | "error";
+    message: string;
+  }>,
+): void {
+  const { context, jobId, status, message } = options;
+  const existingEntry = context.jobs.get(jobId);
+  if (!existingEntry) {
+    return;
+  }
+  context.bumpVersion();
+  context.jobs.set(jobId, {
+    status,
+    label: existingEntry.label,
+    message,
+  });
+}
+
+function _putBackgroundJob(
+  options: Readonly<{
+    context: JobStoreContext;
+    id: JobId | undefined;
+    entry: JobEntry;
+  }>,
+): JobId {
+  const { context, id, entry } = options;
+  if (id === undefined) {
+    const localId = uuid<"Job">();
+    context.bumpVersion();
+    context.jobs.set(localId, entry);
+    return localId;
+  }
+  if (!context.jobs.has(id)) {
+    return id;
+  }
+  context.bumpVersion();
+  context.jobs.set(id, entry);
+  return id;
+}
+
+function _createJobUpdaters(context: JobStoreContext) {
+  const { jobs, bumpVersion } = context;
   return {
     /** Registers a new job in the indeterminate state and returns its id. */
     startJob: (label: string, options?: { detail?: string }): JobId => {
@@ -50,8 +134,8 @@ function _createJobUpdaters({
     },
 
     /**
-     * Removes a job. Called on success, and by the user dismissing an
-     * error.
+     * Removes a job. Called on success, and by the user dismissing a
+     * completed or failed indicator.
      */
     finishJob: (jobId: JobId): void => {
       bumpVersion();
@@ -59,20 +143,28 @@ function _createJobUpdaters({
     },
 
     /**
-     * Moves a job to the error state, keeping its last known label.
-     * No-ops if the job already finished.
+     * Moves a job to the done state, keeping its last known label and removing
+     * active actions. No-ops if the job already finished.
+     */
+    completeJob: (jobId: JobId, message: string): void => {
+      _transitionToTerminal({ context, jobId, status: "done", message });
+    },
+
+    /**
+     * Moves a job to the error state, keeping its last known label and
+     * removing active actions. No-ops if the job already finished.
      */
     failJob: (jobId: JobId, message: string): void => {
-      const existingEntry = jobs.get(jobId);
-      if (!existingEntry) {
-        return;
-      }
-      bumpVersion();
-      jobs.set(jobId, {
-        status: "error",
-        label: existingEntry.label,
-        message,
-      });
+      _transitionToTerminal({ context, jobId, status: "error", message });
+    },
+
+    /**
+     * Atomically inserts a new background job entry when `id` is undefined, or
+     * replaces an existing entry when `id` is live. Never recreates a missing
+     * or dismissed supplied `id`.
+     */
+    putBackgroundJob: (id: JobId | undefined, entry: JobEntry): JobId => {
+      return _putBackgroundJob({ context, id, entry });
     },
   };
 }
@@ -80,8 +172,8 @@ function _createJobUpdaters({
 /**
  * Shared store for every long-running background job that reports progress
  * to the floating job-progress indicator: offline-model downloads, dataset
- * uploads, and concept record syncs. Keyed by an opaque job id so any
- * number of jobs can be in flight at once.
+ * uploads, concept record syncs, and server background jobs. Keyed by an
+ * opaque local job id so any number of jobs can be in flight at once.
  */
 export const JobProgressStore = createExternalStore({
   initialState: new Map<JobId, JobEntry>(),

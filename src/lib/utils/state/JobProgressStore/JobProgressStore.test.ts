@@ -1,5 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
+import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
+
+const REMOTE_JOB_ID =
+  "33333333-3333-4333-8333-333333333333" as BackgroundJob.Id;
+const TEST_SCOPE: JobScope = {
+  platform: "web",
+  userId: "11111111-1111-4111-8111-111111111111",
+};
 
 describe("JobProgressStore", () => {
   it("starts a job in the indeterminate state with the given label", () => {
@@ -116,5 +125,142 @@ describe("JobProgressStore", () => {
     ]);
 
     JobProgressStore.finishJob(jobId);
+  });
+
+  it("moves a live job to done with its label preserved and onCancel removed", () => {
+    const cancel = vi.fn();
+    const id = JobProgressStore.startJob("Finding locations");
+    JobProgressStore.updateJob(id, {
+      status: "determinate",
+      label: "Finding locations",
+      current: 2,
+      total: 4,
+      onCancel: cancel,
+    });
+
+    JobProgressStore.completeJob(id, "Found 4 of 4 locations");
+
+    expect(JobProgressStore.getJob(id)).toEqual({
+      status: "done",
+      label: "Finding locations",
+      message: "Found 4 of 4 locations",
+    });
+
+    JobProgressStore.finishJob(id);
+  });
+
+  it("does not resurrect a finished job when completeJob is called", () => {
+    const dismissedId = JobProgressStore.startJob("Finding locations");
+    JobProgressStore.finishJob(dismissedId);
+
+    JobProgressStore.completeJob(dismissedId, "Finished.");
+
+    expect(JobProgressStore.getJob(dismissedId)).toBeUndefined();
+  });
+
+  it("removes onCancel when failJob moves an active entry to error", () => {
+    const id = JobProgressStore.startJob("Finding locations");
+    JobProgressStore.updateJob(id, {
+      status: "indeterminate",
+      label: "Finding locations",
+      onCancel: vi.fn(),
+    });
+
+    JobProgressStore.failJob(id, "Failed");
+
+    expect(JobProgressStore.getJob(id)).toEqual({
+      status: "error",
+      label: "Finding locations",
+      message: "Failed",
+    });
+
+    JobProgressStore.finishJob(id);
+  });
+
+  it("allocates a separate local JobId and replaces background entries atomically via putBackgroundJob", () => {
+    const cancel = vi.fn();
+    const localId = JobProgressStore.putBackgroundJob(undefined, {
+      status: "determinate",
+      label: "Finding locations",
+      current: 2,
+      total: 4,
+      onCancel: cancel,
+      background: {
+        scope: TEST_SCOPE,
+        jobId: REMOTE_JOB_ID,
+        copy: {
+          jobType: "geocode_dataset",
+          phase: { kind: "running", current: 2, total: 4 },
+        },
+      },
+    });
+
+    expect(localId).not.toBe(REMOTE_JOB_ID);
+    expect(JobProgressStore.getJob(localId)).toMatchObject({
+      status: "determinate",
+      onCancel: cancel,
+      background: {
+        scope: TEST_SCOPE,
+        jobId: REMOTE_JOB_ID,
+      },
+    });
+
+    const sameId = JobProgressStore.putBackgroundJob(localId, {
+      status: "done",
+      label: "Finding locations",
+      message: "Found 4 of 4 locations",
+      background: {
+        scope: TEST_SCOPE,
+        jobId: REMOTE_JOB_ID,
+        copy: {
+          jobType: "geocode_dataset",
+          phase: { kind: "succeeded", foundCount: 4, totalCount: 4 },
+        },
+      },
+    });
+
+    expect(sameId).toBe(localId);
+    expect(JobProgressStore.getJob(localId)).toEqual({
+      status: "done",
+      label: "Finding locations",
+      message: "Found 4 of 4 locations",
+      background: {
+        scope: TEST_SCOPE,
+        jobId: REMOTE_JOB_ID,
+        copy: {
+          jobType: "geocode_dataset",
+          phase: { kind: "succeeded", foundCount: 4, totalCount: 4 },
+        },
+      },
+    });
+
+    JobProgressStore.finishJob(localId);
+  });
+
+  it("never recreates a dismissed or missing id passed to putBackgroundJob", () => {
+    const dismissedId = JobProgressStore.putBackgroundJob(undefined, {
+      status: "indeterminate",
+      label: "Finding locations",
+      background: {
+        scope: TEST_SCOPE,
+        jobId: REMOTE_JOB_ID,
+        copy: { jobType: "geocode_dataset", phase: { kind: "waiting" } },
+      },
+    });
+    JobProgressStore.finishJob(dismissedId);
+
+    const returnedId = JobProgressStore.putBackgroundJob(dismissedId, {
+      status: "done",
+      label: "Finding locations",
+      message: "Finished.",
+      background: {
+        scope: TEST_SCOPE,
+        jobId: REMOTE_JOB_ID,
+        copy: { jobType: "geocode_dataset", phase: { kind: "finished" } },
+      },
+    });
+
+    expect(returnedId).toBe(dismissedId);
+    expect(JobProgressStore.getJob(dismissedId)).toBeUndefined();
   });
 });
