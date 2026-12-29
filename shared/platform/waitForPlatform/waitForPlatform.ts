@@ -29,7 +29,11 @@ function _isElectrobunPage(): boolean {
   return pageWindow?.__electrobunWebviewId !== undefined;
 }
 
-function _sleep(ms: number, signal?: AbortSignal): Promise<void> {
+function _sleep(options: {
+  ms: number;
+  signal?: AbortSignal;
+}): Promise<void> {
+  const { ms, signal } = options;
   return new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
       reject(_createAbortError());
@@ -76,6 +80,9 @@ export function isDesktopHost(): boolean {
 export async function waitForPlatform(
   signal?: AbortSignal,
 ): Promise<Platform> {
+  if (signal?.aborted) {
+    throw _createAbortError();
+  }
   if (!isDesktopHost()) {
     return "web";
   }
@@ -95,7 +102,7 @@ export async function waitForPlatform(
         "The desktop app did not finish starting: platform marker or IPC bridge is missing",
       );
     }
-    await _sleep(POLL_INTERVAL_MS, signal);
+    await _sleep({ ms: POLL_INTERVAL_MS, signal });
     return await waitUntilReady();
   };
 

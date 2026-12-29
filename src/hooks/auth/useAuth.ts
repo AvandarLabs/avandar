@@ -5,6 +5,7 @@ import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
 import { DataExplorerSessionKeys } from "@/views/DataExplorerApp/DataExplorerSessionKeys";
 import type { User } from "$/models/User/User";
 import type {
@@ -25,42 +26,6 @@ type AuthChangeEventOptions = AuthSessionOptions & {
   event: AuthChangeEvent;
   newSession: SupabaseSession | null;
 };
-
-type InitialLookupState = {
-  isCancelled: () => boolean;
-  getEventSequence: () => number;
-  onUserChange: (nextUser: SupabaseUser | undefined) => void;
-};
-
-function _useDesktopHostFlag(): boolean {
-  const [desktopHost, setDesktopHost] = useState<boolean>(() => {
-    return isDesktopHost();
-  });
-
-  useEffect(() => {
-    if (desktopHost) {
-      return;
-    }
-    if (isDesktopHost()) {
-      setDesktopHost(true);
-      return;
-    }
-    const observer = new MutationObserver(() => {
-      if (isDesktopHost()) {
-        setDesktopHost(true);
-      }
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-ava-platform"],
-    });
-    return () => {
-      observer.disconnect();
-    };
-  }, [desktopHost]);
-
-  return desktopHost;
-}
 
 function _onAuthChangeEvent(options: AuthChangeEventOptions): void {
   const { event, newSession, router, pendingRedirectRef, onUserChange } =
@@ -89,9 +54,11 @@ function _onAuthChangeEvent(options: AuthChangeEventOptions): void {
   onUserChange(nextUser);
 }
 
-function _createInitialSessionLookup(
-  lookupState: InitialLookupState,
-): () => Promise<void> {
+function _createInitialSessionLookup(lookupState: {
+  isCancelled: () => boolean;
+  getEventSequence: () => number;
+  onUserChange: (nextUser: SupabaseUser | undefined) => void;
+}): () => Promise<void> {
   let lookupInFlight: Promise<void> | undefined;
 
   return (): Promise<void> => {
@@ -214,7 +181,8 @@ export function useAuth(router: AnyRouter): { user: User.T | undefined } {
   const [user, setUser] = useState<SupabaseUser | undefined>(undefined);
   const pendingRedirectRef = useRef<string | null>(null);
   const hadUserRef = useRef(false);
-  const desktopHost = _useDesktopHostFlag();
+  const platformType = usePlatformInfo();
+  const desktopHost = platformType === "desktop" || isDesktopHost();
 
   useEffect(() => {
     return _subscribeToAuthSession({

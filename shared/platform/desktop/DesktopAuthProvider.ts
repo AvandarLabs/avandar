@@ -21,9 +21,12 @@ function _notify(session: Session | undefined): void {
 }
 
 async function _callDesktopAuthIpc<TRequest, TResponse>(
-  contract: Readonly<IpcContract<TRequest, TResponse>>,
-  request: Readonly<TRequest>,
+  options: Readonly<{
+    contract: Readonly<IpcContract<TRequest, TResponse>>;
+    request: Readonly<TRequest>;
+  }>,
 ): Promise<TResponse> {
+  const { contract, request } = options;
   const platform = await waitForPlatform();
   if (platform !== "desktop") {
     throw new Error("Desktop auth IPC requires the desktop platform");
@@ -40,7 +43,10 @@ async function _callDesktopAuthIpc<TRequest, TResponse>(
 }
 
 async function _getSession(): Promise<Session | undefined> {
-  const reply = await _callDesktopAuthIpc(AuthContracts.getSession, {});
+  const reply = await _callDesktopAuthIpc({
+    contract: AuthContracts.getSession,
+    request: {},
+  });
   return reply.session ?? undefined;
 }
 
@@ -52,9 +58,12 @@ async function _signIn(credentials: AuthCredentials): Promise<Session> {
   }
   authOpSequence += 1;
   const opSequence = authOpSequence;
-  const reply = await _callDesktopAuthIpc(AuthContracts.signIn, {
-    email: credentials.email,
-    password: credentials.password,
+  const reply = await _callDesktopAuthIpc({
+    contract: AuthContracts.signIn,
+    request: {
+      email: credentials.email,
+      password: credentials.password,
+    },
   });
   if (opSequence !== authOpSequence) {
     throw new Error("Sign-in superseded");
@@ -73,14 +82,20 @@ async function _signIn(credentials: AuthCredentials): Promise<Session> {
 async function _signOut(): Promise<void> {
   authOpSequence += 1;
   const opSequence = authOpSequence;
-  await _callDesktopAuthIpc(AuthContracts.signOut, {});
+  await _callDesktopAuthIpc({
+    contract: AuthContracts.signOut,
+    request: {},
+  });
   if (opSequence === authOpSequence) {
     _notify(undefined);
   }
 }
 
 async function _refreshIfNeeded(): Promise<void> {
-  await _callDesktopAuthIpc(AuthContracts.refreshIfNeeded, {});
+  await _callDesktopAuthIpc({
+    contract: AuthContracts.refreshIfNeeded,
+    request: {},
+  });
 }
 
 function _onAuthChange(

@@ -88,13 +88,17 @@ async function _signInDesktop(options: {
   return { user, session };
 }
 
-async function _signInWeb(options: {
+type SignInWebOptions = {
   email: string;
   password: string;
   captchaToken?: string;
   state: AuthClientState;
   transitionSequence: number;
-}): Promise<{ user: User; session: Session; weakPassword?: WeakPassword }> {
+};
+
+async function _signInWeb(
+  options: SignInWebOptions,
+): Promise<{ user: User; session: Session; weakPassword?: WeakPassword }> {
   const { email, password, captchaToken, state, transitionSequence } = options;
   const { data, error } = await AvaSupabase.db().auth.signInWithPassword({
     email,

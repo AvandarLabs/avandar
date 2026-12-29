@@ -108,7 +108,7 @@ describe("JobSession ownership and transitions", () => {
     expect(duringTransition.state).toBe("checking");
     expect(duringTransition.scope).toBeUndefined();
 
-    // Outgoing background events cannot clear transition fencing or admit user A.
+    // Outgoing events cannot clear transition fencing or admit user A.
     JobSession.observe("TOKEN_REFRESHED", "user-a");
     JobSession.observe("USER_UPDATED", "user-a");
     JobSession.observe("INITIAL_SESSION", "user-a");

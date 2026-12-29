@@ -26,10 +26,16 @@ export type VerifyContextOptions = {
   signal: AbortSignal;
 };
 
-function _commitReady(
-  runtime: Readonly<SessionRuntime>,
-  scope: JobScope,
-): void {
+type VerifyCallbacks = Omit<
+  JobSessionVerifyContext,
+  "deps" | "expectedUserId" | "allowForcedRefresh" | "signal"
+>;
+
+function _commitReady(options: {
+  runtime: Readonly<SessionRuntime>;
+  scope: JobScope;
+}): void {
+  const { runtime, scope } = options;
   const state = runtime.getState();
   const current = state.snapshot;
   state.needsFreshGeneration = false;
@@ -52,10 +58,11 @@ function _commitReady(
   runtime.notify();
 }
 
-function _commitSuspended(
-  runtime: Readonly<SessionRuntime>,
-  scope: JobScope,
-): void {
+function _commitSuspended(options: {
+  runtime: Readonly<SessionRuntime>;
+  scope: JobScope;
+}): void {
+  const { runtime, scope } = options;
   const state = runtime.getState();
   state.needsFreshGeneration = false;
   state.requiresForcedRefresh = true;
@@ -95,21 +102,11 @@ function _commitSignedOut(runtime: Readonly<SessionRuntime>): void {
   runtime.notify();
 }
 
-function _makeVerifyCallbacks(
-  runtime: Readonly<SessionRuntime>,
-  startEpoch: number,
-): Pick<
-  JobSessionVerifyContext,
-  | "isEpochCurrent"
-  | "getCurrentSnapshot"
-  | "needsFreshGeneration"
-  | "requiresForcedRefresh"
-  | "nextLocalGeneration"
-  | "commitReady"
-  | "commitSuspended"
-  | "commitSignedOut"
-  | "keepChecking"
-> {
+function _makeVerifyCallbacks(options: {
+  runtime: Readonly<SessionRuntime>;
+  startEpoch: number;
+}): VerifyCallbacks {
+  const { runtime, startEpoch } = options;
   const state = runtime.getState();
   return {
     isEpochCurrent: () => {
@@ -129,10 +126,10 @@ function _makeVerifyCallbacks(
       return state.localGeneration;
     },
     commitReady: (scope) => {
-      _commitReady(runtime, scope);
+      _commitReady({ runtime, scope });
     },
     commitSuspended: (scope) => {
-      _commitSuspended(runtime, scope);
+      _commitSuspended({ runtime, scope });
     },
     commitSignedOut: () => {
       _commitSignedOut(runtime);
@@ -157,7 +154,7 @@ function _buildVerifyContext(
     expectedUserId,
     allowForcedRefresh,
     signal,
-    ..._makeVerifyCallbacks(runtime, startEpoch),
+    ..._makeVerifyCallbacks({ runtime, startEpoch }),
   };
 }
 
@@ -168,7 +165,7 @@ function _buildVerifyContext(
 export const JobSessionCommitHelpers = {
   /** Promotes `scope` to `"ready"` and notifies subscribers if changed. */
   commitReady: _commitReady,
-  /** Suspends `scope`, advances revision, and schedules recovery if eligible. */
+  /** Suspends `scope`, advances revision, and syncs recovery if eligible. */
   commitSuspended: _commitSuspended,
   /** Retires ownership to `"signedOut"`, aborting checks and timers. */
   commitSignedOut: _commitSignedOut,

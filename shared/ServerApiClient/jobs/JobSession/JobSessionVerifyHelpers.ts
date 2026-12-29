@@ -1,9 +1,11 @@
+import { JobSessionPlatformHelpers } from "$/ServerApiClient/jobs/JobSession/JobSessionPlatformHelpers.ts";
 import type { DesktopSession } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import type {
   DesktopJobScope,
   JobSessionVerifyContext,
   WebJobScope,
   WebSessionReadResult,
+  WebSessionRefreshResult,
 } from "$/ServerApiClient/jobs/JobSession/JobSession.types.ts";
 
 function _makeWebScope(
@@ -69,7 +71,7 @@ async function _recoverSuspendedWebTicket(options: {
   if (!context.allowForcedRefresh || !context.deps.isOnline()) {
     return;
   }
-  let refreshed;
+  let refreshed: WebSessionRefreshResult;
   try {
     refreshed = await context.deps.refreshWebSession(
       Object.freeze({ scope, revision }),
@@ -264,6 +266,14 @@ async function _applyInspectedDesktopSession(options: {
     context.commitSuspended(scope);
     return;
   }
+  const snap = context.getCurrentSnapshot();
+  const alreadySuspendedForScope =
+    snap.state === "suspended" &&
+    snap.scope !== undefined &&
+    JobSessionPlatformHelpers.isSameScope(snap.scope, scope);
+  if (!alreadySuspendedForScope) {
+    context.commitSuspended(scope);
+  }
   await _recoverDesktopOwner({ context, scope });
 }
 
@@ -293,7 +303,7 @@ async function _verifyDesktopSession(
  * called by `JobSession` after platform readiness is confirmed.
  */
 export const JobSessionVerifyHelpers = {
-  /** Verifies or recovers an authenticated browser session for `JobSession`. */
+  /** Verifies or recovers an authenticated web session for `JobSession`. */
   verifyWebSession: _verifyWebSession,
   /** Verifies or recovers a Bun-main desktop session for `JobSession`. */
   verifyDesktopSession: _verifyDesktopSession,

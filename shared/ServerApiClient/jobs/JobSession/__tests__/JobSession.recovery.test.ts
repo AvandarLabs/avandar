@@ -4,8 +4,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
+import type { DesktopSession } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import type {
-  JobScope,
   WebSessionReadResult,
   WebSessionRefreshResult,
 } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
@@ -230,7 +230,7 @@ describe("JobSession recovery and coalescing", () => {
     JobSession.markRootBootstrapPending();
     expect(vi.getTimerCount()).toBe(0);
 
-    // Failed-transition unavailable reprobe exits transition and starts recovery.
+    // Failed-transition unavailable reprobe exits transition for recovery.
     JobSession.markRootBootstrapPending({ fromFailedTransition: true });
     expect(vi.getTimerCount()).toBe(1);
 
@@ -244,13 +244,14 @@ describe("JobSession recovery and coalescing", () => {
     detach();
   });
 
-  it("bounds recovery to one 30 s timer with a consumer and avoids proactive refresh without one", async () => {
-    vi.useFakeTimers();
-    const refreshMock = vi.fn<() => Promise<WebSessionRefreshResult>>(
-      async () => {
-        return { kind: "failed" };
-      },
-    );
+  it("suspends a ready desktop scope before awaiting recover IPC", async () => {
+    let inspectSnap: DesktopSession = {
+      kind: "session",
+      owner: { userId: "user-a", generation: 1 },
+      mode: "online",
+      expiresAt: now + 60_000,
+    };
+    const recoverDeferred = _createDeferred<DesktopSession>();
     JobSession.__configureForTests({
       now: () => {
         return now;
@@ -259,63 +260,49 @@ describe("JobSession recovery and coalescing", () => {
         return online;
       },
       eventTarget,
-      waitForPlatform: async () => {
-        return "web";
+      isDesktopHost: () => {
+        return true;
       },
-      readWebSession: async () => {
-        return { kind: "session", userId: "user-a", expiresAt: now - 1_000 };
+      waitForPlatform: async () => {
+        return "desktop";
+      },
+      callDesktopSession: async (request) => {
+        if (request.kind === "recover") {
+          return recoverDeferred.promise;
+        }
+        return inspectSnap;
       },
     });
-    JobSession.setWebRefresher(refreshMock);
 
     JobSession.observe("SIGNED_IN", "user-a");
-    await vi.advanceTimersByTimeAsync(60_000);
-    eventTarget.dispatchEvent(new Event("online"));
-    await Promise.resolve();
-    expect(refreshMock).not.toHaveBeenCalled();
+    await JobSession.recheck();
+    const ready = JobSession.getSnapshot();
+    expect(ready.state).toBe("ready");
 
-    const notifications: string[] = [];
-    const unsubscribe = JobSession.subscribe(() => {
-      notifications.push(JobSession.getSnapshot().state);
-    });
-    await vi.advanceTimersByTimeAsync(0);
-    expect(refreshMock).toHaveBeenCalledTimes(1);
-    expect(JobSession.getSnapshot().state).toBe("suspended");
-
-    online = false;
-    eventTarget.dispatchEvent(new Event("offline"));
-    expect(vi.getTimerCount()).toBe(0);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(refreshMock).toHaveBeenCalledTimes(1);
-
-    online = true;
-    eventTarget.dispatchEvent(new Event("online"));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(refreshMock).toHaveBeenCalledTimes(2);
-    expect(vi.getTimerCount()).toBe(1);
-
-    refreshMock.mockResolvedValueOnce({
+    inspectSnap = {
       kind: "session",
-      userId: "user-a",
+      owner: { userId: "user-a", generation: 1 },
+      mode: "offline-cached",
       expiresAt: now + 60_000,
-    });
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(JobSession.getSnapshot().state).toBe("ready");
-    expect(vi.getTimerCount()).toBe(0);
-
-    JobSession.observe("SIGNED_OUT", undefined);
-    expect(notifications.at(-1)).toBe("signedOut");
-
-    unsubscribe();
-    eventTarget.dispatchEvent(new Event("online"));
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(refreshMock).toHaveBeenCalledTimes(3);
-    const staleScope: JobScope = {
-      platform: "web",
-      userId: "user-a",
-      generation: 1,
     };
-    expect(JobSession.isCurrent(staleScope, 1)).toBe(false);
-    expect(vi.getTimerCount()).toBe(0);
+    const recovery = JobSession.recheck();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(JobSession.getSnapshot().state).toBe("suspended");
+    expect(JobSession.isCurrent(ready.scope!, ready.revision)).toBe(false);
+
+    recoverDeferred.resolve({
+      kind: "session",
+      owner: { userId: "user-a", generation: 1 },
+      mode: "online",
+      expiresAt: now + 120_000,
+    });
+    await recovery;
+    expect(JobSession.getSnapshot()).toMatchObject({
+      scope: ready.scope,
+      state: "ready",
+    });
   });
 });

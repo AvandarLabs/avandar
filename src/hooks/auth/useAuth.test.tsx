@@ -17,10 +17,7 @@ import { act, render, renderHook, screen } from "@/test-utils";
 import type { IpcBridge } from "$/platform/ipc/client";
 import type { DesktopSession } from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { ReplyEnvelope, RequestEnvelope } from "$/platform/ipc/envelopes";
-import type {
-  AuthProvider,
-  Session as PlatformSession,
-} from "$/platform/types/AuthProvider.types";
+import type { Session as PlatformSession } from "$/platform/types/AuthProvider.types";
 import type { PlatformImpls } from "@/config/platform/PlatformProvider/PlatformProvider";
 import type { AnyRouter } from "@tanstack/react-router";
 
@@ -29,18 +26,13 @@ const USER_B = "22222222-2222-4222-8222-222222222222";
 const webAuthCalls = vi.hoisted(() => {
   return [] as string[];
 });
-
 vi.mock("$/db/supabase/AvaSupabase", () => {
   return {
     AvaSupabase: {
       db: () => {
         webAuthCalls.push("db");
         return {
-          auth: {
-            getSession: vi.fn(),
-            onAuthStateChange: vi.fn(),
-            signOut: vi.fn(),
-          },
+          auth: { getSession: vi.fn(), onAuthStateChange: vi.fn(), signOut: vi.fn() },
         };
       },
     },
@@ -57,10 +49,13 @@ function _makeSession(userId: string): PlatformSession {
   };
 }
 
-function _makeDesktopSnap(userId: string, generation: number): DesktopSession {
+function _makeDesktopSnap(options: {
+  userId: string;
+  generation: number;
+}): DesktopSession {
   return {
     kind: "session",
-    owner: { userId, generation },
+    owner: options,
     mode: "online",
     expiresAt: Date.now() + 600_000,
   };
@@ -71,12 +66,14 @@ function _createRouter(search = ""): {
   navigate: ReturnType<typeof vi.fn>;
 } {
   const navigate = vi.fn();
-  const router = createPartialDoubleForTest<AnyRouter>({
-    invalidate: vi.fn(),
+  return {
+    router: createPartialDoubleForTest<AnyRouter>({
+      invalidate: vi.fn(),
+      navigate,
+      state: { location: { search } },
+    }),
     navigate,
-    state: { location: { search } },
-  });
-  return { router, navigate };
+  };
 }
 
 function _createDesktopBridge(options: {
@@ -119,20 +116,21 @@ function _installProvider(
   activeListeners: () => number;
 } {
   const listeners = new Set<(session: PlatformSession | undefined) => void>();
-  const authProvider: AuthProvider = {
-    getSession,
-    signIn: vi.fn(),
-    signOut: vi.fn(),
-    refreshIfNeeded: vi.fn(),
-    onAuthChange: (cb) => {
-      listeners.add(cb);
-      return () => {
-        listeners.delete(cb);
-      };
-    },
-  };
   PlatformRegistry.setImpls(
-    createPartialDoubleForTest<PlatformImpls>({ authProvider }),
+    createPartialDoubleForTest<PlatformImpls>({
+      authProvider: {
+        getSession,
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        refreshIfNeeded: vi.fn(),
+        onAuthChange: (cb) => {
+          listeners.add(cb);
+          return () => {
+            listeners.delete(cb);
+          };
+        },
+      },
+    }),
   );
   return {
     emit: (session) => {
@@ -146,21 +144,25 @@ function _installProvider(
   };
 }
 
-function _configureDesktopJobSession(
-  userId: string,
-  generation: number,
-): void {
+function _configureDesktopJobSession(options: {
+  userId: string;
+  generation: number;
+}): void {
   JobSession.__configureForTests({
     waitForPlatform: async () => {
       return "desktop";
     },
     callDesktopSession: async () => {
-      return _makeDesktopSnap(userId, generation);
+      return _makeDesktopSnap(options);
     },
   });
 }
 
-function _AuthProbe({ router }: { router: AnyRouter }): JSX.Element {
+type Props = {
+  router: AnyRouter;
+};
+
+function AuthProbe({ router }: Props): JSX.Element {
   const { user } = useAuth(router);
   return <div data-testid="auth-user">{user?.id ?? "none"}</div>;
 }
@@ -190,12 +192,12 @@ describe("useAuth", () => {
         return _makeSession(USER_A);
       },
       getJobSession: () => {
-        return _makeDesktopSnap(USER_A, 3);
+        return _makeDesktopSnap({ userId: USER_A, generation: 3 });
       },
     });
     render(
       <PlatformProvider>
-        <_AuthProbe router={router} />
+        <AuthProbe router={router} />
       </PlatformProvider>,
     );
     await act(async () => {
@@ -228,7 +230,7 @@ describe("useAuth", () => {
     const controllable = _installProvider(() => {
       return initialLookup;
     });
-    _configureDesktopJobSession(USER_B, 2);
+    _configureDesktopJobSession({ userId: USER_B, generation: 2 });
     const { router } = _createRouter();
     const { result } = renderHook(() => {
       return useAuth(router);
@@ -256,7 +258,6 @@ describe("useAuth", () => {
   it("retries unavailable initial auth via recovery timer", async () => {
     vi.useFakeTimers();
     document.documentElement.dataset.avaPlatform = "desktop";
-    const { router } = _createRouter();
     let keychainBooted = false;
     const { bridge } = _createDesktopBridge({
       getAuthSession: () => {
@@ -265,13 +266,13 @@ describe("useAuth", () => {
       },
       getJobSession: () => {
         return keychainBooted
-          ? _makeDesktopSnap(USER_A, 1)
+          ? _makeDesktopSnap({ userId: USER_A, generation: 1 })
           : { kind: "signedOut" };
       },
     });
     render(
       <PlatformProvider>
-        <_AuthProbe router={router} />
+        <AuthProbe router={_createRouter().router} />
       </PlatformProvider>,
     );
     await act(async () => {
@@ -293,7 +294,7 @@ describe("useAuth", () => {
     const controllable = _installProvider(async () => {
       return _makeSession(USER_A);
     });
-    _configureDesktopJobSession(USER_A, 1);
+    _configureDesktopJobSession({ userId: USER_A, generation: 1 });
     const { router } = _createRouter();
     const { result } = renderHook(() => {
       return useAuth(router);
@@ -321,7 +322,7 @@ describe("useAuth", () => {
     const { router, navigate } = _createRouter("?redirect=/workspaces");
     const { unmount } = render(
       <StrictMode>
-        <_AuthProbe router={router} />
+        <AuthProbe router={router} />
       </StrictMode>,
     );
     expect(controllable.activeListeners()).toBe(1);
@@ -336,7 +337,7 @@ describe("useAuth", () => {
 
   it("avoids web auth and readiness when PlatformProvider is missing", async () => {
     vi.stubGlobal("__electrobunWebviewId", 1);
-    render(<_AuthProbe router={_createRouter().router} />);
+    render(<AuthProbe router={_createRouter().router} />);
     await act(async () => {
       await Promise.resolve();
     });

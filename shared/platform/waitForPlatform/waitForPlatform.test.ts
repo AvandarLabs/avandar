@@ -97,6 +97,12 @@ describe("waitForPlatform", () => {
   });
 
   it("cancels its poll timer and rejects promptly when aborted", async () => {
+    const preAborted = new AbortController();
+    preAborted.abort();
+    await expect(waitForPlatform(preAborted.signal)).rejects.toMatchObject({
+      name: "AbortError",
+    });
+
     vi.stubGlobal("__electrobunWebviewId", 1);
     const controller = new AbortController();
     const waiting = waitForPlatform(controller.signal);

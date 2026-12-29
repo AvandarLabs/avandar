@@ -37,19 +37,6 @@ export type MutableSessionState = {
   customWebRefresher: JobSessionWebRefresher | undefined;
 };
 
-type TimerSyncOptions = {
-  state: MutableSessionState;
-  deps: Readonly<JobSessionDeps>;
-  onRecoveryTick: () => void;
-};
-
-type WindowListenerSyncOptions = {
-  state: MutableSessionState;
-  deps: Readonly<JobSessionDeps>;
-  onOnline: () => void;
-  onOffline: () => void;
-};
-
 function _createInitialState(): MutableSessionState {
   return {
     snapshot: Object.freeze({ state: "checking", revision: 0 }),
@@ -113,7 +100,13 @@ function _shouldRunRecoveryTimer(options: {
   );
 }
 
-function _syncRecoveryTimer(options: Readonly<TimerSyncOptions>): void {
+function _syncRecoveryTimer(
+  options: Readonly<{
+    state: MutableSessionState;
+    deps: Readonly<JobSessionDeps>;
+    onRecoveryTick: () => void;
+  }>,
+): void {
   const { state, deps, onRecoveryTick } = options;
   if (!_shouldRunRecoveryTimer({ state, deps })) {
     _clearRecoveryTimer(state);
@@ -131,7 +124,12 @@ function _syncRecoveryTimer(options: Readonly<TimerSyncOptions>): void {
 }
 
 function _syncWindowListeners(
-  options: Readonly<WindowListenerSyncOptions>,
+  options: Readonly<{
+    state: MutableSessionState;
+    deps: Readonly<JobSessionDeps>;
+    onOnline: () => void;
+    onOffline: () => void;
+  }>,
 ): void {
   const { state, deps, onOnline, onOffline } = options;
   const needsListeners =

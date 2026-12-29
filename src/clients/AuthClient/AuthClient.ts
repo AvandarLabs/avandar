@@ -95,11 +95,12 @@ function _readRegisteredAuthProvider(): AuthProvider | undefined {
   }
 }
 
-function _emitDesktopAuthEvent(
-  subState: DesktopSubscriptionState,
-  event: AuthChangeEvent,
-  session: Session | null,
-): void {
+function _emitDesktopAuthEvent(options: {
+  subState: DesktopSubscriptionState;
+  event: AuthChangeEvent;
+  session: Session | null;
+}): void {
+  const { subState, event, session } = options;
   Array.from(subState.entries).forEach((entry) => {
     entry.callback(event, session);
   });
@@ -129,7 +130,7 @@ function _ensureDesktopProviderAttached(options: {
         : platformSessionToSupabaseSession(platformSession);
     const event: AuthChangeEvent =
       platformSession === undefined ? "SIGNED_OUT" : "SIGNED_IN";
-    _emitDesktopAuthEvent(subState, event, supabaseSession);
+    _emitDesktopAuthEvent({ subState, event, session: supabaseSession });
   });
 }
 
@@ -174,7 +175,7 @@ function _createDesktopAuthSubscriptionFactory(): {
   return {
     subscribe,
     emit: (event, session) => {
-      _emitDesktopAuthEvent(subState, event, session);
+      _emitDesktopAuthEvent({ subState, event, session });
     },
   };
 }

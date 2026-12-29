@@ -37,7 +37,7 @@ function _suspendOnVerifyFailure(options: {
     state: runtime.getState(),
     expectedUserId,
     onSuspend: (scope) => {
-      JobSessionCommitHelpers.commitSuspended(runtime, scope);
+      JobSessionCommitHelpers.commitSuspended({ runtime, scope });
     },
     onKeepChecking: runtime.syncTimer,
   });
@@ -104,7 +104,6 @@ async function _executeVerification(options: {
   if (state.rootBootstrapPending && state.onBootstrapRetry !== undefined) {
     await state.onBootstrapRetry();
     if (state.rootBootstrapPending) {
-      runtime.syncTimer();
       return;
     }
     if (state.authEpoch !== startEpoch) {
@@ -185,6 +184,31 @@ function _tryReuseSameUser(options: {
   return false;
 }
 
+function _resetForNewUser(options: {
+  runtime: Readonly<SessionRuntime>;
+  userId: string;
+}): void {
+  const { runtime, userId } = options;
+  const state = runtime.getState();
+  const current = state.snapshot;
+  state.inTransition = false;
+  state.needsFreshGeneration = true;
+  state.requiresForcedRefresh = false;
+  state.rootUserId = userId;
+  state.authEpoch += 1;
+  JobSessionLifecycleHelpers.abortActiveCheck(state);
+  JobSessionLifecycleHelpers.clearRecoveryTimer(state);
+  if (current.scope !== undefined || current.state !== "checking") {
+    state.revision += 1;
+    state.snapshot = Object.freeze({
+      state: "checking",
+      revision: state.revision,
+    });
+    runtime.notify();
+  }
+  runtime.scheduleDeferredCheck(state.listeners.size > 0);
+}
+
 function _observe(options: {
   runtime: Readonly<SessionRuntime>;
   event: AuthChangeEvent;
@@ -212,23 +236,7 @@ function _observe(options: {
   if (_tryReuseSameUser({ runtime, userId: normalizedUserId })) {
     return;
   }
-  const current = state.snapshot;
-  state.inTransition = false;
-  state.needsFreshGeneration = true;
-  state.requiresForcedRefresh = false;
-  state.rootUserId = normalizedUserId;
-  state.authEpoch += 1;
-  JobSessionLifecycleHelpers.abortActiveCheck(state);
-  JobSessionLifecycleHelpers.clearRecoveryTimer(state);
-  if (current.scope !== undefined || current.state !== "checking") {
-    state.revision += 1;
-    state.snapshot = Object.freeze({
-      state: "checking",
-      revision: state.revision,
-    });
-    runtime.notify();
-  }
-  runtime.scheduleDeferredCheck(state.listeners.size > 0);
+  _resetForNewUser({ runtime, userId: normalizedUserId });
 }
 
 function _suspend(

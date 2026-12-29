@@ -49,11 +49,12 @@ vi.mock("$/platform/isDesktop", () => {
   };
 });
 
-function _makeSignedInSession(
-  email: string,
-  userId = "user-1",
-  accessToken = "access-1",
-): PlatformSession {
+function _makeSignedInSession(options: {
+  email: string;
+  userId?: string;
+  accessToken?: string;
+}): PlatformSession {
+  const { email, userId = "user-1", accessToken = "access-1" } = options;
   return {
     userId,
     email,
@@ -69,9 +70,7 @@ function _createFakeAuthProvider(
   getListenerCount: () => number;
   unsubscribeSpy: ReturnType<typeof vi.fn>;
 } {
-  const listeners = new Set<
-    (authSession: PlatformSession | undefined) => void
-  >();
+  const listeners = new Set<(next: PlatformSession | undefined) => void>();
   const unsubscribeSpy = vi.fn();
   let current = session;
   return {
@@ -86,7 +85,7 @@ function _createFakeAuthProvider(
       if (credentials.kind !== "password") {
         throw new Error("only password sign-in supported in test");
       }
-      current = _makeSignedInSession(credentials.email);
+      current = _makeSignedInSession({ email: credentials.email });
       listeners.forEach((cb) => {
         cb(current);
       });
@@ -140,11 +139,11 @@ describe("AuthClient (desktop polyfill)", () => {
   });
 
   it("getCurrentSession returns a Supabase-shaped session when keychain has one", async () => {
-    const platformSession = _makeSignedInSession(
-      "pablo@avandarlabs.com",
-      "user-42",
-      "tok-abc",
-    );
+    const platformSession = _makeSignedInSession({
+      email: "pablo@avandarlabs.com",
+      userId: "user-42",
+      accessToken: "tok-abc",
+    });
     _installPlatformImpls(_createFakeAuthProvider(platformSession));
     const session = await AuthClient.getCurrentSession();
     expect(session?.access_token).toBe("tok-abc");
@@ -169,7 +168,9 @@ describe("AuthClient (desktop polyfill)", () => {
   });
 
   it("signOut clears the keychain and emits SIGNED_OUT", async () => {
-    const provider = _createFakeAuthProvider(_makeSignedInSession("e", "u"));
+    const provider = _createFakeAuthProvider(
+      _makeSignedInSession({ email: "e", userId: "u" }),
+    );
     _installPlatformImpls(provider);
     const events: Array<{ event: string; signed: boolean }> = [];
     const sub = AuthClient.onAuthStateChange((event, sess) => {
@@ -228,7 +229,11 @@ describe("AuthClient (desktop polyfill)", () => {
 
   it("re-probes and emits SIGNED_OUT when signOut fails after main already cleared credentials", async () => {
     let mainHasSession = true;
-    const session = _makeSignedInSession("a@example.com", "user-a", "tok");
+    const session = _makeSignedInSession({
+      email: "a@example.com",
+      userId: "user-a",
+      accessToken: "tok",
+    });
     const provider = _createFakeAuthProvider(session);
     vi.mocked(provider.getSession).mockImplementation(async () => {
       return mainHasSession ? session : undefined;
@@ -256,11 +261,11 @@ describe("AuthClient (desktop polyfill)", () => {
   it("unwedges recovery after failed signOut with unavailable reprobe", async () => {
     vi.useFakeTimers();
     let getSessionCalls = 0;
-    const activeSession = _makeSignedInSession(
-      "a@example.com",
-      "11111111-1111-4111-8111-111111111111",
-      "tok",
-    );
+    const activeSession = _makeSignedInSession({
+      email: "a@example.com",
+      userId: "11111111-1111-4111-8111-111111111111",
+      accessToken: "tok",
+    });
     const provider = _createFakeAuthProvider(activeSession);
     vi.mocked(provider.signOut).mockRejectedValueOnce(new Error("ipc error"));
     vi.mocked(provider.getSession).mockImplementation(async () => {
@@ -306,7 +311,11 @@ describe("AuthClient (desktop polyfill)", () => {
 
   it("clears manual sign-out flag when failed signOut reprobe confirms a live session", async () => {
     const provider = _createFakeAuthProvider(
-      _makeSignedInSession("a@example.com", "user-a", "tok"),
+      _makeSignedInSession({
+        email: "a@example.com",
+        userId: "user-a",
+        accessToken: "tok",
+      }),
     );
     vi.mocked(provider.signOut).mockRejectedValueOnce(new Error("still live"));
     _installPlatformImpls(provider);
