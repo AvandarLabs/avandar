@@ -299,13 +299,16 @@ describe("QueryMediator.collectAddressChains", () => {
     expect(recovered.missingAddressCount).toBe(2);
   });
 
-  it("rejects public, stored, unverified, and denied mediators without touching storage or found reads", async () => {
+  it("rejects public, stored, unverified, and denied mediators without touching storage, leases, or found reads", async () => {
     const publicMediator = _createMediator({
       duckDbReadMode: "public",
       datasetColumnSource: "stored",
       workspaceAuthorization: undefined,
       assertQueryDependencies: undefined,
       principalKey: PUBLIC_PRINCIPAL_KEY,
+    });
+    const deniedLeaseIdsMock = vi.fn(async () => {
+      return [LOCATED_DATASET_ID];
     });
     const deniedMediator = _createMediator({
       assertQueryDependencies: async () => {
@@ -314,7 +317,12 @@ describe("QueryMediator.collectAddressChains", () => {
           deniedDatasetIds: [LOCATED_DATASET_ID],
         });
       },
+      getDuckDbLeaseDatasetIds: deniedLeaseIdsMock,
     });
+    const coordSpy = vi.spyOn(
+      DatasetDuckDbCoordinator,
+      "runCoordinatedDatasetDuckDbOperation",
+    );
     const cacheReadSpy = vi.spyOn(relationCache, "readPayload");
     const request = {
       datasetId: LOCATED_DATASET_ID,
@@ -329,6 +337,11 @@ describe("QueryMediator.collectAddressChains", () => {
     await expect(
       deniedMediator.collectAddressChains(request),
     ).rejects.toBeInstanceOf(WorkspaceRelationsDeniedError);
+    await expect(
+      deniedMediator.collectAddressChains(request),
+    ).rejects.toBeInstanceOf(WorkspaceRelationsDeniedError);
+    expect(deniedLeaseIdsMock).not.toHaveBeenCalled();
+    expect(coordSpy).not.toHaveBeenCalled();
     expect(cacheReadSpy).not.toHaveBeenCalled();
     expect(foundGetAllMock).not.toHaveBeenCalled();
     expect(loadParquetMock).not.toHaveBeenCalled();

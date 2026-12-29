@@ -263,24 +263,37 @@ describe("WorkspaceQuerySession.collectAddressChains authorization", () => {
     });
     vi.clearAllMocks();
 
+    const deniedRelation = {
+      workspaceId: MEMBER_WORKSPACE_ID,
+      datasetId: FOREIGN_DATASET_ID,
+      addressColumnOriginalNames: ["street"],
+      countryName: "United Kingdom",
+      onlyMissing: false,
+    };
     await expect(
-      WorkspaceQuerySession.collectAddressChains({
-        workspaceId: MEMBER_WORKSPACE_ID,
-        datasetId: FOREIGN_DATASET_ID,
-        addressColumnOriginalNames: ["street"],
-        countryName: "United Kingdom",
-        onlyMissing: false,
-      }),
+      WorkspaceQuerySession.collectAddressChains(deniedRelation),
     ).rejects.toBeInstanceOf(WorkspaceRelationsDeniedError);
     await expect(
-      WorkspaceQuerySession.collectAddressChains({
-        workspaceId: MEMBER_WORKSPACE_ID,
-        datasetId: FOREIGN_DATASET_ID,
-        addressColumnOriginalNames: ["street"],
-        countryName: "United Kingdom",
-        onlyMissing: false,
-      }),
+      WorkspaceQuerySession.collectAddressChains(deniedRelation),
     ).rejects.toBeInstanceOf(WorkspaceRelationsDeniedError);
+    expect(innerCollectAddressChainsMock).not.toHaveBeenCalled();
+
+    vi.clearAllMocks();
+    const deniedMembership = {
+      workspaceId: FOREIGN_WORKSPACE_ID,
+      datasetId: DATASET_ID,
+      addressColumnOriginalNames: ["street"],
+      countryName: "United Kingdom",
+      onlyMissing: false,
+    };
+    await expect(
+      WorkspaceQuerySession.collectAddressChains(deniedMembership),
+    ).rejects.toBeInstanceOf(WorkspaceMembershipDeniedError);
+    await expect(
+      WorkspaceQuerySession.collectAddressChains(deniedMembership),
+    ).rejects.toBeInstanceOf(WorkspaceMembershipDeniedError);
+    expect(createMediatorMock).not.toHaveBeenCalled();
+    expect(fetchDatasetsMock).not.toHaveBeenCalled();
     expect(innerCollectAddressChainsMock).not.toHaveBeenCalled();
   });
 

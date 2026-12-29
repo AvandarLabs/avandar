@@ -6,6 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makePrincipalKeyFromPublicSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import {
   LOCATED_DATASET_ID,
@@ -124,6 +125,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   LocationReadScope.resetForTest();
   CatalogReads.resetForTest();
 });
@@ -190,6 +192,7 @@ describe("collectAddressChains policy and authorization guards", () => {
     vi.clearAllMocks();
 
     const deniedRunner = makeWorkspaceRunnerOptionsForTest({
+      relationCache: validRunner.relationCache,
       overrides: {
         assertQueryDependencies: vi.fn(async () => {
           throw new WorkspaceRelationsDeniedError({
@@ -199,6 +202,11 @@ describe("collectAddressChains policy and authorization guards", () => {
         }),
       },
     });
+    const coordSpy = vi.spyOn(
+      DatasetDuckDbCoordinator,
+      "runCoordinatedDatasetDuckDbOperation",
+    );
+    const cacheReadSpy = vi.spyOn(deniedRunner.relationCache, "readPayload");
 
     const deniedCall = {
       runnerOptions: deniedRunner,
@@ -221,6 +229,9 @@ describe("collectAddressChains policy and authorization guards", () => {
     expect(getColumnsMock).not.toHaveBeenCalled();
     expect(getBindingMock).not.toHaveBeenCalled();
     expect(getFoundMock).not.toHaveBeenCalled();
+    expect(deniedRunner.getDuckDbLeaseDatasetIds).not.toHaveBeenCalled();
+    expect(coordSpy).not.toHaveBeenCalled();
+    expect(cacheReadSpy).not.toHaveBeenCalled();
     _assertZeroSqlAndStorage(runQuerySpy);
   });
 

@@ -1,6 +1,6 @@
 /** Tests workspace QETL ownership handoff from published snapshot tables. */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -170,6 +170,7 @@ vi.mock("@/clients/qetl/QueryMediator/QueryMediator", () => {
 beforeEach(() => {
   vi.clearAllMocks();
   DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(DATASET_ID);
+  DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(FOREIGN_DATASET_ID);
   datasetGetAllMock.mockResolvedValue([{ id: DATASET_ID }]);
   dropTableViewAndFileMock.mockImplementation(
     async (options: {
@@ -177,9 +178,15 @@ beforeEach(() => {
       tableOrViewName: Dataset.Id;
     }) => {
       expect(options.datasetDuckDbLease).toBeDefined();
-      DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(DATASET_ID);
+      DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(
+        options.tableOrViewName,
+      );
     },
   );
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("WorkspaceQuerySession DuckDB coordination", () => {
@@ -228,14 +235,23 @@ describe("WorkspaceQuerySession DuckDB coordination", () => {
   });
 
   it("evicts a public-owned table before collectAddressChains and skips DuckDB work on denied relations", async () => {
+    const publicOwner = {
+      bucket: "published" as const,
+      dashboardId: DASHBOARD_ID,
+      snapshotRevision: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    };
     DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
       datasetId: DATASET_ID,
-      owner: {
-        bucket: "published",
-        dashboardId: DASHBOARD_ID,
-        snapshotRevision: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      },
+      owner: publicOwner,
     });
+    DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
+      datasetId: FOREIGN_DATASET_ID,
+      owner: publicOwner,
+    });
+    const coordSpy = vi.spyOn(
+      DatasetDuckDbCoordinator,
+      "runCoordinatedDatasetDuckDbOperation",
+    );
     const { WorkspaceQuerySession } =
       await import("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession");
 
@@ -248,7 +264,13 @@ describe("WorkspaceQuerySession DuckDB coordination", () => {
         onlyMissing: true,
       }),
     ).rejects.toBeInstanceOf(WorkspaceRelationsDeniedError);
+    expect(coordSpy).not.toHaveBeenCalled();
     expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
+    expect(
+      DatasetDuckDbCoordinator.hasPublicSnapshotDatasetOwner(
+        FOREIGN_DATASET_ID,
+      ),
+    ).toBe(true);
 
     await expect(
       WorkspaceQuerySession.collectAddressChains({
@@ -265,6 +287,7 @@ describe("WorkspaceQuerySession DuckDB coordination", () => {
       distinctAddressCount: 0,
       missingAddressCount: 0,
     });
+    expect(coordSpy).toHaveBeenCalledTimes(1);
     expect(dropTableViewAndFileMock).toHaveBeenCalledWith({
       tableOrViewName: DATASET_ID,
       datasetDuckDbLease: expect.any(Object),
@@ -272,5 +295,10 @@ describe("WorkspaceQuerySession DuckDB coordination", () => {
     expect(
       DatasetDuckDbCoordinator.hasPublicSnapshotDatasetOwner(DATASET_ID),
     ).toBe(false);
+    expect(
+      DatasetDuckDbCoordinator.hasPublicSnapshotDatasetOwner(
+        FOREIGN_DATASET_ID,
+      ),
+    ).toBe(true);
   });
 });

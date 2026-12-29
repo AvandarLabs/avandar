@@ -31,6 +31,7 @@ import {
 import { collectAddressChains } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChains";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { CollectorCatalogMocks } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/__tests__/collectAddressChains.fixtures";
 import type * as duckdb from "@duckdb/duckdb-wasm";
 
@@ -133,7 +134,19 @@ describe("collectAddressChains snapshot trust, recovery, deletion, and deferred 
       /found locations/i,
     );
 
+    const foundStarted = createDeferred();
+    const foundDeferred = createDeferred<GeocodedAddress.T[]>();
+    getFoundMock.mockImplementationOnce(() => {
+      foundStarted.resolve();
+      return foundDeferred.promise;
+    });
+    const deferredFailure = collectAddressChains(baseCall);
+    await foundStarted.promise;
+    foundDeferred.reject(new Error("deferred found failure"));
+    await expect(deferredFailure).rejects.toThrow(/found locations/i);
+
     const recovered = await collectAddressChains(baseCall);
+    expect(recovered.rowCount).toBe(11);
     expect(recovered.missingAddressCount).toBe(2);
     expect(recovered.distinctAddressCount).toBe(5);
   });
