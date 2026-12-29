@@ -325,6 +325,43 @@ describe("hosted reply privacy", () => {
     expect(excerpt).not.toContain("Doe");
   });
 
+  it("keeps the clarification label out of both hosted requests", async () => {
+    const fixture = _createFixture();
+    const { thread } = await _firstTurn(fixture);
+    const wireAnswer = "[Clarification answer: <value 1>]";
+    const label = "Kings";
+    const messages = [
+      ...thread,
+      {
+        ..._userMessage(wireAnswer),
+        metadata: { custom: { clarificationPresetLabel: label } },
+      },
+    ];
+    createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
+    askMock.mockResolvedValueOnce({ text: "Ok." });
+
+    const reply = await _run({ fixture, messages });
+    expect(_askedText(1)).toContain(wireAnswer);
+    expect(_askedText(1)).not.toContain(label);
+
+    requestStoredSessionTitle({
+      messages: [...messages, _storedReply(reply)],
+      mask: fixture.titleMaskRef.current,
+      sessionId: "s1",
+      workspaceId: "ws-1",
+      sessions: _sessions(),
+      locale: "en",
+      placeholders: { data: "New chat", "case-design": "New case type" },
+    });
+
+    await vi.waitFor(() => {
+      expect(apiPostMock).toHaveBeenCalledOnce();
+    });
+    const { excerpt } = apiPostMock.mock.calls[0]![0].body;
+    expect(excerpt).toContain(`user: ${wireAnswer}`);
+    expect(excerpt).not.toContain(label);
+  });
+
   it("gives the same number to a different value in a new conversation", async () => {
     const fixture = _createFixture();
     await _firstTurn(fixture);
