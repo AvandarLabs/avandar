@@ -1,0 +1,19 @@
+[[permission]]
+identifier = "host-snapshot"
+description = "Allows reading the ordered desktop host readiness snapshot."
+commands.allow = ["host_snapshot"]
+
+[[permission]]
+identifier = "host-retry"
+description = "Allows retrying a failed native desktop subsystem."
+commands.allow = ["host_retry"]
+
+[[permission]]
+identifier = "host-set-menu"
+description = "Allows updating localized labels on the native desktop menu bar."
+commands.allow = ["host_set_menu"]
+
+[[permission]]
+identifier = "host-close-reply"
+description = "Allows answering an active window close confirmation request."
+commands.allow = ["host_close_reply"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-host-close-reply"
+description = "Enables the host_close_reply command without any pre-configured scope."
+commands.allow = ["host_close_reply"]
+
+[[permission]]
+identifier = "deny-host-close-reply"
+description = "Denies the host_close_reply command without any pre-configured scope."
+commands.deny = ["host_close_reply"]

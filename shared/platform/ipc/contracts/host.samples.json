@@ -1,0 +1,673 @@
+{
+  "wire": {
+    "eventChannel": "host:event",
+    "operations": [
+      "host_snapshot",
+      "host_retry",
+      "host_set_menu",
+      "host_close_reply"
+    ],
+    "parts": ["session", "database", "query"],
+    "partStates": ["starting", "ready", "failed", "inactive"],
+    "eventKinds": ["parts", "close", "menu"],
+    "closeReasons": ["window", "quit", "restart", "update"],
+    "menuActions": ["about"],
+    "maxSafeInteger": 9007199254740991,
+    "maxPayloadBytes": 16384,
+    "maxMenuLabelLength": 128,
+    "maxErrorDetailEntries": 8
+  },
+  "valid": {
+    "snapshots": [
+      {
+        "seq": 0,
+        "platform": "desktop",
+        "parts": {
+          "session": "inactive",
+          "database": "inactive",
+          "query": "inactive"
+        }
+      },
+      {
+        "seq": 42,
+        "platform": "desktop",
+        "parts": {
+          "session": "ready",
+          "database": "starting",
+          "query": "failed"
+        }
+      },
+      {
+        "seq": 9007199254740991,
+        "platform": "desktop",
+        "parts": {
+          "session": "ready",
+          "database": "ready",
+          "query": "ready"
+        }
+      }
+    ],
+    "events": [
+      {
+        "seq": 1,
+        "kind": "parts",
+        "payload": {
+          "session": "ready",
+          "database": "starting",
+          "query": "failed"
+        }
+      },
+      {
+        "seq": 2,
+        "kind": "close",
+        "payload": {
+          "id": 1,
+          "reason": "window"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "close",
+        "payload": {
+          "id": 2,
+          "reason": "quit"
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "close",
+        "payload": {
+          "id": 3,
+          "reason": "restart"
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "close",
+        "payload": {
+          "id": 9007199254740991,
+          "reason": "update"
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "menu",
+        "payload": {
+          "action": "about"
+        }
+      }
+    ],
+    "errors": [
+      {
+        "code": "unauthorized_origin",
+        "retryable": false,
+        "details": {}
+      },
+      {
+        "code": "payload_too_large",
+        "retryable": false,
+        "details": {
+          "bytes": 20000,
+          "max_bytes": 16384
+        }
+      },
+      {
+        "code": "part_not_retryable",
+        "retryable": false,
+        "details": {
+          "is_failed": false
+        }
+      },
+      {
+        "code": "internal_error",
+        "retryable": true,
+        "details": {
+          "attempt": 1,
+          "recovered": false
+        }
+      }
+    ],
+    "retryRequests": [
+      { "part": "session" },
+      { "part": "database" },
+      { "part": "query" }
+    ],
+    "setMenuRequests": [
+      {
+        "labels": {
+          "app": "Avandar",
+          "file": "File",
+          "edit": "Edit",
+          "window": "Window",
+          "help": "Help",
+          "about": "About Avandar",
+          "close": "Close Window",
+          "quit": "Quit Avandar",
+          "undo": "Undo",
+          "redo": "Redo",
+          "cut": "Cut",
+          "copy": "Copy",
+          "paste": "Paste",
+          "selectAll": "Select All",
+          "minimize": "Minimize",
+          "zoom": "Zoom"
+        }
+      },
+      {
+        "labels": {
+          "app": "أفندار",
+          "file": "ملف",
+          "edit": "تحرير",
+          "window": "نافذة",
+          "help": "مساعدة",
+          "about": "حول أفندار",
+          "close": "إغلاق النافذة",
+          "quit": "إنهاء أفندار",
+          "undo": "تراجع",
+          "redo": "إعادة",
+          "cut": "قص",
+          "copy": "نسخ",
+          "paste": "لصق",
+          "selectAll": "تحديد الكل",
+          "minimize": "تصغير",
+          "zoom": "تكبير"
+        }
+      }
+    ],
+    "closeReplyRequests": [
+      { "id": 1, "allow": false },
+      { "id": 9007199254740991, "allow": true }
+    ]
+  },
+  "malformed": {
+    "snapshots": [
+      {
+        "name": "unknown_top_level_field",
+        "value": {
+          "seq": 1,
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "ready",
+            "query": "ready"
+          },
+          "extra": true
+        }
+      },
+      {
+        "name": "unknown_part_key",
+        "value": {
+          "seq": 1,
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "ready",
+            "query": "ready",
+            "updater": "ready"
+          }
+        }
+      },
+      {
+        "name": "missing_part_key",
+        "value": {
+          "seq": 1,
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "ready"
+          }
+        }
+      },
+      {
+        "name": "invalid_platform",
+        "value": {
+          "seq": 1,
+          "platform": "web",
+          "parts": {
+            "session": "ready",
+            "database": "ready",
+            "query": "ready"
+          }
+        }
+      },
+      {
+        "name": "invalid_part_state",
+        "value": {
+          "seq": 1,
+          "platform": "desktop",
+          "parts": {
+            "session": "crashed",
+            "database": "ready",
+            "query": "ready"
+          }
+        }
+      },
+      {
+        "name": "negative_seq",
+        "value": {
+          "seq": -1,
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "ready",
+            "query": "ready"
+          }
+        }
+      },
+      {
+        "name": "fractional_seq",
+        "value": {
+          "seq": 1.5,
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "ready",
+            "query": "ready"
+          }
+        }
+      },
+      {
+        "name": "unsafe_integer_seq",
+        "value": {
+          "seq": 9007199254740992,
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "ready",
+            "query": "ready"
+          }
+        }
+      },
+      {
+        "name": "string_seq",
+        "value": {
+          "seq": "1",
+          "platform": "desktop",
+          "parts": {
+            "session": "ready",
+            "database": "ready",
+            "query": "ready"
+          }
+        }
+      }
+    ],
+    "events": [
+      {
+        "name": "unknown_envelope_field_with_spoofed_source",
+        "value": {
+          "seq": 1,
+          "kind": "menu",
+          "payload": { "action": "about" },
+          "source": "main"
+        }
+      },
+      {
+        "name": "zero_seq",
+        "value": {
+          "seq": 0,
+          "kind": "menu",
+          "payload": { "action": "about" }
+        }
+      },
+      {
+        "name": "negative_seq",
+        "value": {
+          "seq": -5,
+          "kind": "menu",
+          "payload": { "action": "about" }
+        }
+      },
+      {
+        "name": "unsafe_integer_seq",
+        "value": {
+          "seq": 9007199254740992,
+          "kind": "menu",
+          "payload": { "action": "about" }
+        }
+      },
+      {
+        "name": "unknown_kind",
+        "value": {
+          "seq": 1,
+          "kind": "shell",
+          "payload": { "cmd": "id" }
+        }
+      },
+      {
+        "name": "parts_payload_unknown_field",
+        "value": {
+          "seq": 1,
+          "kind": "parts",
+          "payload": {
+            "session": "ready",
+            "database": "ready",
+            "query": "ready",
+            "extra": 1
+          }
+        }
+      },
+      {
+        "name": "parts_payload_wrong_shape",
+        "value": {
+          "seq": 1,
+          "kind": "parts",
+          "payload": { "id": 1, "reason": "quit" }
+        }
+      },
+      {
+        "name": "close_payload_zero_id",
+        "value": {
+          "seq": 2,
+          "kind": "close",
+          "payload": { "id": 0, "reason": "quit" }
+        }
+      },
+      {
+        "name": "close_payload_unsafe_id",
+        "value": {
+          "seq": 2,
+          "kind": "close",
+          "payload": { "id": 9007199254740992, "reason": "quit" }
+        }
+      },
+      {
+        "name": "close_payload_invalid_reason",
+        "value": {
+          "seq": 2,
+          "kind": "close",
+          "payload": { "id": 1, "reason": "force" }
+        }
+      },
+      {
+        "name": "close_payload_unknown_field",
+        "value": {
+          "seq": 2,
+          "kind": "close",
+          "payload": { "id": 1, "reason": "quit", "force": true }
+        }
+      },
+      {
+        "name": "menu_payload_invalid_action",
+        "value": {
+          "seq": 3,
+          "kind": "menu",
+          "payload": { "action": "open_devtools" }
+        }
+      },
+      {
+        "name": "menu_payload_unknown_field",
+        "value": {
+          "seq": 3,
+          "kind": "menu",
+          "payload": { "action": "about", "label": "About" }
+        }
+      }
+    ],
+    "errors": [
+      {
+        "name": "unknown_field_message",
+        "value": {
+          "code": "invalid_payload",
+          "retryable": false,
+          "details": {},
+          "message": "Bearer MARKER_SECRET_TOKEN_001"
+        }
+      },
+      {
+        "name": "string_detail_value",
+        "value": {
+          "code": "invalid_payload",
+          "retryable": false,
+          "details": {
+            "token": "Bearer MARKER_SECRET_TOKEN_001"
+          }
+        }
+      },
+      {
+        "name": "nested_object_detail_value",
+        "value": {
+          "code": "invalid_payload",
+          "retryable": false,
+          "details": {
+            "nested": { "a": 1 }
+          }
+        }
+      },
+      {
+        "name": "null_detail_value",
+        "value": {
+          "code": "invalid_payload",
+          "retryable": false,
+          "details": {
+            "count": null
+          }
+        }
+      },
+      {
+        "name": "unknown_error_code_with_secret",
+        "value": {
+          "code": "SELECT * FROM secrets_table",
+          "retryable": false,
+          "details": {}
+        }
+      },
+      {
+        "name": "invalid_detail_key_with_path",
+        "value": {
+          "code": "invalid_payload",
+          "retryable": false,
+          "details": {
+            "/Users/private/avandar.db": 1
+          }
+        }
+      },
+      {
+        "name": "too_many_detail_entries",
+        "value": {
+          "code": "invalid_payload",
+          "retryable": false,
+          "details": {
+            "k1": 1,
+            "k2": 2,
+            "k3": 3,
+            "k4": 4,
+            "k5": 5,
+            "k6": 6,
+            "k7": 7,
+            "k8": 8,
+            "k9": 9
+          }
+        }
+      },
+      {
+        "name": "non_boolean_retryable",
+        "value": {
+          "code": "invalid_payload",
+          "retryable": "yes",
+          "details": {}
+        }
+      }
+    ],
+    "retryRequests": [
+      {
+        "name": "unknown_part",
+        "value": { "part": "shell" }
+      },
+      {
+        "name": "unknown_field_spoofed_source",
+        "value": { "part": "session", "source": "main" }
+      },
+      {
+        "name": "missing_part",
+        "value": {}
+      }
+    ],
+    "setMenuRequests": [
+      {
+        "name": "missing_label_key",
+        "value": {
+          "labels": {
+            "app": "Avandar",
+            "file": "File",
+            "edit": "Edit",
+            "window": "Window",
+            "help": "Help",
+            "about": "About Avandar",
+            "close": "Close Window",
+            "quit": "Quit Avandar",
+            "undo": "Undo",
+            "redo": "Redo",
+            "cut": "Cut",
+            "copy": "Copy",
+            "paste": "Paste",
+            "selectAll": "Select All",
+            "minimize": "Minimize"
+          }
+        }
+      },
+      {
+        "name": "unknown_label_key",
+        "value": {
+          "labels": {
+            "app": "Avandar",
+            "file": "File",
+            "edit": "Edit",
+            "window": "Window",
+            "help": "Help",
+            "about": "About Avandar",
+            "close": "Close Window",
+            "quit": "Quit Avandar",
+            "undo": "Undo",
+            "redo": "Redo",
+            "cut": "Cut",
+            "copy": "Copy",
+            "paste": "Paste",
+            "selectAll": "Select All",
+            "minimize": "Minimize",
+            "zoom": "Zoom",
+            "runShell": "Run Shell"
+          }
+        }
+      },
+      {
+        "name": "blank_label",
+        "value": {
+          "labels": {
+            "app": "Avandar",
+            "file": "File",
+            "edit": "Edit",
+            "window": "Window",
+            "help": "Help",
+            "about": "   ",
+            "close": "Close Window",
+            "quit": "Quit Avandar",
+            "undo": "Undo",
+            "redo": "Redo",
+            "cut": "Cut",
+            "copy": "Copy",
+            "paste": "Paste",
+            "selectAll": "Select All",
+            "minimize": "Minimize",
+            "zoom": "Zoom"
+          }
+        }
+      },
+      {
+        "name": "control_char_label",
+        "value": {
+          "labels": {
+            "app": "Avandar",
+            "file": "File",
+            "edit": "Edit",
+            "window": "Window",
+            "help": "Help",
+            "about": "About Avandar",
+            "close": "Close Window",
+            "quit": "Quit\nNow",
+            "undo": "Undo",
+            "redo": "Redo",
+            "cut": "Cut",
+            "copy": "Copy",
+            "paste": "Paste",
+            "selectAll": "Select All",
+            "minimize": "Minimize",
+            "zoom": "Zoom"
+          }
+        }
+      },
+      {
+        "name": "oversized_label",
+        "value": {
+          "labels": {
+            "app": "Avandar",
+            "file": "File",
+            "edit": "Edit",
+            "window": "Window",
+            "help": "Help",
+            "about": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "close": "Close Window",
+            "quit": "Quit Avandar",
+            "undo": "Undo",
+            "redo": "Redo",
+            "cut": "Cut",
+            "copy": "Copy",
+            "paste": "Paste",
+            "selectAll": "Select All",
+            "minimize": "Minimize",
+            "zoom": "Zoom"
+          }
+        }
+      },
+      {
+        "name": "unknown_top_level_field",
+        "value": {
+          "labels": {
+            "app": "Avandar",
+            "file": "File",
+            "edit": "Edit",
+            "window": "Window",
+            "help": "Help",
+            "about": "About Avandar",
+            "close": "Close Window",
+            "quit": "Quit Avandar",
+            "undo": "Undo",
+            "redo": "Redo",
+            "cut": "Cut",
+            "copy": "Copy",
+            "paste": "Paste",
+            "selectAll": "Select All",
+            "minimize": "Minimize",
+            "zoom": "Zoom"
+          },
+          "source": "main"
+        }
+      }
+    ],
+    "closeReplyRequests": [
+      {
+        "name": "zero_id",
+        "value": { "id": 0, "allow": true }
+      },
+      {
+        "name": "negative_id",
+        "value": { "id": -1, "allow": true }
+      },
+      {
+        "name": "fractional_id",
+        "value": { "id": 1.25, "allow": false }
+      },
+      {
+        "name": "unsafe_integer_id",
+        "value": { "id": 9007199254740992, "allow": true }
+      },
+      {
+        "name": "non_boolean_allow",
+        "value": { "id": 1, "allow": "true" }
+      },
+      {
+        "name": "unknown_field",
+        "value": { "id": 1, "allow": true, "force": true }
+      }
+    ]
+  }
+}
