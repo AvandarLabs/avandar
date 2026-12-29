@@ -12,6 +12,7 @@ import {
   makeGeocodeDatasetResultFromRun,
   makeGeocodeTextDictionaryFromChains,
   refreshGeocodeRunInspect,
+  reportGeocodeRunProgress,
   saveGeocodeRunCheckpoint,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetRunHelpers";
 import { runGeocodeLevel } from "@job-server/jobHandlers/geocodeDataset/runGeocodeLevel";
@@ -179,6 +180,21 @@ function _buildInitialRun(
   };
 }
 
+async function _finishSucceededRun(
+  options: Readonly<{
+    run: GeocodeDatasetRun;
+    includeAllowanceReason?: boolean;
+  }>,
+): Promise<JobHandlerOutcome> {
+  if (!(await reportGeocodeRunProgress(options.run))) {
+    return { status: "cancelled" };
+  }
+  return {
+    status: "succeeded",
+    result: makeGeocodeDatasetResultFromRun(options),
+  };
+}
+
 async function _inspectInitialRun(
   run: GeocodeDatasetRun,
 ): Promise<JobHandlerOutcome | undefined> {
@@ -201,10 +217,7 @@ async function _inspectInitialRun(
     return await _buildOutcomeForLevelStop({ run, levelOutcome: "reconciliationRequired" });
   }
   if (run.coveredByChainIndex.size >= run.context.payload.chains.length) {
-    return {
-      status: "succeeded",
-      result: makeGeocodeDatasetResultFromRun({ run }),
-    };
+    return _finishSucceededRun({ run });
   }
   if (
     run.dependencies.provider === undefined ||
@@ -289,13 +302,7 @@ async function _finishOrReplanAfterSweep(
       }
     }
   }
-  return {
-    status: "succeeded",
-    result: makeGeocodeDatasetResultFromRun({
-      run,
-      includeAllowanceReason: true,
-    }),
-  };
+  return _finishSucceededRun({ run, includeAllowanceReason: true });
 }
 
 async function _runLevelsFrom(
@@ -311,13 +318,7 @@ async function _runLevelsFrom(
     return { status: "cancelled" };
   }
   if (run.coveredByChainIndex.size >= run.context.payload.chains.length) {
-    return {
-      status: "succeeded",
-      result: makeGeocodeDatasetResultFromRun({
-        run,
-        includeAllowanceReason: true,
-      }),
-    };
+    return _finishSucceededRun({ run, includeAllowanceReason: true });
   }
   if (level >= MAX_CHAIN_LEVELS) {
     return _finishOrReplanAfterSweep({ run, replanCount });

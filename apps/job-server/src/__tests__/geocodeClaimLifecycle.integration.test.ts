@@ -248,4 +248,123 @@ describe("geocodeClaimLifecycle integration", () => {
       jobStore: harness.jobStore,
     });
   });
+
+  it("reports final covered progress before finish on reclaimed all-covered job with empty checkpoint", async () => {
+    const payload = makePayload([
+      makeChain({ addressKey: "k1", levels: [{ level: 0, text: "Addr 1" }] }),
+      makeChain({ addressKey: "k2", levels: [{ level: 0, text: "Addr 2" }] }),
+    ]);
+    const harness = createClaimLifecycleHarness({ payload });
+    harness.ledger.addressesByKey.set("k1", {
+      addressKey: "k1",
+      status: "found",
+      source: "provider",
+      latitude: -12.1,
+      longitude: -77.0,
+      label: "Found 1",
+    });
+    harness.ledger.addressesByKey.set("k2", {
+      addressKey: "k2",
+      status: "not_found",
+      source: "provider",
+    });
+    harness.ledger.activeClaimId = CLAIM_ID_B;
+    const events: string[] = [];
+    const baseHeartbeat = harness.jobStore.heartbeat;
+    harness.jobStore.heartbeat = async (heartbeatOptions) => {
+      events.push(
+        `heartbeat:${heartbeatOptions.progressCurrent}/${heartbeatOptions.progressTotal}`,
+      );
+      return baseHeartbeat(heartbeatOptions);
+    };
+    const baseFinish = harness.jobStore.finish;
+    harness.jobStore.finish = async (finishOptions) => {
+      events.push(`finish:${finishOptions.outcome.status}`);
+      return baseFinish(finishOptions);
+    };
+    const claimB = makeGeocodeClaim({
+      payload,
+      claimId: CLAIM_ID_B,
+      state: {},
+      attemptCount: 2,
+    });
+
+    await harness.runClaim({ claimedJob: claimB });
+
+    expect(harness.fakeProvider.postAttempts).toEqual([]);
+    expect(harness.fakeProvider.readBatchIds).toEqual([]);
+    expect(events).toEqual(["heartbeat:2/2", "finish:succeeded"]);
+    expect(harness.jobStore.heartbeats).toEqual([
+      {
+        jobId: claimB.job.id,
+        claimId: CLAIM_ID_B,
+        progressCurrent: 2,
+        progressTotal: 2,
+      },
+    ]);
+    expect(harness.jobStore.finishedJobs).toEqual([
+      {
+        jobId: claimB.job.id,
+        claimId: CLAIM_ID_B,
+        outcome: {
+          status: "succeeded",
+          result: {
+            foundCount: 1,
+            notFoundCount: 1,
+            lookupCount: 0,
+            remainingCount: 0,
+          },
+        },
+      },
+    ]);
+  });
+
+  it("stops without calling finish when final heartbeat returns false on reclaimed all-covered job", async () => {
+    const payload = makePayload([
+      makeChain({ addressKey: "k1", levels: [{ level: 0, text: "Addr 1" }] }),
+      makeChain({ addressKey: "k2", levels: [{ level: 0, text: "Addr 2" }] }),
+    ]);
+    const harness = createClaimLifecycleHarness({ payload });
+    harness.ledger.addressesByKey.set("k1", {
+      addressKey: "k1",
+      status: "found",
+      source: "provider",
+      latitude: -12.1,
+      longitude: -77.0,
+      label: "Found 1",
+    });
+    harness.ledger.addressesByKey.set("k2", {
+      addressKey: "k2",
+      status: "not_found",
+      source: "provider",
+    });
+    harness.ledger.activeClaimId = CLAIM_ID_B;
+    const baseHeartbeat = harness.jobStore.heartbeat;
+    harness.jobStore.heartbeat = async (heartbeatOptions) => {
+      await baseHeartbeat(heartbeatOptions);
+      return !(
+        heartbeatOptions.progressCurrent === 2 &&
+        heartbeatOptions.progressTotal === 2
+      );
+    };
+    const claimB = makeGeocodeClaim({
+      payload,
+      claimId: CLAIM_ID_B,
+      state: {},
+      attemptCount: 2,
+    });
+
+    await harness.runClaim({ claimedJob: claimB });
+
+    expect(harness.fakeProvider.postAttempts).toEqual([]);
+    expect(harness.fakeProvider.readBatchIds).toEqual([]);
+    expect(harness.jobStore.heartbeats).toContainEqual({
+      jobId: claimB.job.id,
+      claimId: CLAIM_ID_B,
+      progressCurrent: 2,
+      progressTotal: 2,
+    });
+    expect(harness.jobStore.finishedJobs).toEqual([]);
+    expect(harness.jobStore.releasedJobs).toEqual([]);
+  });
 });

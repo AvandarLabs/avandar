@@ -58,6 +58,30 @@ describe("runGeocodeDataset covered reuse, manual precedence, and pre-work guard
         remainingCount: 0,
       },
     });
+    expect(harness.progressReports).toEqual([{ current: 2, total: 2 }]);
+    expect(harness.fakeProvider.postAttempts).toEqual([]);
+    expect(harness.fakeProvider.readBatchIds).toEqual([]);
+  });
+
+  it("cancels an all-covered job with zero provider calls when final reportProgress returns false", async () => {
+    const chains = [
+      makeChain({ addressKey: "k1", levels: [{ level: 0, text: "Addr 1" }] }),
+      makeChain({ addressKey: "k2", levels: [{ level: 0, text: "Addr 2" }] }),
+    ];
+    const harness = createRunGeocodeDatasetHarness({
+      chains,
+      initialAddresses: [
+        _makeManualRow("k1", "Manual Pin 1"),
+        _makeManualRow("k2", "Manual Pin 2"),
+      ],
+      reportProgress: async () => {
+        return false;
+      },
+    });
+
+    const outcome = await harness.run();
+
+    expect(outcome).toEqual({ status: "cancelled" });
     expect(harness.fakeProvider.postAttempts).toEqual([]);
     expect(harness.fakeProvider.readBatchIds).toEqual([]);
   });
