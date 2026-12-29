@@ -45,23 +45,25 @@ function _createDispatchDoubles() {
 /** Applies a response in an English app and returns the reply's text. */
 async function _getReplyText(
   options: Readonly<{
-    question: string;
+    question?: string;
+    questions?: ReadonlyArray<string>;
     response: Omit<ChatResponse.T, "__type">;
     app?: "data-explorer" | "dashboards" | "case-manager";
     dashboardId?: string;
   }>,
 ): Promise<string> {
+  const userQuestions = options.questions ?? [options.question ?? ""];
   const result = await applyChatModelTurnResponse(
     createPartialDoubleForTest<
       Parameters<typeof applyChatModelTurnResponse>[0]
     >({
       response: Model.make("ChatResponse", options.response),
-      apiMessages: [
-        Model.make("ChatClientMessage", {
+      apiMessages: userQuestions.map((content) => {
+        return Model.make("ChatClientMessage", {
           role: "user",
-          content: options.question,
-        }),
-      ],
+          content,
+        });
+      }),
       currentPageContext: Model.make("ChatPageContext", {
         app: options.app ?? "data-explorer",
         dashboardId: options.dashboardId,
@@ -184,5 +186,32 @@ describe("applyChatModelTurnResponse language", () => {
         },
       }),
     ).resolves.toBe("A sentence from a newer server.");
+  });
+
+  it("uses the English empty-query outcome when an English summary single-quotes a foreign value", async () => {
+    await expect(
+      _getReplyText({
+        question: "cuantas solicitudes hubo?",
+        response: {
+          assistantText: "Here are the records for '北京市朝阳区建国门外大街'.",
+          generatedSql: { prompt: "", sql: "SELECT 1" },
+        },
+      }),
+    ).resolves.toBe(
+      "I ran the query, but no data matched it.\n\nHere are the records for '北京市朝阳区建国门外大街'.",
+    );
+  });
+
+  it("uses English fixed copy when a Spanish thread switches to German", async () => {
+    await expect(
+      _getReplyText({
+        questions: ["¿Cuántos casos hay?", "wie viele Anträge haben wir?"],
+        response: {
+          assistantText:
+            "I could not generate a query for that. Try rephrasing.",
+          fixedReply: "query_not_generated",
+        },
+      }),
+    ).resolves.toBe("I could not generate a query for that. Try rephrasing.");
   });
 });

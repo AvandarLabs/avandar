@@ -36,4 +36,41 @@ describe("getOfflineLanguageInstructionFromMessages", () => {
     expect(instruction).toContain("the language of the user's question");
     expect(instruction).toContain("in French if that is unclear");
   });
+
+  it("drops the Spanish instruction when the user switches to German", () => {
+    expect(
+      getOfflineLanguageInstructionFromMessages([
+        { role: "user", content: "¿Cuántos casos hay?" },
+        { role: "user", content: "wie viele Anträge haben wir?" },
+      ]),
+    ).toBeUndefined();
+  });
+
+  it("drops the Spanish instruction when the user switches to Japanese", () => {
+    expect(
+      getOfflineLanguageInstructionFromMessages([
+        { role: "user", content: "¿Cuántos casos hay?" },
+        { role: "user", content: "週に何件の申請がありましたか?" },
+      ]),
+    ).toBeUndefined();
+  });
+
+  it("keeps the Spanish instruction when the follow-up is inconclusive", () => {
+    expect(
+      getOfflineLanguageInstructionFromMessages([
+        { role: "user", content: "¿Cuántos casos hay?" },
+        { role: "user", content: "ok 2024" },
+      ]),
+    ).toContain("in Spanish.");
+  });
+
+  it("adds no non-English instruction for English questions with single-quoted foreign values", () => {
+    expect(_instruction("Show me the records for '中国'.")).toBeUndefined();
+    expect(
+      _instruction("How many cases were opened in 'الرياض'?"),
+    ).toBeUndefined();
+    expect(
+      _instruction("Show me '北京市朝阳区建国门外大街'."),
+    ).toBeUndefined();
+  });
 });

@@ -101,4 +101,115 @@ describe("getConversationLocaleFromMessages", () => {
       }),
     ).toBeUndefined();
   });
+
+  it("keeps English when a custom clarification answer is a city name", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("How many cases do we have in each city?"),
+          _user("[Clarification answer: (custom answer: Los Angeles)]"),
+        ],
+      }),
+    ).toBe("en");
+  });
+
+  it("falls back to the app language when the user switches to German", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("¿Cuántos casos hay?"),
+          _user("wie viele Anträge haben wir?"),
+        ],
+      }),
+    ).toBeUndefined();
+  });
+
+  it("falls back to the app language when the user switches to Japanese", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("¿Cuántos casos hay?"),
+          _user("週に何件の申請がありましたか?"),
+        ],
+      }),
+    ).toBeUndefined();
+  });
+
+  it("falls back to the app language when the user switches to Russian", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("¿Cuántos casos hay?"),
+          _user("сколько заявок за неделю?"),
+        ],
+      }),
+    ).toBeUndefined();
+  });
+
+  it("keeps Spanish when a short ambiguous token follows a Spanish question", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [_user("cuantas solicitudes hubo?"), _user("ER")],
+      }),
+    ).toBe("es");
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [_user("cuantas solicitudes hubo?"), _user("Dan")],
+      }),
+    ).toBe("es");
+  });
+
+  it("keeps the thread's Chinese variant when a neutral Han follow-up arrives", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [_user("我们每周收到多少申请?"), _user("每月")],
+      }),
+    ).toBe("zh-Hans");
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [_user("我們每週收到多少申請?"), _user("每月")],
+      }),
+    ).toBe("zh-Hant");
+  });
+
+  it("keeps Spanish when an Arabic-Indic year follows a Spanish question", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [_user("cuantas solicitudes hubo?"), _user("٢٠٢٤")],
+      }),
+    ).toBe("es");
+  });
+
+  it.each([
+    ["Show me the records for '中国'."],
+    ["How many cases were opened in 'الرياض'?"],
+    ["Show me '北京市朝阳区建国门外大街'."],
+    ["Show me 'الرياض في المملكة العربية السعودية'."],
+    ["Show me 'cuantas solicitudes nos llegaron cada semana'."],
+    ["Show me 'O''Brien' and '北京市朝阳区建国门外大街'."],
+    ["Show me ‘北京市朝阳区建国门外大街’."],
+    ["Show me 'l'été' and '北京市朝阳区建国门外大街'."],
+  ])("ignores straight and curly single-quoted values in %j", (content) => {
+    expect(
+      getConversationLocaleFromMessages({ messages: [_user(content)] }),
+    ).toBe("en");
+  });
+
+  it("preserves contractions and elisions when stripping single quotes", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [_user("j'ai besoin d'un résumé")],
+      }),
+    ).toBe("fr");
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [_user("don't show what's in the table")],
+      }),
+    ).toBe("en");
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [_user("show patients' records and doctors' notes")],
+      }),
+    ).toBe("en");
+  });
 });
