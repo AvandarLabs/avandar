@@ -44,9 +44,8 @@ let deps: JobTransportDeps = JobTransportHelpers.createDefaultDeps();
 function _checkPrePlatformFence(options: {
   ticket: Readonly<JobTicket>;
   signal?: AbortSignal;
-  suspendOnOffline: boolean;
 }): JobReply | undefined {
-  const { ticket, signal, suspendOnOffline } = options;
+  const { ticket, signal } = options;
   if (
     !JobSession.isCurrent(ticket.scope, ticket.revision) ||
     (ticket.scope.platform === "web" && deps.isDesktopHost())
@@ -60,9 +59,7 @@ function _checkPrePlatformFence(options: {
     return JobTransportHelpers.networkFailure();
   }
   if (!deps.isOnline()) {
-    if (suspendOnOffline) {
-      JobSession.suspend(ticket);
-    }
+    JobSession.suspend(ticket);
     return JobTransportHelpers.sessionFailure(0);
   }
   return undefined;
@@ -92,11 +89,7 @@ async function _executeValidated(options: {
   signal?: AbortSignal;
 }): Promise<JobReply> {
   const { op, ticket, signal } = options;
-  const preFence = _checkPrePlatformFence({
-    ticket,
-    signal,
-    suspendOnOffline: false,
-  });
+  const preFence = _checkPrePlatformFence({ ticket, signal });
   if (preFence !== undefined) {
     return preFence;
   }
@@ -109,11 +102,7 @@ async function _executeValidated(options: {
   if (platform !== ticket.scope.platform) {
     return JobTransportHelpers.staleFailure();
   }
-  const postFence = _checkPrePlatformFence({
-    ticket,
-    signal,
-    suspendOnOffline: true,
-  });
+  const postFence = _checkPrePlatformFence({ ticket, signal });
   if (postFence !== undefined) {
     return postFence;
   }

@@ -1,10 +1,7 @@
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import { ServerApiJobSessionProbeHelpers } from "$/ServerApiClient/ServerApiJobSessionProbeHelpers.ts";
-import type {
-  JobScope,
-  JobTicket,
-} from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
+import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import type { Session } from "@supabase/supabase-js";
 
 /**
@@ -16,10 +13,6 @@ export type JobRefreshOptions = {
   isCurrent?: (ticket: Readonly<JobTicket>) => boolean;
 };
 
-type PreFlightReuseOutcome =
-  | { kind: "done"; session: Session | undefined }
-  | { kind: "refresh"; preProbed: boolean };
-
 type JobRefreshFlightContext = {
   ticket: Readonly<JobTicket>;
   flightKey: string;
@@ -28,9 +21,29 @@ type JobRefreshFlightContext = {
   notifyExpired: () => void;
 };
 
-const inFlightJobRefreshes = new Map<string, Promise<Session | undefined>>();
-const completedFlightsByScope = new WeakMap<JobScope, number>();
+type InFlightRefreshEntry = {
+  promise: Promise<Session | undefined>;
+  attemptedToken?: string;
+};
+
+const inFlightJobRefreshes = new Map<string, InFlightRefreshEntry>();
+const completedFlightsByKey = new Map<
+  string,
+  { seq: number; attemptedToken?: string; session: Session | undefined }
+>();
 const expiredScopeKeys = new Set<string>();
+
+function _matchesRejected(options: {
+  session: Session | undefined;
+  rejected?: string;
+}): boolean {
+  const { session, rejected } = options;
+  return (
+    rejected !== undefined &&
+    session !== undefined &&
+    session.access_token.trim() === rejected
+  );
+}
 
 async function _notifyExpiredIfCurrent(options: {
   context: Readonly<JobRefreshFlightContext>;
@@ -55,45 +68,18 @@ async function _notifyExpiredIfCurrent(options: {
     return;
   }
   expiredScopeKeys.add(scopeKey);
-  notifyExpired();
+  try {
+    notifyExpired();
+  } catch {
+    // Isolate app-layer expiry callback failures from refresh resolution.
+  }
 }
 
-async function _finalizeJobRefreshReply(options: {
-  rawReply: unknown;
-  context: Readonly<JobRefreshFlightContext>;
-}): Promise<Session | undefined> {
-  const { rawReply, context } = options;
-  if (!context.checkCurrent()) {
-    return undefined;
-  }
-  const unpacked = ServerApiJobSessionProbeHelpers.unpackAuthReply(rawReply);
-  if (!unpacked.valid) {
-    return undefined;
-  }
-  const hasError = unpacked.error !== null && unpacked.error !== undefined;
-  const hasSessionValue =
-    unpacked.session !== null && unpacked.session !== undefined;
-  if (!hasError && hasSessionValue) {
-    return ServerApiJobSessionProbeHelpers.isSessionUsableForUser({
-      session: unpacked.session,
-      expectedUserId: context.ticket.scope.userId,
-    });
-  }
-  const isDefinitive =
-    (hasError || unpacked.session === null) &&
-    ServerApiJobSessionProbeHelpers.isDefinitiveRefreshRejection({
-      error: unpacked.error,
-      hasSession: Boolean(unpacked.session),
-    });
-  if (isDefinitive) {
-    await _notifyExpiredIfCurrent({ context, skipLiveCheck: false });
-  }
-  return undefined;
-}
-
-async function _probeBeforeActualRefresh(
+async function _probeLiveAndHandleDefinitive(
   context: Readonly<JobRefreshFlightContext>,
-): Promise<{ proceed: boolean; observedToken?: string }> {
+): Promise<
+  { kind: "stop" } | { kind: "empty" } | { kind: "session"; session: Session }
+> {
   const probe = await ServerApiJobSessionProbeHelpers.probeLiveJobSession({
     expectedUserId: context.ticket.scope.userId,
     checkCurrent: context.checkCurrent,
@@ -103,97 +89,134 @@ async function _probeBeforeActualRefresh(
     probe.kind === "crossOwner" ||
     probe.kind === "transient"
   ) {
-    return { proceed: false };
+    return { kind: "stop" };
   }
   if (probe.kind === "definitiveError") {
     await _notifyExpiredIfCurrent({ context, skipLiveCheck: true });
-    return { proceed: false };
+    return { kind: "stop" };
   }
-  return {
-    proceed: true,
-    observedToken:
-      probe.kind === "session" ? probe.session.access_token.trim() : undefined,
-  };
+  return probe;
 }
 
 async function _executeActualRefresh(options: {
   context: Readonly<JobRefreshFlightContext>;
   skipPreProbe: boolean;
+  onObservedToken: (observedToken: string) => void;
 }): Promise<Session | undefined> {
-  const { context, skipPreProbe } = options;
+  const { context, skipPreProbe, onObservedToken } = options;
   if (!context.checkCurrent()) {
     return undefined;
   }
   let effectiveContext = context;
   if (!skipPreProbe) {
-    const preProbe = await _probeBeforeActualRefresh(context);
-    if (!preProbe.proceed) {
+    const probe = await _probeLiveAndHandleDefinitive(context);
+    if (probe.kind === "stop" || !context.checkCurrent()) {
       return undefined;
     }
-    if (
-      context.rejected === undefined &&
-      preProbe.observedToken !== undefined
-    ) {
-      effectiveContext = { ...context, rejected: preProbe.observedToken };
+    if (probe.kind === "session" && context.rejected === undefined) {
+      const observedToken = probe.session.access_token.trim();
+      onObservedToken(observedToken);
+      effectiveContext = { ...context, rejected: observedToken };
     }
   }
   try {
     const rawReply: unknown = await AvaSupabase.db().auth.refreshSession();
-    return await _finalizeJobRefreshReply({
+    if (!effectiveContext.checkCurrent()) {
+      return undefined;
+    }
+    const classified = ServerApiJobSessionProbeHelpers.classifyRefreshReply({
       rawReply,
-      context: effectiveContext,
+      expectedUserId: effectiveContext.ticket.scope.userId,
     });
+    if (classified.kind === "definitiveRejection") {
+      await _notifyExpiredIfCurrent({
+        context: effectiveContext,
+        skipLiveCheck: false,
+      });
+    }
+    return classified.kind === "session" ? classified.session : undefined;
   } catch {
     return undefined;
   }
 }
 
+function _startActualRefreshEntry(options: {
+  context: Readonly<JobRefreshFlightContext>;
+  skipPreProbe: boolean;
+}): InFlightRefreshEntry {
+  const { context, skipPreProbe } = options;
+  const { flightKey } = context;
+  const entry: InFlightRefreshEntry = {
+    promise: Promise.resolve(undefined),
+    attemptedToken: context.rejected,
+  };
+  let settledSession: Session | undefined = undefined;
+  const flight = _executeActualRefresh({
+    context,
+    skipPreProbe,
+    onObservedToken: (observedToken) => {
+      if (entry.attemptedToken === undefined) {
+        entry.attemptedToken = observedToken;
+      }
+    },
+  })
+    .then((session) => {
+      settledSession = session;
+      return session;
+    })
+    .finally(() => {
+      const priorSeq = completedFlightsByKey.get(flightKey)?.seq ?? 0;
+      completedFlightsByKey.set(flightKey, {
+        seq: priorSeq + 1,
+        attemptedToken: entry.attemptedToken,
+        session: settledSession,
+      });
+      if (inFlightJobRefreshes.get(flightKey) === entry) {
+        inFlightJobRefreshes.delete(flightKey);
+      }
+    });
+  entry.promise = flight;
+  inFlightJobRefreshes.set(flightKey, entry);
+  return entry;
+}
+
 function _joinOrStartActualRefresh(options: {
   context: Readonly<JobRefreshFlightContext>;
   skipPreProbe: boolean;
-}): Promise<{ session: Session | undefined; joinedExisting: boolean }> {
-  const { context } = options;
-  const { ticket, flightKey, checkCurrent } = context;
+}): Promise<{
+  session: Session | undefined;
+  joinedExisting: boolean;
+  attemptedToken?: string;
+}> {
+  const { flightKey, checkCurrent } = options.context;
   const existing = inFlightJobRefreshes.get(flightKey);
   if (existing !== undefined) {
-    return existing.then((session) => {
+    return existing.promise.then((session) => {
       return {
         session: checkCurrent() ? session : undefined,
         joinedExisting: true,
+        attemptedToken: existing.attemptedToken,
       };
     });
   }
-  const flight = _executeActualRefresh(options).finally(() => {
-    completedFlightsByScope.set(
-      ticket.scope,
-      (completedFlightsByScope.get(ticket.scope) ?? 0) + 1,
-    );
-    if (inFlightJobRefreshes.get(flightKey) === flight) {
-      inFlightJobRefreshes.delete(flightKey);
-    }
-  });
-  inFlightJobRefreshes.set(flightKey, flight);
-  return flight.then((session) => {
-    return { session, joinedExisting: false };
+  const entry = _startActualRefreshEntry(options);
+  return entry.promise.then((session) => {
+    return {
+      session,
+      joinedExisting: false,
+      attemptedToken: entry.attemptedToken,
+    };
   });
 }
 
 async function _tryReuseRotatedBearer(
   context: Readonly<JobRefreshFlightContext & { rejected: string }>,
-): Promise<PreFlightReuseOutcome> {
-  const probe = await ServerApiJobSessionProbeHelpers.probeLiveJobSession({
-    expectedUserId: context.ticket.scope.userId,
-    checkCurrent: context.checkCurrent,
-  });
-  if (
-    !context.checkCurrent() ||
-    probe.kind === "crossOwner" ||
-    probe.kind === "transient"
-  ) {
-    return { kind: "done", session: undefined };
-  }
-  if (probe.kind === "definitiveError") {
-    await _notifyExpiredIfCurrent({ context, skipLiveCheck: true });
+): Promise<
+  | { kind: "done"; session: Session | undefined }
+  | { kind: "refresh"; preProbed: boolean }
+> {
+  const probe = await _probeLiveAndHandleDefinitive(context);
+  if (probe.kind === "stop") {
     return { kind: "done", session: undefined };
   }
   if (
@@ -221,48 +244,43 @@ async function _runFlightAvoidingRejected(options: {
   }
   if (
     outcome.joinedExisting &&
-    rejected !== undefined &&
-    outcome.session !== undefined &&
-    outcome.session.access_token.trim() === rejected
+    outcome.attemptedToken !== rejected &&
+    _matchesRejected({ session: outcome.session, rejected })
   ) {
-    outcome = await _joinOrStartActualRefresh({
-      context,
-      skipPreProbe: false,
-    });
+    outcome = await _joinOrStartActualRefresh({ context, skipPreProbe: false });
     if (!checkCurrent()) {
       return undefined;
     }
   }
-  if (
-    rejected !== undefined &&
-    outcome.session !== undefined &&
-    outcome.session.access_token.trim() === rejected
-  ) {
-    return undefined;
-  }
-  return outcome.session;
+  return _matchesRejected({ session: outcome.session, rejected })
+    ? undefined
+    : outcome.session;
 }
 
 async function _refreshAfterReuseProbe(
   context: Readonly<JobRefreshFlightContext & { rejected: string }>,
 ): Promise<Session | undefined> {
-  const { ticket, flightKey } = context;
-  const completedBefore = completedFlightsByScope.get(ticket.scope) ?? 0;
+  const { flightKey, rejected, checkCurrent } = context;
+  const seqBefore = completedFlightsByKey.get(flightKey)?.seq ?? 0;
   let pre = await _tryReuseRotatedBearer(context);
   if (
     pre.kind === "refresh" &&
-    inFlightJobRefreshes.get(flightKey) === undefined &&
-    (completedFlightsByScope.get(ticket.scope) ?? 0) !== completedBefore
+    inFlightJobRefreshes.get(flightKey) === undefined
   ) {
-    pre = await _tryReuseRotatedBearer(context);
+    const completed = completedFlightsByKey.get(flightKey);
+    if (completed !== undefined && completed.seq !== seqBefore) {
+      if (completed.attemptedToken === rejected) {
+        return checkCurrent() &&
+          !_matchesRejected({ session: completed.session, rejected })
+          ? completed.session
+          : undefined;
+      }
+      pre = await _tryReuseRotatedBearer(context);
+    }
   }
-  if (pre.kind === "done") {
-    return pre.session;
-  }
-  return await _runFlightAvoidingRejected({
-    context,
-    preProbed: pre.preProbed,
-  });
+  return pre.kind === "done"
+    ? pre.session
+    : await _runFlightAvoidingRejected({ context, preProbed: pre.preProbed });
 }
 
 function _refreshForJobs(options: {
@@ -294,13 +312,10 @@ function _refreshForJobs(options: {
     checkCurrent,
     notifyExpired,
   };
-  if (
-    rejected !== undefined &&
+  return rejected !== undefined &&
     inFlightJobRefreshes.get(flightKey) === undefined
-  ) {
-    return _refreshAfterReuseProbe({ ...context, rejected });
-  }
-  return _runFlightAvoidingRejected({ context, preProbed: false });
+    ? _refreshAfterReuseProbe({ ...context, rejected })
+    : _runFlightAvoidingRejected({ context, preProbed: false });
 }
 
 /**
@@ -308,9 +323,10 @@ function _refreshForJobs(options: {
  * `ServerApiSessionRefresher.refreshForJobs`.
  */
 export const ServerApiJobRefreshHelpers = {
-  /** Resets tracked per-scope expiry notifications when the handler changes. */
+  /** Resets tracked per-scope expiry and completed flight state. */
   resetExpiredScopes: (): void => {
     expiredScopeKeys.clear();
+    completedFlightsByKey.clear();
   },
   /** Executes the scoped single-flight web refresh for background jobs. */
   refreshForJobs: _refreshForJobs,

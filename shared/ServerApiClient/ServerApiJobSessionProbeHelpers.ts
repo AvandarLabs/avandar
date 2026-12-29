@@ -183,6 +183,39 @@ async function _isExpirySupersededByLiveSession(options: {
   }
 }
 
+function _classifyRefreshReply(options: {
+  rawReply: unknown;
+  expectedUserId: string;
+}):
+  | { kind: "session"; session: Session }
+  | { kind: "definitiveRejection" }
+  | { kind: "none" } {
+  const { rawReply, expectedUserId } = options;
+  const unpacked = _unpackAuthReply(rawReply);
+  if (!unpacked.valid) {
+    return { kind: "none" };
+  }
+  const hasError = unpacked.error !== null && unpacked.error !== undefined;
+  const hasSessionValue =
+    unpacked.session !== null && unpacked.session !== undefined;
+  if (!hasError && hasSessionValue) {
+    const usable = _isSessionUsableForUser({
+      session: unpacked.session,
+      expectedUserId,
+    });
+    return usable !== undefined
+      ? { kind: "session", session: usable }
+      : { kind: "none" };
+  }
+  const isDefinitive =
+    (hasError || unpacked.session === null) &&
+    _isDefinitiveRefreshRejection({
+      error: unpacked.error,
+      hasSession: Boolean(unpacked.session),
+    });
+  return isDefinitive ? { kind: "definitiveRejection" } : { kind: "none" };
+}
+
 /**
  * Live Supabase session probing, auth reply unpacking, and refresh-rejection
  * classification helpers shared by `ServerApiJobRefreshHelpers` and
@@ -197,6 +230,8 @@ export const ServerApiJobSessionProbeHelpers = {
   isSessionUnexpired: _isSessionUnexpired,
   /** Safely extracts `{ valid, error, session }` from an untrusted reply. */
   unpackAuthReply: _unpackAuthReply,
+  /** Classifies a `refreshSession()` reply into session, rejection, or none. */
+  classifyRefreshReply: _classifyRefreshReply,
   /** Reads and classifies the live SDK session for an expected owner. */
   probeLiveJobSession: _probeLiveJobSession,
   /**
