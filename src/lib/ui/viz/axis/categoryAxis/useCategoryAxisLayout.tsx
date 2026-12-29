@@ -22,14 +22,6 @@ type UseCategoryAxisLayoutParams = {
   dateFormatter: ((value: unknown) => string) | undefined;
 };
 
-type CategoryAxisLayoutResult = {
-  /** Undefined until the chart has measured itself. */
-  xAxisLayoutProps: Omit<XAxisProps, "ref"> | undefined;
-
-  /** Must be rendered inside the chart, or the layout never arrives. */
-  geometryObserver: JSX.Element | null;
-};
-
 function _makeXAxisProps({
   layout,
   tickColor,
@@ -56,20 +48,6 @@ function _makeXAxisProps({
   };
 }
 
-function _makeLabels({
-  cells,
-  dateFormatter,
-}: Readonly<{
-  cells: readonly unknown[];
-  dateFormatter: UseCategoryAxisLayoutParams["dateFormatter"];
-}>): string[] {
-  return cells.map((cell) => {
-    return dateFormatter === undefined
-      ? String(cell ?? "")
-      : dateFormatter(cell);
-  });
-}
-
 /**
  * Lays out the X axis labels of a bar, line, area, or mixed chart so they
  * fit its real size, and keeps them fitting as it resizes. Pass
@@ -82,7 +60,13 @@ export function useCategoryAxisLayout({
   series,
   xAxisStyle,
   dateFormatter,
-}: Readonly<UseCategoryAxisLayoutParams>): CategoryAxisLayoutResult {
+}: Readonly<UseCategoryAxisLayoutParams>): {
+  /** Undefined until the chart has measured itself. */
+  xAxisLayoutProps: Omit<XAxisProps, "ref"> | undefined;
+
+  /** Must be rendered inside the chart, or the layout never arrives. */
+  geometryObserver: JSX.Element | null;
+} {
   const [geometry, setGeometry] = useState<ChartGeometry | undefined>(
     undefined,
   );
@@ -97,8 +81,13 @@ export function useCategoryAxisLayout({
     const cells = data.map((row) => {
       return row[xAxisKey];
     });
+    const labels = cells.map((cell) => {
+      return dateFormatter === undefined
+        ? String(cell ?? "")
+        : dateFormatter(cell);
+    });
     return makeCategoryAxisLayoutFromLabels({
-      labels: _makeLabels({ cells, dateFormatter }),
+      labels,
       geometry,
       slotType,
       fixedAngle,

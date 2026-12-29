@@ -1,4 +1,4 @@
-import { Tooltip } from "@mantine/core";
+import { Tooltip } from "@avandar/ui";
 import {
   FLAT_LABEL_OFFSET,
   LABEL_LINE_HEIGHT,

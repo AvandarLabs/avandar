@@ -54,8 +54,7 @@ export function ChartGeometryObserver({
 
   useEffect(() => {
     // Some browsers and test environments have no font loading API.
-    const fonts: FontFaceSet | undefined =
-      elementRef.current?.ownerDocument.fonts;
+    const fonts = elementRef.current?.ownerDocument.fonts;
     fonts?.addEventListener("loadingdone", reportGeometry);
     return () => {
       fonts?.removeEventListener("loadingdone", reportGeometry);
