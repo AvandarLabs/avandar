@@ -377,7 +377,8 @@ jobs:
     # 26.04, so every run of this job gets the same Ubuntu release.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # Test files share processes, and the shards take turns at picking one.
+    # Test files share processes, which are spread over the shards by cost.
+    # scripts/testing/getTestCost/ in the producer lists the slowest files.
     strategy:
       fail-fast: false
       matrix:

@@ -8,6 +8,7 @@ import {
 } from "../showcase/makeShowcasePathsFromAppRoot";
 import { refreshPalette } from "../showcase/refreshPalette";
 import { enumerateProducerTests } from "./enumerateProducerTests/enumerateProducerTests";
+import { getTestCost } from "./getTestCost/getTestCost";
 import { getTestLanes } from "./getTestLanes/getTestLanes";
 import { getTestShard } from "./getTestShard/getTestShard";
 import { makeTestGroups } from "./makeTestGroups/makeTestGroups";
@@ -60,10 +61,21 @@ const result = canShareProcesses
           lanes: getTestLanes({ root: appRoot, files }),
         }),
         shard,
+        getCost: (group) => {
+          return getTestCost(group.files);
+        },
       }),
       run: _run,
     })
-  : _run(getTestShard({ items: files, shard }));
+  : _run(
+      getTestShard({
+        items: files,
+        shard,
+        getCost: (file) => {
+          return getTestCost([file]);
+        },
+      }),
+    );
 if (result.error) {
   throw result.error;
 }
