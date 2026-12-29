@@ -209,6 +209,21 @@ for chat, dictionary suggestions and PDF region assistance. Exclude unapproved
 turns from hosted history, recaps and titles. Use the approved wording when a
 person accepts a rewrite.
 
+When a person [answers a clarification](../../src/components/ChatPanel/PendingClarificationBlock/useClarificationSubmission.ts),
+keep the approved or masked answer in the message text. A preset can also
+have a display label in `metadata.custom.clarificationPresetLabel`. Show it
+in the local transcript only. For example, the person can see “Kings” while
+the message contains `[Clarification answer: <value 1>]`. Use message content
+for both hosted paths, offline turns, recaps and title excerpts. Keep the
+existing consent filters and internal discovery markers.
+
+After reopening a chat, use the same [answer display](../../src/components/ChatPanel/ChatThread/UserMessage/UserMessageTextPart.tsx)
+as the web. Keep selected labels in order. Without a label, use the
+[shared parser](../../shared/utils/chat/clarificationAnswerFormat.ts) for
+presets, multiline custom answers and the translated “None of the above”.
+Leave ordinary messages and malformed answers on the normal text and mention
+path.
+
 #### Desktop consent (PX1)
 
 Keep the web consent screen and the server verifier. When a person approves

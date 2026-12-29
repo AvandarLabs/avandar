@@ -673,6 +673,9 @@ are separate from the owner's decisions above.
   - A streamed answer appears word by word. Stop the turn or switch chats during
     session renewal, a request or a stream. No late reply, card, query or edit
     appears. A cancelled request is never replayed automatically.
+  - Pick an answer whose visible label differs from the value approved for
+    sending. Both hosted paths, follow-ups and title requests use the approved
+    value. The label stays in the local transcript.
   - Adding a dataset mid-chat leaves the original SQL aliases intact. Both
     hosted paths handle saved-map requests for the active workspace. Distinguish
     an unavailable map from a failed connection.
@@ -903,6 +906,8 @@ are separate from the owner's decisions above.
   - Reuse one conversation per chat in each mode. A new question, Stop or a
     switch of chat or account leaves no late answer or action in another turn.
     Consent decisions survive restart and apply to follow-ups and titles.
+    Reopening a chat offline shows the selected answers in their original
+    order, even when the values sent were masked.
   - Offline chat can point to Maps for a known dataset. As on the web, it asks
     to reconnect to discover or insert a saved map. Opening an existing map
     offline is covered by T24.
@@ -1090,6 +1095,9 @@ are separate from the owner's decisions above.
     [Maps link](../../tests/e2e/dashboard-chat-maps-handoff.spec.ts) flows in
     the packaged app, including the Spanish request, preview, confirmation and
     translated unavailable, offline and retry messages.
+  - Clarification answers before and after restart, including multiple choices,
+    a typed answer with line breaks and the translated “None of the above”.
+    Check what the person sees and what each request contains.
   - Accessibility, right-to-left layout, every supported language, small windows and high-resolution screens.
   - The new user guide (PX6), including highlight placement, offline progress,
     publishing on reconnect and a dismissal on the web.

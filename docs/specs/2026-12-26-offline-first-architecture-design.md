@@ -739,7 +739,10 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
      [right thread](../../src/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers.ts),
      session list, pending cards, drafts and context tray for each person and
      workspace. Keep consent decisions with the messages, including the
-     approved wording or exclusion from hosted requests. Never persist
+     approved wording or exclusion from hosted requests. Restore each
+     [clarification label](2026-08-11-tauri-desktop-migration-design.md#hosted-chat)
+     with its own message while preserving the original answer text. Neither
+     the label nor the thread creates a sync operation. Never persist
      one-use approval handles, secrets or acknowledgements. Dataset and schema caches can be rebuilt.
 
 ### S11. Local data survives an app upgrade
