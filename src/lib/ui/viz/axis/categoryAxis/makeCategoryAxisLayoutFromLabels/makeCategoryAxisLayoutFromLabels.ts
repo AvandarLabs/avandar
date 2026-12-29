@@ -110,7 +110,10 @@ function _makeFlatLayout({
   const doAllFit = room >= minWidth;
   const labelWidth = doAllFit
     ? Math.min(widestLabel, room)
-    : Math.min(minWidth, Math.max(0, geometry.plotWidth) * 2 * MAX_PADDING_SHARE);
+    : Math.min(
+        minWidth,
+        Math.max(0, geometry.plotWidth) * 2 * MAX_PADDING_SHARE,
+      );
   const padding = _getFlatPadding({
     context,
     labelWidth,

@@ -91,6 +91,28 @@ function _getLengthsToEdge({
   });
 }
 
+function _getEveryNth({
+  context,
+  padding,
+  slant,
+  longestLabel,
+}: Readonly<{
+  context: LayoutContext;
+  padding: Padding;
+  slant: Slant;
+  longestLabel: number;
+}>): number {
+  // Neighbors clear each other side by side, or end to end at small angles.
+  const minTickDistance = Math.min(
+    SLANTED_LINE_PITCH / slant.sin,
+    (longestLabel + LABEL_GAP) / slant.cos,
+  );
+  const slotWidth = getSlotWidthFromLayoutContext({ context, padding });
+  return slotWidth > 0
+    ? Math.max(1, Math.ceil(minTickDistance / slotWidth))
+    : Math.max(1, context.labels.length);
+}
+
 /**
  * Lays labels on parallel slanted lines. They are shortened to fit the height
  * and the sides of the chart, and skipped when they would touch.
@@ -101,7 +123,8 @@ export function makeSlantedLayoutFromContext({
 }: Readonly<{ context: LayoutContext; angle: number }>): CategoryAxisLayout {
   const { geometry, labels, maxHeight, measureText } = context;
   const slant = _makeSlant(angle);
-  const margin = TICK_OFFSET + SLANTED_LABEL_OFFSET + slant.halfLineY + EDGE_GAP;
+  const margin =
+    TICK_OFFSET + SLANTED_LABEL_OFFSET + slant.halfLineY + EDGE_GAP;
   const maxLength = Math.min(
     (maxHeight - margin) / slant.sin,
     Math.max(0, geometry.plotWidth) * 2 * MAX_PADDING_SHARE,
@@ -119,19 +142,10 @@ export function makeSlantedLayoutFromContext({
   const longestLabel = Math.max(
     ...shortenedLabels.map(prop("text")).map(measureText),
   );
-  // Neighbors clear each other side by side, or end to end at small angles.
-  const minTickDistance = Math.min(
-    SLANTED_LINE_PITCH / slant.sin,
-    (longestLabel + LABEL_GAP) / slant.cos,
-  );
-  const slotWidth = getSlotWidthFromLayoutContext({ context, padding });
 
   return {
     angle,
-    everyNth:
-      slotWidth > 0
-        ? Math.max(1, Math.ceil(minTickDistance / slotWidth))
-        : Math.max(1, labels.length),
+    everyNth: _getEveryNth({ context, padding, slant, longestLabel }),
     height: clamp({
       value: Math.ceil(margin + longestLabel * slant.sin),
       low: MIN_AXIS_HEIGHT,

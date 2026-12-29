@@ -48,6 +48,43 @@ function _makeXAxisProps({
   };
 }
 
+type ComputeLayoutOptions = {
+  data: Readonly<UnknownDataFrame>;
+  xAxisKey: string;
+  geometry: ChartGeometry;
+  slotType: "band" | "point";
+  fixedAngle: AxisStyle["tickAngle"];
+  dateFormatter: ((value: unknown) => string) | undefined;
+};
+
+function _computeLayout({
+  data,
+  xAxisKey,
+  geometry,
+  slotType,
+  fixedAngle,
+  dateFormatter,
+}: Readonly<ComputeLayoutOptions>): CategoryAxisLayout {
+  const cells = data.map((row) => {
+    return row[xAxisKey];
+  });
+  const labels = cells.map((cell) => {
+    return dateFormatter === undefined
+      ? String(cell ?? "")
+      : dateFormatter(cell);
+  });
+  return makeCategoryAxisLayoutFromLabels({
+    labels,
+    geometry,
+    slotType,
+    fixedAngle,
+    isOrdered: dateFormatter !== undefined || areCellsOrderedNumbers(cells),
+    measureText: (text) => {
+      return measureLabelWidth({ text, font: geometry.font });
+    },
+  });
+}
+
 /**
  * Lays out the X axis labels of a bar, line, area, or mixed chart so they
  * fit its real size, and keeps them fitting as it resizes. Pass
@@ -78,23 +115,13 @@ export function useCategoryAxisLayout({
     if (geometry === undefined || isHidden || data.length === 0) {
       return undefined;
     }
-    const cells = data.map((row) => {
-      return row[xAxisKey];
-    });
-    const labels = cells.map((cell) => {
-      return dateFormatter === undefined
-        ? String(cell ?? "")
-        : dateFormatter(cell);
-    });
-    return makeCategoryAxisLayoutFromLabels({
-      labels,
+    return _computeLayout({
+      data,
+      xAxisKey,
       geometry,
       slotType,
       fixedAngle,
-      isOrdered: dateFormatter !== undefined || areCellsOrderedNumbers(cells),
-      measureText: (text) => {
-        return measureLabelWidth({ text, font: geometry.font });
-      },
+      dateFormatter,
     });
   }, [data, xAxisKey, geometry, isHidden, slotType, fixedAngle, dateFormatter]);
 
