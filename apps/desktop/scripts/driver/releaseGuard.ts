@@ -11,6 +11,10 @@ import {
   runCheckedCommand,
   terminateChildProcess,
 } from "./driverFileHelpers";
+import {
+  makeIsolatedUserHomeEnv,
+  provisionIsolatedUserHome,
+} from "./driverIsolationHelpers";
 import { makeStandinProcessEnv } from "./driverStageHelpers";
 import {
   inspectCargoGraph,
@@ -181,11 +185,7 @@ function _buildProbeEnv(
   const { isolatedHome, driverPort } = options;
   return {
     ...makeStandinProcessEnv({}),
-    HOME: isolatedHome,
-    TMPDIR: isolatedHome,
-    XDG_CONFIG_HOME: join(isolatedHome, "config"),
-    XDG_DATA_HOME: join(isolatedHome, "data"),
-    XDG_CACHE_HOME: join(isolatedHome, "cache"),
+    ...makeIsolatedUserHomeEnv({ userDir: isolatedHome }),
     TAURI_WEBDRIVER_PORT: String(driverPort),
     WDIO_EMBEDDED_SERVER: "true",
   };
@@ -253,6 +253,7 @@ export async function probeNoDriverListener(
 ): Promise<void> {
   const driverPort = await allocateFreeLoopbackPort();
   const isolatedHome = await mkdtemp(join(tmpdir(), "avandar-release-probe-"));
+  await provisionIsolatedUserHome(isolatedHome);
   const child = spawn(options.executablePath, [...(options.args ?? [])], {
     env: _buildProbeEnv({ isolatedHome, driverPort }),
     stdio: ["ignore", "pipe", "pipe"],

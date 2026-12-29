@@ -3,7 +3,6 @@
  * embedded WebDriver provider and per-run isolated environment variables.
  */
 
-import { join } from "node:path";
 import { browser } from "@wdio/globals";
 import {
   DRIVER_RUN_ENV,
@@ -11,6 +10,7 @@ import {
   sanitizeDriverText,
   updateEvidenceReport,
 } from "./scripts/driver/driverEvidenceHelpers";
+import { makeIsolatedUserHomeEnv } from "./scripts/driver/driverIsolationHelpers";
 import { decodeAndSavePngScreenshot } from "./scripts/driver/driverScreenshotHelpers";
 import type { SavedScreenshotResult } from "./scripts/driver/driverEvidenceHelpers";
 import type {
@@ -136,20 +136,6 @@ function _assertRequiredRunEnv(parsed: Readonly<ParsedWdioRunEnv>): void {
   }
 }
 
-function _buildIsolatedAppEnv(userDir: string): Record<string, string> {
-  if (userDir.length === 0) {
-    return {};
-  }
-  return {
-    HOME: userDir,
-    TAURI_DATA_DIR: userDir,
-    XDG_DATA_HOME: join(userDir, "data"),
-    XDG_CONFIG_HOME: join(userDir, "config"),
-    XDG_CACHE_HOME: join(userDir, "cache"),
-    TMPDIR: join(userDir, "tmp"),
-  };
-}
-
 function _makeServiceOptions(
   parsed: Readonly<ParsedWdioRunEnv>,
 ): TauriServiceOptions {
@@ -162,7 +148,10 @@ function _makeServiceOptions(
     captureBackendLogs: true,
     backendLogLevel: "trace",
     captureFrontendLogs: false,
-    env: _buildIsolatedAppEnv(parsed.userDir),
+    env: makeIsolatedUserHomeEnv({
+      userDir: parsed.userDir,
+      includeTauriDataDir: true,
+    }),
   };
 }
 

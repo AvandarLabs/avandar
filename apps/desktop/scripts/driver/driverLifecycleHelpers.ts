@@ -13,6 +13,7 @@ import {
   sanitizeDriverText,
   writeEvidenceReport,
 } from "./driverEvidenceHelpers";
+import { provisionIsolatedUserHome } from "./driverIsolationHelpers";
 import {
   DRIVER_FRONTEND_STANDIN_ENV,
   makeStandinProcessEnv,
@@ -295,21 +296,9 @@ export async function createIsolatedRunDirs(): Promise<IsolatedRunDirs> {
   const isolatedRootDir = await mkdtemp(join(tmpdir(), "avandar-driver-run-"));
   const userDataDir = join(isolatedRootDir, "user");
   const wdioLogDir = join(isolatedRootDir, "wdio-logs");
-  const subDirs = [
-    "Library/Application Support",
-    "Library/Caches",
-    "Library/Preferences",
-    "Library/WebKit",
-    "data",
-    "config",
-    "cache",
-    "tmp",
-  ];
   await Promise.all([
     mkdir(wdioLogDir, { recursive: true }),
-    ...subDirs.map(async (rel) => {
-      await mkdir(join(userDataDir, rel), { recursive: true });
-    }),
+    provisionIsolatedUserHome(userDataDir),
   ]);
   return { isolatedRootDir, userDataDir, wdioLogDir };
 }

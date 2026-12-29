@@ -265,10 +265,10 @@ boundary fail-closed:
    permission, test bundle identifier, development/localhost address, missing
    evidence, or driver strings embedded in the binary (even if renamed or
    stripped).
-3. Launches the release binary in an isolated temporary `HOME` with
-   `TAURI_WEBDRIVER_PORT` and `WDIO_EMBEDDED_SERVER=true` set and asserts that
-   no TCP listener binds the requested loopback port before terminating only
-   that spawned process.
+3. Launches the release binary in an isolated temporary user home (`HOME` and
+   `CFFIXED_USER_HOME`) with `TAURI_WEBDRIVER_PORT` and
+   `WDIO_EMBEDDED_SERVER=true` set and asserts that no TCP listener binds the
+   requested loopback port before terminating only that spawned process.
 
 ## Windows cross-compilation check (compile only)
 
