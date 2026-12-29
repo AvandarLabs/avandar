@@ -16,6 +16,7 @@
     "dev:pipeline-server-prod": "dotenv --no-expand -o -e .env.pipelines.local -e .env.development -e .env.production -- pnpm --filter @avandar/pipeline-server dev",
     "deploy:dev-fanout-server": "fly deploy --config apps/dev-fanout-server/fly.production.toml",
     "deploy:pipeline-server": "./apps/pipeline-server/deploy/deploy-pipeline-server.sh",
+    "deploy:job-server": "./apps/job-server/deploy/deploy-job-server.sh",
     "diff-review": "sh apps/difit-wrapper/run.sh",
     "fetch-gate-fixtures": "node scripts/fetch-gate-fixtures.mjs",
     "format": "./scripts/format-changed-files/format-changed-files.sh",
