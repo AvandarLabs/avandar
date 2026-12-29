@@ -39,6 +39,36 @@ function _getAppFromSurface(surface: QueryAnalyticsSurface): AnalyticsApp {
   } as const);
 }
 
+function _logQueryRunAnalytics(params: {
+  runMetadata: DataQueryRunMetadata;
+  surface: QueryAnalyticsSurface;
+  workspaceId: Workspace.Id;
+}): boolean {
+  const { runMetadata, surface, workspaceId } = params;
+  // The run's own outcome, not the observer's status. The observer can report
+  // success over stale cached data while the attempt that just ran failed.
+  if (runMetadata.outcome === "error") {
+    void AnalyticsClient.logEvent({
+      event: "query.failed",
+      workspaceId,
+      app: _getAppFromSurface(surface),
+      payload: QueryAnalyticsPayloads.fromError({ surface, runMetadata }),
+    });
+    return true;
+  }
+  if (surface !== "data_explorer") {
+    return false;
+  }
+  void AnalyticsClient.logEvent({
+    event: "query.ran",
+    workspaceId,
+    app: "data_explorer",
+    // Built entirely from the run's own record rather than observer data.
+    payload: QueryAnalyticsPayloads.fromResult({ runMetadata }),
+  });
+  return true;
+}
+
 /**
  * Records `query.ran` and `query.failed` once per settled query execution.
  *
@@ -82,52 +112,17 @@ export function useDataQueryAnalytics(
       if (workspaceId === undefined || runMetadata === undefined) {
         return;
       }
-      // A pending query has not settled, and a query still fetching is
-      // mid-retry. Waiting for both is what collapses a retried pair into one
-      // event. This reads `fetchStatus` rather than `isFetching`, which covers
-      // only the "fetching" half: a retry that paused because the tab was
-      // hidden or the device went offline is still in flight, and treating it
-      // as settled reports the attempt that just failed as a finished run.
+      // Wait for both fetchStatus and status so paused/retrying queries settle
+      // into a single analytics event.
       if (fetchStatus !== "idle" || status === "pending") {
         return;
       }
-      // The run id is the only thing that separates "a new run finished" from
-      // "React re-rendered", which the effect's dependencies cannot tell apart.
       if (runMetadata.runId === lastEmittedRunIdRef.current) {
         return;
       }
-
-      // The run's own outcome, not the observer's status. The observer can
-      // report success over stale cached data while the attempt that just ran
-      // failed.
-      if (runMetadata.outcome === "error") {
+      if (_logQueryRunAnalytics({ runMetadata, surface, workspaceId })) {
         lastEmittedRunIdRef.current = runMetadata.runId;
-        void AnalyticsClient.logEvent({
-          event: "query.failed",
-          workspaceId,
-          app: _getAppFromSurface(surface),
-          payload: QueryAnalyticsPayloads.fromError({
-            surface,
-            runMetadata,
-          }),
-        });
-        return;
       }
-
-      if (surface !== "data_explorer") {
-        return;
-      }
-
-      lastEmittedRunIdRef.current = runMetadata.runId;
-      void AnalyticsClient.logEvent({
-        event: "query.ran",
-        workspaceId,
-        app: "data_explorer",
-        // Built entirely from the run's own record. Reading the row and column
-        // counts off the observer would pair them with whichever query is
-        // backing `data` now, which is not necessarily the one that just ran.
-        payload: QueryAnalyticsPayloads.fromResult({ runMetadata }),
-      });
     },
     [status, fetchStatus, workspaceId, surface, runMetadataRef],
   );

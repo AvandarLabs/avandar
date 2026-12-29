@@ -6,6 +6,7 @@ type Props = {
   visible: boolean;
 };
 
+/** Renders floating loader. */
 export function FloatingLoader({ label, visible }: Props): JSX.Element {
   return (
     <Transition mounted={visible} transition="fade-up">

@@ -85,6 +85,13 @@ import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/reg
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
 import { chargeReferenceAlignmentContract } from "./ChargeReferenceAlignment.contract";
 
+function _isDifferent({ invoice, reference }: Readonly<Input>): boolean {
+  return (
+    invoice.quantity * invoice.unitPriceMinor !==
+    reference.quantity * reference.unitPriceMinor
+  );
+}
+
 function _getVisibleTexts({
   input,
   frame,
@@ -107,16 +114,20 @@ function _getVisibleTexts({
     input.copy.payer,
     input.copy.period,
     input.copy.quantity,
-    input.copy.review,
     input.copy.example,
     input.reference.sourceLabel,
-    input.money.currencyLabel,
     ...keys.flatMap((key) => {
       return [input.invoice[key], input.reference[key]];
     }),
-    isMatched ? input.copy.matched : input.copy.unmatched,
-    ...(isMatched && input.showDifference && frame >= 71
+    ...(frame >= 77
+      ? [isMatched ? input.copy.matched : input.copy.unmatched]
+      : []),
+    ...(frame >= 78 ? [input.money.currencyLabel] : []),
+    ...(isMatched && input.showDifference && frame >= 115
       ? [input.copy.difference]
+      : []),
+    ...(isMatched && frame >= 115 && _isDifferent(input)
+      ? [input.copy.review]
       : []),
   ];
 }
@@ -139,7 +150,7 @@ registerStockTextLayoutAssertions({
   getVisibleTexts: _getVisibleTexts,
 });
 
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 
 test("every independent context mismatch suppresses numeric and physical discrepancy", () => {
   const cases = [
@@ -221,7 +232,9 @@ test("full literal context values fit inside their actual source windows", () =>
   };
   const markup = _render({ frame: 150, input: input });
   const literalTexts = [
-    ...markup.matchAll(/<text[^>]*data-literal-value="([^"]*)"[^>]*>/g),
+    ...markup.matchAll(
+      /<text[^>]*data-literal-value="([^"]*)"[^>]*>[\s\S]*?<\/text>/g,
+    ),
   ];
   const windows = [
     ...markup.matchAll(/<rect data-(?:invoice|reference)-window[^>]*>/g),
@@ -278,13 +291,13 @@ function _assertLiteralTextFitsWindows({
   windows: readonly RegExpMatchArray[];
 }>): void {
   literalTexts.forEach((text, index) => {
-    const left = SvgAttributes.getNumberFromMarkup({
-      attributes: text[0],
-      name: "x",
-    });
+    const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(
+      text[0],
+    )[0];
+    assert.ok(envelope);
     const rectangle = windows[index][0];
     assert.ok(
-      left + getConservativeWidthFromText({ text: text[1], fontSize: 12 }) <=
+      envelope.right <=
         SvgAttributes.getNumberFromMarkup({
           attributes: rectangle,
           name: "x",
@@ -350,8 +363,6 @@ test("wrapped source captions clear actual context windows and currency clears a
     );
   });
   const currency = texts.find(propEq("label", input.money.currencyLabel))!;
-  const amount = texts.find((text) => {
-    return text.x === 60 && text.y === 430;
-  })!;
-  assert.ok(currency.bottom + 4 <= amount.top);
+  const amount = texts.find(propEq("label", "50000.00"))!;
+  assert.ok(currency.right + 4 <= amount.left);
 });

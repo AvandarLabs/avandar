@@ -1,31 +1,28 @@
 import { Motion } from "../../../../motion";
+import { QUARANTINE_LAYOUT } from "../InvalidTableQuarantine.constants";
 import { QuarantinedRows } from "../QuarantinedRows";
-import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";
+import type { QuarantineState } from "../getQuarantineStateFromFrame";
 import type { Input } from "../InvalidTableQuarantine.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  arrival: ReturnType<typeof getQuarantineStateFromFrame>["arrival"];
-  incoming: ReturnType<typeof getQuarantineStateFromFrame>["incoming"];
+type Props = Pick<QuarantineState, "staging"> & {
+  rows: Input["reload"]["rows"];
 };
-/** Slides replacement rows into place before they are committed. */
+
+/** Slides a whole set of rows into place before any of them is committed. */
 export function QuarantineIncomingSheet({
-  input,
-  arrival,
-  incoming,
+  rows,
+  staging,
 }: Readonly<Props>): ReactNode {
-  return (
-    <>
-      {incoming ? (
-        <g data-replacement-sheet="true">
-          <QuarantinedRows
-            rows={input.reload.rows}
-            x={Motion.mix({ t: arrival, from: 170, to: 110 })}
-            isReload
-          />
-        </g>
-      ) : null}
-    </>
+  const { rows: place, sheetTravel } = QUARANTINE_LAYOUT;
+  return staging === undefined ? null : (
+    <g data-replacement-sheet="true">
+      <QuarantinedRows
+        rows={rows}
+        x={Motion.mix({ t: staging, from: place.x + sheetTravel, to: place.x })}
+        isReload
+        isWithheld
+      />
+    </g>
   );
 }

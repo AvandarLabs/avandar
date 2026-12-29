@@ -14,7 +14,7 @@ type FakeMap = {
   on: ReturnType<typeof vi.fn>;
 };
 
-function _createMapHarness(): {
+type MapHarness = {
   map: FakeMap;
   mapInstance: { mapRef: { current: FakeMap } };
   moveCamera: (
@@ -23,7 +23,9 @@ function _createMapHarness(): {
       zoom: number;
     }>,
   ) => void;
-} {
+};
+
+function _createMapHarness(): MapHarness {
   let center = { lng: -74, lat: 40 };
   let zoom = 8;
   let moveEndHandler: MoveEndHandler | undefined;

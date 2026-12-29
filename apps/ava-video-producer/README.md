@@ -214,12 +214,56 @@ file to `process.env`, logs credentials, or includes the private key in browser
 bundles. Remotion's CLI config relocates inherited private key variables and
 key-file paths under a server-only prefix before its browser environment is
 assembled, preserving them across Studio config reloads. Environment variables
-take precedence over the file for CI. An explicit
+take precedence over the key file. An explicit
 file override is available without copying credentials between worktrees:
 
 ```bash
 REMOTION_KEYS_FILE=/absolute/path/to/.env.local pnpm showcase
 ```
+
+Pull requests that change the producer, the product source it builds from
+(`src/`, `shared/`, `packages/` or `public/` at the workspace root, except
+`packages/lint/` and test files), the `eslint/video-theme-*` lint rules or the
+workspace's install and build configuration run `pnpm test` in CI, in the
+`test-video-producer` matrix of `.github/workflows/pr-develop.yaml`. To
+reproduce a single shard from the producer directory, run
+`AVA_PRODUCER_TEST_SHARD=2/5 pnpm test --test-concurrency=3`, substituting
+the shard number and total from CI. Plain `pnpm test` runs the full suite.
+
+Only the showcase server test builds the full site. The build and watch tests
+use the small site from `tests/createShowcaseFixture.ts`. In CI,
+`AVA_PRODUCER_SHOWCASE_CACHE` names a folder where
+`scripts/showcase/__tests__/ShowcaseBuildCache/` keeps the full site between
+runs. The server test serves that site again when no file it depends on
+changed. Without the variable, the server always builds.
+
+Both runs load up to twelve test files into one Node process, because loading
+the renderers takes several seconds and most files need the same ones.
+`scripts/testing/getTestLanes/` reads the test sources to decide which files
+may share:
+
+- A file that changes its process keeps a process of its own: one that sets a
+  global or an environment variable, mocks a method, or registers hooks at the
+  top level, itself or through a test helper. A helper that puts everything
+  back says so with `@restores-process` in its comment.
+- Files that share run React's production build, which draws the same markup in
+  less time. A file that uses `act`, or that reads what React reports about a
+  component, runs the development build, because only that one has them. Read
+  those reports with `tests/helpers/getReactErrors/`, which refuses to run
+  where React reports nothing.
+
+A shared process fails when one of its files leaves a change behind, and names
+what changed. Node options other than `--test-concurrency=N` keep one process
+per file, including for focused runs and native Node sharding.
+
+CI supplies the keys through the same file override. One step writes the
+`REMOTION_PUBLIC_KEY` and `REMOTION_PRIVATE_KEY` repository secrets to a key
+file in the runner's temporary folder that only the runner user can read
+(mode 0600), and the test step receives only the file's path in
+`REMOTION_KEYS_FILE`. The key values never enter the test step's environment,
+and no step prints them. Pull requests from forks skip the job, because GitHub
+withholds secrets from them. The font gates (`fonts:oracle`, `fonts:verify`
+and `fonts:test`) stay manual.
 
 `pnpm studio` and `pnpm studio:licensed` use the same guarded configuration.
 Only the public key is passed to Studio. Server-side `renderStill()` calls receive

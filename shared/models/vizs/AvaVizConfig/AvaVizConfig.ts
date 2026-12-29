@@ -19,7 +19,9 @@ import type {
  * dashboard or in the Data Explorer. Renderers take the `UiVizConfig` form.
  */
 export namespace AvaVizConfig {
+  /** Public type for t. */
   export type T = AvaVizConfigRead;
+  /** Public type for type. */
   export type Type = VizType;
   /** A config of a chart or table type Avandar draws itself. */
   export type BuiltIn = BuiltInAvaVizConfig;
@@ -27,7 +29,10 @@ export namespace AvaVizConfig {
   export type BuiltInType = BuiltInVizType;
   /** A config of a chart drawn by a plugin's chart type. */
   export type Plugin = AvaPluginVizConfig;
+  /** Public type for registry. */
   export type Registry = AvaVizConfigRegistry;
+  /** Public type for for. */
   export type For<TypeName extends Type> = AvaVizConfigType<TypeName>;
+  /** Public type for util registry. */
   export type UtilRegistry = AvaVizConfigUtilRegistry;
 }

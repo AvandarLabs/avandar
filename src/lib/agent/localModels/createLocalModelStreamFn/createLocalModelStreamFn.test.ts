@@ -132,7 +132,13 @@ describe("localActionFormat", () => {
 });
 
 describe("createLocalModelStreamFn", () => {
-  function _createAgent(llm: LocalLlm, execute = vi.fn()): Agent {
+  function _createAgent({
+    llm,
+    execute = vi.fn(),
+  }: {
+    llm: LocalLlm;
+    execute?: ReturnType<typeof vi.fn>;
+  }): Agent {
     return new Agent({
       initialState: {
         systemPrompt: "You help.",
@@ -154,7 +160,7 @@ describe("createLocalModelStreamFn", () => {
       '{"action":"echo","args":{"word":"hi"}}',
       '{"action":"reply","text":"I echoed hi."}',
     ]);
-    const agent = _createAgent(llm, execute);
+    const agent = _createAgent({ llm, execute });
 
     await agent.prompt("Echo hi");
 
@@ -168,7 +174,7 @@ describe("createLocalModelStreamFn", () => {
     const { llm, requests } = _createScriptedLlm([
       '{"action":"echo","args":{"word":"hi"}}',
     ]);
-    const agent = _createAgent(llm);
+    const agent = _createAgent({ llm });
 
     await agent.prompt("Echo hi");
 
@@ -194,7 +200,7 @@ describe("createLocalModelStreamFn", () => {
       '{"action":"reply","text":"One."}',
       '{"action":"reply","text":"Two."}',
     ]);
-    const agent = _createAgent(llm);
+    const agent = _createAgent({ llm });
     await agent.prompt("First question");
     const lateTool: AgentTool<typeof ECHO_PARAMETERS> = {
       ..._createEchoTool(),
@@ -224,7 +230,7 @@ describe("createLocalModelStreamFn", () => {
   it("replays the model's own output so the runtime can reuse its cache", async () => {
     const rawOutput = '{\n  "action": "echo",\n  "args": { "word": "hi" }\n}';
     const { llm, requests } = _createScriptedLlm([rawOutput]);
-    const agent = _createAgent(llm);
+    const agent = _createAgent({ llm });
 
     await agent.prompt("Echo hi");
 
@@ -241,7 +247,7 @@ describe("createLocalModelStreamFn", () => {
       '{"action":"echo","args":{"word":"hi"}}',
       '{"action":"reply","text":"Done."}',
     ]);
-    const agent = _createAgent(llm, execute);
+    const agent = _createAgent({ llm, execute });
 
     await agent.prompt("Echo hi");
 
@@ -253,8 +259,10 @@ describe("createLocalModelStreamFn", () => {
 
   it("ends the turn with an error when the local model fails", async () => {
     const agent = _createAgent({
-      complete: async () => {
-        throw new Error("GPU lost");
+      llm: {
+        complete: async () => {
+          throw new Error("GPU lost");
+        },
       },
     });
 

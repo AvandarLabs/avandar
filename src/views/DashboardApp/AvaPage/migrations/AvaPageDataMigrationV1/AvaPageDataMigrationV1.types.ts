@@ -17,6 +17,7 @@
  *   raising type errors in tests or migration code for older versions.
  */
 
+/** Inputs accepted by v0 ava page root. */
 export type V0_AvaPageRootProps = {
   author: string;
   publishedAt: string;
@@ -34,6 +35,7 @@ export type V0_AvaPageRootProps = {
   isTitleHidden: boolean;
 };
 
+/** Public type for v0 p block props registry. */
 export type V0_PBlockPropsRegistry = {
   Card: {
     content: unknown;
@@ -128,6 +130,7 @@ export type V0_PBlockPropsRegistry = {
   };
 };
 
+/** Public type for v0 ava page data. */
 export type V0_AvaPageData = {
   root: {
     props?: V0_AvaPageRootProps;
@@ -151,16 +154,19 @@ type V1_NLQuery = {
   >;
 };
 
+/** Inputs accepted by v1 ava page root. */
 export type V1_AvaPageRootProps = V0_AvaPageRootProps & {
   schemaVersion: 1;
 };
 
+/** Public type for v1 p block props registry. */
 export type V1_PBlockPropsRegistry = Omit<V0_PBlockPropsRegistry, "DataViz"> & {
   DataViz: {
     nlQuery: V1_NLQuery;
   };
 };
 
+/** Public type for v1 ava page data. */
 export type V1_AvaPageData = {
   root: {
     props?: V1_AvaPageRootProps;

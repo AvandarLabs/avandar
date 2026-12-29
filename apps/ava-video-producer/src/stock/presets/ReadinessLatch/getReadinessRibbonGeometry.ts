@@ -19,6 +19,22 @@ type ReadinessRibbonGeometry = {
   ribbon: Rectangle;
   pin: LineSegment;
 };
+function _getPinFromOptions({
+  horizontal,
+  x,
+  y,
+  withdrawal,
+}: Readonly<
+  Pick<ReadinessRibbonOptions, "horizontal" | "x" | "y" | "withdrawal">
+>): LineSegment {
+  return {
+    x1: horizontal ? Motion.mix({ t: withdrawal, from: 640, to: 692 }) : x - 18,
+    x2: horizontal ? Motion.mix({ t: withdrawal, from: 662, to: 714 }) : x + 26,
+    y1: horizontal ? y + 4 : Motion.mix({ t: withdrawal, from: 400, to: 350 }),
+    y2: horizontal ? y + 4 : Motion.mix({ t: withdrawal, from: 400, to: 350 }),
+  };
+}
+
 /** Track, growing ribbon and withdrawing pin share the same orientation. */
 export function getReadinessRibbonGeometry({
   horizontal,
@@ -40,20 +56,4 @@ export function getReadinessRibbonGeometry({
   };
   const pin = _getPinFromOptions({ horizontal, x, y, withdrawal });
   return { track, ribbon, pin };
-}
-
-function _getPinFromOptions({
-  horizontal,
-  x,
-  y,
-  withdrawal,
-}: Readonly<
-  Pick<ReadinessRibbonOptions, "horizontal" | "x" | "y" | "withdrawal">
->): LineSegment {
-  return {
-    x1: horizontal ? Motion.mix({ t: withdrawal, from: 640, to: 692 }) : x - 18,
-    x2: horizontal ? Motion.mix({ t: withdrawal, from: 662, to: 714 }) : x + 26,
-    y1: horizontal ? y + 4 : Motion.mix({ t: withdrawal, from: 400, to: 350 }),
-    y2: horizontal ? y + 4 : Motion.mix({ t: withdrawal, from: 400, to: 350 }),
-  };
 }

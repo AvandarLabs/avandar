@@ -6,7 +6,7 @@ import {
   hasUnsafeFunctionContract,
 } from "./functionSafety.js";
 
-function _getReplacement(sourceCode, declaration) {
+function _getReplacement({ sourceCode, declaration }) {
   const binding = declaration.declarations[0];
   const node = binding.init;
   if (
@@ -54,7 +54,7 @@ function _getReplacement(sourceCode, declaration) {
  * For example, Oxlint can apply the fix to a binding used only by later direct
  * calls.
  */
-const rule = {
+export const topLevelFunctionDeclarations = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-006",
@@ -68,6 +68,7 @@ const rule = {
       declaration: "avlint-ts-006: Use a top-level function declaration.",
     },
   },
+  /** Checks function expressions bound at module scope. */
   createOnce: (context) => {
     return {
       VariableDeclaration: (node) => {
@@ -78,7 +79,10 @@ const rule = {
         ) {
           return;
         }
-        const replacement = _getReplacement(context.sourceCode, node);
+        const replacement = _getReplacement({
+          sourceCode: context.sourceCode,
+          declaration: node,
+        });
         if (replacement) {
           context.report({
             node,
@@ -92,4 +96,3 @@ const rule = {
     };
   },
 };
-export default rule;

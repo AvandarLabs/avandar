@@ -146,20 +146,22 @@ function _getFetchErrorCode(error: unknown): string | undefined {
     : undefined;
 }
 
+type _PostRunRequestArgs = {
+  url: string;
+  baseURL: string;
+  serverSecret: string;
+  body: Record<string, unknown> | undefined;
+  dispatcher: Agent;
+  invocationHeader: string | undefined;
+  supabase: Readonly<{ apiUrl: string; secretKey: string }>;
+};
+
 /**
  * Posts the run request. A refused connection throws a message that says
  * how to start the server or run locally instead.
  */
 async function _postRunRequest(
-  args: Readonly<{
-    url: string;
-    baseURL: string;
-    serverSecret: string;
-    body: Record<string, unknown> | undefined;
-    dispatcher: Agent;
-    invocationHeader: string | undefined;
-    supabase: Readonly<{ apiUrl: string; secretKey: string }>;
-  }>,
+  args: Readonly<_PostRunRequestArgs>,
 ): Promise<Response> {
   const { body } = args;
   try {

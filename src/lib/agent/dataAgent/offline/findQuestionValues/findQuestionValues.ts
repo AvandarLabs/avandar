@@ -51,15 +51,18 @@ function _isUsableTerm(words: readonly string[]): boolean {
 /** Every run of one to three words in the question that could be a value. */
 export function extractQuestionTerms(question: string): string[] {
   const words = question.match(/[\p{L}\p{N}][\p{L}\p{N}'.-]*/gu) ?? [];
+  const sizes = Array.from({ length: MAX_TERM_WORDS }, (_, offset) => {
+    return offset + 1;
+  });
   const terms = new Set<string>();
-  for (let start = 0; start < words.length; start += 1) {
-    for (let size = 1; size <= MAX_TERM_WORDS; size += 1) {
+  words.forEach((_, start) => {
+    sizes.forEach((size) => {
       const slice = words.slice(start, start + size);
       if (slice.length === size && _isUsableTerm(slice)) {
         terms.add(slice.join(" ").replace(/[.']+$/, ""));
       }
-    }
-  }
+    });
+  });
   return [...terms];
 }
 
@@ -67,10 +70,13 @@ function _toSqlText(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
-async function _searchColumn(
-  host: DataAgentHost,
-  options: Readonly<{ datasetId: string; column: string; terms: string[] }>,
-): Promise<QuestionValueMatch[]> {
+async function _searchColumn({
+  host,
+  options,
+}: {
+  host: DataAgentHost;
+  options: Readonly<{ datasetId: string; column: string; terms: string[] }>;
+}): Promise<QuestionValueMatch[]> {
   const column = quoteSqlIdentifier(options.column);
   const lowered = options.terms.map((term) => {
     return _toSqlText(term.toLowerCase());
@@ -101,10 +107,13 @@ async function _searchColumn(
  * The question's words that are labels in a column's code list, each with
  * the code to filter on. Found from the code lists alone, so no query runs.
  */
-function _findCodeMatches(
-  datasets: readonly DataAgentDataset[],
-  terms: readonly string[],
-): QuestionValueMatch[] {
+function _findCodeMatches({
+  datasets,
+  terms,
+}: {
+  datasets: readonly DataAgentDataset[];
+  terms: readonly string[];
+}): QuestionValueMatch[] {
   return datasets.flatMap((dataset) => {
     return dataset.columns.flatMap((column) => {
       const { codes } = column;
@@ -169,7 +178,7 @@ export async function findQuestionValues(
   if (terms.length === 0) {
     return [];
   }
-  const matches = _findCodeMatches(options.datasets, terms);
+  const matches = _findCodeMatches({ datasets: options.datasets, terms });
   for (const profile of options.profiles) {
     for (const column of profile.columns) {
       const distinctCount = column.distinctCount ?? 0;
@@ -177,10 +186,13 @@ export async function findQuestionValues(
         continue;
       }
       matches.push(
-        ...(await _searchColumn(host, {
-          datasetId: profile.datasetId,
-          column: column.name,
-          terms,
+        ...(await _searchColumn({
+          host,
+          options: {
+            datasetId: profile.datasetId,
+            column: column.name,
+            terms,
+          },
         })),
       );
     }

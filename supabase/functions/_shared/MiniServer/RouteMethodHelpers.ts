@@ -1,3 +1,5 @@
+import { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
+import { BAD_REQUEST } from "@sbfn/_shared/httpCodes.ts";
 import { createDefaultRouteHandler } from "@sbfn/_shared/MiniServer/createServerRouteHandler.ts";
 import { z } from "zod";
 import type {
@@ -21,6 +23,10 @@ export async function parseBodyParams<Body extends AnyZodType>(
     const reqBody = await req.json();
     return bodySchema.parse(reqBody);
   } catch (error) {
+    // A private body can contain sensitive values in JSON or schema errors.
+    if (bodySchema.meta()?.privateBody === true) {
+      throw new AvaHTTPError("Invalid request body.", BAD_REQUEST);
+    }
     const baseMessage = "Error parsing body params";
     if (error instanceof z.ZodError) {
       throw new Error(`${baseMessage}. ${z.prettifyError(error)}`);

@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import { Group, Table } from "@mantine/core";
-import { IconTag } from "@tabler/icons-react";
+import { Table } from "@mantine/core";
+import { AttachWhatHappensCell } from "@/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachWhatHappensCell";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ColumnPick } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
 import type { ApplyLookups } from "@/views/DataManagerApp/ApplyDictionariesView/applyLookups";
@@ -11,17 +11,6 @@ type Props = {
   picked: ReadonlyArray<{ column: DatasetColumn.T; pick: ColumnPick }>;
   lookups: ApplyLookups;
 };
-
-function WhatHappens({ pick }: Readonly<{ pick: ColumnPick }>): ReactNode {
-  return pick.codeListId ? (
-    <Group gap={6} wrap="nowrap">
-      <IconTag size={14} aria-hidden />
-      <Trans>Attached as reference, values unchanged</Trans>
-    </Group>
-  ) : (
-    <Trans>Description added</Trans>
-  );
-}
 
 /** One row per picked column: where its entry comes from and what happens. */
 export function AttachSummaryTable({
@@ -57,7 +46,7 @@ export function AttachSummaryTable({
                 </Trans>
               </Table.Td>
               <Table.Td>
-                <WhatHappens pick={pick} />
+                <AttachWhatHappensCell pick={pick} />
               </Table.Td>
             </Table.Tr>
           );

@@ -1,6 +1,7 @@
 import { I18nProvider } from "@lingui/react";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { i18n } from "@/i18n/i18n";
@@ -43,7 +44,7 @@ vi.mock("@/utils/notifications/notify", () => {
 });
 
 function makeDashboard(visibility: Dashboard.Visibility): Dashboard.T {
-  return {
+  return createPartialDoubleForTest<Dashboard.T>({
     id: "11111111-2222-4333-8444-555555555555",
     workspaceId: "ws-1",
     name: "Q3 Revenue",
@@ -52,7 +53,7 @@ function makeDashboard(visibility: Dashboard.Visibility): Dashboard.T {
     isPublic: visibility === "public",
     isRestricted: false,
     config: { content: [], root: {}, zones: {} },
-  } as unknown as Dashboard.T;
+  });
 }
 
 function TestWrapper({ children }: Readonly<{ children: ReactNode }>) {
@@ -131,6 +132,74 @@ describe("usePublishDashboardMutation", () => {
       title: "Could not publish dashboard",
       message:
         'Only someone who can edit the map "Coverage risk" can publish it. Ask an editor of the map to publish this dashboard.',
+    });
+    consoleErrorSpy.mockRestore();
+  });
+
+  it("names the map and layers to recolor when a map is colored by a private column", () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {
+        return undefined;
+      });
+    renderHook(
+      () => {
+        return usePublishDashboardMutation({
+          currentDashboard: makeDashboard("draft"),
+          onPublished: vi.fn(),
+          onShareableLimitReached: vi.fn(),
+        });
+      },
+      { wrapper: TestWrapper },
+    );
+
+    publishOnError?.(
+      new MapSnapshotPublishError({
+        reason: "colorsByPrivateColumn",
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+        mapName: "Coverage risk",
+        layerNames: ["Cases", "Clinics"],
+      }),
+    );
+
+    expect(notifyError).toHaveBeenCalledWith({
+      title: "Could not publish dashboard",
+      message:
+        'The map "Coverage risk" is colored by a column that is never published, such as an exact location or a place\'s ID. Before publishing, open the map and choose another color column for: Cases, Clinics.',
+    });
+    consoleErrorSpy.mockRestore();
+  });
+
+  it("names the map and layers to change when a hidden column sets both size and color", () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {
+        return undefined;
+      });
+    renderHook(
+      () => {
+        return usePublishDashboardMutation({
+          currentDashboard: makeDashboard("draft"),
+          onPublished: vi.fn(),
+          onShareableLimitReached: vi.fn(),
+        });
+      },
+      { wrapper: TestWrapper },
+    );
+
+    publishOnError?.(
+      new MapSnapshotPublishError({
+        reason: "sizesAndColorsByHiddenColumn",
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+        mapName: "Coverage risk",
+        layerNames: ["Cases", "Clinics"],
+      }),
+    );
+
+    expect(notifyError).toHaveBeenCalledWith({
+      title: "Could not publish dashboard",
+      message:
+        'The map "Coverage risk" uses the same column for symbol size and color, but the popup leaves that column out, so publishing would reveal its values. Before publishing, open the map and use different columns for size and color, or include the column in the popup if its values can be public. Layers to change: Cases, Clinics.',
     });
     consoleErrorSpy.mockRestore();
   });

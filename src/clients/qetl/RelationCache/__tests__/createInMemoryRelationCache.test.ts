@@ -15,20 +15,21 @@ import type { RelationCacheWrite } from "$/models/relations/RelationCachePort/Re
 const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
 const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
 
-function _makeWrite(
-  overrides: {
-    columns?: readonly string[] | "all";
-    definition?: LogicalDefinition;
-  } = {},
-): RelationCacheWrite {
+function _makeWrite({
+  columns = ["a", "b"],
+  definition,
+}: {
+  columns?: readonly string[] | "all";
+  definition?: LogicalDefinition;
+}): RelationCacheWrite {
   return {
     payload: new Blob(["parquet-bytes"]),
     staleAt: undefined,
-    columns: overrides.columns ?? ["a", "b"],
+    columns,
     identity: {
       principal: PRINCIPAL_KEY,
       relation: { kind: "dataset", id: DATASET_ID },
-      definition: overrides.definition,
+      definition,
       sourceVersion: undefined,
     },
   };

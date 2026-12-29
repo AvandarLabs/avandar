@@ -1,24 +1,38 @@
-import { StockRect } from "../../../primitives/StockRect";
-import type { useCachedRelationPresentation } from "./useCachedRelationPresentation";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { useCachedRelationPresentation } from "./useCachedRelationPresentation";
+import type { CacheScene } from "../cacheSceneHelpers";
 import type { ReactNode } from "react";
 
-type Props = Pick<
-  ReturnType<typeof useCachedRelationPresentation>,
-  "scene" | "scales" | "style" | "color"
->;
-/** Render the cached relation frame. */
-export function CachedRelationFrame(props: Readonly<Props>): ReactNode {
+type Props = { scene: CacheScene };
+
+/** The table's paper and one strip per row, as wide as the table is now. */
+export function CachedRelationFrame({ scene }: Readonly<Props>): ReactNode {
+  const { tableFrame, style, scales, color } = useCachedRelationPresentation({
+    scene,
+  });
   return (
-    <StockRect
-      data-cache-table="one"
-      x={60}
-      y={260}
-      width={props.scene.width}
-      height={74 + props.scene.rowCount * 44}
-      rx={props.scales.corner(props.style.tableRadius)}
-      fill={props.color.surface}
-      stroke={props.color.line}
-      strokeWidth={props.scales.stroke(props.style.tableStrokeWidth)}
-    />
+    <>
+      <SteadyRect
+        data-cache-table="one"
+        {...tableFrame}
+        fill={color.surface}
+        stroke={color.line}
+      />
+      {Array.from({ length: scene.rowCount }, (_, rowIndex) => {
+        return (
+          <SteadyRect
+            key={rowIndex}
+            data-cache-row={rowIndex}
+            x={60}
+            y={334 + rowIndex * 44}
+            width={tableFrame.width}
+            height={44}
+            fill="none"
+            stroke={color.line}
+            strokeWidth={scales.stroke(style.gridStrokeWidth)}
+          />
+        );
+      })}
+    </>
   );
 }

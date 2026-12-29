@@ -1,5 +1,6 @@
 import { useIsDesktopPlatform } from "@/hooks/usePlatformInfo/useIsDesktopPlatform/useIsDesktopPlatform";
 
+/** Public type for platform info. */
 export type PlatformInfo = "web" | "desktop";
 
 /**

@@ -1,6 +1,7 @@
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import css from "@/views/GisApp/GisApp.module.css";
 import { GisAppMapShell } from "@/views/GisApp/GisAppMapShell";
+import { useConfirmLeavingFailedMapSave } from "@/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave";
 import { useGisApp } from "@/views/GisApp/useGisApp/useGisApp";
 import { useRequestSpatialExtension } from "@/views/GisApp/useRequestSpatialExtension/useRequestSpatialExtension";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
@@ -16,6 +17,7 @@ type Props = {
 /** Coordinates the editable map state with the GIS application shell. */
 export function GisApp({ avaMap, jitterSalt }: Props): ReactNode {
   const app = useGisApp(avaMap, jitterSalt);
+  useConfirmLeavingFailedMapSave(app.saveStatus);
   // Starts the Spatial fetch as the map opens rather than when the geometry
   // picker first renders. DuckDB loads Spatial only when something asks, so
   // this screen has to ask. The extension is ~6MB over the wire (~22MB

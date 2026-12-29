@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef } from "react";
-import { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import { DateFormatSql } from "@/lib/crosswalks/detectDateFormats/DateFormatSql/DateFormatSql";
 import { detectDateFormats } from "@/lib/crosswalks/detectDateFormats/detectDateFormats";
 import { profileDatasetColumns } from "@/lib/dataDictionaries/profileDatasetColumns/profileDatasetColumns";
 import { useTaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
+import { buildLayoutTargets } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/buildLayoutTargets/buildLayoutTargets";
+import { toColumnNameKey } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/toColumnNameKey";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
+import type { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { TaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
 import type {
@@ -59,48 +60,16 @@ const NOTHING_READ: Omit<LayoutValues, "status"> = {
   targets: NO_TARGETS,
 };
 
-function _toNameKey(name: string): string {
-  return name.trim().toLowerCase();
-}
-
-/**
- * What a layout's columns are matched against: for each column of the
- * combined dataset, the reference dataset's profile of the column with its
- * name (ignoring case and surrounding spaces), or a name-and-type profile
- * for a column the reference dataset does not have, such as an added one.
- */
-export function buildLayoutTargets(
-  options: Readonly<{
-    columns: readonly CrosswalkDraft.Column[];
-    referenceProfiles: readonly ColumnProfile.T[];
-    /** Names a name-and-type profile's dataset. The scorer ignores it. */
-    dataset: Readonly<{ id: Dataset.Id; name: string }>;
-  }>,
-): CrosswalkMatch.Target[] {
-  const profileByName = new Map(
-    options.referenceProfiles.map((profile) => {
-      return [_toNameKey(profile.columnName), profile] as const;
-    }),
-  );
-  return options.columns.flatMap((column) => {
-    const referenceProfile = profileByName.get(_toNameKey(column.name));
-    const [profile] = referenceProfile
-      ? [referenceProfile]
-      : CrosswalkMatch.toNameAndTypeProfiles({
-          datasetId: options.dataset.id,
-          datasetName: options.dataset.name,
-          columns: [{ name: column.name, dataType: column.dataType }],
-        });
-    return profile ? [{ columnId: column.id, profile }] : [];
-  });
-}
-
 /** The datasets to profile for a layout, or undefined when it has none. */
-function _planRead(
-  draft: CrosswalkDraft.T,
-  layoutId: CrosswalkLayout.Id | undefined,
-  datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>,
-): ReadPlan | undefined {
+function _planRead({
+  draft,
+  layoutId,
+  datasetsById,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  layoutId: CrosswalkLayout.Id | undefined;
+  datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
+}>): ReadPlan | undefined {
   const layout = draft.layouts.find((candidate) => {
     return candidate.id === layoutId;
   });
@@ -122,10 +91,13 @@ function _planRead(
  * The tag of a read: the workspace, the layout, its spelling, and both
  * datasets' columns.
  */
-function _buildReadKey(
-  workspaceId: Workspace.Id,
-  plan: ReadPlan | undefined,
-): string | undefined {
+function _buildReadKey({
+  workspaceId,
+  plan,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  plan: ReadPlan | undefined;
+}>): string | undefined {
   return plan
     ? JSON.stringify([
         workspaceId,
@@ -159,12 +131,39 @@ function _makeRespeller(
 ): (name: string) => string {
   const spellingByKey = new Map(
     columnNames.map((columnName) => {
-      return [_toNameKey(columnName), columnName] as const;
+      return [toColumnNameKey(columnName), columnName] as const;
     }),
   );
   return (name) => {
-    return spellingByKey.get(_toNameKey(name)) ?? name;
+    return spellingByKey.get(toColumnNameKey(name)) ?? name;
   };
+}
+
+/**
+ * The reference dataset's profiles, or the source's own profiles when the
+ * reference is the source dataset, so it is not profiled twice.
+ */
+async function _profileReference({
+  workspaceId,
+  plan,
+  ownProfiles,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  plan: ReadPlan;
+  ownProfiles: readonly ColumnProfile.T[];
+}>): Promise<readonly ColumnProfile.T[]> {
+  const { source, reference } = plan;
+  if (!reference) {
+    return [];
+  }
+  if (reference.id === source.id) {
+    return ownProfiles;
+  }
+  return profileDatasetColumns({
+    workspaceId,
+    dataset: reference,
+    columns: reference.columns,
+  });
 }
 
 /**
@@ -173,25 +172,24 @@ function _makeRespeller(
  * that reads as dates. Both run with the dataset's own column names. The
  * source profiles and the formats are then keyed by the layout's spelling.
  */
-async function _readLayoutValues(
-  workspaceId: Workspace.Id,
-  plan: ReadPlan,
-): Promise<LayoutValuesRead> {
-  const { source, reference } = plan;
+async function _readLayoutValues({
+  workspaceId,
+  plan,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  plan: ReadPlan;
+}>): Promise<LayoutValuesRead> {
+  const { source } = plan;
   const ownProfiles = await profileDatasetColumns({
     workspaceId,
     dataset: source,
     columns: source.columns,
   });
-  const referenceProfiles = !reference
-    ? []
-    : reference.id === source.id
-      ? ownProfiles
-      : await profileDatasetColumns({
-          workspaceId,
-          dataset: reference,
-          columns: reference.columns,
-        });
+  const referenceProfiles = await _profileReference({
+    workspaceId,
+    plan,
+    ownProfiles,
+  });
   const ownDateFormats = await detectDateFormats({
     workspaceId,
     datasetId: source.id,
@@ -218,11 +216,15 @@ async function _readLayoutValues(
 }
 
 /** The targets of a ready read, against the draft's current columns. */
-function useLayoutTargets(
-  read: TaggedRead<LayoutValuesRead>,
-  plan: ReadPlan | undefined,
-  columns: readonly CrosswalkDraft.Column[],
-): readonly CrosswalkMatch.Target[] {
+function useLayoutTargets({
+  read,
+  plan,
+  columns,
+}: Readonly<{
+  read: TaggedRead<LayoutValuesRead>;
+  plan: ReadPlan | undefined;
+  columns: readonly CrosswalkDraft.Column[];
+}>): readonly CrosswalkMatch.Target[] {
   return useMemo(() => {
     if (read.status !== "ready" || !plan) {
       return NO_TARGETS;
@@ -292,11 +294,15 @@ function useDispatchValuesRead(options: DispatchOptions): void {
  * Whether the selected layout's datasets are named by the draft but not in
  * the catalog yet, so there is nothing to read until the catalog loads.
  */
-function _isWaitingForCatalog(
-  draft: CrosswalkDraft.T,
-  layoutId: CrosswalkLayout.Id | undefined,
-  datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>,
-): boolean {
+function _isWaitingForCatalog({
+  draft,
+  layoutId,
+  datasetsById,
+}: Readonly<{
+  draft: CrosswalkDraft.T;
+  layoutId: CrosswalkLayout.Id | undefined;
+  datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
+}>): boolean {
   const layout = draft.layouts.find((candidate) => {
     return candidate.id === layoutId;
   });
@@ -322,20 +328,29 @@ function useLayoutRead(
   const workspace = useCurrentWorkspace();
   const { draft, layoutId, context } = options;
   const plan = useMemo(() => {
-    return _planRead(draft, layoutId, context.datasetsById);
+    return _planRead({ draft, layoutId, datasetsById: context.datasetsById });
   }, [draft, layoutId, context.datasetsById]);
   const read = useTaggedRead({
-    key: _buildReadKey(workspace.id, plan),
+    key: _buildReadKey({ workspaceId: workspace.id, plan }),
     devMsg: "Reading a crosswalk layout's values failed",
     read: () => {
       // `read` runs only with a key, and a key needs a plan.
       return plan
-        ? _readLayoutValues(workspace.id, plan)
+        ? _readLayoutValues({ workspaceId: workspace.id, plan })
         : Promise.reject(new Error("No layout to read"));
     },
   });
   return { plan, read };
 }
+
+type UseLayoutValuesOptions = {
+  draft: CrosswalkDraft.T;
+  layoutId: CrosswalkLayout.Id | undefined;
+  /** Layouts already read this session, from the reducer's state. */
+  readLayoutIds: readonly CrosswalkLayout.Id[];
+  context: CrosswalkContext;
+  dispatch: Dispatch<CrosswalkAction>;
+};
 
 /**
  * Reads the selected layout's values on this device: its first dataset's
@@ -348,18 +363,11 @@ function useLayoutRead(
  * reports "reading" while the catalog has not loaded the layout's datasets.
  */
 export function useLayoutValues(
-  options: Readonly<{
-    draft: CrosswalkDraft.T;
-    layoutId: CrosswalkLayout.Id | undefined;
-    /** Layouts already read this session, from the reducer's state. */
-    readLayoutIds: readonly CrosswalkLayout.Id[];
-    context: CrosswalkContext;
-    dispatch: Dispatch<CrosswalkAction>;
-  }>,
+  options: Readonly<UseLayoutValuesOptions>,
 ): LayoutValues {
   const { draft, layoutId, readLayoutIds, context, dispatch } = options;
   const { plan, read } = useLayoutRead({ draft, layoutId, context });
-  const targets = useLayoutTargets(read, plan, draft.columns);
+  const targets = useLayoutTargets({ read, plan, columns: draft.columns });
   const hasColumns = draft.columns.length > 0;
   useDispatchValuesRead({
     read,
@@ -371,11 +379,11 @@ export function useLayoutValues(
     dispatch,
   });
   if (!plan) {
-    const isWaiting = _isWaitingForCatalog(
+    const isWaiting = _isWaitingForCatalog({
       draft,
       layoutId,
-      context.datasetsById,
-    );
+      datasetsById: context.datasetsById,
+    });
     return { status: isWaiting ? "reading" : "ready", ...NOTHING_READ };
   }
   if (read.status !== "ready") {

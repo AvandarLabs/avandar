@@ -1,3 +1,5 @@
+/** Unit tests for Cluster Epicurve Link geometry, schema, and contrast. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop, propEq } from "@avandar/utils";
@@ -44,10 +46,13 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
+  const { selected, total, unit, ...headings } = input.copy;
   return [
     ...input.cases.map(prop("label")),
     ...input.timeBins.map(prop("label")),
-    ...Object.values(input.copy),
+    ...Object.values(headings),
+    // The totals and their words are told together at the end.
+    ...(frame >= 120 ? [selected, total, unit] : []),
   ];
 }
 const EXCLUDED_TEXT_FIELDS: string[] = [
@@ -112,41 +117,27 @@ test("every case occupies one ordered bin or the unknown compartment, independen
     1,
   );
 });
-test("identity guides join each selected map pin to its own histogram segment", () => {
-  const markup = _render({ frame: 60 });
-  assert.equal((markup.match(/data-identity-guide=/g) ?? []).length, 3);
-  const guide = SvgAttributes.fromMarker({ markup, marker: "identity-guide" });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: guide, name: "x1" }),
-    122.5,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: guide, name: "x2" }),
-    365,
-  );
-  assert.doesNotMatch(
-    _render({
-      frame: 60,
-      input: { ...defaultInput, showIdentityGuides: false },
+test("identity guides join one selected map pin at a time to its histogram segment", () => {
+  const hidden = { ...defaultInput, showIdentityGuides: false };
+  assert.deepEqual(
+    [
+      { frame: 39 },
+      { frame: 50 },
+      { frame: 70 },
+      { frame: 90 },
+      { frame: 100 },
+      { frame: 50, input: hidden },
+    ].map((shot) => {
+      return [..._render(shot).matchAll(/data-identity-guide="([^"]*)"/g)].map(
+        ([, id]) => {
+          return id;
+        },
+      );
     }),
-    /data-identity-guide=/,
+    [[], ["a"], ["b"], ["c"], [], []],
   );
-  const early = SvgAttributes.fromMarker({
-    markup: _render({ frame: 36 }),
-    marker: "lifted-case",
-  });
-  const late = SvgAttributes.fromMarker({
-    markup: _render({ frame: 84 }),
-    marker: "lifted-case",
-  });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: early, name: "cx" }),
-    122.5,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: late, name: "cx" }),
-    365,
-  );
+  // No copy of a case travels between the two views.
+  assert.doesNotMatch(_render({ frame: 60 }), /data-lifted-case/);
 });
 test("case schemas reject foreign onset, focus and investigation references", () => {
   [
@@ -198,16 +189,25 @@ test("twelve unknown cases retain twelve non-overlapping keyed histogram units",
   });
   assert.equal((markup.match(/data-map-case=/g) ?? []).length, 12);
 });
+function _getHexLuminance(color: string): number {
+  return (color.slice(1).match(/../g) ?? []).reduce((sum, pair, index) => {
+    const channel = Number.parseInt(pair, 16) / 255;
+    const linear =
+      channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    return sum + linear * [0.2126, 0.7152, 0.0722][index];
+  }, 0);
+}
+
 test("selected histogram identity numerals contrast against their bright blocks", async () => {
   const { clusterEpicurveLinkContract: correctionContract } =
     await import("./ClusterEpicurveLink.contract");
   const { ClusterEpicurveLink: Component } =
     await import("./ClusterEpicurveLink");
-  Array.from([
-    correctionContract.defaultInput,
-    correctionContract.fixtures.find(propEq("id", "dense"))!.input,
-  ]).forEach((source) => {
+  const denseFixture = correctionContract.fixtures.find(propEq("id", "dense"));
+  assert.ok(denseFixture, "dense fixture");
+  [correctionContract.defaultInput, denseFixture.input].forEach((source) => {
     const input = { ...source };
+    const investigatedIds = new Set(input.investigationCaseIds);
     const markup = renderToStaticMarkup(
       createElement(Component, {
         input,
@@ -224,11 +224,11 @@ test("selected histogram identity numerals contrast against their bright blocks"
     assert.equal(groups.length, input.cases.length);
     groups
       .filter(([, id]) => {
-        return input.investigationCaseIds.includes(id);
+        return investigatedIds.has(id);
       })
       .forEach(([, , rect, text]) => {
-        const fill = rect.match(/fill="([^"]*)"/)![1];
-        const textFill = text.match(/fill="([^"]*)"/)![1];
+        const fill = rect.match(/fill="([^"]*)"/)?.[1];
+        const textFill = text.match(/fill="([^"]*)"/)?.[1];
         assert.notEqual(
           textFill,
           "#edf7f4",
@@ -238,45 +238,30 @@ test("selected histogram identity numerals contrast against their bright blocks"
       });
   });
 });
+
 test("selected histogram identities keep at least 4.5 contrast under light and dark accents", async () => {
   const { HistogramSegments } =
     await import("./HistogramSegments/HistogramSegments");
-  const { defaultInput: identityInput } =
-    await import("./ClusterEpicurveLink.fixtures");
-  const luminance = (color: string) => {
-    return color
-      .slice(1)
-      .match(/../g)!
-      .map((channel) => {
-        return Number.parseInt(channel, 16) / 255;
-      })
-      .map((channel) => {
-        return channel <= 0.04045
-          ? channel / 12.92
-          : ((channel + 0.055) / 1.055) ** 2.4;
-      })
-      .reduce((sum, channel, index) => {
-        return sum + channel * [0.2126, 0.7152, 0.0722][index];
-      }, 0);
-  };
   ["#9fefca", "#3caeff", "#15151a", "#ffffff", "#ff0000", "#777777"].forEach(
     (accent) => {
       const markup = renderToStaticMarkup(
         createElement(VideoThemeScope, {
           patches: [makeThemePatchFromStockColors({ accent })],
           children: createElement(HistogramSegments, {
-            input: identityInput,
+            input: defaultInput,
             frame: 150,
             accent,
           }),
         }),
       );
-      const identityFill = markup.match(/<text[^>]*fill="([^"]*)"/)![1];
-      const values = [luminance(identityFill), luminance(accent)].sort(
-        (first, second) => {
-          return first - second;
-        },
-      );
+      const identityFill = markup.match(/<text[^>]*fill="([^"]*)"/)?.[1];
+      assert.ok(identityFill, accent);
+      const values = [
+        _getHexLuminance(identityFill),
+        _getHexLuminance(accent),
+      ].sort((first, second) => {
+        return first - second;
+      });
       assert.ok((values[1] + 0.05) / (values[0] + 0.05) >= 4.5, accent);
     },
   );

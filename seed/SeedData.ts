@@ -1,7 +1,10 @@
 import type { GenericSeedData } from "scripts/SeedRunner";
 
+/** Test user email available to seed callers. */
 export const TEST_USER_EMAIL = "user@avandarlabs.com";
+/** Test user password available to seed callers. */
 export const TEST_USER_PASSWORD = "avandar";
+/** Test workspace slug used by seed. */
 export const TEST_WORKSPACE_SLUG = "avandar-labs";
 
 const SEED_USERS = {
@@ -16,6 +19,7 @@ const WORKSPACE_SLUGS = {
   myNonprofit: "my-nonprofit",
 } as const;
 
+/** Seed data available to seed callers. */
 export const SeedData = {
   users: [
     {
@@ -63,4 +67,5 @@ export const SeedData = {
   ],
 } as const satisfies GenericSeedData;
 
+/** Public type for t seed data. */
 export type TSeedData = typeof SeedData;

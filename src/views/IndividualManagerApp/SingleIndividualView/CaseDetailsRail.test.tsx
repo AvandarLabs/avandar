@@ -211,9 +211,9 @@ describe("CaseDetailsRail", () => {
     ).toBeInTheDocument();
     const skeletons = container.querySelectorAll(".mantine-Skeleton-root");
     expect(skeletons.length).toBeGreaterThan(0);
-    for (const skeleton of skeletons) {
+    [...skeletons].forEach((skeleton) => {
       expect(skeleton.closest("dl")).toBeNull();
-    }
+    });
     expect(container.querySelector(".mantine-Loader-root")).toBeNull();
   });
 

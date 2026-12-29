@@ -1,81 +1,120 @@
-import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { Input } from "./ChosenServiceAccess.schema";
+import type { ServicePlace } from "./getServiceAccessLayout";
 import type { ReactNode } from "react";
 
-type GetStaffHandOptions = {
-  input: Input;
-  frame: number;
-  x: number;
-  motion: VideoMotion;
-};
 type Props = {
-  input: Input;
-  frame: number;
-  accent: string;
+  /** The handle of the barrier the staff works at. */
+  handle: ServicePlace;
+  /** The hand: 0 at rest beside the body, 1 on the handle. */
+  gripping: number;
+  /** The height of the ground the staff member stands on. */
+  groundY: number;
 };
 
-/** The staff hand: on the moving barrier while it works, else at rest. */
-function _getStaffHand({
-  input,
-  frame,
-  x,
-  motion,
-}: Readonly<GetStaffHandOptions>): { handX: number; handY: number } {
-  const progress = motion.ramp(
-    frame,
-    44,
-    motion.scale(32),
-    motion.travel.easing,
-  );
-  const barrierX =
-    input.accessChange === "clear-entrance"
-      ? x -
-        30 +
-        motion.ramp(frame, 44, motion.scale(32), motion.travel.easing) * 94
-      : x - 42 - 58 * progress;
-  const isHandling = frame >= 44 && frame < 77;
+/** The size the staff member is drawn at, in front of the entrance. */
+const SIZE = 72;
+/** The shoulder: over the ground, and beside the handle it goes along with. */
+const SHOULDER = { height: 37.5, besideHandle: 50 };
+/** A resting hand, seen from the shoulder: where the glyph has its own. */
+const RESTING_HAND = { x: -15, y: 7.5 };
+/** How far out the elbow of a resting arm is, for the reach of the arm. */
+const RESTING_ELBOW = 0.26;
+/**
+ * The upper arm and the forearm, while the hand is on the handle. They are long
+ * enough for the elbow to bend out past the head, however high the handle is.
+ */
+const WORKING_BONE = 51;
+const HAND_RADIUS = 3;
+
+/** The elbow, which bends outward as far as the reach of the arm leaves. */
+function _getElbow({
+  shoulder,
+  hand,
+  gripping,
+}: Readonly<{
+  shoulder: ServicePlace;
+  hand: ServicePlace;
+  gripping: number;
+}>): ServicePlace {
+  const reach = { x: hand.x - shoulder.x, y: hand.y - shoulder.y };
+  const length = Math.hypot(reach.x, reach.y);
+  const out = Motion.mix({
+    t: gripping,
+    from: RESTING_ELBOW * length,
+    to: Math.sqrt(Math.max(0, WORKING_BONE ** 2 - (length / 2) ** 2)),
+  });
   return {
-    handX: isHandling ? barrierX : x + 42,
-    handY: isHandling
-      ? input.accessChange === "unfold-ramp"
-        ? Motion.mix({ t: progress, from: 246, to: 356 })
-        : 337
-      : 270,
+    x: shoulder.x + reach.x / 2 + (out * reach.y) / length,
+    y: shoulder.y + reach.y / 2 - (out * reach.x) / length,
   };
 }
 
-/** Staff handles the selected barrier and holds its door without pushing. */
+/** The working arm: its hand goes to the handle, and moves with it. */
+function _getArm({
+  handle,
+  gripping,
+  groundY,
+}: Readonly<Props>): Record<"shoulder" | "elbow" | "hand", ServicePlace> {
+  const shoulder = {
+    x: handle.x + SHOULDER.besideHandle,
+    y: groundY - SHOULDER.height,
+  };
+  const hand = {
+    x: Motion.mix({
+      t: gripping,
+      from: shoulder.x + RESTING_HAND.x,
+      to: handle.x,
+    }),
+    y: Motion.mix({
+      t: gripping,
+      from: shoulder.y + RESTING_HAND.y,
+      to: handle.y,
+    }),
+  };
+  return { shoulder, hand, elbow: _getElbow({ shoulder, hand, gripping }) };
+}
+
+/** The staff member who works at the chosen entrance's barrier. */
 export function ServiceStaff({
-  input,
-  frame,
-  accent,
+  handle,
+  gripping,
+  groundY,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const index = input.services.findIndex(propEq("id", input.chosenServiceId));
-  const x = 160 + ((index + 0.5) * 640) / input.services.length;
-  const { handX, handY } = _getStaffHand({ input, frame, x, motion });
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const strokeWidth = useCappedStroke("emphasis");
+  const { shoulder, elbow, hand } = _getArm({ handle, gripping, groundY });
   return (
-    <g>
-      <PersonGlyph x={x + 88} y={272} size={40} role="worker" color={accent} />
-      <SketchedShape
+    <g data-staff>
+      <PersonGlyph
+        {...shoulder}
+        size={SIZE}
+        role="worker"
+        color={color.highlight}
+        omittedArms="left"
+      />
+      <SteadyShape
+        data-staff-arm
         shape={{
           kind: "path",
-          d: `M${x + 88} 272 L${x + 64} ${handY - 10} L${handX} ${handY}`,
+          d: `M${shoulder.x} ${shoulder.y} L${elbow.x} ${elbow.y} L${hand.x} ${hand.y}`,
         }}
-        profile={tokens.sketch.shape}
-        data-staff-arm
-        fill="none"
-        stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+        profile={sketch.shape}
+        stroke={color.highlight}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <circle data-staff-hand cx={handX} cy={handY} r={3} fill={accent} />
+      <circle
+        data-staff-hand
+        cx={hand.x}
+        cy={hand.y}
+        r={HAND_RADIUS}
+        fill={color.highlight}
+      />
     </g>
   );
 }

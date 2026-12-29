@@ -27,21 +27,19 @@ const BOROUGH_COLUMNS: readonly Column[] = [
   { name: "deaths", dataType: "bigint" },
 ];
 
-function _renderModal(
+function _buildModalApi({
+  options,
+  addColumns,
+  closeModal,
+}: {
   options: Readonly<{
     columns?: readonly Column[];
-    addColumns?: AddColumns;
     hasDataExplorer?: boolean;
-  }>,
-): { addColumns: ReturnType<typeof vi.fn>; closeModal: () => void } {
-  const addColumns = vi.fn(
-    options.addColumns ??
-      (() => {
-        return Promise.resolve({ columnNames: [] });
-      }),
-  );
-  const closeModal = vi.fn();
-  const api: AvandarApi = {
+  }>;
+  addColumns: AddColumns;
+  closeModal: () => void;
+}): AvandarApi {
+  return {
     context: {
       slotId: "dataExplorer.toolbar",
       queryHandle: "query-handle-1" as QueryHandle,
@@ -65,6 +63,23 @@ function _renderModal(
       }),
     },
   };
+}
+
+function _renderModal(
+  options: Readonly<{
+    columns?: readonly Column[];
+    addColumns?: AddColumns;
+    hasDataExplorer?: boolean;
+  }>,
+): { addColumns: ReturnType<typeof vi.fn>; closeModal: () => void } {
+  const addColumns = vi.fn(
+    options.addColumns ??
+      (() => {
+        return Promise.resolve({ columnNames: [] });
+      }),
+  );
+  const closeModal = vi.fn();
+  const api = _buildModalApi({ options, addColumns, closeModal });
   render(
     <MantineProvider>
       <AvandarProvider api={api}>
@@ -75,7 +90,13 @@ function _renderModal(
   return { addColumns, closeModal };
 }
 
-function _pickOption(selectLabel: string, optionName: string): void {
+function _pickOption({
+  selectLabel,
+  optionName,
+}: {
+  selectLabel: string;
+  optionName: string;
+}): void {
   fireEvent.click(screen.getByRole("combobox", { name: selectLabel }));
   const listbox = screen.getByRole("listbox", {
     name: selectLabel,
@@ -86,7 +107,13 @@ function _pickOption(selectLabel: string, optionName: string): void {
   );
 }
 
-function _clickRadio(groupName: string, optionName: string): void {
+function _clickRadio({
+  groupName,
+  optionName,
+}: {
+  groupName: string;
+  optionName: string;
+}): void {
   const group = screen.getByRole("radiogroup", { name: groupName });
   fireEvent.click(within(group).getByRole("radio", { name: optionName }));
 }
@@ -124,11 +151,11 @@ describe("IncidenceModal", () => {
 
   it("adds columns per the chosen base over a fixed population", async () => {
     const { addColumns } = _renderModal({});
-    _clickRadio("Population", "Fixed number");
+    _clickRadio({ groupName: "Population", optionName: "Fixed number" });
     fireEvent.change(screen.getByRole("textbox", { name: "Population size" }), {
       target: { value: "8336817" },
     });
-    _clickRadio("Rate per", "1,000");
+    _clickRadio({ groupName: "Rate per", optionName: "1,000" });
     _clickAdd();
     await waitFor(() => {
       expect(addColumns).toHaveBeenCalledWith(
@@ -143,7 +170,7 @@ describe("IncidenceModal", () => {
 
   it("adds columns for a cases column the user picks", async () => {
     const { addColumns } = _renderModal({});
-    _pickOption("Cases column", "deaths");
+    _pickOption({ selectLabel: "Cases column", optionName: "deaths" });
     _clickAdd();
     await waitFor(() => {
       expect(addColumns).toHaveBeenCalledTimes(1);
@@ -169,7 +196,7 @@ describe("IncidenceModal", () => {
 
   it("disables Add columns until the fixed population is at least 1", () => {
     _renderModal({});
-    _clickRadio("Population", "Fixed number");
+    _clickRadio({ groupName: "Population", optionName: "Fixed number" });
     const addButton = screen.getByRole("button", { name: "Add columns" });
     expect(addButton).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox", { name: "Population size" }), {

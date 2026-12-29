@@ -22,6 +22,10 @@ const NOT_FOUND_OR_ACCESS_REVOKED_MESSAGE: ReactElement = (
   </Trans>
 );
 
+/**
+ * Registers the `_auth/(no-workspace)/invalid-workspace` route and its page
+ * component.
+ */
 export const Route = createFileRoute("/_auth/(no-workspace)/invalid-workspace")(
   {
     validateSearch: searchSchema,

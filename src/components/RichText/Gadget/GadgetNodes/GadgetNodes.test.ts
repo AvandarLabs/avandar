@@ -46,7 +46,13 @@ function _text(text: string): JSONContent {
 }
 
 /** The position of the first node of a type, for the display switch. */
-function _findPosition(target: Editor, nodeType: string): number {
+function _findPosition({
+  target,
+  nodeType,
+}: {
+  target: Editor;
+  nodeType: string;
+}): number {
   let foundPosition = -1;
   target.state.doc.descendants((node, position) => {
     if (foundPosition === -1 && node.type.name === nodeType) {
@@ -57,7 +63,13 @@ function _findPosition(target: Editor, nodeType: string): number {
 }
 
 /** Puts the cursor just after the first occurrence of `text`. */
-function _placeCursorAfter(target: Editor, text: string): void {
+function _placeCursorAfter({
+  target,
+  text,
+}: {
+  target: Editor;
+  text: string;
+}): void {
   let cursor = -1;
   target.state.doc.descendants((node, position) => {
     if (cursor === -1 && node.isText && node.text?.includes(text)) {
@@ -131,7 +143,7 @@ describe("insertGadgetEmbed", () => {
       _paragraph(_text("First")),
       _paragraph(_text("Second")),
     ]);
-    _placeCursorAfter(editor, "Fir");
+    _placeCursorAfter({ target: editor, text: "Fir" });
     editor.commands.insertGadgetEmbed(DASHBOARD_REF);
     expect(editor.getJSON().content).toEqual([
       _paragraph(_text("First")),
@@ -145,7 +157,7 @@ describe("insertGadgetEmbed", () => {
       _paragraph(_text("First")),
       _paragraph(_text("Second")),
     ]);
-    _placeCursorAfter(editor, "Fir");
+    _placeCursorAfter({ target: editor, text: "Fir" });
     editor.commands.insertGadgetEmbed(DASHBOARD_REF);
     expect(_getCursorBlockIndex(editor)).toBe(2);
     expect(editor.state.selection.$from.parentOffset).toBe(0);
@@ -191,7 +203,7 @@ describe("showGadgetAsEmbed", () => {
       _paragraph(_text("Next")),
     ]);
     const isSwitched = editor.commands.showGadgetAsEmbed(
-      _findPosition(editor, "gadgetLink"),
+      _findPosition({ target: editor, nodeType: "gadgetLink" }),
     );
     expect(isSwitched).toBe(true);
     expect(editor.getJSON().content).toEqual([
@@ -205,7 +217,9 @@ describe("showGadgetAsEmbed", () => {
     editor = _createEditor([
       _paragraph(_text("See "), { type: "gadgetLink", attrs: TILE_REF }),
     ]);
-    editor.commands.showGadgetAsEmbed(_findPosition(editor, "gadgetLink"));
+    editor.commands.showGadgetAsEmbed(
+      _findPosition({ target: editor, nodeType: "gadgetLink" }),
+    );
     expect(_getSelectedNodeType(editor)).toBe("gadgetEmbed");
   });
 
@@ -215,7 +229,9 @@ describe("showGadgetAsEmbed", () => {
       _paragraph({ type: "gadgetLink", attrs: TILE_REF }, _text(" ")),
       _paragraph(_text("After")),
     ]);
-    editor.commands.showGadgetAsEmbed(_findPosition(editor, "gadgetLink"));
+    editor.commands.showGadgetAsEmbed(
+      _findPosition({ target: editor, nodeType: "gadgetLink" }),
+    );
     expect(editor.getJSON().content).toEqual([
       _paragraph(_text("Before")),
       { type: "gadgetEmbed", attrs: TILE_REF },
@@ -233,7 +249,9 @@ describe("showGadgetAsEmbed", () => {
       },
       _paragraph(_text("After")),
     ]);
-    editor.commands.showGadgetAsEmbed(_findPosition(editor, "gadgetLink"));
+    editor.commands.showGadgetAsEmbed(
+      _findPosition({ target: editor, nodeType: "gadgetLink" }),
+    );
     expect(editor.getJSON().content).toEqual([
       { type: "gadgetEmbed", attrs: TILE_REF },
       _paragraph(_text("After")),
@@ -254,7 +272,9 @@ describe("showGadgetAsEmbed", () => {
         ],
       },
     ]);
-    editor.commands.showGadgetAsEmbed(_findPosition(editor, "gadgetLink"));
+    editor.commands.showGadgetAsEmbed(
+      _findPosition({ target: editor, nodeType: "gadgetLink" }),
+    );
     expect(editor.getJSON().content?.[0]).toEqual({
       type: "bulletList",
       content: [
@@ -285,7 +305,7 @@ describe("showGadgetAsLink", () => {
       _paragraph(_text("After")),
     ]);
     const isSwitched = editor.commands.showGadgetAsLink(
-      _findPosition(editor, "gadgetEmbed"),
+      _findPosition({ target: editor, nodeType: "gadgetEmbed" }),
     );
     expect(isSwitched).toBe(true);
     expect(editor.getJSON().content).toEqual([
@@ -310,7 +330,9 @@ describe("showGadgetAsLink", () => {
     ]);
     const before = editor.getJSON();
     expect(
-      editor.commands.showGadgetAsLink(_findPosition(editor, "gadgetLink")),
+      editor.commands.showGadgetAsLink(
+        _findPosition({ target: editor, nodeType: "gadgetLink" }),
+      ),
     ).toBe(false);
     expect(editor.getJSON()).toEqual(before);
   });
@@ -323,7 +345,9 @@ describe("gadget nodes", () => {
     editor.commands.insertGadgetLink(DASHBOARD_REF);
     editor.commands.insertGadgetEmbed(TILE_REF);
     const document = editor.getJSON();
-    expect(_findPosition(editor, "gadgetEmbed")).toBeGreaterThan(-1);
+    expect(
+      _findPosition({ target: editor, nodeType: "gadgetEmbed" }),
+    ).toBeGreaterThan(-1);
     expect(isRichTextDocument(document)).toBe(true);
   });
 

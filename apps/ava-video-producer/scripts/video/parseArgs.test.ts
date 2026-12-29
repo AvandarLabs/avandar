@@ -19,7 +19,11 @@ test("CLI rejects unknown or unsafe numeric options and requires manual-alignmen
   );
 });
 
-test("preview and render accept one theme", () => {
+test("validate, preview, and render accept one theme", () => {
+  assert.equal(
+    parseArgs(["validate", "plan.json", "--theme", "avandar"]).theme,
+    "avandar",
+  );
   assert.equal(
     parseArgs(["preview", "plan.json", "--theme", "avandar"]).theme,
     "avandar",
@@ -30,8 +34,11 @@ test("preview and render accept one theme", () => {
   );
 });
 
-test("commands that draw no picture refuse a theme", () => {
+test("non-visual commands refuse a theme", () => {
   assert.throws(() => {
-    return parseArgs(["validate", "plan.json", "--theme", "avandar"]);
+    return parseArgs(["plan", "plan.json", "--theme", "avandar"]);
+  }, /Invalid/);
+  assert.throws(() => {
+    return parseArgs(["tts", "plan.json", "--theme", "avandar"]);
   }, /Invalid/);
 });

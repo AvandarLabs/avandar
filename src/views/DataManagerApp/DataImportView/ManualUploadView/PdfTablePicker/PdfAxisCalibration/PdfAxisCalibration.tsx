@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, NumberInput, Stack, Text } from "@mantine/core";
-import { useState } from "react";
+import { Button, Stack, Text } from "@mantine/core";
+import { PdfAxisTickInputs } from "./PdfAxisTickInputs";
 import type { AxisTick } from "@/workers/pdfSniff/calibrateAxis/calibrateAxis";
 import type { ReactNode } from "react";
 
@@ -15,35 +15,9 @@ type Props = {
   onCancel: () => void;
 };
 
-function _toNumber(value: string | number): number | undefined {
-  if (value === "") {
-    return undefined;
-  }
-  const parsed = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
-}
-
-function _hintsFrom(
-  points: readonly PdfPoint[],
-  firstValue: string | number,
-  secondValue: string | number,
-): readonly AxisTick[] | undefined {
-  const first = _toNumber(firstValue);
-  const second = _toNumber(secondValue);
-  if (points.length < 2 || first === undefined || second === undefined) {
-    return undefined;
-  }
-  return [
-    { position: points[0]!.y, value: first },
-    { position: points[1]!.y, value: second },
-  ];
-}
-
 /**
  * Collects two y-axis tick values and supplies position/value hints for
- * calibration.
- * Use it, for example, when manually calibrating a chart region imported from a
- * PDF.
+ * calibration, e.g. when manually calibrating a chart region from a PDF.
  */
 export function PdfAxisCalibration({
   isPicking,
@@ -53,10 +27,6 @@ export function PdfAxisCalibration({
   onCancel,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const [firstValue, setFirstValue] = useState<string | number>("");
-  const [secondValue, setSecondValue] = useState<string | number>("");
-  const hints = _hintsFrom(points, firstValue, secondValue);
-
   const stopCardSelect = (event: { stopPropagation: () => void }): void => {
     event.stopPropagation();
   };
@@ -79,31 +49,7 @@ export function PdfAxisCalibration({
         </Text>
       ) : null}
       {isPicking && points.length >= 2 ? (
-        <>
-          <NumberInput
-            size="xs"
-            label={t`First tick value`}
-            value={firstValue}
-            onChange={setFirstValue}
-          />
-          <NumberInput
-            size="xs"
-            label={t`Second tick value`}
-            value={secondValue}
-            onChange={setSecondValue}
-          />
-          <Button
-            size="xs"
-            disabled={hints === undefined}
-            onClick={() => {
-              if (hints !== undefined) {
-                onApply(hints);
-              }
-            }}
-          >
-            <Trans>Apply calibration</Trans>
-          </Button>
-        </>
+        <PdfAxisTickInputs points={points} onApply={onApply} />
       ) : null}
       {isPicking ? (
         <Button size="xs" variant="subtle" onClick={onCancel}>

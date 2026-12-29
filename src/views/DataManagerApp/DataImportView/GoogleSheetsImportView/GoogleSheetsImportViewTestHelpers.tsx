@@ -46,7 +46,7 @@ const {
   getGoogleSheetTabsMock,
   getGoogleSheetTabCsvExportMock,
 } = vi.hoisted(() => {
-  const harness: {
+  type GooglePickerHarness = {
     onSheetPicked:
       | ((params: {
           document: GPickerDocumentObject;
@@ -63,7 +63,8 @@ const {
      * because that branch only renders for a user with no token.
      */
     isGoogleAuthenticated: boolean;
-  } = {
+  };
+  const harness: GooglePickerHarness = {
     onSheetPicked: null,
     onCancel: null,
     pickerSetVisible: vi.fn(),
@@ -166,7 +167,7 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
   };
 });
 
-vi.mock("@/hooks/ui/useGooglePicker", () => {
+vi.mock("@/hooks/ui/useGooglePicker/useGooglePicker", () => {
   return {
     useGooglePicker: (options: {
       onGoogleSheetPicked?: (params: {

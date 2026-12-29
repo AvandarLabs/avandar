@@ -80,9 +80,9 @@ afterEach(() => {
 describe("Spotlight current version command", () => {
   it("shows the package version after searching for version and pressing Enter", async () => {
     _renderSpotlight();
-    const search = await screen.findByRole("textbox");
+    const search = await screen.findByRole("combobox");
     fireEvent.change(search, { target: { value: "version" } });
-    const action = await screen.findByRole("button", {
+    const action = await screen.findByRole("option", {
       name: `Show current version Avandar ${packageVersion}`,
     });
     expect(action).toHaveTextContent(packageVersion);
@@ -93,17 +93,17 @@ describe("Spotlight current version command", () => {
     expect(await screen.findByText("Current version")).toBeVisible();
     expect(screen.getByText(`Avandar ${packageVersion}`)).toBeVisible();
     await waitFor(() => {
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     });
   });
 
   it("finds the package version and shows it on click even when developer actions are disabled", async () => {
     vi.stubEnv("DEV", false);
     _renderSpotlight();
-    const search = await screen.findByRole("textbox");
+    const search = await screen.findByRole("combobox");
     fireEvent.change(search, { target: { value: packageVersion } });
     fireEvent.click(
-      await screen.findByRole("button", {
+      await screen.findByRole("option", {
         name: `Show current version Avandar ${packageVersion}`,
       }),
     );
@@ -115,7 +115,7 @@ describe("Spotlight current version command", () => {
 
 async function _searchSpotlightForCase(): Promise<void> {
   _renderSpotlight();
-  fireEvent.change(await screen.findByRole("textbox"), {
+  fireEvent.change(await screen.findByRole("combobox"), {
     target: { value: "case" },
   });
 }
@@ -128,10 +128,10 @@ describe("Spotlight case type commands", () => {
     await _searchSpotlightForCase();
 
     expect(
-      await screen.findByRole("button", { name: /^Case Manager/ }),
+      await screen.findByRole("option", { name: /^Case Manager/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^New case type/ }),
+      screen.getByRole("option", { name: /^New case type/ }),
     ).toBeInTheDocument();
   });
 
@@ -142,10 +142,10 @@ describe("Spotlight case type commands", () => {
     await _searchSpotlightForCase();
 
     expect(
-      await screen.findByRole("button", { name: /^Case Manager/ }),
+      await screen.findByRole("option", { name: /^Case Manager/ }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /^New case type/ }),
+      screen.queryByRole("option", { name: /^New case type/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -156,10 +156,10 @@ describe("Spotlight case type commands", () => {
     await _searchSpotlightForCase();
 
     expect(
-      screen.queryByRole("button", { name: /^Case Manager/ }),
+      screen.queryByRole("option", { name: /^Case Manager/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /^New case type/ }),
+      screen.queryByRole("option", { name: /^New case type/ }),
     ).not.toBeInTheDocument();
   });
 });

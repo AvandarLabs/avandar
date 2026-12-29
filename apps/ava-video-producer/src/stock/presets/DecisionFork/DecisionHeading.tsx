@@ -15,8 +15,15 @@ export function DecisionHeading({ frame, input }: Readonly<Props>): ReactNode {
         x={480}
         y={72}
         width={800}
+        fit={{ slotId: "prompt", fieldPath: ["prompt"] }}
       />
-      <Text role="secondary" x={480} y={154} anchor="middle">
+      <Text
+        role="secondary"
+        x={480}
+        y={154}
+        anchor="middle"
+        fit={{ slotId: "scenarioLabel", fieldPath: ["scenarioLabel"] }}
+      >
         {input.scenarioLabel}
       </Text>
     </Arrive>

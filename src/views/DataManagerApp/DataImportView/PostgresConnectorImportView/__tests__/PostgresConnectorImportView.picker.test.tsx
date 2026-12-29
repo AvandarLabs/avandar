@@ -41,6 +41,9 @@ describe("PostgresConnectorImportView - keeping the picker in sync", () => {
     apiPostMock.mockResolvedValue(TWO_RELATIONS_SAVE_RESULT);
 
     renderWithProviders(<PostgresConnectorImportView />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /connect to a database/i }),
+    );
     await connectThroughForm();
 
     await waitFor(() => {
@@ -65,6 +68,9 @@ describe("PostgresConnectorImportView - keeping the picker in sync", () => {
       });
 
     renderWithProviders(<PostgresConnectorImportView />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /connect to a database/i }),
+    );
     await connectThroughForm();
     await pickSelectOption({
       selectName: /table or view to import/i,
@@ -100,6 +106,9 @@ describe("PostgresConnectorImportView - keeping the picker in sync", () => {
       });
 
     renderWithProviders(<PostgresConnectorImportView />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /connect to a database/i }),
+    );
     await connectThroughForm();
     await pickSelectOption({
       selectName: /table or view to import/i,

@@ -1,4 +1,4 @@
-import { quoteSqlIdentifier } from "@avandar/utils/sql";
+import { quoteSqlIdentifier } from "@utils/sql/index.ts";
 import type { PostgresQueryRunner } from "@sbfn/connectors/postgres/PostgresSql.types.ts";
 
 /**

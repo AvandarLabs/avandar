@@ -27,7 +27,13 @@ type ChatComposerEditorState = {
  * redrawing the placeholder when it changes, and handing its editing area
  * to `inputRef` for the panel's autofocus.
  */
-function useSyncEditor(editor: Editor, options: Options): void {
+function useSyncEditor({
+  editor,
+  options,
+}: {
+  editor: Editor;
+  options: Options;
+}): void {
   const { disabled, placeholder, inputRef } = options;
   useEffect(
     function syncEditable() {
@@ -56,6 +62,38 @@ function useSyncEditor(editor: Editor, options: Options): void {
   );
 }
 
+function useComposerEditorProps(disabled: boolean) {
+  const { t } = useLingui();
+  return useMemo(() => {
+    return {
+      attributes: {
+        "aria-label": t`Message`,
+        "aria-multiline": "true",
+        "aria-disabled": String(disabled),
+        role: "textbox",
+        class: css.composerEditor ?? "",
+      },
+    };
+  }, [t, disabled]);
+}
+
+function _submitDocument(options: {
+  editor: Editor;
+  aui: ReturnType<typeof useAui>;
+  latest: { isRunning: boolean; options: Options };
+}): void {
+  const { editor, aui, latest } = options;
+  if (latest.isRunning || latest.options.disabled) {
+    return;
+  }
+  const text = serializeChatComposerDocument(editor.getJSON()).trim();
+  if (text === "") {
+    return;
+  }
+  aui.thread().append({ role: "user", content: [{ type: "text", text }] });
+  editor.commands.clearContent(true);
+}
+
 /**
  * The chat composer's TipTap editor and its send action. The extensions are
  * built once and read the latest placeholder, workspace, and send action
@@ -71,7 +109,6 @@ export function useChatComposerEditor(
     return thread.isRunning;
   });
   const workspace = useCurrentWorkspace();
-  const { t } = useLingui();
   const latestRef = useRef({ options, isRunning, workspaceId: workspace.id });
   latestRef.current = { options, isRunning, workspaceId: workspace.id };
   const submitRef = useRef(() => {});
@@ -88,17 +125,7 @@ export function useChatComposerEditor(
       },
     });
   });
-  const editorProps = useMemo(() => {
-    return {
-      attributes: {
-        "aria-label": t`Message`,
-        "aria-multiline": "true",
-        "aria-disabled": String(options.disabled),
-        role: "textbox",
-        class: css.composerEditor ?? "",
-      },
-    };
-  }, [t, options.disabled]);
+  const editorProps = useComposerEditorProps(options.disabled);
   const editor = useEditor({
     extensions,
     editable: !options.disabled,
@@ -106,19 +133,10 @@ export function useChatComposerEditor(
   });
 
   submitRef.current = () => {
-    const latest = latestRef.current;
-    if (latest.isRunning || latest.options.disabled) {
-      return;
-    }
-    const text = serializeChatComposerDocument(editor.getJSON()).trim();
-    if (text === "") {
-      return;
-    }
-    aui.thread().append({ role: "user", content: [{ type: "text", text }] });
-    editor.commands.clearContent(true);
+    _submitDocument({ editor, aui, latest: latestRef.current });
   };
 
-  useSyncEditor(editor, options);
+  useSyncEditor({ editor, options });
   return {
     editor,
     isRunning,

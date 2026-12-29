@@ -4,7 +4,7 @@ import { arrowFieldToQueryResultField } from "@/clients/DuckDbClient/arrowFieldT
 import type { ILogger } from "@avandar/logger";
 
 function _createLogger(): ILogger & { error: ReturnType<typeof vi.fn> } {
-  return { error: vi.fn() } as unknown as ILogger & {
+  return { error: vi.fn() } as ILogger & {
     error: ReturnType<typeof vi.fn>;
   };
 }

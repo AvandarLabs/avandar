@@ -27,6 +27,7 @@ const DBReadSchema = z.object({
   linked_source_dataset_id: z.uuid().nullable(),
 });
 
+/** Validates virtual dataset data at the model boundary. */
 export const VirtualDatasetParsers =
   makeParserRegistry<VirtualDatasetModel>().build({
     modelName: "VirtualDataset",

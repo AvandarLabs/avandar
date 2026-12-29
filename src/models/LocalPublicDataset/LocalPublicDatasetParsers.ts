@@ -23,6 +23,7 @@ const DBReadSchema = z.object({
   downloadedAt: z.string(),
 });
 
+/** Validates local public dataset data at the model boundary. */
 export const LocalPublicDatasetParsers =
   makeParserRegistry<LocalPublicDatasetModel>().build({
     modelName: "LocalPublicDataset",

@@ -5,13 +5,13 @@ function _getBoundary(node) {
   return _getBoundary(node.parent);
 }
 
-function _hasScopeCollision(scope, variableScope, name) {
+function _hasScopeCollision({ scope, variableScope, name }) {
   if (!scope || scope.set.has(name)) {
     return true;
   }
   return (
     scope !== variableScope &&
-    _hasScopeCollision(scope.upper, variableScope, name)
+    _hasScopeCollision({ scope: scope.upper, variableScope, name })
   );
 }
 
@@ -118,11 +118,11 @@ export function hasRenameCollision(sourceCode, binding, name) {
       return reference.identifier.name === name;
     }) ||
     binding.references.some((reference) => {
-      return _hasScopeCollision(
-        sourceCode.getScope(reference.identifier),
-        binding.variable.scope,
+      return _hasScopeCollision({
+        scope: sourceCode.getScope(reference.identifier),
+        variableScope: binding.variable.scope,
         name,
-      );
+      });
     })
   );
 }

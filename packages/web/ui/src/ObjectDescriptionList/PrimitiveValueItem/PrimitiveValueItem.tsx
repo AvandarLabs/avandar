@@ -36,41 +36,65 @@ function _getPrimitiveRenderType(
   return undefined;
 }
 
+function _extractTypedRenderOptions<
+  T extends PrimitiveValue,
+  RootData extends GenericRootData | undefined,
+>(
+  props: Readonly<Props<T, RootData>>,
+): Omit<
+  Props<T, RootData>,
+  | "value"
+  | "editMode"
+  | "rootData"
+  | "parentObject"
+  | "renderValue"
+  | "renderEditableValue"
+  | "renderAsType"
+  | "renderNullString"
+  | "renderUndefinedString"
+> {
+  const {
+    value: _value,
+    editMode: _editMode,
+    rootData: _rootData,
+    parentObject: _parentObject,
+    renderValue: _renderValue,
+    renderEditableValue: _renderEditableValue,
+    renderAsType: _renderAsType,
+    renderNullString: _renderNullString,
+    renderUndefinedString: _renderUndefinedString,
+    ...renderOptions
+  } = props;
+  return renderOptions;
+}
+
 /** Renders primitive display or edit values with optional custom renderers. */
 export function PrimitiveValueItem<
   T extends PrimitiveValue,
   RootData extends GenericRootData | undefined,
->({
-  value,
-  editMode = false,
-  rootData,
-  parentObject,
-  renderValue,
-  renderEditableValue,
-  renderAsType: configuredRenderAsType,
-  renderNullString,
-  renderUndefinedString,
-  ...renderOptions
-}: Readonly<Props<T, RootData>>): JSX.Element {
+>(props: Readonly<Props<T, RootData>>): JSX.Element {
+  const { value, editMode = false } = props;
   const i18n = useI18nMessages();
-  const customRenderer = editMode ? renderEditableValue : renderValue;
+  const customRenderer = editMode
+    ? props.renderEditableValue
+    : props.renderValue;
   const customValue = customRenderer?.(
     value,
-    rootData as RootData,
-    parentObject,
+    props.rootData as RootData,
+    props.parentObject,
   );
   if (customValue !== undefined) {
     return <>{customValue}</>;
   }
-  const renderAsType = configuredRenderAsType ?? _getPrimitiveRenderType(value);
+  const renderAsType = props.renderAsType ?? _getPrimitiveRenderType(value);
   if (renderAsType !== undefined) {
     return (
       <TypedPrimitiveValueItem
-        {...renderOptions}
+        {..._extractTypedRenderOptions(props)}
         value={value}
         editMode={editMode}
-        renderNullString={renderNullString}
-        renderUndefinedString={renderUndefinedString}
+        renderNullString={props.renderNullString}
+        renderUndefinedString={props.renderUndefinedString}
         renderAsType={renderAsType}
       />
     );
@@ -79,8 +103,8 @@ export function PrimitiveValueItem<
     return (
       <NullOrUndefinedValueItem
         value={value}
-        renderNullString={renderNullString ?? i18n.noValue}
-        renderUndefinedString={renderUndefinedString ?? i18n.noValue}
+        renderNullString={props.renderNullString ?? i18n.noValue}
+        renderUndefinedString={props.renderUndefinedString ?? i18n.noValue}
       />
     );
   }

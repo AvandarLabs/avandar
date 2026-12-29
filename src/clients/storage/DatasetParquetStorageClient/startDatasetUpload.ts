@@ -48,28 +48,23 @@ async function _getTusHeaders(): Promise<Record<string, string>> {
   };
 }
 
-async function _resumableParquetBlobUpload(options: {
+type CreateResumableUppyOptions = {
   workspaceId: Workspace.Id;
   datasetId: DatasetId;
   parquetBlob: Blob;
   jobId: JobId;
-}): Promise<void> {
-  const { workspaceId, datasetId, parquetBlob, jobId } = options;
+  tusHeaders: Record<string, string>;
+};
 
+function _createResumableUppy(options: CreateResumableUppyOptions): Uppy {
+  const { workspaceId, datasetId, parquetBlob, jobId, tusHeaders } = options;
   const endpoint = `${AvaSupabase.getAPIURL()}/storage/v1/upload/resumable`;
   const objectPath = getDatasetParquetStoragePath({ workspaceId, datasetId });
-
-  const tusHeaders = await _getTusHeaders();
-
   const parquetFile = new File([parquetBlob], `${datasetId}.parquet`, {
     type: MIMEType.APPLICATION_PARQUET,
   });
 
-  const uppy = new Uppy({
-    autoProceed: true,
-    allowMultipleUploads: false,
-  });
-
+  const uppy = new Uppy({ autoProceed: true, allowMultipleUploads: false });
   uppy.use(Tus, {
     endpoint,
     chunkSize: 6 * 1024 * 1024,
@@ -77,7 +72,6 @@ async function _resumableParquetBlobUpload(options: {
     headers: tusHeaders,
     removeFingerprintOnSuccess: true,
   });
-
   uppy.addFile({
     name: parquetFile.name,
     type: parquetFile.type,
@@ -89,7 +83,6 @@ async function _resumableParquetBlobUpload(options: {
       metadata: JSON.stringify({ datasetId, workspaceId }),
     },
   });
-
   uppy.on("upload-progress", (_file, progress) => {
     JobProgressStore.updateJob(jobId, {
       status: "determinate",
@@ -98,7 +91,17 @@ async function _resumableParquetBlobUpload(options: {
       total: parquetBlob.size,
     });
   });
+  return uppy;
+}
 
+async function _resumableParquetBlobUpload(options: {
+  workspaceId: Workspace.Id;
+  datasetId: DatasetId;
+  parquetBlob: Blob;
+  jobId: JobId;
+}): Promise<void> {
+  const tusHeaders = await _getTusHeaders();
+  const uppy = _createResumableUppy({ ...options, tusHeaders });
   try {
     const result = await uppy.upload();
     const failedUploads = result?.failed ?? [];
@@ -134,62 +137,24 @@ async function _oneShotParquetBlobUpload(options: {
   }
 }
 
-/**
- * Uploads a dataset's Parquet blob to Supabase storage.
- *
- * This requires that the dataset be available locally (so we can extract
- * the Parquet blob).
- */
-async function _uploadDatasetToSupabase(options: {
-  workspaceId: Workspace.Id;
+async function _markSourceDatasetUploaded(options: {
   datasetId: DatasetId;
-  parquetBlob: Blob;
   sourceType: DatasetSource.SourceType;
-  jobId: JobId;
 }): Promise<void> {
-  const { workspaceId, datasetId, parquetBlob, sourceType, jobId } = options;
-
-  if (parquetBlob.size > DIRECT_UPLOAD_MAX_BYTES) {
-    await _resumableParquetBlobUpload({
-      workspaceId,
-      datasetId,
-      parquetBlob,
-      jobId,
-    });
-  } else {
-    await _oneShotParquetBlobUpload({
-      workspaceId,
-      datasetId,
-      parquetBlob,
-    });
-  }
-
-  JobProgressStore.updateJob(jobId, {
-    status: "determinate",
-    label: t`Syncing dataset online`,
-    current: parquetBlob.size,
-    total: parquetBlob.size,
-  });
-
+  const { datasetId, sourceType } = options;
   const sourceDataset = await SourceDatasetClient.getByDatasetId({
     sourceType,
     datasetId,
   });
-
   if (!sourceDataset) {
     throw new Error("Source dataset metadata is missing.");
   }
-
   // Upload is complete; persist cloud storage flag on the source row.
   await SourceDatasetClient.update({
     sourceType,
     id: sourceDataset.id,
-    data: {
-      isInCloudStorage: true,
-    },
+    data: { isInCloudStorage: true },
   });
-
-  // invalidate necessary queries in our queryClient cache
   AvaQueryClient.invalidateQueries({
     queryKey: DatasetClient.QueryKeys.getAll(),
   });
@@ -201,41 +166,50 @@ async function _uploadDatasetToSupabase(options: {
   });
 }
 
-/**
- * Starts syncing a dataset's Parquet to object storage. This requires that the
- * parquet to upload already be in local storage (IndexedDB).
- *
- * This is safe to call multiple times; duplicate calls for the same dataset
- * will reuse the same in-flight promise.
- *
- * @param options The options for starting the dataset upload.
- * @param options.workspaceId The ID of the workspace the dataset belongs to.
- * @param options.datasetId The ID of the dataset to upload.
- * @param options.sourceType The type of the dataset to upload.
- * @returns A promise that resolves when the dataset upload is complete.
- */
-export async function startDatasetUpload(options: {
+type UploadDatasetToSupabaseOptions = {
   workspaceId: Workspace.Id;
   datasetId: DatasetId;
+  parquetBlob: Blob;
   sourceType: DatasetSource.SourceType;
-}): Promise<void> {
-  const { datasetId, sourceType } = options;
+  jobId: JobId;
+};
 
-  const currentUpload = _uploadsInProgress.get(datasetId);
-  if (currentUpload) {
-    return await currentUpload;
+/**
+ * Uploads a dataset's Parquet blob to Supabase storage.
+ *
+ * This requires that the dataset be available locally (so we can extract
+ * the Parquet blob).
+ */
+async function _uploadDatasetToSupabase(
+  options: UploadDatasetToSupabaseOptions,
+): Promise<void> {
+  const { workspaceId, datasetId, parquetBlob, sourceType, jobId } = options;
+  if (parquetBlob.size > DIRECT_UPLOAD_MAX_BYTES) {
+    await _resumableParquetBlobUpload({
+      workspaceId,
+      datasetId,
+      parquetBlob,
+      jobId,
+    });
+  } else {
+    await _oneShotParquetBlobUpload({ workspaceId, datasetId, parquetBlob });
   }
+  JobProgressStore.updateJob(jobId, {
+    status: "determinate",
+    label: t`Syncing dataset online`,
+    current: parquetBlob.size,
+    total: parquetBlob.size,
+  });
+  await _markSourceDatasetUploaded({ datasetId, sourceType });
+}
 
+async function _readReadyParquetBlob(datasetId: DatasetId): Promise<Blob> {
   // Wait for any in-flight background parquet transcoding to land before
-  // pulling the parquet bytes out of IndexedDB. With the two-phase import
-  // flow the user can save the dataset (which triggers this upload) before
-  // the background parquet transcoding finishes; without this guard
-  // `localDataset.parquetData` would still be the placeholder.
+  // pulling the parquet bytes out of IndexedDB.
   const importJob = ImportJobsManager.getJob(datasetId);
   if (importJob && importJob.status === "running") {
     await ImportJobsManager.waitForCompletion(datasetId);
   }
-
   const localDataset = await LocalDatasetClient.getById({ id: datasetId });
   if (!localDataset) {
     throw new Error("Dataset is not available locally on this device.");
@@ -245,36 +219,56 @@ export async function startDatasetUpload(options: {
       `Dataset is not ready to upload (parseStatus: ${localDataset.parseStatus}).`,
     );
   }
+  return localDataset.parquetData;
+}
 
-  const parquetBlob = localDataset.parquetData;
+type RunTrackedUploadOptions = {
+  workspaceId: Workspace.Id;
+  datasetId: DatasetId;
+  sourceType: DatasetSource.SourceType;
+  parquetBlob: Blob;
+  jobId: JobId;
+};
+
+async function _runTrackedUpload(
+  options: RunTrackedUploadOptions,
+): Promise<void> {
+  try {
+    await _uploadDatasetToSupabase(options);
+    JobProgressStore.finishJob(options.jobId);
+  } catch (error: unknown) {
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
+    JobProgressStore.failJob(options.jobId, errorMessage);
+    notifyError({
+      title: t`Unable to sync dataset online`,
+      message: errorMessage,
+    });
+    throw error;
+  } finally {
+    _uploadsInProgress.delete(options.datasetId);
+  }
+}
+
+/**
+ * Starts syncing a dataset's Parquet to object storage. This requires that the
+ * parquet to upload already be in local storage (IndexedDB).
+ *
+ * This is safe to call multiple times; duplicate calls for the same dataset
+ * will reuse the same in-flight promise.
+ */
+export async function startDatasetUpload(options: {
+  workspaceId: Workspace.Id;
+  datasetId: DatasetId;
+  sourceType: DatasetSource.SourceType;
+}): Promise<void> {
+  const currentUpload = _uploadsInProgress.get(options.datasetId);
+  if (currentUpload) {
+    return await currentUpload;
+  }
+  const parquetBlob = await _readReadyParquetBlob(options.datasetId);
   const jobId = JobProgressStore.startJob(t`Syncing dataset online`);
-
-  const makeUploadPromise = async (): Promise<void> => {
-    try {
-      await _uploadDatasetToSupabase({
-        ...options,
-        parquetBlob,
-        sourceType,
-        jobId,
-      });
-      JobProgressStore.finishJob(jobId);
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-
-      JobProgressStore.failJob(jobId, errorMessage);
-      notifyError({
-        title: t`Unable to sync dataset online`,
-        message: errorMessage,
-      });
-      throw error;
-    } finally {
-      _uploadsInProgress.delete(datasetId);
-    }
-  };
-
-  const uploadPromise = makeUploadPromise();
-  _uploadsInProgress.set(datasetId, uploadPromise);
-
+  const uploadPromise = _runTrackedUpload({ ...options, parquetBlob, jobId });
+  _uploadsInProgress.set(options.datasetId, uploadPromise);
   return await uploadPromise;
 }

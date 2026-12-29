@@ -10,14 +10,11 @@ import { inputSchema, type Input } from "../CommunityCoordinationTable.schema";
 
 type MarkerBounds = { x: number; y: number; width: number; height: number };
 
-/** Inputs for assertOpenRequestCopy. */
-type AssertOpenRequestCopyArguments = { markup: string; input: Input };
-
 /** Checks every open caption retains its place key and authored label. */
 function _assertOpenRequestCopy({
   markup,
   input,
-}: Readonly<AssertOpenRequestCopyArguments>): void {
+}: Readonly<{ markup: string; input: Input }>): void {
   const open = [
     ...markup.matchAll(/<g data-unassigned-caption="([^"]*)"[^>]*>(.*?)<\/g>/g),
   ];
@@ -118,9 +115,7 @@ function _getMarkerBounds(markup: string): MarkerBounds[] {
  * Retains the exact review diagonal and every destination/moving-index
  * variant.
  */
-function _createDestinationReviewVariants({
-  exact,
-}: Readonly<CreateDestinationReviewVariantsOptions>): Input[] {
+function _createDestinationReviewVariants(exact: Input): Input[] {
   return [
     exact,
     ...["flags", "wooden-pieces"].flatMap((markerStyle) => {
@@ -161,7 +156,7 @@ function _assertTeamLegendOwnership({
   legend,
   index,
   input,
-}: Readonly<AssertTeamLegendOwnershipOptions>): void {
+}: Readonly<{ legend: readonly string[]; index: number; input: Input }>): void {
   const team = input.teams[index],
     placeIndex = input.places.findIndex(propEq("id", team.agreedPlaceId));
   assert.equal(legend[1], team.id);
@@ -181,9 +176,9 @@ function _assertTeamLegendOwnership({
 }
 
 /** Retains the complete i3 final full regression assertions. */
-function _assertNearbyMarkerSeparation({
-  render,
-}: Readonly<AssertNearbyMarkerSeparationOptions>): void {
+function _assertNearbyMarkerSeparation(
+  render: (options: Readonly<{ frame: number; input: Input }>) => string,
+): void {
   ["flags", "wooden-pieces"].forEach((markerStyle) => {
     return Array.from({ length: 4 }, (_, index) => {
       return index;
@@ -214,9 +209,9 @@ function _assertNearbyMarkerSeparation({
 }
 
 /** Retains the complete i4 named places regression assertions. */
-function _assertVisibleAssignmentOwnership({
-  render,
-}: Readonly<AssertVisibleAssignmentOwnershipOptions>): void {
+function _assertVisibleAssignmentOwnership(
+  render: (options: Readonly<{ frame: number; input: Input }>) => string,
+): void {
   const input = DEFAULT_INPUT,
     markup = render({ frame: 150, input: input });
   input.places.forEach((place, index) => {
@@ -258,9 +253,9 @@ function _assertVisibleAssignmentOwnership({
 }
 
 /** Retains the complete i3 exact review regression assertions. */
-function _assertDestinationMarkerSeparation({
-  render,
-}: Readonly<AssertDestinationMarkerSeparationOptions>): void {
+function _assertDestinationMarkerSeparation(
+  render: (options: Readonly<{ frame: number; input: Input }>) => string,
+): void {
   const exact = inputSchema.parse({
     ..._createCloseInput({ movingIndex: 0 }),
     places: [
@@ -280,7 +275,7 @@ function _assertDestinationMarkerSeparation({
       },
     ],
   });
-  const variants = _createDestinationReviewVariants({ exact });
+  const variants = _createDestinationReviewVariants(exact);
   variants.forEach((input) => {
     const boxes = _getMarkerBounds(render({ frame: 150, input: input }));
     boxes.forEach((box, index) => {
@@ -297,9 +292,9 @@ function _assertDestinationMarkerSeparation({
 }
 
 /** Retains the complete i4 keys visibly regression assertions. */
-function _assertAssignmentCopyOwnership({
-  render,
-}: Readonly<AssertAssignmentCopyOwnershipOptions>): void {
+function _assertAssignmentCopyOwnership(
+  render: (options: Readonly<{ frame: number; input: Input }>) => string,
+): void {
   fixtures.forEach(({ input }) => {
     const markup = render({ frame: 150, input: input });
     const legends = [
@@ -325,9 +320,9 @@ function _assertAssignmentCopyOwnership({
 }
 
 /** Retains the complete i4 the community regression assertions. */
-function _assertCommunityRoleRailClearance({
-  render,
-}: Readonly<AssertCommunityRoleRailClearanceOptions>): void {
+function _assertCommunityRoleRailClearance(
+  render: (options: Readonly<{ frame: number; input: Input }>) => string,
+): void {
   const markup = render({ frame: 150, input: fixtures[2].input });
   const role = [...markup.matchAll(/<text[^>]*>/g)].find((match) => {
     return (
@@ -349,48 +344,18 @@ export function registerCoordinationReviewAssertions(
   render: (options: Readonly<{ frame: number; input: Input }>) => string,
 ): void {
   test("I3 final full marker shapes remain disjoint for nearby diagonal places and every moving index", () => {
-    return _assertNearbyMarkerSeparation({ render });
+    return _assertNearbyMarkerSeparation(render);
   });
   test("I4 named places, team tokens and each open request have visible ownership", () => {
-    return _assertVisibleAssignmentOwnership({ render });
+    return _assertVisibleAssignmentOwnership(render);
   });
   test("I3 exact review diagonal and every destination index have disjoint emitted marker bounds", () => {
-    return _assertDestinationMarkerSeparation({ render });
+    return _assertDestinationMarkerSeparation(render);
   });
   test("I4 keys visibly join raw labels, assignments and every open caption including empty and Unicode IDs", () => {
-    return _assertAssignmentCopyOwnership({ render });
+    return _assertAssignmentCopyOwnership(render);
   });
   test("I4 the community role rail clears complete fourth-place request copy", () => {
-    return _assertCommunityRoleRailClearance({ render });
+    return _assertCommunityRoleRailClearance(render);
   });
 }
-
-type CreateDestinationReviewVariantsOptions = {
-  exact: Input;
-};
-
-type AssertTeamLegendOwnershipOptions = {
-  legend: readonly string[];
-  index: number;
-  input: Input;
-};
-
-type AssertNearbyMarkerSeparationOptions = {
-  render: (options: Readonly<{ frame: number; input: Input }>) => string;
-};
-
-type AssertVisibleAssignmentOwnershipOptions = {
-  render: (options: Readonly<{ frame: number; input: Input }>) => string;
-};
-
-type AssertDestinationMarkerSeparationOptions = {
-  render: (options: Readonly<{ frame: number; input: Input }>) => string;
-};
-
-type AssertAssignmentCopyOwnershipOptions = {
-  render: (options: Readonly<{ frame: number; input: Input }>) => string;
-};
-
-type AssertCommunityRoleRailClearanceOptions = {
-  render: (options: Readonly<{ frame: number; input: Input }>) => string;
-};

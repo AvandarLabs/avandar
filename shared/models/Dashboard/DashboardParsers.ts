@@ -52,6 +52,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates dashboard data at the model boundary. */
 export const DashboardParsers = makeParserRegistry<DashboardModel>().build({
   modelName: "Dashboard",
   DBReadSchema,

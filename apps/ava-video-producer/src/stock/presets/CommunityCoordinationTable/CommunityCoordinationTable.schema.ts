@@ -110,15 +110,14 @@ export const SEMANTIC_RULES: StockSemanticRule[] = [
   },
 ];
 
-type ValidatePlaceSeparationOptions = {
-  input: z.output<typeof baseInputSchema>;
-  issue: (path: string, message: string) => void;
-};
 /** Checks the minimum separation of each authored place pair. */
 function _validatePlaceSeparation({
   input,
   issue,
-}: Readonly<ValidatePlaceSeparationOptions>): void {
+}: Readonly<{
+  input: z.output<typeof baseInputSchema>;
+  issue: (path: string, message: string) => void;
+}>): void {
   input.places.forEach((place, index) => {
     return input.places.slice(index + 1).forEach((other) => {
       if (

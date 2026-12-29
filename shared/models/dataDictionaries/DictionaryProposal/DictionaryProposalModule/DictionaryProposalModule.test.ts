@@ -16,11 +16,15 @@ const KINGS: DatasetRef = {
 };
 const ERIE: DatasetRef = { datasetId: uuid<Dataset.Id>(), datasetName: "Erie" };
 
-function _coded(
-  dataset: DatasetRef,
-  columnName: string,
-  codes: readonly string[],
-): ColumnProfile.T {
+function _coded({
+  dataset,
+  columnName,
+  codes,
+}: {
+  dataset: DatasetRef;
+  columnName: string;
+  codes: readonly string[];
+}): ColumnProfile.T {
   return {
     ...dataset,
     columnName,
@@ -51,13 +55,17 @@ function _names(proposal: DictionaryProposal.T): string[] {
 }
 
 const GENDER_AND_SEX = DictionaryProposal.fromColumnProfiles([
-  _coded(BRONX, "GENDER", ["1", "2", "9"]),
-  _coded(ERIE, "sex", ["M", "F", "U"]),
+  _coded({ dataset: BRONX, columnName: "GENDER", codes: ["1", "2", "9"] }),
+  _coded({ dataset: ERIE, columnName: "sex", codes: ["M", "F", "U"] }),
 ]);
 
 const VACCINATION = DictionaryProposal.fromColumnProfiles([
-  _coded(BRONX, "vax_status", ["Unvaccinated", "Partial", "Full"]),
-  _coded(ERIE, "mmr_status", ["0", "1", "2"]),
+  _coded({
+    dataset: BRONX,
+    columnName: "vax_status",
+    codes: ["Unvaccinated", "Partial", "Full"],
+  }),
+  _coded({ dataset: ERIE, columnName: "mmr_status", codes: ["0", "1", "2"] }),
 ]);
 
 describe("DictionaryProposal edits", () => {
@@ -86,8 +94,12 @@ describe("DictionaryProposal edits", () => {
 
   it("ignores a meaning match between columns of one dataset", () => {
     const sameDataset = DictionaryProposal.fromColumnProfiles([
-      _coded(BRONX, "vax_status", ["Unvaccinated", "Full"]),
-      _coded(BRONX, "mmr_status", ["0", "1"]),
+      _coded({
+        dataset: BRONX,
+        columnName: "vax_status",
+        codes: ["Unvaccinated", "Full"],
+      }),
+      _coded({ dataset: BRONX, columnName: "mmr_status", codes: ["0", "1"] }),
     ]);
     const matched = DictionaryProposal.applyMeaningMatches(sameDataset, [
       { name: "mmr_status", sameAs: "vax_status" },
@@ -179,9 +191,9 @@ describe("DictionaryProposal edits", () => {
 
   it("lists each column name once with the datasets it comes from", () => {
     const proposal = DictionaryProposal.fromColumnProfiles([
-      _coded(BRONX, "GENDER", ["1", "2", "9"]),
-      _coded(KINGS, "GENDER", ["1", "2", "9"]),
-      _coded(ERIE, "sex", ["M", "F", "U"]),
+      _coded({ dataset: BRONX, columnName: "GENDER", codes: ["1", "2", "9"] }),
+      _coded({ dataset: KINGS, columnName: "GENDER", codes: ["1", "2", "9"] }),
+      _coded({ dataset: ERIE, columnName: "sex", codes: ["M", "F", "U"] }),
     ]);
     expect(DictionaryProposal.getColumnSources(_firstEntry(proposal))).toEqual([
       { columnName: "GENDER", datasetNames: ["Bronx", "Kings"] },
@@ -197,9 +209,17 @@ describe("DictionaryProposal edits", () => {
   describe("DictionaryProposal guesses and values", () => {
     it("keeps the other-codes reason when a meaning match joins later", () => {
       const withThree = DictionaryProposal.fromColumnProfiles([
-        _coded(BRONX, "GENDER", ["1", "2", "9"]),
-        _coded(ERIE, "sex", ["M", "F", "U"]),
-        _coded(KINGS, "mmr_status", ["0", "1", "2"]),
+        _coded({
+          dataset: BRONX,
+          columnName: "GENDER",
+          codes: ["1", "2", "9"],
+        }),
+        _coded({ dataset: ERIE, columnName: "sex", codes: ["M", "F", "U"] }),
+        _coded({
+          dataset: KINGS,
+          columnName: "mmr_status",
+          codes: ["0", "1", "2"],
+        }),
       ]);
       const matched = DictionaryProposal.applyMeaningMatches(withThree, [
         { name: "mmr_status", sameAs: "gender" },
@@ -210,7 +230,9 @@ describe("DictionaryProposal edits", () => {
 
     it("lists the values seen with trimmed spellings", () => {
       const entry = _firstEntry(
-        DictionaryProposal.fromColumnProfiles([_coded(BRONX, " M ", [" M "])]),
+        DictionaryProposal.fromColumnProfiles([
+          _coded({ dataset: BRONX, columnName: " M ", codes: [" M "] }),
+        ]),
       );
       expect(
         DictionaryProposal.getValuesSeen(entry).map((item) => {
@@ -222,7 +244,7 @@ describe("DictionaryProposal edits", () => {
     it("keeps 01 and 1 apart when one column holds both", () => {
       const entry = _firstEntry(
         DictionaryProposal.fromColumnProfiles([
-          _coded(BRONX, "grade", ["01", "1"]),
+          _coded({ dataset: BRONX, columnName: "grade", codes: ["01", "1"] }),
         ]),
       );
       expect(DictionaryProposal.getValuesSeen(entry)).toEqual([
@@ -234,9 +256,9 @@ describe("DictionaryProposal edits", () => {
     it("merges 01 and 1 when they come from different columns", () => {
       const entry = _firstEntry(
         DictionaryProposal.fromColumnProfiles([
-          _coded(BRONX, "grade", ["01", "1"]),
-          _coded(ERIE, "grade", ["1"]),
-          _coded(KINGS, "grade", ["001"]),
+          _coded({ dataset: BRONX, columnName: "grade", codes: ["01", "1"] }),
+          _coded({ dataset: ERIE, columnName: "grade", codes: ["1"] }),
+          _coded({ dataset: KINGS, columnName: "grade", codes: ["001"] }),
         ]),
       );
       // The code of a third column that spells it a new way joins the
@@ -248,19 +270,31 @@ describe("DictionaryProposal edits", () => {
     });
 
     it("joins a new spelling to the one with the most rows", () => {
-      const withRows = (
-        dataset: DatasetRef,
-        values: ColumnProfile.Value[],
-      ): ColumnProfile.T => {
-        return { ..._coded(dataset, "grade", []), values };
+      const withRows = ({
+        dataset,
+        values,
+      }: {
+        dataset: DatasetRef;
+        values: ColumnProfile.Value[];
+      }): ColumnProfile.T => {
+        return {
+          ..._coded({ dataset, columnName: "grade", codes: [] }),
+          values,
+        };
       };
       const entry = _firstEntry(
         DictionaryProposal.fromColumnProfiles([
-          withRows(BRONX, [
-            { value: "01", rowCount: 10 },
-            { value: "1", rowCount: 30 },
-          ]),
-          withRows(ERIE, [{ value: "001", rowCount: 5 }]),
+          withRows({
+            dataset: BRONX,
+            values: [
+              { value: "01", rowCount: 10 },
+              { value: "1", rowCount: 30 },
+            ],
+          }),
+          withRows({
+            dataset: ERIE,
+            values: [{ value: "001", rowCount: 5 }],
+          }),
         ]),
       );
       expect(DictionaryProposal.getValuesSeen(entry)).toEqual([
@@ -272,8 +306,8 @@ describe("DictionaryProposal edits", () => {
     it("breaks a tie between spellings by their text, not their order", () => {
       const entry = _firstEntry(
         DictionaryProposal.fromColumnProfiles([
-          _coded(BRONX, "grade", ["1", "01"]),
-          _coded(ERIE, "grade", ["001"]),
+          _coded({ dataset: BRONX, columnName: "grade", codes: ["1", "01"] }),
+          _coded({ dataset: ERIE, columnName: "grade", codes: ["001"] }),
         ]),
       );
       expect(DictionaryProposal.getValuesSeen(entry)).toEqual([

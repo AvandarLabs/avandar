@@ -1,53 +1,56 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getOrderSlipPoseFromFrame } from "./getOrderSlipPoseFromFrame";
-import type { Input } from "./RetailShelfReplenishment.schema";
+import { getSlipPose } from "./shopMotion/getSlipPose";
+import type { ShopLayout } from "./shopLayout/getShopLayout";
+import type { ShopColors } from "./useShopColors";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number };
-/** The retailer places a visible authored request on the counter. */
-export function ShelfOrder({ input, frame }: Readonly<Props>): ReactNode {
+type Props = {
+  layout: ShopLayout;
+  frame: number;
+  colors: ShopColors;
+  showOrderSlip: boolean;
+};
+
+/** The counter over the dock, and the order slip the retailer places on it. */
+export function ShelfOrder({
+  layout,
+  frame,
+  colors,
+  showOrderSlip,
+}: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const slip = getOrderSlipPoseFromFrame({ frame, motion });
+  const { left, right, y } = layout.counter;
+  const slip = getSlipPose({ layout, frame, motion });
+  const brackets = `M${left + 12} ${y} V${y + 10} M${right - 12} ${y} V${y + 10}`;
   return (
     <g>
-      {" "}
-      <SketchedShape
-        shape={{ kind: "path", d: "M565 292 H670" }}
+      <SteadyShape
+        data-counter
+        shape={{ kind: "path", d: `M${left} ${y} H${right} ${brackets}` }}
         profile={tokens.sketch.shape}
         stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.heavy)}
+        strokeWidth={Math.min(4, scales.stroke(tokens.stroke.emphasis))}
       />
-      {input.showOrderSlip ? (
+      {showOrderSlip ? (
         <g data-order-slip transform={`translate(${slip.x} ${slip.y})`}>
-          <StockRect
+          <SteadyRect
+            x={0}
+            y={0}
             width={72}
             height={24}
-            fill={tokens.color.surface}
-            stroke={tokens.color.highlight}
+            fill={colors.face}
+            stroke={colors.highlight}
           />
-          <SketchedShape
-            shape={{ kind: "path", d: "M8 8 H60 M8 16 H45" }}
+          <SteadyShape
+            shape={{ kind: "path", d: "M20 8 H62 M20 16 H50" }}
             profile={tokens.sketch.shape}
-            stroke={tokens.color.highlight}
+            stroke={colors.highlight}
           />
         </g>
-      ) : undefined}
-      {input.showOrderSlip ? (
-        <FitText
-          text={input.labels.order}
-          x={42}
-          y={80}
-          width={470}
-          fontSize={14}
-          maxLines={2}
-          breakLongWords
-          normalizeWhitespace
-        />
       ) : undefined}
     </g>
   );

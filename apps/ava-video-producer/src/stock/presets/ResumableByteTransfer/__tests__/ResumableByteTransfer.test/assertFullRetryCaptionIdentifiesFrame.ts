@@ -20,12 +20,12 @@ export function assertFullRetryCaptionIdentifiesFrame({
   file,
 }: Readonly<AssertFullRetryCaptionIdentifiesFrameOptions>): void {
   const markup = _render({ frame: frame, input: input });
-  const caption = [...markup.matchAll(/<text[^>]+>/g)]
-    .map(([tag]) => {
-      return tag;
+  const caption = [...markup.matchAll(/<text\b[^>]*>[\s\S]*?<\/text>/g)]
+    .map(([element]) => {
+      return element;
     })
-    .find((tag) => {
-      return tag.includes(`aria-label="${input.labels.retry}"`);
+    .find((element) => {
+      return element.includes(`aria-label="${input.labels.retry}"`);
     });
   assert.ok(caption);
   const { x, fontSize, right } =

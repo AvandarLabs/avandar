@@ -33,6 +33,7 @@ export type AvaPolarProduct = {
     )
   >;
 };
+/** Public type for subscriptions API. */
 export type SubscriptionsAPI = APITypeDef<
   "subscriptions",
   [

@@ -4,13 +4,6 @@ import { match } from "ts-pattern";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { StatusReplacements } from "@/components/caseStatuses/StatusSetEditor/StatusSetEditor.types";
 
-type Options = {
-  value: ConceptStatus.SetValue;
-  savedStatuses: readonly ConceptStatus.T[];
-  recordCounts: Partial<Record<ConceptStatus.Id, number>>;
-  replacements: StatusReplacements;
-};
-
 type StatusSetIssueMessages = {
   /** Problems that belong to one status, keyed by that status. */
   byStatusId: Partial<Record<ConceptStatus.Id, string>>;
@@ -27,7 +20,12 @@ type StatusSetIssueMessages = {
  * @returns Messages keyed by status, and messages about the whole set.
  */
 export function useStatusSetIssueMessages(
-  options: Readonly<Options>,
+  options: Readonly<{
+    value: ConceptStatus.SetValue;
+    savedStatuses: readonly ConceptStatus.T[];
+    recordCounts: Partial<Record<ConceptStatus.Id, number>>;
+    replacements: StatusReplacements;
+  }>,
 ): StatusSetIssueMessages {
   const { t } = useLingui();
   const issues = ConceptStatus.findSetIssues({

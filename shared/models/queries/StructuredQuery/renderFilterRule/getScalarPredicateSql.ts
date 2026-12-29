@@ -1,4 +1,4 @@
-import { matchLiteral, prop, propEq } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { QueryFilterOperator } from "$/models/queries/StructuredQuery/QueryFilterOperator/QueryFilterOperator.ts";
 import type { FilterPredicateParts } from "$/models/queries/StructuredQuery/renderFilterRule/renderFilterRule.types.ts";
 
@@ -17,6 +17,60 @@ const _SCALAR_OPERATORS: ReadonlySet<string> = new Set(
     prop("operator"),
   ),
 );
+
+const _SCALAR_PREDICATE_BUILDERS: Record<
+  ScalarFilterOperator,
+  (parts: FilterPredicateParts) => string
+> = {
+  "=": ({ leftSide, placeholder }) => {
+    return `${leftSide} = ${placeholder}`;
+  },
+  "!=": ({ leftSide, placeholder }) => {
+    return `${leftSide} <> ${placeholder}`;
+  },
+  ">": ({ leftSide, placeholder }) => {
+    return `${leftSide} > ${placeholder}`;
+  },
+  ">=": ({ leftSide, placeholder }) => {
+    return `${leftSide} >= ${placeholder}`;
+  },
+  "<": ({ leftSide, placeholder }) => {
+    return `${leftSide} < ${placeholder}`;
+  },
+  "<=": ({ leftSide, placeholder }) => {
+    return `${leftSide} <= ${placeholder}`;
+  },
+  contains: ({ leftSide, placeholder }) => {
+    return `contains(${leftSide}, ${placeholder})`;
+  },
+  not_contains: ({ leftSide, placeholder }) => {
+    return `NOT contains(${leftSide}, ${placeholder})`;
+  },
+  starts_with: ({ leftSide, placeholder }) => {
+    return `starts_with(${leftSide}, ${placeholder})`;
+  },
+  not_starts_with: ({ leftSide, placeholder }) => {
+    return `NOT starts_with(${leftSide}, ${placeholder})`;
+  },
+  ends_with: ({ leftSide, placeholder }) => {
+    return `ends_with(${leftSide}, ${placeholder})`;
+  },
+  not_ends_with: ({ leftSide, placeholder }) => {
+    return `NOT ends_with(${leftSide}, ${placeholder})`;
+  },
+  matches_regex: ({ column }) => {
+    return `regexp_matches(${column}, ?)`;
+  },
+  not_matches_regex: ({ column }) => {
+    return `NOT regexp_matches(${column}, ?)`;
+  },
+  like: ({ column }) => {
+    return `${column} LIKE ?`;
+  },
+  not_like: ({ column }) => {
+    return `${column} NOT LIKE ?`;
+  },
+};
 
 /** True when the operator binds exactly one value. */
 export function isScalarFilterOperator(
@@ -44,56 +98,5 @@ export function getScalarPredicateSql(
     parts: FilterPredicateParts;
   }>,
 ): string {
-  const { operator } = options;
-  const { column, leftSide, placeholder } = options.parts;
-  return matchLiteral(operator, {
-    "=": () => {
-      return `${leftSide} = ${placeholder}`;
-    },
-    "!=": () => {
-      return `${leftSide} <> ${placeholder}`;
-    },
-    ">": () => {
-      return `${leftSide} > ${placeholder}`;
-    },
-    ">=": () => {
-      return `${leftSide} >= ${placeholder}`;
-    },
-    "<": () => {
-      return `${leftSide} < ${placeholder}`;
-    },
-    "<=": () => {
-      return `${leftSide} <= ${placeholder}`;
-    },
-    contains: () => {
-      return `contains(${leftSide}, ${placeholder})`;
-    },
-    not_contains: () => {
-      return `NOT contains(${leftSide}, ${placeholder})`;
-    },
-    starts_with: () => {
-      return `starts_with(${leftSide}, ${placeholder})`;
-    },
-    not_starts_with: () => {
-      return `NOT starts_with(${leftSide}, ${placeholder})`;
-    },
-    ends_with: () => {
-      return `ends_with(${leftSide}, ${placeholder})`;
-    },
-    not_ends_with: () => {
-      return `NOT ends_with(${leftSide}, ${placeholder})`;
-    },
-    matches_regex: () => {
-      return `regexp_matches(${column}, ?)`;
-    },
-    not_matches_regex: () => {
-      return `NOT regexp_matches(${column}, ?)`;
-    },
-    like: () => {
-      return `${column} LIKE ?`;
-    },
-    not_like: () => {
-      return `${column} NOT LIKE ?`;
-    },
-  });
+  return _SCALAR_PREDICATE_BUILDERS[options.operator](options.parts);
 }

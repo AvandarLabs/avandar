@@ -12,7 +12,6 @@ import { inputSchema, type Input } from "../../PortableWorkTransfer.schema";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertUnloadingHandFollowsRigidBodyOptions = {
   body: string;
   hand: string;
@@ -23,6 +22,7 @@ export type AssertUnloadingHandFollowsRigidBodyOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert accepted copies unload completely left. */
 export type AssertAcceptedCopiesUnloadCompletelyLeftOptions = {
   left: number;
   body: string;
@@ -35,6 +35,7 @@ export type AssertAcceptedCopiesUnloadCompletelyLeftOptions = {
 
 /** Inputs consumed by the corresponding rendered assertions. */
 
+/** Inputs accepted by assert accepted copies unload completely ID. */
 export type AssertAcceptedCopiesUnloadCompletelyIdOptions = {
   id: Readonly<Input["artifacts"][number]["id"]>;
   markup: ReturnType<typeof render>;
@@ -48,12 +49,16 @@ function _render({
   input,
 }: Readonly<{ frame: number; input: Input }>): string {
   return renderToStaticMarkup(
-    createElement(PortableWorkTransfer, {
-      frame,
-      input,
-      accent: "#6ee7c4",
-      id: "test",
-    }),
+    createElement(
+      "svg",
+      {},
+      createElement(PortableWorkTransfer, {
+        frame,
+        input,
+        accent: "#6ee7c4",
+        id: "test",
+      }),
+    ),
   );
 }
 
@@ -72,13 +77,15 @@ function _getVisibleTexts({
     ...input.artifacts.map(prop("label")),
     input.labels.originals,
     input.labels.example,
-    frame < 93
+    frame < 85
       ? input.labels.copies
-      : frame >= 130
-        ? input.transferState === "accepted"
-          ? input.labels.received
-          : input.labels.pending
-        : input.labels.portable,
+      : input.transferState === "accepted"
+        ? frame < 145
+          ? input.labels.portable
+          : input.labels.received
+        : frame < 114
+          ? input.labels.portable
+          : input.labels.pending,
   ];
 }
 
@@ -114,4 +121,9 @@ const options = {
   textFrames: [30, 90, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const PortableWorkTransferTestState = { render, options };
+export const PortableWorkTransferTestState = {
+  /** Render used by the portable work transfer test assertions. */
+  render,
+  /** Options used by the portable work transfer test assertions. */
+  options,
+};

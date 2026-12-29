@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { PluginHost } from "@/lib/plugins/PluginHost/PluginHost";
 import { usePluginMenuItems } from "@/lib/plugins/PluginHost/usePluginMenuItems";
@@ -66,7 +68,7 @@ function _makeInstallation(pluginId: string): unknown {
 }
 
 function _makeManifestModule(pluginId: string): PluginManifestModule {
-  return {
+  return createPartialDoubleForTest<PluginManifestModule>({
     manifest: {
       id: pluginId,
       name: pluginId,
@@ -79,7 +81,7 @@ function _makeManifestModule(pluginId: string): PluginManifestModule {
     },
     strings: {},
     icons: {},
-  } as unknown as PluginManifestModule;
+  });
 }
 
 function _setInstalledPlugins(pluginIds: readonly string[]): void {
@@ -98,18 +100,20 @@ function ItemTitles(): ReactNode {
   );
 }
 
-function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {
-  return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
-}
-
 function _renderHost(): ReturnType<typeof render> {
   return render(
     <PluginHost>
       <ItemTitles />
     </PluginHost>,
-    { wrapper: QueryWrapper },
+    {
+      wrapper: ({ children }: { children: ReactNode }) => {
+        return createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          children,
+        );
+      },
+    },
   );
 }
 

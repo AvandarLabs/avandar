@@ -92,10 +92,13 @@ type RunParquetCopyBuildOptions = Readonly<{
 }>;
 
 /** Records a failure and, when the dataset is at fault, marks it invalid. */
-async function _recordFailure(
-  options: RunParquetCopyBuildOptions,
-  failure: ParquetCopyFailure,
-): Promise<ParquetCopyBuildOutcome> {
+async function _recordFailure({
+  options,
+  failure,
+}: {
+  options: RunParquetCopyBuildOptions;
+  failure: ParquetCopyFailure;
+}): Promise<ParquetCopyBuildOutcome> {
   const { job, store } = options;
   const isRecorded = await store.failCopy({ ...job, code: failure.code });
   if (isRecorded && failure.invalidReason !== undefined) {
@@ -113,10 +116,13 @@ async function _recordFailure(
  * broken header rather than a changed schema, so its columns are not
  * trusted.
  */
-function _canVerifyColumns(
-  listingColumnNames: readonly string[],
-  copy: OpenDataParquetCache,
-): boolean {
+function _canVerifyColumns({
+  listingColumnNames,
+  copy,
+}: {
+  listingColumnNames: readonly string[];
+  copy: OpenDataParquetCache;
+}): boolean {
   if (listingColumnNames.length === 0) {
     return true;
   }
@@ -127,11 +133,15 @@ function _canVerifyColumns(
 }
 
 /** Records a finished copy, then deletes whichever copy is no longer named. */
-async function _recordCopy(
-  options: RunParquetCopyBuildOptions,
-  copy: OpenDataParquetCache,
-  listingColumnNames: readonly string[],
-): Promise<ParquetCopyBuildOutcome> {
+async function _recordCopy({
+  options,
+  copy,
+  listingColumnNames,
+}: {
+  options: RunParquetCopyBuildOptions;
+  copy: OpenDataParquetCache;
+  listingColumnNames: readonly string[];
+}): Promise<ParquetCopyBuildOutcome> {
   const { job, store } = options;
   const { isApplied, previousFolderPath } = await store.writeCopy({
     ...job,
@@ -144,7 +154,7 @@ async function _recordCopy(
   if (previousFolderPath !== undefined) {
     await store.removeFolder(previousFolderPath);
   }
-  const areColumnsVerified = _canVerifyColumns(listingColumnNames, copy);
+  const areColumnsVerified = _canVerifyColumns({ listingColumnNames, copy });
   if (areColumnsVerified) {
     await store.writeVerifiedColumns({
       catalogListingId: job.catalogListingId,
@@ -182,7 +192,10 @@ export async function runParquetCopyBuild(
     return { status: "superseded" };
   }
   if (listing.pipelineName === undefined) {
-    return await _recordFailure(options, { code: "copy-unsupported" });
+    return await _recordFailure({
+      options,
+      failure: { code: "copy-unsupported" },
+    });
   }
   const buildCopy = options.buildCopy ?? buildOpenDataParquetCache;
   let copy: OpenDataParquetCache;
@@ -200,7 +213,14 @@ export async function runParquetCopyBuild(
       },
     });
   } catch (error) {
-    return await _recordFailure(options, toParquetCopyFailure(error));
+    return await _recordFailure({
+      options,
+      failure: toParquetCopyFailure(error),
+    });
   }
-  return await _recordCopy(options, copy, listing.columnNames);
+  return await _recordCopy({
+    options,
+    copy,
+    listingColumnNames: listing.columnNames,
+  });
 }

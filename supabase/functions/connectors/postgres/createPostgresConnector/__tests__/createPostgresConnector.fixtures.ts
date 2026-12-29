@@ -1,5 +1,6 @@
 import { identity } from "@avandar/utils";
 import { vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { ConnectorContext } from "@sbfn/connectors/Connector.ts";
 import type {
   PostgresQueryRunner,
@@ -8,6 +9,25 @@ import type {
 
 /** The saved connection every connector test in this suite reads. */
 export const SAVED_CONNECTION_ID = "44444444-4444-4444-4444-444444444444";
+
+/**
+ * Builds a connector context for tests that only drive the service-role
+ * client. These connectors never read the user-scoped client, so it is left
+ * unset.
+ */
+export function makeAdminOnlyConnectorContext(
+  supabaseAdminClient: object,
+): ConnectorContext {
+  return {
+    workspaceId: "33333333-3333-3333-3333-333333333333",
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       The user-scoped client is unused by these connectors, and TypeScript
+       cannot type an absent AvaSupabaseClient as a client. */
+    supabaseClient: undefined as unknown as ConnectorContext["supabaseClient"],
+    supabaseAdminClient:
+      supabaseAdminClient as ConnectorContext["supabaseAdminClient"],
+  };
+}
 
 /**
  * A connector context whose admin client returns one saved connection to
@@ -48,12 +68,7 @@ export function makeSavedConnectionContext(host: string): ConnectorContext {
       return builder;
     }),
   };
-  return {
-    workspaceId: "33333333-3333-3333-3333-333333333333",
-    supabaseClient: undefined as unknown as ConnectorContext["supabaseClient"],
-    supabaseAdminClient:
-      supabaseAdminClient as unknown as ConnectorContext["supabaseAdminClient"],
-  };
+  return makeAdminOnlyConnectorContext(supabaseAdminClient);
 }
 
 /**
@@ -64,11 +79,11 @@ export function makeSavedConnectionContext(host: string): ConnectorContext {
 export function makeFakeSql(
   respond: (queryText: string, values: unknown[]) => unknown,
 ): PostgresSql {
-  const fakeSql = vi.fn(
-    (strings: TemplateStringsArray, ...values: unknown[]) => {
+  const fakeSql = createPartialDoubleForTest<PostgresSql>(
+    vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => {
       return respond(strings.join(" "), values);
-    },
-  ) as unknown as PostgresSql;
+    }),
+  );
   fakeSql.unsafe = vi.fn(identity);
   // `begin` is generic in what `run` returns, which a `vi.fn` cannot be.
   fakeSql.begin = vi.fn(

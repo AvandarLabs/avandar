@@ -1,5 +1,5 @@
 import { propEq, propNotEq } from "@avandar/utils";
-import { Motion } from "../../../motion";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./DashboardSlotAssembly.schema";
 /** Inputs for getWidgetRectFromInput. */
@@ -18,27 +18,11 @@ type SlotOptions = {
   input: Input;
   widgetId: string;
 };
-/** Frames a panel takes to travel into its slot. */
-const DOCK_FRAMES = 24;
-/** Frames between supporting panels docking one after another. */
-const DOCK_STAGGER_FRAMES = 12;
-const LOOSE_PANELS: Rect[] = [
-  { x: 24, y: 108, width: 400, height: 232 },
-  { x: 472, y: 124, width: 464, height: 232 },
-  { x: 48, y: 348, width: 408, height: 240 },
-  { x: 496, y: 368, width: 440, height: 220 },
-];
-function _getLooseWidgetRectFromInput({
-  input,
-  widgetId,
-}: Readonly<SlotOptions>): Rect {
-  const index = input.widgets.findIndex(propEq("id", widgetId));
-  const widget = input.widgets[index];
-  const panel = LOOSE_PANELS[index];
-  return widget.kind === "value"
-    ? { ...panel, width: panel.width - 64, height: 168 }
-    : { ...panel };
-}
+/** Contact ends the featured expansion and unlocks the support sequence. */
+export const FEATURE_CONTACT = 72;
+/** Guides finish withdrawing after the last possible contact. */
+export const GUIDES_END = 117;
+
 /** Each identity gets one reserved slot, independent of its content values. */
 function _getWidgetSlotFromInput({
   input,
@@ -63,43 +47,42 @@ function _getWidgetSlotFromInput({
   const width = (912 - 8 * (numSupporting - 1)) / numSupporting;
   return { x: 24 + position * (width + 8), y: 342, width, height: 234 };
 }
-/**
- * Independent loose panels travel and resize into their assigned final slots.
- */
+/** Reservation, preferred compact height and expansion progress for a panel. */
 export function getWidgetRectFromInput({
   input,
   widgetId,
   frame,
   motion,
-}: Readonly<GetWidgetRectFromInputArguments>): Rect {
+}: Readonly<GetWidgetRectFromInputArguments>): Rect & {
+  minimumHeight: number;
+  progress: number;
+} {
   const slot = _getWidgetSlotFromInput({ input, widgetId });
   const featured = widgetId === input.featuredWidgetId;
   const position = input.widgets
     .filter(propNotEq("id", input.featuredWidgetId))
     .findIndex(propEq("id", widgetId));
-  const dock = motion.scale(DOCK_FRAMES);
-  const progress = Motion.ramp({
+  const start = featured ? 44 : FEATURE_CONTACT + 1 + 9 * position;
+  const end = featured
+    ? FEATURE_CONTACT
+    : start + Math.max(8, Math.min(20, motion.scale(20)));
+  const progress = getSteadyProgress({
     frame,
-    at: featured
-      ? 40
-      : 64 + position * motion.scaleStagger(DOCK_STAGGER_FRAMES),
-    dur: dock,
+    from: start,
+    to: end,
     easing: motion.travel.easing,
   });
-  const loose = _getLooseWidgetRectFromInput({ input, widgetId });
-  const staging = featured
-    ? 0
-    : Motion.ramp({ frame, at: 40, dur: dock, easing: motion.travel.easing });
-  const initial = {
-    x: Motion.mix({ t: staging, from: loose.x, to: slot.x + 8 }),
-    y: Motion.mix({ t: staging, from: loose.y, to: slot.y + 4 }),
-    width: Motion.mix({ t: staging, from: loose.width, to: slot.width }),
-    height: Motion.mix({ t: staging, from: loose.height, to: slot.height }),
-  };
+  // Short reservations keep room for three supporting lines before expansion.
+  const inset =
+    featured && input.layout === "feature-left"
+      ? 160
+      : slot.height < 150
+        ? 8
+        : 28;
+  const minimumHeight = slot.height - inset;
   return {
-    x: Motion.mix({ t: progress, from: initial.x, to: slot.x }),
-    y: Motion.mix({ t: progress, from: initial.y, to: slot.y }),
-    width: Motion.mix({ t: progress, from: initial.width, to: slot.width }),
-    height: Motion.mix({ t: progress, from: initial.height, to: slot.height }),
+    ...slot,
+    minimumHeight,
+    progress,
   };
 }

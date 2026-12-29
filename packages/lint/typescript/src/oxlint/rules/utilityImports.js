@@ -1,6 +1,6 @@
 function _hasCompetingCollectionSites(sourceCode) {
   const sites = new Set();
-  const visit = (node, owner) => {
+  const visit = ({ node, owner }) => {
     const functionOwner = /Function/.test(node.type) ? node : owner;
     if (
       node.type === "CallExpression" &&
@@ -15,22 +15,22 @@ function _hasCompetingCollectionSites(sourceCode) {
     (sourceCode.visitorKeys[node.type] ?? []).forEach((key) => {
       const children = Array.isArray(node[key]) ? node[key] : [node[key]];
       children.filter(Boolean).forEach((child) => {
-        visit(child, functionOwner);
+        visit({ node: child, owner: functionOwner });
       });
     });
   };
-  visit(sourceCode.ast, undefined);
+  visit({ node: sourceCode.ast, owner: undefined });
   return sites.size > 1;
 }
 
-function _findVariable(scope, name) {
+function _findVariable({ scope, name }) {
   if (!scope) {
     return undefined;
   }
-  return scope.set.get(name) ?? _findVariable(scope.upper, name);
+  return scope.set.get(name) ?? _findVariable({ scope: scope.upper, name });
 }
 
-function _getLeadingImports(sourceCode, node) {
+function _getLeadingImports({ sourceCode, node }) {
   const imports = [];
   sourceCode.ast.body.some((statement) => {
     if (statement.type !== "ImportDeclaration") {
@@ -48,7 +48,7 @@ function _getLeadingImports(sourceCode, node) {
   return imports;
 }
 
-function _getExistingBinding(sourceCode, node, imports, name) {
+function _getExistingBinding({ sourceCode, node, imports, name }) {
   const specifier = imports
     .flatMap((entry) => {
       return entry.specifiers;
@@ -71,7 +71,10 @@ function _getExistingBinding(sourceCode, node, imports, name) {
   if (!binding) {
     return undefined;
   }
-  const variable = _findVariable(sourceCode.getScope(node), binding.local.name);
+  const variable = _findVariable({
+    scope: sourceCode.getScope(node),
+    name: binding.local.name,
+  });
   return variable?.identifiers.includes(binding.local)
     ? {
         localName: specifier
@@ -106,36 +109,7 @@ function _hasImportRepairBoundary(sourceCode) {
   });
 }
 
-/**
- * Plans a safe utility helper binding, or returns undefined when unavailable.
- * Use it, for example, when replacing a callback with a property helper.
- */
-export function getUtilityImportFromSource(sourceCode, node, name, filename) {
-  if (
-    /\/(?:packages\/shared\/utils|node_modules\/@avandar\/utils)\//.test(
-      filename.replaceAll("\\", "/"),
-    ) ||
-    /\.c(?:ts|js)$/.test(filename)
-  ) {
-    return undefined;
-  }
-  const imports = _getLeadingImports(sourceCode, node);
-  if (!imports.length || _hasImportRepairBoundary(sourceCode)) {
-    return undefined;
-  }
-  const existing = _getExistingBinding(sourceCode, node, imports, name);
-  if (existing !== undefined) {
-    return existing || undefined;
-  }
-  if (
-    _hasCompetingCollectionSites(sourceCode) ||
-    sourceCode.getTokens(sourceCode.ast).some((token) => {
-      return [name, "eval", "Function"].includes(token.value);
-    })
-  ) {
-    return undefined;
-  }
-  const declaration = imports.at(-1);
+function _buildImportInsertionPlan({ sourceCode, declaration, name }) {
   if (
     sourceCode.getCommentsInside(declaration).length ||
     declaration.attributes?.length ||
@@ -161,4 +135,40 @@ export function getUtilityImportFromSource(sourceCode, node, name, filename) {
       ];
     },
   };
+}
+
+/**
+ * Plans a safe utility helper binding, or returns undefined when unavailable.
+ * Use it, for example, when replacing a callback with a property helper.
+ */
+export function getUtilityImportFromSource(sourceCode, node, name, filename) {
+  if (
+    /\/(?:packages\/shared\/utils|node_modules\/@avandar\/utils)\//.test(
+      filename.replaceAll("\\", "/"),
+    ) ||
+    /\.c(?:ts|js)$/.test(filename)
+  ) {
+    return undefined;
+  }
+  const imports = _getLeadingImports({ sourceCode, node });
+  if (!imports.length || _hasImportRepairBoundary(sourceCode)) {
+    return undefined;
+  }
+  const existing = _getExistingBinding({ sourceCode, node, imports, name });
+  if (existing !== undefined) {
+    return existing || undefined;
+  }
+  if (
+    _hasCompetingCollectionSites(sourceCode) ||
+    sourceCode.getTokens(sourceCode.ast).some((token) => {
+      return [name, "eval", "Function"].includes(token.value);
+    })
+  ) {
+    return undefined;
+  }
+  return _buildImportInsertionPlan({
+    sourceCode,
+    declaration: imports.at(-1),
+    name,
+  });
 }

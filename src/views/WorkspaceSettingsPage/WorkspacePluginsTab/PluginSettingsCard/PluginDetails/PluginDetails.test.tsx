@@ -16,14 +16,16 @@ const STRINGS: PluginLocaleMessages = {
   },
 };
 
-function _makeManifest(options: {
+type ManifestOptions = {
   hasToolbarCommand: boolean;
   hasChartTypes: boolean;
   permissions: string[];
   dataSlots?: Record<string, unknown>;
   contentCount?: number;
   aiToolCount?: number;
-}): PluginManifest {
+};
+
+function _makeManifest(options: ManifestOptions): PluginManifest {
   const {
     hasToolbarCommand,
     hasChartTypes,
@@ -60,7 +62,7 @@ function _makeManifest(options: {
         return { name: `tool_${index}` };
       }),
     },
-  } as unknown as PluginManifest;
+  } as PluginManifest;
 }
 
 const EPIDEMIOLOGY_MANIFEST = _makeManifest({

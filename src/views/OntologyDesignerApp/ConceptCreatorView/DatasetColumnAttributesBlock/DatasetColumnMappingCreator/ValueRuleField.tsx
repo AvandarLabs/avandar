@@ -4,12 +4,11 @@ import { Select } from "@mantine/core";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { ValuePickerRule } from "$/models/ontology/ValuePickerRule/ValuePickerRule";
 import { ConceptCreatorStore } from "@/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorStore/index";
-import type { ConceptFormValues } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
-import type { FormType } from "@avandar/ui/hooks";
+import type { UseFieldReturnType } from "@mantine/form";
 
 type Props = {
-  conceptForm: FormType<ConceptFormValues>;
-  attributeIdx: number;
+  /** The form field that holds the rule. */
+  ruleField: UseFieldReturnType<ValuePickerRule.T>;
   attributeName: string;
   /** The type of the dataset column this field reads. */
   columnDataType: AvaDataType.T;
@@ -63,8 +62,7 @@ function useValuePickerOptions(
  * its rows, so its select is locked to the default rule and a note says why.
  */
 export function ValueRuleField({
-  conceptForm,
-  attributeIdx,
+  ruleField,
   attributeName,
   columnDataType,
   isIdentifierColumn,
@@ -73,14 +71,9 @@ export function ValueRuleField({
   const { t } = useLingui();
   const [state] = ConceptCreatorStore.useContext();
   const valuePickerOptions = useValuePickerOptions(columnDataType);
-  const [mappingKeys, mappingInputProps] = conceptForm.keysAndProps(
-    `datasetColumnAttributes.${attributeIdx}.mappings.datasetColumn`,
-    ["valuePickerRuleType"],
-  );
 
   return (
     <Select
-      key={mappingKeys.valuePickerRuleType}
       data={valuePickerOptions}
       label={
         isPerPeriod
@@ -91,10 +84,9 @@ export function ValueRuleField({
         isIdentifierColumn ? t`ID fields keep their value as is.` : undefined
       }
       placeholder={t`Select rule (e.g. most frequent)`}
-      {...mappingInputProps.valuePickerRuleType()}
       {...(isIdentifierColumn
         ? { value: ValuePickerRule.DEFAULT_RULE_TYPE, disabled: true }
-        : {})}
+        : ruleField.getInputProps())}
     />
   );
 }

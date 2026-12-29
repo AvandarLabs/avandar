@@ -8,15 +8,15 @@ import {
   renderFrames,
 } from "@remotion/renderer";
 import { ContinuityThemePlans } from "../../src/continuity/ContinuityThemePlans/ContinuityThemePlans";
+import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
+import { getFilmTextFitReport } from "../../src/showcase/textFit/getFilmTextFitReport";
 import { buildProduct } from "../buildProduct/buildProduct";
 import { getSha256FromFile } from "../lib/getSha256FromFile";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
 import { MediaHelpers } from "../lib/MediaHelpers/MediaHelpers";
 import { getPreviewFramesFromPlan } from "../lib/planHelpers/getPreviewFramesFromPlan";
-import {
-  getAssetReferencesFromPlan,
-  getPublicAssetPathFromAsset,
-} from "../lib/planHelpers/planHelpers";
+import { getAssetReferencesFromPlan } from "../lib/planHelpers/planHelpers";
+import { stageSelectedPublicAssets } from "../lib/stageSelectedPublicAssets";
 import { requireLicense } from "../requireLicense";
 import {
   type StockFingerprint,
@@ -110,13 +110,6 @@ type FilmRender = {
   plan: Storyboard | undefined;
   progress: (message: string) => void;
 };
-/** What `delivery.json` records: the film, its video file, and its stock. */
-type DeliveryRecordOptions = {
-  film: Film;
-  directory: string;
-  finalVideoPath: string;
-  stockFingerprint: Readonly<StockFingerprint> | undefined;
-};
 async function _prepare({
   film,
   directory,
@@ -126,27 +119,12 @@ async function _prepare({
 }>) {
   await fs.mkdir(directory, { recursive: true });
   const publicDir = path.join(directory, "public");
-  await fs.mkdir(publicDir);
-  await fs.cp(
-    path.join(appRoot, "public/fonts"),
-    path.join(publicDir, "fonts"),
-    { recursive: true },
-  );
-  await Promise.all(
-    (film.plan ? getAssetReferencesFromPlan(film.plan) : []).map(
-      async (asset) => {
-        const target = path.join(publicDir, asset);
-        await fs.mkdir(path.dirname(target), { recursive: true });
-        await fs.copyFile(
-          await getPublicAssetPathFromAsset({
-            root: appRoot,
-            asset,
-          }),
-          target,
-        );
-      },
-    ),
-  );
+  await stageSelectedPublicAssets({
+    targetDirectory: publicDir,
+    fontRoot: appRoot,
+    mediaRoot: appRoot,
+    mediaAssets: film.plan ? getAssetReferencesFromPlan(film.plan) : [],
+  });
   await buildProduct();
   await fs.writeFile(
     path.join(directory, "inputs.json"),
@@ -309,9 +287,17 @@ async function _encodeGateAndMix(
   }
   return finalVideoPath;
 }
-/** Writes `delivery.json`: the film, its theme, gate result, and file hash. */
+/**
+ * Writes `delivery.json`: the film, its theme, gate result, and file hash.
+ * What `delivery.json` records: the film, its video file, and its stock.
+ */
 async function _writeDeliveryRecord(
-  options: Readonly<DeliveryRecordOptions>,
+  options: Readonly<{
+    film: Film;
+    directory: string;
+    finalVideoPath: string;
+    stockFingerprint: Readonly<StockFingerprint> | undefined;
+  }>,
 ): Promise<void> {
   const { film, finalVideoPath, stockFingerprint } = options;
   const record = {
@@ -340,21 +326,16 @@ export async function renderFilm({
   expectedStockSourceHash?: string;
 }>): Promise<string> {
   const { privateKey } = requireLicense();
+  assertTextFitReport(getFilmTextFitReport({ frameCoverage: "all", film }));
   const stockFingerprint = await _getStockFingerprint({
     film,
     expectedStockSourceHash,
   });
   const directory = path.join(appRoot, "out/showcase/exports", id);
-  const serveUrl = await _prepare({
-    film,
-    directory,
-  });
+  const serveUrl = await _prepare({ film, directory });
   const plan = _getFilmPlan(film);
   const render = { film, directory, serveUrl, plan, progress };
-  await _renderPictureFrames({
-    render,
-    privateKey,
-  });
+  await _renderPictureFrames({ render, privateKey });
   const finalVideoPath = await _encodeGateAndMix(render);
   await _writeDeliveryRecord({
     film,

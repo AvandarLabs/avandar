@@ -12,17 +12,6 @@ import type {
   PluginVizSettingControl,
 } from "@avandar/plugin-manifest/runtime";
 
-/**
- * A control's new value for one plugin chart setting, and the config and
- * columns it applies to.
- */
-type SettingValueChange = {
-  config: AvaVizConfig.Plugin;
-  setting: PluginVizSetting;
-  value: unknown;
-  fields: readonly QueryResult.ColumnWithId[];
-};
-
 function _localizeOptions(options: {
   choices: ReadonlyArray<Readonly<{ value: string; label: string }>>;
   localize: (value: string) => string;
@@ -105,10 +94,16 @@ export function makeControlSpecFromPluginVizSetting(options: {
  * Makes the plugin chart config that results from a control's new value for
  * one setting. A column picker's value is a column ID, stored in
  * `columnSettings` when it names one of `fields`. Every other setting's value
- * is stored in `settings`. A cleared control stores undefined.
+ * is stored in `settings`. A cleared control stores undefined. The `config`
+ * and `fields` are the chart config and columns the value applies to.
  */
 export function makePluginVizConfigFromSettingValue(
-  options: Readonly<SettingValueChange>,
+  options: Readonly<{
+    config: AvaVizConfig.Plugin;
+    setting: PluginVizSetting;
+    value: unknown;
+    fields: readonly QueryResult.ColumnWithId[];
+  }>,
 ): AvaVizConfig.Plugin {
   const { config, setting, value, fields } = options;
   if (setting.control.kind === "columnPicker") {

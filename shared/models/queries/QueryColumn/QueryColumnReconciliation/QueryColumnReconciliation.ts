@@ -4,29 +4,6 @@ import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource.ts";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.ts";
 
-type SourceOptions = {
-  /**
-   * The data source (Dataset or Concept) whose columns are being reconciled.
-   */
-  sourceKey: QueryDataSource.TypedId;
-
-  /**
-   * The data source that `previous` was built for. Previous IDs are only
-   * reused when this matches `sourceKey`, so switching sources never carries
-   * IDs over.
-   */
-  previousSourceKey: QueryDataSource.TypedId | undefined;
-
-  /** The source columns we already hold, with their stable IDs. */
-  previous: readonly QueryColumn.T[];
-
-  /**
-   * Freshly loaded source columns, each `DatasetColumn` or `ConceptAttribute`
-   * wrapped in a new `QueryColumn` with a random ID.
-   */
-  incoming: readonly QueryColumn.T[];
-};
-
 function _isSameSource({
   left,
   right,
@@ -78,7 +55,26 @@ export const QueryColumnReconciliation = {
    * alias, which belong to projections.
    */
   reconcileSourceColumns: (
-    options: Readonly<SourceOptions>,
+    options: Readonly<{
+      /**
+       * The data source (Dataset or Concept) whose columns are being
+       * reconciled.
+       */
+      sourceKey: QueryDataSource.TypedId;
+      /**
+       * The data source that `previous` was built for. Previous IDs are only
+       * reused when this matches `sourceKey`, so switching sources never
+       * carries IDs over.
+       */
+      previousSourceKey: QueryDataSource.TypedId | undefined;
+      /** The source columns we already hold, with their stable IDs. */
+      previous: readonly QueryColumn.T[];
+      /**
+       * Freshly loaded source columns, each `DatasetColumn` or
+       * `ConceptAttribute` wrapped in a new `QueryColumn` with a random ID.
+       */
+      incoming: readonly QueryColumn.T[];
+    }>,
   ): QueryColumn.T[] => {
     const { sourceKey, previousSourceKey, previous, incoming } = options;
     const isSameScope =

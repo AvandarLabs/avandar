@@ -4,10 +4,13 @@ const objectIdentityKeys = new WeakMap<object, number>();
 let numObjectKeys = 0;
 
 /** Uses a declared ID or object identity for description rows without IDs. */
-function _buildDescriptionValueIdentity(
-  value: unknown,
-  idKey: string | number,
-): string {
+function _buildDescriptionValueIdentity({
+  value,
+  idKey,
+}: {
+  value: unknown;
+  idKey: string | number;
+}): string {
   if (isDate(value)) {
     return JSON.stringify(["date", String(value.getTime())]);
   }
@@ -40,7 +43,7 @@ export function createDescriptionValueEntries<T>(
 ): Array<{ value: T; key: string }> {
   const countsByIdentity = new Map<string, number>();
   return values.map((value) => {
-    const identity = _buildDescriptionValueIdentity(value, idKey);
+    const identity = _buildDescriptionValueIdentity({ value, idKey });
     const occurrence = countsByIdentity.get(identity) ?? 0;
     countsByIdentity.set(identity, occurrence + 1);
     return { value, key: JSON.stringify([identity, occurrence]) };

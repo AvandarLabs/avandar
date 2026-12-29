@@ -44,14 +44,7 @@ export type Props = Readonly<{
   definition?: TokenDefinition;
   onChange: (value: unknown) => void;
 }>;
-function useReferenceControlState({
-  kind,
-  tokenPath,
-  fieldPath,
-  value,
-}: Readonly<
-  Pick<Props, "kind" | "tokenPath" | "fieldPath" | "value">
->): Readonly<{
+type UseReferenceControlStateResult = {
   toLabel: ReturnType<typeof useOptionLabel>;
   options: ReturnType<typeof useReferenceOptions>;
   hasIssue: boolean;
@@ -61,7 +54,16 @@ function useReferenceControlState({
     | undefined;
   isColor: boolean;
   chips: ReturnType<typeof _buildChipsFromOptions>;
-}> {
+};
+
+function useReferenceControlState({
+  kind,
+  tokenPath,
+  fieldPath,
+  value,
+}: Readonly<
+  Pick<Props, "kind" | "tokenPath" | "fieldPath" | "value">
+>): Readonly<UseReferenceControlStateResult> {
   const toLabel = useOptionLabel();
   const options = useReferenceOptions({ kind, tokenPath, fieldPath, value });
   const hasIssue = useRowHasIssue();

@@ -70,17 +70,27 @@ function _renderStateManager(): RenderHookResult<
   );
 }
 /**
- * Shared setup for the column identity and source identity test suites of
- * `DataExplorerStateManager`, which exercise column reconstruction and chart
- * edits through the real store. Those two suites are its only users.
+ * Shared setup for the column identity, source identity and chat binding
+ * tests of `DataExplorerStateManager`, which exercise column reconstruction
+ * and chart edits through the real store.
  */
 export const DataExplorerIdentityTestFixtures = {
+  /** Query column used by the data explorer state manager test assertions. */
   QueryColumn,
+  /** Act used by the data explorer state manager test assertions. */
   act,
+  /** Model used by the data explorer state manager test assertions. */
   Model,
+  /** Expect used by the data explorer state manager test assertions. */
   expect,
+  /** It used by the data explorer state manager test assertions. */
   it,
+  /**
+   * Styled bar config used by the data explorer state manager test assertions.
+   */
   _STYLED_BAR_CONFIG,
+  /** Creates source column. */
   _createSourceColumn,
+  /** Renders state manager. */
   _renderStateManager,
 };

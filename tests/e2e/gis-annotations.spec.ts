@@ -20,11 +20,15 @@ type AnnotationSnapshot = {
 };
 
 /** Clicks a canvas fraction so annotation tools miss the empty-map overlay. */
-async function _clickCanvasFraction(
-  page: Page,
-  xFraction: number,
-  yFraction: number,
-): Promise<void> {
+async function _clickCanvasFraction({
+  page,
+  xFraction,
+  yFraction,
+}: {
+  page: Page;
+  xFraction: number;
+  yFraction: number;
+}): Promise<void> {
   const mapRegion = page.getByRole("region", { name: new RegExp(MAP_NAME) });
   const mapCanvas = mapRegion.locator(".maplibregl-canvas");
   const canvasBox = await mapCanvas.boundingBox();
@@ -42,7 +46,13 @@ async function _clickCanvasFraction(
   });
 }
 
-async function _selectAnnotateKind(page: Page, name: string): Promise<void> {
+async function _selectAnnotateKind({
+  page,
+  name,
+}: {
+  page: Page;
+  name: string;
+}): Promise<void> {
   const tool = page.getByRole("button", { name, exact: true });
   await tool.click();
   await expect(tool).toHaveAttribute("aria-pressed", "true");
@@ -55,13 +65,21 @@ async function _selectAnnotateKind(page: Page, name: string): Promise<void> {
   });
 }
 
-async function _dragCanvasFraction(
-  page: Page,
-  startXFraction: number,
-  startYFraction: number,
-  endXFraction: number,
-  endYFraction: number,
-): Promise<void> {
+type DragCanvasFractionOptions = {
+  page: Page;
+  startXFraction: number;
+  startYFraction: number;
+  endXFraction: number;
+  endYFraction: number;
+};
+
+async function _dragCanvasFraction({
+  page,
+  startXFraction,
+  startYFraction,
+  endXFraction,
+  endYFraction,
+}: DragCanvasFractionOptions): Promise<void> {
   const mapRegion = page.getByRole("region", { name: new RegExp(MAP_NAME) });
   const mapCanvas = mapRegion.locator(".maplibregl-canvas");
   const canvasBox = await mapCanvas.boundingBox();
@@ -92,8 +110,14 @@ async function _drawAnnotationArea(page: Page): Promise<void> {
   if ((await annotate.getAttribute("aria-expanded")) !== "true") {
     await annotate.click();
   }
-  await _selectAnnotateKind(page, "Draw an annotation area");
-  await _dragCanvasFraction(page, 0.35, 0.18, 0.55, 0.32);
+  await _selectAnnotateKind({ page, name: "Draw an annotation area" });
+  await _dragCanvasFraction({
+    page,
+    startXFraction: 0.35,
+    startYFraction: 0.18,
+    endXFraction: 0.55,
+    endYFraction: 0.32,
+  });
 }
 
 async function _readAnnotationSnapshot(
@@ -159,8 +183,8 @@ test("persists text and area annotations and hides them from the row", async ({
     await page
       .getByRole("button", { name: "Annotate the map", exact: true })
       .click();
-    await _selectAnnotateKind(page, "Place text");
-    await _clickCanvasFraction(page, 0.4, 0.18);
+    await _selectAnnotateKind({ page, name: "Place text" });
+    await _clickCanvasFraction({ page, xFraction: 0.4, yFraction: 0.18 });
     const textField = page.getByTestId("annotation-text-overlay");
     await expect(textField).toBeVisible({ timeout: SHORT_WAIT });
     await textField.fill(ANNOTATION_TEXT);

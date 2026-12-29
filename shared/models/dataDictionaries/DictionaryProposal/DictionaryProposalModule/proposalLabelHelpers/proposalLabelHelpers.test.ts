@@ -10,10 +10,13 @@ import {
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposalModule/proposalLabelHelpers/proposalLabelHelpers.ts";
 import type { DictionaryProposalCodeList } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
 
-function _list(
-  key: string,
-  codes: readonly string[],
-): DictionaryProposalCodeList {
+function _list({
+  key,
+  codes,
+}: {
+  key: string;
+  codes: readonly string[];
+}): DictionaryProposalCodeList {
   return {
     key,
     name: `${key} (${codes.join("/")})`,
@@ -25,8 +28,8 @@ function _list(
   };
 }
 
-const OUTCOME = _list("outcome", ["1", "Recovered", "Unknown"]);
-const SEX = _list("sex", ["1", "2"]);
+const OUTCOME = _list({ key: "outcome", codes: ["1", "Recovered", "Unknown"] });
+const SEX = _list({ key: "sex", codes: ["1", "2"] });
 
 describe("proposalLabelHelpers", () => {
   it("labels values that already read as labels, and marks missing words", () => {
@@ -68,7 +71,7 @@ describe("proposalLabelHelpers", () => {
     );
     const accepted = acceptCodeList(typed, "sex");
     // The user added code 9 on Review, so the list has a new key.
-    const grown = _list("sex|1|2|9", ["1", "2", "9"]);
+    const grown = _list({ key: "sex|1|2|9", codes: ["1", "2", "9"] });
     const again = withDefaultLabels(accepted, [grown]);
     expect(getValueLabel(again, { codeListKey: grown.key, code: "1" })).toEqual(
       { label: "Male", isMissing: false, source: "typed" },
@@ -84,14 +87,14 @@ describe("proposalLabelHelpers", () => {
 
   it("carries labels from the earlier list that overlaps the new one most", () => {
     const labels = withDefaultLabels({}, [
-      _list("a", ["1", "2"]),
-      _list("b", ["1", "7", "8"]),
+      _list({ key: "a", codes: ["1", "2"] }),
+      _list({ key: "b", codes: ["1", "7", "8"] }),
     ]);
     const typed = setValueLabel(
       setValueLabel(labels, { codeListKey: "a", code: "1", label: "From a" }),
       { codeListKey: "b", code: "1", label: "From b" },
     );
-    const merged = _list("c", ["1", "7", "8", "9"]);
+    const merged = _list({ key: "c", codes: ["1", "7", "8", "9"] });
     const again = withDefaultLabels(typed, [merged]);
     expect(getValueLabel(again, { codeListKey: "c", code: "1" })?.label).toBe(
       "From b",
@@ -148,7 +151,7 @@ describe("proposalLabelHelpers", () => {
   });
 
   it("calls a list whose values all came with labels Labeled", () => {
-    const list = _list("county", ["Bronx", "Kings"]);
+    const list = _list({ key: "county", codes: ["Bronx", "Kings"] });
     expect(getCodeListStatus(withDefaultLabels({}, [list]), list)).toBe(
       "labeled",
     );

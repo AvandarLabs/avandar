@@ -9,7 +9,13 @@ function _isBoundaryLayer(layer: MapLayer.T): boolean {
   );
 }
 
-function _featureHasPcode(feature: GeoJSON.Feature, code: string): boolean {
+function _featureHasPcode({
+  feature,
+  code,
+}: {
+  feature: GeoJSON.Feature;
+  code: string;
+}): boolean {
   const properties = feature.properties;
   if (!properties) {
     return false;
@@ -34,6 +40,6 @@ export function findBoundaryFeatureByPcode(options: {
       return featureCollections.get(layer.id)?.features ?? [];
     })
     .find((feature) => {
-      return _featureHasPcode(feature, code);
+      return _featureHasPcode({ feature, code });
     });
 }

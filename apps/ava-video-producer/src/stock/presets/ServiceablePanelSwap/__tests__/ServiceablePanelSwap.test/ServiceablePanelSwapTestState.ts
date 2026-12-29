@@ -41,7 +41,7 @@ function _getVisibleTexts({
     input.labels.whole,
     input.labels.retained,
     input.labels.example,
-    ...(frame >= 117 ? [input.labels.changed, input.labels.removed] : []),
+    ...(frame >= 146 ? [input.labels.changed, input.labels.removed] : []),
   ];
 }
 
@@ -77,4 +77,9 @@ const options = {
   textFrames: [30, 90, 150],
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
-export const ServiceablePanelSwapTestState = { render, options };
+export const ServiceablePanelSwapTestState = {
+  /** Render used by the serviceable panel swap test assertions. */
+  render,
+  /** Options used by the serviceable panel swap test assertions. */
+  options,
+};

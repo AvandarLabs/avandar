@@ -49,6 +49,7 @@ const dom: { window: Window; close?: () => void } = new JSDOM(
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
+/** Render available to tests tests. */
 const { render, fireEvent, cleanup } = await import("@testing-library/react");
 
 const directory: string = path.resolve("out/editor-control-tests");
@@ -94,10 +95,12 @@ await build({
   ],
 });
 
+/** Harness available to tests tests. */
 const { Harness } = await import(
   pathToFileURL(path.join(directory, "harness.mjs")).href
 );
 
+/** Label available to tests tests. */
 const label = (message: string): StockMessageDescriptor => {
   return {
     id: `test.${message}`,
@@ -105,6 +108,7 @@ const label = (message: string): StockMessageDescriptor => {
   };
 };
 
+/** Text available to tests tests. */
 const text = (name: string, inputPath = name): StockControl => {
   return {
     kind: "text",
@@ -115,6 +119,7 @@ const text = (name: string, inputPath = name): StockControl => {
   };
 };
 
+/** Read available to tests tests. */
 function read(view: ReturnType<typeof render>): Record<string, unknown> {
   const parsed: unknown = JSON.parse(
     view.getByTestId("authored-input").textContent ?? "null",

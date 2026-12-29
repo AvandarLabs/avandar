@@ -127,7 +127,9 @@ describe("RolesMatrixModule", () => {
       { app: "data_sources" as const, role: "viewer" as const },
       { app: "dashboards" as const, role: "admin" as const },
     ];
-    const matrix = RolesMatrixModule.rowsToUserAppRolesMatrix(rows);
-    expect(RolesMatrixModule.userAppRolesMatrixToRows(matrix)).toEqual(rows);
+    const rolesMatrix = RolesMatrixModule.rowsToUserAppRolesMatrix(rows);
+    expect(RolesMatrixModule.userAppRolesMatrixToRows(rolesMatrix)).toEqual(
+      rows,
+    );
   });
 });

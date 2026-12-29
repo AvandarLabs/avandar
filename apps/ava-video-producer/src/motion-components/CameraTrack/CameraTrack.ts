@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Motion } from "../../motion";
+import { setBoundedCacheEntry } from "../../textMetrics/setBoundedCacheEntry/setBoundedCacheEntry";
 import { MotionSettings } from "../MotionSettings/MotionSettings";
 import type {
   MotionOptions,
@@ -15,12 +16,6 @@ type GetCameraPoseOptions = {
     width: number;
     height: number;
   };
-  theme?: MotionSettingsTheme;
-};
-type IsCameraMovingOptions = {
-  keys: readonly CameraKeyframe[] | undefined;
-  frame: number;
-  options?: MotionOptions;
   theme?: MotionSettingsTheme;
 };
 /** A validated route of camera keys for a canvas of a given size. */
@@ -47,16 +42,14 @@ type CameraTrackSchema = z.ZodArray<
     z.core.$strict
   >
 >;
-/** Create a validated camera route for a vector canvas of any positive size. */
-function _makeSchemaFromViewport({
-  width = 960,
-  height = 600,
-}: Readonly<{
-  width?: number;
-  height?: number;
-}> = {}): CameraTrackSchema {
-  z.number().positive().parse(width);
-  z.number().positive().parse(height);
+const sideSchema = z.number().positive();
+/** Builds the schema of a route for a vector canvas of any positive size. */
+function _buildSchema({
+  width,
+  height,
+}: Readonly<{ width: number; height: number }>): CameraTrackSchema {
+  sideSchema.parse(width);
+  sideSchema.parse(height);
   return z
     .array(
       z
@@ -91,6 +84,35 @@ function _makeSchemaFromViewport({
         })
       );
     }, "Camera keys must start at zero and increase");
+}
+/** Most canvas sizes whose schema is kept. */
+const MAX_SCHEMAS = 32;
+const schemas = new Map<string, CameraTrackSchema>();
+/**
+ * Create a validated camera route for a vector canvas of any positive size.
+ * Each size keeps its schema, because building one takes far longer than
+ * reading a route with it.
+ */
+function _makeSchemaFromViewport({
+  width = 960,
+  height = 600,
+}: Readonly<{
+  width?: number;
+  height?: number;
+}> = {}): CameraTrackSchema {
+  const key = `${width}x${height}`;
+  const known = schemas.get(key);
+  if (known) {
+    return known;
+  }
+  const schema = _buildSchema({ width, height });
+  setBoundedCacheEntry({
+    cache: schemas,
+    key,
+    value: schema,
+    maxEntries: MAX_SCHEMAS,
+  });
+  return schema;
 }
 /** Default camera contract for the 960 by 600 Motion Atlas canvas. */
 export const cameraTrackSchema: CameraTrackSchema = _makeSchemaFromViewport({});
@@ -200,7 +222,12 @@ function _isMoving({
   frame,
   options,
   theme = MotionSettings.getClassicMotionSettingsTheme(),
-}: Readonly<IsCameraMovingOptions>): boolean {
+}: Readonly<{
+  keys: readonly CameraKeyframe[] | undefined;
+  frame: number;
+  options?: MotionOptions;
+  theme?: MotionSettingsTheme;
+}>): boolean {
   const viewport = { width: 960, height: 600 };
   const before = _getPose({
     keys,

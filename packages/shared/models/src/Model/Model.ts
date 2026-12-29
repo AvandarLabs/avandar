@@ -8,9 +8,11 @@ import type {
 } from "@models/Model/Model.types.ts";
 import type { EmptyObject } from "type-fest";
 
+/** Defines named models and their runtime data contracts. */
 export const Model = ModelModule;
 
 export namespace Model {
+  /** Public type for base. */
   export type Base<
     MType extends string = string,
     MProps extends Record<string, unknown> = EmptyObject,

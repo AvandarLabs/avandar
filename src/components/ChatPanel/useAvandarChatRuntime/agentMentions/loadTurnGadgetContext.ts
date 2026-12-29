@@ -82,10 +82,11 @@ export function buildLocalGadgetName(
 }
 
 /** The thread with each user message's tokens written by `nameOf`. */
-function _nameUserMessageTokens(
-  apiMessages: readonly ChatClientMessage.T[],
-  nameOf: (ref: Gadget.Ref) => string,
-): readonly ChatClientMessage.T[] {
+function _nameUserMessageTokens(options: {
+  apiMessages: readonly ChatClientMessage.T[];
+  nameOf: (ref: Gadget.Ref) => string;
+}): readonly ChatClientMessage.T[] {
+  const { apiMessages, nameOf } = options;
   return apiMessages.map((message) => {
     return message.role === "user"
       ? {
@@ -109,10 +110,10 @@ export function toLocalModelMessages(
   if (!gadgetContext) {
     return apiMessages;
   }
-  return _nameUserMessageTokens(
+  return _nameUserMessageTokens({
     apiMessages,
-    buildLocalGadgetName(gadgetContext),
-  );
+    nameOf: buildLocalGadgetName(gadgetContext),
+  });
 }
 
 /**
@@ -125,5 +126,5 @@ export function toLocalModelMessages(
 export function toHostedChatMessages(
   apiMessages: readonly ChatClientMessage.T[],
 ): readonly ChatClientMessage.T[] {
-  return _nameUserMessageTokens(apiMessages, getGadgetTypeName);
+  return _nameUserMessageTokens({ apiMessages, nameOf: getGadgetTypeName });
 }

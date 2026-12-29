@@ -5,7 +5,6 @@ import type { UnknownObject } from "@utils/types/common.types.ts";
  * @param obj The object to get values from.
  * @returns An array of values from the object
  */
-
 export function objectValues<T extends UnknownObject>(
   obj: T,
 ): Array<T[keyof T]> {

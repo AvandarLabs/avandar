@@ -40,7 +40,10 @@ function _createFakeRepo(options: {
 }
 
 /** Backdates a file so mtime comparisons are deterministic. */
-function _backdate(path: string, secondsAgo: number): void {
+function _backdate({
+  path,
+  secondsAgo,
+}: Readonly<{ path: string; secondsAgo: number }>): void {
   const when = new Date(Date.now() - secondsAgo * 1000);
   utimesSync(path, when, when);
 }
@@ -105,7 +108,10 @@ describe("checkCliIsUpToDate", () => {
 
   it("reports source changes newer than the bundle", () => {
     const repoRoot = _createRepo({ sourceVersion: "0.0.0", withBundle: true });
-    _backdate(join(repoRoot, "apps/ava-cli/dist/main.cjs"), 120);
+    _backdate({
+      path: join(repoRoot, "apps/ava-cli/dist/main.cjs"),
+      secondsAgo: 120,
+    });
 
     const result = checkCliIsUpToDate({
       repoRoot,
@@ -120,8 +126,8 @@ describe("checkCliIsUpToDate", () => {
   it("is up to date when the bundle is newer than every source file", () => {
     const repoRoot = _createRepo({ sourceVersion: "0.0.0", withBundle: true });
     const cliDir = join(repoRoot, "apps/ava-cli");
-    _backdate(join(cliDir, "src/main.ts"), 300);
-    _backdate(join(cliDir, "package.json"), 300);
+    _backdate({ path: join(cliDir, "src/main.ts"), secondsAgo: 300 });
+    _backdate({ path: join(cliDir, "package.json"), secondsAgo: 300 });
 
     const result = checkCliIsUpToDate({
       repoRoot,
@@ -140,7 +146,10 @@ describe("checkCliIsUpToDate", () => {
     });
     // The other checkout's bundle is old, but comparing mtimes across checkouts
     // says nothing about whether the code differs.
-    _backdate(join(otherRepoRoot, "apps/ava-cli/dist/main.cjs"), 600);
+    _backdate({
+      path: join(otherRepoRoot, "apps/ava-cli/dist/main.cjs"),
+      secondsAgo: 600,
+    });
 
     const result = checkCliIsUpToDate({
       repoRoot,

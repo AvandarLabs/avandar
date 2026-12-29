@@ -3,12 +3,6 @@ import { realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-type StreamFileParameters = {
-  req: IncomingMessage;
-  res: ServerResponse;
-  file: string;
-  download?: boolean;
-};
 /** Resolve only regular files inside an explicitly served directory. */
 async function _servedFile({
   root,
@@ -31,13 +25,54 @@ async function _servedFile({
   }
   return file;
 }
+/** What `_makeFileHeaders` describes for one streamed file or byte range. */
+type FileHeadersOptions = {
+  type: string;
+  file: string;
+  download: boolean;
+  isRangeRequest: boolean;
+  size: number;
+  start: number;
+  end: number;
+};
+
+/**
+ * The response headers for a streamed file, with a range when one was asked
+ * for.
+ */
+function _makeFileHeaders(
+  options: Readonly<FileHeadersOptions>,
+): Record<string, string | number> {
+  const { type, file, download, isRangeRequest, size, start, end } = options;
+  return {
+    "Content-Type": type,
+    "Cache-Control": "no-store",
+    "Accept-Ranges": "bytes",
+    "X-Content-Type-Options": "nosniff",
+    ...(download
+      ? {
+          "Content-Disposition": `attachment; filename="${path.basename(file)}"`,
+        }
+      : {}),
+    ...(isRangeRequest
+      ? { "Content-Range": `bytes ${start}-${end}/${size}` }
+      : {}),
+    "Content-Length": Math.max(0, end - start + 1),
+  };
+}
+
 /** Stream one authorized asset with byte ranges for narration and downloads. */
 async function _streamFile({
   req,
   res,
   file,
   download = false,
-}: Readonly<StreamFileParameters>): Promise<void> {
+}: Readonly<{
+  req: IncomingMessage;
+  res: ServerResponse;
+  file: string;
+  download?: boolean;
+}>): Promise<void> {
   const info = await stat(file);
 
   const type = TYPES[path.extname(file)];
@@ -49,21 +84,15 @@ async function _streamFile({
     return;
   }
   const { start, end } = range;
-  const headers: Record<string, string | number> = {
-    "Content-Type": type,
-    "Cache-Control": "no-store",
-    "Accept-Ranges": "bytes",
-    "X-Content-Type-Options": "nosniff",
-    ...(download
-      ? {
-          "Content-Disposition": `attachment; filename="${path.basename(file)}"`,
-        }
-      : {}),
-    ...(req.headers.range
-      ? { "Content-Range": `bytes ${start}-${end}/${info.size}` }
-      : {}),
-    "Content-Length": Math.max(0, end - start + 1),
-  };
+  const headers = _makeFileHeaders({
+    type,
+    file,
+    download,
+    isRangeRequest: Boolean(req.headers.range),
+    size: info.size,
+    start,
+    end,
+  });
   res.writeHead(req.headers.range ? 206 : 200, headers);
   if (req.method === "HEAD" || !info.size) {
     res.end();

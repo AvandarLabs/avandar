@@ -58,10 +58,31 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   };
 });
 
-const CROSSWALK = {
-  id: "crosswalk-1",
-  name: "Measles line lists",
-} as unknown as Crosswalk.T;
+const CROSSWALK_ID = "11111111-1111-4111-8111-111111111111" as Crosswalk.Id;
+
+/** A crosswalk with every field set, for the menu's name and id. */
+function createCrosswalk(): Crosswalk.T {
+  return {
+    __type: "Crosswalk",
+    addsSourceColumn: true,
+    codesOutputAs: "labels",
+    compiledAt: undefined,
+    compiledCodeLists: undefined,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    description: undefined,
+    id: CROSSWALK_ID,
+    name: "Measles line lists",
+    outputDatasetId: undefined,
+    ownerId: "22222222-2222-4222-8222-222222222222" as Crosswalk.T["ownerId"],
+    ownerProfileId:
+      "33333333-3333-4333-8333-333333333333" as Crosswalk.T["ownerProfileId"],
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    workspaceId:
+      "44444444-4444-4444-8444-444444444444" as Crosswalk.T["workspaceId"],
+  };
+}
+
+const CROSSWALK = createCrosswalk();
 
 /**
  * Opens the delete confirmation. The real confirm modal needs the app's
@@ -115,7 +136,7 @@ describe("CrosswalkActionsMenu", () => {
     act(() => {
       options.onConfirm?.();
     });
-    expect(mocks.deleteCrosswalk).toHaveBeenCalledWith({ id: "crosswalk-1" });
+    expect(mocks.deleteCrosswalk).toHaveBeenCalledWith({ id: CROSSWALK_ID });
   });
 
   it("leaves the combined dataset out when there is none", async () => {

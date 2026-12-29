@@ -65,14 +65,14 @@ function _seedQueryClient(): QueryClient {
     ["VirtualDatasetClient", "getAll", { where: {} }],
     [{ rawSql: "old" }],
   );
-  for (const name of [
+  [
     "DatasetClient",
     "DatasetColumnClient",
     "DictionaryBindingClient",
     "DashboardClient",
-  ]) {
+  ].forEach((name) => {
     queryClient.setQueryData([name, "getAll"], []);
-  }
+  });
   return queryClient;
 }
 
@@ -107,15 +107,13 @@ describe("clearCombinedDatasetCaches", () => {
     const queryClient = _seedQueryClient();
     await clearCombinedDatasetCaches({ queryClient, ...OPTIONS });
 
-    for (const name of [
-      "DatasetClient",
-      "DatasetColumnClient",
-      "DictionaryBindingClient",
-    ]) {
-      expect(queryClient.getQueryState([name, "getAll"])?.isInvalidated).toBe(
-        true,
-      );
-    }
+    ["DatasetClient", "DatasetColumnClient", "DictionaryBindingClient"].forEach(
+      (name) => {
+        expect(queryClient.getQueryState([name, "getAll"])?.isInvalidated).toBe(
+          true,
+        );
+      },
+    );
     expect(
       queryClient.getQueryState(["DashboardClient", "getAll"])?.isInvalidated,
     ).toBe(false);

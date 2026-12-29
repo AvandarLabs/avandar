@@ -19,16 +19,9 @@ type Props = {
 };
 
 /** Expanded Get started card with milestone rows and dismiss. */
-export function NuxChecklistExpandedCard({
-  artifacts,
-  completedCount,
-  dockStyle,
-  markDone,
-  onOpenMilestone,
-  totalMilestoneCount,
-  unmarkDone,
-}: Readonly<Props>): ReactNode {
+export function NuxChecklistExpandedCard(props: Readonly<Props>): ReactNode {
   const [state, dispatch] = NuxStateManager.useContext();
+
   return (
     <Portal>
       <Card
@@ -38,19 +31,19 @@ export function NuxChecklistExpandedCard({
         className={classes.nuxChecklistPanelDock}
         pos="fixed"
         w={320}
-        style={dockStyle}
+        style={props.dockStyle}
         data-testid="nux-checklist"
       >
         <Stack gap="sm">
           <NuxChecklistExpandedHeader
-            completedCount={completedCount}
-            totalMilestoneCount={totalMilestoneCount}
+            completedCount={props.completedCount}
+            totalMilestoneCount={props.totalMilestoneCount}
           />
           <NuxChecklistMilestoneList
-            artifacts={artifacts}
-            markDone={markDone}
-            onOpenMilestone={onOpenMilestone}
-            unmarkDone={unmarkDone}
+            artifacts={props.artifacts}
+            markDone={props.markDone}
+            onOpenMilestone={props.onOpenMilestone}
+            unmarkDone={props.unmarkDone}
           />
           {state.blockedReason ? (
             <Stack gap={4}>
@@ -60,9 +53,7 @@ export function NuxChecklistExpandedCard({
               <Button
                 variant="subtle"
                 size="compact-xs"
-                onClick={() => {
-                  dispatch.skipActiveMilestone();
-                }}
+                onClick={dispatch.skipActiveMilestone}
               >
                 <Trans>Skip this step</Trans>
               </Button>

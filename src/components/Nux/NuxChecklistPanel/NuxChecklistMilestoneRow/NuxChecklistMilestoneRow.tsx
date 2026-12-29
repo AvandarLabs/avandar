@@ -1,8 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { Group, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { clsx } from "clsx";
+import { Group } from "@mantine/core";
 import { NuxChecklistMilestoneCheck } from "@/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneRow/NuxChecklistMilestoneCheck";
-import classes from "@/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneRow/NuxChecklistMilestoneRow.module.css";
+import { NuxChecklistMilestoneStartButton } from "@/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneRow/NuxChecklistMilestoneStartButton";
 import type { NuxMilestone } from "@/components/Nux/tutorials/NuxTutorial.types";
 import type { ReactNode } from "react";
 
@@ -19,48 +18,11 @@ type Props = {
  * One Get started row: the circle toggles done, the rest of the row starts
  * the milestone unless it is already done or still locked.
  */
-export function NuxChecklistMilestoneRow({
-  milestone,
-  isDone,
-  isLocked,
-  lockedTooltip,
-  onOpen,
-  onToggleDone,
-}: Readonly<Props>): ReactNode {
-  const { i18n, t } = useLingui();
+export function NuxChecklistMilestoneRow(props: Readonly<Props>): ReactNode {
+  const { milestone, isDone, isLocked, lockedTooltip, onOpen, onToggleDone } =
+    props;
+  const { t } = useLingui();
   const checkLabel = isDone ? t`Mark not done` : t`Mark done`;
-
-  const rowStart = (
-    <UnstyledButton
-      className={clsx(
-        classes.nuxChecklistMilestoneRowStart,
-        isLocked && classes.nuxChecklistMilestoneRowLocked,
-      )}
-      disabled={isDone}
-      aria-disabled={isLocked || isDone}
-      onClick={() => {
-        if (isLocked) {
-          return;
-        }
-        onOpen();
-      }}
-    >
-      <Stack gap={0}>
-        <Text
-          size="sm"
-          fw={isDone ? 400 : 600}
-          td={isDone ? "line-through" : undefined}
-        >
-          {i18n._(milestone.title)}
-        </Text>
-        {isDone ? null : (
-          <Text size="xs" c="dimmed">
-            {i18n._(milestone.summary)}
-          </Text>
-        )}
-      </Stack>
-    </UnstyledButton>
-  );
 
   return (
     <Group gap="sm" wrap="nowrap" align="flex-start">
@@ -70,16 +32,13 @@ export function NuxChecklistMilestoneRow({
         label={checkLabel}
         onToggleDone={onToggleDone}
       />
-      {lockedTooltip ? (
-        <Tooltip
-          label={lockedTooltip}
-          events={{ hover: true, focus: true, touch: false }}
-        >
-          {rowStart}
-        </Tooltip>
-      ) : (
-        rowStart
-      )}
+      <NuxChecklistMilestoneStartButton
+        milestone={milestone}
+        isDone={isDone}
+        isLocked={isLocked}
+        lockedTooltip={lockedTooltip}
+        onOpen={onOpen}
+      />
     </Group>
   );
 }

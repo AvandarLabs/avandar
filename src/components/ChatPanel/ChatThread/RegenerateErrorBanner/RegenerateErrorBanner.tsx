@@ -1,10 +1,23 @@
-import { useAui } from "@assistant-ui/react";
+import { useAui, useThread } from "@assistant-ui/react";
+import { prop } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { useQueryErrorExplanation } from "@/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation";
 import css from "./RegenerateErrorBanner.module.css";
+
+function _submitRegeneratePrompt(options: {
+  dispatch: ReturnType<typeof DataExplorerStateManager.useDispatch>;
+  aui: ReturnType<typeof useAui>;
+  text: string;
+}): void {
+  const { dispatch, aui, text } = options;
+  // Clear the error optimistically so the banner closes after one click. If
+  // the regenerated SQL also fails, useDataQuery sets it again.
+  dispatch.setLastQueryError(undefined);
+  aui.thread().append({ role: "user", content: [{ type: "text", text }] });
+}
 
 /**
  * Sits above the composer and only renders when the most recent SQL turn
@@ -22,6 +35,7 @@ export function RegenerateErrorBanner(): React.ReactNode {
   const { lastQueryError, rawSql } = DataExplorerStateManager.useState();
   const dispatch = DataExplorerStateManager.useDispatch();
   const aui = useAui();
+  const isRunning = useThread(prop("isRunning"));
   const { t } = useLingui();
   const explanation = useQueryErrorExplanation(lastQueryError);
 
@@ -29,6 +43,7 @@ export function RegenerateErrorBanner(): React.ReactNode {
     return null;
   }
 
+  const promptText = t`That query failed. Please fix the SQL and try again.`;
   return (
     <Stack gap="xs" px="md" py="sm" bg="danger.0" className={css.root}>
       <Group gap="xs" wrap="nowrap" align="flex-start">
@@ -51,20 +66,9 @@ export function RegenerateErrorBanner(): React.ReactNode {
           size="compact-xs"
           variant="filled"
           color="danger"
+          disabled={isRunning}
           onClick={() => {
-            // Clear the error optimistically so the banner closes after one
-            // click. If the regenerated SQL also fails, useDataQuery will set
-            // it again and the banner returns with the new error.
-            dispatch.setLastQueryError(undefined);
-            aui.thread().append({
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: t`That query failed. Please fix the SQL and try again.`,
-                },
-              ],
-            });
+            _submitRegeneratePrompt({ dispatch, aui, text: promptText });
           }}
         >
           <Trans>Regenerate with the error</Trans>

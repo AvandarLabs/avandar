@@ -7,6 +7,7 @@ import { ReadinessLatch } from "../ReadinessLatch";
 import { DEFAULT_INPUT } from "../ReadinessLatch.fixtures";
 import { type Input } from "../ReadinessLatch.schema";
 
+/** Render available to readiness latch tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -24,6 +25,7 @@ function _render({
   );
 }
 
+/** Returns visible texts from input. */
 function _getVisibleTextsFromInput({
   input,
   frame,
@@ -53,6 +55,7 @@ function _getVisibleTextsFromInput({
   ].filter(isDefined);
 }
 
+/** Returns attributes from markup. */
 function _getAttributesFromMarkup({
   markup,
   id,
@@ -78,6 +81,7 @@ type GetResultBoundsFromMarkupResult = {
   bottom: number;
 };
 
+/** Returns result bounds from markup. */
 function _getResultBoundsFromMarkup(
   markup: string,
 ): GetResultBoundsFromMarkupResult {

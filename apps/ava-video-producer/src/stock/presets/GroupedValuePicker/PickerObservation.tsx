@@ -1,10 +1,13 @@
-import { prop } from "@avandar/utils";
-import { Motion } from "../../../motion";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PICKER_CUES } from "./pickerCues.constants";
+import { PickerObservationFlowArrow } from "./PickerObservationFlowArrow";
+import { PickerObservationIdentityLines } from "./PickerObservationIdentityLines";
+import { PickerObservationTile } from "./PickerObservationTile";
+import { PickerObservationValue } from "./PickerObservationValue";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -13,163 +16,58 @@ type Props = {
   index: number;
   frame: number;
   accent: string;
+  /** The size of the values, in their records and on their copies. */
+  type: RoomyType;
 };
-/** Frames each source tile takes to fade in. */
-const TILE_FRAMES = 30;
-const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
-  granularity: "grapheme",
-});
+/** Frames each source tile takes to fade in, and the first of them. */
+const TILE = { cue: 13, frames: 30, mostSpread: 10 };
+
+function _createTileContainer({
+  x,
+  stroke,
+}: Readonly<{ x: number; stroke: number }>): TextFitContainer {
+  return { left: x, top: 160, width: 144, height: 132, radius: 0, stroke };
+}
 /**
  * Ordered source tile with literal identity, nullable value and selection edge.
  */
-export function PickerObservation({
-  input,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function PickerObservation(props: Readonly<Props>): ReactNode {
+  const { input, index, frame, accent, type } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const observation = input.observations[index],
     x = 48 + index * 144;
-  const selected = input.rule === "first" && index === 0 && frame >= 56;
+  const selected =
+    input.rule === "first" && index === 0 && frame >= PICKER_CUES.copies;
+  const strokeWidth = useCappedStroke(selected ? "emphasis" : "hairline");
+  const container = _createTileContainer({ x, stroke: strokeWidth / 2 });
+  const step = Math.min(
+    motion.stagger.list || 0,
+    TILE.mostSpread / (input.observations.length - 1),
+  );
+  // The arrows lead to a calculation. A count has groups to go to instead.
+  const hasArrow = input.showCalculation && input.rule !== "most-frequent";
   return (
     <g
       data-picker-observation={observation.id}
-      opacity={Motion.ramp({
+      opacity={getCueProgress({
         frame,
-        at: 13 + index * motion.stagger.list,
-        dur: motion.scale(TILE_FRAMES),
+        cue: TILE.cue + index * step,
+        frames: motion.scale(TILE.frames),
+        last: PICKER_CUES.openingEnd,
         easing: motion.reveal.easing,
       })}
     >
-      {_getTileFromObservation({
-        observation,
-        x,
-        selected,
-        accent,
-        tokens,
-        scales,
-      })}
-      {_getIdentityLinesFromObservation({ observation, x })}
-      {_getValueLabelsFromObservation({
-        observation,
-        x,
-        missingLabel: input.labels.missing,
-      })}
-      {_getFlowArrowFromPosition({ x, tokens })}
-    </g>
-  );
-}
-
-/** Grapheme-safe identity rows for the literal observation ID. */
-function _getIdentityLinesFromObservation({
-  observation,
-  x,
-}: Readonly<{
-  observation: Input["observations"][number];
-  x: number;
-}>): ReactNode {
-  return Array.from(GRAPHEMES.segment(observation.id), prop("segment"))
-    .reduce<string[]>((lines, segment, graphemeIndex) => {
-      const lineIndex = Math.floor(graphemeIndex / 6);
-      lines[lineIndex] = `${lines[lineIndex] ?? ""}${segment}`;
-      return lines;
-    }, [])
-    .map((line, lineIndex) => {
-      return (
-        <LiteralDataText
-          key={lineIndex}
-          value={line}
-          x={x + 8}
-          y={180 + lineIndex * 16}
-        />
-      );
-    });
-}
-/** Missing marks and formatted source values share the original tile slots. */
-function _getValueLabelsFromObservation({
-  observation,
-  x,
-  missingLabel,
-}: Readonly<{
-  observation: Input["observations"][number];
-  x: number;
-  missingLabel: string;
-}>): ReactNode {
-  return (
-    <>
-      {observation.value === null ? (
-        <LabelSlots labels={[["∅", x + 120, 180, 16, 12, 1]]} />
-      ) : null}
-      <LabelSlots
-        labels={[
-          [
-            observation.value === null
-              ? missingLabel
-              : String(observation.value),
-            x + 8,
-            224,
-            128,
-            12,
-            5,
-          ],
-        ]}
+      <PickerObservationTile
+        {...{ observation, x, selected, accent, tokens, strokeWidth }}
       />
-    </>
-  );
-}
-
-/** The source tile retains its original selected outline and dimensions. */
-function _getTileFromObservation({
-  observation,
-  x,
-  selected,
-  accent,
-  tokens,
-  scales,
-}: Readonly<{
-  observation: Input["observations"][number];
-  x: number;
-  selected: boolean;
-  accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-}>): ReactNode {
-  return (
-    <StockRect
-      data-observation-tile={observation.id}
-      x={x}
-      y={160}
-      width={144}
-      height={132}
-      fill={tokens.color.surface}
-      stroke={selected ? accent : tokens.color.line}
-      strokeWidth={scales.stroke(
-        selected ? tokens.stroke.emphasis : tokens.stroke.hairline,
-      )}
-    />
-  );
-}
-
-/** The source tile's downstream arrow keeps its original path geometry. */
-function _getFlowArrowFromPosition({
-  x,
-  tokens,
-}: Readonly<{
-  x: number;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-}>): ReactNode {
-  return (
-    <SketchedShape
-      shape={{
-        kind: "path",
-        d: `M${x + 12} 315 H${x + 132} m-7 -5 l7 5 l-7 5`,
-      }}
-      profile={tokens.sketch.shape}
-      fill="none"
-      stroke={tokens.color.line}
-    />
+      <PickerObservationIdentityLines
+        {...{ observation, x, index, container }}
+      />
+      <PickerObservationValue
+        {...{ input, frame, x, index, container, type }}
+      />
+      {hasArrow ? <PickerObservationFlowArrow {...{ x, tokens }} /> : null}
+    </g>
   );
 }

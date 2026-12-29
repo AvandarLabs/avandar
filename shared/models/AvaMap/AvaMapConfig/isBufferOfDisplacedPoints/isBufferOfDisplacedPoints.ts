@@ -16,20 +16,20 @@ export function isBufferOfDisplacedPoints(
 ): boolean {
   const byId = makeIdLookupMap(layers);
   const seen = new Set<MapLayer.Id>();
-  let current = byId.get(layerId);
-  if (current?.geoBinding?.type !== "bufferOfLayer") {
+  let currentLayer = byId.get(layerId);
+  if (currentLayer?.geoBinding?.type !== "bufferOfLayer") {
     return false;
   }
-  while (current?.geoBinding?.type === "bufferOfLayer") {
-    if (seen.has(current.id)) {
+  while (currentLayer?.geoBinding?.type === "bufferOfLayer") {
+    if (seen.has(currentLayer.id)) {
       return false;
     }
-    seen.add(current.id);
-    current = byId.get(current.geoBinding.layerId);
+    seen.add(currentLayer.id);
+    currentLayer = byId.get(currentLayer.geoBinding.layerId);
   }
-  const bindingType = current?.geoBinding?.type;
+  const bindingType = currentLayer?.geoBinding?.type;
   return (
-    current?.sensitivity.mode === "jitter" &&
+    currentLayer?.sensitivity.mode === "jitter" &&
     (bindingType === "geometryColumn" || bindingType === "latLngColumns")
   );
 }

@@ -1,5 +1,8 @@
+import { DASHBOARD_MAP_RULES } from "$/agent/dashboardMaps/dashboardMapRules.constants.ts";
+import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
+import type { DashboardMapContext } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
 
 /**
@@ -192,6 +195,17 @@ DASHBOARD BLOCKS
 const DATA_AGENT_INSTRUCTIONS_V6 =
   DATA_AGENT_INSTRUCTIONS_V5 + DASHBOARD_BLOCK_RULES;
 
+const DASHBOARD_BLOCK_RULES_V7 = `${DASHBOARD_BLOCK_RULES.replace(
+  "Every other kind holds text you write: HeadingBlock",
+  'Map embeds a saved workspace map using its exact mapId from SAVED MAPS DATA (for example add_dashboard_block({ dashboard: "current", block: { kind: "Map", mapId: "<uuid>" }, summary: "..." }), or a named dashboard). The remaining kinds hold text you write: HeadingBlock',
+)}
+
+${DASHBOARD_MAP_RULES}
+- You may ask for saved-map confirmation or disambiguation in ordinary localized conversation without calling ask_user.`;
+
+/** v7: v5's instructions, plus map-aware dashboard block rules. */
+const DATA_AGENT_INSTRUCTIONS_V7 = `${DATA_AGENT_INSTRUCTIONS_V5}${DASHBOARD_BLOCK_RULES_V7}`;
+
 const INSTRUCTIONS_BY_PROMPT_ID: Record<DataAgentPromptId, string> = {
   "data-agent-v1": DATA_AGENT_INSTRUCTIONS_V1,
   "data-agent-v2": DATA_AGENT_INSTRUCTIONS_V2,
@@ -199,6 +213,7 @@ const INSTRUCTIONS_BY_PROMPT_ID: Record<DataAgentPromptId, string> = {
   "data-agent-v4": DATA_AGENT_INSTRUCTIONS_V4,
   "data-agent-v5": DATA_AGENT_INSTRUCTIONS_V5,
   "data-agent-v6": DATA_AGENT_INSTRUCTIONS_V6,
+  "data-agent-v7": DATA_AGENT_INSTRUCTIONS_V7,
 };
 
 /**
@@ -212,6 +227,7 @@ const LISTS_COLUMN_CODES: Record<DataAgentPromptId, boolean> = {
   "data-agent-v4": false,
   "data-agent-v5": true,
   "data-agent-v6": true,
+  "data-agent-v7": true,
 };
 
 /** `  - GENDER: codes 1=Male, 2=Female. Sex at intake.`, or undefined. */
@@ -232,11 +248,15 @@ function _formatColumnCodesLine(
     : `  - ${column.name}: ${parts.join(". ")}`;
 }
 
-function _formatDatasetLine(
-  alias: string,
-  dataset: Readonly<DataAgentDataset>,
-  codeLines: readonly string[],
-): string {
+function _formatDatasetLine({
+  alias,
+  dataset,
+  codeLines,
+}: {
+  alias: string;
+  dataset: Readonly<DataAgentDataset>;
+  codeLines: readonly string[];
+}): string {
   const columns = dataset.columns
     .map((column) => {
       const shortType =
@@ -276,20 +296,50 @@ function _fitCodeLines(
 }
 
 /**
+ * The aliases the prompt lists datasets under. With
+ * `conversationDatasetIds`, those ids are numbered whether or not each
+ * dataset still exists, so a dataset added or deleted later moves no alias.
+ */
+function _getAliases(
+  options: Readonly<{
+    datasets: readonly DataAgentDataset[];
+    conversationDatasetIds?: readonly string[];
+  }>,
+): SqlTableAlias.T[] {
+  return SqlTableAlias.fromSchema({
+    datasets:
+      options.conversationDatasetIds?.map((id) => {
+        return { id, name: "" };
+      }) ?? options.datasets,
+  });
+}
+
+type BuildDataAgentSystemPromptOptions = {
+  datasets: readonly DataAgentDataset[];
+  today: string;
+  promptId: DataAgentPromptId;
+  conversationDatasetIds?: readonly string[];
+  dashboardMaps?: DashboardMapContext;
+};
+
+/**
  * Builds the system prompt for one prompt version: that version's fixed
  * instructions, then the datasets (aliases in the app's `SqlTableAlias`
  * order), then today's date. Everything before the date stays the same
  * between turns, so providers can cache it. From v5, each dataset lists
  * its columns' code lists, within the prompt's code-list budget.
+ *
+ * `conversationDatasetIds` are the datasets the conversation started with.
+ * When set, aliases are numbered from them and only they are listed, so
+ * each alias names the same dataset on every turn.
  */
 export function buildDataAgentSystemPrompt(
-  options: Readonly<{
-    datasets: readonly DataAgentDataset[];
-    today: string;
-    promptId: DataAgentPromptId;
-  }>,
+  options: Readonly<BuildDataAgentSystemPromptOptions>,
 ): string {
-  const aliases = SqlTableAlias.fromSchema({ datasets: options.datasets });
+  const aliases = _getAliases({
+    datasets: options.datasets,
+    conversationDatasetIds: options.conversationDatasetIds,
+  });
   const datasets = aliases.map((entry) => {
     return options.datasets.find((candidate) => {
       return entry.kind === "dataset" && candidate.id === entry.datasetId;
@@ -300,20 +350,33 @@ export function buildDataAgentSystemPrompt(
   ]
     ? _fitCodeLines(datasets)
     : { codeLinesByDataset: [], hiddenNote: undefined };
-  const datasetLines = aliases.map((entry, index) => {
+  const datasetLines = aliases.flatMap((entry, index) => {
     const dataset = datasets[index];
     return dataset
-      ? _formatDatasetLine(
-          entry.alias,
-          dataset,
-          codeLinesByDataset[index] ?? [],
-        )
-      : "";
+      ? [
+          _formatDatasetLine({
+            alias: entry.alias,
+            dataset,
+            codeLines: codeLinesByDataset[index] ?? [],
+          }),
+        ]
+      : [];
   });
+  const mapsSection =
+    options.promptId === "data-agent-v7"
+      ? `\n\n${DashboardMaps.makePromptTextFromContext({
+          context: options.dashboardMaps ?? {
+            status: "unavailable",
+            maps: [],
+            links: [],
+          },
+          aliases,
+        })}`
+      : "";
   return `${INSTRUCTIONS_BY_PROMPT_ID[options.promptId]}
 
 DATASETS
-${[...datasetLines, ...(hiddenNote ? [hiddenNote] : [])].join("\n")}
+${[...datasetLines, ...(hiddenNote ? [hiddenNote] : [])].join("\n")}${mapsSection}
 
 Today is ${options.today}.`;
 }

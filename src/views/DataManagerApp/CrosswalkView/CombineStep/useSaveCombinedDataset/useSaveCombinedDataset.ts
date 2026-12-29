@@ -27,10 +27,13 @@ export type SaveCombinedOptions = {
   datasetName: string;
 };
 
-function _toCombinePayload(
-  options: SaveCombinedOptions,
-  datasetId: Dataset.Id,
-): Crosswalk.CombinePayload {
+function _toCombinePayload({
+  options,
+  datasetId,
+}: Readonly<{
+  options: SaveCombinedOptions;
+  datasetId: Dataset.Id;
+}>): Crosswalk.CombinePayload {
   const { result } = options;
   return {
     crosswalkId: options.crosswalkId,
@@ -47,13 +50,19 @@ function _toCombinePayload(
  * Sends the payload. A refused save resolves to undefined: the mutation's
  * `onError` has logged it and said why.
  */
-async function _send(
-  mutateAsync: (payload: Crosswalk.CombinePayload) => Promise<Dataset.Id>,
-  options: SaveCombinedOptions,
-): Promise<Dataset.Id | undefined> {
+async function _send({
+  mutateAsync,
+  options,
+}: Readonly<{
+  mutateAsync: (payload: Crosswalk.CombinePayload) => Promise<Dataset.Id>;
+  options: SaveCombinedOptions;
+}>): Promise<Dataset.Id | undefined> {
   try {
     return await mutateAsync(
-      _toCombinePayload(options, options.outputDatasetId ?? uuid<Dataset.Id>()),
+      _toCombinePayload({
+        options,
+        datasetId: options.outputDatasetId ?? uuid<Dataset.Id>(),
+      }),
     );
   } catch {
     return undefined;
@@ -151,6 +160,18 @@ function useAfterCombine(): (
   };
 }
 
+/** The save mutation. Its refusals are logged and explained to the user. */
+function useSaveCombinedMutation() {
+  const toErrorMessage = useCrosswalkErrorMessage();
+  const [, , mutation] = CrosswalkClient.useSaveCombinedDataset({
+    onError: (error: unknown) => {
+      Logger.error(error, { devMsg: "Saving a combined dataset failed" });
+      notifyError(toErrorMessage(error));
+    },
+  });
+  return mutation;
+}
+
 /**
  * Creates or updates a crosswalk's combined dataset from a compile result
  * in one call, then clears its caches, says so, and opens it. A second
@@ -167,14 +188,8 @@ export function useSaveCombinedDataset(): [
   const isSavingRef = useRef(false);
   const isMountedRef = useIsMounted();
   const [isSaving, setIsSaving] = useState(false);
-  const toErrorMessage = useCrosswalkErrorMessage();
   const afterCombine = useAfterCombine();
-  const [, , mutation] = CrosswalkClient.useSaveCombinedDataset({
-    onError: (error: unknown) => {
-      Logger.error(error, { devMsg: "Saving a combined dataset failed" });
-      notifyError(toErrorMessage(error));
-    },
-  });
+  const mutation = useSaveCombinedMutation();
   const save = async (
     options: SaveCombinedOptions,
   ): Promise<Dataset.Id | undefined> => {
@@ -188,7 +203,10 @@ export function useSaveCombinedDataset(): [
     isSavingRef.current = true;
     setIsSaving(true);
     try {
-      const datasetId = await _send(mutation.mutateAsync, options);
+      const datasetId = await _send({
+        mutateAsync: mutation.mutateAsync,
+        options,
+      });
       if (datasetId !== undefined) {
         await afterCombine(datasetId, options);
       }

@@ -5,6 +5,7 @@ import { useCrosswalkStaleness } from "@/hooks/crosswalks/useCrosswalkStaleness/
 import { renderHook } from "@/test-utils";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 const mocks = vi.hoisted(() => {
   return {
@@ -29,17 +30,37 @@ const PAIRS: DataDictionaryCodeList.Pair[] = [
   { code: "1", label: "Male", acceptedSpellings: [], isMissing: false },
 ];
 
-const CROSSWALK = {
-  id: "crosswalk-1",
-  name: "Borough line lists",
-  outputDatasetId: "dataset-combined",
-  compiledCodeLists: [
-    {
-      codeListId: LIST_ID,
-      fingerprint: CrosswalkSql.getCodeListFingerprint(PAIRS),
-    },
-  ],
-} as unknown as Crosswalk.T;
+const CROSSWALK_ID = "11111111-1111-4111-8111-111111111111" as Crosswalk.Id;
+
+/** A crosswalk with every field set, embedding the list's current pairs. */
+function createCrosswalk(overrides: Partial<Crosswalk.T> = {}): Crosswalk.T {
+  return {
+    __type: "Crosswalk",
+    addsSourceColumn: true,
+    codesOutputAs: "labels",
+    compiledAt: undefined,
+    compiledCodeLists: [
+      {
+        codeListId: LIST_ID,
+        fingerprint: CrosswalkSql.getCodeListFingerprint(PAIRS),
+      },
+    ],
+    createdAt: "2026-01-01T00:00:00.000Z",
+    description: undefined,
+    id: CROSSWALK_ID,
+    name: "Borough line lists",
+    outputDatasetId: "22222222-2222-4222-8222-222222222222" as Dataset.Id,
+    ownerId: "33333333-3333-4333-8333-333333333333" as Crosswalk.T["ownerId"],
+    ownerProfileId:
+      "44444444-4444-4444-8444-444444444444" as Crosswalk.T["ownerProfileId"],
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    workspaceId:
+      "55555555-5555-4555-8555-555555555555" as Crosswalk.T["workspaceId"],
+    ...overrides,
+  };
+}
+
+const CROSSWALK = createCrosswalk();
 
 function _render(crosswalk: Crosswalk.T | undefined) {
   return renderHook(() => {
@@ -79,10 +100,7 @@ describe("useCrosswalkStaleness", () => {
     mocks.codeLists = [
       { id: LIST_ID, pairs: [{ ...PAIRS[0]!, label: "Man" }] },
     ];
-    const withoutDataset = {
-      ...CROSSWALK,
-      outputDatasetId: undefined,
-    } as unknown as Crosswalk.T;
+    const withoutDataset = createCrosswalk({ outputDatasetId: undefined });
 
     expect(_render(withoutDataset).isStale).toBe(false);
     expect(mocks.options).toMatchObject({

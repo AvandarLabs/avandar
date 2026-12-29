@@ -8,6 +8,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "CrosswalkDataset";
+/** Public type for crosswalk dataset ID. */
 export type CrosswalkDatasetId = UUID<ModelType>;
 
 /** One dataset's membership in a crosswalk, through the layout it matches. */

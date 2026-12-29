@@ -86,9 +86,10 @@ export type PagedListingDownload = Readonly<{
 export type ListingDownload = WholeFileListingDownload | PagedListingDownload;
 
 /**
- * A pipeline's download script's default export. It finds where a listing's
- * source is downloaded from, and must answer with `paging: true` exactly
- * when the pipeline's config says its API pages.
+ * The function a pipeline's download script exports under its file's base
+ * name, such as `socrataListingDownload` from `socrataListingDownload.ts`.
+ * It finds where a listing's source is downloaded from, and must answer with
+ * `paging: true` exactly when the pipeline's config says its API pages.
  */
 export type ListingDownloadScript = (
   args: Readonly<{

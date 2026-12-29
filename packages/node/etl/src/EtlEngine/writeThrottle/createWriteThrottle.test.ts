@@ -74,10 +74,13 @@ function _transientError(
  * Runs `work` `count` times, one after another, since each call changes the
  * throttle's state for the next, and returns what each call returned.
  */
-async function _repeat<T>(
-  count: number,
-  work: () => Promise<T>,
-): Promise<readonly T[]> {
+async function _repeat<T>({
+  count,
+  work,
+}: {
+  count: number;
+  work: () => Promise<T>;
+}): Promise<readonly T[]> {
   return await promiseMapSequential(Array.from({ length: count }), () => {
     return work();
   });
@@ -102,9 +105,12 @@ describe("createWriteThrottle", () => {
 
     it("grows after each fast write, up to the most a write may carry, without pausing", async () => {
       const { throttle, takeMs, sleeps } = _throttle();
-      const budgets = await _repeat(6, async () => {
-        await throttle.timeWrite(takeMs(200));
-        return throttle.getByteBudget();
+      const budgets = await _repeat({
+        count: 6,
+        work: async () => {
+          await throttle.timeWrite(takeMs(200));
+          return throttle.getByteBudget();
+        },
       });
 
       expect([budgets, sleeps]).toEqual([
@@ -154,8 +160,11 @@ describe("createWriteThrottle", () => {
 
     it("caps a slow write's pause, and never shrinks the budget below the least", async () => {
       const { throttle, takeMs, sleeps } = _throttle();
-      await _repeat(10, () => {
-        return throttle.timeWrite(takeMs(MAX_SLOW_WRITE_PAUSE_MS * 2));
+      await _repeat({
+        count: 10,
+        work: () => {
+          return throttle.timeWrite(takeMs(MAX_SLOW_WRITE_PAUSE_MS * 2));
+        },
       });
 
       expect([throttle.getByteBudget(), Math.max(...sleeps)]).toEqual([
@@ -181,8 +190,11 @@ describe("createWriteThrottle", () => {
 
     it("quarters the budget and waits twice as long after each failure in a row, up to the longest wait", async () => {
       const { throttle, sleeps, events } = _throttle();
-      await _repeat(MAX_TRANSIENT_FAILURES - 1, () => {
-        return throttle.waitAfterFailure(_transientError());
+      await _repeat({
+        count: MAX_TRANSIENT_FAILURES - 1,
+        work: () => {
+          return throttle.waitAfterFailure(_transientError());
+        },
       });
 
       expect(sleeps).toEqual([
@@ -226,8 +238,11 @@ describe("createWriteThrottle", () => {
 
     it("gives up on the last allowed failure in a row, naming how many there were", async () => {
       const { throttle, sleeps } = _throttle();
-      await _repeat(MAX_TRANSIENT_FAILURES - 1, () => {
-        return throttle.waitAfterFailure(_transientError());
+      await _repeat({
+        count: MAX_TRANSIENT_FAILURES - 1,
+        work: () => {
+          return throttle.waitAfterFailure(_transientError());
+        },
       });
       const lastFailure = _transientError("still timing out");
 
@@ -246,8 +261,11 @@ describe("createWriteThrottle", () => {
 
     it("starts counting again after a request succeeds", async () => {
       const { throttle, takeMs, sleeps } = _throttle();
-      await _repeat(MAX_TRANSIENT_FAILURES - 1, () => {
-        return throttle.waitAfterFailure(_transientError());
+      await _repeat({
+        count: MAX_TRANSIENT_FAILURES - 1,
+        work: () => {
+          return throttle.waitAfterFailure(_transientError());
+        },
       });
       await throttle.timeWrite(takeMs(10));
       await throttle.waitAfterFailure(_transientError());

@@ -137,7 +137,13 @@ function _parseIpv6Groups(address: string): number[] | undefined {
 }
 
 /** Joins two 16-bit groups back into the dotted IPv4 address they carry. */
-function _groupsToIpv4(highGroup: number, lowGroup: number): string {
+function _groupsToIpv4({
+  highGroup,
+  lowGroup,
+}: {
+  highGroup: number;
+  lowGroup: number;
+}): string {
   return [highGroup >> 8, highGroup & 0xff, lowGroup >> 8, lowGroup & 0xff]
     .map(String)
     .join(".");
@@ -167,9 +173,9 @@ function _getEmbeddedIpv4(groups: readonly number[]): string | undefined {
   const is6to4 = firstGroup === 0x2002;
 
   return isMappedOrCompatible || isTranslated || isNat64
-    ? _groupsToIpv4(highGroup, lowGroup)
+    ? _groupsToIpv4({ highGroup, lowGroup })
     : is6to4
-      ? _groupsToIpv4(secondGroup, thirdGroup)
+      ? _groupsToIpv4({ highGroup: secondGroup, lowGroup: thirdGroup })
       : undefined;
 }
 

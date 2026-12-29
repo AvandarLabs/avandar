@@ -96,7 +96,10 @@ const options = {
 } satisfies PresetAssertions<Input>;
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PeerContributionRecognitionTestState = {
+  /** Marked shape used by the peer contribution recognition test assertions. */
   markedShape: _markedShape,
+  /** Render used by the peer contribution recognition test assertions. */
   render,
+  /** Options used by the peer contribution recognition test assertions. */
   options,
 };

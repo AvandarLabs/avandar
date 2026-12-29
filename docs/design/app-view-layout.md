@@ -5,7 +5,7 @@ what each is allowed to hold, and which spacing step separates them.
 
 Visual tokens (colors, type, elevation) live in [`DESIGN.md`](../../DESIGN.md).
 The regions outside a view (shell, sidebar, slate, gutter) are named in
-[`docs/app-shell-nomenclature.md`](../app-shell-nomenclature.md). This file
+[`docs/nomenclature/app-shell-nomenclature.md`](../nomenclature/app-shell-nomenclature.md). This file
 covers what happens *inside* the slate.
 
 Data Sources is the reference implementation. Copy it.

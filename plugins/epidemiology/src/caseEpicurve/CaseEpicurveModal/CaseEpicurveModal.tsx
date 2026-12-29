@@ -1,6 +1,6 @@
 import { useT } from "@avandar/plugin-sdk";
 import { Alert, Loader, Stack, Text } from "@avandar/plugin-ui";
-import { CaseEpicurveView } from "./CaseEpicurveView";
+import { CaseEpicurveView } from "./CaseEpicurveView/CaseEpicurveView";
 import { ChooseRecordsAlert } from "./ChooseRecordsAlert";
 import { useCaseSlotRows } from "./useCaseSlotRows";
 import type { ReactNode } from "react";

@@ -50,6 +50,14 @@ async function _cleanUpDashboard(
   });
 }
 
+type SeedDashboardShareOptions = {
+  admin: AdminClient;
+  dashboardId: string;
+  principalUserId: string;
+  role: "viewer" | "editor" | "admin";
+  workspaceId: string;
+};
+
 /**
  * Grants a user a direct dashboard share.
  *
@@ -58,13 +66,7 @@ async function _cleanUpDashboard(
  * (which `share-modal.spec.ts` already drives through the UI).
  */
 async function _seedDashboardShare(
-  options: Readonly<{
-    admin: AdminClient;
-    dashboardId: string;
-    principalUserId: string;
-    role: "viewer" | "editor" | "admin";
-    workspaceId: string;
-  }>,
+  options: Readonly<SeedDashboardShareOptions>,
 ): Promise<void> {
   const { error } = await options.admin.from("resource_shares").insert({
     resource_type: "dashboard",

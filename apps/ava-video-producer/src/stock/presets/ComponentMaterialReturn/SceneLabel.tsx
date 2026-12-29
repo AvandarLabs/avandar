@@ -1,34 +1,16 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import type { ReactNode } from "react";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
+import type { ComponentProps, ReactNode } from "react";
 
-type Props = {
-  text: string;
-  x: number;
-  y: number;
-  width?: number;
-  lines?: number;
-  color?: string;
+type Props = Omit<ComponentProps<typeof LabelInRoom>, "fontSize"> & {
+  type: RoomyType;
 };
-/** Fixed readable labels keep exact authored copy in aria. */
+
+/** A label at the size of its group. `y` is its baseline at the usual size. */
 export function SceneLabel({
-  text,
-  x,
+  type: { fontSize, drop },
   y,
-  width = 400,
-  lines = 3,
-  color,
+  ...label
 }: Readonly<Props>): ReactNode {
-  return (
-    <FitText
-      text={text}
-      x={x}
-      y={y}
-      width={width}
-      maxLines={lines}
-      fontSize={12}
-      color={color}
-      normalizeWhitespace
-      breakLongWords
-    />
-  );
+  return <LabelInRoom {...label} fontSize={fontSize} y={y + drop} />;
 }

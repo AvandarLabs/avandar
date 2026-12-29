@@ -1,9 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Anchor, Group, Stack, Text } from "@mantine/core";
-import { clsx } from "clsx";
+import { Stack, Text } from "@mantine/core";
 import css from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetColumnOutline/DatasetColumnOutline.module.css";
-import { buildShortDataTypeLabel } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels";
-import { makeColumnSectionIdFromColumnName } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/makeColumnSectionIdFromColumnName";
+import { DatasetColumnOutlineItem } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetColumnOutline/DatasetColumnOutlineItem";
 import type { ReactNode } from "react";
 
 type OutlineColumn = {
@@ -44,37 +42,13 @@ export function DatasetColumnOutline({
           </Trans>
         </Text>
         {columns.map((column) => {
-          const isActive = activeColumnName === column.name;
-          const sectionId = makeColumnSectionIdFromColumnName(column.name);
           return (
-            <Anchor
+            <DatasetColumnOutlineItem
               key={column.name}
-              href={`#${sectionId}`}
-              className={clsx(
-                css.datasetColumnOutlineLink,
-                isActive && css.datasetColumnOutlineLinkActive,
-              )}
-              aria-current={isActive ? "true" : undefined}
-              onClick={(event) => {
-                event.preventDefault();
-                document
-                  .getElementById(sectionId)
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-            >
-              <Group gap="xs" wrap="nowrap" align="baseline">
-                <Text
-                  size="xs"
-                  className={css.datasetColumnOutlineLinkName}
-                  truncate
-                >
-                  {column.name}
-                </Text>
-                <Text size="xs" className={css.datasetColumnOutlineLinkType}>
-                  {buildShortDataTypeLabel(column.dataType, i18n)}
-                </Text>
-              </Group>
-            </Anchor>
+              columnName={column.name}
+              dataType={column.dataType}
+              isActive={activeColumnName === column.name}
+            />
           );
         })}
       </Stack>

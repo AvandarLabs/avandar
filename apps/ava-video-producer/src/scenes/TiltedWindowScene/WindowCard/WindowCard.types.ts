@@ -5,12 +5,15 @@ import type {
   WindowPose,
 } from "../WindowMotion/WindowMotion.types";
 
+/** Inputs accepted by window content. */
 export type WindowContentOptions = {
   frame: number;
   source: WindowSource;
+  width: number;
   height: number;
   stage: WindowStage;
 };
+/** Inputs accepted by props. */
 export type Props = {
   frame: number;
   rect: Rect;

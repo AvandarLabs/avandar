@@ -10,9 +10,7 @@ const {
   getConstructorOptions,
   mapConstructorMock,
   mapMock,
-  triggerIdle,
-  triggerStyleLoad,
-  triggerWebglContextLost,
+  triggerEvent,
 } = vi.hoisted(() => {
   const state = { isBlank: false };
   let capturedOptions: Record<string, unknown> | undefined;
@@ -48,23 +46,25 @@ const {
     },
     mapConstructorMock: constructorMock,
     mapMock: fakeMap,
-    triggerIdle: () => {
-      handlers.idle?.forEach((handler) => {
-        handler();
-      });
-    },
-    triggerStyleLoad: () => {
-      handlers["style.load"]?.forEach((handler) => {
-        handler();
-      });
-    },
-    triggerWebglContextLost: () => {
-      handlers.webglcontextlost?.forEach((handler) => {
+    triggerEvent: (eventName: string): void => {
+      handlers[eventName]?.forEach((handler) => {
         handler();
       });
     },
   };
 });
+
+function _triggerIdle(): void {
+  triggerEvent("idle");
+}
+
+function _triggerStyleLoad(): void {
+  triggerEvent("style.load");
+}
+
+function _triggerWebglContextLost(): void {
+  triggerEvent("webglcontextlost");
+}
 
 vi.mock("maplibre-gl", () => {
   return { Map: mapConstructorMock };
@@ -93,12 +93,7 @@ function _installCanvasContextMock(): void {
           const length = this.width * this.height * 4;
           const data = new Uint8ClampedArray(length);
           if (!canvasPixelStateRef.isBlank) {
-            for (let index = 0; index < length; index += 4) {
-              data[index] = 100;
-              data[index + 1] = 150;
-              data[index + 2] = 200;
-              data[index + 3] = 255;
-            }
+            data.fill(150);
           }
           return { data };
         }),
@@ -124,8 +119,8 @@ async function _capture(
   overrides?: Readonly<{ mapCanvasPx?: { width: number; height: number } }>,
 ): Promise<HTMLCanvasElement> {
   const promise = _startCapture(overrides);
-  triggerStyleLoad();
-  triggerIdle();
+  _triggerStyleLoad();
+  _triggerIdle();
   return promise;
 }
 
@@ -168,7 +163,7 @@ describe("captureExportMapCanvas", () => {
     vi.useFakeTimers();
     try {
       const promise = _startCapture();
-      triggerStyleLoad();
+      _triggerStyleLoad();
       const assertion = expect(promise).rejects.toThrow(
         "The export map did not finish rendering",
       );
@@ -187,8 +182,8 @@ describe("captureExportMapCanvas", () => {
 
   it("rejects when the WebGL context is lost", async () => {
     const promise = _startCapture();
-    triggerStyleLoad();
-    triggerWebglContextLost();
+    _triggerStyleLoad();
+    _triggerWebglContextLost();
 
     await expect(promise).rejects.toThrow("The export map rendered blank");
   });

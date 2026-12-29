@@ -15,7 +15,6 @@ import {
   build,
   type BuildContext,
   type BuildOptions,
-  context,
   type OnLoadResult,
   type OnResolveResult,
   type Plugin,
@@ -26,13 +25,14 @@ import { ProducerCli } from "../runProducerCommand/ProducerCli/ProducerCli.mjs";
 import { ADAPTER_ROOT, PRODUCER_ROOT } from "./buildProduct.constants";
 import { compileProductCss } from "./compileProductCss";
 import { compileProductSource } from "./compileProductSource";
-import { compileSqlParser } from "./compileSqlParser";
+import { compileSqlParser } from "./compileSqlParser/compileSqlParser";
 import { finishProductBuild } from "./finishProductBuild";
 import { getProductSourceFileFromImport } from "./getProductSourceFileFromImport";
 import { loadProductAsset } from "./loadProductAsset";
 import { registerNodeBuiltinShims } from "./registerNodeBuiltinShims/registerNodeBuiltinShims";
 import { registerRawTextLoader } from "./registerRawTextLoader";
 import { registerViteAssetLoaders } from "./registerViteAssetLoaders/registerViteAssetLoaders";
+import { startWatchedEsbuild } from "./startWatchedEsbuild/startWatchedEsbuild";
 import type { Aliases, ImportedFiles } from "./buildProduct.types";
 /** The absolute paths of the adapter's `-aliases.json` maps. */
 async function _listAliasFiles(): Promise<string[]> {
@@ -149,51 +149,6 @@ function _createBuildOptions({
     ],
   };
 }
-/**
- * Compiles the enclosing worktree's Avandar components and the adapters into
- * one ESM bundle with its provenance manifest, without copying product
- * source. Run it before anything renders the real product components, for
- * example a storyboard preview or the component review page.
- * In watch mode it returns the esbuild context so the caller can dispose it.
- */
-export async function runBuildProductCommand({
-  watch = false,
-  onBuilt = async () => {},
-  outputDirectory = path.join(PRODUCER_ROOT, "src/avandar/generated"),
-}: Readonly<{
-  watch?: boolean;
-  onBuilt?: () => Promise<void>;
-  outputDirectory?: string;
-}> = {}): Promise<BuildContext | undefined> {
-  requireLicense();
-  await fs.mkdir(outputDirectory, { recursive: true });
-  const options = _createBuildOptions({
-    outputDirectory,
-    onBuilt,
-  });
-  if (watch) {
-    const builder = await context(options);
-    await builder.rebuild();
-    await builder.watch();
-    return builder;
-  }
-  await build(options);
-  return undefined;
-}
-// `pnpm component:build [--watch]` runs this file directly.
-if (
-  process.env.AVA_PRODUCER_WORKER_ENTRY === import.meta.url ||
-  (process.argv[1] &&
-    pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url)
-) {
-  if (process.argv.slice(2).some(valNotEq("--watch"))) {
-    throw new Error(
-      "Usage: component:build [--watch]. Product source is always this Avandar worktree.",
-    );
-  }
-  await runBuildProductCommand({ watch: process.argv.includes("--watch") });
-}
-
 function _registerSourceLoaders({
   builder,
   imported,
@@ -231,4 +186,46 @@ function _registerSourceLoaders({
       imported,
     });
   });
+}
+
+/**
+ * Compiles the enclosing worktree's Avandar components and the adapters into
+ * one ESM bundle with its provenance manifest, without copying product
+ * source. Run it before anything renders the real product components, for
+ * example a storyboard preview or the component review page.
+ * In watch mode it returns the esbuild context so the caller can dispose it.
+ */
+export async function runBuildProductCommand({
+  watch = false,
+  onBuilt = async () => {},
+  outputDirectory = path.join(PRODUCER_ROOT, "src/avandar/generated"),
+}: Readonly<{
+  watch?: boolean;
+  onBuilt?: () => Promise<void>;
+  outputDirectory?: string;
+}> = {}): Promise<BuildContext | undefined> {
+  requireLicense();
+  await fs.mkdir(outputDirectory, { recursive: true });
+  const options = _createBuildOptions({
+    outputDirectory,
+    onBuilt,
+  });
+  if (watch) {
+    return startWatchedEsbuild(options);
+  }
+  await build(options);
+  return undefined;
+}
+// `pnpm component:build [--watch]` runs this file directly.
+if (
+  process.env.AVA_PRODUCER_WORKER_ENTRY === import.meta.url ||
+  (process.argv[1] &&
+    pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url)
+) {
+  if (process.argv.slice(2).some(valNotEq("--watch"))) {
+    throw new Error(
+      "Usage: component:build [--watch]. Product source is always this Avandar worktree.",
+    );
+  }
+  await runBuildProductCommand({ watch: process.argv.includes("--watch") });
 }

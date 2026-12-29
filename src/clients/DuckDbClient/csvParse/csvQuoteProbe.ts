@@ -29,13 +29,10 @@ export function inferQuoteCharFromSniffAndProbeTexts(options: {
     return quoteFromSniff;
   }
 
-  for (const text of options.probeTexts) {
-    if (text.includes('"')) {
-      return DEFAULT_CSV_QUOTE_CHAR;
-    }
-  }
-
-  return undefined;
+  const hasDoubleQuote = options.probeTexts.some((text) => {
+    return text.includes('"');
+  });
+  return hasDoubleQuote ? DEFAULT_CSV_QUOTE_CHAR : undefined;
 }
 
 async function _blobSliceToUtf8Text(blob: Blob): Promise<string> {

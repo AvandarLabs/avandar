@@ -122,7 +122,7 @@ Density is comfortable-compact. Motion is short and physical, never a choreograp
 
 **Confirmed rejections.** Generic enterprise admin (leftover "entity" jargon, info Callouts used as empty states, raw object dumps as detail pages). A second product living inside the first (a view that does not sit on the slate the rest of the app uses). Loud SaaS (gradient text, glass cards, hero metrics, numbered section eyebrows). Warm cream and sand "AI default" palettes: this system is cool blue-gray plus one blue.
 
-Region names (slate, sidebar, gutter, chat aside, docked drawer) and the z-index tiers that keep them stacked are defined in [`docs/app-shell-nomenclature.md`](docs/app-shell-nomenclature.md). Use those words here and in code. "Slate" is the raised view and never a color; the shell's dark blue-gray is not "slate".
+Region names (slate, sidebar, gutter, chat aside, docked drawer) and the z-index tiers that keep them stacked are defined in [`docs/nomenclature/app-shell-nomenclature.md`](docs/nomenclature/app-shell-nomenclature.md). Use those words here and in code. "Slate" is the raised view and never a color; the shell's dark blue-gray is not "slate".
 
 ## Colors
 
@@ -333,9 +333,10 @@ Five durations (`instant` 80ms, `fast` 140ms, `normal` 200ms, `moderate` 270ms, 
 - **Do** put every app view inside `AppSlate` so it gets the slate, the toolbar, and the gutter.
 - **Do** pair an `--ava-border-*` token with the matching `--ava-surface-*` token and an elevation step, rather than picking neutral shades by hand.
 - **Do** default to `radius="sm"` (6px) and `color="neutral"`, and spend Brand Blue only on filled actions, current selection, and focus.
-- **Do** call a County a County and a case type a case type. Use the user's nouns in every label, placeholder, and empty state. This extends to internal entity names that differ from what a user thinks they're doing: a Postgres connector's saved credential is a "connection" in the schema, but the user is "adding a database," never "creating a connection" - write for a low-tech (not non-tech) audience's mental model, and let each connector pick its own noun (see `AGENTS.md`'s "Copy and nomenclature").
+- **Do** call a County a County and a case type a case type. Use the user's nouns in every label, placeholder, and empty state. This extends to internal entity names that differ from what a user thinks they're doing: a Postgres connector's saved credential is a "connection" in the schema, but the user is "adding a database," never "creating a connection" - write for a low-tech (not non-tech) audience's mental model, and let each connector pick its own noun (see "Word copy for what the user is doing" in `docs/rules/i18n.md`).
 - **Do** use the Data Sources list pane as the spatial template for any new master-detail surface.
 - **Do** keep empty states instructional: what this is, and the one next move.
+- **Do** make every error say what failed, why in plain words, and how to fix it, with a one-click fix whenever one is possible (see `docs/rules/error-messages.md`).
 - **Do** let `--mantine-scale` handle tablet sizing.
 - **Do** use the shell vocabulary (slate, gutter, sidebar, chat aside) in code, comments, and design discussion.
 

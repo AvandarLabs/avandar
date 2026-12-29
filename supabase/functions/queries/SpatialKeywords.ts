@@ -1,3 +1,4 @@
+/** Spatial keywords available to queries callers. */
 export const SPATIAL_KEYWORDS = [
   "geometry",
   "geometries",

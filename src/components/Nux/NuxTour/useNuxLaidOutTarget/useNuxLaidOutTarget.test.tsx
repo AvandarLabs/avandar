@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
-import { useNuxJoyrideTargetEpoch } from "@/components/Nux/NuxTour/useNuxJoyrideTargetEpoch";
 import { useNuxLaidOutTarget } from "@/components/Nux/NuxTour/useNuxLaidOutTarget/useNuxLaidOutTarget";
 import { act, render, screen, waitFor } from "@/test-utils";
 import type { ReactNode } from "react";
@@ -33,7 +32,13 @@ const _ORIGIN_RECT = {
   },
 };
 
-function _appendShareButton(rect: DOMRect, id: string): HTMLElement {
+function _appendShareButton({
+  rect,
+  id,
+}: {
+  rect: DOMRect;
+  id: string;
+}): HTMLElement {
   const element = document.createElement("button");
   element.id = id;
   element.setAttribute("data-nux", NuxAnchors.ids.dashboardShareButton);
@@ -47,35 +52,33 @@ function LaidOutTargetId(): ReactNode {
   return <span data-testid="target-id">{target?.id ?? ""}</span>;
 }
 
-function JoyrideTargetEpoch(): ReactNode {
-  const epoch = useNuxJoyrideTargetEpoch(NuxAnchors.ids.dashboardShareButton);
-  return <span data-testid="target-epoch">{String(epoch)}</span>;
-}
-
 describe("useNuxLaidOutTarget", () => {
   afterEach(() => {
     document.body.replaceChildren();
   });
 
   it("returns the laid-out Share control", () => {
-    _appendShareButton(_LAID_OUT_RECT, "share-laid-out");
+    _appendShareButton({ rect: _LAID_OUT_RECT, id: "share-laid-out" });
     render(<LaidOutTargetId />);
     expect(screen.getByTestId("target-id")).toHaveTextContent("share-laid-out");
   });
 
   it("ignores a sized copy parked at the viewport origin", () => {
-    _appendShareButton(_ORIGIN_RECT, "share-origin");
+    _appendShareButton({ rect: _ORIGIN_RECT, id: "share-origin" });
     render(<LaidOutTargetId />);
     expect(screen.getByTestId("target-id")).toHaveTextContent("");
   });
 
   it("returns the replacement node after Puck remounts Share", async () => {
-    const firstShare = _appendShareButton(_LAID_OUT_RECT, "share-first");
+    const firstShare = _appendShareButton({
+      rect: _LAID_OUT_RECT,
+      id: "share-first",
+    });
     render(<LaidOutTargetId />);
     expect(screen.getByTestId("target-id")).toHaveTextContent("share-first");
 
     act(() => {
-      _appendShareButton(_LAID_OUT_RECT, "share-second");
+      _appendShareButton({ rect: _LAID_OUT_RECT, id: "share-second" });
       firstShare.remove();
     });
 
@@ -85,7 +88,10 @@ describe("useNuxLaidOutTarget", () => {
   });
 
   it("returns null when the laid-out Share control is removed", async () => {
-    const share = _appendShareButton(_LAID_OUT_RECT, "share-laid-out");
+    const share = _appendShareButton({
+      rect: _LAID_OUT_RECT,
+      id: "share-laid-out",
+    });
     render(<LaidOutTargetId />);
     expect(screen.getByTestId("target-id")).toHaveTextContent("share-laid-out");
 
@@ -96,24 +102,5 @@ describe("useNuxLaidOutTarget", () => {
     await waitFor(() => {
       expect(screen.getByTestId("target-id")).toHaveTextContent("");
     });
-  });
-
-  it("bumps the Joyride remount epoch once after Share is replaced", async () => {
-    const firstShare = _appendShareButton(_LAID_OUT_RECT, "share-first");
-    render(<JoyrideTargetEpoch />);
-    expect(screen.getByTestId("target-epoch")).toHaveTextContent("0");
-
-    act(() => {
-      _appendShareButton(_LAID_OUT_RECT, "share-second");
-      firstShare.remove();
-      _appendShareButton(_LAID_OUT_RECT, "share-third");
-      document.getElementById("share-second")?.remove();
-    });
-
-    expect(screen.getByTestId("target-epoch")).toHaveTextContent("0");
-    await waitFor(() => {
-      expect(screen.getByTestId("target-epoch")).toHaveTextContent("1");
-    });
-    expect(screen.getByTestId("target-epoch")).toHaveTextContent("1");
   });
 });

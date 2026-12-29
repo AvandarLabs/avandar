@@ -1,5 +1,20 @@
 import type { ResolvedPastedFileUrl } from "$/fileUrl/PastedFileUrl.ts";
 
+function _resolveDocsUrl(url: URL): ResolvedPastedFileUrl {
+  if (url.pathname.includes("/spreadsheets/")) {
+    return { kind: "refuse", reason: "google-sheet" };
+  }
+  return { kind: "refuse", reason: "google-document" };
+}
+
+function _driveFileId(url: URL): string | undefined {
+  const fromPath = /\/file\/d\/([^/]+)/.exec(url.pathname);
+  if (fromPath?.[1]) {
+    return fromPath[1];
+  }
+  return url.searchParams.get("id") ?? undefined;
+}
+
 /**
  * Turns a Google Drive file link into the file download, and refuses a
  * folder, a Sheet, or a Doc. A Sheet already has a connector.
@@ -37,19 +52,4 @@ export function resolveGoogleFileUrl(
     fileName: undefined,
     sourceLabel: "Google Drive",
   };
-}
-
-function _resolveDocsUrl(url: URL): ResolvedPastedFileUrl {
-  if (url.pathname.includes("/spreadsheets/")) {
-    return { kind: "refuse", reason: "google-sheet" };
-  }
-  return { kind: "refuse", reason: "google-document" };
-}
-
-function _driveFileId(url: URL): string | undefined {
-  const fromPath = /\/file\/d\/([^/]+)/.exec(url.pathname);
-  if (fromPath?.[1]) {
-    return fromPath[1];
-  }
-  return url.searchParams.get("id") ?? undefined;
 }

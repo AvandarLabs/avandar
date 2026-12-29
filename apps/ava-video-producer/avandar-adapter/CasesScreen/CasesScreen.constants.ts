@@ -1,11 +1,14 @@
 import { propEq } from "@avandar/utils";
 import fixtures from "../fixtures.json";
-import type { CaseTypeAttributesList } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList";
+import type { CaseTypeAttributesList } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributesList";
 import type { ComponentProps } from "react";
 /** Approved fictional case fixture caseType. */
 export const caseType = {
+  /** ID exposed by `caseType`. */
   id: "0239e74b-cd03-4b78-8fa3-5cb10ff02919",
+  /** Name exposed by `caseType`. */
   name: "Video - Harborfield response case - pilot",
+  /** Description exposed by `caseType`. */
   description:
     "Fictional Harborfield response records linked to visit activity by case_id.",
 };
@@ -51,6 +54,9 @@ export const fields = [
   },
 ];
 /** Approved fictional case fixture datasets. */
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture rows carry only id and name, which TypeScript cannot prove
+   match the full Dataset shape of the picker prop. */
 export const datasets = [
   { id: "cases", name: casesSource },
   { id: "visits", name: visitsSource },
@@ -58,6 +64,9 @@ export const datasets = [
   ComponentProps<typeof CaseTypeAttributesList>["datasets"]
 >;
 /** Approved fictional case fixture attributes. */
+/* oxlint-disable-next-line avandar/no-double-assertion --
+   The fixture attributes carry only the fields the picker reads, which
+   TypeScript cannot prove match the full attribute shape of the picker prop. */
 export const attributes = fields.map((field, index) => {
   return {
     id: `field-${index}`,

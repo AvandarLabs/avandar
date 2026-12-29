@@ -5,6 +5,7 @@
  */
 import { emitChatTurnAnalytics } from "@sbfn/chat/PostChatMessages/analytics/emitChatTurnAnalytics/emitChatTurnAnalytics.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 function _createFakeClient(): {
@@ -19,11 +20,11 @@ function _createFakeClient(): {
     };
   });
   return {
-    client: {
+    client: createPartialDoubleForTest<AvaSupabaseClient>({
       from: vi.fn(() => {
         return { insert };
       }),
-    } as unknown as AvaSupabaseClient,
+    }),
     insert,
   };
 }

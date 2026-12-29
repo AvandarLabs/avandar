@@ -1,7 +1,10 @@
 /** Inert keys used only by local tests that never submit render telemetry. */
 export const LICENSE_FIXTURE = {
+  /** Public key used by the tests test assertions. */
   publicKey: "rm_pub_license-check_fixture",
+  /** Private key used by the tests test assertions. */
   privateKey: "rm_sec_inert.license-test/private+fixture==",
+  /** Unrelated secret used by the tests test assertions. */
   unrelatedSecret: "producerUnrelatedSecretFixture",
 };
 

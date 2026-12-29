@@ -1,5 +1,6 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { TRANSFER_LAYOUT } from "../PortableWorkTransfer.constants";
 import { TransferArtifactLabels } from "./TransferArtifactLabels";
 import { useTransferArtifactPresentation } from "./useTransferArtifactPresentation";
 import type { Input } from "../PortableWorkTransfer.schema.ts";
@@ -10,6 +11,7 @@ type Props = {
   x: number;
   y: number;
   isCopy: boolean;
+  index: number;
   showIdentityTabs: boolean;
   accent: string;
 };
@@ -18,23 +20,24 @@ type Props = {
  */
 export function TransferArtifact(props: Readonly<Props>): ReactNode {
   const presentation = useTransferArtifactPresentation(props);
+  const radius = presentation.scales.corner(presentation.tokens.corner.chip);
 
   return (
     <g
       data-original={props.isCopy ? undefined : props.artifact.id}
       data-transfer-copy={props.isCopy ? props.artifact.id : undefined}
     >
-      <StockRect
+      <SteadyRect
         data-artifact-body={props.artifact.id}
         x={props.x}
         y={props.y}
-        width={240}
-        height={80}
-        rx={presentation.scales.corner(presentation.tokens.corner.chip)}
+        width={TRANSFER_LAYOUT.card.width}
+        height={TRANSFER_LAYOUT.card.height}
+        rx={radius}
         fill={presentation.tokens.color.surface}
         stroke={props.isCopy ? props.accent : presentation.tokens.color.line}
       />
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
           d:
@@ -49,7 +52,11 @@ export function TransferArtifact(props: Readonly<Props>): ReactNode {
         fill="none"
         stroke={props.accent}
       />
-      <TransferArtifactLabels {...presentation} />
+      <TransferArtifactLabels
+        {...presentation}
+        index={props.index}
+        radius={radius}
+      />
     </g>
   );
 }

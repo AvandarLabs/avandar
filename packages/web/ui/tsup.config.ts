@@ -12,7 +12,7 @@ import { defineConfig } from "tsup";
  * with no relative imports, which resolves everywhere. So each tool does the
  * half it is actually good at.
  */
-export default defineConfig({
+export const tsup = defineConfig({
   entry: {
     index: "src/index.ts",
     hooks: "src/hooks/index.ts",

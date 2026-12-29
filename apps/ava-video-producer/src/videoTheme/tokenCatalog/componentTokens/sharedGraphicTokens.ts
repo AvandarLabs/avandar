@@ -80,7 +80,9 @@ const NODE_TOKENS = {
  * panels, cards, and more.
  */
 export const SHARED_GRAPHIC_TOKENS = {
+  /** Theme value for node. */
   Node: NODE_TOKENS,
+  /** Theme value for edge. */
   Edge: {
     color: ComponentTokenDefinitions.makeColorToken({
       label: "Edge colour",
@@ -118,6 +120,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       description: "The sketch profile edges use.",
     }),
   },
+  /** Theme value for route. */
   Route: {
     strokeWidth: ComponentTokenDefinitions.makeStrokeToken({
       label: "Route width",
@@ -133,6 +136,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       description: "How long a route takes to appear.",
     }),
   },
+  /** Theme value for packet. */
   Packet: {
     radius: ComponentTokenDefinitions.makeLengthToken({
       label: "Packet radius",
@@ -156,6 +160,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       description: "How long packets take to appear.",
     }),
   },
+  /** Theme value for halo. */
   Halo: {
     glow: TokenDefinitions.token({
       kind: "glow",
@@ -164,6 +169,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       description: "The soft disc around a packet.",
     }),
   },
+  /** Theme value for particle. */
   Particle: {
     radius: ComponentTokenDefinitions.makeLengthToken({
       label: "Particle radius",
@@ -190,6 +196,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       description: "The lowest opacity a twinkling particle reaches.",
     }),
   },
+  /** Theme value for guide. */
   Guide: {
     color: ComponentTokenDefinitions.makeColorToken({
       label: "Guide colour",
@@ -212,6 +219,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       description: "The sketch profile guides use.",
     }),
   },
+  /** Theme value for panel. */
   Panel: {
     fill: ComponentTokenDefinitions.makeColorToken({
       label: "Panel fill",
@@ -236,6 +244,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       description: "The shadow under a panel. Flat panels cast none.",
     }),
   },
+  /** Theme value for card. */
   Card: {
     radius: ComponentTokenDefinitions.makeLengthToken({
       label: "Card radius",
@@ -262,6 +271,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       description: "A card's height before its text lines are added.",
     }),
   },
+  /** Theme value for pill. */
   Pill: {
     height: ComponentTokenDefinitions.makeLengthToken({
       label: "Pill height",
@@ -284,6 +294,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       description: "Distance from a pill's top to its text baseline.",
     }),
   },
+  /** Theme value for check. */
   Check: {
     strokeWidth: ComponentTokenDefinitions.makeStrokeToken({
       label: "Check width",
@@ -300,6 +311,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       options: ["miter", "round", "bevel"],
     }),
   },
+  /** Theme value for rule. */
   Rule: {
     color: ComponentTokenDefinitions.makeColorToken({
       label: "Rule colour",
@@ -310,6 +322,7 @@ export const SHARED_GRAPHIC_TOKENS = {
       description: "Width of a divider rule.",
     }),
   },
+  /** Theme value for glyph. */
   Glyph: {
     strokeWidth: ComponentTokenDefinitions.makeStrokeToken({
       label: "Glyph width",

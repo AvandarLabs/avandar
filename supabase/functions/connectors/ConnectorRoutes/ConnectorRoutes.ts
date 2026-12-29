@@ -38,10 +38,13 @@ const testAndSaveBodySchema = object({
  * for anyone without sufficient access. Never distinguishes "doesn't exist"
  * from "no permission" in its error - both look identical to the caller.
  */
-async function _getOwningWorkspaceId(
-  supabaseClient: AvaSupabaseClient,
-  connectionId: string,
-): Promise<string> {
+async function _getOwningWorkspaceId({
+  supabaseClient,
+  connectionId,
+}: {
+  supabaseClient: AvaSupabaseClient;
+  connectionId: string;
+}): Promise<string> {
   const { data, error } = await supabaseClient
     .from("connections")
     .select("workspace_id")
@@ -80,19 +83,23 @@ function _toErrorResult(error: unknown): ConnectorErrorResponse {
  * takes. `test-and-save` does not use this - it may not have a
  * `connectionId` yet, so its workspace resolution branches differently.
  */
-async function _buildConnectorContext(
-  pathParams: { connectorType: string; connectionId: string },
-  supabaseClient: AvaSupabaseClient,
-  supabaseAdminClient: ConnectorContext["supabaseAdminClient"],
-): Promise<{
+async function _buildConnectorContext({
+  pathParams,
+  supabaseClient,
+  supabaseAdminClient,
+}: {
+  pathParams: { connectorType: string; connectionId: string };
+  supabaseClient: AvaSupabaseClient;
+  supabaseAdminClient: ConnectorContext["supabaseAdminClient"];
+}): Promise<{
   connector: ReturnType<typeof getConnector>;
   context: ConnectorContext;
 }> {
   const connector = getConnector(pathParams.connectorType);
-  const workspaceId = await _getOwningWorkspaceId(
+  const workspaceId = await _getOwningWorkspaceId({
     supabaseClient,
-    pathParams.connectionId,
-  );
+    connectionId: pathParams.connectionId,
+  });
   return {
     connector,
     context: { workspaceId, supabaseClient, supabaseAdminClient },
@@ -122,7 +129,10 @@ export const ConnectorRoutes = defineRoutes<ConnectorsApi>("connectors", {
           const connector = getConnector(pathParams.connectorType);
 
           const workspaceId = body.connectionId
-            ? await _getOwningWorkspaceId(supabaseClient, body.connectionId)
+            ? await _getOwningWorkspaceId({
+                supabaseClient,
+                connectionId: body.connectionId,
+              })
             : body.workspaceId;
 
           // Authoritative pattern for this gate, not one of several options:
@@ -161,11 +171,11 @@ export const ConnectorRoutes = defineRoutes<ConnectorsApi>("connectors", {
       path: "/:connectorType/connections/:connectionId/relations",
       schema: { connectorType: string(), connectionId: string() },
     }).action(async ({ pathParams, supabaseClient, supabaseAdminClient }) => {
-      const { connector, context } = await _buildConnectorContext(
+      const { connector, context } = await _buildConnectorContext({
         pathParams,
         supabaseClient,
         supabaseAdminClient,
-      );
+      });
 
       try {
         const relations = await connector.listRelations(
@@ -187,11 +197,11 @@ export const ConnectorRoutes = defineRoutes<ConnectorsApi>("connectors", {
         relationId: string(),
       },
     }).action(async ({ pathParams, supabaseClient, supabaseAdminClient }) => {
-      const { connector, context } = await _buildConnectorContext(
+      const { connector, context } = await _buildConnectorContext({
         pathParams,
         supabaseClient,
         supabaseAdminClient,
-      );
+      });
 
       try {
         return await connector.previewRelation(

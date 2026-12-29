@@ -4,13 +4,15 @@ import css from "@/views/GisApp/shell/MapTopBar/MapTopBar.module.css";
 import { SaveStateIndicator } from "@/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
-import type { MapSaveState } from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
+import type { MapSaveStatus } from "@/views/GisApp/useAvaMapEditor/useAvaMapEditor";
 import type { ReactNode } from "react";
 
 type Props = {
   avaMapId: AvaMap.Id;
   name: string;
-  saveState: MapSaveState;
+  saveStatus: MapSaveStatus;
+  onRetrySave: () => void;
+  onReloadMap: () => void;
   basemap: AvaMapConfig.Basemap;
   bookmarks: readonly AvaMapConfig.Bookmark[];
   onNameChange: (name: string) => void;
@@ -25,7 +27,9 @@ type Props = {
 export function MapTopBar({
   avaMapId,
   name,
-  saveState,
+  saveStatus,
+  onRetrySave,
+  onReloadMap,
   basemap,
   bookmarks,
   onNameChange,
@@ -39,7 +43,11 @@ export function MapTopBar({
     <>
       <div className={css.mapTopBarCluster}>
         <MapTitleInput name={name} onNameChange={onNameChange} />
-        <SaveStateIndicator saveState={saveState} />
+        <SaveStateIndicator
+          saveStatus={saveStatus}
+          onRetrySave={onRetrySave}
+          onReloadMap={onReloadMap}
+        />
       </div>
       <div className={css.mapTopBarCluster}>
         <MapOutputActions

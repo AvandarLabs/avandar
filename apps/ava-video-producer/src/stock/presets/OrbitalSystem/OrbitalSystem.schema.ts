@@ -2,7 +2,7 @@ import { z } from "zod";
 import { contentColorSchema } from "../../theme/getContentColorFromValue/getContentColorFromValue";
 import { createLabelSchema } from "../legacy/createLabelSchema";
 
-/** Strict authored content within the fixed OrbitalSystem layout. */
+/** Font-independent content semantics for themed OrbitalSystem validation. */
 export const orbitalSystemInputSchema = z.strictObject({
   bodies: z
     .array(
@@ -14,7 +14,6 @@ export const orbitalSystemInputSchema = z.strictObject({
         phase: z.number().min(0).max(179),
         label: createLabelSchema({
           maxLength: 10,
-          bounds: { fontSize: 12, width: 100 },
         }),
       }),
     )

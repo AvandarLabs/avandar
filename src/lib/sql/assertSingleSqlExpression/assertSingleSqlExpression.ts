@@ -68,9 +68,9 @@ function _getFunctionNameOrUndefined(node: object): string | undefined {
   if (typeof name === "string") {
     return name;
   }
-  const parts: unknown = _getKeyOrUndefined(name, "name");
+  const parts: unknown = _getKeyOrUndefined({ value: name, key: "name" });
   const lastPart: unknown = Array.isArray(parts) ? parts.at(-1) : undefined;
-  const value = _getKeyOrUndefined(lastPart, "value");
+  const value = _getKeyOrUndefined({ value: lastPart, key: "value" });
   return typeof value === "string" ? value : undefined;
 }
 
@@ -106,10 +106,13 @@ function _findDeniedFunctionName(node: unknown): string | undefined {
   }, undefined);
 }
 
-function _parseSqlOrUndefined(
-  sql: string,
-  database: (typeof PARSER_DATABASES)[number],
-): AST | AST[] | undefined {
+function _parseSqlOrUndefined({
+  sql,
+  database,
+}: {
+  sql: string;
+  database: (typeof PARSER_DATABASES)[number];
+}): AST | AST[] | undefined {
   try {
     return new Parser().astify(sql, { database });
   } catch {
@@ -148,7 +151,13 @@ function _isStarColumn(column: unknown): boolean {
  * `Select` fields the parser fills in but the `Select` type omits or types
  * differently, such as `into`, `top`, and the object form of `distinct`.
  */
-function _getKeyOrUndefined(value: unknown, key: string): unknown {
+function _getKeyOrUndefined({
+  value,
+  key,
+}: {
+  value: unknown;
+  key: string;
+}): unknown {
   return typeof value === "object" && value !== null
     ? Reflect.get(value, key)
     : undefined;
@@ -156,9 +165,12 @@ function _getKeyOrUndefined(value: unknown, key: string): unknown {
 
 function _hasModifier(select: Select): boolean {
   return (
-    _getKeyOrUndefined(select.distinct, "type") != null ||
-    _getKeyOrUndefined(select, "top") != null ||
-    _getKeyOrUndefined(_getKeyOrUndefined(select, "into"), "expr") != null ||
+    _getKeyOrUndefined({ value: select.distinct, key: "type" }) != null ||
+    _getKeyOrUndefined({ value: select, key: "top" }) != null ||
+    _getKeyOrUndefined({
+      value: _getKeyOrUndefined({ value: select, key: "into" }),
+      key: "expr",
+    }) != null ||
     select.window != null ||
     select.qualify != null
   );
@@ -217,7 +229,7 @@ export function assertSingleSqlExpression(expression: string): void {
   const sql = `SELECT ${expression}`;
   const parsed = PARSER_DATABASES.reduce<AST | AST[] | undefined>(
     (result, database) => {
-      return result ?? _parseSqlOrUndefined(sql, database);
+      return result ?? _parseSqlOrUndefined({ sql, database });
     },
     undefined,
   );

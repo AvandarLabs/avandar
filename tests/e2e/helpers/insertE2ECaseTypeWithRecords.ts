@@ -86,14 +86,16 @@ async function _createCaseType(
     .throwOnError();
 }
 
+type InsertRecordsOptions = {
+  supabaseAdminClient: AvaSupabaseDBClient;
+  workspaceId: string;
+  caseTypeId: string;
+  records: readonly E2ECaseTypeRecord[];
+  statusIdsByName: Readonly<Record<string, string>>;
+};
+
 async function _insertRecords(
-  options: Readonly<{
-    supabaseAdminClient: AvaSupabaseDBClient;
-    workspaceId: string;
-    caseTypeId: string;
-    records: readonly E2ECaseTypeRecord[];
-    statusIdsByName: Readonly<Record<string, string>>;
-  }>,
+  options: Readonly<InsertRecordsOptions>,
 ): Promise<Record<string, string>> {
   const rows = options.records.map((record, index) => {
     const statusId = options.statusIdsByName[record.statusName];

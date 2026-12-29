@@ -238,10 +238,7 @@ function _makeInsertOpenDataDataset(
  * access token), so its RPC would run as `anon`, which may not execute the
  * check.
  */
-async function _assertCanDeleteDataset(
-  options: Readonly<{ datasetId: Dataset.Id }>,
-): Promise<void> {
-  const { datasetId } = options;
+async function _assertCanDeleteDataset(datasetId: Dataset.Id): Promise<void> {
   const canDelete = await UserClient.canAccessResource({
     resourceType: "dataset",
     resourceId: datasetId,
@@ -318,7 +315,7 @@ function _makeFullDelete(
     if (dataset) {
       // Check access before touching Storage: the files go first, so a row
       // that row level security would refuse to delete must be caught here.
-      await _assertCanDeleteDataset({ datasetId: params.id });
+      await _assertCanDeleteDataset(params.id);
       await _deleteDatasetFiles({ dataset, logger });
     }
     await options.client.delete(params);

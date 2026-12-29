@@ -10,6 +10,7 @@ import { DEV_VERSION_SUFFIX } from "@ava-cli/ReleaseCli/releaseBranches/releaseB
 /** `X.Y.Z`, with nothing before or after. */
 const RELEASE_VERSION_REGEX = /^\d+\.\d+\.\d+$/;
 
+/** Result returned by version validation. */
 export type VersionValidationResult =
   | Readonly<{ valid: true }>
   | Readonly<{ valid: false; message: string }>;

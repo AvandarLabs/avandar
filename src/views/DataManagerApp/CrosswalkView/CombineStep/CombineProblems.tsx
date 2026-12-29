@@ -1,17 +1,14 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { List, VisuallyHidden } from "@mantine/core";
-import {
-  IconAlertCircle,
-  IconAlertTriangle,
-  IconInfoCircle,
-} from "@tabler/icons-react";
 import { useId } from "react";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
+import { CombineProblemIcon } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblemIcon";
 import { getLayoutLabel } from "@/views/DataManagerApp/CrosswalkView/layoutLabel/getLayoutLabel";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { CrosswalkProblem } from "@/lib/crosswalks/compileCrosswalk/compileCrosswalk";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
+import type { ProblemWeight } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblemIcon";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -19,9 +16,6 @@ type Props = {
   draft: CrosswalkDraft.T;
   datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
 };
-
-/** How much a problem matters: it blocks the save, changes data, or informs. */
-type ProblemWeight = "blocks" | "changes" | "informs";
 
 function _getWeight(problem: CrosswalkProblem): ProblemWeight {
   switch (problem.kind) {
@@ -54,41 +48,18 @@ function _toProblemKey(problem: CrosswalkProblem): string {
   return problem.kind;
 }
 
-function ProblemIcon({
-  weight,
-}: Readonly<{ weight: ProblemWeight }>): ReactNode {
-  if (weight === "blocks") {
-    return (
-      <IconAlertCircle
-        size={16}
-        color="var(--mantine-color-danger-7)"
-        aria-hidden
-      />
-    );
-  }
-  if (weight === "changes") {
-    return (
-      <IconAlertTriangle
-        size={16}
-        color="var(--mantine-color-warning-7)"
-        aria-hidden
-      />
-    );
-  }
-  return (
-    <IconInfoCircle size={16} color="var(--mantine-color-dimmed)" aria-hidden />
-  );
-}
-
 /**
  * The names a problem's sentence uses: its column, and its layout's name,
  * which is the layout's first dataset's (`getLayoutLabel`). A layout the
  * compile reports on always holds a dataset.
  */
-function _getNames(
-  props: Readonly<Props>,
-  problem: Extract<CrosswalkProblem, { layoutId: CrosswalkLayout.Id }>,
-): { columnName: string; layoutName: string } {
+function _getNames({
+  props,
+  problem,
+}: Readonly<{
+  props: Props;
+  problem: Extract<CrosswalkProblem, { layoutId: CrosswalkLayout.Id }>;
+}>): { columnName: string; layoutName: string } {
   const column = props.draft.columns.find((candidate) => {
     return candidate.id === problem.columnId;
   });
@@ -141,11 +112,11 @@ function useProblemSentence(
       case "column_types_differ":
         return toDatasetSentence(problem);
       case "invalid_expression": {
-        const { columnName, layoutName } = _getNames(props, problem);
+        const { columnName, layoutName } = _getNames({ props, problem });
         return t`The formula that fills ${columnName} for ${layoutName} isn't a valid expression. Fix it in Map each dataset.`;
       }
       case "missing_code_list": {
-        const { columnName, layoutName } = _getNames(props, problem);
+        const { columnName, layoutName } = _getNames({ props, problem });
         return t`${columnName} for ${layoutName} translates with a code list that was deleted, so its values come through unchanged.`;
       }
       case "nothing_to_combine":
@@ -216,7 +187,7 @@ export function CombineProblems(props: Readonly<Props>): ReactNode {
             return (
               <List.Item
                 key={_toProblemKey(problem)}
-                icon={<ProblemIcon weight={_getWeight(problem)} />}
+                icon={<CombineProblemIcon weight={_getWeight(problem)} />}
               >
                 <VisuallyHidden>
                   {toWeightLabel(_getWeight(problem))}{" "}

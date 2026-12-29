@@ -20,6 +20,11 @@ export type AvaMapRender = {
   layerViewStates: Map<MapLayer.Id, MapLayerViewState>;
   layerBounds: Map<MapLayer.Id, MapBounds | undefined>;
   legendUpdates: Map<MapLayer.Id, LayerLegendUpdate>;
+  /**
+   * For each layer whose query computed a category value, the feature property
+   * that holds it. The property is only for paint, so hide it from readers.
+   */
+  categoryValueNames: Map<MapLayer.Id, string>;
   /** True when any visible layer draws a disputed or undetermined boundary. */
   hasDrawnDisputedFeature: boolean;
 };
@@ -52,20 +57,37 @@ function _makeStackedMapSpec(options: {
   ]);
 }
 
-function _makeAvaMapRender(options: {
+type MakeAvaMapRenderOptions = Readonly<{
   mapConfig: AvaMapConfig.T;
   layerQueryStates: ReadonlyMap<MapLayer.Id, MapLayerQueryState>;
   geometryCache: ReturnType<typeof createLayerGeometryCache>;
   hiddenAnnotationFeatureIds: readonly AvaMapConfig.AnnotationFeatureId[];
   jitterSalt: string;
-}): AvaMapRender {
-  const {
-    mapConfig,
-    layerQueryStates,
-    geometryCache,
-    hiddenAnnotationFeatureIds,
-    jitterSalt,
-  } = options;
+}>;
+
+function _buildLegendUpdatesMap(
+  renderedLayers: ReadonlyArray<ReturnType<typeof makeLayerRender>>,
+): Map<MapLayer.Id, LayerLegendUpdate> {
+  return makeMap(
+    renderedLayers.filter(({ legendUpdate }) => {
+      return legendUpdate !== undefined;
+    }),
+    { key: "layerId", valueKey: "legendUpdate" },
+  ) as Map<MapLayer.Id, LayerLegendUpdate>;
+}
+
+function _buildCategoryValueNamesMap(
+  renderedLayers: ReadonlyArray<ReturnType<typeof makeLayerRender>>,
+): Map<MapLayer.Id, string> {
+  return new Map(
+    renderedLayers.flatMap(({ layerId, categoryValueName }) => {
+      return categoryValueName ? [[layerId, categoryValueName] as const] : [];
+    }),
+  );
+}
+
+function _makeAvaMapRender(options: MakeAvaMapRenderOptions): AvaMapRender {
+  const { mapConfig, layerQueryStates, geometryCache, jitterSalt } = options;
   geometryCache.prune(makeSet(mapConfig.layers, { key: "id" }));
   const renderedLayers = mapConfig.layers.map((layer) => {
     return makeLayerRender({
@@ -80,7 +102,7 @@ function _makeAvaMapRender(options: {
       layerSpecs: renderedLayers.map(prop("layerSpec")),
       annotationSpec: makeMapSpecFromAnnotations({
         annotations: mapConfig.annotations,
-        hiddenAnnotationFeatureIds,
+        hiddenAnnotationFeatureIds: options.hiddenAnnotationFeatureIds,
       }),
       annotationsZIndex: mapConfig.annotationsZIndex,
     }),
@@ -96,12 +118,8 @@ function _makeAvaMapRender(options: {
       key: "layerId",
       valueKey: "bounds",
     }),
-    legendUpdates: makeMap(
-      renderedLayers.filter(({ legendUpdate }) => {
-        return legendUpdate !== undefined;
-      }),
-      { key: "layerId", valueKey: "legendUpdate" },
-    ) as Map<MapLayer.Id, LayerLegendUpdate>,
+    legendUpdates: _buildLegendUpdatesMap(renderedLayers),
+    categoryValueNames: _buildCategoryValueNamesMap(renderedLayers),
     hasDrawnDisputedFeature: renderedLayers.some(
       prop("hasDrawnDisputedFeature"),
     ),

@@ -18,6 +18,42 @@ type Props = {
   hasUnsavedChanges: boolean;
 };
 
+function useOnExportPdfClick({
+  dashboard,
+  hasUnsavedChanges,
+}: Props): (event: React.MouseEvent<HTMLButtonElement>) => void {
+  const { t } = useLingui();
+  return (event) => {
+    if (!dashboard) {
+      event.preventDefault();
+      notifyError({ message: t`Dashboard is not loaded yet.` });
+      return;
+    }
+    if (hasUnsavedChanges) {
+      event.preventDefault();
+      return;
+    }
+    void AnalyticsClient.logEvent({
+      event: "dashboard.pdf_export_opened",
+      workspaceId: dashboard.workspaceId,
+      app: "dashboards",
+      payload: DashboardPdfAnalyticsPayloads.fromExportOpened(dashboard),
+    });
+    const modalId = modals.open({
+      title: t`Export PDF`,
+      size: "xl",
+      children: (
+        <ExportPdfModal
+          dashboard={dashboard}
+          onClose={() => {
+            modals.close(modalId);
+          }}
+        />
+      ),
+    });
+  };
+}
+
 /**
  * Opens the Export-PDF modal where the user can either download a PDF
  * directly or annotate the rendered dashboard (text, arrows, freehand with
@@ -32,6 +68,7 @@ export function ExportPdfButton({
   hasUnsavedChanges,
 }: Props): ReactNode {
   const { t } = useLingui();
+  const onClick = useOnExportPdfClick({ dashboard, hasUnsavedChanges });
   if (HIDE_EXPORT_AS_PDF) {
     return null;
   }
@@ -48,37 +85,7 @@ export function ExportPdfButton({
         leftSection={<IconFileExport size={16} />}
         data-disabled={isDisabled || undefined}
         aria-disabled={isDisabled || undefined}
-        onClick={(event) => {
-          if (!dashboard) {
-            event.preventDefault();
-            notifyError({ message: t`Dashboard is not loaded yet.` });
-            return;
-          }
-          if (hasUnsavedChanges) {
-            event.preventDefault();
-            return;
-          }
-
-          void AnalyticsClient.logEvent({
-            event: "dashboard.pdf_export_opened",
-            workspaceId: dashboard.workspaceId,
-            app: "dashboards",
-            payload: DashboardPdfAnalyticsPayloads.fromExportOpened(dashboard),
-          });
-
-          const modalId = modals.open({
-            title: t`Export PDF`,
-            size: "xl",
-            children: (
-              <ExportPdfModal
-                dashboard={dashboard}
-                onClose={() => {
-                  modals.close(modalId);
-                }}
-              />
-            ),
-          });
-        }}
+        onClick={onClick}
       >
         <Trans>Export PDF</Trans>
       </Button>

@@ -34,6 +34,72 @@ export async function getUserIdByEmail(options: {
   return userId;
 }
 
+async function _lookupGlobalAdminRoleGroupId(options: {
+  admin: AvaSupabaseDBClient;
+  workspaceId: string;
+}): Promise<string> {
+  const { data: globalAdminGroup, error: globalAdminGroupError } =
+    await options.admin
+      .from("role_groups")
+      .select("id")
+      .eq("workspace_id", options.workspaceId)
+      .eq("name", "Global Admin")
+      .eq("is_builtin", true)
+      .single();
+
+  if (globalAdminGroupError || !globalAdminGroup) {
+    throw new Error(
+      `[e2e] Global Admin role_group lookup failed: ` +
+        `${globalAdminGroupError?.message ?? "no row"}`,
+    );
+  }
+
+  return globalAdminGroup.id;
+}
+
+async function _insertOwnerMembershipAndProfile(options: {
+  admin: AvaSupabaseDBClient;
+  userId: string;
+  workspaceId: string;
+}): Promise<void> {
+  const { admin, userId, workspaceId } = options;
+  const globalAdminRoleGroupId = await _lookupGlobalAdminRoleGroupId({
+    admin,
+    workspaceId,
+  });
+
+  const { data: membership, error: membershipError } = await admin
+    .from("workspace_memberships")
+    .insert({
+      user_id: userId,
+      workspace_id: workspaceId,
+      role_group_id: globalAdminRoleGroupId,
+    })
+    .select("id")
+    .single();
+
+  if (membershipError || !membership) {
+    throw new Error(
+      `[e2e] membership insert failed: ` +
+        `${membershipError?.message ?? "no row"}`,
+    );
+  }
+
+  const { error: profileError } = await admin.from("user_profiles").insert({
+    user_id: userId,
+    workspace_id: workspaceId,
+    membership_id: membership.id,
+    full_name: E2E_TEST_WORKSPACE_DISPLAY_NAME,
+    display_name: E2E_TEST_WORKSPACE_DISPLAY_NAME,
+  });
+
+  if (profileError) {
+    throw new Error(
+      `[e2e] user_profiles insert failed: ${profileError.message}`,
+    );
+  }
+}
+
 /**
  * Inserts a workspace plus membership, profile, and admin role for the owner.
  *
@@ -69,53 +135,11 @@ async function _insertE2EWorkspaceForOwner(options: {
     );
   }
 
-  const workspaceId = insertedWorkspace.id;
-
-  const { data: globalAdminGroup, error: globalAdminGroupError } = await admin
-    .from("role_groups")
-    .select("id")
-    .eq("workspace_id", workspaceId)
-    .eq("name", "Global Admin")
-    .eq("is_builtin", true)
-    .single();
-
-  if (globalAdminGroupError || !globalAdminGroup) {
-    throw new Error(
-      `[e2e] Global Admin role_group lookup failed: ` +
-        `${globalAdminGroupError?.message ?? "no row"}`,
-    );
-  }
-
-  const { data: membership, error: membershipError } = await admin
-    .from("workspace_memberships")
-    .insert({
-      user_id: userId,
-      workspace_id: workspaceId,
-      role_group_id: globalAdminGroup.id,
-    })
-    .select("id")
-    .single();
-
-  if (membershipError || !membership) {
-    throw new Error(
-      `[e2e] membership insert failed: ` +
-        `${membershipError?.message ?? "no row"}`,
-    );
-  }
-
-  const { error: profileError } = await admin.from("user_profiles").insert({
-    user_id: userId,
-    workspace_id: workspaceId,
-    membership_id: membership.id,
-    full_name: E2E_TEST_WORKSPACE_DISPLAY_NAME,
-    display_name: E2E_TEST_WORKSPACE_DISPLAY_NAME,
+  await _insertOwnerMembershipAndProfile({
+    admin,
+    userId,
+    workspaceId: insertedWorkspace.id,
   });
-
-  if (profileError) {
-    throw new Error(
-      `[e2e] user_profiles insert failed: ${profileError.message}`,
-    );
-  }
 }
 
 /**
@@ -275,6 +299,80 @@ export async function purgeE2EWorkspacesForOwner(options: {
   console.log(`[e2e] Purged ${ids.size} workspace(s) for ${ownerEmail}.`);
 }
 
+async function _listPurgeableWorkspacesForOwner(options: {
+  supabaseAdminClient: AvaSupabaseDBClient;
+  email: string;
+}): Promise<Array<{ id: string; slug: string }>> {
+  const { supabaseAdminClient, email } = options;
+  let userId: string;
+  try {
+    userId = await getUserIdByEmail({ supabaseAdminClient, email });
+  } catch {
+    return [];
+  }
+
+  const { data: seededRows, error: seededError } = await supabaseAdminClient
+    .from("workspaces")
+    .select("id, slug")
+    .eq("owner_id", userId)
+    .like("slug", "e2e-test-workspace%");
+
+  if (seededError) {
+    console.warn(
+      `[e2e] best-effort purge list (seeded) for ${email}: ` +
+        `${seededError.message}`,
+    );
+    return [];
+  }
+
+  const { data: orgRows, error: orgError } = await supabaseAdminClient
+    .from("workspaces")
+    .select("id, slug")
+    .eq("owner_id", userId)
+    .like("slug", "e2e-org-%");
+
+  if (orgError) {
+    console.warn(
+      `[e2e] best-effort purge list (org) for ${email}: ${orgError.message}`,
+    );
+    return [];
+  }
+
+  const byId = new Map<string, { id: string; slug: string }>();
+  [...(seededRows ?? []), ...(orgRows ?? [])].forEach((row) => {
+    byId.set(row.id, row);
+  });
+  return [...byId.values()];
+}
+
+async function _purgeE2EWorkspacesForOwnerEmail(options: {
+  supabaseAdminClient: AvaSupabaseDBClient;
+  email: string;
+}): Promise<void> {
+  const { supabaseAdminClient, email } = options;
+  const rows = await _listPurgeableWorkspacesForOwner({
+    supabaseAdminClient,
+    email,
+  });
+
+  await Promise.all(
+    rows.map(async (row) => {
+      try {
+        await deleteWorkspaceTreeForE2EById({
+          supabaseAdminClient,
+          workspaceId: row.id,
+        });
+      } catch (cleanupError) {
+        const message =
+          cleanupError instanceof Error
+            ? cleanupError.message
+            : String(cleanupError);
+        console.warn(`[e2e] best-effort purge ${row.slug}: ${message}`);
+      }
+    }),
+  );
+}
+
 /**
  * Best-effort removal of known E2E workspaces for the given owner emails. Used
  * by global teardown when a prior run exited without worker teardown.
@@ -292,63 +390,6 @@ export async function bestEffortPurgeE2EWorkspacesForOwners(options: {
   const supabaseAdminClient = createSupabaseAdminClient();
 
   for (const email of options.ownerEmails) {
-    let userId: string;
-    try {
-      userId = await getUserIdByEmail({
-        supabaseAdminClient: supabaseAdminClient,
-        email,
-      });
-    } catch {
-      continue;
-    }
-
-    const { data: seededRows, error: seededError } = await supabaseAdminClient
-      .from("workspaces")
-      .select("id, slug")
-      .eq("owner_id", userId)
-      .like("slug", "e2e-test-workspace%");
-
-    if (seededError) {
-      console.warn(
-        `[e2e] best-effort purge list (seeded) for ${email}: ` +
-          `${seededError.message}`,
-      );
-      continue;
-    }
-
-    const { data: orgRows, error: orgError } = await supabaseAdminClient
-      .from("workspaces")
-      .select("id, slug")
-      .eq("owner_id", userId)
-      .like("slug", "e2e-org-%");
-
-    if (orgError) {
-      console.warn(
-        `[e2e] best-effort purge list (org) for ${email}: ${orgError.message}`,
-      );
-      continue;
-    }
-
-    const byId = new Map<string, { id: string; slug: string }>();
-    [...(seededRows ?? []), ...(orgRows ?? [])].forEach((row) => {
-      byId.set(row.id, row);
-    });
-
-    await Promise.all(
-      [...byId.values()].map(async (row) => {
-        try {
-          await deleteWorkspaceTreeForE2EById({
-            supabaseAdminClient,
-            workspaceId: row.id,
-          });
-        } catch (cleanupError) {
-          const message =
-            cleanupError instanceof Error
-              ? cleanupError.message
-              : String(cleanupError);
-          console.warn(`[e2e] best-effort purge ${row.slug}: ${message}`);
-        }
-      }),
-    );
+    await _purgeE2EWorkspacesForOwnerEmail({ supabaseAdminClient, email });
   }
 }

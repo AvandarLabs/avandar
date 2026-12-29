@@ -3,12 +3,10 @@ import { render, screen } from "@/test-utils";
 import { DataDictionaryView } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryView";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 
-type QueryState = { isError: boolean; isLoadingError: boolean };
-
 const DICTIONARY = {
-  id: "11111111-1111-4111-8111-111111111111",
+  id: "11111111-1111-4111-8111-111111111111" as DataDictionary.Id,
   name: "Measles",
-} as unknown as DataDictionary.T;
+} satisfies Partial<DataDictionary.T>;
 
 const mocks = vi.hoisted(() => {
   return {
@@ -62,7 +60,10 @@ vi.mock(
   },
 );
 
-function _setDictionaryQuery(state: QueryState): void {
+function _setDictionaryQuery(state: {
+  isError: boolean;
+  isLoadingError: boolean;
+}): void {
   mocks.dictionaryQuery = state;
 }
 
@@ -78,11 +79,11 @@ describe("DataDictionaryView", () => {
     render(<DataDictionaryView dictionaryId={DICTIONARY.id} />);
     const allOptions = [...mocks.getByIdOptions, ...mocks.getAllOptions];
     expect(allOptions).toHaveLength(4);
-    for (const options of allOptions) {
+    allOptions.forEach((options) => {
       expect(options).toMatchObject({
         useQueryOptions: { refetchOnMount: "always" },
       });
-    }
+    });
   });
 
   it("shows the error state when the first load fails", () => {

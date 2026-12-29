@@ -14,6 +14,23 @@ type Props = Readonly<{
   isInherited: boolean;
   hasIssue: boolean;
 }>;
+function _valueText({
+  row,
+  hasIssue,
+}: Readonly<Pick<Props, "row" | "hasIssue">>): string {
+  const kind = row.definition.kind;
+  const value = formatTokenValue({ kind, value: row.resolved });
+  const itemValue =
+    row.itemOverride &&
+    formatTokenValue({ kind, value: row.itemOverride.resolved });
+
+  return hasIssue
+    ? `Last working value: ${value}`
+    : itemValue
+      ? `Used here: ${itemValue}`
+      : value;
+}
+
 /** A row's name, state, current value, and reset action. */
 export function TokenRowHeader({
   row,
@@ -56,21 +73,4 @@ export function TokenRowHeader({
       ) : null}
     </div>
   );
-}
-
-function _valueText({
-  row,
-  hasIssue,
-}: Readonly<Pick<Props, "row" | "hasIssue">>): string {
-  const kind = row.definition.kind;
-  const value = formatTokenValue({ kind, value: row.resolved });
-  const itemValue =
-    row.itemOverride &&
-    formatTokenValue({ kind, value: row.itemOverride.resolved });
-
-  return hasIssue
-    ? `Last working value: ${value}`
-    : itemValue
-      ? `Used here: ${itemValue}`
-      : value;
 }

@@ -92,8 +92,7 @@ async function _interruptPrompt(): Promise<unknown> {
 }
 
 function _getCombinedLogs(): string {
-  const logCalls = (Acclimate.log as unknown as { mock: { calls: unknown[] } })
-    .mock.calls;
+  const logCalls = vi.mocked(Acclimate.log).mock.calls;
   return logCalls.flat().join("\n");
 }
 

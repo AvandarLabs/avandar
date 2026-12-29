@@ -34,6 +34,8 @@
   background: var(--paper);
   border-color: var(--line);
   color: var(--ink);
+  max-height: 280px;
+  overflow-y: auto;
 }
 
 .atlasSelectOption {

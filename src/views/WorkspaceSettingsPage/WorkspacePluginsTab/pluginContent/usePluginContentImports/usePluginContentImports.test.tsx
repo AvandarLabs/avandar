@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { PluginContentImportClient } from "@/clients/plugins/PluginContentImportClient/PluginContentImportClient";
@@ -63,7 +64,7 @@ const DISTRICTS: PluginContentItem = {
   file: "content/mz-adm2.csv",
 };
 
-const MANIFEST_MODULE = {
+const MANIFEST_MODULE = createPartialDoubleForTest<PluginManifestModule>({
   manifest: {
     id: "avandar.mozambique",
     contributes: { content: [PROVINCES, DISTRICTS] },
@@ -77,7 +78,7 @@ const MANIFEST_MODULE = {
     },
   },
   icons: {},
-} as unknown as PluginManifestModule;
+});
 
 let queryClient: QueryClient;
 

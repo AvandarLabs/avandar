@@ -151,7 +151,7 @@ describe("createRetroReviewIssueFromFeature", () => {
     expect(issue.title).toBe("Retro review F1: Case statuses");
     expect(issue.labels).toEqual(["retro-review", "retro-review:security"]);
     expect(issue.body).toContain(
-      "https://github.com/AvandarLabs/avandar/blob/abc1234/docs/measles-demo/pr-feature-log.md",
+      "https://github.com/AvandarLabs/avandar/blob/abc1234/docs/reviews/pr-feature-log.md",
     );
   });
 });

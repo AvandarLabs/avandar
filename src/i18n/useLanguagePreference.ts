@@ -63,7 +63,7 @@ function _subscribe(callback: () => void): () => void {
  */
 export function useWorkspaceLanguage(workspaceId: string): {
   locale: SupportedLocale;
-  setLocale: (next: SupportedLocale) => void;
+  setLocale: (nextLocale: SupportedLocale) => void;
 } {
   const getSnapshot = useCallback(() => {
     return readWorkspaceLanguage(workspaceId);
@@ -74,8 +74,8 @@ export function useWorkspaceLanguage(workspaceId: string): {
   });
 
   const setLocale = useCallback(
-    (next: SupportedLocale) => {
-      return writeWorkspaceLanguage(workspaceId, next);
+    (nextLocale: SupportedLocale) => {
+      return writeWorkspaceLanguage(workspaceId, nextLocale);
     },
     [workspaceId],
   );

@@ -14,21 +14,6 @@ type AssertLiteralRowBoundsOptions = Readonly<{
   rowY: number;
 }>;
 
-function _getOriginalHeading(input: Readonly<Input>): {
-  setup: string;
-  before: ReturnType<typeof _labeledText>;
-} {
-  const setup = _render({ frame: 36, input: input }),
-    before = _labeledText({
-      markup: setup,
-      role: "original",
-      placement: "primary",
-    });
-  assert.equal(before.copy, input.columnLabels.original);
-  assert.equal(before.opacity, 1);
-  return { setup, before };
-}
-
 function _assertLiteralRowBounds({
   markup,
   literal,
@@ -81,14 +66,6 @@ function _getComparisonHeadingsFollowActualOriginalDenseGeometry(): {
   return { dense };
 }
 
-function _assertRenderedGeometryHeld(held: ReturnType<typeof _render>): void {
-  assert.equal(
-    _labeledText({ markup: held, role: "original", placement: "primary" })
-      .opacity,
-    0,
-  );
-}
-
 function _assertRenderedGeometryHeight({
   rowY,
   rowRect,
@@ -104,24 +81,6 @@ function _assertRenderedGeometryHeight({
       }) <=
       584,
   );
-}
-
-function _assertComparisonHeadingsFollowActualOriginalEditExplanation({
-  showEditLabels,
-  firstRow,
-}: Readonly<{
-  showEditLabels: boolean[][number];
-  firstRow: ReturnType<typeof _renderRow>;
-}>): void {
-  if (showEditLabels) {
-    assert.match(
-      SvgAttributes.fromMarker({
-        markup: firstRow,
-        marker: "edit-explanation",
-      }),
-      /opacity="0"/,
-    );
-  }
 }
 
 function _render({
@@ -147,7 +106,12 @@ function _visibleTexts(input: Readonly<Input>): RenderedLabelExpectation[] {
     input.title,
     input.columnLabels.original,
     input.columnLabels.result,
-    ...(input.showEditLabels ? [input.columnLabels.change] : []),
+    ...(input.showEditLabels &&
+    input.rows.some((row) => {
+      return row.before !== row.after;
+    })
+      ? [input.columnLabels.change]
+      : []),
     ...input.rows.flatMap((row) => {
       return [
         ...[row.before, row.after].map((text): RenderedLabelExpectation => {
@@ -255,7 +219,10 @@ function _renderRow({
 
 function _assertHoldOwnership(input: Input): void {
   const { held, primary } = _getPrimaryResultLabel(input);
-  _assertRenderedGeometryHeld(held);
+  assert.doesNotMatch(
+    held,
+    /data-cleanup-label="original" data-label-placement="primary"/u,
+  );
   input.rows.forEach((row, index) => {
     const markup = _renderRow({ input, index, frame: 150 }),
       literal = _markedText({ markup, marker: "retained-literal" });
@@ -296,19 +263,17 @@ function _assertHoldOwnership(input: Input): void {
 }
 
 /** Inputs for assertEditOwnership. */
-type AssertEditOwnershipOptions = {
-  input: Input;
-  row: Input["rows"][number];
-  rowMarkup: string;
-  held: string;
-};
-
-function _assertEditOwnership({
+function _assertChangedEditOwnership({
   input,
   row,
   rowMarkup,
   held,
-}: AssertEditOwnershipOptions): void {
+}: {
+  input: Input;
+  row: Input["rows"][number];
+  rowMarkup: string;
+  held: string;
+}): void {
   const edit = _markedText({ markup: rowMarkup, marker: "edit-value" }),
     inline = input.comparison === "inline-ghost";
   const label = _labeledText({
@@ -343,18 +308,29 @@ function _assertEditOwnership({
     assert.ok(main.bottom < label.top);
   }
 }
+function _assertEditOwnership(
+  options: Parameters<typeof _assertChangedEditOwnership>[0],
+): void {
+  const { row, rowMarkup } = options;
+  if (row.before !== row.after) {
+    _assertChangedEditOwnership(options);
+    return;
+  }
+  assert.equal(
+    _markedText({ markup: rowMarkup, marker: "edit-value" }).copy,
+    row.editLabel,
+  );
+  assert.doesNotMatch(
+    rowMarkup,
+    /data-cleanup-label="change"|data-edit-bracket=/u,
+  );
+}
+
 /** Shared data and assertions for the CellNormalization tests. */
 export const CellNormalizationTestState = {
-  /**
-   * Returns the initial render and its fully visible original-column heading.
-   */
-  getOriginalHeading: _getOriginalHeading,
   /** Returns a dense fixture with wide headings, values, and edit labels. */
   getComparisonHeadingsFollowActualOriginalDenseGeometry:
     _getComparisonHeadingsFollowActualOriginalDenseGeometry,
-  /** Asserts enabled edit explanations start hidden in the first row. */
-  assertComparisonHeadingsFollowActualOriginalEditExplanation:
-    _assertComparisonHeadingsFollowActualOriginalEditExplanation,
   /** Renders the selected cell-normalization frame as SVG markup. */
   render: _render,
   /** Returns the authored labels and values expected in the comparison. */

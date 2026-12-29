@@ -9,10 +9,13 @@ function _isAnchorInDocument(anchor: NuxAnchor | undefined): boolean {
   return document.querySelector(NuxAnchors.selector(anchor)) !== null;
 }
 
-function _subscribeToAnchorPresence(
-  anchor: NuxAnchor | undefined,
-  onStoreChange: () => void,
-): () => void {
+function _subscribeToAnchorPresence({
+  anchor,
+  onStoreChange,
+}: {
+  anchor: NuxAnchor | undefined;
+  onStoreChange: () => void;
+}): () => void {
   if (anchor === undefined) {
     return () => {
       return;
@@ -38,7 +41,7 @@ function _subscribeToAnchorPresence(
 export function useNuxAnchorPresent(anchor: NuxAnchor | undefined): boolean {
   return useSyncExternalStore(
     (onStoreChange) => {
-      return _subscribeToAnchorPresence(anchor, onStoreChange);
+      return _subscribeToAnchorPresence({ anchor, onStoreChange });
     },
     () => {
       return _isAnchorInDocument(anchor);

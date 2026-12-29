@@ -18,6 +18,23 @@ type UseContentFieldResult = {
   };
 };
 
+function _createContentPath({
+  parentPath,
+  control,
+}: Readonly<
+  Pick<Props, "parentPath" | "control">
+>): UseContentFieldResult["path"] {
+  return [
+    ...parentPath,
+    ...control.path
+      .split(".")
+      .filter(Boolean)
+      .map((key) => {
+        return /^\d+$/.test(key) ? Number(key) : key;
+      }),
+  ];
+}
+
 /** Accessible field state shares validation paths across all editor kinds. */
 export function useContentField({
   control,
@@ -61,20 +78,3 @@ export function useContentField({
 }
 /** Derived field values and native accessibility attributes. */
 export type ContentFieldContext = ReturnType<typeof useContentField>;
-
-function _createContentPath({
-  parentPath,
-  control,
-}: Readonly<
-  Pick<Props, "parentPath" | "control">
->): UseContentFieldResult["path"] {
-  return [
-    ...parentPath,
-    ...control.path
-      .split(".")
-      .filter(Boolean)
-      .map((key) => {
-        return /^\d+$/.test(key) ? Number(key) : key;
-      }),
-  ];
-}

@@ -11,8 +11,10 @@ type ModelType = "PostgresDatabaseConnection";
 /** A Vault secret id (`vault.secrets.id`) - never the password itself. */
 export type VaultSecretId = UUID<"VaultSecret">;
 
+/** Public type for postgres ssl mode. */
 export type PostgresSslMode = Enums<"connections__postgres_ssl_mode">;
 
+/** Public type for postgres database connection read. */
 export type PostgresDatabaseConnectionRead = Model.Base<
   ModelType,
   {

@@ -1,10 +1,19 @@
 import { Motion } from "../../../motion";
-import { FitText } from "../../primitives/FitText/FitText";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { getCueOpacity } from "../../primitives/getCueOpacity";
+import { getProgressFromCue } from "../../primitives/getProgressFromCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { StatementContext } from "./StatementContext";
-import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { CENTER_X, PANEL_REACH, PANEL_WIDTH } from "./conflictLayout.constants";
+import {
+  CLAIMS_CUE,
+  CLAIMS_READ_BY,
+  MAX_CLAIM_STEP,
+  PANELS_PART,
+  PANELS_SETTLED,
+} from "./conflictSchedule";
+import { StatementPanel } from "./StatementPanel";
 import type { Input } from "./QualifyApparentConflict.schema";
+import type { ConflictLayout } from "./useConflictLayout";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -12,77 +21,83 @@ type Props = {
   accent: string;
   statement: Input["statements"][number];
   index: number;
-  placement: Input["contextPlacement"];
+  layout: ConflictLayout;
 };
-/** The unchanged claim moves outward into its own labeled context region. */
+
+/** Frames between the first pair and the second. */
+const CLAIM_STAGGER_FRAMES = 6;
+
+/** The middle of a panel, which moves outward once both claims are read. */
+function usePanelCenter({
+  frame,
+  index,
+  openingReach,
+}: Readonly<{ frame: number; index: number; openingReach: number }>): number {
+  const { easing } = GraphicThemeHooks.useGraphicMotion().travel;
+  const reach = Motion.mix({
+    t: getProgressFromCue({
+      frame,
+      cue: PANELS_PART,
+      to: PANELS_SETTLED,
+      easing,
+    }),
+    from: openingReach,
+    to: PANEL_REACH,
+  });
+  return CENTER_X + (index === 0 ? -reach : reach);
+}
+
+/** The frame a claim and its context show on: both at once at stagger 0. */
+function useClaimCue(index: number): number {
+  const { scaleStagger } = GraphicThemeHooks.useGraphicMotion();
+  const step = scaleStagger(CLAIM_STAGGER_FRAMES);
+  // A tempo of 0 leaves no number to space them by.
+  return (
+    CLAIMS_CUE +
+    index * (Number.isNaN(step) ? 0 : Math.min(MAX_CLAIM_STEP, step))
+  );
+}
+
+/**
+ * A panel that is empty at first and then shows a claim and its own context
+ * as one, so that neither is ever read without the other.
+ */
 export function ContextStatement({
   frame,
   accent,
   statement,
   index,
-  placement,
+  layout,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { arrival, x } = _getStatementMotion({ frame, index, motion });
-  const contextY = placement === "above" ? 145 : 340;
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const { reveal } = GraphicThemeHooks.useGraphicMotion();
+  const { claim, context } = layout.pairs[index];
+  const x = usePanelCenter({ frame, index, ...layout });
+  const cue = useClaimCue(index);
   return (
-    <g
-      data-statement={statement.id}
-      opacity={arrival}
-      transform={`translate(${x} 0)`}
-    >
-      <SketchedShape
-        shape={{ kind: "path", d: "M-180 316 H180" }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+    <g data-statement={statement.id} transform={`translate(${x} 0)`}>
+      <StatementPanel
+        frame={frame}
+        statementId={statement.id}
+        panel={layout.panel}
       />
-      <FitText
-        text={statement.claim}
-        x={0}
-        y={230}
-        width={360}
-        fontSize={20}
-        maxLines={4}
-        anchor="middle"
-        breakLongWords
-        normalizeWhitespace
-      />
-      <StatementContext {...{ frame, accent, statement, index, contextY }} />
+      <g
+        opacity={getCueOpacity({
+          frame,
+          cue,
+          fullBy: CLAIMS_READ_BY,
+          step: reveal,
+        })}
+      >
+        <PaintedFitText fitted={claim.fitted} position={{ x: 0, y: claim.y }} />
+        <g {...{ [`data-context-${index}`]: true }} data-y={context.y}>
+          <PaintedFitText
+            fitted={context.fitted}
+            position={{ x: 0, y: context.y }}
+            color={index === 0 ? accent : color.positive}
+          />
+        </g>
+      </g>
     </g>
   );
-}
-/** A statement arriving inward, then splitting outward from its partner. */
-function _getStatementMotion({
-  frame,
-  index,
-  motion,
-}: Readonly<{
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-}>) {
-  const arrival = motion.ramp(
-    frame,
-    12 + index * motion.scaleStagger(6),
-    motion.hero,
-  );
-  const split = motion.ramp(frame, 48, motion.scale(36), motion.travel.easing);
-  return {
-    arrival,
-    x:
-      Motion.mix({
-        t: split,
-        from: index ? 680 : 280,
-        to: index ? 710 : 250,
-      }) +
-      Motion.mix({
-        t: arrival,
-        from: index ? 14 : -14,
-        to: 0,
-      }),
-  };
 }

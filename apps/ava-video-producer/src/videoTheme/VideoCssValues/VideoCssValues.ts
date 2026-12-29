@@ -3,11 +3,6 @@ import type {
   ResolvedFill,
   ResolvedTextShadow,
 } from "../videoTheme.types";
-/*
- * CSS strings for resolved theme values, shared by the CSS variables, the
- * Mantine shadow derivation, and HTML layers that style themselves inline.
- */
-
 /**
  * A colour at an opacity, mixed toward transparent so any colour format works.
  */
@@ -76,6 +71,9 @@ function _makeCssFromFill(fill: ResolvedFill): string {
 
 /**
  * Converts theme paint, shadow, and elevation values into CSS for renderers.
+ *
+ * CSS strings for resolved theme values, shared by the CSS variables, the
+ * Mantine shadow derivation, and HTML layers that style themselves inline.
  */
 export const VideoCssValues = {
   /**

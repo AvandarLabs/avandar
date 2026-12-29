@@ -33,6 +33,30 @@ function useSourceFacts(dataset: Dataset.T): {
   };
 }
 
+/** Loads linked datasets reading from this dataset and the first one's name. */
+function useLinkedDatasetFacts(datasetId: Dataset.Id): {
+  isReady: boolean;
+  hasLinkedDatasets: boolean;
+  linkedDatasetName: string | undefined;
+} {
+  const [linkedDatasets] = VirtualDatasetClient.useGetAll({
+    ...where("linked_source_dataset_id", "eq", datasetId),
+    useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
+  });
+  const firstLinkedDatasetId = linkedDatasets?.[0]?.datasetId;
+  const [firstLinkedDataset, isLoadingLinkedName] = DatasetClient.useGetById({
+    id: firstLinkedDatasetId,
+    useQueryOptions: { enabled: firstLinkedDatasetId !== undefined },
+  });
+  return {
+    isReady:
+      linkedDatasets !== undefined &&
+      (firstLinkedDatasetId === undefined || !isLoadingLinkedName),
+    hasLinkedDatasets: (linkedDatasets?.length ?? 0) > 0,
+    linkedDatasetName: firstLinkedDataset?.name,
+  };
+}
+
 /**
  * Where this dataset's conversions can be saved, or undefined while what
  * decides it loads: its source record, the linked datasets that read it
@@ -47,24 +71,12 @@ export function useApplyTargets(
 ): ApplyTargets | undefined {
   const { dataset, existingBindings } = options;
   const source = useSourceFacts(dataset);
+  const linked = useLinkedDatasetFacts(dataset.id);
   const canCreateDatasets = useCanCreateDatasets();
   const isUnderDatasetLimit = useIsUnderDatasetLimit();
-  const [linkedDatasets] = VirtualDatasetClient.useGetAll({
-    ...where("linked_source_dataset_id", "eq", dataset.id),
-    useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
-  });
-  const firstLinkedDatasetId = linkedDatasets?.[0]?.datasetId;
-  const [firstLinkedDataset, isLoadingLinkedName] = DatasetClient.useGetById({
-    id: firstLinkedDatasetId,
-    useQueryOptions: { enabled: firstLinkedDatasetId !== undefined },
-  });
-  const isReady =
-    !source.isLoading &&
-    linkedDatasets !== undefined &&
-    (firstLinkedDatasetId === undefined || !isLoadingLinkedName);
-  const hasLinkedDatasets = (linkedDatasets?.length ?? 0) > 0;
-  const linkedDatasetName = firstLinkedDataset?.name;
+  const isReady = !source.isLoading && linked.isReady;
   const { linkedSourceDatasetId, isInCloudStorage } = source;
+  const { hasLinkedDatasets, linkedDatasetName } = linked;
   return useMemo(() => {
     return isReady
       ? getApplyTargets({

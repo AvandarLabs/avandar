@@ -28,6 +28,7 @@ export const FORMAT_TOKEN_ORDER = [
   "Z",
 ] as const;
 
+/** Public type for format token. */
 export type FormatToken = (typeof FORMAT_TOKEN_ORDER)[number];
 
 /**

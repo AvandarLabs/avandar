@@ -11,6 +11,7 @@ export type ChatApp =
   | "case-manager"
   | "other";
 
+/** Public type for chat page context ID. */
 export type ChatPageContextId = UUID<ModelType>;
 
 /** A single column in the result the user is currently looking at. */
@@ -20,6 +21,7 @@ export type ChatPageContextResultColumn = {
   dataType: string;
 };
 
+/** Public type for chat page context read. */
 export type ChatPageContextRead = Model.Base<
   ModelType,
   {
@@ -53,6 +55,7 @@ export type ChatPageContextRead = Model.Base<
   }
 >;
 
+/** Public type for chat page context model. */
 export type ChatPageContextModel = {
   Read: ChatPageContextRead;
 };

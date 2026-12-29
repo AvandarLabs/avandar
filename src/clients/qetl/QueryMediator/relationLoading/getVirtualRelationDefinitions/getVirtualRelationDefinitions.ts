@@ -24,7 +24,7 @@ export function makeVirtualRelationDefinition(
  * Other datasets are left out: they have no defining text. A failed read is
  * logged and returns no definitions, so the query still runs.
  *
- * Called by `readQueryCatalog` before the query's relations are probed.
+ * Called by `_readQueryCatalog` before the query's relations are probed.
  */
 export async function getVirtualRelationDefinitions(
   datasetIds: readonly Dataset.Id[],

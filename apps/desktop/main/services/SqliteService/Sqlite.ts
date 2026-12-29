@@ -75,17 +75,15 @@ export function runMigrations(
       return r.name;
     });
 
-  // Plain `for` so we can throw the moment we find a mismatch and
-  // skip the remaining comparisons; the loop is the exit-early-break
-  // exception, not an oversight.
-  for (let i = 0; i < applied.length; i++) {
-    if (migrations[i]?.name !== applied[i]) {
+  // Throw immediately on the first mismatch to preserve prefix-order history.
+  applied.forEach((appliedName, idx) => {
+    if (migrations[idx]?.name !== appliedName) {
       throw new Error(
-        `migration history mismatch: db has ${applied[i]} at index ${i}, ` +
-          `but caller provided ${migrations[i]?.name ?? "<none>"}`,
+        `migration history mismatch: db has ${appliedName} at index ${idx}, ` +
+          `but caller provided ${migrations[idx]?.name ?? "<none>"}`,
       );
     }
-  }
+  });
 
   const toApply = migrations.slice(applied.length);
   if (toApply.length === 0) {

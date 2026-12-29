@@ -4,7 +4,13 @@ import type { ComponentProps, ReactNode, Ref } from "react";
 
 type Props = ComponentProps<typeof MantineSegmentedControl>;
 
-function _setRef(ref: Ref<HTMLDivElement> | undefined, node: HTMLDivElement) {
+function _setRef({
+  ref,
+  node,
+}: {
+  ref: Ref<HTMLDivElement> | undefined;
+  node: HTMLDivElement;
+}) {
   if (typeof ref === "function") {
     ref(node);
   } else if (ref) {
@@ -52,16 +58,16 @@ export function SegmentedControl({ ref, ...others }: Props): ReactNode {
     if (root === null) {
       return undefined;
     }
-    const handleTransitionEnd = (event: Event): void => {
+    const onTransitionEnd = (event: Event): void => {
       if (_isAncestorTransformEnd({ event, root })) {
         setMeasureCount((count) => {
           return count + 1;
         });
       }
     };
-    document.addEventListener("transitionend", handleTransitionEnd, true);
+    document.addEventListener("transitionend", onTransitionEnd, true);
     return () => {
-      document.removeEventListener("transitionend", handleTransitionEnd, true);
+      document.removeEventListener("transitionend", onTransitionEnd, true);
     };
   }, [root]);
 
@@ -69,7 +75,7 @@ export function SegmentedControl({ ref, ...others }: Props): ReactNode {
     (node: HTMLDivElement | null) => {
       setRoot(node);
       if (node !== null) {
-        _setRef(ref, node);
+        _setRef({ ref, node });
       }
     },
     [ref],

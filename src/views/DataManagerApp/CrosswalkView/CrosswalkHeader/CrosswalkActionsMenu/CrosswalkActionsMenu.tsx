@@ -21,11 +21,10 @@ type Props = {
   combinedDatasetName: string | undefined;
 };
 
-/** Returns an opener for the delete confirmation of a crosswalk. */
-function useDeleteCrosswalk({
-  crosswalk,
-  combinedDatasetName,
-}: Readonly<Props>): () => void {
+/** Deletes a crosswalk, refreshes queries, navigates home, and notifies. */
+function useDeleteCrosswalkMutation(
+  crosswalk: Crosswalk.T,
+): (input: { id: Crosswalk.Id }) => void {
   const { t } = useLingui();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -50,6 +49,17 @@ function useDeleteCrosswalk({
       );
     },
   });
+  return deleteCrosswalk;
+}
+
+/** Returns an opener for the delete confirmation of a crosswalk. */
+function useDeleteCrosswalk({
+  crosswalk,
+  combinedDatasetName,
+}: Readonly<Props>): () => void {
+  const { t } = useLingui();
+  const crosswalkName = crosswalk.name;
+  const deleteCrosswalk = useDeleteCrosswalkMutation(crosswalk);
   return () => {
     modals.openConfirmModal({
       title: t`Delete crosswalk`,

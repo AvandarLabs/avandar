@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NuxProgressClient } from "@/clients/NuxProgressClient/NuxProgressClient";
 import { useNuxPrerequisiteJudge } from "@/components/Nux/NuxPrerequisites/useNuxPrerequisiteJudge/useNuxPrerequisiteJudge";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
+import { createNuxTestWrapper } from "@/components/Nux/test-helpers/createNuxTestWrapper";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { render, screen } from "@/test-utils";
 import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
@@ -53,24 +54,15 @@ const HYDRATED_STATE: Partial<NuxAppState> = {
   completedMilestones: [],
 };
 
-function renderHarness(
+function _renderHarness(
   stateOverrides: Partial<NuxAppState> = {},
 ): ReturnType<typeof render> {
-  function Wrapper({ children }: { children: ReactNode }): ReactNode {
-    return (
-      <NuxStateManager.Provider
-        initialStateOverrides={
-          {
-            ...HYDRATED_STATE,
-            ...stateOverrides,
-          } as NuxAppState
-        }
-      >
-        {children}
-      </NuxStateManager.Provider>
-    );
-  }
-  return render(<JudgeHarness />, { wrapper: Wrapper });
+  return render(<JudgeHarness />, {
+    wrapper: createNuxTestWrapper({
+      ...HYDRATED_STATE,
+      ...stateOverrides,
+    } as NuxAppState),
+  });
 }
 
 beforeEach(() => {
@@ -87,7 +79,7 @@ describe("useNuxPrerequisiteJudge", () => {
       ...EMPTY_ARTIFACTS,
       hasDataset: true,
     };
-    renderHarness();
+    _renderHarness();
 
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent(
       /^add_dataset$/,
@@ -99,7 +91,7 @@ describe("useNuxPrerequisiteJudge", () => {
       ...EMPTY_ARTIFACTS,
       hasDataset: true,
     };
-    renderHarness({ isCatchUpSuppressed: true });
+    _renderHarness({ isCatchUpSuppressed: true });
 
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent("");
   });
@@ -109,7 +101,7 @@ describe("useNuxPrerequisiteJudge", () => {
       ...EMPTY_ARTIFACTS,
       hasDataset: true,
     };
-    renderHarness({ status: "dismissed" });
+    _renderHarness({ status: "dismissed" });
 
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent("");
   });
@@ -119,7 +111,7 @@ describe("useNuxPrerequisiteJudge", () => {
       ...EMPTY_ARTIFACTS,
       hasDataset: true,
     };
-    renderHarness({ status: "completed" });
+    _renderHarness({ status: "completed" });
 
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent("");
   });
@@ -129,14 +121,14 @@ describe("useNuxPrerequisiteJudge", () => {
       ...EMPTY_ARTIFACTS,
       hasDataset: true,
     };
-    renderHarness({ isHydrated: false });
+    _renderHarness({ isHydrated: false });
 
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent("");
   });
 
   it("catch-up adds build_dashboard when artifacts change after mount", () => {
     currentArtifacts = EMPTY_ARTIFACTS;
-    const view = renderHarness();
+    const view = _renderHarness();
 
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent("");
 
@@ -159,7 +151,7 @@ describe("useNuxPrerequisiteJudge", () => {
       ...EMPTY_ARTIFACTS,
       hasDataset: true,
     };
-    renderHarness({ userUnmarkedMilestones: ["add_dataset"] });
+    _renderHarness({ userUnmarkedMilestones: ["add_dataset"] });
 
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent(/^$/);
   });

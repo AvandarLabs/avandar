@@ -19,10 +19,13 @@ type Props = {
 };
 
 /** The layout's first dataset's columns, the sources a fill can read. */
-function _getSourceColumns(
-  layout: CrosswalkDraft.Layout,
-  context: CrosswalkContext,
-): CrosswalkLayout.Dataset["columns"] {
+function _getSourceColumns({
+  layout,
+  context,
+}: Readonly<{
+  layout: CrosswalkDraft.Layout;
+  context: CrosswalkContext;
+}>): CrosswalkLayout.Dataset["columns"] {
   const firstDatasetId = layout.datasetIds[0];
   const columns = firstDatasetId
     ? context.datasetsById.get(firstDatasetId)?.columns
@@ -55,7 +58,7 @@ export function LayoutPane(props: Readonly<Props>): ReactNode {
       draft={draft}
       layout={layout}
       column={column}
-      sourceColumns={_getSourceColumns(layout, context)}
+      sourceColumns={_getSourceColumns({ layout, context })}
       profilesBySourceColumn={values.profilesBySourceColumn}
       dateFormatsBySourceColumn={values.dateFormatsBySourceColumn}
       context={context}

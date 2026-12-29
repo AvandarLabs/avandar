@@ -17,15 +17,28 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
+function _applyPointAggregation(options: {
+  onLayerChange: LayerChangeHandler;
+  points: MapLayer.PointBinding;
+  boundary: MapLayer.BoundarySource;
+  pointColumns: readonly QueryColumn.T[];
+}): void {
+  const { onLayerChange, points, boundary, pointColumns } = options;
+  onLayerChange((current) => {
+    return MapLayerUpdates.withPointAggregation({
+      layer: current,
+      points,
+      boundary,
+      pointColumns,
+    });
+  });
+}
+
 /**
  * Edits point input, polygon boundaries, and the resulting area aggregation.
  */
-export function PointAggregationControls({
-  layer,
-  options,
-  sourceColumns,
-  onLayerChange,
-}: Props): ReactNode {
+export function PointAggregationControls(props: Readonly<Props>): ReactNode {
+  const { layer, options, sourceColumns, onLayerChange } = props;
   const binding = layer.geoBinding;
   if (binding?.type !== "aggregatePointsToBoundaries") {
     return null;
@@ -34,13 +47,11 @@ export function PointAggregationControls({
     ? Model.getTypedId(layer.source.dataSource)
     : undefined;
   const updatePoints = (points: MapLayer.PointBinding): void => {
-    onLayerChange((current) => {
-      return MapLayerUpdates.withPointAggregation({
-        layer: current,
-        points,
-        boundary: binding.boundary,
-        pointColumns: sourceColumns,
-      });
+    _applyPointAggregation({
+      onLayerChange,
+      points,
+      boundary: binding.boundary,
+      pointColumns: sourceColumns,
     });
   };
   return (

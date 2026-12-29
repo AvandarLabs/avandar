@@ -5,7 +5,7 @@
  * client that talks to a native DuckDB instance running in the Bun main
  * process. Consumers depend only on this interface.
  */
-export interface DuckDbClient {
+export type DuckDbClient = {
   runStructuredQuery<TRow extends Record<string, unknown>>(
     query: StructuredQuery,
   ): Promise<TRow[]>;
@@ -18,7 +18,7 @@ export interface DuckDbClient {
     source: UploadSource,
     options: DatasetImportOptions,
   ): Promise<DatasetImportResult>;
-}
+};
 
 /**
  * Placeholder for the concrete structured-query AST.

@@ -1,0 +1,15 @@
+latitude,longitude,country,facility_type,facility_name,district_code
+-12.0464,-77.0428,Peru,Clinic,Site 01,D01
+-12.0500,-77.0400,Peru,Clinic,Site 02,D01
+-12.0550,-77.0350,Peru,Clinic,Site 03,D02
+-12.0600,-77.0300,Peru,Clinic,Site 04,D02
+-12.0650,-77.0250,Peru,Clinic,Site 05,D03
+-12.0700,-77.0200,Peru,Clinic,Site 06,D04
+-12.0750,-77.0150,Peru,Hospital,Site 07,D05
+-12.0800,-77.0100,Peru,Hospital,Site 08,D06
+-12.0850,-77.0050,Peru,Hospital,Site 09,D07
+-12.0900,-77.0000,Peru,Hospital,Site 10,D08
+-12.0950,-76.9950,Peru,Hospital,Site 11,D09
+-12.1000,-76.9900,Peru,Lab,Site 12,D10
+-12.1050,-76.9850,Peru,Lab,Site 13,D11
+-12.1100,-76.9800,Peru,Lab,Site 14,D12

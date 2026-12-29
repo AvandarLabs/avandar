@@ -12,7 +12,7 @@ import {
  * For example, use this rule when linting nested declarations with direct
  * calls.
  */
-const rule = {
+export const nestedArrowFunctions = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-007",
@@ -24,6 +24,7 @@ const rule = {
     schema: [],
     messages: { arrow: "avlint-ts-007: Use an arrow for a nested function." },
   },
+  /** Checks eligible nested function expressions. */
   createOnce: (context) => {
     return {
       FunctionDeclaration: (node) => {
@@ -67,4 +68,3 @@ const rule = {
     };
   },
 };
-export default rule;

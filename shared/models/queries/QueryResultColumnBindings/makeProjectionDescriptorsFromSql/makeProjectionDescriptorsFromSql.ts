@@ -13,13 +13,6 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult.ts";
 import type { ProjectionDescriptor } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types.ts";
 
-type CreateDescriptorOptions = {
-  source: Readonly<Source>;
-  column: string;
-  queryResultColumnName: string;
-  aggregation?: QueryAggregationType.T;
-};
-
 type Source = {
   table: string;
   database?: string;
@@ -64,7 +57,12 @@ function _createDescriptor({
   column,
   queryResultColumnName,
   aggregation,
-}: CreateDescriptorOptions): ProjectionDescriptor {
+}: {
+  source: Readonly<Source>;
+  column: string;
+  queryResultColumnName: string;
+  aggregation?: QueryAggregationType.T;
+}): ProjectionDescriptor {
   const key = makeSqlExpressionKeyFromColumnExpression({
     ...source,
     column,
@@ -131,19 +129,19 @@ function _getRowCountQueryResultColumnName(
   return matches.length === 1 ? matches[0]!.name : undefined;
 }
 
-// One aggregate of a column, or `count(*)`, which is keyed as a count of
-// the column `*`.
-function _getAggregateProjection({
+function _parseAggregateCall({
   expression,
-  alias,
   source,
-  columns,
 }: {
   expression: Readonly<Record<string, unknown>>;
-  alias: string | undefined;
   source: Readonly<Source>;
-  columns: readonly QueryResult.Column[];
-}): ProjectionDescriptor | undefined {
+}):
+  | {
+      aggregation: QueryAggregationType.T;
+      argument: string;
+      argumentNode: Record<string, unknown>;
+    }
+  | undefined {
   if (
     expression.type !== "aggr_func" ||
     expression.over ||
@@ -157,7 +155,7 @@ function _getAggregateProjection({
     typeof expression.name === "string"
       ? matchAggregation(expression.name)
       : undefined;
-  const argument = _getColumn({ node: args.expr, source: source });
+  const argument = _getColumn({ node: args.expr, source });
   if (
     !aggregation ||
     !argument ||
@@ -169,22 +167,42 @@ function _getAggregateProjection({
   ) {
     return undefined;
   }
+  return { aggregation, argument, argumentNode: args.expr };
+}
+
+// One aggregate of a column, or `count(*)`, which is keyed as a count of
+// the column `*`.
+function _getAggregateProjection({
+  expression,
+  alias,
+  source,
+  columns,
+}: {
+  expression: Readonly<Record<string, unknown>>;
+  alias: string | undefined;
+  source: Readonly<Source>;
+  columns: readonly QueryResult.Column[];
+}): ProjectionDescriptor | undefined {
+  const parsed = _parseAggregateCall({ expression, source });
+  if (!parsed) {
+    return undefined;
+  }
   const queryResultColumnName =
     alias ??
-    (argument === "*"
+    (parsed.argument === "*"
       ? _getRowCountQueryResultColumnName(columns)
       : _getAggregateQueryResultColumnName({
-          argument: args.expr,
-          aggregation: aggregation,
-          columns: columns,
+          argument: parsed.argumentNode,
+          aggregation: parsed.aggregation,
+          columns,
         }));
   return queryResultColumnName === undefined
     ? undefined
     : _createDescriptor({
-        source: source,
-        column: argument,
-        queryResultColumnName: queryResultColumnName,
-        aggregation: aggregation,
+        source,
+        column: parsed.argument,
+        queryResultColumnName,
+        aggregation: parsed.aggregation,
       });
 }
 
@@ -273,10 +291,13 @@ function _getSource(
 }
 
 // `GROUP BY 1` groups by the first SELECT item, so read that item instead.
-function _getGroupedNode(
-  node: unknown,
-  selectItems: readonly unknown[],
-): unknown {
+function _getGroupedNode({
+  node,
+  selectItems,
+}: {
+  node: unknown;
+  selectItems: readonly unknown[];
+}): unknown {
   if (!isPlainObject(node) || node.type !== "number") {
     return node;
   }
@@ -302,7 +323,7 @@ function _hasSupportedGrouping({
     Array.isArray(groupby.columns) &&
     groupby.columns.every((column: unknown) => {
       const name = _getColumn({
-        node: _getGroupedNode(column, selectItems),
+        node: _getGroupedNode({ node: column, selectItems }),
         source: source,
       });
       return name !== undefined && name !== "*";

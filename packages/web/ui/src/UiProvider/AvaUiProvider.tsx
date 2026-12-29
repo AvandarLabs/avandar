@@ -7,6 +7,15 @@ import type { NotificationsProps } from "@mantine/notifications";
 import type { I18nMessages } from "@ui/i18n/i18nMessages";
 import type { ReactElement, ReactNode } from "react";
 
+type Props = {
+  children: ReactNode;
+  theme?: MantineThemeOverride;
+  cssVariablesResolver?: CSSVariablesResolver;
+  i18nMessages?: Partial<I18nMessages>;
+  notificationsProps?: Omit<NotificationsProps, "styles">;
+  notificationsStyles?: NotificationsStyles;
+};
+
 type NotificationsStyles = NonNullable<NotificationsProps["styles"]>;
 
 /** The callback form of Mantine's `styles`: `(theme, props, ctx) => record`. */
@@ -82,14 +91,7 @@ function withDefaultStyles(
  *   without losing the click-through behaviour AvaUI sets on `root`. Accepts
  *   Mantine's callback form too, in which case its result is merged.
  */
-export function AvaUiProvider(props: {
-  children: ReactNode;
-  theme?: MantineThemeOverride;
-  cssVariablesResolver?: CSSVariablesResolver;
-  i18nMessages?: Partial<I18nMessages>;
-  notificationsProps?: Omit<NotificationsProps, "styles">;
-  notificationsStyles?: NotificationsStyles;
-}): ReactElement {
+export function AvaUiProvider(props: Props): ReactElement {
   const {
     children,
     theme,

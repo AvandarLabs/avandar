@@ -37,6 +37,7 @@ function isEmptyFiltersByOperatorObject<T extends UnknownObject>(
   });
 }
 
+/** Checks whether empty filters object applies. */
 export function isEmptyFiltersObject<T extends UnknownObject>(
   filters: FiltersByColumn<T> | FiltersByOperator<T> | undefined,
 ): boolean {

@@ -13,7 +13,7 @@ type CachedSecret = {
   issuedAt: number;
 };
 
-const CACHE = new Map<Workspace.Id, Promise<CachedSecret>>();
+const CACHE = new Map<string, Promise<CachedSecret>>();
 
 const TEXT_ENCODER = new TextEncoder();
 
@@ -39,16 +39,21 @@ async function _fetchAndImport(
   return { key, issuedAt: response.issuedAt };
 }
 
-function _getSessionSecret(workspaceId: Workspace.Id): Promise<CachedSecret> {
-  const cached = CACHE.get(workspaceId);
+function _getSessionSecret(
+  owner: Readonly<{ workspaceId: Workspace.Id; userId: string }>,
+): Promise<CachedSecret> {
+  const cacheKey = JSON.stringify([owner.workspaceId, owner.userId]);
+  const cached = CACHE.get(cacheKey);
   if (cached) {
     return cached;
   }
-  const promise = _fetchAndImport(workspaceId).catch((err) => {
-    CACHE.delete(workspaceId);
+  const promise = _fetchAndImport(owner.workspaceId).catch((err) => {
+    if (CACHE.get(cacheKey) === promise) {
+      CACHE.delete(cacheKey);
+    }
     throw err;
   });
-  CACHE.set(workspaceId, promise);
+  CACHE.set(cacheKey, promise);
   return promise;
 }
 
@@ -57,45 +62,47 @@ function _getSessionSecret(workspaceId: Workspace.Id): Promise<CachedSecret> {
  * counterpart to `supabase/functions/_shared/privacy/verifyAckToken.ts` (the
  * Deno edge verifier). It proves that the user approved a payload before
  * private data is forwarded to the LLM. It does two jobs: (1) caches the
- * per-workspace HMAC session secret
+ * per-workspace, per-user HMAC session secret
  * fetched from `GET /chat/:workspaceId/session-secret`, held only in memory as
- * a `CryptoKey` (never persisted, so an XSS cannot exfiltrate it), and
+ * a non-extractable `CryptoKey`, and
  * (2) issues signed ack tokens (`issueAckToken`) and hashes payloads
  * (`hashTextPayload`) with that key. The hashing/encoding must match the server
  * byte-for-byte (shared via `sessionSecretUtils`; guarded by
  * `ackTokenRoundtrip.test.ts`). Call `clearAll()` on logout / workspace switch.
  */
 export const SessionSecret = {
-  getSessionSecret: (workspaceId: Workspace.Id): Promise<CachedSecret> => {
-    return _getSessionSecret(workspaceId);
-  },
+  /** Returns the HMAC secret for the given workspace and user. */
+  getSessionSecret: _getSessionSecret,
 
+  /** Clears all. */
   clearAll: (): void => {
     CACHE.clear();
   },
 
   // Re-exposes the shared `hashTextPayload` (from `sessionSecretUtils`) so
   // this module stays the single client entry point for the `payloadHash`.
+  /** Hashes text before binding its payload to an acknowledgement. */
   hashTextPayload,
 
   // Issue a signed ack token. Header is base64url-encoded JSON; signature
   // is hex-encoded HMAC-SHA256 over the encoded header. The two are joined
   // by a `.`.
-  issueAckToken: async (args: {
+  /** Signs a five-minute acknowledgement for a user, workspace and payload. */
+  issueAckToken: async (options: {
     workspaceId: Workspace.Id;
     userId: string;
     payloadHash: string;
   }): Promise<string> => {
-    const { key } = await _getSessionSecret(args.workspaceId);
+    const { key } = await _getSessionSecret(options);
 
     const now = Date.now();
     const header = {
       nonce: crypto.randomUUID(),
-      workspaceId: args.workspaceId,
-      userId: args.userId,
+      workspaceId: options.workspaceId,
+      userId: options.userId,
       issuedAt: now,
       expiresAt: now + 5 * 60 * 1000,
-      payloadHash: args.payloadHash,
+      payloadHash: options.payloadHash,
     };
     const headerJson = JSON.stringify(header);
     const headerB64 = base64UrlEncode(TEXT_ENCODER.encode(headerJson));

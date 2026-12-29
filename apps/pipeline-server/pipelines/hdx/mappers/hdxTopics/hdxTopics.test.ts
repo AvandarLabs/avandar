@@ -1,4 +1,4 @@
-import hdxTopics from "@pipelines/hdx/mappers/hdxTopics/hdxTopics";
+import { hdxTopics } from "@pipelines/hdx/mappers/hdxTopics/hdxTopics";
 import { describe, expect, it } from "vitest";
 
 describe("hdxTopics", () => {

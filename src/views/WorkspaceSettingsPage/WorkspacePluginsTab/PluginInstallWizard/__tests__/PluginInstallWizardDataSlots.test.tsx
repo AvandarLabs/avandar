@@ -1,6 +1,7 @@
 import { Model } from "@avandar/models";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { cleanup, fireEvent, render, screen } from "@/test-utils";
 import { ConfirmDataSlotsSummary } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmDataSlotsSummary";
 import { PluginInstallWizard } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/PluginInstallWizard";
@@ -20,10 +21,13 @@ const mocks = vi.hoisted(() => {
 const DATASET_ID = mocks.datasetId;
 
 /** A client's `useGetAll` returning the rows, filtered by one column. */
-function _makeUseGetAll(
-  rows: unknown[],
-  filter?: { column: string; field: string },
-): (argument: GetAllArgument) => unknown[] {
+function _makeUseGetAll({
+  rows,
+  filter,
+}: {
+  rows: unknown[];
+  filter?: { column: string; field: string };
+}): (argument: GetAllArgument) => unknown[] {
   return (argument) => {
     if (argument.useQueryOptions?.enabled === false) {
       return [undefined, false, {}];
@@ -106,25 +110,29 @@ vi.mock("@/utils/notifications/notify", () => {
   return { notifySuccess: vi.fn(), notifyError: vi.fn() };
 });
 vi.mock("@/clients/ontology/ConceptClient", () => {
-  return { ConceptClient: { useGetAll: _makeUseGetAll([]) } };
+  return { ConceptClient: { useGetAll: _makeUseGetAll({ rows: [] }) } };
 });
 vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
-  return { ConceptAttributeClient: { useGetAll: _makeUseGetAll([]) } };
+  return {
+    ConceptAttributeClient: { useGetAll: _makeUseGetAll({ rows: [] }) },
+  };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
-      useGetAll: _makeUseGetAll([
-        Model.make("Dataset", { id: mocks.datasetId, name: "line_list.csv" }),
-      ]),
+      useGetAll: _makeUseGetAll({
+        rows: [
+          Model.make("Dataset", { id: mocks.datasetId, name: "line_list.csv" }),
+        ],
+      }),
     },
   };
 });
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return {
     DatasetColumnClient: {
-      useGetAll: _makeUseGetAll(
-        [
+      useGetAll: _makeUseGetAll({
+        rows: [
           Model.make("DatasetColumn", {
             id: "col_onset",
             name: "onset",
@@ -133,8 +141,8 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
             datasetId: mocks.datasetId,
           }),
         ],
-        { column: "dataset_id", field: "datasetId" },
-      ),
+        filter: { column: "dataset_id", field: "datasetId" },
+      }),
     },
   };
 });
@@ -157,7 +165,9 @@ vi.mock(
             <button
               type="button"
               onClick={() => {
-                props.onDraftChange(_makeDraft(props.slotId, true));
+                props.onDraftChange(
+                  _makeDraft({ slotId: props.slotId, isComplete: true }),
+                );
               }}
             >
               {`Complete ${props.slotTitle}`}
@@ -165,7 +175,9 @@ vi.mock(
             <button
               type="button"
               onClick={() => {
-                props.onDraftChange(_makeDraft(props.slotId, false));
+                props.onDraftChange(
+                  _makeDraft({ slotId: props.slotId, isComplete: false }),
+                );
               }}
             >
               {`Partial ${props.slotTitle}`}
@@ -179,10 +191,13 @@ vi.mock(
 
 let queryClient: QueryClient;
 
-function _makeDraft(
-  slotId: string,
-  isComplete: boolean,
-): PluginDataSlotBinding.Draft {
+function _makeDraft({
+  slotId,
+  isComplete,
+}: {
+  slotId: string;
+  isComplete: boolean;
+}): PluginDataSlotBinding.Draft {
   return {
     slotId,
     sourceType: "dataset",
@@ -205,7 +220,7 @@ function _makeSlot(isRequired: boolean): Record<string, unknown> {
 function _makeManifestModule(
   dataSlots: Record<string, unknown>,
 ): PluginManifestModule {
-  return {
+  return createPartialDoubleForTest<PluginManifestModule>({
     manifest: {
       id: "avandar.epidemiology",
       name: "%name%",
@@ -231,7 +246,7 @@ function _makeManifestModule(
       },
     },
     icons: {},
-  } as unknown as PluginManifestModule;
+  });
 }
 
 function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {
@@ -320,7 +335,7 @@ describe("PluginInstallWizard data slots with the real completeness rule", () =>
 
       expect(mocks.install).toHaveBeenCalledWith(
         expect.objectContaining({
-          bindings: [_makeDraft("constructor", true)],
+          bindings: [_makeDraft({ slotId: "constructor", isComplete: true })],
         }),
       );
     });
@@ -345,7 +360,7 @@ describe("PluginInstallWizard data slots with the real completeness rule", () =>
           manifestModule={_makeManifestModule({ cases: _makeSlot(false) })}
           draftsBySlotId={{
             cases: {
-              ..._makeDraft("cases", true),
+              ..._makeDraft({ slotId: "cases", isComplete: true }),
               datasetId: "deleted" as PluginDataSlotBinding.Draft["datasetId"],
             },
           }}

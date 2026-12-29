@@ -3,10 +3,13 @@ import { fireEvent, render, screen } from "@/test-utils";
 import { PluginLookupFeedback } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginLookupFeedback";
 import type { LookupState } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/useLookupState/useLookupState";
 
-function _buildFeedback(
-  state: LookupState,
-  onRetry: () => void = vi.fn(),
-): JSX.Element {
+function _buildFeedback({
+  state,
+  onRetry = vi.fn(),
+}: {
+  state: LookupState;
+  onRetry?: () => void;
+}): JSX.Element {
   return (
     <>
       <h5 id="plugin-heading">Epidemiology</h5>
@@ -24,14 +27,14 @@ function _buildFeedback(
 
 describe("PluginLookupFeedback", () => {
   it("shows no alert and announces nothing when the lookup is fine", () => {
-    render(_buildFeedback("ok"));
+    render(_buildFeedback({ state: "ok" }));
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("shows the message in an alert with an enabled Retry once failed", () => {
-    render(_buildFeedback("failed"));
+    render(_buildFeedback({ state: "failed" }));
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "We could not load it.",
@@ -40,7 +43,7 @@ describe("PluginLookupFeedback", () => {
   });
 
   it("ties Retry to the thing it belongs to", () => {
-    render(_buildFeedback("failed"));
+    render(_buildFeedback({ state: "failed" }));
 
     expect(
       screen.getByRole("button", { name: "Retry" }),
@@ -48,7 +51,7 @@ describe("PluginLookupFeedback", () => {
   });
 
   it("keeps the alert, shows Retry loading and announces the retry while retrying", () => {
-    render(_buildFeedback("retrying"));
+    render(_buildFeedback({ state: "retrying" }));
 
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeDisabled();
@@ -61,7 +64,7 @@ describe("PluginLookupFeedback", () => {
 
   it("asks to retry and moves focus to the status, which outlives the button", () => {
     const onRetry = vi.fn();
-    render(_buildFeedback("failed", onRetry));
+    render(_buildFeedback({ state: "failed", onRetry }));
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
@@ -70,10 +73,10 @@ describe("PluginLookupFeedback", () => {
   });
 
   it("announces the failure again when a retry fails", () => {
-    const { rerender } = render(_buildFeedback("failed"));
-    rerender(_buildFeedback("retrying"));
+    const { rerender } = render(_buildFeedback({ state: "failed" }));
+    rerender(_buildFeedback({ state: "retrying" }));
 
-    rerender(_buildFeedback("failed"));
+    rerender(_buildFeedback({ state: "failed" }));
 
     expect(screen.getByRole("status")).toHaveTextContent(
       "We could not load it.",
@@ -81,25 +84,25 @@ describe("PluginLookupFeedback", () => {
   });
 
   it("announces nothing on the first failure, since the alert announces it", () => {
-    render(_buildFeedback("failed"));
+    render(_buildFeedback({ state: "failed" }));
 
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("removes the alert and announces the recovery once a retry succeeds", () => {
-    const { rerender } = render(_buildFeedback("failed"));
-    rerender(_buildFeedback("retrying"));
+    const { rerender } = render(_buildFeedback({ state: "failed" }));
+    rerender(_buildFeedback({ state: "retrying" }));
 
-    rerender(_buildFeedback("ok"));
+    rerender(_buildFeedback({ state: "ok" }));
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("It loaded.");
   });
 
   it("announces no recovery when it was never in error", () => {
-    const { rerender } = render(_buildFeedback("ok"));
+    const { rerender } = render(_buildFeedback({ state: "ok" }));
 
-    rerender(_buildFeedback("ok"));
+    rerender(_buildFeedback({ state: "ok" }));
 
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });

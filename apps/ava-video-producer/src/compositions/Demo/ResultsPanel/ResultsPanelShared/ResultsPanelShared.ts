@@ -1,12 +1,6 @@
 import { REFILTER_AT, ROWS_AT } from "../../timeline";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
-type RowProgressOptions = {
-  frame: number;
-  index: number;
-  isPaid: boolean;
-  motion: VideoMotion;
-};
 /** Cues after the app arrives and the rows land, in frames. */
 const CUES = { emptyState: 4, rows: 8, bar: 4, total: 20 };
 /** How far each part rises as it arrives, in pixels. */
@@ -19,7 +13,12 @@ function _rowProgress({
   index,
   isPaid,
   motion,
-}: Readonly<RowProgressOptions>) {
+}: Readonly<{
+  frame: number;
+  index: number;
+  isPaid: boolean;
+  motion: VideoMotion;
+}>) {
   const at = ROWS_AT + CUES.rows;
   const stagger = index * motion.stagger.list;
   return {

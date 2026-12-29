@@ -4,34 +4,7 @@ import type {
   VideoThemeDocument,
   VideoThemeLibrary,
 } from "../../videoTheme/videoTheme.types";
-/**
- * The theme file Copy JSON hands over for the active theme and its draft, or
- * undefined when the theme is not loaded. It is what a save would write. A
- * custom theme copies as saving in place would write it. A built-in theme
- * copies as the new theme Save as new would create: sparse, extending the
- * built-in, without the built-in's own item overrides, under an id no loaded
- * theme uses.
- */
-export function makeThemeJsonFromDraft(
-  options: Readonly<{
-    library: VideoThemeLibrary;
-    themeId: string;
-    draft: ThemeDraft;
-  }>,
-): string | undefined {
-  const { library, themeId } = options;
-  const base = library.get(themeId);
-  return !base
-    ? undefined
-    : JSON.stringify(
-        _createCopiedDocument({
-          options,
-          base,
-        }),
-        null,
-        2,
-      );
-}
+
 function _createCopiedDocument({
   options,
   base,
@@ -59,4 +32,33 @@ function _createCopiedDocument({
     }),
     label,
   });
+}
+
+/**
+ * The theme file Copy JSON hands over for the active theme and its draft, or
+ * undefined when the theme is not loaded. It is what a save would write. A
+ * custom theme copies as saving in place would write it. A built-in theme
+ * copies as the new theme Save as new would create: sparse, extending the
+ * built-in, without the built-in's own item overrides, under an id no loaded
+ * theme uses.
+ */
+export function makeThemeJsonFromDraft(
+  options: Readonly<{
+    library: VideoThemeLibrary;
+    themeId: string;
+    draft: ThemeDraft;
+  }>,
+): string | undefined {
+  const { library, themeId } = options;
+  const base = library.get(themeId);
+  return !base
+    ? undefined
+    : JSON.stringify(
+        _createCopiedDocument({
+          options,
+          base,
+        }),
+        null,
+        2,
+      );
 }

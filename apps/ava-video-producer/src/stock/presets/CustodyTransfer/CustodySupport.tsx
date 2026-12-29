@@ -5,12 +5,6 @@ import { SUPPORT_STROKE, WITHDRAW_CUE } from "./custodyShape";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ReactNode } from "react";
 
-type CreateSupportLineOptions = {
-  frame: number;
-  recipient: boolean;
-  accepted: boolean;
-  motion: VideoMotion;
-};
 type Props = {
   frame: number;
   recipient: boolean;
@@ -23,6 +17,56 @@ const CONTACT_FRAMES = 24;
 const WITHDRAW_FRAMES = 20;
 /** The bracket's line weight before the line weight scales it. */
 const BRACKET_STROKE = 6;
+/**
+ * The support under the object: the recipient's reaches in to make contact,
+ * the sender's withdraws once the transfer is accepted.
+ */
+function _createSupportLine({
+  frame,
+  recipient,
+  accepted,
+  motion,
+}: Readonly<{
+  frame: number;
+  recipient: boolean;
+  accepted: boolean;
+  motion: VideoMotion;
+}>) {
+  const contact = Motion.ramp({
+    frame,
+    at: 36,
+    dur: motion.scale(CONTACT_FRAMES),
+    easing: motion.travel.easing,
+  });
+  const withdraw = accepted
+    ? Motion.ramp({
+        frame,
+        at: WITHDRAW_CUE,
+        dur: motion.scale(WITHDRAW_FRAMES),
+        easing: motion.travel.easing,
+      })
+    : 0;
+  return {
+    kind: "line",
+    x1: recipient
+      ? Motion.mix({
+          t: contact,
+          from: 720,
+          to: 480,
+        })
+      : 240,
+    x2: recipient
+      ? 720
+      : Motion.mix({
+          t: withdraw,
+          from: 480,
+          to: 240,
+        }),
+    y1: 376,
+    y2: 376,
+  } as const;
+}
+
 /** A bracket touches the object until its responsibility can safely release. */
 export function CustodySupport({
   frame,
@@ -61,48 +105,4 @@ export function CustodySupport({
       </g>
     </g>
   );
-}
-/**
- * The support under the object: the recipient's reaches in to make contact,
- * the sender's withdraws once the transfer is accepted.
- */
-function _createSupportLine({
-  frame,
-  recipient,
-  accepted,
-  motion,
-}: Readonly<CreateSupportLineOptions>) {
-  const contact = Motion.ramp({
-    frame,
-    at: 36,
-    dur: motion.scale(CONTACT_FRAMES),
-    easing: motion.travel.easing,
-  });
-  const withdraw = accepted
-    ? Motion.ramp({
-        frame,
-        at: WITHDRAW_CUE,
-        dur: motion.scale(WITHDRAW_FRAMES),
-        easing: motion.travel.easing,
-      })
-    : 0;
-  return {
-    kind: "line",
-    x1: recipient
-      ? Motion.mix({
-          t: contact,
-          from: 720,
-          to: 480,
-        })
-      : 240,
-    x2: recipient
-      ? 720
-      : Motion.mix({
-          t: withdraw,
-          from: 480,
-          to: 240,
-        }),
-    y1: 376,
-    y2: 376,
-  } as const;
 }

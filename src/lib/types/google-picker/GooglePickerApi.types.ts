@@ -17,13 +17,12 @@ import type {
   GPickerViewToken,
 } from "./GooglePickerEnums";
 
-/* oxlint-disable typescript/no-misused-new */
 /**
  * The TypeScript types were transcribed from the API documentation
  * available here:
  * https://developers.google.com/workspace/drive/picker/reference/picker
  */
-export interface GooglePickerAPI {
+export type GooglePickerAPI = {
   // classes
   DocsUploadView: GPickerDocsUploadView;
   DocsView: GPickerDocsView;
@@ -45,7 +44,7 @@ export interface GooglePickerAPI {
   Type: typeof GPickerType;
   ViewId: typeof GPickerViewId;
   ViewToken: typeof GPickerViewToken;
-}
+};
 
 /**
  * Use DocsUploadView to upload files to Google Drive.
@@ -53,7 +52,7 @@ export interface GooglePickerAPI {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.docsuploadview
  */
-export interface GPickerDocsUploadView {
+export type GPickerDocsUploadView = {
   new (): GPickerBuilder;
 
   /**
@@ -70,7 +69,7 @@ export interface GPickerDocsUploadView {
    * @returns The DocsUploadView instance (for chaining).
    */
   setParent(parentId: string): GPickerDocsUploadView;
-}
+};
 
 /**
  * Use DocsView to select files from Google Drive.
@@ -78,7 +77,7 @@ export interface GPickerDocsUploadView {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.docsview
  */
-export interface GPickerDocsView {
+export type GPickerDocsView = {
   new (): GPickerBuilder;
 
   /**
@@ -176,7 +175,7 @@ export interface GPickerDocsView {
    * @returns The DocsView instance (for chaining).
    */
   setStarred(starred: boolean): GPickerDocsView;
-}
+};
 
 /**
  * ResourceId is a utility export interface for generating resource IDs
@@ -185,7 +184,7 @@ export interface GPickerDocsView {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.resourceid
  */
-export interface GPickerResourceId {
+export type GPickerResourceId = {
   new (): GPickerBuilder;
 
   /**
@@ -193,7 +192,7 @@ export interface GPickerResourceId {
    * @param document The document to generate a resource ID for.
    */
   generate(document: GPickerDocumentObject): string;
-}
+};
 
 /**
  * Picker is the top level object representing the UI action with the user.
@@ -203,7 +202,7 @@ export interface GPickerResourceId {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.picker
  */
-export interface GPicker {
+export type GPicker = {
   new (): GPickerBuilder;
 
   /**
@@ -239,7 +238,7 @@ export interface GPicker {
    * @returns The Picker instance (for chaining).
    */
   setVisible(visible: boolean): GPicker;
-}
+};
 
 /**
  * An abstract export interface for all views.
@@ -247,7 +246,7 @@ export interface GPicker {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.view
  */
-export interface GPickerView {
+export type GPickerView = {
   new (): GPickerBuilder;
 
   /**
@@ -272,7 +271,7 @@ export interface GPickerView {
    * @returns The View instance (for chaining).
    */
   setQuery(query: string): GPickerView;
-}
+};
 
 /**
  * A ViewGroup is a visual grouping of views in the navigation pane.
@@ -280,7 +279,7 @@ export interface GPickerView {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.viewgroup
  */
-export interface GPickerViewGroup {
+export type GPickerViewGroup = {
   new (): GPickerBuilder;
 
   /**
@@ -311,6 +310,6 @@ export interface GPickerViewGroup {
    * @returns The ViewGroup instance (for chaining).
    */
   addViewGroup(viewGroup: GPickerViewGroup): GPickerViewGroup;
-}
+};
 
 export type { GPickerBuilder } from "./GooglePickerBuilder.types";

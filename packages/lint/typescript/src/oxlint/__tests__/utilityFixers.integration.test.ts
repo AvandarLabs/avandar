@@ -15,6 +15,10 @@ function _fix({
 }: Readonly<{ source: string; enabled?: readonly string[] }>): string {
   const config = [
     {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The oxlint plugin and ESLint.Plugin are separate declarations with no
+         overlap, so TypeScript cannot relate this rule plugin to the ESLint
+         config shape the test builds. */
       plugins: { avandar: plugin as unknown as ESLint.Plugin },
       rules: Object.fromEntries(
         enabled.map((name) => {

@@ -45,6 +45,7 @@ type CrudTransformerFunctions<M extends CrudModelSpec> = {
   fromModelUpdateToDBUpdate: (data: M["Update"]) => M["DBUpdate"];
 };
 
+/** Public type for model crud parser registry. */
 export type ModelCrudParserRegistry<M extends CrudModelSpec> = {
   DBReadSchema: GenericDBReadSchema<M>;
 } & CrudTransformerFunctions<M>;
@@ -109,10 +110,13 @@ function _getUndefinableKeys(DBReadSchema: unknown): string[] | undefined {
  * @param undefinableKeys The schema keys that accept `undefined`, if known.
  * @returns The row, with every absent undefinable key filled in.
  */
-function _withAbsentUndefinableKeys<T>(
-  data: T,
-  undefinableKeys: string[] | undefined,
-): T {
+function _withAbsentUndefinableKeys<T>({
+  data,
+  undefinableKeys,
+}: {
+  data: T;
+  undefinableKeys: string[] | undefined;
+}): T {
   if (!undefinableKeys || typeof data !== "object" || data === null) {
     return data;
   }
@@ -170,9 +174,9 @@ export function makeParserRegistry<M extends CrudModelSpec = never>(): {
     ): ModelCrudParserRegistry<M> => {
       const dbKeys: ReadonlyArray<DBReadKey<M>> =
         config.dbKeys ??
-        (objectKeys(
+        (Object.keys(
           (config.DBReadSchema as ObjectDBReadSchema<M>).shape,
-        ) as unknown as Array<DBReadKey<M>>);
+        ) as Array<DBReadKey<M>>);
       const undefinableKeys = _getUndefinableKeys(config.DBReadSchema);
 
       return {
@@ -182,7 +186,7 @@ export function makeParserRegistry<M extends CrudModelSpec = never>(): {
             // run the DBReadSchema parser to be extra sure we are receiving
             // a valid DBRead model
             config.DBReadSchema.parse(
-              _withAbsentUndefinableKeys(data, undefinableKeys),
+              _withAbsentUndefinableKeys({ data, undefinableKeys }),
               {
                 error: getErrorMap({
                   modelName: config.modelName,

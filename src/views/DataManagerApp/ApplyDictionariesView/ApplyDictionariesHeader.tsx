@@ -20,6 +20,20 @@ type Props = {
   previewButtonRef: RefObject<HTMLButtonElement | null>;
 };
 
+function _buildDatasetLink({
+  workspace,
+  dataset,
+}: {
+  workspace: { slug: string };
+  dataset: Dataset.T;
+}): ReturnType<typeof AppLinks.dataManagerDatasetView> {
+  return AppLinks.dataManagerDatasetView({
+    workspaceSlug: workspace.slug,
+    datasetId: dataset.id,
+    datasetName: dataset.name,
+  });
+}
+
 /**
  * The apply flow's header band: a breadcrumb back to the dataset, what the
  * picks add up to, Preview data, which opens the preview drawer at any
@@ -30,18 +44,13 @@ export function ApplyDictionariesHeader(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const navigate = useNavigate();
   const workspace = useCurrentWorkspace();
-  const datasetName = dataset.name;
-  const datasetLink = AppLinks.dataManagerDatasetView({
-    workspaceSlug: workspace.slug,
-    datasetId: dataset.id,
-    datasetName,
-  });
+  const datasetLink = _buildDatasetLink({ workspace, dataset });
   return (
     <AppViewHeader
       breadcrumb={
         <nav aria-label={t`Breadcrumb`}>
           <Link to={datasetLink.to} params={datasetLink.params} size="xs">
-            {datasetName}
+            {dataset.name}
           </Link>
           <span aria-hidden> ›</span>
         </nav>

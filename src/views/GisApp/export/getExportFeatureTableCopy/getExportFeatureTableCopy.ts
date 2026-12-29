@@ -111,6 +111,14 @@ function _makeColumnLimitNoteBuilder(
   };
 }
 
+type GetExportFeatureTableCopyOptions = {
+  config: AvaMapConfig.T;
+  layer: MapLayer.T;
+  totalCount: number;
+  shownCount: number;
+  i18n: I18n;
+};
+
 /**
  * The line printed above the PDF feature table, the note printed under it
  * when the row cap cut the list, and a builder for the note that replaces it
@@ -118,13 +126,7 @@ function _makeColumnLimitNoteBuilder(
  * `msg`, because this runs at download time outside any component.
  */
 export function getExportFeatureTableCopy(
-  options: Readonly<{
-    config: AvaMapConfig.T;
-    layer: MapLayer.T;
-    totalCount: number;
-    shownCount: number;
-    i18n: I18n;
-  }>,
+  options: Readonly<GetExportFeatureTableCopyOptions>,
 ): {
   summaryLine: string;
   truncationNote: string | undefined;

@@ -7,6 +7,7 @@ const CONVENTIONAL_COMMIT_TYPES = [
   "test",
 ] as const;
 
+/** Public type for conventional commit type. */
 export type ConventionalCommitType = (typeof CONVENTIONAL_COMMIT_TYPES)[number];
 
 /**

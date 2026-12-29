@@ -30,6 +30,7 @@ export function JoinSourceHeadings({
       }
     >
       <FitText
+        fit={{ slotId: "labels.left", fieldPath: ["labels", "left"] }}
         text={input.labels.left}
         x={44}
         y={110}

@@ -139,6 +139,27 @@ function _getServiceObstaclesFromMarkup(markup: string): ServiceObstacle[] {
 type GetServiceParticipantGeometryFromMarkup =
   typeof _getServiceParticipantGeometryFromMarkup;
 
+/** Reads the circle radius together with its inherited stroke envelope. */
+function _getParticipantCircleFromTag({
+  tag,
+  style,
+}: Readonly<{
+  tag: string;
+  style: Readonly<{ hasStroke: boolean; strokeWidth: number }>;
+}>): ParticipantCircle {
+  return {
+    x: SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "cx" }),
+    y: SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "cy" }),
+    rimRadius: SvgAttributes.getNumberFromMarkup({
+      attributes: tag,
+      name: "r",
+    }),
+    radius:
+      SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "r" }) +
+      (style.hasStroke ? style.strokeWidth / 2 : 0),
+  };
+}
+
 /** Related service svg geometry operations. */
 export const ServiceSvgGeometry = {
   /** Read straight SVG commands, preserving subpaths and closed polygons. */
@@ -152,25 +173,3 @@ export const ServiceSvgGeometry = {
   getParticipantGeometryFromMarkup: GetServiceParticipantGeometryFromMarkup;
   getObstaclesFromMarkup: typeof _getServiceObstaclesFromMarkup;
 };
-
-type GetParticipantCircleFromTagOptions = {
-  tag: string;
-  style: Readonly<{ hasStroke: boolean; strokeWidth: number }>;
-};
-/** Reads the circle radius together with its inherited stroke envelope. */
-function _getParticipantCircleFromTag({
-  tag,
-  style,
-}: Readonly<GetParticipantCircleFromTagOptions>): ParticipantCircle {
-  return {
-    x: SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "cx" }),
-    y: SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "cy" }),
-    rimRadius: SvgAttributes.getNumberFromMarkup({
-      attributes: tag,
-      name: "r",
-    }),
-    radius:
-      SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "r" }) +
-      (style.hasStroke ? style.strokeWidth / 2 : 0),
-  };
-}

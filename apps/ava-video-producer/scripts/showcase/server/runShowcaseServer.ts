@@ -8,7 +8,6 @@ import {
 import path from "node:path";
 import { requireLicense } from "../../requireLicense";
 import { CliOutput } from "../../runProducerCommand/CliOutput/CliOutput.mjs";
-import { ProducerCli } from "../../runProducerCommand/ProducerCli/ProducerCli.mjs";
 import { buildStockContracts } from "../../stock/buildStockContracts/buildStockContracts";
 import { createExportJobs } from "../createExportJobs/createExportJobs";
 import { createThemeStore } from "../createThemeStore/createThemeStore";
@@ -19,7 +18,8 @@ import { appRoot, ShowcaseFilms, PLANS } from "../ShowcaseFilms/ShowcaseFilms";
 import { SHOWCASE_PUBLIC_FILES } from "../showcaseVitePluginHelpers";
 import { StaticFiles } from "../StaticFiles/StaticFiles";
 import { watchShowcase } from "../watchShowcase";
-import { type ExportJobInput, handleApiRequest } from "./handleApiRequest";
+import { type ExportJobInput, onApiRequest } from "./handleApiRequest";
+import { ShowcasePort } from "./ShowcasePort";
 
 requireLicense();
 const clients = new Set<ServerResponse>();
@@ -113,11 +113,14 @@ async function _getStaticFileFromPath(pathname: string): Promise<string> {
         }))
   );
 }
+/** The request and response a route handler serves. */
+type RouteRequestParams = Readonly<{
+  request: IncomingMessage;
+  response: ServerResponse;
+}>;
+
 /** Opens the shared source-watch stream for one page. */
-function _onEventsRequest(
-  request: IncomingMessage,
-  response: ServerResponse,
-): void {
+function _onEventsRequest({ request, response }: RouteRequestParams): void {
   response.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-store",
@@ -130,17 +133,17 @@ function _onEventsRequest(
   });
 }
 /** Routes one request to the API, the event stream, or a static file. */
-async function _onRequest(
-  request: IncomingMessage,
-  response: ServerResponse,
-): Promise<void> {
+async function _onRequest({
+  request,
+  response,
+}: RouteRequestParams): Promise<void> {
   if (!_isAllowedHost(request)) {
     response.writeHead(403).end();
     return;
   }
   const pathname = _getRequestPath(request);
   if (pathname.startsWith("/api/")) {
-    await handleApiRequest({
+    await onApiRequest({
       request,
       response,
       pathname,
@@ -160,7 +163,7 @@ async function _onRequest(
     return;
   }
   if (pathname === "/events") {
-    _onEventsRequest(request, response);
+    _onEventsRequest({ request, response });
     return;
   }
   const file = await _getStaticFileFromPath(pathname);
@@ -176,7 +179,7 @@ async function _onRequest(
 }
 const server = createServer(async (request, response) => {
   try {
-    await _onRequest(request, response);
+    await _onRequest({ request, response });
   } catch (error) {
     console.error(error);
     if (!response.headersSent) {
@@ -185,21 +188,14 @@ const server = createServer(async (request, response) => {
     response.end();
   }
 });
-server.listen(Number(process.env.PORT ?? 4173), "127.0.0.1", () => {
+server.listen(ShowcasePort.getAddress(), () => {
   return CliOutput.success(
-    `Live showcase: http://localhost:${process.env.PORT ?? 4173}`,
+    `Live showcase: http://localhost:${ShowcasePort.getAddress().port}`,
   );
 });
-server.on("error", (error: NodeJS.ErrnoException) => {
-  if (error.code === "EADDRINUSE") {
-    const port = Number(process.env.PORT ?? 4173);
-    CliOutput.error(
-      `Port ${port} is already in use.`,
-      `Stop the existing server, or run pnpm showcase --port ${port === 65535 ? 4173 : port + 1} (equivalent: PORT=${port === 65535 ? 4173 : port + 1} pnpm showcase).`,
-    );
-  } else {
-    ProducerCli.failure("showcase", error);
-  }
+server.on("error", (error) => {
+  // Something else can take the port while the pages are built.
+  ShowcasePort.reportFailure(error);
   process.exitCode = 1;
   void _close();
 });

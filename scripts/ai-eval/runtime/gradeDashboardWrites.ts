@@ -8,10 +8,13 @@ function _describeWrite(write: EvalDashboardWrite): string {
 }
 
 /** Where the one write went, and how: the target, the path, the kind. */
-function _checkTarget(
-  expected: ExpectedDashboardWrite,
-  write: EvalDashboardWrite,
-): Verdict | undefined {
+function _checkTarget({
+  expected,
+  write,
+}: {
+  expected: ExpectedDashboardWrite;
+  write: EvalDashboardWrite;
+}): Verdict | undefined {
   if (write.dashboardId !== expected.dashboardId) {
     return {
       pass: false,
@@ -33,12 +36,17 @@ function _checkTarget(
   return undefined;
 }
 
-function _gradeExpectedWrite(
-  question: EvalQuestion,
-  expected: ExpectedDashboardWrite,
-  writes: readonly EvalDashboardWrite[],
-  truth: Readonly<Record<string, EvalQueryResult>>,
-): Verdict {
+function _gradeExpectedWrite({
+  question,
+  expected,
+  writes,
+  truth,
+}: {
+  question: EvalQuestion;
+  expected: ExpectedDashboardWrite;
+  writes: readonly EvalDashboardWrite[];
+  truth: Readonly<Record<string, EvalQueryResult>>;
+}): Verdict {
   const [write, ...extraWrites] = writes;
   if (!write) {
     return { pass: false, detail: "added no block" };
@@ -49,7 +57,7 @@ function _gradeExpectedWrite(
       detail: `added ${writes.length} blocks: ${writes.map(_describeWrite).join("; ")}`,
     };
   }
-  const targetVerdict = _checkTarget(expected, write);
+  const targetVerdict = _checkTarget({ expected, write });
   if (targetVerdict) {
     return targetVerdict;
   }
@@ -88,5 +96,5 @@ export function gradeDashboardWrites(
           detail: `added a block it was not asked for: ${writes.map(_describeWrite).join("; ")}`,
         };
   }
-  return _gradeExpectedWrite(question, expected, writes, truth);
+  return _gradeExpectedWrite({ question, expected, writes, truth });
 }

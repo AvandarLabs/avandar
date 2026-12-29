@@ -22,12 +22,17 @@ const BOUNDARY_DATASET_NAME = "boundary-polygons.csv";
 const POINT_DATASET_NAME = "lat-lng-points.csv";
 const MAP_NAME = "E2E GIS protected choropleth";
 
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
@@ -87,29 +92,49 @@ test(
         name: POINT_DATASET_NAME,
         exact: true,
       });
-      await _selectOption(
+      await _selectOption({
         page,
-        inspector,
-        "Geometry",
-        "Aggregate points to boundaries",
-      );
-      await _selectOption(
+        scope: inspector,
+        label: "Geometry",
+        option: "Aggregate points to boundaries",
+      });
+      await _selectOption({
         page,
-        inspector,
-        "Boundary dataset",
-        BOUNDARY_DATASET_NAME,
-      );
-      await _selectOption(
+        scope: inspector,
+        label: "Boundary dataset",
+        option: BOUNDARY_DATASET_NAME,
+      });
+      await _selectOption({
         page,
-        inspector,
-        "Boundary geometry column",
-        "geometry",
-      );
-      await _selectOption(page, inspector, "Boundary key column", "code");
-      await _selectOption(page, inspector, "Aggregation", "Average");
-      await _selectOption(page, inspector, "Measure", "value");
+        scope: inspector,
+        label: "Boundary geometry column",
+        option: "geometry",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Boundary key column",
+        option: "code",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Aggregation",
+        option: "Average",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Measure",
+        option: "value",
+      });
       await inspector.getByRole("button", { name: /^Sensitivity/ }).click();
-      await _selectOption(page, inspector, "Handling", "Aggregate only");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Handling",
+        option: "Aggregate only",
+      });
       await inspector
         .getByRole("textbox", { name: "Suppress areas below" })
         .fill("2");
@@ -117,13 +142,18 @@ test(
       await inspector
         .getByRole("button", { name: "Edit classification" })
         .click();
-      await _selectOption(page, inspector, "Color mode", "Graduated");
-      await _selectOption(
+      await _selectOption({
         page,
-        inspector,
-        "Normalize by",
-        "population (boundary)",
-      );
+        scope: inspector,
+        label: "Color mode",
+        option: "Graduated",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Normalize by",
+        option: "population (boundary)",
+      });
 
       const legend = page.getByRole("region", { name: "Legend" });
       await expect(legend.getByText("Not reported")).toBeVisible({

@@ -11,18 +11,26 @@ type Options = {
   project: (vertex: Vertex) => Point;
 };
 
-function _distance(a: Point, b: Point): number {
-  const dx = a.x - b.x;
-  const dy = a.y - b.y;
+function _distance({ from, to }: { from: Point; to: Point }): number {
+  const dx = from.x - to.x;
+  const dy = from.y - to.y;
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-function _distanceToSegment(point: Point, start: Point, end: Point): number {
+function _distanceToSegment({
+  point,
+  start,
+  end,
+}: {
+  point: Point;
+  start: Point;
+  end: Point;
+}): number {
   const spanX = end.x - start.x;
   const spanY = end.y - start.y;
   const lengthSq = spanX * spanX + spanY * spanY;
   if (lengthSq === 0) {
-    return _distance(point, start);
+    return _distance({ from: point, to: start });
   }
   const t = Math.min(
     1,
@@ -31,60 +39,70 @@ function _distanceToSegment(point: Point, start: Point, end: Point): number {
       ((point.x - start.x) * spanX + (point.y - start.y) * spanY) / lengthSq,
     ),
   );
-  return _distance(point, { x: start.x + spanX * t, y: start.y + spanY * t });
+  return _distance({
+    from: point,
+    to: { x: start.x + spanX * t, y: start.y + spanY * t },
+  });
 }
 
 function _hitsPolyline(
-  coordinates: readonly Vertex[],
-  options: Options,
+  options: Options & { coordinates: readonly Vertex[] },
 ): boolean {
+  const { coordinates } = options;
   return coordinates.some((vertex, index) => {
     const nextVertex = coordinates[index + 1];
     if (!nextVertex) {
       return false;
     }
     return (
-      _distanceToSegment(
-        options.eraser,
-        options.project(vertex),
-        options.project(nextVertex),
-      ) <= options.radiusPx
+      _distanceToSegment({
+        point: options.eraser,
+        start: options.project(vertex),
+        end: options.project(nextVertex),
+      }) <= options.radiusPx
     );
   });
 }
 
 function _hitsText(
-  feature: Extract<AvaMapConfig.AnnotationFeature, { kind: "text" }>,
-  options: Options,
+  options: Options & {
+    feature: Extract<AvaMapConfig.AnnotationFeature, { kind: "text" }>;
+  },
 ): boolean {
+  const { feature } = options;
   const anchor = options.project(feature.geometry.coordinates);
   return (
-    _distance(options.eraser, anchor) <= options.radiusPx + feature.sizePx / 2
+    _distance({ from: options.eraser, to: anchor }) <=
+    options.radiusPx + feature.sizePx / 2
   );
 }
 
 function _hitsArea(
-  feature: Extract<AvaMapConfig.AnnotationFeature, { kind: "area" }>,
-  options: Options,
+  options: Options & {
+    feature: Extract<AvaMapConfig.AnnotationFeature, { kind: "area" }>;
+  },
 ): boolean {
-  const ring = feature.geometry.coordinates[0];
+  const ring = options.feature.geometry.coordinates[0];
   if (!ring) {
     return false;
   }
-  return _hitsPolyline(ring, options);
+  return _hitsPolyline({ ...options, coordinates: ring });
 }
 
 /** Whether a screen-space eraser dab touches an annotation. */
 export function hitTestAnnotation(options: Options): boolean {
   return match(options.feature)
     .with({ kind: "text" }, (feature) => {
-      return _hitsText(feature, options);
+      return _hitsText({ ...options, feature });
     })
     .with({ kind: "arrow" }, { kind: "freehand" }, (feature) => {
-      return _hitsPolyline(feature.geometry.coordinates, options);
+      return _hitsPolyline({
+        ...options,
+        coordinates: feature.geometry.coordinates,
+      });
     })
     .with({ kind: "area" }, (feature) => {
-      return _hitsArea(feature, options);
+      return _hitsArea({ ...options, feature });
     })
     .exhaustive();
 }

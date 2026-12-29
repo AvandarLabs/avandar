@@ -26,6 +26,6 @@ export const GAP_EMPHASIS_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.catchment-union-gaps.controls.gapEmphasis.help",
     message:
-      "How uncovered household markers receive final emphasis. One listed value; do not shade unsupplied populations as known gaps.",
+      "How homes outside every area are marked: a square around the number, or the same square with hatched corners.",
   },
 };

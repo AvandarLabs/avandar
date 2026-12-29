@@ -144,7 +144,13 @@ function _getTotalsFromCounts(options: {
 }
 
 /** Orders values by text, with the missing value last. */
-function _compareStackValues(valueA: StackValue, valueB: StackValue): number {
+function _compareStackValues({
+  valueA,
+  valueB,
+}: {
+  valueA: StackValue;
+  valueB: StackValue;
+}): number {
   if (valueA === valueB) {
     return 0;
   }
@@ -166,7 +172,7 @@ function _getRankedStackValues(
       return total !== 0;
     })
     .sort(([valueA, totalA], [valueB, totalB]) => {
-      return totalB - totalA || _compareStackValues(valueA, valueB);
+      return totalB - totalA || _compareStackValues({ valueA, valueB });
     })
     .map(([stackValue]) => {
       return stackValue;

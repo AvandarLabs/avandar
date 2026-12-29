@@ -15,7 +15,7 @@
 }
 
 .canvasDrawerResizeHandle::after {
-  background: var(--mantine-color-neutral-4);
+  background: var(--mantine-color-neutral-palette-4);
   border-radius: 2px;
   content: "";
   height: 3px;

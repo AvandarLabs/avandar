@@ -5,6 +5,18 @@ import type {
   IExternalStore,
 } from "@avandar/utils";
 
+type CreateExternalStoreOptions<
+  T,
+  Getters extends Record<string, AnyFunction>,
+  Updaters extends Record<string, AnyFunctionWithReturn<unknown>>,
+> = {
+  initialState: T;
+  builder: (state: T) => {
+    getters: Getters;
+    updaters: Updaters;
+  };
+};
+
 /**
  * Creates an external store that can be used with React's
  * `useSyncExternalStore`.
@@ -26,13 +38,9 @@ export function createExternalStore<
 >({
   initialState,
   builder,
-}: {
-  initialState: T;
-  builder: (state: T) => {
-    getters: Getters;
-    updaters: Updaters;
-  };
-}): IExternalStore<T> & Getters & Updaters {
+}: CreateExternalStoreOptions<T, Getters, Updaters>): IExternalStore<T> &
+  Getters &
+  Updaters {
   const _state = initialState;
   const _subscribers = new Set<() => void>();
 

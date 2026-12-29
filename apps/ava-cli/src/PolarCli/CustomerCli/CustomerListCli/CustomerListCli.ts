@@ -35,38 +35,20 @@ function _padTableCellValue({
   return `${leftPadding}${str}${trailingSpaces}${rightPadding}`;
 }
 
-function _printTable(
-  rows: ReadonlyArray<Record<string, string>>,
-  {
-    emptyMessage = "Table is empty.",
-    headers,
-  }: {
-    emptyMessage?: string;
-
-    // optionally pass in a hardcoded list of headers if you want to ensure
-    // a stable order
-    headers?: string[];
-  } = {},
-): void {
-  if (rows.length === 0) {
-    Acclimate.log(`|yellow|${emptyMessage}`);
-    return;
-  }
-  const headerKeys = headers ?? Object.keys(rows[0]!);
-  const columnMeta = {} as Record<string, PrintableColumn>;
-
-  // first, let's generate the column metadata objects, to determine the column
-  // widths based on the row content
+function _buildPrintableColumns(
+  options: Readonly<{
+    rows: ReadonlyArray<Record<string, string>>;
+    headerKeys: readonly string[];
+  }>,
+): PrintableColumn[] {
+  const { rows, headerKeys } = options;
+  const columnMeta: Record<string, PrintableColumn> = {};
   rows.forEach((row) => {
     headerKeys.forEach((header) => {
       const cellValue = row[header];
       if (cellValue === undefined) {
-        // this header doesn't exist in this row, so we skip it
         return;
       }
-
-      // initialize column object or (if it already exists) see if we need to
-      // update its width
       if (!columnMeta[header]) {
         columnMeta[header] = {
           key: header,
@@ -74,38 +56,47 @@ function _printTable(
           width: Math.max(cellValue.length, header.length),
         };
       }
-
-      const column = columnMeta[header];
-      // increase column width if we need to
-      column.width = Math.max(column.width, cellValue.length);
+      columnMeta[header].width = Math.max(
+        columnMeta[header].width,
+        cellValue.length,
+      );
     });
   });
 
-  // now we can print the table now that we have all column widths
-  const columnsToPrint = headerKeys
+  return headerKeys
     .map((header) => {
       return columnMeta[header];
     })
     .filter((column) => {
       return column !== undefined;
     });
+}
+
+function _printTable(
+  options: Readonly<{
+    rows: ReadonlyArray<Record<string, string>>;
+    emptyMessage?: string;
+    headers?: string[];
+  }>,
+): void {
+  const { rows, emptyMessage = "Table is empty.", headers } = options;
+  if (rows.length === 0) {
+    Acclimate.log(`|yellow|${emptyMessage}`);
+    return;
+  }
+  const headerKeys = headers ?? Object.keys(rows[0]!);
+  const columnsToPrint = _buildPrintableColumns({ rows, headerKeys });
 
   const fullHeaderString = columnsToPrint
     .map(({ label, width }) => {
       return _padTableCellValue({ str: label, width });
     })
     .join("|");
-
   const headerSeparator = columnsToPrint
     .map(({ width }) => {
-      return (
-        "-".repeat(CELL_LEFT_PADDING) +
-        "-".repeat(width) +
-        "-".repeat(CELL_RIGHT_PADDING)
-      );
+      return "-".repeat(CELL_LEFT_PADDING + width + CELL_RIGHT_PADDING);
     })
     .join("+");
-
   const fullRowsString = rows
     .map((row) => {
       return columnsToPrint
@@ -158,7 +149,8 @@ export async function runCustomerList({
         };
       });
 
-    _printTable(formattedCustomers, {
+    _printTable({
+      rows: formattedCustomers,
       emptyMessage: "No customers found.",
       headers: ["#", "id", "createdAt", "name", "email"],
     });

@@ -85,11 +85,12 @@ export function getFirstLayoutToMap(
  * With columns it saves the latest draft when it changed, after any save in
  * flight. Resolves whether the crosswalk is saved.
  */
-function _saveForMapping(
-  options: SeedOptions,
-  referenceDatasetId: Dataset.Id | undefined,
-): Promise<boolean> {
-  const { flow, catalog } = options;
+function _saveForMapping({
+  flow,
+  catalog,
+  referenceDatasetId,
+}: SeedOptions &
+  Readonly<{ referenceDatasetId: Dataset.Id | undefined }>): Promise<boolean> {
   if (flow.state.draft.columns.length === 0) {
     const bindings = referenceDatasetId
       ? (catalog.bindingsByDatasetId.get(referenceDatasetId) ?? [])
@@ -134,7 +135,11 @@ export function useSeedColumns(options: SeedOptions): SeedColumns {
     isWorkingRef.current = true;
     setIsWorking(true);
     const layoutId = getFirstLayoutToMap(draft);
-    const isSaved = await _saveForMapping(options, referenceDatasetId);
+    const isSaved = await _saveForMapping({
+      flow,
+      catalog,
+      referenceDatasetId,
+    });
     isWorkingRef.current = false;
     if (!isMountedRef.current) {
       return;

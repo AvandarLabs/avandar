@@ -13,11 +13,14 @@ export function assertTurningHandWorkerTouchFrame(frame: number): void {
   const card = SvgAttributes.fromMarker({ markup, marker: "contact-card" });
   const x = SvgAttributes.getNumberFromMarkup({ attributes: card, name: "x" });
   const y = SvgAttributes.getNumberFromMarkup({ attributes: card, name: "y" });
+  const [width, height] = ["width", "height"].map((name) => {
+    return SvgAttributes.getNumberFromMarkup({ attributes: card, name });
+  });
   assert.ok(
     SvgAttributes.fromMarker({ markup, marker: "worker-hand" }).includes(
-      `L${x + 350} ${y + 28}`,
+      `L${x + width} ${y + height / 2}`,
     ),
   );
-  assert.ok(y > 163, "card never touches the idle phone");
-  assert.ok(x >= 520 && x + 350 <= 910);
+  assert.equal(y, 128, "card never leaves its row");
+  assert.ok(x >= 484 && x + width <= 872);
 }

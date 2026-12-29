@@ -7,16 +7,16 @@ export class OutOfOrderConnectionError extends Error {
   /** The drive whose source returned connections out of order. */
   readonly driveKey: string;
 
-  constructor(args: {
+  constructor(options: {
     driveKey: string;
     connectionId: string;
     timestamp: Date;
     previousTimestamp: Date;
   }) {
     super(
-      `Drive ${args.driveKey} returned ${args.connectionId} at ${args.timestamp.toISOString()}, older than the connection before it at ${args.previousTimestamp.toISOString()}. Connections must arrive oldest first.`,
+      `Drive ${options.driveKey} returned ${options.connectionId} at ${options.timestamp.toISOString()}, older than the connection before it at ${options.previousTimestamp.toISOString()}. Connections must arrive oldest first.`,
     );
     this.name = "OutOfOrderConnectionError";
-    this.driveKey = args.driveKey;
+    this.driveKey = options.driveKey;
   }
 }

@@ -18,10 +18,13 @@ type Props = {
  * reference, weighted by how many datasets each other layout holds, or
  * undefined when there is no other dataset to cover.
  */
-function useCoverageText(
-  draft: CrosswalkDraft.T,
-  reference: CrosswalkDraft.Layout | undefined,
-): string | undefined {
+function useCoverageText({
+  draft,
+  reference,
+}: {
+  draft: CrosswalkDraft.T;
+  reference: CrosswalkDraft.Layout | undefined;
+}): string | undefined {
   const { t, i18n } = useLingui();
   if (!reference) {
     return undefined;
@@ -51,9 +54,31 @@ function useCoverageText(
 }
 
 /**
+ * Why the reference can't change, or how well it covers the other
+ * datasets when it can.
+ */
+function useReferenceDescription(draft: CrosswalkDraft.T): string | undefined {
+  const reference = CrosswalkDraft.getReferenceLayout(draft);
+  const { t } = useLingui();
+  const coverageText = useCoverageText({ draft, reference });
+  if (draft.hiddenLayoutCount === undefined) {
+    return t`Refresh this crosswalk to check which layouts you can edit.`;
+  }
+  if (CrosswalkDraft.hasHiddenReference(draft)) {
+    return t`The reference layout holds only datasets you can't open, so it isn't listed and can't change.`;
+  }
+  if (draft.hiddenLayoutCount > 0) {
+    return t`Some layouts hold only datasets you can't open, so the reference can't change.`;
+  }
+  return canChangeReference(draft)
+    ? coverageText
+    : t`You confirmed mappings against this layout, so the reference can't change.`;
+}
+
+/**
  * The layout whose columns seed the combined dataset. Once a layout other
- * than the reference is mapped it is read-only, and stays focusable so its
- * description says why.
+ * than the reference is mapped, or a layout is hidden from the user, it is
+ * read-only, and stays focusable so its description says why.
  */
 export function ReferenceLayoutSelect({
   draft,
@@ -63,7 +88,7 @@ export function ReferenceLayoutSelect({
   const { t } = useLingui();
   const nameLayout = useLayoutNamer(datasetsById);
   const reference = CrosswalkDraft.getReferenceLayout(draft);
-  const coverageText = useCoverageText(draft, reference);
+  const description = useReferenceDescription(draft);
   const isLocked = !canChangeReference(draft);
   return (
     <Select
@@ -75,11 +100,7 @@ export function ReferenceLayoutSelect({
       value={reference?.id ?? null}
       allowDeselect={false}
       readOnly={isLocked}
-      description={
-        isLocked
-          ? t`You confirmed mappings against this layout, so the reference can't change.`
-          : coverageText
-      }
+      description={description}
       onChange={(value) => {
         if (value && value !== reference?.id) {
           // The options' values are the layouts' ids.

@@ -42,14 +42,16 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
+  const { copy, rateBase } = input;
   return [
     ...input.zones.map(prop("label")),
     input.periodLabel,
-    input.copy.context,
-    input.copy.records,
-    input.copy.population,
-    input.copy.per,
-    frame < 72 ? input.copy.countLegend : input.copy.normalizedLegend,
+    copy.context,
+    copy.records,
+    ...(frame < 38 ? [] : [copy.population]),
+    ...(frame < 90
+      ? [copy.countLegend]
+      : [copy.normalizedLegend, `${copy.per} ${rateBase} ${copy.population}`]),
   ];
 }
 
@@ -66,7 +68,12 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
 ];
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PopulationNormalizedMapTestState = {
+  /** Render used by the population normalized map test assertions. */
   render: _render,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /**
+   * Excluded text fields used by the population normalized map test assertions.
+   */
   EXCLUDED_TEXT_FIELDS,
 };

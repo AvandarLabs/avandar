@@ -4,10 +4,13 @@ import type { ReadByteRange } from "$/connectors/open-data/acquireOpenDataColumn
 /** How long reading one sample may take before it counts as failed. */
 const READ_TIMEOUT_MS = 30_000;
 
-async function _readAtMost(
-  body: ReadableStream<Uint8Array>,
-  maxBytes: number,
-): Promise<Uint8Array> {
+async function _readAtMost({
+  body,
+  maxBytes,
+}: {
+  body: ReadableStream<Uint8Array>;
+  maxBytes: number;
+}): Promise<Uint8Array> {
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let byteCount = 0;
@@ -59,6 +62,6 @@ export function createByteRangeReader(
     }
     return response.body === null
       ? new Uint8Array()
-      : await _readAtMost(response.body, maxBytes);
+      : await _readAtMost({ body: response.body, maxBytes });
   };
 }

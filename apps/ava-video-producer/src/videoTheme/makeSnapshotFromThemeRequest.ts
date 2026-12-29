@@ -4,12 +4,12 @@ import {
   VideoThemeSnapshots,
 } from "./VideoThemeSnapshots/VideoThemeSnapshots";
 import type { VideoThemeLibrary, VideoThemePatch } from "./videoTheme.types";
+
 /**
  * The snapshot a server render takes from a saved theme id and an unsaved
  * patch, under the same draft rule as the gallery preview (see
  * `makeDraftThemeTargetFromLibrary`). A draft on a built-in theme renders as
- * the
- * unsaved theme saving would create, so an MP4 matches its preview.
+ * the unsaved theme saving would create, so an MP4 matches its preview.
  */
 export function makeSnapshotFromThemeRequest(
   options: Readonly<{

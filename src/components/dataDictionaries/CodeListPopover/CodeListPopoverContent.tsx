@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Stack, Table, Text } from "@mantine/core";
+import { CodeListPairLabel } from "@/components/dataDictionaries/CodeListPopover/CodeListPairLabel";
 import css from "@/components/dataDictionaries/CodeListPopover/CodeListPopover.module.css";
 import { CodeListPopoverFooter } from "@/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter";
 import { UnlabeledValuesNote } from "@/components/dataDictionaries/CodeListPopover/UnlabeledValuesNote";
@@ -14,27 +15,6 @@ type Props = {
   /** Set where the count of unlabeled values can be read. */
   datasetId: Dataset.Id | undefined;
 };
-
-function PairLabel({ pair }: Readonly<{ pair: ColumnCodes.Pair }>): ReactNode {
-  const label = pair.label.trim();
-  return (
-    <>
-      {label === "" ? (
-        <Text span c="dimmed" fs="italic" size="sm">
-          <Trans>No target value yet</Trans>
-        </Text>
-      ) : (
-        label
-      )}
-      {pair.isMissing ? (
-        <Text span c="dimmed" size="sm">
-          {" "}
-          <Trans>(missing value)</Trans>
-        </Text>
-      ) : null}
-    </>
-  );
-}
 
 /**
  * What a column's code list says: its name, every pair, where it came from,
@@ -61,7 +41,7 @@ export function CodeListPopoverContent({
                   {pair.code}
                 </Table.Td>
                 <Table.Td>
-                  <PairLabel pair={pair} />
+                  <CodeListPairLabel pair={pair} />
                 </Table.Td>
               </Table.Tr>
             );

@@ -9,22 +9,23 @@ function _tokenize(text: string): string[] {
     });
 }
 
-function shareStem(a: string, b: string): boolean {
-  const minLen = Math.min(a.length, b.length);
+function shareStem(options: { first: string; second: string }): boolean {
+  const { first, second } = options;
+  const minLen = Math.min(first.length, second.length);
   if (minLen < 4) {
     return false;
   }
   const stemLen = minLen - 1;
-  return a.slice(0, stemLen) === b.slice(0, stemLen);
+  return first.slice(0, stemLen) === second.slice(0, stemLen);
 }
 
-function _score(args: {
+function _score(options: {
   datasetName: string;
   promptTokens: readonly string[];
 }): number {
-  const labelLower = args.datasetName.toLowerCase();
+  const labelLower = options.datasetName.toLowerCase();
   const labelTokens = _tokenize(labelLower);
-  return args.promptTokens.reduce((score, token) => {
+  return options.promptTokens.reduce((score, token) => {
     if (token.length < 3) {
       return score;
     }
@@ -35,7 +36,7 @@ function _score(args: {
       }
       return labelToken.includes(token) ||
         token.includes(labelToken) ||
-        shareStem(labelToken, token)
+        shareStem({ first: labelToken, second: token })
         ? labelScore + 2
         : labelScore;
     }, 0);

@@ -10,19 +10,16 @@ type CompositionDownload = {
   start: () => Promise<void>;
 };
 
-type UseCompositionDownloadOptions = {
-  id: string;
-  options: CompositionExportOptions | undefined;
-  captions: boolean | undefined;
-  theme: ExportTheme | undefined;
-};
 /**
  * On-demand rendering with the acknowledged options and theme, with progress
  * scoped to the selected film.
  */
-export function useCompositionDownload(
-  options: UseCompositionDownloadOptions,
-): CompositionDownload {
+export function useCompositionDownload(options: {
+  id: string;
+  options: CompositionExportOptions | undefined;
+  captions: boolean | undefined;
+  theme: ExportTheme | undefined;
+}): CompositionDownload {
   const { id, options: appearance, theme } = options;
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState({ id: "", message: "" });

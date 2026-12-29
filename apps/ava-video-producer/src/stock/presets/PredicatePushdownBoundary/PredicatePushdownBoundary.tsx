@@ -1,52 +1,65 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PushdownLedger } from "./PushdownLedger";
+import { PushdownBorder } from "./PushdownBorder";
+import { PUSHDOWN_CUES } from "./pushdownCues.constants";
+import { PushdownHeadings } from "./PushdownHeadings";
+import { PushdownLabel } from "./PushdownLabel";
+import { PushdownLedger } from "./PushdownLedger/PushdownLedger";
+import { getPushdownOutcome } from "./pushdownOutcomeHelpers";
+import { PUSHDOWN_SOURCE } from "./pushdownPlaces.constants";
 import { PushdownPredicate } from "./PushdownPredicate/PushdownPredicate";
 import { PushdownRows } from "./PushdownRows/PushdownRows";
+import { usePushdownRowType } from "./PushdownRows/usePushdownRowType";
+import { PushdownTray } from "./PushdownTray";
+import { usePushdownLayout } from "./usePushdownLayout";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PredicatePushdownBoundary.schema";
 import type { ReactNode } from "react";
 
-type Props = GraphicProps & {
-  input: Input;
-};
-const INTRO_FRAMES = 12;
-/** Source gates filter row copies before they cross a transfer boundary. */
+type Props = GraphicProps & { input: Input };
+
+/**
+ * A condition moves from the query to the source and is applied there, so that
+ * only copies of the rows that fit cross the border.
+ */
 export function PredicatePushdownBoundary({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "PredicatePushdownBoundary",
-    props: {},
+  const { reveal } = GraphicThemeHooks.useGraphicMotion();
+  const { openEnd, scene, sceneEnd } = PUSHDOWN_CUES;
+  const opacity = getSteadyProgress({
+    frame,
+    from: 0,
+    to: Math.min(reveal.duration, openEnd),
+    easing: reveal.easing,
   });
-  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const layout = usePushdownLayout(input);
+  const type = usePushdownRowType({ input, layout });
+  const outcome = getPushdownOutcome({ input, frame });
+  const { fontSize } = type;
   return (
-    <g opacity={motion.ramp(frame, 0, motion.scale(INTRO_FRAMES))}>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 48, 28, 864, 14, 1],
-          [input.copy.source, 48, 55, 400, 12, 3],
-          [input.copy.result, 564, 55, 348, 12, 3],
-          [input.labels.source, 48, 188, 348, 12, 3],
-          [input.labels.destination, 564, 188, 348, 12, 3],
-        ]}
-      />
-      <PushdownPredicate {...{ frame, input, accent }} />
-      <SketchedShape
-        shape={{ kind: "path", d: "M500 192 V572" }}
-        profile={sketch.shape}
-        data-boundary="true"
-        stroke={color.line}
-        strokeWidth={scales.stroke(style.boundaryWidth)}
-        strokeDasharray={style.boundaryDash.join(" ")}
-      />
-      <PushdownRows {...{ frame, input, accent }} />
-      <PushdownLedger {...{ input, frame }} />
+    <g opacity={opacity}>
+      <PushdownHeadings input={input} />
+      <CueFadeIn frame={frame} cue={scene} last={sceneEnd} step="reveal">
+        <PushdownBorder bottom={layout.bottom} />
+        <PushdownTray
+          {...{ frame, layout }}
+          numMatches={outcome.matches.length}
+          numRows={input.rows.length}
+        />
+        <PushdownRows {...{ input, frame, accent, layout, outcome, type }} />
+        <PushdownLabel
+          {...{ ...layout.head, ...PUSHDOWN_SOURCE.value }}
+          text={input.metric.label}
+          step="xs"
+          fit={{ slotId: "metric.label", fieldPath: ["metric", "label"] }}
+        />
+        <PushdownLedger {...{ input, frame, layout, outcome, fontSize }} />
+        <PushdownPredicate {...{ input, frame, accent, layout }} />
+      </CueFadeIn>
     </g>
   );
 }

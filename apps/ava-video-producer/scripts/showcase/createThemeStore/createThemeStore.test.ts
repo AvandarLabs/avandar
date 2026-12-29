@@ -298,3 +298,63 @@ test("writes to different themes do not wait for each other", () => {
     assert.deepEqual(statuses, [200, 200]);
   });
 });
+
+const ONE_FIELD_BODY_THEME = {
+  ...WARM,
+  id: "loose",
+  label: "Loose",
+  other: {
+    video: {
+      semantic: {
+        text: { graphic: { body: { lineHeight: "$lineHeights.lg" } } },
+      },
+    },
+  },
+};
+
+test("a theme that states one field of a text role is created", () => {
+  return _withStore(async (store) => {
+    await store.create(ONE_FIELD_BODY_THEME);
+    assert.deepEqual(
+      (await store.read("loose")).document,
+      ONE_FIELD_BODY_THEME,
+    );
+  });
+});
+
+test("a one-field text role over a parent's reference is refused with each missing field's token path", () => {
+  return _withStore(async (store) => {
+    await store.create({
+      ...WARM,
+      other: {
+        video: {
+          semantic: { text: { graphic: { body: "$text.graphic.heading" } } },
+        },
+      },
+    });
+    await assert.rejects(
+      store.create({ ...ONE_FIELD_BODY_THEME, extends: "warm" }),
+      (error: unknown) => {
+        assert.ok(error instanceof ThemeStoreError);
+        assert.deepEqual(
+          {
+            status: error.status,
+            message: error.message,
+            paths: error.issues.map(prop("path")),
+          },
+          {
+            status: 400,
+            message: "The theme has token errors",
+            paths: [
+              "text.graphic.body.family",
+              "text.graphic.body.size",
+              "text.graphic.body.weight",
+              "text.graphic.body.color",
+            ],
+          },
+        );
+        return true;
+      },
+    );
+  });
+});

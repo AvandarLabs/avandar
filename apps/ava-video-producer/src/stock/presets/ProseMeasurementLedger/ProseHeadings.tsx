@@ -1,29 +1,62 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import {
-  methodMessages,
-  reviewMessages,
-} from "./ProseMeasurementLedger.controls";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
+import { SENTENCE_WIDTH, SENTENCE_X } from "./sentenceLayout";
+import { SetupFadeIn } from "./SetupFadeIn";
 import type { Input } from "./ProseMeasurementLedger.schema";
 import type { ReactNode } from "react";
-/** Inputs for ProseHeadings. */
-type Props = { input: Input; frame: number };
-/** Method and authored review status retain separate captions. */
-export function ProseHeadings({ input, frame }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
+
+const WIDE = { x: SENTENCE_X, width: SENTENCE_WIDTH, maxLines: 2 };
+/** The rooms of the study's name and of the sentence's name over it. */
+const ROOMS = {
+  context: { ...WIDE, y: 56, bottom: 96 },
+  source: { ...WIDE, y: 140, bottom: 156 },
+};
+/** The name of the result stands under its fields, clear of every card. */
+const RESULT = { x: SENTENCE_X, width: 428, maxLines: 3, below: 22, room: 64 };
+
+/** The names of the study, of the sentence and of the row of fields. */
+export function ProseHeadings({
+  copy,
+  frame,
+  rowBottom,
+}: Readonly<{
+  copy: Input["copy"];
+  frame: number;
+  /** Where the row of fields ends. */
+  rowBottom: number;
+}>): ReactNode {
+  const { below, room, ...result } = RESULT;
+  const context = { ...ROOMS.context, text: copy.context };
+  const names = {
+    source: { ...ROOMS.source, text: copy.source },
+    result: {
+      ...{ ...result, text: copy.result },
+      y: rowBottom + below,
+      bottom: rowBottom + room,
+    },
+  };
+  const large = useRoomyType({ step: "xl", rooms: [context] });
+  const usual = useRoomyType({
+    step: "xs",
+    rooms: [names.source, names.result],
+  });
   return (
-    <g>
-      <g opacity={motion.ramp(frame, 110, motion.press.duration)}>
-        <LabelSlots labels={[[input.copy.result, 52, 280, 856, 14, 2]]} />
-      </g>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 52, 40, 856, 18, 2],
-          [input.copy.source, 52, 96, 856, 14, 2],
-          [methodMessages[input.method].message, 52, 552, 400, 14, 2],
-          [reviewMessages[input.reviewState].message, 508, 552, 400, 14, 2],
-        ]}
+    <SetupFadeIn frame={frame}>
+      <RoomyLabel
+        {...context}
+        type={large}
+        fit={{ slotId: "copy.context", fieldPath: ["copy", "context"] }}
       />
-    </g>
+      {(["source", "result"] as const).map((name) => {
+        return (
+          <RoomyLabel
+            key={name}
+            {...names[name]}
+            type={usual}
+            fit={{ slotId: `copy.${name}`, fieldPath: ["copy", name] }}
+          />
+        );
+      })}
+    </SetupFadeIn>
   );
 }

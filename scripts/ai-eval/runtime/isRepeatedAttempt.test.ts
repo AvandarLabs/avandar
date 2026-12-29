@@ -22,7 +22,13 @@ function _attempt(overrides: Partial<EvalAnswer>): EvalAnswer {
   };
 }
 
-function _card(question: string, isAutomatic = false): EvalClarification {
+function _card({
+  question,
+  isAutomatic = false,
+}: {
+  question: string;
+  isAutomatic?: boolean;
+}): EvalClarification {
   return { kind: "fixed_options", question, answer: "deaths", isAutomatic };
 }
 
@@ -50,8 +56,10 @@ describe("isRepeatedAttempt", () => {
   it("counts the same first card question as a repeat", () => {
     expect(
       isRepeatedAttempt(
-        _attempt({ clarifications: [_card("Deaths or cases?")] }),
-        _attempt({ clarifications: [_card(" Deaths or cases? ")] }),
+        _attempt({ clarifications: [_card({ question: "Deaths or cases?" })] }),
+        _attempt({
+          clarifications: [_card({ question: " Deaths or cases? " })],
+        }),
       ),
     ).toBe(true);
   });
@@ -59,8 +67,8 @@ describe("isRepeatedAttempt", () => {
   it("counts a different first card question as no repeat", () => {
     expect(
       isRepeatedAttempt(
-        _attempt({ clarifications: [_card("Deaths or cases?")] }),
-        _attempt({ clarifications: [_card("Which year?")] }),
+        _attempt({ clarifications: [_card({ question: "Deaths or cases?" })] }),
+        _attempt({ clarifications: [_card({ question: "Which year?" })] }),
       ),
     ).toBe(false);
   });
@@ -69,9 +77,12 @@ describe("isRepeatedAttempt", () => {
     expect(
       isRepeatedAttempt(
         _attempt({
-          clarifications: [_card("Which county?", true), _card("Which year?")],
+          clarifications: [
+            _card({ question: "Which county?", isAutomatic: true }),
+            _card({ question: "Which year?" }),
+          ],
         }),
-        _attempt({ clarifications: [_card("Which year?")] }),
+        _attempt({ clarifications: [_card({ question: "Which year?" })] }),
       ),
     ).toBe(true);
   });

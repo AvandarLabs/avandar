@@ -1,28 +1,40 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { ExpectationStation } from "./ExpectationStation";
+import { useStationType } from "./useStationType";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ExpectationOverlayCheck.schema";
 import type { ReactNode } from "react";
+
 /** Frame-driven expected/observed string comparison. */
 export type Props = GraphicProps & { input: Input };
-/** Registers exact expectations while missing observations stay unjudged. */
+
+/** The room of the title, over the first case. */
+const TITLE = { x: 45, y: 50, width: 870, maxLines: 2, bottom: 84 } as const;
+
+/** Lays each expectation on its observation, and names what came of it. */
 export function ExpectationOverlayCheck({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const { exampleLabel: text } = input;
+  const title = useRoomyType({ step: "md", rooms: [{ ...TITLE, text }] });
+  const type = useStationType(input);
   return (
     <g>
-      <LabelSlots labels={[[input.exampleLabel, 45, 50, 870, 16, 2]]} />
-      {input.tests.map((item, index) => {
+      <LabelInRoom
+        {...TITLE}
+        text={text}
+        y={TITLE.y + title.drop}
+        fontSize={title.fontSize}
+        fit={{ slotId: "exampleLabel", fieldPath: ["exampleLabel"] }}
+      />
+      {input.tests.map(({ id }, index) => {
         return (
           <ExpectationStation
-            key={item.id}
-            item={item}
-            index={index}
-            frame={frame}
-            input={input}
-            accent={accent}
+            key={id}
+            {...{ frame, input, index, accent, type }}
           />
         );
       })}

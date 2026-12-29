@@ -24,6 +24,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates postgres table dataset data at the model boundary. */
 export const PostgresTableDatasetParsers =
   makeParserRegistry<PostgresTableDatasetModel>().build({
     modelName: "PostgresTableDataset",

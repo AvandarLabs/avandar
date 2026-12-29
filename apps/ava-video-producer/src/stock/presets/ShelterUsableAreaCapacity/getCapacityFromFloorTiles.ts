@@ -10,6 +10,8 @@ type GetCapacityFromFloorTilesResult = {
   gross: number;
   usable: number;
   equivalents: number;
+  /** The usable area that is too small for one more place. */
+  rest: number;
   shortfall: number;
   spare: number;
   sleeping: Array<{
@@ -28,13 +30,13 @@ export function getCapacityFromFloorTiles(
   const sleeping = input.floorTiles.filter(propEq("role", "sleeping"));
   const tileHundredths = _hundredths(input.areaPerTile);
   const usableHundredths = sleeping.length * tileHundredths;
-  const equivalents = Math.floor(
-    usableHundredths / _hundredths(input.illustrativeAreaPerPlace),
-  );
+  const benchmarkHundredths = _hundredths(input.illustrativeAreaPerPlace);
+  const equivalents = Math.floor(usableHundredths / benchmarkHundredths);
   return {
     gross: (input.floorTiles.length * tileHundredths) / 100,
     usable: usableHundredths / 100,
     equivalents,
+    rest: (usableHundredths - equivalents * benchmarkHundredths) / 100,
     shortfall: Math.max(input.registeredPeople - equivalents, 0),
     spare: Math.max(equivalents - input.registeredPeople, 0),
     sleeping,

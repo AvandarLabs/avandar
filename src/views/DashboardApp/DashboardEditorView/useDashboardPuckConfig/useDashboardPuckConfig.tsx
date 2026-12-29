@@ -26,6 +26,70 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AvaPageConfig } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { I18n } from "@lingui/core";
 
+function _createDashboardCategories(i18n: I18n): AvaPageConfig["categories"] {
+  // Dictionary of categories (the left sidebar in the editor) for organizing
+  // draggable pblocks.
+  return {
+    layout: {
+      title: i18n._(msg`Layout`),
+      defaultExpanded: true,
+      components: ["Section", "Columns", "Grid", "SidebarLayout"],
+    },
+    content: {
+      title: i18n._(msg`Content`),
+      defaultExpanded: true,
+      components: [
+        "DataViz",
+        "Filter",
+        "Map",
+        "Card",
+        "CalloutBlock",
+        "CodeBlock",
+        "HeadingBlock",
+        "ParagraphBlock",
+        "ListBlock",
+        "QuoteBlock",
+        "TableBlock",
+        "DividerBlock",
+      ],
+    },
+    media: {
+      title: i18n._(msg`Media`),
+      components: ["FigureBlock", "EmbedBlock"],
+    },
+  };
+}
+
+function _createDashboardComponents(options: {
+  i18n: I18n;
+  dataVizFieldConfig: AvaPageConfig["components"]["DataViz"];
+  filterFieldConfig: AvaPageConfig["components"]["Filter"];
+  mapFieldConfig: AvaPageConfig["components"]["Map"];
+}): AvaPageConfig["components"] {
+  const { i18n, dataVizFieldConfig, filterFieldConfig, mapFieldConfig } =
+    options;
+  return {
+    Section: createSectionConfig({ i18n }),
+    Columns: createColumnsConfig({ i18n }),
+    SidebarLayout: createSidebarLayoutConfig({ i18n }),
+    Grid: createGridConfig({ i18n }),
+    Card: createCardConfig({ i18n }),
+    DataViz: dataVizFieldConfig,
+    Filter: filterFieldConfig,
+    Map: mapFieldConfig,
+    HeadingBlock: createHeadingBlockConfig({ i18n }),
+    ParagraphBlock: createParagraphBlockConfig({ i18n }),
+    QuoteBlock: createQuoteBlockConfig({ i18n }),
+    DividerBlock: createDividerBlockConfig({ i18n }),
+    FigureBlock: createFigureBlockConfig({ i18n }),
+    CalloutBlock: createCalloutBlockConfig({ i18n }),
+    ListBlock: createListBlockConfig({ i18n }),
+    CodeBlock: createCodeBlockConfig({ i18n }),
+    EmbedBlock: createEmbedBlockConfig({ i18n }),
+    TableBlock: createTableBlockConfig({ i18n }),
+  };
+}
+
 /**
  * Builds the Puck `AvaPageConfig` for a dashboard. Calls hooks for theme /
  * typography options and pblock/pfield configs, then memoizes the resulting
@@ -57,60 +121,13 @@ export function useDashboardPuckConfig(options: {
         typographyOptions,
         containerMaxWidthFieldConfig,
       }),
-
-      // dictionary of categories (the left sidebar in the editor) for
-      // organizing the draggable pblocks (Puck calls them "components"
-      // but we'll use the term "pblocks" to mean "Page Blocks")
-      categories: {
-        layout: {
-          title: i18n._(msg`Layout`),
-          defaultExpanded: true,
-          components: ["Section", "Columns", "Grid", "SidebarLayout"],
-        },
-        content: {
-          title: i18n._(msg`Content`),
-          defaultExpanded: true,
-          components: [
-            "DataViz",
-            "Filter",
-            "Map",
-            "Card",
-            "CalloutBlock",
-            "CodeBlock",
-            "HeadingBlock",
-            "ParagraphBlock",
-            "ListBlock",
-            "QuoteBlock",
-            "TableBlock",
-            "DividerBlock",
-          ],
-        },
-        media: {
-          title: i18n._(msg`Media`),
-          components: ["FigureBlock", "EmbedBlock"],
-        },
-      },
-
-      components: {
-        Section: createSectionConfig({ i18n }),
-        Columns: createColumnsConfig({ i18n }),
-        SidebarLayout: createSidebarLayoutConfig({ i18n }),
-        Grid: createGridConfig({ i18n }),
-        Card: createCardConfig({ i18n }),
-        DataViz: dataVizFieldConfig,
-        Filter: filterFieldConfig,
-        Map: mapFieldConfig,
-        HeadingBlock: createHeadingBlockConfig({ i18n }),
-        ParagraphBlock: createParagraphBlockConfig({ i18n }),
-        QuoteBlock: createQuoteBlockConfig({ i18n }),
-        DividerBlock: createDividerBlockConfig({ i18n }),
-        FigureBlock: createFigureBlockConfig({ i18n }),
-        CalloutBlock: createCalloutBlockConfig({ i18n }),
-        ListBlock: createListBlockConfig({ i18n }),
-        CodeBlock: createCodeBlockConfig({ i18n }),
-        EmbedBlock: createEmbedBlockConfig({ i18n }),
-        TableBlock: createTableBlockConfig({ i18n }),
-      },
+      categories: _createDashboardCategories(i18n),
+      components: _createDashboardComponents({
+        i18n,
+        dataVizFieldConfig,
+        filterFieldConfig,
+        mapFieldConfig,
+      }),
     };
   }, [
     dashboardTitle,

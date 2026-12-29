@@ -1,8 +1,10 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Group, Loader, Stack, Text } from "@mantine/core";
+import { Trans } from "@lingui/react/macro";
+import { Stack } from "@mantine/core";
 import { avaDataTypeLabel } from "$/copy/avaDataTypeLabel";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
+import { DataCatalogColumnTypeMeta } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeMeta";
+import { DataCatalogColumnTypeNote } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogColumnTypeNote";
 import css from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogListingColumns.module.css";
 import type { DataCatalogRelationColumn } from "$/models/data-catalog-listings/DataCatalogRelationColumn/DataCatalogRelationColumn";
 import type { ReactNode } from "react";
@@ -30,40 +32,6 @@ function _sortByDisplayOrder(
   });
 }
 
-function _ColumnTypeNote({
-  columnTypeState,
-  columnCount,
-}: {
-  columnTypeState: ColumnTypeState;
-  columnCount: number;
-}): ReactNode {
-  if (columnTypeState === "checking") {
-    return (
-      <Text size="sm" c="dimmed" maw="60ch">
-        {columnCount === 0 ? (
-          <Trans>Reading a sample of this dataset to find its columns.</Trans>
-        ) : (
-          <Trans>
-            Reading a sample of this dataset to confirm its columns and their
-            types. The list below may change.
-          </Trans>
-        )}
-      </Text>
-    );
-  }
-  if (columnTypeState === "failed") {
-    return (
-      <Text size="sm" c="danger.8" maw="60ch">
-        <Trans>
-          We couldn't read a sample of this dataset, so its columns and their
-          types are not confirmed. Adding it will try again.
-        </Trans>
-      </Text>
-    );
-  }
-  return null;
-}
-
 /**
  * A catalog listing's columns and their types, and whether those are
  * confirmed yet. A pipeline often knows only a listing's column names, so
@@ -74,21 +42,18 @@ export function DataCatalogListingColumns({
   columns,
   columnTypeState,
 }: Props): ReactNode {
-  const { t } = useLingui();
-  const meta =
-    columnTypeState === "checking" ? (
-      <Group component="span" gap={6} wrap="nowrap">
-        <Loader size={12} color="neutral" />
-        <Trans>Checking column types</Trans>
-      </Group>
-    ) : (
-      t`${columns.length}`
-    );
-
   return (
-    <AppViewSection title={<Trans>Columns</Trans>} meta={meta}>
+    <AppViewSection
+      title={<Trans>Columns</Trans>}
+      meta={
+        <DataCatalogColumnTypeMeta
+          columnTypeState={columnTypeState}
+          columnCount={columns.length}
+        />
+      }
+    >
       <Stack gap="xs">
-        <_ColumnTypeNote
+        <DataCatalogColumnTypeNote
           columnTypeState={columnTypeState}
           columnCount={columns.length}
         />

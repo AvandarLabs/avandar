@@ -156,6 +156,25 @@
   export function useWorkspaceId(): string {}
   ```
 
+- Comments never point at planning artifacts a reader cannot resolve from the
+  codebase: roadmap phase numbers ("Phase 3"), plan or migration step labels
+  tied to a doc ("Phase A" / "Phase B"), ticket or milestone labels, or any
+  sequencing that lives outside the code. A human engineer reading the file
+  has no access to that plan. Describe the actual behavior instead, for
+  example "the background parquet transcode" rather than "Phase B".
+  - Exception: when the code itself implements a real multi-phase process (a
+    data migration, an import/transform pipeline, a render pass), it is fine,
+    and good for greppability, to name those phases, as long as the name is
+    descriptive and refers to the code rather than an external plan. Use a
+    real name like "CSV Import Phase" or "CSV Transform Phase", never a bare
+    "Phase A" or "Phase 2". The test: could a new engineer grep the name and
+    understand it from the code alone? If yes it is a code phase and allowed.
+    If it only makes sense against a roadmap or spec, it is banned.
+- Do not use em dashes in comments. Prefer a period to separate clauses, a
+  colon if the second clause is an explanation, or a hyphen (-) as a short
+  dash for an interjected explanation.
+- Do not use a semicolon in a comment where a period would be clearer by
+  creating distinct sentences.
 - **Use functional and declarative programming patterns.**
   - Avoid classes or imperative programming patterns.
   - Use higher-order functions (map, filter, reduce).
@@ -572,7 +591,8 @@
   A React component's props should always be its own `type Props` even if it
   has only one property.
 
-- If an object has >= 4 properties, extract to its own type for readability.
+- If an object has >= 5 properties, extract to its own type for readability.
+  An object with 4 or fewer properties stays inline.
   Example:
 
   ```ts
@@ -582,6 +602,7 @@
     age: number;
     foo: string;
     bar: boolean;
+    isAdmin: boolean;
   }): { foo: string } {
     return something();
   }
@@ -592,6 +613,7 @@
     age: number;
     foo: string;
     bar: boolean;
+    isAdmin: boolean;
   };
 
   export function foo(params: FooParams): { foo: string } {
@@ -636,7 +658,7 @@
   - If wrapping parameters in an object, name the arg `options` unless `params`
     or `config` are more appropriate in the context of the function.
   - If you use an object, use an inline type annotation. Only extract the object
-    into a named type if it will be reused.
+    into a named type if it will be reused or has 5 or more properties.
 
     Examples:
 
@@ -644,7 +666,8 @@
     // Good - only a single argument, do not wrap in an object
     function foo(singleArg: string): void {}
 
-    // Good - `options` object, but it is small so type annotation is inline
+    // Good - `options` object with 4 or fewer properties, so the type is
+    // inline
     function bar(options: { name: string; age: number }): void {}
 
     // Good - parameters are reused so we extract to a type alias
@@ -1020,6 +1043,20 @@
   belong on that interface, which is the intellisense source for every
   implementation. Do not duplicate them on the object keys or the functions.
 
+## Models (`shared/models`, `src/models`)
+
+- Import the main model entry (`$/models/.../MyModel/MyModel.ts`), not
+  `MyModel.types.ts`.
+- Use the model namespace and dot notation for variants and related types. Do
+  not import `MyModelRead`, `MyModelId`, or other symbols from `*.types.ts` in
+  app, edge, or shared utility code.
+- Default read shape: `MyModel.T` (same as `MyModel.T<"Read">`).
+- Other exports on the namespace: `MyModel.Id`, `MyModel.SomeEnum`, and nested
+  DTOs re-exported from the namespace (for example
+  `ChatResponse.ChatGeneratedSql`).
+- Exception: files inside the model folder (`*.types.ts`, parsers, modules)
+  may import sibling type files as needed to define the namespace.
+
 ## Immutability
 
 - Follow **input contravariance, output covariance**: widen inputs, narrow
@@ -1197,6 +1234,15 @@ type AuditLogEntry = Readonly<{
   <div>{someCondition ? <MyComponent /> : null}</div>
   ```
 
+### Styling
+
+- Use Mantine theme tokens and style prop shorthands (`c`, `mt`, `p`, `bg`,
+  and so on).
+- Use CSS Modules instead of inline `style={}` or `styles={}` props. Use an
+  inline style only when the value has to be computed at runtime.
+- Use `clsx` for conditional classes.
+- Never use TailwindCSS. It is being removed.
+
 ## Data Fetching
 
 - Use Zod for validation
@@ -1220,10 +1266,8 @@ type AuditLogEntry = Readonly<{
 
 - Before using any Mantine component, check if we we have a wrapper in
   `src/lib/ui` or `packages/web/ui` that you can use instead.
-- Use our `useForm` wrapper in `@/lib/hooks/ui/useForm` instead of using Mantine's
+- Use our `useForm` wrapper in `@avandar/ui/hooks` instead of using Mantine's
   `useForm` directly.
-- When using `useForm`, always set a `key={form.key('fieldId')}` prop
-  to each input component even if they are not in an array.
 
 ### Supabase-js
 

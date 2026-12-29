@@ -2,22 +2,6 @@ import { readdir, stat } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import type { CatalogRule, RuleCatalog } from "../catalog/RuleCatalog.types.ts";
 
-/** Inputs consumed by _probeOutcome. */
-type ProbeOutcomeOptions = {
-  base: Readonly<CoverageOutcome>;
-  probe: Readonly<CoverageProbe>;
-  cwd: string;
-  rule: CatalogRule;
-};
-
-/** Inputs consumed by _getOutcomes. */
-type GetOutcomesOptions = {
-  path: string;
-  catalog: Readonly<RuleCatalog>;
-  probes: readonly CoverageProbe[];
-  cwd: string;
-};
-
 /** Exact engine evidence required before a review detector can be skipped. */
 export type CoverageEvidence = {
   available: boolean;
@@ -146,7 +130,12 @@ async function _probeOutcome({
   probe,
   cwd,
   rule,
-}: Readonly<ProbeOutcomeOptions>): Promise<CoverageOutcome> {
+}: Readonly<{
+  base: Readonly<CoverageOutcome>;
+  probe: Readonly<CoverageProbe>;
+  cwd: string;
+  rule: CatalogRule;
+}>): Promise<CoverageOutcome> {
   try {
     const evidence = await probe.prove({ path: base.path, cwd, rule });
     const recovery = _getRecovery({ evidence: evidence, ruleId: rule.id });
@@ -168,52 +157,70 @@ async function _probeOutcome({
   }
 }
 
+type _GetRuleOutcomesArgs = {
+  rule: CatalogRule;
+  language: string;
+  path: string;
+  probes: readonly CoverageProbe[];
+  cwd: string;
+};
+
+async function _getRuleOutcomes({
+  rule,
+  language,
+  path,
+  probes,
+  cwd,
+}: Readonly<_GetRuleOutcomesArgs>): Promise<CoverageOutcome[]> {
+  const base: CoverageOutcome = {
+    ruleId: rule.id,
+    language,
+    path,
+    capability: "all",
+    state: "fallback",
+    operational: true,
+  };
+  if (language !== "unknown" && !rule.applicability.includes(language)) {
+    return [{ ...base, state: "not-applicable" as const }];
+  }
+  const matching = probes.filter((probe) => {
+    return probe.ruleId === rule.id && probe.language === language;
+  });
+  if (!matching.length) {
+    return [
+      {
+        ...base,
+        recovery:
+          "Install and enable an integration-tested engine for this rule, language, and capability. Run fallback review meanwhile.",
+      },
+    ];
+  }
+  return Promise.all(
+    matching.map((probe) => {
+      return _probeOutcome({ base, probe, cwd, rule });
+    }),
+  );
+}
+
 async function _getOutcomes({
   path,
   catalog,
   probes,
   cwd,
-}: Readonly<GetOutcomesOptions>): Promise<CoverageOutcome[]> {
+}: Readonly<{
+  path: string;
+  catalog: Readonly<RuleCatalog>;
+  probes: readonly CoverageProbe[];
+  cwd: string;
+}>): Promise<CoverageOutcome[]> {
   const language = LANGUAGES[extname(path).slice(1)] ?? "unknown";
   const outcomes = await Promise.all(
     catalog.rules
       .filter((rule) => {
         return rule.repair !== "judgment";
       })
-      .map(async (rule) => {
-        const base: CoverageOutcome = {
-          ruleId: rule.id,
-          language,
-          path,
-          capability: "all",
-          state: "fallback",
-          operational: true,
-        };
-        if (language !== "unknown" && !rule.applicability.includes(language)) {
-          return [{ ...base, state: "not-applicable" as const }];
-        }
-        const matching = probes.filter((probe) => {
-          return probe.ruleId === rule.id && probe.language === language;
-        });
-        if (!matching.length) {
-          return [
-            {
-              ...base,
-              recovery:
-                "Install and enable an integration-tested engine for this rule, language, and capability. Run fallback review meanwhile.",
-            },
-          ];
-        }
-        return Promise.all(
-          matching.map((probe) => {
-            return _probeOutcome({
-              base: base,
-              probe: probe,
-              cwd: cwd,
-              rule: rule,
-            });
-          }),
-        );
+      .map((rule) => {
+        return _getRuleOutcomes({ rule, language, path, probes, cwd });
       }),
   );
   return outcomes.flat();

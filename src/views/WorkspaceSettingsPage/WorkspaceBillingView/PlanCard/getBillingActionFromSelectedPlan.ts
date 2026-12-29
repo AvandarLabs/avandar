@@ -2,6 +2,7 @@ import { SubscriptionModule } from "$/models/Subscription/SubscriptionModule/Sub
 import type { SubscriptionRead } from "$/models/Subscription/Subscription.types";
 import type { SubscriptionPlan } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/SubscriptionPlan.types";
 
+/** Public type for billing action. */
 export type BillingAction =
   | { type: "create_native_free" }
   | { type: "polar_checkout" }

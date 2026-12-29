@@ -1,4 +1,3 @@
-import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { JoinSourceHeadings } from "./JoinSourceHeadings/JoinSourceHeadings";
@@ -20,6 +19,7 @@ export function JoinHeadings({ frame, input }: Readonly<Props>): ReactNode {
         <JoinSourceHeadings frame={frame} input={input} />
       ) : (
         <FitText
+          fit={{ slotId: "labels.result", fieldPath: ["labels", "result"] }}
           text={input.labels.result}
           x={44}
           y={125}
@@ -31,15 +31,12 @@ export function JoinHeadings({ frame, input }: Readonly<Props>): ReactNode {
         />
       )}
       {input.showUnmatchedTray && frame >= 90 ? (
-        <g
-          opacity={Motion.ramp({
-            frame,
-            at: 90,
-            dur: motion.hero,
-            easing: motion.reveal.easing,
-          })}
-        >
+        <g opacity={motion.ramp(frame, 90, motion.hero, motion.reveal.easing)}>
           <FitText
+            fit={{
+              slotId: "labels.unmatched",
+              fieldPath: ["labels", "unmatched"],
+            }}
             text={input.labels.unmatched}
             x={44}
             y={438}

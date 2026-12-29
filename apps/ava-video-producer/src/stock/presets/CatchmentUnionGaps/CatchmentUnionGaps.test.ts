@@ -69,11 +69,10 @@ function _getVisibleTexts({
     ...input.catchments.map(prop("label")),
     ...input.households.map(prop("label")),
     input.copy.context,
-    input.copy.covered,
-    input.copy.uncovered,
-    input.copy.total,
     input.copy.overlap,
-    input.copy[input.measure],
+    ...(frame >= 72 ? [input.copy.covered] : []),
+    ...(frame >= 88 ? [input.copy.uncovered] : []),
+    ...(frame >= 106 ? [input.copy.total, input.copy[input.measure]] : []),
   ];
 }
 const EXCLUDED_TEXT_FIELDS: string[] = [
@@ -146,20 +145,15 @@ test("union membership counts a coincident record once and recomputes after remo
   );
   _assertOutsideHouseholdEmphasis(outside);
 });
-test("duplicate tint disappears while union boundary and stationary homes remain", () => {
+test("one shared shade and edge remain while homes stay in place", () => {
   const setup = _render({ frame: 0, input: changedInput });
   const hold = _render({ frame: 150, input: changedInput });
-  assert.match(
-    SvgAttributes.fromMarker({ markup: setup, marker: "separate-tint" }),
-    /opacity="1"/,
-  );
-  assert.match(
-    SvgAttributes.fromMarker({ markup: hold, marker: "separate-tint" }),
-    /opacity="0"/,
-  );
+  assert.doesNotMatch(setup, /data-union-fill|data-union-boundary/);
+  assert.match(hold, /<g opacity="1"><rect data-union-fill=""/);
+  assert.equal(hold.match(/data-union-fill/g)?.length, 1);
   assert.match(
     SvgAttributes.fromMarker({ markup: hold, marker: "union-boundary" }),
-    /opacity="1"/,
+    /filter="url\(#[^)]+-edge\)"/,
   );
   assert.match(
     SvgAttributes.fromMarker({ markup: hold, marker: "original-outlines" }),
@@ -210,43 +204,27 @@ test("catchment schemas reject boundary homes, invalid rings and duplicate IDs",
     return assert.equal(inputSchema.safeParse(input).success, false);
   });
 });
-test("dense household keys, label slots and paths have separate full envelopes", () => {
-  [0, 36, 72, 108, 150].forEach((frame) => {
-    const markup = _render({
-      frame: frame,
-      input: {
-        ...fixtures[2].input,
-        households: fixtures[2].input.households.map((home) => {
-          return {
-            ...home,
-            x: 99,
-            y: 99,
-          };
-        }),
-      },
-    });
+test("dense outside marks stay clear of their names", () => {
+  const { input } = fixtures[2];
+  const households = input.households.map((home) => {
+    return { ...home, x: 99, y: 99 };
+  });
+  [0, 72, 108, 150].forEach((frame) => {
+    const markup = _render({ frame, input: { ...input, households } });
     assert.equal((markup.match(/data-household=/g) ?? []).length, 12);
-    [
+    const marks = [
       ...markup.matchAll(
-        /<path d="M(\d+(?:\.\d+)?) (\d+(?:\.\d+)?) L610 (\d+(?:\.\d+)?) L628 (\d+(?:\.\d+)?)"/g,
+        /data-uncovered-emphasis="[^"]*"><g><rect x="([\d.]+)"[^>]* width="([\d.]+)"/g,
       ),
-    ].forEach((match) => {
-      assert.ok(Number(match[1]) >= 70 && Number(match[1]) <= 550);
-      assert.ok(Number(match[2]) >= 160 && Number(match[2]) <= 440);
-      assert.equal(match[3], match[4]);
-      assert.ok(Number(match[3]) - 11 >= 140 && Number(match[3]) + 13 <= 454);
-    });
-    const ring = SvgAttributes.fromMarker({
-      markup,
-      marker: "uncovered-emphasis",
-    });
+    ];
+    assert.equal(marks.length, frame < 88 ? 0 : 12);
     const label = markup.match(/<text aria-label="M{20}"[^>]+>/)?.[0];
     assert.ok(label);
-    assert.ok(
-      SvgAttributes.getNumberFromMarkup({ attributes: ring, name: "x" }) +
-        SvgAttributes.getNumberFromMarkup({ attributes: ring, name: "width" }) +
-        0.5 <
-        SvgAttributes.getNumberFromMarkup({ attributes: label, name: "x" }),
-    );
+    marks.forEach(([, x, width]) => {
+      assert.ok(
+        Number(x) + Number(width) + 1 <
+          SvgAttributes.getNumberFromMarkup({ attributes: label, name: "x" }),
+      );
+    });
   });
 });

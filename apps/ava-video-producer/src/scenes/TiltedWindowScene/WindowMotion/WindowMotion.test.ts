@@ -44,7 +44,13 @@ test("a whip exit accelerates past the left edge with growing blur", () => {
 });
 
 test("a whip exit with a longer duration is still on screen when the default would be gone", () => {
-  const offscreen = (frame: number, durationInFrames?: number) => {
+  const offscreen = ({
+    frame,
+    durationInFrames,
+  }: {
+    frame: number;
+    durationInFrames?: number;
+  }) => {
     return (
       box.x +
         box.width +
@@ -53,9 +59,9 @@ test("a whip exit with a longer duration is still on screen when the default wou
       0
     );
   };
-  assert.equal(offscreen(108), true);
-  assert.equal(offscreen(108, 12), false);
-  assert.equal(offscreen(112, 12), true);
+  assert.equal(offscreen({ frame: 108 }), true);
+  assert.equal(offscreen({ frame: 108, durationInFrames: 12 }), false);
+  assert.equal(offscreen({ frame: 112, durationInFrames: 12 }), true);
   assert.ok(
     WindowMotion.getWhipExit({ frame: 105, at: 100, box, durationInFrames: 12 })
       .translateX >
@@ -182,6 +188,18 @@ test("a later headline replaces the earlier one, which fades out just before it"
     WindowMotion.getActiveHeadline({ frame: 60, headlines }).index,
     1,
   );
+});
+
+test("a headline with an end of its own is gone from that frame, before the next arrives", () => {
+  const headlines = [{ atFrame: 1, until: 40 }, { atFrame: 60 }];
+  const sample = (frame: number) => {
+    return WindowMotion.getActiveHeadline({ frame, headlines });
+  };
+  assert.deepEqual(sample(36), { index: 0, opacity: 1 });
+  assert.ok(sample(38).opacity > 0 && sample(38).opacity < 1);
+  assert.deepEqual(sample(40), { index: 0, opacity: 0 });
+  assert.deepEqual(sample(59), { index: 0, opacity: 0 });
+  assert.deepEqual(sample(60), { index: 1, opacity: 1 });
 });
 
 test("scroll steps jump the content to each authored offset in turn", () => {

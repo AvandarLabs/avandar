@@ -35,6 +35,45 @@ export type ConsentLogQueryOptions = {
   decision?: ConsentAuditEntry.T["decision"];
 };
 
+function _buildConsentAuditEntry(
+  input: RecordConsentDecisionInput,
+): ConsentAuditEntry.T {
+  const warningShown: ConsentAuditEntry.T["warningShown"] = [
+    input.detectedPii.length > 0 ? ("pii" as const) : undefined,
+    input.detectedBias.length > 0 ? ("bias" as const) : undefined,
+    input.isMedical ? ("medical" as const) : undefined,
+  ].filter(isDefined);
+
+  return {
+    id: uuid() as ConsentAuditEntry.Id,
+    workspaceId: input.workspaceId,
+    userId: input.userId,
+    threadId: input.threadId ?? null,
+    timestamp: Date.now(),
+    decision: input.decision,
+    context: input.context,
+    mode: input.mode,
+    detectedPii: [...input.detectedPii],
+    detectedBias: [...input.detectedBias],
+    sourceColumn: input.sourceColumn ?? null,
+    valueCount: input.valueCount ?? 0,
+    contentLengthChars: input.contentLengthChars ?? null,
+    warningShown,
+    warningDismissed: input.decision === "cancelled" ? warningShown : [],
+    suggestionUsed:
+      input.decision === "used_suggestion"
+        ? true
+        : warningShown.includes("bias")
+          ? false
+          : null,
+    patternLocale: "en",
+    detectorVersion: "1.0.0",
+    medicalTierTriggeredBy: input.isMedical ? "column" : null,
+    typedConfirmationCorrect: input.typedConfirmationCorrect ?? null,
+    ackTokenNonce: input.ackTokenNonce ?? null,
+  };
+}
+
 const consentAuditEntryClient = createDexieCrudClient({
   db: AvaDexie.DB,
   modelName: "ConsentAuditEntry",
@@ -71,48 +110,11 @@ const consentAuditEntryClient = createDexieCrudClient({
   },
   mutations: ({ dbTable }) => {
     return {
-      /**
-       * Records one consent decision without blocking the caller on failure.
-       */
       recordConsentDecision: async (
         input: RecordConsentDecisionInput,
       ): Promise<void> => {
-        const warningShown: ConsentAuditEntry.T["warningShown"] = [
-          input.detectedPii.length > 0 ? ("pii" as const) : undefined,
-          input.detectedBias.length > 0 ? ("bias" as const) : undefined,
-          input.isMedical ? ("medical" as const) : undefined,
-        ].filter(isDefined);
-
         try {
-          const entry: ConsentAuditEntry.T = {
-            id: uuid() as ConsentAuditEntry.Id,
-            workspaceId: input.workspaceId,
-            userId: input.userId,
-            threadId: input.threadId ?? null,
-            timestamp: Date.now(),
-            decision: input.decision,
-            context: input.context,
-            mode: input.mode,
-            detectedPii: [...input.detectedPii],
-            detectedBias: [...input.detectedBias],
-            sourceColumn: input.sourceColumn ?? null,
-            valueCount: input.valueCount ?? 0,
-            contentLengthChars: input.contentLengthChars ?? null,
-            warningShown,
-            warningDismissed:
-              input.decision === "cancelled" ? warningShown : [],
-            suggestionUsed:
-              input.decision === "used_suggestion"
-                ? true
-                : warningShown.includes("bias")
-                  ? false
-                  : null,
-            patternLocale: "en",
-            detectorVersion: "1.0.0",
-            medicalTierTriggeredBy: input.isMedical ? "column" : null,
-            typedConfirmationCorrect: input.typedConfirmationCorrect ?? null,
-            ackTokenNonce: input.ackTokenNonce ?? null,
-          };
+          const entry = _buildConsentAuditEntry(input);
           await dbTable.add(
             ConsentAuditEntryParsers.fromModelInsertToDBInsert(entry),
           );
@@ -120,7 +122,6 @@ const consentAuditEntryClient = createDexieCrudClient({
           console.warn("[privacy] consent audit write failed:", error);
         }
       },
-      /** Deletes every browser-local consent audit entry. */
       clearConsentLog: async (): Promise<void> => {
         await dbTable.clear();
       },

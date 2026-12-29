@@ -22,7 +22,7 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 vi.mock(
-  "@/clients/queries/runStructuredQuery/runStructuredQueryWithMetadata",
+  "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata",
   () => {
     return {
       runStructuredQueryWithMetadata: runStructuredQueryWithMetadataMock,
@@ -33,7 +33,7 @@ vi.mock(
 
 const WORKSPACE_ID = "00000000-0000-4000-8000-000000000001" as Workspace.Id;
 
-const SQL = 'SELECT "state", COUNT(*) AS "n" FROM "cases" GROUP BY "state"';
+const SQL = 'SELECT "state", COUNT(*) AS "count" FROM "cases" GROUP BY "state"';
 
 const RESULT = AgentQueryResult.create({
   sql: SQL,
@@ -47,9 +47,9 @@ function _succeed(): void {
       id: "r1",
       columns: [
         { name: "state", dataType: "varchar" },
-        { name: "n", dataType: "bigint" },
+        { name: "count", dataType: "bigint" },
       ],
-      data: [{ state: "TX", n: 3 }],
+      data: [{ state: "TX", count: 3 }],
       numRows: 1,
     },
     didAutoLimit: false,
@@ -87,10 +87,13 @@ function _succeedWithLongResult(): void {
   });
 }
 
-function _renderView(
-  queryClient: QueryClient,
-  agentResult: AgentQueryResultData = RESULT,
-) {
+function _renderView({
+  queryClient,
+  agentResult = RESULT,
+}: {
+  queryClient: QueryClient;
+  agentResult?: AgentQueryResultData;
+}) {
   return renderHook(
     () => {
       return useAgentQueryResultView(agentResult, WORKSPACE_ID);
@@ -125,7 +128,7 @@ describe("useAgentQueryResultView", () => {
       new Error('Binder Error: Referenced column "nope" not found'),
     );
 
-    const { result } = _renderView(_createQueryClient());
+    const { result } = _renderView({ queryClient: _createQueryClient() });
 
     await waitFor(() => {
       expect(result.current.status).toBe("unavailable");
@@ -135,7 +138,7 @@ describe("useAgentQueryResultView", () => {
   it("is ready with a chart config filled from the result", async () => {
     _succeed();
 
-    const { result } = _renderView(_createQueryClient());
+    const { result } = _renderView({ queryClient: _createQueryClient() });
 
     await waitFor(() => {
       expect(result.current.status).toBe("ready");
@@ -150,19 +153,19 @@ describe("useAgentQueryResultView", () => {
       xAxisKey: stateColumn?.id,
       series: [{ key: countColumn?.id }],
     });
-    expect(view.data).toEqual([{ state: "TX", n: 3 }]);
+    expect(view.data).toEqual([{ state: "TX", count: 3 }]);
   });
 
   it("does not run the query again when the card mounts again", async () => {
     _succeed();
     const queryClient = _createQueryClient();
 
-    const first = _renderView(queryClient);
+    const first = _renderView({ queryClient });
     await waitFor(() => {
       expect(first.result.current.status).toBe("ready");
     });
     first.unmount();
-    const second = _renderView(queryClient);
+    const second = _renderView({ queryClient });
 
     await waitFor(() => {
       expect(second.result.current.status).toBe("ready");
@@ -173,7 +176,10 @@ describe("useAgentQueryResultView", () => {
   it("draws a line per district for a long result", async () => {
     _succeedWithLongResult();
 
-    const { result } = _renderView(_createQueryClient(), LONG_RESULT);
+    const { result } = _renderView({
+      queryClient: _createQueryClient(),
+      agentResult: LONG_RESULT,
+    });
 
     await waitFor(() => {
       expect(result.current.status).toBe("ready");
@@ -209,7 +215,10 @@ describe("useAgentQueryResultView", () => {
       title: "Cases by week and district",
     });
 
-    const { result } = _renderView(_createQueryClient(), agentResult);
+    const { result } = _renderView({
+      queryClient: _createQueryClient(),
+      agentResult,
+    });
 
     await waitFor(() => {
       expect(result.current.status).toBe("ready");
@@ -227,7 +236,10 @@ describe("useAgentQueryResultView", () => {
       title: "Cases by state",
     });
 
-    const { result } = _renderView(_createQueryClient(), agentResult);
+    const { result } = _renderView({
+      queryClient: _createQueryClient(),
+      agentResult,
+    });
 
     await waitFor(() => {
       expect(result.current.status).toBe("ready");

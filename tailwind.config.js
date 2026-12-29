@@ -36,12 +36,18 @@ function mantineColorsToTailwindObjects() {
   return finalTailwindColors;
 }
 
-export default {
-  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
-  theme: {
-    extend: {
-      colors: mantineColorsToTailwindObjects(),
-    },
+/** Source file globs scanned by Tailwind CSS for utility class generation. */
+export const content = ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"];
+
+/**
+ * Tailwind CSS theme extensions mapping Mantine palette colors into Tailwind
+ * shade scales for Tailwind's config loader.
+ */
+export const theme = {
+  extend: {
+    colors: mantineColorsToTailwindObjects(),
   },
-  plugins: [],
 };
+
+/** Tailwind CSS plugins loaded alongside the theme configuration. */
+export const plugins = [];

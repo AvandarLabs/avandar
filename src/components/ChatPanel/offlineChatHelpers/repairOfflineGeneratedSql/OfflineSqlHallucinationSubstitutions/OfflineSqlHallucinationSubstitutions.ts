@@ -2,7 +2,6 @@
  * Deterministic fixes for common small-model SQL mistakes before parsing.
  * Each rule is applied in order; rules should be idempotent or guarded.
  */
-
 export type OfflineSqlSubstitutionRule = {
   /** Short label stored in repair diagnostics. */
   id: string;

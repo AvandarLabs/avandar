@@ -1,19 +1,6 @@
-/**
- * Pure decision logic for privilege reconciliation.
- *
- * This module answers two questions and touches no database:
- *
- * 1. Which statements in `supabase/schemas/` are privilege declarations, and
- *    which schemas do they govern?
- * 2. Given the privileges a database actually has and the privileges the
- *    declarations produce, what is the exact SQL that closes the gap?
- *
- * The database work (snapshotting, the throwaway replay, applying nothing)
- * lives
- * in `reconcile-privileges.main.ts`.
- */
-
 import { splitSqlStatements } from "../../utils/splitSqlStatements/splitSqlStatements";
+import { getStatementsForObject } from "./privilegeStatementBuilders";
+import type { PrivilegeObjectKey } from "./privilegeStatementBuilders";
 
 /** The four grantees that make up the Data API surface. */
 export const DATA_API_GRANTEES = [
@@ -22,6 +9,17 @@ export const DATA_API_GRANTEES = [
   "authenticated",
   "service_role",
 ] as const;
+
+/**
+ * The role the Supabase Auth server connects as, and so the role an Auth hook
+ * function must grant EXECUTE to.
+ *
+ * Managed only on a function whose schema file names it in a `grant` or
+ * `revoke`. Everywhere else it stays invisible to the reconciler, so a
+ * generated migration never revokes a Supabase-internal privilege that
+ * `supabase/schemas/` says nothing about.
+ */
+export const AUTH_ADMIN_GRANTEE = "supabase_auth_admin";
 
 /**
  * The object classes a privilege can sit on. `default` is not an object: it is
@@ -58,6 +56,12 @@ export type Declarations = {
   defaultAclSchemas: readonly string[];
   /** Function signatures named by a `revoke ... on function` declaration. */
   revokedFunctionSignatures: readonly string[];
+  /**
+   * Function signatures whose `grant` or `revoke` declaration names
+   * `supabase_auth_admin`. These are the only objects on which that role's
+   * privileges are reconciled.
+   */
+  authAdminFunctionSignatures: readonly string[];
 };
 
 const PRIVILEGE_STATEMENT = /^(?:grant|revoke|alter\s+default\s+privileges)\b/i;
@@ -66,7 +70,9 @@ const CREATE_SCHEMA =
 const DEFAULT_ACL_SCHEMA =
   /^alter\s+default\s+privileges\s+for\s+role\s+[a-z_][a-z0-9_$]*\s+in\s+schema\s+([a-z_][a-z0-9_$]*)/i;
 const FUNCTION_REVOKE =
-  /^revoke\s+(?:all\s+privileges|all|execute)\s+on\s+function\s+([\s\S]+?)\s+from\b/i;
+  /^revoke\s+(?:all\s+privileges|all|execute)\s+on\s+function\s+([\s\S]+?)\s+from\s+([\s\S]+)$/i;
+const FUNCTION_GRANT =
+  /^grant\s+(?:all\s+privileges|all|execute)\s+on\s+function\s+([\s\S]+?)\s+to\s+([\s\S]+)$/i;
 
 /**
  * Collapses the multi-line formatting the SQL formatter gives a long argument
@@ -78,6 +84,26 @@ const FUNCTION_REVOKE =
  */
 function _toOneLine(text: string): string {
   return text.replace(/\s+/gu, " ").trim();
+}
+
+/**
+ * The one-line signature of a function `grant` or `revoke` whose grantee list
+ * names `supabase_auth_admin`, or undefined for any other statement.
+ */
+function _getAuthAdminFunctionSignature(body: string): string | undefined {
+  const [, signature, grantees] =
+    FUNCTION_REVOKE.exec(body) ?? FUNCTION_GRANT.exec(body) ?? [];
+  if (signature === undefined || grantees === undefined) {
+    return undefined;
+  }
+  // An unquoted role name folds to lower case; a quoted one is exact.
+  const isAuthAdminNamed = grantees.split(/[\s,]+/u).some((grantee) => {
+    return (
+      grantee.toLowerCase() === AUTH_ADMIN_GRANTEE ||
+      grantee === `"${AUTH_ADMIN_GRANTEE}"`
+    );
+  });
+  return isAuthAdminNamed ? _toOneLine(signature) : undefined;
 }
 
 /**
@@ -96,6 +122,7 @@ function getDeclarationsFromSchemaFiles(
   const createdSchemas: string[] = [];
   const defaultAclSchemas: string[] = [];
   const revokedFunctionSignatures: string[] = [];
+  const authAdminFunctionSignatures: string[] = [];
 
   orderedFileContents.forEach((contents) => {
     splitSqlStatements(contents).forEach(({ body }) => {
@@ -117,6 +144,10 @@ function getDeclarationsFromSchemaFiles(
       if (functionRevoke?.[1] !== undefined) {
         revokedFunctionSignatures.push(_toOneLine(functionRevoke[1]));
       }
+      const authAdminFunctionSignature = _getAuthAdminFunctionSignature(body);
+      if (authAdminFunctionSignature !== undefined) {
+        authAdminFunctionSignatures.push(authAdminFunctionSignature);
+      }
     });
   });
 
@@ -125,6 +156,7 @@ function getDeclarationsFromSchemaFiles(
     createdSchemas: [...new Set(createdSchemas)],
     defaultAclSchemas: [...new Set(defaultAclSchemas)],
     revokedFunctionSignatures: [...new Set(revokedFunctionSignatures)],
+    authAdminFunctionSignatures: [...new Set(authAdminFunctionSignatures)],
   };
 }
 
@@ -154,118 +186,14 @@ function _getAclEntryKey(entry: Readonly<AclEntry>): string {
   ].join(KEY_DELIMITER);
 }
 
-/** Everything a `revoke all privileges` has to name to be absolute. */
-const ALL_GRANTEES = "public, anon, authenticated, service_role";
-
-type ObjectKey = { kind: AclKind; object: string; column: string };
-
-function _getObjectKeyString(key: Readonly<ObjectKey>): string {
+function _getObjectKeyString(key: Readonly<PrivilegeObjectKey>): string {
   return [key.kind, key.object, key.column].join(KEY_DELIMITER);
-}
-
-function _getDefaultAclParts(object: string): {
-  schema: string;
-  objectClass: string;
-} {
-  const [schema = "", objectType = ""] = object.split("|");
-  const objectClass =
-    objectType === "r"
-      ? "tables"
-      : objectType === "S"
-        ? "sequences"
-        : objectType === "f"
-          ? "functions"
-          : objectType === "T"
-            ? "types"
-            : "";
-  return { schema, objectClass };
-}
-
-/**
- * `revoke all privileges ... from every Data API grantee` for one object.
- *
- * Migrations state privileges ABSOLUTELY, not as a delta against the database
- * the migration was generated on. `pg_default_acl` is a case in point:
- * Supabase's
- * shipped default has changed over time, so one project's new tables arrive
- * with
- * all seven privileges and another's with only TRUNCATE, REFERENCES, and
- * TRIGGER. A migration that revoked just the locally surplus bits would leave
- * the other project still granting the rest.
- *
- * `supabase/schemas/` is the opposite case and states privileges positively,
- * because a relation there is created inside the same run and is born private.
- * That asymmetry is the whole difference between a declaration and a repair.
- */
-function _getAbsoluteRevoke(key: Readonly<ObjectKey>): string | undefined {
-  switch (key.kind) {
-    case "relation":
-      return `revoke all privileges on table ${key.object} from ${ALL_GRANTEES};`;
-    case "column":
-      return `revoke all privileges (${key.column}) on table ${key.object} from ${ALL_GRANTEES};`;
-    case "function":
-      return `revoke all privileges on function ${key.object} from ${ALL_GRANTEES};`;
-    case "schema":
-      return `revoke all privileges on schema ${key.object} from ${ALL_GRANTEES};`;
-    case "default": {
-      const { schema, objectClass } = _getDefaultAclParts(key.object);
-      if (schema === "" || objectClass === "") {
-        return undefined;
-      }
-      return (
-        `alter default privileges for role postgres in schema ${schema} ` +
-        `revoke all privileges on ${objectClass} from ${ALL_GRANTEES};`
-      );
-    }
-    default:
-      return undefined;
-  }
-}
-
-/** `PUBLIC` is a keyword in a grant; a role name has to be quoted. */
-function _formatGrantee(grantee: string): string {
-  return grantee === "PUBLIC" ? "public" : `"${grantee}"`;
-}
-
-function _getGrant(
-  options: Readonly<{
-    key: Readonly<ObjectKey>;
-    grantee: string;
-    privileges: readonly string[];
-  }>,
-): string | undefined {
-  const { key, grantee, privileges } = options;
-  const list = [...privileges].sort().join(", ");
-  const to = `to ${_formatGrantee(grantee)}`;
-  switch (key.kind) {
-    case "relation":
-      return `grant ${list} on table ${key.object} ${to};`;
-    case "column":
-      return `grant ${list} (${key.column}) on table ${key.object} ${to};`;
-    case "function":
-      return `grant ${list} on function ${key.object} ${to};`;
-    case "schema":
-      return `grant ${list} on schema ${key.object} ${to};`;
-    case "default": {
-      const { schema, objectClass } = _getDefaultAclParts(key.object);
-      if (schema === "" || objectClass === "") {
-        return undefined;
-      }
-      return (
-        `alter default privileges for role postgres in schema ${schema} ` +
-        `grant ${list} on ${objectClass} ${to};`
-      );
-    }
-    default:
-      return undefined;
-  }
 }
 
 /**
  * Objects are emitted grouped by class so a schema grant lands before the
  * relations inside it, and defaults last because they only describe objects
- * that
- * do not exist yet.
+ * that do not exist yet.
  */
 const KIND_ORDER: readonly AclKind[] = [
   "schema",
@@ -275,45 +203,7 @@ const KIND_ORDER: readonly AclKind[] = [
   "default",
 ];
 
-function _getStatementsForObject(
-  options: Readonly<{
-    key: Readonly<ObjectKey>;
-    declaredForObject: ReadonlyArray<Readonly<AclEntry>>;
-  }>,
-): string[] {
-  const { key, declaredForObject } = options;
-  const revoke = _getAbsoluteRevoke(key);
-  if (revoke === undefined) {
-    return [];
-  }
-
-  const byGrantee = new Map<string, string[]>();
-  declaredForObject.forEach((entry) => {
-    const existing = byGrantee.get(entry.grantee);
-    if (existing === undefined) {
-      byGrantee.set(entry.grantee, [entry.privilege]);
-      return;
-    }
-    existing.push(entry.privilege);
-  });
-
-  return [
-    revoke,
-    ...[...byGrantee.keys()]
-      .sort()
-      .map((grantee) => {
-        return _getGrant({
-          key,
-          grantee,
-          privileges: byGrantee.get(grantee) ?? [],
-        });
-      })
-      .filter((statement): statement is string => {
-        return statement !== undefined;
-      }),
-  ];
-}
-
+/** Public type for reconciliation. */
 export type Reconciliation = {
   /** Privileges the database has but the declarations do not grant. */
   surplus: ReadonlyArray<Readonly<AclEntry>>;
@@ -322,6 +212,65 @@ export type Reconciliation = {
   /** Exact SQL that turns the actual state into the declared state. */
   statements: readonly string[];
 };
+
+/**
+ * Keys of the functions on which either side holds a `supabase_auth_admin`
+ * privilege. The snapshot reports that role only on functions whose schema
+ * file names it, so these are exactly the objects whose revoke must name it.
+ */
+function _getAuthAdminFunctionKeys(
+  entries: ReadonlyArray<Readonly<AclEntry>>,
+): Set<string> {
+  return new Set(
+    entries
+      .filter((entry) => {
+        return (
+          entry.kind === "function" && entry.grantee === AUTH_ADMIN_GRANTEE
+        );
+      })
+      .map((entry) => {
+        return _getObjectKeyString(entry);
+      }),
+  );
+}
+
+function _getOrderedStatementsForAffectedObjects(
+  options: Readonly<{
+    affected: ReadonlyMap<string, PrivilegeObjectKey>;
+    declared: ReadonlyArray<Readonly<AclEntry>>;
+    authAdminFunctionKeys: ReadonlySet<string>;
+  }>,
+): string[] {
+  const { affected, declared, authAdminFunctionKeys } = options;
+  return KIND_ORDER.flatMap((kind) => {
+    return [...affected.values()]
+      .filter((key) => {
+        return key.kind === kind;
+      })
+      .sort((a, b) => {
+        return _getObjectKeyString(a).localeCompare(_getObjectKeyString(b));
+      })
+      .flatMap((key) => {
+        return getStatementsForObject({
+          key,
+          declaredForObject: declared.filter((entry) => {
+            return (
+              _getObjectKeyString({
+                kind: entry.kind,
+                object: entry.object,
+                column: entry.column,
+              }) === _getObjectKeyString(key)
+            );
+          }),
+          extraRevokeGrantees: authAdminFunctionKeys.has(
+            _getObjectKeyString(key),
+          )
+            ? [AUTH_ADMIN_GRANTEE]
+            : [],
+        });
+      });
+  });
+}
 
 /**
  * Compares the privileges a database actually has against the privileges the
@@ -348,7 +297,7 @@ function reconcile(
     return !actualKeys.has(_getAclEntryKey(entry));
   });
 
-  const affected = new Map<string, ObjectKey>();
+  const affected = new Map<string, PrivilegeObjectKey>();
   [...surplus, ...missing].forEach((entry) => {
     const key = {
       kind: entry.kind,
@@ -358,34 +307,32 @@ function reconcile(
     affected.set(_getObjectKeyString(key), key);
   });
 
-  const statements = KIND_ORDER.flatMap((kind) => {
-    return [...affected.values()]
-      .filter((key) => {
-        return key.kind === kind;
-      })
-      .sort((a, b) => {
-        return _getObjectKeyString(a).localeCompare(_getObjectKeyString(b));
-      })
-      .flatMap((key) => {
-        return _getStatementsForObject({
-          key,
-          declaredForObject: declared.filter((entry) => {
-            return (
-              _getObjectKeyString({
-                kind: entry.kind,
-                object: entry.object,
-                column: entry.column,
-              }) === _getObjectKeyString(key)
-            );
-          }),
-        });
-      });
+  const statements = _getOrderedStatementsForAffectedObjects({
+    affected,
+    declared,
+    authAdminFunctionKeys: _getAuthAdminFunctionKeys([...actual, ...declared]),
   });
 
   return { surplus, missing, statements };
 }
 
+/**
+ * Pure decision logic for privilege reconciliation.
+ *
+ * This module answers two questions and touches no database:
+ *
+ * 1. Which statements in `supabase/schemas/` are privilege declarations, and
+ *    which schemas do they govern?
+ * 2. Given the privileges a database actually has and the privileges the
+ *    declarations produce, what is the exact SQL that closes the gap?
+ *
+ * The database work (snapshotting, the throwaway replay, applying nothing)
+ * lives
+ * in `reconcile-privileges.main.ts`.
+ */
 export const PrivilegeReconciliation = {
+  /** Returns declarations from schema files. */
   getDeclarationsFromSchemaFiles,
+  /** Reconcile exposed by `PrivilegeReconciliation`. */
   reconcile,
 } as const;

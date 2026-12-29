@@ -76,6 +76,9 @@ describe("withQueryHooks", () => {
       const client = withQueryHooks(_makeFakeClient(), {
         // the types already forbid these; this guards the runtime filter that
         // backs them up, so the cast is the point of the test
+        /* oxlint-disable-next-line avandar/no-double-assertion --
+           The test passes names that the queryFns type forbids, because the
+           runtime filter that drops non-callable names is what it exercises. */
         queryFns: ["notAFunction", "missingEntirely"] as unknown as ["getAll"],
       });
 
@@ -117,10 +120,10 @@ describe("withQueryHooks", () => {
         queryFns: ["getById"],
       });
 
-      // an empty object is a runtime shape the types do not permit, so cast
-      expect(client.QueryKeys.getById({} as unknown as { id: number })).toEqual(
-        ["WidgetClient", "getById"],
-      );
+      expect(client.QueryKeys.getById({} as { id: number })).toEqual([
+        "WidgetClient",
+        "getById",
+      ]);
     });
 
     it("strips functions out of the params so keys stay serializable", () => {
@@ -130,10 +133,8 @@ describe("withQueryHooks", () => {
 
       // callers can carry incidental callbacks in the params object; the key
       // builder must drop them so the key stays serializable
-      const key = client.QueryKeys.getById({
-        id: 3,
-        onDone: () => {},
-      } as unknown as { id: number });
+      const paramsWithCallback = { id: 3, onDone: () => {} };
+      const key = client.QueryKeys.getById(paramsWithCallback);
       expect(key).toEqual(["WidgetClient", "getById", { id: 3 }]);
     });
   });

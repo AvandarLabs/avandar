@@ -5,18 +5,25 @@ import type { ColumnSummary } from "@/clients/datasets/DatasetQueryClient";
 
 type ColumnMeta = Pick<DatasetColumn.T, "name" | "dataType" | "columnIdx">;
 
-function createColumnMeta(
-  name: string,
-  dataType: ColumnMeta["dataType"],
-  columnIdx: number,
-): ColumnMeta {
+function createColumnMeta({
+  name,
+  dataType,
+  columnIdx,
+}: {
+  name: string;
+  dataType: ColumnMeta["dataType"];
+  columnIdx: number;
+}): ColumnMeta {
   return { name, dataType, columnIdx };
 }
 
-function createTextColumnSummary(
-  name: string,
-  distinctValuesCount: number,
-): ColumnSummary {
+function createTextColumnSummary({
+  name,
+  distinctValuesCount,
+}: {
+  name: string;
+  distinctValuesCount: number;
+}): ColumnSummary {
   return {
     name,
     type: "text",
@@ -62,61 +69,78 @@ describe("pickGroupByColumn", () => {
   const { pickGroupByColumn } = ChatSuggestionColumnPicker;
   it("returns the first text column when no summaries are cached", () => {
     const columns = [
-      createColumnMeta("id", "bigint", 0),
-      createColumnMeta("amount", "double", 1),
-      createColumnMeta("region", "varchar", 2),
-      createColumnMeta("status", "varchar", 3),
+      createColumnMeta({ name: "id", dataType: "bigint", columnIdx: 0 }),
+      createColumnMeta({ name: "amount", dataType: "double", columnIdx: 1 }),
+      createColumnMeta({ name: "region", dataType: "varchar", columnIdx: 2 }),
+      createColumnMeta({ name: "status", dataType: "varchar", columnIdx: 3 }),
     ];
     expect(pickGroupByColumn(columns)).toBe("region");
   });
 
   it("skips non-groupable text columns for the no-cache fallback", () => {
     const columns = [
-      createColumnMeta("id", "varchar", 0),
-      createColumnMeta("uuid", "varchar", 1),
-      createColumnMeta("UID", "varchar", 2),
-      createColumnMeta("category", "varchar", 3),
+      createColumnMeta({ name: "id", dataType: "varchar", columnIdx: 0 }),
+      createColumnMeta({ name: "uuid", dataType: "varchar", columnIdx: 1 }),
+      createColumnMeta({ name: "UID", dataType: "varchar", columnIdx: 2 }),
+      createColumnMeta({ name: "category", dataType: "varchar", columnIdx: 3 }),
     ];
     expect(pickGroupByColumn(columns)).toBe("category");
   });
 
   it("prefers a cached text column with fewer than 10 distinct values", () => {
     const columns = [
-      createColumnMeta("region", "varchar", 0),
-      createColumnMeta("category", "varchar", 1),
-      createColumnMeta("notes", "varchar", 2),
+      createColumnMeta({ name: "region", dataType: "varchar", columnIdx: 0 }),
+      createColumnMeta({ name: "category", dataType: "varchar", columnIdx: 1 }),
+      createColumnMeta({ name: "notes", dataType: "varchar", columnIdx: 2 }),
     ];
     const summaries = new Map<string, ColumnSummary>([
-      ["region", createTextColumnSummary("region", 50)],
-      ["category", createTextColumnSummary("category", 4)],
-      ["notes", createTextColumnSummary("notes", 200)],
+      [
+        "region",
+        createTextColumnSummary({ name: "region", distinctValuesCount: 50 }),
+      ],
+      [
+        "category",
+        createTextColumnSummary({ name: "category", distinctValuesCount: 4 }),
+      ],
+      [
+        "notes",
+        createTextColumnSummary({ name: "notes", distinctValuesCount: 200 }),
+      ],
     ]);
     expect(pickGroupByColumn(columns, summaries)).toBe("category");
   });
 
   it("picks the text column with the fewest known distinct values when none are enum-like", () => {
     const columns = [
-      createColumnMeta("region", "varchar", 0),
-      createColumnMeta("category", "varchar", 1),
+      createColumnMeta({ name: "region", dataType: "varchar", columnIdx: 0 }),
+      createColumnMeta({ name: "category", dataType: "varchar", columnIdx: 1 }),
     ];
     const summaries = new Map<string, ColumnSummary>([
-      ["region", createTextColumnSummary("region", 50)],
-      ["category", createTextColumnSummary("category", 12)],
+      [
+        "region",
+        createTextColumnSummary({ name: "region", distinctValuesCount: 50 }),
+      ],
+      [
+        "category",
+        createTextColumnSummary({ name: "category", distinctValuesCount: 12 }),
+      ],
     ]);
     expect(pickGroupByColumn(columns, summaries)).toBe("category");
   });
 
   it("returns undefined when there are no text columns", () => {
     expect(
-      pickGroupByColumn([createColumnMeta("amount", "double", 0)]),
+      pickGroupByColumn([
+        createColumnMeta({ name: "amount", dataType: "double", columnIdx: 0 }),
+      ]),
     ).toBeUndefined();
   });
 
   it("excludes already-used group-by columns when picking a second dimension", () => {
     const columns = [
-      createColumnMeta("region", "varchar", 0),
-      createColumnMeta("category", "varchar", 1),
-      createColumnMeta("status", "varchar", 2),
+      createColumnMeta({ name: "region", dataType: "varchar", columnIdx: 0 }),
+      createColumnMeta({ name: "category", dataType: "varchar", columnIdx: 1 }),
+      createColumnMeta({ name: "status", dataType: "varchar", columnIdx: 2 }),
     ];
     expect(
       pickGroupByColumn(columns, undefined, {
@@ -146,44 +170,54 @@ describe("pickAverageColumn", () => {
   const { pickAverageColumn } = ChatSuggestionColumnPicker;
   it("returns the first numeric column by column index", () => {
     const columns = [
-      createColumnMeta("name", "varchar", 0),
-      createColumnMeta("amount", "double", 1),
-      createColumnMeta("count", "bigint", 2),
+      createColumnMeta({ name: "name", dataType: "varchar", columnIdx: 0 }),
+      createColumnMeta({ name: "amount", dataType: "double", columnIdx: 1 }),
+      createColumnMeta({ name: "count", dataType: "bigint", columnIdx: 2 }),
     ];
     expect(pickAverageColumn(columns)).toBe("amount");
   });
 
   it("returns undefined when there are no numeric columns", () => {
     expect(
-      pickAverageColumn([createColumnMeta("name", "varchar", 0)]),
+      pickAverageColumn([
+        createColumnMeta({ name: "name", dataType: "varchar", columnIdx: 0 }),
+      ]),
     ).toBeUndefined();
   });
 
   it("skips identifier columns even when stored as numeric types", () => {
     const columns = [
-      createColumnMeta("ID", "bigint", 0),
-      createColumnMeta("UUID", "double", 1),
-      createColumnMeta("UID", "bigint", 2),
-      createColumnMeta("amount", "double", 3),
+      createColumnMeta({ name: "ID", dataType: "bigint", columnIdx: 0 }),
+      createColumnMeta({ name: "UUID", dataType: "double", columnIdx: 1 }),
+      createColumnMeta({ name: "UID", dataType: "bigint", columnIdx: 2 }),
+      createColumnMeta({ name: "amount", dataType: "double", columnIdx: 3 }),
     ];
     expect(pickAverageColumn(columns)).toBe("amount");
   });
 
   it("skips phone and SSN columns stored as numeric types", () => {
     const columns = [
-      createColumnMeta("phone", "bigint", 0),
-      createColumnMeta("ssn", "double", 1),
-      createColumnMeta("zip", "bigint", 2),
-      createColumnMeta("total_amount", "double", 3),
+      createColumnMeta({ name: "phone", dataType: "bigint", columnIdx: 0 }),
+      createColumnMeta({ name: "ssn", dataType: "double", columnIdx: 1 }),
+      createColumnMeta({ name: "zip", dataType: "bigint", columnIdx: 2 }),
+      createColumnMeta({
+        name: "total_amount",
+        dataType: "double",
+        columnIdx: 3,
+      }),
     ];
     expect(pickAverageColumn(columns)).toBe("total_amount");
   });
 
   it("returns undefined when every numeric column is non-averageable", () => {
     const columns = [
-      createColumnMeta("id", "bigint", 0),
-      createColumnMeta("phone_number", "double", 1),
-      createColumnMeta("zip_code", "bigint", 2),
+      createColumnMeta({ name: "id", dataType: "bigint", columnIdx: 0 }),
+      createColumnMeta({
+        name: "phone_number",
+        dataType: "double",
+        columnIdx: 1,
+      }),
+      createColumnMeta({ name: "zip_code", dataType: "bigint", columnIdx: 2 }),
     ];
     expect(pickAverageColumn(columns)).toBeUndefined();
   });
@@ -202,15 +236,27 @@ describe("coordinates and codes", () => {
 describe("pickMeasureColumn", () => {
   it("returns the last numeric column that is not an id, code, or coordinate", () => {
     const columns = [
-      createColumnMeta("Province_State", "varchar", 0),
-      createColumnMeta("UID", "bigint", 1),
-      createColumnMeta("code3", "bigint", 2),
-      createColumnMeta("FIPS", "double", 3),
-      createColumnMeta("Lat", "double", 4),
-      createColumnMeta("Long_", "double", 5),
-      createColumnMeta("Population", "bigint", 6),
-      createColumnMeta("date", "date", 7),
-      createColumnMeta("daily_new_deaths", "bigint", 8),
+      createColumnMeta({
+        name: "Province_State",
+        dataType: "varchar",
+        columnIdx: 0,
+      }),
+      createColumnMeta({ name: "UID", dataType: "bigint", columnIdx: 1 }),
+      createColumnMeta({ name: "code3", dataType: "bigint", columnIdx: 2 }),
+      createColumnMeta({ name: "FIPS", dataType: "double", columnIdx: 3 }),
+      createColumnMeta({ name: "Lat", dataType: "double", columnIdx: 4 }),
+      createColumnMeta({ name: "Long_", dataType: "double", columnIdx: 5 }),
+      createColumnMeta({
+        name: "Population",
+        dataType: "bigint",
+        columnIdx: 6,
+      }),
+      createColumnMeta({ name: "date", dataType: "date", columnIdx: 7 }),
+      createColumnMeta({
+        name: "daily_new_deaths",
+        dataType: "bigint",
+        columnIdx: 8,
+      }),
     ];
     expect(ChatSuggestionColumnPicker.pickMeasureColumn(columns)).toBe(
       "daily_new_deaths",
@@ -221,8 +267,8 @@ describe("pickMeasureColumn", () => {
   it("returns undefined when every numeric column is a coordinate", () => {
     expect(
       ChatSuggestionColumnPicker.pickMeasureColumn([
-        createColumnMeta("Lat", "double", 0),
-        createColumnMeta("Long", "double", 1),
+        createColumnMeta({ name: "Lat", dataType: "double", columnIdx: 0 }),
+        createColumnMeta({ name: "Long", dataType: "double", columnIdx: 1 }),
       ]),
     ).toBeUndefined();
   });

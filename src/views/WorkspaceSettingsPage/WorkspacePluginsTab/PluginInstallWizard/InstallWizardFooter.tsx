@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button, Group } from "@mantine/core";
+import { InstallWizardPrimaryButton } from "./InstallWizardPrimaryButton";
 import type { PluginInstaller } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/useInstallPlugin";
 import type { InstallWizardState } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/useInstallWizardState";
 
@@ -15,36 +16,6 @@ type Props = Readonly<{
   onInstall: () => void;
   onClose: () => void;
 }>;
-
-function PrimaryButton({
-  wizard,
-  installer,
-  canGoNext,
-  isImportingContent,
-  onInstall,
-  onClose,
-}: Props): JSX.Element {
-  const { t } = useLingui();
-  if (wizard.page.step !== "confirm") {
-    return (
-      <Button disabled={!canGoNext} onClick={wizard.goToNextPage}>
-        {t`Next`}
-      </Button>
-    );
-  }
-  if (installer.installation !== undefined) {
-    return (
-      <Button disabled={isImportingContent} onClick={onClose}>
-        {t`Done`}
-      </Button>
-    );
-  }
-  return (
-    <Button loading={installer.isInstalling} onClick={onInstall}>
-      {t`Install`}
-    </Button>
-  );
-}
 
 /**
  * The install wizard's buttons: Back, then Next on every page but the last,
@@ -69,7 +40,7 @@ export function InstallWizardFooter(props: Props): JSX.Element {
           {t`Skip for now`}
         </Button>
       ) : null}
-      <PrimaryButton {...props} />
+      <InstallWizardPrimaryButton {...props} />
     </Group>
   );
 }

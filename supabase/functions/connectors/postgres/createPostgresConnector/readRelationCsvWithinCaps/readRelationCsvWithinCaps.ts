@@ -1,10 +1,10 @@
-import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { ConnectorError } from "@sbfn/connectors/Connector.ts";
 import { PostgresCsv } from "@sbfn/connectors/postgres/createPostgresConnector/PostgresCsv/PostgresCsv.ts";
 import { assertWithinPostgresCallCaps } from "@sbfn/connectors/postgres/createPostgresConnector/readRelationCsvWithinCaps/assertWithinPostgresCallCaps.ts";
 import { getRelationSizeWithinCaps } from "@sbfn/connectors/postgres/createPostgresConnector/readRelationCsvWithinCaps/getRelationSizeWithinCaps.ts";
 import { makeCsvBatchFromRows } from "@sbfn/connectors/postgres/createPostgresConnector/readRelationCsvWithinCaps/makeCsvBatchFromRows.ts";
 import { quotePostgresRelationName } from "@sbfn/connectors/postgres/quotePostgresRelationName/quotePostgresRelationName.ts";
+import { quoteSqlIdentifier } from "@utils/sql/index.ts";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig.ts";
 import { POSTGRES_MAX_BYTES_PER_ACQUIRE } from "$/connectors/postgres/PostgresCsvEstimate/PostgresCsvEstimate.ts";
 import type { PostgresTableDataset } from "$/models/datasets/PostgresTableDataset/PostgresTableDataset.ts";

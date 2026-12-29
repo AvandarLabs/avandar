@@ -7,6 +7,7 @@ type Props = {
   index: number;
   playing: boolean;
   saved: boolean;
+  hasCatalogError?: boolean;
   onOpen: (preset: Preset) => void;
   onSave: (id: StockPresetId) => void;
 };
@@ -26,6 +27,7 @@ export const MotionCard = memo(function MotionCard({
   index,
   playing,
   saved,
+  hasCatalogError,
   onOpen,
   onSave,
   contentState,
@@ -40,6 +42,7 @@ export const MotionCard = memo(function MotionCard({
     <article className={css.motionCard}>
       <MotionCardPreview
         {...{ element, preset, visible, contentState, frame, onOpen }}
+        hasCatalogError={hasCatalogError}
       />
       <MotionCardCopy
         {...{ preset, index, playing, visible, saved, onOpen, onSave }}

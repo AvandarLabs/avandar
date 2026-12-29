@@ -45,7 +45,7 @@ export const inputSchema = z
     }),
   })
   .superRefine((input, context) => {
-    const issue = (path: string, message: string) => {
+    const issue = ({ path, message }: { path: string; message: string }) => {
       return context.addIssue({ code: "custom", path: [path], message });
     };
     Array.from(["hosts", "jobs"] as const).forEach((field) => {
@@ -53,13 +53,16 @@ export const inputSchema = z
         new Set(input[field].map(prop<{ id: string }, "id", string>("id")))
           .size !== input[field].length
       ) {
-        issue(field, "IDs must be unique, including an empty ID.");
+        issue({
+          path: field,
+          message: "IDs must be unique, including an empty ID.",
+        });
       }
     });
     input.jobs.forEach((job) => {
       Array.from(["initialHostId", "finalHostId"] as const).forEach((field) => {
         if (!input.hosts.some(propEq("id", job[field]))) {
-          issue("jobs", "Both host references must exist.");
+          issue({ path: "jobs", message: "Both host references must exist." });
         }
       });
     });
@@ -73,7 +76,10 @@ export const inputSchema = z
             return sum + job.cpuHours;
           }, 0);
         if (used > host.capacityCpuHours) {
-          issue("jobs", "Each placement must fit every host capacity.");
+          issue({
+            path: "jobs",
+            message: "Each placement must fit every host capacity.",
+          });
         }
       });
     });

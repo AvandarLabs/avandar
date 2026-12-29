@@ -1,11 +1,11 @@
+import { useForm } from "@avandar/ui/hooks";
 import { useLingui } from "@lingui/react/macro";
-import { useForm } from "@mantine/form";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { notifyError } from "@/utils/notifications/notify";
 import type { DatasetImportFormValues } from "./DatasetImportForm.types";
-import type { FormErrors, UseFormReturnType } from "@mantine/form";
-import type { RefObject } from "react";
+import type { FormType } from "@avandar/ui/hooks";
+import type { FormErrors } from "@mantine/form";
 
 const { maxDatasetNameLength, maxDatasetDescriptionLength } =
   GlobalAppConfig.dataManagerApp;
@@ -15,26 +15,18 @@ const VALIDATION_FIELD_ORDER = ["name", "description"] as const;
 
 type ValidationField = (typeof VALIDATION_FIELD_ORDER)[number];
 
+/** Public type for form error summary item. */
 export type FormErrorSummaryItem = {
   field: ValidationField;
   line: string;
 };
 
+/** Public type for dataset import validation. */
 export type DatasetImportValidation = {
-  descriptionInputRef: RefObject<HTMLInputElement | null>;
-  form: UseFormReturnType<DatasetImportFormValues>;
+  form: FormType<DatasetImportFormValues>;
   formErrorSummaryItems: FormErrorSummaryItem[];
   isFormErrorSummaryVisible: boolean;
-  nameInputRef: RefObject<HTMLInputElement | null>;
   onValidationFailure: (errors: Readonly<FormErrors>) => void;
-};
-
-type NotifyInvalidFieldOptions = {
-  descriptionInputRef: RefObject<HTMLInputElement | null>;
-  errors: Readonly<FormErrors>;
-  fallbackMessage: string;
-  nameInputRef: RefObject<HTMLInputElement | null>;
-  title: string;
 };
 
 function useErrorMessageForField(): (
@@ -81,7 +73,12 @@ function _getFormErrorSummaryItems(
 }
 
 function _notifyAndFocusFirstInvalidField(
-  options: Readonly<NotifyInvalidFieldOptions>,
+  options: Readonly<{
+    form: FormType<DatasetImportFormValues>;
+    errors: Readonly<FormErrors>;
+    fallbackMessage: string;
+    title: string;
+  }>,
 ): void {
   const field = _getFirstInvalidField(options.errors);
   if (!field) {
@@ -94,11 +91,10 @@ function _notifyAndFocusFirstInvalidField(
         ? options.errors[field]
         : options.fallbackMessage,
   });
-  const node = (
-    field === "name" ? options.nameInputRef : options.descriptionInputRef
-  ).current;
-  node?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  node?.focus({ preventScroll: true });
+  options.form
+    .getInputNode(field)
+    ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  options.form.focusInput(field, { preventScroll: true });
 }
 
 /**
@@ -111,11 +107,10 @@ export function useDatasetImportValidation(
 ): DatasetImportValidation {
   const { t } = useLingui();
   const errorMessageForField = useErrorMessageForField();
-  const nameInputRef = useRef<HTMLInputElement>(null);
-  const descriptionInputRef = useRef<HTMLInputElement>(null);
   const [isFormErrorSummaryVisible, setIsFormErrorSummaryVisible] =
     useState(false);
   const form = useForm<DatasetImportFormValues>({
+    name: "dataset-import",
     initialValues: { name: initialDatasetName, description: "" },
     validateInputOnChange: true,
     validate: {
@@ -130,15 +125,13 @@ export function useDatasetImportValidation(
   const onValidationFailure = (errors: Readonly<FormErrors>): void => {
     setIsFormErrorSummaryVisible(true);
     _notifyAndFocusFirstInvalidField({
-      descriptionInputRef,
+      form,
       errors,
       fallbackMessage: t`Please fix the highlighted fields.`,
-      nameInputRef,
       title: t`Can't save dataset`,
     });
   };
   return {
-    descriptionInputRef,
     form,
     formErrorSummaryItems: _getFormErrorSummaryItems({
       descriptionLabel: t`Description`,
@@ -146,7 +139,6 @@ export function useDatasetImportValidation(
       nameLabel: t`Dataset name`,
     }),
     isFormErrorSummaryVisible,
-    nameInputRef,
     onValidationFailure,
   };
 }

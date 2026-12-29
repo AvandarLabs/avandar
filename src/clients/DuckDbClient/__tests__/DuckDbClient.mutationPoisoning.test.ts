@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DATASET_ID,
+  importDuckDbModules,
   PUBLIC_OWNER,
   queryMock,
   resetDuckDbOwnershipMocks,
   SECOND_DATASET_ID,
+  stubWorker,
 } from "@/clients/DuckDbClient/__tests__/DuckDbClient.ownership.fixtures";
 
 afterEach(() => {
@@ -14,19 +16,10 @@ afterEach(() => {
 describe("DuckDbClient mutation poisoning", () => {
   it("poisons a raw mutation target before execution and after failure", async () => {
     vi.resetModules();
-    vi.stubGlobal(
-      "Worker",
-      class {
-        addEventListener(): void {}
-
-        terminate(): void {}
-      },
-    );
+    stubWorker();
     queryMock.mockRejectedValue(new Error("mutation failed"));
-    const { DuckDbClient } =
-      await import("@/clients/DuckDbClient/DuckDbClient");
-    const { DatasetDuckDbCoordinator } =
-      await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
+    const { DuckDbClient, DatasetDuckDbCoordinator } =
+      await importDuckDbModules();
     DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
       datasetId: DATASET_ID,
       owner: PUBLIC_OWNER,
@@ -49,18 +42,9 @@ describe("DuckDbClient mutation poisoning", () => {
 
   it("validates COPY and DELETE USING read ownership", async () => {
     vi.resetModules();
-    vi.stubGlobal(
-      "Worker",
-      class {
-        addEventListener(): void {}
-
-        terminate(): void {}
-      },
-    );
-    const { DuckDbClient } =
-      await import("@/clients/DuckDbClient/DuckDbClient");
-    const { DatasetDuckDbCoordinator } =
-      await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
+    stubWorker();
+    const { DuckDbClient, DatasetDuckDbCoordinator } =
+      await importDuckDbModules();
     DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
       datasetId: SECOND_DATASET_ID,
       owner: PUBLIC_OWNER,
@@ -81,19 +65,10 @@ describe("DuckDbClient mutation poisoning", () => {
 
   it("poisons both table names before a failed rename", async () => {
     vi.resetModules();
-    vi.stubGlobal(
-      "Worker",
-      class {
-        addEventListener(): void {}
-
-        terminate(): void {}
-      },
-    );
+    stubWorker();
     queryMock.mockRejectedValue(new Error("rename failed"));
-    const { DuckDbClient } =
-      await import("@/clients/DuckDbClient/DuckDbClient");
-    const { DatasetDuckDbCoordinator } =
-      await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
+    const { DuckDbClient, DatasetDuckDbCoordinator } =
+      await importDuckDbModules();
 
     await expect(
       DuckDbClient.runRawQuery(
@@ -111,22 +86,14 @@ describe("DuckDbClient mutation poisoning", () => {
 
   it("rejects a mutation whose affected tables cannot be identified", async () => {
     vi.resetModules();
-    vi.stubGlobal(
-      "Worker",
-      class {
-        addEventListener(): void {}
-
-        terminate(): void {}
-      },
-    );
+    stubWorker();
     queryMock.mockResolvedValue({
       schema: { fields: [] },
       toArray: () => {
         return [];
       },
     });
-    const { DuckDbClient } =
-      await import("@/clients/DuckDbClient/DuckDbClient");
+    const { DuckDbClient } = await importDuckDbModules();
 
     await expect(
       DuckDbClient.runRawQuery("CALL mutate_unknown_table()"),

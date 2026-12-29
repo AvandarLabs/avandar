@@ -4,7 +4,9 @@
  * shutdown when credentials are available.
  */
 export const E2E_PRIMARY_USER_EMAIL = "test-user@avandarlabs.com";
+/** E2 e secondary user email available to setup tests. */
 export const E2E_SECONDARY_USER_EMAIL = "test-user2@avandarlabs.com";
+/** E2 e test user password available to setup tests. */
 export const E2E_TEST_USER_PASSWORD = "avandar";
 
 /**

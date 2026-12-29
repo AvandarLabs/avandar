@@ -77,15 +77,15 @@ async function _resolveDrive<TDrive, TConnection, TScope extends EtlScope>(
  * Refuses two drives with the same key: they would share checkpoints and
  * record two scope rows for the same drive and scope.
  */
-function _assertUniqueDriveKeys<TDrive, TScope extends EtlScope>(args: {
+function _assertUniqueDriveKeys<TDrive, TScope extends EtlScope>(options: {
   pipelineName: string;
   resolvedDrives: ReadonlyArray<ResolvedDrive<TDrive, TScope>>;
 }): void {
   const seenKeys = new Set<string>();
-  args.resolvedDrives.forEach(({ driveKey }) => {
+  options.resolvedDrives.forEach(({ driveKey }) => {
     if (seenKeys.has(driveKey)) {
       throw new Error(
-        `Two drives have the key ${driveKey} in the ${args.pipelineName} pipeline. Each drive's getDriveKey must be unique.`,
+        `Two drives have the key ${driveKey} in the ${options.pipelineName} pipeline. Each drive's getDriveKey must be unique.`,
       );
     }
     seenKeys.add(driveKey);
@@ -97,8 +97,8 @@ function _assertUniqueDriveKeys<TDrive, TScope extends EtlScope>(args: {
  * key or scopes cannot be read, or whose scope keys are invalid, comes back
  * unresolved with what it threw, so a run can report it and go on.
  *
- * @param args.config - The pipeline.
- * @param args.drives - What `listDrives` returned.
+ * @param options.config - The pipeline.
+ * @param options.drives - What `listDrives` returned.
  * @returns One entry per drive, in order.
  * @throws When two drives have the same key, a pipeline bug no crawl can
  * work around.
@@ -107,19 +107,19 @@ export async function resolveDriveScopes<
   TDrive,
   TConnection,
   TScope extends EtlScope,
->(args: {
+>(options: {
   config: EtlEngineConfig<TDrive, TConnection, TScope>;
   drives: readonly TDrive[];
 }): Promise<ReadonlyArray<ResolvedDrive<TDrive, TScope>>> {
-  const indexedDrives = args.drives.map((drive, driveIndex) => {
+  const indexedDrives = options.drives.map((drive, driveIndex) => {
     return { drive, driveIndex };
   });
   const resolvedDrives = await promiseMapSequential(
     indexedDrives,
     ({ drive, driveIndex }) => {
-      return _resolveDrive({ config: args.config, drive, driveIndex });
+      return _resolveDrive({ config: options.config, drive, driveIndex });
     },
   );
-  _assertUniqueDriveKeys({ pipelineName: args.config.name, resolvedDrives });
+  _assertUniqueDriveKeys({ pipelineName: options.config.name, resolvedDrives });
   return resolvedDrives;
 }

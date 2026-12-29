@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createRunQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
-import { createPlaceholderRestoringHost } from "@/lib/agent/dataAgent/pagePrivacy/createPlaceholderRestoringHost";
+import { createPlaceholderRestoringHost } from "@/lib/agent/dataAgent/pagePrivacy/createPlaceholderRestoringHost/createPlaceholderRestoringHost";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import { withDuckDb } from "../../../../../../tests/integration/queries/executedDuckDb";
 import type { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
@@ -18,7 +18,7 @@ const TABLE = "0b1c2d3e-1111-4111-8111-aaaaaaaaaaaa";
 
 const ALIASES = [
   { alias: "t0", tableName: TABLE, kind: "dataset", datasetId: TABLE },
-] as unknown as SqlTableAlias.T[];
+] as SqlTableAlias.T[];
 
 /** A vault holding `'Jane Doe'` as `<value 1>`, from a chart's filter. */
 function _createVault(): ReturnType<typeof createSqlPlaceholderVault> {

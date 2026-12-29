@@ -10,10 +10,13 @@ import { ChatSessionOverflowMenu } from "./ChatSessionOverflowMenu";
 import css from "./ChatSessionStrip.module.css";
 import { ChatSessionTabs } from "./ChatSessionTabs";
 
-function _sessionLabel(
-  session: ChatSessionMeta,
-  placeholderLabels: Readonly<{ data: string; caseDesign: string }>,
-): string {
+function _sessionLabel({
+  session,
+  placeholderLabels,
+}: {
+  session: ChatSessionMeta;
+  placeholderLabels: Readonly<{ data: string; caseDesign: string }>;
+}): string {
   if (!session.titleIsPlaceholder && session.title) {
     return session.title;
   }
@@ -22,13 +25,16 @@ function _sessionLabel(
     : placeholderLabels.data;
 }
 
-function _sessionLabels(
-  sessions: Readonly<Record<string, ChatSessionMeta>>,
-  placeholderLabels: Readonly<{ data: string; caseDesign: string }>,
-): Record<string, string> {
+function _sessionLabels({
+  sessions,
+  placeholderLabels,
+}: {
+  sessions: Readonly<Record<string, ChatSessionMeta>>;
+  placeholderLabels: Readonly<{ data: string; caseDesign: string }>;
+}): Record<string, string> {
   return Object.fromEntries(
     Object.values(sessions).map((session) => {
-      return [session.id, _sessionLabel(session, placeholderLabels)];
+      return [session.id, _sessionLabel({ session, placeholderLabels })];
     }),
   );
 }
@@ -45,7 +51,10 @@ export function ChatSessionStrip(): React.ReactNode {
     data: t`New chat`,
     caseDesign: t`New case type`,
   };
-  const labels = _sessionLabels(index.sessions, placeholderLabels);
+  const labels = _sessionLabels({
+    sessions: index.sessions,
+    placeholderLabels,
+  });
   return (
     <div className={css.strip}>
       <div role="tablist" aria-label={t`Chats`} className={css.tabList}>

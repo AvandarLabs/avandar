@@ -1,14 +1,9 @@
-import { Tooltip } from "@avandar/ui";
 import { matchLiteral } from "@avandar/utils";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { ActionIcon, Badge, Group, SegmentedControl } from "@mantine/core";
-import {
-  IconAlertTriangle,
-  IconChevronDown,
-  IconChevronUp,
-} from "@tabler/icons-react";
+import { Group } from "@mantine/core";
 import { VizTypeSelect } from "@/components/VisualizationContainer/VizSettingsForm/VizTypeSelect/VizTypeSelect";
-import { QUERY_EDITOR_MODES } from "@/views/DataExplorerApp/DataExplorerDrawer/QueryTabPanel";
+import { DrawerApproximationBadge } from "@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge";
+import { DrawerCollapseButton } from "@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerCollapseButton";
+import { DrawerQueryModeControl } from "@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerQueryModeControl";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type { DrawerTab } from "@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawer";
@@ -54,56 +49,28 @@ type Props = {
  * and the out-of-sync badge stay hidden. The badge reports on the query
  * itself, so it returns on either tab once the drawer opens.
  */
-export function DataExplorerDrawerRail({
-  activeTab,
-  isCollapsed,
-  regionId,
-  queryEditorMode,
-  vizConfig,
-  columns,
-  isStructuredQueryInSync,
-  onQueryEditorModeChange,
-  onVizTypeChange,
-  onToggleCollapsed,
-}: Props): ReactNode {
-  const { t } = useLingui();
-
-  const editorModeControl = (
-    <SegmentedControl
-      size="xs"
-      aria-label={t`Query editor mode`}
-      value={queryEditorMode}
-      onChange={(nextMode) => {
-        // Mantine hands back a bare string, so narrow it against the same
-        // list that produced the options.
-        const mode = QUERY_EDITOR_MODES.find((candidate) => {
-          return candidate === nextMode;
-        });
-        if (mode !== undefined) {
-          onQueryEditorModeChange(mode);
-        }
-      }}
-      data={[
-        { value: "manual", label: t`Manual` },
-        { value: "sql", label: "SQL" },
-      ]}
-    />
-  );
+export function DataExplorerDrawerRail(props: Props): ReactNode {
+  const { isCollapsed, isStructuredQueryInSync } = props;
 
   // Exhaustive, so a third drawer tab cannot silently inherit another tab's
   // control.
-  const tabScopedControl = matchLiteral(activeTab, {
+  const tabScopedControl = matchLiteral(props.activeTab, {
     query: () => {
-      return editorModeControl;
+      return (
+        <DrawerQueryModeControl
+          value={props.queryEditorMode}
+          onChange={props.onQueryEditorModeChange}
+        />
+      );
     },
     visualizations: () => {
       return (
         <VizTypeSelect
           size="xs"
           withLabel={false}
-          vizConfig={vizConfig}
-          columns={columns}
-          onChange={onVizTypeChange}
+          vizConfig={props.vizConfig}
+          columns={props.columns}
+          onChange={props.onVizTypeChange}
         />
       );
     },
@@ -112,39 +79,14 @@ export function DataExplorerDrawerRail({
   return (
     <Group gap="xs" wrap="nowrap">
       {isCollapsed || isStructuredQueryInSync ? null : (
-        <Tooltip
-          label={t`Parts of the SQL cannot be represented in the manual form.`}
-        >
-          <Badge
-            color="warning"
-            variant="light"
-            size="sm"
-            leftSection={<IconAlertTriangle size={11} />}
-          >
-            <Trans>Form is an approximation</Trans>
-          </Badge>
-        </Tooltip>
+        <DrawerApproximationBadge />
       )}
-
       {isCollapsed ? null : tabScopedControl}
-
-      <Tooltip label={isCollapsed ? t`Expand` : t`Collapse`} openDelay={400}>
-        <ActionIcon
-          variant="subtle"
-          color="neutral"
-          size="md"
-          aria-expanded={!isCollapsed}
-          aria-controls={regionId}
-          aria-label={isCollapsed ? t`Expand drawer` : t`Collapse drawer`}
-          onClick={onToggleCollapsed}
-        >
-          {isCollapsed ? (
-            <IconChevronUp size={16} />
-          ) : (
-            <IconChevronDown size={16} />
-          )}
-        </ActionIcon>
-      </Tooltip>
+      <DrawerCollapseButton
+        isCollapsed={isCollapsed}
+        regionId={props.regionId}
+        onToggleCollapsed={props.onToggleCollapsed}
+      />
     </Group>
   );
 }

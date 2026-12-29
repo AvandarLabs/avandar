@@ -20,7 +20,7 @@ function _getDeclarationName(node) {
   return undefined;
 }
 
-function _getDocumentation(sourceCode, declaration) {
+function _getDocumentation({ sourceCode, declaration }) {
   const comments = sourceCode.getCommentsBefore(declaration);
   const comment = comments.at(-1);
   if (
@@ -68,7 +68,7 @@ function _hasUniqueStaticKeys(object) {
   return !names.includes(undefined) && new Set(names).size === names.length;
 }
 
-function _buildDocumentationFromComment(sourceCode, comment, layout) {
+function _buildDocumentationFromComment({ sourceCode, comment, layout }) {
   const documentation =
     buildCollapsedJsdocFromComment(comment, layout.indent) ??
     sourceCode.getText(comment);
@@ -83,11 +83,20 @@ function _buildDocumentationFromComment(sourceCode, comment, layout) {
   return lines.join(`${layout.newline}${layout.indent}`);
 }
 
-function _getMove(sourceCode, declaration, property) {
-  const comment = _getDocumentation(sourceCode, declaration);
+function _hasInterveningComment({ sourceCode, comment, property }) {
+  return sourceCode.getAllComments().some((intervening) => {
+    return (
+      intervening.range[0] >= comment.range[1] &&
+      intervening.range[1] <= property.range[0]
+    );
+  });
+}
+
+function _getMove({ sourceCode, declaration, property }) {
+  const comment = _getDocumentation({ sourceCode, declaration });
   const layout = getStandaloneLayoutFromComment(sourceCode, property, true);
-  const variables = sourceCode.getDeclaredVariables(declaration);
-  const references = variables
+  const references = sourceCode
+    .getDeclaredVariables(declaration)
     .flatMap((variable) => {
       return variable.references;
     })
@@ -99,25 +108,16 @@ function _getMove(sourceCode, declaration, property) {
     !layout ||
     sourceCode.getCommentsBefore(property).length ||
     references.length !== 1 ||
-    references[0].identifier.range[0] !== property.value.range[0]
+    references[0].identifier.range[0] !== property.value.range[0] ||
+    _hasInterveningComment({ sourceCode, comment, property })
   ) {
     return undefined;
   }
-  if (
-    sourceCode.getAllComments().some((intervening) => {
-      return (
-        intervening.range[0] >= comment.range[1] &&
-        intervening.range[1] <= property.range[0]
-      );
-    })
-  ) {
-    return undefined;
-  }
-  const documentation = _buildDocumentationFromComment(
+  const documentation = _buildDocumentationFromComment({
     sourceCode,
     comment,
     layout,
-  );
+  });
   if (!documentation) {
     return undefined;
   }
@@ -146,7 +146,8 @@ export function getExportKeyMovesFromProgram(program, sourceCode) {
         return [];
       }
       const declaration = declarations.get(property.value.name);
-      const move = declaration && _getMove(sourceCode, declaration, property);
+      const move =
+        declaration && _getMove({ sourceCode, declaration, property });
       return move ? [{ ...move, property }] : [];
     });
   });
@@ -157,7 +158,7 @@ export function getExportKeyMovesFromProgram(program, sourceCode) {
  * For example, use it when a local helper's documentation belongs on the
  * public object property that exposes the helper.
  */
-const rule = {
+export const exportKeyJsdoc = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-009",
@@ -172,6 +173,7 @@ const rule = {
         "avlint-ts-009: Put existing documentation on the exported module key.",
     },
   },
+  /** Moves eligible helper documentation to its public object key. */
   createOnce: (context) => {
     return {
       Program: (program) => {
@@ -195,4 +197,3 @@ const rule = {
     };
   },
 };
-export default rule;

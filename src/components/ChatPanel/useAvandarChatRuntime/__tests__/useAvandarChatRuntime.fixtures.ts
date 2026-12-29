@@ -23,7 +23,13 @@ export const WORKSPACE_A_QUESTION = "cuantos casos hay por region en alpha";
 /** The user's question in workspace B. */
 export const WORKSPACE_B_QUESTION = "cuantos casos hay en beta";
 
-function _makeWorkspace(id: string, slug: string): Workspace.WithSubscription {
+function _makeWorkspace({
+  id,
+  slug,
+}: {
+  id: string;
+  slug: string;
+}): Workspace.WithSubscription {
   return Model.make("Workspace", {
     id: id as Workspace.Id,
     ownerId: USER_ID,
@@ -36,16 +42,16 @@ function _makeWorkspace(id: string, slug: string): Workspace.WithSubscription {
 }
 
 /** The workspace the session starts in, at `/alpha`. */
-export const WORKSPACE_A = _makeWorkspace(
-  "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-  "alpha",
-);
+export const WORKSPACE_A = _makeWorkspace({
+  id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  slug: "alpha",
+});
 
 /** The workspace the user switches to, at `/beta`. */
-export const WORKSPACE_B = _makeWorkspace(
-  "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-  "beta",
-);
+export const WORKSPACE_B = _makeWorkspace({
+  id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  slug: "beta",
+});
 
 /** Builds a statement that reads `datasetId` and nothing else. */
 export function makeSqlFromDatasetId(datasetId: string): string {

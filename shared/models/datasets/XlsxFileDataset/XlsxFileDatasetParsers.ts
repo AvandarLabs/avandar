@@ -31,6 +31,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates xlsx file dataset data at the model boundary. */
 export const XlsxFileDatasetParsers =
   makeParserRegistry<XlsxFileDatasetModel>().build({
     modelName: "XlsxFileDataset",

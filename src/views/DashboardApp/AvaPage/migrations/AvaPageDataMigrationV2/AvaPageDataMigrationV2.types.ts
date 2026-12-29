@@ -29,6 +29,7 @@ type V2_CurveType = "linear" | "natural" | "monotone" | "step";
 
 /** V2-era viz configs. Each is a single-series shape. */
 export type V2_TableVizConfig = { vizType: "table" };
+/** Public type for v2 bar chart viz config. */
 export type V2_BarChartVizConfig = {
   vizType: "bar";
   xAxisKey: string | undefined;
@@ -36,6 +37,7 @@ export type V2_BarChartVizConfig = {
   withLegend: boolean;
   color?: string;
 };
+/** Public type for v2 line chart viz config. */
 export type V2_LineChartVizConfig = {
   vizType: "line";
   xAxisKey: string | undefined;
@@ -44,6 +46,7 @@ export type V2_LineChartVizConfig = {
   curveType: V2_CurveType;
   color?: string;
 };
+/** Public type for v2 area chart viz config. */
 export type V2_AreaChartVizConfig = {
   vizType: "area";
   xAxisKey: string | undefined;
@@ -52,11 +55,13 @@ export type V2_AreaChartVizConfig = {
   curveType: V2_CurveType;
   color?: string;
 };
+/** Public type for v2 scatter plot viz config. */
 export type V2_ScatterPlotVizConfig = {
   vizType: "scatter";
   xAxisKey: string | undefined;
   yAxisKey: string | undefined;
 };
+/** Public type for v2 pie chart viz config. */
 export type V2_PieChartVizConfig = {
   vizType: "pie";
   nameKey: string | undefined;
@@ -66,18 +71,21 @@ export type V2_PieChartVizConfig = {
   labelsType: "value" | "percent";
   seriesColors?: Record<string, string>;
 };
+/** Public type for v2 funnel chart viz config. */
 export type V2_FunnelChartVizConfig = {
   vizType: "funnel";
   nameKey: string | undefined;
   valueKey: string | undefined;
   seriesColors?: Record<string, string>;
 };
+/** Public type for v2 radar chart viz config. */
 export type V2_RadarChartVizConfig = {
   vizType: "radar";
   nameKey: string | undefined;
   valueKey: string | undefined;
   color?: string;
 };
+/** Public type for v2 bubble chart viz config. */
 export type V2_BubbleChartVizConfig = {
   vizType: "bubble";
   xAxisKey: string | undefined;
@@ -85,6 +93,7 @@ export type V2_BubbleChartVizConfig = {
   sizeKey: string | undefined;
 };
 
+/** Public type for v2 viz config. */
 export type V2_VizConfig =
   | V2_TableVizConfig
   | V2_BarChartVizConfig
@@ -96,6 +105,7 @@ export type V2_VizConfig =
   | V2_RadarChartVizConfig
   | V2_BubbleChartVizConfig;
 
+/** Public type for v2 viz type. */
 export type V2_VizType = V2_VizConfig["vizType"];
 
 type V2_NLQuery = {
@@ -107,10 +117,12 @@ type V2_NLQuery = {
   >;
 };
 
+/** Inputs accepted by v2 ava page root. */
 export type V2_AvaPageRootProps = Omit<V1_AvaPageRootProps, "schemaVersion"> & {
   schemaVersion: 2;
 };
 
+/** Public type for v2 p block props registry. */
 export type V2_PBlockPropsRegistry = Omit<V1_PBlockPropsRegistry, "DataViz"> & {
   DataViz: {
     nlQuery: V2_NLQuery;
@@ -119,6 +131,7 @@ export type V2_PBlockPropsRegistry = Omit<V1_PBlockPropsRegistry, "DataViz"> & {
   };
 };
 
+/** Public type for v2 ava page data. */
 export type V2_AvaPageData = {
   root: {
     props?: V2_AvaPageRootProps;

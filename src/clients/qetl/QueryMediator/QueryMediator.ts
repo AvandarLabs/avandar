@@ -1,5 +1,5 @@
 import { createModuleFactory } from "@avandar/modules";
-import { createQetlQueryRunner } from "@/clients/qetl/QueryMediator/queryRunner/queryRunner";
+import { createQetlQueryRunner } from "@/clients/qetl/QueryMediator/queryRunner";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { PrincipalKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
@@ -18,6 +18,7 @@ import type {
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { BuilderModule, Module, StateOfModule } from "@avandar/modules";
 
+/** Public type for i query mediator. */
 export type IQueryMediator = Module<
   "QueryMediator",
   {

@@ -20,7 +20,7 @@ type BoundaryColumnField =
   | "keyColumnId"
   | "displayNameColumnId";
 
-function _applyBoundaryColumn(options: {
+type ApplyBoundaryColumnOptions = {
   onLayerChange: LayerChangeHandler;
   dataKeyColumn: QueryColumn.T;
   matching: Extract<
@@ -30,7 +30,9 @@ function _applyBoundaryColumn(options: {
   boundary: MapLayer.BoundarySource;
   field: BoundaryColumnField;
   columnId: DatasetColumn.Id | undefined;
-}): void {
+};
+
+function _applyBoundaryColumn(options: ApplyBoundaryColumnOptions): void {
   const { onLayerChange, dataKeyColumn, matching, boundary, field, columnId } =
     options;
   onLayerChange((current) => {

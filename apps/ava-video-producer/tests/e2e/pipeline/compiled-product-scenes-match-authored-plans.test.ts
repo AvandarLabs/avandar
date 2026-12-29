@@ -7,13 +7,6 @@ import { fileURLToPath } from "node:url";
 import { prop } from "@avandar/utils";
 import { storyboardSchema } from "../../../src/storyboard/schema/schema";
 
-type FilmParams = {
-  feature?: string;
-  durationInFrames?: number;
-  fromFrame?: number;
-  mode?: string;
-};
-
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
 const _readJson = async (relative: string) => {
@@ -104,7 +97,12 @@ function _makeFilm({
   durationInFrames = 660,
   fromFrame = 0,
   mode = "full",
-}: Readonly<FilmParams> = {}) {
+}: Readonly<{
+  feature?: string;
+  durationInFrames?: number;
+  fromFrame?: number;
+  mode?: string;
+}> = {}) {
   return {
     version: 1,
     id: "component-test",

@@ -18,11 +18,18 @@ import { ONTOLOGY_BEATS } from "./OntologyScreen/OntologyScreen";
  * harness can seek to a beat.
  */
 export const FEATURE_BEATS = {
+  /** Import exposed by `FEATURE_BEATS`. */
   import: IMPORT_BEATS,
+  /** Explorer exposed by `FEATURE_BEATS`. */
   explorer: EXPLORER_BEATS,
+  /** Dashboards exposed by `FEATURE_BEATS`. */
   dashboards: DASHBOARD_BEATS,
+  /** Cases exposed by `FEATURE_BEATS`. */
   cases: CASES_BEATS,
+  /** Map exposed by `FEATURE_BEATS`. */
   map: MAP_BEATS,
+  /** Ontology exposed by `FEATURE_BEATS`. */
   ontology: ONTOLOGY_BEATS,
+  /** Attribute mapping exposed by `FEATURE_BEATS`. */
   "attribute-mapping": ATTRIBUTE_MAPPING_BEATS,
 };

@@ -156,16 +156,12 @@ function _createFakeClients(
   };
 }
 
-type ValidateSlugOptions = {
+async function _validateSlug(options: {
   clients: ReturnType<typeof _createFakeClients>;
   dashboardId?: string;
   slug: string;
   visibility: "workspace" | "public";
-};
-
-async function _validateSlug(
-  options: ValidateSlugOptions,
-): Promise<{ isValid: true } | { isValid: false; reason: string }> {
+}): Promise<{ isValid: true } | { isValid: false; reason: string }> {
   const { clients, dashboardId, slug, visibility } = options;
 
   return await DashboardsRoutes.dashboards["/validate-slug"].POST.state.action({

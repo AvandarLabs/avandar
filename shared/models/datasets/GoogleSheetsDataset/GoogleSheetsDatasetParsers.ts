@@ -26,6 +26,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates google sheets dataset data at the model boundary. */
 export const GoogleSheetsDatasetParsers =
   makeParserRegistry<GoogleSheetsDatasetModel>().build({
     modelName: "GoogleSheetsDataset",

@@ -1,5 +1,6 @@
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 
+/** Public type for ava funnel chart viz config. */
 export type AvaFunnelChartVizConfig = {
   vizType: "funnel";
 

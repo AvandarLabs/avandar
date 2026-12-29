@@ -132,7 +132,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.98.2
+          version: 2.114.0
       - run: supabase start -x studio,imgproxy,mailpit,vector,logflare,supavisor
       - run: bash scripts/ci/prepare-envs/prepare-env-db-tests.sh
       - run: pnpm db:reset
@@ -187,7 +187,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.98.2
+          version: 2.114.0
       - run: supabase start -x studio,imgproxy,mailpit,vector,logflare,supavisor
       - run: bash scripts/ci/prepare-envs/prepare-envs.sh
       - run: pnpm db:reset
@@ -235,5 +235,231 @@ jobs:
           cache: pnpm
           package-manager-cache: true
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter "./packages/**" test
+      # The lint packages spawn oxlint and tsc from their tests, so they get the
+      # runner to themselves. Sharing it with the other packages' Vitest runs
+      # oversubscribes the 4 vCPUs: pnpm starts every package that depends on
+      # @avandar/lint or @avandar/utils at the same moment.
+      - run: pnpm --filter "./packages/**" --filter "!./packages/lint/**" test
+      - run: pnpm --filter "./packages/lint/**" test
       - run: pnpm verify:packages
+
+  # Rust formatting, Clippy strict lint, and unit/integration tests for
+  # apps/difit-wrapper. Independent of Node/Supabase jobs so it stays fast.
+  difit-wrapper:
+    needs: check-skip
+    if: needs.check-skip.outputs.should-skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/difit-wrapper
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/difit-wrapper
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  # Review skills: canonical protocol helper tests, per-skill script tests,
+  # vendored-helper drift, shared-prose drift, zero coupling, and link closure.
+  # Not gated on check-skip: markdown-only skill edits must still run the
+  # coupling and link checks.
+  review-skills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: bash agent-skills/tests/review-skills/run-tests.sh
+
+  # Video-capture skill: unit tests for markup, placement, timeline math,
+  # gate results, and the overlay script assembly.
+  # Not gated on check-skip: skill edits must still run these tests.
+  video-capture-skill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - run: node --test agent-skills/public-skills/skills/video-capture/scripts/tests/*.test.mjs
+
+  # Reports whether the pull request changes the video producer or a file its
+  # install, product build or test suite reads, so `test-video-producer` runs
+  # only then. Cheap, so it runs on every pull request event.
+  video-producer-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.match.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - id: match
+        name: Match the changed files against the producer's inputs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The file list is written before it is matched, so a failing
+          # `git diff` fails this step instead of reading as "no change". Renames are
+          # reported as a delete plus an add so a file moved out of a listed path
+          # still counts.
+          changed_files="$RUNNER_TEMP/video-producer-changed-files.txt"
+          git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" > "$changed_files"
+          # src/, shared/, packages/ and public/ are the product roots the
+          # producer's product build compiles from, as listed in
+          # apps/ava-video-producer/scripts/lib/ProductSources.ts. The root
+          # files are the ones pnpm install, TypeScript and the product
+          # build's Lingui macro read, plus .env.video-producer.example, the
+          # producer's key template, which lives in the root rather than in
+          # apps/ava-video-producer/, and eslint/video-theme-*, the lint rules
+          # two producer tests load. This workflow is listed so a change to
+          # the job runs the job.
+          #
+          # packages/lint/ and the product's test files are left out: the
+          # product build compiles neither. `grep -v` exits 1 when no file is
+          # left, which means no change.
+          set +e
+          grep -Ev \
+            -e '^packages/lint/' \
+            -e '^(src|shared|packages)/.*\.test\.tsx?$' \
+            "$changed_files" > "$changed_files.inputs"
+          filter_status=$?
+          if [ "$filter_status" -gt 1 ]; then
+            exit "$filter_status"
+          fi
+          grep -Eq \
+            -e '^apps/ava-video-producer/' \
+            -e '^(src|shared|packages|public)/' \
+            -e '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc)$' \
+            -e '^tsconfig[^/]*\.json$' \
+            -e '^lingui\.config\.ts$' \
+            -e '^\.env\.video-producer\.example$' \
+            -e '^eslint/video-theme-' \
+            -e '^\.github/workflows/pr-develop\.yaml$' \
+            "$changed_files.inputs"
+          match_status=$?
+          set -e
+          case "$match_status" in
+            0) echo "changed=true" >> "$GITHUB_OUTPUT" ;;
+            1) echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$match_status" ;;
+          esac
+
+  # Runs the video producer suite (`pnpm test` in apps/ava-video-producer),
+  # including the font manifest digest test, when the pull request changes the
+  # producer or what it builds from. The font gates that need a reference
+  # browser or Python (fonts:oracle, fonts:verify, fonts:test) stay manual.
+  # Pull requests from forks skip it: GitHub withholds the license secrets
+  # from them. Not part of `test-quick`, so a skipped run never holds it up.
+  test-video-producer:
+    needs: [check-skip, video-producer-changes]
+    if: >-
+      needs.check-skip.outputs.should-skip != 'true' &&
+      needs.video-producer-changes.outputs.changed == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    # Pinned rather than `ubuntu-latest`, which some runners resolve to Ubuntu
+    # 26.04, so every run of this job gets the same Ubuntu release.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Test files share processes, which are spread over the shards by cost.
+    # scripts/testing/getTestCost/ in the producer lists the slowest files.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          package-manager-cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Install ffmpeg and ffprobe
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
+      # Written after `pnpm install`, so no dependency install script runs
+      # while the key file exists.
+      - name: Write the Remotion license key file
+        env:
+          REMOTION_PUBLIC_KEY: ${{ secrets.REMOTION_PUBLIC_KEY }}
+          REMOTION_PRIVATE_KEY: ${{ secrets.REMOTION_PRIVATE_KEY }}
+        run: |
+          # Refuses empty values and values a single-quoted dotenv line cannot
+          # hold. Prints fixed messages only, nothing derived from either value.
+          if [ -z "$REMOTION_PUBLIC_KEY" ] || [ -z "$REMOTION_PRIVATE_KEY" ]; then
+            echo "::error::The REMOTION_PUBLIC_KEY and REMOTION_PRIVATE_KEY repository secrets are required (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+          case "$REMOTION_PUBLIC_KEY$REMOTION_PRIVATE_KEY" in
+            *"'"* | *$'\n'* | *$'\r'*)
+              echo "::error::A Remotion license secret contains a quote or a line break, which the key file cannot hold."
+              exit 1
+              ;;
+          esac
+          umask 077
+          printf "REMOTION_PUBLIC_KEY='%s'\nREMOTION_PRIVATE_KEY='%s'\n" \
+            "$REMOTION_PUBLIC_KEY" "$REMOTION_PRIVATE_KEY" \
+            > "$RUNNER_TEMP/remotion-license.env"
+      # The showcase server test reuses the site an earlier run built when
+      # nothing the site depends on changed. The test compares the inputs
+      # itself, so the newest entry is restored whatever its key. The site
+      # comes from a build made with the test's inert license key.
+      - name: Restore the cached showcase build
+        id: showcase-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/showcase-build-cache
+          key: showcase-build-none
+          restore-keys: showcase-build-
+      - name: Run the producer suite
+        working-directory: apps/ava-video-producer
+        env:
+          REMOTION_KEYS_FILE: ${{ runner.temp }}/remotion-license.env
+          AVA_PRODUCER_SHOWCASE_CACHE: ${{ runner.temp }}/showcase-build-cache
+          AVA_PRODUCER_TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          NODE_COMPILE_CACHE: ${{ runner.temp }}/producer-compile-cache
+        run: pnpm test --test-concurrency=3
+      - name: Remove the license key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/remotion-license.env"
+      # Only the shard that ran the server test and built a new site has a
+      # key other than the restored one.
+      - name: Find a new showcase build
+        id: showcase-build
+        env:
+          RESTORED_KEY: ${{ steps.showcase-cache.outputs.cache-matched-key }}
+        run: |
+          record="$RUNNER_TEMP/showcase-build-cache/build-record.json"
+          if [ -f "$record" ]; then
+            key="showcase-build-$(jq -r .key "$record")"
+            if [ "$key" != "$RESTORED_KEY" ]; then
+              echo "key=$key" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - name: Save the showcase build
+        if: steps.showcase-build.outputs.key != ''
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/showcase-build-cache
+          key: ${{ steps.showcase-build.outputs.key }}

@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Checkbox, Radio, Stack, Text, TextInput } from "@mantine/core";
-import { useId } from "react";
+import { Radio, Stack, Text, VisuallyHidden } from "@mantine/core";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
 import { ChangeDatasetCard } from "@/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard";
 import { LinkedDatasetCard } from "@/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard";
+import { SaveTargetDetailField } from "@/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   ApplyDictionariesAction,
@@ -22,6 +22,16 @@ type Props = {
   dispatch: Dispatch<ApplyDictionariesAction>;
 };
 
+function _dispatchSaveTarget({
+  dispatch,
+  value,
+}: {
+  dispatch: Dispatch<ApplyDictionariesAction>;
+  value: string;
+}): void {
+  dispatch({ type: "set_save_target", saveTarget: value as SaveTarget });
+}
+
 /**
  * Where the converted values go, as radio cards: a new linked dataset, or
  * the dataset itself. Then the linked dataset's name, or, for a synced
@@ -33,26 +43,20 @@ export function SaveTargetCards(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { dataset, targets, state, dispatch } = props;
   const datasetName = dataset.name;
-  const titleId = useId();
   return (
-    <AppViewSection
-      title={
-        <span id={titleId}>
-          <Trans>Save the conversions as</Trans>
-        </span>
-      }
-    >
+    <AppViewSection title={<Trans>Save the conversions as</Trans>}>
       <Stack gap="md" maw="72ch">
         <Radio.Group
-          // Mantine labels the group by its label id, so the section
-          // title takes that id and names the group.
-          labelProps={{ id: titleId }}
+          // Mantine only names the group from a `label`, so a hidden one
+          // repeats the section title for assistive technology.
+          label={
+            <VisuallyHidden>
+              <Trans>Save the conversions as</Trans>
+            </VisuallyHidden>
+          }
           value={state.saveTarget ?? ""}
           onChange={(value) => {
-            dispatch({
-              type: "set_save_target",
-              saveTarget: value as SaveTarget,
-            });
+            _dispatchSaveTarget({ dispatch, value });
           }}
         >
           <Stack gap="sm">
@@ -63,31 +67,13 @@ export function SaveTargetCards(props: Readonly<Props>): ReactNode {
             <ChangeDatasetCard dataset={dataset} inPlace={targets.inPlace} />
           </Stack>
         </Radio.Group>
-        {state.saveTarget === "linked" ? (
-          <TextInput
-            label={t`Name`}
-            value={props.linkedDatasetName}
-            onChange={(event) => {
-              dispatch({
-                type: "set_linked_name",
-                name: event.currentTarget.value,
-              });
-            }}
-          />
-        ) : null}
-        {state.saveTarget === "in_place" &&
-        targets.inPlace.storage === "synced" ? (
-          <Checkbox
-            label={t`I understand this changes ${datasetName} for the whole workspace`}
-            checked={state.hasConfirmedWorkspaceChange}
-            onChange={(event) => {
-              dispatch({
-                type: "set_workspace_change_confirmed",
-                isConfirmed: event.currentTarget.checked,
-              });
-            }}
-          />
-        ) : null}
+        <SaveTargetDetailField
+          datasetName={datasetName}
+          targets={targets}
+          state={state}
+          linkedDatasetName={props.linkedDatasetName}
+          dispatch={dispatch}
+        />
         <Text size="sm" c="dimmed">
           {t`Either way, the code lists and descriptions are attached to ${datasetName} for reference.`}
         </Text>

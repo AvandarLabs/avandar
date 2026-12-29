@@ -20,6 +20,7 @@ type Props = {
   renderUndefinedString: NonNullable<ReactNode>;
 };
 
+/** Renders number value item. */
 export function NumberValueItem({
   value,
   editMode,

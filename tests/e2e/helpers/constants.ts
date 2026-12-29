@@ -18,6 +18,7 @@ export const CALIFORNIA_CSV_EXPECTED_ROW_COUNT = 14700;
 export const DATA_IMPORT_MAX_PREVIEW_ROWS =
   GlobalAppConfig.dataManagerApp.maxPreviewRows;
 
+/** California CSV path available to helpers tests. */
 export const CALIFORNIA_CSV_PATH = path.join(
   process.cwd(),
   "tests/data/california-covid-sample/california-covid-sample.csv",
@@ -29,6 +30,7 @@ export const CALIFORNIA_XLSX_PATH = path.join(
   "tests/data/california-covid-sample/california-covid-sample.xlsx",
 );
 
+/** Cholera nyc xlsx path available to helpers tests. */
 export const CHOLERA_NYC_XLSX_PATH = path.join(
   process.cwd(),
   "tests/data/fake_cholera_nyc_linelist_geocoded/fake_cholera_nyc_linelist_geocoded.xlsx",
@@ -154,7 +156,9 @@ export const OCHA_SUDAN_CHOLERA_PDF_PATH = path.join(
 
 /** Page 1 of {@link OCHA_SUDAN_CHOLERA_PDF_PATH}, in PDF points. */
 export const OCHA_SUDAN_CHOLERA_PAGE_SIZE_PT = {
+  /** Width used by the helpers test assertions. */
   width: 595.276,
+  /** Height used by the helpers test assertions. */
   height: 841.89,
 } as const;
 
@@ -202,6 +206,16 @@ export const GIS_CLUSTER_POINTS_CSV_PATH = path.join(
   "cluster-points.csv",
 );
 
+/**
+ * Fourteen points with text columns of varying cardinality (`country` = 1,
+ * `facility_type` = 3, `district_code` = 12, `facility_name` = 14) for
+ * categorical point color classification E2E tests.
+ */
+export const GIS_CATEGORICAL_POINTS_CSV_PATH = path.join(
+  GIS_DATA_DIR,
+  "categorical-points.csv",
+);
+
 /** Two valid rows plus two whose latitude only fits as a longitude. */
 export const GIS_SWAPPED_LAT_LNG_POINTS_CSV_PATH = path.join(
   GIS_DATA_DIR,
@@ -225,6 +239,8 @@ export const GIS_WEB_MERCATOR_POINTS_CSV_PATH = path.join(
 
 /** Parsed row count of {@link GIS_CLUSTER_POINTS_CSV_PATH}. */
 export const GIS_CLUSTER_POINTS_ROW_COUNT = 8;
+/** Parsed row count of {@link GIS_CATEGORICAL_POINTS_CSV_PATH}. */
+export const GIS_CATEGORICAL_POINTS_ROW_COUNT = 14;
 /** Parsed row count of {@link GIS_SWAPPED_LAT_LNG_POINTS_CSV_PATH}. */
 export const GIS_SWAPPED_LAT_LNG_POINTS_ROW_COUNT = 4;
 /** Parsed row count of {@link GIS_GRID_BIN_POINTS_CSV_PATH}. */
@@ -332,6 +348,7 @@ export const SMALL_CHOLERA_NYC_XLSX_PATH = path.join(
   "tests/data/small-fake_cholera_nyc_linelist_geocoded/small-fake_cholera_nyc_linelist_geocoded.xlsx",
 );
 
+/** Expected cholera column names available to helpers tests. */
 export const EXPECTED_CHOLERA_COLUMN_NAMES = [
   "id",
   "latitude",
@@ -349,6 +366,7 @@ export function formatImportPreviewRowCount(fileRowCount: number): string {
   return previewRows.toLocaleString("en-US");
 }
 
+/** Expected CSV column names available to helpers tests. */
 export const EXPECTED_CSV_COLUMN_NAMES = [
   "Province_State",
   "Admin2",

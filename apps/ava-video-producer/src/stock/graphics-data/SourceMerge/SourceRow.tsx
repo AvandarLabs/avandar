@@ -1,20 +1,17 @@
-import { Arrive } from "../../graphics-common/Arrive/Arrive";
-import { DrawPath } from "../../graphics-common/DrawPath";
-import { Packet } from "../../graphics-common/Packet/Packet";
-import { Panel } from "../../graphics-common/Panel";
-import { Text } from "../../graphics-common/Text";
+import { DrawPath } from "../../graphics-common/DrawPath/DrawPath";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SourceChip } from "./SourceChip";
+import { SourceFront } from "./SourceFront";
 import {
-  MERGE_INPUT,
+  MERGE,
   SOURCE_EDGE_CUE,
   SOURCE_EDGE_STEP,
   SOURCE_HEIGHT,
-  SOURCE_PACKET_STEP,
   SOURCE_STEP,
-  SOURCE_TOP,
-  SOURCE_WIDTH,
 } from "./SourceMerge.constants";
+import { SourcePanel } from "./SourcePanel";
+import { useMergeLayout } from "./useMergeLayout";
+import { useMergeLines } from "./useMergeLines";
+import { useSourceTravel } from "./useSourceTravel";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
 
@@ -22,54 +19,50 @@ type Source = SourceMergeInput["sources"][number];
 type Props = Readonly<{
   source: Source;
   index: number;
+  numSources: number;
   frame: number;
   color: string;
-  showPackets: boolean;
 }>;
+
 /**
- * One source: its edge into the merge node, packets, and its labelled panel.
+ * One source: its line into the merge node, the bright front moving along it,
+ * and its labelled panel. The stack centers on the hub, so one source meets it
+ * on its centerline and two meet it symmetrically.
  */
 export function SourceRow({
   source,
   index,
+  numSources,
   frame,
   color,
-  showPackets,
 }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SourceMerge",
     props: {},
   });
-  const { layout } = GraphicThemeHooks.useGraphicTokens();
-  const x = layout.graphic.margin;
-  const y = SOURCE_TOP + index * SOURCE_STEP;
-  const from = { x: x + SOURCE_WIDTH, y: y + 43 };
+  const { stroke } = GraphicThemeHooks.useGraphicTokens();
+  const { margin: x } = useMergeLayout();
+  const { route } = useMergeLines();
+  const travel = useSourceTravel({ index, numSources, frame });
+  const y =
+    MERGE.y + (index - (numSources - 1) / 2) * SOURCE_STEP - SOURCE_HEIGHT / 2;
   return (
-    <g>
+    <g data-merge-source={index}>
       <DrawPath
-        curve={{ from, to: MERGE_INPUT }}
+        curve={{ from: travel.from, to: travel.port }}
         frame={frame}
         at={SOURCE_EDGE_CUE + index * SOURCE_EDGE_STEP}
         color={color}
+        // `DrawPath` scales the width it is given.
+        width={stroke.scale === 0 ? 0 : route / stroke.scale}
         opacity={style.edgeAlpha}
       />
-      {showPackets ? (
-        <Packet
-          frame={frame}
-          from={from}
-          to={MERGE_INPUT}
-          color={color}
-          delay={index * SOURCE_PACKET_STEP}
-        />
-      ) : null}
-      <Arrive frame={frame} index={index}>
-        <Panel x={x} y={y} width={SOURCE_WIDTH} height={SOURCE_HEIGHT}>
-          <SourceChip source={source} x={x} y={y} color={color} />
-          <Text role="itemLabel" x={x + 79} y={y + 49}>
-            {source.name}
-          </Text>
-        </Panel>
-      </Arrive>
+      <SourceFront
+        {...{ index, frame, color }}
+        samples={travel.samples}
+        progress={travel.progress}
+      />
+      <SourcePanel {...{ source, index, frame, color, x, y }} />
     </g>
   );
 }

@@ -1,4 +1,5 @@
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
+import { makePendingMapBlockFromMapId } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/makePendingMapBlockFromMapId";
 import { DataVizFilters } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
@@ -38,16 +39,13 @@ function buildDataVizItem(
   };
 }
 
-/**
- * Convert a chat-generated dashboard block into a Puck content item ready to
- * append to `AvaPageData.content`.
- */
-export function buildPendingDashboardBlock(
-  block: ChatGeneratedDashboardBlock,
+function _buildTypographyBlock(
+  block: Extract<
+    ChatGeneratedDashboardBlock,
+    { kind: "HeadingBlock" | "ParagraphBlock" | "QuoteBlock" | "DividerBlock" }
+  >,
 ): PuckContentItem {
   switch (block.kind) {
-    case "DataViz":
-      return buildDataVizItem(block);
     case "HeadingBlock":
       return {
         type: "HeadingBlock",
@@ -79,10 +77,18 @@ export function buildPendingDashboardBlock(
     case "DividerBlock":
       return {
         type: "DividerBlock",
-        props: {
-          id: createBlockId("DividerBlock"),
-        },
+        props: { id: createBlockId("DividerBlock") },
       };
+  }
+}
+
+function _buildContentBlock(
+  block: Extract<
+    ChatGeneratedDashboardBlock,
+    { kind: "CalloutBlock" | "ListBlock" | "CodeBlock" }
+  >,
+): PuckContentItem {
+  switch (block.kind) {
     case "CalloutBlock":
       return {
         type: "CalloutBlock",
@@ -113,25 +119,56 @@ export function buildPendingDashboardBlock(
           language: block.language ?? "",
         },
       };
+  }
+}
+
+function _buildTableOrCardBlock(
+  block: Extract<ChatGeneratedDashboardBlock, { kind: "TableBlock" | "Card" }>,
+): PuckContentItem {
+  if (block.kind === "TableBlock") {
+    return {
+      type: "TableBlock",
+      props: {
+        id: createBlockId("TableBlock"),
+        data: block.data,
+        delimiter: block.delimiter ?? "comma",
+        hasHeader: block.hasHeader ?? true,
+      },
+    };
+  }
+  return {
+    type: "Card",
+    props: { id: createBlockId("Card"), title: block.title, content: [] },
+  };
+}
+
+/**
+ * Convert a chat-generated dashboard block into a Puck content item ready to
+ * append to `AvaPageData.content`.
+ */
+export function buildPendingDashboardBlock(
+  block: ChatGeneratedDashboardBlock,
+): PuckContentItem {
+  switch (block.kind) {
+    case "DataViz":
+      return buildDataVizItem(block);
+    case "HeadingBlock":
+    case "ParagraphBlock":
+    case "QuoteBlock":
+    case "DividerBlock":
+      return _buildTypographyBlock(block);
+    case "CalloutBlock":
+    case "ListBlock":
+    case "CodeBlock":
+      return _buildContentBlock(block);
     case "TableBlock":
-      return {
-        type: "TableBlock",
-        props: {
-          id: createBlockId("TableBlock"),
-          data: block.data,
-          delimiter: block.delimiter ?? "comma",
-          hasHeader: block.hasHeader ?? true,
-        },
-      };
     case "Card":
-      return {
-        type: "Card",
-        props: {
-          id: createBlockId("Card"),
-          title: block.title,
-          content: [],
-        },
-      };
+      return _buildTableOrCardBlock(block);
+    case "Map":
+      return makePendingMapBlockFromMapId({
+        mapId: block.mapId,
+        blockId: createBlockId("Map"),
+      });
     default: {
       const _exhaustive: never = block;
       return _exhaustive;

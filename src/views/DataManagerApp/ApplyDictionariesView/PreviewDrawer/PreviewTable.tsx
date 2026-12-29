@@ -1,12 +1,9 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Group, Table, VisuallyHidden } from "@mantine/core";
-import { IconTag } from "@tabler/icons-react";
+import { Table } from "@mantine/core";
 import css from "@/views/DataManagerApp/ApplyDictionariesView/PreviewDrawer/ApplyPreviewDrawer.module.css";
+import { PreviewCellValue } from "@/views/DataManagerApp/ApplyDictionariesView/PreviewDrawer/PreviewCellValue";
 import { getPreviewCellStatus } from "@/views/DataManagerApp/ApplyDictionariesView/PreviewDrawer/previewColumns";
-import type {
-  PreviewCellStatus,
-  PreviewColumnPlan,
-} from "@/views/DataManagerApp/ApplyDictionariesView/PreviewDrawer/previewColumns";
+import { PreviewHeaderCell } from "@/views/DataManagerApp/ApplyDictionariesView/PreviewDrawer/PreviewHeaderCell";
+import type { PreviewColumnPlan } from "@/views/DataManagerApp/ApplyDictionariesView/PreviewDrawer/previewColumns";
 import type {
   PreviewCell,
   PreviewRow,
@@ -21,56 +18,6 @@ type Props = {
 
 const EMPTY_CELL: PreviewCell = { raw: "", converted: undefined };
 
-function PreviewHeader({
-  plan,
-}: Readonly<{ plan: PreviewColumnPlan }>): ReactNode {
-  return (
-    <Table.Th>
-      <Group gap={4} wrap="nowrap">
-        {plan.column.name}
-        {plan.isReference ? (
-          <>
-            <IconTag size={12} aria-hidden />
-            <VisuallyHidden>
-              <Trans>attached as reference</Trans>
-            </VisuallyHidden>
-          </>
-        ) : null}
-      </Group>
-    </Table.Th>
-  );
-}
-
-function CellValue(
-  props: Readonly<{ cell: PreviewCell; status: PreviewCellStatus }>,
-): ReactNode {
-  const { t } = useLingui();
-  const { cell, status } = props;
-  if (status === "changed") {
-    return (
-      <>
-        <del className={css.previewOld}>{cell.raw}</del>{" "}
-        <ins className={css.previewNew}>
-          {cell.converted === "" ? (
-            <span className={css.previewEmpty}>{t`empty`}</span>
-          ) : (
-            cell.converted
-          )}
-        </ins>
-      </>
-    );
-  }
-  if (status === "unmatched") {
-    return (
-      <>
-        {cell.raw}
-        <VisuallyHidden>{t`, not in the list`}</VisuallyHidden>
-      </>
-    );
-  }
-  return cell.raw;
-}
-
 /**
  * The preview's rows: each shown column's stored values, what converted
  * columns turn them into, and which values stay unmatched.
@@ -81,7 +28,7 @@ export function PreviewTable({ shown, rows }: Readonly<Props>): ReactNode {
       <Table.Thead>
         <Table.Tr>
           {shown.map(({ index, plan }) => {
-            return <PreviewHeader key={index} plan={plan} />;
+            return <PreviewHeaderCell key={index} plan={plan} />;
           })}
         </Table.Tr>
       </Table.Thead>
@@ -99,7 +46,7 @@ export function PreviewTable({ shown, rows }: Readonly<Props>): ReactNode {
                     className={css.previewCell}
                     data-status={status}
                   >
-                    <CellValue cell={cell} status={status} />
+                    <PreviewCellValue cell={cell} status={status} />
                   </Table.Td>
                 );
               })}

@@ -6,17 +6,27 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { CardsFooter } from "./CardsFooter";
 import { StaggerCard } from "./StaggerCard";
 import { HEADING_SIZE } from "./StaggerCards.constants";
-import type { Props } from "./StaggerCards.types";
+import type { Drawing, Props } from "./StaggerCards.types";
 import type { ReactNode } from "react";
 
-/** Renders the authored card study for StockGraphic at a given frame. */
-export function StaggerCards(props: Readonly<Props>): ReactNode {
+const ASSEMBLY_FIT = {
+  slotId: "displayCopy.staggeredAssembly",
+  fieldPath: ["displayCopy", "staggeredAssembly"],
+} as const;
+const HEADING_FIT = {
+  slotId: "heading",
+  fieldPath: ["heading"],
+  width: 832,
+  classicReference: { fontId: "arial", fontSize: 31, width: 832 },
+} as const;
+
+function useStaggerDrawing(props: Readonly<Props>): Drawing {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const { stroke, alpha, sketch } = tokens;
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const drawing = {
+  return {
     ...props,
     atomic,
     tokens,
@@ -26,17 +36,25 @@ export function StaggerCards(props: Readonly<Props>): ReactNode {
     motion,
     hairline: shapes.stroke(stroke.hairline),
   };
+}
+
+/** Renders the authored card study for StockGraphic at a given frame. */
+export function StaggerCards({
+  input,
+  ...graphic
+}: Readonly<Props>): ReactNode {
+  const drawing = useStaggerDrawing({ ...graphic, input });
   return (
     <g>
-      <Eyebrow>
+      <Eyebrow fit={ASSEMBLY_FIT}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["stagger-cards"].staggeredAssembly,
         })}
       </Eyebrow>
-      <Text role="title" x={64} y={111} size={HEADING_SIZE}>
-        {props.input.heading}
+      <Text role="title" x={64} y={111} size={HEADING_SIZE} fit={HEADING_FIT}>
+        {input.heading}
       </Text>
-      {props.input.cards.map((card, cardIndex) => {
+      {input.cards.map((card, cardIndex) => {
         return (
           <StaggerCard key={card.label} {...{ ...drawing, card, cardIndex }} />
         );

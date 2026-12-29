@@ -11,7 +11,13 @@ const LINK_PATTERN =
   /<a\b[^>]*\bhref\s*=\s*["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
 
 /** The code point as text, or `entity` as written when it is no character. */
-function _fromCodePoint(codePoint: number, entity: string): string {
+function _fromCodePoint({
+  codePoint,
+  entity,
+}: {
+  codePoint: number;
+  entity: string;
+}): string {
   const isCharacter =
     Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff;
   return isCharacter ? String.fromCodePoint(codePoint) : entity;
@@ -19,10 +25,13 @@ function _fromCodePoint(codePoint: number, entity: string): string {
 
 function _decodeEntity(entity: string, code: string): string {
   if (/^#x/i.test(code)) {
-    return _fromCodePoint(Number.parseInt(code.slice(2), 16), entity);
+    return _fromCodePoint({
+      codePoint: Number.parseInt(code.slice(2), 16),
+      entity,
+    });
   }
   if (code.startsWith("#")) {
-    return _fromCodePoint(Number(code.slice(1)), entity);
+    return _fromCodePoint({ codePoint: Number(code.slice(1)), entity });
   }
   return NAMED_ENTITIES[code.toLowerCase()] ?? entity;
 }

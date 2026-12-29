@@ -5,12 +5,15 @@ import { NUX_TOUR_Z_INDEX } from "@/config/Theme/Theme";
  * tooltip cannot stretch the page.
  */
 export const nuxTourJoyrideStyles = {
+  /** Floater exposed by `nuxTourJoyrideStyles`. */
   floater: {
     filter: "none",
   },
+  /** Arrow exposed by `nuxTourJoyrideStyles`. */
   arrow: {
     zIndex: 1,
   },
+  /** Overlay exposed by `nuxTourJoyrideStyles`. */
   overlay: {
     position: "fixed",
     height: "100%",

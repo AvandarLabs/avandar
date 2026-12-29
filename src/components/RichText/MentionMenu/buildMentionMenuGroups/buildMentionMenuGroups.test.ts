@@ -3,7 +3,13 @@ import { buildMentionMenuGroups } from "@/components/RichText/MentionMenu/buildM
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { GadgetSearchResult } from "@/clients/gadgets/searchGadgets/searchGadgets";
 
-function _gadget(gadgetType: Gadget.Type, label: string): GadgetSearchResult {
+function _gadget({
+  gadgetType,
+  label,
+}: {
+  gadgetType: Gadget.Type;
+  label: string;
+}): GadgetSearchResult {
   return {
     ref: {
       gadgetType,
@@ -20,11 +26,11 @@ describe("buildMentionMenuGroups", () => {
   it("puts people first, then gadgets by type in menu order, at most 5 each, hiding empty groups", () => {
     const groups = buildMentionMenuGroups({
       gadgets: [
-        _gadget("individual", "Amara"),
-        _gadget("dashboard_tile", "Cases per week"),
-        _gadget("dashboard", "Measles"),
+        _gadget({ gadgetType: "individual", label: "Amara" }),
+        _gadget({ gadgetType: "dashboard_tile", label: "Cases per week" }),
+        _gadget({ gadgetType: "dashboard", label: "Measles" }),
         ...Array.from({ length: 7 }, (_, index) => {
-          return _gadget("dataset", `Dataset ${index}`);
+          return _gadget({ gadgetType: "dataset", label: `Dataset ${index}` });
         }),
       ],
       people: [{ userId: "u1", displayName: "Bella", email: "b@example.org" }],
@@ -45,10 +51,13 @@ describe("buildMentionMenuGroups", () => {
   it("keeps the search rank inside Dashboards, so tiles are not pushed below every dashboard", () => {
     const groups = buildMentionMenuGroups({
       gadgets: [
-        _gadget("dashboard", "Measles 1"),
-        _gadget("dashboard_tile", "Measles tile"),
+        _gadget({ gadgetType: "dashboard", label: "Measles 1" }),
+        _gadget({ gadgetType: "dashboard_tile", label: "Measles tile" }),
         ...Array.from({ length: 5 }, (_, index) => {
-          return _gadget("dashboard", `Measles ${index + 2}`);
+          return _gadget({
+            gadgetType: "dashboard",
+            label: `Measles ${index + 2}`,
+          });
         }),
       ],
       people: [],
@@ -70,7 +79,7 @@ describe("buildMentionMenuGroups", () => {
     const groups = buildMentionMenuGroups({
       gadgets: [
         {
-          ..._gadget("dashboard_tile", "Cases per week"),
+          ..._gadget({ gadgetType: "dashboard_tile", label: "Cases per week" }),
           subLabel: "Measles by borough",
         },
       ],
@@ -88,12 +97,15 @@ describe("buildMentionMenuGroups", () => {
   it("gives every item a distinct option id, even two tiles of one dashboard", () => {
     const groups = buildMentionMenuGroups({
       gadgets: [
-        _gadget("dashboard_tile", "Cases per week"),
+        _gadget({ gadgetType: "dashboard_tile", label: "Cases per week" }),
         {
-          ..._gadget("dashboard_tile", "Cases by age"),
-          ref: { ..._gadget("dashboard_tile", "").ref, subId: "DataViz-2" },
+          ..._gadget({ gadgetType: "dashboard_tile", label: "Cases by age" }),
+          ref: {
+            ..._gadget({ gadgetType: "dashboard_tile", label: "" }).ref,
+            subId: "DataViz-2",
+          },
         },
-        _gadget("dashboard", "Measles"),
+        _gadget({ gadgetType: "dashboard", label: "Measles" }),
       ],
       people: [],
     });

@@ -6,6 +6,7 @@ import { isShareableDashboardLimitError } from "@/utils/isShareableDashboardLimi
 import { notifyError } from "@/utils/notifications/notify";
 import type { QueryKey } from "@tanstack/react-query";
 
+/** Public type for resource share mutations. */
 export type ResourceShareMutations = {
   upsertShare: ReturnType<typeof ResourceShareClient.useUpsertResourceShare>[0];
   isUpserting: boolean;

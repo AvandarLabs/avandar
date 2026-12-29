@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 type Props = {
   item: Input["batches"][number]["items"][number];
   batchId: string;
+  batchIndex: number;
   index: number;
   numItems: number;
   frame: number;
@@ -71,6 +72,7 @@ function _getBatchMemberArriveAtState({
 export function BatchMember({
   item,
   batchId,
+  batchIndex,
   index,
   numItems,
   frame,
@@ -97,6 +99,7 @@ export function BatchMember({
   });
   return (
     <ArrivingBatchMember
+      labelPath={["batches", batchIndex, "items", index, "label"]}
       item={item}
       batchId={batchId}
       frame={frame}

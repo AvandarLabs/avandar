@@ -6,7 +6,10 @@ import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/Queryable
 import { createRegistryForFetch } from "@/clients/qetl/QueryMediator/relationLoading/createRegistryForFetch";
 import { UNREAD_PROJECTION_KEY } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { makeVirtualRelationDefinition } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
-import { probeStorageRelationCache } from "@/clients/qetl/QueryMediator/relationLoading/probeStorageRelationCache";
+import {
+  probeStorageRelationCache,
+  writeStoredRelationBytes,
+} from "@/clients/qetl/QueryMediator/relationLoading/storageRelationCacheOps";
 import { getWrapperForRef } from "@/clients/qetl/RelationRegistry/RelationRegistry";
 import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -66,20 +69,14 @@ type LoadRelationBytesOptions = {
 /** Named so wrapper diagnostics are attributable to relation acquisition. */
 const _relationLogger: ILogger = Logger.appendName("QetlRelations");
 
-/**
- * Keeps a replacement from naming a column the loaded Parquet does not hold.
- *
- * The replacement clauses become `SELECT * EXCLUDE (…) , … AS …`, and DuckDB
- * binds `EXCLUDE` against the file's real header, so an excluded column that
- * was projected away fails the view's creation outright. Every relation was
- * `"all"` when these clauses were written, so the mismatch could not arise;
- * now that a query can load a subset, the replacements have to be narrowed to
- * that subset too.
- */
-function _isReplacementInLoadedRelation(
-  loadedColumns: readonly string[] | "all",
-  replacement: Readonly<ColumnReplacement>,
-): boolean {
+/** Excludes replacements for columns absent from the loaded Parquet. */
+function _isReplacementInLoadedRelation({
+  loadedColumns,
+  replacement,
+}: {
+  loadedColumns: readonly string[] | "all";
+  replacement: Readonly<ColumnReplacement>;
+}): boolean {
   return (
     loadedColumns === "all" ||
     loadedColumns.includes(replacement.originalName) ||
@@ -114,20 +111,7 @@ function _getRelationDefinition(
     : undefined;
 }
 
-/**
- * Fetches one relation's bytes, through the wrapper the registry resolves.
- *
- * The storage cache is **not** consulted here:
- * `RelationLoading.probeStorageRelationCache` ran before dispatch, so
- * everything reaching this function is already known to be a miss. A
- * wrapper must never consult a cache either, which is why the probe belongs
- * to the mediator rather than to either side of this call.
- *
- * `workspaceId` comes from the dataset record rather than from session state,
- * which is why no workspace has to be threaded down from the query runner. The
- * public session has no workspace of its own, so deriving it per relation is
- * what lets both sessions share one path.
- */
+/** Fetches one relation's bytes through the wrapper the registry resolves. */
 async function _fetchRelationSource(
   options: Readonly<FetchRelationSourceOptions>,
 ): Promise<AcquiredRelationBytes> {
@@ -167,12 +151,8 @@ async function _fetchRelationSource(
 
 /**
  * Fetches each relation's parquet bytes, one relation source at a time, and
- * reports each dataset as its bytes arrive.
- *
- * A virtual dataset's source runs its own QETL query under the same dataset
- * lease, which loads further tables into the shared queryable relation cache.
- * So these fetches must stay sequential rather than racing each other on that
- * shared cache.
+ * reports each dataset as its bytes arrive. Sequential so nested virtual
+ * dataset queries never race on the shared queryable relation cache.
  */
 async function _fetchRelationBytes(
   options: Readonly<FetchRelationBytesOptions>,
@@ -181,8 +161,7 @@ async function _fetchRelationBytes(
 
   return options.relationSources.reduce<Promise<AcquiredRelationBytes[]>>(
     async (priorBytesPromise, relationSource) => {
-      // Chaining on the prior promise is what keeps the fetches sequential:
-      // one source's nested query can load tables the next one reads.
+      // Chaining on the prior promise keeps fetches sequential.
       // react-doctor-disable-next-line
       const priorBytes = await priorBytesPromise;
       // react-doctor-disable-next-line
@@ -201,45 +180,17 @@ async function _fetchRelationBytes(
   );
 }
 
-async function _writeStoredRelationBytes(
-  options: Readonly<{
-    principalKey: PrincipalKey;
-    relationCache: RelationCachePort;
-    relationsToStore: readonly AcquiredRelationBytes[];
-  }>,
-): Promise<void> {
-  await promiseMap(options.relationsToStore, async (relation) => {
-    try {
-      await options.relationCache.write({
-        identity: {
-          principal: options.principalKey,
-          relation: { kind: "dataset", id: relation.datasetId },
-          definition: relation.definition,
-          sourceVersion: undefined,
-        },
-        columns: relation.columns,
-        payload: relation.parquetBlob,
-        staleAt: relation.staleAt,
-      });
-    } catch (error) {
-      _relationLogger.error(
-        `Failed to cache relation ${relation.datasetId}; the query continues`,
-        { error },
-      );
-    }
-  });
-}
-
 /**
  * The projection key to record with a loaded view: none for a `stored`
- * session, which has no projection, the catalog's key when it was read, and
- * {@link UNREAD_PROJECTION_KEY} when the catalog could not be read, so the
- * next query that reads it rebuilds the view.
+ * session, the catalog's key when read, or `UNREAD_PROJECTION_KEY` otherwise.
  */
-function _getRecordedProjectionKey(
-  columnReplacements: LoadedColumnReplacements | undefined,
-  datasetId: Dataset.Id,
-): string | undefined {
+function _getRecordedProjectionKey({
+  columnReplacements,
+  datasetId,
+}: {
+  columnReplacements: LoadedColumnReplacements | undefined;
+  datasetId: Dataset.Id;
+}): string | undefined {
   if (columnReplacements === undefined) {
     return undefined;
   }
@@ -251,26 +202,14 @@ function _getRecordedProjectionKey(
 
 /**
  * Writes newly acquired relations to the storage tier and loads every relation
- * into the queryable tier, each with its own replacements, narrowed to the
- * columns it holds, and records the projection key its view was built with
- * and the definition its rows were built from.
- *
- * `relationsToStore` is passed separately rather than derived, because the
- * caller already knows which relations came out of the cache and which were
- * just acquired.
- *
- * A write failure does not fail the query. The bytes are in hand and the
- * queryable tier is about to receive them, so a full disk costs the next
- * query a re-fetch rather than costing this one its result.
- *
- * Nothing here reads the dataset catalog. The runner reads it once per query,
- * and never in a `stored` session, whose visitor may hold no grant on
- * `dataset_columns`.
+ * into the queryable tier, each with its own replacements narrowed to the
+ * columns it holds. Records the projection key each view was built with and
+ * the definition its rows were built from.
  */
 async function _loadRelationBytes(
   options: Readonly<LoadRelationBytesOptions>,
 ): Promise<void> {
-  await _writeStoredRelationBytes(options);
+  await writeStoredRelationBytes({ ...options, logger: _relationLogger });
   await promiseMap(options.relations, async (relation) => {
     const replacements =
       options.columnReplacements?.replacementsByDatasetId[relation.datasetId] ??
@@ -279,11 +218,12 @@ async function _loadRelationBytes(
       tableName: relation.datasetId,
       blob: relation.parquetBlob,
       datasetDuckDbLease: options.datasetDuckDbLease,
-      // Narrowed here, after the replacements were built from every column
-      // of the dataset, so a conversion still knows its keep-original copy.
       columnReplacements: makeIdLookupRecord(
         replacements.filter((replacement) => {
-          return _isReplacementInLoadedRelation(relation.columns, replacement);
+          return _isReplacementInLoadedRelation({
+            loadedColumns: relation.columns,
+            replacement,
+          });
         }),
         { key: "originalName" },
       ),
@@ -292,10 +232,10 @@ async function _loadRelationBytes(
       datasetId: relation.datasetId,
       columns: relation.columns,
       staleAt: relation.staleAt,
-      projectionKey: _getRecordedProjectionKey(
-        options.columnReplacements,
-        relation.datasetId,
-      ),
+      projectionKey: _getRecordedProjectionKey({
+        columnReplacements: options.columnReplacements,
+        datasetId: relation.datasetId,
+      }),
       definition: relation.definition,
     });
   });
@@ -303,7 +243,10 @@ async function _loadRelationBytes(
 
 /** Probes the storage cache, fetches misses, then loads bytes for a query. */
 export const RelationLoading = {
+  /** Probe storage relation cache exposed by `RelationLoading`. */
   probeStorageRelationCache,
+  /** Fetches relation bytes. */
   fetchRelationBytes: _fetchRelationBytes,
+  /** Loads relation bytes. */
   loadRelationBytes: _loadRelationBytes,
 };

@@ -14,19 +14,21 @@ import type {
 import type { ValueExtent } from "@/lib/ui/viz/axis/getValueExtentFromSeries/getValueExtentFromSeries";
 import type { UnknownDataFrame } from "@avandar/utils";
 
+type ComputeBarValueExtentParams = {
+  data: Readonly<UnknownDataFrame>;
+  series: readonly XYSeries[];
+  axisStyle: Readonly<AxisStyle> | undefined;
+  layout: "group" | "stack" | "percent";
+  allBars: boolean;
+};
+
 function _computeBarValueExtent({
   data,
   series,
   axisStyle,
   layout,
   allBars,
-}: Readonly<{
-  data: Readonly<UnknownDataFrame>;
-  series: readonly XYSeries[];
-  axisStyle: Readonly<AxisStyle> | undefined;
-  layout: "group" | "stack" | "percent";
-  allBars: boolean;
-}>): ValueExtent | undefined {
+}: Readonly<ComputeBarValueExtentParams>): ValueExtent | undefined {
   if (!doesAxisNeedValueExtent(axisStyle)) {
     return undefined;
   }
@@ -47,6 +49,17 @@ function _computeBarValueExtent({
   });
 }
 
+type UseBarChartStylePropsParams = {
+  data: Readonly<UnknownDataFrame>;
+  series: readonly XYSeries[];
+  chartStyle: Readonly<ChartStyle> | undefined;
+  xAxisKey: string;
+  tickFormatter: ((value: unknown) => string) | undefined;
+  baseXAxisProps: ApplyChartStyleOptions["baseXAxisProps"];
+  layout: "group" | "stack" | "percent";
+  allBars: boolean;
+};
+
 /** Returns the resolved axis style props for a bar chart. */
 export function useBarChartStyleProps({
   data,
@@ -57,16 +70,7 @@ export function useBarChartStyleProps({
   baseXAxisProps,
   layout,
   allBars,
-}: Readonly<{
-  data: Readonly<UnknownDataFrame>;
-  series: readonly XYSeries[];
-  chartStyle: Readonly<ChartStyle> | undefined;
-  xAxisKey: string;
-  tickFormatter: ((value: unknown) => string) | undefined;
-  baseXAxisProps: ApplyChartStyleOptions["baseXAxisProps"];
-  layout: "group" | "stack" | "percent";
-  allBars: boolean;
-}>): ChartStyleProps {
+}: Readonly<UseBarChartStylePropsParams>): ChartStyleProps {
   const yExtent = useMemo(() => {
     return _computeBarValueExtent({
       data,

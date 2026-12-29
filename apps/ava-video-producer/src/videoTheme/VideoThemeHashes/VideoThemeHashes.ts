@@ -18,15 +18,10 @@ function _sortValue(value: unknown): unknown {
   }
   return value;
 }
-/**
- * JSON with object keys sorted at every depth and undefined values dropped,
- * so equal content always serializes the same way. Use it before hashing or
- * comparing theme content.
- */
 function _makeCanonicalJsonFromValue(value: unknown): string {
   return JSON.stringify(_sortValue(value));
 }
-/** cyrb53: a fast, well-distributed 53-bit string hash. */
+
 function _cyrb53({
   text,
   seed,
@@ -34,25 +29,25 @@ function _cyrb53({
   text: string;
   seed: number;
 }>): number {
-  let first = 0xdeadbeef ^ seed;
-  let second = 0x41c6ce57 ^ seed;
+  let accumulatedFirst = 0xdeadbeef ^ seed;
+  let accumulatedSecond = 0x41c6ce57 ^ seed;
+  /* oxlint-disable-next-line avandar/collection-loops --
+     A theme is a long text: an array of its characters costs more than the
+     hash does. */
   for (let index = 0; index < text.length; index += 1) {
     const code = text.charCodeAt(index);
-    first = Math.imul(first ^ code, 2654435761);
-    second = Math.imul(second ^ code, 1597334677);
+    accumulatedFirst = Math.imul(accumulatedFirst ^ code, 2654435761);
+    accumulatedSecond = Math.imul(accumulatedSecond ^ code, 1597334677);
   }
-  first = Math.imul(first ^ (first >>> 16), 2246822507);
-  first ^= Math.imul(second ^ (second >>> 13), 3266489909);
-  second = Math.imul(second ^ (second >>> 16), 2246822507);
-  second ^= Math.imul(first ^ (first >>> 13), 3266489909);
-  return 4294967296 * (2097151 & second) + (first >>> 0);
+  const mixedFirst =
+    Math.imul(accumulatedFirst ^ (accumulatedFirst >>> 16), 2246822507) ^
+    Math.imul(accumulatedSecond ^ (accumulatedSecond >>> 13), 3266489909);
+  const mixedSecond =
+    Math.imul(accumulatedSecond ^ (accumulatedSecond >>> 16), 2246822507) ^
+    Math.imul(mixedFirst ^ (mixedFirst >>> 13), 3266489909);
+  return 4294967296 * (2097151 & mixedSecond) + (mixedFirst >>> 0);
 }
-/**
- * A synchronous content hash of resolved theme content, stable under key
- * order. The live player acknowledges a theme by this hash and exports
- * record it, so a preview and its MP4 can be matched. It is not a security
- * hash.
- */
+
 function _fromContent(content: unknown): string {
   const text = _makeCanonicalJsonFromValue(content);
   return [
@@ -71,6 +66,10 @@ function _fromContent(content: unknown): string {
     .join("");
 }
 
+function _fromTypographyDependencies(dependencies: unknown): string {
+  return _fromContent({ schemaVersion: 1, typography: dependencies });
+}
+
 /**
  * Hashes canonical theme content for change detection and render provenance.
  */
@@ -82,7 +81,13 @@ export const VideoThemeHashes = {
   makeCanonicalJsonFromValue: _makeCanonicalJsonFromValue,
   /**
    * A synchronous content hash of resolved theme content, stable under key
-   * order.
+   * order. The live player acknowledges a theme by this hash and exports
+   * record it, so a preview and its MP4 can be matched. Not a security hash.
    */
   fromContent: _fromContent,
+  /**
+   * A synchronous signature over canonical typography dependency manifests,
+   * versioned so manifest schema changes invalidate signatures cleanly.
+   */
+  fromTypographyDependencies: _fromTypographyDependencies,
 };

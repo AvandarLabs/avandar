@@ -19,10 +19,13 @@ function _parseNumberPair(value: string): [number, number] | undefined {
   return [first, second];
 }
 
-function _getCoordinateFromPair(
-  first: number,
-  second: number,
-): Extract<MapGoToQuery, { type: "coordinate" | "invalid" }> {
+function _getCoordinateFromPair({
+  first,
+  second,
+}: {
+  first: number;
+  second: number;
+}): Extract<MapGoToQuery, { type: "coordinate" | "invalid" }> {
   const firstIsLongitude = Math.abs(first) > 90;
   const secondIsLongitude = Math.abs(second) > 90;
   const latitude = firstIsLongitude && !secondIsLongitude ? second : first;
@@ -41,7 +44,7 @@ export function parseMapGoToQuery(value: string): MapGoToQuery {
   }
   const pair = _parseNumberPair(trimmed);
   if (pair) {
-    return _getCoordinateFromPair(pair[0], pair[1]);
+    return _getCoordinateFromPair({ first: pair[0], second: pair[1] });
   }
   return { type: "pcode", code: trimmed };
 }

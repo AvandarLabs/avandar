@@ -109,6 +109,14 @@ function _assertSnapshotRevisionMigration(generatedPath: string): void {
   ]);
 }
 
+const TRANSITION_COLUMNS = [
+  "snapshot_transition_kind",
+  "snapshot_transition_revision",
+  "snapshot_transition_prior_revision",
+  "snapshot_transition_prior_visibility",
+  "snapshot_transition_target_visibility",
+] as const;
+
 /*
  * The transitions override is a merge: two drafting migrations (one adding
  * the columns, one restating the CHECK) folded onto a single Postgres file.
@@ -117,13 +125,6 @@ function _assertSnapshotRevisionMigration(generatedPath: string): void {
  */
 function _assertTransitionsMigration(generatedPath: string): void {
   const generated = readFileSync(generatedPath, "utf8");
-  const columns = [
-    "snapshot_transition_kind",
-    "snapshot_transition_revision",
-    "snapshot_transition_prior_revision",
-    "snapshot_transition_prior_visibility",
-    "snapshot_transition_target_visibility",
-  ];
   // Comments are excluded deliberately: the override's prose explains why
   // ADD CONSTRAINT is absent, so matching the raw text would self-trip.
   const executableSql = generated
@@ -133,11 +134,9 @@ function _assertTransitionsMigration(generatedPath: string): void {
     })
     .join("\n");
   expect(executableSql).toBe(
-    columns
-      .map((column) => {
-        return `alter table "dashboards" add column "${column}" text;`;
-      })
-      .join("\n"),
+    TRANSITION_COLUMNS.map((column) => {
+      return `alter table "dashboards" add column "${column}" text;`;
+    }).join("\n"),
   );
 
   const sqliteResult = _runGeneratedMigration({

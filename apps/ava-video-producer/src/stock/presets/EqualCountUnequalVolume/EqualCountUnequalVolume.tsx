@@ -1,5 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { VolumeShelf } from "./VolumeShelf/VolumeShelf";
+import { useCountedItemTypes } from "./useCountedItemTypes";
+import { VolumeScale } from "./VolumeScale";
+import { VolumeShelf } from "./VolumeShelf";
+import { VolumeWords } from "./VolumeWords";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";
@@ -8,35 +10,24 @@ import type { ReactNode } from "react";
 export type Props = GraphicProps & { input: Input };
 
 /**
- * Retained count marks reveal unequal byte quantities without changing grain.
+ * Two collections with as many items each. On one scale the items turn out to
+ * be of different sizes, and end to end so do the collections.
  */
 export function EqualCountUnequalVolume({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const grain = input.itemKind;
+  const types = useCountedItemTypes(input);
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.copy.count, 55, 45, 375, 14, 2],
-          [input.copy.size, 440, 45, 460, 14, 1],
-          [grain, 55, 80, 375, 12, 1],
-          [input.measure.basisLabel, 55, 106, 840, 14, 1],
-          [input.copy.proxyNote, 55, 548, 840, 14, 1],
-          [input.copy.example, 55, 578, 840, 12, 1],
-        ]}
-      />
-      {input.groups.map((group, index) => {
+      <VolumeWords input={input} />
+      <VolumeScale measure={input.measure} accent={accent} />
+      {input.groups.map(({ id }, groupIndex) => {
         return (
           <VolumeShelf
-            key={group.id}
-            group={group}
-            input={input}
-            index={index}
-            frame={frame}
-            accent={accent}
+            key={id}
+            {...{ input, frame, accent, groupIndex, types }}
           />
         );
       })}

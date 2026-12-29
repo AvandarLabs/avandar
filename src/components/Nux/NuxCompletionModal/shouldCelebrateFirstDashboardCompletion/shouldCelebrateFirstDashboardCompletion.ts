@@ -3,19 +3,17 @@ import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import type { NuxEventName } from "@/components/Nux/NuxEvents/NuxEvents";
 import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.types";
 
-type Options = {
-  completedMilestones: readonly NuxProgress.MilestoneKey[];
-  eventName: NuxEventName;
-  status: NuxAppState["status"];
-};
-
 /**
  * Whether this outcome is the publish that finishes the first-dashboard
  * tutorial. True only for a first `dashboard.published` during an in-progress
  * tutorial after the earlier milestones are already done.
  */
 export function shouldCelebrateFirstDashboardCompletion(
-  options: Readonly<Options>,
+  options: Readonly<{
+    completedMilestones: readonly NuxProgress.MilestoneKey[];
+    eventName: NuxEventName;
+    status: NuxAppState["status"];
+  }>,
 ): boolean {
   return (
     options.status === "in_progress" &&

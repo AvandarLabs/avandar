@@ -7,12 +7,6 @@ import {
 import { MotionSettings } from "./MotionSettings/MotionSettings";
 import type { MotionSettingsTheme } from "./MotionSettings/MotionSettings";
 
-type GetOverlayPoseOptions = {
-  frame: number;
-  cue: OverlayCue;
-  source: MotionRect;
-  theme?: MotionSettingsTheme;
-};
 /** Where an overlay sits, how opaque it is, and its scale on one frame. */
 export type OverlayPose = {
   x: number;
@@ -20,6 +14,37 @@ export type OverlayPose = {
   opacity: number;
   scale: number;
 };
+/** Samples an overlay's combined departure and arrival progress. */
+function _getOverlayTravelFromCue({
+  frame,
+  cue,
+  theme,
+  exit,
+}: Readonly<{
+  frame: number;
+  cue: OverlayCue;
+  theme: MotionSettingsTheme;
+  exit: number;
+}>): number {
+  const departure = MotionSettings.getMotionProgress({
+    frame,
+    at: cue.at,
+    duration: cue.entryFrames ?? 36,
+    options: cue.motion,
+    fallback: undefined,
+    theme,
+  });
+  const arrival = MotionSettings.getMotionProgress({
+    frame,
+    at: cue.until - exit,
+    duration: cue.exitFrames ?? 30,
+    options: cue.motion,
+    fallback: undefined,
+    theme,
+  });
+  return departure * (1 - arrival);
+}
+
 /**
  * Floating artwork originates at a measured region without moving the source
  * UI, fading in and out on the theme's reveal curve.
@@ -29,7 +54,12 @@ export function getOverlayPose({
   cue,
   source,
   theme = MotionSettings.getClassicMotionSettingsTheme(),
-}: Readonly<GetOverlayPoseOptions>): OverlayPose {
+}: Readonly<{
+  frame: number;
+  cue: OverlayCue;
+  source: MotionRect;
+  theme?: MotionSettingsTheme;
+}>): OverlayPose {
   const timing = getOverlayTimings({ cue, theme });
   const travel = _getOverlayTravelFromCue({
     frame,
@@ -61,35 +91,4 @@ export function getOverlayPose({
       to: 1,
     }),
   };
-}
-
-/** Samples an overlay's combined departure and arrival progress. */
-function _getOverlayTravelFromCue({
-  frame,
-  cue,
-  theme,
-  exit,
-}: Readonly<{
-  frame: number;
-  cue: OverlayCue;
-  theme: MotionSettingsTheme;
-  exit: number;
-}>): number {
-  const departure = MotionSettings.getMotionProgress({
-    frame,
-    at: cue.at,
-    duration: cue.entryFrames ?? 36,
-    options: cue.motion,
-    fallback: undefined,
-    theme,
-  });
-  const arrival = MotionSettings.getMotionProgress({
-    frame,
-    at: cue.until - exit,
-    duration: cue.exitFrames ?? 30,
-    options: cue.motion,
-    fallback: undefined,
-    theme,
-  });
-  return departure * (1 - arrival);
 }

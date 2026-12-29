@@ -22,6 +22,7 @@ const PART_NAME = "agent-query-result";
 
 /** Creates, stores, and reads the agent's query results in the chat. */
 export const AgentQueryResult = {
+  /** Part name exposed by `AgentQueryResult`. */
   PART_NAME,
 
   /** A result from one `run_query` call. No chart shows as a table. */

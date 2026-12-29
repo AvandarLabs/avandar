@@ -20,6 +20,71 @@ type SynthesizedCue = {
   seconds: number;
   allowedSeconds: number;
 };
+async function _synthesizeSpeech({
+  text,
+  directory,
+  cueId,
+  rate,
+  options,
+}: Readonly<
+  Pick<SynthesizeCueParameters, "text" | "directory" | "cueId" | "options"> & {
+    rate: number;
+  }
+>): Promise<string> {
+  const textFile = path.join(directory, `${cueId}.txt`);
+  const raw = path.join(directory, `${cueId}.aiff`);
+  await fs.writeFile(textFile, text + "\n", { flag: "wx" });
+  const args = [
+    "-r",
+    String(rate),
+    "-f",
+    textFile,
+    "-o",
+    raw,
+    ...(options.voice ? ["-v", options.voice] : []),
+  ];
+  await MediaHelpers.run({
+    command: "/usr/bin/say",
+    args,
+    options: { quiet: true },
+  });
+
+  return raw;
+}
+
+async function _convertSpeech({
+  raw,
+  tempo,
+  destination,
+}: Readonly<{
+  raw: string;
+  tempo: number;
+  destination: string;
+}>): Promise<void> {
+  const conversion = [
+    "-y",
+    "-loglevel",
+    "error",
+    "-i",
+    raw,
+    ...(tempo > 1 ? ["-af", `atempo=${tempo}`] : []),
+  ];
+  await MediaHelpers.run({
+    command: MediaHelpers.ffmpeg,
+    args: [
+      ...conversion,
+      "-ar",
+      "48000",
+      "-ac",
+      "1",
+      "-c:a",
+      "pcm_s16le",
+      destination,
+    ],
+    options: { quiet: true },
+  });
+}
+
 /**
  * Keep generated speech within its cue using bounded tempo, never truncation.
  */
@@ -65,68 +130,4 @@ export async function synthesizeCue({
     seconds: rendered.duration,
     allowedSeconds: seconds,
   };
-}
-
-async function _synthesizeSpeech({
-  text,
-  directory,
-  cueId,
-  rate,
-  options,
-}: Readonly<
-  Pick<SynthesizeCueParameters, "text" | "directory" | "cueId" | "options"> & {
-    rate: number;
-  }
->): Promise<string> {
-  const textFile = path.join(directory, `${cueId}.txt`);
-  const raw = path.join(directory, `${cueId}.aiff`);
-  await fs.writeFile(textFile, text + "\n", { flag: "wx" });
-  const args = [
-    "-r",
-    String(rate),
-    "-f",
-    textFile,
-    "-o",
-    raw,
-    ...(options.voice ? ["-v", options.voice] : []),
-  ];
-  await MediaHelpers.run({
-    command: "/usr/bin/say",
-    args,
-    options: { quiet: true },
-  });
-
-  return raw;
-}
-async function _convertSpeech({
-  raw,
-  tempo,
-  destination,
-}: Readonly<{
-  raw: string;
-  tempo: number;
-  destination: string;
-}>): Promise<void> {
-  const conversion = [
-    "-y",
-    "-loglevel",
-    "error",
-    "-i",
-    raw,
-    ...(tempo > 1 ? ["-af", `atempo=${tempo}`] : []),
-  ];
-  await MediaHelpers.run({
-    command: MediaHelpers.ffmpeg,
-    args: [
-      ...conversion,
-      "-ar",
-      "48000",
-      "-ac",
-      "1",
-      "-c:a",
-      "pcm_s16le",
-      destination,
-    ],
-    options: { quiet: true },
-  });
 }

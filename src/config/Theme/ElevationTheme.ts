@@ -9,18 +9,19 @@ type StackedShadowLayer = {
   alpha: number;
 };
 
-type StackedShadowOptions = {
-  /** Tight, low-offset layer */
-  sharp: StackedShadowLayer;
-  /** Slightly larger soft layer */
-  soft: StackedShadowLayer;
-};
-
 /**
  * Stacked elevation shadow: tight offset + soft spread, low opacity.
  * Hairline borders carry most elevation; shadows reinforce lift.
  */
-function stackedShadow({ sharp, soft }: StackedShadowOptions): string {
+function stackedShadow({
+  sharp,
+  soft,
+}: {
+  /** Tight, low-offset layer */
+  sharp: StackedShadowLayer;
+  /** Slightly larger soft layer */
+  soft: StackedShadowLayer;
+}): string {
   return `0 ${sharp.offsetY}px ${sharp.blur}px rgba(${NEUTRAL_RGB}, ${sharp.alpha}), 0 ${soft.offsetY}px ${soft.blur}px rgba(${NEUTRAL_RGB}, ${soft.alpha})`;
 }
 
@@ -71,8 +72,11 @@ const ELEVATION_SURFACES = {
 
 /** Shadows and surface steps for visual hierarchy (light/dark). */
 export const ElevationTheme = {
+  /** Theme value for shadows. */
   shadows: ELEVATION_SHADOWS,
+  /** Theme value for surfaces. */
   surfaces: ELEVATION_SURFACES,
+  /** Theme value for surfaces light. */
   surfacesLight: ELEVATION_SURFACES_LIGHT,
   /** Dark mode: each layer is slightly lighter than the one beneath. */
   surfacesDark: ELEVATION_SURFACES_DARK,

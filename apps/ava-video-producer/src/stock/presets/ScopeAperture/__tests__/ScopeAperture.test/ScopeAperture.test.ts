@@ -1,16 +1,20 @@
-import { ScopeApertureTestState } from "./ScopeApertureTestState";
-
-const { topicAttributes: _topicAttributes, render: _render } =
-  ScopeApertureTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { drawStock } from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { invalidInputs } from "../../rejectedInputs.constants";
 import { scopeApertureContract as contract } from "../../ScopeAperture.contract";
 import { DEFAULT_INPUT, fixtures } from "../../ScopeAperture.fixtures";
 import { inputSchema } from "../../ScopeAperture.schema";
 import { assertOnlyAuthoredIncludedTopicsHeld as _assertOnlyAuthoredIncludedTopicsHeld } from "./assertOnlyAuthoredIncludedTopicsHeld";
+import { ScopeApertureTestState } from "./ScopeApertureTestState";
+
+const { topicAttributes: _topicAttributes, render: _render } =
+  ScopeApertureTestState;
 
 registerStockPresetAssertions({
   contract,
@@ -20,6 +24,57 @@ registerStockPresetAssertions({
   invalidInputs,
   render: _render,
   excludedTextFields: ["id"],
+});
+
+test("an included topic that crosses the live aperture fails preflight and drawing", () => {
+  const input = {
+    ...DEFAULT_INPUT,
+    broadTopic: "B",
+    focusedQuestion: "Q",
+    insideLabel: "I",
+    outsideLabel: "O",
+    topics: DEFAULT_INPUT.topics.map((topic, index) => {
+      const label =
+        index === 1 ? "W".repeat(22) : String.fromCharCode(65 + index);
+      return { ...topic, label };
+    }),
+  };
+  const preset = "scope-aperture";
+  const request = { preset, input, schemaVersion: 1 } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              corner: { cell: 13 },
+              text: { graphic: { data: { letterSpacing: 0.24 } } },
+            },
+          },
+        },
+      },
+    ],
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [preset],
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.issues.some(({ slotId, fieldPath, reason }) => {
+      return (
+        slotId === "topics.1.label" &&
+        fieldPath.join(".") === "input.topics.1.label" &&
+        reason === "word-overflow"
+      );
+    }),
+  );
+  assert.throws(() => {
+    return drawStock(request, source, 36);
+  }, /topics\.1\.label: word-overflow/);
 });
 
 test("only authored included topics finish inside the contracted aperture", () => {

@@ -3,7 +3,8 @@ import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoTokenUsageContext, TokenUsage } from "../TokenUsage/TokenUsage";
-import { useVideoProps, useVideoTokens } from "../videoThemeHelpers";
+import { useVideoTokens } from "../videoThemeHelpers";
+import { VideoThemeBarProbe } from "./__tests__/VideoThemeBarProbe";
 import { VideoThemeProvider } from "./VideoThemeProvider";
 
 function TokenProbe() {
@@ -13,13 +14,6 @@ function TokenProbe() {
       {tokens.color.accent}|{tokens.text.stage.heading.fontSize}
     </span>
   );
-}
-function BarProbe({ height }: { height?: number }) {
-  const props = useVideoProps({
-    name: "ProgressBar",
-    props: { height },
-  });
-  return <span>{props.height}</span>;
 }
 test("reading tokens outside a provider fails loudly", () => {
   assert.throws(() => {
@@ -47,7 +41,7 @@ test("useVideoProps returns theme defaults and reports the ones it used", () => 
   const markup = renderToStaticMarkup(
     <VideoTokenUsageContext.Provider value={collector.report}>
       <VideoThemeProvider source={DEFAULT_VIDEO_THEME_SOURCE} element="none">
-        <BarProbe />
+        <VideoThemeBarProbe />
       </VideoThemeProvider>
     </VideoTokenUsageContext.Provider>,
   );
@@ -62,7 +56,7 @@ test("a prop given to a themed component wins and is not reported", () => {
   const markup = renderToStaticMarkup(
     <VideoTokenUsageContext.Provider value={collector.report}>
       <VideoThemeProvider source={DEFAULT_VIDEO_THEME_SOURCE} element="none">
-        <BarProbe height={6} />
+        <VideoThemeBarProbe height={6} />
       </VideoThemeProvider>
     </VideoTokenUsageContext.Provider>,
   );

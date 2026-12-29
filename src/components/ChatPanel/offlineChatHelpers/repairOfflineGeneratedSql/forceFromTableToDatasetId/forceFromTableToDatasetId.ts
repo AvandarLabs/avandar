@@ -3,7 +3,7 @@
  * Returns the SQL and whether a reference changed.
  * Use it, for example, to repair generated SQL that names an invented table.
  */
-export function forceFromTableToDatasetId(args: {
+export function forceFromTableToDatasetId(options: {
   sql: string;
   datasetTableId: string;
   allowedTableIds: ReadonlySet<string>;
@@ -16,16 +16,16 @@ export function forceFromTableToDatasetId(args: {
     tableName: string,
   ): string => {
     if (
-      tableName === args.datasetTableId ||
-      args.allowedTableIds.has(tableName)
+      tableName === options.datasetTableId ||
+      options.allowedTableIds.has(tableName)
     ) {
       return full;
     }
     changed = true;
-    return `${keyword} "${args.datasetTableId}"`;
+    return `${keyword} "${options.datasetTableId}"`;
   };
 
-  const sql = args.sql
+  const sql = options.sql
     .replace(/\b(FROM|JOIN)\s+"([^"]+)"/gi, replaceTable)
     .replace(/\b(FROM|JOIN)\s+`([^`]+)`/gi, replaceTable)
     .replace(

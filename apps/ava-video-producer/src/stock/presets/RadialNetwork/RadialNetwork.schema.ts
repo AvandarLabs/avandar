@@ -1,33 +1,20 @@
 import { z } from "zod";
 import { createLabelSchema } from "../legacy/createLabelSchema";
 
-/** Strict authored content within the fixed RadialNetwork layout. */
-export const radialNetworkInputSchema: z.ZodObject<
-  {
-    hub: z.ZodObject<
-      { label: z.ZodString; detail: z.ZodString },
-      z.core.$strict
-    >;
-    spokes: z.ZodArray<z.ZodString>;
-    showOrbit: z.ZodBoolean;
-  },
-  z.core.$strict
-> = z.strictObject({
+/** Font-independent content semantics for themed RadialNetwork validation. */
+export const radialNetworkInputSchema = z.strictObject({
   hub: z.strictObject({
     label: createLabelSchema({
       maxLength: 24,
-      bounds: { fontSize: 25, width: 116 },
     }),
     detail: createLabelSchema({
       maxLength: 24,
-      bounds: { fontSize: 12, width: 116 },
     }),
   }),
   spokes: z
     .array(
       createLabelSchema({
         maxLength: 12,
-        bounds: { fontSize: 18, width: 140 },
       }),
     )
     .min(1)

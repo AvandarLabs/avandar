@@ -19,6 +19,7 @@ let isEnvironmentInitialized = false;
 export default {
   name: "reusable-happy-dom",
   transformMode: "web",
+  /** Installs Happy DOM globals and restores them after the suite. */
   async setup(globalObject, options) {
     if (!isEnvironmentInitialized) {
       await builtinEnvironments["happy-dom"].setup(globalObject, options);

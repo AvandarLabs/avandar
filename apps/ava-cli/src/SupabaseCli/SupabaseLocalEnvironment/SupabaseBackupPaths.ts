@@ -98,9 +98,14 @@ function _makeBackupPathFromSourcePath(
 
 /** Pure path and key derivation for branch-scoped Supabase backups. */
 export const SupabaseBackupPaths = {
+  /** Backup directory exposed by `SupabaseBackupPaths`. */
   backupDirectory: _backupDirectory,
+  /** Backup hierarchy exposed by `SupabaseBackupPaths`. */
   backupHierarchy: _backupHierarchy,
+  /** Backup path from source exposed by `SupabaseBackupPaths`. */
   backupPathFromSource: _makeBackupPathFromSourcePath,
+  /** Checks whether safe manifest paths is present. */
   hasSafeManifestPaths: _hasSafeManifestPaths,
+  /** Checks whether path inside applies. */
   isPathInside: _isPathInside,
 };

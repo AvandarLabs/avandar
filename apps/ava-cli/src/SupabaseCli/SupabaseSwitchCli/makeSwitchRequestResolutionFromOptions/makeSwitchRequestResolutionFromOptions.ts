@@ -6,12 +6,6 @@ export type SwitchRequestResolution =
   | { kind: "reuse"; existingProjectId: string }
   | { kind: "confirmReuse"; existingProjectId: string };
 
-type ResolveSwitchRequestOptions = {
-  branch: string;
-  requestedProjectId: string | undefined;
-  existingProjectId: string | undefined;
-};
-
 /**
  * Decides whether to create a new switch, reuse this branch's existing one,
  * or ask before reusing it.
@@ -20,7 +14,11 @@ type ResolveSwitchRequestOptions = {
  * the id when one already exists, must not create a second project.
  */
 export function makeSwitchRequestResolutionFromOptions(
-  options: Readonly<ResolveSwitchRequestOptions>,
+  options: Readonly<{
+    branch: string;
+    requestedProjectId: string | undefined;
+    existingProjectId: string | undefined;
+  }>,
 ): SwitchRequestResolution {
   const { branch, requestedProjectId, existingProjectId } = options;
   if (existingProjectId === undefined) {

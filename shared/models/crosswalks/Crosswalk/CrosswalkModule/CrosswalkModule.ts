@@ -17,6 +17,8 @@ const SAVE_ERROR_HINTS = {
   mappings_not_unique: true,
   fill_invalid: true,
   output_dataset_in_crosswalk: true,
+  crosswalk_has_hidden_layouts: true,
+  layout_used_by_unreadable_dataset: true,
 } satisfies Record<CrosswalkSaveErrorHint, true>;
 
 const COMBINE_ERROR_HINTS = {
@@ -36,10 +38,13 @@ const COMBINE_ERROR_HINTS = {
  * keys. Each hint list is checked against its union, so a hint added to the
  * union without a key here does not compile.
  */
-function _findKnownHint<Hint extends string>(
-  error: unknown,
-  knownHints: Readonly<Record<Hint, true>>,
-): Hint | undefined {
+function _findKnownHint<Hint extends string>({
+  error,
+  knownHints,
+}: {
+  error: unknown;
+  knownHints: Readonly<Record<Hint, true>>;
+}): Hint | undefined {
   if (typeof error !== "object" || error === null || !("hint" in error)) {
     return undefined;
   }
@@ -60,7 +65,7 @@ export const CrosswalkModule = {
 
   /** `rpc_crosswalks__save`'s `hint` on a thrown error, when it is known. */
   toSaveErrorHint: (error: unknown): CrosswalkSaveErrorHint | undefined => {
-    return _findKnownHint(error, SAVE_ERROR_HINTS);
+    return _findKnownHint({ error, knownHints: SAVE_ERROR_HINTS });
   },
 
   /**
@@ -70,6 +75,6 @@ export const CrosswalkModule = {
   toCombineErrorHint: (
     error: unknown,
   ): CrosswalkCombineErrorHint | undefined => {
-    return _findKnownHint(error, COMBINE_ERROR_HINTS);
+    return _findKnownHint({ error, knownHints: COMBINE_ERROR_HINTS });
   },
 };

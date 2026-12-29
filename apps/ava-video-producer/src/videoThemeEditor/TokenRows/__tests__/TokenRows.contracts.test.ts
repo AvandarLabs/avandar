@@ -92,20 +92,20 @@ function _row({
 }
 test("every catalog token gets a row, with one row per scale entry", () => {
   const rows = _rows({ scope: { kind: "theme" } });
-  for (const path of [
+  [
     "atomic.swatch.mint",
     "color.accent",
     "components.ProgressBar.height",
     "colors.primary",
-  ]) {
+  ].forEach((tokenPath) => {
     assert.ok(
       _row({
         rows,
-        path,
+        path: tokenPath,
       }),
-      path,
+      tokenPath,
     );
-  }
+  });
   assert.equal(
     _row({
       rows,
@@ -228,7 +228,10 @@ test("Essentials come out in their fixed order", () => {
       "color.accent",
       "color.ground",
       "color.text",
+      "atomic.fontFamily.arial",
+      "atomic.fontFamily.courier",
       "atomic.fontFamily.figtree",
+      "atomic.fontFamily.systemMono",
       "stroke.default",
       "stroke.scale",
       "corner.panel",

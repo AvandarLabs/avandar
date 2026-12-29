@@ -10,6 +10,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "DataDictionary";
+/** Public type for data dictionary ID. */
 export type DataDictionaryId = UUID<ModelType>;
 
 /** A reusable record of what columns mean, and how their codes read. */

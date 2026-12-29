@@ -1,6 +1,7 @@
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { getDecimalDifference } from "../../getDecimalDifference";
 import { SharedExperimentPredictions } from "../../SharedExperimentPredictions";
 import { sharedExperimentPredictionsContract as contract } from "../../SharedExperimentPredictions.contract";
 import {
@@ -44,14 +45,14 @@ function _getDistanceLabelFromLearner({
   learner: Input["learners"][number];
   index: number;
 }>): Exclude<RenderedLabelExpectation, string> {
-  const paintedText = `${Math.abs(learner.predictionDistance - input.observationDistance)} ${input.track.unit}`;
-  const baseline = 206 + index * 84;
+  const paintedText = `${getDecimalDifference(learner.predictionDistance, input.observationDistance)} ${input.track.unit}`;
+  const baseline = 146 + index * 76;
   return {
     text: `↔ ${paintedText}`,
     representation: {
       kind: "distance-arrow",
       paintedText,
-      path: `M192 ${baseline} H204 M195 ${baseline - 3} L192 ${baseline} L195 ${baseline + 3} M201 ${baseline - 3} L204 ${baseline} L201 ${baseline + 3}`,
+      path: `M180 ${baseline} H192 M183 ${baseline - 3} L180 ${baseline} L183 ${baseline + 3} M189 ${baseline - 3} L192 ${baseline} L189 ${baseline + 3}`,
     },
   };
 }
@@ -66,13 +67,14 @@ function _getVisibleTexts({
     input.labels.origin,
     input.caption,
     ...input.learners.map(prop("label")),
-    `0 / ${input.track.maximum} ${input.track.unit}`,
+    "0",
+    `${input.track.maximum} ${input.track.unit}`,
     ...(input.showPredictionValues
       ? input.learners.map((item) => {
           return `${item.predictionDistance} ${input.track.unit}`;
         })
       : []),
-    ...(frame >= 108
+    ...(frame >= 116
       ? [
           input.labels.observation,
           `${input.observationDistance} ${input.track.unit}`,
@@ -109,7 +111,10 @@ function _flags(markup: string): number[][] {
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const SharedExperimentPredictionsTestState = {
+  /** Render used by the shared experiment predictions test assertions. */
   render: _render,
+  /** Options used by the shared experiment predictions test assertions. */
   options,
+  /** Flags used by the shared experiment predictions test assertions. */
   flags: _flags,
 };

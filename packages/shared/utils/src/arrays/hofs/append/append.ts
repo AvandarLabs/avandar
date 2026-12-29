@@ -44,6 +44,9 @@ export function append<SeedItemType>(
     array: T,
   ) => {
     const elementsToAppend = isArray(elements) ? elements : [elements];
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       TypeScript cannot prove the appended array is assignable to the deferred
+       ReturnType conditional, which resolves from ValidatedItemType. */
     return [...array, ...elementsToAppend] as unknown as ReturnType;
   };
 }

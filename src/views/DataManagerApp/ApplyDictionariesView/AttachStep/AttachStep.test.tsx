@@ -37,14 +37,19 @@ const READY_UNMATCHED: UnmatchedValues = {
   result: new Map([[GENDER.id, [{ value: "8", valueKey: "8", rowCount: 2 }]]]),
 };
 
-function _render(
-  picks: Record<string, ColumnPick>,
-  existingBindings: readonly DictionaryBinding.T[] = [],
-  unmatched: UnmatchedValues = READY_UNMATCHED,
-  resolutions: ApplyDictionariesState["resolutions"] = {
+function _render({
+  picks,
+  existingBindings = [],
+  unmatched = READY_UNMATCHED,
+  resolutions = {
     [GENDER.id]: { "8": { action: "add", text: "Other" } },
   },
-) {
+}: {
+  picks: Record<string, ColumnPick>;
+  existingBindings?: readonly DictionaryBinding.T[];
+  unmatched?: UnmatchedValues;
+  resolutions?: ApplyDictionariesState["resolutions"];
+}) {
   const flow = makeApplyFlow({ unmatched });
   render(
     <AttachStep
@@ -79,7 +84,7 @@ describe("AttachStep", () => {
   });
 
   it("attaches each pick as reference, with the values added to its list", () => {
-    _render({ [GENDER.id]: REFERENCE_PICK });
+    _render({ picks: { [GENDER.id]: REFERENCE_PICK } });
 
     expect(
       screen.getByText(
@@ -110,7 +115,10 @@ describe("AttachStep", () => {
   });
 
   it("cannot attach while the unmatched values are still being read", () => {
-    _render({ [GENDER.id]: REFERENCE_PICK }, [], { status: "reading" });
+    _render({
+      picks: { [GENDER.id]: REFERENCE_PICK },
+      unmatched: { status: "reading" },
+    });
 
     expect(
       screen.getByRole("button", { name: "Attach to Kings line list" }),
@@ -118,21 +126,20 @@ describe("AttachStep", () => {
   });
 
   it("cannot attach while two values add one code to a list, naming the code", () => {
-    _render(
-      { [GENDER.id]: REFERENCE_PICK, [COUNTY.id]: REFERENCE_PICK },
-      [],
-      {
+    _render({
+      picks: { [GENDER.id]: REFERENCE_PICK, [COUNTY.id]: REFERENCE_PICK },
+      unmatched: {
         status: "ready",
         result: new Map([
           [GENDER.id, [{ value: "8", valueKey: "8", rowCount: 2 }]],
           [COUNTY.id, [{ value: "8", valueKey: "8", rowCount: 1 }]],
         ]),
       },
-      {
+      resolutions: {
         [GENDER.id]: { "8": { action: "add", text: "Other" } },
         [COUNTY.id]: { "8": { action: "add", text: "Refused" } },
       },
-    );
+    });
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "The source value 8 is added twice to Sex (1/2/9). Change one of them on Unmatched values.",
@@ -143,7 +150,10 @@ describe("AttachStep", () => {
   });
 
   it("offers to remove the dictionaries when every pick was cleared", () => {
-    _render({}, [{ datasetColumnId: GENDER.id } as DictionaryBinding.T]);
+    _render({
+      picks: {},
+      existingBindings: [{ datasetColumnId: GENDER.id } as DictionaryBinding.T],
+    });
 
     const removeButton = screen.getByRole("button", {
       name: "Remove dictionaries from Kings line list",

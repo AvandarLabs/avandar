@@ -63,8 +63,8 @@ function SessionConsumer(): ReactNode {
   );
 }
 
-function Harness(): ReactNode {
-  return (
+function _renderSessionHarness(): void {
+  render(
     <ChatPanelStateManager.Provider
       initialStateOverrides={{
         isOpen: false,
@@ -78,7 +78,7 @@ function Harness(): ReactNode {
       <ChatSessionProvider>
         <SessionConsumer />
       </ChatSessionProvider>
-    </ChatPanelStateManager.Provider>
+    </ChatPanelStateManager.Provider>,
   );
 }
 
@@ -99,7 +99,7 @@ describe("ChatSessionProvider", () => {
       .mockReturnValueOnce("00000000-0000-4000-8000-000000000003")
       .mockReturnValueOnce("00000000-0000-4000-8000-000000000004");
 
-    render(<Harness />);
+    _renderSessionHarness();
 
     await waitFor(() => {
       expect(screen.getByTestId("session-state")).toHaveTextContent(

@@ -87,14 +87,14 @@ Keep live product components outside `DiagramCamera`: temporal samples duplicate
 | `SvgObjectDeparture`    | `frame`, `flight: {at, duration, dx, dy, rect, motion?}`, `width`, `height`                                                     | Mask one SVG region and swipe it away while surroundings stay fixed. Use inside the camera and drive `blurActive` from `getObjectFlight(flight, frame).active` |
 | `AnchoredOverlay`       | `frame`, measured `source`, `cue: {at, until, target, entryFrames?, exitFrames?, fadeFrames?, motion?}`, `motionBlur`, children | Lift explanatory artwork from a UI region, hold over the product, return to source. Single-instance CSS blur tracks travel velocity                            |
 | `SharedElement`         | `source`, `target`, `frame`, `at`, `durationInFrames`, `motion`, children                                                       | Keep a single identity token mounted while its rectangle travels or changes size. Consumes speed/easing; blur belongs to its surrounding transition            |
-| `SceneTransition`       | Remotion presentation props; passed `kind`, `anchor`, `origin`, stage size, appearance flags, `motion`                          | Cut/dissolve/wipe/aperture/spatial/handoff/morph presentation                                                                                                  |
-| `createSceneTransition` | `durationInFrames` plus scene props                                                                                             | Return matching `timing` and `presentation` for a `TransitionSeries.Transition`; use this factory so speed and easing affect both sides of the same boundary   |
+| `SceneTransition`       | Remotion presentation props; passed `kind`, `anchor`, `origin`, stage size, appearance flags, `motion`. Optional `band: {width}` (wipe), `dwell: {radius, from, until}` (aperture) and `blurSpan` (spatial) | Cut/dissolve/wipe/aperture/spatial/handoff/morph presentation. `band` hides a wipe's seam behind an opaque band; `getWipeBandBounds` says where to draw it. `dwell` holds an aperture at a radius for a part of the transition |
+| `makeSceneTransitionSpecFromProps` | `durationInFrames` plus scene props. Optional `isForwardOnly` and `blurWindow`                                                  | Return matching `timing` and `presentation` for a `TransitionSeries.Transition`; use this factory so speed and easing affect both sides of the same boundary. `isForwardOnly` never lets the scenes turn back or pass their places; a banded wipe always moves that way. `blurWindow` blurs a spatial move only around its fastest stretch |
 
 Overlay defaults are 36 entry frames, 30 return frames, and 20 fade frames. Speed changes entry/return travel inside a fixed `at`–`until` window; it does not change fades or the end cue. Increase `until` if a slower move crowds the reading hold. A window without room for travel and a hold is rejected.
 
 ```tsx
 <TransitionSeries.Transition
-  {...createSceneTransition({
+  {...makeSceneTransitionSpecFromProps({
     kind: "spatial",
     durationInFrames: 24,
     motion: { preset: "balanced", easing: "ease-out" },

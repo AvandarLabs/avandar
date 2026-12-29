@@ -1,6 +1,7 @@
 import { defineConfig } from "tsup";
 
-export default defineConfig({
+/** Builds the package bundle and type declarations. */
+export const tsup = defineConfig({
   // One entry per declared `exports` subpath.
   entry: {
     index: "src/index.ts",

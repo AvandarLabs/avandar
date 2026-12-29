@@ -1,136 +1,24 @@
-import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
-import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
+import {
+  buildKeptApartGroup,
+  dropKeptApartMatches,
+} from "./keptApartNameGroups";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { UUID } from "@avandar/utils";
+import type {
+  NewDictionaryAction,
+  NewDictionaryHandlers,
+  NewDictionaryState,
+  NewDictionaryStep,
+  ProposalReadId,
+  SuggestionConsent,
+} from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer.types";
 
-/** The create flow's steps, in order. */
-export type NewDictionaryStep =
-  | "pick"
-  | "review"
-  | "label"
-  | "describe"
-  | "save";
-
-/**
- * The user's answer to sending suggestions online, asked on the first
- * online send of the flow and kept until the flow closes.
- */
-export type SuggestionConsent = "not_asked" | "approved" | "declined";
-
-/**
- * Names one reading of the picked datasets. Meaning matches carry the id of
- * the read they were asked for, so matches that arrive after the datasets
- * were read again, or after Keep apart, cannot reapply to a newer proposal.
- */
-export type ProposalReadId = UUID<"ProposalRead">;
-
-/**
- * Everything the create flow holds while someone learns a dictionary from
- * datasets. Nothing is written anywhere until the Save step.
- */
-export type NewDictionaryState = {
-  step: NewDictionaryStep;
-  /** The dataset whose menu opened the flow. While set, there is no Pick. */
-  originDatasetId: Dataset.Id | undefined;
-  pickedDatasetIds: Dataset.Id[];
-  /** Undefined until the picked datasets are read. */
-  proposal: DictionaryProposal.T | undefined;
-  /** The read that made the proposal. Undefined until then. */
-  readId: ProposalReadId | undefined;
-  /**
-   * Each Keep apart's entry names, normalized. A meaning match naming two
-   * of one group is dropped. Emptied when the datasets are read again.
-   */
-  keptApartNameGroups: string[][];
-  labels: DictionaryProposal.Labels;
-  selectedCodeListKey: string | undefined;
-  name: string;
-  description: string;
-  suggestionConsent: SuggestionConsent;
-  /** Whether saving goes on to apply the dictionary to the datasets. */
-  appliesNext: boolean;
-};
-
-/** Everything the create flow's steps can change. */
-export type NewDictionaryAction =
-  | { type: "toggle_dataset"; datasetId: Dataset.Id }
-  | {
-      type: "datasets_read";
-      proposal: DictionaryProposal.T;
-      /** The datasets that were read. The read is ignored unless picked. */
-      datasetIds: readonly Dataset.Id[];
-      /** Names this read, so matches found for it can be told apart. */
-      readId: ProposalReadId;
-      defaultName: string;
-    }
-  | { type: "go_to_step"; step: NewDictionaryStep }
-  /** The dataset that opened the flow cannot be read. Start at Pick. */
-  | { type: "origin_dataset_unavailable" }
-  /**
-   * Reading these datasets failed. Back to Pick with them still picked, so
-   * the user can try again. Ignored once a read has made the current
-   * proposal, and for datasets that are no longer the picked ones.
-   */
-  | { type: "read_failed"; datasetIds: readonly Dataset.Id[] }
-  | { type: "learn_from_more" }
-  | { type: "rename_entry"; entryKey: string; name: string }
-  | { type: "set_entry_kind"; entryKey: string; kind: DataDictionaryEntry.Kind }
-  | { type: "set_entry_included"; entryKey: string; isIncluded: boolean }
-  /** Includes or leaves out every entry, for the select-all checkbox. */
-  | { type: "set_all_entries_included"; isIncluded: boolean }
-  | { type: "keep_apart"; entryKey: string }
-  | { type: "set_entry_description"; entryKey: string; description: string }
-  | {
-      type: "descriptions_suggested";
-      /** The read of the proposal the descriptions were asked for. */
-      readId: ProposalReadId | undefined;
-      suggestions: ReadonlyArray<{ entryKey: string; description: string }>;
-      /**
-       * The entries whose typed description the user agreed to have
-       * rewritten. A typed description of any other entry is kept.
-       */
-      rewritableEntryKeys: readonly string[];
-    }
-  | {
-      type: "meaning_matches_found";
-      matches: readonly DictionaryProposal.MeaningMatch[];
-      /** The read of the proposal the matches were found for. */
-      readId: ProposalReadId;
-    }
-  | { type: "select_code_list"; codeListKey: string }
-  | {
-      type: "set_value_label";
-      codeListKey: string;
-      code: string;
-      label: string;
-    }
-  | {
-      type: "set_value_missing";
-      codeListKey: string;
-      code: string;
-      isMissing: boolean;
-    }
-  | {
-      type: "labels_suggested";
-      codeListKey: string;
-      /** The one entry using the list, which gets the description. */
-      entryKey: string | undefined;
-      /** The read of the proposal the labels were asked for. */
-      readId: ProposalReadId | undefined;
-      suggestions: DictionaryProposal.LabelSuggestions;
-    }
-  | { type: "accept_code_list"; codeListKey: string }
-  | { type: "set_name"; name: string }
-  | { type: "set_description"; description: string }
-  | { type: "set_applies_next"; appliesNext: boolean }
-  | { type: "suggestion_consent_decided"; isApproved: boolean };
-
-type Handlers = {
-  [Type in NewDictionaryAction["type"]]: (
-    state: NewDictionaryState,
-    action: Extract<NewDictionaryAction, { type: Type }>,
-  ) => NewDictionaryState;
+export type {
+  NewDictionaryAction,
+  NewDictionaryState,
+  NewDictionaryStep,
+  ProposalReadId,
+  SuggestionConsent,
 };
 
 /**
@@ -150,39 +38,6 @@ export function isSameDatasetSet(
   );
 }
 
-function _toNameKeys(proposal: DictionaryProposal.T): Map<string, string> {
-  return new Map(
-    proposal.entries.map((entry) => {
-      return [entry.key, ColumnProfile.normalizeValue(entry.name)];
-    }),
-  );
-}
-
-/** The normalized names of the entry kept apart and of those split from it. */
-function _buildKeptApartGroup(
-  before: DictionaryProposal.T,
-  after: DictionaryProposal.T,
-  entryKey: string,
-): string[] {
-  const nameKeysBefore = _toNameKeys(before);
-  return [..._toNameKeys(after)].flatMap(([key, nameKey]) => {
-    return key === entryKey || !nameKeysBefore.has(key) ? [nameKey] : [];
-  });
-}
-
-function _dropKeptApartMatches(
-  matches: readonly DictionaryProposal.MeaningMatch[],
-  groups: readonly string[][],
-): DictionaryProposal.MeaningMatch[] {
-  return matches.filter((match) => {
-    const nameKey = ColumnProfile.normalizeValue(match.name);
-    const sameAsKey = ColumnProfile.normalizeValue(match.sameAs);
-    return !groups.some((group) => {
-      return group.includes(nameKey) && group.includes(sameAsKey);
-    });
-  });
-}
-
 /**
  * Whether an included entry has a value list to map. When none does, the
  * flow goes from Review straight to Describe, which is never skipped.
@@ -192,10 +47,13 @@ export function hasValuesToMap(proposal: DictionaryProposal.T): boolean {
 }
 
 /** The state with a new proposal, its labels filled in, a list selected. */
-function _withProposal(
-  state: NewDictionaryState,
-  proposal: DictionaryProposal.T,
-): NewDictionaryState {
+function _withProposal({
+  state,
+  proposal,
+}: {
+  state: NewDictionaryState;
+  proposal: DictionaryProposal.T;
+}): NewDictionaryState {
   const { codeLists } = DictionaryProposal.getCodings(proposal);
   const isSelectionKept = codeLists.some((codeList) => {
     return codeList.key === state.selectedCodeListKey;
@@ -210,17 +68,25 @@ function _withProposal(
   };
 }
 
-function _editProposal(
-  state: NewDictionaryState,
-  edit: (proposal: DictionaryProposal.T) => DictionaryProposal.T,
-): NewDictionaryState {
-  return state.proposal ? _withProposal(state, edit(state.proposal)) : state;
+function _editProposal({
+  state,
+  edit,
+}: {
+  state: NewDictionaryState;
+  edit: (proposal: DictionaryProposal.T) => DictionaryProposal.T;
+}): NewDictionaryState {
+  return state.proposal
+    ? _withProposal({ state, proposal: edit(state.proposal) })
+    : state;
 }
 
-function _toggleDataset(
-  datasetIds: readonly Dataset.Id[],
-  datasetId: Dataset.Id,
-): Dataset.Id[] {
+function _toggleDataset({
+  datasetIds,
+  datasetId,
+}: {
+  datasetIds: readonly Dataset.Id[];
+  datasetId: Dataset.Id;
+}): Dataset.Id[] {
   return datasetIds.includes(datasetId)
     ? datasetIds.filter((current) => {
         return current !== datasetId;
@@ -228,10 +94,13 @@ function _toggleDataset(
     : [...datasetIds, datasetId];
 }
 
-function _acceptAndSelectNext(
-  state: NewDictionaryState,
-  codeListKey: string,
-): NewDictionaryState {
+function _acceptAndSelectNext({
+  state,
+  codeListKey,
+}: {
+  state: NewDictionaryState;
+  codeListKey: string;
+}): NewDictionaryState {
   const keys = state.proposal
     ? DictionaryProposal.getCodings(state.proposal).codeLists.map(
         (codeList) => {
@@ -265,11 +134,14 @@ function _applySuggestedLabels(
   if (!entryKey || suggestions.description === "") {
     return withLabels;
   }
-  return _editProposal(withLabels, (proposal) => {
-    return DictionaryProposal.suggestEntryDescription(proposal, {
-      entryKey,
-      description: suggestions.description,
-    });
+  return _editProposal({
+    state: withLabels,
+    edit: (proposal) => {
+      return DictionaryProposal.suggestEntryDescription(proposal, {
+        entryKey,
+        description: suggestions.description,
+      });
+    },
   });
 }
 
@@ -281,24 +153,27 @@ function _applySuggestedDescriptions(
   if (state.readId !== action.readId) {
     return state;
   }
-  return _editProposal(state, (proposal) => {
-    return action.suggestions.reduce((current, suggestion) => {
-      return DictionaryProposal.suggestEntryDescription(current, {
-        ...suggestion,
-        isRewriteAllowed: action.rewritableEntryKeys.includes(
-          suggestion.entryKey,
-        ),
-      });
-    }, proposal);
+  return _editProposal({
+    state,
+    edit: (proposal) => {
+      return action.suggestions.reduce((current, suggestion) => {
+        return DictionaryProposal.suggestEntryDescription(current, {
+          ...suggestion,
+          isRewriteAllowed: action.rewritableEntryKeys.includes(
+            suggestion.entryKey,
+          ),
+        });
+      }, proposal);
+    },
   });
 }
 
-const HANDLERS: Handlers = {
+const HANDLERS: NewDictionaryHandlers = {
   toggle_dataset: (state, action) => {
-    const pickedDatasetIds = _toggleDataset(
-      state.pickedDatasetIds,
-      action.datasetId,
-    );
+    const pickedDatasetIds = _toggleDataset({
+      datasetIds: state.pickedDatasetIds,
+      datasetId: action.datasetId,
+    });
     return { ...state, pickedDatasetIds };
   },
   datasets_read: (state, action) => {
@@ -307,7 +182,7 @@ const HANDLERS: Handlers = {
     }
     const name = state.name || action.defaultName;
     return {
-      ..._withProposal(state, action.proposal),
+      ..._withProposal({ state, proposal: action.proposal }),
       readId: action.readId,
       keptApartNameGroups: [],
       step: "review",
@@ -339,28 +214,40 @@ const HANDLERS: Handlers = {
   },
   rename_entry: (state, action) => {
     // Code list keys do not depend on entry names, so labels stay put.
-    return _editProposal(state, (proposal) => {
-      return DictionaryProposal.renameEntry(proposal, action);
+    return _editProposal({
+      state,
+      edit: (proposal) => {
+        return DictionaryProposal.renameEntry(proposal, action);
+      },
     });
   },
   set_entry_kind: (state, action) => {
-    return _editProposal(state, (proposal) => {
-      return DictionaryProposal.setEntryKind(proposal, action);
+    return _editProposal({
+      state,
+      edit: (proposal) => {
+        return DictionaryProposal.setEntryKind(proposal, action);
+      },
     });
   },
   set_entry_included: (state, action) => {
-    return _editProposal(state, (proposal) => {
-      return DictionaryProposal.setEntryIncluded(proposal, action);
+    return _editProposal({
+      state,
+      edit: (proposal) => {
+        return DictionaryProposal.setEntryIncluded(proposal, action);
+      },
     });
   },
   set_all_entries_included: (state, action) => {
-    return _editProposal(state, (proposal) => {
-      return proposal.entries.reduce((current, entry) => {
-        return DictionaryProposal.setEntryIncluded(current, {
-          entryKey: entry.key,
-          isIncluded: action.isIncluded,
-        });
-      }, proposal);
+    return _editProposal({
+      state,
+      edit: (proposal) => {
+        return proposal.entries.reduce((current, entry) => {
+          return DictionaryProposal.setEntryIncluded(current, {
+            entryKey: entry.key,
+            isIncluded: action.isIncluded,
+          });
+        }, proposal);
+      },
     });
   },
   keep_apart: (state, action) => {
@@ -371,19 +258,22 @@ const HANDLERS: Handlers = {
       state.proposal,
       action.entryKey,
     );
-    const group = _buildKeptApartGroup(
-      state.proposal,
-      proposal,
-      action.entryKey,
-    );
+    const group = buildKeptApartGroup({
+      before: state.proposal,
+      after: proposal,
+      entryKey: action.entryKey,
+    });
     return {
-      ..._withProposal(state, proposal),
+      ..._withProposal({ state, proposal }),
       keptApartNameGroups: [...state.keptApartNameGroups, group],
     };
   },
   set_entry_description: (state, action) => {
-    return _editProposal(state, (proposal) => {
-      return DictionaryProposal.setEntryDescription(proposal, action);
+    return _editProposal({
+      state,
+      edit: (proposal) => {
+        return DictionaryProposal.setEntryDescription(proposal, action);
+      },
     });
   },
   descriptions_suggested: _applySuggestedDescriptions,
@@ -393,12 +283,15 @@ const HANDLERS: Handlers = {
     if (state.proposal === undefined || state.readId !== action.readId) {
       return state;
     }
-    const matches = _dropKeptApartMatches(
-      action.matches,
-      state.keptApartNameGroups,
-    );
-    return _editProposal(state, (proposal) => {
-      return DictionaryProposal.applyMeaningMatches(proposal, matches);
+    const matches = dropKeptApartMatches({
+      matches: action.matches,
+      groups: state.keptApartNameGroups,
+    });
+    return _editProposal({
+      state,
+      edit: (proposal) => {
+        return DictionaryProposal.applyMeaningMatches(proposal, matches);
+      },
     });
   },
   select_code_list: (state, action) => {
@@ -418,7 +311,7 @@ const HANDLERS: Handlers = {
   },
   labels_suggested: _applySuggestedLabels,
   accept_code_list: (state, action) => {
-    return _acceptAndSelectNext(state, action.codeListKey);
+    return _acceptAndSelectNext({ state, codeListKey: action.codeListKey });
   },
   set_name: (state, action) => {
     return { ...state, name: action.name };

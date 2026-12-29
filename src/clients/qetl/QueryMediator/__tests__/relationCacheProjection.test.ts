@@ -1,162 +1,27 @@
 /** Pins mediator column projection: subset hits, wider misses, growFrom. */
 
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
-import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { RelationCacheKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
-import type { QueryMediatorFactory as QueryMediatorFactoryType } from "@/clients/qetl/QueryMediator/QueryMediator";
-import type { DatasetColumnSource } from "@/clients/qetl/QueryMediator/QueryMediator.types";
-
-const DATASET_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as Dataset.Id;
-const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
-const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
-const CONCEPT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-
-let relationCache = createInMemoryRelationCache();
-
-const {
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
   acquireMock,
+  CONCEPT_ID,
+  DATASET_ID,
   datasetColumnGetAllMock,
   datasetGetAllMock,
   getTableOrViewNamesMock,
   loadParquetMock,
-  localDatasetGetAllMock,
-  localDatasetGetByIdMock,
+  makeProjectionCacheKey,
+  mockAcquirableCsvSource,
+  PRINCIPAL_KEY,
   projectParquetBlobMock,
+  resetProjectionMocks,
   runRawQueryMock,
-  sourceDatasetGetAllMock,
-} = vi.hoisted(() => {
-  return {
-    acquireMock: vi.fn(),
-    datasetColumnGetAllMock: vi.fn(),
-    datasetGetAllMock: vi.fn(),
-    getTableOrViewNamesMock: vi.fn(),
-    loadParquetMock: vi.fn(),
-    localDatasetGetAllMock: vi.fn(),
-    localDatasetGetByIdMock: vi.fn(),
-    projectParquetBlobMock: vi.fn(),
-    runRawQueryMock: vi.fn(),
-    sourceDatasetGetAllMock: vi.fn(),
-  };
-});
+} from "@/clients/qetl/QueryMediator/__tests__/relationCacheProjection.fixtures";
+import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
+import type { QueryMediatorFactory as QueryMediatorFactoryType } from "@/clients/qetl/QueryMediator/QueryMediator";
+import type { DatasetColumnSource } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
-vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
-  return {
-    DuckDbClient: {
-      dropTableViewAndFile: vi.fn(),
-      getTableOrViewNames: getTableOrViewNamesMock,
-      loadParquet: loadParquetMock,
-      projectParquetBlob: projectParquetBlobMock,
-      runRawQuery: runRawQueryMock,
-    },
-  };
-});
-
-vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
-  return {
-    createDefaultRegistry: () => {
-      return {
-        resolve: () => {
-          return { acquire: acquireMock, name: "dataset" };
-        },
-        resolveAll: () => {
-          return { resolved: [], unresolved: [] };
-        },
-        wrappers: () => {
-          return [];
-        },
-      };
-    },
-  };
-});
-
-vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
-  return {
-    LocalDatasetClient: {
-      getById: localDatasetGetByIdMock,
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: localDatasetGetAllMock };
-          },
-        };
-      },
-    },
-  };
-});
-
-vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return {
-    DatasetClient: {
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: datasetGetAllMock };
-          },
-        };
-      },
-    },
-  };
-});
-
-vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return {
-    DatasetColumnClient: {
-      QueryKeys: {
-        getAll: () => {
-          return ["DatasetColumnClient", "getAll"];
-        },
-      },
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: datasetColumnGetAllMock };
-          },
-          withFetchQuery: () => {
-            return { getAll: datasetColumnGetAllMock };
-          },
-        };
-      },
-    },
-  };
-});
-vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
-  return (
-    await import("@/lib/dataDictionaries/loadColumnReplacements/__tests__/noDictionaryBindingsClient")
-  ).NO_DICTIONARY_BINDINGS_CLIENT_MODULE;
-});
-
-vi.mock(
-  "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions",
-  async (importOriginal) => {
-    const original =
-      await importOriginal<
-        typeof import("@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions")
-      >();
-    return {
-      ...original,
-      getVirtualRelationDefinitions: async () => {
-        return {};
-      },
-    };
-  },
-);
-
-vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
-  return {
-    CsvFileDatasetClient: {
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: sourceDatasetGetAllMock };
-          },
-        };
-      },
-    },
-  };
-});
-
+let relationCache = createInMemoryRelationCache();
 let QueryMediatorFactory: typeof QueryMediatorFactoryType;
 
 beforeAll(async () => {
@@ -164,15 +29,9 @@ beforeAll(async () => {
     await import("@/clients/qetl/QueryMediator/QueryMediator"));
 });
 
-function _cacheKey(columns: readonly string[] | "all"): RelationCacheKey {
-  return {
-    principal: PRINCIPAL_KEY,
-    relation: { kind: "dataset", id: DATASET_ID },
-    definition: undefined,
-    sourceVersion: undefined,
-    columns,
-  };
-}
+beforeEach(() => {
+  relationCache = resetProjectionMocks();
+});
 
 async function _seedCache(columns: readonly string[] | "all"): Promise<void> {
   await relationCache.write({
@@ -189,7 +48,9 @@ async function _seedCache(columns: readonly string[] | "all"): Promise<void> {
 }
 
 async function _heldColumns(): Promise<readonly string[] | "all" | undefined> {
-  const { hits, misses } = await relationCache.probe([_cacheKey("all")]);
+  const { hits, misses } = await relationCache.probe([
+    makeProjectionCacheKey("all"),
+  ]);
   return hits[0]?.entry.columns ?? misses[0]?.growFrom?.columns;
 }
 
@@ -239,44 +100,6 @@ async function _runCreateTableAs(
   });
 }
 
-function _mockAcquirableCsvSource(): void {
-  datasetGetAllMock.mockResolvedValue([
-    {
-      id: DATASET_ID,
-      name: "projected",
-      sourceType: "csv_file",
-      workspaceId: WORKSPACE_ID,
-    },
-  ]);
-  sourceDatasetGetAllMock.mockResolvedValue([
-    { datasetId: DATASET_ID, delimiter: "," },
-  ]);
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  relationCache = createInMemoryRelationCache();
-  QueryableRelationColumns.clear();
-  getTableOrViewNamesMock.mockResolvedValue([]);
-  datasetGetAllMock.mockResolvedValue([]);
-  sourceDatasetGetAllMock.mockResolvedValue([]);
-  datasetColumnGetAllMock.mockResolvedValue([]);
-  localDatasetGetAllMock.mockResolvedValue([]);
-  localDatasetGetByIdMock.mockResolvedValue(undefined);
-  loadParquetMock.mockResolvedValue({});
-  runRawQueryMock.mockResolvedValue({ data: [] });
-  acquireMock.mockResolvedValue({
-    ref: { kind: "dataset", id: DATASET_ID },
-    parquetBlob: new Blob(["acquired"]),
-    sourceVersion: undefined,
-  });
-  projectParquetBlobMock.mockImplementation(
-    async ({ parquetBlob }: { parquetBlob: Blob }) => {
-      return parquetBlob;
-    },
-  );
-});
-
 describe("QueryMediator relation cache projection", () => {
   it("serves a subset from an 'all' cache without reading a dataset record", async () => {
     await _seedCache("all");
@@ -295,7 +118,7 @@ describe("QueryMediator relation cache projection", () => {
 
   it("does not serve a wider query from a finite cache, then stores the union", async () => {
     await _seedCache(["a"]);
-    _mockAcquirableCsvSource();
+    mockAcquirableCsvSource();
 
     await _runSelect(["b"]);
 
@@ -360,9 +183,10 @@ describe("QueryMediator relation cache projection", () => {
 
     expect(datasetGetAllMock).not.toHaveBeenCalled();
   });
+
   it("marks acquired rows stale once the source's max age has passed, in both the stored copy and DuckDB's record", async () => {
     const maxAgeMs = 60_000;
-    _mockAcquirableCsvSource();
+    mockAcquirableCsvSource();
     acquireMock.mockResolvedValue({
       ref: { kind: "dataset", id: DATASET_ID },
       parquetBlob: new Blob(["acquired"]),
@@ -374,7 +198,7 @@ describe("QueryMediator relation cache projection", () => {
     await _runSelect(["a"]);
     const queryFinishedAt = Date.now();
 
-    const { hits } = await relationCache.probe([_cacheKey(["a"])]);
+    const { hits } = await relationCache.probe([makeProjectionCacheKey(["a"])]);
     expect(hits[0]?.entry.staleAt).toBeGreaterThanOrEqual(
       queryStartedAt + maxAgeMs,
     );
@@ -395,11 +219,8 @@ describe("QueryMediator relation cache projection", () => {
     ).toBe(true);
   });
 
-  // A `CREATE TABLE AS SELECT` has no top-level select list, so inference
-  // cannot read one and fails wide. Individual generation is exactly that
-  // shape, which is why it acquired every column of every dataset it named.
   it("acquires 'all' for a CREATE TABLE AS SELECT with no stated columns", async () => {
-    _mockAcquirableCsvSource();
+    mockAcquirableCsvSource();
 
     await _runCreateTableAs();
 
@@ -411,7 +232,7 @@ describe("QueryMediator relation cache projection", () => {
   });
 
   it("acquires only the columns a CREATE TABLE AS SELECT states it needs", async () => {
-    _mockAcquirableCsvSource();
+    mockAcquirableCsvSource();
 
     await _runCreateTableAs({ [DATASET_ID]: ["a"] });
 
@@ -473,8 +294,6 @@ describe("QueryMediator dataset column source", () => {
   });
 
   it("serves a preloaded table without reading dataset columns when columns are stored", async () => {
-    // A public snapshot table is loaded whole before any tile queries it, so
-    // DuckDB already holds every column the query names.
     getTableOrViewNamesMock.mockResolvedValue([DATASET_ID]);
 
     await _runRegionSelect("stored");
@@ -484,11 +303,6 @@ describe("QueryMediator dataset column source", () => {
   });
 
   it("loads a cached relation as stored when the catalog is unreadable", async () => {
-    // Any read of `dataset_columns` rejects here, as it does for a caller
-    // with no grant on it. The table is missing from DuckDB, so the relation
-    // comes from the storage tier. This runs the mediator without the public
-    // session's owner check, which refuses a table its snapshot did not load,
-    // so it pins the `stored` load path rather than a public query flow.
     datasetColumnGetAllMock.mockRejectedValue(
       new Error("permission denied for table dataset_columns"),
     );

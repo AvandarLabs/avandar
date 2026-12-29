@@ -1,6 +1,7 @@
 import { getItemsFromListPage } from "@ava-cli/PolarCli/PolarClient/listUtils";
 import type { Polar } from "@polar-sh/sdk";
 
+/** Public type for polar customer. */
 export type PolarCustomer = Readonly<{
   id: string;
   createdAt: Date;
@@ -13,6 +14,7 @@ export type PolarCustomer = Readonly<{
   deletedAt: Date | null;
 }>;
 
+/** Public type for polar product. */
 export type PolarProduct = Readonly<{
   id: string;
   name?: string;
@@ -197,6 +199,7 @@ export async function hasSubscriptionForProduct(options: {
   return productIds.includes(options.productId);
 }
 
+/** Lists customers. */
 export async function listCustomers(options: {
   polar: Polar;
   organizationId: string;

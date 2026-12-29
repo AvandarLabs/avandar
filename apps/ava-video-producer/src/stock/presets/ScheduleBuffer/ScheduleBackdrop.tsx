@@ -4,6 +4,12 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import type { Input } from "./ScheduleBuffer.schema";
 import type { ReactNode } from "react";
 
+const RESULT_FIT = { slotId: "resultLabel", fieldPath: ["resultLabel"] };
+const DEADLINE_FIT = {
+  slotId: "scheduleLabels.deadline",
+  fieldPath: ["scheduleLabels", "deadline"],
+};
+
 type Props = { input: Input };
 /** The authored result and deadline frame one fixed schedule endpoint. */
 export function ScheduleBackdrop({ input }: Readonly<Props>): ReactNode {
@@ -12,6 +18,7 @@ export function ScheduleBackdrop({ input }: Readonly<Props>): ReactNode {
   return (
     <g>
       <FitText
+        fit={RESULT_FIT}
         text={input.resultLabel}
         x={40}
         y={64}
@@ -22,6 +29,7 @@ export function ScheduleBackdrop({ input }: Readonly<Props>): ReactNode {
         breakLongWords
       />
       <FitText
+        fit={DEADLINE_FIT}
         text={input.scheduleLabels.deadline}
         x={690}
         y={164}

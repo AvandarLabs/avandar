@@ -135,11 +135,12 @@ describe("createIpcServer", () => {
     };
 
     const server = createIpcServer(serverTransport);
-    const contract = defineIpcContract<{ n: number }, { doubled: number }>(
-      "loopback.double",
-    );
+    const contract = defineIpcContract<
+      { inputNumber: number },
+      { doubled: number }
+    >("loopback.double");
     server.handle(contract, (req) => {
-      return { doubled: req.n * 2 };
+      return { doubled: req.inputNumber * 2 };
     });
 
     const { callIpc, __setIpcBridgeForTests } =
@@ -154,7 +155,7 @@ describe("createIpcServer", () => {
     });
 
     try {
-      const result = await callIpc(contract, { n: 21 });
+      const result = await callIpc(contract, { inputNumber: 21 });
       expect(result).toEqual({ doubled: 42 });
     } finally {
       __setIpcBridgeForTests(undefined);
@@ -167,7 +168,8 @@ async function flushMicrotasks(): Promise<void> {
   // returning: dispatch.then -> handler() -> handler's internal await ->
   // result.then(send). Sync handlers settle in fewer ticks but tolerate
   // the extras.
-  for (let i = 0; i < 4; i += 1) {
-    await Promise.resolve();
-  }
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
 }

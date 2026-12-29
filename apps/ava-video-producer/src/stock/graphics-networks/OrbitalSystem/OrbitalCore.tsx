@@ -27,7 +27,12 @@ export function OrbitalCore(options: Readonly<Props>): ReactNode {
         strokeWidth={options.shapes.stroke(options.style.coreStrokeWidth)}
       />
       <Glyph d={CUBE_GLYPH} color={options.accent} />
-      <Caption>
+      <Caption
+        fit={{
+          slotId: "displayCopy.independentMotionSharedGravity",
+          fieldPath: ["displayCopy", "independentMotionSharedGravity"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor:
             LEGACY_DISPLAY_COPY["orbital-system"]

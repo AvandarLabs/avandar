@@ -3,6 +3,10 @@ import { appLabel } from "$/copy/appLabel";
 import { RouteMiddleware } from "@/utils/RouteMiddleware";
 import type { ReactNode } from "react";
 
+function MapLayout(): ReactNode {
+  return <Outlet />;
+}
+
 /** Guards and renders the authenticated GIS route subtree. */
 export const Route = createFileRoute("/_auth/$workspaceSlug/map")({
   beforeLoad: RouteMiddleware.BeforeLoad.checkUserPermissions({
@@ -18,7 +22,3 @@ export const Route = createFileRoute("/_auth/$workspaceSlug/map")({
   }),
   component: MapLayout,
 });
-
-function MapLayout(): ReactNode {
-  return <Outlet />;
-}

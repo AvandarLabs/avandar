@@ -3,7 +3,7 @@ import { gradeEvalAnswer } from "./gradeEvalAnswer";
 import type { EvalQuestion } from "../EvalQuestion";
 import type { EvalAnswer } from "../harnesses/EvalHarness";
 
-const NO_QUERY_QUESTION = {
+const NO_QUERY_QUESTION: EvalQuestion = {
   id: "M05",
   category: "mentions",
   prompt: "what does it show?",
@@ -13,7 +13,7 @@ const NO_QUERY_QUESTION = {
   grade: () => {
     return { pass: false, detail: "ran a query" };
   },
-} as unknown as EvalQuestion;
+};
 
 function _createAnswer(overrides: Partial<EvalAnswer>): EvalAnswer {
   return {
@@ -138,7 +138,7 @@ describe("gradeEvalAnswer with expectsNoQuery", () => {
   });
 });
 
-const FIT_QUESTION = {
+const FIT_QUESTION: EvalQuestion = {
   id: "R01",
   category: "page_context",
   prompt: "Fit y on x for the result on screen.",
@@ -156,7 +156,7 @@ const FIT_QUESTION = {
   grade: () => {
     return { pass: false, detail: "graded by the tool call" };
   },
-} as unknown as EvalQuestion;
+};
 
 describe("gradeEvalAnswer with fitRegression", () => {
   it("passes R01 when the tool was called and the reply states the slope", () => {

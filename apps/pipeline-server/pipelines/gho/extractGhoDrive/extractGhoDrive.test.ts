@@ -24,18 +24,27 @@ const MEASLES: FakeGhoIndicator = {
   ],
 };
 
-async function _extract(args: {
+async function _collectPages(
+  extraction: AsyncGenerator<readonly GhoConnection[]>,
+): Promise<GhoConnection[][]> {
+  const pages: GhoConnection[][] = [];
+  for await (const page of extraction) {
+    pages.push([...page]);
+  }
+  return pages;
+}
+
+async function _extract(options: {
   scopeKey: GhoScope["key"];
   indicators?: readonly FakeGhoIndicator[];
   dimensions?: readonly FakeGhoDimension[];
   batchSize?: number;
 }): Promise<{ pages: GhoConnection[][]; requestedUrls: string[] }> {
-  const api = createFakeGhoApi(args);
+  const api = createFakeGhoApi(options);
   const indicatorSchemas = await readGhoIndicatorSchemas({
     http: api.http,
     baseUrl: FAKE_GHO_BASE_URL,
   });
-  const pages: GhoConnection[][] = [];
   const extraction = extractGhoDrive({
     drive: {
       baseUrl: FAKE_GHO_BASE_URL,
@@ -43,14 +52,16 @@ async function _extract(args: {
       indicatorSchemas,
       checkedAt: new Date("2026-11-09T06:00:00.000Z"),
     },
-    scope: { key: args.scopeKey },
+    scope: { key: options.scopeKey },
     http: api.http,
-    ...(args.batchSize === undefined ? {} : { batchSize: args.batchSize }),
+    ...(options.batchSize === undefined
+      ? {}
+      : { batchSize: options.batchSize }),
   });
-  for await (const page of extraction) {
-    pages.push([...page]);
-  }
-  return { pages, requestedUrls: api.requestedUrls };
+  return {
+    pages: await _collectPages(extraction),
+    requestedUrls: api.requestedUrls,
+  };
 }
 
 describe("extractGhoDrive", () => {
@@ -165,19 +176,18 @@ describe("extractGhoDrive", () => {
       },
     };
 
-    const pages: GhoConnection[][] = [];
-    for await (const page of extractGhoDrive({
-      drive: {
-        baseUrl: FAKE_GHO_BASE_URL,
-        organizationLabels: {},
-        indicatorSchemas,
-        checkedAt: new Date("2026-11-09T06:00:00.000Z"),
-      },
-      scope: { key: "indicators" },
-      http,
-    })) {
-      pages.push([...page]);
-    }
+    const pages = await _collectPages(
+      extractGhoDrive({
+        drive: {
+          baseUrl: FAKE_GHO_BASE_URL,
+          organizationLabels: {},
+          indicatorSchemas,
+          checkedAt: new Date("2026-11-09T06:00:00.000Z"),
+        },
+        scope: { key: "indicators" },
+        http,
+      }),
+    );
 
     expect(maxInFlight).toBe(codes.length);
     expect(
@@ -225,19 +235,18 @@ describe("extractGhoDrive", () => {
       getBytes: api.http.getBytes,
     };
 
-    const pages: GhoConnection[][] = [];
-    for await (const page of extractGhoDrive({
-      drive: {
-        baseUrl: FAKE_GHO_BASE_URL,
-        organizationLabels: {},
-        indicatorSchemas,
-        checkedAt: new Date(),
-      },
-      scope: { key: "indicators" },
-      http,
-    })) {
-      pages.push([...page]);
-    }
+    const pages = await _collectPages(
+      extractGhoDrive({
+        drive: {
+          baseUrl: FAKE_GHO_BASE_URL,
+          organizationLabels: {},
+          indicatorSchemas,
+          checkedAt: new Date(),
+        },
+        scope: { key: "indicators" },
+        http,
+      }),
+    );
 
     expect([
       pages.flat().map((connection) => {

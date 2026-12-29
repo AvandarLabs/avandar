@@ -40,19 +40,14 @@ const authoredInputSchema = z.strictObject({
   }),
   showDimensions: z.boolean(),
 });
-type ValidateParcelSetbackInsetParcelsOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
-};
-type ValidateParcelBoundsAndInsetsOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
-};
 /** Checks the parcels constraint and records any violations. */
 function _validateParcelBoundsAndInsets({
   input,
   context,
-}: Readonly<ValidateParcelBoundsAndInsetsOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
+}>): void {
   input.parcels.forEach((parcel, index) => {
     if (parcel.x + parcel.width > 100 || parcel.y + parcel.height > 100) {
       context.addIssue({
@@ -84,7 +79,10 @@ function _validateParcelBoundsAndInsets({
 function _validateParcelSetbackInsetParcels({
   input,
   context,
-}: Readonly<ValidateParcelSetbackInsetParcelsOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
+}>): void {
   if (new Set(input.parcels.map(prop("id"))).size !== input.parcels.length) {
     context.addIssue({
       code: "custom",

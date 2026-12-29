@@ -6,6 +6,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockGraphic } from "../../StockGraphic/StockGraphic";
 import { FeedbackRefinement } from "./FeedbackRefinement";
 import { feedbackRefinementContract as contract } from "./FeedbackRefinement.contract";
 import {
@@ -14,18 +19,6 @@ import {
   invalidInputs,
 } from "./FeedbackRefinement.fixtures";
 import { inputSchema, type Input } from "./FeedbackRefinement.schema";
-
-function _assertReturnedNoteStartsClipped(
-  clips: (frame: number) => Array<RegExpMatchArray[][number][number]>,
-): void {
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: clips(62)[1],
-      name: "width",
-    }),
-    0,
-  );
-}
 
 const render = ({
   frame,
@@ -46,11 +39,11 @@ const render = ({
 };
 function _draft({ frame, input }: { frame: number; input: Input }) {
   const markup = render({ frame: frame, input: input });
-  const rect = markup.match(/<rect[^>]*data-draft="[^"]*"[^>]*>/)?.[0];
-  assert.ok(rect, "The actual travelling draft must be drawn");
+  const card = markup.match(/<g data-draft="[^"]*"[^>]*>/)?.[0];
+  assert.ok(card, "The actual travelling draft must be drawn");
   return {
     markup,
-    x: SvgAttributes.getNumberFromMarkup({ attributes: rect, name: "x" }),
+    x: SvgAttributes.getNumberFromMarkup({ attributes: card, name: "data-x" }),
   };
 }
 test("each attached feedback note returns with its draft and the next trip starts from that revision", () => {
@@ -131,7 +124,6 @@ registerStockPresetAssertions({
       frame < (input.rounds.length === 1 ? 94 : 88 + index * 56)
         ? round.draft
         : round.revised,
-      round.feedback,
       input.finalLabel,
       ...(input.showRoundLabels ? [round.label] : []),
       ...(input.showReviewTrail ? input.rounds.map(prop("feedback")) : []),
@@ -159,29 +151,8 @@ test("the returned note stays tethered before physically detaching into the revi
     SvgAttributes.getNumberFromMarkup({ attributes: note(120), name: "y" }),
     500,
   );
-  const clips = (frame: number) => {
-    return [
-      ...render({ frame: frame }).matchAll(/<clipPath[^>]*>\s*(<rect[^>]*>)/g),
-    ].map((match) => {
-      return match[1];
-    });
-  };
-  _assertReturnedNoteStartsClipped(clips);
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: clips(82)[1],
-      name: "width",
-    }) > 0,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: clips(94)[1],
-      name: "width",
-    }),
-    268,
-  );
 });
-test("maximum revision copy keeps complete authored text while the wipe traverses whole fixed slots", () => {
+test("maximum revision copy is whole on both sides of the frame that changes it", () => {
   ["界界界界界界 界界界界界界", "A\nB\tC\nD", "é👩‍🔬"].forEach((text) => {
     const draft = `${text} A`,
       revised = `${text} B`;
@@ -189,11 +160,75 @@ test("maximum revision copy keeps complete authored text while the wipe traverse
       ...DEFAULT_INPUT,
       rounds: [{ label: "Pass", draft, feedback: text, revised }],
     });
-    [32, 62, 78, 94, 132].forEach((frame) => {
+    [32, 62, 78, 93, 94, 132].forEach((frame) => {
       const markup = render({ frame: frame, input: input });
-      assert.ok(markup.includes(`aria-label="${draft}"`));
-      assert.ok(markup.includes(`aria-label="${revised}"`));
+      const [shown, hidden] = frame < 94 ? [draft, revised] : [revised, draft];
+      assert.ok(markup.includes(`aria-label="${shown}"`));
+      assert.ok(!markup.includes(`aria-label="${hidden}"`));
       assert.doesNotMatch(markup, />[\u0300-\u036f\u200d]/u);
+    });
+  });
+});
+
+const request = {
+  preset: "feedback-refinement",
+  schemaVersion: 1,
+  input: DEFAULT_INPUT,
+} as const;
+const overrideIds = [request.preset];
+
+function _getEntranceOvershootCase(themeId: "classic" | "figtree-studio") {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              motion: {
+                easingProfile: "authored",
+                entrance: { easing: [0.25, 1.85, 0.75, 1.85] },
+              },
+            },
+          },
+        },
+      },
+    ],
+  });
+  const source = VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds });
+  const report = getStockRequestTextFitReport({
+    request,
+    theme,
+    item: request.preset,
+    overrideIds,
+  });
+  const draw = (frame: number) => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(StockGraphic, { ...request, frame }),
+      }),
+    );
+  };
+  return { report, draw };
+}
+
+test("no theme can carry a note past its slot, so every one is admitted", () => {
+  (["classic", "figtree-studio"] as const).forEach((themeId) => {
+    const { report, draw } = _getEntranceOvershootCase(themeId);
+    assert.equal(report.ok, true, themeId);
+    [97, 100, 102, 104, 106, 120].forEach((frame) => {
+      const note = draw(frame).match(/<g data-feedback-note="0"[^>]*>/)?.[0];
+      assert.ok(note, themeId);
+      assert.ok(
+        SvgAttributes.getNumberFromMarkup({
+          attributes: note,
+          name: "data-y",
+        }) <= 500,
+        `${themeId} f${frame}`,
+      );
     });
   });
 });

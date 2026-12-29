@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { groupLines } from "./groupLines";
 import type { TextItem } from "../pdfSniff.types";
 
-function textItem(text: string, x: number, y: number): TextItem {
+function textItem({
+  text,
+  x,
+  y,
+}: {
+  text: string;
+  x: number;
+  y: number;
+}): TextItem {
   return {
     text,
     x,
@@ -17,9 +25,9 @@ function textItem(text: string, x: number, y: number): TextItem {
 describe("groupLines", () => {
   it("groups items sharing a baseline into one line", () => {
     const lines = groupLines([
-      textItem("District", 100, 600),
-      textItem("Cases", 250, 600),
-      textItem("Deaths", 400, 600),
+      textItem({ text: "District", x: 100, y: 600 }),
+      textItem({ text: "Cases", x: 250, y: 600 }),
+      textItem({ text: "Deaths", x: 400, y: 600 }),
     ]);
 
     expect(lines).toHaveLength(1);
@@ -34,9 +42,9 @@ describe("groupLines", () => {
     // Baselines drift by a fraction of a point within a row. Treating that as
     // a new line would produce one line per cell.
     const lines = groupLines([
-      textItem("Gao", 100, 580),
-      textItem("1204", 250, 580.4),
-      textItem("31", 400, 579.7),
+      textItem({ text: "Gao", x: 100, y: 580 }),
+      textItem({ text: "1204", x: 250, y: 580.4 }),
+      textItem({ text: "31", x: 400, y: 579.7 }),
     ]);
 
     expect(lines).toHaveLength(1);
@@ -45,9 +53,9 @@ describe("groupLines", () => {
   it("returns lines top to bottom", () => {
     // PDF y grows upward, so the largest y is the topmost line.
     const lines = groupLines([
-      textItem("bottom", 100, 100),
-      textItem("top", 100, 700),
-      textItem("middle", 100, 400),
+      textItem({ text: "bottom", x: 100, y: 100 }),
+      textItem({ text: "top", x: 100, y: 700 }),
+      textItem({ text: "middle", x: 100, y: 400 }),
     ]);
 
     expect(
@@ -59,9 +67,9 @@ describe("groupLines", () => {
 
   it("sorts items within a line left to right", () => {
     const lines = groupLines([
-      textItem("third", 400, 600),
-      textItem("first", 100, 600),
-      textItem("second", 250, 600),
+      textItem({ text: "third", x: 400, y: 600 }),
+      textItem({ text: "first", x: 100, y: 600 }),
+      textItem({ text: "second", x: 250, y: 600 }),
     ]);
 
     expect(
@@ -73,8 +81,8 @@ describe("groupLines", () => {
 
   it("reports each line's baseline and text", () => {
     const lines = groupLines([
-      textItem("Responses:", 100, 600),
-      textItem("Providing", 160, 600),
+      textItem({ text: "Responses:", x: 100, y: 600 }),
+      textItem({ text: "Providing", x: 160, y: 600 }),
     ]);
 
     expect(lines[0]!.y).toBeCloseTo(600, 5);

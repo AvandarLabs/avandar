@@ -1,4 +1,3 @@
-import { match } from "ts-pattern";
 import { DiscoveryBody } from "./DiscoveryBody/DiscoveryBody";
 import { FixedOptionsBody } from "./FixedOptionsBody";
 import { FreeTextBody } from "./FreeTextBody";
@@ -15,53 +14,42 @@ type Props = {
 };
 
 /** Renders the input control required by a clarification response shape. */
-export function ClarificationCardBody({
-  responseShape,
-  onAnswer,
-  resolveDiscovery,
-  onRequestDifferentDiscovery,
-  discoveryHeader,
-}: Readonly<Props>): React.ReactNode {
-  return match(responseShape)
-    .with({ kind: "free_text" }, ({ placeholder }) => {
+export function ClarificationCardBody(props: Readonly<Props>): React.ReactNode {
+  const { responseShape, onAnswer } = props;
+  switch (responseShape.kind) {
+    case "free_text":
       return (
         <FreeTextBody
-          placeholder={placeholder}
+          placeholder={responseShape.placeholder}
           onSubmit={(text) => {
             return onAnswer({ answer: { kind: "custom", text } });
           }}
         />
       );
-    })
-    .with({ kind: "fixed_options" }, ({ options, optionLabels, multi }) => {
+    case "fixed_options":
       return (
         <FixedOptionsBody
-          options={options}
-          optionLabels={optionLabels}
-          multi={multi}
+          options={responseShape.options}
+          optionLabels={responseShape.optionLabels}
+          multi={responseShape.multi}
           onSubmit={(answer) => {
             return onAnswer({ answer });
           }}
         />
       );
-    })
-    .with(
-      { kind: "discovery" },
-      ({ query, column, multi, candidateValues, candidateGroups }) => {
-        return (
-          <DiscoveryBody
-            header={discoveryHeader}
-            query={query}
-            column={column}
-            multi={multi}
-            candidateValues={candidateValues}
-            candidateGroups={candidateGroups}
-            resolveDiscovery={resolveDiscovery}
-            onRequestDifferentDiscovery={onRequestDifferentDiscovery}
-            onSubmit={onAnswer}
-          />
-        );
-      },
-    )
-    .exhaustive();
+    case "discovery":
+      return (
+        <DiscoveryBody
+          header={props.discoveryHeader}
+          query={responseShape.query}
+          column={responseShape.column}
+          multi={responseShape.multi}
+          candidateValues={responseShape.candidateValues}
+          candidateGroups={responseShape.candidateGroups}
+          resolveDiscovery={props.resolveDiscovery}
+          onRequestDifferentDiscovery={props.onRequestDifferentDiscovery}
+          onSubmit={onAnswer}
+        />
+      );
+  }
 }

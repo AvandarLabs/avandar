@@ -4,12 +4,6 @@ import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromToke
 import type { ResolvedVideoSemantic } from "../../../../videoTheme/videoTheme.types";
 import type { BrandLockupSceneProps } from "../../../scenes.types";
 
-type GetColumnFlightsOptions = {
-  frame: number;
-  exit: BrandLockupSceneProps["exit"];
-  columnCount: number;
-  motion: VideoMotion;
-};
 /**
  * A storyboard theme name as its scene palette colour, `brand-soft` as
  * `color.scene.brandSoft`.
@@ -47,7 +41,12 @@ function _getColumnFlights({
   exit,
   columnCount,
   motion,
-}: Readonly<GetColumnFlightsOptions>): number[] {
+}: Readonly<{
+  frame: number;
+  exit: BrandLockupSceneProps["exit"];
+  columnCount: number;
+  motion: VideoMotion;
+}>): number[] {
   return Array.from({ length: columnCount }, (_, index) => {
     return BrandLockupMotion.getFlightProgress({
       frame: frame - index * motion.stagger.column,

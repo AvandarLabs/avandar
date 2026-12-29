@@ -72,16 +72,16 @@ export type CrawlMetricsRecorder = Readonly<{
   snapshot: (counts: CrawlCounts) => EtlCrawlMetrics;
 }>;
 
-async function _timed<T>(args: {
+async function _timed<T>(options: {
   clock: EtlClock;
   work: () => Promise<T>;
   onElapsed: (elapsedMs: number) => void;
 }): Promise<T> {
-  const startMs = args.clock.monotonicMs();
+  const startMs = options.clock.monotonicMs();
   try {
-    return await args.work();
+    return await options.work();
   } finally {
-    args.onElapsed(args.clock.monotonicMs() - startMs);
+    options.onElapsed(options.clock.monotonicMs() - startMs);
   }
 }
 
@@ -95,26 +95,69 @@ function _roundValues<TKey extends string>(
   ) as Record<TKey, number>;
 }
 
-function _createPipelineMetrics(
-  clock: EtlClock,
-  values: Record<string, number>,
-): EtlPipelineMetrics {
-  const add = (name: string, by: number): void => {
+function _createPipelineMetrics({
+  clock,
+  values,
+}: {
+  clock: EtlClock;
+  values: Record<string, number>;
+}): EtlPipelineMetrics {
+  const add = ({ name, by }: { name: string; by: number }): void => {
     values[name] = (values[name] ?? 0) + by;
   };
   return {
     increment: (name, by = 1) => {
-      add(name, by);
+      add({ name, by });
     },
     time: (name, work) => {
       return _timed({
         clock,
         work,
         onElapsed: (elapsedMs) => {
-          add(name, elapsedMs);
+          add({ name, by: elapsedMs });
         },
       });
     },
+  };
+}
+
+const INITIAL_COUNTED_DENOMINATORS: Readonly<
+  Record<CountedDenominator, number>
+> = {
+  pageCount: 0,
+  listingsConsidered: 0,
+  writeBatches: 0,
+  columnsConsidered: 0,
+  columnsWritten: 0,
+  sourceCsvBytes: 0,
+  parquetBytesWritten: 0,
+  parquetRowsWritten: 0,
+  parquetUploadsSkipped: 0,
+};
+
+type _BuildMetricsSnapshotArgs = {
+  timings: Record<EtlStage, number>;
+  counts: Record<CountedDenominator, number>;
+  widestColumnCount: number;
+  reportedBytes: number | undefined;
+  pipelineValues: Record<string, number>;
+  crawlCounts: CrawlCounts;
+};
+
+function _buildMetricsSnapshot(
+  args: _BuildMetricsSnapshotArgs,
+): EtlCrawlMetrics {
+  return {
+    timings: _roundValues(args.timings),
+    denominators: {
+      ...args.counts,
+      datasetsFetched: args.crawlCounts.connectionsFetched,
+      listingsWritten: args.crawlCounts.relationsWritten,
+      listingsUnchanged: args.crawlCounts.relationsUnchanged,
+      maxColumnsPerListing: args.widestColumnCount,
+      sourceBytesReported: args.reportedBytes,
+    },
+    pipelineMetrics: _roundValues(args.pipelineValues),
   };
 }
 
@@ -130,15 +173,7 @@ export function createCrawlMetricsRecorder(
 ): CrawlMetricsRecorder {
   const timings: Record<EtlStage, number> = { ...NO_STAGE_TIMINGS };
   const counts: Record<CountedDenominator, number> = {
-    pageCount: 0,
-    listingsConsidered: 0,
-    writeBatches: 0,
-    columnsConsidered: 0,
-    columnsWritten: 0,
-    sourceCsvBytes: 0,
-    parquetBytesWritten: 0,
-    parquetRowsWritten: 0,
-    parquetUploadsSkipped: 0,
+    ...INITIAL_COUNTED_DENOMINATORS,
   };
   const widest = { columnCount: 0 };
   const reported: { bytes: number | undefined } = { bytes: undefined };
@@ -162,20 +197,16 @@ export function createCrawlMetricsRecorder(
     addSourceBytes: (bytes) => {
       reported.bytes = (reported.bytes ?? 0) + Math.round(bytes);
     },
-    pipelineMetrics: _createPipelineMetrics(clock, pipelineValues),
+    pipelineMetrics: _createPipelineMetrics({ clock, values: pipelineValues }),
     snapshot: (crawlCounts) => {
-      return {
-        timings: _roundValues(timings),
-        denominators: {
-          ...counts,
-          datasetsFetched: crawlCounts.connectionsFetched,
-          listingsWritten: crawlCounts.relationsWritten,
-          listingsUnchanged: crawlCounts.relationsUnchanged,
-          maxColumnsPerListing: widest.columnCount,
-          sourceBytesReported: reported.bytes,
-        },
-        pipelineMetrics: _roundValues(pipelineValues),
-      };
+      return _buildMetricsSnapshot({
+        timings,
+        counts,
+        widestColumnCount: widest.columnCount,
+        reportedBytes: reported.bytes,
+        pipelineValues,
+        crawlCounts,
+      });
     },
   };
 }

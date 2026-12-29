@@ -9,6 +9,7 @@ type Props = {
   children: ReactNode;
 } & DistributedOmit<EmailLinkProps, "style">;
 
+/** Renders email full button. */
 export function EmailFullButton({
   children,
   href,

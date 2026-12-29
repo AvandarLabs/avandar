@@ -54,7 +54,8 @@ only one way of running.
 ## Deterministic IDs by pack
 
 After the core handoff, select only the uncovered capabilities for these IDs:
-`comments`: avlint-common-001, avlint-common-002, avlint-ts-009, avlint-css-001; `naming`: avlint-ts-008, avlint-ts-010;
+`comments`: avlint-common-001 through avlint-common-005, avlint-ts-009,
+avlint-ts-018, avlint-ts-019, avlint-css-001; `naming`: avlint-ts-008, avlint-ts-010;
 `files` and `tests`: none. Retain every contextual bullet in selected packs. Load selected
 IDs from `deterministic-fallback-checklist.md`; the focused lane receives the
 partition without loading omitted detector prose. avlint-sql-001 SQL comment forms
@@ -75,17 +76,10 @@ Apply **only**:
   forms (`/** ... */` for declaration docstrings, `--` everywhere else)
   are defined.
 - **Most Common Mistakes:** Planning comments.
-- **General Checks:** comments should not use em dashes; exported or
-  public interfaces, constants, objects, functions, and classes should
-  have block comments or docstrings; function docstrings should explain
-  the function's purpose and output, not its interior implementation.
-- From `typescript-checklist.md`, only the comment and
-  docstring bullets: JSDoc for public classes and methods; comment and
-  docstring lines at 80 characters or fewer; all exported classes,
-  objects, and functions need docstrings; if an exported object defines
-  top-level methods inline, those methods need docstrings too; function
-  docstrings should explain purpose and output, not interior
-  implementation.
+- **General Checks:** function docstrings should explain the function's
+  purpose and output.
+- The selected comment capabilities from the deterministic fallback
+  checklist.
 
 Do not apply any other TypeScript, module, naming, React, SQL, or
 library rule.

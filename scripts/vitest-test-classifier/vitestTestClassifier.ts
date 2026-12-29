@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 /** Vitest project bucket for routing frontend test files. */
+/** Public type for vitest project bucket. */
 export type VitestProjectBucket =
   | "node-shared"
   | "node-isolated"
@@ -25,6 +26,7 @@ const SKIPPED_DIR_NAMES = new Set([
   ".agents",
   ".claude",
   ".videos",
+  "agent-skills",
   "apps",
   "packages",
   "coverage",
@@ -38,7 +40,7 @@ const EXECUTED_TEST_PATTERN = /\.executed\.test\.ts$/;
 const E2E_SPEC_PATTERN = /^tests\/e2e\/.*\.spec\.ts$/;
 
 const DIRECT_ISOLATION_PATTERN =
-  /\bvi\.(?:mock|doMock|unmock|stubEnv|stubGlobal|resetModules|mockObject)\s*\(|@vitest-(?:environment|isolate)\b|\bprocess\.env(?:\.|\[)|Object\.defineProperty\s*\(\s*(?:window|document|navigator|globalThis|HTMLElement)\b|\bdelete\s+(?:window|document|globalThis)\b|\bdocument\.documentElement\b|\bi18n\.(?:load|loadAndActivate|activate)\s*\(|\bfake-indexeddb\b|\bindexedDB\b|\bDexie\b|\bAvaDexie\b/;
+  /\bvi\.(?:mock|doMock|unmock|stubEnv|stubGlobal|resetModules|mockObject)\s*\(|@vitest-(?:environment|isolate)\b|\bprocess\.env(?:\.|\[)|Object\.defineProperty\s*\(\s*(?:window|document|navigator|globalThis|HTMLElement)\b|\bdelete\s+(?:window|document|globalThis)\b|\bdocument\.documentElement\b|\bi18n\.(?:load|loadAndActivate|activate)\s*\(|\bonlineManager\.(?:setOnline|setEventListener)\s*\(|\bfake-indexeddb\b|\bindexedDB\b|\bDexie\b|\bAvaDexie\b/;
 
 const IMPORTED_MOCK_PATTERN =
   /\bvi\.(?:mock|doMock|unmock|stubEnv|stubGlobal|resetModules|mockObject)\s*\(|@vitest-isolate\b|\bfake-indexeddb\b|\bindexedDB\b|\bDexie\b|\bAvaDexie\b/;
@@ -86,15 +88,25 @@ export function extractRelativeImportSpecifiers(
     });
 }
 
-function _toPosixRelative(repoRootDir: string, absolutePath: string): string {
+function _toPosixRelative({
+  repoRootDir,
+  absolutePath,
+}: {
+  repoRootDir: string;
+  absolutePath: string;
+}): string {
   return path.relative(repoRootDir, absolutePath).split(path.sep).join("/");
 }
 
-function _resolveImportFile(
-  fromFilePath: string,
-  specifier: string,
-  repoRootDir: string,
-): string | undefined {
+function _resolveImportFile({
+  fromFilePath,
+  specifier,
+  repoRootDir,
+}: {
+  fromFilePath: string;
+  specifier: string;
+  repoRootDir: string;
+}): string | undefined {
   const basePath = specifier.startsWith("@/")
     ? path.join(repoRootDir, "src", specifier.slice(2))
     : specifier.startsWith("$/")
@@ -123,10 +135,13 @@ function _extractLocalImportSpecifiers(source: string): readonly string[] {
     });
 }
 
-function _doesImportedFileContainMocks(
-  filePath: string,
-  cache: Map<string, boolean>,
-): boolean {
+function _doesImportedFileContainMocks({
+  filePath,
+  cache,
+}: {
+  filePath: string;
+  cache: Map<string, boolean>;
+}): boolean {
   const cached = cache.get(filePath);
   if (cached !== undefined) {
     return cached;
@@ -136,26 +151,32 @@ function _doesImportedFileContainMocks(
   return hasMocks;
 }
 
-function _collectTestFilePaths(
-  currentDir: string,
-  repoRootDir: string,
-): string[] {
+function _collectTestFilePaths({
+  currentDir,
+  repoRootDir,
+}: {
+  currentDir: string;
+  repoRootDir: string;
+}): string[] {
   const entries = readdirSync(currentDir, { withFileTypes: true });
   return entries.flatMap((entry) => {
     if (entry.isDirectory()) {
       if (SKIPPED_DIR_NAMES.has(entry.name)) {
         return [];
       }
-      return _collectTestFilePaths(
-        path.join(currentDir, entry.name),
+      return _collectTestFilePaths({
+        currentDir: path.join(currentDir, entry.name),
         repoRootDir,
-      );
+      });
     }
     if (!entry.isFile() || !TEST_FILE_PATTERN.test(entry.name)) {
       return [];
     }
     const fullPath = path.join(currentDir, entry.name);
-    const relativePath = _toPosixRelative(repoRootDir, fullPath);
+    const relativePath = _toPosixRelative({
+      repoRootDir,
+      absolutePath: fullPath,
+    });
     if (
       EXECUTED_TEST_PATTERN.test(relativePath) ||
       E2E_SPEC_PATTERN.test(relativePath)
@@ -177,11 +198,18 @@ function _isFileIsolated(options: {
     return true;
   }
   return _extractLocalImportSpecifiers(source).some((specifier) => {
-    const resolvedPath = _resolveImportFile(filePath, specifier, repoRootDir);
+    const resolvedPath = _resolveImportFile({
+      fromFilePath: filePath,
+      specifier,
+      repoRootDir,
+    });
     if (!resolvedPath) {
       return false;
     }
-    return _doesImportedFileContainMocks(resolvedPath, importMockCache);
+    return _doesImportedFileContainMocks({
+      filePath: resolvedPath,
+      cache: importMockCache,
+    });
   });
 }
 
@@ -200,10 +228,13 @@ export function classifyFrontendTestFiles(
     "dom-isolated": [],
   };
 
-  _collectTestFilePaths(repoRootDir, repoRootDir)
+  _collectTestFilePaths({ currentDir: repoRootDir, repoRootDir })
     .sort()
     .forEach((filePath) => {
-      const relativePath = _toPosixRelative(repoRootDir, filePath);
+      const relativePath = _toPosixRelative({
+        repoRootDir,
+        absolutePath: filePath,
+      });
       const isDom = DOM_FILE_PATTERN.test(relativePath);
       const isIsolated = _isFileIsolated({
         filePath,

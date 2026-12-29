@@ -44,7 +44,10 @@ export function CustodyObject({
       <CustodyObjectShape shape={input.objectShape} accent={accent} />
       {input.showLabels ? (
         <g>
-          <FitText {...label} />
+          <FitText
+            {...label}
+            fit={{ slotId: "object.label", fieldPath: ["object", "label"] }}
+          />
           {input.object.details.map((text, index) => {
             return (
               // prettier-ignore
@@ -54,7 +57,8 @@ export function CustodyObject({
               // react-doctor-disable-next-line no-array-index-as-key
               <FitText key={index}
                 {...DETAILS}
-                text={text}
+                fit={{ slotId: `object.details.${index}`, fieldPath: ["object", "details", index] }}
+        text={text}
                 y={260 + index * 35}
               />
             );

@@ -53,12 +53,17 @@ const NEAREST_SCHOOL_ADDRESS = "10 East 15th Street";
 /** The site nearest the nearest school, which the rings are labelled with. */
 const NEAREST_SITE_NAME = "Union Square";
 
-async function _pickOption(
-  page: Page,
-  scope: Locator,
-  comboboxName: string,
-  optionName: string,
-): Promise<void> {
+async function _pickOption({
+  page,
+  scope,
+  comboboxName,
+  optionName,
+}: {
+  page: Page;
+  scope: Locator;
+  comboboxName: string;
+  optionName: string;
+}): Promise<void> {
   await scope
     .getByRole("combobox", { name: comboboxName, exact: true })
     .click();
@@ -66,11 +71,15 @@ async function _pickOption(
 }
 
 /** Adds a seeded listing from the catalog; returns its dataset id. */
-async function _addListing(
-  page: Page,
-  options: Readonly<{ listingName: string; workspaceSlug: string }>,
-): Promise<string> {
-  const { listingName, workspaceSlug } = options;
+async function _addListing({
+  page,
+  listingName,
+  workspaceSlug,
+}: {
+  page: Page;
+  listingName: string;
+  workspaceSlug: string;
+}): Promise<string> {
   await page.getByRole("link", { name: "Data Sources" }).click();
   await page.getByRole("button", { name: "Add new dataset" }).click();
   await page.getByRole("tab", { name: "Open data" }).click();
@@ -102,14 +111,19 @@ async function _addListing(
  * Adds a layer from a dataset. The first layer comes from the empty map's
  * call to action, and later ones from the Layers panel.
  */
-async function _addLayer(
-  page: Page,
-  options: Readonly<{ datasetName: string; isFirstLayer: boolean }>,
-): Promise<Locator> {
-  if (!options.isFirstLayer) {
+async function _addLayer({
+  page,
+  datasetName,
+  isFirstLayer,
+}: {
+  page: Page;
+  datasetName: string;
+  isFirstLayer: boolean;
+}): Promise<Locator> {
+  if (!isFirstLayer) {
     await page.getByRole("button", { name: "Back to layers" }).click();
   }
-  const addButton = options.isFirstLayer
+  const addButton = isFirstLayer
     ? page
         .getByRole("region", { name: new RegExp(MAP_NAME) })
         .getByRole("button", { name: "Add a layer" })
@@ -118,18 +132,34 @@ async function _addLayer(
         .getByRole("button", { name: "Add layer", exact: true });
   await addButton.click();
   await page.getByPlaceholder("Search data sources").click();
-  await page.getByRole("option", { name: options.datasetName }).click();
-  return page.getByRole("region", { name: options.datasetName, exact: true });
+  await page.getByRole("option", { name: datasetName }).click();
+  return page.getByRole("region", { name: datasetName, exact: true });
 }
 
 async function _addSchoolsLayer(page: Page): Promise<void> {
-  const inspector = await _addLayer(page, {
+  const inspector = await _addLayer({
+    page,
     datasetName: SCHOOLS_LISTING_NAME,
     isFirstLayer: true,
   });
-  await _pickOption(page, inspector, "Geometry", "Geometry column");
-  await _pickOption(page, inspector, "Geometry column", "the_geom");
-  await _pickOption(page, inspector, "Expected geometry", "Point");
+  await _pickOption({
+    page,
+    scope: inspector,
+    comboboxName: "Geometry",
+    optionName: "Geometry column",
+  });
+  await _pickOption({
+    page,
+    scope: inspector,
+    comboboxName: "Geometry column",
+    optionName: "the_geom",
+  });
+  await _pickOption({
+    page,
+    scope: inspector,
+    comboboxName: "Expected geometry",
+    optionName: "Point",
+  });
   await expect(
     inspector.getByText(
       `${SCHOOL_ROW_COUNT} of ${SCHOOL_ROW_COUNT} rows mapped`,
@@ -147,16 +177,26 @@ async function _bufferSitesAndFilterSchools(page: Page): Promise<void> {
     .click();
   const bufferForm = page.getByRole("dialog");
   // The unit goes first: changing it restates the distance already entered.
-  await _pickOption(page, bufferForm, "Unit", "mi");
-  await bufferForm.getByRole("textbox", { name: "Distance" }).fill("0.5");
-  await _pickOption(page, bufferForm, "Label each ring with", "site_name");
-  await bufferForm.getByRole("button", { name: "Confirm" }).click();
-  await _pickOption(
+  await _pickOption({
     page,
-    bufferForm,
-    "Filter another layer by this buffer",
-    SCHOOLS_LISTING_NAME,
-  );
+    scope: bufferForm,
+    comboboxName: "Unit",
+    optionName: "mi",
+  });
+  await bufferForm.getByRole("textbox", { name: "Distance" }).fill("0.5");
+  await _pickOption({
+    page,
+    scope: bufferForm,
+    comboboxName: "Label each ring with",
+    optionName: "site_name",
+  });
+  await bufferForm.getByRole("button", { name: "Confirm" }).click();
+  await _pickOption({
+    page,
+    scope: bufferForm,
+    comboboxName: "Filter another layer by this buffer",
+    optionName: SCHOOLS_LISTING_NAME,
+  });
   await bufferForm
     .getByRole("button", { name: "Filter and show list" })
     .click();
@@ -254,7 +294,7 @@ test.describe("GIS feature list", () => {
         });
         for (const listingName of [SITES_LISTING_NAME, SCHOOLS_LISTING_NAME]) {
           datasetIds.push(
-            await _addListing(page, { listingName, workspaceSlug }),
+            await _addListing({ page, listingName, workspaceSlug }),
           );
         }
         await page.getByRole("link", { name: "Maps" }).click();
@@ -262,7 +302,8 @@ test.describe("GIS feature list", () => {
           .getByRole("link", { name: `Open the map ${MAP_NAME}` })
           .click();
         await _addSchoolsLayer(page);
-        const sitesInspector = await _addLayer(page, {
+        const sitesInspector = await _addLayer({
+          page,
           datasetName: SITES_LISTING_NAME,
           isFirstLayer: false,
         });

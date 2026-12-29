@@ -186,30 +186,61 @@ function _dehydrateWithProductionPolicy(client: QueryClient): DehydratedState {
 }
 /** Shared setup and fixtures for DashboardColumnBindingTestFixtures. */
 export const DashboardColumnBindingTestFixtures = {
+  /** Query result used by the dashboard app test assertions. */
   QueryResult,
+  /** Structured query used by the dashboard app test assertions. */
   StructuredQuery,
+  /** With duck db used by the dashboard app test assertions. */
   withDuckDb,
+  /** Data viz column bindings used by the dashboard app test assertions. */
   DataVizColumnBindings,
+  /** Checks whether workspace raw SQL data query key applies. */
   isWorkspaceRawSqlDataQueryKey,
+  /** Provides data query to calling components. */
   useDataQuery,
+  /** Query client used by the dashboard app test assertions. */
   QueryClient,
+  /** Hydrate used by the dashboard app test assertions. */
   hydrate,
+  /** Act used by the dashboard app test assertions. */
   act,
+  /** Render used by the dashboard app test assertions. */
   render,
+  /** Renders hook. */
   renderHook,
+  /** Screen used by the dashboard app test assertions. */
   screen,
+  /** Waits for. */
   waitFor,
+  /** Expect used by the dashboard app test assertions. */
   expect,
+  /** It used by the dashboard app test assertions. */
   it,
+  /** Vi used by the dashboard app test assertions. */
   vi,
+  /** Data viz p block used by the dashboard app test assertions. */
   DataVizPBlock,
+  /** Provides data viz runtime column bindings to calling components. */
   useDataVizRuntimeColumnBindings,
+  /**
+   * Dashboard column binding preparation used by the dashboard app test
+   * assertions.
+   */
   DashboardColumnBindingPreparation,
+  /** Mocks used by the dashboard app test assertions. */
   mocks,
+  /** Auth used by the dashboard app test assertions. */
   AUTH,
+  /** Creates props. */
   _createProps,
+  /** Creates wrapper. */
   _createWrapper,
+  /** Creates puck. */
   _createPuck,
+  /** Renders block. */
   _renderBlock,
+  /**
+   * Dehydrate with production policy used by the dashboard app test assertions.
+   */
   _dehydrateWithProductionPolicy,
 };

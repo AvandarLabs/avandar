@@ -205,10 +205,13 @@ function _toDatasetLockName(datasetId: string): string {
  * absent, which is the case in a non-secure context and under jsdom. That
  * degrades to the existing intra-tab serialization rather than failing.
  */
-async function _withDatasetCrossTabLocks<Result>(
-  lockNames: readonly string[],
-  operation: () => Promise<Result>,
-): Promise<Result> {
+async function _withDatasetCrossTabLocks<Result>({
+  lockNames,
+  operation,
+}: {
+  lockNames: readonly string[];
+  operation: () => Promise<Result>;
+}): Promise<Result> {
   const locks = globalThis.navigator?.locks;
   if (!locks) {
     return await operation();
@@ -263,12 +266,12 @@ async function _runCoordinatedDatasetDuckDbOperation<Result>(
     // holds a lease returned above without reaching here, which matters
     // because Web Locks are not reentrant: re-requesting a name this stack
     // already holds would deadlock against itself.
-    return await _withDatasetCrossTabLocks(
-      datasetIds.map(_toDatasetLockName),
-      async () => {
+    return await _withDatasetCrossTabLocks({
+      lockNames: datasetIds.map(_toDatasetLockName),
+      operation: async () => {
         return await options.operation(_createLease(datasetIds));
       },
-    );
+    });
   } finally {
     releaseQueueSlots();
   }

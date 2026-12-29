@@ -1,7 +1,6 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useMemo } from "react";
 import { DoseToken } from "./DoseToken";
+import { getSessionLayoutFromInput } from "./getSessionLayoutFromInput/getSessionLayoutFromInput";
 import { SessionCarrier } from "./SessionCarrier";
 import { SessionFurniture } from "./SessionFurniture";
 import { SessionHeadings } from "./SessionHeadings";
@@ -12,31 +11,39 @@ import type { Input } from "./VaccinationSessionBalance.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/** The supplied stock partitions into exclusive physical destinations. */
+
+/**
+ * A session's dose units leave one carrier and settle in exactly one place
+ * each: a recipient's pocket, the remaining tray or the loss tray. The
+ * totals follow once every unit has landed.
+ */
 export function VaccinationSessionBalance({
   frame,
   accent,
   input,
 }: Readonly<Props>): ReactNode {
+  const layout = useMemo(() => {
+    return getSessionLayoutFromInput(input);
+  }, [input]);
   return (
     <g>
+      <SessionCarrier frame={frame} />
+      <SessionFurniture layout={layout} frame={frame} />
       <SessionHeadings input={input} />
-      <SessionCarrier frame={frame} accent={accent} />
-      <SessionFurniture />
-      <SessionRecipients input={input} frame={frame} accent={accent} />
-      {input.units.map((unit, index) => {
+      <SessionRecipients recipients={layout.recipients} frame={frame} />
+      {layout.units.map((route, index) => {
         return (
           <DoseToken
-            key={unit.id}
-            input={input}
-            unit={unit}
+            key={route.id}
+            route={route}
             index={index}
+            numUnits={layout.units.length}
             frame={frame}
             accent={accent}
           />
         );
       })}
-      <SessionTotals input={input} frame={frame} />
+      <SessionTotals input={input} frame={frame} totalsAt={layout.totalsAt} />
     </g>
   );
 }

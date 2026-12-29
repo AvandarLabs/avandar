@@ -16,19 +16,17 @@ function _message({
   return { id: `motionAtlas.wide-table-to-observations.${key}`, message };
 }
 /** Inputs for text. */
-type TextOptions = {
-  path: string;
-  minLength: number;
-  maxLength: number;
-  prefix?: string;
-};
-
 function _text({
   path,
   minLength,
   maxLength,
   prefix = path,
-}: TextOptions): StockControl {
+}: {
+  path: string;
+  minLength: number;
+  maxLength: number;
+  prefix?: string;
+}): StockControl {
   return {
     path,
     kind: "text",
@@ -101,10 +99,33 @@ export const missingMessage: StockMessageDescriptor = _message({
   key: "missing",
   message: "Missing",
 });
-/** Visible omission count remains present even when every cell is missing. */
-export const ledgerMessage: StockMessageDescriptor = _message({
-  key: "ledger",
-  message: "Omitted missing cells",
+/** The count of missing cells. Each number stands before what it counts. */
+const missingCountMessages: Record<
+  "missing" | "kept" | "omitted",
+  StockMessageDescriptor
+> = {
+  missing: _message({ key: "count.missing", message: "Missing cells" }),
+  kept: _message({ key: "count.kept", message: "kept" }),
+  omitted: _message({ key: "count.omitted", message: "omitted" }),
+};
+
+/** The line that counts missing cells: those with a row, and those without. */
+export function getMissingCountLine({
+  kept,
+  omitted,
+}: Readonly<{ kept: number; omitted: number }>): string {
+  const messages = missingCountMessages;
+  return `${messages.missing.message}: ${kept} ${messages.kept.message} · ${omitted} ${messages.omitted.message}`;
+}
+const missingPolicyHelp: StockMessageDescriptor = _message({
+  key: "controls.missingPolicy.help",
+  message:
+    "A missing cell keeps a row that says so, or it is marked as left out and gets none. Both are counted.",
+});
+const sourceGuidesHelp: StockMessageDescriptor = _message({
+  key: "controls.showSourceGuides.help",
+  message:
+    "Lights up each cell together with its row and numbers both in the corner.",
 });
 const supported: StockControl[] = makeStockControlsFromSchema({
   schema: z.toJSONSchema(
@@ -171,6 +192,7 @@ export const controls: StockControl[] = [
       },
     ],
   },
-  { ...supported[1], help: ledgerMessage },
-  ...supported.slice(2),
+  { ...supported[1], help: missingPolicyHelp },
+  { ...supported[2], help: sourceGuidesHelp },
+  ...supported.slice(3),
 ];

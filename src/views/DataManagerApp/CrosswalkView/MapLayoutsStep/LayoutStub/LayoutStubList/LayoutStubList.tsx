@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useId, useRef } from "react";
@@ -34,10 +35,13 @@ type RowOptions = {
 };
 
 /** The virtualizer for a long list, or undefined for a short one. */
-function useLayoutVirtualizer(
-  layouts: readonly CrosswalkDraft.Layout[],
-  scrollerRef: RefObject<HTMLDivElement | null>,
-): LayoutVirtualizer | undefined {
+function useLayoutVirtualizer({
+  layouts,
+  scrollerRef,
+}: Readonly<{
+  layouts: readonly CrosswalkDraft.Layout[];
+  scrollerRef: RefObject<HTMLDivElement | null>;
+}>): LayoutVirtualizer | undefined {
   const isVirtual = layouts.length > LAYOUT_STUB_VIRTUAL_THRESHOLD;
   const virtualizer = useVirtualizer({
     count: layouts.length,
@@ -57,10 +61,13 @@ function useLayoutVirtualizer(
 }
 
 /** Scrolls a layout's row in through the virtualizer, for a long list only. */
-function _makeScrollToLayout(
-  virtualizer: LayoutVirtualizer | undefined,
-  layoutIds: readonly CrosswalkLayout.Id[],
-): ((layoutId: CrosswalkLayout.Id) => void) | undefined {
+function _makeScrollToLayout({
+  virtualizer,
+  layoutIds,
+}: Readonly<{
+  virtualizer: LayoutVirtualizer | undefined;
+  layoutIds: readonly CrosswalkLayout.Id[];
+}>): ((layoutId: CrosswalkLayout.Id) => void) | undefined {
   if (!virtualizer) {
     return undefined;
   }
@@ -179,10 +186,8 @@ export function LayoutStubList(
   const listId = useId();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const { layouts } = props;
-  const virtualizer = useLayoutVirtualizer(layouts, scrollerRef);
-  const layoutIds = layouts.map((layout) => {
-    return layout.id;
-  });
+  const virtualizer = useLayoutVirtualizer({ layouts, scrollerRef });
+  const layoutIds = layouts.map(prop("id"));
   const getOptionId = (layoutId: CrosswalkLayout.Id): string => {
     return `${listId}-${layoutId}`;
   };
@@ -191,10 +196,9 @@ export function LayoutStubList(
     selectedLayoutId: props.selectedLayoutId,
     getOptionId,
     onSelectLayout: props.onSelectLayout,
-    scrollToLayout: _makeScrollToLayout(virtualizer, layoutIds),
+    scrollToLayout: _makeScrollToLayout({ virtualizer, layoutIds }),
   });
   const rowOptions: RowOptions = { props, keyboard, getOptionId };
-  const { activeLayoutId } = keyboard;
   return (
     <div
       ref={scrollerRef}
@@ -202,7 +206,7 @@ export function LayoutStubList(
       tabIndex={0}
       aria-label={t`Map each dataset`}
       aria-activedescendant={_getActiveDescendantId({
-        activeLayoutId,
+        activeLayoutId: keyboard.activeLayoutId,
         layouts,
         virtualizer,
         getOptionId,

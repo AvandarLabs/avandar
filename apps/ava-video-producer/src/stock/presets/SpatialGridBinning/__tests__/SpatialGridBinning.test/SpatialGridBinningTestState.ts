@@ -6,7 +6,6 @@ import { type Input } from "../../SpatialGridBinning.schema";
 import type { getSvgAttributeMatchesFromMarkup } from "../../../../../../tests/helpers/getSvgAttributeMatchesFromMarkup/getSvgAttributeMatchesFromMarkup";
 
 /** Inputs consumed by the corresponding rendered assertions. */
-
 export type AssertCountTokensTravelActualTagOptions = {
   tag: ReturnType<typeof getSvgAttributeMatchesFromMarkup>["tags"][number];
   index: number;
@@ -40,7 +39,10 @@ function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
 const EXCLUSIONS: string[] = ["id"];
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const SpatialGridBinningTestState = {
+  /** Render used by the spatial grid binning test assertions. */
   render: _render,
+  /** Returns visible texts. */
   getVisibleTexts: _getVisibleTexts,
+  /** Exclusions used by the spatial grid binning test assertions. */
   EXCLUSIONS,
 };

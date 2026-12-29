@@ -27,10 +27,11 @@ const DATASET_A: AgentGadgetContext = {
   name: "US deaths",
 };
 
-function _message(
-  role: "user" | "assistant",
-  content: string,
-): ChatClientMessage.T {
+function _message(options: {
+  role: "user" | "assistant";
+  content: string;
+}): ChatClientMessage.T {
+  const { role, content } = options;
   return { role, content } as ChatClientMessage.T;
 }
 
@@ -39,7 +40,7 @@ describe("loadTurnGadgetContext", () => {
     const load = vi.fn();
 
     const result = await loadTurnGadgetContext({
-      apiMessages: [_message("user", "hi")],
+      apiMessages: [_message({ role: "user", content: "hi" })],
       attachedRefs: [],
       loader: { load },
     });
@@ -53,9 +54,9 @@ describe("loadTurnGadgetContext", () => {
 
     await loadTurnGadgetContext({
       apiMessages: [
-        _message("user", `a ${TOKEN_A}`),
-        _message("assistant", `ignored ${TOKEN_B}`),
-        _message("user", `${TOKEN_A} and ${TOKEN_C}`),
+        _message({ role: "user", content: `a ${TOKEN_A}` }),
+        _message({ role: "assistant", content: `ignored ${TOKEN_B}` }),
+        _message({ role: "user", content: `${TOKEN_A} and ${TOKEN_C}` }),
       ],
       attachedRefs: [REF_C],
       loader: { load },
@@ -93,7 +94,7 @@ describe("buildLocalGadgetName", () => {
 describe("toLocalModelMessages", () => {
   it("names each token with its real name for on-device uses", () => {
     const messages = toLocalModelMessages(
-      [_message("user", `Show ${TOKEN_A}`)],
+      [_message({ role: "user", content: `Show ${TOKEN_A}` })],
       { attachedRefs: [], contexts: new Map([[KEY_A, DATASET_A]]) },
     );
 
@@ -102,7 +103,7 @@ describe("toLocalModelMessages", () => {
 
   it("names unknown mentions as unavailable", () => {
     const messages = toLocalModelMessages(
-      [_message("user", `Show ${TOKEN_A}`)],
+      [_message({ role: "user", content: `Show ${TOKEN_A}` })],
       { attachedRefs: [], contexts: undefined },
     );
 
@@ -110,7 +111,7 @@ describe("toLocalModelMessages", () => {
   });
 
   it("leaves assistant messages alone", () => {
-    const reply = _message("assistant", `I saw ${TOKEN_A}`);
+    const reply = _message({ role: "assistant", content: `I saw ${TOKEN_A}` });
 
     const messages = toLocalModelMessages([reply], {
       attachedRefs: [],
@@ -121,7 +122,7 @@ describe("toLocalModelMessages", () => {
   });
 
   it("returns the same messages when there is no context", () => {
-    const apiMessages = [_message("user", "hi")];
+    const apiMessages = [_message({ role: "user", content: "hi" })];
 
     expect(toLocalModelMessages(apiMessages, undefined)).toBe(apiMessages);
   });
@@ -135,17 +136,17 @@ describe("toHostedChatMessages", () => {
       subId: "block-1",
     };
     const messages = toHostedChatMessages([
-      _message(
-        "user",
-        `Show ${TOKEN_A} and ${ChatMentionToken.buildToken(tileRef)}`,
-      ),
+      _message({
+        role: "user",
+        content: `Show ${TOKEN_A} and ${ChatMentionToken.buildToken(tileRef)}`,
+      }),
     ]);
 
     expect(messages[0]?.content).toBe('Show @"a dataset" and @"a chart"');
   });
 
   it("leaves assistant messages alone", () => {
-    const reply = _message("assistant", `I saw ${TOKEN_A}`);
+    const reply = _message({ role: "assistant", content: `I saw ${TOKEN_A}` });
 
     expect(toHostedChatMessages([reply])[0]).toBe(reply);
   });

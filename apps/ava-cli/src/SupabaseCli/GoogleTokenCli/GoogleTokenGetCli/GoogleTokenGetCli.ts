@@ -57,35 +57,24 @@ async function _fetchTokenRows(
   return (await response.json()) as readonly GoogleTokenRow[];
 }
 
-/**
- * Print the stored Google refresh token for one connected account.
- *
- * This is separated from the CLI wiring so it can be unit-tested.
- */
-export async function runGoogleTokenGet(
-  options: Readonly<{ email: string; raw: boolean }>,
-): Promise<void> {
-  const { email, raw } = options;
-  const envName = AvaEnv.getLoadedEnvName();
-
-  // Only the lookup is wrapped. A missing row is an ordinary outcome with its
-  // own guidance, not a failure to report twice, so it is handled after this.
-  let rows: readonly GoogleTokenRow[];
+async function _loadTokenRowsOrLogError(
+  options: Readonly<{ email: string; raw: boolean; envName: string }>,
+): Promise<readonly GoogleTokenRow[]> {
   try {
     // Deliberately only `VITE_SUPABASE_API_URL`, with no fallback to
-    // `SUPABASE_URL`. Both name the same thing, and accepting either would mean
-    // an env whose file defines neither could still resolve one from the
-    // ambient shell. `AvaEnv.requireVar` names the file to add it to instead.
+    // `SUPABASE_URL`. `AvaEnv.requireVar` names the file to add it to instead.
     const apiUrl = AvaEnv.requireVar("VITE_SUPABASE_API_URL").replace(
       /\/+$/,
       "",
     );
     const secretKey = AvaEnv.requireVar("SUPABASE_SERVICE_ROLE_KEY");
 
-    if (!raw) {
-      printInfo(`Reading tokens__google from ${envName} (${apiUrl})...`);
+    if (!options.raw) {
+      printInfo(
+        `Reading tokens__google from ${options.envName} (${apiUrl})...`,
+      );
     }
-    rows = await _fetchTokenRows({ apiUrl, secretKey, email });
+    return await _fetchTokenRows({ apiUrl, secretKey, email: options.email });
   } catch (error: unknown) {
     const message: string =
       error instanceof Error ? error.message : String(error);
@@ -93,26 +82,16 @@ export async function runGoogleTokenGet(
     printError(message);
     throw error;
   }
+}
 
-  const [newest] = rows;
-  if (!newest) {
-    printError(`No Google account connected for ${email} on ${envName}.`);
-    printError(
-      "Connect it in the app first: Data Manager > Data Import > " +
-        "Connectors > Connect to Google Sheets.",
-    );
-    // Thrown so the exit code is non-zero, which is what makes a `--raw`
-    // capture in a shell script fail instead of assigning an empty string.
-    throw new Error(`No tokens__google row for ${email} on ${envName}.`);
-  }
-
-  // Raw mode is for `$(...)` capture, so the token is the only thing on
-  // stdout. Everything else would end up inside the variable.
-  if (raw) {
-    Acclimate.log(newest.refresh_token);
-    return;
-  }
-
+function _printGoogleTokenDetails(
+  options: Readonly<{
+    rows: readonly GoogleTokenRow[];
+    newest: GoogleTokenRow;
+    email: string;
+  }>,
+): void {
+  const { rows, newest, email } = options;
   if (rows.length > 1) {
     printWarn(
       `${rows.length} rows match ${email}, one per Avandar user that ` +
@@ -123,9 +102,7 @@ export async function runGoogleTokenGet(
   printInfo(`Google account: ${newest.google_email}`);
   printInfo(`Scope:          ${newest.scope}`);
   printInfo(`Row updated:    ${newest.updated_at}`);
-  // Named explicitly because it is the *access* token's expiry. The refresh
-  // token has no stored expiry, and confusing the two is the whole reason this
-  // command exists.
+  // Named explicitly because it is the *access* token's expiry.
   printInfo(`Access token expires: ${newest.expiry_date}`);
 
   if (newest.scope.includes(WIDE_SPREADSHEETS_SCOPE)) {
@@ -140,6 +117,38 @@ export async function runGoogleTokenGet(
 
   printSuccess("Refresh token:");
   Acclimate.log(newest.refresh_token);
+}
+
+/**
+ * Print the stored Google refresh token for one connected account.
+ *
+ * This is separated from the CLI wiring so it can be unit-tested.
+ */
+export async function runGoogleTokenGet(
+  options: Readonly<{ email: string; raw: boolean }>,
+): Promise<void> {
+  const { email, raw } = options;
+  const envName = AvaEnv.getLoadedEnvName();
+  const rows = await _loadTokenRowsOrLogError({ email, raw, envName });
+
+  const [newest] = rows;
+  if (!newest) {
+    printError(`No Google account connected for ${email} on ${envName}.`);
+    printError(
+      "Connect it in the app first: Data Manager > Data Import > " +
+        "Connectors > Connect to Google Sheets.",
+    );
+    // Thrown so the exit code is non-zero, which makes a `--raw` capture fail.
+    throw new Error(`No tokens__google row for ${email} on ${envName}.`);
+  }
+
+  // Raw mode is for `$(...)` capture, so the token is the only thing on stdout.
+  if (raw) {
+    Acclimate.log(newest.refresh_token);
+    return;
+  }
+
+  _printGoogleTokenDetails({ rows, newest, email });
 }
 
 /** Print the stored Google refresh token for one connected account. */

@@ -47,7 +47,7 @@ Not on Claude Code? The file is plain markdown; read it directly.
 
 ## Read and maintain the inventories
 
-- Use the terms in [the video producer nomenclature](../../docs/video-producer-nomenclature.md): animation, motion, composition, transition, compositing, layout, camera movement, film, helper, and reenactment. "Atlas" and "catalog" mean the same thing. Keep "scene" for storyboard scenes, and call programmatically performed product UI a reenactment, never a recording.
+- Use the terms in [the video producer nomenclature](../../docs/nomenclature/video-producer-nomenclature.md): animation, motion, composition, transition, compositing, layout, camera movement, film, helper, and reenactment. "Atlas" and "catalog" mean the same thing. Keep "scene" for storyboard scenes, and call programmatically performed product UI a reenactment, never a recording.
 - Read [docs/video-theme.md](docs/video-theme.md) before changing a colour, font, stroke, corner, shadow, glow, sketch, layout, timing, or camera value in a renderer. Every such value comes from the video theme: add or reuse a token, never a literal. The design-token terms are in the nomenclature above.
 - Read [docs/motion-vocabulary.md](docs/motion-vocabulary.md) before adding or changing animation behavior. Reuse the shared curves, durations, and helpers; update the inventory when their APIs or behavior change.
 - Read [docs/shared-scene-library.md](docs/shared-scene-library.md) before adding or changing a scene or visual component. Reuse existing components and update the inventory when their interfaces or availability change.
@@ -217,7 +217,9 @@ rules for committing, pushing, merging, or publication.
 ## Workspace and private video projects
 
 - This app is `@avandar/ava-video-producer` under `apps/ava-video-producer`. Use the
-  root pnpm workspace lockfile and catalog singleton dependencies.
+  root pnpm workspace lockfile and catalog singleton dependencies. Paths in
+  this file are relative to this app directory. Run commands here, or from
+  the workspace root with `pnpm --filter @avandar/ava-video-producer <command>`.
 - `component:review` watches the same worktree's product components and adapters,
   rebuilding and reloading the browser. `video preview` and `video render` rebuild
   product components automatically. Compiled product bundles remain ignored.

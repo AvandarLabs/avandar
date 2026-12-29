@@ -48,19 +48,15 @@ const authoredInputSchema = z.strictObject({
   }),
   showUnselectedLabels: z.boolean(),
 });
-type SampleValidationOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
-};
-type ValidateStratifiedSpatialSampleStrataOptions = {
-  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
-  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
-};
+
 /** Checks the strata constraint and records any violations. */
 function _validateStratifiedSpatialSampleStrata({
   input,
   context,
-}: Readonly<ValidateStratifiedSpatialSampleStrataOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
+}>): void {
   input.strata.forEach((stratum, index) => {
     if (!input.sites.some(propEq("stratumId", stratum.id))) {
       context.addIssue({
@@ -97,7 +93,10 @@ function _validateStratifiedSpatialSampleStrata({
 function _validateStratifiedSpatialSampleStrataSitesSelectedSiteIds({
   input,
   context,
-}: Readonly<SampleValidationOptions>): void {
+}: Readonly<{
+  input: Readonly<{ input: Input; context: z.RefinementCtx }>["input"];
+  context: Readonly<{ input: Input; context: z.RefinementCtx }>["context"];
+}>): void {
   [
     input.strata.map(prop("id")),
     input.sites.map(prop("id")),

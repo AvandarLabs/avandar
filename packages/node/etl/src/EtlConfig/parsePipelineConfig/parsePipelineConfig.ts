@@ -104,7 +104,13 @@ const PipelineConfigSchema = z.strictObject({
  * Throws when a drive maps no `organization1_name`, through its own fields
  * or the pipeline's, or when two drives share a `baseUrl`.
  */
-function _assertValidDrives(config: PipelineConfig, sourceName: string): void {
+function _assertValidDrives({
+  config,
+  sourceName,
+}: {
+  config: PipelineConfig;
+  sourceName: string;
+}): void {
   const seenBaseUrls = new Set<string>();
   config.drives.forEach((drive) => {
     if (seenBaseUrls.has(drive.baseUrl)) {
@@ -124,12 +130,15 @@ function _assertValidDrives(config: PipelineConfig, sourceName: string): void {
  * Parses YAML text, naming the file when the YAML itself is malformed.
  * An empty document reads as an empty object.
  */
-function _parseYaml(args: { yamlText: string; sourceName: string }): unknown {
+function _parseYaml(options: {
+  yamlText: string;
+  sourceName: string;
+}): unknown {
   try {
-    return parse(args.yamlText) ?? {};
+    return parse(options.yamlText) ?? {};
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`${args.sourceName} is not valid YAML: ${message}`, {
+    throw new Error(`${options.sourceName} is not valid YAML: ${message}`, {
       cause: error,
     });
   }
@@ -141,24 +150,24 @@ function _parseYaml(args: { yamlText: string; sourceName: string }): unknown {
  * refused, so a typo fails the run before any network call rather than
  * silently leaving a field empty.
  *
- * @param args.yamlText - The file's contents.
- * @param args.sourceName - Names the file in error messages.
+ * @param options.yamlText - The file's contents.
+ * @param options.sourceName - Names the file in error messages.
  * @returns The config.
  * @throws When the YAML is malformed (the error names the file and keeps the
  * YAML library's error as `cause`), the config does not match its shape,
  * a drive is listed twice, or a drive maps no `organization1_name`.
  */
-export function parsePipelineConfig(args: {
+export function parsePipelineConfig(options: {
   yamlText: string;
   sourceName: string;
 }): PipelineConfig {
-  const rawConfig = _parseYaml(args);
+  const rawConfig = _parseYaml(options);
   const parsed = PipelineConfigSchema.safeParse(rawConfig);
   if (!parsed.success) {
     throw new Error(
-      `${args.sourceName} is not a valid pipeline config: ${z.prettifyError(parsed.error)}`,
+      `${options.sourceName} is not a valid pipeline config: ${z.prettifyError(parsed.error)}`,
     );
   }
-  _assertValidDrives(parsed.data, args.sourceName);
+  _assertValidDrives({ config: parsed.data, sourceName: options.sourceName });
   return parsed.data;
 }

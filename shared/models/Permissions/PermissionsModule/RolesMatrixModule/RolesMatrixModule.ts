@@ -13,7 +13,9 @@ import type {
   UserAppRolesMatrix,
 } from "$/models/Permissions/Permissions.types.ts";
 
+/** Shared roles matrix module configuration. */
 export const RolesMatrixModule = {
+  /** Builtins exposed by `RolesMatrixModule`. */
   Builtins: {
     EmptyMatrix: EMPTY_USER_APP_ROLES_MATRIX,
     GlobalAdmin: BUILTIN_GLOBAL_ADMIN_MATRIX,
@@ -97,16 +99,15 @@ export const RolesMatrixModule = {
     baseRoles: UserAppRolesMatrix,
     targetRoles: UserAppRolesMatrix,
   ): Array<{ app: AppType; role: RoleLevel }> {
-    const out: Array<{ app: AppType; role: RoleLevel }> = [];
-    for (const app of RESTRICTABLE_APPS) {
-      if (baseRoles[app] === targetRoles[app]) {
-        continue;
+    return RESTRICTABLE_APPS.flatMap((app) => {
+      if (
+        baseRoles[app] === targetRoles[app] ||
+        targetRoles[app] === undefined
+      ) {
+        return [];
       }
-      if (targetRoles[app] !== undefined) {
-        out.push({ app, role: targetRoles[app]! });
-      }
-    }
-    return out;
+      return [{ app, role: targetRoles[app] }];
+    });
   },
 
   /**

@@ -1,11 +1,12 @@
 import { PeriodControls } from "@/components/caseFields/PeriodControls/PeriodControls";
 import {
+  getFormRuleField,
   readFormBucketError,
-  readFormDateColumnOptions,
   writeFormShapeFields,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/formShapeFields";
 import { ValueRuleField } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
 import type { ConceptFormValues } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import type { FormShapeFields } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/formShapeFields";
 import type { FormType } from "@avandar/ui/hooks";
@@ -21,6 +22,8 @@ type Props = {
   isIdentifierColumn: boolean;
   /** The field's stored shape, which holds its period and date column. */
   shape: FormShapeFields;
+  /** The date columns the period can read, from the field's dataset. */
+  dateColumnOptions: readonly DateColumnOption[];
 };
 
 /**
@@ -35,6 +38,7 @@ export function PerPeriodFields({
   columnDataType,
   isIdentifierColumn,
   shape,
+  dateColumnOptions,
 }: Readonly<Props>): ReactNode {
   return (
     <>
@@ -45,10 +49,7 @@ export function PerPeriodFields({
         bucketColumnId={shape.bucketColumnId}
         // The form stores the date column's error at the period's path.
         dateColumnError={readFormBucketError({ conceptForm, attributeIdx })}
-        dateColumnOptions={readFormDateColumnOptions({
-          conceptForm,
-          attributeIdx,
-        })}
+        dateColumnOptions={dateColumnOptions}
         onChange={(choice) => {
           writeFormShapeFields({
             conceptForm,
@@ -58,8 +59,7 @@ export function PerPeriodFields({
         }}
       />
       <ValueRuleField
-        conceptForm={conceptForm}
-        attributeIdx={attributeIdx}
+        ruleField={getFormRuleField({ conceptForm, attributeIdx })}
         attributeName={attributeName}
         columnDataType={columnDataType}
         isIdentifierColumn={isIdentifierColumn}

@@ -60,7 +60,7 @@ function _makeDashboard(): Dashboard.T {
         },
       },
       content: [],
-    } as unknown as Dashboard.T["config"],
+    } as Dashboard.T["config"],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -72,6 +72,8 @@ function _makeDashboard(): Dashboard.T {
  * `DashboardEditorView` tests.
  */
 export const DashboardEditorTestFixtures = {
+  /** Renders with providers. */
   renderWithProviders,
+  /** Makes dashboard. */
   _makeDashboard,
 };

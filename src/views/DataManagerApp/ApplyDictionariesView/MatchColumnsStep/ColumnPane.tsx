@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Stack, Text, Title } from "@mantine/core";
 import { avaDataTypeLabel } from "$/copy/avaDataTypeLabel";
+import { OtherMatchesNote } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/OtherMatchesNote";
 import { PickedEntryDetails } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PickedEntryDetails";
 import type {
   ApplyDictionariesAction,
@@ -19,26 +20,11 @@ type Props = {
   dispatch: Dispatch<ApplyDictionariesAction>;
 };
 
-function OtherMatchesNote(props: Readonly<Props>): ReactNode {
-  const others = props.row.matches.filter((match) => {
-    return match.entryId !== props.pick?.entryId;
-  });
-  if (others.length === 0) {
-    return null;
-  }
-  const names = others
-    .map((match) => {
-      const dictionaryName = props.lookups.dictionaryNames.get(
-        match.dictionaryId,
-      );
-      return `${dictionaryName ?? ""} › ${match.entryName}`;
-    })
-    .join(", ");
-  return (
-    <Text size="xs" c="dimmed">
-      <Trans>Also matches {names}.</Trans>
-    </Text>
-  );
+function useUnpickedMessage(hasMatches: boolean): string {
+  const { t } = useLingui();
+  return hasMatches
+    ? t`Nothing is applied to this column. Pick a match in the table to apply it.`
+    : t`No entry in the dictionaries you are using matches this column.`;
 }
 
 /**
@@ -50,6 +36,7 @@ export function ColumnPane(props: Readonly<Props>): ReactNode {
   const { column, profile } = props.row;
   const typeLabel = avaDataTypeLabel(column.dataType);
   const distinctText = profile ? i18n.number(profile.distinctCount) : undefined;
+  const unpickedMessage = useUnpickedMessage(props.row.matches.length > 0);
   return (
     <Stack gap="md">
       <Stack gap={2}>
@@ -76,19 +63,14 @@ export function ColumnPane(props: Readonly<Props>): ReactNode {
         />
       ) : (
         <Text size="sm" c="dimmed">
-          {props.row.matches.length > 0 ? (
-            <Trans>
-              Nothing is applied to this column. Pick a match in the table to
-              apply it.
-            </Trans>
-          ) : (
-            <Trans>
-              No entry in the dictionaries you are using matches this column.
-            </Trans>
-          )}
+          {unpickedMessage}
         </Text>
       )}
-      <OtherMatchesNote {...props} />
+      <OtherMatchesNote
+        row={props.row}
+        pick={props.pick}
+        lookups={props.lookups}
+      />
     </Stack>
   );
 }

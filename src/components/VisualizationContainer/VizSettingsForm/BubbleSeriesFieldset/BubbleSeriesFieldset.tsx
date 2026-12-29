@@ -1,23 +1,9 @@
-import { Select, makeSelectOptions } from "@avandar/ui";
-import { propPasses, removeAtIndex } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import {
-  ActionIcon,
-  Card,
-  ColorInput,
-  Group,
-  Stack,
-  TextInput,
-} from "@mantine/core";
-import { IconTrash } from "@tabler/icons-react";
-import { useCallback, useMemo } from "react";
-import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
-import { SettingsColumns } from "@/components/SettingsColumns/SettingsColumns";
+import { useCallback } from "react";
+import { BubbleSeriesCard } from "@/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesCard";
 import css from "@/components/VisualizationContainer/VizSettingsForm/BubbleSeriesFieldset/BubbleSeriesFieldset.module.css";
-import { SeriesList } from "@/components/VisualizationContainer/VizSettingsForm/SeriesList/SeriesList";
-import { useUniqueRowKeys } from "@/components/VisualizationContainer/VizSettingsForm/useUniqueRowKeys";
-import { CHART_COLOR_SWATCHES } from "@/lib/ui/viz/ChartConstants";
-import { SeriesFieldsetControls } from "../SeriesFieldsetControls";
+import { NumericSeriesFieldsetShell } from "@/components/VisualizationContainer/VizSettingsForm/NumericSeriesFieldsetShell";
+import { useNumericSeriesFieldset } from "@/components/VisualizationContainer/VizSettingsForm/useNumericSeriesFieldset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaBubbleSeries } from "$/models/vizs/series.types";
 import type { SettingsColumnsLayout } from "@/components/SettingsColumns/SettingsColumns";
@@ -25,216 +11,72 @@ import type { SettingsColumnsLayout } from "@/components/SettingsColumns/Setting
 type Props = {
   fields: readonly QueryResult.ColumnWithId[];
   series: readonly AvaBubbleSeries[];
-  onChange: (next: AvaBubbleSeries[]) => void;
+  onChange: (nextSeriesList: AvaBubbleSeries[]) => void;
 
   /** How the setting groups are arranged. Defaults to a vertical stack. */
   layout?: SettingsColumnsLayout;
 };
 
+function _getBubbleSeriesIdentity(item: AvaBubbleSeries): string {
+  return `${item.key}-${item.xKey}-${item.sizeKey}`;
+}
+
+function _createNextBubbleSeries(
+  numericFields: readonly QueryResult.ColumnWithId[],
+): AvaBubbleSeries | undefined {
+  const xField = numericFields[0];
+  if (xField === undefined) {
+    return undefined;
+  }
+  const yField = numericFields[1] ?? xField;
+  const sizeField = numericFields[2] ?? yField;
+  return { xKey: xField.id, key: yField.id, sizeKey: sizeField.id };
+}
+
 /**
  * Fieldset for managing a list of bubble series. Each row has X, Y, and Size
  * column pickers, an optional label input, a color swatch, and a remove button.
- * An "Add series" button appends a new entry seeded from the first three unused
- * numeric columns.
  */
-export function BubbleSeriesFieldset({
-  fields,
-  series,
-  onChange,
-  layout = "stacked",
-}: Props): JSX.Element {
+export function BubbleSeriesFieldset(props: Props): JSX.Element {
+  const { fields, series, onChange, layout = "stacked" } = props;
   const { t } = useLingui();
-
-  const numericFields = useMemo(() => {
-    return fields.filter(propPasses("dataType", AvaDataType.isNumeric));
-  }, [fields]);
-
-  const numericOptions = useMemo(() => {
-    return makeSelectOptions(numericFields, {
-      valueKey: "id",
-      labelKey: "name",
-    });
-  }, [numericFields]);
-
+  const fieldset = useNumericSeriesFieldset({
+    fields,
+    series,
+    getIdentity: _getBubbleSeriesIdentity,
+    onChange,
+  });
   const addSeries = useCallback(() => {
-    const xField = numericFields[0];
-    if (xField === undefined) {
-      return;
+    const nextSeries = _createNextBubbleSeries(fieldset.numericFields);
+    if (nextSeries) {
+      onChange([...series, nextSeries]);
     }
-    const yField = numericFields[1] ?? xField;
-    const sizeField = numericFields[2] ?? yField;
-    const next: AvaBubbleSeries = {
-      xKey: xField.id,
-      key: yField.id,
-      sizeKey: sizeField.id,
-    };
-    onChange([...series, next]);
-  }, [numericFields, series, onChange]);
-
-  const updateAt = useCallback(
-    (idx: number, patch: Partial<AvaBubbleSeries>) => {
-      const next = series.map((s, i) => {
-        return i === idx ? { ...s, ...patch } : s;
-      });
-      onChange(next);
-    },
-    [series, onChange],
-  );
-
-  const removeAt = useCallback(
-    (idx: number) => {
-      onChange(removeAtIndex(series, idx));
-    },
-    [series, onChange],
-  );
-
-  const seriesIdentities = useMemo(() => {
-    return series.map((s) => {
-      return `${s.key}-${s.xKey}-${s.sizeKey}`;
-    });
-  }, [series]);
-  const seriesRowKeys = useUniqueRowKeys(seriesIdentities);
-
-  const seriesGroup = (
-    <Stack gap="md">
-      <SeriesFieldsetControls
-        help={t`Each series is one cloud of bubbles. The size column determines bubble radius.`}
-        helpClassName={css.helpCursor}
-        onAdd={addSeries}
-        disabled={numericFields.length === 0}
-      />
-
-      <SeriesList layout={layout}>
-        {series.map((bubbleSeries, idx) => {
-          return (
-            <Card
-              key={seriesRowKeys[idx]}
-              withBorder
-              shadow="none"
-              padding="sm"
-            >
-              <Stack gap="xs">
-                <Group justify="space-between" wrap="nowrap" align="flex-start">
-                  <Stack gap="xs" className={css.flexFillMinW0}>
-                    <Select
-                      allowDeselect={false}
-                      label={t`X column`}
-                      data={numericOptions}
-                      value={bubbleSeries.xKey}
-                      disabled={numericOptions.length === 0}
-                      placeholder={
-                        numericOptions.length === 0
-                          ? t`No numeric columns`
-                          : t`Select a column`
-                      }
-                      onChange={(next) => {
-                        if (next !== null) {
-                          const column = fields.find((field) => {
-                            return field.id === next;
-                          });
-                          if (column) {
-                            updateAt(idx, { xKey: column.id });
-                          }
-                        }
-                      }}
-                    />
-                    <Select
-                      allowDeselect={false}
-                      label={t`Y column`}
-                      data={numericOptions}
-                      value={bubbleSeries.key}
-                      disabled={numericOptions.length === 0}
-                      placeholder={
-                        numericOptions.length === 0
-                          ? t`No numeric columns`
-                          : t`Select a column`
-                      }
-                      onChange={(next) => {
-                        if (next !== null) {
-                          const column = fields.find((field) => {
-                            return field.id === next;
-                          });
-                          if (column) {
-                            updateAt(idx, { key: column.id });
-                          }
-                        }
-                      }}
-                    />
-                    <Select
-                      allowDeselect={false}
-                      label={t`Size column`}
-                      data={numericOptions}
-                      value={bubbleSeries.sizeKey}
-                      disabled={numericOptions.length === 0}
-                      placeholder={
-                        numericOptions.length === 0
-                          ? t`No numeric columns`
-                          : t`Select a column`
-                      }
-                      onChange={(next) => {
-                        if (next !== null) {
-                          const column = fields.find((field) => {
-                            return field.id === next;
-                          });
-                          if (column) {
-                            updateAt(idx, { sizeKey: column.id });
-                          }
-                        }
-                      }}
-                    />
-                  </Stack>
-                  <ActionIcon
-                    aria-label={t`Remove series`}
-                    variant="subtle"
-                    color="red"
-                    onClick={() => {
-                      removeAt(idx);
-                    }}
-                    mt="lg"
-                  >
-                    <IconTrash size={16} />
-                  </ActionIcon>
-                </Group>
-
-                <Group gap="xs">
-                  <TextInput
-                    label={t`Series label`}
-                    value={bubbleSeries.label ?? ""}
-                    placeholder={t`Defaults to "Y vs X"`}
-                    onChange={(event) => {
-                      const labelText = event.currentTarget.value;
-                      updateAt(idx, {
-                        label: labelText === "" ? undefined : labelText,
-                      });
-                    }}
-                    className={css.flexFill}
-                  />
-                  <ColorInput
-                    label={t`Color`}
-                    value={bubbleSeries.color ?? ""}
-                    swatches={[...CHART_COLOR_SWATCHES]}
-                    withEyeDropper={false}
-                    format="hex"
-                    onChange={(next) => {
-                      updateAt(idx, {
-                        color: next === "" ? undefined : next,
-                      });
-                    }}
-                    className={css.flexFill}
-                  />
-                </Group>
-              </Stack>
-            </Card>
-          );
-        })}
-      </SeriesList>
-    </Stack>
-  );
+  }, [fieldset.numericFields, series, onChange]);
 
   return (
-    <SettingsColumns
+    <NumericSeriesFieldsetShell
       layout={layout}
-      groups={[{ id: "series", title: t`Series`, content: seriesGroup }]}
-    />
+      help={t`Each series is one cloud of bubbles. The size column determines bubble radius.`}
+      helpClassName={css.helpCursor}
+      isAddDisabled={fieldset.numericFields.length === 0}
+      onAdd={addSeries}
+    >
+      {series.map((bubbleSeries, idx) => {
+        return (
+          <BubbleSeriesCard
+            key={fieldset.seriesRowKeys[idx]}
+            fields={fields}
+            numericOptions={fieldset.numericOptions}
+            bubbleSeries={bubbleSeries}
+            onPatch={(patch) => {
+              fieldset.updateAt(idx, patch);
+            }}
+            onRemove={() => {
+              fieldset.removeAt(idx);
+            }}
+          />
+        );
+      })}
+    </NumericSeriesFieldsetShell>
   );
 }

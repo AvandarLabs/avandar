@@ -65,6 +65,7 @@ export type AssembledQuantity = {
   bbox: BBox;
 };
 
+/** Public type for quantity split. */
 export type QuantitySplit = {
   quantities: readonly AssembledQuantity[];
   /** Everything that is not part of a figure, in the region's own order. */
@@ -112,7 +113,13 @@ function _headUnit(rawText: string): PdfValueUnit {
  * `1.1 * 1e6` into `1100000.0000000002`, which is well short of the 17 digits
  * at which a real value could be altered.
  */
-function _scaled(normalized: string, factor: number): string {
+function _scaled({
+  normalized,
+  factor,
+}: {
+  normalized: string;
+  factor: number;
+}): string {
   return String(Number((Number(normalized) * factor).toPrecision(15)));
 }
 
@@ -145,6 +152,78 @@ function _runBBox(run: readonly TextItem[]): BBox {
 function _readingOrder(a: TextItem, b: TextItem): number {
   const dy = b.y - a.y;
   return Math.abs(dy) > 1 ? dy : a.x - b.x;
+}
+
+function _buildQuantityFromRun(options: {
+  head: TextItem;
+  run: readonly TextItem[];
+  factor: number;
+  unit: PdfValueUnit;
+}): AssembledQuantity {
+  const { head, run, factor, unit } = options;
+  const normalized = normalizeCellValue(head.text);
+  return {
+    text: run
+      .map((item) => {
+        return item.text.trim();
+      })
+      .join(" "),
+    value:
+      factor !== 1 && NUMERIC.test(normalized)
+        ? _scaled({ normalized, factor })
+        : normalized,
+    unit,
+    item: head,
+    bbox: _runBBox(run),
+  };
+}
+
+function _assembleQuantityRun({
+  head,
+  scanOrder,
+  startIndex,
+  consumed,
+}: {
+  head: TextItem;
+  scanOrder: readonly TextItem[];
+  startIndex: number;
+  consumed: Set<TextItem>;
+}): AssembledQuantity {
+  const run: TextItem[] = [head];
+  let span = getLineSpanFromTextItem(head);
+  let factor = 1;
+  let unit = _headUnit(head.text);
+
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Walks from a start index and stops at the first non-continuation */
+  for (
+    let candidateIndex = startIndex;
+    candidateIndex < scanOrder.length;
+    candidateIndex += 1
+  ) {
+    const candidate = scanOrder[candidateIndex]!;
+    const continuation = _continuationOf(candidate.text);
+    if (
+      continuation === undefined ||
+      !isSameLineRun({ a: span, b: getLineSpanFromTextItem(candidate) })
+    ) {
+      break;
+    }
+
+    consumed.add(candidate);
+    run.push(candidate);
+    span = { ...span, x1: Math.max(span.x1, candidate.x + candidate.width) };
+
+    if (continuation.kind === "scale") {
+      factor *= continuation.factor;
+    } else if (continuation.kind === "percent" && unit === "n") {
+      unit = "percent";
+    } else if (continuation.kind === "currency" && unit === "n") {
+      unit = "usd";
+    }
+  }
+
+  return _buildQuantityFromRun({ head, run, factor, unit });
 }
 
 /**
@@ -180,53 +259,15 @@ export function assembleQuantities(items: readonly TextItem[]): QuantitySplit {
     if (consumed.has(head) || !NUMERIC_HEAD.test(head.text.trim())) {
       return;
     }
-
-    const run: TextItem[] = [head];
-    let span = getLineSpanFromTextItem(head);
-    let factor = 1;
-    let unit = _headUnit(head.text);
-
-    for (let next = headIndex + 1; next < scanOrder.length; next += 1) {
-      const candidate = scanOrder[next]!;
-      const continuation = _continuationOf(candidate.text);
-      if (
-        continuation === undefined ||
-        !isSameLineRun({
-          a: span,
-          b: getLineSpanFromTextItem(candidate),
-        })
-      ) {
-        break;
-      }
-
-      consumed.add(candidate);
-      run.push(candidate);
-      span = { ...span, x1: Math.max(span.x1, candidate.x + candidate.width) };
-
-      if (continuation.kind === "scale") {
-        factor *= continuation.factor;
-      } else if (continuation.kind === "percent" && unit === "n") {
-        unit = "percent";
-      } else if (continuation.kind === "currency" && unit === "n") {
-        unit = "usd";
-      }
-    }
-
-    const normalized = normalizeCellValue(head.text);
-    byHead.set(head, {
-      text: run
-        .map((item) => {
-          return item.text.trim();
-        })
-        .join(" "),
-      value:
-        factor !== 1 && NUMERIC.test(normalized)
-          ? _scaled(normalized, factor)
-          : normalized,
-      unit,
-      item: head,
-      bbox: _runBBox(run),
-    });
+    byHead.set(
+      head,
+      _assembleQuantityRun({
+        head,
+        scanOrder,
+        startIndex: headIndex + 1,
+        consumed,
+      }),
+    );
   });
 
   return {

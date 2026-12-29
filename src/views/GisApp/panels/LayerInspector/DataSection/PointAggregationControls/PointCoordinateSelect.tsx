@@ -20,10 +20,13 @@ type Props = {
   axis: "latitude" | "longitude";
 };
 
-function _findColumn(
-  layer: MapLayer.T,
-  columnId: QueryColumn.Id | undefined,
-): QueryColumn.T | null {
+function _findColumn({
+  layer,
+  columnId,
+}: Readonly<{
+  layer: MapLayer.T;
+  columnId: QueryColumn.Id | undefined;
+}>): QueryColumn.T | null {
   return MapLayerUpdates.getQueryColumnFromLayer({ layer, columnId }) ?? null;
 }
 
@@ -49,7 +52,7 @@ export function PointCoordinateSelect({
       label={label}
       placeholder={t`Select a column`}
       dataSourceId={dataSourceId}
-      value={_findColumn(layer, points[axis])}
+      value={_findColumn({ layer, columnId: points[axis] })}
       onChange={(column) => {
         updatePoints({
           ...points,

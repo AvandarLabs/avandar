@@ -1,9 +1,9 @@
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CitationUnderline } from "../CitationUnderline";
-import { getSourceSheetGeometryFromSelectionAndFrame } from "../getSourceSheetGeometryFromSelectionAndFrame";
+import { getPeelbackScheduleFromMotion } from "../getPeelbackScheduleFromMotion";
 import { SourcePassageCopy } from "../SourcePassageCopy/SourcePassageCopy";
+import { usePeelbackOpacity } from "../usePeelbackOpacity";
 import { SourceSheet } from "./SourceSheet";
+import { useSourceCopySheet } from "./useSourceCopySheet";
 import type { Input } from "../ProvenancePeelback.schema";
 import type { ReactNode } from "react";
 
@@ -15,7 +15,10 @@ type Props = {
   frame: number;
   accent: string;
 };
-/** A source sheet opens physically while its passage remains upright. */
+/**
+ * One source: a sheet that comes out from under the claim, and its words,
+ * which stay upright and only show once it stands clear.
+ */
 export function ProvenanceSource({
   source,
   index,
@@ -24,10 +27,9 @@ export function ProvenanceSource({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const selected = source.id === input.selectedSourceId;
-  const { x, y, height, angle } = getSourceSheetGeometryFromSelectionAndFrame({
+  const { pose, sheet } = useSourceCopySheet({
     motion,
     index,
     otherIndex,
@@ -35,27 +37,30 @@ export function ProvenanceSource({
     frame,
     arrangement: input.sourceArrangement,
   });
+  const { getOpacity } = usePeelbackOpacity(frame);
+  const schedule = getPeelbackScheduleFromMotion(motion);
+  const { sheets, others, sheetStagger } = schedule;
+  const wait = index * sheetStagger;
+  const { x, y, angle } = pose;
+  const { width, height, radius } = sheet;
   return (
     <g
       data-source-sheet={source.id}
       transform={`translate(${x} ${y})`}
-      opacity={motion.reveal(frame, 14 + index * motion.stagger.list)}
+      opacity={getOpacity({ from: sheets.from + wait, to: sheets.to + wait })}
     >
       <SourceSheet
+        width={width}
         height={height}
         angle={angle}
-        stroke={selected ? accent : tokens.color.line}
+        radius={radius}
+        accent={accent}
+        accentOpacity={selected ? getOpacity(others) : 0}
       />
       <SourcePassageCopy
-        source={source}
-        selected={selected}
+        {...{ source, selected, index, frame, sheet, accent, schedule }}
         showLocators={input.showLocators}
-        height={height}
-        accent={accent}
       />
-      {selected ? (
-        <CitationUnderline source={source} frame={frame} accent={accent} />
-      ) : undefined}
     </g>
   );
 }

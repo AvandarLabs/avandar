@@ -3,6 +3,10 @@ import { RouteMiddleware } from "@/utils/RouteMiddleware";
 import { DataExplorerApp } from "@/views/DataExplorerApp/DataExplorerApp";
 import { DataExplorerSearchSchema } from "@/views/DataExplorerApp/DataExplorerUrlState";
 
+/**
+ * Registers the `_auth/$workspaceSlug/data-explorer` route and its page
+ * component.
+ */
 export const Route = createFileRoute("/_auth/$workspaceSlug/data-explorer")({
   validateSearch: DataExplorerSearchSchema,
   component: RouteComponent,

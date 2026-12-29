@@ -21,32 +21,44 @@ export const KINGS_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
 /** The two datasets of the Queens layout. */
 export const QUEENS_MARCH_ID =
   "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+/** Queens april ID available to map layouts step tests. */
 export const QUEENS_APRIL_ID =
   "33333333-3333-4333-8333-333333333333" as Dataset.Id;
 /** The one dataset of the Bronx layout. */
 export const BRONX_ID = "44444444-4444-4444-8444-444444444444" as Dataset.Id;
 
+/** Reference layout ID available to map layouts step tests. */
 export const REFERENCE_LAYOUT_ID =
   "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as CrosswalkLayout.Id;
+/** Queens layout ID available to map layouts step tests. */
 export const QUEENS_LAYOUT_ID =
   "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" as CrosswalkLayout.Id;
+/** Bronx layout ID available to map layouts step tests. */
 export const BRONX_LAYOUT_ID =
   "cccccccc-cccc-4ccc-8ccc-cccccccccccc" as CrosswalkLayout.Id;
 
+/** Sex entry ID available to map layouts step tests. */
 export const SEX_ENTRY_ID =
   "dddddddd-dddd-4ddd-8ddd-dddddddddddd" as DataDictionaryEntry.Id;
+/** Sex codes list ID available to map layouts step tests. */
 export const SEX_CODES_LIST_ID =
   "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" as DataDictionaryCodeList.Id;
+/** Sex letters list ID available to map layouts step tests. */
 export const SEX_LETTERS_LIST_ID =
   "ffffffff-ffff-4fff-8fff-ffffffffffff" as DataDictionaryCodeList.Id;
+/** Nys dictionary ID available to map layouts step tests. */
 export const NYS_DICTIONARY_ID =
   "99999999-9999-4999-8999-999999999999" as DataDictionary.Id;
 
-function _pair(
-  code: string,
-  label: string,
+function _pair({
+  code,
+  label,
   isMissing = false,
-): DataDictionaryCodeList.Pair {
+}: Readonly<{
+  code: string;
+  label: string;
+  isMissing?: boolean;
+}>): DataDictionaryCodeList.Pair {
   return { code, label, acceptedSpellings: [], isMissing };
 }
 
@@ -64,23 +76,24 @@ export const SEX_ENTRY: DictionaryMatch.Entry = {
       id: SEX_CODES_LIST_ID,
       name: "Sex (1/2/9)",
       pairs: [
-        _pair("1", "Male"),
-        _pair("2", "Female"),
-        _pair("9", "Unknown", true),
+        _pair({ code: "1", label: "Male" }),
+        _pair({ code: "2", label: "Female" }),
+        _pair({ code: "9", label: "Unknown", isMissing: true }),
       ],
     },
     {
       id: SEX_LETTERS_LIST_ID,
       name: "Sex (M/F/U)",
       pairs: [
-        _pair("M", "Male"),
-        _pair("F", "Female"),
-        _pair("U", "Unknown", true),
+        _pair({ code: "M", label: "Male" }),
+        _pair({ code: "F", label: "Female" }),
+        _pair({ code: "U", label: "Unknown", isMissing: true }),
       ],
     },
   ],
 };
 
+/** Case ID column available to map layouts step tests. */
 export const CASE_ID_COLUMN: CrosswalkDraft.Column = {
   id: "c0000000-0000-4000-8000-000000000001" as CrosswalkColumn.Id,
   name: "case_id",
@@ -88,6 +101,7 @@ export const CASE_ID_COLUMN: CrosswalkDraft.Column = {
   dataType: "varchar",
   entryId: undefined,
 };
+/** Sex column available to map layouts step tests. */
 export const SEX_COLUMN: CrosswalkDraft.Column = {
   id: "c0000000-0000-4000-8000-000000000002" as CrosswalkColumn.Id,
   name: "sex",
@@ -95,6 +109,7 @@ export const SEX_COLUMN: CrosswalkDraft.Column = {
   dataType: "varchar",
   entryId: SEX_ENTRY_ID,
 };
+/** Onset column available to map layouts step tests. */
 export const ONSET_COLUMN: CrosswalkDraft.Column = {
   id: "c0000000-0000-4000-8000-000000000003" as CrosswalkColumn.Id,
   name: "rash_onset_date",
@@ -177,14 +192,19 @@ export function columnFill(sourceColumn: string): ColumnFill {
 /** Queens's GENDER, translated with the `1/2/9` list. */
 export const GENDER_FILL: ColumnFill = {
   ...columnFill("GENDER"),
+  /** Code list ID used by the map layouts step test assertions. */
   codeListId: SEX_CODES_LIST_ID,
 };
 
-function _mapping(
-  id: string,
-  fill: CrosswalkMapping.Fill,
-  status: CrosswalkMapping.Status,
-): CrosswalkDraft.Mapping {
+function _mapping({
+  id,
+  fill,
+  status,
+}: Readonly<{
+  id: string;
+  fill: CrosswalkMapping.Fill;
+  status: CrosswalkMapping.Status;
+}>): CrosswalkDraft.Mapping {
   return {
     id: id as CrosswalkDraft.Mapping["id"],
     fill,
@@ -229,30 +249,34 @@ function _layouts(): CrosswalkDraft.Layout[] {
 function _mappings(): CrosswalkDraft.T["mappings"] {
   return {
     [REFERENCE_LAYOUT_ID]: {
-      [CASE_ID_COLUMN.id]: _mapping(
-        "m-ref-1",
-        columnFill("case_id"),
-        "confirmed",
-      ),
-      [SEX_COLUMN.id]: _mapping(
-        "m-ref-2",
-        { ...columnFill("sex"), codeListId: SEX_CODES_LIST_ID },
-        "confirmed",
-      ),
-      [ONSET_COLUMN.id]: _mapping(
-        "m-ref-3",
-        columnFill("rash_onset_date"),
-        "confirmed",
-      ),
+      [CASE_ID_COLUMN.id]: _mapping({
+        id: "m-ref-1",
+        fill: columnFill("case_id"),
+        status: "confirmed",
+      }),
+      [SEX_COLUMN.id]: _mapping({
+        id: "m-ref-2",
+        fill: { ...columnFill("sex"), codeListId: SEX_CODES_LIST_ID },
+        status: "confirmed",
+      }),
+      [ONSET_COLUMN.id]: _mapping({
+        id: "m-ref-3",
+        fill: columnFill("rash_onset_date"),
+        status: "confirmed",
+      }),
     },
     [QUEENS_LAYOUT_ID]: {
       [CASE_ID_COLUMN.id]: {
-        ..._mapping("m-q-1", columnFill("CaseNo"), "confirmed"),
+        ..._mapping({
+          id: "m-q-1",
+          fill: columnFill("CaseNo"),
+          status: "confirmed",
+        }),
         confidence: 0.92,
         reason: "name_and_type",
       },
       [SEX_COLUMN.id]: {
-        ..._mapping("m-q-2", GENDER_FILL, "suggested"),
+        ..._mapping({ id: "m-q-2", fill: GENDER_FILL, status: "suggested" }),
         confidence: 0.81,
         reason: "same_values",
       },
@@ -273,6 +297,7 @@ export function makeDraft(
     codesOutputAs: "labels",
     addsSourceColumn: true,
     outputDatasetId: undefined,
+    hiddenLayoutCount: 0,
     columns: [CASE_ID_COLUMN, SEX_COLUMN, ONSET_COLUMN],
     layouts: _layouts(),
     mappings: _mappings(),
@@ -297,11 +322,11 @@ export function withFill(
       ...draft.mappings,
       [options.layoutId]: {
         ...layoutMappings,
-        [options.columnId]: _mapping(
-          `m-${options.columnId}`,
-          options.fill,
-          options.status ?? "confirmed",
-        ),
+        [options.columnId]: _mapping({
+          id: `m-${options.columnId}`,
+          fill: options.fill,
+          status: options.status ?? "confirmed",
+        }),
       },
     },
   };

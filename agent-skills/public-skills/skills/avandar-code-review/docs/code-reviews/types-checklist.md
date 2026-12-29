@@ -175,7 +175,7 @@ contracts. Naming, module structure, comments, and function shape live in
 - Avoid extracting one-off type aliases unless the type is reused. `Props` is
   the explicit exception.
 
-- If an object shape has 4 or more properties, extract it to a named type for
+- If an object shape has 5 or more properties, extract it to a named type for
   readability.
 
 - Add explicit types at module boundaries, top-level declarations, and function

@@ -1,0 +1,26 @@
+.currentFitDiagnosticsAlert {
+  background: var(--mantine-color-red-light, var(--atlas-color-danger-bg));
+  border: var(--atlas-border-1) solid
+    var(--mantine-color-red-outline, var(--atlas-color-danger-border));
+  border-radius: var(--atlas-radius-6);
+  color: var(--mantine-color-red-9);
+  display: grid;
+  font-size: var(--atlas-font-size-13);
+  gap: var(--atlas-space-6);
+  line-height: 1.5;
+  padding: var(--atlas-space-12);
+}
+
+.currentFitDiagnosticsTitle {
+  font-size: var(--atlas-font-size-14);
+}
+
+.currentFitDiagnosticsText {
+  margin: 0;
+}
+
+.currentFitDiagnosticsHint {
+  color: var(--atlas-color-danger-muted);
+  font-size: var(--atlas-font-size-12);
+  margin: 0;
+}

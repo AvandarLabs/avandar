@@ -18,13 +18,19 @@ afterEach(() => {
 
 describe("formatNumber caching", () => {
   it("reuses Intl.NumberFormat instances for identical option sets", () => {
-    const formatSpy = vi.fn((value: number) => {
+    const formatSpy = vi.fn((value: number | bigint) => {
       return `formatted-${value}`;
     });
+    // Each instance is a real Intl.NumberFormat whose `format` is the spy, so
+    // no partial double of the interface is needed.
+    const RealNumberFormat = Intl.NumberFormat;
     const numberFormatSpy = vi
       .spyOn(Intl, "NumberFormat")
-      .mockImplementation(() => {
-        return { format: formatSpy } as unknown as Intl.NumberFormat;
+      .mockImplementation((locales, options) => {
+        const realFormatter = new RealNumberFormat(locales, options);
+        return Object.defineProperty(realFormatter, "format", {
+          value: formatSpy,
+        });
       });
 
     const first = formatNumber(100, { locale: "en-US" });

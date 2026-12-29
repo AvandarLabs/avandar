@@ -6,6 +6,7 @@ import { DashboardSlotAssembly } from "../DashboardSlotAssembly";
 import { DEFAULT_INPUT } from "../DashboardSlotAssembly.fixtures";
 import { type Input } from "../DashboardSlotAssembly.schema";
 
+/** Render available to dashboard slot assembly tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -27,6 +28,7 @@ function _render({
   );
 }
 
+/** Returns visible texts from input. */
 function _getVisibleTextsFromInput({
   input,
 }: Readonly<{ input: Input }>): string[] {
@@ -39,12 +41,14 @@ function _getVisibleTextsFromInput({
   ];
 }
 
+/** Returns panels from markup. */
 function _getPanelsFromMarkup(markup: string): string[] {
   return (markup.match(/<[^>]+>/g) ?? []).filter((element) => {
     return element.includes("data-widget=");
   });
 }
 
+/** Returns panel from markup. */
 function _getPanelFromMarkup({
   markup,
   id,
@@ -67,6 +71,7 @@ type GetRectFromPanelResult = {
   height: number;
 };
 
+/** Returns rect from panel. */
 function _getRectFromPanel({
   markup,
   id,
@@ -89,6 +94,7 @@ function _getRectFromPanel({
   };
 }
 
+/** Returns panel markup from ID. */
 function _getPanelMarkupFromId({
   markup,
   id,

@@ -12,6 +12,7 @@ export type DashboardFilterValue =
   | ReadonlyArray<string | number>
   | undefined;
 
+/** Public type for dashboard filter record. */
 export type DashboardFilterRecord = {
   /**
    * The filter id. Matches the FilterPBlock's `filterId` prop. DataViz blocks
@@ -28,6 +29,7 @@ export type DashboardFilterRecord = {
   value: DashboardFilterValue;
 };
 
+/** Public type for dashboard filter app state. */
 export type DashboardFilterAppState = {
   filtersById: Readonly<Record<string, DashboardFilterRecord>>;
 };

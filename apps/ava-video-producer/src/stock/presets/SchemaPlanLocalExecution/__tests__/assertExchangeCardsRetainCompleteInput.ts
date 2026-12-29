@@ -9,9 +9,9 @@ export function assertExchangeCardsRetainCompleteInput(
   input: Readonly<Input>,
 ): void {
   Array.from(
-    { length: Math.max(0, Math.floor((167 - 56) / 3) + 1) },
+    { length: Math.max(0, Math.floor((167 - 68) / 3) + 1) },
     (_, sampleIndex) => {
-      return 56 + sampleIndex * 3;
+      return 68 + sampleIndex * 3;
     },
   ).forEach((frame) => {
     return _assertExchangeCardsRetainCompleteFrame({ frame, input });

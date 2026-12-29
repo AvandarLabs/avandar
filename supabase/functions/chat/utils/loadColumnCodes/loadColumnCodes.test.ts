@@ -1,5 +1,6 @@
 import { loadColumnCodes } from "@sbfn/chat/utils/loadColumnCodes/loadColumnCodes.ts";
 import { describe, expect, it } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
 /** Each `from` table and `select` string the fake client was asked for. */
@@ -25,13 +26,12 @@ function _createClient(
       return { data: answer.rows };
     },
   };
-  // Fakes only the query chain, too unlike the client for a single `as`.
-  return {
+  return createPartialDoubleForTest<AvaSupabaseClient>({
     from: (name: string) => {
       table = name;
       return chain;
     },
-  } as unknown as AvaSupabaseClient;
+  });
 }
 
 const BOUND_ROW = {

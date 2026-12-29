@@ -9,10 +9,13 @@ type InsertRange = { from: number; to: number };
  * Whether a text block holds nothing but the child at `childIndex` and
  * whitespace. Compared by index, since equal nodes are not one node.
  */
-function _isOnlyContent(
-  textblock: ProseMirrorNode,
-  childIndex: number,
-): boolean {
+function _isOnlyContent({
+  textblock,
+  childIndex,
+}: {
+  textblock: ProseMirrorNode;
+  childIndex: number;
+}): boolean {
   let isOnlyContent = true;
   textblock.forEach((child, _offset, index) => {
     const isBlank = child.isText && (child.text ?? "").trim() === "";
@@ -27,11 +30,15 @@ function _isOnlyContent(
  * Whether the text block holding a position may be swapped for a node of
  * `nodeType`. A list item, for example, must start with a paragraph.
  */
-function _canReplaceTextblock(
-  doc: ProseMirrorNode,
-  position: number,
-  nodeType: NodeType,
-): boolean {
+function _canReplaceTextblock({
+  doc,
+  position,
+  nodeType,
+}: {
+  doc: ProseMirrorNode;
+  position: number;
+  nodeType: NodeType;
+}): boolean {
   const $position = doc.resolve(position);
   const { depth } = $position;
   const blockIndex = $position.index(depth - 1);
@@ -40,11 +47,15 @@ function _canReplaceTextblock(
     .canReplaceWith(blockIndex, blockIndex + 1, nodeType);
 }
 
-function _canInsertAt(
-  doc: ProseMirrorNode,
-  position: number,
-  nodeType: NodeType,
-): boolean {
+function _canInsertAt({
+  doc,
+  position,
+  nodeType,
+}: {
+  doc: ProseMirrorNode;
+  position: number;
+  nodeType: NodeType;
+}): boolean {
   const $position = doc.resolve(position);
   const index = $position.index();
   return $position.parent.canReplaceWith(index, index, nodeType);
@@ -67,8 +78,8 @@ export function replaceLinkWithEmbed(
     return;
   }
   if (
-    _isOnlyContent($link.parent, $link.index()) &&
-    _canReplaceTextblock(tr.doc, position, embed.type)
+    _isOnlyContent({ textblock: $link.parent, childIndex: $link.index() }) &&
+    _canReplaceTextblock({ doc: tr.doc, position, nodeType: embed.type })
   ) {
     const blockStart = $link.before();
     tr.replaceWith(blockStart, $link.after(), embed);
@@ -95,18 +106,22 @@ export function findEmbedInsertRange(
   const { $from } = selection;
   const doc = $from.doc;
   if (!$from.parent.isTextblock) {
-    return _canInsertAt(doc, selection.to, embedType)
+    return _canInsertAt({
+      doc,
+      position: selection.to,
+      nodeType: embedType,
+    })
       ? { from: selection.to, to: selection.to }
       : undefined;
   }
   if (
     $from.parent.content.size === 0 &&
-    _canReplaceTextblock(doc, $from.pos, embedType)
+    _canReplaceTextblock({ doc, position: $from.pos, nodeType: embedType })
   ) {
     return { from: $from.before(), to: $from.after() };
   }
   const afterBlock = $from.after();
-  return _canInsertAt(doc, afterBlock, embedType)
+  return _canInsertAt({ doc, position: afterBlock, nodeType: embedType })
     ? { from: afterBlock, to: afterBlock }
     : undefined;
 }

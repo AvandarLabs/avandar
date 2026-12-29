@@ -1,56 +1,62 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChartRule, type LabelBox } from "../ChartRule";
+import { useChartLine } from "../useChartLine";
+import { ChartBaseline } from "./ChartBaseline";
+import { ChartScaleLabel } from "./ChartScaleLabel";
 import { ChartScaleMinorGrid } from "./ChartScaleMinorGrid";
+import { ChartUnitLabel } from "./ChartUnitLabel";
+import type { ChartLayout } from "../getChartLayoutFromInput";
 import type { ReactNode } from "react";
 
 type Props = {
   axisMaximum: number;
-  refinement: number;
+  /** What the scale counts. */
+  unitLabel: string;
+  layout: ChartLayout;
+  /** How far the minor grid lines have stepped back. */
+  recede: number;
+  /** Labels that stand on the rules, or pass over them, on this frame. */
+  labels: readonly LabelBox[];
 };
 
-/** Grid refinement retains a common zero baseline and both scale endpoints. */
+/** The zero line, the maximum and the grid that every bar is read against. */
 export function ChartScale({
   axisMaximum,
-  refinement,
+  unitLabel,
+  layout,
+  recede,
+  labels,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokeWidth = useChartLine();
+  const { plot, scale } = layout;
   return (
     <g>
-      <ChartScaleMinorGrid
-        refinement={refinement}
-        atomic={atomic}
-        tokens={tokens}
-      />
+      <ChartScaleMinorGrid plot={plot} recede={recede} labels={labels} />
       <g data-zero-baseline="fixed">
-        <SketchedShape
-          shape={{ kind: "path", d: "M344 146V534H744V146" }}
-          profile={tokens.sketch.shape}
-          fill="none"
+        <ChartBaseline plot={plot} />
+        <ChartRule
+          name="maximum"
+          x={plot.right}
+          top={plot.top}
+          bottom={plot.bottom + strokeWidth / 2}
           stroke={tokens.color.inactive}
-          strokeWidth={scales.stroke(tokens.stroke.hairline)}
+          labels={labels}
         />
       </g>
-      {[
-        { value: 0, x: 344 },
-        { value: axisMaximum, x: 744 },
-      ].map(({ value, x }, index) => {
-        return (
-          <text
-            key={index}
-            x={x}
-            y={555}
-            fill={tokens.color.textMuted}
-            fontSize={tokens.text.graphic.value.fontSize}
-            fontFamily={tokens.text.graphic.value.fontFamily}
-            fontWeight={tokens.text.graphic.value.fontWeight}
-            textAnchor={index ? "end" : "start"}
-          >
-            {value}
-          </text>
-        );
-      })}
+      <ChartScaleLabel
+        value={0}
+        x={plot.left}
+        anchor="start"
+        size={scale.size}
+      />
+      <ChartScaleLabel
+        value={axisMaximum}
+        x={plot.right + scale.trailing}
+        anchor="end"
+        size={scale.size}
+      />
+      <ChartUnitLabel text={unitLabel} plot={plot} />
     </g>
   );
 }

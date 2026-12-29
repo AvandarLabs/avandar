@@ -1,8 +1,11 @@
-import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { promiseMapSequential } from "@avandar/utils";
 import { buildListingRowFromRelation } from "@etl/EtlEngine/buildListingRowFromRelation/buildListingRowFromRelation";
 import { isListingRowUnchanged } from "@etl/EtlEngine/isListingRowUnchanged/isListingRowUnchanged";
+import {
+  LISTING_CHUNK_SIZE,
+  writeChangedRelations,
+} from "@etl/EtlEngine/loadRelationsPage/writeChangedRelations";
 import { prepareParquetRelation } from "@etl/EtlEngine/prepareParquetRelation/prepareParquetRelation";
 import { buildListingKeyFromRow } from "@etl/stores/buildListingKeyFromRow/buildListingKeyFromRow";
 import { splitIntoChunks } from "@etl/utils/splitIntoChunks/splitIntoChunks";
@@ -14,6 +17,7 @@ import type {
   Relation,
   RelationColumn,
 } from "@etl/EtlEngine/EtlEngine.types";
+import type { PreparedRelation } from "@etl/EtlEngine/loadRelationsPage/writeChangedRelations";
 import type { WriteThrottle } from "@etl/EtlEngine/writeThrottle/createWriteThrottle";
 import type {
   ListingRowValues,
@@ -23,15 +27,10 @@ import type {
   StoredListingRow,
 } from "@etl/stores/EtlStores.types";
 
-/** Rows per read and per write, so each request's URL and body stay small. */
-export const LISTING_CHUNK_SIZE = 200;
-
-/**
- * The most relation columns one write carries, so a page of wide datasets
- * still makes small requests. A listing with more columns than this is
- * written alone, since a listing and its columns are never split.
- */
-export const COLUMNS_PER_WRITE = 5000;
+export {
+  COLUMNS_PER_WRITE,
+  LISTING_CHUNK_SIZE,
+} from "@etl/EtlEngine/loadRelationsPage/writeChangedRelations";
 
 /** The metadata key holding a SHA-256 of a row's declared relation columns. */
 const COLUMNS_FINGERPRINT_KEY = "relation_columns_sha256";
@@ -71,12 +70,6 @@ type _RelationWithRow = Readonly<{
   row: ListingRowValues;
   key: string;
 }>;
-
-type _PreparedRelation = ListingWithColumns &
-  Readonly<{
-    key: string;
-    stored: StoredListingRow | undefined;
-  }>;
 
 type _BuildRowAndColumnsArgs = Readonly<{
   relation: Relation;
@@ -144,12 +137,12 @@ function _throwOnRepeatedListingKey(
   });
 }
 
-function _buildRelationsWithRows(args: {
+function _buildRelationsWithRows(options: {
   relations: readonly Relation[];
   context: LoadRelationsPageContext;
 }): _RelationWithRow[] {
-  const { context } = args;
-  return args.relations.map((relation) => {
+  const { context } = options;
+  return options.relations.map((relation) => {
     const row = buildListingRowFromRelation({
       relation,
       pipelineName: context.pipelineName,
@@ -165,16 +158,16 @@ function _buildRelationsWithRows(args: {
   });
 }
 
-async function _readStoredRowsByKey(args: {
+async function _readStoredRowsByKey(options: {
   rows: readonly ListingRowValues[];
   listings: ListingsStore;
   writeThrottle: WriteThrottle;
 }): Promise<Map<string, StoredListingRow>> {
   const storedChunks = await promiseMapSequential(
-    splitIntoChunks(args.rows, LISTING_CHUNK_SIZE),
+    splitIntoChunks(options.rows, LISTING_CHUNK_SIZE),
     (chunk) => {
-      return args.writeThrottle.retryTransient(() => {
-        return args.listings.readRowsMatching(chunk);
+      return options.writeThrottle.retryTransient(() => {
+        return options.listings.readRowsMatching(chunk);
       });
     },
   );
@@ -210,34 +203,34 @@ async function _buildRowAndColumns(
  * Keeping the stored order is what lets a row this scope already produced
  * compare unchanged.
  */
-function _mergeStoredScopeKeys(args: {
+function _mergeStoredScopeKeys(options: {
   row: ListingRowValues;
   stored: StoredListingRow | undefined;
   scopeKey: string;
 }): ListingRowValues {
-  const storedKeys = args.stored?.pipeline_scope_keys ?? [];
-  const mergedKeys = storedKeys.includes(args.scopeKey)
+  const storedKeys = options.stored?.pipeline_scope_keys ?? [];
+  const mergedKeys = storedKeys.includes(options.scopeKey)
     ? storedKeys
-    : [...storedKeys, args.scopeKey];
-  return { ...args.row, pipeline_scope_keys: [...mergedKeys] };
+    : [...storedKeys, options.scopeKey];
+  return { ...options.row, pipeline_scope_keys: [...mergedKeys] };
 }
 
-async function _prepareRelation(args: {
+async function _prepareRelation(options: {
   relationWithRow: _RelationWithRow;
   storedByKey: ReadonlyMap<string, StoredListingRow>;
   context: LoadRelationsPageContext;
-}): Promise<_PreparedRelation> {
-  const { relation, row, key } = args.relationWithRow;
-  const stored = args.storedByKey.get(key);
+}): Promise<PreparedRelation> {
+  const { relation, row, key } = options.relationWithRow;
+  const stored = options.storedByKey.get(key);
   const prepared = await _buildRowAndColumns({
     relation,
     row: _mergeStoredScopeKeys({
       row,
       stored,
-      scopeKey: args.context.scopeKey,
+      scopeKey: options.context.scopeKey,
     }),
     stored,
-    context: args.context,
+    context: options.context,
   });
   return {
     key,
@@ -251,111 +244,22 @@ async function _prepareRelation(args: {
  * Adds the page's considered listings and columns, its widest listing, and
  * the source sizes its relations report to the crawl's metrics.
  */
-function _countConsidered(args: {
+function _countConsidered(options: {
   relations: readonly Relation[];
-  preparedRelations: readonly _PreparedRelation[];
+  preparedRelations: readonly PreparedRelation[];
   metrics: CrawlMetricsRecorder;
 }): void {
-  const { metrics } = args;
-  metrics.count("listingsConsidered", args.preparedRelations.length);
-  args.preparedRelations.forEach(({ columns }) => {
+  const { metrics } = options;
+  metrics.count("listingsConsidered", options.preparedRelations.length);
+  options.preparedRelations.forEach(({ columns }) => {
     metrics.count("columnsConsidered", columns.length);
     metrics.observeListingWidth(columns.length);
   });
-  args.relations.forEach((relation) => {
+  options.relations.forEach((relation) => {
     if (relation.sourceSizeBytes !== undefined) {
       metrics.addSourceBytes(relation.sourceSizeBytes);
     }
   });
-}
-
-/** How many JSON bytes a listing and its columns add to a write. */
-function _measureWriteBytes(prepared: _PreparedRelation): number {
-  return Buffer.byteLength(
-    JSON.stringify({ row: prepared.row, columns: prepared.columns }),
-  );
-}
-
-/**
- * How many relations, from `start`, the next write takes: at most
- * `LISTING_CHUNK_SIZE` listings, `COLUMNS_PER_WRITE` columns, and
- * `byteBudget` bytes, and always at least one, so a listing larger than a
- * cap is written alone rather than never. A listing and its columns are
- * never split.
- */
-function _countNextBatch(args: {
-  relations: readonly _PreparedRelation[];
-  writeBytes: readonly number[];
-  start: number;
-  byteBudget: number;
-}): number {
-  let count = 1;
-  let columnCount = args.relations[args.start]?.columns.length ?? 0;
-  let byteCount = args.writeBytes[args.start] ?? 0;
-  while (args.start + count < args.relations.length) {
-    const next = args.start + count;
-    const nextColumns = args.relations[next]?.columns.length ?? 0;
-    const nextBytes = args.writeBytes[next] ?? 0;
-    const fits =
-      count < LISTING_CHUNK_SIZE &&
-      columnCount + nextColumns <= COLUMNS_PER_WRITE &&
-      byteCount + nextBytes <= args.byteBudget;
-    if (!fits) {
-      break;
-    }
-    count += 1;
-    columnCount += nextColumns;
-    byteCount += nextBytes;
-  }
-  return count;
-}
-
-/**
- * Writes changed relations in batches sized by the throttle's byte budget,
- * oldest connection first. A batch that fails transiently is retried from
- * the same relation under the smaller budget the failure leaves, so every
- * relation is written exactly once and in order. Each batch is one
- * transaction, so a failed batch wrote nothing.
- */
-async function _writeChangedRelations(args: {
-  changedRelations: readonly _PreparedRelation[];
-  listings: ListingsStore;
-  metrics: CrawlMetricsRecorder;
-  writeThrottle: WriteThrottle;
-}): Promise<void> {
-  const { changedRelations: relations, metrics, writeThrottle } = args;
-  relations.forEach(({ columns }) => {
-    metrics.count("columnsWritten", columns.length);
-  });
-  const writeBytes = relations.map(_measureWriteBytes);
-  let start = 0;
-  // Sequential on purpose: batches go oldest connection first, so a failure
-  // partway leaves an oldest-first prefix of the page written, and each
-  // write's time sets the next one's budget.
-  while (start < relations.length) {
-    const count = _countNextBatch({
-      relations,
-      writeBytes,
-      start,
-      byteBudget: writeThrottle.getByteBudget(),
-    });
-    const batch = relations.slice(start, start + count);
-    try {
-      await writeThrottle.timeWrite(() => {
-        return metrics.time("loadWriteMs", () => {
-          return args.listings.upsertListingsWithColumns(
-            batch.map(({ row, columns }) => {
-              return { row, columns };
-            }),
-          );
-        });
-      });
-      metrics.count("writeBatches", 1);
-      start += count;
-    } catch (error: unknown) {
-      await writeThrottle.waitAfterFailure(error);
-    }
-  }
 }
 
 /**
@@ -368,17 +272,17 @@ async function _writeChangedRelations(args: {
  * a change to the row. Adds the page's load timings and denominators to
  * `context.metrics`.
  *
- * @param args.relations - The page's relations, oldest connection first.
- * @param args.context - The run and drive the page belongs to.
+ * @param options.relations - The page's relations, oldest connection first.
+ * @param options.context - The run and drive the page belongs to.
  * @returns How many relations were written and how many were unchanged.
  * @throws Before any read or write when two relations share a listing key.
  */
-export async function loadRelationsPage(args: {
+export async function loadRelationsPage(options: {
   relations: readonly Relation[];
   context: LoadRelationsPageContext;
 }): Promise<LoadRelationsPageResult> {
-  const { context } = args;
-  const relationsWithRows = _buildRelationsWithRows(args);
+  const { context } = options;
+  const relationsWithRows = _buildRelationsWithRows(options);
   _throwOnRepeatedListingKey(relationsWithRows);
   const storedByKey = await context.metrics.time("loadReadMs", () => {
     return _readStoredRowsByKey({
@@ -396,16 +300,16 @@ export async function loadRelationsPage(args: {
     },
   );
   _countConsidered({
-    relations: args.relations,
+    relations: options.relations,
     preparedRelations,
     metrics: context.metrics,
   });
   const changedRelations = preparedRelations.filter(({ row, stored }) => {
     return (
-      stored === undefined || !isListingRowUnchanged({ stored, next: row })
+      stored === undefined || !isListingRowUnchanged({ stored, candidate: row })
     );
   });
-  await _writeChangedRelations({
+  await writeChangedRelations({
     changedRelations,
     listings: context.stores.listings,
     metrics: context.metrics,

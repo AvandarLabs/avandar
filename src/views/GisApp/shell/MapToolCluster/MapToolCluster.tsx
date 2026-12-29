@@ -35,10 +35,13 @@ type Props = {
 const EMPTY_MEASURE_VERTICES: ReadonlyArray<[number, number]> = [];
 
 /** Inserts the confirmed buffer under a fresh id and returns that id. */
-function useBufferConfirmHandler(
-  selectedLayer: MapLayer.T | undefined,
-  updateConfig: Props["updateConfig"],
-): (options: BufferConfirmOptions) => MapLayer.Id | undefined {
+function useBufferConfirmHandler({
+  selectedLayer,
+  updateConfig,
+}: {
+  selectedLayer: MapLayer.T | undefined;
+  updateConfig: Props["updateConfig"];
+}): (options: BufferConfirmOptions) => MapLayer.Id | undefined {
   const { t } = useLingui();
   return (options) => {
     if (!selectedLayer || !updateConfig) {
@@ -97,7 +100,10 @@ export function MapToolCluster({
   onOpenFeatureList = noop,
   placeTool,
 }: Readonly<Props>): ReactNode {
-  const onBufferConfirm = useBufferConfirmHandler(selectedLayer, updateConfig);
+  const onBufferConfirm = useBufferConfirmHandler({
+    selectedLayer,
+    updateConfig,
+  });
   return (
     <>
       <MeasureReadout vertices={measureVertices} />

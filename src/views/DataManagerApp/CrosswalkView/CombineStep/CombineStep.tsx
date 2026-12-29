@@ -1,28 +1,19 @@
 import { useLingui } from "@lingui/react/macro";
-import { Stack } from "@mantine/core";
 import { useMemo, useState } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
 import { useHasUnreadableDatasets } from "@/hooks/crosswalks/useHasUnreadableDatasets/useHasUnreadableDatasets";
 import { compileCrosswalk } from "@/lib/crosswalks/compileCrosswalk/compileCrosswalk";
-import { CombinedPreview } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombinedPreview/CombinedPreview";
+import { CombineBody } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineBody";
 import { CombineFooter } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineFooter";
-import { CombineProblems } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems";
-import { CombineSettings } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings";
 import { useCombineAccess } from "@/views/DataManagerApp/CrosswalkView/CombineStep/useCombineAccess/useCombineAccess";
-import { useCombinedPreview } from "@/views/DataManagerApp/CrosswalkView/CombineStep/useCombinedPreview/useCombinedPreview";
 import { useSaveCombinedDataset } from "@/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset";
 import { isCrosswalkDirty } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { CompileCrosswalkResult } from "@/lib/crosswalks/compileCrosswalk/compileCrosswalk";
 import type { CombineAccess } from "@/views/DataManagerApp/CrosswalkView/CombineStep/useCombineAccess/useCombineAccess";
-import type { CrosswalkContext } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { CrosswalkStepProps } from "@/views/DataManagerApp/CrosswalkView/CrosswalkStepBody";
 import type { CrosswalkFlow } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkFlow/useCrosswalkFlow";
 import type { ReactNode } from "react";
-
-const NO_COLUMN_NAMES: readonly string[] = [];
-const NO_DATASET_IDS: readonly Dataset.Id[] = [];
 
 /** The crosswalk's existing combined dataset, as far as it has been read. */
 type ExistingDataset = {
@@ -56,11 +47,15 @@ function useExistingDataset(
  * open is denied too, and an unanswered lookup holds `checking`, since the
  * combine would otherwise leave that dataset out without a word.
  */
-function useGuardedAccess(
-  outputDatasetId: Dataset.Id | undefined,
-  existing: ExistingDataset,
-  hasUnreadableDatasets: boolean | undefined,
-): CombineAccess {
+function useGuardedAccess({
+  outputDatasetId,
+  existing,
+  hasUnreadableDatasets,
+}: Readonly<{
+  outputDatasetId: Dataset.Id | undefined;
+  existing: ExistingDataset;
+  hasUnreadableDatasets: boolean | undefined;
+}>): CombineAccess {
   const access = useCombineAccess(outputDatasetId);
   if (access.status !== "allowed") {
     return access;
@@ -76,27 +71,32 @@ function useGuardedAccess(
     : access;
 }
 
+type UseDisabledReasonOptions = {
+  result: CompileCrosswalkResult;
+  access: CombineAccess;
+  datasetName: string;
+  existingName: string | undefined;
+  hasOutputDataset: boolean;
+};
+
 /** Why the primary button cannot be used yet, or undefined. */
-function useDisabledReason(
-  result: CompileCrosswalkResult,
-  access: CombineAccess,
-  options: Readonly<{
-    datasetName: string;
-    existingName: string | undefined;
-    hasOutputDataset: boolean;
-  }>,
-): string | undefined {
+function useDisabledReason({
+  result,
+  access,
+  datasetName,
+  existingName,
+  hasOutputDataset,
+}: Readonly<UseDisabledReasonOptions>): string | undefined {
   const { t } = useLingui();
   if (result.status === "blocked") {
     return t`Fix the problems above to combine.`;
   }
-  if (options.datasetName.trim() === "") {
+  if (datasetName.trim() === "") {
     return t`Enter a name for the combined dataset.`;
   }
   if (access.status !== "denied") {
     return undefined;
   }
-  const { existingName } = options;
   switch (access.reason) {
     case "not_admin":
       return t`Only workspace admins can add datasets.`;
@@ -107,7 +107,7 @@ function useDisabledReason(
         ? t`You need edit access to the combined dataset to update it.`
         : t`You need edit access to ${existingName} to update it.`;
     case "unreadable_datasets":
-      return options.hasOutputDataset
+      return hasOutputDataset
         ? t`This crosswalk includes a dataset you can't open, so only someone who can open every dataset can update the combined dataset.`
         : t`This crosswalk includes a dataset you can't open, so only someone who can open every dataset can create the combined dataset.`;
     case "failed":
@@ -123,17 +123,19 @@ function useDisabledReason(
  * then the combined dataset. A crosswalk save that did not go through
  * (offline, refused, or a second press) stops here. The flow has said why.
  */
-function useCombineSave(
-  flow: CrosswalkFlow,
-  options: Readonly<{
-    result: CompileCrosswalkResult;
-    datasetName: string;
-    outputDatasetId: Dataset.Id | undefined;
-  }>,
-): { save: () => Promise<void>; isSaving: boolean } {
+function useCombineSave({
+  flow,
+  result,
+  datasetName,
+  outputDatasetId,
+}: Readonly<{
+  flow: CrosswalkFlow;
+  result: CompileCrosswalkResult;
+  datasetName: string;
+  outputDatasetId: Dataset.Id | undefined;
+}>): { save: () => Promise<void>; isSaving: boolean } {
   const [saveCombined, isSavingCombined] = useSaveCombinedDataset();
   const save = async (): Promise<void> => {
-    const { result } = options;
     if (result.status !== "ready") {
       return;
     }
@@ -143,78 +145,30 @@ function useCombineSave(
     }
     await saveCombined({
       crosswalkId: draft.crosswalkId,
-      outputDatasetId: options.outputDatasetId,
+      outputDatasetId,
       result,
-      datasetName: options.datasetName,
+      datasetName,
     });
   };
   return { save, isSaving: flow.isSaving || isSavingCombined };
 }
 
-type BodyProps = {
-  flow: CrosswalkFlow;
-  context: CrosswalkContext;
-  result: CompileCrosswalkResult;
-  datasetName: string;
-  onDatasetNameChange: (datasetName: string) => void;
-};
-
-/** The settings, the problems, and the preview of the stacked rows. */
-function CombineBody(props: Readonly<BodyProps>): ReactNode {
-  const { flow, context, result } = props;
-  const { draft } = flow.state;
-  const ready = result.status === "ready" ? result : undefined;
-  const columnNames = useMemo(() => {
-    return (
-      ready?.columns.map((column) => {
-        return column.name;
-      }) ?? NO_COLUMN_NAMES
-    );
-  }, [ready]);
-  const preview = useCombinedPreview({
-    sql: ready?.sql,
-    columnNames,
-    datasetIds: ready?.includedDatasetIds ?? NO_DATASET_IDS,
-  });
-  return (
-    <AppViewBody>
-      <Stack gap="xl">
-        <CombineSettings
-          draft={draft}
-          datasetName={props.datasetName}
-          onDatasetNameChange={props.onDatasetNameChange}
-          context={context}
-          dispatch={flow.dispatch}
-        />
-        <CombineProblems
-          problems={result.problems}
-          draft={draft}
-          datasetsById={context.datasetsById}
-        />
-        {ready ? (
-          <CombinedPreview
-            preview={preview}
-            columnNames={columnNames}
-            datasetCount={ready.includedDatasetIds.length}
-          />
-        ) : null}
-      </Stack>
-    </AppViewBody>
-  );
-}
-
-/** What step 3 compiled, who may save it, and what it would be called. */
-function useCombineState(props: Readonly<CrosswalkStepProps>): {
+type UseCombineStateResult = {
   result: CompileCrosswalkResult;
   outputDatasetId: Dataset.Id | undefined;
   datasetName: string;
   setDatasetName: (datasetName: string) => void;
   access: CombineAccess;
   disabledReason: string | undefined;
-} {
+};
+
+/** What step 3 compiled, who may save it, and what it would be called. */
+function useCombineState(
+  props: Readonly<CrosswalkStepProps>,
+): UseCombineStateResult {
   const { flow, catalog, crosswalk } = props;
-  const { context } = catalog;
   const { draft } = flow.state;
+  const { datasetsById, entriesById } = catalog.context;
   // The crosswalk row knows a combined dataset created in this session, and
   // that it was deleted since. The draft only knows the one it was loaded
   // with, so it is the answer only while the row has not been read.
@@ -222,24 +176,22 @@ function useCombineState(props: Readonly<CrosswalkStepProps>): {
     ? crosswalk.outputDatasetId
     : draft.outputDatasetId;
   const result = useMemo(() => {
-    return compileCrosswalk({
-      draft,
-      datasetsById: context.datasetsById,
-      entriesById: context.entriesById,
-    });
-  }, [draft, context.datasetsById, context.entriesById]);
+    return compileCrosswalk({ draft, datasetsById, entriesById });
+  }, [draft, datasetsById, entriesById]);
   const existing = useExistingDataset(outputDatasetId);
   const [typedName, setDatasetName] = useState<string | undefined>(undefined);
   const datasetName = typedName ?? existing.name ?? draft.name;
   const hasUnreadableDatasets = useHasUnreadableDatasets(
     draft.isSaved ? draft.crosswalkId : undefined,
   );
-  const access = useGuardedAccess(
+  const access = useGuardedAccess({
     outputDatasetId,
     existing,
     hasUnreadableDatasets,
-  );
-  const disabledReason = useDisabledReason(result, access, {
+  });
+  const disabledReason = useDisabledReason({
+    result,
+    access,
     datasetName,
     existingName: existing.name,
     hasOutputDataset: outputDatasetId !== undefined,
@@ -263,7 +215,12 @@ export function CombineStep(props: Readonly<CrosswalkStepProps>): ReactNode {
   const { t } = useLingui();
   const { flow } = props;
   const state = useCombineState(props);
-  const { save, isSaving } = useCombineSave(flow, state);
+  const { save, isSaving } = useCombineSave({
+    flow,
+    result: state.result,
+    datasetName: state.datasetName,
+    outputDatasetId: state.outputDatasetId,
+  });
   return (
     <>
       <CombineBody

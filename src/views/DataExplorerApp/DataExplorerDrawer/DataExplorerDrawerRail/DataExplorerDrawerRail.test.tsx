@@ -9,17 +9,15 @@ import { render, screen } from "@/test-utils";
 import { DataExplorerDrawerRail } from "@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail";
 import type { DrawerTab } from "@/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawer";
 
-type Overrides = {
-  activeTab?: DrawerTab;
-  isCollapsed?: boolean;
-  isStructuredQueryInSync?: boolean;
-};
-
 function _renderRail({
   activeTab = "query",
   isCollapsed = false,
   isStructuredQueryInSync = true,
-}: Overrides = {}): void {
+}: {
+  activeTab?: DrawerTab;
+  isCollapsed?: boolean;
+  isStructuredQueryInSync?: boolean;
+} = {}): void {
   render(
     <AvandarAppProvider>
       <DataExplorerDrawerRail

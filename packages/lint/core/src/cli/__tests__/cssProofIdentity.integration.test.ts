@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -13,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { installPublicPackages } from "../../__tests__/publicPackages.fixtures";
+import { runProcess } from "../../__tests__/runProcess";
 import { runCli } from "../cliHelpers";
 import type { CoverageReport } from "../coverageHelpers";
 
@@ -70,7 +70,6 @@ export default stylelint.createPlugin(ruleName, () => (root, result) => {
   );
   return directory;
 }
-
 async function _coverage(directory: string): Promise<CoverageReport> {
   const output: string[] = [];
   expect(
@@ -123,6 +122,11 @@ function _standalone(directory: string): void {
       );
     }
   });
+  mkdirSync(join(directory, "node_modules/@csstools"), { recursive: true });
+  symlinkSync(
+    join(ROOT, "packages/lint/css/node_modules/@csstools/css-tokenizer"),
+    join(directory, "node_modules/@csstools/css-tokenizer"),
+  );
   installPublicPackages({ directory: directory, names: ["core", "css"] });
 }
 
@@ -136,7 +140,7 @@ it.each([
   "keeps the exact safe capability uncovered for %s",
   async (_name, plugins) => {
     const directory = _repository(plugins);
-    const original = spawnSync(
+    const original = await runProcess(
       process.execPath,
       [
         "--input-type=module",
@@ -147,7 +151,7 @@ it.each([
     console.log(JSON.stringify({ errored: result.errored, warnings: result.results[0].warnings }));
   `,
       ],
-      { cwd: directory, encoding: "utf8" },
+      { cwd: directory },
     );
     expect(original.status, original.stderr).toBe(0);
     expect(JSON.parse(original.stdout)).toEqual({
@@ -248,8 +252,8 @@ export default {
   },
 );
 
-function _packedCoverage(directory: string): CoverageReport {
-  const result = spawnSync(
+async function _packedCoverage(directory: string): Promise<CoverageReport> {
+  const result = await runProcess(
     process.execPath,
     [
       join(directory, "node_modules/@avandar/lint/dist/main.js"),
@@ -259,7 +263,7 @@ function _packedCoverage(directory: string): CoverageReport {
       "json",
       "--no-prompt",
     ],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory },
   );
   expect(result.status, result.stderr).toBe(0);
   const report = JSON.parse(result.stdout);
@@ -272,10 +276,10 @@ function _packedCoverage(directory: string): CoverageReport {
   return report;
 }
 
-it("proves the freshly packed official CSS entry from a standalone core consumer", () => {
+it("proves the freshly packed official CSS entry from a standalone core consumer", async () => {
   const directory = _repository(["@avandar/lint-css/stylelint"]);
   _standalone(directory);
-  expect(_packedCoverage(directory).outcomes).toContainEqual(
+  expect((await _packedCoverage(directory)).outcomes).toContainEqual(
     expect.objectContaining({
       ruleId: "avlint-css-001",
       capability: "standalone-prose-comments",
@@ -289,7 +293,7 @@ it.each(["version", "conditional-export", "static-wrapper"])(
   async (reason) => {
     const directory = _repository(["@avandar/lint-css/stylelint"]);
     _standalone(directory);
-    expect(_packedCoverage(directory).outcomes).toContainEqual(
+    expect((await _packedCoverage(directory)).outcomes).toContainEqual(
       expect.objectContaining({
         ruleId: "avlint-css-001",
         capability: "standalone-prose-comments",
@@ -317,7 +321,7 @@ it.each(["version", "conditional-export", "static-wrapper"])(
       };
     }
     writeFileSync(packagePath, JSON.stringify(manifest));
-    expect(_packedCoverage(directory).outcomes).toContainEqual(
+    expect((await _packedCoverage(directory)).outcomes).toContainEqual(
       expect.objectContaining({
         ruleId: "avlint-css-001",
         capability: "standalone-prose-comments",
@@ -369,3 +373,28 @@ ${config}
     }),
   );
 });
+
+it.each([true, null])(
+  "proves CSS comment punctuation only with %j at the reviewed path",
+  async (severity) => {
+    const directory = _repository(["@avandar/lint-css/stylelint"]);
+    const ruleName = "avandar/no-comment-em-dash";
+    const config = {
+      plugins: ["@avandar/lint-css/stylelint"],
+      rules: { [RULE]: true, [ruleName]: severity },
+    };
+    writeFileSync(
+      join(directory, "stylelint.config.js"),
+      `export default ${JSON.stringify(config)};`,
+    );
+    const report = await _coverage(directory);
+    expect(
+      report.outcomes.find(({ ruleId, language }) => {
+        return ruleId === "avlint-common-003" && language === "css";
+      }),
+    ).toMatchObject({
+      capability: "comment-em-dashes",
+      state: severity ? "enforced" : "fallback",
+    });
+  },
+);

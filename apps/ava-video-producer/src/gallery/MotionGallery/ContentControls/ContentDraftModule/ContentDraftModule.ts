@@ -58,20 +58,19 @@ function _collectRowKeys({
       : {}),
   };
 }
-/** Inputs for validate. */
-type ValidateOptions = {
-  preset: StockPresetId;
-  state: ContentDraft;
-  draft: StockJsonValue;
-  rowKeys?: Record<string, string[]>;
-};
 
+/** Inputs for validate. */
 function _validate({
   preset,
   state,
   draft,
   rowKeys = state.rowKeys,
-}: ValidateOptions): ContentDraft {
+}: {
+  preset: StockPresetId;
+  state: ContentDraft;
+  draft: StockJsonValue;
+  rowKeys?: Record<string, string[]>;
+}): ContentDraft {
   const parsed = stockContracts[preset].inputSchema.safeParse(draft);
   return {
     draft,
@@ -136,23 +135,22 @@ function _makeContentDraftFromPreset(preset: StockPresetId): ContentDraft {
  */
 const _resetContentDraft: (preset: StockPresetId) => ContentDraft =
   _makeContentDraftFromPreset;
-/** Inputs for editContentDraft. */
-type EditContentDraftOptions = {
-  preset: StockPresetId;
-  state: ContentDraft;
-  path: InputPath;
-  value: StockJsonValue;
-};
 
 /**
  * Parses every edit without replacing invalid authored values with defaults.
+ * Inputs for editContentDraft.
  */
 function _editContentDraft({
   preset,
   state,
   path,
   value,
-}: Readonly<EditContentDraftOptions>): ContentDraft {
+}: Readonly<{
+  preset: StockPresetId;
+  state: ContentDraft;
+  path: InputPath;
+  value: StockJsonValue;
+}>): ContentDraft {
   return _validate({
     preset,
     state,
@@ -278,38 +276,6 @@ function _removeDraftItem({
   });
 }
 
-/** Related content draft module operations. */
-export const ContentDraftModule = {
-  /** Starts one independent, fully resolved English content document. */
-  fromPreset: _makeContentDraftFromPreset,
-  /**
-   * Restores every content field while leaving palette and saved references
-   * alone.
-   */
-  resetFromPreset: _resetContentDraft,
-  /**
-   * Parses every edit without replacing invalid authored values with defaults.
-   */
-  edit: _editContentDraft,
-  /**
-   * Creates editable empty data without adding fields forbidden by the schema.
-   */
-  getBlankValueFromSchema: _getBlankValueFromSchema,
-  /** Adds a blank item, giving schema-defined IDs unique editable values. */
-  addItem: _addDraftItem,
-  /**
-   * Removes exactly one row and retains every surviving editor-only identity.
-   */
-  removeItem: _removeDraftItem,
-} satisfies {
-  fromPreset: typeof _makeContentDraftFromPreset;
-  resetFromPreset: typeof _resetContentDraft;
-  edit: typeof _editContentDraft;
-  getBlankValueFromSchema: typeof _getBlankValueFromSchema;
-  addItem: typeof _addDraftItem;
-  removeItem: typeof _removeDraftItem;
-};
-
 function _createCollectionItem({
   schema,
   items,
@@ -378,3 +344,37 @@ function _removeCollectionRowKeys({
     }),
   );
 }
+
+type _ContentDraftModuleShape = {
+  fromPreset: typeof _makeContentDraftFromPreset;
+  resetFromPreset: typeof _resetContentDraft;
+  edit: typeof _editContentDraft;
+  getBlankValueFromSchema: typeof _getBlankValueFromSchema;
+  addItem: typeof _addDraftItem;
+  removeItem: typeof _removeDraftItem;
+};
+
+/** Related content draft module operations. */
+export const ContentDraftModule = {
+  /** Starts one independent, fully resolved English content document. */
+  fromPreset: _makeContentDraftFromPreset,
+  /**
+   * Restores every content field while leaving palette and saved references
+   * alone.
+   */
+  resetFromPreset: _resetContentDraft,
+  /**
+   * Parses every edit without replacing invalid authored values with defaults.
+   */
+  edit: _editContentDraft,
+  /**
+   * Creates editable empty data without adding fields forbidden by the schema.
+   */
+  getBlankValueFromSchema: _getBlankValueFromSchema,
+  /** Adds a blank item, giving schema-defined IDs unique editable values. */
+  addItem: _addDraftItem,
+  /**
+   * Removes exactly one row and retains every surviving editor-only identity.
+   */
+  removeItem: _removeDraftItem,
+} satisfies _ContentDraftModuleShape;

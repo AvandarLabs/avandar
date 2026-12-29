@@ -1,5 +1,13 @@
 import type { QueryAggregationType } from "$/models/queries/QueryAggregationType/QueryAggregationType.ts";
 
+type SqlExpressionKeyOptions = {
+  database?: string;
+  schema?: string;
+  table: string;
+  column: string;
+  aggregation?: QueryAggregationType.T;
+};
+
 /**
  * Builds a key for a selected expression (table, column, and aggregation)
  * that ignores aliases and cannot collide across delimiters. Use it wherever
@@ -7,13 +15,7 @@ import type { QueryAggregationType } from "$/models/queries/QueryAggregationType
  * projection read from SQL with one from a structured query.
  */
 export function makeSqlExpressionKeyFromColumnExpression(
-  options: Readonly<{
-    database?: string;
-    schema?: string;
-    table: string;
-    column: string;
-    aggregation?: QueryAggregationType.T;
-  }>,
+  options: Readonly<SqlExpressionKeyOptions>,
 ): string {
   const aggregation =
     options.aggregation === "group_by" || options.aggregation === undefined

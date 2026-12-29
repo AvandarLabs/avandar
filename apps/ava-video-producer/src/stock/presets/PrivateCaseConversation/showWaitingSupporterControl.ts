@@ -4,7 +4,7 @@ export const SHOW_WAITING_SUPPORTER_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.private-case-conversation.controls.showWaitingSupporter.help",
     message:
-      "Keep the supporter visible in the separate waiting area. Boolean; false hides the waiting inset, never implies the person has been dismissed permanently.",
+      "Keep the supporter visible in the waiting room. Boolean; with false they still walk out in full view, then fade with the waiting room while the doorway closes. Never implies the person has been dismissed permanently.",
   },
   path: "showWaitingSupporter",
   kind: "boolean",

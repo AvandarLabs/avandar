@@ -18,6 +18,7 @@ export const postgresTestAndSaveInputSchema = object({
   sslMode: zEnum(["disable", "require"]),
 });
 
+/** Inputs accepted by postgres test and save. */
 export type PostgresTestAndSaveInput = z.infer<
   typeof postgresTestAndSaveInputSchema
 >;

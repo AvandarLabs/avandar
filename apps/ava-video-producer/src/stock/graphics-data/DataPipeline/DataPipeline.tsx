@@ -1,15 +1,11 @@
-import { Motion } from "../../../motion";
-import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import {
-  STAGE_SPACING,
-  PROGRESS_CUE,
-  PROGRESS_FRAMES,
-} from "./DataPipeline.constants";
+import { getPipelineStateFromFrame } from "./getPipelineStateFromFrame";
 import { PipelineEndpoints } from "./PipelineEndpoints";
 import { PipelineHeading } from "./PipelineHeading";
 import { PipelineProgress } from "./PipelineProgress";
 import { PipelineStages } from "./PipelineStages";
+import { usePipelineEntrance } from "./usePipelineEntrance";
+import { usePipelineLayout } from "./usePipelineLayout";
 import type { Props } from "./DataPipeline.types";
 import type { ReactNode } from "react";
 
@@ -22,29 +18,22 @@ export function DataPipeline(props: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const margin = tokens.layout.graphic.margin;
-  const stages = props.input.stages.map((stage, index) => {
-    return {
-      ...stage,
-      x: margin + index * STAGE_SPACING,
-    };
+  const numStages = props.input.stages.length;
+  const layout = usePipelineLayout(numStages);
+  const { opacity: frameOpacity } = usePipelineEntrance({ frame: props.frame });
+  const state = getPipelineStateFromFrame({
+    frame: props.frame,
+    numStages,
+    resolveFrames: motion.press.duration,
   });
-  const progress =
-    Motion.ramp({
-      frame: props.frame,
-      at: PROGRESS_CUE,
-      dur: motion.scale(PROGRESS_FRAMES),
-      easing: motion.travel.easing,
-    }) * stages.length;
   const drawing = {
     ...props,
     style,
     tokens,
     shapes,
-    margin,
-    trackWidth: GRAPHIC_WIDTH - margin * 2,
-    stages,
-    progress,
+    layout,
+    state,
+    frameOpacity,
   };
   return (
     <g>

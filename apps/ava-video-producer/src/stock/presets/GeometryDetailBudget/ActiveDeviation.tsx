@@ -1,59 +1,38 @@
-import { DrawPath } from "../../graphics-common/DrawPath";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPlotPointFromVertex } from "./getPlotPointFromVertex";
+import { GrowingLine } from "./GrowingLine";
+import { useCueProgress } from "./useCueProgress";
 import type { Input } from "./GeometryDetailBudget.schema";
-import type { makeDetailSimplificationFromInput } from "./makeDetailSimplificationFromInput";
+import type { DetailTest } from "./getDetailStateFromInput";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  event: ReturnType<typeof makeDetailSimplificationFromInput>["events"][number];
-  frame: number;
-  at: number;
-  duration: number;
-};
-/** Current chord and perpendicular guide expose the evaluated recursion. */
+type Props = { input: Input; frame: number; test: DetailTest };
+
+/** The way from the chord to the point that lies farthest from it. */
 export function ActiveDeviation({
   input,
-  event,
   frame,
-  at,
-  duration,
+  test: { farthest, projection, farthestAt, distanceAt },
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const start = input.vertices[event.start];
-  const end = input.vertices[event.end];
-  const farthest = input.vertices[event.farthest];
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const width = useCappedStroke("default");
+  const progress = useCueProgress({
+    frame,
+    cue: farthestAt,
+    last: distanceAt,
+    step: "reveal",
+  });
+  const [from, to] = [projection, input.vertices[farthest]].map(
+    getPlotPointFromVertex,
+  );
   return (
-    <g>
-      <SketchedShape
-        data-recursion-chord="active"
-        data-active-segment={`${event.start}:${event.end}`}
-        data-farthest-index={event.farthest}
-        shape={{
-          kind: "line",
-          x1: 60 + start[0] * 3.6,
-          y1: 160 + start[1] * 3.6,
-          x2: 60 + end[0] * 3.6,
-          y2: 160 + end[1] * 3.6,
-        }}
-        profile={sketch.shape}
-        stroke={color.highlight}
-        strokeDasharray={atomic.dash.wide.join(" ")}
-        strokeWidth={shapes.stroke(stroke.hairline)}
+    <g data-deviation-guide={farthest}>
+      <GrowingLine
+        d={`M${from.x} ${from.y} L${to.x} ${to.y}`}
+        {...{ progress, width }}
+        color={color.highlight}
       />
-      {input.showDeviationGuides ? (
-        <DrawPath
-          d={`M${60 + event.projection[0] * 3.6} ${160 + event.projection[1] * 3.6} L${60 + farthest[0] * 3.6} ${160 + farthest[1] * 3.6}`}
-          frame={frame}
-          at={at}
-          duration={duration}
-          color={color.highlight}
-          width={stroke.default}
-        />
-      ) : undefined}
     </g>
   );
 }

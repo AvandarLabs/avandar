@@ -31,4 +31,8 @@ const config: ElectrobunConfig = {
   },
 };
 
-export default config;
+/**
+ * Named Electrobun desktop build and runtime configuration exports read from
+ * this module's namespace by Electrobun's `getConfig` loader.
+ */
+export const { app, build, runtime } = config;

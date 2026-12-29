@@ -1,6 +1,7 @@
 import { ModalsProvider } from "@mantine/modals";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
 import { act, cleanup, fireEvent, render, screen, within } from "@/test-utils";
 import { PluginDataSlotsSection } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotsSection";
@@ -76,7 +77,7 @@ const INSTALLATION = {
   pluginId: "avandar.epidemiology",
 } as PluginInstallation.T;
 
-const MANIFEST_MODULE = {
+const MANIFEST_MODULE = createPartialDoubleForTest<PluginManifestModule>({
   manifest: {
     id: "avandar.epidemiology",
     dataSlots: {
@@ -105,7 +106,7 @@ const MANIFEST_MODULE = {
     },
   },
   icons: {},
-} as unknown as PluginManifestModule;
+});
 
 const MEASLES_CASES: DataSlotSource = {
   kind: "concept",
@@ -118,7 +119,13 @@ const MEASLES_CASES: DataSlotSource = {
 
 let queryClient: QueryClient;
 
-function _makeBinding(slotId: string, fieldId = "attr-onset"): unknown {
+function _makeBinding({
+  slotId,
+  fieldId = "attr-onset",
+}: {
+  slotId: string;
+  fieldId?: string;
+}): unknown {
   return {
     id: `binding-${slotId}`,
     installationId: INSTALLATION.id,
@@ -162,7 +169,7 @@ describe("PluginDataSlotsSection", () => {
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    mocks.bindings = [_makeBinding("cases")];
+    mocks.bindings = [_makeBinding({ slotId: "cases" })];
     mocks.bindingsResult = {};
     mocks.sourcesByConceptId = { "concept-cases": MEASLES_CASES };
     mocks.isSourceLoadPending = false;
@@ -191,7 +198,9 @@ describe("PluginDataSlotsSection", () => {
   });
 
   it("shows Broken and why when a mapped field no longer exists", async () => {
-    mocks.bindings = [_makeBinding("cases", "attr-deleted")];
+    mocks.bindings = [
+      _makeBinding({ slotId: "cases", fieldId: "attr-deleted" }),
+    ];
 
     _renderSection();
 
@@ -314,8 +323,8 @@ describe("PluginDataSlotsSection", () => {
     mocks.isSourceLoadPending = true;
 
     mocks.bindings = [
-      _makeBinding("cases", "attr-onset"),
-      _makeBinding("deaths"),
+      _makeBinding({ slotId: "cases", fieldId: "attr-onset" }),
+      _makeBinding({ slotId: "deaths" }),
     ];
     view.rerender(_makeSection());
 
@@ -330,7 +339,10 @@ describe("PluginDataSlotsSection", () => {
   });
 
   it("offers no Remove for a required slot", async () => {
-    mocks.bindings = [_makeBinding("cases"), _makeBinding("deaths")];
+    mocks.bindings = [
+      _makeBinding({ slotId: "cases" }),
+      _makeBinding({ slotId: "deaths" }),
+    ];
 
     _renderSection();
 

@@ -57,17 +57,13 @@ type BindingSourceFields = Pick<
   "attributeMap" | "conceptId" | "datasetId" | "sourceType"
 >;
 
-type AttributeCheck = {
-  attributeKey: string;
-  attribute: PluginDataSlotAttribute;
-  fieldId: string | undefined;
-  field: DataSlotSourceField | undefined;
-};
-
-function _isSourceOfBinding(
-  source: DataSlotSource,
-  binding: Readonly<BindingSourceFields>,
-): boolean {
+function _isSourceOfBinding({
+  source,
+  binding,
+}: {
+  source: DataSlotSource;
+  binding: Readonly<BindingSourceFields>;
+}): boolean {
   return match(source)
     .with({ kind: "concept" }, (conceptSource) => {
       return (
@@ -85,7 +81,12 @@ function _isSourceOfBinding(
 }
 
 function _getAttributeProblem(
-  check: Readonly<AttributeCheck>,
+  check: Readonly<{
+    attributeKey: string;
+    attribute: PluginDataSlotAttribute;
+    fieldId: string | undefined;
+    field: DataSlotSourceField | undefined;
+  }>,
 ): DataSlotBindingProblem | undefined {
   const { attributeKey, attribute, fieldId, field } = check;
   if (fieldId === undefined) {
@@ -122,7 +123,7 @@ export function getDataSlotBindingStatus(
   if (binding === undefined) {
     return { kind: "unbound" };
   }
-  if (source === undefined || !_isSourceOfBinding(source, binding)) {
+  if (source === undefined || !_isSourceOfBinding({ source, binding })) {
     return { kind: "broken", problems: [{ kind: "source_missing" }] };
   }
   const fieldsById = new Map(

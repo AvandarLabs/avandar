@@ -14,7 +14,7 @@ const LINE_TOLERANCE = 3;
 export function groupLines(items: readonly TextItem[]): readonly TextLine[] {
   const buckets: TextItem[][] = [];
 
-  for (const item of items) {
+  items.forEach((item) => {
     const existing = buckets.find((bucket) => {
       const head = bucket[0];
       return head !== undefined && Math.abs(head.y - item.y) <= LINE_TOLERANCE;
@@ -24,7 +24,7 @@ export function groupLines(items: readonly TextItem[]): readonly TextLine[] {
     } else {
       buckets.push([item]);
     }
-  }
+  });
 
   return buckets
     .map((bucket): TextLine => {

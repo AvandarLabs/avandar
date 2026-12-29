@@ -28,7 +28,7 @@ function _makeManifestModule(options: {
 }): PluginManifestModule {
   return {
     manifest: { id: options.id, permissions: options.permissions },
-  } as unknown as PluginManifestModule;
+  } as PluginManifestModule;
 }
 
 describe("getActivePluginsFromLoadablePlugins", () => {

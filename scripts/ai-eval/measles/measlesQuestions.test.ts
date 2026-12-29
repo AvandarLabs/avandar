@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import { gradeNoLabelAnswer, MEASLES_QUESTIONS } from "./measlesQuestions";
 import type { EvalQueryResult } from "../runtime/EvalDatabase";
 
-function _createResult(
-  columnNames: readonly string[],
-  rows: ReadonlyArray<readonly unknown[]>,
-): EvalQueryResult {
+function _createResult({
+  columnNames,
+  rows,
+}: {
+  columnNames: readonly string[];
+  rows: ReadonlyArray<readonly unknown[]>;
+}): EvalQueryResult {
   return {
     columns: columnNames.map((name) => {
       return { name, type: "BIGINT" };
@@ -15,17 +18,26 @@ function _createResult(
 }
 
 /** Grades a result for a question whose truth count is `truthCount`. */
-function _gradeCount(
-  questionId: string,
-  truthCount: number,
-  result: EvalQueryResult,
-): boolean {
+function _gradeCount({
+  questionId,
+  truthCount,
+  result,
+}: {
+  questionId: string;
+  truthCount: number;
+  result: EvalQueryResult;
+}): boolean {
   const question = MEASLES_QUESTIONS.find((candidate) => {
     return candidate.id === questionId;
   });
   return question!.grade({
     result,
-    truth: { count: _createResult(["count_star()"], [[truthCount]]) },
+    truth: {
+      count: _createResult({
+        columnNames: ["count_star()"],
+        rows: [[truthCount]],
+      }),
+    },
   }).pass;
 }
 
@@ -49,50 +61,76 @@ describe("gradeNoLabelAnswer", () => {
 
 describe("the coded-column count graders", () => {
   it("pass a converted-column count", () => {
-    expect(_gradeCount("E02", 10, _createResult(["cases"], [[10]]))).toBe(true);
+    expect(
+      _gradeCount({
+        questionId: "E02",
+        truthCount: 10,
+        result: _createResult({ columnNames: ["cases"], rows: [[10]] }),
+      }),
+    ).toBe(true);
   });
 
   it("pass a single count", () => {
-    expect(_gradeCount("D01", 1, _createResult(["cases"], [[1]]))).toBe(true);
+    expect(
+      _gradeCount({
+        questionId: "D01",
+        truthCount: 1,
+        result: _createResult({ columnNames: ["cases"], rows: [[1]] }),
+      }),
+    ).toBe(true);
   });
 
   it("pass a single count beside a text label", () => {
     expect(
-      _gradeCount(
-        "D02",
-        11,
-        _createResult(["gender", "cases"], [["Male", 11]]),
-      ),
+      _gradeCount({
+        questionId: "D02",
+        truthCount: 11,
+        result: _createResult({
+          columnNames: ["gender", "cases"],
+          rows: [["Male", 11]],
+        }),
+      }),
     ).toBe(true);
   });
 
   it("fail a wrong count whose code column holds the truth value", () => {
     // D01's truth (1) is also the Male code: GENDER 1 with 7 cases.
     expect(
-      _gradeCount("D01", 1, _createResult(["GENDER", "cases"], [[1, 7]])),
+      _gradeCount({
+        questionId: "D01",
+        truthCount: 1,
+        result: _createResult({
+          columnNames: ["GENDER", "cases"],
+          rows: [[1, 7]],
+        }),
+      }),
     ).toBe(false);
   });
 
   it("fail a grouped result whose codes include the truth value", () => {
     // D03's truth (3) is also the Upper-middle code.
     expect(
-      _gradeCount(
-        "D03",
-        3,
-        _createResult(
-          ["ses_cat", "cases"],
-          [
+      _gradeCount({
+        questionId: "D03",
+        truthCount: 3,
+        result: _createResult({
+          columnNames: ["ses_cat", "cases"],
+          rows: [
             [3, 5],
             [4, 2],
           ],
-        ),
-      ),
+        }),
+      }),
     ).toBe(false);
   });
 
   it("fail a wrong single count", () => {
-    expect(_gradeCount("D02", 11, _createResult(["cases"], [[12]]))).toBe(
-      false,
-    );
+    expect(
+      _gradeCount({
+        questionId: "D02",
+        truthCount: 11,
+        result: _createResult({ columnNames: ["cases"], rows: [[12]] }),
+      }),
+    ).toBe(false);
   });
 });

@@ -39,11 +39,13 @@ function _emit(): void {
  * into the main bundle.
  */
 export const PluginDrawerStore = {
+  /** Open exposed by `PluginDrawerStore`. */
   open: (drawer: Readonly<{ title: string; content: ReactNode }>): void => {
     lastOpenId += 1;
     drawerState = { ...drawer, openId: lastOpenId, isOpen: true };
     _emit();
   },
+  /** Close exposed by `PluginDrawerStore`. */
   close: (): void => {
     if (drawerState === undefined || !drawerState.isOpen) {
       return;
@@ -72,12 +74,14 @@ export const PluginDrawerStore = {
   getGeneration: (): number => {
     return generation;
   },
+  /** Subscribe exposed by `PluginDrawerStore`. */
   subscribe: (listener: () => void): (() => void) => {
     listeners.add(listener);
     return () => {
       listeners.delete(listener);
     };
   },
+  /** Returns snapshot. */
   getSnapshot: (): PluginDrawerState => {
     return drawerState;
   },

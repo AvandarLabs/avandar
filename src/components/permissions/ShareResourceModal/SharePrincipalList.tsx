@@ -22,7 +22,10 @@ type Props = {
   /** Renders every row inert, for a caller who may not write share rows. */
   isReadOnly?: boolean;
   onRoleChange: (share: DisplayShare, role: RoleLevel) => void;
-  onToggleRequiresAppAccess: (share: DisplayShare, next: boolean) => void;
+  onToggleRequiresAppAccess: (
+    share: DisplayShare,
+    requiresAppAccess: boolean,
+  ) => void;
   onRemove: (share: DisplayShare) => void;
 };
 
@@ -56,8 +59,8 @@ export function SharePrincipalList({
             onRoleChange={(role) => {
               return onRoleChange(share, role);
             }}
-            onToggleRequiresAppAccess={(next) => {
-              return onToggleRequiresAppAccess(share, next);
+            onToggleRequiresAppAccess={(requiresAppAccess) => {
+              return onToggleRequiresAppAccess(share, requiresAppAccess);
             }}
             onRemove={() => {
               return onRemove(share);

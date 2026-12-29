@@ -71,28 +71,37 @@ function _getSigningSecret(): string {
   return secret;
 }
 
-function _jsonResponse(status: number, body: unknown): Response {
+function _jsonResponse({
+  status,
+  body,
+}: {
+  status: number;
+  body: unknown;
+}): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 }
 
-async function _isTokenValid(args: {
+async function _isTokenValid(options: {
   token: string;
   catalogListingId: string;
 }): Promise<boolean> {
   return await isColumnTypeSampleTokenValid({
-    token: args.token,
-    catalogListingId: args.catalogListingId,
+    token: options.token,
+    catalogListingId: options.catalogListingId,
     secret: _getSigningSecret(),
     now: Date.now(),
   });
 }
 
 function _respondWithInvalidToken(): Response {
-  return _jsonResponse(409, {
-    error: { code: "column-type-sample-token-invalid" },
+  return _jsonResponse({
+    status: 409,
+    body: {
+      error: { code: "column-type-sample-token-invalid" },
+    },
   });
 }
 
@@ -170,18 +179,18 @@ export async function respondWithColumnTypeSample(
  * server-side, the server should read the sample and infer the types
  * itself.
  */
-export async function writeVerifiedColumnTypes(args: {
+export async function writeVerifiedColumnTypes(options: {
   catalogListingId: string;
   body: z.infer<typeof VerifiedColumnTypesBodySchema>;
 }): Promise<Response> {
-  if (!(await _isTokenValid({ ...args, token: args.body.token }))) {
+  if (!(await _isTokenValid({ ...options, token: options.body.token }))) {
     return _respondWithInvalidToken();
   }
   const { data, error } = await SupabaseAdmin.rpc(
     "rpc_data_catalog_listings__write_verified_column_types",
     {
-      p_catalog_listing_id: args.catalogListingId,
-      p_columns: args.body.columns.map((column) => {
+      p_catalog_listing_id: options.catalogListingId,
+      p_columns: options.body.columns.map((column) => {
         return { column_name: column.name, cast_data_type: column.dataType };
       }),
     },
@@ -189,8 +198,11 @@ export async function writeVerifiedColumnTypes(args: {
   if (error) {
     throw error;
   }
-  return _jsonResponse(200, {
-    dateColumnTypeLastVerified: data.date_column_type_last_verified,
+  return _jsonResponse({
+    status: 200,
+    body: {
+      dateColumnTypeLastVerified: data.date_column_type_last_verified,
+    },
   });
 }
 
@@ -199,18 +211,21 @@ export async function writeVerifiedColumnTypes(args: {
  * read a sample this function served, once the token shows the caller read
  * one. Answers 409 with `column-type-sample-token-invalid` when it did not.
  */
-export async function markColumnTypeSampleUnparseable(args: {
+export async function markColumnTypeSampleUnparseable(options: {
   catalogListingId: string;
   body: z.infer<typeof UnparseableSampleBodySchema>;
 }): Promise<Response> {
-  if (!(await _isTokenValid({ ...args, token: args.body.token }))) {
+  if (!(await _isTokenValid({ ...options, token: options.body.token }))) {
     return _respondWithInvalidToken();
   }
   await markListingInvalid({
-    catalogListingId: args.catalogListingId,
+    catalogListingId: options.catalogListingId,
     reason: "unparseable_dataset",
   });
-  return _jsonResponse(200, { invalidDatasetReason: "unparseable_dataset" });
+  return _jsonResponse({
+    status: 200,
+    body: { invalidDatasetReason: "unparseable_dataset" },
+  });
 }
 
 /**
@@ -221,19 +236,19 @@ export async function markColumnTypeSampleUnparseable(args: {
  *
  * @returns The sample's text, or nothing when it is not vouched for.
  */
-export async function readVouchedCompleteSample(args: {
+export async function readVouchedCompleteSample(options: {
   catalogListingId: string;
   completeSample: z.infer<typeof CompleteSampleBodySchema> | undefined;
 }): Promise<string | undefined> {
-  if (args.completeSample === undefined) {
+  if (options.completeSample === undefined) {
     return undefined;
   }
   const isVouchedFor = await isCompleteSampleVouchedFor({
-    token: args.completeSample.token,
-    csvText: args.completeSample.csvText,
-    catalogListingId: args.catalogListingId,
+    token: options.completeSample.token,
+    csvText: options.completeSample.csvText,
+    catalogListingId: options.catalogListingId,
     secret: _getSigningSecret(),
     now: Date.now(),
   });
-  return isVouchedFor ? args.completeSample.csvText : undefined;
+  return isVouchedFor ? options.completeSample.csvText : undefined;
 }

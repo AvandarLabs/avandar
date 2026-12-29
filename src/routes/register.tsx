@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { RegisterView } from "@/views/RegisterView/RegisterView";
 
+/** Loads the account registration form and its route checks. */
 export const Route = createFileRoute("/register")({
   component: RegisterView,
   validateSearch: z.object({

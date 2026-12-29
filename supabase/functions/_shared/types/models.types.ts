@@ -4,4 +4,5 @@
  */
 import type { Tables } from "$/types/database.types.ts";
 
+/** Public type for db google token. */
 export type DBGoogleToken = Tables<"tokens__google">;

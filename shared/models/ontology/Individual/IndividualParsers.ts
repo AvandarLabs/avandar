@@ -31,6 +31,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates individual data at the model boundary. */
 export const IndividualParsers = makeParserRegistry<IndividualModel>().build({
   modelName: "Individual",
   DBReadSchema,

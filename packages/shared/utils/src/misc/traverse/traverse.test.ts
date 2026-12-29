@@ -91,25 +91,20 @@ describe("traverse", () => {
   });
 
   it("does not recurse into prototypes (only own enumerable props)", () => {
-    class ExampleClass {
-      public a: number;
-
-      public constructor() {
-        this.a = 1;
-      }
-
-      public method(): number {
+    const exampleProto = {
+      method(): number {
         return 999;
-      }
-    }
+      },
+    };
 
     const { callback, nodes } = _makeCollector();
-    const instance = new ExampleClass();
+    const instance = { a: 1 };
+    Object.setPrototypeOf(instance, exampleProto);
 
     traverse(instance, callback);
 
     expect(nodes).toEqual([instance, 1]);
-    expect(nodes).not.toContain(ExampleClass.prototype as unknown);
+    expect(nodes).not.toContain(exampleProto as unknown);
     expect(callback).toHaveBeenCalledTimes(2);
   });
 

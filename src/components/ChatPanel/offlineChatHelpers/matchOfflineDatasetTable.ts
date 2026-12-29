@@ -18,14 +18,25 @@ export const FORBIDDEN_TABLE_NAMES = new Set([
 
 const MIN_TABLE_REF_HEURISTIC_SCORE = 2;
 
-function stripTableQuotes(tableRef: string): string {
+type MatchOfflineDatasetTableArgs = {
+  tableRef: string;
+  datasets: readonly OfflineChatSchemaDataset[];
+  lastUserPrompt: string;
+  preferredDatasetId?: string;
+  concepts?: ReadonlyArray<{ id: string; name: string }>;
+};
+
+function _stripTableQuotes(tableRef: string): string {
   return tableRef.replace(/^"+|"+$/g, "").trim();
 }
 
 function _isConceptTableRef(
-  ref: string,
-  concepts: ReadonlyArray<{ id: string; name: string }>,
+  options: Readonly<{
+    ref: string;
+    concepts: ReadonlyArray<{ id: string; name: string }>;
+  }>,
 ): boolean {
+  const { ref, concepts } = options;
   if (RelationRef.fromTableName(ref)?.kind === "concept") {
     return true;
   }
@@ -34,10 +45,11 @@ function _isConceptTableRef(
   });
 }
 
-function exactDatasetMatch(
-  tableRef: string,
-  datasets: readonly OfflineChatSchemaDataset[],
-): OfflineChatSchemaDataset | undefined {
+function _exactDatasetMatch(options: {
+  tableRef: string;
+  datasets: readonly OfflineChatSchemaDataset[];
+}): OfflineChatSchemaDataset | undefined {
+  const { tableRef, datasets } = options;
   return datasets.find((dataset) => {
     return (
       dataset.id === tableRef ||
@@ -47,50 +59,14 @@ function exactDatasetMatch(
   });
 }
 
-/**
- * Maps a model-chosen table string onto a workspace dataset id, or undefined
- * when the reference is forbidden or too ambiguous to remap safely.
- */
-export function matchOfflineDatasetTable(args: {
-  tableRef: string;
-  datasets: readonly OfflineChatSchemaDataset[];
-  lastUserPrompt: string;
-  preferredDatasetId?: string;
-  concepts?: ReadonlyArray<{ id: string; name: string }>;
-}): OfflineChatSchemaDataset | undefined {
-  const ref = stripTableQuotes(args.tableRef);
-  if (!ref || FORBIDDEN_TABLE_NAMES.has(ref.toLowerCase())) {
-    return undefined;
-  }
-  if (_isConceptTableRef(ref, args.concepts ?? [])) {
-    return undefined;
-  }
-
-  const aliases = SqlTableAlias.fromDatasets(args.datasets);
-  const aliasDatasetId = SqlTableAlias.getDatasetIdFromAlias(ref, aliases);
-  if (aliasDatasetId) {
-    return args.datasets.find(propEq("id", aliasDatasetId));
-  }
-
-  const exact = exactDatasetMatch(ref, args.datasets);
-  if (exact) {
-    return exact;
-  }
-
-  const isKnownWorkspaceTable = args.datasets.some(propEq("id", ref));
-  if (args.preferredDatasetId && !isKnownWorkspaceTable) {
-    const preferred = args.datasets.find(propEq("id", args.preferredDatasetId));
-    if (preferred) {
-      return preferred;
-    }
-  }
-
-  const promptLower = args.lastUserPrompt.toLowerCase();
-
+function _matchByHeuristicOrFuzzy(
+  options: MatchOfflineDatasetTableArgs & { ref: string },
+): OfflineChatSchemaDataset | undefined {
+  const { ref } = options;
   const promptTokens = OfflineDatasetLabelMatch.tokenize(
-    `${promptLower} ${ref.toLowerCase()}`,
+    `${options.lastUserPrompt.toLowerCase()} ${ref.toLowerCase()}`,
   );
-  const { dataset: best, score: bestScore } = args.datasets.reduce<{
+  const { dataset: best, score: bestScore } = options.datasets.reduce<{
     dataset?: OfflineChatSchemaDataset;
     score: number;
   }>(
@@ -103,22 +79,54 @@ export function matchOfflineDatasetTable(args: {
     },
     { score: -1 },
   );
-
   if (best && bestScore >= MIN_TABLE_REF_HEURISTIC_SCORE) {
     return best;
   }
-
   const fuzzyMatch = fuzzyMatchOfflineDatasetByName({
     searchText: ref,
-    datasets: args.datasets,
+    datasets: options.datasets,
   });
   if (fuzzyMatch) {
     return fuzzyMatch;
   }
+  return options.preferredDatasetId
+    ? options.datasets.find(propEq("id", options.preferredDatasetId))
+    : undefined;
+}
 
-  if (args.preferredDatasetId) {
-    return args.datasets.find(propEq("id", args.preferredDatasetId));
+/**
+ * Maps a model-chosen table string onto a workspace dataset id, or undefined
+ * when the reference is forbidden or too ambiguous to remap safely.
+ */
+export function matchOfflineDatasetTable(
+  args: MatchOfflineDatasetTableArgs,
+): OfflineChatSchemaDataset | undefined {
+  const ref = _stripTableQuotes(args.tableRef);
+  if (!ref || FORBIDDEN_TABLE_NAMES.has(ref.toLowerCase())) {
+    return undefined;
+  }
+  if (_isConceptTableRef({ ref, concepts: args.concepts ?? [] })) {
+    return undefined;
   }
 
-  return undefined;
+  const aliases = SqlTableAlias.fromDatasets(args.datasets);
+  const aliasDatasetId = SqlTableAlias.getDatasetIdFromAlias(ref, aliases);
+  if (aliasDatasetId) {
+    return args.datasets.find(propEq("id", aliasDatasetId));
+  }
+
+  const exact = _exactDatasetMatch({ tableRef: ref, datasets: args.datasets });
+  if (exact) {
+    return exact;
+  }
+
+  const isKnownWorkspaceTable = args.datasets.some(propEq("id", ref));
+  if (args.preferredDatasetId && !isKnownWorkspaceTable) {
+    const preferred = args.datasets.find(propEq("id", args.preferredDatasetId));
+    if (preferred) {
+      return preferred;
+    }
+  }
+
+  return _matchByHeuristicOrFuzzy({ ...args, ref });
 }

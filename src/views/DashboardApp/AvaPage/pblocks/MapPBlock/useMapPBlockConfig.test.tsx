@@ -46,11 +46,14 @@ function _resolveData(trigger: "load" | "replace"): unknown {
     },
     { wrapper: TestProviders },
   );
-  const resolveData = result.current.resolveData as unknown as ResolveData;
-  const params = {
+  const resolveData = result.current.resolveData as ResolveData;
+  const params: Parameters<ResolveData>[1] = {
     changed: { mapId: true },
+    lastData: null,
+    metadata: {},
+    parent: null,
     trigger,
-  } as unknown as Parameters<ResolveData>[1];
+  };
   return resolveData(
     {
       props: {

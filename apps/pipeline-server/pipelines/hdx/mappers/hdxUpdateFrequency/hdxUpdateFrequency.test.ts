@@ -1,4 +1,4 @@
-import hdxUpdateFrequency from "@pipelines/hdx/mappers/hdxUpdateFrequency/hdxUpdateFrequency";
+import { hdxUpdateFrequency } from "@pipelines/hdx/mappers/hdxUpdateFrequency/hdxUpdateFrequency";
 import { describe, expect, it } from "vitest";
 
 describe("hdxUpdateFrequency", () => {

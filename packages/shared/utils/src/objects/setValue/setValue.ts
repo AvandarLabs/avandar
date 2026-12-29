@@ -31,6 +31,25 @@ export function setValue<
   return _setValue(obj, pathParts, value, fullPathAsString) as T;
 }
 
+function _setValueAtKey({
+  obj,
+  key,
+  getNextValue,
+}: {
+  obj: UnknownObject | UnknownArray;
+  key: string;
+  getNextValue: () => unknown;
+}): UnknownObject | UnknownArray {
+  if (isArray(obj)) {
+    const idx = Number(key);
+    const newArray = [...obj];
+    newArray[idx] = getNextValue();
+    return newArray;
+  }
+  return { ...obj, [key]: getNextValue() };
+}
+
+/** Sets value. */
 export function _setValue(
   obj: UnknownObject | UnknownArray,
   paths: readonly string[],
@@ -49,13 +68,13 @@ export function _setValue(
 
   // Base case: we ran out of path. Set the value at our final key.
   if (pathTail.length === 0) {
-    if (isArray(obj)) {
-      const idx = Number(key);
-      const newArray = [...obj];
-      newArray[idx] = value;
-      return newArray;
-    }
-    return { ...obj, [key]: value };
+    return _setValueAtKey({
+      obj,
+      key,
+      getNextValue: () => {
+        return value;
+      },
+    });
   }
 
   // Otherwise, keep traversing and immutably changing things as we go.
@@ -75,26 +94,19 @@ export function _setValue(
     );
   }
 
-  // `nextObj` is a traversable object, so let's immutably update it
-  if (isArray(obj)) {
-    const idx = Number(key);
-    const newArray = [...obj];
-    newArray[idx] = _setValue(
-      nextObj as UnknownObject | UnknownArray,
-      pathTail,
-      value,
-      fullPath,
-    );
-    return newArray;
-  }
-
-  return {
-    ...obj,
-    [key]: _setValue(
-      nextObj as UnknownObject | UnknownArray,
-      pathTail,
-      value,
-      fullPath,
-    ),
-  };
+  // `nextObj` is a traversable object, so let's immutably update it.
+  // Compute the child inside a closure so parent spread accessors run before
+  // child accessors.
+  return _setValueAtKey({
+    obj,
+    key,
+    getNextValue: () => {
+      return _setValue(
+        nextObj as UnknownObject | UnknownArray,
+        pathTail,
+        value,
+        fullPath,
+      );
+    },
+  });
 }

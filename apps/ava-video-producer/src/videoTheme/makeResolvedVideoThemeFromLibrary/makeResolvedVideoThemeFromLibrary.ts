@@ -1,20 +1,25 @@
-import { makeObjectFromEntries, omit } from "@avandar/utils";
+import { makeObjectFromEntries, omit, prop, propEq } from "@avandar/utils";
 import {
   DEFAULT_THEME,
   mergeMantineTheme,
   type MantineTheme,
 } from "@mantine/core";
+import { TEXT_METRICS_ALGORITHM_VERSION } from "../../textMetrics/textMetrics.constants";
+import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { getResolvedTokenValue } from "../getResolvedTokenValue";
 import { isCameraSafeEasing } from "../isCameraSafeEasing/isCameraSafeEasing";
 import { mergeVideoThemeLayers } from "../mergeVideoThemeLayers/mergeVideoThemeLayers";
 import { TokenCatalog } from "../tokenCatalog/TokenCatalog/TokenCatalog";
 import { VideoCssValues } from "../VideoCssValues/VideoCssValues";
+import { CuratedFontInstances } from "../videoFontRegistry/CuratedFontInstances";
 import { VIDEO_FONT_REGISTRY } from "../videoFontRegistry/VideoFonts";
 import { VideoThemeError } from "../VideoThemeError";
+import { getRoleDependenciesFromResolvedTiers } from "../VideoThemeHashes/getRoleDependenciesFromResolvedTiers";
 import { VideoThemeHashes } from "../VideoThemeHashes/VideoThemeHashes";
 import { makeResolvedTokenTiersFromMergedTheme } from "./makeResolvedTokenTiersFromMergedTheme/makeResolvedTokenTiersFromMergedTheme";
 import type {
   ResolvedTypeStyle,
+  TokenDefinition,
   ResolvedVideoAtomic,
   ResolvedVideoComponents,
   ResolvedVideoSemantic,
@@ -39,7 +44,7 @@ function _createMantineTheme(merged: VideoThemePatch) {
     ]);
   }
 }
-function _findUnmeasuredGraphicText(
+function _findTypefaceIssues(
   tiers: Readonly<{
     atomic: ResolvedVideoAtomic;
     semantic: ResolvedVideoSemantic;
@@ -49,24 +54,58 @@ function _findUnmeasuredGraphicText(
   return TokenCatalog.listTokenDefinitions()
     .filter(({ definition }) => {
       return (
-        definition.kind === "typeStyle" && definition.surface === "graphic"
+        definition.kind === "typeStyle" && definition.surface !== undefined
       );
     })
-    .flatMap(({ path }) => {
+    .flatMap(({ path, definition }) => {
       const style = getResolvedTokenValue({
         theme: tiers,
         path,
       }) as ResolvedTypeStyle | undefined;
-      if (!style || VIDEO_FONT_REGISTRY[style.fontId].measured) {
-        return [];
-      }
-      return [
-        {
-          path,
-          message: `Graphic text needs a font with measured glyph widths, such as Arial or Courier New. ${VIDEO_FONT_REGISTRY[style.fontId].label} has none.`,
-        },
-      ];
+      return style ? _getRoleIssues({ path, definition, style }) : [];
     });
+}
+function _getRoleIssues({
+  path,
+  definition,
+  style,
+}: Readonly<{
+  path: string;
+  definition: Readonly<TokenDefinition>;
+  style: Readonly<ResolvedTypeStyle>;
+}>): VideoThemeIssue[] {
+  const font = VIDEO_FONT_REGISTRY[style.fontId];
+  if (
+    definition.surface === "graphic" &&
+    font.source !== "curated" &&
+    !font.measured
+  ) {
+    return [
+      {
+        path,
+        message: `Graphic text needs a font with measured glyph widths, such as Arial or Courier New. ${font.label} has none.`,
+        reason: "unmeasured-graphic-font",
+      },
+    ];
+  }
+  const result = getTextStyleFromTypeStyle({
+    role: style,
+    sizePx: style.fontSize,
+    defaultLineHeight: 1.22,
+  });
+  if (result.ok) {
+    return [];
+  }
+  const weights = CuratedFontInstances.all
+    .filter(propEq("fontId", style.fontId))
+    .map(prop("font.weight"));
+  return result.issues.map((issue) => {
+    return {
+      path,
+      message: `${font.label}: ${issue.reason} (${issue.field ?? "font"}). Select a normal instance at weight ${weights.join(", ")} and normal or admitted tabular figures.`,
+      reason: "unsupported-curated-style",
+    };
+  });
 }
 function _findUnsafeCameraCurves(
   semantic: ResolvedVideoSemantic,
@@ -123,7 +162,7 @@ type ResolvedContent = Readonly<{
 }>;
 function _findRuleIssues(content: ResolvedContent): VideoThemeIssue[] {
   return [
-    ..._findUnmeasuredGraphicText(content),
+    ..._findTypefaceIssues(content),
     ..._findUnsafeCameraCurves(content.semantic),
   ];
 }
@@ -197,10 +236,18 @@ export function makeResolvedVideoThemeFromLibrary({
     throw new VideoThemeError(tiers.issues);
   }
   const content = _getResolvedContent(tiers);
+  const typographySignature = VideoThemeHashes.fromTypographyDependencies({
+    algorithmVersion: TEXT_METRICS_ALGORITHM_VERSION,
+    roles: getRoleDependenciesFromResolvedTiers({ tiers: content }),
+  });
   return {
     id: themeId,
     label: document.label,
-    hash: VideoThemeHashes.fromContent(content),
+    hash: VideoThemeHashes.fromContent({
+      ...content,
+      typographySignature,
+    }),
+    typographySignature,
     ...content,
     mantine: _buildMantineFromContent({
       mantine,

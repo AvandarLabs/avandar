@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.proportional-symbol-area.description
   message:
-    Equal unit tiles assemble into circles whose area, rather than radius,
-    represents the supplied values. A size legend remains attached so the geometric
-    encoding can be checked.
+    Equal unit tiles fill a circle at each site part by part, so that its area,
+    rather than its radius, shows the supplied value. A key turns one unit from a
+    tile into a disc of the same area. Two sites then compare by area and radius.
 category:
   id: motionAtlas.proportional-symbol-area.category
   message: Area-proportional symbols
@@ -23,11 +23,15 @@ creativeDirection:
   id: motionAtlas.proportional-symbol-area.creativeDirection
   message:
     React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-50 reveal source values as equal-area tile counts. Frames 51-110 reshape each
-    tile bundle into a circle of matching total area. Frames 111-139 overlay a
-    reference-radius ruler and keep the area/value legend visible. Hold at frames
-    140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
+    This is schematic local geography with no real basemap. Frames 0-11 reveal the
+    map. Frames 12-46 bring in each site with its number, name, value and equal unit
+    tiles, and the key for one unit. Tiles that would leave the map stand in the
+    list at the same scale. Frames 47-77 outline each circle and fill it one equal
+    part per unit while that tile goes. Frames 78-105 join the parts into one disc
+    with its value, or with the value beside a disc that is too small. Frames
+    106-132 give the ratio of two areas, draw both radiuses at one enlargement and
+    give their ratio. Without the comparison the key stays alone. Hold until the
+    loop fades to the same opaque ground.
 intent:
   id: motionAtlas.proportional-symbol-area.intent
   message: Make quantity proportional to symbol area rather than radius.
@@ -87,35 +91,43 @@ notFor:
       constraints, without classifying natural-language claims.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 11
     description:
       id: motionAtlas.proportional-symbol-area.motionBeats.0
-      message: Reveal the schematic scene.
-  - startFrame: 13
-    endFrame: 50
+      message: Reveal the headings and the schematic map.
+  - startFrame: 12
+    endFrame: 46
     description:
       id: motionAtlas.proportional-symbol-area.motionBeats.1
       message:
-        Equal unit tiles assemble into circles whose area, rather than radius,
-        represents the supplied values. A size legend remains attached so the geometric
-        encoding can be checked.
-  - startFrame: 51
-    endFrame: 110
+        Sites come in with their numbers, names, values and equal unit tiles, beside the
+        key for one unit.
+  - startFrame: 47
+    endFrame: 77
     description:
       id: motionAtlas.proportional-symbol-area.motionBeats.2
-      message: Make quantity proportional to symbol area rather than radius.
-  - startFrame: 111
-    endFrame: 139
+      message:
+        Each circle shows as an outline and fills one equal part per unit, as the tile
+        of that unit goes.
+  - startFrame: 78
+    endFrame: 105
     description:
       id: motionAtlas.proportional-symbol-area.motionBeats.3
-      message: Resolve the authored relationship without changing source data.
-  - startFrame: 140
-    endFrame: 165
+      message: The parts become one full disc of the same area, which takes its value.
+  - startFrame: 106
+    endFrame: 132
     description:
       id: motionAtlas.proportional-symbol-area.motionBeats.4
-      message: Hold the complete resolved relationship.
-  - startFrame: 166
-    endFrame: 179
+      message:
+        The areas of two sites compare as a ratio, then both radiuses as two lines at
+        one enlargement and as a ratio.
+  - startFrame: 133
+    endFrame: 167
     description:
       id: motionAtlas.proportional-symbol-area.motionBeats.5
+      message: Hold the discs, their values and the comparison.
+  - startFrame: 168
+    endFrame: 179
+    description:
+      id: motionAtlas.proportional-symbol-area.motionBeats.6
       message: The outer stock envelope fades to the same opaque ground.

@@ -24,11 +24,15 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
   };
 });
 
-function _sampleResponse(
-  csvText: string,
-  token: string,
+function _sampleResponse({
+  csvText,
+  token,
   isComplete = false,
-): Response {
+}: {
+  csvText: string;
+  token: string;
+  isComplete?: boolean;
+}): Response {
   return new Response(csvText, {
     status: 200,
     headers: {
@@ -38,7 +42,13 @@ function _sampleResponse(
   });
 }
 
-function _rejectedResponse(status: number, code?: string): Response {
+function _rejectedResponse({
+  status,
+  code,
+}: {
+  status: number;
+  code?: string;
+}): Response {
   return new Response(
     JSON.stringify({ error: code === undefined ? {} : { code } }),
     { status, headers: { "Content-Type": "application/json" } },
@@ -62,8 +72,12 @@ describe("fetchOpenDataColumnTypeSample", () => {
 
   it("returns the sample after a gateway rejection is followed by a successful read", async () => {
     vi.mocked(fetch)
-      .mockResolvedValueOnce(_rejectedResponse(502, "socrata-unreachable"))
-      .mockResolvedValueOnce(_sampleResponse("borough,count\n", "token-1"));
+      .mockResolvedValueOnce(
+        _rejectedResponse({ status: 502, code: "socrata-unreachable" }),
+      )
+      .mockResolvedValueOnce(
+        _sampleResponse({ csvText: "borough,count\n", token: "token-1" }),
+      );
 
     const sample = await fetchOpenDataColumnTypeSample(LISTING_ID, {
       accessToken: "session-token",
@@ -84,7 +98,7 @@ describe("fetchOpenDataColumnTypeSample", () => {
 
   it("does not retry a sample the server refused", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
-      _rejectedResponse(409, "resource-empty"),
+      _rejectedResponse({ status: 409, code: "resource-empty" }),
     );
 
     await expect(
@@ -99,7 +113,9 @@ describe("fetchOpenDataColumnTypeSample", () => {
 
   it("throws after three gateway rejections", async () => {
     vi.mocked(fetch).mockImplementation(() => {
-      return Promise.resolve(_rejectedResponse(503, "socrata-unreachable"));
+      return Promise.resolve(
+        _rejectedResponse({ status: 503, code: "socrata-unreachable" }),
+      );
     });
 
     await expect(
@@ -132,7 +148,9 @@ describe("fetchOpenDataColumnTypeSample", () => {
     });
 
     expect(fetch).toHaveBeenCalledTimes(1);
-    resolveFetch?.(_sampleResponse("a\n1\n", "token-shared"));
+    resolveFetch?.(
+      _sampleResponse({ csvText: "a\n1\n", token: "token-shared" }),
+    );
 
     await expect(Promise.all([first, second])).resolves.toEqual([
       { csvText: "a\n1\n", token: "token-shared", isComplete: false },
@@ -143,7 +161,7 @@ describe("fetchOpenDataColumnTypeSample", () => {
 
   it("reuses a sample it already read for the same listing", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
-      _sampleResponse("a\n1\n", "token-kept"),
+      _sampleResponse({ csvText: "a\n1\n", token: "token-kept" }),
     );
 
     const first = await fetchOpenDataColumnTypeSample(LISTING_ID, {
@@ -161,8 +179,12 @@ describe("fetchOpenDataColumnTypeSample", () => {
 
   it("reads again after the server refuses the sample", async () => {
     vi.mocked(fetch)
-      .mockResolvedValueOnce(_rejectedResponse(409, "resource-empty"))
-      .mockResolvedValueOnce(_sampleResponse("a\n1\n", "token-2"));
+      .mockResolvedValueOnce(
+        _rejectedResponse({ status: 409, code: "resource-empty" }),
+      )
+      .mockResolvedValueOnce(
+        _sampleResponse({ csvText: "a\n1\n", token: "token-2" }),
+      );
 
     await expect(
       fetchOpenDataColumnTypeSample(LISTING_ID, {
@@ -186,8 +208,12 @@ describe("fetchOpenDataColumnTypeSample", () => {
 
   it("reads each listing on its own", async () => {
     vi.mocked(fetch)
-      .mockResolvedValueOnce(_sampleResponse("a\n1\n", "token-a"))
-      .mockResolvedValueOnce(_sampleResponse("b\n2\n", "token-b"));
+      .mockResolvedValueOnce(
+        _sampleResponse({ csvText: "a\n1\n", token: "token-a" }),
+      )
+      .mockResolvedValueOnce(
+        _sampleResponse({ csvText: "b\n2\n", token: "token-b" }),
+      );
 
     const [first, second] = await Promise.all([
       fetchOpenDataColumnTypeSample(LISTING_ID, {
@@ -226,7 +252,11 @@ describe("complete samples", () => {
 
   it("says when the server served the whole source", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
-      _sampleResponse("borocode\n1\n", "token-1", true),
+      _sampleResponse({
+        csvText: "borocode\n1\n",
+        token: "token-1",
+        isComplete: true,
+      }),
     );
 
     const sample = await fetchOpenDataColumnTypeSample(LISTING_ID, {
@@ -238,7 +268,11 @@ describe("complete samples", () => {
 
   it("hands back a complete sample this page already read", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
-      _sampleResponse("borocode\n1\n", "token-1", true),
+      _sampleResponse({
+        csvText: "borocode\n1\n",
+        token: "token-1",
+        isComplete: true,
+      }),
     );
     await fetchOpenDataColumnTypeSample(LISTING_ID, {
       accessToken: "session-token",
@@ -253,7 +287,11 @@ describe("complete samples", () => {
 
   it("hands back nothing for a sample that is only the start of the source", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
-      _sampleResponse("borocode\n1\n", "token-1", false),
+      _sampleResponse({
+        csvText: "borocode\n1\n",
+        token: "token-1",
+        isComplete: false,
+      }),
     );
     await fetchOpenDataColumnTypeSample(LISTING_ID, {
       accessToken: "session-token",

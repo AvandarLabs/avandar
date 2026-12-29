@@ -8,6 +8,7 @@ import type {
 export type { VideoMotion } from "./makeVideoMotionFromTokens.types.ts";
 import { makeEasingFromToken } from "../makeEasingFromToken/makeEasingFromToken";
 import { makeThemedMotionHelpersFromDefaults } from "./makeThemedMotionHelpersFromDefaults";
+import { makeVideoMotionScalesFromTokens } from "./makeVideoMotionScalesFromTokens";
 import type { EasingValue } from "../videoTheme.types";
 
 type MotionTimingSteps = {
@@ -231,17 +232,9 @@ function _cycles(motion: MotionTokens): MotionCycleValues {
     entranceScale: motion.entranceScale,
   };
 }
-/**
- * Builds `VideoMotion` from a theme's semantic motion tokens. Use it through
- * `useGraphicMotion` in stock shapes and `useVideoMotion` on the stage.
- */
-export function makeVideoMotionFromTokens(motion: MotionTokens): VideoMotion {
-  const scale = (frames: number) => {
-    return frames / motion.tempo;
-  };
-  const staggerScale = (frames: number) => {
-    return scale(frames * motion.staggerScale);
-  };
+function _makeVideoMotion(motion: MotionTokens): VideoMotion {
+  const { scale, scaleStagger: staggerScale } =
+    makeVideoMotionScalesFromTokens(motion);
   const values = {
     tempo: motion.tempo,
     scale,
@@ -267,4 +260,22 @@ export function makeVideoMotionFromTokens(motion: MotionTokens): VideoMotion {
     },
   };
   return { ...values, ...makeThemedMotionHelpersFromDefaults(values) };
+}
+
+/** Motion by a resolved theme's own tokens, which are never changed. */
+const MOTIONS = new WeakMap<MotionTokens, VideoMotion>();
+
+/**
+ * Builds `VideoMotion` from a theme's semantic motion tokens, once for each
+ * tokens object. Use it through `useGraphicMotion` in stock shapes and
+ * `useVideoMotion` on the stage.
+ */
+export function makeVideoMotionFromTokens(motion: MotionTokens): VideoMotion {
+  const known = MOTIONS.get(motion);
+  if (known) {
+    return known;
+  }
+  const videoMotion = Object.freeze(_makeVideoMotion(motion));
+  MOTIONS.set(motion, videoMotion);
+  return videoMotion;
 }

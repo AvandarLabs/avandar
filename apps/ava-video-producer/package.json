@@ -1,6 +1,6 @@
 {
   "name": "@avandar/ava-video-producer",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Avandar workspace video producer, component previews, Motion Atlas, and sample films",
   "license": "MIT",
@@ -36,7 +36,11 @@
     "pretest": "node scripts/runProducerCommand/runProducerCommand.mjs pretest",
     "pretypecheck": "node scripts/runProducerCommand/runProducerCommand.mjs pretypecheck",
     "motions": "node scripts/runProducerCommand/runProducerCommand.mjs motions",
-    "captures": "node scripts/runProducerCommand/runProducerCommand.mjs captures"
+    "captures": "node scripts/runProducerCommand/runProducerCommand.mjs captures",
+    "fonts:generate": "node scripts/runProducerCommand/runProducerCommand.mjs fonts:generate",
+    "fonts:verify": "node scripts/runProducerCommand/runProducerCommand.mjs fonts:verify",
+    "fonts:oracle": "node scripts/runProducerCommand/runProducerCommand.mjs fonts:oracle",
+    "fonts:test": "node scripts/runProducerCommand/runProducerCommand.mjs fonts:test"
   },
   "dependencies": {
     "@avandar/utils": "workspace:*",
@@ -52,15 +56,15 @@
     "@lingui/core": "^6.2.0",
     "@lingui/message-utils": "6.2.0",
     "@lingui/react": "^6.2.0",
-    "@mantine/charts": "^9.2.0",
+    "@mantine/charts": "10.0.0-alpha.0",
     "@mantine/core": "catalog:",
-    "@mantine/dates": "9.2.0",
-    "@mantine/dropzone": "^9.2.0",
+    "@mantine/dates": "10.0.0-alpha.0",
+    "@mantine/dropzone": "10.0.0-alpha.0",
     "@mantine/form": "catalog:",
     "@mantine/hooks": "catalog:",
     "@mantine/modals": "catalog:",
     "@mantine/notifications": "catalog:",
-    "@mantine/tiptap": "^9.2.0",
+    "@mantine/tiptap": "10.0.0-alpha.0",
     "@puckeditor/core": "^0.21.1",
     "@radix-ui/react-popover": "1.1.15",
     "@react-querybuilder/core": "8.20.2",
@@ -115,7 +119,7 @@
     "postcss-preset-mantine": "^1.18.0",
     "postcss-simple-vars": "^7.0.1",
     "tailwindcss": "^3.4.14",
-    "tsx": "4.21.0",
+    "tsx": "4.23.16",
     "typescript": "catalog:",
     "vite": "catalog:"
   }

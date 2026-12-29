@@ -30,11 +30,15 @@ const DATASETS_BY_ID = new Map([
   [KINGS_MARCH_ID, { name: "Kings line list 2026-03" }],
 ]);
 
-function _layout(
-  id: CrosswalkLayout.Id,
-  columnNames: string[],
-  overrides: Partial<CrosswalkLayout.T> = {},
-): CrosswalkLayout.T {
+function _layout({
+  id,
+  columnNames,
+  overrides = {},
+}: {
+  id: CrosswalkLayout.Id;
+  columnNames: string[];
+  overrides?: Partial<CrosswalkLayout.T>;
+}): CrosswalkLayout.T {
   return {
     id,
     crosswalkId: CROSSWALK_ID,
@@ -73,11 +77,16 @@ const CONTENTS: CrosswalkDraft.Contents = {
   ] as CrosswalkColumn.T[],
   // Out of order on purpose: the draft sorts layouts and their datasets.
   layouts: [
-    _layout(EMPTY_LAYOUT_ID, ["zip"]),
-    _layout(KINGS_LAYOUT_ID, ["CaseNo", "county"], { status: "review" }),
-    _layout(REFERENCE_ID, ["case_id", "county"], {
-      isReference: true,
-      status: "mapped",
+    _layout({ id: EMPTY_LAYOUT_ID, columnNames: ["zip"] }),
+    _layout({
+      id: KINGS_LAYOUT_ID,
+      columnNames: ["CaseNo", "county"],
+      overrides: { status: "review" },
+    }),
+    _layout({
+      id: REFERENCE_ID,
+      columnNames: ["case_id", "county"],
+      overrides: { isReference: true, status: "mapped" },
     }),
   ],
   datasets: [
@@ -102,6 +111,7 @@ const CONTENTS: CrosswalkDraft.Contents = {
       reason: "name_and_type",
     },
   ] as CrosswalkMapping.T[],
+  hiddenLayoutCount: 0,
 };
 
 describe("CrosswalkDraft.makeEmpty", () => {
@@ -119,6 +129,7 @@ describe("CrosswalkDraft.makeEmpty", () => {
       codesOutputAs: "labels",
       addsSourceColumn: true,
       outputDatasetId: undefined,
+      hiddenLayoutCount: 0,
       columns: [],
       layouts: [],
       mappings: {},
@@ -277,5 +288,37 @@ describe("CrosswalkDraft helpers", () => {
     expect(
       CrosswalkDraft.isSameContent(draft, { ...draft, name: "Other" }),
     ).toBe(false);
+  });
+});
+
+describe("CrosswalkDraft hidden layouts", () => {
+  const draft = CrosswalkDraft.fromContents(
+    { ...CONTENTS, hiddenLayoutCount: 2 },
+    { datasetsById: DATASETS_BY_ID },
+  );
+
+  it("carries how many layouts the user cannot see", () => {
+    expect(draft.hiddenLayoutCount).toBe(2);
+  });
+
+  it("saves the same rows whatever the hidden-layout count", () => {
+    expect(
+      CrosswalkDraft.isSameContent(draft, { ...draft, hiddenLayoutCount: 0 }),
+    ).toBe(true);
+  });
+
+  it("says the reference is hidden when layouts are hidden and none it lists is the reference", () => {
+    const withoutReference = {
+      ...draft,
+      layouts: draft.layouts.map((layout) => {
+        return { ...layout, isReference: false };
+      }),
+    };
+
+    expect(CrosswalkDraft.hasHiddenReference(withoutReference)).toBe(true);
+  });
+
+  it("says the reference is not hidden when the user sees it", () => {
+    expect(CrosswalkDraft.hasHiddenReference(draft)).toBe(false);
   });
 });

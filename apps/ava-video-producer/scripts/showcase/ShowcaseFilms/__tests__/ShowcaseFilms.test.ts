@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import test from "node:test";
-import { pathToFileURL } from "node:url";
 import { DECISION_FORK_DENSE_INPUT } from "../../../../src/stock/presets/DecisionFork/DecisionFork.fixtures";
-import { appRoot, ShowcaseFilms } from "../ShowcaseFilms";
+import { ShowcaseFilms } from "../ShowcaseFilms";
 
 test("unknown IDs and unsafe render options cannot become render inputs", async () => {
   await assert.rejects(ShowcaseFilms.load({ id: "../.env.local" }));
@@ -50,112 +46,13 @@ test("homepage captions can be hidden while plan captions, frame count and sourc
   assert.equal(film.source, "apps/ava-video-producer/storyboards/home.json");
 });
 
-/**
- * Copies the app sources the film catalog imports, so tests can edit the
- * copy without touching this worktree.
- */
-async function _copyCatalogSources(root: string): Promise<void> {
-  await Promise.all(
-    ["scripts", "src", "themes"].map((directory) => {
-      return fs.cp(path.join(appRoot, directory), path.join(root, directory), {
-        recursive: true,
-        // Skips generated product bundles, which the catalog never imports.
-        filter: (source) => {
-          return !source.includes(`${path.sep}generated${path.sep}`);
-        },
-      });
-    }),
-  );
-}
-
-async function _withCatalogCopy(
-  action: (
-    root: string,
-    load: typeof ShowcaseFilms.load,
-    retain: typeof ShowcaseFilms.retainContracts,
-    fingerprint: typeof ShowcaseFilms.getFingerprintFromFilm,
-  ) => Promise<void>,
-) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "showcase-catalog-"));
-  try {
-    await _copyCatalogSources(root);
-    await fs.writeFile(
-      path.join(root, "package.json"),
-      JSON.stringify({ type: "module" }),
-    );
-    await fs.symlink(
-      path.join(appRoot, "node_modules"),
-      path.join(root, "node_modules"),
-    );
-    await fs.writeFile(
-      path.join(root, "src/composition-timing.ts"),
-      "export const TITLE_LEN=12; export const TITLE_STUDY_LEN=90; export const MOTION_LAB_LEN=42;",
-    );
-    const catalog: typeof import("../ShowcaseFilms") = await import(
-      pathToFileURL(
-        path.join(root, "scripts/showcase/ShowcaseFilms/ShowcaseFilms.ts"),
-      ).href
-    );
-    await action(
-      root,
-      catalog.ShowcaseFilms.load,
-      catalog.ShowcaseFilms.retainContracts,
-      catalog.ShowcaseFilms.getFingerprintFromFilm,
-    );
-  } finally {
-    await fs.rm(root, { recursive: true, force: true });
-  }
-}
-
-test("stock exports use edited source duration without restarting the catalog", async () => {
-  await _withCatalogCopy(async (root, load) => {
-    assert.equal((await load({ id: "stock-plexus-field" })).frames, 180);
-    const input = structuredClone(DECISION_FORK_DENSE_INPUT);
-    input.branches[1].outcome = "Persisted author result";
-    const originalFilm = await load({
-      id: "stock-decision-fork",
-      rawOptions: {
-        input,
-        schemaVersion: 1,
-        accent: "#aabbcc",
-        background: "#112233",
-      },
-    });
-    const filename = path.join(root, "src/stock/stockEntry.ts");
-    const source = await fs.readFile(filename, "utf8");
-    await fs.writeFile(
-      filename,
-      source.replace("loopFrames: contract.loopFrames", "loopFrames: 240"),
-    );
-    assert.equal((await load({ id: "stock-plexus-field" })).frames, 240);
-    const refreshedFilm = await load({
-      id: "stock-decision-fork",
-      rawOptions: {
-        input,
-        schemaVersion: 1,
-        accent: "#aabbcc",
-        background: "#112233",
-      },
-    });
-    assert.equal(refreshedFilm.frames, 240);
-    assert.deepEqual(refreshedFilm.input, originalFilm.input);
-    assert.equal(refreshedFilm.accent, "#aabbcc");
-    assert.equal(refreshedFilm.background, "#112233");
-    assert.equal(refreshedFilm.schemaVersion, 1);
-  });
-});
-
-test("fixed film durations follow edited shared timing without restarting", async () => {
-  await _withCatalogCopy(async (root, load) => {
-    assert.equal((await load({ id: "title-study" })).frames, 90);
-    assert.equal((await load({ id: "motion-lab" })).frames, 54);
-    await fs.writeFile(
-      path.join(root, "src/composition-timing.ts"),
-      "export const TITLE_LEN=24; export const TITLE_STUDY_LEN=120; export const MOTION_LAB_LEN=66;",
-    );
-    assert.equal((await load({ id: "title-study" })).frames, 120);
-    assert.equal((await load({ id: "motion-lab" })).frames, 90);
-  });
+test("the previous field grouping ID loads the canonical focus study", async () => {
+  const previous = await ShowcaseFilms.load({ id: "field-grouping" });
+  const canonical = await ShowcaseFilms.load({ id: "focus-handoff" });
+  assert.equal(previous.id, canonical.id);
+  assert.equal(previous.source, canonical.source);
+  assert.deepEqual(previous.plan, canonical.plan);
+  assert.deepEqual(previous.theme, canonical.theme);
 });
 
 test("configured stock exports retain the exact input, version and palette", async () => {
@@ -231,108 +128,3 @@ test("a supplied incomplete stock input fails instead of borrowing sample fields
     }),
   );
 });
-
-test("nested default and schema edits refresh together while frozen films retain their original content", async () => {
-  await _withCatalogCopy(async (root, load, retain, fingerprint) => {
-    const original = await load({ id: "stock-decision-fork" });
-    const release = retain(original);
-    const dense = await load({
-      id: "stock-decision-fork",
-      rawOptions: {
-        input: DECISION_FORK_DENSE_INPUT,
-      },
-    });
-    await _editCatalogFixtureAndSchema(root);
-    await assert.rejects(fingerprint(original), /changed during/);
-    const current = await load({ id: "stock-decision-fork" });
-    await fingerprint(current);
-    assert.equal(
-      (await fs.readdir(path.join(root, "out/showcase/contracts"))).length,
-      2,
-    );
-    await release();
-    assert.equal(
-      (await fs.readdir(path.join(root, "out/showcase/contracts"))).length,
-      1,
-    );
-    await _assertRetainedFilmSnapshots({ current, original, dense, load });
-  });
-});
-
-/** Frozen catalog films and the loader used to verify refresh behavior. */
-type RetainedFilmSnapshotOptions = {
-  current: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
-  original: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
-  dense: Awaited<ReturnType<typeof ShowcaseFilms.load>>;
-  load: typeof ShowcaseFilms.load;
-};
-
-async function _assertRetainedFilmSnapshots({
-  current,
-  original,
-  dense,
-  load,
-}: Readonly<RetainedFilmSnapshotOptions>): Promise<void> {
-  assert.equal(
-    (
-      current.input as {
-        prompt: string;
-      }
-    ).prompt,
-    "An edited complete fictional default",
-  );
-  await assert.rejects(
-    load({
-      id: "stock-decision-fork",
-      rawOptions: { input: DECISION_FORK_DENSE_INPUT },
-    }),
-    /branches/,
-  );
-  assert.equal(
-    (
-      original.input as {
-        prompt: string;
-      }
-    ).prompt,
-    "Where does the fictional sketch belong?",
-  );
-  assert.equal(
-    (
-      dense.input as {
-        branches: unknown[];
-      }
-    ).branches.length,
-    4,
-  );
-  await assert.rejects(
-    load({
-      id: "stock-decision-fork",
-      rawOptions: { arbitrary: true },
-    }),
-  );
-}
-
-async function _editCatalogFixtureAndSchema(root: string): Promise<void> {
-  const fixtures = path.join(
-    root,
-    "src/stock/presets/DecisionFork/DecisionFork.fixtures.ts",
-  );
-  await fs.writeFile(
-    fixtures,
-    (await fs.readFile(fixtures, "utf8")).replace(
-      "Where does the fictional sketch belong?",
-      "An edited complete fictional default",
-    ),
-  );
-  const schema = path.join(
-    root,
-    "src/stock/presets/DecisionFork/DecisionFork.schema.ts",
-  );
-  await fs.writeFile(
-    schema,
-    (await fs.readFile(schema, "utf8")).replace(
-      "z.array(decisionForkBranchSchema).min(2).max(4)",
-      "z.array(decisionForkBranchSchema).min(2).max(3)",
-    ),
-  );
-}

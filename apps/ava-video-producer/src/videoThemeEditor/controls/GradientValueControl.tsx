@@ -14,7 +14,13 @@ export function GradientValueControl({
   onChange,
 }: Readonly<Props>): ReactNode {
   const gradient = value as GradientValue;
-  const colorField = (side: "from" | "to", name: string) => {
+  const colorField = ({
+    side,
+    name,
+  }: {
+    side: "from" | "to";
+    name: string;
+  }) => {
     return (
       <HexColorInput
         size="xs"
@@ -29,8 +35,8 @@ export function GradientValueControl({
   };
   return (
     <Group gap="xs" role="group" aria-label={label} wrap="nowrap">
-      {colorField("from", "From")}
-      {colorField("to", "To")}
+      {colorField({ side: "from", name: "From" })}
+      {colorField({ side: "to", name: "To" })}
       <RangeNumberInput
         size="xs"
         label="Angle"

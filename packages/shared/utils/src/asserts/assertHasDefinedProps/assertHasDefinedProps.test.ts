@@ -75,9 +75,9 @@ describe("assertHasDefinedProps", () => {
     });
 
     it("preserves null in the property type after excluding undefined", () => {
-      const obj: { n?: string | null } = { n: null };
-      assertHasDefinedProps(obj, "n");
-      expectTypeOf(obj.n).toEqualTypeOf<string | null>();
+      const obj: { label?: string | null } = { label: null };
+      assertHasDefinedProps(obj, "label");
+      expectTypeOf(obj.label).toEqualTypeOf<string | null>();
     });
   });
 });

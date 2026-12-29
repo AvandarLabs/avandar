@@ -25,12 +25,8 @@ type Props = Readonly<{
  * after the slot, so a screen reader tells it apart from other slots'
  * buttons.
  */
-export function RemoveDataSlotBindingButton({
-  pluginName,
-  slotTitle,
-  binding,
-  onRemoved,
-}: Props): JSX.Element {
+export function RemoveDataSlotBindingButton(props: Props): JSX.Element {
+  const { pluginName, slotTitle, binding, onRemoved } = props;
   const { t } = useLingui();
   const [deleteBinding] = PluginDataSlotBindingClient.useDelete({
     queriesToInvalidate: [PluginDataSlotBindingClient.QueryKeys.getAll()],

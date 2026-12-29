@@ -63,6 +63,7 @@ export type LocalDatasetPdfParseOptions = {
   pageRange?: readonly [number, number];
 };
 
+/** Inputs accepted by local dataset parse. */
 export type LocalDatasetParseOptions =
   | LocalDatasetCsvParseOptions
   | LocalDatasetXlsxParseOptions
@@ -148,6 +149,7 @@ type LocalDatasetDBRead = {
   parseOptions: LocalDatasetParseOptions | undefined;
 };
 
+/** Public type for local dataset model. */
 export type LocalDatasetModel = DexieCrudModelSpec<{
   modelName: "LocalDataset";
   primaryKey: "datasetId";
@@ -162,5 +164,6 @@ export type LocalDatasetModel = DexieCrudModelSpec<{
   };
 }>;
 
+/** Public type for local dataset. */
 export type LocalDataset<K extends keyof LocalDatasetModel = "Read"> =
   LocalDatasetModel[K];

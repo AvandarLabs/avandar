@@ -9,11 +9,15 @@ function _buildQuotedSizeExpression(sizeMeters: number): string {
   return `CAST(${quoteSqlLiteral(String(sizeMeters))} AS DOUBLE)`;
 }
 
-function _buildSquareExpressions(
-  xExpression: string,
-  yExpression: string,
-  sizeExpression: string,
-): GridCellExpressions {
+function _buildSquareExpressions({
+  xExpression,
+  yExpression,
+  sizeExpression,
+}: {
+  xExpression: string;
+  yExpression: string;
+  sizeExpression: string;
+}): GridCellExpressions {
   const column = `floor(${xExpression} / ${sizeExpression})`;
   const row = `floor(${yExpression} / ${sizeExpression})`;
   const minimumX = `(${column} * ${sizeExpression})`;
@@ -24,11 +28,15 @@ function _buildSquareExpressions(
   };
 }
 
-function _buildRoundedAxialExpressions(
-  xExpression: string,
-  yExpression: string,
-  sizeExpression: string,
-): { q: string; r: string } {
+function _buildRoundedAxialExpressions({
+  xExpression,
+  yExpression,
+  sizeExpression,
+}: {
+  xExpression: string;
+  yExpression: string;
+  sizeExpression: string;
+}): { q: string; r: string } {
   const q = `((${xExpression} / ${sizeExpression}) - (${yExpression} / (sqrt(3) * ${sizeExpression})))`;
   const r = `((2 * ${yExpression}) / (sqrt(3) * ${sizeExpression}))`;
   const cubeY = `(-${q} - ${r})`;
@@ -40,11 +48,15 @@ function _buildRoundedAxialExpressions(
   return { q: `(${roundedQ})`, r: `(${roundedR})` };
 }
 
-function _buildHexGeometryExpression(
-  q: string,
-  r: string,
-  sizeExpression: string,
-): string {
+function _buildHexGeometryExpression({
+  q,
+  r,
+  sizeExpression,
+}: {
+  q: string;
+  r: string;
+  sizeExpression: string;
+}): string {
   const centerX = `(${sizeExpression} * (${q} + (${r} / 2)))`;
   const centerY = `(sqrt(3) * ${sizeExpression} * ${r} / 2)`;
   const radius = `(${sizeExpression} / sqrt(3))`;
@@ -59,19 +71,23 @@ function _buildHexGeometryExpression(
   return `ST_MakePolygon(ST_MakeLine([${[...vertices, vertices[0]].join(", ")}]))`;
 }
 
-function _buildHexExpressions(
-  xExpression: string,
-  yExpression: string,
-  sizeExpression: string,
-): GridCellExpressions {
-  const { q, r } = _buildRoundedAxialExpressions(
+function _buildHexExpressions({
+  xExpression,
+  yExpression,
+  sizeExpression,
+}: {
+  xExpression: string;
+  yExpression: string;
+  sizeExpression: string;
+}): GridCellExpressions {
+  const { q, r } = _buildRoundedAxialExpressions({
     xExpression,
     yExpression,
     sizeExpression,
-  );
+  });
   return {
     cellIdExpression: `concat(CAST(${q} AS BIGINT), ':', CAST(${r} AS BIGINT))`,
-    geometryExpression: _buildHexGeometryExpression(q, r, sizeExpression),
+    geometryExpression: _buildHexGeometryExpression({ q, r, sizeExpression }),
   };
 }
 
@@ -86,15 +102,15 @@ export function makeGridCellExpressionsFromGrid(
 ): GridCellExpressions {
   const sizeExpression = _buildQuotedSizeExpression(options.sizeMeters);
   if (options.grid === "square") {
-    return _buildSquareExpressions(
-      options.xExpression,
-      options.yExpression,
+    return _buildSquareExpressions({
+      xExpression: options.xExpression,
+      yExpression: options.yExpression,
       sizeExpression,
-    );
+    });
   }
-  return _buildHexExpressions(
-    options.xExpression,
-    options.yExpression,
+  return _buildHexExpressions({
+    xExpression: options.xExpression,
+    yExpression: options.yExpression,
     sizeExpression,
-  );
+  });
 }

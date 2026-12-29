@@ -9,6 +9,7 @@ import type {
 } from "$/types/chat.types.ts";
 import type { APITypeDef } from "@sbfn/_shared/MiniServer/api.types.ts";
 
+/** Public type for chat API. */
 export type ChatAPI = APITypeDef<
   "chat",
   [
@@ -32,6 +33,8 @@ export type ChatAPI = APITypeDef<
           model?: string;
           consentAcks?: ConsentAck[];
           retryContext?: ChatRetryContext;
+          /** Opts into saved-map discovery and Map dashboard blocks. */
+          supportsDashboardMaps?: boolean;
         };
         returnType: ChatResponse.T;
       };
@@ -45,7 +48,11 @@ export type ChatAPI = APITypeDef<
         };
         body: {
           model: { id: string };
-          context: { messages: unknown[] };
+          context: {
+            messages: unknown[];
+            /** Unique IDs of the conversation's initial datasets. */
+            conversationDatasetIds?: string[];
+          };
           options?: {
             reasoning?: "minimal" | "low" | "medium";
             sessionId?: string;

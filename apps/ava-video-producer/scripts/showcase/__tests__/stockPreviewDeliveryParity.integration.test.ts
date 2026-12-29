@@ -1,0 +1,97 @@
+/**
+ * Client-to-server parity integration tests verifying stock motion preview
+ * `themeHash` matches `ShowcaseFilms.load` and `getDeliveryThemeFromFilm`
+ * identically for both `classic` and saved custom themes with per-preset
+ * overrides.
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { getStockPreviewFitIdentityFromSnapshot } from "../../../src/gallery/MotionGallery/PreviewDialog/getStockPreviewFitIdentityFromSnapshot";
+import { makeVideoThemeLibraryFromDocuments } from "../../../src/videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import {
+  EMPTY_THEME_DRAFT,
+  ThemeDrafts,
+} from "../../../src/videoThemeEditor/ThemeDrafts/ThemeDrafts";
+import { getDeliveryThemeFromFilm } from "../getDeliveryThemeFromFilm/getDeliveryThemeFromFilm";
+import { ShowcaseFilms } from "../ShowcaseFilms/ShowcaseFilms";
+import { withThemesDirectoryCopy } from "./withThemesDirectoryCopy";
+import type { VideoThemeDocument } from "../../../src/videoTheme/videoTheme.types";
+
+test("stock preview identity matches server delivery for classic preset", async () => {
+  const library = makeVideoThemeLibraryFromDocuments([]);
+  const snapshot = ThemeDrafts.toSnapshot({
+    library,
+    themeId: "classic",
+    draft: EMPTY_THEME_DRAFT,
+    itemId: "decision-fork",
+  });
+  const browserIdentity = getStockPreviewFitIdentityFromSnapshot({
+    presetId: "decision-fork",
+    snapshot,
+  });
+  const film = await ShowcaseFilms.load({ id: "stock-decision-fork" });
+  const delivery = getDeliveryThemeFromFilm(film);
+  assert.equal(browserIdentity.themeHash, delivery.themeHash);
+});
+
+function _makeOverrideThemeDocument(id: string): VideoThemeDocument {
+  return {
+    schemaVersion: 1,
+    id,
+    label: "Stock Parity Test",
+    extends: "classic",
+    other: {
+      video: {
+        atomic: { fontFamily: { primary: "figtreeStudio" } },
+      },
+    },
+    overrides: {
+      "decision-fork": {
+        other: {
+          video: {
+            semantic: {
+              text: {
+                graphic: {
+                  choice: {
+                    family: "$atomic.fontFamily.primary",
+                    size: "$fontSizes.lg",
+                    weight: "$atomic.fontWeight.regular",
+                    color: "$color.text",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+test("stock preview identity matches server delivery for saved custom theme with per-preset override", async () => {
+  const customId = `test-stock-parity-${Date.now()}`;
+  const document = _makeOverrideThemeDocument(customId);
+  await withThemesDirectoryCopy({
+    document,
+    action: async (themesDirectory) => {
+      const library = makeVideoThemeLibraryFromDocuments([document]);
+      const snapshot = ThemeDrafts.toSnapshot({
+        library,
+        themeId: customId,
+        draft: EMPTY_THEME_DRAFT,
+        itemId: "decision-fork",
+      });
+      const browserIdentity = getStockPreviewFitIdentityFromSnapshot({
+        presetId: "decision-fork",
+        snapshot,
+      });
+      const film = await ShowcaseFilms.load({
+        id: "stock-decision-fork",
+        rawOptions: { theme: { id: customId } },
+        themesDirectory,
+      });
+      const delivery = getDeliveryThemeFromFilm(film);
+      assert.equal(browserIdentity.themeHash, delivery.themeHash);
+    },
+  });
+});

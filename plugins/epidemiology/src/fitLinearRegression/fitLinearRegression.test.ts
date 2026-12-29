@@ -10,7 +10,7 @@ describe("fitLinearRegression", () => {
     expect(fit?.slope).toBeCloseTo(2);
     expect(fit?.intercept).toBeCloseTo(1);
     expect(fit?.rSquared).toBeCloseTo(1);
-    expect(fit?.n).toBe(5);
+    expect(fit?.rowCount).toBe(5);
   });
 
   it("fits the least-squares line and R squared of noisy data", () => {
@@ -23,7 +23,7 @@ describe("fitLinearRegression", () => {
     expect(fit?.slope).toBeCloseTo(1.1);
     expect(fit?.intercept).toBeCloseTo(0);
     expect(fit?.rSquared).toBeCloseTo(0.6914, 4);
-    expect(fit?.n).toBe(4);
+    expect(fit?.rowCount).toBe(4);
   });
 
   it("fits a flat line with an undefined R squared when Y never varies", () => {

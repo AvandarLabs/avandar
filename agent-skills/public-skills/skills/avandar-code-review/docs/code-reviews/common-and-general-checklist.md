@@ -63,13 +63,10 @@ Check these first because they are the most frequent review findings:
 
 ## General Checks
 
-- Comments should not use em dashes. Prefer a colon or a hyphen.
 - In SQL, a docstring on a `create type` / `table` / `view` / `function` /
   `schema` uses a `/** ... */` block, never a run of `--` lines; every
   other comment uses `--`. See the **Comments** section of
   `sql-checklist.md`.
-- Exported or public interfaces, constants, objects, functions, and classes
-  should have block comments or docstrings.
 - Function docstrings should explain the function's purpose and output, not
   its interior implementation details.
 - Functions should stay short, ideally 45 lines or fewer.

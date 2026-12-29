@@ -30,19 +30,22 @@ export const inputSchema = z
     scenarioCaption: z.string().min(1).max(48),
   })
   .superRefine((input, context) => {
-    const issue = (path: string, message: string) => {
+    const issue = ({ path, message }: { path: string; message: string }) => {
       return context.addIssue({ code: "custom", path: [path], message });
     };
     const goods = input.goods;
     if (new Set(goods.map(prop("id"))).size !== goods.length) {
-      issue("goods", "Good IDs must be unique.");
+      issue({ path: "goods", message: "Good IDs must be unique." });
     }
     goods.forEach((good, index) => {
       if (
         good.openingUnits + good.incomingUnits > 5 ||
         good.selectedUnits > good.openingUnits + good.incomingUnits
       ) {
-        issue("goods", `Good ${index} exceeds available or five shelf slots.`);
+        issue({
+          path: "goods",
+          message: `Good ${index} exceeds available or five shelf slots.`,
+        });
       }
     });
     const available = goods.reduce((sum, good) => {
@@ -61,10 +64,11 @@ export const inputSchema = z
       selected < 1 ||
       selected > 3
     ) {
-      issue(
-        "goods",
-        "Available <=12, incoming 1..6 and selected 1..3 are required.",
-      );
+      issue({
+        path: "goods",
+        message:
+          "Available <=12, incoming 1..6 and selected 1..3 are required.",
+      });
     }
   }) satisfies z.ZodType;
 /** Input inferred from the runtime schema. */

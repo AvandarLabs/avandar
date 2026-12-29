@@ -52,10 +52,13 @@ function _queryColumnOptions(
  * The boundary, not the layer's own source, is the thing whose line is
  * disputed, so its columns are what the author binds against.
  */
-function _boundaryColumnOptions(
-  layer: MapLayer.T,
-  boundaryOptions: readonly BoundarySourceOption[],
-): ColumnOption[] {
+function _boundaryColumnOptions({
+  layer,
+  sources,
+}: Readonly<{
+  layer: MapLayer.T;
+  sources: readonly BoundarySourceOption[];
+}>): ColumnOption[] {
   const binding = layer.geoBinding;
   const datasetId =
     binding?.type === "joinToBoundaries" ||
@@ -64,7 +67,7 @@ function _boundaryColumnOptions(
       : undefined;
   // `datasetId` is optional, so this stays a lambda: `propEq` requires a
   // defined comparison value and would need a cast to accept `undefined`.
-  const selected = boundaryOptions.find((option) => {
+  const selected = sources.find((option) => {
     return option.dataset.id === datasetId;
   });
   return (selected?.columns ?? [])
@@ -117,7 +120,7 @@ export function DisputedStatusControls({
   const options =
     layer.geoBinding?.type === "geometryColumn"
       ? _queryColumnOptions(sourceColumns)
-      : _boundaryColumnOptions(layer, boundarySources.options);
+      : _boundaryColumnOptions({ layer, sources: boundarySources.options });
   const description =
     layer.disputedStatusColumn === undefined
       ? t`No disputed-status column. Outlines render as settled.`

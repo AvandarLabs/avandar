@@ -2,6 +2,7 @@ import type { User } from "$/models/User/User";
 import type { Database } from "$/types/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+/** Shared scripts util configuration. */
 export const ScriptsUtil = {
   /**
    * Creates a new user in the Supabase database.
