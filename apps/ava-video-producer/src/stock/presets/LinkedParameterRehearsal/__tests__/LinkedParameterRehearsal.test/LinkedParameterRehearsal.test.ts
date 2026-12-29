@@ -18,7 +18,6 @@ const {
     _assertAffinePointerValues,
   render,
   outputs: _outputs,
-  textBlocks: _textBlocks,
   RULE_LAYOUT_INPUTS,
 } = LinkedParameterRehearsalTestState;
 
@@ -26,19 +25,17 @@ RULE_LAYOUT_INPUTS.forEach(({ name, input }) => {
   _assertRenderedGeometryInputTheCompleteAuthoredRuleMustBe({ input, name });
   test(`hiding rules leaves every other rendered element unchanged: ${name}`, () => {
     const visible = render({ frame: 150, input: input });
-    const equations = input.outputs.map((output) => {
-      return `${output.multiplier} × ${input.source.label} + (${output.offset})`;
-    });
-    const withoutRules = _textBlocks(visible)
-      .filter(({ label }) => {
-        return label && equations.includes(label);
-      })
-      .reduce((markup, { element }) => {
-        return markup.replace(element, "");
-      }, visible);
+    const rules = [...visible.matchAll(/<g data-rule="[^"]*">.*?<\/g>/g)];
+    assert.equal(rules.length, input.outputs.length);
+    const withoutRules = rules.reduce((markup, [element]) => {
+      return markup.replace(element, "");
+    }, visible);
     assert.equal(
       render({ frame: 150, input: { ...input, showRules: false } }),
-      withoutRules,
+      // A coupling is whole where no rule passes it.
+      withoutRules.replaceAll(/<g data-coupling-id=.*?<\/g>/g, (coupling) => {
+        return coupling.replaceAll(/ V[\d.]+ M[\d.]+ [\d.]+(?= V)/g, "");
+      }),
     );
   });
 });
@@ -132,7 +129,7 @@ registerStockPresetAssertions({
       ...input.outputs.flatMap((output) => {
         return [output.label, output.unit];
       }),
-      frame < 84
+      frame < 37
         ? input.phaseLabels.baseline
         : frame < 144
           ? input.phaseLabels.trial

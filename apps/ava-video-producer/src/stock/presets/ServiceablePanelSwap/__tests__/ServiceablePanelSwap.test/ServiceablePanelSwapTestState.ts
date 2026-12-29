@@ -41,7 +41,7 @@ function _getVisibleTexts({
     input.labels.whole,
     input.labels.retained,
     input.labels.example,
-    ...(frame >= 117 ? [input.labels.changed, input.labels.removed] : []),
+    ...(frame >= 146 ? [input.labels.changed, input.labels.removed] : []),
   ];
 }
 

@@ -15,7 +15,8 @@ type Props = TypographySceneProps & {
  * One fitted line, in the scene's reveal mode. Display lines take the
  * `text.stage.sceneHeading` weight and tracking at their fitted size,
  * captions the `text.stage.sceneBody` weight; emphasised words are the
- * scene's strong brand colour.
+ * scene's strong brand colour where it can be read on the scene's ground,
+ * and its text colour where it cannot.
  */
 export function TypographyLine({
   frame,

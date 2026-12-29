@@ -2,7 +2,10 @@ import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTravers
 import type { KeyedTraversalStep } from "./NodeTraversal.types";
 
 /**
- * Supplies NodeTraversal with frame-specific rendering geometry or progress.
+ * Authored edges with occurrence keys, by node index rather than label.
+ *
+ * `TraversalEdges` draws from it, so two nodes that share a label and a
+ * repeated directed edge still keep separate, stable identities.
  */
 export function getKeyedEdgesFromNodes({
   edges,
@@ -12,14 +15,16 @@ export function getKeyedEdgesFromNodes({
   nodes: NodeTraversalInput["nodes"];
 }>): KeyedTraversalStep[] {
   const edgePairCounts = new Map<string, number>();
-  return edges.map(([from, to], stepOffset) => {
-    const pairKey = `${nodes[from].label}->${nodes[to].label}`;
+  return edges.map(([fromIndex, toIndex], stepOffset) => {
+    const pairKey = `${fromIndex}->${toIndex}`;
     const occurrence = edgePairCounts.get(pairKey) ?? 0;
     edgePairCounts.set(pairKey, occurrence + 1);
     return {
       key: `${pairKey}#${occurrence}`,
-      from: nodes[from],
-      to: nodes[to],
+      from: nodes[fromIndex],
+      to: nodes[toIndex],
+      fromIndex,
+      toIndex,
       stepOffset,
     };
   });

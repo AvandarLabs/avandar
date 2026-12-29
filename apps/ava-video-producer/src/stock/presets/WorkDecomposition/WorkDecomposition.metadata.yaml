@@ -5,8 +5,8 @@ description:
   id: motionAtlas.work-decomposition.description
   message:
     A single block representing an undertaking is cut into a bounded set of labeled
-    work packages. The pieces separate into a distinct enclosing reserve while the
-    original contour remains fixed, keeping their relationship to the whole visible.
+    work packages. The pieces separate inside a bracket that stays fixed, keeping
+    their relationship to the whole visible.
 category:
   id: motionAtlas.work-decomposition.category
   message: Work structure
@@ -23,14 +23,15 @@ prompt:
 creativeDirection:
   id: motionAtlas.work-decomposition.creativeDirection
   message:
-    "Reveal one continuous filled slab with the parent label during 12..38. During
-    38..86, ruled cut lines travel across the slab in the chosen partition layout,
-    dividing its area according to the supplied effort weights. During 86..124, the
-    resulting pieces separate by a small equal gap and their individual labels settle
-    into place. The original contour remains a thin fixed reference at its initial
-    bounds. A distinct enclosing bracket reserves space from setup for the pieces to
-    separate without resizing, and the parent label moves above it without changing
-    size. Hold the complete labeled partition through 168, then fade to ground. No new
+    "Reveal one continuous filled slab during 12..38, with the parent label over it,
+    the total under it and a bracket around the room its pieces will need. During
+    38..79, straight cuts cross the slab one after another in the chosen partition
+    layout, each starting where the one before it is complete, and a piece takes its
+    tint on the frame its own cut is complete. During 80..96, every cut opens into the
+    same small gutter while each piece keeps its exact area. Names and values then fade
+    in by 110: inside the piece when the whole name fits there, otherwise in a list
+    beside the slab under the same letter as the piece. Parent label, total and bracket
+    never move. Hold the complete partition through 168, then fade to ground. No new
     material appears: the original whole is visibly accounted for by its pieces."
 intent:
   id: motionAtlas.work-decomposition.intent
@@ -91,9 +92,9 @@ notFor:
       effort, dependencies, and recursive subtasks are excluded.
   - id: motionAtlas.work-decomposition.notFor.3
     message:
-      The original slab contour remains a thin fixed reference. A distinct enclosing
-      bracket reserves space for equal-gap translations without resizing any material.
-      External label slots identify even the smallest pieces.
+      The enclosing bracket is the fixed reference. It reserves space for equal-gap
+      translations without resizing any material. A letter shared with the list
+      beside the slab identifies even the smallest pieces.
 motionBeats:
   - startFrame: 12
     endFrame: 38
@@ -101,17 +102,17 @@ motionBeats:
       id: motionAtlas.work-decomposition.motionBeats.0
       message: Reveal one continuous slab.
   - startFrame: 38
-    endFrame: 86
+    endFrame: 79
     description:
       id: motionAtlas.work-decomposition.motionBeats.1
-      message: Draw proportional cuts through the whole.
-  - startFrame: 86
-    endFrame: 124
+      message: Cut the whole in proportion, one cut after another.
+  - startFrame: 80
+    endFrame: 111
     description:
       id: motionAtlas.work-decomposition.motionBeats.2
-      message: Separate conserved pieces into the enclosing bracket reserve.
-  - startFrame: 124
+      message: Open equal gutters between the pieces, then name each one.
+  - startFrame: 111
     endFrame: 168
     description:
       id: motionAtlas.work-decomposition.motionBeats.3
-      message: Hold every labeled piece and the original contour reference.
+      message: Hold every named piece inside the fixed bracket.

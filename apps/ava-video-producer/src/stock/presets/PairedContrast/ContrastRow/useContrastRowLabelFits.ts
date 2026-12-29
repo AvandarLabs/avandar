@@ -7,6 +7,10 @@ import {
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
+  CONTRAST_LABEL_TEXT,
+  CONTRAST_VALUE_TEXT,
+} from "../ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
+import {
   getAlternativePanel,
   getAlternativePanelContainer,
 } from "../getAlternativePanel";
@@ -21,14 +25,13 @@ import type { useContrastRowPresentation } from "./useContrastRowPresentation";
 
 const WRAPPING = {
   anchor: "middle",
-  maxLines: 4,
   breakLongWords: true,
   normalizeWhitespace: true,
 } as const;
 
 type Presentation = ReturnType<typeof useContrastRowPresentation>;
 type Result = Presentation["labels"][number] &
-  typeof WRAPPING & { fit: TextFitHint };
+  typeof WRAPPING & { maxLines: number; fit: TextFitHint };
 type FitPose = ReturnType<typeof getContrastAlternativePose> & { rise: number };
 const LOOP_FRAMES = Array.from({ length: STOCK_LOOP_FRAMES }, (_, frame) => {
   return frame;
@@ -122,7 +125,11 @@ export function useContrastRowLabelFits(
   });
   return labels.map((label) => {
     const { field } = label;
-    const options = { ...label, ...WRAPPING };
+    const maxLines =
+      field === "label"
+        ? CONTRAST_LABEL_TEXT.maxLines
+        : CONTRAST_VALUE_TEXT.maxLines;
+    const options = { ...label, ...WRAPPING, maxLines };
     const fit = {
       slotId: `criteria.${index}.${field}`,
       fieldPath: ["criteria", index, field],

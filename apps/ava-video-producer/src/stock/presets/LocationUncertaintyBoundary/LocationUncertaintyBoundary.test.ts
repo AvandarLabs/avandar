@@ -144,19 +144,6 @@ function _assertConcaveNotchesOutsideRecordsAndDataDefinite(
   );
 }
 
-function _assertTouchingAndZeroRadiusBoundaryPinsFootprintR(): void {
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: _render({ frame: 0 }),
-        marker: "footprint",
-      }),
-      name: "r",
-    }),
-    0,
-  );
-}
-
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -187,7 +174,13 @@ function _getVisibleTexts({
   return [
     ...input.districts.map(prop("label")),
     ...input.locations.map(prop("label")),
-    ...Object.values(input.copy),
+    input.copy.context,
+    input.copy.nominal,
+    input.copy.unit,
+    ...(frame < 74 ? [] : [input.copy.possible]),
+    ...(frame < 102
+      ? []
+      : [input.copy.definite, input.copy.unresolved, input.copy.total]),
   ];
 }
 const EXCLUDED_TEXT_FIELDS: string[] = [
@@ -236,11 +229,7 @@ test("touching and zero-radius boundary pins stay unresolved regardless of footp
     _render({ frame: 150, input: input }),
     /data-definite="1" data-unresolved="2"/,
   );
-  assert.equal(
-    (_render({ frame: 150, input: input }).match(/data-footprint=/g) ?? [])
-      .length,
-    1,
-  );
+  assert.doesNotMatch(_render({ frame: 150, input: input }), /data-footprint=/);
   assert.equal(
     (
       _render({ frame: 150, input: input }).match(
@@ -249,7 +238,7 @@ test("touching and zero-radius boundary pins stay unresolved regardless of footp
     ).length,
     3,
   );
-  _assertTouchingAndZeroRadiusBoundaryPinsFootprintR();
+  assert.doesNotMatch(_render({ frame: 0 }), /data-footprint=/);
   assert.equal(
     SvgAttributes.getNumberFromMarkup({
       attributes: SvgAttributes.fromMarker({
@@ -344,7 +333,7 @@ test("equal-radius records visibly own the focused explanation with either footp
       assert.match(highlight, /stroke="#46dbc9"/);
       assert.equal((markup.match(/data-focused-record=/g) ?? []).length, 1);
       assert.equal(
-        (markup.match(/data-footprint=/g) ?? []).length,
+        (markup.match(/<circle data-footprint=/g) ?? []).length,
         showOtherFootprints ? 3 : 1,
       );
       _assertEqualRadiusRecordsVisiblyOwnTheDataPossibility({

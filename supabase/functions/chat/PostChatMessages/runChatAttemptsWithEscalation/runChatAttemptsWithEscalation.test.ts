@@ -206,4 +206,29 @@ describe("runChatAttemptsWithEscalation", () => {
       expect.objectContaining({ columns }),
     );
   });
+
+  it("forwards allowedMapIds and treats mapUnavailable as terminal without escalating", async () => {
+    const allowedMapIds = new Set(["aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"]);
+    parseOpenRouterResponseMock.mockReturnValue({
+      ...EMPTY,
+      mapUnavailable: true,
+    });
+
+    const { parsed, attemptCount } = await runChatAttemptsWithEscalation({
+      requestBody: { model: "m", tools: [{ name: "t" }] },
+      apiKey: "key",
+      referer: "https://example.test",
+      lastUserPrompt: "add map",
+      priorClarifications: 0,
+      columns: [],
+      allowedMapIds,
+    });
+
+    expect(parseOpenRouterResponseMock).toHaveBeenCalledWith(
+      expect.objectContaining({ allowedMapIds }),
+    );
+    expect(parsed.mapUnavailable).toBe(true);
+    expect(attemptCount).toBe(1);
+    expect(sendOpenRouterRequestMock).toHaveBeenCalledTimes(1);
+  });
 });

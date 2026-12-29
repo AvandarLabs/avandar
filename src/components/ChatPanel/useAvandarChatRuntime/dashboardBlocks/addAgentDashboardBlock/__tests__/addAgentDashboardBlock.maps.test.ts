@@ -1,0 +1,220 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock";
+import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
+import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+
+const {
+  loadCandidatesMock,
+  canEditMock,
+  canEditWorkspaceDashboardMock,
+  readChatMapMock,
+} = vi.hoisted(() => {
+  return {
+    loadCandidatesMock: vi.fn(),
+    canEditMock: vi.fn(),
+    canEditWorkspaceDashboardMock: vi.fn(),
+    readChatMapMock: vi.fn(),
+  };
+});
+
+vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
+  return {
+    AgentDashboards: {
+      loadWorkspaceDashboardCandidates: loadCandidatesMock,
+      canEditDashboard: canEditMock,
+      canEditWorkspaceDashboard: canEditWorkspaceDashboardMock,
+    },
+  };
+});
+
+vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
+  return { readChatMap: readChatMapMock };
+});
+
+vi.mock("@/lib/analytics/AnalyticsClient", () => {
+  return { AnalyticsClient: { logEvent: vi.fn() } };
+});
+
+const M1 = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const MAP = { kind: "Map", mapId: M1 } as const;
+
+/** The open editor, showing two blocks of the open dashboard. */
+const EDITOR_STATE = {
+  activeDashboardId: "d-open",
+  editorData: {
+    content: [
+      { type: "Card", props: { id: "block-1", content: [], title: "First" } },
+      { type: "Card", props: { id: "block-2", content: [], title: "Second" } },
+    ],
+  },
+};
+
+function _turn(overrides: Partial<DataAgentTurnOptions>): DataAgentTurnOptions {
+  return {
+    workspaceId: "ws-1",
+    pageContext: {
+      app: "dashboard",
+      dashboard: { id: "d-open", name: "COVID 2022", tiles: [] },
+    },
+    dashboardEditor: {
+      activeDashboardId: "d-open",
+      dispatch: { queuePendingBlock: vi.fn() },
+      getState: () => {
+        return EDITOR_STATE;
+      },
+    },
+    ...overrides,
+  } as DataAgentTurnOptions;
+}
+
+describe("addAgentDashboardBlock maps", () => {
+  describe("Map access and placement checks", () => {
+    const READY_MAP = {
+      kind: "ready" as const,
+      map: { id: M1, name: "Origins" },
+    };
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      canEditMock.mockResolvedValue(true);
+      canEditWorkspaceDashboardMock.mockResolvedValue(true);
+      readChatMapMock.mockResolvedValue(READY_MAP);
+    });
+
+    it("rejects offline Map placement before loading dashboard targets", async () => {
+      const turn = _turn({ isOffline: true });
+      const cards: AgentDashboardBlockData[] = [];
+      const outcome = await addAgentDashboardBlock({
+        turn,
+        cards,
+        request: { dashboard: "Mortality", block: MAP },
+      });
+
+      expect(outcome).toEqual({ kind: "map_unavailable" });
+      expect(readChatMapMock).not.toHaveBeenCalled();
+      expect(loadCandidatesMock).not.toHaveBeenCalled();
+      expect(cards).toEqual([]);
+      expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
+    });
+
+    it("places a verified Map in an open editor", async () => {
+      const turn = _turn({});
+      const cards: AgentDashboardBlockData[] = [];
+
+      await expect(
+        addAgentDashboardBlock({
+          turn,
+          cards,
+          request: { dashboard: "current", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "added_to_editor" });
+      expect(
+        turn.dashboardEditor?.dispatch.queuePendingBlock,
+      ).toHaveBeenCalledTimes(1);
+      expect(readChatMapMock).toHaveBeenCalledTimes(1);
+      expect(canEditWorkspaceDashboardMock).toHaveBeenCalledTimes(1);
+      expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a pending card for a verified Map on another dashboard", async () => {
+      const cards: AgentDashboardBlockData[] = [];
+      loadCandidatesMock.mockResolvedValue([
+        { id: "d-other", name: "Mortality" },
+      ]);
+      await expect(
+        addAgentDashboardBlock({
+          turn: _turn({}),
+          cards,
+          request: { dashboard: "Mortality", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "card_shown" });
+      expect(cards).toHaveLength(1);
+      expect(cards[0]?.block).toEqual(MAP);
+    });
+
+    it("fails closed when map access is revoked before the placement recheck", async () => {
+      readChatMapMock.mockResolvedValueOnce({ kind: "unavailable" });
+      const turn = _turn({});
+
+      await expect(
+        addAgentDashboardBlock({
+          turn,
+          cards: [],
+          request: { dashboard: "current", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "map_unavailable" });
+      expect(
+        turn.dashboardEditor?.dispatch.queuePendingBlock,
+      ).not.toHaveBeenCalled();
+      expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
+    });
+
+    it("returns not_found when the named dashboard is outside the workspace", async () => {
+      canEditWorkspaceDashboardMock.mockResolvedValue(false);
+      loadCandidatesMock.mockResolvedValue([
+        { id: "d-foreign", name: "Foreign" },
+      ]);
+      await expect(
+        addAgentDashboardBlock({
+          turn: _turn({}),
+          cards: [],
+          request: { dashboard: "Foreign", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "not_found" });
+    });
+
+    it("returns no_current when the live editor switches during the map read", async () => {
+      let liveEditorId: string | undefined = "d-open";
+      readChatMapMock.mockImplementationOnce(async () => {
+        liveEditorId = "d-switched";
+        return READY_MAP;
+      });
+      const turn = _turn({
+        dashboardEditor: createPartialDoubleForTest<
+          NonNullable<DataAgentTurnOptions["dashboardEditor"]>
+        >({
+          activeDashboardId: "d-open",
+          dispatch: { queuePendingBlock: vi.fn() },
+          getState: () => {
+            return { ...EDITOR_STATE, activeDashboardId: liveEditorId };
+          },
+        }),
+      });
+
+      await expect(
+        addAgentDashboardBlock({
+          turn,
+          cards: [],
+          request: { dashboard: "current", block: MAP },
+        }),
+      ).resolves.toEqual({ kind: "no_current" });
+      expect(
+        turn.dashboardEditor?.dispatch.queuePendingBlock,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("returns stale when the turn becomes stale during the access check", async () => {
+      let stale = false;
+      canEditWorkspaceDashboardMock.mockImplementationOnce(async () => {
+        stale = true;
+        return true;
+      });
+      const turn = _turn({
+        isStale: () => {
+          return stale;
+        },
+      });
+      const staleOutcome = await addAgentDashboardBlock({
+        turn,
+        cards: [],
+        request: { dashboard: "current", block: MAP },
+      });
+      expect(staleOutcome).toEqual({ kind: "stale" });
+      expect(
+        turn.dashboardEditor?.dispatch.queuePendingBlock,
+      ).not.toHaveBeenCalled();
+    });
+  });
+});

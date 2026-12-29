@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.reject-and-replace.description
   message:
-    An initially proposed option fails a stated criterion, moves aside, and hands
-    the same position to a selected replacement. The rejected option stays visible with
-    its authored reason.
+    An option in the selection slot fails a stated criterion. Its reason is read
+    before it is set aside whole, and a replacement takes the same slot. Both
+    options stay visible with their authored reasons.
 category:
   id: motionAtlas.reject-and-replace.category
   message: Choice and revision
@@ -40,11 +40,12 @@ prompt:
 creativeDirection:
   id: motionAtlas.reject-and-replace.creativeDirection
   message:
-    A proposed label settles into a central selection slot beneath a criterion. A
-    small strike crosses its selection marker, then the option slides into a left-side
-    rejected position as its reason appears. The replacement enters the vacated slot
-    from the right, receives a selection bracket, and holds with its rationale and the
-    original choice still readable before the shared fade.
+    The first option stands in the selection slot under the criterion. Its marker is
+    struck, and its status and reason are read while it stays there. It then moves
+    whole into the bay on the left and leaves the slot empty for a moment. The
+    replacement comes in from the right looking neutral, and is shown as selected,
+    with its status and reason, only once it is seated. If enabled, a straight line
+    from the criterion to the slot follows. Both cards hold until the shared fade.
 goodFor:
   - id: motionAtlas.reject-and-replace.goodFor.0
     message: Explain why an initial approach was discarded
@@ -84,22 +85,38 @@ distinction:
     option, not progress through states.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 36
     description:
       id: motionAtlas.reject-and-replace.motionBeats.0
-      message: The labeled setup establishes the authored comparison.
-  - startFrame: 36
-    endFrame: 107
+      message: The criterion, the empty slot and the original in it appear in turn.
+  - startFrame: 37
+    endFrame: 62
     description:
       id: motionAtlas.reject-and-replace.motionBeats.1
       message:
-        A proposed label settles into a central selection slot beneath a criterion. A
-        small strike crosses its selection marker, then the option slides into a
-        left-side rejected position as its reason appears. The replacement enters the
-        vacated slot from the right, receives a selection bracket, and holds with its
-        rationale and the original choice still readable before the shared fade.
-  - startFrame: 108
-    endFrame: 167
+        The marker is struck, then the status and the whole reason appear by frame
+        48 and are read in the slot.
+  - startFrame: 63
+    endFrame: 85
     description:
       id: motionAtlas.reject-and-replace.motionBeats.2
-      message: Both sides remain readable in the resolved hold.
+      message: The original moves whole into the left bay and the slot stands empty.
+  - startFrame: 86
+    endFrame: 103
+    description:
+      id: motionAtlas.reject-and-replace.motionBeats.3
+      message:
+        The replacement moves into the slot. On contact at frame 103 it is shown as
+        selected, with its status and reason.
+  - startFrame: 104
+    endFrame: 117
+    description:
+      id: motionAtlas.reject-and-replace.motionBeats.4
+      message: If enabled, a straight line grows from the criterion to the slot.
+  - startFrame: 118
+    endFrame: 167
+    description:
+      id: motionAtlas.reject-and-replace.motionBeats.5
+      message:
+        Both options, their reasons and the criterion stay readable in the resolved
+        hold.

@@ -4,7 +4,7 @@ export const LABELS_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.resident-budget-ballots.controls.labels.help",
     message:
-      "Set the display, box, tally and abstention headings. Each label <= 32 characters.",
+      "Set the display, box, tally and abstention headings. The box label is printed on the box and leaves with it. Each label <= 32 characters.",
   },
   path: "labels",
   kind: "object",

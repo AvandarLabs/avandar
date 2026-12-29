@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.referral-consent-withdrawal.description
   message:
-    A participant withdraws permission for one planned referral contact. The worker
-    sets that outgoing contact aside while an earlier sharing record remains visibly
-    intact.
+    A participant takes back the permission for one planned referral contact. The link
+    from that permission shows which contacts stop, and the worker sets exactly those
+    aside. The other contacts and the earlier sharing record stay as they were.
 category:
   id: motionAtlas.referral-consent-withdrawal.category
   message: Participant-directed contact preparation
@@ -17,22 +17,26 @@ useWhen:
     rewriting the past.
 prompt:
   id: motionAtlas.referral-consent-withdrawal.prompt
-  message: Show the participant beside a worker's desk with the supplied
-    destination-specific permission slips and prepared contact cards. The participant
-    turns the withdrawn slips to their withdrawn faces. For each affected contact, the
-    worker stops before reaching the phone and sets the card in a held tray. Any
-    still-permitted contacts remain ready. Hold the changed permission scopes and, when
-    supplied, dated prior-sharing receipts. Earlier records never reverse or disappear;
-    omit the history region when none are supplied.
+  message:
+    Show the participant beside the supplied permission slips and the worker beside
+    the prepared contacts, with one link from each slip to every contact that needs it.
+    The participant turns the withdrawn slips, and only their own links and contacts
+    change color. The worker then slides each of those contacts level into the hold place
+    in its own row, where it says that it must not be made and for whom or what the
+    permission was. Contacts that are still permitted keep their place and their words.
+    Prior-sharing receipts, when supplied, stay unchanged in their own band. Omit that
+    band when there are none.
 creativeDirection:
   id: motionAtlas.referral-consent-withdrawal.creativeDirection
-  message: Show the participant beside a worker's desk with the supplied
-    destination-specific permission slips and prepared contact cards. The participant
-    turns the withdrawn slips to their withdrawn faces. For each affected contact, the
-    worker stops before reaching the phone and sets the card in a held tray. Any
-    still-permitted contacts remain ready. Hold the changed permission scopes and, when
-    supplied, dated prior-sharing receipts. Earlier records never reverse or disappear;
-    omit the history region when none are supplied.
+  message:
+    Show the participant beside the supplied permission slips and the worker beside
+    the prepared contacts, with one link from each slip to every contact that needs it.
+    The participant turns the withdrawn slips, and only their own links and contacts
+    change color. The worker then slides each of those contacts level into the hold place
+    in its own row, where it says that it must not be made and for whom or what the
+    permission was. Contacts that are still permitted keep their place and their words.
+    Prior-sharing receipts, when supplied, stay unchanged in their own band. Omit that
+    band when there are none.
 intent:
   id: motionAtlas.referral-consent-withdrawal.intent
   message:
@@ -95,16 +99,25 @@ motionBeats:
     endFrame: 35
     description:
       id: motionAtlas.referral-consent-withdrawal.beat.0
-      message: Show separate permission slips, preparations and supplied earlier receipts.
+      message:
+        Show every permission linked to its planned contacts, all still permitted, and
+        any earlier receipts in their own band.
   - startFrame: 36
-    endFrame: 107
+    endFrame: 59
     description:
       id: motionAtlas.referral-consent-withdrawal.beat.1
       message:
-        Participant turns withdrawn slips during 36–60; worker holds affected cards
-        during 60–108.
-  - startFrame: 108
-    endFrame: 179
+        The participant turns the withdrawn slips one by one. Their own links and
+        contacts change with them.
+  - startFrame: 60
+    endFrame: 117
     description:
       id: motionAtlas.referral-consent-withdrawal.beat.2
-      message: Hold withdrawn scopes, ready permitted cards and unchanged earlier receipts.
+      message:
+        The worker slides each stopped contact aside into its hold place, where it says
+        whom it must not reach.
+  - startFrame: 118
+    endFrame: 179
+    description:
+      id: motionAtlas.referral-consent-withdrawal.beat.3
+      message: Hold the stopped contacts beside the permitted ones and the unchanged receipts.

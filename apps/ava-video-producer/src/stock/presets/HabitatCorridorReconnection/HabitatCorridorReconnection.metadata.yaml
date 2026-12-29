@@ -21,11 +21,13 @@ prompt:
     complete authored inputs and preserve the stated limits.
 creativeDirection:
   id: motionAtlas.habitat-corridor-reconnection.creativeDirection
-  message: Reveal habitat patches separated by working land and a road. At the
-    land-management cue, lay the authored corridor footprint across the gap and lift its
-    crossing over the road. Transfer that footprint's area from other land to habitat
-    within the fixed boundary. Optionally move an explicitly illustrative marker along
-    the supplied connection, then hold the conserved land balance.
+  message:
+    Show two habitat patches apart, with other land and a road between them, over a land
+    balance that is as wide as the region. A planner sets the control and the strip runs
+    from its first patch to its second, as an outline for a proposal and filled once it
+    is built. Its deck then rises over the road. The strip's area moves from the other
+    land to the habitat inside the same region while an optional marker follows the
+    route. Hold both sums of the land balance, then fade.
 intent:
   id: motionAtlas.habitat-corridor-reconnection.intent
   message: Show the physical land-use change required to connect separated habitat patches.
@@ -86,22 +88,33 @@ notFor:
       optional and explicitly illustrative; defaults are fictional.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 27
     description:
       id: motionAtlas.habitat-corridor-reconnection.motionBeats.0
-      message: Reveal the authored setup.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        Show both patches with their areas, the road between them, and the land balance
+        before the strip.
+  - startFrame: 28
+    endFrame: 57
     description:
       id: motionAtlas.habitat-corridor-reconnection.motionBeats.1
       message:
-        Reveal habitat patches separated by working land and a road. At the
-        land-management cue, lay the authored corridor footprint across the gap and lift
-        its crossing over the road. Transfer that footprint's area from other land to
-        habitat within the fixed boundary. Optionally move an explicitly illustrative
-        marker along the supplied connection, then hold the conserved land balance.
-  - startFrame: 108
-    endFrame: 167
+        The planner sets the control. The strip gets its name and its size and runs from
+        its first patch to its second.
+  - startFrame: 58
+    endFrame: 79
     description:
       id: motionAtlas.habitat-corridor-reconnection.motionBeats.2
-      message: Hold the resolved authored state and complete accounting.
+      message: The deck of the strip rises over the road and gets its name.
+  - startFrame: 80
+    endFrame: 111
+    description:
+      id: motionAtlas.habitat-corridor-reconnection.motionBeats.3
+      message:
+        The strip's area moves from the other land to the habitat within the same
+        region. The optional marker follows the route.
+  - startFrame: 112
+    endFrame: 167
+    description:
+      id: motionAtlas.habitat-corridor-reconnection.motionBeats.4
+      message: Hold the connected patches with both sums of the land balance.

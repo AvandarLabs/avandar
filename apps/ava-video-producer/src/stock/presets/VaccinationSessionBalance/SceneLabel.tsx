@@ -1,4 +1,5 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { SESSION_LABEL } from "./sessionGeometry.constants";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -10,6 +11,7 @@ type Props = {
   width: number;
   lines?: number;
   color?: string;
+  anchor?: "start" | "middle" | "end";
 };
 /** Fixed readable labels preserve original authored copy in aria. */
 export function SceneLabel({
@@ -18,8 +20,9 @@ export function SceneLabel({
   x,
   y,
   width,
-  lines = 3,
+  lines = SESSION_LABEL.maxLines,
   color,
+  anchor,
 }: Readonly<Props>): ReactNode {
   return (
     <FitText
@@ -28,11 +31,10 @@ export function SceneLabel({
       x={x}
       y={y}
       width={width}
-      fontSize={12}
+      {...SESSION_LABEL}
       maxLines={lines}
-      breakLongWords
-      normalizeWhitespace
       color={color}
+      anchor={anchor}
     />
   );
 }

@@ -1,61 +1,69 @@
-import { CompartmentLabel } from "../CompartmentLabel";
-import { ServedFood } from "../ServedFood";
-import { ServingUtensil } from "../ServingUtensil";
-import { getTrayCompartmentBox } from "./getTrayCompartmentBox";
-import { TrayCompartmentBody } from "./TrayCompartmentBody";
-import { useTrayCompartmentPresentation } from "./useTrayCompartmentPresentation";
-import type { Input } from "../SchoolLunchTrayComposition.schema.ts";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { EmptySlot } from "../EmptySlot/EmptySlot";
+import { useSlotOutline } from "../EmptySlot/useSlotOutline";
+import { LUNCH_PLACES } from "../lunchPlaces.constants";
+import { CompartmentLabel } from "./CompartmentLabel";
+import { ServedFood } from "./ServedFood";
+import type { Input } from "../SchoolLunchTrayComposition.schema";
+import type { Serving } from "../useLunchState";
 import type { ReactNode } from "react";
 
 type Props = {
+  accent: string;
   component: Input["plannedComponents"][number];
-  frame: number;
   index: number;
   learnerIndex: number;
-  trayOffset: { x: number; y: number };
+  /** Whether this component is on the tray in the end. */
   isServed: boolean;
+  isMissingShown: boolean;
+  serving: Serving;
   showNames: boolean;
-  emphasize: boolean;
-  accent: string;
+  trayOffset: { x: number; y: number };
 };
-/** Each compartment receives only its authored type from a moving spoon. */
-export function TrayCompartment(props: Readonly<Props>): ReactNode {
-  const presentation = useTrayCompartmentPresentation(props);
-  const box = getTrayCompartmentBox(presentation);
-  const canvasOffset = {
-    x: props.trayOffset.x,
-    y: props.trayOffset.y + props.index * 72,
-  };
 
+const { slot, well } = LUNCH_PLACES;
+
+/** A slot of a tray, the food that comes into it, and its name or number. */
+export function TrayCompartment({
+  accent,
+  component,
+  index,
+  learnerIndex,
+  isServed,
+  isMissingShown,
+  serving,
+  showNames,
+  trayOffset,
+}: Readonly<Props>): ReactNode {
+  const { corner } = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const isMissing = isMissingShown && !isServed;
+  const { strokeWidth } = useSlotOutline({ accent, isMissing });
+  const box = {
+    left: slot.left,
+    top: 0,
+    width: slot.width,
+    height: slot.height,
+    radius: scales.corner(corner.cell),
+    stroke: strokeWidth / 2,
+  };
+  const top = index * slot.step;
   return (
-    <g
-      transform={`translate(0 ${props.index * 72})`}
-      data-compartment={props.component.id}
-    >
-      <TrayCompartmentBody box={box} tokens={presentation.tokens} />
+    <g transform={`translate(0 ${top})`} data-compartment={component.id}>
+      <g data-missing-slot={isMissing ? "true" : undefined}>
+        <EmptySlot
+          {...{ accent, box, isMissing }}
+          well={isServed && serving.hasLanded ? undefined : well}
+        />
+      </g>
       <CompartmentLabel
-        learnerIndex={props.learnerIndex}
-        canvasOffset={canvasOffset}
+        {...{ component, index, learnerIndex, showNames }}
+        canvasOffset={{ x: trayOffset.x, y: trayOffset.y + top }}
         localContainer={box}
-        component={props.component}
-        index={props.index}
-        showNames={props.showNames}
       />
-      <ServedFood
-        component={props.component}
-        frame={props.frame}
-        index={props.index}
-        foodY={presentation.foodY}
-        accent={props.accent}
-        isServed={props.isServed}
-      />
-      <ServingUtensil
-        component={props.component}
-        frame={props.frame}
-        index={props.index}
-        foodY={presentation.foodY}
-        isServed={props.isServed}
-      />
+      {isServed ? (
+        <ServedFood {...{ accent, component, serving }} />
+      ) : undefined}
     </g>
   );
 }

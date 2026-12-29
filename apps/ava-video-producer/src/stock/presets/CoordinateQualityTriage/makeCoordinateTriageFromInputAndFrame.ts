@@ -1,149 +1,71 @@
-import { Motion } from "../../../motion";
-import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { Input } from "./CoordinateQualityTriage.schema";
-/** Inputs for getReason. */
-type GetReasonArguments = Input["rows"][number];
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { getPointOnRoute } from "./getPointOnRoute";
+import type { Outcome } from "./getOutcomeFromRow";
+import type { RowPlan, TriageLayout } from "./getTriageLayoutFromInput";
+import type { Point } from "./mapPlaces/mapPlaces.types";
+import type { Reason } from "./trayPlaceHelpers";
 
-type Reason = "plotted" | "missing" | "nonNumeric" | "range";
-const TRIAGE_AT = 51;
-const TRIAGE_STEP = 3;
-const TRIAGE_FRAMES = 39;
-/** Data for TriagedRow. */
-type TriagedRowResult = {
-  index: number;
-  reason: Reason;
-  representativeIndex: number;
-  /** The frame the row's token reaches its target. */
-  arrivedAt: number;
-  targetX: number;
-  targetY: number;
-  x: number;
-  y: number;
+/** A row on one frame. */
+export type TriagedRow = RowPlan & {
+  /** The value that decides about it is lit, and stays lit. */
+  isLit: boolean;
+  /** Its key is on its way or has arrived. */
+  hasLeft: boolean;
+  /** Its key lies in its seat and is counted. */
+  hasLanded: boolean;
+  /** The middle of its key. */
+  key: Point;
 };
-type TriagedRow = Input["rows"][number] & TriagedRowResult;
-function _getReason(row: Readonly<GetReasonArguments>): Reason {
-  if (row.latitude === null || row.longitude === null) {
-    return "missing";
-  }
-  return typeof row.latitude !== "number" || typeof row.longitude !== "number"
-    ? "nonNumeric"
-    : row.latitude < -90 ||
-        row.latitude > 90 ||
-        row.longitude < -180 ||
-        row.longitude > 180
-      ? "range"
-      : "plotted";
-}
-function _getRepresentativeIndex({
-  input,
-  row,
-  index,
-}: Readonly<{
-  input: Input;
-  row: Input["rows"][number];
-  index: number;
-}>): number {
-  return _getReason(row) === "plotted"
-    ? input.rows.findIndex((candidate) => {
-        return (
-          candidate.latitude === row.latitude &&
-          candidate.longitude === row.longitude
-        );
-      })
-    : index;
-}
+
+/** Every row and tally on one frame. */
+export type CoordinateTriage = {
+  rows: TriagedRow[];
+  trays: Reason[];
+  tallies: Record<Outcome, number>;
+};
 
 /**
- * Keeps each literal coordinate pair and its deterministic tray or map pose.
- */
-function _createTriagedRowFromFrame({
-  input,
-  row,
-  index,
-  reasons,
-  frame,
-  motion,
-}: Readonly<CreateTriagedRowFromFrameOptions>): TriagedRow {
-  const reason = reasons[index];
-  const rank = reasons.slice(0, index).filter((item) => {
-    return item === reason;
-  }).length;
-  const tray = ["missing", "nonNumeric", "range"].indexOf(reason);
-  const targetX =
-    reason === "plotted" && typeof row.longitude === "number"
-      ? 50 + ((row.longitude + 180) / 360) * 340
-      : 55 + tray * 135 + (rank % 4) * 26;
-  const targetY =
-    reason === "plotted" && typeof row.latitude === "number"
-      ? 180 + ((90 - row.latitude) / 180) * 210
-      : 440 + Math.floor(rank / 4) * 22;
-  const departedAt = TRIAGE_AT + index * TRIAGE_STEP;
-  const progress = motion.ramp(
-    frame,
-    departedAt,
-    motion.scale(TRIAGE_FRAMES),
-    motion.travel.easing,
-  );
-  return {
-    ...row,
-    index,
-    reason,
-    representativeIndex: _getRepresentativeIndex({ input, row, index }),
-    arrivedAt: departedAt + motion.scale(TRIAGE_FRAMES),
-    targetX,
-    targetY,
-    x: Motion.mix({ t: progress, from: 450, to: targetX }),
-    y: Motion.mix({ t: progress, from: 132 + index * 69, to: targetY }),
-  };
-}
-
-/**
- * Classify literal pairs without coercion and preserve every source identity.
+ * Where every key is on a frame, and what is counted by then. A key is counted
+ * on the frame it comes to rest, whatever curve the theme's travel follows.
  */
 export function makeCoordinateTriageFromInputAndFrame({
-  input,
+  layout: { rows: plans, trays },
+  departures,
+  easing,
   frame,
-  motion,
 }: Readonly<{
-  input: Input;
+  layout: TriageLayout;
+  /** The frame each key leaves on. */
+  departures: readonly number[];
+  /** The theme's travel. */
+  easing: (progress: number) => number;
   frame: number;
-  motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
-}>): {
-  rows: TriagedRow[];
-  counts: Array<{
-    reason: Reason;
-    count: number;
-  }>;
-} {
-  const reasons = input.rows.map(_getReason);
-  const rows = input.rows.map((row, index) => {
-    return _createTriagedRowFromFrame({
-      input,
-      row,
-      index,
-      reasons,
-      frame,
-      motion,
-    });
+}>): CoordinateTriage {
+  const rows = plans.map((plan, index) => {
+    const { landsAt, lightsAt, route } = plan;
+    const from = departures[index];
+    const progress = getSteadyProgress({ frame, from, to: landsAt, easing });
+    return {
+      ...plan,
+      isLit: frame >= lightsAt,
+      hasLeft: frame >= from,
+      hasLanded: frame >= landsAt,
+      key: getPointOnRoute({ route, progress }),
+    };
   });
-  const counts = (["plotted", "missing", "nonNumeric", "range"] as const).map(
-    (reason) => {
-      return {
-        reason,
-        count: rows.filter((row) => {
-          return row.reason === reason && frame >= row.arrivedAt;
-        }).length,
-      };
+  const getTally = (outcome: Outcome): number => {
+    return rows.filter((row) => {
+      return row.hasLanded && row.outcome === outcome;
+    }).length;
+  };
+  return {
+    rows,
+    trays,
+    tallies: {
+      plotted: getTally("plotted"),
+      missing: getTally("missing"),
+      nonNumeric: getTally("nonNumeric"),
+      range: getTally("range"),
     },
-  );
-  return { rows, counts };
+  };
 }
-
-type CreateTriagedRowFromFrameOptions = {
-  input: Input;
-  row: Input["rows"][number];
-  index: number;
-  reasons: readonly Reason[];
-  frame: number;
-  motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
-};

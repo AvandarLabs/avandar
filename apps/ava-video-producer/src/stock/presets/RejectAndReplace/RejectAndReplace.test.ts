@@ -47,15 +47,15 @@ test("the replacement occupies the original selection slot while the rejected ra
   const hold = _render({ frame: 150 });
   assert.match(
     initial,
-    /data-option="rejected"[^>]*transform="translate\(480 0\)"/,
+    /data-option="rejected"[^>]*transform="translate\(520 0\)"/,
   );
   assert.match(
     hold,
-    /data-option="replacement"[^>]*transform="translate\(480 0\)"/,
+    /data-option="replacement"[^>]*transform="translate\(520 0\)"/,
   );
   assert.match(
     hold,
-    /data-option="rejected"[^>]*transform="translate\(156 0\)"/,
+    /data-option="rejected"[^>]*transform="translate\(182 0\)"/,
   );
   [
     DEFAULT_INPUT.rejected.label,

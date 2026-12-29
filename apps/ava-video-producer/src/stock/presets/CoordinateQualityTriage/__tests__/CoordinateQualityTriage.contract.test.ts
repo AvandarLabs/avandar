@@ -154,11 +154,11 @@ test("inclusive coordinate boundaries and zero plot without coercion or swaps", 
 
 test("row keys move into actual graticule and rejection trays while hidden values retain identity and reason", () => {
   const setup = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 50 }),
+    markup: _render({ frame: 51 }),
     attribute: "data-row-token",
   }).tags;
   const travel = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 80 }),
+    markup: _render({ frame: 65 }),
     attribute: "data-row-token",
   }).tags;
   const hold = getSvgAttributeMatchesFromMarkup({
@@ -227,9 +227,9 @@ test("outcome counts accrue only when row keys physically reach their destinatio
     }).values,
     ["0", "0", "0", "0"],
   );
-  [90, 93, 96, 99, 105].forEach((frame) => {
+  [77, 78, 85, 86, 93, 94, 101, 102].forEach((frame) => {
     const expected = DEFAULT_INPUT.rows.filter((_, index) => {
-      return frame >= 90 + index * 3;
+      return frame >= 78 + index * 8;
     }).length;
     assert.equal(
       getSvgAttributeMatchesFromMarkup({

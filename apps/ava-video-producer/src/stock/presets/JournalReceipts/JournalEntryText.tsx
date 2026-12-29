@@ -1,7 +1,9 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { EntryPlaceholder } from "./EntryPlaceholder";
 import { JournalFitText } from "./JournalFitText";
-import { LABELS_CUE } from "./journalTiming";
+import { LABELS_AT, OPENED_AT } from "./journalTimingHelpers";
+import { useJournalLineWidth } from "./useJournalLineWidth";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
 
@@ -14,6 +16,9 @@ type Props = {
   width: number;
   height: number;
 };
+/** How much of the labels shows on their cue, however a curve sets out. */
+const FIRST_SHARE = 0.3;
+
 function _createLabelsFromEntry({
   entry,
   input,
@@ -28,8 +33,9 @@ function _createLabelsFromEntry({
     {
       field: "label",
       text: entry.label,
-      x: 10,
+      x: horizontal ? 8 : 10,
       y: horizontal ? 26 : 20,
+      bottom: horizontal ? 92 : 56,
       width: horizontal ? 134 : 222,
       fontSize: 14 as const,
       maxLines: horizontal ? 4 : 3,
@@ -40,8 +46,9 @@ function _createLabelsFromEntry({
           {
             field: "id",
             text: entry.id,
-            x: horizontal ? 10 : 240,
-            y: horizontal ? 116 : 20,
+            x: horizontal ? 8 : 240,
+            y: horizontal ? 108 : 20,
+            bottom: horizontal ? 130 : 56,
             width: horizontal ? 130 : 68,
             fontSize: 12 as const,
             maxLines: horizontal ? 2 : 3,
@@ -62,25 +69,22 @@ export function JournalEntryText({
   height,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  if (!input.showLabels || frame < LABELS_CUE) {
-    const horizontal = input.foldDirection === "horizontal";
-    return (
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: horizontal ? "M12 36 h96 M12 48 h70" : "M12 25 h220 M12 36 h160",
-        }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.inactive}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-      />
-    );
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const lineWidth = useJournalLineWidth();
+  if (!input.showLabels || frame <= OPENED_AT) {
+    return <EntryPlaceholder foldDirection={input.foldDirection} />;
   }
-  const container = { left: 0, top: 0, width, height, radius: 0, stroke: 0.5 };
+  const stroke = lineWidth / 2;
+  const container = { left: 0, top: 0, width, height, radius: 0, stroke };
   const labels = _createLabelsFromEntry({ entry, input, color: tokens.color });
+  const progress = getSteadyProgress({
+    frame,
+    from: OPENED_AT,
+    to: LABELS_AT,
+    easing: motion.reveal.easing,
+  });
   return (
-    <g>
+    <g opacity={FIRST_SHARE + (1 - FIRST_SHARE) * progress}>
       {labels.map(({ field, ...label }) => {
         return (
           <JournalFitText

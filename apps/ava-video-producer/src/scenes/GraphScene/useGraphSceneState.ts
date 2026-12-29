@@ -1,25 +1,30 @@
 import { useId } from "react";
-import { useVideoMotion } from "../../videoTheme/useVideoMotion";
-import { useVideoShapeScales } from "../../videoTheme/useVideoShapeScales";
-import {
-  useVideoTheme,
-  useVideoTokens,
-} from "../../videoTheme/videoThemeHelpers";
 import { GraphLayout } from "../layout/GraphLayout";
 import { SceneGeometry } from "../layout/SceneGeometry";
+import { getEntranceFrame } from "./ringed/getEntranceFrame";
+import { MOST_EDGE_WIDTH } from "./ringed/getPacketSizeFromStroke";
+import { makeRingedColorsFromScene } from "./ringed/makeRingedColorsFromScene";
+import { makeRingedEdgesFromGraph } from "./ringed/makeRingedEdgesFromGraph";
+import { useGraphLook } from "./useGraphLook";
+import type { useVideoTokens } from "../../videoTheme/videoThemeHelpers";
 import type { Rect } from "../layout/SceneGeometry";
 import type { GraphSceneProps } from "../scenes.types";
 import type { GraphCanvas } from "./GraphCanvas/GraphCanvas";
 import type { ComponentProps } from "react";
 
+type CanvasProps = ComponentProps<typeof GraphCanvas>;
 type GraphInput = GraphSceneProps &
   Required<
-    Pick<GraphSceneProps, "width" | "height" | "traversal" | "revealAtFrame">
+    Pick<
+      GraphSceneProps,
+      "width" | "height" | "traversal" | "revealAtFrame" | "packetStyle"
+    >
   >;
 /** Validates graph data before deriving normalized node geometry. */
 function _getGraphLayoutFromScene(options: Readonly<GraphLayoutOptions>): {
   rects: Map<string, Rect>;
   indices: Map<string, number>;
+  bounds: Rect;
 } {
   const { nodes, edges, traversal, revealAtFrame, width, height, cardTitle } =
     options;
@@ -41,42 +46,62 @@ function _getGraphLayoutFromScene(options: Readonly<GraphLayoutOptions>): {
       return [node.id, index];
     }),
   );
-  return { rects, indices };
+  return { rects, indices, bounds };
+}
+
+/** Edges, colors and entrance of a graph that draws its packets ringed. */
+function _makeRingedState({
+  input,
+  look,
+  ...layout
+}: Readonly<{
+  input: GraphInput;
+  look: Pick<CanvasProps, "tokens" | "motion" | "fontSizes" | "edgeWidth"> & {
+    staggerFrames: number;
+  };
+  rects: Map<string, Rect>;
+  bounds: Rect;
+}>): Pick<CanvasProps, "ringed" | "entranceFrame" | "edgeWidth"> {
+  const { edges, frame } = input;
+  if (input.packetStyle !== "ringed") {
+    const { edgeWidth } = look;
+    return { ringed: undefined, entranceFrame: frame, edgeWidth };
+  }
+  const { tokens, fontSizes } = look;
+  const edgeWidth = Math.min(look.edgeWidth, MOST_EDGE_WIDTH);
+  const labelTheme = { fontSizes, role: tokens.text.stage.sceneBody };
+  return {
+    ringed: {
+      geometries: makeRingedEdgesFromGraph({
+        ...layout,
+        edges,
+        edgeWidth,
+        labelTheme,
+      }),
+      colors: makeRingedColorsFromScene(tokens.color.scene),
+    },
+    entranceFrame: getEntranceFrame({ ...input, ...look }),
+    edgeWidth,
+  };
 }
 
 /** Keeps graph validation and renderer hook reads in their original order. */
 export function useGraphSceneState({
   input,
-}: Readonly<{ input: GraphInput }>): ComponentProps<typeof GraphCanvas> {
+}: Readonly<{ input: GraphInput }>): CanvasProps {
   const markerId = `arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const tokens = useVideoTokens();
-  const motion = useVideoMotion();
-  const scales = useVideoShapeScales();
-  const fontSizes = useVideoTheme().mantine.fontSizes;
-  const spacing = useVideoTheme().mantine.spacing;
-  const scene = tokens.color.scene;
-  const cardTitle = tokens.text.stage.cardTitle;
-  const { rects, indices } = _getGraphLayoutFromScene({
+  const look = useGraphLook();
+  const { rects, indices, bounds } = _getGraphLayoutFromScene({
     ...input,
-    cardTitle,
+    cardTitle: look.cardTitle,
   });
-  const edgeWidth = scales.stroke(tokens.stroke.emphasis);
-  const nodeBorderWidth = scales.stroke(tokens.stroke.default);
-
   return {
     ...input,
+    ...look,
+    ..._makeRingedState({ input, look, rects, bounds }),
     rects,
     indices,
     markerId,
-    tokens,
-    motion,
-    scales,
-    fontSizes,
-    spacing,
-    scene,
-    cardTitle,
-    edgeWidth,
-    nodeBorderWidth,
   };
 }
 

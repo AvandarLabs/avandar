@@ -16,24 +16,24 @@ useWhen:
 prompt:
   id: motionAtlas.boundary-regrouping-effect.prompt
   message:
-    Show the supplied fixed cells and the first grouping boundary. Lift only the
-    outer grouping seams, redraw them in the second arrangement, and gather each zone's
-    arithmetic along the new outline. Hold the unchanged underlying cell values and
-    unchanged overall total beneath the new summaries.
+    Show the supplied fixed cells, the first grouping boundary and its table. Fade
+    the first boundary where it stands and let its table step back but stay. Draw the
+    second boundary in place, then give its table the numbers. Hold both tables side
+    by side over the unchanged cell values and the unchanged overall total.
 creativeDirection:
   id: motionAtlas.boundary-regrouping-effect.creativeDirection
   message:
-    Show the supplied fixed cells and the first grouping boundary. Lift only the
-    outer grouping seams, redraw them in the second arrangement, and gather each zone's
-    arithmetic along the new outline. Hold the unchanged underlying cell values and
-    unchanged overall total beneath the new summaries.
+    Show the supplied fixed cells, the first grouping boundary and its table. Fade
+    the first boundary where it stands and let its table step back but stay. Draw the
+    second boundary in place, then give its table the numbers. Hold both tables side
+    by side over the unchanged cell values and the unchanged overall total.
 intent:
   id: motionAtlas.boundary-regrouping-effect.intent
   message: Show that a geographic summary can change when only the grouping boundaries change.
 distinction:
   id: motionAtlas.boundary-regrouping-effect.distinction
   message:
-    Only aggregation seams move; stable atomic cells produce different zone
+    Only the zone borders change; stable atomic cells produce different zone
     summaries. Unlike nested-drilldown-window, this replaces one complete partition with
     another rather than selecting a smaller subset.
 tags:
@@ -83,19 +83,21 @@ aliases:
     message: MAUP
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 42
     description:
       id: motionAtlas.boundary-regrouping-effect.beat.0
-      message: Hold fixed atomic cells with the first complete grouping.
-  - startFrame: 36
-    endFrame: 107
+      message: Hold fixed atomic cells with the first grouping, its table and the totals.
+  - startFrame: 43
+    endFrame: 88
     description:
       id: motionAtlas.boundary-regrouping-effect.beat.1
       message:
-        Lift only the first seams, then redraw the second grouping from frame 72 while
-        the cells remain fixed.
-  - startFrame: 108
+        Fade the first borders in place by frame 66. From frame 67 draw the second
+        borders on their own edges under a second table that has no numbers yet.
+  - startFrame: 89
     endFrame: 179
     description:
       id: motionAtlas.boundary-regrouping-effect.beat.2
-      message: Hold the new zone arithmetic and unchanged overall numerator and denominator.
+      message:
+        Give the second table its numbers at frame 89 and hold both tables beside the
+        unchanged cells and totals.

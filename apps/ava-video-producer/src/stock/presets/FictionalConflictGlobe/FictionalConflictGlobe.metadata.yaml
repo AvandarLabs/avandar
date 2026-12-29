@@ -23,14 +23,15 @@ intent:
 creativeDirection:
   id: motionAtlas.fictional-conflict-globe.creativeDirection
   message:
-    Over six seconds, reveal an orthographic globe with simplified but recognizable
-    continental outlines. Rotate through the supplied longitude interval, revealing each
-    X only while its surface location faces the viewer; leader lines connect it to a
-    fixed outside label slot. Ease the rotation to a stop, hold the visible markers and
-    their scenario labels, then fade all scene elements to the opaque ground using the
-    shared entrance and exit envelope. Keep the fictional-scenario caption visible with
-    the globe, and never animate explosions, spreading red territory, or a conflict
-    disappearing.
+    Over six seconds, hold an orthographic globe with simplified but recognizable
+    continental outlines beside a list of every supplied situation. Turn it once through
+    the supplied longitude interval. Each X appears only while its surface location
+    faces the viewer, with the number of its row in a chip next to it. Rows stay in
+    place, and the row of a hidden situation is quiet and says so. Ease the turn to a
+    stop, mark one newly visible X together with its row, hold, then fade all scene
+    elements to the opaque ground. Keep the fictional-scenario caption and the number of
+    all supplied situations visible with the globe, and never animate explosions,
+    spreading red territory, or a conflict disappearing.
 distinction:
   id: motionAtlas.fictional-conflict-globe.distinction
   message:
@@ -96,30 +97,29 @@ notFor:
       incident monitoring system.
 motionBeats:
   - startFrame: 12
-    endFrame: 23
+    endFrame: 30
     description:
       id: motionAtlas.fictional-conflict-globe.motionBeats.0
-      message: Reveal the supplied setting and identities.
-  - startFrame: 24
-    endFrame: 107
+      message: Hold the opening view with the caption, the total, the key and the full list.
+  - startFrame: 31
+    endFrame: 108
     description:
       id: motionAtlas.fictional-conflict-globe.motionBeats.1
       message:
-        Over six seconds, reveal an orthographic globe with simplified but recognizable
-        continental outlines. Rotate through the supplied longitude interval, revealing
-        each X only while its surface location faces the viewer; leader lines connect it
-        to a fixed outside label slot. Ease the rotation to a stop, hold the visible
-        markers and their scenario labels, then fade all scene elements to the opaque
-        ground using the shared entrance and exit envelope. Keep the fictional-scenario
-        caption visible with the globe, and never animate explosions, spreading red
-        territory, or a conflict disappearing.
-  - startFrame: 108
-    endFrame: 167
+        Turn the globe once, the shorter way round. A situation gets its mark and its
+        numbered chip while it faces the viewer, and its row says when it does not.
+  - startFrame: 109
+    endFrame: 119
     description:
       id: motionAtlas.fictional-conflict-globe.motionBeats.2
-      message: Hold the supplied final records and separate derived quantities.
+      message: Mark one newly visible situation together with its row.
+  - startFrame: 120
+    endFrame: 167
+    description:
+      id: motionAtlas.fictional-conflict-globe.motionBeats.3
+      message: Hold the final view with every row and the total of all situations.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.fictional-conflict-globe.motionBeats.3
+      id: motionAtlas.fictional-conflict-globe.motionBeats.4
       message: Return to the opaque ground through the shared envelope.

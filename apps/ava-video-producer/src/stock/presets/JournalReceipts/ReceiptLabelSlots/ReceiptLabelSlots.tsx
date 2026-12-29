@@ -1,4 +1,5 @@
 import { JournalFitText } from "../JournalFitText";
+import { useJournalLineWidth } from "../useJournalLineWidth";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -6,6 +7,7 @@ type Props = {
     text: string;
     field: string;
     y: number;
+    bottom: number;
     maxLines: number;
     color?: string;
   }>;
@@ -25,6 +27,7 @@ export function ReceiptLabelSlots({
   index,
   canvasOffset,
 }: Readonly<Props>): ReactNode {
+  const strokeWidth = useJournalLineWidth();
   return (
     <>
       {labels.map(({ field, ...label }) => {
@@ -32,8 +35,8 @@ export function ReceiptLabelSlots({
           <JournalFitText
             key={label.y}
             {...label}
-            x={10}
-            width={width - 20}
+            x={8}
+            width={width - 16}
             fontSize={RECEIPT_TEXT_SIZE}
             canvasOffset={canvasOffset}
             slotId={`receipts.${index}.${field}`}
@@ -44,7 +47,7 @@ export function ReceiptLabelSlots({
               width,
               height,
               radius: 0,
-              stroke: 0.5,
+              stroke: strokeWidth / 2,
             }}
           />
         );
