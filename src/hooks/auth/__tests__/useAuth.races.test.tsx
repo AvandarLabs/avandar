@@ -192,7 +192,10 @@ describe("useAuth races and lifecycle", () => {
     _installProvider({
       getSession: () => {
         calls += 1;
-        return calls === 1 ? initialLookup : Promise.resolve(_makeSession(USER_B));
+        if (calls === 1) {
+          return initialLookup;
+        }
+        return Promise.resolve(_makeSession(USER_B));
       },
     });
     _configureDesktopJobSession({ userId: USER_B, generation: 2 });

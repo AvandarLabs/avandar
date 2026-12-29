@@ -23,7 +23,10 @@ const platformState = vi.hoisted(() => {
   return { isDesktop: true };
 });
 
-type WebAuthCallback = (event: AuthChangeEvent, session: Session | null) => void;
+type WebAuthCallback = (
+  event: AuthChangeEvent,
+  session: Session | null,
+) => void;
 
 const webAuthMocks = vi.hoisted(() => {
   const callbacks = new Set<WebAuthCallback>();
@@ -39,17 +42,11 @@ const webAuthMocks = vi.hoisted(() => {
     signOut: vi.fn(),
     onAuthStateChange: vi.fn((cb: WebAuthCallback) => {
       callbacks.add(cb);
-      return {
-        data: {
-          subscription: {
-            id: "web-sub",
-            callback: cb,
-            unsubscribe: () => {
-              callbacks.delete(cb);
-            },
-          },
-        },
+      const unsubscribe = () => {
+        callbacks.delete(cb);
       };
+      const subscription = { id: "web-sub", callback: cb, unsubscribe };
+      return { data: { subscription } };
     }),
   };
 });
@@ -72,14 +69,11 @@ vi.mock("$/platform/isDesktop", () => {
   };
 });
 
-function _makePlatformSession(options: {
-  email: string;
-  userId: string;
-}): PlatformSession {
+function _makePlatformSession(userId: string): PlatformSession {
   return {
-    userId: options.userId,
-    email: options.email,
-    accessToken: `tok-${options.userId}`,
+    userId,
+    email: `${userId}@example.com`,
+    accessToken: `tok-${userId}`,
     accessTokenExpiresAt: Date.now() + 600_000,
     mode: "online",
   };
@@ -133,12 +127,9 @@ describe("AuthClient transition races", () => {
     AuthClient.resetManualSignOut();
   });
 
-  it("re-probes and emits SIGNED_OUT when signOut fails after main cleared credentials", async () => {
+  it("re-probes and emits SIGNED_OUT after failed signOut", async () => {
     let mainHasSession = true;
-    const session = _makePlatformSession({
-      email: "a@example.com",
-      userId: "user-a",
-    });
+    const session = _makePlatformSession("user-a");
     _installFailingSignOutProvider({
       getSession: vi.fn(async () => {
         return mainHasSession ? session : undefined;
@@ -163,13 +154,12 @@ describe("AuthClient transition races", () => {
     sub.unsubscribe();
   });
 
-  it("unwedges recovery after failed signOut with unavailable reprobe", async () => {
+  it("unwedges recovery after unavailable signOut reprobe", async () => {
     vi.useFakeTimers();
     let calls = 0;
-    const active = _makePlatformSession({
-      email: "a@example.com",
-      userId: "11111111-1111-4111-8111-111111111111",
-    });
+    const active = _makePlatformSession(
+      "11111111-1111-4111-8111-111111111111",
+    );
     _installFailingSignOutProvider({
       getSession: vi.fn(async () => {
         calls += 1;
@@ -215,11 +205,8 @@ describe("AuthClient transition races", () => {
     detach();
   });
 
-  it("clears manual sign-out flag when failed signOut reprobe confirms a live session", async () => {
-    const active = _makePlatformSession({
-      email: "a@example.com",
-      userId: "user-a",
-    });
+  it("clears manual sign-out when reprobe finds live session", async () => {
+    const active = _makePlatformSession("user-a");
     _installFailingSignOutProvider({
       getSession: vi.fn(async () => {
         return active;
@@ -235,7 +222,7 @@ describe("AuthClient transition races", () => {
     });
   });
 
-  it("aborts superseded DesktopAuthProvider signIn before bridge arrives so it never sends IPC", async () => {
+  it("aborts superseded DesktopAuthProvider signIn before IPC", async () => {
     vi.useFakeTimers();
     platformState.isDesktop = false;
     vi.stubGlobal("__electrobunWebviewId", 1);
@@ -272,10 +259,10 @@ describe("AuthClient transition races", () => {
       email: "a@example.com",
       password: "a",
     });
+    const payloadB = { email: "b@example.com", password: "b" };
     const second = DesktopAuthProvider.signIn({
       kind: "password",
-      email: "b@example.com",
-      password: "b",
+      ...payloadB,
     });
     await expect(first).rejects.toThrow(/aborted|superseded/i);
     platformState.isDesktop = true;
@@ -283,16 +270,16 @@ describe("AuthClient transition races", () => {
     await vi.advanceTimersByTimeAsync(100);
     await expect(second).resolves.toMatchObject({ userId: "user-b" });
     expect(sentPayloads).toEqual([
-      { channel: "auth.signIn", payload: { email: "b@example.com", password: "b" } },
+      { channel: "auth.signIn", payload: payloadB },
     ]);
   });
 
-  it("suppresses superseded web signIn onAuthStateChange so user A never publishes", async () => {
+  it("suppresses superseded web signIn onAuthStateChange", async () => {
     platformState.isDesktop = false;
     const dataA = _makeWebSession("user-a");
     const dataB = _makeWebSession("user-b");
-    let resolveA!: (val: { data: typeof dataA; error: null }) => void;
-    let resolveB!: (val: { data: typeof dataB; error: null }) => void;
+    let resolveA!: (value: { data: typeof dataA; error: null }) => void;
+    let resolveB!: (value: { data: typeof dataB; error: null }) => void;
     webAuthMocks.signInWithPassword
       .mockReturnValueOnce(
         new Promise((res) => {
@@ -324,8 +311,8 @@ describe("AuthClient transition races", () => {
       JobSession.observe(event, session?.user.id);
       publishedUsers.push(session?.user.id);
     });
-    const attemptA = AuthClient.signIn({ email: "a@example.com", password: "a" });
-    const attemptB = AuthClient.signIn({ email: "b@example.com", password: "b" });
+    const attemptA = AuthClient.signIn({ email: "a@a.test", password: "a" });
+    const attemptB = AuthClient.signIn({ email: "b@b.test", password: "b" });
     // Supabase emits SIGNED_IN for superseded A while B is still in flight.
     webAuthMocks.emit("SIGNED_IN", dataA.session);
     resolveA({ data: dataA, error: null });

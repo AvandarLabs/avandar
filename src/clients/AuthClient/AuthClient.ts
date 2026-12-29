@@ -202,7 +202,6 @@ function _createWebAuthSubscriptionFactory(state: AuthClientState): {
 
   const subscribe = (callback: AuthChangeCallback): Subscription => {
     const entry = { callback };
-    entries.add(entry);
     const {
       data: { subscription },
     } = AvaSupabase.db().auth.onAuthStateChange((event, session) => {
@@ -211,6 +210,7 @@ function _createWebAuthSubscriptionFactory(state: AuthClientState): {
       }
       callback(event, session);
     });
+    entries.add(entry);
     let active = true;
     return {
       ...subscription,

@@ -70,7 +70,9 @@ function _createFakeProvider(
   getListenerCount: () => number;
   unsubscribeSpy: ReturnType<typeof vi.fn>;
 } {
-  const listeners = new Set<(next: PlatformSession | undefined) => void>();
+  const listeners = new Set<
+    (nextSession: PlatformSession | undefined) => void
+  >();
   const unsubscribeSpy = vi.fn();
   let current = session;
   return {

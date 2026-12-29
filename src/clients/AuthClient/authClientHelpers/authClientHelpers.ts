@@ -34,11 +34,11 @@ export type AuthSessionReadResult =
   | { kind: "unavailable" };
 
 function _beginAuthTransition(state: AuthClientState): number {
-  const next = (state.transitionSequence ?? 0) + 1;
-  state.transitionSequence = next;
+  const nextTransitionSequence = (state.transitionSequence ?? 0) + 1;
+  state.transitionSequence = nextTransitionSequence;
   state.activeTransitionCount = (state.activeTransitionCount ?? 0) + 1;
   JobSession.beginTransition();
-  return next;
+  return nextTransitionSequence;
 }
 
 function _endAuthTransition(state: AuthClientState): void {

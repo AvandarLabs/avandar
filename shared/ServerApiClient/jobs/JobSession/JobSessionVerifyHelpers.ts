@@ -276,6 +276,9 @@ async function _applyInspectedDesktopSession(options: {
     JobSessionPlatformHelpers.isSameScope(snap.scope, scope);
   if (!alreadySuspendedForScope) {
     context.commitSuspended(scope);
+    if (!context.isEpochCurrent()) {
+      return;
+    }
   }
   await _recoverDesktopOwner({ context, scope });
 }
