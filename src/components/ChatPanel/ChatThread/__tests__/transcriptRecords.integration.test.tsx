@@ -1,6 +1,7 @@
 /**
  * Draws saved threads with the real chat runtime and checks what the user
- * reads: a record for each answered question, and the question once.
+ * reads: a record for each answered question, the question once, and a
+ * reply that failed.
  */
 import {
   AssistantRuntimeProvider,
@@ -19,6 +20,8 @@ import type { ReactNode } from "react";
 
 const QUESTION = "Which region do you mean?";
 const WIRE_ANSWER = "[Clarification answer: North]";
+const FAILED_REPLY =
+  "Avandar could not answer this time. Try again in a moment.";
 
 function Transcript(props: { messages: ThreadMessageLike[] }): ReactNode {
   const runtime = useLocalRuntime(
@@ -173,5 +176,21 @@ describe("a question its answer shows", () => {
     await screen.findByTestId("chat-action-record");
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("a reply that failed", () => {
+  it("says so and offers to try again", async () => {
+    render(
+      <Transcript
+        messages={[
+          { role: "user", content: [{ type: "text", text: "How many?" }] },
+          { role: "assistant", content: [] },
+        ]}
+      />,
+    );
+
+    expect(await screen.findByText(FAILED_REPLY)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 });

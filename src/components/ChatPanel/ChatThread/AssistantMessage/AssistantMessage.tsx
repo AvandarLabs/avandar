@@ -5,12 +5,12 @@ import {
   useThread,
 } from "@assistant-ui/react";
 import { useLingui } from "@lingui/react/macro";
-import { Loader } from "@mantine/core";
 import { IconRefresh } from "@tabler/icons-react";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentDashboardBlockPartLazy } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPartLazy";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { AgentQueryResultPartLazy } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResultPartLazy";
+import { EmptyReply } from "@/components/ChatPanel/ChatThread/AssistantMessage/EmptyReply";
 import { isHiddenChatThreadMessage } from "@/components/ChatPanel/ChatThread/isHiddenChatThreadMessage";
 import { isReplyCoveredByAnswer } from "@/components/ChatPanel/ChatThread/isReplyCoveredByAnswer/isReplyCoveredByAnswer";
 import { MarkdownTextPart } from "@/components/ChatPanel/ChatThread/MarkdownTextPart/MarkdownTextPart";
@@ -43,32 +43,34 @@ function useIsCoveredByAnswer(): boolean {
 }
 
 /**
- * Renders a single assistant turn in the thread: the message row and its
- * bubble. Selected by `ThreadPrimitive.Messages` for messages with the
- * `assistant` role. Shows a typing loader while the turn has no content yet,
- * then delegates content rendering to `MessagePrimitive.Parts`. A reply that
- * only asks the question the user's next message answered is left out,
- * because that message's record shows the question.
+ * Renders a single assistant turn in the thread. `EmptyReply` stands in
+ * while it has no content, and `MessagePrimitive.Parts` draws the content
+ * after that. A reply that only asks the question the user's next message
+ * answered is left out, because that message's record shows the question.
+ * Selected by `ThreadPrimitive.Messages` for messages with the `assistant`
+ * role.
  */
 export function AssistantMessage(): React.ReactNode {
   const { t } = useLingui();
   const isHidden = useMessage(isHiddenChatThreadMessage);
+  const isEmpty = useMessage((message) => {
+    return message.content.length === 0;
+  });
+  const isRunning = useMessage((message) => {
+    return message.status?.type === "running";
+  });
   const isCovered = useIsCoveredByAnswer();
   return isHidden || isCovered ? null : (
     <MessagePrimitive.Root className={css.assistantMessageRow}>
       <div className={css.assistantMessageStack}>
         <div className={css.assistantMessageBubble}>
-          <MessagePrimitive.If hasContent={false}>
-            <Loader
-              type="dots"
-              size="sm"
-              color="neutral.5"
-              aria-label={t`Assistant is typing`}
-            />
-          </MessagePrimitive.If>
-          <MessagePrimitive.Parts components={MESSAGE_PART_COMPONENTS} />
+          {isEmpty ? (
+            <EmptyReply isRunning={isRunning} />
+          ) : (
+            <MessagePrimitive.Parts components={MESSAGE_PART_COMPONENTS} />
+          )}
         </div>
-        <MessagePrimitive.If hasContent={true}>
+        {isEmpty && isRunning ? null : (
           <ActionBarPrimitive.Root className={css.assistantMessageActions}>
             <ActionBarPrimitive.Reload
               className={css.assistantMessageTryAgainButton}
@@ -79,7 +81,7 @@ export function AssistantMessage(): React.ReactNode {
               <span>{t`Try again`}</span>
             </ActionBarPrimitive.Reload>
           </ActionBarPrimitive.Root>
-        </MessagePrimitive.If>
+        )}
       </div>
     </MessagePrimitive.Root>
   );

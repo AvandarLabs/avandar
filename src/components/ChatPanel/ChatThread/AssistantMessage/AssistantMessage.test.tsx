@@ -16,6 +16,7 @@ const { messageState, partsProps } = vi.hoisted(() => {
       index: 0,
       role: "assistant",
       content: [{ type: "text", text: "Two rows." }],
+      status: { type: "complete" },
       metadata: { custom: {} } as {
         custom: Record<string, unknown>;
       },
@@ -40,9 +41,6 @@ vi.mock("@assistant-ui/react", () => {
     MessagePrimitive: {
       Root: ({ children }: { children: ReactNode }) => {
         return <div data-testid="message-root">{children}</div>;
-      },
-      If: ({ children }: { children: ReactNode }) => {
-        return <>{children}</>;
       },
       Parts: (props: unknown) => {
         partsProps.current = props;

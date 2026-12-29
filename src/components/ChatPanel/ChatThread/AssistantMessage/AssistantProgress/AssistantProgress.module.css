@@ -1,0 +1,6 @@
+.progress {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}

@@ -2,6 +2,7 @@ import { matchLiteral } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useRef } from "react";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
+import { getSelectedChatSessionKind } from "@/components/ChatPanel/ChatSessionProvider/getSelectedChatSessionKind";
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { ChatContextTray } from "@/components/ChatPanel/ChatThread/ChatContextTray/ChatContextTray";
 import { ChatComposerEditor } from "@/components/ChatPanel/ChatThread/Composer/ChatComposerEditor/ChatComposerEditor";
@@ -14,7 +15,6 @@ import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature
 import css from "./Composer.module.css";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
-import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 
 /**
  * Which placeholder the composer shows. `dashboard` and `data` are specific
@@ -47,19 +47,6 @@ function _isComposerEnabled(options: {
  */
 function _isAgentComposer(kind: ChatSessionKind): boolean {
   return kind === "data" && DataAgentFeature.isEnabled();
-}
-
-/**
- * Kind of the selected session, or `data` while identity is missing or the
- * selected row is gone.
- */
-function _selectedSessionKind(
-  sessions: ChatSessionActions | undefined,
-): ChatSessionKind {
-  if (sessions === undefined) {
-    return "data";
-  }
-  return sessions.index.sessions[sessions.index.selectedId]?.kind ?? "data";
 }
 
 /**
@@ -114,7 +101,7 @@ export function Composer(): React.ReactNode {
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
   const editorInputRef = useRef<HTMLElement | null>(null);
   const context = useChatPageContext();
-  const kind = _selectedSessionKind(useChatSessions());
+  const kind = getSelectedChatSessionKind(useChatSessions());
   const chatDisabled = !_isComposerEnabled({ app: context.app, kind });
   const isAgentComposer = _isAgentComposer(kind);
   useChatPanelComposerAutoFocus({
