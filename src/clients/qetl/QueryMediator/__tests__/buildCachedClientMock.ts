@@ -7,6 +7,13 @@ type WrappedQueryMethods = Record<
   (params?: unknown) => Promise<unknown>
 >;
 
+type CachedQueryRead = (
+  options: Readonly<{
+    queryKey: readonly unknown[];
+    queryFn: () => Promise<unknown>;
+  }>,
+) => Promise<unknown>;
+
 type CachedClientMock<Methods extends Record<string, MockQueryFn>> = Methods & {
   QueryKeys: Record<string, (params?: unknown) => readonly unknown[]>;
   withCache: (queryClient: QueryCache) => {
@@ -19,7 +26,7 @@ function _wrapCachedMethods(
   options: Readonly<{
     clientName: string;
     methods: Readonly<Record<string, MockQueryFn>>;
-    read: QueryCache["fetchQuery"];
+    read: CachedQueryRead;
   }>,
 ): WrappedQueryMethods {
   return Object.fromEntries(
@@ -34,7 +41,7 @@ function _wrapCachedMethods(
             },
           });
         },
-      ];
+      ] as const;
     }),
   );
 }
@@ -61,18 +68,28 @@ export function buildCachedClientMock<
           (params?: unknown) => {
             return [clientName, methodName, params];
           },
-        ];
+        ] as const;
       }),
     ),
     withCache: (queryClient: QueryCache) => {
       return {
         withEnsureQueryData: () => {
-          const read = queryClient.ensureQueryData.bind(queryClient);
-          return _wrapCachedMethods({ clientName, methods, read });
+          return _wrapCachedMethods({
+            clientName,
+            methods,
+            read: (queryOptions) => {
+              return queryClient.ensureQueryData(queryOptions);
+            },
+          });
         },
         withFetchQuery: () => {
-          const read = queryClient.fetchQuery.bind(queryClient);
-          return _wrapCachedMethods({ clientName, methods, read });
+          return _wrapCachedMethods({
+            clientName,
+            methods,
+            read: (queryOptions) => {
+              return queryClient.fetchQuery(queryOptions);
+            },
+          });
         },
       };
     },

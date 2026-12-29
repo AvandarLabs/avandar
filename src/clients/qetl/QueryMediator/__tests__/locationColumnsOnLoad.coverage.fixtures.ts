@@ -248,8 +248,7 @@ export type CreateLocatedWorkspaceMediatorOptions = {
 export async function createLocatedWorkspaceMediator(
   options: Readonly<CreateLocatedWorkspaceMediatorOptions>,
 ): Promise<IQueryMediator> {
-  /** Hoisted mocks shared by located dataset loading integration tests. */
-const { QueryMediatorFactory } =
+  const { QueryMediatorFactory } =
     await import("@/clients/qetl/QueryMediator/QueryMediator");
   const workspaceAuthorization = options.omitWorkspaceAuthorization
     ? undefined
