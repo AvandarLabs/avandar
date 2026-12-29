@@ -19,6 +19,7 @@ type LoadDatasetsToMemoryParams = {
   dashboardId: Dashboard.Id;
   datasetIds: readonly Dataset.Id[];
   snapshotRevision: string;
+  datasetDuckDbLease?: DatasetDuckDbLease;
 };
 
 async function _getSnapshotDataset(
@@ -121,6 +122,7 @@ type LocalPublicDatasetRawDataClientMutations = {
    * @param params.bucket Which snapshot bucket the dashboard's data lives in.
    * @param params.dashboardId The public dashboard being viewed.
    * @param params.datasetIds The dataset IDs to load.
+   * @param params.datasetDuckDbLease The caller's existing query lease.
    */
   loadDatasetsToMemory: (
     params: Readonly<LoadDatasetsToMemoryParams>,
@@ -164,6 +166,7 @@ function _createLocalRawQueryClientMutations(
       const { runCoordinatedDatasetDuckDbOperation } = DatasetDuckDbCoordinator;
       return await runCoordinatedDatasetDuckDbOperation({
         datasetIds: params.datasetIds,
+        lease: params.datasetDuckDbLease,
         operation: async (datasetDuckDbLease) => {
           return await loadWithLease({ params, datasetDuckDbLease });
         },

@@ -31,6 +31,7 @@ const {
   createMock,
   datasetColumnGetAllMock,
   getTableOrViewNamesMock,
+  hasTableOrViewMock,
   listDatasetIdsForDashboardMock,
   runRawQueryMock,
 } = vi.hoisted(() => {
@@ -39,6 +40,7 @@ const {
     createMock: vi.fn(),
     datasetColumnGetAllMock: vi.fn(),
     getTableOrViewNamesMock: vi.fn(),
+    hasTableOrViewMock: vi.fn(),
     listDatasetIdsForDashboardMock: vi.fn(),
     runRawQueryMock: vi.fn(),
   };
@@ -62,6 +64,7 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return {
     DuckDbClient: {
       getTableOrViewNames: getTableOrViewNamesMock,
+      hasTableOrView: hasTableOrViewMock,
       runRawQuery: runRawQueryMock,
     },
   };
@@ -95,6 +98,7 @@ vi.mock(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  hasTableOrViewMock.mockResolvedValue(true);
   listDatasetIdsForDashboardMock.mockResolvedValue([DATASET_ID]);
   createMock.mockImplementation(
     (
