@@ -2,7 +2,7 @@ import { useMessage, useThread } from "@assistant-ui/react";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Loader, Text } from "@mantine/core";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { getSelectedChatSessionKind } from "@/components/ChatPanel/ChatSessionProvider/getSelectedChatSessionKind";
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { getOpeningStep } from "@/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/getOpeningStep/getOpeningStep";
@@ -36,16 +36,12 @@ const STEP_LABELS: Readonly<Record<ChatTurnStep, MessageDescriptor>> = {
   "loading-offline-assistant": msg`Getting the offline assistant ready…`,
 };
 
-/**
- * What a running reply shows until its content arrives: moving dots and one
- * line that says what Avandar is doing. The line opens with what the user
- * just did, then follows the steps the turn reports for this reply.
- */
-export function AssistantProgress(): ReactNode {
+type Props = {
+  messageId: string;
+};
+
+function AssistantProgressBody({ messageId }: Props): ReactNode {
   const { i18n } = useLingui();
-  const messageId = useMessage((message) => {
-    return message.id;
-  });
   const index = useMessage((message) => {
     return message.index;
   });
@@ -59,8 +55,39 @@ export function AssistantProgress(): ReactNode {
       return ChatTurnProgressStore.getStep(messageId);
     },
   );
+  const [{ initialValue, initialHeldSince }] = useState<{
+    initialValue: ChatTurnStep;
+    initialHeldSince: number | undefined;
+  }>(() => {
+    const shownAt = ChatTurnProgressStore.getOpeningShownAt(messageId);
+    if (shownAt === undefined) {
+      return { initialValue: openingStep, initialHeldSince: undefined };
+    }
+    if (Date.now() - shownAt < HOLD_MS) {
+      return { initialValue: openingStep, initialHeldSince: shownAt };
+    }
+    return {
+      initialValue: reportedStep ?? openingStep,
+      initialHeldSince: undefined,
+    };
+  });
+
+  useEffect(
+    function recordOpeningShown() {
+      if (ChatTurnProgressStore.getOpeningShownAt(messageId) === undefined) {
+        ChatTurnProgressStore.markOpeningShown({
+          messageId,
+          shownAt: Date.now(),
+        });
+      }
+    },
+    [messageId],
+  );
+
   const step = useHeldValue({
     value: reportedStep ?? openingStep,
+    initialValue,
+    initialHeldSince,
     holdMs: HOLD_MS,
   });
   return (
@@ -74,4 +101,16 @@ export function AssistantProgress(): ReactNode {
       </div>
     </div>
   );
+}
+
+/**
+ * What a running reply shows until its content arrives: moving dots and one
+ * line that says what Avandar is doing. The line opens with what the user
+ * just did, then follows the steps the turn reports for this reply.
+ */
+export function AssistantProgress(): ReactNode {
+  const messageId = useMessage((message) => {
+    return message.id;
+  });
+  return <AssistantProgressBody key={messageId} messageId={messageId} />;
 }

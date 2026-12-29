@@ -5,13 +5,20 @@ import {
   useLocalRuntime,
 } from "@assistant-ui/react";
 import { act } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import { ChatSessionContext } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { AssistantMessage } from "@/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage";
 import { UserMessage } from "@/components/ChatPanel/ChatThread/UserMessage/UserMessage";
 import { ChatTurnProgressStore } from "@/components/ChatPanel/ChatTurnProgress/ChatTurnProgressStore";
 import { render, screen } from "@/test-utils";
 import type { ChatTurnStep } from "@/components/ChatPanel/ChatTurnProgress/ChatTurnStep.types";
+import type {
+  AssistantRuntime,
+  ChatModelAdapter,
+  ChatModelRunResult,
+} from "@assistant-ui/react";
 import type { ReactNode } from "react";
 
 const REPLY_ID = "reply-1";
@@ -42,12 +49,32 @@ function RunningReply(): ReactNode {
   );
 }
 
+function LiveThread(props: {
+  adapter: ChatModelAdapter;
+  onRuntime: (runtime: AssistantRuntime) => void;
+}): ReactNode {
+  const runtime = useLocalRuntime(props.adapter);
+  useEffect(() => {
+    props.onRuntime(runtime);
+  }, [props.onRuntime, runtime]);
+  return (
+    <ChatSessionContext.Provider value={undefined}>
+      <AssistantRuntimeProvider runtime={runtime}>
+        <ThreadPrimitive.Messages
+          components={{ UserMessage, AssistantMessage }}
+        />
+      </AssistantRuntimeProvider>
+    </ChatSessionContext.Provider>
+  );
+}
+
 /** The runtime draws its first messages a moment after it mounts. */
-async function _renderRunningReply(): Promise<void> {
-  render(<RunningReply />);
+async function _renderRunningReply(): Promise<ReturnType<typeof render>> {
+  const rendered = render(<RunningReply />);
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
   });
+  return rendered;
 }
 
 function _reportStep(step: ChatTurnStep): void {
@@ -157,5 +184,142 @@ describe("AssistantProgress", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       /^Waiting for your OK…$/,
     );
+  });
+
+  it("holds the opening words for half a second even when a step arrives before mount", async () => {
+    const deferred = Promise.withResolvers<ChatModelRunResult>();
+    let liveRuntime: AssistantRuntime | undefined;
+    let assistantMessageId: string | undefined;
+    const adapter: ChatModelAdapter = {
+      run: async ({ unstable_assistantMessageId }) => {
+        assistantMessageId = unstable_assistantMessageId;
+        if (unstable_assistantMessageId) {
+          ChatTurnProgressStore.setStep({
+            messageId: unstable_assistantMessageId,
+            step: "reading-datasets",
+          });
+        }
+        return deferred.promise;
+      },
+    };
+
+    render(
+      <LiveThread
+        adapter={adapter}
+        onRuntime={(runtime) => {
+          liveRuntime = runtime;
+        }}
+      />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    await act(async () => {
+      liveRuntime!.thread.append({
+        role: "user",
+        content: [{ type: "text", text: "[Clarification answer: North]" }],
+        metadata: ChatActionRecord.toMetadata({
+          version: 1,
+          kind: "clarification-answer",
+          question: "Which region?",
+          answer: { kind: "picked", text: "North" },
+        }),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(screen.getByText("Using your answer…")).toBeVisible();
+
+    _wait(499);
+    expect(screen.getByText("Using your answer…")).toBeVisible();
+
+    _wait(1);
+    expect(screen.getByText("Looking at your datasets…")).toBeVisible();
+
+    if (assistantMessageId) {
+      ChatTurnProgressStore.clearStep(assistantMessageId);
+    }
+    deferred.resolve({ content: [{ type: "text", text: "Done." }] });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  });
+
+  it("shows a finished reply immediately when it completes during the opening hold", async () => {
+    const deferred = Promise.withResolvers<ChatModelRunResult>();
+    let liveRuntime: AssistantRuntime | undefined;
+    let assistantMessageId: string | undefined;
+    const adapter: ChatModelAdapter = {
+      run: async ({ unstable_assistantMessageId }) => {
+        assistantMessageId = unstable_assistantMessageId;
+        if (unstable_assistantMessageId) {
+          ChatTurnProgressStore.setStep({
+            messageId: unstable_assistantMessageId,
+            step: "reading-datasets",
+          });
+        }
+        return deferred.promise;
+      },
+    };
+
+    render(
+      <LiveThread
+        adapter={adapter}
+        onRuntime={(runtime) => {
+          liveRuntime = runtime;
+        }}
+      />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    await act(async () => {
+      liveRuntime!.thread.append({
+        role: "user",
+        content: [{ type: "text", text: "[Clarification answer: North]" }],
+        metadata: ChatActionRecord.toMetadata({
+          version: 1,
+          kind: "clarification-answer",
+          question: "Which region?",
+          answer: { kind: "picked", text: "North" },
+        }),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    _wait(100);
+    expect(screen.getByText("Using your answer…")).toBeVisible();
+
+    await act(async () => {
+      deferred.resolve({ content: [{ type: "text", text: "Done." }] });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(screen.getByText("Done.")).toBeVisible();
+    expect(screen.queryByText("Using your answer…")).toBeNull();
+    if (assistantMessageId) {
+      ChatTurnProgressStore.clearStep(assistantMessageId);
+    }
+  });
+
+  it("resumes on the active reported step when remounting after the opening hold", async () => {
+    const firstRender = await _renderRunningReply();
+    _wait(500);
+    _reportStep("getting-results");
+    _wait(500);
+    expect(
+      screen.getByText("Getting the results from your data…"),
+    ).toBeVisible();
+
+    firstRender.unmount();
+
+    await _renderRunningReply();
+
+    expect(
+      screen.getByText("Getting the results from your data…"),
+    ).toBeVisible();
+    expect(screen.queryByText("Working on your question…")).toBeNull();
   });
 });

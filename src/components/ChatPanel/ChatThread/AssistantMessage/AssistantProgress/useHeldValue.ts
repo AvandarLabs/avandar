@@ -6,17 +6,28 @@ import { useEffect, useRef, useState } from "react";
  * first value is held too.
  */
 export function useHeldValue<T extends string>(
-  options: Readonly<{ value: T; holdMs: number }>,
+  options: Readonly<{
+    value: T;
+    initialValue?: T;
+    initialHeldSince?: number;
+    holdMs: number;
+  }>,
 ): T {
-  const { value, holdMs } = options;
-  const [heldValue, setHeldValue] = useState<T>(value);
+  const { value, initialValue, initialHeldSince, holdMs } = options;
+  const [heldValue, setHeldValue] = useState<T>(initialValue ?? value);
   const heldSinceRef = useRef(0);
+  const hasRecordedInitialRef = useRef(false);
 
   useEffect(
     function recordWhenValueWasShown() {
+      if (!hasRecordedInitialRef.current) {
+        heldSinceRef.current = initialHeldSince ?? Date.now();
+        hasRecordedInitialRef.current = true;
+        return;
+      }
       heldSinceRef.current = Date.now();
     },
-    [heldValue],
+    [heldValue, initialHeldSince],
   );
 
   useEffect(
