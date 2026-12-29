@@ -132,12 +132,37 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
        set -eu
        : "${FLY_ORG:?Set FLY_ORG to your Fly organization slug}"
        : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
-       org_apps="$(fly apps list --org "$FLY_ORG" --quiet)"
-       if printf '%s\n' "$org_apps" | grep -Fxq -- "$FLY_APP_NAME"; then
-         printf 'App %s already exists in org %s. Inspect fly status --app %s to verify its owner and purpose before proceeding.\n' \
-           "$FLY_APP_NAME" "$FLY_ORG" "$FLY_APP_NAME" >&2
-         exit 1
-       fi
+       apps_json="$(fly apps list --org "$FLY_ORG" --json)"
+       printf '%s' "$apps_json" | node -e '
+         const fs = require("node:fs");
+         const targetApp = process.argv[1];
+         const targetOrg = process.argv[2];
+         const apps = JSON.parse(fs.readFileSync(0, "utf8"));
+         if (!Array.isArray(apps)) {
+           console.error("Expected JSON array from fly apps list.");
+           process.exit(1);
+         }
+         apps.forEach((app) => {
+           if (app === null || typeof app !== "object" || typeof app.Name !== "string") {
+             console.error("Malformed app entry in fly apps list output.");
+             process.exit(1);
+           }
+           const slug =
+             app.Organization && typeof app.Organization.Slug === "string"
+               ? app.Organization.Slug.trim()
+               : "";
+           if (slug.length > 0 && slug !== targetOrg) {
+             console.error(`Unexpected org slug "${slug}" in --org "${targetOrg}" listing.`);
+             process.exit(1);
+           }
+           if (app.Name.trim() === targetApp) {
+             console.error(
+               `App ${targetApp} already exists in org ${targetOrg}. Inspect fly status --app ${targetApp} to verify its owner and purpose before proceeding.`,
+             );
+             process.exit(1);
+           }
+         });
+       ' "$FLY_APP_NAME" "$FLY_ORG"
        fly apps create "$FLY_APP_NAME" --org "$FLY_ORG"
        fly status --app "$FLY_APP_NAME"
      )
@@ -151,32 +176,27 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      fly status --app "$FLY_APP_NAME"
      ```
 
-4. **Stage the server's runtime secrets (initial setup only).** First capture a
-   private no-clobber snapshot of any existing Fly secret names in this app.
-   `fly secrets list` never prints values, so inspect `fly-secrets-before.txt`
-   and halt if any pre-existing key lacks a stored prior value in your password
-   manager before overwriting.
+4. **Stage the server's runtime secrets (initial setup only).** First capture an
+   identity-bound, atomic no-clobber JSON snapshot of any existing Fly secret
+   names in this app. `fly secrets list --json` never prints values, so inspect
+   `fly-secrets-before.json` and halt if any pre-existing key lacks a stored
+   prior value in your password manager before overwriting.
 
    ```bash
    (
      set -eu
      : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+     : "${FLY_ORG:?Set FLY_ORG to your Fly organization slug}"
      : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
      umask 077
-     snapshot_dir="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}"
-     mkdir -p "$snapshot_dir"
-     chmod 700 "$snapshot_dir"
-     snapshot_file="${snapshot_dir}/fly-secrets-before.txt"
-     tmp="$(mktemp "${snapshot_dir}/fly-secrets.XXXXXX")"
-     trap 'rm -f "$tmp"' EXIT
-     fly secrets list --app "$FLY_APP_NAME" > "$tmp"
-     if [ ! -s "$tmp" ]; then
-       printf 'fly secrets list returned empty output; refusing to save snapshot.\n' >&2
-       exit 1
-     fi
-     if [ -e "$snapshot_file" ] || ! ln "$tmp" "$snapshot_file" 2>/dev/null; then
-       printf 'Keeping existing snapshot %s (not overwritten).\n' "$snapshot_file" >&2
-     fi
+     snapshot_file="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}/fly-secrets-before.json"
+     secrets_json="$(fly secrets list --app "$FLY_APP_NAME" --json)"
+     printf '%s' "$secrets_json" | node apps/job-server/deploy/secrets-snapshot.mjs save \
+       --file "$snapshot_file" \
+       --kind fly \
+       --environment "$ENVIRONMENT" \
+       --org "$FLY_ORG" \
+       --app "$FLY_APP_NAME"
    )
    ```
 
@@ -227,29 +247,46 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    Confirm `SUPABASE_URL`, `SB_SECRET_KEY`, and `AVA_JOB_SERVER_SECRET` are
    listed. `--stage` records the secrets without starting a machine yet.
 
-   **Undo / restore Fly secrets:** Using `fly-secrets-before.txt`, restore any
-   key that existed before this step via stdin (`fly secrets import --stage`),
-   unset only keys newly introduced in this step (`fly secrets unset --stage`),
-   apply with `fly secrets deploy` if a machine already exists, and verify with
-   `fly secrets list`:
+   **Undo / restore Fly secrets:** Using `fly-secrets-before.json`, first check
+   machine cardinality (`fly machine list --json`: `0` machines stages only, `1`
+   machine stages and applies with `fly secrets deploy`, anything else fails
+   closed before writing secrets). Then classify the keys against the
+   identity-bound snapshot, collect all prior values from stdin before any
+   mutating Fly call, restore pre-existing keys via stdin (`fly secrets import
+   --stage`), unset newly added keys (`fly secrets unset --stage`), deploy only
+   when cardinality is `1`, and verify with `fly secrets list`:
 
    ```bash
    (
      set +x
      set -eu
      : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+     : "${FLY_ORG:?Set FLY_ORG to your Fly organization slug}"
      : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
-     snapshot_file="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}/fly-secrets-before.txt"
-     if [ ! -s "$snapshot_file" ]; then
-       printf 'Missing snapshot %s; inspect fly secrets list manually before restoring.\n' "$snapshot_file" >&2
-       exit 1
-     fi
+     snapshot_file="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}/fly-secrets-before.json"
+     machines_json="$(fly machine list --app "$FLY_APP_NAME" --json)"
+     machine_count="$(printf '%s' "$machines_json" | node -e '
+       const fs = require("node:fs");
+       const machines = JSON.parse(fs.readFileSync(0, "utf8"));
+       if (!Array.isArray(machines) || machines.length > 1) {
+         console.error("Expected 0 or 1 machine in fly machine list --json.");
+         process.exit(1);
+       }
+       console.log(machines.length);
+     ')"
+     classified="$(node apps/job-server/deploy/secrets-snapshot.mjs classify \
+       --file "$snapshot_file" \
+       --kind fly \
+       --environment "$ENVIRONMENT" \
+       --org "$FLY_ORG" \
+       --app "$FLY_APP_NAME" \
+       --keys SUPABASE_URL,SB_SECRET_KEY,AVA_JOB_SERVER_SECRET)"
      umask 077
      restore_file="$(mktemp "${TMPDIR:-/tmp}/job-server-fly-restore.XXXXXX")"
      trap 'rm -f "$restore_file"' EXIT
      set --
      for key in SUPABASE_URL SB_SECRET_KEY AVA_JOB_SERVER_SECRET; do
-       if grep -Eq "(^|[[:space:]|])${key}([[:space:]|]|$)" "$snapshot_file"; then
+       if printf '%s\n' "$classified" | grep -Fxq "present:${key}"; then
          printf 'Prior %s: ' "$key" >&2
          IFS= read -r -s prior_val
          printf '\n' >&2
@@ -258,8 +295,11 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
            exit 1
          fi
          printf '%s=%s\n' "$key" "$prior_val" >> "$restore_file"
-       else
+       elif printf '%s\n' "$classified" | grep -Fxq "absent:${key}"; then
          set -- "$@" "$key"
+       else
+         printf 'Unexpected snapshot classification for %s.\n' "$key" >&2
+         exit 1
        fi
      done
      if [ -s "$restore_file" ]; then
@@ -268,10 +308,10 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      if [ "$#" -gt 0 ]; then
        fly secrets unset --app "$FLY_APP_NAME" --stage "$@"
      fi
-     if [ -n "$(fly machine list --app "$FLY_APP_NAME" --quiet)" ]; then
+     if [ "$machine_count" -eq 1 ]; then
        fly secrets deploy --app "$FLY_APP_NAME"
      fi
-     fly secrets list --app "$FLY_APP_NAME"
+     fly secrets list --app "$FLY_APP_NAME" --json
    )
    ```
 
@@ -380,11 +420,11 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 
 7. **Configure Supabase edge secrets (with backup and restore path).**
 
-   First, capture a private no-clobber snapshot of existing edge secret names
-   before making any change. `supabase secrets list` does not show values, so
-   inspect `edge-secrets-before.txt` and halt if `AVA_JOB_SERVER_URL` or
-   `AVA_JOB_SERVER_SECRET` is already listed and lacks a stored prior value in
-   your password manager before overwriting.
+   First, capture an identity-bound, atomic no-clobber JSON snapshot of existing
+   edge secret names before making any change. `supabase secrets list --output
+   json` does not show values, so inspect `edge-secrets-before.json` and halt if
+   `AVA_JOB_SERVER_URL` or `AVA_JOB_SERVER_SECRET` is already listed and lacks a
+   stored prior value in your password manager before overwriting.
 
    ```bash
    (
@@ -392,20 +432,13 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
      : "${SUPABASE_PROJECT_REF:?Set SUPABASE_PROJECT_REF for this environment}"
      umask 077
-     snapshot_dir="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}"
-     mkdir -p "$snapshot_dir"
-     chmod 700 "$snapshot_dir"
-     snapshot_file="${snapshot_dir}/edge-secrets-before.txt"
-     tmp="$(mktemp "${snapshot_dir}/edge-secrets.XXXXXX")"
-     trap 'rm -f "$tmp"' EXIT
-     supabase secrets list --project-ref "$SUPABASE_PROJECT_REF" > "$tmp"
-     if [ ! -s "$tmp" ]; then
-       printf 'supabase secrets list returned empty output; refusing to save snapshot.\n' >&2
-       exit 1
-     fi
-     if [ -e "$snapshot_file" ] || ! ln "$tmp" "$snapshot_file" 2>/dev/null; then
-       printf 'Keeping existing snapshot %s (not overwritten).\n' "$snapshot_file" >&2
-     fi
+     snapshot_file="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}/edge-secrets-before.json"
+     secrets_json="$(supabase secrets list --project-ref "$SUPABASE_PROJECT_REF" --output json)"
+     printf '%s' "$secrets_json" | node apps/job-server/deploy/secrets-snapshot.mjs save \
+       --file "$snapshot_file" \
+       --kind edge \
+       --environment "$ENVIRONMENT" \
+       --project-ref "$SUPABASE_PROJECT_REF"
    )
    ```
 
@@ -470,16 +503,19 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    ```
 
    **Undo / restore edge secrets (all 4 prior-state cases):** Using
-   `edge-secrets-before.txt`, handle each prior state without unsetting
-   pre-existing keys or placing secrets in command arguments:
+   `edge-secrets-before.json`, handle each prior state without unsetting
+   pre-existing keys, placing secrets in command arguments, or pairing an old
+   value with a newly introduced key in any intermediate state (in mixed cases,
+   `supabase secrets unset` removes the newly introduced key BEFORE
+   `supabase secrets set --env-file` restores the sole prior key):
    - Neither key existed: unset both `AVA_JOB_SERVER_URL` and
-     `AVA_JOB_SERVER_SECRET` so `jobs/wake` returns to `503`.
-   - Both keys existed: restore both prior values via `--env-file` and unset
-     nothing.
-   - Only `AVA_JOB_SERVER_URL` existed: restore prior `AVA_JOB_SERVER_URL` via
-     `--env-file` and unset only `AVA_JOB_SERVER_SECRET`.
-   - Only `AVA_JOB_SERVER_SECRET` existed: restore prior `AVA_JOB_SERVER_SECRET`
-     via `--env-file` and unset only `AVA_JOB_SERVER_URL`.
+     `AVA_JOB_SERVER_SECRET` in one call so `jobs/wake` returns to `503`.
+   - Both keys existed: restore both prior values in one `--env-file` call and
+     unset nothing.
+   - Only `AVA_JOB_SERVER_URL` existed: unset `AVA_JOB_SERVER_SECRET` first,
+     then restore prior `AVA_JOB_SERVER_URL` via `--env-file`.
+   - Only `AVA_JOB_SERVER_SECRET` existed: unset `AVA_JOB_SERVER_URL` first,
+     then restore prior `AVA_JOB_SERVER_SECRET` via `--env-file`.
 
    ```bash
    (
@@ -487,17 +523,19 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      set -eu
      : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
      : "${SUPABASE_PROJECT_REF:?Set SUPABASE_PROJECT_REF for this environment}"
-     snapshot_file="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}/edge-secrets-before.txt"
-     if [ ! -s "$snapshot_file" ]; then
-       printf 'Missing snapshot %s; inspect supabase secrets list manually before restoring.\n' "$snapshot_file" >&2
-       exit 1
-     fi
+     snapshot_file="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}/edge-secrets-before.json"
+     classified="$(node apps/job-server/deploy/secrets-snapshot.mjs classify \
+       --file "$snapshot_file" \
+       --kind edge \
+       --environment "$ENVIRONMENT" \
+       --project-ref "$SUPABASE_PROJECT_REF" \
+       --keys AVA_JOB_SERVER_URL,AVA_JOB_SERVER_SECRET)"
      umask 077
      restore_file="$(mktemp "${TMPDIR:-/tmp}/job-server-edge-restore.XXXXXX")"
      trap 'rm -f "$restore_file"' EXIT
      set --
      for key in AVA_JOB_SERVER_URL AVA_JOB_SERVER_SECRET; do
-       if grep -Eq "(^|[[:space:]|])${key}([[:space:]|]|$)" "$snapshot_file"; then
+       if printf '%s\n' "$classified" | grep -Fxq "present:${key}"; then
          printf 'Prior %s: ' "$key" >&2
          IFS= read -r -s prior_val
          printf '\n' >&2
@@ -506,16 +544,19 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
            exit 1
          fi
          printf '%s=%s\n' "$key" "$prior_val" >> "$restore_file"
-       else
+       elif printf '%s\n' "$classified" | grep -Fxq "absent:${key}"; then
          set -- "$@" "$key"
+       else
+         printf 'Unexpected snapshot classification for %s.\n' "$key" >&2
+         exit 1
        fi
      done
+     if [ "$#" -gt 0 ]; then
+       supabase secrets unset --project-ref "$SUPABASE_PROJECT_REF" "$@"
+     fi
      if [ -s "$restore_file" ]; then
        supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
          --env-file "$restore_file"
-     fi
-     if [ "$#" -gt 0 ]; then
-       supabase secrets unset --project-ref "$SUPABASE_PROJECT_REF" "$@"
      fi
    )
    ```
@@ -695,7 +736,17 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       directory:
 
       ```bash
-      rm -rf "${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+      (
+        set -eu
+        case "${ENVIRONMENT:-}" in
+          staging | production) ;;
+          *)
+            printf 'ENVIRONMENT must be staging or production.\n' >&2
+            exit 1
+            ;;
+        esac
+        rm -rf "${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}"
+      )
       ```
 
 9. **Production rollout.** Only after all checks in steps 2 through 8 pass on

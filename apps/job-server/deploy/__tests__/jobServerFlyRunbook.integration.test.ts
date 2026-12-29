@@ -109,31 +109,61 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
 
       expect(result.status).toBeGreaterThan(0);
       const calls = readFileSync(cli.argvLog, "utf8");
-      expect(calls).toContain("fly apps list --org example-org --quiet");
+      expect(calls).toContain("fly apps list --org example-org --json");
       expect(calls).not.toContain("fly apps create");
     });
 
-    it("halts without creating an app when FLY_APP_NAME already exists in the org", () => {
-      const { cli, result } = runStep3({
-        flyAppsListOutput: "other-app\\nexample-job-server\\n",
-      });
+    it.each([
+      {
+        label: "exact match",
+        apps: ["other-app", "example-job-server"],
+      },
+      {
+        label: "space-padded name",
+        apps: [" example-job-server "],
+      },
+    ])(
+      "halts without creating an app when FLY_APP_NAME matches ($label)",
+      ({ apps }) => {
+        const output = JSON.stringify(
+          apps.map((Name) => {
+            return { Name, Organization: { Slug: "example-org" } };
+          }),
+        );
+        const { cli, result } = runStep3({ flyAppsListOutput: output });
 
-      expect(result.status).toBeGreaterThan(0);
-      expect(result.stderr).toContain("fly status --app example-job-server");
-      expect(readFileSync(cli.argvLog, "utf8")).not.toContain(
-        "fly apps create",
-      );
-    });
+        expect(result.status).toBeGreaterThan(0);
+        expect(result.stderr).toContain("fly status --app example-job-server");
+        expect(readFileSync(cli.argvLog, "utf8")).not.toContain(
+          "fly apps create",
+        );
+      },
+    );
+
+    it.each(["{not-json", "null"])(
+      "halts without creating an app when fly apps list outputs %s",
+      (output) => {
+        const { cli, result } = runStep3({ flyAppsListOutput: output });
+
+        expect(result.status).toBeGreaterThan(0);
+        expect(readFileSync(cli.argvLog, "utf8")).not.toContain(
+          "fly apps create",
+        );
+      },
+    );
 
     it("creates the app and checks fly status when the org listing omits FLY_APP_NAME", () => {
-      const { cli, result } = runStep3({
-        flyAppsListOutput: "example-job-server-other\\n",
-      });
+      const output = JSON.stringify([
+        {
+          Name: "example-job-server-other",
+          Organization: { Slug: "example-org" },
+        },
+      ]);
+      const { cli, result } = runStep3({ flyAppsListOutput: output });
 
       expect(result.status).toBe(0);
-      const calls = readFileSync(cli.argvLog, "utf8").trim().split("\n");
-      expect(calls).toEqual([
-        "fly apps list --org example-org --quiet",
+      expect(readFileSync(cli.argvLog, "utf8").trim().split("\n")).toEqual([
+        "fly apps list --org example-org --json",
         "fly apps create example-job-server --org example-org",
         "fly status --app example-job-server",
       ]);

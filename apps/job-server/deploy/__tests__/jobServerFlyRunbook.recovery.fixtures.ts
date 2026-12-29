@@ -13,27 +13,31 @@ export type RecoveryCliOptions = {
   flyListRc?: number;
   flyImportRc?: number;
   flyMachineListOut?: string;
+  flyMachineListRc?: number;
   supabaseListOut?: string;
   supabaseListRc?: number;
   supabaseSetRc?: number;
+  supabaseUnsetRc?: number;
   pnpmRc?: number;
 };
 
 type FlyRecoveryScriptOptions = {
   argvLog: string;
   stdinLog: string;
-  listOut: string;
+  listPath: string;
   listRc: number;
   importRc: number;
-  machineListOut: string;
+  machineListPath: string;
+  machineListRc: number;
 };
 
 type SupabaseRecoveryScriptOptions = {
   argvLog: string;
   envFileLog: string;
-  listOut: string;
+  listPath: string;
   listRc: number;
   setRc: number;
+  unsetRc: number;
 };
 
 function _buildFlyRecoveryScript(
@@ -43,7 +47,7 @@ function _buildFlyRecoveryScript(
     "#!/bin/sh",
     `printf "fly %s\\n" "$*" >> "${options.argvLog}"`,
     'if [ "$1" = "secrets" ] && [ "$2" = "list" ]; then',
-    `  printf "%b" "${options.listOut}"`,
+    `  cat "${options.listPath}"`,
     `  exit ${options.listRc}`,
     "fi",
     'if [ "$1" = "secrets" ] && [ "$2" = "import" ]; then',
@@ -51,8 +55,8 @@ function _buildFlyRecoveryScript(
     `  exit ${options.importRc}`,
     "fi",
     'if [ "$1" = "machine" ] && [ "$2" = "list" ]; then',
-    `  printf "%b" "${options.machineListOut}"`,
-    "  exit 0",
+    `  cat "${options.machineListPath}"`,
+    `  exit ${options.machineListRc}`,
     "fi",
     "exit 0",
     "",
@@ -66,7 +70,7 @@ function _buildSupabaseRecoveryScript(
     "#!/bin/sh",
     `printf "supabase %s\\n" "$*" >> "${options.argvLog}"`,
     'if [ "$1" = "secrets" ] && [ "$2" = "list" ]; then',
-    `  printf "%b" "${options.listOut}"`,
+    `  cat "${options.listPath}"`,
     `  exit ${options.listRc}`,
     "fi",
     'if [ "$1" = "secrets" ] && [ "$2" = "set" ]; then',
@@ -79,6 +83,9 @@ function _buildSupabaseRecoveryScript(
     "  done",
     `  exit ${options.setRc}`,
     "fi",
+    'if [ "$1" = "secrets" ] && [ "$2" = "unset" ]; then',
+    `  exit ${options.unsetRc}`,
+    "fi",
     "exit 0",
     "",
   ].join("\n");
@@ -87,22 +94,28 @@ function _buildSupabaseRecoveryScript(
 function _installFlyRecoveryCli(
   options: Readonly<{
     binDir: string;
+    logDir: string;
     argvLog: string;
     payloadLog: string;
     cliOptions: Readonly<RecoveryCliOptions>;
   }>,
 ): void {
-  const { binDir, argvLog, payloadLog, cliOptions } = options;
+  const { binDir, logDir, argvLog, payloadLog, cliOptions } = options;
+  const listPath = join(logDir, "fly-list.out");
+  const machineListPath = join(logDir, "fly-machines.out");
+  writeFileSync(listPath, cliOptions.flyListOut ?? "[]");
+  writeFileSync(machineListPath, cliOptions.flyMachineListOut ?? "[]");
   writeMockCli({
     binDir,
     name: "fly",
     scriptBody: _buildFlyRecoveryScript({
       argvLog,
       stdinLog: payloadLog,
-      listOut: cliOptions.flyListOut ?? "",
+      listPath,
       listRc: cliOptions.flyListRc ?? 0,
       importRc: cliOptions.flyImportRc ?? 0,
-      machineListOut: cliOptions.flyMachineListOut ?? "",
+      machineListPath,
+      machineListRc: cliOptions.flyMachineListRc ?? 0,
     }),
   });
 }
@@ -122,17 +135,26 @@ export function installRecoveryClis(options: Readonly<RecoveryCliOptions>): {
   const argvLog = join(logDir, "argv.log");
   const payloadLog = join(logDir, "payload.log");
   const pnpmHeadLog = join(logDir, "pnpm-head.log");
+  const supabaseListPath = join(logDir, "supabase-list.out");
+  writeFileSync(supabaseListPath, options.supabaseListOut ?? "[]");
 
-  _installFlyRecoveryCli({ binDir, argvLog, payloadLog, cliOptions: options });
+  _installFlyRecoveryCli({
+    binDir,
+    logDir,
+    argvLog,
+    payloadLog,
+    cliOptions: options,
+  });
   writeMockCli({
     binDir,
     name: "supabase",
     scriptBody: _buildSupabaseRecoveryScript({
       argvLog,
       envFileLog: payloadLog,
-      listOut: options.supabaseListOut ?? "",
+      listPath: supabaseListPath,
       listRc: options.supabaseListRc ?? 0,
       setRc: options.supabaseSetRc ?? 0,
+      unsetRc: options.supabaseUnsetRc ?? 0,
     }),
   });
   writeMockCli({

@@ -189,7 +189,7 @@ export function writeMockCli(
 type MockFlyBodyOptions = {
   argvLog: string;
   payloadLog: string;
-  listOut: string;
+  listPath: string;
   listRc: number;
   exitCode: number;
 };
@@ -198,7 +198,7 @@ function _buildMockFlyBody(options: Readonly<MockFlyBodyOptions>): string {
   return `#!/bin/sh
 printf "fly %s\\n" "$*" >> "${options.argvLog}"
 if [ "$1" = "apps" ] && [ "$2" = "list" ]; then
-  printf "%b" "${options.listOut}"
+  cat "${options.listPath}"
   exit ${options.listRc}
 fi
 if [ "$1" = "secrets" ] && [ "$2" = "import" ]; then
@@ -250,6 +250,8 @@ export function installRecordingClis(
   const logDir = createTempDir(options.tempDirs);
   const argvLog = join(logDir, "argv.log");
   const payloadLog = join(logDir, "payload.log");
+  const listPath = join(logDir, "apps-list.out");
+  writeFileSync(listPath, options.flyAppsListOutput ?? "");
   const exitCode = options.exitCode ?? 0;
 
   writeMockCli({
@@ -258,7 +260,7 @@ export function installRecordingClis(
     scriptBody: _buildMockFlyBody({
       argvLog,
       payloadLog,
-      listOut: options.flyAppsListOutput ?? "",
+      listPath,
       listRc: options.flyAppsListExitCode ?? 0,
       exitCode,
     }),
@@ -383,5 +385,9 @@ export function runShellSnippet(
       result.error !== undefined ? { cause: result.error } : undefined,
     );
   }
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+  return {
+    status: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  };
 }
