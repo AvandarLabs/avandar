@@ -76,7 +76,8 @@ export type SyncBindErrorCode =
   | "local_commit_failed"
   | "invalid_input"
   | "unsupported_operation"
-  | "host_protocol_error";
+  | "host_protocol_error"
+  | "transport_error";
 
 /** Options constructing a `SyncBindError` with stable typed metadata. */
 export type SyncBindErrorOptions = {
@@ -128,8 +129,8 @@ export type SyncHost = {
 export type SyncWhereFilters<Row extends SyncRow> = {
   [K in keyof Row]?: {
     eq?: Row[K] | undefined;
-    in?: ReadonlyArray<Row[K] | undefined>;
-    is?: null;
+    in?: ReadonlyArray<Row[K] | undefined> | undefined;
+    is?: null | undefined;
   };
 };
 
@@ -272,17 +273,17 @@ function _buildFilterOp(options: {
   table: string;
 }): SyncFilterOp | undefined {
   const { column, operator, value, table } = options;
+  if (value === undefined) {
+    return undefined;
+  }
   if (operator === "eq") {
-    if (value === undefined) {
-      return undefined;
-    }
-    return value === null ? { type: "is_null" } : { type: "eq", value };
+    return value === null ? { type: "in", value: [] } : { type: "eq", value };
   }
   if (operator === "in" && Array.isArray(value)) {
     return {
       type: "in",
       value: value.filter((item) => {
-        return item !== undefined;
+        return item !== undefined && item !== null;
       }),
     };
   }
@@ -383,6 +384,38 @@ function _buildInsertChange(options: {
   return { change: { table: ctx.tableName, key, kind: "insert", data }, workspaceId };
 }
 
+function _extractHostErrorCode(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) {
+    return undefined;
+  }
+  const rawCode = (error as { code?: unknown }).code;
+  return typeof rawCode === "string" ? rawCode : undefined;
+}
+
+function _classifyHostRequestError(error: unknown): {
+  code: SyncBindErrorCode;
+  detail: string;
+} {
+  const hostCode = _extractHostErrorCode(error);
+  if (hostCode === "local_commit_failed") {
+    return { code: "local_commit_failed", detail: "Local commit failed" };
+  }
+  if (
+    hostCode === "invalid_input" ||
+    hostCode === "invalid_request" ||
+    hostCode === "forbidden_message"
+  ) {
+    return { code: "invalid_input", detail: "Sync host rejected input" };
+  }
+  if (hostCode === "transport_error") {
+    return { code: "transport_error", detail: "Sync host transport failed" };
+  }
+  return {
+    code: "host_protocol_error",
+    detail: "Sync host returned an unexpected error",
+  };
+}
+
 async function _submitOperation<DBRead extends SyncRow>(options: {
   ctx: Readonly<SyncBindingContext>;
   operation: Operation;
@@ -396,9 +429,10 @@ async function _submitOperation<DBRead extends SyncRow>(options: {
     if (isSyncBindError(error)) {
       throw error;
     }
+    const classified = _classifyHostRequestError(error);
     _fail({
-      code: "local_commit_failed",
-      message: `Local commit failed on ${ctx.tableName}.`,
+      code: classified.code,
+      message: `${classified.detail} on ${ctx.tableName}.`,
       operationId: operation.operationId,
       table: ctx.tableName,
       cause: error,

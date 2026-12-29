@@ -9,7 +9,8 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createModelCrudClient } from "@avandar/clients";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CommentParsers } from "$/models/comments/Comment/CommentParsers.ts";
+import { CommentParsers } from "$/models/comments/Comment/Comment.ts";
+import { CommentReactionParsers } from "$/models/comments/CommentReaction/CommentReaction.ts";
 import {
   createRdbCrudClient,
   SYNC_TEST_HOST_GLOBAL_KEY,
@@ -20,10 +21,8 @@ import {
   isSyncBindError,
   SyncBindError,
 } from "../bindCrud.ts";
-import type {
-  CommentId,
-  CommentModel,
-} from "$/models/comments/Comment/Comment.types.ts";
+import type { Comment } from "$/models/comments/Comment/Comment.ts";
+import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction.ts";
 import type { Individual } from "$/models/ontology/Individual/Individual.ts";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument.ts";
 import type { User } from "$/models/User/User.ts";
@@ -99,10 +98,24 @@ type PersistedHostState = {
   seq: number;
 };
 
+type CommentCrudTypes = {
+  modelName: "Comment";
+  tableName: "comments";
+  dbTablePrimaryKey: "id";
+  modelPrimaryKeyType: Comment.Id;
+  DBRead: Comment.T<"DBRead">;
+  DBInsert: Comment.T<"DBInsert">;
+  DBUpdate: Comment.T<"DBUpdate">;
+  Read: Comment.T<"Read">;
+  Insert: Comment.T<"Insert">;
+  Update: Comment.T<"Update">;
+};
+
 type FakeHostHarness = {
   host: SyncHost;
   requests: Array<Read | Operation>;
   setFailNextCommit: (shouldFail: boolean) => void;
+  setNextOperationError: (error: Error | undefined) => void;
   markDispatchUnconfirmed: () => string;
   getPendingOutcomes: () => SyncPendingOutcome[];
   replayNextPendingBytes: () => string;
@@ -113,7 +126,8 @@ type FakeHostHarness = {
 const WORKSPACE_ID = "22222222-2222-4222-8222-222222222222" as Workspace.Id;
 const INDIVIDUAL_ID = "44444444-4444-4444-8444-444444444444" as Individual.Id;
 const AUTHOR_ID = "11111111-1111-4111-8111-111111111111" as User.Id;
-const COMMENT_ID = "33333333-3333-4333-8333-333333333331" as CommentId;
+const COMMENT_ID = "33333333-3333-4333-8333-333333333331" as Comment.Id;
+const REACTION_ID = "55555555-5555-4555-8555-555555555551" as CommentReaction.Id;
 const BASE_TIMESTAMP = "2026-12-29T12:00:00.000000+00:00";
 
 function _loadWireFixture(): WireValuesFixture {
@@ -284,11 +298,15 @@ function _createInMemorySyncHost(
   const requests: Array<Read | Operation> = [];
   const listeners = new Set<(seq: number, tables: string[]) => void>();
   let failNextCommit = false;
+  let nextOperationError: Error | undefined;
 
   return {
     requests,
     setFailNextCommit: (shouldFail) => {
       failNextCommit = shouldFail;
+    },
+    setNextOperationError: (error) => {
+      nextOperationError = error;
     },
     markDispatchUnconfirmed: () => {
       const next = state.queue.find((entry) => {
@@ -334,9 +352,18 @@ function _createInMemorySyncHost(
       request: async (op) => {
         requests.push(op);
         if (_isOperation(op)) {
+          if (nextOperationError !== undefined) {
+            const toThrow = nextOperationError;
+            nextOperationError = undefined;
+            throw toThrow;
+          }
           if (failNextCommit) {
             failNextCommit = false;
-            throw new Error("sqlite disk full");
+            throw Object.assign(new Error("sqlite disk full"), {
+              code: "local_commit_failed",
+              status: 422,
+              operationId: op.operationId,
+            });
           }
           return _applyInMemoryOperation({ state, op });
         }
@@ -353,8 +380,8 @@ function _createInMemorySyncHost(
 }
 
 function _buildDbCommentRow(
-  overrides: Partial<CommentModel["DBRead"]> = {},
-): CommentModel["DBRead"] {
+  overrides: Partial<Comment.T<"DBRead">> = {},
+): Comment.T<"DBRead"> {
   return {
     id: COMMENT_ID,
     workspace_id: WORKSPACE_ID,
@@ -387,6 +414,40 @@ function _setGlobalTestHost(
   target[SYNC_TEST_HOST_GLOBAL_KEY] = registry;
 }
 
+function _mockRestGetById(row: unknown): void {
+  restFrom.mockImplementation(() => {
+    return {
+      select: () => {
+        return {
+          eq: () => {
+            return {
+              maybeSingle: () => {
+                return {
+                  throwOnError: () => {
+                    return Promise.resolve({ data: row });
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+    };
+  });
+}
+
+function _bindCommentCrud(host: SyncHost) {
+  return bindCrud<CommentCrudTypes>(
+    {
+      modelName: "Comment",
+      tableName: "comments",
+      dbTablePrimaryKey: "id",
+      parsers: CommentParsers,
+    },
+    host,
+  );
+}
+
 afterEach(() => {
   _setGlobalTestHost(undefined);
   restFrom.mockReset();
@@ -395,15 +456,7 @@ afterEach(() => {
 describe("bindCrud", () => {
   it("routes unchanged Comment insert, update, getById, getPage, and getCount through SyncHost", async () => {
     const harness = _createInMemorySyncHost();
-    const crudFunctions = bindCrud<CommentModel>(
-      {
-        modelName: "Comment",
-        tableName: "comments",
-        dbTablePrimaryKey: "id",
-        parsers: CommentParsers,
-      },
-      harness.host,
-    );
+    const crudFunctions = _bindCommentCrud(harness.host);
     const client = createModelCrudClient({
       modelName: "Comment",
       parsers: CommentParsers,
@@ -479,15 +532,7 @@ describe("bindCrud", () => {
       return createModelCrudClient({
         modelName: "Comment",
         parsers: CommentParsers,
-        crudFunctions: bindCrud<CommentModel>(
-          {
-            modelName: "Comment",
-            tableName: "comments",
-            dbTablePrimaryKey: "id",
-            parsers: CommentParsers,
-          },
-          host,
-        ),
+        crudFunctions: _bindCommentCrud(host),
       });
     };
 
@@ -559,26 +604,147 @@ describe("bindCrud", () => {
     );
   });
 
+  it("classifies structured host error codes without parsing error messages", async () => {
+    const harness = _createInMemorySyncHost();
+    const crudFns = _bindCommentCrud(harness.host);
+    const sampleInsert = {
+      workspace_id: WORKSPACE_ID,
+      individual_id: INDIVIDUAL_ID,
+      body: { type: "doc", content: [] },
+      body_text: "probe",
+      body_schema_version: 1,
+    };
+
+    harness.setNextOperationError(
+      Object.assign(new Error("local_commit_failed text inside transport"), {
+        code: "transport_error",
+      }),
+    );
+    await expect(crudFns.insert({ data: sampleInsert })).rejects.toMatchObject({
+      code: "transport_error",
+      table: "comments",
+    });
+
+    harness.setNextOperationError(
+      Object.assign(new Error("bad schema"), {
+        code: "invalid_request",
+        status: 400,
+      }),
+    );
+    await expect(crudFns.insert({ data: sampleInsert })).rejects.toMatchObject({
+      code: "invalid_input",
+      table: "comments",
+    });
+
+    harness.setNextOperationError(
+      Object.assign(new Error("unauthorized token"), {
+        code: "unauthorized",
+        status: 401,
+      }),
+    );
+    await expect(crudFns.insert({ data: sampleInsert })).rejects.toMatchObject({
+      code: "host_protocol_error",
+      table: "comments",
+    });
+
+    harness.setNextOperationError(
+      new Error("local_commit_failed without code"),
+    );
+    await expect(crudFns.insert({ data: sampleInsert })).rejects.toMatchObject({
+      code: "host_protocol_error",
+      table: "comments",
+    });
+
+    harness.setNextOperationError(
+      Object.assign(new Error("generic failure"), {
+        code: "local_commit_failed",
+        status: 422,
+      }),
+    );
+    await expect(crudFns.insert({ data: sampleInsert })).rejects.toMatchObject({
+      code: "local_commit_failed",
+      table: "comments",
+    });
+  });
+
+  it("handles undefined filters, null/undefined items inside in, and SQL = NULL semantics for eq: null", async () => {
+    const harness = _createInMemorySyncHost();
+    const crudFns = _bindCommentCrud(harness.host);
+    const inserted = await crudFns.insert({
+      data: {
+        id: COMMENT_ID,
+        workspace_id: WORKSPACE_ID,
+        individual_id: INDIVIDUAL_ID,
+        body: { type: "doc", content: [] },
+        body_text: "filter test",
+        body_schema_version: 1,
+        deleted_at: null,
+      },
+    });
+
+    // Undefined values across eq, in, and is are omitted instead of throwing.
+    const countWithUndefined = await crudFns.getCount({
+      where: {
+        id: { eq: undefined, in: undefined },
+        deleted_at: { is: undefined },
+      },
+    });
+    expect(countWithUndefined).toBe(1);
+    const undefinedRead = harness.requests.at(-1) as Read;
+    expect(undefinedRead.filters).toBeUndefined();
+
+    // `in` strips null and undefined values; matching non-null values still match.
+    const pageWithMixedIn = await crudFns.getPage({
+      where: {
+        body_text: {
+          in: [undefined, null, "filter test"],
+        },
+      },
+      pageSize: 10,
+      pageNum: 0,
+    });
+    expect(pageWithMixedIn).toHaveLength(1);
+    expect(pageWithMixedIn[0]?.id).toBe(inserted.id);
+    const mixedInRead = harness.requests.at(-1) as Read;
+    expect(mixedInRead.filters).toEqual([
+      { column: "body_text", op: { type: "in", value: ["filter test"] } },
+    ]);
+
+    // `in` with only null/undefined becomes empty `in: []` and matches 0 rows.
+    const emptyInCount = await crudFns.getCount({
+      where: {
+        deleted_at: { in: [null, undefined] },
+      },
+    });
+    expect(emptyInCount).toBe(0);
+    const emptyInRead = harness.requests.at(-1) as Read;
+    expect(emptyInRead.filters).toEqual([
+      { column: "deleted_at", op: { type: "in", value: [] } },
+    ]);
+
+    // `eq: null` emits `{ type: "in", value: [] }` (0 rows, SQL `= NULL` semantics).
+    const eqNullCount = await crudFns.getCount({
+      where: { deleted_at: { eq: null } },
+    });
+    expect(eqNullCount).toBe(0);
+    const eqNullRead = harness.requests.at(-1) as Read;
+    expect(eqNullRead.filters).toEqual([
+      { column: "deleted_at", op: { type: "in", value: [] } },
+    ]);
+  });
+
   it("round-trips wire.json structured document, null vs missing, UUIDs, timestamps, and scalars through CommentParsers", async () => {
     const fixture = _loadWireFixture().values;
     const harness = _createInMemorySyncHost();
     const client = createModelCrudClient({
       modelName: "Comment",
       parsers: CommentParsers,
-      crudFunctions: bindCrud<CommentModel>(
-        {
-          modelName: "Comment",
-          tableName: "comments",
-          dbTablePrimaryKey: "id",
-          parsers: CommentParsers,
-        },
-        harness.host,
-      ),
+      crudFunctions: _bindCommentCrud(harness.host),
     });
 
     const created = await client.insert({
       data: {
-        id: fixture.nullVsMissing.insertWithExplicitNull.id as CommentId,
+        id: fixture.nullVsMissing.insertWithExplicitNull.id as Comment.Id,
         workspaceId: WORKSPACE_ID,
         individualId: INDIVIDUAL_ID,
         body: fixture.structuredDocument,
@@ -608,15 +774,7 @@ describe("bindCrud", () => {
     expect("body" in textOnlyPatch).toBe(false);
     expect("deleted_at" in textOnlyPatch).toBe(false);
 
-    const crudFns = bindCrud<CommentModel>(
-      {
-        modelName: "Comment",
-        tableName: "comments",
-        dbTablePrimaryKey: "id",
-        parsers: CommentParsers,
-      },
-      harness.host,
-    );
+    const crudFns = _bindCommentCrud(harness.host);
     const softDeletedRow = await crudFns.update({
       id: created.id,
       data: fixture.nullVsMissing.updateSettingExplicitNull,
@@ -655,15 +813,7 @@ describe("bindCrud", () => {
   it("rejects invalid UUIDs, invalid timestamps, empty updates, upsert, and hard deletes with typed codes", async () => {
     const fixture = _loadWireFixture().values;
     const harness = _createInMemorySyncHost();
-    const crudFns = bindCrud<CommentModel>(
-      {
-        modelName: "Comment",
-        tableName: "comments",
-        dbTablePrimaryKey: "id",
-        parsers: CommentParsers,
-      },
-      harness.host,
-    );
+    const crudFns = _bindCommentCrud(harness.host);
 
     fixture.uuids.invalid.forEach((badUuid) => {
       expect(() => {
@@ -725,6 +875,7 @@ describe("bindCrud", () => {
 
   it("routes createRdbCrudClient through an injected test SyncHost and preserves REST for unbound tables", async () => {
     const harness = _createInMemorySyncHost();
+    _mockRestGetById(null);
     _setGlobalTestHost({
       host: harness.host,
       getHostForTable: (tableName) => {
@@ -732,11 +883,17 @@ describe("bindCrud", () => {
       },
     });
 
-    const commentClient = createRdbCrudClient<CommentModel>({
+    const commentClient = createRdbCrudClient({
       modelName: "Comment",
       tableName: "comments",
       dbTablePrimaryKey: "id",
       parsers: CommentParsers,
+    });
+    const reactionClient = createRdbCrudClient({
+      modelName: "CommentReaction",
+      tableName: "comment_reactions",
+      dbTablePrimaryKey: "id",
+      parsers: CommentReactionParsers,
     });
 
     const inserted = await commentClient.insert({
@@ -758,6 +915,10 @@ describe("bindCrud", () => {
     expect(edited.bodyText).toBe("edited via createRdbCrudClient");
     expect(restFrom).not.toHaveBeenCalled();
 
+    const unboundResult = await reactionClient.getById({ id: REACTION_ID });
+    expect(unboundResult).toBeUndefined();
+    expect(restFrom).toHaveBeenCalledWith("comment_reactions");
+
     const received: Array<{ seq: number; tables: string[] }> = [];
     const unsubscribe = harness.host.observe((seq, tables) => {
       received.push({ seq, tables });
@@ -766,5 +927,62 @@ describe("bindCrud", () => {
     unsubscribe();
     harness.emitChange(4, ["comments"]);
     expect(received).toEqual([{ seq: 3, tables: ["comments"] }]);
+  });
+
+  it("ignores the global SyncHost hook when PROD is true or in ordinary dev mode", async () => {
+    const harness = _createInMemorySyncHost();
+    const restComment = _buildDbCommentRow({
+      id: COMMENT_ID,
+      body_text: "served from REST",
+    });
+    _mockRestGetById(restComment);
+    _setGlobalTestHost({
+      host: harness.host,
+      getHostForTable: () => {
+        return harness.host;
+      },
+    });
+
+    const env = import.meta.env as Record<string, unknown>;
+    const originalProd = env.PROD;
+    const originalMode = env.MODE;
+    const originalMock = env.VITE_OFFLINE_CHAT_MOCK;
+    try {
+      // Production build must ignore the global hook even if MODE/mock were set.
+      env.PROD = true;
+      env.MODE = "test";
+      env.VITE_OFFLINE_CHAT_MOCK = "true";
+      const prodClient = createRdbCrudClient({
+        modelName: "Comment",
+        tableName: "comments",
+        dbTablePrimaryKey: "id",
+        parsers: CommentParsers,
+      });
+      const prodRow = await prodClient.getById({ id: COMMENT_ID });
+      expect(prodRow?.bodyText).toBe("served from REST");
+      expect(restFrom).toHaveBeenCalledWith("comments");
+      expect(harness.requests).toEqual([]);
+
+      restFrom.mockClear();
+
+      // Ordinary dev mode without VITE_OFFLINE_CHAT_MOCK must ignore the hook.
+      env.PROD = false;
+      env.MODE = "development";
+      env.VITE_OFFLINE_CHAT_MOCK = undefined;
+      const devClient = createRdbCrudClient({
+        modelName: "Comment",
+        tableName: "comments",
+        dbTablePrimaryKey: "id",
+        parsers: CommentParsers,
+      });
+      const devRow = await devClient.getById({ id: COMMENT_ID });
+      expect(devRow?.bodyText).toBe("served from REST");
+      expect(restFrom).toHaveBeenCalledWith("comments");
+      expect(harness.requests).toEqual([]);
+    } finally {
+      env.PROD = originalProd;
+      env.MODE = originalMode;
+      env.VITE_OFFLINE_CHAT_MOCK = originalMock;
+    }
   });
 });

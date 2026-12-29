@@ -24,9 +24,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sync_core::{
-    Catalog, Change, ChangeEvent, ColumnSpec, ColumnType, ColumnWritePolicy, Core, DeliveryError,
-    Filter, Host, HostStatus, Operation, OperationRecord, OperationState, OrderBy, Read,
-    SignalControl, SignalKind, SyncError, TableSpec, observe_signals, pull, send_next,
+    Catalog, Change, ChangeEvent, ChangeKind, ColumnSpec, ColumnType, ColumnWritePolicy, Core,
+    DeliveryError, Filter, Host, HostStatus, Operation, OperationRecord, OperationState, OrderBy,
+    Read, SignalControl, SignalKind, SyncError, TableSpec, observe_signals, pull, send_next,
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 use uuid::Uuid;
@@ -136,6 +136,9 @@ struct ChangeFeed {
 
 struct HostState {
     core: Mutex<Core>,
+    db_path: PathBuf,
+    workspace_id: Uuid,
+    person_id: Uuid,
     transport: LocalPostgresTransport,
     page_token: String,
     control_token: String,
@@ -143,7 +146,6 @@ struct HostState {
     barrier: Option<Arc<BarrierHook>>,
     change_feed: Mutex<ChangeFeed>,
     change_cond: Condvar,
-    last_snapshot_digest: Mutex<Option<String>>,
     shutdown: AtomicBool,
 }
 
@@ -186,7 +188,7 @@ impl HostState {
     }
 
     fn sync_cycle(&self) -> Result<StatusResponsePayload, SyncError> {
-        let (changed_seq, changed_tables, after_snapshot, payload) = {
+        let (changed_seq, changed_tables, payload) = {
             let mut core = self.core.lock().map_err(|_| SyncError::CorruptState {
                 detail: "core lock poisoned".to_owned(),
             })?;
@@ -224,14 +226,11 @@ impl HostState {
             let seq = core.change_seq();
             let payload = self.status_payload(&core)?;
             drop(core);
-            (seq, changed_tables, after_snapshot, payload)
+            (seq, changed_tables, payload)
         };
 
         if let Some(tables) = changed_tables {
             self.record_change(changed_seq, tables);
-            if let Ok(mut digest) = self.last_snapshot_digest.lock() {
-                *digest = after_snapshot;
-            }
         }
 
         Ok(payload)
@@ -418,7 +417,7 @@ fn next_arg_value<'a>(args: &'a [String], idx: &mut usize, flag: &str) -> Result
 
 fn run_server(config: ServerConfig) -> Result<(), String> {
     let transport = LocalPostgresTransport::new(
-        config.db_url,
+        &config.db_url,
         config.person_id,
         !config.start_disconnected,
         config.dispatch_log,
@@ -448,6 +447,9 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
 
     let state = Arc::new(HostState {
         core: Mutex::new(core),
+        db_path: config.db_path,
+        workspace_id: config.workspace_id,
+        person_id: config.person_id,
         transport,
         page_token: config.page_token,
         control_token: config.control_token,
@@ -458,7 +460,6 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
             events: Vec::new(),
         }),
         change_cond: Condvar::new(),
-        last_snapshot_digest: Mutex::new(None),
         shutdown: AtomicBool::new(false),
     });
 
@@ -598,7 +599,6 @@ fn handle_control_route(
             let _ = respond_json(request, 200, &json!({ "connected": false }), cors_origin);
         }
         (Method::Post, "/control/reconnect") => {
-            state.transport.set_connected(true);
             if !state.transport.is_caller_verified()
                 && let Err(err) = state.transport.verify_caller_identity()
             {
@@ -610,6 +610,7 @@ fn handle_control_route(
                 );
                 return;
             }
+            state.transport.set_connected(true);
             respond_sync_result(request, state.sync_cycle(), cors_origin);
         }
         (Method::Post, "/control/sync") => {
@@ -766,6 +767,15 @@ fn handle_page_request(state: &HostState, mut request: Request, cors_origin: Opt
     );
 }
 
+fn sanitized_json_parse_error(err: &serde_json::Error) -> String {
+    format!(
+        "invalid request JSON ({:?} at line {}, column {})",
+        err.classify(),
+        err.line(),
+        err.column()
+    )
+}
+
 fn handle_page_operation(
     state: &HostState,
     request: Request,
@@ -778,13 +788,17 @@ fn handle_page_operation(
             let _ = respond_json(
                 request,
                 400,
-                &json!({ "code": "invalid_request", "error": err.to_string() }),
+                &json!({ "code": "invalid_request", "error": sanitized_json_parse_error(&err) }),
                 cors_origin,
             );
             return;
         }
     };
     let op_id = parsed.operation_id.clone();
+    let has_insert = parsed
+        .changes
+        .iter()
+        .any(|change| change.kind == ChangeKind::Insert);
     let tables_touched: Vec<String> = {
         let mut set: Vec<String> = parsed.changes.iter().map(|c| c.table.clone()).collect();
         set.sort();
@@ -798,6 +812,12 @@ fn handle_page_operation(
             detail: "core lock poisoned".to_owned(),
         })
         .and_then(|mut core| {
+            if has_insert {
+                *core = Core::open(
+                    &state.db_path,
+                    build_case_comment_catalog(state.workspace_id, state.person_id),
+                )?;
+            }
             let ws_id = match parsed.workspace_id {
                 Some(ws) if !ws.trim().is_empty() => ws,
                 _ => core.catalog().workspace_id.to_string(),
@@ -845,7 +865,7 @@ fn handle_page_read(
             let _ = respond_json(
                 request,
                 400,
-                &json!({ "code": "invalid_request", "error": err.to_string() }),
+                &json!({ "code": "invalid_request", "error": sanitized_json_parse_error(&err) }),
                 cors_origin,
             );
             return;

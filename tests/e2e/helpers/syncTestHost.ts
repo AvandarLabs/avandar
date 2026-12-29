@@ -64,6 +64,30 @@ export type BrowserSyncHostConfig = {
   globalKey: typeof SYNC_TEST_HOST_GLOBAL_KEY;
 };
 
+/** Options for constructing a structured `SyncTestHostRequestError`. */
+export type SyncTestHostRequestErrorOptions = {
+  message: string;
+  code: string;
+  status?: number;
+  operationId?: string;
+  cause?: unknown;
+};
+
+/** Structured error thrown by `sync-test-host` HTTP requests. */
+export class SyncTestHostRequestError extends Error {
+  readonly code: string;
+  readonly status: number | undefined;
+  readonly operationId: string | undefined;
+
+  constructor(options: Readonly<SyncTestHostRequestErrorOptions>) {
+    super(options.message, { cause: options.cause });
+    this.name = "SyncTestHostRequestError";
+    this.code = options.code;
+    this.status = options.status;
+    this.operationId = options.operationId;
+  }
+}
+
 /** Options for starting a local loopback sync test host process. */
 export type StartSyncHostOptions = {
   workspaceId: string;
@@ -118,9 +142,19 @@ function _assertLoopbackDbUrl(rawUrl: string): string {
   const parsed = new URL(rawUrl);
   const isPg =
     parsed.protocol === "postgres:" || parsed.protocol === "postgresql:";
-  if (!isPg || !LOOPBACK_HOSTS.has(parsed.hostname)) {
+  const normalizedHost = parsed.hostname.toLowerCase();
+  if (!isPg || !LOOPBACK_HOSTS.has(normalizedHost)) {
     throw new Error(
       `Refusing non-loopback database URL host "${parsed.hostname}".`,
+    );
+  }
+  const disallowedParam = [...parsed.searchParams.keys()].find((key) => {
+    const normalizedKey = key.toLowerCase();
+    return normalizedKey === "host" || normalizedKey === "hostaddr";
+  });
+  if (disallowedParam !== undefined) {
+    throw new Error(
+      `Refusing database URL query parameter "${disallowedParam}".`,
     );
   }
   return rawUrl;
@@ -176,15 +210,64 @@ function _spawnHost(options: {
   return _awaitReadyLine(child);
 }
 
+function _parseReadyLine(options: {
+  child: ChildProcess;
+  line: string;
+}): RunningProcess {
+  try {
+    const ready = JSON.parse(options.line) as { port: number; url: string };
+    return { child: options.child, port: ready.port, url: ready.url };
+  } catch (error) {
+    options.child.kill("SIGKILL");
+    throw new Error(`Invalid ready JSON: ${String(error)}`);
+  }
+}
+
 function _awaitReadyLine(child: ChildProcess): Promise<RunningProcess> {
   return new Promise((resolveReady, rejectReady) => {
     let stdout = "";
     let stderr = "";
     let settled = false;
+    const onStderr = (chunk: Buffer) => {
+      stderr += chunk.toString("utf8");
+    };
+    const onStdout = (chunk: Buffer) => {
+      stdout += chunk.toString("utf8");
+      const nl = stdout.indexOf("\n");
+      if (nl === -1) {
+        return;
+      }
+      const line = stdout.slice(0, nl).trim();
+      finish(() => {
+        try {
+          resolveReady(_parseReadyLine({ child, line }));
+        } catch (error) {
+          rejectReady(error);
+        }
+      });
+    };
+    const onError = (err: Error) => {
+      finish(() => {
+        rejectReady(err);
+      });
+    };
+    const onExit = (code: number | null, sig: NodeJS.Signals | null) => {
+      finish(() => {
+        rejectReady(
+          new Error(
+            `sync-test-host exited (${String(code)}/${String(sig)}): ${stderr}`,
+          ),
+        );
+      });
+    };
     const finish = (cb: () => void) => {
       if (!settled) {
         settled = true;
         clearTimeout(timer);
+        child.stdout?.off("data", onStdout);
+        child.stderr?.off("data", onStderr);
+        child.off("error", onError);
+        child.off("exit", onExit);
         cb();
       }
     };
@@ -194,38 +277,10 @@ function _awaitReadyLine(child: ChildProcess): Promise<RunningProcess> {
         rejectReady(new Error(`sync-test-host ready timeout: ${stderr}`));
       });
     }, HOST_READY_TIMEOUT_MS);
-    child.stderr?.on("data", (chunk: Buffer) => {
-      stderr += chunk.toString("utf8");
-    });
-    child.stdout?.on("data", (chunk: Buffer) => {
-      stdout += chunk.toString("utf8");
-      const nl = stdout.indexOf("\n");
-      if (nl === -1) {
-        return;
-      }
-      const line = stdout.slice(0, nl).trim();
-      finish(() => {
-        try {
-          const ready = JSON.parse(line) as { port: number; url: string };
-          resolveReady({ child, port: ready.port, url: ready.url });
-        } catch (error) {
-          child.kill("SIGKILL");
-          rejectReady(new Error(`Invalid ready JSON: ${String(error)}`));
-        }
-      });
-    });
-    child.on("error", (err) => {
-      finish(() => {
-        rejectReady(err);
-      });
-    });
-    child.on("exit", (code, sig) => {
-      finish(() => {
-        rejectReady(
-          new Error(`sync-test-host exited (${String(code)}/${String(sig)}): ${stderr}`),
-        );
-      });
-    });
+    child.stderr?.on("data", onStderr);
+    child.stdout?.on("data", onStdout);
+    child.on("error", onError);
+    child.on("exit", onExit);
   });
 }
 
@@ -234,15 +289,74 @@ function _waitForExit(child: ChildProcess): Promise<void> {
     return Promise.resolve();
   }
   return new Promise((done) => {
-    const timer = setTimeout(() => {
+    let finished = false;
+    let killTimer: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      if (!finished) {
+        finished = true;
+        clearTimeout(graceTimer);
+        clearTimeout(killTimer);
+        child.off("exit", finish);
+        done();
+      }
+    };
+    const graceTimer = setTimeout(() => {
       child.kill("SIGKILL");
-      done();
+      if (child.exitCode !== null || child.signalCode !== null) {
+        finish();
+        return;
+      }
+      killTimer = setTimeout(finish, SHUTDOWN_TIMEOUT_MS);
     }, SHUTDOWN_TIMEOUT_MS);
-    child.once("exit", () => {
-      clearTimeout(timer);
-      done();
-    });
+    child.once("exit", finish);
   });
+}
+
+function _extractHostErrorDetails(options: {
+  parsed: unknown;
+  status: number;
+}): { code: string; message: string; operationId: string | undefined } {
+  const { parsed, status } = options;
+  const record =
+    typeof parsed === "object" && parsed !== null
+      ? (parsed as {
+          code?: unknown;
+          error?: unknown;
+          operationId?: unknown;
+        })
+      : undefined;
+  return {
+    code:
+      typeof record?.code === "string" && record.code.length > 0
+        ? record.code
+        : "host_protocol_error",
+    message:
+      typeof record?.error === "string" && record.error.length > 0
+        ? record.error
+        : `HTTP ${status}`,
+    operationId:
+      typeof record?.operationId === "string" ? record.operationId : undefined,
+  };
+}
+
+function _parseJsonResponseBody(options: {
+  text: string;
+  label: string;
+  status: number;
+}): unknown {
+  if (options.text.length === 0) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(options.text) as unknown;
+  } catch (error) {
+    throw new SyncTestHostRequestError({
+      message: `${options.label}: invalid JSON response (HTTP ${options.status})`,
+      code: "host_protocol_error",
+      status: options.status,
+      cause: error,
+    });
+  }
 }
 
 async function _fetchJson<T>(options: {
@@ -252,27 +366,44 @@ async function _fetchJson<T>(options: {
   token: string;
   body?: unknown;
 }): Promise<T> {
-  const response = await fetch(options.url, {
-    method: options.method,
-    headers: {
-      [options.tokenHeader]: options.token,
+  const label = `sync-test-host ${options.method} ${options.url}`;
+  let response: Response;
+  try {
+    response = await fetch(options.url, {
+      method: options.method,
+      headers: {
+        [options.tokenHeader]: options.token,
+        ...(options.body !== undefined
+          ? { "Content-Type": "application/json" }
+          : {}),
+      },
       ...(options.body !== undefined
-        ? { "Content-Type": "application/json" }
+        ? { body: JSON.stringify(options.body) }
         : {}),
-    },
-    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+    });
+  } catch (error) {
+    throw new SyncTestHostRequestError({
+      message: `${label}: transport error`,
+      code: "transport_error",
+      cause: error,
+    });
+  }
+  const parsed = _parseJsonResponseBody({
+    text: await response.text(),
+    label,
+    status: response.status,
   });
-  const text = await response.text();
-  const parsed = text.length > 0 ? (JSON.parse(text) as unknown) : undefined;
   if (!response.ok) {
-    const errText =
-      typeof parsed === "object" &&
-      parsed !== null &&
-      "error" in parsed &&
-      typeof (parsed as { error?: unknown }).error === "string"
-        ? (parsed as { error: string }).error
-        : `HTTP ${response.status}`;
-    throw new Error(`sync-test-host ${options.method} ${options.url}: ${errText}`);
+    const details = _extractHostErrorDetails({
+      parsed,
+      status: response.status,
+    });
+    throw new SyncTestHostRequestError({
+      message: `${label}: ${details.message}`,
+      code: details.code,
+      status: response.status,
+      operationId: details.operationId,
+    });
   }
   return parsed as T;
 }
@@ -282,7 +413,7 @@ async function _fetchJson<T>(options: {
 function _browserInitScript(config: BrowserSyncHostConfig): void {
   const allowed = new Set(config.tables);
   const listeners = new Set<(seq: number, tables: string[]) => void>();
-  let polling = false;
+  let pollGeneration = 0;
   let lastSeq = 0;
   let controller: AbortController | undefined;
   const headers = { "X-Sync-Host-Token": config.pageToken };
@@ -291,9 +422,27 @@ function _browserInitScript(config: BrowserSyncHostConfig): void {
       setTimeout(done, ms);
     });
   };
-  const poll = async (): Promise<void> => {
-    if (listeners.size === 0) {
-      polling = false;
+  const makeRequestError = (options: {
+    message: string;
+    code: string;
+    status?: number;
+    operationId?: string;
+    cause?: unknown;
+  }): Error => {
+    const err = new Error(options.message, {
+      cause: options.cause,
+    }) as Error & {
+      code: string;
+      status: number | undefined;
+      operationId: string | undefined;
+    };
+    err.code = options.code;
+    err.status = options.status;
+    err.operationId = options.operationId;
+    return err;
+  };
+  const poll = async (generation: number): Promise<void> => {
+    if (generation !== pollGeneration || listeners.size === 0) {
       return;
     }
     controller = new AbortController();
@@ -302,11 +451,17 @@ function _browserInitScript(config: BrowserSyncHostConfig): void {
         `${config.url}/changes?since=${lastSeq}&waitMs=5000`,
         { headers, signal: controller.signal },
       );
+      if (generation !== pollGeneration || listeners.size === 0) {
+        return;
+      }
       if (res.ok) {
         const data = (await res.json()) as {
           changeSeq?: number;
           events?: Array<{ seq: number; tables: string[] }>;
         };
+        if (generation !== pollGeneration || listeners.size === 0) {
+          return;
+        }
         (data.events ?? []).forEach((ev) => {
           lastSeq = Math.max(lastSeq, ev.seq);
           listeners.forEach((fn) => {
@@ -320,63 +475,113 @@ function _browserInitScript(config: BrowserSyncHostConfig): void {
         await sleep(250);
       }
     } catch {
-      if (listeners.size === 0) {
-        polling = false;
+      if (generation !== pollGeneration || listeners.size === 0) {
         return;
       }
       await sleep(250);
     }
-    await poll();
+    await poll(generation);
   };
   const host = {
     request: async (op: unknown): Promise<unknown> => {
-      const res = await fetch(`${config.url}/request`, {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify(op),
-      });
+      let res: Response;
+      try {
+        res = await fetch(`${config.url}/request`, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify(op),
+        });
+      } catch (error) {
+        throw makeRequestError({
+          message: "Sync host request failed due to transport error.",
+          code: "transport_error",
+          cause: error,
+        });
+      }
       const text = await res.text();
-      const parsed = text.length > 0 ? (JSON.parse(text) as unknown) : undefined;
+      let parsed: unknown;
+      if (text.length > 0) {
+        try {
+          parsed = JSON.parse(text) as unknown;
+        } catch (error) {
+          throw makeRequestError({
+            message: `Sync host returned invalid JSON (HTTP ${res.status}).`,
+            code: "host_protocol_error",
+            status: res.status,
+            cause: error,
+          });
+        }
+      }
       if (!res.ok) {
-        const err =
-          typeof parsed === "object" &&
-          parsed !== null &&
-          "error" in parsed &&
-          typeof (parsed as { error?: unknown }).error === "string"
-            ? (parsed as { error: string }).error
+        const record =
+          typeof parsed === "object" && parsed !== null
+            ? (parsed as {
+                code?: unknown;
+                error?: unknown;
+                operationId?: unknown;
+              })
+            : undefined;
+        const code =
+          typeof record?.code === "string" && record.code.length > 0
+            ? record.code
+            : "host_protocol_error";
+        const message =
+          typeof record?.error === "string" && record.error.length > 0
+            ? record.error
             : `HTTP ${res.status}`;
-        throw new Error(err);
+        const operationId =
+          typeof record?.operationId === "string"
+            ? record.operationId
+            : undefined;
+        throw makeRequestError({
+          message,
+          code,
+          status: res.status,
+          operationId,
+        });
       }
       return parsed;
     },
     observe: (listener: (seq: number, tables: string[]) => void) => {
+      const wasEmpty = listeners.size === 0;
       listeners.add(listener);
-      if (!polling) {
-        polling = true;
-        void fetch(`${config.url}/status`, { headers })
+      if (wasEmpty) {
+        pollGeneration += 1;
+        const generation = pollGeneration;
+        controller = new AbortController();
+        void fetch(`${config.url}/status`, {
+          headers,
+          signal: controller.signal,
+        })
           .then(async (res) => {
-            if (res.ok) {
-              const json = (await res.json()) as {
-                status?: { changeSeq?: number };
-              };
-              if (typeof json.status?.changeSeq === "number") {
-                lastSeq = json.status.changeSeq;
-              }
+            if (generation !== pollGeneration || !res.ok) {
+              return;
+            }
+            const json = (await res.json()) as {
+              status?: { changeSeq?: number };
+            };
+            if (
+              generation === pollGeneration &&
+              typeof json.status?.changeSeq === "number"
+            ) {
+              lastSeq = json.status.changeSeq;
             }
           })
           .catch(() => {
             return undefined;
           })
           .finally(() => {
-            void poll();
+            if (generation === pollGeneration && listeners.size > 0) {
+              void poll(generation);
+            }
           });
       }
       return () => {
         listeners.delete(listener);
         if (listeners.size === 0) {
+          pollGeneration += 1;
           controller?.abort();
           controller = undefined;
-          polling = false;
         }
       };
     },
@@ -412,26 +617,33 @@ export async function startSyncHost(
     throw new Error(`Missing sync-test-host binary at ${binaryPath}.`);
   }
   const tempDir = mkdtempSync(join(tmpdir(), "avandar-sync-host-"));
-  const config: HostProcessConfig = {
-    binaryPath,
-    dbUrl: options.databaseUrl
-      ? _assertLoopbackDbUrl(options.databaseUrl)
-      : _discoverLocalDatabaseUrl(repoRoot),
-    tempDir,
-    dbPath: join(tempDir, "workspace.sqlite"),
-    workspaceId: options.workspaceId,
-    personId: options.personId,
-    pageToken: randomBytes(32).toString("hex"),
-    controlToken: randomBytes(32).toString("hex"),
-    allowedOrigin: options.allowedOrigin,
-    pollIntervalMs: options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS,
-  };
+  let config: HostProcessConfig;
   let isDisconnected = options.startDisconnected ?? false;
-  let running: RunningProcess | undefined = await _spawnHost({
-    config,
-    port: 0,
-    startDisconnected: isDisconnected,
-  });
+  let running: RunningProcess | undefined;
+  try {
+    config = {
+      binaryPath,
+      dbUrl: options.databaseUrl
+        ? _assertLoopbackDbUrl(options.databaseUrl)
+        : _discoverLocalDatabaseUrl(repoRoot),
+      tempDir,
+      dbPath: join(tempDir, "workspace.sqlite"),
+      workspaceId: options.workspaceId,
+      personId: options.personId,
+      pageToken: randomBytes(32).toString("hex"),
+      controlToken: randomBytes(32).toString("hex"),
+      allowedOrigin: options.allowedOrigin,
+      pollIntervalMs: options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS,
+    };
+    running = await _spawnHost({
+      config,
+      port: 0,
+      startDisconnected: isDisconnected,
+    });
+  } catch (error) {
+    rmSync(tempDir, { recursive: true, force: true });
+    throw error;
+  }
   const boundPort = running.port;
   const boundUrl = running.url;
   const requireUp = () => {

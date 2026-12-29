@@ -12,7 +12,8 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use postgres::{Client, NoTls};
+use postgres::config::Host as PgHost;
+use postgres::{Config, NoTls};
 use serde_json::json;
 use sync_core::{DeliveryError, Route, Session, SessionError, SessionState, Transport};
 use thiserror::Error;
@@ -118,11 +119,11 @@ pub enum TransportError {
     UnverifiedCaller,
 }
 
-/// Validates that `host` resolves strictly to IPv4 loopback (`127.0.0.1`).
+/// Validates that `host` resolves strictly to `127.0.0.1`.
 ///
 /// # Errors
 ///
-/// Returns [`TransportError::NonLoopbackBind`] for any non-loopback address.
+/// Returns [`TransportError::NonLoopbackBind`] for any address other than `127.0.0.1`.
 pub fn validate_loopback_bind_addr(host: &str) -> Result<Ipv4Addr, TransportError> {
     let trimmed = host.trim();
     if trimmed.eq_ignore_ascii_case("localhost") {
@@ -131,19 +132,19 @@ pub fn validate_loopback_bind_addr(host: &str) -> Result<Ipv4Addr, TransportErro
     let ip: Ipv4Addr = trimmed
         .parse()
         .map_err(|_| TransportError::NonLoopbackBind)?;
-    if !ip.is_loopback() {
+    if ip != Ipv4Addr::LOCALHOST {
         return Err(TransportError::NonLoopbackBind);
     }
     Ok(ip)
 }
 
-/// Validates that a `PostgreSQL` URL uses a postgres scheme and a loopback host.
+/// Validates that a `PostgreSQL` URL uses a postgres scheme, targets only loopback hosts,
+/// contains no `host`/`hostaddr` query overrides, and parses into a loopback-only [`Config`].
 ///
 /// # Errors
 ///
-/// Returns [`TransportError::NonLoopbackDatabase`] if parsing fails, the scheme is not
-/// `postgres`/`postgresql`, or the host is not loopback.
-pub fn validate_loopback_postgres_url(raw: &str) -> Result<(), TransportError> {
+/// Returns [`TransportError::NonLoopbackDatabase`] if validation or parsing fails.
+pub fn validate_loopback_postgres_url(raw: &str) -> Result<Config, TransportError> {
     let parsed = Url::parse(raw).map_err(|_| TransportError::NonLoopbackDatabase)?;
     if !matches!(parsed.scheme(), "postgres" | "postgresql") {
         return Err(TransportError::NonLoopbackDatabase);
@@ -154,7 +155,32 @@ pub fn validate_loopback_postgres_url(raw: &str) -> Result<(), TransportError> {
     if !is_loopback_host(host) {
         return Err(TransportError::NonLoopbackDatabase);
     }
-    Ok(())
+    if parsed
+        .query_pairs()
+        .any(|(key, _)| key.eq_ignore_ascii_case("host") || key.eq_ignore_ascii_case("hostaddr"))
+    {
+        return Err(TransportError::NonLoopbackDatabase);
+    }
+
+    let config: Config = raw
+        .parse()
+        .map_err(|_| TransportError::NonLoopbackDatabase)?;
+    if config.get_hosts().is_empty() {
+        return Err(TransportError::NonLoopbackDatabase);
+    }
+    for pg_host in config.get_hosts() {
+        match pg_host {
+            PgHost::Tcp(tcp_host) if is_loopback_host(tcp_host) => {}
+            _ => return Err(TransportError::NonLoopbackDatabase),
+        }
+    }
+    for ip in config.get_hostaddrs() {
+        if !ip.is_loopback() {
+            return Err(TransportError::NonLoopbackDatabase);
+        }
+    }
+
+    Ok(config)
 }
 
 /// Validates that an HTTP `Origin` header names a loopback origin.
@@ -175,13 +201,16 @@ pub fn validate_loopback_origin(raw: &str) -> Result<String, TransportError> {
 }
 
 fn is_loopback_host(host: &str) -> bool {
-    matches!(host, "127.0.0.1" | "localhost" | "[::1]" | "::1")
+    matches!(
+        host.to_ascii_lowercase().as_str(),
+        "127.0.0.1" | "localhost" | "[::1]" | "::1"
+    )
 }
 
 /// Local `PostgreSQL` transport executing `private.sync_apply` and `private.sync_pull`
 /// under a verified caller's transaction-scoped `authenticated` role and JWT claims.
 pub struct LocalPostgresTransport {
-    db_url: String,
+    db_config: Config,
     person_id: Uuid,
     connected: Arc<AtomicBool>,
     caller_verified: AtomicBool,
@@ -197,15 +226,15 @@ impl LocalPostgresTransport {
     ///
     /// Returns [`TransportError::NonLoopbackDatabase`] if `db_url` is not a loopback Postgres URL.
     pub fn new(
-        db_url: String,
+        db_url: &str,
         person_id: Uuid,
         start_connected: bool,
         dispatch_log_path: Option<PathBuf>,
         barrier: Option<Arc<BarrierHook>>,
     ) -> Result<Self, TransportError> {
-        validate_loopback_postgres_url(&db_url)?;
+        let db_config = validate_loopback_postgres_url(db_url)?;
         Ok(Self {
-            db_url,
+            db_config,
             person_id,
             connected: Arc::new(AtomicBool::new(start_connected)),
             caller_verified: AtomicBool::new(false),
@@ -238,8 +267,10 @@ impl LocalPostgresTransport {
     ///
     /// Returns [`TransportError::ConnectionFailed`] or [`TransportError::UnverifiedCaller`].
     pub fn verify_caller_identity(&self) -> Result<(), TransportError> {
-        let mut client =
-            Client::connect(&self.db_url, NoTls).map_err(|_| TransportError::ConnectionFailed)?;
+        let mut client = self
+            .db_config
+            .connect(NoTls)
+            .map_err(|_| TransportError::ConnectionFailed)?;
         let found = client
             .query_opt("SELECT 1 FROM auth.users WHERE id = $1", &[&self.person_id])
             .map_err(|_| TransportError::ConnectionFailed)?;
@@ -276,7 +307,9 @@ impl LocalPostgresTransport {
         route: Route,
         payload_str: &str,
     ) -> Result<Vec<u8>, DeliveryError> {
-        let mut client = Client::connect(&self.db_url, NoTls)
+        let mut client = self
+            .db_config
+            .connect(NoTls)
             .map_err(|_| DeliveryError::never_sent("local postgres connection refused"))?;
         let mut tx = client
             .transaction()
@@ -337,6 +370,9 @@ impl Transport for LocalPostgresTransport {
     fn request(&self, route: Route, bytes: &[u8]) -> Result<Vec<u8>, DeliveryError> {
         if !self.is_connected() {
             return Err(DeliveryError::never_sent("upstream transport disconnected"));
+        }
+        if !self.is_caller_verified() {
+            return Err(DeliveryError::never_sent("caller identity not verified"));
         }
 
         let payload_str = std::str::from_utf8(bytes)

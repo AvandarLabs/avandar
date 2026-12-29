@@ -11,7 +11,8 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use postgres::{Client, NoTls};
+use postgres::config::Host as PgHost;
+use postgres::{Client, Config, NoTls};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use url::Url;
@@ -346,6 +347,15 @@ impl SpawnedHost {
     }
 }
 
+impl Drop for SpawnedHost {
+    fn drop(&mut self) {
+        if matches!(self.child.try_wait(), Ok(None)) {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
+}
+
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../..")
@@ -391,9 +401,35 @@ fn assert_loopback_postgres_url(raw: &str) {
     );
     let host = parsed.host_str().expect("postgres URL must have host");
     assert!(
-        matches!(host, "127.0.0.1" | "localhost" | "[::1]" | "::1"),
+        matches!(
+            host.to_ascii_lowercase().as_str(),
+            "127.0.0.1" | "localhost" | "[::1]" | "::1"
+        ),
         "refusing non-loopback database host `{host}`"
     );
+    assert!(
+        !parsed
+            .query_pairs()
+            .any(|(k, _)| k.eq_ignore_ascii_case("host") || k.eq_ignore_ascii_case("hostaddr")),
+        "refusing database URL with host/hostaddr query parameter"
+    );
+    let config: Config = raw.parse().expect("valid postgres config");
+    assert!(!config.get_hosts().is_empty(), "postgres config needs host");
+    for pg_host in config.get_hosts() {
+        match pg_host {
+            PgHost::Tcp(h) => assert!(
+                matches!(
+                    h.to_ascii_lowercase().as_str(),
+                    "127.0.0.1" | "localhost" | "[::1]" | "::1"
+                ),
+                "refusing non-loopback parsed postgres host `{h}`"
+            ),
+            PgHost::Unix(_) => panic!("refusing non-TCP postgres host"),
+        }
+    }
+    for ip in config.get_hostaddrs() {
+        assert!(ip.is_loopback(), "refusing non-loopback hostaddr `{ip}`");
+    }
 }
 
 fn http_json(
@@ -988,60 +1024,72 @@ fn signals_stdio_observes_lifecycle_sequence_without_database() {
     assert_eq!(observed, SIGNALS_SEQUENCE);
 }
 
+fn assert_startup_rejects_bad_endpoints(bin: &str, db_path: &Path) {
+    let ws = Uuid::new_v4().to_string();
+    let person = Uuid::new_v4().to_string();
+
+    for bad_db_url in [
+        "postgresql://postgres:postgres@192.0.2.10:5432/postgres",
+        "postgresql://postgres:postgres@127.0.0.1:54322/postgres?host=192.0.2.10",
+        "postgresql://postgres:postgres@127.0.0.1:54322/postgres?hostaddr=192.0.2.10",
+        "postgresql://postgres:postgres@127.0.0.1:54322/postgres?HOST=192.0.2.10",
+        "postgresql://postgres:postgres@127.0.0.1:54322/postgres?HostAddr=192.0.2.10",
+    ] {
+        let bad_db = Command::new(bin)
+            .args([
+                "--db-path",
+                db_path.to_str().expect("utf8 path"),
+                "--workspace-id",
+                &ws,
+                "--person-id",
+                &person,
+            ])
+            .env("SYNC_TEST_HOST_DB_URL", bad_db_url)
+            .env("SYNC_TEST_HOST_PAGE_TOKEN", "page-tok")
+            .env("SYNC_TEST_HOST_CONTROL_TOKEN", "ctrl-tok")
+            .output()
+            .expect("spawn host with remote db url");
+        assert!(
+            !bad_db.status.success(),
+            "host must refuse non-loopback or overridden database URL: {bad_db_url}"
+        );
+    }
+
+    for bad_bind_addr in ["0.0.0.0", "127.0.0.2"] {
+        let bad_bind = Command::new(bin)
+            .args([
+                "--db-path",
+                db_path.to_str().expect("utf8 path"),
+                "--workspace-id",
+                &ws,
+                "--person-id",
+                &person,
+                "--bind",
+                bad_bind_addr,
+            ])
+            .env(
+                "SYNC_TEST_HOST_DB_URL",
+                "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+            )
+            .env("SYNC_TEST_HOST_PAGE_TOKEN", "page-tok")
+            .env("SYNC_TEST_HOST_CONTROL_TOKEN", "ctrl-tok")
+            .arg("--start-disconnected")
+            .output()
+            .expect("spawn host with non-127.0.0.1 bind");
+        assert!(
+            !bad_bind.status.success(),
+            "host must refuse bind address `{bad_bind_addr}`"
+        );
+    }
+}
+
 #[test]
 fn rejects_non_loopback_endpoints_and_forbidden_page_messages() {
     let bin = env!("CARGO_BIN_EXE_sync-test-host");
     let dir = TempDir::new().expect("tempdir");
     let db_path = dir.path().join("reject.sqlite");
-    let ws = Uuid::new_v4().to_string();
-    let person = Uuid::new_v4().to_string();
 
-    let bad_db = Command::new(bin)
-        .args([
-            "--db-path",
-            db_path.to_str().expect("utf8 path"),
-            "--workspace-id",
-            &ws,
-            "--person-id",
-            &person,
-        ])
-        .env(
-            "SYNC_TEST_HOST_DB_URL",
-            "postgresql://postgres:postgres@192.0.2.10:5432/postgres",
-        )
-        .env("SYNC_TEST_HOST_PAGE_TOKEN", "page-tok")
-        .env("SYNC_TEST_HOST_CONTROL_TOKEN", "ctrl-tok")
-        .output()
-        .expect("spawn host with remote db url");
-    assert!(
-        !bad_db.status.success(),
-        "host must refuse non-loopback database URLs"
-    );
-
-    let bad_bind = Command::new(bin)
-        .args([
-            "--db-path",
-            db_path.to_str().expect("utf8 path"),
-            "--workspace-id",
-            &ws,
-            "--person-id",
-            &person,
-            "--bind",
-            "0.0.0.0",
-        ])
-        .env(
-            "SYNC_TEST_HOST_DB_URL",
-            "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
-        )
-        .env("SYNC_TEST_HOST_PAGE_TOKEN", "page-tok")
-        .env("SYNC_TEST_HOST_CONTROL_TOKEN", "ctrl-tok")
-        .arg("--start-disconnected")
-        .output()
-        .expect("spawn host with non-loopback bind");
-    assert!(
-        !bad_bind.status.success(),
-        "host must refuse non-loopback bind addresses"
-    );
+    assert_startup_rejects_bad_endpoints(bin, &db_path);
 
     let fixture = LocalDbFixture::create();
     let page_token = format!("page-{}", Uuid::new_v4().simple());
@@ -1094,6 +1142,141 @@ fn rejects_non_loopback_endpoints_and_forbidden_page_messages() {
             "forbidden page message must be rejected: {forbidden}"
         );
     }
+
+    let secret_marker = "private-user-payload-never-echo";
+    for bad_payload in [
+        json!({ "table": "comments", "limit": secret_marker }),
+        json!({ "operationId": Uuid::new_v4().to_string(), "changes": secret_marker }),
+    ] {
+        let (parse_err_status, parse_err_body) = host.page_request(&bad_payload);
+        assert_eq!(parse_err_status, 400);
+        let err_str = parse_err_body
+            .get("error")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        assert!(
+            !err_str.contains(secret_marker),
+            "sanitized parse error must never echo user values: {err_str}"
+        );
+    }
+
+    host.shutdown();
+}
+
+#[test]
+fn unverified_caller_cannot_reconnect_or_execute_private_sql() {
+    let fixture = LocalDbFixture::create();
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("unverified.sqlite");
+    let dispatch_log = dir.path().join("dispatch-unverified.jsonl");
+    let page_token = format!("page-{}", Uuid::new_v4().simple());
+    let control_token = format!("ctrl-{}", Uuid::new_v4().simple());
+    let unknown_person_id = Uuid::new_v4();
+
+    let host = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &db_path,
+        workspace_id: fixture.workspace_id,
+        person_id: unknown_person_id,
+        page_token: &page_token,
+        control_token: &control_token,
+        port: 0,
+        dispatch_log: &dispatch_log,
+        barrier: None,
+        start_disconnected: true,
+    });
+
+    let comment_id = Uuid::new_v4();
+    let op = comment_insert_operation(
+        fixture.workspace_id,
+        fixture.individual_id,
+        Uuid::new_v4(),
+        comment_id,
+        "offline by unverified caller",
+    );
+    let (submit_status, _) = host.page_request(&op);
+    assert_eq!(submit_status, 200);
+
+    let (reconn_status, reconn_body) = host.control_post("/control/reconnect");
+    assert_eq!(
+        reconn_status, 403,
+        "reconnect must reject unverified caller with 403: {reconn_body}"
+    );
+    assert_eq!(
+        reconn_body.get("code").and_then(Value::as_str),
+        Some("unverified_caller")
+    );
+
+    let (status_code, status_body) = host.control_get("/control/status");
+    assert_eq!(status_code, 200);
+    assert_eq!(
+        status_body.get("connected").and_then(Value::as_bool),
+        Some(false),
+        "failed verification must leave connected: false"
+    );
+
+    let (sync_status, _) = host.control_post("/control/sync");
+    assert_eq!(
+        sync_status, 503,
+        "sync must refuse to execute private SQL for an unverified caller"
+    );
+    assert_eq!(fixture.comment_count(comment_id), 0);
+
+    host.shutdown();
+}
+
+#[test]
+fn consecutive_offline_inserts_receive_distinct_timestamps() {
+    let fixture = LocalDbFixture::create();
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("timestamps.sqlite");
+    let dispatch_log = dir.path().join("dispatch-ts.jsonl");
+    let page_token = format!("page-{}", Uuid::new_v4().simple());
+    let control_token = format!("ctrl-{}", Uuid::new_v4().simple());
+
+    let host = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &db_path,
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &page_token,
+        control_token: &control_token,
+        port: 0,
+        dispatch_log: &dispatch_log,
+        barrier: None,
+        start_disconnected: true,
+    });
+
+    let first_id = Uuid::new_v4();
+    let (s1, r1) = host.page_request(&comment_insert_operation(
+        fixture.workspace_id,
+        fixture.individual_id,
+        Uuid::new_v4(),
+        first_id,
+        "first offline note",
+    ));
+    assert_eq!(s1, 200);
+    thread::sleep(Duration::from_millis(5));
+    let second_id = Uuid::new_v4();
+    let (s2, r2) = host.page_request(&comment_insert_operation(
+        fixture.workspace_id,
+        fixture.individual_id,
+        Uuid::new_v4(),
+        second_id,
+        "second offline note",
+    ));
+    assert_eq!(s2, 200);
+
+    let ts1 = r1["rows"][0]["created_at"]
+        .as_str()
+        .expect("first created_at");
+    let ts2 = r2["rows"][0]["created_at"]
+        .as_str()
+        .expect("second created_at");
+    assert!(
+        ts2 > ts1,
+        "second offline insert must get a fresher timestamp than first ({ts1} vs {ts2})"
+    );
 
     host.shutdown();
 }
