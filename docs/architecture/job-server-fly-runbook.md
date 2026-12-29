@@ -92,33 +92,68 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    (`staging` or `production`, both gitignored).
 
    ```bash
-   cp .env.job-server.deploy.example .env.job-server.<environment>
+   ENVIRONMENT=staging   # or production
+   cp .env.job-server.deploy.example ".env.job-server.${ENVIRONMENT}"
    ```
 
    Set `FLY_APP_NAME` to a distinct app name for this environment. Keep
    `FLY_PRIMARY_REGION=iad`, `FLY_VM_SIZE=shared-cpu-1x`,
    `FLY_VM_MEMORY=512mb`, and `JOB_SERVER_IDLE_EXIT_MS=300000`. Leave
-   `# FLY_API_TOKEN=` commented out when using `fly auth login`.
+   `# FLY_API_TOKEN=` commented out when using `fly auth login`; if you set a
+   scoped deploy token, wrap the value in quotes (`FLY_API_TOKEN="FlyV1 ..."`)
+   because `fly tokens create deploy` produces a token containing a space.
 
-   Load the file into your current shell for the remaining commands:
-
-   ```bash
-   set -a; . ./.env.job-server.<environment>; set +a
-   ```
-
-3. **Create the Fly app once.** Check for an exact app name match first so you
-   do not collide with another app.
+   Clear any inherited Fly target or auth override variables and load the file
+   into your current shell for the remaining commands:
 
    ```bash
-   fly apps list | awk -v app="$FLY_APP_NAME" 'NR > 1 && $1 == app { found = 1 } END { exit !found }' \
-     || fly apps create "$FLY_APP_NAME" --org <organization slug>
+   unset FLY_APP_NAME FLY_PRIMARY_REGION FLY_VM_SIZE FLY_VM_MEMORY \
+     JOB_SERVER_IDLE_EXIT_MS FLY_API_TOKEN FLY_ACCESS_TOKEN \
+     FLYCTL_INTERNAL_ACCESS_TOKEN_FILE
+   set -a
+   . "./.env.job-server.${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+   set +a
    ```
 
-4. **Stage the server's runtime secrets.** Generate a unique
-   `AVA_JOB_SERVER_SECRET` for this environment and save it in your password
-   manager before importing (Fly never reveals secret values again). Use a
-   temporary file outside the repository under `umask 077` so secret values do
-   not appear in shell history or process arguments, then delete the file.
+3. **Verify or create the Fly app.**
+
+   - **Initial setup (first time for this environment):** Set `FLY_ORG` to the
+     organization slug from step 1, list apps in that organization fail-closed,
+     and create the app only if it is absent. If the name is already listed,
+     the command halts so you can inspect `fly status --app "$FLY_APP_NAME"`
+     to verify its organization owner and app purpose before proceeding.
+
+     ```bash
+     (
+       set -eu
+       : "${FLY_ORG:?Set FLY_ORG to your Fly organization slug}"
+       : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+       org_apps="$(fly apps list --org "$FLY_ORG" --quiet)"
+       if printf '%s\n' "$org_apps" | grep -Fxq -- "$FLY_APP_NAME"; then
+         printf 'App %s already exists in org %s. Inspect fly status --app %s to verify its owner and purpose before proceeding.\n' \
+           "$FLY_APP_NAME" "$FLY_ORG" "$FLY_APP_NAME" >&2
+         exit 1
+       fi
+       fly apps create "$FLY_APP_NAME" --org "$FLY_ORG"
+       fly status --app "$FLY_APP_NAME"
+     )
+     ```
+
+   - **Subsequent redeploys:** Skip app creation and step 4 secret staging.
+     Verify the target app's organization owner and purpose first, then jump to
+     step 5:
+
+     ```bash
+     fly status --app "$FLY_APP_NAME"
+     ```
+
+4. **Stage the server's runtime secrets (initial setup only).** Generate a
+   unique `AVA_JOB_SERVER_SECRET` for this environment and save it in your
+   password manager before importing (Fly never reveals secret values again).
+   Set `SUPABASE_URL` for this environment, then read the secret values
+   silently from stdin into a private temporary file outside the repository
+   under `umask 077` so values never appear in shell history, shell traces, or
+   process arguments.
 
    ```bash
    openssl rand -hex 32   # save as this environment's AVA_JOB_SERVER_SECRET
@@ -126,16 +161,34 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 
    ```bash
    (
+     set +x
+     set -eu
+     : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+     : "${SUPABASE_URL:?Set SUPABASE_URL for this environment}"
      umask 077
-     secrets_file="$(mktemp /tmp/job-server-secrets.XXXXXX)"
+     secrets_file="$(mktemp "${TMPDIR:-/tmp}/job-server-secrets.XXXXXX")"
      trap 'rm -f "$secrets_file"' EXIT
-     cat <<'EOF' > "$secrets_file"
-   SUPABASE_URL=<this environment's Supabase project URL>
-   SB_SECRET_KEY=<this environment's Supabase service-role secret key>
-   AVA_JOB_SERVER_SECRET=<the secret generated for this environment>
-   EOF
+     printf '%s' 'SB_SECRET_KEY: ' >&2
+     IFS= read -r -s sb_secret_key
+     printf '\n' >&2
+     printf '%s' 'AVA_JOB_SERVER_SECRET: ' >&2
+     IFS= read -r -s job_server_secret
+     printf '\n' >&2
+     for val in "$SUPABASE_URL" "$sb_secret_key" "$job_server_secret"; do
+       if [ -z "$(printf '%s' "$val" | tr -d '[:space:]')" ]; then
+         printf 'All secret values must be non-empty.\n' >&2
+         exit 1
+       fi
+     done
+     printf 'SUPABASE_URL=%s\nSB_SECRET_KEY=%s\nAVA_JOB_SERVER_SECRET=%s\n' \
+       "$SUPABASE_URL" "$sb_secret_key" "$job_server_secret" > "$secrets_file"
      fly secrets import --app "$FLY_APP_NAME" --stage < "$secrets_file"
    )
+   ```
+
+   Verify that all three secret names were staged:
+
+   ```bash
    fly secrets list --app "$FLY_APP_NAME"
    ```
 
@@ -203,26 +256,64 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      > /tmp/<environment>-edge-secrets-before.txt
    ```
 
-   When neither secret was previously set, confirm a signed-in request to
-   `POST /functions/v1/jobs/wake` currently answers `503`:
+   When neither secret was previously set, set `SUPABASE_URL` and
+   `SUPABASE_PUBLISHABLE_KEY`, then confirm a signed-in request to
+   `POST /functions/v1/jobs/wake` currently answers `503` (reading the user JWT
+   silently from stdin into a private curl header file):
 
    ```bash
-   curl -sS -o /dev/null -w "%{http_code}\n" \
-     -X POST "<supabase project URL>/functions/v1/jobs/wake" \
-     -H "Authorization: Bearer <signed-in user JWT>" \
-     -H "apikey: <supabase publishable key>" \
-     -H "Content-Type: application/json" \
-     -d '{}'
-   # Expected before setting secrets: 503
+   (
+     set +x
+     set -eu
+     : "${SUPABASE_URL:?Set SUPABASE_URL for this environment}"
+     : "${SUPABASE_PUBLISHABLE_KEY:?Set SUPABASE_PUBLISHABLE_KEY for this environment}"
+     umask 077
+     headers_file="$(mktemp "${TMPDIR:-/tmp}/job-server-wake-headers.XXXXXX")"
+     trap 'rm -f "$headers_file"' EXIT
+     printf '%s' 'Signed-in user JWT: ' >&2
+     IFS= read -r -s user_jwt
+     printf '\n' >&2
+     if [ -z "$(printf '%s' "$user_jwt" | tr -d '[:space:]')" ]; then
+       printf 'Signed-in user JWT must be non-empty.\n' >&2
+       exit 1
+     fi
+     printf 'Authorization: Bearer %s\napikey: %s\n' \
+       "$user_jwt" "$SUPABASE_PUBLISHABLE_KEY" > "$headers_file"
+     curl -sS -o /dev/null -w '%{http_code}\n' \
+       -X POST "${SUPABASE_URL}/functions/v1/jobs/wake" \
+       -H "@${headers_file}" \
+       -H 'Content-Type: application/json' \
+       -d '{}'
+   )
    ```
 
-   Set the edge secrets for this environment (matching the Fly app and the
-   exact `AVA_JOB_SERVER_SECRET` staged in step 4):
+   Expected HTTP status before setting secrets: `503`.
+
+   Set `SUPABASE_PROJECT_REF` and write the edge secrets for this environment
+   via `--env-file` (matching the Fly app and the exact `AVA_JOB_SERVER_SECRET`
+   staged in step 4):
 
    ```bash
-   supabase secrets set --project-ref <project ref> \
-     AVA_JOB_SERVER_URL="https://$FLY_APP_NAME.fly.dev" \
-     AVA_JOB_SERVER_SECRET="<the secret generated for this environment>"
+   (
+     set +x
+     set -eu
+     : "${SUPABASE_PROJECT_REF:?Set SUPABASE_PROJECT_REF for this environment}"
+     : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+     umask 077
+     edge_secrets_file="$(mktemp "${TMPDIR:-/tmp}/job-server-edge-secrets.XXXXXX")"
+     trap 'rm -f "$edge_secrets_file"' EXIT
+     printf '%s' 'AVA_JOB_SERVER_SECRET: ' >&2
+     IFS= read -r -s job_server_secret
+     printf '\n' >&2
+     if [ -z "$(printf '%s' "$job_server_secret" | tr -d '[:space:]')" ]; then
+       printf 'AVA_JOB_SERVER_SECRET must be non-empty.\n' >&2
+       exit 1
+     fi
+     printf 'AVA_JOB_SERVER_URL=https://%s.fly.dev\nAVA_JOB_SERVER_SECRET=%s\n' \
+       "$FLY_APP_NAME" "$job_server_secret" > "$edge_secrets_file"
+     supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
+       --env-file "$edge_secrets_file"
+   )
    ```
 
    **Undo / restore:**
@@ -262,15 +353,33 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 
    b. **Do not prewarm `/healthz`.** Send a real signed-in
       `POST /functions/v1/jobs/wake` request directly against the stopped
-      machine and measure the total time:
+      machine (reading the user JWT silently into a private curl header file)
+      and measure the total time:
 
       ```bash
-      curl -sS -o /dev/null -w "%{http_code} %{time_total}s\n" \
-        -X POST "<supabase project URL>/functions/v1/jobs/wake" \
-        -H "Authorization: Bearer <signed-in user JWT>" \
-        -H "apikey: <supabase publishable key>" \
-        -H "Content-Type: application/json" \
-        -d '{}'
+      (
+        set +x
+        set -eu
+        : "${SUPABASE_URL:?Set SUPABASE_URL for this environment}"
+        : "${SUPABASE_PUBLISHABLE_KEY:?Set SUPABASE_PUBLISHABLE_KEY for this environment}"
+        umask 077
+        headers_file="$(mktemp "${TMPDIR:-/tmp}/job-server-cold-wake-headers.XXXXXX")"
+        trap 'rm -f "$headers_file"' EXIT
+        printf '%s' 'Signed-in user JWT: ' >&2
+        IFS= read -r -s user_jwt
+        printf '\n' >&2
+        if [ -z "$(printf '%s' "$user_jwt" | tr -d '[:space:]')" ]; then
+          printf 'Signed-in user JWT must be non-empty.\n' >&2
+          exit 1
+        fi
+        printf 'Authorization: Bearer %s\napikey: %s\n' \
+          "$user_jwt" "$SUPABASE_PUBLISHABLE_KEY" > "$headers_file"
+        curl -sS -o /dev/null -w '%{http_code} %{time_total}s\n' \
+          -X POST "${SUPABASE_URL}/functions/v1/jobs/wake" \
+          -H "@${headers_file}" \
+          -H 'Content-Type: application/json' \
+          -d '{}'
+      )
       ```
 
       Confirm the response is HTTP `204` and `time_total` finishes comfortably
@@ -325,15 +434,32 @@ already-queued jobs remain in Postgres and are picked up by the next wake):
 
 ```bash
 openssl rand -hex 32
+```
+
+```bash
 (
+  set +x
+  set -eu
+  : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+  : "${SUPABASE_PROJECT_REF:?Set SUPABASE_PROJECT_REF for this environment}"
   umask 077
-  secrets_file="$(mktemp /tmp/job-server-secret-rotate.XXXXXX)"
-  trap 'rm -f "$secrets_file"' EXIT
-  printf 'AVA_JOB_SERVER_SECRET=%s\n' '<new secret>' > "$secrets_file"
-  fly secrets import --app "$FLY_APP_NAME" < "$secrets_file"
+  rotate_dir="$(mktemp -d "${TMPDIR:-/tmp}/job-server-rotate.XXXXXX")"
+  trap 'rm -rf "$rotate_dir"' EXIT
+  printf '%s' 'New AVA_JOB_SERVER_SECRET: ' >&2
+  IFS= read -r -s new_job_server_secret
+  printf '\n' >&2
+  if [ -z "$(printf '%s' "$new_job_server_secret" | tr -d '[:space:]')" ]; then
+    printf 'New AVA_JOB_SERVER_SECRET must be non-empty.\n' >&2
+    exit 1
+  fi
+  printf 'AVA_JOB_SERVER_SECRET=%s\n' "$new_job_server_secret" \
+    > "${rotate_dir}/fly.env"
+  printf 'AVA_JOB_SERVER_SECRET=%s\n' "$new_job_server_secret" \
+    > "${rotate_dir}/edge.env"
+  fly secrets import --app "$FLY_APP_NAME" < "${rotate_dir}/fly.env"
+  supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
+    --env-file "${rotate_dir}/edge.env"
 )
-supabase secrets set --project-ref <project ref> \
-  AVA_JOB_SERVER_SECRET="<new secret>"
 ```
 
 ### Pausing the job server
@@ -355,19 +481,50 @@ current value to restore later).
 ### Deploying from CI (optional)
 
 Create a deploy token scoped to a single app and store it as a CI secret (or in
-your local gitignored `.env.job-server.<environment>` as `FLY_API_TOKEN`).
-Never commit it and never reuse a token across staging and production:
+your local gitignored `.env.job-server.<environment>` as quoted
+`FLY_API_TOKEN="FlyV1 ..."` because `fly tokens create deploy` produces a
+two-word token containing a space). Never commit it and never reuse a token
+across staging and production:
 
 ```bash
 fly tokens create deploy --app "$FLY_APP_NAME"
 ```
 
-`deploy-job-server.sh` unsets any inherited `FLY_API_TOKEN` from the calling
-shell so credentials from one environment cannot leak into another, and reads
-`FLY_API_TOKEN` only from the deploy env file (`.env.job-server.<environment>`
-by default). A CI job should either write `FLY_API_TOKEN` into a temporary
-deploy env file and pass its path via `AVA_JOB_SERVER_DEPLOY_ENV_FILE`, or run
-`render-fly-config.sh` and `fly deploy` directly.
+`deploy-job-server.sh` clears inherited Fly config and auth override variables
+from the calling shell so credentials from one environment cannot leak into
+another, and reads `FLY_API_TOKEN` only from a `.env.job-server.<environment>`
+file. A CI Bash step should build that temporary file inside a private
+`mktemp -d` directory outside the repository and Docker build context with
+`set +x`, `umask 077`, and Bash `printf 'FLY_API_TOKEN=%q\n'`, then pass it via
+`AVA_JOB_SERVER_DEPLOY_ENV_FILE`:
+
+```bash
+(
+  set +x
+  set -euo pipefail
+  : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+  : "${FLY_APP_NAME:?Set FLY_APP_NAME}"
+  : "${FLY_PRIMARY_REGION:?Set FLY_PRIMARY_REGION}"
+  : "${FLY_VM_SIZE:?Set FLY_VM_SIZE}"
+  : "${FLY_VM_MEMORY:?Set FLY_VM_MEMORY}"
+  : "${JOB_SERVER_IDLE_EXIT_MS:?Set JOB_SERVER_IDLE_EXIT_MS}"
+  : "${FLY_API_TOKEN:?Set FLY_API_TOKEN}"
+  umask 077
+  ci_env_dir="$(mktemp -d "${TMPDIR:-/tmp}/job-server-ci-env.XXXXXX")"
+  trap 'rm -rf "$ci_env_dir"' EXIT
+  ci_env_file="${ci_env_dir}/.env.job-server.${ENVIRONMENT}"
+  {
+    printf 'FLY_APP_NAME=%s\n' "$FLY_APP_NAME"
+    printf 'FLY_PRIMARY_REGION=%s\n' "$FLY_PRIMARY_REGION"
+    printf 'FLY_VM_SIZE=%s\n' "$FLY_VM_SIZE"
+    printf 'FLY_VM_MEMORY=%s\n' "$FLY_VM_MEMORY"
+    printf 'JOB_SERVER_IDLE_EXIT_MS=%s\n' "$JOB_SERVER_IDLE_EXIT_MS"
+    printf 'FLY_API_TOKEN=%q\n' "$FLY_API_TOKEN"
+  } > "$ci_env_file"
+  AVA_JOB_SERVER_DEPLOY_ENV_FILE="$ci_env_file" \
+    apps/job-server/deploy/deploy-job-server.sh "$ENVIRONMENT"
+)
+```
 
 ### Rolling back
 
