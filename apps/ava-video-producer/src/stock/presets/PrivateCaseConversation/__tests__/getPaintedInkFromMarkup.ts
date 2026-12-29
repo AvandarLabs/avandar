@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { cacheByMarkup } from "../../../../../tests/helpers/cacheByMarkup/cacheByMarkup";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { getOrInsertCacheEntry } from "../../../caching/getOrInsertCacheEntry";
 import {
   getSegmentsFromPath,
   type PathSegment as Segment,
@@ -155,7 +157,7 @@ function _getNumbers({
   });
 }
 
-function _getShapeSegments({
+function _readShapeSegments({
   tag,
   attributes,
 }: Readonly<{ tag: string; attributes: Attributes }>): Segment[] {
@@ -182,6 +184,21 @@ function _getShapeSegments({
   return width > 0 && height > 0
     ? getSegmentsFromPath(`M${x} ${y} h${width} v${height} h${-width} Z`)
     : [];
+}
+
+/** Segments by a tag's attributes, which equal tags share. */
+const SHAPE_SEGMENTS = new WeakMap<Attributes, Segment[]>();
+
+function _getShapeSegments(
+  shape: Readonly<{ tag: string; attributes: Attributes }>,
+): readonly Segment[] {
+  return getOrInsertCacheEntry({
+    cache: SHAPE_SEGMENTS,
+    key: shape.attributes,
+    create: () => {
+      return _readShapeSegments(shape);
+    },
+  });
 }
 
 function _place({
@@ -254,6 +271,28 @@ function _getOrigin({
   };
 }
 
+/** The attributes a tag hands down to everything inside it. */
+type OwnState = { paint: Attributes; data: Attributes };
+
+function _readOwnState(attributes: Attributes): OwnState {
+  const entries = Object.entries(attributes);
+  return {
+    paint: Object.fromEntries(
+      entries.filter(([name]) => {
+        return INHERITED.includes(name);
+      }),
+    ),
+    data: Object.fromEntries(
+      entries.filter(([name]) => {
+        return name.startsWith("data-");
+      }),
+    ),
+  };
+}
+
+/** What a tag hands down by its attributes, which equal tags share. */
+const OWN_STATES = new WeakMap<Attributes, OwnState>();
+
 function _enter({
   parent,
   tag,
@@ -267,28 +306,19 @@ function _enter({
 }>): State {
   const clipId = attributes["clip-path"]?.match(/#([^)]*)/)?.[1];
   assert.ok(!clipId || clips.has(clipId), `No clip ${clipId}`);
+  const own = getOrInsertCacheEntry({
+    cache: OWN_STATES,
+    key: attributes,
+    create: () => {
+      return _readOwnState(attributes);
+    },
+  });
   return {
     tag,
     ..._getOrigin({ parent, transform: attributes.transform ?? "" }),
-    paint: {
-      ...parent.paint,
-      ...Object.fromEntries(
-        INHERITED.filter((name) => {
-          return attributes[name] !== undefined;
-        }).map((name) => {
-          return [name, attributes[name]];
-        }),
-      ),
-    },
+    paint: { ...parent.paint, ...own.paint },
     opacity: parent.opacity * Number(attributes.opacity ?? 1),
-    data: {
-      ...parent.data,
-      ...Object.fromEntries(
-        Object.entries(attributes).filter(([name]) => {
-          return name.startsWith("data-");
-        }),
-      ),
-    },
+    data: { ...parent.data, ...own.data },
     clip: clipId ? clips.get(clipId) : parent.clip,
     isInert: parent.isInert || ["clipPath", "defs"].includes(tag),
   };
@@ -311,13 +341,7 @@ function _getClips(markup: string): ReadonlyMap<string, Box> {
   );
 }
 
-/**
- * Every visible line and area one frame paints, in canvas units, with the
- * stroke's real width. Text is left out: `getDrawnStockPaintFromMarkup` reads
- * that. Use it to check that moving things stay clear of each other. A curve
- * takes the box around its control points, which it never leaves.
- */
-export function getPaintedInkFromMarkup(markup: string): Ink[] {
+function _readPaintedInk(markup: string): Ink[] {
   const clips = _getClips(markup);
   const tokens = [...markup.matchAll(/<(\/?)([\w:]+)([^>]*?)(\/?)>/g)];
   return tokens.reduce<{ stack: State[]; ink: Ink[] }>(
@@ -336,3 +360,12 @@ export function getPaintedInkFromMarkup(markup: string): Ink[] {
     { stack: [ROOT], ink: [] },
   ).ink;
 }
+
+/**
+ * Every visible line and area one frame paints, in canvas units, with the
+ * stroke's real width. Text is left out: `getDrawnStockPaintFromMarkup` reads
+ * that. Use it to check that moving things stay clear of each other. A curve
+ * takes the box around its control points, which it never leaves. The result
+ * is frozen and shared by everything that reads the same markup.
+ */
+export const getPaintedInkFromMarkup = cacheByMarkup(_readPaintedInk);

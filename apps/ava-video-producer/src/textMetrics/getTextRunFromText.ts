@@ -27,25 +27,24 @@ export function getTextRunFromText(
       ],
     };
   }
-  const segments = getSegmentsFromText(text, style.textTransform);
-  if (segments.length > TEXT_METRICS_LIMITS.graphemes) {
-    return {
-      ok: false,
-      issues: [
-        {
-          reason: "limit-exceeded",
-          field: "graphemes",
-          available: TEXT_METRICS_LIMITS.graphemes,
-          required: segments.length,
-        },
-      ],
-    };
-  }
   return getCachedTextCalculation({
     namespace: "run",
     input: options,
     calculate: () => {
-      return getTextRunFromSegments({ text, style, segments });
+      const segments = getSegmentsFromText(text, style.textTransform);
+      return segments.length > TEXT_METRICS_LIMITS.graphemes
+        ? {
+            ok: false,
+            issues: [
+              {
+                reason: "limit-exceeded",
+                field: "graphemes",
+                available: TEXT_METRICS_LIMITS.graphemes,
+                required: segments.length,
+              },
+            ],
+          }
+        : getTextRunFromSegments({ text, style, segments });
     },
   });
 }

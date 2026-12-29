@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setBoundedCacheEntry } from "../../../src/textMetrics/setBoundedCacheEntry/setBoundedCacheEntry";
 import {
   type Attributes,
   SvgFrameAttributes,
@@ -56,6 +57,9 @@ function _getSvgNumber({
 
 /** Decodes supported XML character references. */
 function _makeDecodedTextFromSvgEntities(value: string): string {
+  if (!value.includes("&")) {
+    return value;
+  }
   return value.replace(/&([^;]+);/g, (_, entity: string) => {
     const named: Record<string, string> = {
       amp: "&",
@@ -77,16 +81,41 @@ function _makeDecodedTextFromSvgEntities(value: string): string {
   });
 }
 
+/** Most opening tags whose attributes are kept. */
+const MAX_TAGS = 16384;
+/**
+ * Attributes by opening tag. Most of a frame stands still, so its tags are the
+ * same strings on the frames before and after it.
+ */
+const TAG_ATTRIBUTES = new Map<string, Attributes>();
+
 /** Reads quoted SVG attributes and decodes their values. */
 function _getSvgAttributes(token: string): Attributes {
-  return Object.fromEntries(
-    Array.from(
-      token.matchAll(/([\w:-]+)=(?:"([^"]*)"|'([^']*)')/g),
-      ([, name, double, single]) => {
-        return [name, _makeDecodedTextFromSvgEntities(double ?? single)];
-      },
+  const known = TAG_ATTRIBUTES.get(token);
+  if (known) {
+    return known;
+  }
+  // A piece cut from a string keeps that whole string in memory. A copy lets
+  // go of the frame's markup.
+  const tag = Buffer.from(token, "utf16le").toString("utf16le");
+  // Frozen, so a test that changes one cannot change what the next one reads.
+  const attributes = Object.freeze(
+    Object.fromEntries(
+      Array.from(
+        tag.matchAll(/([\w:-]+)=(?:"([^"]*)"|'([^']*)')/g),
+        ([, name, double, single]) => {
+          return [name, _makeDecodedTextFromSvgEntities(double ?? single)];
+        },
+      ),
     ),
   );
+  setBoundedCacheEntry({
+    cache: TAG_ATTRIBUTES,
+    key: tag,
+    value: attributes,
+    maxEntries: MAX_TAGS,
+  });
+  return attributes;
 }
 
 /** Gets the inherited text cursor after applying an element's coordinates. */

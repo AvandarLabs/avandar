@@ -10,7 +10,7 @@ import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 import apertureStudy from "../../../../storyboards/explainers/study-aperture-detail.json";
 import wipeStudy from "../../../../storyboards/explainers/study-occlusion-wipe.json";
-import { mountInDom } from "../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../tests/helpers/mountInDom/mountInDom";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type { StudyScene } from "./bodyTransitionStudies.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.

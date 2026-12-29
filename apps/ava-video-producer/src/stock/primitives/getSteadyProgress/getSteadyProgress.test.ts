@@ -115,3 +115,15 @@ test("a move without any time is over right after its cue", () => {
   });
   assert.deepEqual([before, after], [0, 1]);
 });
+
+test("the same curve is only read once, however many frames ask for it", () => {
+  let numReads = 0;
+  const easing = (progress: number): number => {
+    numReads += 1;
+    return progress;
+  };
+  getSteadyProgress({ ...LEG, frame: 47, easing });
+  const numReadsForOneFrame = numReads;
+  _getProgress(easing);
+  assert.equal(numReads, numReadsForOneFrame);
+});
