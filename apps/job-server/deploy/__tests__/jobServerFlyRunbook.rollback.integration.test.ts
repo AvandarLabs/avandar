@@ -55,6 +55,7 @@ function _createRollbackFlyCli(tempDirs: string[]): {
     "#!/bin/sh",
     `printf "%s\\n" "$*" >> "${logPath}"`,
     `printf "api=%s\\taccess=%s\\ttoken_file=%s\\tconfig_dir=%s\\n" "\${FLY_API_TOKEN:+set:$FLY_API_TOKEN}" "\${FLY_ACCESS_TOKEN:+set:$FLY_ACCESS_TOKEN}" "\${FLYCTL_INTERNAL_ACCESS_TOKEN_FILE:+set:$FLYCTL_INTERNAL_ACCESS_TOKEN_FILE}" "\${FLY_CONFIG_DIR:+set:$FLY_CONFIG_DIR}" | sed 's/=\t/=unset\t/g; s/=$/=unset/' >> "${tokenLogPath}"`,
+    `if [ "$1" = "machine" ] && [ "$2" = "list" ]; then printf '[{"id":"mach-01"}]\\n'; fi`,
     `if [ "$1" = "image" ] && [ "$2" = "show" ]; then cat "${imagePath}"; fi`,
     "exit 0\n",
   ].join("\n");
@@ -281,12 +282,14 @@ describe("job-server-fly-runbook.md rollback", () => {
     expect(result.status).toBe(0);
     const flyCalls = readFileSync(fakeFly.logPath, "utf8");
     expect(flyCalls).toContain(`--image ${VALID_IMAGE_REF}`);
-    expect(flyCalls).toContain("image show --app example-job-server --json");
+    expect(flyCalls).toContain(
+      "image show mach-01 --app example-job-server --json",
+    );
     expect(result.stdout).toContain(VALID_IMAGE_REF);
     const expectedTokenLine =
       "api=unset\taccess=unset\ttoken_file=unset\tconfig_dir=unset";
     expect(readFileSync(fakeFly.tokenLogPath, "utf8").trim().split("\n")).toEqual(
-      [expectedTokenLine, expectedTokenLine],
+      [expectedTokenLine, expectedTokenLine, expectedTokenLine],
     );
   });
 
@@ -305,7 +308,9 @@ describe("job-server-fly-runbook.md rollback", () => {
       expect(flyCalls).toContain(
         `--app example-job-server --image ${VALID_IMAGE_REF}`,
       );
-      expect(flyCalls).toContain("image show --app example-job-server --json");
+      expect(flyCalls).toContain(
+        "image show mach-01 --app example-job-server --json",
+      );
       expect(result.stderr.toLowerCase()).not.toContain(
         "no such file or directory",
       );

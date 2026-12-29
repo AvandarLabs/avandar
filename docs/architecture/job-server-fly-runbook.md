@@ -272,6 +272,19 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
          console.error("Expected 0 or 1 machine in fly machine list --json.");
          process.exit(1);
        }
+       if (machines.length === 1) {
+         const machine = machines[0];
+         if (
+           machine === null ||
+           typeof machine !== "object" ||
+           Array.isArray(machine) ||
+           typeof machine.id !== "string" ||
+           machine.id.trim().length === 0
+         ) {
+           console.error("Expected machine object with non-blank string id in fly machine list --json.");
+           process.exit(1);
+         }
+       }
        console.log(machines.length);
      ')"
      classified="$(node apps/job-server/deploy/secrets-snapshot.mjs classify \
@@ -365,11 +378,13 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      --app "$FLY_APP_NAME" --wait
    ```
 
-   Verify deployed image provenance and record the printed commit SHA and
-   immutable `registry.fly.io/<app>@sha256:<64-hex>` image reference (do not
-   rely on mutable `--image-label` tags). Set `EXPECTED_COMMIT` to the 40-hex
-   commit SHA you deployed (optional `MACHINE_ID` narrows `fly image show` to a
-   single machine object):
+   Verify deployed image provenance and record the printed `<MachineID>`,
+   40-hex commit SHA, and canonical immutable
+   `registry.fly.io/<app>@sha256:<64-hex>` image reference (do not rely on
+   mutable `--image-label` tags). Set `EXPECTED_COMMIT` to the 40-hex commit
+   SHA you deployed, and set `MACHINE_ID` from `fly machine list` when
+   inspecting the single machine (required after a digest-only rollback so
+   `fly image show "$MACHINE_ID"` inspects the machine directly):
 
    ```bash
    (
@@ -1057,12 +1072,15 @@ fly releases --app "$FLY_APP_NAME" --image
 
 Set `ENVIRONMENT`, `IMAGE_REF` (`registry.fly.io/${FLY_APP_NAME}@sha256:<64-hex>`
 from step 6), and `EXPECTED_COMMIT` (the matching 40-hex commit SHA from step
-6). The block below loads `.env.job-server.${ENVIRONMENT}` through the checked
-env loader (clearing inherited Fly target/auth overrides while preserving
-`IMAGE_REF` and `EXPECTED_COMMIT`), rejects mutable tags, wrong-app
-repositories, or malformed digests before invoking `fly deploy`, and verifies
-post-deploy provenance against both `EXPECTED_COMMIT` and the rolled-back
-digest:
+6; optionally also set `MACHINE_ID`, or let the block resolve the singleton
+machine ID from `fly machine list`). The block below loads
+`.env.job-server.${ENVIRONMENT}` through the checked env loader (clearing
+inherited Fly target/auth overrides while preserving `IMAGE_REF` and
+`EXPECTED_COMMIT`), rejects malformed `EXPECTED_COMMIT` values, mutable tags,
+wrong-app repositories, or malformed digests before invoking `fly deploy`, and
+verifies post-deploy provenance against that machine via
+`fly image show "$MACHINE_ID"` so digest-only deploys (`Tag: ""`) verify
+reliably:
 
 ```bash
 (
@@ -1071,6 +1089,11 @@ digest:
   : "${IMAGE_REF:?Set IMAGE_REF to the immutable digest from step 6}"
   : "${EXPECTED_COMMIT:?Set EXPECTED_COMMIT to the 40-hex commit SHA from step 6}"
   . apps/job-server/deploy/load-deploy-env.sh "$ENVIRONMENT"
+  if [ "${#EXPECTED_COMMIT}" -ne 40 ] || \
+    ! printf '%s' "$EXPECTED_COMMIT" | grep -Eq '^[0-9a-f]{40}$'; then
+    printf 'EXPECTED_COMMIT must be a clean 40-hex commit SHA.\n' >&2
+    exit 1
+  fi
   image_digest="${IMAGE_REF#*@}"
   if [ "${IMAGE_REF%%@*}" != "registry.fly.io/${FLY_APP_NAME}" ] || \
     [ "$IMAGE_REF" != "registry.fly.io/${FLY_APP_NAME}@${image_digest}" ] || \
@@ -1078,6 +1101,15 @@ digest:
     printf 'IMAGE_REF must match registry.fly.io/%s@sha256:<64-hex>.\n' \
       "$FLY_APP_NAME" >&2
     exit 1
+  fi
+  target_machine_id="${MACHINE_ID:-}"
+  if [ -n "$target_machine_id" ]; then
+    case "$target_machine_id" in
+      *[[:space:]]*)
+        printf 'MACHINE_ID must be a single non-blank ID.\n' >&2
+        exit 1
+        ;;
+    esac
   fi
   rollback_dir="$(mktemp -d "${TMPDIR:-/tmp}/job-server-rollback.XXXXXX")"
   trap 'rm -rf "$rollback_dir"' EXIT
@@ -1087,27 +1119,39 @@ digest:
     --app "$FLY_APP_NAME" \
     --image "$IMAGE_REF" \
     --ha=false
-  if [ -n "${MACHINE_ID:-}" ]; then
-    image_json="$(fly image show "$MACHINE_ID" --app "$FLY_APP_NAME" --json)"
-    printf '%s' "$image_json" | node apps/job-server/deploy/verify-image-provenance.mjs \
-      --expected-commit "$EXPECTED_COMMIT" \
-      --app "$FLY_APP_NAME" \
-      --machine "$MACHINE_ID" \
-      --expected-digest "$image_digest"
-  else
-    image_json="$(fly image show --app "$FLY_APP_NAME" --json)"
-    printf '%s' "$image_json" | node apps/job-server/deploy/verify-image-provenance.mjs \
-      --expected-commit "$EXPECTED_COMMIT" \
-      --app "$FLY_APP_NAME" \
-      --expected-digest "$image_digest"
+  if [ -z "$target_machine_id" ]; then
+    machines_json="$(fly machine list --app "$FLY_APP_NAME" --json)"
+    target_machine_id="$(printf '%s' "$machines_json" | node -e '
+      const fs = require("node:fs");
+      const machines = JSON.parse(fs.readFileSync(0, "utf8"));
+      if (
+        !Array.isArray(machines) ||
+        machines.length !== 1 ||
+        machines[0] === null ||
+        typeof machines[0] !== "object" ||
+        Array.isArray(machines[0]) ||
+        typeof machines[0].id !== "string" ||
+        machines[0].id.trim().length === 0
+      ) {
+        console.error("Expected exactly 1 machine with a non-blank string id in fly machine list --json.");
+        process.exit(1);
+      }
+      console.log(machines[0].id.trim());
+    ')"
   fi
+  image_json="$(fly image show "$target_machine_id" --app "$FLY_APP_NAME" --json)"
+  printf '%s' "$image_json" | node apps/job-server/deploy/verify-image-provenance.mjs \
+    --expected-commit "$EXPECTED_COMMIT" \
+    --app "$FLY_APP_NAME" \
+    --machine "$target_machine_id" \
+    --expected-digest "$image_digest"
 )
 ```
 
 After either rollback path, complete the step 6 post-update verification: start
 the machine if it stayed `stopped`, verify `GET /healthz`, confirm image
-provenance with `fly image show`, and inspect `fly logs --app "$FLY_APP_NAME"
---no-tail`.
+provenance with `fly image show "$MACHINE_ID" --app "$FLY_APP_NAME" --json`,
+and inspect `fly logs --app "$FLY_APP_NAME" --no-tail`.
 
 ### Changing the machine
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Read-only verifier for `fly image show --json` output piped on stdin.
- * Validates commit revision, repository, and immutable sha256 digest and prints
- * `<MachineID> <rev> <Registry>/<Repository>@<Digest>` for each entry.
+ * Validates canonical Fly registry, repository, MachineID, commit revision,
+ * and immutable sha256 digest, printing
+ * `<MachineID> <rev> registry.fly.io/<app>@<Digest>` for each entry.
  */
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -122,30 +123,31 @@ function _validateIdentity({ entry, config }) {
   if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
     throw new Error("Image entry must be a JSON object.");
   }
-  if (config.machine !== undefined && entry.MachineID !== config.machine) {
+  const machineId =
+    typeof entry.MachineID === "string" ? entry.MachineID.trim() : "";
+  if (machineId.length === 0 || entry.MachineID !== machineId) {
+    throw new Error("Image entry is missing a valid non-blank MachineID.");
+  }
+  if (config.machine !== undefined && machineId !== config.machine) {
     throw new Error(
-      `MachineID mismatch: got "${String(entry.MachineID ?? "")}", expected "${config.machine}".`,
+      `MachineID mismatch: got "${machineId}", expected "${config.machine}".`,
     );
   }
-  const registry =
-    typeof entry.Registry === "string" ? entry.Registry.trim() : "";
-  if (registry.length === 0) {
-    throw new Error("Image entry is missing Registry.");
-  }
-  const repository =
-    typeof entry.Repository === "string" ? entry.Repository.trim() : "";
-  const appMatches =
-    repository === config.app || repository.endsWith(`/${config.app}`);
-  if (!appMatches) {
+  if (entry.Registry !== "registry.fly.io") {
     throw new Error(
-      `Repository "${repository}" does not match app "${config.app}".`,
+      `Expected Registry "registry.fly.io", got: "${String(entry.Registry ?? "")}".`,
     );
   }
-  return { registry, repository };
+  if (entry.Repository !== config.app) {
+    throw new Error(
+      `Expected Repository "${config.app}", got: "${String(entry.Repository ?? "")}".`,
+    );
+  }
+  return machineId;
 }
 
 function _formatVerifiedEntry({ entry, config }) {
-  const { registry, repository } = _validateIdentity({ entry, config });
+  const machineId = _validateIdentity({ entry, config });
   const digest = typeof entry.Digest === "string" ? entry.Digest : "";
   if (!DIGEST_PATTERN.test(digest)) {
     throw new Error(
@@ -170,8 +172,7 @@ function _formatVerifiedEntry({ entry, config }) {
       `Revision mismatch: got "${rev}", expected "${config.expectedCommit}".`,
     );
   }
-  const machineId = typeof entry.MachineID === "string" ? entry.MachineID : "";
-  return `${machineId} ${rev} ${registry}/${repository}@${digest}`;
+  return `${machineId} ${rev} registry.fly.io/${config.app}@${digest}`;
 }
 
 function _main() {
