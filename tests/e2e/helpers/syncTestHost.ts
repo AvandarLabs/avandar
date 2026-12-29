@@ -6,7 +6,9 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import type {
+  Operation,
   Read,
+  SyncHost,
   SyncOperationOutcome,
   SyncOperationState,
   SyncPendingOutcome,
@@ -54,6 +56,38 @@ export type SyncOperationRecord = {
 /** Minimal Playwright Page surface needed to install the browser sync host. */
 export type SyncTestHostPageLike = {
   addInitScript: <Arg>(script: (arg: Arg) => void, arg: Arg) => Promise<void>;
+};
+
+/** Minimal Playwright Route surface needed by `installOfflineSupabaseGate`. */
+export type OfflineGateRouteLike = {
+  request: () => { method: () => string; url: () => string };
+  fetch: () => Promise<{
+    status: () => number;
+    headers: () => Record<string, string>;
+    body: () => Promise<Buffer>;
+  }>;
+  fulfill: (options: {
+    status: number;
+    headers: Record<string, string>;
+    body: Buffer;
+  }) => Promise<void>;
+  abort: (errorCode?: string) => Promise<void>;
+};
+
+/** Minimal Playwright context surface for `installOfflineSupabaseGate`. */
+export type OfflineGateContextLike = {
+  route: (
+    url: string,
+    handler: (route: OfflineGateRouteLike) => Promise<void>,
+  ) => Promise<void>;
+};
+
+/** Handle controlling an installed offline Supabase request gate. */
+export type OfflineSupabaseGate = {
+  block: () => void;
+  unblock: () => void;
+  escapedComments: readonly string[];
+  escapedActivity: readonly string[];
 };
 
 /** Configuration passed into a browser page for loopback host calls. */
@@ -115,7 +149,9 @@ export type TestHost = {
   pull: () => Promise<SyncHostStatusResponse>;
   status: () => Promise<SyncHostStatusResponse>;
   operations: () => Promise<readonly SyncOperationRecord[]>;
+  request: (op: Read | Operation) => Promise<unknown>;
   read: (query: Read) => Promise<readonly SyncRow[]>;
+  asSyncHost: () => SyncHost;
   buildBrowserConfig: (tables?: readonly string[]) => BrowserSyncHostConfig;
   installInPage: (
     page: SyncTestHostPageLike,
@@ -680,6 +716,15 @@ export async function startSyncHost(
       globalKey: SYNC_TEST_HOST_GLOBAL_KEY,
     };
   };
+  const sendPageRequest = (op: Read | Operation): Promise<unknown> => {
+    return _fetchJson<unknown>({
+      url: `${requireUp().url}/request`,
+      method: "POST",
+      tokenHeader: "X-Sync-Host-Token",
+      token: config.pageToken,
+      body: op,
+    });
+  };
   return {
     url: boundUrl,
     port: boundPort,
@@ -707,14 +752,17 @@ export async function startSyncHost(
     operations: () => {
       return control("GET", "/control/operations");
     },
+    request: sendPageRequest,
     read: (query) => {
-      return _fetchJson<SyncRow[]>({
-        url: `${requireUp().url}/request`,
-        method: "POST",
-        tokenHeader: "X-Sync-Host-Token",
-        token: config.pageToken,
-        body: query,
-      });
+      return sendPageRequest(query) as Promise<readonly SyncRow[]>;
+    },
+    asSyncHost: () => {
+      return {
+        request: sendPageRequest,
+        observe: () => {
+          return () => {};
+        },
+      };
     },
     kill: killNow,
     restart: async () => {
@@ -749,5 +797,132 @@ export async function startSyncHost(
         buildBrowserConfig(installOptions?.tables),
       );
     },
+  };
+}
+
+type CachedGateResponse = {
+  status: number;
+  headers: Record<string, string>;
+  body: Buffer;
+};
+
+const STRIPPED_GATE_HEADERS = new Set([
+  "content-encoding",
+  "content-length",
+  "transfer-encoding",
+]);
+
+function _classifySupabasePath(pathname: string): "comment" | "activity" | "meta" {
+  if (
+    pathname.includes("/comments") ||
+    pathname.includes("/comment_reactions")
+  ) {
+    return "comment";
+  }
+  const isActivity =
+    pathname.includes("/activity_events") ||
+    pathname.includes("/rpc/rpc_activity_events__get_case_page");
+  return isActivity ? "activity" : "meta";
+}
+
+function _sanitizeGateHeaders(
+  headers: Readonly<Record<string, string>>,
+): Record<string, string> {
+  return Object.entries(headers).reduce<Record<string, string>>(
+    (acc, [key, value]) => {
+      if (!STRIPPED_GATE_HEADERS.has(key.toLowerCase())) {
+        acc[key] = value;
+      }
+      return acc;
+    },
+    {},
+  );
+}
+
+async function _handleBlockedGateRoute(options: {
+  route: OfflineGateRouteLike;
+  startupCache: ReadonlyMap<string, CachedGateResponse>;
+  escapedComments: string[];
+  escapedActivity: string[];
+}): Promise<void> {
+  const req = options.route.request();
+  const method = req.method().toUpperCase();
+  const pathname = new URL(req.url()).pathname;
+  const kind = _classifySupabasePath(pathname);
+  if (kind === "comment") {
+    options.escapedComments.push(`${method} ${pathname}`);
+    await options.route.abort("internetdisconnected");
+    return;
+  }
+  if (kind === "activity") {
+    options.escapedActivity.push(`${method} ${pathname}`);
+    await options.route.abort("internetdisconnected");
+    return;
+  }
+  const isRead = method === "GET" || method === "HEAD";
+  const cached = isRead
+    ? options.startupCache.get(`${method} ${req.url()}`)
+    : undefined;
+  await (cached
+    ? options.route.fulfill(cached)
+    : options.route.abort("internetdisconnected"));
+}
+
+async function _handleOnlineGateRoute(options: {
+  route: OfflineGateRouteLike;
+  startupCache: Map<string, CachedGateResponse>;
+}): Promise<void> {
+  const req = options.route.request();
+  const method = req.method().toUpperCase();
+  const pathname = new URL(req.url()).pathname;
+  const response = await options.route.fetch();
+  const fulfilled: CachedGateResponse = {
+    status: response.status(),
+    headers: _sanitizeGateHeaders(response.headers()),
+    body: await response.body(),
+  };
+  const isRead = method === "GET" || method === "HEAD";
+  if (isRead && _classifySupabasePath(pathname) === "meta") {
+    options.startupCache.set(`${method} ${req.url()}`, fulfilled);
+  }
+  await options.route.fulfill(fulfilled);
+}
+
+/**
+ * Captures read-only route metadata while online, then blocks upstream Supabase
+ * while offline so a restarted page opens without reaching Supabase while the
+ * loopback sync host stays reachable.
+ */
+export async function installOfflineSupabaseGate(options: {
+  context: OfflineGateContextLike;
+  supabaseOrigin: string;
+}): Promise<OfflineSupabaseGate> {
+  const startupCache = new Map<string, CachedGateResponse>();
+  const escapedComments: string[] = [];
+  const escapedActivity: string[] = [];
+  let isBlocked = false;
+
+  await options.context.route(`${options.supabaseOrigin}/**`, async (route) => {
+    if (isBlocked) {
+      await _handleBlockedGateRoute({
+        route,
+        startupCache,
+        escapedComments,
+        escapedActivity,
+      });
+      return;
+    }
+    await _handleOnlineGateRoute({ route, startupCache });
+  });
+
+  return {
+    block: () => {
+      isBlocked = true;
+    },
+    unblock: () => {
+      isBlocked = false;
+    },
+    escapedComments,
+    escapedActivity,
   };
 }

@@ -1,12 +1,21 @@
 import { ActivityEventParsers } from "$/models/activity/ActivityEvent/ActivityEvent";
 import { CommentParsers } from "$/models/comments/Comment/Comment";
 import { CommentReactionParsers } from "$/models/comments/CommentReaction/CommentReaction";
-import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
+import {
+  createRdbCrudClient,
+  SYNC_TEST_HOST_GLOBAL_KEY,
+} from "$/RdbCrudClient/createRdbCrudClient";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
+import {
+  createCaseProjection,
+  observeCaseActivityHost,
+} from "../../../packages/shared/sync/test-host/caseProjection";
 import type { ActivityEvent } from "$/models/activity/ActivityEvent/ActivityEvent";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction";
 import type { Individual } from "$/models/ontology/Individual/Individual";
+import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient";
 
 /**
  * One feed entry: the event plus, for comment kinds, the comment and its
@@ -61,6 +70,40 @@ function _mapActivityFeedRow(
   };
 }
 
+function _readProjectedCaseActivityPage(
+  params: Readonly<{
+    individualId: Individual.Id;
+    kinds: readonly ActivityEvent.Kind[];
+    limit: number;
+    before: ActivityFeedCursor | undefined;
+  }>,
+): Promise<ActivityFeedPage> | undefined {
+  const registry = (
+    globalThis as Partial<
+      Record<typeof SYNC_TEST_HOST_GLOBAL_KEY, SyncTestHostRegistry>
+    >
+  )[SYNC_TEST_HOST_GLOBAL_KEY];
+  const injectedSyncHost =
+    registry?.getHostForTable("activity_events") ??
+    registry?.getHostForTable("comments") ??
+    registry?.host;
+  if (injectedSyncHost === undefined) {
+    return undefined;
+  }
+  observeCaseActivityHost({
+    host: injectedSyncHost,
+    onInvalidate: () => {
+      void AvaQueryClient.invalidateQueries({
+        queryKey: [ActivityEventClient.getClientName(), "caseActivityFeed"],
+      });
+    },
+  });
+  return createCaseProjection({
+    host: injectedSyncHost,
+    mapRow: _mapActivityFeedRow,
+  })(params);
+}
+
 /** Reads a case's activity log. Only database triggers write it. */
 export const ActivityEventClient = createUsableServiceClient(
   createRdbCrudClient({
@@ -83,6 +126,18 @@ export const ActivityEventClient = createUsableServiceClient(
         }): Promise<ActivityFeedPage> => {
           const logger = clientLogger.appendName("getCaseActivityPage");
           logger.log("Loading case activity", params);
+          // Inline env checks let Vite/Rollup prune the test projection adapter
+          // from ordinary dev and production bundles.
+          if (
+            !import.meta.env.PROD &&
+            (import.meta.env.MODE === "test" ||
+              import.meta.env.VITE_OFFLINE_CHAT_MOCK === "true")
+          ) {
+            const projectedPage = _readProjectedCaseActivityPage(params);
+            if (projectedPage !== undefined) {
+              return projectedPage;
+            }
+          }
           const { data } = await dbClient
             .rpc("rpc_activity_events__get_case_page", {
               p_individual_id: params.individualId,
