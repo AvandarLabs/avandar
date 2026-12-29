@@ -272,6 +272,7 @@ export function revokeDatasetScope(
   cancelResetAndRemoveLocationQueries({
     queryClient: dependencies.queryClient,
     datasetId,
+    preserveAuthorizingDenial: reason === "relation-denied",
   });
   invalidateAndQueueDatasetCleanup({
     datasetId,
@@ -327,6 +328,7 @@ export function revokeWorkspaceScope(workspaceId: Workspace.Id): void {
   const workspaceDatasetIdSet = new Set<string>(workspaceDatasetIds);
   cancelResetAndRemoveLocationQueries({
     queryClient: dependencies.queryClient,
+    preserveAuthorizingDenial: true,
     predicate: (query) => {
       const record = getLocationQueryScope(query);
       return (

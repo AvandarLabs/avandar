@@ -52,9 +52,16 @@ export function AvandarQueryClientProvider({
             // `persist: false` opts a query out of disk entirely. It exists
             // for answers that must not outlive the tab: a credential whose
             // plaintext would otherwise sit in IndexedDB for
-            // `PERSIST_MAX_AGE_MS`, and connection state whose stale copy
-            // would be read as the live one after a full page load.
+            // `PERSIST_MAX_AGE_MS`, connection state whose stale copy would
+            // be read as live, and session-scoped location snapshots.
             if (query.meta?.persist === false) {
+              return false;
+            }
+            const rootKey = query.queryKey[0];
+            if (
+              rootKey === "DatasetGeocodingBindingClient" ||
+              rootKey === "GeocodedAddressClient"
+            ) {
               return false;
             }
             return query.state.status === "success";

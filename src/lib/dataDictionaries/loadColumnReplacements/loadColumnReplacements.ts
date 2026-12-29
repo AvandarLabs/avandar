@@ -2,7 +2,7 @@ import { isDefined, makeBucketRecord, where } from "@avandar/utils";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import {
   getColumnReplacementsFromColumns,
   getProjectionKey,
@@ -128,34 +128,6 @@ async function _readConversions(
 }
 
 /**
- * Every column of the datasets, or undefined when they cannot be read, for
- * example offline with nothing cached. Read again once invalidated, like the
- * bindings, so a column converted since then is read with the type it
- * converts to. The failure is logged and the query still runs.
- */
-async function _readColumns(
-  datasetIds: readonly Dataset.Id[],
-): Promise<DatasetColumn.T[] | undefined> {
-  const params = where("dataset_id", "in", datasetIds);
-  try {
-    return await _fetchOrCached({
-      queryKey: DatasetColumnClient.QueryKeys.getAll(params),
-      fetch: () => {
-        return DatasetColumnClient.withCache(AvaQueryClient)
-          .withFetchQuery()
-          .getAll(params);
-      },
-    });
-  } catch (error) {
-    Logger.error(
-      "Could not read dataset columns; the datasets load with no replacements",
-      { error },
-    );
-    return undefined;
-  }
-}
-
-/**
  * Each dataset's renames, casts, and conversions, and the projection key the
  * queryable tier checks its loaded view against, read from the dataset
  * catalog with the user's own permissions. Used by the query runner before
@@ -168,7 +140,7 @@ export async function loadColumnReplacements(
   if (datasetIds.length === 0) {
     return NO_REPLACEMENTS;
   }
-  const columns = await _readColumns(datasetIds);
+  const columns = await CatalogReads.readDatasetColumns(datasetIds);
   if (columns === undefined) {
     return NO_REPLACEMENTS;
   }

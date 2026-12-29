@@ -36,6 +36,25 @@ export type LocationQueryScopeRecord = Readonly<{
 }>;
 
 const scopeRecordByQuery = new WeakMap<Query, LocationQueryScopeRecord>();
+const authorizingLocationQueries = new WeakSet<Query>();
+
+/**
+ * Marks `query` while dataset-only authorization executes inside its `queryFn`
+ * so an authorization denial clears its cached data without cancelling the
+ * query's own rejection into a generic `CancelledError`.
+ */
+export function runWithAuthorizingLocationQuery<Result>(
+  options: Readonly<{ query: Query | undefined; run: () => Promise<Result> }>,
+): Promise<Result> {
+  const { query, run } = options;
+  if (query === undefined) {
+    return run();
+  }
+  authorizingLocationQueries.add(query);
+  return run().finally(() => {
+    authorizingLocationQueries.delete(query);
+  });
+}
 
 function _resetQueryObserverState(query: Query): void {
   void query.cancel({ revert: false, silent: true });
@@ -53,8 +72,24 @@ function _resetQueryObserverState(query: Query): void {
 function _removeLocationQuery(options: {
   queryClient: QueryClient;
   query: Query;
+  preserveAuthorizingDenial?: boolean;
 }): void {
   scopeRecordByQuery.delete(options.query);
+  if (
+    options.preserveAuthorizingDenial === true &&
+    authorizingLocationQueries.has(options.query)
+  ) {
+    if (options.query.state.data !== undefined) {
+      options.query.setState({
+        ...options.query.state,
+        data: undefined,
+        dataUpdatedAt: 0,
+        status: "pending",
+        isInvalidated: true,
+      });
+    }
+    return;
+  }
   _resetQueryObserverState(options.query);
   options.queryClient.getQueryCache().remove(options.query);
 }
@@ -192,9 +227,11 @@ export function cancelResetAndRemoveLocationQueries(
     queryClient: QueryClient;
     datasetId?: Dataset.Id;
     predicate?: (query: Query) => boolean;
+    preserveAuthorizingDenial?: boolean;
   }>,
 ): void {
-  const { queryClient, datasetId, predicate } = options;
+  const { queryClient, datasetId, predicate, preserveAuthorizingDenial } =
+    options;
   _findLocationQueries(queryClient)
     .filter((query) => {
       if (
@@ -206,7 +243,7 @@ export function cancelResetAndRemoveLocationQueries(
       return predicate === undefined || predicate(query);
     })
     .forEach((query) => {
-      _removeLocationQuery({ queryClient, query });
+      _removeLocationQuery({ queryClient, query, preserveAuthorizingDenial });
     });
 }
 
