@@ -4,10 +4,10 @@
  * its frame: its controls are the bounds measured on drawn frames below.
  */
 import "../../../../tests/helpers/registerRemotionTestHooks";
-import { JSDOM } from "jsdom";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import study from "../../../../storyboards/explainers/study-focus-handoff.json";
+import { parseThemedMarkup } from "../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import cursorTargets from "../../../avandar/cursor-targets.json";
 import { measuredPath } from "../../../avandar/measuredPath";
 import type {
@@ -82,7 +82,6 @@ export const CONTROLS = {
   caption: { x: 0, y: 840, width: 1600, height: 160 },
 } as const satisfies Record<string, Readonly<Rect>>;
 
-const PARSER = new new JSDOM().window.DOMParser();
 const CUT = '<hr data-cut=""/>';
 
 /** Parses the study after an optional change, then fits it to a theme. */
@@ -223,7 +222,7 @@ export function drawHandoff({
     .split(CUT)
     .slice(1)
     .map((drawn) => {
-      return readHandoffFrame(PARSER.parseFromString(drawn, "text/html"));
+      return readHandoffFrame(parseThemedMarkup(drawn));
     });
 }
 

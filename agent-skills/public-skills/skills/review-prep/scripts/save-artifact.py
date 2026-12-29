@@ -254,6 +254,7 @@ _QUESTION_RE = re.compile(r"^\d+\. +(.+)$")
 _QUESTION_PARTS = ("Recommendation", "Alternative")
 _OPTION_RE = re.compile(r"^\s*[-*] +\*\*(Recommendation|Alternative):\*\* +\S")
 _GLOSSARY_MARKER_RE = re.compile(r"<sup>[^<]*</sup>")
+NO_OPEN_QUESTIONS_STATEMENT = "There are no open questions for the reviewer."
 ACTION_LABELS = ("No action required.", "Required before merging:", "Required after merging:")
 _NO_ACTION_RE = re.compile(r"^\s*[-*] +\*\*No action required\.\*\*")
 _ACTION_RE = re.compile(r"^\s*[-*] +\*\*(?:No action required\.\*\*|Required (?:before|after) merging:\*\* +\S)")
@@ -273,9 +274,12 @@ def unfenced_lines(lines: Sequence[str]) -> Iterator[str]:
             yield line
 
 
-def open_questions(lines: Sequence[str]) -> list[list[str]] | None:
-    """Return each open question's lines, or None when no section asks any."""
+def open_questions_section(lines: Sequence[str]) -> tuple[list[list[str]], list[str]] | None:
+    """Return the section's questions and its lines, or None when no section
+    is present. Each question is its numbered line and the lines under it.
+    """
     questions: list[list[str]] | None = None
+    section_lines: list[str] = []
     in_section = False
     for line in unfenced_lines(lines):
         if _OPEN_QUESTIONS_RE.match(line):
@@ -283,11 +287,17 @@ def open_questions(lines: Sequence[str]) -> list[list[str]] | None:
         elif _SECTION_END_RE.match(line):
             in_section = False
         elif in_section and questions is not None:
+            section_lines.append(line)
             if _QUESTION_RE.match(line):
                 questions.append([line])
             elif questions:
                 questions[-1].append(line)
-    return questions
+    return None if questions is None else (questions, section_lines)
+
+
+def is_no_open_questions_statement(line: str) -> bool:
+    """True when line is the statement that there are no open questions."""
+    return _GLOSSARY_MARKER_RE.sub("", line).strip() == NO_OPEN_QUESTIONS_STATEMENT
 
 
 def question_options(question: Sequence[str]) -> list[tuple[str, list[str]]]:
@@ -326,21 +336,37 @@ def check_question(question: Sequence[str]) -> None:
 
 
 def check_open_questions(lines: Sequence[str]) -> None:
-    """Require every open question to be complete. A walkthrough without the
-    section passes.
+    """Require the open questions section, holding either complete numbered
+    questions or the statement that there are none, and never both.
     """
-    questions = open_questions(lines)
-    if questions is None:
-        return
+    section = open_questions_section(lines)
+    if section is None:
+        raise ArtifactError(
+            "walkthrough.md has no open questions section.",
+            f"Add the section (in the short form, its 'Questions for the reviewer:' lead-in) holding a numbered question or the line '{NO_OPEN_QUESTIONS_STATEMENT}', and save again.",
+        )
+    questions, section_lines = section
+    has_statement = any(is_no_open_questions_statement(line) for line in section_lines)
+    if questions and has_statement:
+        raise ArtifactError(
+            "walkthrough.md has an open questions section with both numbered questions and the statement that there are none.",
+            "Keep either the numbered questions or that line, remove the other, and save again.",
+        )
     if not questions:
-        raise ArtifactError("walkthrough.md has an open questions section with no numbered question in it.", "Remove the section, with its heading or lead-in line, and save again.")
+        if has_statement:
+            return
+        raise ArtifactError(
+            "walkthrough.md has an open questions section with no numbered question in it.",
+            f"Add a numbered question, or the line '{NO_OPEN_QUESTIONS_STATEMENT}', and save again.",
+        )
     for question in questions:
         check_question(question)
 
 
 def check_walkthrough(lines: list[str]) -> None:
     """Require an H1, the prepared-date line as the next non-blank line, and
-    complete open questions when there are any.
+    an open questions section holding complete questions or the statement
+    that there are none.
     """
     content = [line for line in lines if line.strip()]
     if not content or not content[0].startswith("# "):

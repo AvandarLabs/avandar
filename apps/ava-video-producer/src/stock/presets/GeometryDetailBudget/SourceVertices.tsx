@@ -3,7 +3,7 @@ import { getStepCue } from "../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DETAIL_CUES } from "./detailCues.constants";
 import { getPlotPointFromVertex } from "./getPlotPointFromVertex";
-import { useVertexNumberPlaces } from "./useVertexNumberPlaces";
+import { getVertexNumberPlacesFromInput } from "./getVertexNumberPlacesFromInput";
 import { VertexLeader } from "./VertexLeader";
 import { VertexMark } from "./VertexMark";
 import { VertexNumber } from "./VertexNumber";
@@ -45,7 +45,7 @@ export function SourceVertices({
   vertexStates,
 }: Readonly<Props>): ReactNode {
   const { reveal, stagger } = GraphicThemeHooks.useGraphicMotion();
-  const places = useVertexNumberPlaces({ vertices, ...input });
+  const places = getVertexNumberPlacesFromInput({ vertices, ...input });
   return vertices.map((vertex, index) => {
     const point = getPlotPointFromVertex(vertex);
     const { x, y, hasLeader } = places[index];

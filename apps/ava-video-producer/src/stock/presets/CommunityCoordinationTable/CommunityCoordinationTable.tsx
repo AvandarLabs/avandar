@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { cacheByContent } from "../../caching/cacheByContent/cacheByContent";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { AssignmentRail } from "./AssignmentRail/AssignmentRail";
 import { DEFAULT_INPUT } from "./CommunityCoordinationTable.fixtures";
@@ -21,6 +21,9 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
 
+/** The way around the standing markers takes a search, so it is kept. */
+const getPlan = cacheByContent(getCoordinationPlan);
+
 /**
  * One request leads to one moved team. A community representative points out a
  * request, a handler carries one team's marker to that place, and on the frame
@@ -34,9 +37,7 @@ export function CommunityCoordinationTable({
   const { places, teams } = input;
   const look = useCoordinationLook(accent);
   const type = useRoomyType({ step: "3xs", rooms: getRailRooms(input) });
-  const plan = useMemo(() => {
-    return getCoordinationPlan({ places, teams });
-  }, [places, teams]);
+  const plan = getPlan({ places, teams });
   const pose = useCoordinationPose({ plan, frame });
   const { targetIndex, carryPath, letterPoints } = plan;
   const target = places[targetIndex];

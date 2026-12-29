@@ -3855,6 +3855,10 @@ export type Database = {
         Args: { p_crosswalk_id: string }
         Returns: string
       }
+      crosswalks__can_view_layout: {
+        Args: { p_layout_id: string }
+        Returns: boolean
+      }
       crosswalks__check_column_fields: {
         Args: { p_columns: Json }
         Returns: undefined
@@ -3881,12 +3885,7 @@ export type Database = {
         Returns: undefined
       }
       crosswalks__check_datasets: {
-        Args: {
-          p_crosswalk_id: string
-          p_datasets: Json
-          p_layouts: Json
-          p_workspace_id: string
-        }
+        Args: { p_datasets: Json; p_layouts: Json; p_workspace_id: string }
         Returns: undefined
       }
       crosswalks__check_layout_fields: {
@@ -3924,6 +3923,29 @@ export type Database = {
         }
         Returns: undefined
       }
+      crosswalks__check_preserved_layout_edits: {
+        Args: {
+          p_columns: Json
+          p_crosswalk_id: string
+          p_layouts: Json
+          p_preserved_layout_ids: string[]
+        }
+        Returns: undefined
+      }
+      crosswalks__check_preserved_layouts: {
+        Args: {
+          p_columns: Json
+          p_crosswalk_id: string
+          p_layouts: Json
+          p_mappings: Json
+          p_preserved_layout_ids: string[]
+        }
+        Returns: undefined
+      }
+      crosswalks__check_reference_layout: {
+        Args: { p_layouts: Json; p_preserved_layout_ids: string[] }
+        Returns: undefined
+      }
       crosswalks__create_combined_dataset: {
         Args: {
           p_columns: Json
@@ -3935,8 +3957,24 @@ export type Database = {
         Returns: undefined
       }
       crosswalks__delete_left_out_layouts: {
-        Args: { p_crosswalk_id: string; p_layouts: Json }
+        Args: {
+          p_crosswalk_id: string
+          p_layouts: Json
+          p_preserved_layout_ids: string[]
+        }
         Returns: undefined
+      }
+      crosswalks__get_preserved_layout_ids: {
+        Args: {
+          p_crosswalk_id: string
+          p_layouts: Json
+          p_unreadable_dataset_ids: string[]
+        }
+        Returns: string[]
+      }
+      crosswalks__get_unreadable_dataset_ids: {
+        Args: { p_crosswalk_id: string }
+        Returns: string[]
       }
       crosswalks__has_unreadable_members: {
         Args: { p_crosswalk_id: string }
@@ -3970,6 +4008,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      crosswalks__visible_layout_ids: { Args: never; Returns: string[] }
       crosswalks__write_columns: {
         Args: {
           p_columns: Json
@@ -3986,6 +4025,7 @@ export type Database = {
         Args: {
           p_crosswalk_id: string
           p_datasets: Json
+          p_unreadable_dataset_ids: string[]
           p_workspace_id: string
         }
         Returns: undefined
@@ -3994,6 +4034,7 @@ export type Database = {
         Args: {
           p_crosswalk_id: string
           p_layouts: Json
+          p_preserved_layout_ids: string[]
           p_workspace_id: string
         }
         Returns: undefined
@@ -4001,6 +4042,7 @@ export type Database = {
       crosswalks__write_mappings: {
         Args: {
           p_crosswalk_id: string
+          p_layouts: Json
           p_mappings: Json
           p_workspace_id: string
         }
@@ -4403,9 +4445,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      rpc_crosswalks__count_hidden_layouts: {
+        Args: { p_crosswalk_id: string }
+        Returns: number
+      }
       rpc_crosswalks__has_unreadable_datasets: {
         Args: { p_crosswalk_id: string }
         Returns: boolean
+      }
+      rpc_crosswalks__list_mappings: {
+        Args: { p_crosswalk_id: string }
+        Returns: Json
       }
       rpc_crosswalks__save: {
         Args: {
@@ -4416,7 +4466,10 @@ export type Database = {
           p_mappings: Json
           p_settings: Json
         }
-        Returns: undefined
+        Returns: {
+          hidden_layout_count: number
+          hidden_layout_ids: string[]
+        }[]
       }
       rpc_crosswalks__save_combined_dataset: {
         Args: {

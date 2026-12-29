@@ -1,4 +1,9 @@
+import { getOrInsertCacheEntry } from "../../caching/getOrInsertCacheEntry";
+
 type EasingFunction = (progress: number) => number;
+
+/** Every frame lands on the same few theme curves, so each is searched once. */
+const LANDINGS = new WeakMap<EasingFunction, EasingFunction>();
 
 /** Steps a curve is searched in for its first arrival. */
 const NUM_STEPS = 256;
@@ -42,8 +47,14 @@ function _getArrivalFromCurve(easing: EasingFunction): number {
 export function getLandingEasingFromCurve(
   easing: EasingFunction,
 ): EasingFunction {
-  const arrival = _getArrivalFromCurve(easing);
-  return (progress) => {
-    return easing(progress * arrival);
-  };
+  return getOrInsertCacheEntry({
+    cache: LANDINGS,
+    key: easing,
+    create: () => {
+      const arrival = _getArrivalFromCurve(easing);
+      return (progress: number) => {
+        return easing(progress * arrival);
+      };
+    },
+  });
 }
