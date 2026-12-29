@@ -6,6 +6,7 @@
     "node": ">=22.0.0"
   },
   "scripts": {
+    "build": "tsup",
     "dev": "tsx watch src/startJobServer.ts",
     "start": "tsx src/startJobServer.ts",
     "lint": "oxlint .",
@@ -20,6 +21,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "tsx": "4.21.0"
+    "tsx": "4.21.0",
+    "tsup": "catalog:"
   }
 }
