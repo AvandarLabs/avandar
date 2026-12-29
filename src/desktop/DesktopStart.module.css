@@ -72,6 +72,41 @@
   padding-inline: var(--mantine-spacing-md, 16px);
 }
 
+.aboutNotice {
+  background-color: var(--ava-surface-raised, #fff);
+  border: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));
+  border-radius: var(--mantine-radius-sm, 6px);
+  padding-block: var(--mantine-spacing-sm, 12px);
+  padding-inline: var(--mantine-spacing-md, 16px);
+}
+
+.closeBackdrop {
+  align-items: center;
+  background-color: rgb(16 42 67 / 45%);
+  display: flex;
+  inset-block-end: 0;
+  inset-block-start: 36px;
+  inset-inline: 0;
+  justify-content: center;
+  padding-block: var(--mantine-spacing-md, 16px);
+  padding-inline: var(--mantine-spacing-md, 16px);
+  position: fixed;
+  z-index: var(--mantine-z-index-modal, 300);
+}
+
+.closeDialog {
+  background-color: var(--ava-surface-raised, #fff);
+  border: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));
+  border-radius: var(--mantine-radius-md, 8px);
+  box-shadow:
+    0 4px 12px rgb(0 0 0 / 18%),
+    0 16px 32px rgb(0 0 0 / 22%);
+  max-width: 440px;
+  padding-block: var(--mantine-spacing-lg, 24px);
+  padding-inline: var(--mantine-spacing-lg, 24px);
+  width: 100%;
+}
+
 .statusPanel {
   background-color: var(--ava-surface-raised, #fff);
   border: 1px solid var(--ava-border-default, rgb(16 42 67 / 20%));

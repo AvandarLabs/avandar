@@ -717,6 +717,7 @@ msgid "{0, plural, one {# address found} other {# addresses found}}"
 msgstr "{0, plural, one {Anwani # imepatikana} other {Anwani # zimepatikana}}"
 
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
+#: src/desktop/windowMenu.ts
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Avandar"
 msgstr "Avandar"
@@ -909,6 +910,7 @@ msgstr "{0, plural, one {Itumie kwenye seti hii ya data baada ya kuhifadhi} "
 msgid "Delete failed"
 msgstr "Kufuta kumeshindwa"
 
+#: src/desktop/DesktopStart.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/LowConfidenceMatchCallout.tsx
 msgid "Dismiss"
 msgstr "Ondoa"
@@ -1474,6 +1476,10 @@ msgid "Your current plan only supports up to {0} datasets. To increase the "
 msgstr "Mpango wako wa sasa unasaidia hadi {0} datasets. Ili kuongeza idadi ya "
 "datasets unazoweza kuongeza kwenye eneo lako la kazi unaweza kununua "
 "viti zaidi. Kila kiti kinakuruhusu kuongeza datasets 10 zaidi!"
+
+#: src/desktop/windowMenu.ts
+msgid "Minimize"
+msgstr "Punguza"
 
 #: shared/copy/vizTypeLabel.ts
 msgid "Pie Chart"
@@ -2359,6 +2365,11 @@ msgstr "Imeandikwa"
 msgid "Translated with a code list that was deleted"
 msgstr "Imetafsiriwa kwa orodha ya misimbo iliyofutwa"
 
+#: src/desktop/DesktopStart.tsx
+#: src/desktop/windowMenu.ts
+msgid "About Avandar"
+msgstr "Kuhusu Avandar"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Copy link to comment"
 msgstr "Nakili kiungo cha maoni"
@@ -2870,6 +2881,12 @@ msgstr "Ni baadhi tu ya watu wanaoweza kufungua kigae hiki cha dashibodi. "
 msgid "Link address"
 msgstr "Anwani ya kiungo"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Quitting now may "
+"interrupt your work."
+msgstr "Una mabadiliko ambayo hayajahifadhiwa au uingizaji unaoendelea. "
+"Kuondoka sasa kunaweza kukatiza kazi yako."
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/SymbologyTypeControl/SymbologyTypeControl.tsx
 msgid "Symbol"
 msgstr "Alama"
@@ -3226,6 +3243,7 @@ msgstr "Positron"
 msgid "Boundary disclaimer (Always included)"
 msgstr "Kanusho la mpaka (Hujumuishwa kila wakati)"
 
+#: src/desktop/windowMenu.ts
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
 #: src/views/DataExplorerApp/notifyDerivedColumnsAdded/notifyDerivedColumnsAdded.tsx
 msgid "Undo"
@@ -3394,6 +3412,10 @@ msgstr "Crosswalk hii inajumuisha seti ya data ambayo huwezi kufungua, kwa "
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PaidPlanPriceRow.tsx
 msgid "You save {discount}% compared to monthly billing"
 msgstr "Unahifadhi {discount}% ikilinganishwa na malipo ya kila mwezi"
+
+#: src/desktop/windowMenu.ts
+msgid "Zoom"
+msgstr "Kuza"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CodesOutputControl.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateHoldsControl.tsx
@@ -3598,6 +3620,10 @@ msgstr "Ongeza dataset mpya"
 msgid "Switch to Free plan"
 msgstr "Badilisha kuwa mpango wa Bure"
 
+#: src/desktop/windowMenu.ts
+msgid "Close Window"
+msgstr "Funga dirisha"
+
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "Something went wrong while running this query."
 msgstr "Hitilafu imetokea wakati wa kuendesha hoja hii."
@@ -3686,6 +3712,12 @@ msgid "Apply it to a dataset to explain its values and describe its columns. "
 "The datasets it is applied to are listed here."
 msgstr "Itumie kwenye mkusanyiko wa data ili kueleza thamani zake na kueleza "
 "safu wima zake. Mikusanyiko ya data iliyotumiwa imeorodheshwa hapa."
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Restarting now may "
+"interrupt your work."
+msgstr "Una mabadiliko ambayo hayajahifadhiwa au uingizaji unaoendelea. "
+"Kuanzisha upya sasa kunaweza kukatiza kazi yako."
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/useValuePickerOptions.ts
 #: src/views/DataExplorerApp/AggregationSelect.tsx
@@ -3793,6 +3825,10 @@ msgstr "Je, uko tayari kuendelea na hatua hii? Hii haiwezi kubadilishwa."
 #: src/views/DataManagerApp/CrosswalkView/layoutLabel/useLayoutNamer.ts
 msgid "No datasets left"
 msgstr "Hakuna seti za data zilizosalia"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Close window?"
+msgstr "Funga dirisha?"
 
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "This is the unique ID of your organization used in URLs."
@@ -4366,6 +4402,10 @@ msgstr "Panua Postgres"
 msgid "Updated {updatedDate}"
 msgstr "Imesasishwa {updatedDate}"
 
+#: src/desktop/windowMenu.ts
+msgid "Help"
+msgstr "Msaada"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogUpdatedWithinSelect.tsx
 msgid "Last updated"
 msgstr "Ilisasishwa mara ya mwisho"
@@ -4466,6 +4506,10 @@ msgid "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
 msgstr "Avandar haikuweza kusoma safu wima za seti hii ya data ili "
 "kuzilinganisha. Tafadhali jaribu tena baadaye au wasiliana na usaidizi."
+
+#: src/desktop/windowMenu.ts
+msgid "Cut"
+msgstr "Kata"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntriesSection.tsx
 msgid "Suggested {doneCount} of {totalCount}"
@@ -4743,6 +4787,10 @@ msgid "{convertedCount, plural, one {Changed # column of {datasetName}.} other "
 "{Changed # columns of {datasetName}.}}"
 msgstr "{convertedCount, plural, one {Safu wima # ya {datasetName} "
 "imebadilishwa.} other {Safu wima # za {datasetName} zimebadilishwa.}}"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart Avandar?"
+msgstr "Anzisha upya Avandar?"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "The longitude must be between -180 and 180."
@@ -5919,6 +5967,7 @@ msgid "Columns added"
 msgstr "Safu wima zimeongezwa"
 
 #: src/components/providers/AvandarAppProvider.tsx
+#: src/desktop/windowMenu.ts
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
 msgstr "Hariri"
@@ -6539,6 +6588,10 @@ msgstr "Ramani za faragha"
 msgid "About your workspace"
 msgstr "Kuhusu eneo lako la kazi"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart to update"
+msgstr "Anzisha upya ili kusasisha"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MatchCell.tsx
 msgid "Same values"
 msgstr "Thamani sawa"
@@ -6660,6 +6713,10 @@ msgstr "Inachekesha"
 msgid "{0} distinct"
 msgstr "{0} tofauti"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Stay"
+msgstr "Baki"
+
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "Nambari ya QR"
@@ -6767,6 +6824,10 @@ msgstr "Imewekwa na {dictionaryName}"
 #: src/views/GisApp/panels/MapStatusCard/MapLoadingStatus.tsx
 msgid "Running the layer's query."
 msgstr "Inaendesha hoja ya safu."
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart to update Avandar?"
+msgstr "Anzisha upya ili kusasisha Avandar?"
 
 #. placeholder {0}: attribute.name
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseDetailsAttributeFact.tsx
@@ -7052,6 +7113,10 @@ msgstr "Mwanachama huyu anamiliki rasilimali {privateTotal} za faragha. Hawezi "
 "kwa wasimamizi wa nafasi ya kazi, kwa hivyo hamishia umiliki kutoka "
 "kwenye kumbukumbu ya faragha."
 
+#: src/desktop/windowMenu.ts
+msgid "Redo"
+msgstr "Rudia"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Only you can access this {resource}. Everyone else loses access, "
 "including workspace admins."
@@ -7190,6 +7255,10 @@ msgstr "Ramani isiyo na jina"
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "Re-applied {dictionaryName} to {datasetName}."
 msgstr "{dictionaryName} imetumika tena kwenye {datasetName}."
+
+#: src/desktop/windowMenu.ts
+msgid "Copy"
+msgstr "Nakili"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Approve new permissions for {pluginName}?"
@@ -7589,6 +7658,10 @@ msgid "{offlineOnlyTitle}: it will live only on this computer, and nobody else "
 msgstr "{offlineOnlyTitle}: itaishi kwenye kompyuta hii pekee, na hakuna mtu "
 "mwingine kwenye timu yako atakayeweza kuifungua."
 
+#: src/desktop/windowMenu.ts
+msgid "Paste"
+msgstr "Bandika"
+
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "This place was already deleted."
 msgstr "Eneo hili lilikuwa tayari limefutwa."
@@ -7838,6 +7911,10 @@ msgstr "{convertedCount, plural, one {Badilisha safu #} other {Badilisha safu "
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Bullet list"
 msgstr "Orodha yenye vitone"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Quit Avandar?"
+msgstr "Ondoka Avandar?"
 
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapTool.tsx
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapToolSubCluster.tsx
@@ -8120,6 +8197,7 @@ msgstr "Thamani ya chanzo"
 msgid "For example, years"
 msgstr "Kwa mfano, miaka"
 
+#: src/desktop/windowMenu.ts
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogSourceGroup.tsx
 msgid "File"
 msgstr "Faili"
@@ -9656,6 +9734,10 @@ msgid "The source value {conflictCode} is added twice to this list."
 msgstr "Thamani ya chanzo {conflictCode} imeongezwa mara mbili kwenye orodha "
 "hii."
 
+#: src/desktop/windowMenu.ts
+msgid "Select All"
+msgstr "Chagua yote"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The file was downloaded, but Avandar couldn't read it as a table."
 msgstr "Faili ilipakuliwa, lakini Avandar hakuweza kuisoma kama jedwali."
@@ -9706,6 +9788,10 @@ msgid "{value} is already in the list, with no target value. Add one on the "
 "dictionary."
 msgstr "{value} tayari iko kwenye orodha, bila thamani lengwa. Ongeza moja "
 "kwenye kamusi."
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart Avandar"
+msgstr "Anzisha upya Avandar"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "More crosswalk actions"
@@ -11537,6 +11623,11 @@ msgstr "Ingiza karatasi za kazi, ungana na Google Sheets, au ongeza data kutoka 
 msgid "Please try again later."
 msgstr "Tafadhali jaribu tena baadaye."
 
+#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/windowMenu.ts
+msgid "Quit Avandar"
+msgstr "Ondoka Avandar"
+
 #. placeholder {0}: totalCount ?? sampleValues?.length ?? 0
 #. placeholder {1}: (totalCount ?? sampleValues?.length ?? 0) === 1 ? "" : "s"
 #: src/components/privacy/ConsentModal/CleanPanel.tsx
@@ -11872,6 +11963,12 @@ msgstr "Hifadhi mabadiliko yako kwanza: PDF inaonyesha dashibodi "
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
 msgid "Remove column"
 msgstr "Ondoa safu"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Restarting to install "
+"the update may interrupt your work."
+msgstr "Una mabadiliko ambayo hayajahifadhiwa au uingizaji unaoendelea. "
+"Kuanzisha upya ili kusakinisha sasisho kunaweza kukatiza kazi yako."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/SelectedEntryAside.tsx
 msgid "Edit {entryName}"
@@ -12236,6 +12333,10 @@ msgid "Public queries are not supported for structured queries. Use raw SQL "
 msgstr "Maswali ya umma hayakubaliwi kwa maswali yaliyo na muundo. Tumia SQL ya "
 "kawaida badala yake."
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Close window"
+msgstr "Funga dirisha"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardEditor.tsx
 msgid "Edit comment"
 msgstr "Hariri maoni"
@@ -12456,6 +12557,12 @@ msgstr "Tumia kiungo"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 msgid "Dictionary deleted"
 msgstr "Kamusi imefutwa"
+
+#: src/desktop/DesktopStart.tsx
+msgid "Avandar Desktop is running locally. Full version details open once the "
+"workspace is ready."
+msgstr "Avandar Desktop inafanya kazi ndani ya kifaa. Maelezo kamili ya toleo "
+"yatafunguka nafasi ya kazi ikiwa tayari."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/PluginContentImportStatusText.tsx
 msgid "Importing"
@@ -13163,6 +13270,10 @@ msgstr "Huduma"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardAuthor.tsx
 msgid "Loading author"
 msgstr "Inapakia mwandishi"
+
+#: src/desktop/windowMenu.ts
+msgid "Window"
+msgstr "Dirisha"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Disable {pluginName}?"
@@ -15738,6 +15849,12 @@ msgstr "Imechaguliwa kutokana na tulichogundua. Ibadilishe ikiwa haijasomeka "
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
 msgid "Delete user group"
 msgstr "Futa kikundi cha mtumiaji"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Closing now may "
+"interrupt your work."
+msgstr "Una mabadiliko ambayo hayajahifadhiwa au uingizaji unaoendelea. Kufunga "
+"sasa kunaweza kukatiza kazi yako."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/MeaningMatchStatusLine.tsx
 msgid "Could not look for columns that mean the same thing. The matches here "

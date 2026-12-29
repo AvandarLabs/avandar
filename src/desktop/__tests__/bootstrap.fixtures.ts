@@ -7,9 +7,11 @@
 import { vi } from "vitest";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
 import type {
+  HostCloseReplyRequest,
   HostEvent,
   HostParts,
   HostSnapshot,
+  MenuLabels,
   Part,
   PartState,
 } from "$/platform/ipc/contracts/HostContracts";
@@ -34,10 +36,16 @@ export type WebServiceCounters = {
 export type MockDesktopHost = {
   order: string[];
   retried: Part[];
+  menuUpdates: MenuLabels[];
+  closeReplies: HostCloseReplyRequest[];
   snapshotCalls: number;
   unlistenCalls: number;
   setSnapshotHandler: (handler: () => Promise<unknown>) => void;
   setRetryHandler: (handler: (part: Part) => Promise<unknown>) => void;
+  setMenuHandler: (handler: (labels: MenuLabels) => Promise<unknown>) => void;
+  setCloseReplyHandler: (
+    handler: (reply: HostCloseReplyRequest) => Promise<unknown>,
+  ) => void;
   setListenHandler: (handler: () => Promise<void>) => void;
   setUnlistenHandler: (handler: () => unknown) => void;
   emitHostEvent: (event: HostEvent) => void;
@@ -49,6 +57,8 @@ export type MockDesktopHost = {
 type HostHandlersState = {
   snapshot: () => Promise<unknown>;
   retry: (part: Part) => Promise<unknown>;
+  setMenu: (labels: MenuLabels) => Promise<unknown>;
+  closeReply: (reply: HostCloseReplyRequest) => Promise<unknown>;
   listen: () => Promise<void>;
   unlisten: () => unknown;
   listeners: Set<(event: { payload: unknown }) => void>;
@@ -78,6 +88,8 @@ function _makeDefaultHandlers(): HostHandlersState {
   return {
     snapshot: async () => { return makeHostSnapshot(); },
     retry: async () => { return undefined; },
+    setMenu: async () => { return undefined; },
+    closeReply: async () => { return undefined; },
     listen: async () => { return undefined; },
     unlisten: () => { return undefined; },
     listeners: new Set(),
@@ -88,13 +100,24 @@ function _resetHandlers(handlers: HostHandlersState): void {
   const defaults = _makeDefaultHandlers();
   handlers.snapshot = defaults.snapshot;
   handlers.retry = defaults.retry;
+  handlers.setMenu = defaults.setMenu;
+  handlers.closeReply = defaults.closeReply;
   handlers.listen = defaults.listen;
   handlers.unlisten = defaults.unlisten;
   handlers.listeners.clear();
 }
 
+type MockHostState = {
+  order: string[];
+  retried: Part[];
+  menuUpdates: MenuLabels[];
+  closeReplies: HostCloseReplyRequest[];
+  snapshotCalls: number;
+  unlistenCalls: number;
+};
+
 function _makeInvokeMock(options: {
-  host: { order: string[]; retried: Part[]; snapshotCalls: number };
+  host: MockHostState;
   handlers: HostHandlersState;
 }): ReturnType<typeof vi.fn> {
   const { host, handlers } = options;
@@ -108,6 +131,16 @@ function _makeInvokeMock(options: {
       const parsed = HostContracts.retry.parseRequest(payload);
       host.retried.push(parsed.part);
       return await handlers.retry(parsed.part);
+    }
+    if (command === HostContracts.setMenu.name) {
+      const parsed = HostContracts.setMenu.parseRequest(payload);
+      host.menuUpdates.push(parsed.labels);
+      return await handlers.setMenu(parsed.labels);
+    }
+    if (command === HostContracts.closeReply.name) {
+      const parsed = HostContracts.closeReply.parseRequest(payload);
+      host.closeReplies.push(parsed);
+      return await handlers.closeReply(parsed);
     }
     throw new Error(`Unexpected invoke command: ${command}`);
   });
@@ -209,9 +242,11 @@ export function makeSinglePartState(options: {
 /** Creates an isolated mock Tauri host controller for bootstrap tests. */
 export function makeMockDesktopHost(): MockDesktopHost {
   const handlers = _makeDefaultHandlers();
-  const state = {
-    order: [] as string[],
-    retried: [] as Part[],
+  const state: MockHostState = {
+    order: [],
+    retried: [],
+    menuUpdates: [],
+    closeReplies: [],
     snapshotCalls: 0,
     unlistenCalls: 0,
   };
@@ -220,6 +255,8 @@ export function makeMockDesktopHost(): MockDesktopHost {
   const reset = () => {
     state.order.length = 0;
     state.retried.length = 0;
+    state.menuUpdates.length = 0;
+    state.closeReplies.length = 0;
     state.snapshotCalls = 0;
     state.unlistenCalls = 0;
     invokeMock.mockClear();
@@ -230,10 +267,14 @@ export function makeMockDesktopHost(): MockDesktopHost {
   return {
     order: state.order,
     retried: state.retried,
+    menuUpdates: state.menuUpdates,
+    closeReplies: state.closeReplies,
     get snapshotCalls() { return state.snapshotCalls; },
     get unlistenCalls() { return state.unlistenCalls; },
     setSnapshotHandler: (handler) => { handlers.snapshot = handler; },
     setRetryHandler: (handler) => { handlers.retry = handler; },
+    setMenuHandler: (handler) => { handlers.setMenu = handler; },
+    setCloseReplyHandler: (handler) => { handlers.closeReply = handler; },
     setListenHandler: (handler) => { handlers.listen = handler; },
     setUnlistenHandler: (handler) => { handlers.unlisten = handler; },
     emitHostEvent: (event) => {

@@ -721,6 +721,7 @@ msgstr "{0, plural, one {# endereço encontrado} other {# endereços "
 "encontrados}}"
 
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
+#: src/desktop/windowMenu.ts
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Avandar"
 msgstr "Avandar"
@@ -913,6 +914,7 @@ msgstr "{0, plural, one {Aplicar a este conjunto de dados após salvar} other "
 msgid "Delete failed"
 msgstr "Exclusão falhou"
 
+#: src/desktop/DesktopStart.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/LowConfidenceMatchCallout.tsx
 msgid "Dismiss"
 msgstr "Dispensar"
@@ -1481,6 +1483,10 @@ msgstr "Seu plano atual suporta apenas até {0} conjuntos de dados. Para "
 "aumentar o número de conjuntos de dados que você pode adicionar ao seu "
 "espaço de trabalho, você pode adquirir mais assentos. Cada assento "
 "permite que você adicione mais 10 conjuntos de dados!"
+
+#: src/desktop/windowMenu.ts
+msgid "Minimize"
+msgstr "Minimizar"
 
 #: shared/copy/vizTypeLabel.ts
 msgid "Pie Chart"
@@ -2369,6 +2375,11 @@ msgstr "Copiado"
 msgid "Translated with a code list that was deleted"
 msgstr "Traduzido com uma lista de códigos que foi excluída"
 
+#: src/desktop/DesktopStart.tsx
+#: src/desktop/windowMenu.ts
+msgid "About Avandar"
+msgstr "Sobre o Avandar"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Copy link to comment"
 msgstr "Copiar link para o comentário"
@@ -2881,6 +2892,12 @@ msgstr "Somente algumas pessoas podem abrir este bloco do dashboard. Os colegas 
 msgid "Link address"
 msgstr "Endereço do link"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Quitting now may "
+"interrupt your work."
+msgstr "Você tem alterações não salvas ou uma importação em andamento. Sair "
+"agora pode interromper seu trabalho."
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/SymbologyTypeControl/SymbologyTypeControl.tsx
 msgid "Symbol"
 msgstr "Símbolo"
@@ -3236,6 +3253,7 @@ msgstr "Positron"
 msgid "Boundary disclaimer (Always included)"
 msgstr "Aviso sobre limites (Sempre incluído)"
 
+#: src/desktop/windowMenu.ts
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
 #: src/views/DataExplorerApp/notifyDerivedColumnsAdded/notifyDerivedColumnsAdded.tsx
 msgid "Undo"
@@ -3405,6 +3423,10 @@ msgstr "Este crosswalk inclui um conjunto de dados que você não pode abrir, "
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PaidPlanPriceRow.tsx
 msgid "You save {discount}% compared to monthly billing"
 msgstr "Você economiza {discount}% em comparação com a cobrança mensal"
+
+#: src/desktop/windowMenu.ts
+msgid "Zoom"
+msgstr "Zoom"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CodesOutputControl.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateHoldsControl.tsx
@@ -3608,6 +3630,10 @@ msgstr "Adicionar novo conjunto de dados"
 msgid "Switch to Free plan"
 msgstr "Mudar para o plano Gratuito"
 
+#: src/desktop/windowMenu.ts
+msgid "Close Window"
+msgstr "Fechar janela"
+
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "Something went wrong while running this query."
 msgstr "Algo deu errado ao executar esta consulta."
@@ -3700,6 +3726,12 @@ msgid "Apply it to a dataset to explain its values and describe its columns. "
 msgstr "Aplique-o a um conjunto de dados para explicar seus valores e descrever "
 "suas colunas. Os conjuntos de dados aos quais ele foi aplicado estão "
 "listados aqui."
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Restarting now may "
+"interrupt your work."
+msgstr "Você tem alterações não salvas ou uma importação em andamento. "
+"Reiniciar agora pode interromper seu trabalho."
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/useValuePickerOptions.ts
 #: src/views/DataExplorerApp/AggregationSelect.tsx
@@ -3809,6 +3841,10 @@ msgstr "Você tem certeza de que deseja prosseguir com esta ação? Isso não po
 #: src/views/DataManagerApp/CrosswalkView/layoutLabel/useLayoutNamer.ts
 msgid "No datasets left"
 msgstr "Não há mais conjuntos de dados"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Close window?"
+msgstr "Fechar janela?"
 
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "This is the unique ID of your organization used in URLs."
@@ -4380,6 +4416,10 @@ msgstr "Expandir Postgres"
 msgid "Updated {updatedDate}"
 msgstr "Atualizado em {updatedDate}"
 
+#: src/desktop/windowMenu.ts
+msgid "Help"
+msgstr "Ajuda"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogUpdatedWithinSelect.tsx
 msgid "Last updated"
 msgstr "Última atualização"
@@ -4480,6 +4520,10 @@ msgid "Avandar could not read this dataset's columns to match them. Please try "
 msgstr "O Avandar não conseguiu ler as colunas deste conjunto de dados para "
 "fazer a correspondência. Tente novamente mais tarde ou entre em contato "
 "com o suporte."
+
+#: src/desktop/windowMenu.ts
+msgid "Cut"
+msgstr "Recortar"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntriesSection.tsx
 msgid "Suggested {doneCount} of {totalCount}"
@@ -4757,6 +4801,10 @@ msgid "{convertedCount, plural, one {Changed # column of {datasetName}.} other "
 "{Changed # columns of {datasetName}.}}"
 msgstr "{convertedCount, plural, one {# coluna de {datasetName} alterada.} "
 "other {# colunas de {datasetName} alteradas.}}"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart Avandar?"
+msgstr "Reiniciar o Avandar?"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "The longitude must be between -180 and 180."
@@ -5938,6 +5986,7 @@ msgid "Columns added"
 msgstr "Colunas adicionadas"
 
 #: src/components/providers/AvandarAppProvider.tsx
+#: src/desktop/windowMenu.ts
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
 msgstr "Editar"
@@ -6562,6 +6611,10 @@ msgstr "Mapas privados"
 msgid "About your workspace"
 msgstr "Sobre seu espaço de trabalho"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart to update"
+msgstr "Reiniciar para atualizar"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MatchCell.tsx
 msgid "Same values"
 msgstr "Mesmos valores"
@@ -6682,6 +6735,10 @@ msgstr "Engraçado"
 msgid "{0} distinct"
 msgstr "{0} distintos"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Stay"
+msgstr "Permanecer"
+
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "Código QR"
@@ -6789,6 +6846,10 @@ msgstr "Definido por {dictionaryName}"
 #: src/views/GisApp/panels/MapStatusCard/MapLoadingStatus.tsx
 msgid "Running the layer's query."
 msgstr "Executando a consulta da camada."
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart to update Avandar?"
+msgstr "Reiniciar para atualizar o Avandar?"
 
 #. placeholder {0}: attribute.name
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseDetailsAttributeFact.tsx
@@ -7075,6 +7136,10 @@ msgstr "Este membro é proprietário de {privateTotal} recursos privados. Eles "
 "O conteúdo privado não é visível para administradores do workspace, "
 "portanto, reatribua a propriedade no registro de privacidade."
 
+#: src/desktop/windowMenu.ts
+msgid "Redo"
+msgstr "Refazer"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Only you can access this {resource}. Everyone else loses access, "
 "including workspace admins."
@@ -7213,6 +7278,10 @@ msgstr "Mapa sem título"
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "Re-applied {dictionaryName} to {datasetName}."
 msgstr "{dictionaryName} reaplicado a {datasetName}."
+
+#: src/desktop/windowMenu.ts
+msgid "Copy"
+msgstr "Copiar"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Approve new permissions for {pluginName}?"
@@ -7612,6 +7681,10 @@ msgid "{offlineOnlyTitle}: it will live only on this computer, and nobody else "
 msgstr "{offlineOnlyTitle}: ele ficará disponível somente neste computador, e "
 "ninguém mais da sua equipe poderá abri-lo."
 
+#: src/desktop/windowMenu.ts
+msgid "Paste"
+msgstr "Colar"
+
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "This place was already deleted."
 msgstr "Este local já foi excluído."
@@ -7863,6 +7936,10 @@ msgstr "{convertedCount, plural, one {Alterar # coluna} other {Alterar # "
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Bullet list"
 msgstr "Lista com marcadores"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Quit Avandar?"
+msgstr "Sair do Avandar?"
 
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapTool.tsx
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapToolSubCluster.tsx
@@ -8147,6 +8224,7 @@ msgstr "Valor de origem"
 msgid "For example, years"
 msgstr "Por exemplo, anos"
 
+#: src/desktop/windowMenu.ts
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogSourceGroup.tsx
 msgid "File"
 msgstr "Arquivo"
@@ -9689,6 +9767,10 @@ msgid "The source value {conflictCode} is added twice to this list."
 msgstr "O valor de origem {conflictCode} foi adicionado duas vezes a esta "
 "lista."
 
+#: src/desktop/windowMenu.ts
+msgid "Select All"
+msgstr "Selecionar tudo"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The file was downloaded, but Avandar couldn't read it as a table."
 msgstr "O arquivo foi baixado, mas o Avandar não conseguiu lê-lo como tabela."
@@ -9739,6 +9821,10 @@ msgid "{value} is already in the list, with no target value. Add one on the "
 "dictionary."
 msgstr "{value} já está na lista, sem um valor de destino. Adicione um no "
 "dicionário."
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart Avandar"
+msgstr "Reiniciar o Avandar"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "More crosswalk actions"
@@ -11571,6 +11657,11 @@ msgstr "Importe planilhas, conecte-se ao Google Sheets ou adicione dados de "
 msgid "Please try again later."
 msgstr "Por favor, tente novamente mais tarde."
 
+#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/windowMenu.ts
+msgid "Quit Avandar"
+msgstr "Sair do Avandar"
+
 #. placeholder {0}: totalCount ?? sampleValues?.length ?? 0
 #. placeholder {1}: (totalCount ?? sampleValues?.length ?? 0) === 1 ? "" : "s"
 #: src/components/privacy/ConsentModal/CleanPanel.tsx
@@ -11908,6 +11999,12 @@ msgstr "Salve suas alterações primeiro: o PDF reflete o painel salvo."
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
 msgid "Remove column"
 msgstr "Remover coluna"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Restarting to install "
+"the update may interrupt your work."
+msgstr "Você tem alterações não salvas ou uma importação em andamento. "
+"Reiniciar para instalar a atualização pode interromper seu trabalho."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/SelectedEntryAside.tsx
 msgid "Edit {entryName}"
@@ -12274,6 +12371,10 @@ msgid "Public queries are not supported for structured queries. Use raw SQL "
 msgstr "Consultas públicas não são suportadas para consultas estruturadas. Use "
 "SQL bruto em vez disso."
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Close window"
+msgstr "Fechar janela"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardEditor.tsx
 msgid "Edit comment"
 msgstr "Editar comentário"
@@ -12496,6 +12597,13 @@ msgstr "Usar um link"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 msgid "Dictionary deleted"
 msgstr "Dicionário excluído"
+
+#: src/desktop/DesktopStart.tsx
+msgid "Avandar Desktop is running locally. Full version details open once the "
+"workspace is ready."
+msgstr "O Avandar Desktop está sendo executado localmente. Os detalhes "
+"completos da versão serão abertos quando o espaço de trabalho estiver "
+"pronto."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/PluginContentImportStatusText.tsx
 msgid "Importing"
@@ -13202,6 +13310,10 @@ msgstr "Serviço"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardAuthor.tsx
 msgid "Loading author"
 msgstr "Carregando autor"
+
+#: src/desktop/windowMenu.ts
+msgid "Window"
+msgstr "Janela"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Disable {pluginName}?"
@@ -15788,6 +15900,12 @@ msgstr "Escolhido com base no que detectamos. Altere se isso estiver incorreto."
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
 msgid "Delete user group"
 msgstr "Excluir grupo de usuários"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Closing now may "
+"interrupt your work."
+msgstr "Você tem alterações não salvas ou uma importação em andamento. Fechar "
+"agora pode interromper seu trabalho."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/MeaningMatchStatusLine.tsx
 msgid "Could not look for columns that mean the same thing. The matches here "

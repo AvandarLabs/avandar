@@ -198,11 +198,14 @@ describe("desktop bootstrap", () => {
       await bootPromise;
     });
     await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
-    expect(hostController.order).toEqual([
-      `listen:${HostContracts.EVENT_CHANNEL}`,
-      `invoke:${HostContracts.snapshot.name}`,
-      "import:DesktopRoot",
-    ]);
+    await waitFor(() => {
+      expect(hostController.order).toEqual([
+        `listen:${HostContracts.EVENT_CHANNEL}`,
+        `invoke:${HostContracts.snapshot.name}`,
+        "import:DesktopRoot",
+        `invoke:${HostContracts.setMenu.name}`,
+      ]);
+    });
     _expectNoWebServicesInitialized();
   });
 

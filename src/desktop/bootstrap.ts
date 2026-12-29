@@ -1,6 +1,16 @@
 import {
+  dispatchDesktopAboutEvent,
+  resetDesktopAboutEvents,
+} from "./desktopAboutEvents";
+import {
+  clearDesktopResnapshotTimer,
+  runDesktopResnapshot,
+} from "./desktopResnapshot";
+import {
   fetchValidatedHostSnapshot,
+  invokeHostCloseReply,
   invokeHostPartRetry,
+  invokeHostSetMenu,
   loadDefaultDesktopRoot,
   loadDefaultHandshakeRecovery,
   loadDesktopFrameRuntime,
@@ -10,7 +20,6 @@ import {
   subscribeToValidatedHostEvents,
 } from "./desktopHostRuntime";
 import {
-  applyHostSnapshot,
   getHandshakeDiagnosticCodeFromError,
   getPartErrorCodesWithoutPart,
   getRetainedPartErrorCodesFromSnapshot,
@@ -24,6 +33,8 @@ import type {
   HostReconcilerState,
 } from "./hostEventReconciler";
 import type {
+  HostClosePayload,
+  HostCloseReplyRequest,
   HostEvent,
   HostSnapshot,
   Part,
@@ -39,6 +50,7 @@ type DesktopSession = {
   reactRoot?: Root;
   reconciler?: HostReconcilerState;
   pendingEvents: HostEvent[];
+  pendingClose?: HostClosePayload;
   partErrorCodes: Partial<Record<Part, DesktopDiagnosticCode>>;
   isResnapshotting: boolean;
   hasPendingResnapshot: boolean;
@@ -47,27 +59,17 @@ type DesktopSession = {
   renderStart?: () => void;
 };
 
-type ResnapshotOutcome = "settled" | "immediate" | "backoff";
-
 const MAX_BUFFERED_EVENTS = 64;
-const MAX_RESNAPSHOT_RETRIES = 3;
-const RESNAPSHOT_BACKOFF_MS = 10;
 
 let _activeCleanup: (() => void) | undefined;
-
-function _clearResnapshotTimer(session: DesktopSession): void {
-  if (session.resnapshotTimer !== undefined) {
-    clearTimeout(session.resnapshotTimer);
-    session.resnapshotTimer = undefined;
-  }
-}
 
 function _resetTransportState(session: DesktopSession): void {
   safeCallUnlisten(session.unlisten);
   session.unlisten = undefined;
-  _clearResnapshotTimer(session);
+  clearDesktopResnapshotTimer(session);
   session.reconciler = undefined;
   session.pendingEvents.length = 0;
+  session.pendingClose = undefined;
   session.isResnapshotting = false;
   session.hasPendingResnapshot = false;
   session.resnapshotRetryCount = 0;
@@ -83,93 +85,6 @@ function _bufferEvent(options: {
     options.pendingEvents.shift();
   }
   options.pendingEvents.push(options.event);
-}
-
-function _scheduleResnapshotRetry(session: DesktopSession): void {
-  if (
-    session.disposed ||
-    !session.reconciler ||
-    session.reconciler.resnapshotTargetSeq === null ||
-    session.resnapshotTimer !== undefined
-  ) {
-    return;
-  }
-  const attempt = Math.max(session.resnapshotRetryCount, 1);
-  session.resnapshotTimer = setTimeout(() => {
-    session.resnapshotTimer = undefined;
-    if (!session.disposed) {
-      void _runResnapshot(session);
-    }
-  }, RESNAPSHOT_BACKOFF_MS * attempt);
-}
-
-async function _attemptResnapshotFetch(
-  session: DesktopSession,
-): Promise<ResnapshotOutcome> {
-  if (!session.reconciler) {
-    return "settled";
-  }
-  try {
-    const previousLastSeq = session.reconciler.lastSeq;
-    const freshSnapshot = await fetchValidatedHostSnapshot();
-    if (session.disposed || !session.reconciler) {
-      return "settled";
-    }
-    const result = applyHostSnapshot({
-      state: session.reconciler,
-      snapshot: freshSnapshot,
-    });
-    session.reconciler = result.state;
-    session.partErrorCodes = getRetainedPartErrorCodesFromSnapshot({
-      partErrorCodes: session.partErrorCodes,
-      snapshot: result.state.snapshot,
-    });
-    session.renderStart?.();
-    if (!result.needsResnapshot) {
-      session.resnapshotRetryCount = 0;
-      return "settled";
-    }
-    if (result.state.lastSeq > previousLastSeq) {
-      session.resnapshotRetryCount = 0;
-      return "immediate";
-    }
-  } catch {
-    // Fall through to bounded backoff retry below.
-  }
-  session.resnapshotRetryCount += 1;
-  return session.resnapshotRetryCount <= MAX_RESNAPSHOT_RETRIES
-    ? "backoff"
-    : "settled";
-}
-
-async function _runResnapshot(session: DesktopSession): Promise<void> {
-  if (session.disposed || session.isResnapshotting || !session.reconciler) {
-    return;
-  }
-  _clearResnapshotTimer(session);
-  session.isResnapshotting = true;
-  session.hasPendingResnapshot = false;
-  let outcome: ResnapshotOutcome = "settled";
-  try {
-    outcome = await _attemptResnapshotFetch(session);
-  } finally {
-    session.isResnapshotting = false;
-  }
-  if (session.disposed || !session.reconciler) {
-    return;
-  }
-  if (session.reconciler.resnapshotTargetSeq === null) {
-    session.hasPendingResnapshot = false;
-    return;
-  }
-  const retryPending =
-    session.hasPendingResnapshot &&
-    session.resnapshotRetryCount <= MAX_RESNAPSHOT_RETRIES;
-  if (outcome === "immediate" || retryPending) {
-    void _runResnapshot(session);
-  } else if (outcome === "backoff") {
-    _scheduleResnapshotRetry(session);
-  }
 }
 
 function _processHostEvent(options: {
@@ -188,6 +103,11 @@ function _processHostEvent(options: {
   session.reconciler = reconciled.state;
 
   if (reconciled.action === "apply") {
+    if (event.kind === "close") {
+      session.pendingClose = event.payload;
+    } else if (event.kind === "menu" && event.payload.action === "about") {
+      dispatchDesktopAboutEvent();
+    }
     session.partErrorCodes = getRetainedPartErrorCodesFromSnapshot({
       partErrorCodes: session.partErrorCodes,
       snapshot: reconciled.state.snapshot,
@@ -202,7 +122,7 @@ function _processHostEvent(options: {
     }
     if (session.resnapshotTimer === undefined) {
       session.resnapshotRetryCount = 0;
-      void _runResnapshot(session);
+      void runDesktopResnapshot(session);
     }
   }
 }
@@ -241,6 +161,39 @@ async function _retryPart(options: {
   }
 }
 
+async function _replyClose(options: {
+  session: DesktopSession;
+  reply: HostCloseReplyRequest;
+}): Promise<void> {
+  const { session, reply } = options;
+  if (session.disposed) {
+    return;
+  }
+  const clearIfMatching = () => {
+    if (session.pendingClose?.id === reply.id) {
+      session.pendingClose = undefined;
+      session.renderStart?.();
+    }
+  };
+  try {
+    await invokeHostCloseReply(reply);
+    if (!session.disposed) {
+      clearIfMatching();
+    }
+  } catch (error) {
+    if (session.disposed) {
+      return;
+    }
+    const code = getSafeDiagnosticCodeFromError({
+      error,
+      fallback: "host_unavailable",
+    });
+    if (code === "close_reply_unknown") {
+      clearIfMatching();
+    }
+  }
+}
+
 async function _mountDesktopStart(options: {
   session: DesktopSession;
   initialSnapshot: HostSnapshot;
@@ -258,6 +211,9 @@ async function _mountDesktopStart(options: {
   const onRetryPart = (part: Part): Promise<void> => {
     return _retryPart({ session, part });
   };
+  const onReplyClose = (reply: HostCloseReplyRequest): Promise<void> => {
+    return _replyClose({ session, reply });
+  };
   const renderRoot = (): void => {
     if (session.disposed || !session.reconciler) {
       return;
@@ -269,6 +225,9 @@ async function _mountDesktopStart(options: {
         snapshot: session.reconciler.snapshot,
         retry: onRetryPart,
         partErrorCodes: session.partErrorCodes,
+        pendingClose: session.pendingClose,
+        onReplyClose,
+        syncMenu: invokeHostSetMenu,
       }),
     });
   };
@@ -361,6 +320,7 @@ function _makeDesktopSession(): DesktopSession {
   _activeCleanup = () => {
     session.disposed = true;
     _resetTransportState(session);
+    resetDesktopAboutEvents();
     session.reactRoot?.unmount();
     session.reactRoot = undefined;
   };

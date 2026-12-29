@@ -3,8 +3,10 @@ import { listen } from "@tauri-apps/api/event";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
 import { InvalidHostSnapshotError } from "./hostEventReconciler";
 import type {
+  HostCloseReplyRequest,
   HostEvent,
   HostSnapshot,
+  MenuLabels,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
 import type { ReactNode } from "react";
@@ -81,6 +83,22 @@ export async function invokeHostPartRetry(part: Part): Promise<void> {
   const request = HostContracts.retry.parseRequest({ part });
   const raw = await invoke(HostContracts.retry.name, request);
   HostContracts.retry.parseResponse(raw);
+}
+
+/** Sends translated native menu labels to the desktop host and checks ack. */
+export async function invokeHostSetMenu(labels: MenuLabels): Promise<void> {
+  const request = HostContracts.setMenu.parseRequest({ labels });
+  const raw = await invoke(HostContracts.setMenu.name, request);
+  HostContracts.setMenu.parseResponse(raw);
+}
+
+/** Sends a close confirmation reply to the desktop host and checks ack. */
+export async function invokeHostCloseReply(
+  options: HostCloseReplyRequest,
+): Promise<void> {
+  const request = HostContracts.closeReply.parseRequest(options);
+  const raw = await invoke(HostContracts.closeReply.name, request);
+  HostContracts.closeReply.parseResponse(raw);
 }
 
 /** Loads React and `DesktopAppFrame` dynamically after handshake settles. */

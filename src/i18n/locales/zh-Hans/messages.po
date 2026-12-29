@@ -681,6 +681,7 @@ msgid "{0, plural, one {# address found} other {# addresses found}}"
 msgstr "{0, plural, other {找到 # 个地址}}"
 
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
+#: src/desktop/windowMenu.ts
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Avandar"
 msgstr "Avandar"
@@ -868,6 +869,7 @@ msgstr "{0, plural, one {保存后将其应用于此数据集} other {保存后�
 msgid "Delete failed"
 msgstr "删除失败"
 
+#: src/desktop/DesktopStart.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/LowConfidenceMatchCallout.tsx
 msgid "Dismiss"
 msgstr "关闭"
@@ -1407,6 +1409,10 @@ msgid "Your current plan only supports up to {0} datasets. To increase the "
 "number of datasets you can add to your workspace you can purchase more "
 "seats. Each seat allows you to add 10 more datasets!"
 msgstr "您当前的计划仅支持最多 {0} 个数据集。要增加可以添加到工作区的数据集数量，您可以购买更多席位。每个席位允许您添加 10 个额外的数据集！"
+
+#: src/desktop/windowMenu.ts
+msgid "Minimize"
+msgstr "最小化"
 
 #: shared/copy/vizTypeLabel.ts
 msgid "Pie Chart"
@@ -2251,6 +2257,11 @@ msgstr "已复制"
 msgid "Translated with a code list that was deleted"
 msgstr "使用已删除的代码列表进行转换"
 
+#: src/desktop/DesktopStart.tsx
+#: src/desktop/windowMenu.ts
+msgid "About Avandar"
+msgstr "关于 Avandar"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Copy link to comment"
 msgstr "复制评论链接"
@@ -2746,6 +2757,11 @@ msgstr "只有部分人员可以打开此仪表板磁贴。无权访问的同事
 msgid "Link address"
 msgstr "链接地址"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Quitting now may "
+"interrupt your work."
+msgstr "您有未保存的更改或正在进行的导入。现在退出可能会中断您的工作。"
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/SymbologyTypeControl/SymbologyTypeControl.tsx
 msgid "Symbol"
 msgstr "符号"
@@ -3083,6 +3099,7 @@ msgstr "Positron"
 msgid "Boundary disclaimer (Always included)"
 msgstr "边界免责声明（始终包含）"
 
+#: src/desktop/windowMenu.ts
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
 #: src/views/DataExplorerApp/notifyDerivedColumnsAdded/notifyDerivedColumnsAdded.tsx
 msgid "Undo"
@@ -3244,6 +3261,10 @@ msgstr "此交叉映射包含您无法打开的数据集，因此您无法更新
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PaidPlanPriceRow.tsx
 msgid "You save {discount}% compared to monthly billing"
 msgstr "与按月计费相比，您节省了 {discount}%"
+
+#: src/desktop/windowMenu.ts
+msgid "Zoom"
+msgstr "缩放"
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CodesOutputControl.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateHoldsControl.tsx
@@ -3442,6 +3463,10 @@ msgstr "添加新数据集"
 msgid "Switch to Free plan"
 msgstr "切换到免费计划"
 
+#: src/desktop/windowMenu.ts
+msgid "Close Window"
+msgstr "关闭窗口"
+
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "Something went wrong while running this query."
 msgstr "运行此查询时出现问题。"
@@ -3529,6 +3554,11 @@ msgstr "您的用户配置文件尚未加载。请重试。"
 msgid "Apply it to a dataset to explain its values and describe its columns. "
 "The datasets it is applied to are listed here."
 msgstr "将其应用于数据集，以解释其中的值并描述其列。已应用此字典的数据集会列在这里。"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Restarting now may "
+"interrupt your work."
+msgstr "您有未保存的更改或正在进行的导入。现在重启可能会中断您的工作。"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/useValuePickerOptions.ts
 #: src/views/DataExplorerApp/AggregationSelect.tsx
@@ -3632,6 +3662,10 @@ msgstr "您确定要继续此操作吗？此操作无法撤销。"
 #: src/views/DataManagerApp/CrosswalkView/layoutLabel/useLayoutNamer.ts
 msgid "No datasets left"
 msgstr "没有剩余数据集"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Close window?"
+msgstr "关闭窗口？"
 
 #: src/components/forms/CreateWorkspaceForm/CreateWorkspaceForm.tsx
 msgid "This is the unique ID of your organization used in URLs."
@@ -4178,6 +4212,10 @@ msgstr "展开 Postgres"
 msgid "Updated {updatedDate}"
 msgstr "更新于 {updatedDate}"
 
+#: src/desktop/windowMenu.ts
+msgid "Help"
+msgstr "帮助"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogUpdatedWithinSelect.tsx
 msgid "Last updated"
 msgstr "最近更新"
@@ -4269,6 +4307,10 @@ msgstr "在地图上显示 {rowLabel}"
 msgid "Avandar could not read this dataset's columns to match them. Please try "
 "again later or reach out to support."
 msgstr "Avandar 无法读取此数据集的列以进行匹配。请稍后重试，或联系支持团队。"
+
+#: src/desktop/windowMenu.ts
+msgid "Cut"
+msgstr "剪切"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntriesSection.tsx
 msgid "Suggested {doneCount} of {totalCount}"
@@ -4533,6 +4575,10 @@ msgid "{convertedCount, plural, one {Changed # column of {datasetName}.} other "
 "{Changed # columns of {datasetName}.}}"
 msgstr "{convertedCount, plural, one {已更改 {datasetName} 的 # 列。} other {已更改 "
 "{datasetName} 的 # 列。}}"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart Avandar?"
+msgstr "重启 Avandar？"
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "The longitude must be between -180 and 180."
@@ -5656,6 +5702,7 @@ msgid "Columns added"
 msgstr "已添加列"
 
 #: src/components/providers/AvandarAppProvider.tsx
+#: src/desktop/windowMenu.ts
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu.tsx
 msgid "Edit"
 msgstr "编辑"
@@ -6257,6 +6304,10 @@ msgstr "私有地图"
 msgid "About your workspace"
 msgstr "关于您的工作区"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart to update"
+msgstr "重启并更新"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MatchCell.tsx
 msgid "Same values"
 msgstr "相同值"
@@ -6370,6 +6421,10 @@ msgstr "有趣"
 msgid "{0} distinct"
 msgstr "{0} 个不同值"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Stay"
+msgstr "留下"
+
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "二维码"
@@ -6473,6 +6528,10 @@ msgstr "由 {dictionaryName} 设置"
 #: src/views/GisApp/panels/MapStatusCard/MapLoadingStatus.tsx
 msgid "Running the layer's query."
 msgstr "正在运行图层查询。"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart to update Avandar?"
+msgstr "重启以更新 Avandar？"
 
 #. placeholder {0}: attribute.name
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseDetailsAttributeFact.tsx
@@ -6748,6 +6807,10 @@ msgid "This member owns {privateTotal} private resources. They cannot be "
 msgstr "此成员拥有 {privateTotal} "
 "个私有资源。在其他人接管所有权之前，无法移除此成员。工作区管理员无法查看私有内容，因此请从隐私日志中重新分配所有权。"
 
+#: src/desktop/windowMenu.ts
+msgid "Redo"
+msgstr "重做"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Only you can access this {resource}. Everyone else loses access, "
 "including workspace admins."
@@ -6882,6 +6945,10 @@ msgstr "未命名地图"
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "Re-applied {dictionaryName} to {datasetName}."
 msgstr "已将 {dictionaryName} 重新应用到 {datasetName}。"
+
+#: src/desktop/windowMenu.ts
+msgid "Copy"
+msgstr "复制"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Approve new permissions for {pluginName}?"
@@ -7270,6 +7337,10 @@ msgid "{offlineOnlyTitle}: it will live only on this computer, and nobody else "
 "on your team will be able to open it."
 msgstr "{offlineOnlyTitle}：它只会存储在此电脑上，团队中的其他人将无法打开它。"
 
+#: src/desktop/windowMenu.ts
+msgid "Paste"
+msgstr "粘贴"
+
 #: src/views/GisApp/places/usePlacesActions.ts
 msgid "This place was already deleted."
 msgstr "此地点已被删除。"
@@ -7511,6 +7582,10 @@ msgstr "{convertedCount, plural, one {更改 # 列} other {更改 # 列}}"
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Bullet list"
 msgstr "项目符号列表"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Quit Avandar?"
+msgstr "退出 Avandar？"
 
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapTool.tsx
 #: src/views/GisApp/shell/MapToolCluster/AnnotateMapTool/AnnotateMapToolSubCluster.tsx
@@ -7777,6 +7852,7 @@ msgstr "源值"
 msgid "For example, years"
 msgstr "例如，年份"
 
+#: src/desktop/windowMenu.ts
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogSourceGroup.tsx
 msgid "File"
 msgstr "文件"
@@ -9252,6 +9328,10 @@ msgstr "您当前的套餐仅允许您分享或发布 {maxAllowed, plural, one {
 msgid "The source value {conflictCode} is added twice to this list."
 msgstr "源值 {conflictCode} 在此列表中添加了两次。"
 
+#: src/desktop/windowMenu.ts
+msgid "Select All"
+msgstr "全选"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogInvalidNotice/DataCatalogInvalidNotice.tsx
 msgid "The file was downloaded, but Avandar couldn't read it as a table."
 msgstr "文件已下载，但 Avandar 无法将其读取为表格。"
@@ -9300,6 +9380,10 @@ msgstr "紫色"
 msgid "{value} is already in the list, with no target value. Add one on the "
 "dictionary."
 msgstr "{value} 已在列表中，但没有目标值。请在字典中添加目标值。"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Restart Avandar"
+msgstr "重启 Avandar"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 msgid "More crosswalk actions"
@@ -11063,6 +11147,11 @@ msgstr "导入电子表格，连接到 Google 表格，或从其他来源添加�
 msgid "Please try again later."
 msgstr "请稍后再试。"
 
+#: src/desktop/DesktopCloseDialog.tsx
+#: src/desktop/windowMenu.ts
+msgid "Quit Avandar"
+msgstr "退出 Avandar"
+
 #. placeholder {0}: totalCount ?? sampleValues?.length ?? 0
 #. placeholder {1}: (totalCount ?? sampleValues?.length ?? 0) === 1 ? "" : "s"
 #: src/components/privacy/ConsentModal/CleanPanel.tsx
@@ -11381,6 +11470,11 @@ msgstr "请先保存您的更改：PDF反映已保存的仪表板。"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
 msgid "Remove column"
 msgstr "移除列"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Restarting to install "
+"the update may interrupt your work."
+msgstr "您有未保存的更改或正在进行的导入。重启以安装更新可能会中断您的工作。"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/SelectedEntryAside.tsx
 msgid "Edit {entryName}"
@@ -11724,6 +11818,10 @@ msgid "Public queries are not supported for structured queries. Use raw SQL "
 "instead."
 msgstr "结构化查询不支持公共查询。请改用原始 SQL。"
 
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "Close window"
+msgstr "关闭窗口"
+
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardEditor.tsx
 msgid "Edit comment"
 msgstr "编辑评论"
@@ -11934,6 +12032,11 @@ msgstr "使用链接"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 msgid "Dictionary deleted"
 msgstr "字典已删除"
+
+#: src/desktop/DesktopStart.tsx
+msgid "Avandar Desktop is running locally. Full version details open once the "
+"workspace is ready."
+msgstr "Avandar 桌面版正在本地运行。工作区就绪后即可查看完整版本详情。"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/PluginContentImportStatusText.tsx
 msgid "Importing"
@@ -12609,6 +12712,10 @@ msgstr "服务"
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardAuthor.tsx
 msgid "Loading author"
 msgstr "正在加载作者信息"
+
+#: src/desktop/windowMenu.ts
+msgid "Window"
+msgstr "窗口"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Disable {pluginName}?"
@@ -15080,6 +15187,11 @@ msgstr "根据检测结果选择。若显示不正确，请切换。"
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupRow.tsx
 msgid "Delete user group"
 msgstr "删除用户组"
+
+#: src/desktop/DesktopCloseDialog.tsx
+msgid "You have unsaved changes or an import in progress. Closing now may "
+"interrupt your work."
+msgstr "您有未保存的更改或正在进行的导入。现在关闭可能会中断您的工作。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/MeaningMatchStatusLine.tsx
 msgid "Could not look for columns that mean the same thing. The matches here "
