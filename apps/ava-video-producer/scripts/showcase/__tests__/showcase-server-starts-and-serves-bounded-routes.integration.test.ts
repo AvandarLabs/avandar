@@ -1,22 +1,18 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm } from "node:fs/promises";
 import { request as sendRequest } from "node:http";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { assertPageLoadsBuiltAssets } from "../../../tests/assertPageLoadsBuiltAssets";
 import { getLocalAssetPathsFromHtml } from "../../../tests/getLocalAssetPathsFromHtml";
-import {
-  LICENSE_FIXTURE,
-  LicenseFixtures,
-} from "../../../tests/LicenseFixtures";
+import { LICENSE_FIXTURE } from "../../../tests/LicenseFixtures";
 import { SPAWN_TIME_LIMITS } from "../../../tests/spawnTimeLimits.constants";
+import { SHOWCASE_PAGES } from "../makeShowcaseViteConfigFromAppRoot";
 import { SHOWCASE_PUBLIC_FILES } from "../showcaseVitePluginHelpers";
 import { ShowcasePortFixture } from "./ShowcasePortFixture/ShowcasePortFixture";
-import { spawnShowcaseServer } from "./spawnShowcaseServer";
-import type { ChildProcess } from "node:child_process";
+import { withShowcaseServer } from "./withShowcaseServer";
 
 const APP_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -93,14 +89,12 @@ test("an occupied showcase port exits with actionable guidance before it builds"
 });
 
 /** Every showcase page, by the path a browser requests. */
-const PAGE_PATHS = [
+const PAGE_PATHS: readonly string[] = [
   "/",
-  "/index.html",
-  "/productions.html",
-  "/compositions.html",
-  "/live.html",
-  "/motion.html",
-] as const;
+  ...SHOWCASE_PAGES.map((page) => {
+    return `/${page}.html`;
+  }),
+];
 
 /**
  * Paths outside the bounded showcase routes. Each must be refused without
@@ -170,56 +164,6 @@ function _request(options: Readonly<ShowcaseRequest>): Promise<{
   });
 }
 
-async function _findFreePort(): Promise<number> {
-  const probe = createServer();
-  probe.listen(0, "127.0.0.1");
-  await once(probe, "listening");
-  const address = probe.address();
-  assert.ok(address && typeof address !== "string");
-  await new Promise<void>((resolve) => {
-    return probe.close(() => {
-      return resolve();
-    });
-  });
-  return address.port;
-}
-
-/**
- * Starts `pnpm showcase`'s server and resolves once it listens, with a reader
- * for everything it has written so far.
- */
-async function _startShowcase(
-  options: Readonly<{ port: number; keyFile: string }>,
-): Promise<{ child: ChildProcess; getOutput: () => string }> {
-  const child = spawnShowcaseServer(options);
-  let output = "";
-  // The server builds the product and every page before it listens.
-  const timeout = setTimeout(() => {
-    return child.kill("SIGKILL");
-  }, SPAWN_TIME_LIMITS.showcaseBuildMs);
-  await new Promise<void>((resolve, reject) => {
-    const onData = (chunk: Buffer) => {
-      output += chunk;
-      if (output.includes("Live showcase:")) {
-        resolve();
-      }
-    };
-    child.stdout.on("data", onData);
-    child.stderr.on("data", onData);
-    child.once("close", (code) => {
-      reject(new Error(`Showcase exited with ${code}:\n${output}`));
-    });
-  }).finally(() => {
-    clearTimeout(timeout);
-  });
-  return {
-    child,
-    getOutput: () => {
-      return output;
-    },
-  };
-}
-
 async function _verifyPages(port: number): Promise<void> {
   // Every request is an independent GET, so the pages load in parallel.
   await Promise.all(
@@ -231,8 +175,13 @@ async function _verifyPages(port: number): Promise<void> {
         /^text\/html/,
         pathname,
       );
+      const assets = getLocalAssetPathsFromHtml(page.body);
+      assertPageLoadsBuiltAssets({
+        page: path.basename(pathname, ".html") || "index",
+        assets,
+      });
       await Promise.all(
-        getLocalAssetPathsFromHtml(page.body).map(async (asset) => {
+        assets.map(async (asset) => {
           const response = await _request({ port, pathname: asset });
           assert.equal(response.status, 200, `${pathname} loads ${asset}`);
           assert.ok(response.body.length > 0, `${asset} is empty`);
@@ -365,29 +314,41 @@ async function _verifyExportValidation(port: number): Promise<void> {
   );
 }
 
-test("showcase serves its pages, players, and API through bounded local routes without exposing a license key", async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), "showcase-routes-"));
-  const keyFile = path.join(directory, ".env.local");
-  await writeFile(keyFile, LicenseFixtures.makeFixtureFromDirectory());
-  const port = await _findFreePort();
-  let child: ChildProcess | undefined;
-  try {
-    const showcase = await _startShowcase({ port, keyFile });
-    child = showcase.child;
-    assert.match(showcase.getOutput(), BUILD_REPORT);
-    assert.doesNotMatch(showcase.getOutput(), BUILD_PROBLEMS);
-    await _verifyPages(port);
-    await _verifyStaticRoutes(port);
-    await _verifyEvents(port);
-    await _verifyExportValidation(port);
-    const bundles = await _readBuiltShowcaseFiles();
-    [...bundles, showcase.getOutput()].forEach(_assertNoLicenseLeak);
-  } finally {
-    if (child && child.exitCode === null) {
-      const exited = once(child, "exit");
-      child.kill("SIGTERM");
-      await exited;
-    }
-    await rm(directory, { recursive: true, force: true });
-  }
+async function _verifyNoSourceModules(): Promise<void> {
+  const bundles = await readdir(
+    path.join(APP_ROOT, "out/showcase/browser/bundles"),
+  );
+  assert.deepEqual(
+    bundles.filter((file) => {
+      return /\.(?:tsx?|mjs)$/.test(file);
+    }),
+    [],
+    "Source modules must not be copied into the built site",
+  );
+}
+
+async function _verifyShowcase({
+  port,
+  getOutput,
+}: Readonly<{ port: number; getOutput: () => string }>): Promise<void> {
+  assert.match(getOutput(), BUILD_REPORT);
+  assert.doesNotMatch(getOutput(), BUILD_PROBLEMS);
+  await _verifyPages(port);
+  await _verifyNoSourceModules();
+  await _verifyStaticRoutes(port);
+  await _verifyEvents(port);
+  await _verifyExportValidation(port);
+  const bundles = await _readBuiltShowcaseFiles();
+  [...bundles, getOutput()].forEach(_assertNoLicenseLeak);
+}
+
+test("showcase serves its pages, players, and API through bounded local routes without exposing a license key", async (context) => {
+  const { AVA_PRODUCER_SHOWCASE_CACHE: cacheDirectory } = { ...process.env };
+  await withShowcaseServer({
+    cacheDirectory,
+    report: (message) => {
+      context.diagnostic(message);
+    },
+    check: _verifyShowcase,
+  });
 });

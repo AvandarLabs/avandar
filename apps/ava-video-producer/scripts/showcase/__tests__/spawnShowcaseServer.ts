@@ -5,15 +5,19 @@ import type { Readable } from "node:stream";
 
 const APP_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
-/** Starts the server of `pnpm showcase` with an inert license key. */
+/**
+ * Starts the server of `pnpm showcase` with an inert license key. With
+ * `reusesBuild` the server serves the site already on disk and builds none.
+ */
 export function spawnShowcaseServer({
   port,
   keyFile,
-}: Readonly<{ port: number; keyFile: string }>): ChildProcessByStdio<
-  null,
-  Readable,
-  Readable
-> {
+  reusesBuild = false,
+}: Readonly<{
+  port: number;
+  keyFile: string;
+  reusesBuild?: boolean;
+}>): ChildProcessByStdio<null, Readable, Readable> {
   return spawn(
     process.execPath,
     [
@@ -21,6 +25,9 @@ export function spawnShowcaseServer({
       "tsx",
       "--import",
       "./scripts/yaml/registerYaml.ts",
+      ...(reusesBuild
+        ? ["--import", new URL("./reuseBuiltShowcase.ts", import.meta.url).href]
+        : []),
       "scripts/showcase/server/server.ts",
     ],
     {

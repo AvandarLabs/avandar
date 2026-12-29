@@ -16,7 +16,7 @@ import { withTestEntries } from "./withTestEntries/withTestEntries";
 requireLicense();
 const appRoot: string = process.cwd();
 // Tests read the generated gallery palette, directly or through a showcase
-// fixture's copy of `src/`. Writing it before any test file starts keeps them
+// fixture's copy of it. Writing it before any test file starts keeps them
 // independent of the order a parallel run starts them in. Later showcase
 // builds compute the same bytes, so `refreshPalette` leaves the file alone.
 const showcasePaths: ShowcasePaths = makeShowcasePathsFromAppRoot(appRoot);

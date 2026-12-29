@@ -222,12 +222,20 @@ REMOTION_KEYS_FILE=/absolute/path/to/.env.local pnpm showcase
 ```
 
 Pull requests that change the producer, the product source it builds from
-(`src/`, `shared/`, `packages/` or `public/` at the workspace root) or the
+(`src/`, `shared/`, `packages/` or `public/` at the workspace root, except
+`packages/lint/` and test files), the `eslint/video-theme-*` lint rules or the
 workspace's install and build configuration run `pnpm test` in CI, in the
 `test-video-producer` matrix of `.github/workflows/pr-develop.yaml`. To
 reproduce a single shard from the producer directory, run
 `AVA_PRODUCER_TEST_SHARD=2/5 pnpm test --test-concurrency=3`, substituting
 the shard number and total from CI. Plain `pnpm test` runs the full suite.
+
+Only the showcase server test builds the full site. The build and watch tests
+use the small site from `tests/createShowcaseFixture.ts`. In CI,
+`AVA_PRODUCER_SHOWCASE_CACHE` names a folder where
+`scripts/showcase/__tests__/ShowcaseBuildCache/` keeps the full site between
+runs. The server test serves that site again when no file it depends on
+changed. Without the variable, the server always builds.
 
 Both runs load up to twelve test files into one Node process, because loading
 the renderers takes several seconds and most files need the same ones.

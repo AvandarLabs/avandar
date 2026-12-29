@@ -91,8 +91,8 @@ test("actual showcase watch refreshes edited stock defaults once without a resta
 });
 
 /**
- * Waits for the rebuild. It links every page again and so takes about as long
- * as the first build, which tells how fast this machine is at the moment.
+ * Waits for the rebuild. The wait grows with the time the first build took,
+ * which tells how fast this machine is at the moment.
  */
 async function _waitForWatcherBuild({
   completed,
