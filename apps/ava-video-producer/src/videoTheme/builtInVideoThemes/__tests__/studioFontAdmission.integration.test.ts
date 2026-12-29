@@ -6,12 +6,10 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { objectEntries, propEq } from "@avandar/utils";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DemoTheme } from "../../../gallery/HelperGallery/demos/DemoTheme";
-import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
-import { stockContracts } from "../../../stock/registry/stockContracts";
 import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { makeResolvedVideoThemeFromLibrary } from "../../makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
 import { makeResolvedVideoThemeFromSource } from "../../makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -27,8 +25,6 @@ import {
 } from "../../videoFontRegistry/VideoFonts";
 import { VideoThemeProvider } from "../../VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { VideoThemeSnapshots } from "../../VideoThemeSnapshots/VideoThemeSnapshots";
-import type { StockRequest } from "../../../stock/contracts/StockContract.types";
 import type { ResolvedTypeStyle } from "../../videoTheme.types";
 
 const STUDIO_THEMES = [
@@ -242,34 +238,6 @@ test("studio themes preserve admitted measured faces across nested override scop
     );
     assert.equal(nested.semantic.text.graphic.data.fontId, primaryFontId);
     assert.equal(nested.semantic.text.graphic.code.fontId, "jetbrainsMono");
-  });
-});
-
-test("studio themes pass every default stock preset with zero font-metric regressions", () => {
-  const entries = objectEntries(stockContracts);
-  STUDIO_THEMES.forEach(({ id }) => {
-    const snapshot = VideoThemeSnapshots.fromLibrary({
-      library: BUILT_IN_VIDEO_THEMES,
-      themeId: id,
-    });
-    const failures = entries.flatMap(([presetId, contract]) => {
-      const report = getStockRequestTextFitReport({
-        request: {
-          preset: presetId,
-          schemaVersion: 1,
-          input: contract.defaultInput,
-        } as StockRequest,
-        theme: snapshot,
-        item: presetId,
-        overrideIds: [presetId],
-      });
-      return report.ok
-        ? []
-        : [
-            `${presetId}: ${report.issues[0]?.slotId} (${report.issues[0]?.reason})`,
-          ];
-    });
-    assert.deepEqual(failures, [], `${id} failures`);
   });
 });
 

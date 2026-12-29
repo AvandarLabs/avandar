@@ -8,7 +8,10 @@ import { resolveClarificationAnswer } from "./resolveClarificationAnswer";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatClarify.types";
-import type { ClarificationAnswerHandler } from "@/components/ChatPanel/ClarificationCard/ClarificationAnswerModule/ClarificationAnswer";
+import type {
+  ClarificationAnswerHandler,
+  ClarificationSubmitAnswer,
+} from "@/components/ChatPanel/ClarificationCard/ClarificationAnswerModule/ClarificationAnswer";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
 
 type ClarificationSubmissionParams = Readonly<{
@@ -24,6 +27,28 @@ type SubmitClarificationOptions = {
   runtime: NonNullable<ReturnType<typeof useThreadRuntime>>;
   isInactive: () => boolean;
 };
+
+function _getPresetLabel(
+  options: Readonly<{
+    answer: ClarificationSubmitAnswer;
+    responseShape: ChatClarifyRequestWithAudit["responseShape"];
+  }>,
+): string | undefined {
+  const { answer, responseShape } = options;
+  if (answer.kind !== "preset") {
+    return undefined;
+  }
+  const values = Array.isArray(answer.value) ? answer.value : [answer.value];
+  if (responseShape.kind !== "fixed_options" || !responseShape.optionLabels) {
+    return values.join(", ");
+  }
+  const { options: optionValues, optionLabels } = responseShape;
+  return values
+    .map((value) => {
+      return optionLabels[optionValues.indexOf(value)] ?? value;
+    })
+    .join(", ");
+}
 
 async function _submitClarificationAnswer(
   options: Readonly<SubmitClarificationOptions>,
@@ -54,15 +79,22 @@ async function _submitClarificationAnswer(
   }
   dispatch.setPendingClarification(undefined);
   const answerText = ClarificationAnswer.formatForThread(resolvedAnswer);
-  runtime.append(
-    isInternalDiscovery
-      ? {
-          role: "user",
-          content: [{ type: "text", text: answerText }],
-          metadata: DiscoveryContinuationMessage.metadata,
-        }
-      : answerText,
-  );
+  // Display labels stay in the browser's thread metadata. Model inputs use the
+  // message content, including the approved or masked answer values.
+  runtime.append({
+    role: "user",
+    content: [{ type: "text", text: answerText }],
+    metadata: isInternalDiscovery
+      ? DiscoveryContinuationMessage.metadata
+      : {
+          custom: {
+            clarificationPresetLabel: _getPresetLabel({
+              answer: resolvedAnswer,
+              responseShape: request.responseShape,
+            }),
+          },
+        },
+  });
   return true;
 }
 

@@ -64,7 +64,7 @@ completion notice, never with a polling loop.
 | `clarity` | reader | `walkthrough/pass-clarity.md` | Nothing. Proposals and glossary rows in its report |
 | `reviser` | author | `roles/reviser.md` | The controller's decisions, captures, the glossary, the plan check |
 | `content-review` | verifier | `walkthrough/pass-content-review.md` | Accuracy corrections, each with its evidence |
-| `open-questions` | author | `roles/open-questions.md` | The reviewer's open questions, or nothing when none is genuine |
+| `open-questions` | author | `roles/open-questions.md` | The Open questions section: the reviewer's questions, or the statement that there are none |
 | `style` | reader | `walkthrough/pass-style-check.md` | Style-only edits |
 | `thread-writer` | author | `roles/thread-writer.md` | Explainer threads, and a correction to a walkthrough this round wrote |
 
@@ -282,12 +282,15 @@ then write one row per reported item into a new decision file:
   text, because a rationale the code does not hold is never invented. When the
   choice itself looks still open, also name it as a candidate for
   `open-questions`. Never write an open question, a recommendation, or an
-  alternative yourself, in a decision row or anywhere else: the
+  alternative yourself, in a decision row or anywhere else, and never write
+  the statement that there are none: the
   [`open-questions` role](../roles/open-questions.md) is their only writer, per
   [Open questions](../walkthrough/structure.md#open-questions).
 - **`U` and `S`:** accept a missing capture or a missing plan answer unless
-  the capture is genuinely blocked. An unfinished open question is not a
-  reviser row: dispatch `open-questions` again with the item that names it.
+  the capture is genuinely blocked. An unfinished open question, a missing
+  Open questions section, and a section holding both questions and the
+  statement that there are none are not reviser rows: dispatch
+  `open-questions` again with the item that names it.
 - **`O`:** accept what the code supports, for the reviser to apply.
 - **`R`:** read every change and its evidence. The subagent read the code more
   recently, you know what the change was for, and neither alone is a good
@@ -312,7 +315,7 @@ A check that fails makes the outcome `failed`, whatever the subagent said.
 | `clarity` | The record shows the draft unchanged, which `finish` enforces, and the report has its five parts with ids |
 | `reviser` | `mark-glossary-terms.py <draft> --check` passes, and the report gives a result for every decision id |
 | `content-review` | Every reported change has an `R` id, the text before and after, and its evidence |
-| `open-questions` | `mark-glossary-terms.py <draft> --check` and `save-artifact.py --comparison <comparison> --check walkthrough.md <draft>` pass, and the report gives the question count, zero included, and what it did with each candidate |
+| `open-questions` | `mark-glossary-terms.py <draft> --check` and `save-artifact.py --comparison <comparison> --check walkthrough.md <draft>` pass, and the report gives the question count, zero included, what it did with each candidate, and, at zero, that the section holds the statement that there are none |
 | `style` | `mark-glossary-terms.py <draft> --check` and `save-artifact.py --comparison <comparison> --check walkthrough.md <draft>` pass, and the report gives the preview's page count and path |
 | `thread-writer` | `list-changed-units.py <comparison> --threads <reviewDir>/threads.json --pending-threads <pendingThreads>` succeeds, every remaining unit has a reported exemption, and `mark-glossary-terms.py <draft> --check` passes when it changed the draft |
 
@@ -336,8 +339,15 @@ round without that phase. When the stop comes after the style check finished,
 publish the draft as it stands, because every failed dispatch was restored and
 every finished one passed its check, and name in the report the sections no
 style run has seen. A phase left out is named in the report, for example
-"the walkthrough has not been style-checked". A round that goes on without
-`open-questions` still runs the style check, and asks the reviewer nothing.
+"the walkthrough has not been style-checked". A round cannot publish a walkthrough
+without a completed `open-questions` dispatch: the style check waits for
+it, `save-artifact.py` refuses a walkthrough with no Open questions
+section, and nobody else may write the section or the statement that
+there are none. When that role fails every attempt, the round stops
+before publishing and the walkthrough stays in scratch. Finishing the
+round without that phase then means finishing without a walkthrough: the
+artifacts already saved stand, and the report names the walkthrough as
+unpublished because its open-questions phase did not complete.
 
 ## No inline fallback
 
@@ -357,6 +367,7 @@ to run without stopping for prompts does not.
 | "I will read the whole draft to be sure" | Read the report. Read specific lines only for a disputed item |
 | "A stronger model would do this better" | Use the route. A different model comes from the user |
 | "I can already see what to ask the reviewer" | Name it as a candidate. `open-questions` writes the question and its options |
+| "There is nothing to ask, I will write that and move on" | Dispatch `open-questions`. Only it writes the statement that there are none, after its review |
 
 ## The record
 
@@ -365,7 +376,7 @@ refuses a second open dispatch, a fourth attempt in a row, a fifteenth
 dispatch, a dispatch before its predecessor (the content review waits for a
 reviser that finished after the clarity pass, or in the small pass tier for
 the author; `open-questions` waits for the content review; and the style check
-waits for `open-questions` until that role has failed every attempt), a
+waits for a completed `open-questions` dispatch), a
 background or clarity pass in a small-tier round, a reused agent id, a clarity
 pass that edited the draft, and a style confirmation that is not owed or has
 already run. End the report's dispatch section with its output:

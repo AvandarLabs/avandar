@@ -6092,6 +6092,11 @@ msgstr "WKT"
 msgid "{0} unmatched source keys"
 msgstr "{0} 个源键未匹配"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+msgid "Some layouts hold only datasets you can't open, so the reference can't "
+"change."
+msgstr "某些布局仅包含您无法打开的数据集，因此无法更改引用。"
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/usePdfDashboardCapture.ts
 msgid "Couldn't capture dashboard"
 msgstr "无法捕获仪表板"
@@ -6299,6 +6304,11 @@ msgstr "在 \"{displayName}\" 中检测到 {changedCount} 列的列类型与导�
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "Google is rate limiting this request"
 msgstr "Google 正在限制此请求的频率"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
+msgid "Refresh this crosswalk to check which layouts you can edit."
+msgstr "刷新此对照表，查看你可以编辑哪些布局。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/ChangePlanModalContents.tsx
 msgid "Plan Features:"
@@ -7536,6 +7546,11 @@ msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 "download from a link."
 msgstr "该文件大于 {limitLabel}，这是 Avandar 从链接下载的最大大小。"
 
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
+msgid "Some layouts hold only datasets you can't open and may fill this column, "
+"so it can't be removed."
+msgstr "某些布局仅包含您无法打开的数据集，并且可能会填充此列，因此无法删除。"
+
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/LimitFields/LimitFields.tsx
 msgid "Maximum rows to return"
 msgstr "最大返回行数"
@@ -8656,6 +8671,11 @@ msgstr "删除工作区"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I applied the query in the Data Explorer."
 msgstr "我已在数据探索器中应用该查询。"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+msgid "The reference layout holds only datasets you can't open, so it isn't "
+"listed and can't change."
+msgstr "引用布局仅包含您无法打开的数据集，因此未列出且无法更改。"
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid " Not published yet."
@@ -11097,6 +11117,10 @@ msgstr "图层查询失败。这通常意味着数据集已发生变化，或在
 msgid "Your name"
 msgstr "您的姓名"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
+msgid "The reference layout isn't set up yet"
+msgstr "尚未设置引用布局"
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Disputed status column"
 msgstr "有争议状态列"
@@ -11298,7 +11322,7 @@ msgstr "此工具需要几何功能，但该功能无法加载。"
 msgid "Save your changes first: the PDF reflects the saved dashboard."
 msgstr "请先保存您的更改：PDF反映已保存的仪表板。"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column"
 msgstr "移除列"
 
@@ -12524,6 +12548,13 @@ msgstr "正在加载作者信息"
 msgid "Disable {pluginName}?"
 msgstr "禁用 {pluginName}？"
 
+#: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
+msgid "A dataset you added has the same columns as a layout that holds only "
+"datasets you can't open, so nothing was saved. Remove it and save again, "
+"or ask someone who can open those datasets to add it."
+msgstr "您添加的数据集与某个仅包含您无法打开的数据集的布局具有相同的列，因此未保存任何内容。请移除该数据集后重新保存，或请能够打开这些数据集的人员添加"
+"它。"
+
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyStateDescription.tsx
 msgid "Ask a question about your data. Type @ to point me at a dashboard, "
 "dataset, or map."
@@ -13289,6 +13320,12 @@ msgstr "从点创建等时圈"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "Avandar 可以导入 CSV、Excel 和 PDF 文件。"
+
+#: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
+msgid "Some layouts hold only datasets you can't open, and this change would "
+"affect them, so nothing was saved. Reload the crosswalk to go back to "
+"what was last saved."
+msgstr "某些布局仅包含您无法打开的数据集，而此更改会影响这些布局，因此未保存任何内容。请重新加载交叉表，以恢复到上次保存的状态。"
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -14092,6 +14129,13 @@ msgstr "移除 {0}"
 msgid "is between"
 msgstr "介于"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
+msgid "{hiddenLayoutCount, plural, one {# layout holds only datasets you can't "
+"open. It stays as it is when you save.} other {# layouts hold only "
+"datasets you can't open. They stay as they are when you save.}}"
+msgstr "{hiddenLayoutCount, plural, one {# 个布局仅包含您无法打开的数据集。保存时将保持不变。} other {# "
+"个布局仅包含您无法打开的数据集。保存时将保持不变。}}"
+
 #: shared/copy/appLabel.ts
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
@@ -14586,7 +14630,7 @@ msgstr "来自您的提示："
 msgid "Keep this tab open until it finishes."
 msgstr "请保持此标签页打开，直到完成。"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "移除列 {columnName}"
 
@@ -15908,6 +15952,12 @@ msgstr "包括无法加载的数据集"
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Select a numeric column"
 msgstr "选择数值列"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
+msgid "The reference layout holds only datasets you can't open, and its columns "
+"haven't been set up. Ask someone who can open them to continue this "
+"crosswalk."
+msgstr "引用布局仅包含您无法打开的数据集，且其列尚未设置。请能够打开这些数据集的人员继续此交叉表。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Upgrading plan to {newPlanName} ({newPlanSubType})"
