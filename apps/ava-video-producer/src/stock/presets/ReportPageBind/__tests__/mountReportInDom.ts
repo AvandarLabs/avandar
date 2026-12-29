@@ -1,6 +1,7 @@
 import { JSDOM } from "jsdom";
-import { act, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { commitReact } from "../../../../../tests/helpers/commitReact/commitReact";
 import type { TestContext } from "node:test";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -36,7 +37,7 @@ function _getSortedMarkup(container: Element): string {
  */
 export function mountReportInDom(context: TestContext): MountedReport {
   const dom = new JSDOM("<main></main>");
-  const globals = { window: dom.window, IS_REACT_ACT_ENVIRONMENT: true };
+  const globals = { window: dom.window };
   const previous = Object.getOwnPropertyDescriptors(globalThis);
   Object.assign(globalThis, globals);
   context.after(() => {
@@ -55,13 +56,13 @@ export function mountReportInDom(context: TestContext): MountedReport {
     const root = createRoot(container);
     return {
       draw: async (element: ReactNode) => {
-        await act(() => {
+        await commitReact(() => {
           root.render(element);
         });
         return _getSortedMarkup(container);
       },
       unmount: () => {
-        return act(() => {
+        return commitReact(() => {
           root.unmount();
         });
       },

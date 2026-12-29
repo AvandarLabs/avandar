@@ -224,7 +224,7 @@ Each workspace has its own folder with one SQLite file and its data files. One m
 | Waiting | Saved on this computer | Sent when its turn comes |
 | Sending | Saved on this computer | If no answer arrives, the same bytes are sent again |
 | Accepted | Nothing special | Leaves the list after the next pull |
-| Refused | The reason, with fix, copy or discard | The shared view goes back to the server's values. The person's text is kept. |
+| Refused | What failed, why and how to correct it. Copy is available only with proof of deletion. | The shared view goes back to the server's values. The person's text is kept subject to the access rules. |
 | Blocked | Which refused item it depends on | Continues when that item is fixed, or is discarded with it |
 | Prepared | Waiting for you to confirm | See [actions](#actions-that-reach-other-people-or-cost-money) |
 
@@ -240,6 +240,8 @@ The stored answers hold no content and are kept as long as the account exists, s
 **An edit computed from other records lists them.** A combined dataset is built from a crosswalk, its members and their files. Such an operation sends the records it used in `requires`. If one has changed, the server refuses it, and the app computes it again from current data. Out of date output is never installed.
 
 **Retry** covers timeouts, rate limits and server errors, with a random wait that grows from one second to five minutes, or longer if the server asks. It pauses while there is no session, no space or a required update. After several failures the item is shown as a problem, but it is never dropped.
+
+**What the person can do.** Distinguish a failed save on this computer from a saved edit waiting for the server. If the server's answer is missing, say the change is unconfirmed. The core can repeat the same request under its original id. Offer a retry control only when a repeat can safely succeed and no visible control already does it. Offer a verified one-click correction when possible. Keep editing, copying and discarding separate, with the existing access and confirmation rules.
 
 **Undo before sending** removes the operation and shows what depends on it first. Once a request has left, the app waits for its answer. Changing it afterwards is a new edit.
 
@@ -538,6 +540,12 @@ and checks for its part of the offline core.
   the [rules](../rules/local-supabase.md) say.
 - **Tests come first**, and a milestone ends with type check, lint, the unit tests of what it touched and the standard tests of S03 all passing.
 - **The web stays green.** A milestone that touches a shared client runs that client's web tests and its end-to-end spec.
+- **Explain failures.** Before changing a failure message or the code that
+  selects it, read the [error message rules](../rules/error-messages.md).
+  Pass stable reasons from the core and clients. Test that the
+  [translated message](../rules/i18n.md) names the action, explains the
+  cause when known and offers the right next step. Include an unknown reason
+  and an uncertain result where applicable. Keep internal errors private.
 - **The list of exceptions may only get shorter.** It starts in S03.
 - **The test host.** Until the desktop shell is ready, the core runs in a small test program. It gives the web page in a headless browser the same typed calls the shell will give, over a local connection, with a local test user's session. It is never part of a release. This lets most of the work start before the shell and lets a browser test drive it.
 
@@ -667,7 +675,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 - **Done when:**
   1. The simulation runs 10,000 random schedules in about a minute, prints the seed of a failure, and a wrong rule added on purpose is found.
   2. A refused insert holds only the operations that use its record. Fixing it sends them in order. An operation waiting for a file holds only those that use the same record.
-  3. Kill tests around each file, database and network step reopen with the edit either fully there or reported as not saved.
+  3. Stop the app at each file, database and network step. On restart, report a failed local save only if the edit is absent. A saved edit with a missing server reply stays pending.
   4. The lost answer, reload and send again case makes one comment.
   5. With a full disk, a save fails with a clear reason and earlier work is intact.
 
@@ -681,7 +689,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   1. Every row of the conflict table in this document is a test, with web and desktop in both orders.
   2. A background refresh, a copied object, a saved draft and a restart between reading and saving do not change the result. With proof of deletion, an edit to a deleted record keeps the person's text and can be saved as a copy.
   3. A person who may not read a record cannot read its kept versions. A person who lost access before a deletion cannot either.
-  4. All web tests of the changed clients pass, and the error messages people see are unchanged.
+  4. All web tests of the changed clients pass. Preserve existing web messages when the cause and remedy are unchanged and the text meets the error message rules. Check any changed failure handling against those rules.
   5. The 30 days start at review, checked with a test clock.
   6. A copy is offered only with positive deletion evidence. A required erasure leaves no copy or kept version.
 
@@ -708,7 +716,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 - **Out of scope:** The confirm step itself (S17).
 - **Done when:**
   1. Browser tests reach each state and act on it with the keyboard alone.
-  2. A refused edit can be corrected and sent, and its text is never lost.
+  2. A refused edit can be corrected and sent without losing the draft. Test a verified fix that runs only on request and a case that needs instructions. Never offer an action the person cannot take.
   3. The author of a replaced value is told on the web and on the desktop, and can restore it.
   4. Accessibility checks pass, and screenshots of each state are saved for the owner.
 

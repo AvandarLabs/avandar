@@ -196,14 +196,15 @@ class OpenQuestionsDispatchTests(RecordCase):
         self.run_role("open-questions")
         self.assertEqual(self.start("style")["attempt"], 1)
 
-    def test_the_style_check_goes_on_once_every_attempt_has_failed(self) -> None:
+    def test_the_style_check_stays_blocked_once_every_attempt_has_failed(self) -> None:
         self.begin(pass_tier="small")
         self.run_role("author", edit=DRAFT)
         self.run_role("content-review")
         for _ in range(dispatch_rules.MAX_ATTEMPTS):
             self.assertIn("open-questions", self.refuse_start("style"))
             self.run_role("open-questions", outcome="failed")
-        self.assertEqual(self.start("style")["attempt"], 1)
+        self.assertIn("open-questions", self.refuse_start("style"))
+        self.assertIn("3 times", self.refuse_start("open-questions"))
 
 
 class RetryTests(RecordCase):

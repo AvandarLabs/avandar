@@ -1,5 +1,5 @@
-"""Open questions are optional in the walkthrough contract, one file defines
-them, and no other file gives a writer a reason to invent one.
+"""Every finished walkthrough carries its Open questions section, one file
+defines it, and no other file gives a writer a reason to invent a question.
 """
 
 from __future__ import annotations
@@ -42,9 +42,26 @@ def definition() -> str:
     return match.group(1)
 
 
+NO_QUESTIONS_STATEMENT = "There are no open questions for the reviewer."
+
+
 class DefinitionTests(unittest.TestCase):
-    def test_the_section_is_optional(self) -> None:
-        self.assertIn("A walkthrough without it is complete", one_line(definition()))
+    def test_the_section_is_always_present_in_a_finished_walkthrough(self) -> None:
+        text = one_line(definition())
+        self.assertIn("always present in a finished walkthrough", text)
+        self.assertIn(NO_QUESTIONS_STATEMENT, text)
+        self.assertNotIn("leave out the heading", text)
+        self.assertNotIn("A walkthrough without it is complete", text)
+
+    def test_open_questions_are_never_omitted_and_never_conditional(self) -> None:
+        text = one_line(read("walkthrough/structure.md"))
+        self.assertIn("Purpose, Background technical context, Open questions, and both appendices are never omitted", text)
+        self.assertNotIn("only when there is a genuine one", text)
+        self.assertNotIn("only for a question that passes its test", text)
+
+    def test_the_statement_is_the_one_the_publisher_accepts(self) -> None:
+        self.assertEqual(save_artifact.NO_OPEN_QUESTIONS_STATEMENT, NO_QUESTIONS_STATEMENT)
+        self.assertIn(NO_QUESTIONS_STATEMENT, one_line(read("roles/open-questions.md")))
 
     def test_every_example_passes_the_check_a_published_walkthrough_must_pass(self) -> None:
         examples = FENCE_RE.findall(definition())
@@ -75,6 +92,30 @@ class OneWriterTests(unittest.TestCase):
 
     def test_no_question_is_a_complete_result_for_the_writer(self) -> None:
         self.assertIn("a round that ends with no question is complete", one_line(read("roles/open-questions.md")))
+
+    def test_only_the_definition_and_the_writer_quote_the_statement(self) -> None:
+        for name in (
+            "roles/author.md",
+            "roles/reviser.md",
+            "roles/thread-writer.md",
+            "contracts/orchestration.md",
+            "modes/walkthrough.md",
+            "modes/prepare.md",
+            "walkthrough/pass-content-review.md",
+            "walkthrough/pass-style-check.md",
+        ):
+            with self.subTest(name=name):
+                self.assertNotIn(NO_QUESTIONS_STATEMENT, read(name))
+
+    def test_the_style_check_reports_a_missing_section_instead_of_writing_it(self) -> None:
+        text = one_line(read("walkthrough/pass-style-check.md"))
+        self.assertIn("Report a missing Open questions section", text)
+        self.assertNotIn("Never report that a walkthrough has no open questions", text)
+
+    def test_a_round_without_the_phase_publishes_no_walkthrough(self) -> None:
+        text = one_line(read("contracts/orchestration.md"))
+        self.assertIn("cannot publish a walkthrough", text)
+        self.assertNotIn("asks the reviewer nothing", text)
 
 
 class NoBiasTests(unittest.TestCase):

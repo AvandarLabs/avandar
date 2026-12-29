@@ -31,6 +31,8 @@ function useHintMessages(): Record<ErrorHint, string> {
     dataset_editor_required: t`You need edit access to the combined dataset to update it.`,
     output_dataset_in_crosswalk: t`This crosswalk would include its own combined dataset. Remove it from the datasets and try again.`,
     crosswalk_has_unreadable_datasets: t`This crosswalk includes a dataset you can't open, so it can't be updated by you.`,
+    crosswalk_has_hidden_layouts: t`Some layouts hold only datasets you can't open, and this change would affect them, so nothing was saved. Reload the crosswalk to go back to what was last saved.`,
+    layout_used_by_unreadable_dataset: t`A dataset you added has the same columns as a layout that holds only datasets you can't open, so nothing was saved. Remove it and save again, or ask someone who can open those datasets to add it.`,
   };
 }
 

@@ -106,14 +106,15 @@ function _escapeAttribute(text: string): string {
 }
 /**
  * Register 40 prefix variants at setup/travel/hold and every second frame of
- * each fixture. The third fixture supplies dense text capacities. Caller-owned
- * exclusions and visible-copy oracles keep scene semantics outside this helper.
+ * each fixture. Each prefix frame is drawn once and checked for everything.
+ * The third fixture supplies dense text capacities. Caller-owned exclusions
+ * and visible-copy oracles keep scene semantics outside this helper.
  * SVG geometry estimation is delegated to assertSvgTextCanvasBounds.
  */
 export function registerStockTextLayoutAssertions<Input extends object>(
   options: Readonly<LayoutAssertions<Input>>,
 ): void {
-  test("every accepted two-word prefix retains accessible copy and whole painted graphemes", () => {
+  test("every accepted two-word prefix retains accessible copy and whole painted graphemes inside the canvas", () => {
     _forEachPrefix({
       options,
       check: (input, frame) => {
@@ -129,6 +130,7 @@ export function registerStockTextLayoutAssertions<Input extends object>(
             );
             assertRenderedLabelGraphemes({ markup, text });
           });
+        SvgPaintAssertions.assertTextCanvasBounds({ markup });
       },
     });
   });
@@ -141,14 +143,6 @@ export function registerStockTextLayoutAssertions<Input extends object>(
           markup: options.render({ frame: frame, input: input }),
         });
       });
-    });
-    _forEachPrefix({
-      options,
-      check: (input, frame) => {
-        return SvgPaintAssertions.assertTextCanvasBounds({
-          markup: options.render({ frame: frame, input: input }),
-        });
-      },
     });
   });
 }

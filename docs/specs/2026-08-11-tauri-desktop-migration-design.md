@@ -110,7 +110,11 @@ Use one build configuration for the app identifier, Supabase project, public key
 
 **Behavior.** Use the system's own web view, a normal Windows title bar, and space for the Mac's window buttons. Restore the size and position within the screens that are connected. Give the app real menus, translated through Lingui, with the usual keyboard shortcuts. A second launch brings the first one forward through the [single instance](https://v2.tauri.app/plugin/single-instance/) plugin.
 
-**Starting when something is broken.** The window opens even if sign-in, the database or DuckDB fails to start. Each part reports its own state, and a small page inside the app explains the failure and offers retry and a [problem report](#logs-crashes-and-problem-reports).
+**Starting when something is broken.** The window opens even if sign-in, the database or DuckDB fails to start. Each part reports its own state. A small page explains what the person cannot do, why if known, and what to do next. Offer retry only for a part that could start on another attempt. Keep [problem reports](#logs-crashes-and-problem-reports) available separately.
+
+**Choosing a recovery step.** Follow the [error message rules](../rules/error-messages.md) for the text and the code that selects it. Use a stable code or error type to choose [translated copy](../rules/i18n.md), with a useful fallback for an unknown cause. Never match or display an arbitrary error string. Log the original error where it is caught, including custom mutation error handlers, through the [restricted logger](#logs-crashes-and-problem-reports). Only safe diagnostic fields may be recorded.
+
+Offer a one-click fix whenever the app can determine the change, check it against the original failure and make it without losing work or exceeding the person's permissions. Describe the change, including any partial result, and apply it only on request. Show at most three fixes, best first. Name an existing control when it already does the job. If no fix is possible, give instructions or name who can help.
 
 **Closing.** One coordinator handles quit, close, restart and update. It asks when there is unsaved work or a running import, gives the core and running jobs a short time to finish, and then closes. A forced exit can skip all of this, so nothing may depend on it. The core is tested for that case.
 
@@ -120,7 +124,7 @@ The window shows content from other people, plugins and AI. Treat it as able to 
 
 - **A short list of operations.** Declare every command through [AppManifest](https://v2.tauri.app/security/capabilities/) and grant each one to the main window by name. No general file, shell, HTTP, SQL, credential or updater access. A test compares the granted list with the reviewed one.
 - **Checked on the native side.** Every call is parsed again in Rust and checked for the current person and workspace. A file is named by a short-lived handle from a system dialog, never by a path.
-- **One contract.** Keep the [typed contracts](../../shared/platform/ipc/contracts). Shared sample messages are parsed by both sides in tests. Errors carry a code, whether a retry makes sense, and safe details. The window translates them.
+- **One contract.** Keep the [typed contracts](../../shared/platform/ipc/contracts). Shared sample messages are parsed by both sides in tests. Errors carry a code, whether a retry makes sense, and safe details. The window uses these to choose the message. Codes and internal diagnostics stay out of the text.
 - **It never navigates away.** Outside links open in the browser. New windows are denied.
 - **A strict [content policy](https://v2.tauri.app/security/csp/).** Scripts, styles, fonts and workers come from the app only. Connections go to the app itself and the built-in map providers. No remote scripts and no `eval`. Plugins get [their own rule](#plugins).
 - **Large results in pieces.** Query pages and file ranges cross as binary, one block at a time, and stop when the person leaves the screen.
@@ -161,7 +165,7 @@ Keep the refresh token and a small identity record (project, person, name, last 
 | Start, wake or reconnect | Refresh, even if the access token has time left. The core waits for the answer before it sends or pulls |
 | No connection | Report **offline, known person**. The [offline core](2026-12-26-offline-first-architecture-design.md#access-and-what-stays-on-the-computer) decides how long that is enough |
 | The server rejects the session | Report **rejected**, which locks the app. A timeout, a proxy error or a server error is never treated as a rejection |
-| The credential store is locked or refuses | Explain and offer retry. Never open another profile and never reset |
+| The credential store is locked or refuses | Explain how to restore access. Offer retry when it can work. Never open another profile and never reset |
 | Sign out | Stop work, let the core lock the profile, delete the stored entry, then end the session on the server when it can be reached |
 
 Automated tests use a fake store. A separate test uses the real Keychain with one stable test signature, because every rebuild with a new ad hoc signature would ask for permission again.
@@ -180,6 +184,10 @@ The native function:
 4. streams chat answers, cancels when asked, and moves large files straight between disk and network, in pieces that can resume;
 5. uses the computer's proxy settings and trusted certificates, which many ministries and hospitals require;
 6. says whether a failed request was **never sent** or has an **unknown result**.
+
+If the reply was lost, explain that the app could not confirm the outcome.
+Only suggest repeating a write when it is safe to do so. A lost reply alone
+does not mean the change failed.
 
 **Row Level Security stays the authority.** The native list exists to keep a mistake in the window from reaching other addresses. It is not a second permission system.
 
