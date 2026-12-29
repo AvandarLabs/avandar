@@ -120,15 +120,6 @@ async function _recoverWebAfter401(
     signal,
     deps,
   });
-  const postFence = JobTransportWebAuthHelpers.checkWebFence({
-    ticket,
-    signal,
-    deps,
-    suspendOnUnavailable: true,
-  });
-  if (postFence !== undefined) {
-    return postFence;
-  }
   if (
     retryReply.kind === "failure" &&
     retryReply.reason === "http" &&

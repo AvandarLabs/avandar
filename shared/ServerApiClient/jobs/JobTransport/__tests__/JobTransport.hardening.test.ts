@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import {
   configureDesktopTransport,
+  configureWebTransport,
   initWebSession,
   JOB_1_ID,
   makeDeferred,
@@ -38,27 +39,6 @@ vi.mock("$/db/supabase/AvaSupabase.ts", () => {
     },
   };
 });
-
-function _configureMutableWebTransport(options: {
-  isOnline: () => boolean;
-  isDesktopHost: () => boolean;
-  fetchImpl: typeof fetch;
-}): void {
-  JobTransport.__configureForTests({
-    isOnline: options.isOnline,
-    isDesktopHost: options.isDesktopHost,
-    waitForPlatform: async () => {
-      return "web";
-    },
-    getSupabaseUrl: () => {
-      return "https://api.example.test";
-    },
-    getSupabaseAnonKey: () => {
-      return "test-anon-key";
-    },
-    fetchImpl: options.fetchImpl,
-  });
-}
 
 describe("JobTransport and refresher hardening regressions", () => {
   beforeEach(() => {
@@ -216,32 +196,61 @@ describe("JobTransport and refresher hardening regressions", () => {
     const sessionRef = { current: null as Session | null };
     let online = true;
     let desktopHost = false;
+    const retryGate = makeDeferred<Response>();
     const fetchGate = makeDeferred<Response>();
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockReturnValueOnce(retryGate.promise)
       .mockReturnValueOnce(fetchGate.promise);
+    const rebind = () => {
+      configureWebTransport(fetchImpl, undefined, {
+        isOnline: () => {
+          return online;
+        },
+        isDesktopHost: () => {
+          return desktopHost;
+        },
+      });
+    };
     const ticket1 = await initWebSession({
       sessionRef,
       getSessionMock: fakeAuth.getSession,
       fetchImpl,
     });
-    _configureMutableWebTransport({
-      isOnline: () => {
-        return online;
-      },
-      isDesktopHost: () => {
-        return desktopHost;
-      },
-      fetchImpl,
-    });
+    rebind();
     fakeAuth.refreshSession.mockImplementationOnce(async () => {
       online = false;
       sessionRef.current = makeFakeSession(USER_A_ID, "test-fresh");
       return { data: { session: sessionRef.current }, error: null };
     });
-
     await expect(JobTransport.wake(ticket1)).rejects.toMatchObject({
+      name: "JobUnavailableError",
+      reason: "unavailable",
+    });
+    expect(JobSession.getSnapshot().state).toBe("suspended");
+
+    // Going offline while the 401 retry fetch is in flight preserves unavailable.
+    online = true;
+    JobSession.__resetForTests();
+    const ticketRetry = await initWebSession({
+      sessionRef,
+      getSessionMock: fakeAuth.getSession,
+      fetchImpl,
+    });
+    rebind();
+    fakeAuth.refreshSession.mockImplementationOnce(async () => {
+      sessionRef.current = makeFakeSession(USER_A_ID, "test-fresh");
+      return { data: { session: sessionRef.current }, error: null };
+    });
+    const pendingRetry = JobTransport.wake(ticketRetry);
+    await vi.waitFor(() => {
+      expect(fetchImpl).toHaveBeenCalledTimes(3);
+    });
+    online = false;
+    retryGate.resolve(new Response(null, { status: 204 }));
+    await expect(pendingRetry).rejects.toMatchObject({
       name: "JobUnavailableError",
       reason: "unavailable",
     });
@@ -254,18 +263,10 @@ describe("JobTransport and refresher hardening regressions", () => {
       getSessionMock: fakeAuth.getSession,
       fetchImpl,
     });
-    _configureMutableWebTransport({
-      isOnline: () => {
-        return online;
-      },
-      isDesktopHost: () => {
-        return desktopHost;
-      },
-      fetchImpl,
-    });
+    rebind();
     const pendingPub = JobTransport.wake(ticket2);
     await vi.waitFor(() => {
-      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      expect(fetchImpl).toHaveBeenCalledTimes(4);
     });
     desktopHost = true;
     fetchGate.resolve(new Response(null, { status: 204 }));

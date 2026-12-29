@@ -105,11 +105,15 @@ export function readReadyTicket(): JobTicket {
 export function configureWebTransport(
   fetchImpl: typeof fetch,
   waitForPlatform: () => Promise<"web" | "desktop"> = _webPlatform,
+  overrides?: Readonly<{
+    isOnline?: () => boolean;
+    isDesktopHost?: () => boolean;
+  }>,
 ): void {
   JobTransport.__configureForTests({
-    isOnline: _yes,
+    isOnline: overrides?.isOnline ?? _yes,
     waitForPlatform,
-    isDesktopHost: _no,
+    isDesktopHost: overrides?.isDesktopHost ?? _no,
     getSupabaseUrl: () => {
       return "https://api.example.test";
     },
