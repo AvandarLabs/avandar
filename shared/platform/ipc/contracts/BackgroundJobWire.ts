@@ -21,6 +21,15 @@ function _isValidUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_SCHEMA.safeParse(value).success;
 }
 
+function _isTaggedRecord(
+  value: unknown,
+): value is Record<string, unknown> & { kind: string } {
+  return (
+    BackgroundJobRowHelpers.isPlainRecord(value) &&
+    typeof value.kind === "string"
+  );
+}
+
 function _parseOwner(raw: unknown): Owner | undefined {
   if (
     !BackgroundJobRowHelpers.isPlainRecord(raw) ||
@@ -44,7 +53,7 @@ function _parseOwner(raw: unknown): Owner | undefined {
 }
 
 function _parseJobOp(raw: unknown): JobOp | undefined {
-  if (!BackgroundJobRowHelpers.isPlainRecord(raw) || typeof raw.kind !== "string") {
+  if (!_isTaggedRecord(raw)) {
     return undefined;
   }
   const hasKeys = (keys: readonly string[]) => {
@@ -72,7 +81,7 @@ function _parseJobOp(raw: unknown): JobOp | undefined {
 function _parseSessionRequest(
   raw: unknown,
 ): BackgroundJobSessionRequest | undefined {
-  if (!BackgroundJobRowHelpers.isPlainRecord(raw) || typeof raw.kind !== "string") {
+  if (!_isTaggedRecord(raw)) {
     return undefined;
   }
   if (
@@ -112,7 +121,7 @@ function _parseExecuteRequest(
 }
 
 function _parseDesktopSession(raw: unknown): DesktopSession {
-  if (!BackgroundJobRowHelpers.isPlainRecord(raw) || typeof raw.kind !== "string") {
+  if (!_isTaggedRecord(raw)) {
     return { kind: "signedOut" };
   }
   const hasKeys = (keys: readonly string[]) => {
@@ -197,8 +206,21 @@ function _parseFailureReply(
   };
 }
 
+function _parseWireRows(rawRows: readonly unknown[]): JobReply {
+  const parsedRows: BackgroundJob.T<"DBRead">[] = [];
+  const allValid = rawRows.every((entry) => {
+    const clean = BackgroundJobRowHelpers.parseWireRow(entry);
+    if (clean === undefined) {
+      return false;
+    }
+    parsedRows.push(clean);
+    return true;
+  });
+  return allValid ? { kind: "rows", rows: parsedRows } : _invalidReply();
+}
+
 function _parseJobReply(raw: unknown): JobReply {
-  if (!BackgroundJobRowHelpers.isPlainRecord(raw) || typeof raw.kind !== "string") {
+  if (!_isTaggedRecord(raw)) {
     return _invalidReply();
   }
   const hasKeys = (keys: readonly string[]) => {
@@ -224,16 +246,7 @@ function _parseJobReply(raw: unknown): JobReply {
     hasKeys(["kind", "rows"]) &&
     Array.isArray(raw.rows)
   ) {
-    const parsedRows: BackgroundJob.T<"DBRead">[] = [];
-    const allValid = raw.rows.every((entry) => {
-      const clean = BackgroundJobRowHelpers.parseWireRow(entry);
-      if (clean === undefined) {
-        return false;
-      }
-      parsedRows.push(clean);
-      return true;
-    });
-    return allValid ? { kind: "rows", rows: parsedRows } : _invalidReply();
+    return _parseWireRows(raw.rows);
   }
   return raw.kind === "failure"
     ? (_parseFailureReply(raw) ?? _invalidReply())

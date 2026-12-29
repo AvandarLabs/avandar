@@ -112,6 +112,46 @@ async function _runSessionRequest(
   }
 }
 
+async function _executeValidatedRequest(
+  options: Readonly<{
+    context: Readonly<BackgroundJobAuthContext>;
+    owner: Readonly<Owner>;
+    op: JobOp;
+  }>,
+): Promise<JobReply> {
+  const { context, owner, op } = options;
+  const initial = await BackgroundJobAuthHelpers.getInitialToken({
+    context,
+    owner,
+  });
+  if (initial.kind === "failure") {
+    return initial.reply;
+  }
+  const firstReply = await _sendWithOwnerFence({
+    context,
+    owner,
+    op,
+    accessToken: initial.accessToken,
+  });
+  if (
+    firstReply.kind === "failure" &&
+    firstReply.reason === "http" &&
+    firstReply.status === 401
+  ) {
+    return await _retryUnauthorizedExecute({
+      context,
+      owner,
+      op,
+      rejectedToken: initial.accessToken,
+    });
+  }
+  return BackgroundJobAuthHelpers.finalizeExecuteReply({
+    context,
+    owner,
+    reply: firstReply,
+  });
+}
+
 async function _runExecuteRequest(
   options: Readonly<{
     context: Readonly<BackgroundJobAuthContext>;
@@ -124,36 +164,10 @@ async function _runExecuteRequest(
     if (request === undefined) {
       return { kind: "failure", reason: "invalid", status: 0, data: null };
     }
-    const { owner, op } = request;
-    const initial = await BackgroundJobAuthHelpers.getInitialToken({
+    return await _executeValidatedRequest({
       context,
-      owner,
-    });
-    if (initial.kind === "failure") {
-      return initial.reply;
-    }
-    const firstReply = await _sendWithOwnerFence({
-      context,
-      owner,
-      op,
-      accessToken: initial.accessToken,
-    });
-    if (
-      firstReply.kind === "failure" &&
-      firstReply.reason === "http" &&
-      firstReply.status === 401
-    ) {
-      return await _retryUnauthorizedExecute({
-        context,
-        owner,
-        op,
-        rejectedToken: initial.accessToken,
-      });
-    }
-    return BackgroundJobAuthHelpers.finalizeExecuteReply({
-      context,
-      owner,
-      reply: firstReply,
+      owner: request.owner,
+      op: request.op,
     });
   } catch {
     return { kind: "failure", reason: "invalid", status: 0, data: null };

@@ -175,6 +175,33 @@ async function _invokeGeocodeSearch(
   }
 }
 
+function _buildEdgeFunctionSender(
+  options: Readonly<{
+    context: Readonly<ServerApiContext>;
+    request: Readonly<InvokeEdgeFunctionRequestInput>;
+    url: string;
+    isGeocode: boolean;
+  }>,
+): () => Promise<Response> {
+  const { context, request, url, isGeocode } = options;
+  const hasBody =
+    request.method !== "GET" &&
+    request.method !== "DELETE" &&
+    request.body !== undefined;
+  const body = hasBody
+    ? isGeocode && typeof request.body === "string"
+      ? request.body
+      : JSON.stringify(request.body)
+    : undefined;
+  return () => {
+    return context.fetchImpl(url, {
+      method: request.method,
+      headers: _buildAuthHeaders(context),
+      body,
+    });
+  };
+}
+
 async function _invokeEdgeFunctionRequest(
   options: Readonly<{
     context: Readonly<ServerApiContext>;
@@ -182,7 +209,6 @@ async function _invokeEdgeFunctionRequest(
   }>,
 ): Promise<{ data: unknown; status: number }> {
   const { context, request } = options;
-  const { fetchImpl } = context;
   const interpolated = _interpolateRoute({
     route: request.route,
     pathParams: request.pathParams,
@@ -197,22 +223,8 @@ async function _invokeEdgeFunctionRequest(
   }
   const query = _buildQueryString(request.queryParams);
   const url = `${context.supabaseUrl}/functions/v1/${interpolated}${query}`;
-  const hasBody =
-    request.method !== "GET" &&
-    request.method !== "DELETE" &&
-    request.body !== undefined;
   const isGeocode = request.route === "geocode/search";
-  const send = () => {
-    return fetchImpl(url, {
-      method: request.method,
-      headers: _buildAuthHeaders(context),
-      body: hasBody
-        ? isGeocode && typeof request.body === "string"
-          ? request.body
-          : JSON.stringify(request.body)
-        : undefined,
-    });
-  };
+  const send = _buildEdgeFunctionSender({ context, request, url, isGeocode });
   if (isGeocode) {
     return _invokeGeocodeSearch(send);
   }
@@ -228,27 +240,18 @@ async function _invokeEdgeFunctionRequest(
 }
 
 /**
- * Wires the `serverApi.rpc` and `serverApi.invokeFunction` IPC
- * handlers into `server`. Both handlers build their requests
- * server-side and inject the current access token from
- * {@link AuthState} as a `Bearer` header: the webview never sees the
- * token unless it asks the auth handler explicitly.
+ * Wires `serverApi.rpc`, `serverApi.invokeFunction`, and the owner-fenced
+ * background job IPC handlers (via `BackgroundJobHandlers.register`) into
+ * `server`. Requests are built in Bun main with credentials read off
+ * {@link AuthState} and gated through {@link JobAuth}.
  *
- *
- * Bun-main implementation of the Supabase server-API surface (PostgREST
- * RPCs + Edge Functions). The webview's `createIpcServerApiClient`
- * forwards every call here so all network egress from the desktop
- * binary flows through a single, observable code path: the spec's
- * "single network egress" invariant.
- *
- * The handler reads the current access token off the shared
- * {@link AuthState} object the auth IPC handler mutates, so a token
- * refresh in the auth path is immediately visible here without an
- * explicit hand-off.
+ * Generic RPC and edge handlers reject direct background job calls and edge
+ * path escapes so all desktop job traffic uses the fixed background job
+ * channels.
  *
  * @param server - The IPC server from `createIpcServer`.
- * @param options - Supabase URL + anon key + shared auth state +
- *   optional `fetchImpl` seam for tests.
+ * @param options - Supabase URL, anon key, shared `authState`, `jobAuth`,
+ *   plus optional `fetchImpl` and `now` seams for tests.
  */
 export function registerServerApiHandlers(
   server: IpcServer,

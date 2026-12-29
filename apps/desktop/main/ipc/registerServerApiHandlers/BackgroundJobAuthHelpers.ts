@@ -127,6 +127,23 @@ function _isSamePublishedOwner(
   );
 }
 
+function _getUsableAccessToken(
+  options: Readonly<{
+    authState: Readonly<AuthState>;
+    now: () => number;
+  }>,
+): { accessToken: string; remainingMs: number } | undefined {
+  const token = options.authState.accessToken;
+  if (token === null || token.token.trim().length === 0) {
+    return undefined;
+  }
+  const remainingMs = token.expiresAt - options.now();
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+    return undefined;
+  }
+  return { accessToken: token.token, remainingMs };
+}
+
 function _inspectOwnerSession(
   options: Readonly<{
     context: Readonly<BackgroundJobAuthContext>;
@@ -152,18 +169,14 @@ function _inspectOwnerSession(
   if (snap.mode !== "online" || authState.mode !== "online") {
     return { kind: "session" };
   }
-  const token = authState.accessToken;
-  if (token === null || token.token.trim().length === 0) {
-    return { kind: "session" };
-  }
-  const remainingMs = token.expiresAt - now();
-  if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+  const usable = _getUsableAccessToken({ authState, now });
+  if (usable === undefined) {
     return { kind: "session" };
   }
   return {
     kind: "online",
-    accessToken: token.token,
-    nearExpiry: remainingMs <= NEAR_EXPIRY_WINDOW_MS,
+    accessToken: usable.accessToken,
+    nearExpiry: usable.remainingMs <= NEAR_EXPIRY_WINDOW_MS,
   };
 }
 
@@ -238,31 +251,28 @@ async function _getRetryTokenAfter401(
 ): Promise<JobTokenDecision> {
   const { context, owner, rejectedToken } = options;
   const { authState, jobAuth, now } = context;
-  if (!_isSamePublishedOwner({ context, owner })) {
+  const snap = jobAuth.snapshot();
+  const matchesOwner =
+    snap.kind === "session" &&
+    snap.owner.userId === owner.userId &&
+    snap.owner.generation === owner.generation &&
+    authState.user?.id === owner.userId &&
+    authState.generation === owner.generation;
+  if (!matchesOwner) {
     return {
       kind: "failure",
       reply: { kind: "failure", reason: "stale", status: 0, data: null },
     };
   }
-  const snap = jobAuth.snapshot();
-  if (
-    snap.kind !== "session" ||
-    snap.mode !== "online" ||
-    authState.mode !== "online"
-  ) {
+  if (snap.mode !== "online" || authState.mode !== "online") {
     return {
       kind: "failure",
       reply: { kind: "failure", reason: "session", status: 401, data: null },
     };
   }
-  const current = authState.accessToken;
-  if (
-    current !== null &&
-    current.token.trim().length > 0 &&
-    current.token !== rejectedToken &&
-    current.expiresAt > now()
-  ) {
-    return { kind: "token", accessToken: current.token };
+  const usable = _getUsableAccessToken({ authState, now });
+  if (usable !== undefined && usable.accessToken !== rejectedToken) {
+    return { kind: "token", accessToken: usable.accessToken };
   }
   const refreshed = await jobAuth.refresh(owner);
   const after = _inspectOwnerSession({ context, owner });

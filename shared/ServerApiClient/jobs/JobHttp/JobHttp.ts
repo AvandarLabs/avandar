@@ -44,6 +44,46 @@ async function _readCancelHint(
   }
 }
 
+async function _classifyCancelResponse(
+  options: Readonly<{
+    transport: Readonly<ValidatedJobTransport>;
+    response: Response;
+  }>,
+): Promise<JobReply> {
+  const { transport, response } = options;
+  const status = response.status;
+  if (Number.isInteger(status) && status >= 200 && status <= 299) {
+    JobHttpTransportHelpers.cancelUnusedBody(response);
+    return transport.isCurrent()
+      ? { kind: "rpcAccepted", data: null }
+      : JobHttpTransportHelpers.staleFailure();
+  }
+  if (
+    status === 401 ||
+    (Number.isInteger(status) && status >= 500 && status <= 599)
+  ) {
+    JobHttpTransportHelpers.cancelUnusedBody(response);
+    return transport.isCurrent()
+      ? { kind: "failure", reason: "http", status, data: null }
+      : JobHttpTransportHelpers.staleFailure();
+  }
+  if (Number.isInteger(status) && status >= 400 && status <= 499) {
+    const hint = await _readCancelHint(response);
+    if (!transport.isCurrent()) {
+      return JobHttpTransportHelpers.staleFailure();
+    }
+    return hint === "cancel_not_allowed"
+      ? { kind: "failure", reason: "cancel_not_allowed", status, data: null }
+      : { kind: "failure", reason: "http", status, data: null };
+  }
+  JobHttpTransportHelpers.cancelUnusedBody(response);
+  return transport.isCurrent()
+    ? JobHttpTransportHelpers.invalidFailure(
+        JobHttpTransportHelpers.safeHttpStatus(status),
+      )
+    : JobHttpTransportHelpers.staleFailure();
+}
+
 async function _executeCancel(
   options: Readonly<{
     transport: Readonly<ValidatedJobTransport>;
@@ -64,35 +104,11 @@ async function _executeCancel(
   if (attempt.kind === "failure") {
     return attempt.reply;
   }
-  const { response } = attempt;
   try {
-    const status = response.status;
-    if (Number.isInteger(status) && status >= 200 && status <= 299) {
-      JobHttpTransportHelpers.cancelUnusedBody(response);
-      return transport.isCurrent()
-        ? { kind: "rpcAccepted", data: null }
-        : JobHttpTransportHelpers.staleFailure();
-    }
-    if (
-      status === 401 ||
-      (Number.isInteger(status) && status >= 500 && status <= 599)
-    ) {
-      JobHttpTransportHelpers.cancelUnusedBody(response);
-      return { kind: "failure", reason: "http", status, data: null };
-    }
-    if (Number.isInteger(status) && status >= 400 && status <= 499) {
-      const hint = await _readCancelHint(response);
-      if (!transport.isCurrent()) {
-        return JobHttpTransportHelpers.staleFailure();
-      }
-      return hint === "cancel_not_allowed"
-        ? { kind: "failure", reason: "cancel_not_allowed", status, data: null }
-        : { kind: "failure", reason: "http", status, data: null };
-    }
-    JobHttpTransportHelpers.cancelUnusedBody(response);
-    return JobHttpTransportHelpers.invalidFailure(
-      JobHttpTransportHelpers.safeHttpStatus(status),
-    );
+    return await _classifyCancelResponse({
+      transport,
+      response: attempt.response,
+    });
   } finally {
     attempt.cleanup();
   }

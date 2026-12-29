@@ -16,7 +16,10 @@ type FetchPagesOptions = {
 };
 
 async function _fetchJsonPage(
-  options: Readonly<{ transport: Readonly<ValidatedJobTransport>; url: string }>,
+  options: Readonly<{
+    transport: Readonly<ValidatedJobTransport>;
+    url: string;
+  }>,
 ): Promise<{ ok: true; items: unknown[] } | { ok: false; reply: JobReply }> {
   const { transport, url } = options;
   const attempt = await JobHttpTransportHelpers.sendAttempt({
@@ -185,7 +188,9 @@ export const JobHttpReadHelpers = {
   executeById: _executeById,
 
   /** Traverses bounded unfinished-job pages across workspaces until empty. */
-  executeUnfinished: (transport: Readonly<ValidatedJobTransport>) => {
+  executeUnfinished: (
+    transport: Readonly<ValidatedJobTransport>,
+  ): Promise<JobReply> => {
     return _fetchUnfinishedPages({
       transport,
       pageIndex: 0,

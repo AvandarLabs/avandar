@@ -1,19 +1,11 @@
+import { BACKGROUND_JOB_ROW_COLUMNS } from "$/platform/ipc/contracts/BackgroundJobRowHelpers.ts";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 
-/** Per-attempt HTTP deadline (longer than the edge's 10 s upstream limit). */
+// Per-attempt HTTP deadline (longer than the edge's 10 s upstream limit).
 const JOB_HTTP_TIMEOUT_MS = 15_000;
-
-/** Page size for bounded unfinished-job cursor pagination. */
 const UNFINISHED_PAGE_SIZE = 100;
-
-/** Maximum pages traversed before rejecting an unbounded unfinished read. */
 const MAX_UNFINISHED_PAGES = 20;
-
-/** Exact metadata-only column projection for `GET /rest/v1/background_jobs`. */
-const JOB_SELECT_COLUMNS =
-  "attempt_count,created_at,created_by,dataset_id,error_code,finished_at," +
-  "heartbeat_at,id,job_type,progress_current,progress_total,result," +
-  "started_at,status,updated_at,workspace_id";
+const JOB_SELECT_COLUMNS = BACKGROUND_JOB_ROW_COLUMNS.join(",");
 
 const ISO_TIMESTAMP_PATTERN =
   /^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})$/i;

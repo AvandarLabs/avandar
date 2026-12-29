@@ -38,7 +38,8 @@ const NUMERIC_RESULT_KEYS = new Set<string>([
   "lookupCount",
   "remainingCount",
 ]);
-const ROW_COLUMN_KEYS = [
+/** Exact metadata-only column names projected from `public.background_jobs`. */
+export const BACKGROUND_JOB_ROW_COLUMNS = [
   "attempt_count",
   "created_at",
   "created_by",
@@ -157,7 +158,7 @@ function _sanitizeRow(raw: unknown): BackgroundJob.T<"DBRead"> | undefined {
 function _parseWireRow(raw: unknown): BackgroundJob.T<"DBRead"> | undefined {
   if (
     !_isPlainRecord(raw) ||
-    !_hasExactKeys({ record: raw, keys: ROW_COLUMN_KEYS })
+    !_hasExactKeys({ record: raw, keys: BACKGROUND_JOB_ROW_COLUMNS })
   ) {
     return undefined;
   }

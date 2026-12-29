@@ -141,37 +141,14 @@ export type DesktopApiHarness = {
   replyRaw: (channel: string, result: unknown) => void;
 };
 
-/**
- * Connects `callIpc` through the real `createIpcServer` to both
- * `registerAuthHandlers` and `registerServerApiHandlers` sharing one
- * `authState` and `jobAuth`. Missing handlers reject immediately without
- * hanging.
- */
-export function makeDesktopApiHarness(
-  options: Readonly<DesktopApiHarnessOptions> = {},
-): DesktopApiHarness {
-  const serverInbox = new Map<string, (message: unknown) => void>();
-  const replyListeners = new Map<
-    string,
-    Map<string, (message: unknown) => void>
-  >();
-  const dispatchReply = (channel: string, message: unknown) => {
-    const reply = message as ReplyEnvelope;
-    const channelMap = replyListeners.get(channel);
-    const listener = channelMap?.get(reply.id);
-    if (listener !== undefined) {
-      channelMap?.delete(reply.id);
-      listener(message);
-    }
-  };
-  const server = createIpcServer({
-    on: (channel, callback) => {
-      serverInbox.set(channel, callback);
-    },
-    send: (channel, message) => {
-      dispatchReply(channel, message);
-    },
-  });
+function _installTestIpcBridge(
+  options: Readonly<{
+    serverInbox: Map<string, (message: unknown) => void>;
+    replyListeners: Map<string, Map<string, (message: unknown) => void>>;
+    dispatchReply: (channel: string, message: unknown) => void;
+  }>,
+): void {
+  const { serverInbox, replyListeners, dispatchReply } = options;
   __setIpcBridgeForTests({
     send: (channel, message) => {
       const handler = serverInbox.get(channel);
@@ -198,15 +175,53 @@ export function makeDesktopApiHarness(
       };
     },
   });
+}
 
-  const { keychain } = makeInMemoryKeychain({
-    initialEntries: options.keychainEntries,
+function _createInMemoryIpcBridge(): {
+  server: ReturnType<typeof createIpcServer>;
+  replyRaw: (channel: string, result: unknown) => void;
+} {
+  const serverInbox = new Map<string, (message: unknown) => void>();
+  const replyListeners = new Map<
+    string,
+    Map<string, (message: unknown) => void>
+  >();
+  const dispatchReply = (channel: string, message: unknown) => {
+    const reply = message as ReplyEnvelope;
+    const channelMap = replyListeners.get(channel);
+    const listener = channelMap?.get(reply.id);
+    if (listener !== undefined) {
+      channelMap?.delete(reply.id);
+      listener(message);
+    }
+  };
+  const server = createIpcServer({
+    on: (channel, callback) => {
+      serverInbox.set(channel, callback);
+    },
+    send: (channel, message) => {
+      dispatchReply(channel, message);
+    },
   });
-  const authState = createAuthState();
+  _installTestIpcBridge({ serverInbox, replyListeners, dispatchReply });
+  return {
+    server,
+    replyRaw: (channel: string, result: unknown) => {
+      serverInbox.set(channel, (raw: unknown) => {
+        const envelope = raw as RequestEnvelope;
+        dispatchReply(`${channel}.reply`, { id: envelope.id, ok: true, result });
+      });
+    },
+  };
+}
+
+function _createTestAuthFetch(
+  override: AuthFetch | undefined,
+): ReturnType<typeof vi.fn<AuthFetch>> {
   let tokenSeq = 0;
-  const authFetch = vi.fn<AuthFetch>(async (input, init) => {
-    if (options.authFetch !== undefined) {
-      return options.authFetch(input, init);
+  return vi.fn<AuthFetch>(async (input, init) => {
+    if (override !== undefined) {
+      return override(input, init);
     }
     tokenSeq += 1;
     const body = JSON.parse(init.body) as { email?: string };
@@ -216,6 +231,42 @@ export function makeDesktopApiHarness(
         .body,
     );
   });
+}
+
+function _createTestApiFetch(
+  override: typeof fetch | undefined,
+): ReturnType<typeof vi.fn<typeof fetch>> {
+  return vi.fn<typeof fetch>(async (input, init) => {
+    if (override !== undefined) {
+      return override(input, init);
+    }
+    return new Response(null, { status: 204 });
+  });
+}
+
+async function _signInTestUser(userId: string): Promise<void> {
+  await callIpc(AuthContracts.signIn, {
+    email: `${userId}@example.test`,
+    password: "secret",
+  });
+}
+
+/**
+ * Connects `callIpc` through the real `createIpcServer` to both
+ * `registerAuthHandlers` and `registerServerApiHandlers` sharing one
+ * `authState` and `jobAuth`. Missing handlers reject immediately without
+ * hanging.
+ */
+export function makeDesktopApiHarness(
+  options: Readonly<DesktopApiHarnessOptions> = {},
+): DesktopApiHarness {
+  const { server, replyRaw } = _createInMemoryIpcBridge();
+  const { keychain } = makeInMemoryKeychain({
+    initialEntries: options.keychainEntries,
+  });
+  const authState = createAuthState();
+  const authFetch = _createTestAuthFetch(options.authFetch);
+  const apiFetch = _createTestApiFetch(options.apiFetch);
   const jobAuth = registerAuthHandlers({
     server,
     keychain,
@@ -230,12 +281,6 @@ export function makeDesktopApiHarness(
       fetchFn: authFetch,
     },
   });
-  const apiFetch = vi.fn<typeof fetch>(async (input, init) => {
-    if (options.apiFetch !== undefined) {
-      return options.apiFetch(input, init);
-    }
-    return new Response(null, { status: 204 });
-  });
   registerServerApiHandlers(server, {
     supabaseUrl: "https://api.example.test",
     supabaseAnonKey: "test-key",
@@ -249,21 +294,7 @@ export function makeDesktopApiHarness(
     jobAuth,
     apiFetch,
     authFetch,
-    signInUser: async (userId: string) => {
-      await callIpc(AuthContracts.signIn, {
-        email: `${userId}@example.test`,
-        password: "secret",
-      });
-    },
-    replyRaw: (channel: string, result: unknown) => {
-      serverInbox.set(channel, (raw: unknown) => {
-        const envelope = raw as RequestEnvelope;
-        dispatchReply(`${channel}.reply`, {
-          id: envelope.id,
-          ok: true,
-          result,
-        });
-      });
-    },
+    signInUser: _signInTestUser,
+    replyRaw,
   };
 }

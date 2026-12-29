@@ -85,11 +85,50 @@ export function makeSendOptions(
   };
 }
 
+type HostileCancelMode =
+  | "resolve"
+  | "syncThrow"
+  | "reject"
+  | "bodyGetterThrow";
+
+function _attachHostileBody(
+  options: Readonly<{
+    response: Response;
+    cancelMode: HostileCancelMode;
+    onCancel?: () => void;
+  }>,
+): void {
+  const { response, cancelMode, onCancel } = options;
+  if (cancelMode === "bodyGetterThrow") {
+    Object.defineProperty(response, "body", {
+      get: () => {
+        onCancel?.();
+        throw new Error(`body:${PRIVATE_SENTINEL}`);
+      },
+    });
+    return;
+  }
+  Object.defineProperty(response, "body", {
+    value: {
+      cancel: () => {
+        onCancel?.();
+        if (cancelMode === "syncThrow") {
+          throw new Error(`sync-cancel:${PRIVATE_SENTINEL}`);
+        }
+        if (cancelMode === "reject") {
+          return Promise.reject(new Error(`async-cancel:${PRIVATE_SENTINEL}`));
+        }
+        return Promise.resolve();
+      },
+    },
+  });
+}
+
 /** Builds a real `Response` whose body reading or cancellation throws. */
 export function makeHostileResponse(
   options: Readonly<{
     status: number;
-    cancelMode?: "resolve" | "syncThrow" | "reject" | "bodyGetterThrow";
+    cancelMode?: HostileCancelMode;
     onCancel?: () => void;
     onRead?: () => void;
   }>,
@@ -110,30 +149,6 @@ export function makeHostileResponse(
       return Promise.reject(new Error(`json:${PRIVATE_SENTINEL}`));
     },
   });
-  if (cancelMode === "bodyGetterThrow") {
-    Object.defineProperty(response, "body", {
-      get: () => {
-        onCancel?.();
-        throw new Error(`body:${PRIVATE_SENTINEL}`);
-      },
-    });
-  } else {
-    Object.defineProperty(response, "body", {
-      value: {
-        cancel: () => {
-          onCancel?.();
-          if (cancelMode === "syncThrow") {
-            throw new Error(`sync-cancel:${PRIVATE_SENTINEL}`);
-          }
-          if (cancelMode === "reject") {
-            return Promise.reject(
-              new Error(`async-cancel:${PRIVATE_SENTINEL}`),
-            );
-          }
-          return Promise.resolve();
-        },
-      },
-    });
-  }
+  _attachHostileBody({ response, cancelMode, onCancel });
   return response;
 }
