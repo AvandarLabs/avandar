@@ -83,6 +83,29 @@ function _buildSupabaseRecoveryScript(
   ].join("\n");
 }
 
+function _installFlyRecoveryCli(
+  options: Readonly<{
+    binDir: string;
+    argvLog: string;
+    payloadLog: string;
+    cliOptions: Readonly<RecoveryCliOptions>;
+  }>,
+): void {
+  const { binDir, argvLog, payloadLog, cliOptions } = options;
+  writeMockCli({
+    binDir,
+    name: "fly",
+    scriptBody: _buildFlyRecoveryScript({
+      argvLog,
+      stdinLog: payloadLog,
+      listOut: cliOptions.flyListOut ?? "",
+      listRc: cliOptions.flyListRc ?? 0,
+      importRc: cliOptions.flyImportRc ?? 0,
+      machineListOut: cliOptions.flyMachineListOut ?? "",
+    }),
+  });
+}
+
 /**
  * Installs fake `fly`, `supabase`, and `pnpm` CLIs that log argv, stdin or
  * `--env-file` payloads, and current `HEAD` for recovery runbook tests.
@@ -99,18 +122,7 @@ export function installRecoveryClis(options: Readonly<RecoveryCliOptions>): {
   const payloadLog = join(logDir, "payload.log");
   const pnpmHeadLog = join(logDir, "pnpm-head.log");
 
-  writeMockCli({
-    binDir,
-    name: "fly",
-    scriptBody: _buildFlyRecoveryScript({
-      argvLog,
-      stdinLog: payloadLog,
-      listOut: options.flyListOut ?? "",
-      listRc: options.flyListRc ?? 0,
-      importRc: options.flyImportRc ?? 0,
-      machineListOut: options.flyMachineListOut ?? "",
-    }),
-  });
+  _installFlyRecoveryCli({ binDir, argvLog, payloadLog, cliOptions: options });
   writeMockCli({
     binDir,
     name: "supabase",

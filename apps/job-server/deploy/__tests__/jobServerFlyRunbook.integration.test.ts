@@ -367,7 +367,7 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
       result.stderr,
     );
     expect(targetMatch).not.toBeNull();
-    const envPath = targetMatch?.[1].trim() ?? "";
+    const envPath = targetMatch?.[1]?.trim() ?? "";
     expect(basename(envPath)).toBe(".env.job-server.staging");
     expect(envPath.startsWith(fixture.rootDir)).toBe(false);
     expect(existsSync(envPath)).toBe(false);

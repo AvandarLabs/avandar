@@ -78,21 +78,21 @@ export function extractRunbookBashBlocks(
 
     const headingMatch = /^#{2,6}\s+(.+?)\s*$/.exec(line);
     if (headingMatch) {
-      currentHeading = headingMatch[1];
+      currentHeading = headingMatch[1] ?? "";
       currentStep = "";
       return;
     }
 
     const stepMatch = /^(\d+)\.\s+\*\*(.+)$/.exec(line);
     if (stepMatch) {
-      currentStep = `${stepMatch[1]}. ${stepMatch[2].replace(/\*\*.*/, "")}`;
+      currentStep = `${stepMatch[1]}. ${(stepMatch[2] ?? "").replace(/\*\*.*/, "")}`;
       return;
     }
 
     const fenceMatch = /^(\s*)```bash\s*$/.exec(line);
     if (fenceMatch) {
       inBashFence = true;
-      fenceIndent = fenceMatch[1].length;
+      fenceIndent = (fenceMatch[1] ?? "").length;
       currentLines = [];
     }
   });
@@ -124,12 +124,13 @@ export function findRunbookBashBlock(
     return options.contains.test(block.code);
   });
 
-  if (matches.length !== 1) {
+  const [matchedBlock] = matches;
+  if (matches.length !== 1 || matchedBlock === undefined) {
     throw new Error(
       `Expected 1 runbook bash block for ${JSON.stringify(options)}, found ${matches.length}.`,
     );
   }
-  return matches[0];
+  return matchedBlock;
 }
 
 /** Writes an executable mock CLI script into `binDir`. */
@@ -275,6 +276,42 @@ export function createRunbookTestEnv(
   };
 }
 
+function _runInteractiveZshSnippet(
+  options: Readonly<{
+    snippet: Readonly<RunShellSnippetOptions>;
+    histFile: string;
+    baseEnv: Readonly<Record<string, string>>;
+    traceLine: string;
+  }>,
+): SpawnSyncReturns<string> {
+  const { snippet, histFile, baseEnv, traceLine } = options;
+  const script = [
+    "setopt INC_APPEND_HISTORY NO_PROMPT_SP",
+    traceLine.trimEnd(),
+    snippet.code,
+    snippet.stdin !== undefined ? snippet.stdin.replace(/\n$/, "") : "",
+    "exit $?",
+    "",
+  ]
+    .filter((part, index) => {
+      return part.length > 0 || index === 5;
+    })
+    .join("\n");
+  return spawnSync("/bin/zsh", ["-f", "-i", "+Z"], {
+    cwd: snippet.cwd,
+    encoding: "utf8",
+    input: script,
+    env: {
+      ...baseEnv,
+      HISTFILE: histFile,
+      HISTSIZE: "100",
+      SAVEHIST: "100",
+      PROMPT: "",
+      RPROMPT: "",
+    },
+  });
+}
+
 /**
  * Runs a shell snippet in `/bin/bash` or `/bin/zsh`, optionally with outer
  * `set -x` tracing or an interactive `zsh` `HISTFILE` session.
@@ -290,30 +327,11 @@ export function runShellSnippet(
   const traceLine = options.traceOuter ? "set -x\n" : "";
 
   if (options.shell === "zsh" && options.interactiveHistFile !== undefined) {
-    const script = [
-      "setopt INC_APPEND_HISTORY NO_PROMPT_SP",
-      traceLine.trimEnd(),
-      options.code,
-      options.stdin !== undefined ? options.stdin.replace(/\n$/, "") : "",
-      "exit $?",
-      "",
-    ]
-      .filter((part, index) => {
-        return part.length > 0 || index === 5;
-      })
-      .join("\n");
-    return spawnSync("/bin/zsh", ["-f", "-i", "+Z"], {
-      cwd: options.cwd,
-      encoding: "utf8",
-      input: script,
-      env: {
-        ...baseEnv,
-        HISTFILE: options.interactiveHistFile,
-        HISTSIZE: "100",
-        SAVEHIST: "100",
-        PROMPT: "",
-        RPROMPT: "",
-      },
+    return _runInteractiveZshSnippet({
+      snippet: options,
+      histFile: options.interactiveHistFile,
+      baseEnv,
+      traceLine,
     });
   }
 

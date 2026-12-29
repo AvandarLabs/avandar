@@ -33,7 +33,9 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
 
   describe("Step 8 finite machine status and logs acceptance check", () => {
     const cleanIdleLog = [
-      prettyFlyLogEntry(JSON.stringify({ level: 30, msg: "Server listening." })),
+      prettyFlyLogEntry(
+        JSON.stringify({ level: 30, msg: "Server listening." }),
+      ),
       prettyFlyLogEntry(
         JSON.stringify({ level: 30, msg: "Shutting down.", reason: "idle" }),
       ),

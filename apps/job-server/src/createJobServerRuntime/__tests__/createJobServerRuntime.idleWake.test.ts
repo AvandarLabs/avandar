@@ -20,13 +20,17 @@ import type { ClaimNextResult } from "@job-server/jobStore/JobStore.types";
 import type { FakeJobStore } from "@job-server/testing/createFakeJobStore";
 import type { LightMyRequestResponse } from "fastify";
 
-function _createLoggedHarness(activeRuntimes: JobServerRuntime[]): {
+type CreateLoggedHarnessResult = {
   jobStore: FakeJobStore;
   exitCodes: number[];
   logLines: string[];
   runtime: JobServerRuntime;
   postWake: () => Promise<LightMyRequestResponse>;
-} {
+};
+
+function _createLoggedHarness(
+  activeRuntimes: JobServerRuntime[],
+): CreateLoggedHarnessResult {
   const jobStore = createFakeJobStore([]);
   const exitCodes: number[] = [];
   const logLines: string[] = [];
