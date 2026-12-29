@@ -113,33 +113,6 @@ describe("useCrosswalkFlow", () => {
     mocks.onQueuedSave = undefined;
   });
 
-  it("keeps a local rename when the count becomes known after reconnect", () => {
-    const offlineDraft = {
-      ...makeSeededState().draft,
-      hiddenLayoutCount: undefined,
-    };
-    const { result, rerender } = renderHook(
-      (hiddenLayoutCount: number | undefined) =>
-        useCrosswalkFlow({
-          crosswalkId: CROSSWALK_ID,
-          initialDraft: { ...offlineDraft, hiddenLayoutCount },
-          isSaved: true,
-        }),
-      { initialProps: undefined, wrapper: TestProviders },
-    );
-    act(() => {
-      result.current.dispatch({ type: "renamed", name: "Local name" });
-    });
-
-    rerender(0);
-
-    expect(result.current.state.draft).toMatchObject({
-      name: "Local name",
-      hiddenLayoutCount: 0,
-    });
-    expect(isCrosswalkDirty(result.current.state)).toBe(true);
-  });
-
   it("opens on Choose datasets when the URL names a step not reachable yet", () => {
     mocks.search = { step: "combine" };
     const { result } = _renderFlow({

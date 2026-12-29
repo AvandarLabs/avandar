@@ -43,7 +43,10 @@ create or replace function public.rpc_crosswalks__save (
   p_layouts jsonb,
   p_datasets jsonb,
   p_mappings jsonb
-) returns table (hidden_layout_count integer, hidden_layout_ids uuid[]) language plpgsql security definer
+) returns table (
+  hidden_layout_count integer,
+  hidden_layout_ids uuid[]
+) language plpgsql security definer
 set
   search_path = '' as $$
 declare

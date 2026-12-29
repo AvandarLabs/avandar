@@ -15,30 +15,38 @@ import {
   getLayoutOf,
   makeSeededState,
 } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalk.fixtures";
-import { canChangeReference } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer";
+import {
+  canChangeReference,
+  isCrosswalkDirty,
+} from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer";
 import { useCrosswalkContents } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkContents/useCrosswalkContents";
 import { useCrosswalkFlow } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkFlow/useCrosswalkFlow";
+import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { ReactNode } from "react";
 
 const rpc = vi.hoisted(() => {
-  return { count: vi.fn<() => Promise<number>>(), save: vi.fn() };
+  return { countHiddenLayouts: vi.fn<() => Promise<number>>(), save: vi.fn() };
 });
 
 vi.mock("$/db/supabase/AvaSupabase", () => {
   return {
     AvaSupabase: {
-      db: () => ({
-        from: vi.fn(),
-        rpc: (name: string) => ({
-          throwOnError: async () => {
-            const handler =
-              name === "rpc_crosswalks__count_hidden_layouts"
-                ? rpc.count
-                : rpc.save;
-            return { data: await handler() };
+      db: () => {
+        return {
+          from: vi.fn(),
+          rpc: (name: string) => {
+            return {
+              throwOnError: async () => {
+                const handler =
+                  name === "rpc_crosswalks__count_hidden_layouts"
+                    ? rpc.countHiddenLayouts
+                    : rpc.save;
+                return { data: await handler() };
+              },
+            };
           },
-        }),
-      }),
+        };
+      },
     },
   };
 });
@@ -59,40 +67,70 @@ vi.mock("@/clients/crosswalks/CrosswalkClient", async (importOriginal) => {
   return {
     CrosswalkClient: {
       ...original.CrosswalkClient,
-      useGetAll: () =>
-        _settledRows([{ id: CROSSWALK_ID, name: "Measles line lists" }]),
-      useListMappings: () => _settledRows([]),
+      useGetAll: () => {
+        return _settledRows([{ id: CROSSWALK_ID, name: "Measles line lists" }]);
+      },
+      useListMappings: () => {
+        return _settledRows([]);
+      },
     },
   };
 });
 
 function _localClient(name: string) {
-  return { getClientName: () => name, useGetAll: () => _settledRows([]) };
+  return {
+    getClientName: () => {
+      return name;
+    },
+    useGetAll: () => {
+      return _settledRows([]);
+    },
+  };
 }
 
-vi.mock("@/clients/crosswalks/CrosswalkColumnClient", () => ({
-  CrosswalkColumnClient: _localClient("CrosswalkColumnClient"),
-}));
-vi.mock("@/clients/crosswalks/CrosswalkDatasetClient", () => ({
-  CrosswalkDatasetClient: _localClient("CrosswalkDatasetClient"),
-}));
-vi.mock("@/clients/crosswalks/CrosswalkLayoutClient", () => ({
-  CrosswalkLayoutClient: _localClient("CrosswalkLayoutClient"),
-}));
-vi.mock("@/clients/crosswalks/CrosswalkMappingClient", () => ({
-  CrosswalkMappingClient: _localClient("CrosswalkMappingClient"),
-}));
-vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => ({
-  useCurrentWorkspace: () => ({ id: "workspace-1", slug: "demo" }),
-}));
-vi.mock("@/hooks/users/useCurrentUserProfile", () => ({
-  useCurrentUserProfile: () => [{ userId: "user-1", profileId: "profile-1" }],
-}));
-vi.mock("@tanstack/react-router", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  useNavigate: vi.fn,
-  useSearch: () => ({}),
-}));
+vi.mock("@/clients/crosswalks/CrosswalkColumnClient", () => {
+  return {
+    CrosswalkColumnClient: _localClient("CrosswalkColumnClient"),
+  };
+});
+vi.mock("@/clients/crosswalks/CrosswalkDatasetClient", () => {
+  return {
+    CrosswalkDatasetClient: _localClient("CrosswalkDatasetClient"),
+  };
+});
+vi.mock("@/clients/crosswalks/CrosswalkLayoutClient", () => {
+  return {
+    CrosswalkLayoutClient: _localClient("CrosswalkLayoutClient"),
+  };
+});
+vi.mock("@/clients/crosswalks/CrosswalkMappingClient", () => {
+  return {
+    CrosswalkMappingClient: _localClient("CrosswalkMappingClient"),
+  };
+});
+vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
+  return {
+    useCurrentWorkspace: () => {
+      return { id: "workspace-1", slug: "demo" };
+    },
+  };
+});
+vi.mock("@/hooks/users/useCurrentUserProfile", () => {
+  return {
+    useCurrentUserProfile: () => {
+      return [{ userId: "user-1", profileId: "profile-1" }];
+    },
+  };
+});
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  return {
+    ...(await importOriginal<object>()),
+    useNavigate: vi.fn,
+    useSearch: () => {
+      return {};
+    },
+  };
+});
 
 const COUNT_KEY = CrosswalkClient.QueryKeys.countHiddenLayouts({
   crosswalkId: CROSSWALK_ID,
@@ -105,7 +143,7 @@ function _createQueryClient(): QueryClient {
 }
 
 function _createWrapper(queryClient: QueryClient) {
-  return function Wrapper({ children }: Readonly<{ children: ReactNode }>) {
+  return ({ children }: Readonly<{ children: ReactNode }>) => {
     return (
       <I18nProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
@@ -114,6 +152,19 @@ function _createWrapper(queryClient: QueryClient) {
       </I18nProvider>
     );
   };
+}
+
+/** Opens the editor with the hidden-layout count from the contents hook. */
+function useVisibilityFlow(initialDraft: CrosswalkDraft.T) {
+  const { contents } = useCrosswalkContents(CROSSWALK_ID);
+  return useCrosswalkFlow({
+    crosswalkId: CROSSWALK_ID,
+    initialDraft: {
+      ...initialDraft,
+      hiddenLayoutCount: contents?.hiddenLayoutCount,
+    },
+    isSaved: true,
+  });
 }
 
 function _reconnect(): void {
@@ -126,7 +177,7 @@ function _reconnect(): void {
 
 describe("crosswalk editor visibility", () => {
   beforeEach(() => {
-    rpc.count.mockReset();
+    rpc.countHiddenLayouts.mockReset();
     rpc.save.mockReset();
     onlineManager.setOnline(true);
     vi.stubGlobal("navigator", { onLine: true });
@@ -142,7 +193,7 @@ describe("crosswalk editor visibility", () => {
     const queryClient = _createQueryClient();
     const reconnectCount = Promise.withResolvers<number>();
     const savedCount = Promise.withResolvers<number>();
-    rpc.count
+    rpc.countHiddenLayouts
       .mockReturnValueOnce(reconnectCount.promise)
       .mockReturnValueOnce(savedCount.promise);
     const seeded = makeSeededState();
@@ -153,22 +204,16 @@ describe("crosswalk editor visibility", () => {
     ]);
     const { result } = renderHook(
       () => {
-        const { contents } = useCrosswalkContents(CROSSWALK_ID);
-        return useCrosswalkFlow({
-          crosswalkId: CROSSWALK_ID,
-          initialDraft: {
-            ...seeded.draft,
-            hiddenLayoutCount: contents?.hiddenLayoutCount,
-          },
-          isSaved: true,
-        });
+        return useVisibilityFlow(seeded.draft);
       },
       { wrapper: _createWrapper(queryClient) },
     );
 
-    expect(rpc.count).not.toHaveBeenCalled();
+    expect(rpc.countHiddenLayouts).not.toHaveBeenCalled();
     _reconnect();
-    await waitFor(() => expect(rpc.count).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      return expect(rpc.countHiddenLayouts).toHaveBeenCalledTimes(1);
+    });
     await act(async () => {
       expect(
         await result.current.dispatchAndSave({
@@ -181,30 +226,68 @@ describe("crosswalk editor visibility", () => {
       reconnectCount.resolve(0);
       await reconnectCount.promise;
     });
-    await waitFor(() => expect(rpc.count).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      return expect(rpc.countHiddenLayouts).toHaveBeenCalledTimes(2);
+    });
     expect(result.current.state.draft.hiddenLayoutCount).toBe(1);
     expect(canChangeReference(result.current.state.draft)).toBe(false);
-    act(() =>
-      result.current.dispatch({ type: "column_removed", columnId: column.id }),
-    );
+    act(() => {
+      return result.current.dispatch({
+        type: "column_removed",
+        columnId: column.id,
+      });
+    });
     expect(result.current.state.draft.columns).toContain(column);
 
     await act(async () => {
       savedCount.resolve(1);
       await savedCount.promise;
     });
-    await waitFor(() => expect(queryClient.getQueryData(COUNT_KEY)).toBe(1));
+    await waitFor(() => {
+      return expect(queryClient.getQueryData(COUNT_KEY)).toBe(1);
+    });
     expect(result.current.state.draft.hiddenLayoutCount).toBe(1);
+  });
+
+  it("keeps a local rename when the count becomes known after reconnect", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    const queryClient = _createQueryClient();
+    const seeded = makeSeededState();
+    rpc.countHiddenLayouts.mockResolvedValueOnce(0);
+    const { result } = renderHook(
+      () => {
+        return useVisibilityFlow(seeded.draft);
+      },
+      { wrapper: _createWrapper(queryClient) },
+    );
+    act(() => {
+      result.current.dispatch({ type: "renamed", name: "Local name" });
+    });
+
+    _reconnect();
+
+    await waitFor(() => {
+      expect(result.current.state.draft).toMatchObject({
+        name: "Local name",
+        hiddenLayoutCount: 0,
+      });
+    });
+    expect(isCrosswalkDirty(result.current.state)).toBe(true);
   });
 
   it("ends loading after a cached count refresh fails and waits for a fresh read on reopen", async () => {
     const queryClient = _createQueryClient();
     queryClient.setQueryData(COUNT_KEY, 0);
-    rpc.count.mockRejectedValueOnce(new Error("Network error"));
+    rpc.countHiddenLayouts.mockRejectedValueOnce(new Error("Network error"));
     const wrapper = _createWrapper(queryClient);
-    const firstOpen = renderHook(() => useCrosswalkContents(CROSSWALK_ID), {
-      wrapper,
-    });
+    const firstOpen = renderHook(
+      () => {
+        return useCrosswalkContents(CROSSWALK_ID);
+      },
+      {
+        wrapper,
+      },
+    );
 
     await waitFor(() => {
       expect(firstOpen.result.current).toEqual({
@@ -215,10 +298,15 @@ describe("crosswalk editor visibility", () => {
     firstOpen.unmount();
 
     const freshCount = Promise.withResolvers<number>();
-    rpc.count.mockReturnValueOnce(freshCount.promise);
-    const reopen = renderHook(() => useCrosswalkContents(CROSSWALK_ID), {
-      wrapper,
-    });
+    rpc.countHiddenLayouts.mockReturnValueOnce(freshCount.promise);
+    const reopen = renderHook(
+      () => {
+        return useCrosswalkContents(CROSSWALK_ID);
+      },
+      {
+        wrapper,
+      },
+    );
     expect(reopen.result.current.status).toBe("loading");
     await act(async () => {
       freshCount.resolve(2);
@@ -238,20 +326,27 @@ describe("crosswalk editor visibility", () => {
       vi.stubGlobal("navigator", { onLine: false });
       const queryClient = _createQueryClient();
       queryClient.setQueryData(COUNT_KEY, cachedCount);
-      rpc.count.mockRejectedValueOnce(new Error("Network error"));
-      const { result } = renderHook(() => useCrosswalkContents(CROSSWALK_ID), {
-        wrapper: _createWrapper(queryClient),
-      });
+      rpc.countHiddenLayouts.mockRejectedValueOnce(new Error("Network error"));
+      const { result } = renderHook(
+        () => {
+          return useCrosswalkContents(CROSSWALK_ID);
+        },
+        {
+          wrapper: _createWrapper(queryClient),
+        },
+      );
 
       expect(result.current).toMatchObject({
         status: "ready",
         contents: { hiddenLayoutCount: undefined },
       });
-      expect(rpc.count).not.toHaveBeenCalled();
+      expect(rpc.countHiddenLayouts).not.toHaveBeenCalled();
       _reconnect();
-      await waitFor(() =>
-        expect(queryClient.getQueryState(COUNT_KEY)?.status).toBe("error"),
-      );
+      await waitFor(() => {
+        return expect(queryClient.getQueryState(COUNT_KEY)?.status).toBe(
+          "error",
+        );
+      });
       expect(result.current).toMatchObject({
         status: "ready",
         contents: { hiddenLayoutCount: undefined },

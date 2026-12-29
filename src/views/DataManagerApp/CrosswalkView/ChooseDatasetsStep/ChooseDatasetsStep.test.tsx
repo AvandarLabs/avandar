@@ -38,7 +38,10 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   };
 });
 
-function _renderStep(draft: CrosswalkDraft.T, isSaving = false): CrosswalkFlow {
+function _renderStep({
+  draft,
+  isSaving = false,
+}: Readonly<{ draft: CrosswalkDraft.T; isSaving?: boolean }>): CrosswalkFlow {
   const flow = makeCrosswalkFlow({
     state: makeStateFromDraft(draft),
     isSaving,
@@ -74,7 +77,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("asks for datasets when there are none, and cannot move on", () => {
-    _renderStep(makeEmptyDraft());
+    _renderStep({ draft: makeEmptyDraft() });
 
     expect(
       screen.getByText("Add the datasets to combine."),
@@ -89,7 +92,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("lists each layout with its name, datasets, columns, and the reference tag", () => {
-    _renderStep(makeLayoutsDraft());
+    _renderStep({ draft: makeLayoutsDraft() });
 
     const bronx = _layoutRow(BRONX.name);
     expect(bronx.getByText("Reference")).toBeInTheDocument();
@@ -108,7 +111,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("opens a layout's datasets and removes one", () => {
-    const flow = _renderStep(makeLayoutsDraft());
+    const flow = _renderStep({ draft: makeLayoutsDraft() });
 
     const toggle = screen.getByRole("button", { name: "2 datasets" });
     fireEvent.click(toggle);
@@ -124,7 +127,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("moves focus to the next Remove button after removing a dataset", () => {
-    _renderStep(makeLayoutsDraft());
+    _renderStep({ draft: makeLayoutsDraft() });
     fireEvent.click(screen.getByRole("button", { name: "2 datasets" }));
 
     fireEvent.click(
@@ -137,7 +140,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("moves focus to the previous Remove button after removing the last dataset", () => {
-    _renderStep(makeLayoutsDraft());
+    _renderStep({ draft: makeLayoutsDraft() });
     fireEvent.click(screen.getByRole("button", { name: "2 datasets" }));
 
     fireEvent.click(
@@ -150,7 +153,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("moves focus to the Datasets toggle when no other dataset is left in the layout", () => {
-    _renderStep(makeLayoutsDraft());
+    _renderStep({ draft: makeLayoutsDraft() });
     const toggle = screen.getByRole("button", { name: "1 dataset" });
     fireEvent.click(toggle);
 
@@ -162,7 +165,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("says how well the reference covers the other datasets, and changes it", () => {
-    const flow = _renderStep(makeLayoutsDraft());
+    const flow = _renderStep({ draft: makeLayoutsDraft() });
 
     expect(
       screen.getByText(/^Matches \d+% of the columns in the other datasets\.$/),
@@ -176,11 +179,11 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("locks the reference once another layout is mapped, and says why", () => {
-    _renderStep(
-      makeMappedDraft({
+    _renderStep({
+      draft: makeMappedDraft({
         layouts: [BRONX_LAYOUT, { ...KINGS_LAYOUT, status: "mapped" }],
       }),
-    );
+    });
 
     expect(
       screen.getByRole("combobox", { name: "Reference layout" }),
@@ -193,7 +196,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("says how many layouts hold only datasets the user can't open", () => {
-    _renderStep(makeLayoutsDraft({ hiddenLayoutCount: 2 }));
+    _renderStep({ draft: makeLayoutsDraft({ hiddenLayoutCount: 2 }) });
 
     expect(
       screen.getByText(
@@ -203,7 +206,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("locks the reference while a layout is hidden, and says why", () => {
-    _renderStep(makeLayoutsDraft({ hiddenLayoutCount: 1 }));
+    _renderStep({ draft: makeLayoutsDraft({ hiddenLayoutCount: 1 }) });
 
     expect(
       screen.getByRole("combobox", { name: "Reference layout" }),
@@ -216,12 +219,12 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("stops at a hidden reference whose columns are not set up yet", () => {
-    _renderStep(
-      makeLayoutsDraft({
+    _renderStep({
+      draft: makeLayoutsDraft({
         hiddenLayoutCount: 1,
         layouts: [{ ...KINGS_LAYOUT, status: "to_do" }],
       }),
-    );
+    });
 
     expect(
       screen.getByText("The reference layout isn't set up yet"),
@@ -230,7 +233,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("seeds the columns and saves on Next, then opens the first layout to map", async () => {
-    const flow = _renderStep(makeLayoutsDraft({ isSaved: false }));
+    const flow = _renderStep({ draft: makeLayoutsDraft({ isSaved: false }) });
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
@@ -243,7 +246,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("moves on to mapping when the columns are already seeded", async () => {
-    const flow = _renderStep(makeMappedDraft());
+    const flow = _renderStep({ draft: makeMappedDraft() });
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
@@ -254,7 +257,7 @@ describe("ChooseDatasetsStep", () => {
   });
 
   it("opens the Add datasets dialog from the layouts section", async () => {
-    _renderStep(makeLayoutsDraft());
+    _renderStep({ draft: makeLayoutsDraft() });
 
     fireEvent.click(screen.getByRole("button", { name: "Add datasets" }));
 
@@ -266,7 +269,7 @@ describe("ChooseDatasetsStep", () => {
   it.each([makeEmptyDraft(), makeLayoutsDraft()])(
     "blocks opening the dataset picker while saving",
     (draft) => {
-      _renderStep(draft, true);
+      _renderStep({ draft, isSaving: true });
 
       expect(
         screen.getByRole("button", { name: "Add datasets" }),

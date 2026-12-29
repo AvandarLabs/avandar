@@ -40,4 +40,5 @@ from
   authenticated,
   service_role;
 
-grant execute on function public.rpc_crosswalks__list_mappings (uuid) to authenticated;
+grant
+execute on function public.rpc_crosswalks__list_mappings (uuid) to authenticated;

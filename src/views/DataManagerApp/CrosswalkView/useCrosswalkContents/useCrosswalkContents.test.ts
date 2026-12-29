@@ -33,7 +33,10 @@ function _settled(data: unknown): QueryState {
   };
 }
 
-function _mockQuery(name: string, fallback: unknown) {
+function _mockQuery({
+  name,
+  fallback,
+}: Readonly<{ name: string; fallback: unknown }>) {
   return (args: unknown) => {
     mocks.args[name] = args;
     const query = mocks.queries[name] ?? _settled(fallback);
@@ -42,15 +45,18 @@ function _mockQuery(name: string, fallback: unknown) {
 }
 
 function _mockClient(name: string) {
-  return { useGetAll: _mockQuery(name, []) };
+  return { useGetAll: _mockQuery({ name: name, fallback: [] }) };
 }
 
 vi.mock("@/clients/crosswalks/CrosswalkClient", () => {
   return {
     CrosswalkClient: {
       ..._mockClient("crosswalks"),
-      useListMappings: _mockQuery("mappings", []),
-      useCountHiddenLayouts: _mockQuery("hiddenLayoutCount", 0),
+      useListMappings: _mockQuery({ name: "mappings", fallback: [] }),
+      useCountHiddenLayouts: _mockQuery({
+        name: "hiddenLayoutCount",
+        fallback: 0,
+      }),
     },
   };
 });
@@ -175,9 +181,9 @@ describe("useCrosswalkContents", () => {
       isFetchedAfterMount: false,
       fetchStatus: "paused",
     };
-    const { result, rerender } = renderHook(() =>
-      useCrosswalkContents(CROSSWALK_ID),
-    );
+    const { result, rerender } = renderHook(() => {
+      return useCrosswalkContents(CROSSWALK_ID);
+    });
     expect(result.current.status).toBe("ready");
 
     mocks.queries.hiddenLayoutCount = {

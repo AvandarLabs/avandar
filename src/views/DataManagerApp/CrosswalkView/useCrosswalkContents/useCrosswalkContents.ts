@@ -31,11 +31,40 @@ function _isSettled(query: {
   );
 }
 
+/** Reads a fresh count when online and withholds cached or failed counts. */
+function useHiddenLayoutCount({
+  crosswalkId,
+  isOnline,
+}: Readonly<{ crosswalkId: Crosswalk.Id; isOnline: boolean }>) {
+  const [hiddenLayoutCount, , countQuery] =
+    CrosswalkClient.useCountHiddenLayouts({
+      crosswalkId,
+      useQueryOptions: {
+        ...ALWAYS_REFETCH_ON_MOUNT,
+        enabled: isOnline,
+        networkMode: "online",
+        staleTime: 0,
+      },
+    });
+  const hasFreshCount =
+    isOnline &&
+    countQuery.fetchStatus === "idle" &&
+    countQuery.isFetchedAfterMount &&
+    !countQuery.isError;
+  return {
+    hiddenLayoutCount: hasFreshCount ? hiddenLayoutCount : undefined,
+    countQuery,
+  };
+}
+
 /**
  * The five tables' queries for one crosswalk and its hidden-layout count,
  * each refetched on mount.
  */
-function useContentsQueries(crosswalkId: Crosswalk.Id, isOnline: boolean) {
+function useContentsQueries({
+  crosswalkId,
+  isOnline,
+}: Readonly<{ crosswalkId: Crosswalk.Id; isOnline: boolean }>) {
   const options = { useQueryOptions: ALWAYS_REFETCH_ON_MOUNT };
   const ofCrosswalk = {
     ...where("crosswalk_id", "eq", crosswalkId),
@@ -55,14 +84,9 @@ function useContentsQueries(crosswalkId: Crosswalk.Id, isOnline: boolean) {
     crosswalkId,
     ...options,
   });
-  const [count, , countQuery] = CrosswalkClient.useCountHiddenLayouts({
+  const { hiddenLayoutCount, countQuery } = useHiddenLayoutCount({
     crosswalkId,
-    useQueryOptions: {
-      ...ALWAYS_REFETCH_ON_MOUNT,
-      enabled: isOnline,
-      networkMode: "online",
-      staleTime: 0,
-    },
+    isOnline,
   });
   return {
     data: {
@@ -71,13 +95,7 @@ function useContentsQueries(crosswalkId: Crosswalk.Id, isOnline: boolean) {
       layouts,
       datasets,
       mappings,
-      hiddenLayoutCount:
-        isOnline &&
-        countQuery.fetchStatus === "idle" &&
-        countQuery.isFetchedAfterMount &&
-        !countQuery.isError
-          ? count
-          : undefined,
+      hiddenLayoutCount,
     },
     crosswalkQuery,
     childQueries: [columnsQuery, layoutsQuery, datasetsQuery, mappingsQuery],
@@ -85,11 +103,14 @@ function useContentsQueries(crosswalkId: Crosswalk.Id, isOnline: boolean) {
   };
 }
 
-/** The table reads determine whether contents exist before the count is considered. */
-function _getStatus(
-  queries: ReturnType<typeof useContentsQueries>,
-  canOpenWithoutCount: boolean,
-): CrosswalkContentsStatus {
+/** Determines whether the crosswalk exists before checking child queries. */
+function _getStatus({
+  queries,
+  canOpenWithoutCount,
+}: Readonly<{
+  queries: ReturnType<typeof useContentsQueries>;
+  canOpenWithoutCount: boolean;
+}>): CrosswalkContentsStatus {
   const { data, crosswalkQuery, childQueries, countQuery } = queries;
   if (crosswalkQuery.isLoadingError) {
     return "failed";
@@ -106,7 +127,9 @@ function _getStatus(
       countQuery.isFetchedAfterMount &&
       countQuery.fetchStatus === "idle");
   if (
-    childQueries.some((query) => query.isLoadingError) ||
+    childQueries.some((query) => {
+      return query.isLoadingError;
+    }) ||
     (!canOpenWithoutCount && isCountFailed)
   ) {
     return "failed";
@@ -131,16 +154,17 @@ export function useCrosswalkContents(crosswalkId: Crosswalk.Id): {
   contents: CrosswalkDraft.Contents | undefined;
 } {
   const isOnline = useIsOnline();
-  const queries = useContentsQueries(crosswalkId, isOnline);
+  const queries = useContentsQueries({ crosswalkId, isOnline });
   const { crosswalk, columns, layouts, datasets, mappings, hiddenLayoutCount } =
     queries.data;
   const [openedCrosswalkId, setOpenedCrosswalkId] = useState<Crosswalk.Id>();
-  const status = _getStatus(
+  const status = _getStatus({
     queries,
-    openedCrosswalkId === crosswalkId ||
+    canOpenWithoutCount:
+      openedCrosswalkId === crosswalkId ||
       !isOnline ||
       queries.countQuery.fetchStatus === "paused",
-  );
+  });
   const contents = useMemo(() => {
     return crosswalk && columns && layouts && datasets && mappings
       ? { crosswalk, columns, layouts, datasets, mappings, hiddenLayoutCount }

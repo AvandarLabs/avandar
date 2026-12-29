@@ -132,11 +132,14 @@ function useCrosswalkState({
     setState(nextState);
   }, []);
   const { hiddenLayoutCount } = initialDraft;
-  useEffect(() => {
-    if (isSaved) {
-      dispatch({ type: "hidden_layout_count_changed", hiddenLayoutCount });
-    }
-  }, [dispatch, hiddenLayoutCount, isSaved]);
+  useEffect(
+    function syncHiddenLayoutCount() {
+      if (isSaved) {
+        dispatch({ type: "hidden_layout_count_changed", hiddenLayoutCount });
+      }
+    },
+    [dispatch, hiddenLayoutCount, isSaved],
+  );
   return { state, stateRef, dispatch };
 }
 

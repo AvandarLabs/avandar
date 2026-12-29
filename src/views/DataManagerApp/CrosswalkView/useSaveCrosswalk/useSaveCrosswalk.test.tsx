@@ -266,8 +266,9 @@ describe("useSaveCrosswalk", () => {
     let finishSave: () => void = () => {};
     mocks.saveContents.mockReturnValue(
       new Promise((resolve) => {
-        finishSave = () =>
-          resolve({ hiddenLayoutCount: 0, hiddenLayoutIds: [] });
+        finishSave = () => {
+          return resolve({ hiddenLayoutCount: 0, hiddenLayoutIds: [] });
+        };
       }),
     );
     const draft = { ...makeSeededState().draft, isSaved: true };

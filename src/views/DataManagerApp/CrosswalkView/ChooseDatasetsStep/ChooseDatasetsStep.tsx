@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useDisclosure } from "@mantine/hooks";
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
 import { AddDatasetsDialog } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsDialog";
 import { ChooseDatasetsFooter } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ChooseDatasetsFooter";
@@ -20,14 +20,11 @@ export function ChooseDatasetsStep({
   catalog,
 }: Readonly<CrosswalkStepProps>): ReactNode {
   const { draft } = flow.state;
-  const [isAdding, setIsAdding] = useState(false);
+  const [isAdding, { open: openAdd, close: closeAdd }] = useDisclosure();
   const seed = useSeedColumns({ flow, catalog });
   const hasDatasets = draft.layouts.some((layout) => {
     return layout.datasetIds.length > 0;
   });
-  const openAdd = (): void => {
-    setIsAdding(true);
-  };
   return (
     <>
       <AppViewBody>
@@ -47,9 +44,7 @@ export function ChooseDatasetsStep({
         flow={flow}
         catalog={catalog}
         isOpen={isAdding}
-        onClose={() => {
-          setIsAdding(false);
-        }}
+        onClose={closeAdd}
       />
       <ChooseDatasetsFooter
         canContinue={hasDatasets && seed.isReady}

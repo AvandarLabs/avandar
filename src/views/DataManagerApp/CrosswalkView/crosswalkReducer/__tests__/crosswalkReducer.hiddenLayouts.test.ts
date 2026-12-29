@@ -111,7 +111,9 @@ describe("crosswalkReducer: hidden layouts", () => {
       ]),
     });
     expect(
-      saved.savedDraft?.layouts.some((layout) => layout.id === reference.id),
+      saved.savedDraft?.layouts.some((layout) => {
+        return layout.id === reference.id;
+      }),
     ).toBe(false);
     expect(isCrosswalkDirty(saved)).toBe(true);
   });

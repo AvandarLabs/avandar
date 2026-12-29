@@ -114,28 +114,18 @@ function useInCrosswalkIds(draft: CrosswalkDraft.T): readonly Dataset.Id[] {
  */
 export function AddDatasetsModal(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
+  const { context, draft, isOpen } = props;
+  const { outputDatasetId } = draft;
   const { pickedIds, toggle, reset } = usePickedIds();
-  const inCrosswalkIds = useInCrosswalkIds(props.draft);
-  const addable = useAddableDatasets({
-    isOpen: props.isOpen,
-    context: props.context,
-    outputDatasetId: props.draft.outputDatasetId,
-  });
-  const columnCounts = useColumnCounts({
-    datasets: addable.datasets,
-    context: props.context,
-  });
+  const inCrosswalkIds = useInCrosswalkIds(draft);
+  const addable = useAddableDatasets({ isOpen, context, outputDatasetId });
+  const columnCounts = useColumnCounts({ datasets: addable.datasets, context });
   const close = (): void => {
     reset();
     props.onClose();
   };
   return (
-    <Modal
-      opened={props.isOpen}
-      onClose={close}
-      title={t`Add datasets`}
-      size="lg"
-    >
+    <Modal opened={isOpen} onClose={close} title={t`Add datasets`} size="lg">
       <Stack gap="md">
         <AddableDatasetsList
           isLoading={addable.isLoading || props.isCatalogLoading}
