@@ -2,6 +2,7 @@ import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/Background
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
+import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { BackgroundJobProgressCopy } from "@/lib/jobs/makeProgressCopyFromBackgroundJob/makeProgressCopyFromBackgroundJob";
@@ -91,11 +92,16 @@ function _buildJobEntry(
   return _buildActiveJobEntry({ job, copy, text, onCancel, background });
 }
 
-function _isMirrorBlocked(mirrorState: WatchedJobMirrorState): boolean {
+function _isMirrorBlocked(options: {
+  mirrorState: WatchedJobMirrorState;
+  isActive: boolean;
+}): boolean {
+  const { mirrorState, isActive } = options;
   return (
     mirrorState.retired ||
     mirrorState.dismissed ||
-    mirrorState.suppressPanelEntry
+    mirrorState.suppressPanelEntry ||
+    (isActive && mirrorState.settled)
   );
 }
 
@@ -103,12 +109,17 @@ function _show(
   options: BackgroundJobProgressMirrorShowOptions,
 ): JobId | undefined {
   const { scope, job } = options;
+  if (
+    !WatchedBackgroundJobsStoreScopeHelpers.isScopeAllowedByLiveSession(scope)
+  ) {
+    return undefined;
+  }
+  const isActive = BackgroundJobPolling.isActive(job);
   const initialState = WatchedBackgroundJobsStore.getMirrorState(scope, job.id);
-  if (_isMirrorBlocked(initialState)) {
+  if (_isMirrorBlocked({ mirrorState: initialState, isActive })) {
     return undefined;
   }
 
-  const isActive = BackgroundJobPolling.isActive(job);
   if (initialState.localId !== undefined) {
     if (JobProgressStore.getJob(initialState.localId) !== undefined) {
       return JobProgressStore.putBackgroundJob(
@@ -123,7 +134,7 @@ function _show(
   }
 
   const refreshed = WatchedBackgroundJobsStore.getMirrorState(scope, job.id);
-  if (_isMirrorBlocked(refreshed)) {
+  if (_isMirrorBlocked({ mirrorState: refreshed, isActive })) {
     return undefined;
   }
   if (!isActive && !refreshed.hasBeenActive) {

@@ -1,6 +1,5 @@
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
-import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
@@ -169,6 +168,23 @@ function _pickLeaseRevision(options: {
   return candidateRevision === 0 ? 0 : candidateRevision;
 }
 
+function _isScopeAllowedByLiveSession(scope: Readonly<JobScope>): boolean {
+  if (_isSessionUninitialized()) {
+    return true;
+  }
+  if (JobSession.isTransitioning()) {
+    return false;
+  }
+  const sessionSnap = JobSession.getSnapshot();
+  if (
+    sessionSnap.scope === undefined ||
+    (sessionSnap.state !== "ready" && sessionSnap.state !== "suspended")
+  ) {
+    return false;
+  }
+  return _isSameScope({ first: sessionSnap.scope, second: scope });
+}
+
 function _isSessionFencedOut(lease: Readonly<WatchedJobLease>): boolean {
   if (_isSessionUninitialized()) {
     return false;
@@ -241,6 +257,7 @@ function _getMirrorState(options: {
   if (bucket === undefined) {
     return {
       localId: undefined,
+      settled: false,
       retired: false,
       dismissed: false,
       suppressPanelEntry: false,
@@ -248,36 +265,14 @@ function _getMirrorState(options: {
     };
   }
   const idKey = _normalizeJobId(id);
-  const watch = bucket.watches.get(idKey);
   return {
     localId: bucket.localIds.get(idKey),
+    settled: bucket.settled.has(idKey),
     retired: bucket.retired.has(idKey),
     dismissed: bucket.dismissed.has(idKey),
     suppressPanelEntry: bucket.suppressedPanel.has(idKey),
-    hasBeenActive: watch?.hasBeenActive === true,
+    hasBeenActive: bucket.watches.get(idKey)?.hasBeenActive === true,
   };
-}
-
-function _collectScopedPanelJobIds(options: {
-  bucket: ScopeBucket | undefined;
-  scope: Readonly<JobScope>;
-}): JobId[] {
-  const normalizedScope = _normalizeScope(options.scope);
-  const collected = new Set<JobId>();
-  if (options.bucket !== undefined) {
-    Array.from(options.bucket.localIds.values()).forEach((localId) => {
-      collected.add(localId);
-    });
-  }
-  JobProgressStore.getAllJobs().forEach(({ id, entry }) => {
-    if (
-      entry.background !== undefined &&
-      _isSameScope({ first: entry.background.scope, second: normalizedScope })
-    ) {
-      collected.add(id);
-    }
-  });
-  return Array.from(collected);
 }
 
 /**
@@ -285,7 +280,8 @@ function _collectScopedPanelJobIds(options: {
  * exclusively by `WatchedBackgroundJobsStore`,
  * `WatchedBackgroundJobsStoreWatchHelpers`,
  * `WatchedBackgroundJobsStoreWakeHelpers`,
- * `WatchedBackgroundJobsStoreUpdaters`, and `JobProgressPanel`.
+ * `WatchedBackgroundJobsStoreUpdaters`, `BackgroundJobProgressMirror`, and
+ * `JobProgressPanel`.
  */
 export const WatchedBackgroundJobsStoreScopeHelpers = {
   /** Returns a frozen, canonical copy of `scope`. */
@@ -310,6 +306,8 @@ export const WatchedBackgroundJobsStoreScopeHelpers = {
   buildPublicSnapshot: _buildPublicSnapshot,
   /** Reports whether `JobSession` has not entered a live lifecycle yet. */
   isSessionUninitialized: _isSessionUninitialized,
+  /** Reports whether `scope` matches the live ready or suspended owner. */
+  isScopeAllowedByLiveSession: _isScopeAllowedByLiveSession,
   /** Picks a fenced revision for `beginRead`, or `undefined` when fenced. */
   pickLeaseRevision: _pickLeaseRevision,
   /** Returns the active `{ bucket, watch }` when `lease` is still current. */
@@ -318,6 +316,4 @@ export const WatchedBackgroundJobsStoreScopeHelpers = {
   getActiveIds: _getActiveIds,
   /** Returns panel-mirror linkage and suppression flags for `(scope, id)`. */
   getMirrorState: _getMirrorState,
-  /** Collects every `JobProgressStore` entry ID belonging to `scope`. */
-  collectScopedPanelJobIds: _collectScopedPanelJobIds,
 };

@@ -257,4 +257,41 @@ describe("WatchedBackgroundJobsStore ownership and leases", () => {
     expect(WatchedBackgroundJobsStore.acceptRead(leaseA, queued)).toBe(false);
     expect(WatchedBackgroundJobsStore.reserveWake(leaseA, 10_000)).toBe(false);
   });
+
+  it("fences late follow and claim against live JobSession while allowing same-owner suspended watches", async () => {
+    const liveScopeA = await _activateWebSession("user-a");
+    const readyRevision = JobSession.getSnapshot().revision;
+
+    // Same-owner suspended still allows follow and claim.
+    JobSession.suspend({ scope: liveScopeA, revision: readyRevision });
+    expect(WatchedBackgroundJobsStore.follow(liveScopeA, JOB_ID)).toBe(true);
+    expect(WatchedBackgroundJobsStore.claim(liveScopeA, JOB_ID, "sub-a")).toBe(
+      true,
+    );
+
+    // Switch to user-b and clear scopeA: late scopeA cannot resurrect it.
+    await _activateWebSession("user-b");
+    WatchedBackgroundJobsStore.clearScope(liveScopeA);
+    const versionAfterClear = WatchedBackgroundJobsStore.getVersion();
+
+    expect(WatchedBackgroundJobsStore.follow(liveScopeA, JOB_ID)).toBe(false);
+    expect(WatchedBackgroundJobsStore.claim(liveScopeA, JOB_ID, "sub-a")).toBe(
+      false,
+    );
+    expect(WatchedBackgroundJobsStore.getVersion()).toBe(versionAfterClear);
+    expect(WatchedBackgroundJobsStore.activeIds(liveScopeA)).toEqual([]);
+
+    // Transitions and sign-out also reject follow and claim.
+    JobSession.beginTransition();
+    expect(WatchedBackgroundJobsStore.follow(liveScopeA, OTHER_JOB_ID)).toBe(
+      false,
+    );
+    JobSession.observe("SIGNED_OUT", undefined);
+    expect(WatchedBackgroundJobsStore.follow(SCOPE_B, OTHER_JOB_ID)).toBe(
+      false,
+    );
+    expect(WatchedBackgroundJobsStore.claim(SCOPE_B, OTHER_JOB_ID, "s")).toBe(
+      false,
+    );
+  });
 });

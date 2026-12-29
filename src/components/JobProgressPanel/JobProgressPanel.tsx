@@ -108,7 +108,9 @@ function _hasMismatchedScopedJobs(options: {
   jobs: readonly ListedJob[];
   sessionSnapshot: JobSessionSnapshot;
 }): boolean {
-  const activeScope = options.sessionSnapshot.scope;
+  const activeScope = JobSession.isTransitioning()
+    ? undefined
+    : options.sessionSnapshot.scope;
   return options.jobs.some(({ entry }) => {
     if (entry.background === undefined) {
       return false;
@@ -120,8 +122,11 @@ function _hasMismatchedScopedJobs(options: {
   });
 }
 
-function _clearMismatchedScopedJobs(sessionSnapshot: JobSessionSnapshot): void {
-  const activeScope = sessionSnapshot.scope;
+function _clearMismatchedScopedJobs(): void {
+  const liveSnapshot = JobSession.getSnapshot();
+  const activeScope = JobSession.isTransitioning()
+    ? undefined
+    : liveSnapshot.scope;
   const mismatchedScopesByKey = new Map<string, JobScope>();
   const mismatchedIds: JobId[] = [];
 
@@ -190,7 +195,7 @@ export function JobProgressPanel(): JSX.Element | null {
     if (mismatchedCleanupVersion === undefined) {
       return;
     }
-    _clearMismatchedScopedJobs(sessionSnapshot);
+    _clearMismatchedScopedJobs();
   }, [mismatchedCleanupVersion, sessionSnapshot]);
 
   if (visibleJobs.length === 0) {

@@ -6,6 +6,7 @@ import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
   MutableWatchedJob,
+  ScopeBucket,
   WatchedJobLease,
   WatchedJobsRuntimeState,
 } from "./WatchedBackgroundJobsStore.types";
@@ -87,6 +88,33 @@ function _settleWake(options: {
   return true;
 }
 
+function _collectScopedPanelJobIds(options: {
+  bucket: ScopeBucket | undefined;
+  scope: Readonly<JobScope>;
+}): JobId[] {
+  const normalizedScope = WatchedBackgroundJobsStoreScopeHelpers.normalizeScope(
+    options.scope,
+  );
+  const collected = new Set<JobId>();
+  if (options.bucket !== undefined) {
+    Array.from(options.bucket.localIds.values()).forEach((localId) => {
+      collected.add(localId);
+    });
+  }
+  JobProgressStore.getAllJobs().forEach(({ id, entry }) => {
+    if (
+      entry.background !== undefined &&
+      WatchedBackgroundJobsStoreScopeHelpers.isSameScope({
+        first: entry.background.scope,
+        second: normalizedScope,
+      })
+    ) {
+      collected.add(id);
+    }
+  });
+  return Array.from(collected);
+}
+
 function _clearScope(options: {
   state: WatchedJobsRuntimeState;
   scope: Readonly<JobScope>;
@@ -94,11 +122,7 @@ function _clearScope(options: {
   const { state, scope } = options;
   const scopeKey = WatchedBackgroundJobsStoreScopeHelpers.makeScopeKey(scope);
   const bucket = state.scopes.get(scopeKey);
-  const finishLocalIds =
-    WatchedBackgroundJobsStoreScopeHelpers.collectScopedPanelJobIds({
-      bucket,
-      scope,
-    });
+  const finishLocalIds = _collectScopedPanelJobIds({ bucket, scope });
   if (bucket === undefined) {
     return { changed: false, finishLocalIds };
   }

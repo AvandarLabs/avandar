@@ -189,4 +189,101 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
     detachSecond();
     subscribeSpy.mockRestore();
   });
+
+  it("rejects stale active show calls once a watch has settled without regressing done or creating phantom entries", () => {
+    const running = _makeJob({
+      status: "running",
+      progress_current: 1,
+      progress_total: 4,
+    });
+    const succeeded = _makeJob({
+      status: "succeeded",
+      result: { foundCount: 4, notFoundCount: 0 },
+    });
+
+    WatchedBackgroundJobsStore.follow(SCOPE_A, JOB_ID);
+    WatchedBackgroundJobsStore.claim(SCOPE_A, JOB_ID, "sub-1");
+    const lease1 = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
+    WatchedBackgroundJobsStore.acceptRead(lease1, running);
+    const localId = BackgroundJobProgressMirror.show({
+      scope: SCOPE_A,
+      job: running,
+      copy: makeProgressCopyFromBackgroundJob({ job: running }),
+      text: { title: "Finding locations", message: "Running" },
+    })!;
+
+    const lease2 = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
+    WatchedBackgroundJobsStore.acceptRead(lease2, succeeded);
+    BackgroundJobProgressMirror.show({
+      scope: SCOPE_A,
+      job: succeeded,
+      copy: makeProgressCopyFromBackgroundJob({ job: succeeded }),
+      text: { title: "Finding locations", message: "Found 4 of 4 locations" },
+    });
+
+    // Stale active show cannot regress the done entry back to determinate.
+    const staleResult = BackgroundJobProgressMirror.show({
+      scope: SCOPE_A,
+      job: running,
+      copy: makeProgressCopyFromBackgroundJob({ job: running }),
+      text: { title: "Finding locations", message: "Running" },
+    });
+    expect(staleResult).toBeUndefined();
+    expect(JobProgressStore.getJob(localId)?.status).toBe("done");
+
+    // After forgetting the done entry, stale active show creates no phantom.
+    BackgroundJobProgressMirror.forget(SCOPE_A, JOB_ID);
+    const phantomResult = BackgroundJobProgressMirror.show({
+      scope: SCOPE_A,
+      job: running,
+      copy: makeProgressCopyFromBackgroundJob({ job: running }),
+      text: { title: "Finding locations", message: "Running" },
+    });
+    expect(phantomResult).toBeUndefined();
+    expect(JobProgressStore.getAllJobs()).toEqual([]);
+  });
+
+  it("blocks stale-scope mirror show calls once JobSession switches account or signs out", async () => {
+    const running = _makeJob({ status: "running" });
+    JobSession.__configureForTests({
+      now: () => {
+        return 10_000;
+      },
+      isOnline: () => {
+        return true;
+      },
+      eventTarget: new EventTarget(),
+      waitForPlatform: async () => {
+        return "web";
+      },
+      isDesktopHost: () => {
+        return false;
+      },
+      readWebSession: async () => {
+        return { kind: "session", userId: "user-b", expiresAt: 70_000 };
+      },
+    });
+    JobSession.observe("SIGNED_IN", "user-b");
+    await JobSession.recheck();
+
+    WatchedBackgroundJobsStore.clearScope(SCOPE_A);
+    const staleOnSwitch = BackgroundJobProgressMirror.show({
+      scope: SCOPE_A,
+      job: running,
+      copy: makeProgressCopyFromBackgroundJob({ job: running }),
+      text: { title: "Finding locations", message: "Running" },
+    });
+    expect(staleOnSwitch).toBeUndefined();
+    expect(JobProgressStore.getAllJobs()).toEqual([]);
+
+    JobSession.observe("SIGNED_OUT", undefined);
+    const staleOnSignOut = BackgroundJobProgressMirror.show({
+      scope: JobSession.getSnapshot().scope ?? SCOPE_B,
+      job: running,
+      copy: makeProgressCopyFromBackgroundJob({ job: running }),
+      text: { title: "Finding locations", message: "Running" },
+    });
+    expect(staleOnSignOut).toBeUndefined();
+    expect(JobProgressStore.getAllJobs()).toEqual([]);
+  });
 });

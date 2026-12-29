@@ -54,6 +54,7 @@ export type WatchedBackgroundJob = Readonly<{
 /** Panel-mirror visibility flags returned for one `(scope, remoteId)` pair. */
 export type WatchedJobMirrorState = Readonly<{
   localId: JobId | undefined;
+  settled: boolean;
   retired: boolean;
   dismissed: boolean;
   suppressPanelEntry: boolean;

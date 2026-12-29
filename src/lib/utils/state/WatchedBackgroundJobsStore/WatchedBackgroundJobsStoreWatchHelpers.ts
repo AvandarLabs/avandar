@@ -83,6 +83,11 @@ function _follow(options: {
   id: BackgroundJob.Id;
 }): boolean {
   const { state, scope, id } = options;
+  if (
+    !WatchedBackgroundJobsStoreScopeHelpers.isScopeAllowedByLiveSession(scope)
+  ) {
+    return false;
+  }
   const idKey = WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(id);
   const existing = WatchedBackgroundJobsStoreScopeHelpers.getBucket({
     state,
@@ -115,6 +120,11 @@ function _claim(options: {
   subscriber: string;
 }): { isOwner: boolean; changed: boolean } {
   const { state, scope, id, subscriber } = options;
+  if (
+    !WatchedBackgroundJobsStoreScopeHelpers.isScopeAllowedByLiveSession(scope)
+  ) {
+    return { isOwner: false, changed: false };
+  }
   const bucket = WatchedBackgroundJobsStoreScopeHelpers.getBucket({
     state,
     scope,

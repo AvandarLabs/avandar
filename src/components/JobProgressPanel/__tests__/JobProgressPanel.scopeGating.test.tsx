@@ -7,7 +7,7 @@ import { i18n, setupI18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { MantineProvider } from "@mantine/core";
 import { cleanup, fireEvent } from "@testing-library/react";
-import { act } from "react";
+import { act, useLayoutEffect } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
@@ -17,7 +17,7 @@ import {
 } from "@/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
-import { screen } from "@/test-utils";
+import { render, screen } from "@/test-utils";
 import { JobProgressPanel } from "../JobProgressPanel";
 import {
   activateDesktopJobSession,
@@ -31,6 +31,12 @@ import {
   TEST_USER_A,
   TEST_USER_B,
 } from "./JobProgressPanel.fixtures";
+
+function _liveJobIds(): string[] {
+  return JobProgressStore.getAllJobs().map(({ id }) => {
+    return id;
+  });
+}
 
 function _renderMarkupWithoutEffects(): string {
   return renderToStaticMarkup(
@@ -107,11 +113,7 @@ describe("JobProgressPanel scope gating", () => {
       await activateWebJobSession(TEST_USER_A);
     });
     expect(screen.queryByText("Finding locations")).toBeNull();
-    expect(
-      JobProgressStore.getAllJobs().map(({ id }) => {
-        return id;
-      }),
-    ).toEqual([uploadId]);
+    expect(_liveJobIds()).toEqual([uploadId]);
 
     // Desktop mainGeneration rotation clears old desktop entries too.
     let desktopScope1 = webScope1;
@@ -148,11 +150,7 @@ describe("JobProgressPanel scope gating", () => {
       JobSession.observe("SIGNED_OUT", undefined);
     });
     expect(screen.queryByText("Finding locations")).toBeNull();
-    expect(
-      JobProgressStore.getAllJobs().map(({ id }) => {
-        return id;
-      }),
-    ).toEqual([uploadId]);
+    expect(_liveJobIds()).toEqual([uploadId]);
   });
 
   it("keeps same-owner confirmed data on pause with translated reason and no cancel action, then restores on resume", async () => {
@@ -281,21 +279,53 @@ describe("JobProgressPanel scope gating", () => {
     renderJobProgressPanel();
 
     expect(clearScopeSpy).toHaveBeenCalledTimes(2);
-    expect(
-      JobProgressStore.getAllJobs().map(({ id }) => {
-        return id;
-      }),
-    ).toEqual([uploadId]);
+    expect(_liveJobIds()).toEqual([uploadId]);
 
     // A later mismatched entry under the same session snapshot is also cleared.
     act(() => {
       putDoneBackgroundEntry({ scope: TEST_SCOPE, jobId: REMOTE_JOB_ID });
     });
+    expect(_liveJobIds()).toEqual([uploadId]);
+  });
 
-    expect(
-      JobProgressStore.getAllJobs().map(({ id }) => {
-        return id;
-      }),
-    ).toEqual([uploadId]);
+  it("preserves user B entries inserted before a prior render cleanup effect flushes", async () => {
+    const scopeB = await activateWebJobSession(TEST_USER_B);
+    const entryAId = putRunningBackgroundEntry({
+      scope: TEST_SCOPE,
+      jobId: REMOTE_JOB_ID,
+    });
+    WatchedBackgroundJobsStore.follow(scopeB, OTHER_REMOTE_JOB_ID);
+    const entryBId = putRunningBackgroundEntry({
+      scope: scopeB,
+      jobId: OTHER_REMOTE_JOB_ID,
+    });
+
+    const staleSnapshot = Object.freeze({
+      state: "checking" as const,
+      revision: 0,
+    });
+    const snapshotSpy = vi
+      .spyOn(JobSession, "getSnapshot")
+      .mockReturnValue(staleSnapshot);
+
+    const RestoreLiveSnapshot = (): null => {
+      useLayoutEffect(() => {
+        snapshotSpy.mockRestore();
+      }, []);
+      return null;
+    };
+
+    render(
+      <I18nProvider i18n={i18n}>
+        <JobProgressPanel />
+        <RestoreLiveSnapshot />
+      </I18nProvider>,
+    );
+
+    expect(JobProgressStore.getJob(entryAId)).toBeUndefined();
+    expect(JobProgressStore.getJob(entryBId)).toBeDefined();
+    expect(WatchedBackgroundJobsStore.activeIds(scopeB)).toEqual([
+      OTHER_REMOTE_JOB_ID,
+    ]);
   });
 });

@@ -16,7 +16,7 @@ export type {
 const runtimeState =
   WatchedBackgroundJobsStoreScopeHelpers.createInitialState();
 
-let progressObserverCount = 0;
+const progressObservers = new Set<symbol>();
 let unsubscribeProgressStore: (() => void) | undefined;
 
 const baseStore = createExternalStore({
@@ -30,7 +30,8 @@ const baseStore = createExternalStore({
 });
 
 function _observeProgressStore(): () => void {
-  progressObserverCount += 1;
+  const token = Symbol("progressObserver");
+  progressObservers.add(token);
   if (unsubscribeProgressStore === undefined) {
     unsubscribeProgressStore = JobProgressStore.subscribe(() => {
       if (
@@ -40,14 +41,14 @@ function _observeProgressStore(): () => void {
       }
     });
   }
-  let active = true;
   return () => {
-    if (!active) {
+    if (!progressObservers.delete(token)) {
       return;
     }
-    active = false;
-    progressObserverCount = Math.max(0, progressObserverCount - 1);
-    if (progressObserverCount === 0 && unsubscribeProgressStore !== undefined) {
+    if (
+      progressObservers.size === 0 &&
+      unsubscribeProgressStore !== undefined
+    ) {
       unsubscribeProgressStore();
       unsubscribeProgressStore = undefined;
     }
@@ -59,7 +60,7 @@ function _resetForTests(): void {
     unsubscribeProgressStore();
     unsubscribeProgressStore = undefined;
   }
-  progressObserverCount = 0;
+  progressObservers.clear();
   baseStore.resetState();
 }
 
@@ -88,7 +89,7 @@ export const WatchedBackgroundJobsStore = {
   claim: baseStore.claim,
   /** Releases `subscriber` and hands polling ownership to the next waiter. */
   release: baseStore.release,
-  /** Starts a fenced read for the elected owner and returns its lease. */
+  /** Starts a fenced read for the owner (optional `{ subscriber }`). */
   beginRead: baseStore.beginRead,
   /** Applies a read row, missing, or denied result when `lease` is current. */
   acceptRead: baseStore.acceptRead,
