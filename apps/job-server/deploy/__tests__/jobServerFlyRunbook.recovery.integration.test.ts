@@ -1,0 +1,340 @@
+/** Behavioral tests for Fly runbook snapshots, restore, and rotation. */
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  createRunbookTestEnv,
+  findRunbookBashBlock,
+  runShellSnippet,
+} from "./jobServerFlyRunbook.fixtures";
+import { installRecoveryClis } from "./jobServerFlyRunbook.recovery.fixtures";
+
+const RECOVERY_ENV = {
+  ENVIRONMENT: "staging",
+  FLY_APP_NAME: "example-job-server",
+  SUPABASE_PROJECT_REF: "proj-ref-1",
+};
+
+function _writeSnapshot(
+  options: Readonly<{ tmpDir: string; fileName: string; content: string }>,
+): void {
+  const snapDir = join(options.tmpDir, "job-server-before-staging");
+  mkdirSync(snapDir, { recursive: true, mode: 0o700 });
+  writeFileSync(join(snapDir, options.fileName), options.content);
+}
+
+describe("job-server-fly-runbook.md snapshots, restore, and rotation", () => {
+  const tempDirs: string[] = [];
+
+  afterEach(() => {
+    tempDirs.splice(0).forEach((dir) => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+  });
+
+  describe.each([
+    {
+      name: "Step 4 Fly secrets snapshot",
+      query: {
+        heading: "Steps per environment",
+        step: "4.",
+        contains: "fly-secrets.XXXXXX",
+      },
+      fileName: "fly-secrets-before.txt",
+      firstOut: "NAME DIGEST\\nEXISTING_KEY abc\\n",
+      secondOut: "NAME DIGEST\\nCHANGED_KEY def\\n",
+      cliKey: "fly" as const,
+    },
+    {
+      name: "Step 7 edge secrets snapshot",
+      query: {
+        heading: "Steps per environment",
+        step: "7.",
+        contains: 'ln "$tmp" "$snapshot_file"',
+      },
+      fileName: "edge-secrets-before.txt",
+      firstOut: "NAME | DIGEST\\nEXISTING_EDGE | abc\\n",
+      secondOut: "NAME | DIGEST\\nCHANGED_EDGE | def\\n",
+      cliKey: "supabase" as const,
+    },
+  ])(
+    "atomic no-clobber $name",
+    ({ query, fileName, firstOut, secondOut, cliKey }) => {
+      it("creates 0700 dir and 0600 file once and preserves it on rerun", () => {
+        const block = findRunbookBashBlock(query);
+        const firstCli = installRecoveryClis({
+          tempDirs,
+          flyListOut: cliKey === "fly" ? firstOut : "",
+          supabaseListOut: cliKey === "supabase" ? firstOut : "",
+        });
+        const { tmpDir, env } = createRunbookTestEnv({
+          tempDirs,
+          binDir: firstCli.binDir,
+          extra: RECOVERY_ENV,
+        });
+
+        const firstRun = runShellSnippet({
+          shell: "bash",
+          code: block.code,
+          env,
+        });
+        expect(firstRun.status).toBe(0);
+
+        const snapDir = join(tmpDir, "job-server-before-staging");
+        const snapFile = join(snapDir, fileName);
+        expect(statSync(snapDir).mode & 0o777).toBe(0o700);
+        expect(statSync(snapFile).mode & 0o777).toBe(0o600);
+        const original = readFileSync(snapFile, "utf8");
+        expect(original).toContain("EXISTING_");
+
+        const secondCli = installRecoveryClis({
+          tempDirs,
+          flyListOut: cliKey === "fly" ? secondOut : "",
+          supabaseListOut: cliKey === "supabase" ? secondOut : "",
+        });
+        const secondRun = runShellSnippet({
+          shell: "zsh",
+          code: block.code,
+          env: {
+            ...env,
+            PATH: `${secondCli.binDir}:${process.env.PATH ?? ""}`,
+          },
+        });
+        expect(secondRun.status).toBe(0);
+        expect(readFileSync(snapFile, "utf8")).toBe(original);
+      });
+
+      it.each([
+        { label: "failed listing", rc: 1, out: "NAME\\nKEY\\n" },
+        { label: "empty stdout", rc: 0, out: "" },
+      ])(
+        "exits non-zero on $label and leaves no snapshot file",
+        ({ rc, out }) => {
+          const block = findRunbookBashBlock(query);
+          const cli = installRecoveryClis({
+            tempDirs,
+            flyListOut: cliKey === "fly" ? out : "",
+            flyListRc: cliKey === "fly" ? rc : 0,
+            supabaseListOut: cliKey === "supabase" ? out : "",
+            supabaseListRc: cliKey === "supabase" ? rc : 0,
+          });
+          const { tmpDir, env } = createRunbookTestEnv({
+            tempDirs,
+            binDir: cli.binDir,
+            extra: RECOVERY_ENV,
+          });
+
+          const result = runShellSnippet({
+            shell: "bash",
+            code: block.code,
+            env,
+          });
+
+          expect(result.status).not.toBe(0);
+          expect(
+            existsSync(join(tmpDir, "job-server-before-staging", fileName)),
+          ).toBe(false);
+        },
+      );
+    },
+  );
+
+  describe("Step 7 edge 4-case undo/restore", () => {
+    it.each([
+      {
+        label: "neither key pre-existed",
+        snapshotText: "NAME | DIGEST\nOTHER_KEY | 111\n",
+        stdin: "",
+        restoredKeys: [] as string[],
+        unsetKeys: ["AVA_JOB_SERVER_URL", "AVA_JOB_SERVER_SECRET"],
+      },
+      {
+        label: "both keys pre-existed",
+        snapshotText:
+          "NAME | DIGEST\nAVA_JOB_SERVER_URL | 1\nAVA_JOB_SERVER_SECRET | 2\n",
+        stdin: "https://prior.fly.dev\nPRIOR_EDGE_SECRET_77\n",
+        restoredKeys: [
+          "AVA_JOB_SERVER_URL=https://prior.fly.dev",
+          "AVA_JOB_SERVER_SECRET=PRIOR_EDGE_SECRET_77",
+        ],
+        unsetKeys: [] as string[],
+      },
+      {
+        label: "url-only pre-existed",
+        snapshotText: "NAME | DIGEST\nAVA_JOB_SERVER_URL | 1\n",
+        stdin: "https://prior.fly.dev\n",
+        restoredKeys: ["AVA_JOB_SERVER_URL=https://prior.fly.dev"],
+        unsetKeys: ["AVA_JOB_SERVER_SECRET"],
+      },
+      {
+        label: "secret-only pre-existed",
+        snapshotText: "NAME | DIGEST\nAVA_JOB_SERVER_SECRET | 2\n",
+        stdin: "PRIOR_EDGE_SECRET_77\n",
+        restoredKeys: ["AVA_JOB_SERVER_SECRET=PRIOR_EDGE_SECRET_77"],
+        unsetKeys: ["AVA_JOB_SERVER_URL"],
+      },
+    ])(
+      "restores pre-existing keys via --env-file and unsets added keys when $label",
+      ({ snapshotText, stdin, restoredKeys, unsetKeys }) => {
+        const block = findRunbookBashBlock({
+          heading: "Steps per environment",
+          step: "7.",
+          contains: "job-server-edge-restore",
+        });
+        const cli = installRecoveryClis({ tempDirs });
+        const { tmpDir, env } = createRunbookTestEnv({
+          tempDirs,
+          binDir: cli.binDir,
+          extra: RECOVERY_ENV,
+        });
+        _writeSnapshot({
+          tmpDir,
+          fileName: "edge-secrets-before.txt",
+          content: snapshotText,
+        });
+
+        const result = runShellSnippet({
+          shell: "zsh",
+          code: block.code,
+          env,
+          stdin,
+        });
+
+        expect(result.status).toBe(0);
+        const argvText = readFileSync(cli.argvLog, "utf8");
+        expect(argvText).not.toContain("PRIOR_EDGE_SECRET_77");
+        if (restoredKeys.length > 0) {
+          const payload = readFileSync(cli.payloadLog, "utf8");
+          restoredKeys.forEach((line) => {
+            expect(payload).toContain(line);
+          });
+        } else {
+          expect(argvText).not.toContain("supabase secrets set");
+        }
+        if (unsetKeys.length > 0) {
+          expect(argvText).toContain(
+            `supabase secrets unset --project-ref proj-ref-1 ${unsetKeys.join(" ")}`,
+          );
+        } else {
+          expect(argvText).not.toContain("supabase secrets unset");
+        }
+      },
+    );
+  });
+
+  it("restores pre-existing Fly keys via stdin, unsets added keys, and deploys when a machine exists", () => {
+    const block = findRunbookBashBlock({
+      heading: "Steps per environment",
+      step: "4.",
+      contains: "job-server-fly-restore",
+    });
+    const cli = installRecoveryClis({
+      tempDirs,
+      flyMachineListOut: "machine-123\\n",
+    });
+    const { tmpDir, env } = createRunbookTestEnv({
+      tempDirs,
+      binDir: cli.binDir,
+      extra: RECOVERY_ENV,
+    });
+    _writeSnapshot({
+      tmpDir,
+      fileName: "fly-secrets-before.txt",
+      content: "NAME DIGEST\nSUPABASE_URL 111\n",
+    });
+
+    const result = runShellSnippet({
+      shell: "zsh",
+      code: block.code,
+      env,
+      stdin: "https://prior.supabase.co\n",
+    });
+
+    expect(result.status).toBe(0);
+    const argvText = readFileSync(cli.argvLog, "utf8");
+    expect(argvText).toContain(
+      "fly secrets import --app example-job-server --stage",
+    );
+    expect(argvText).toContain(
+      "fly secrets unset --app example-job-server --stage SB_SECRET_KEY AVA_JOB_SERVER_SECRET",
+    );
+    expect(argvText).toContain("fly secrets deploy --app example-job-server");
+    expect(argvText).not.toContain("https://prior.supabase.co");
+    expect(readFileSync(cli.payloadLog, "utf8")).toContain(
+      "SUPABASE_URL=https://prior.supabase.co",
+    );
+  });
+
+  describe("guarded secret rotation", () => {
+    it("stops before invoking supabase when fly secrets import fails", () => {
+      const block = findRunbookBashBlock({
+        heading: "Rotating the shared secret",
+        contains: "New AVA_JOB_SERVER_SECRET:",
+      });
+      const cli = installRecoveryClis({ tempDirs, flyImportRc: 1 });
+      const { env } = createRunbookTestEnv({
+        tempDirs,
+        binDir: cli.binDir,
+        extra: RECOVERY_ENV,
+      });
+
+      const result = runShellSnippet({
+        shell: "bash",
+        code: block.code,
+        env,
+        stdin: "NEW_SECRET_111\n",
+      });
+
+      expect(result.status).not.toBe(0);
+      expect(readFileSync(cli.argvLog, "utf8")).not.toContain("supabase");
+    });
+
+    it("fails when supabase fails after Fly import, and restore block restores prior Fly secret via stdin", () => {
+      const rotateBlock = findRunbookBashBlock({
+        heading: "Rotating the shared secret",
+        contains: "New AVA_JOB_SERVER_SECRET:",
+      });
+      const restoreBlock = findRunbookBashBlock({
+        heading: "Rotating the shared secret",
+        contains: "Prior AVA_JOB_SERVER_SECRET:",
+      });
+      const cli = installRecoveryClis({ tempDirs, supabaseSetRc: 1 });
+      const { env } = createRunbookTestEnv({
+        tempDirs,
+        binDir: cli.binDir,
+        extra: RECOVERY_ENV,
+      });
+
+      const rotateResult = runShellSnippet({
+        shell: "bash",
+        code: rotateBlock.code,
+        env,
+        stdin: "NEW_SECRET_111\n",
+      });
+      expect(rotateResult.status).not.toBe(0);
+
+      const restoreResult = runShellSnippet({
+        shell: "zsh",
+        code: restoreBlock.code,
+        env,
+        stdin: "PRIOR_ROTATE_SECRET_999\n",
+        traceOuter: true,
+      });
+      expect(restoreResult.status).toBe(0);
+      expect(readFileSync(cli.payloadLog, "utf8")).toContain(
+        "AVA_JOB_SERVER_SECRET=PRIOR_ROTATE_SECRET_999",
+      );
+      expect(readFileSync(cli.argvLog, "utf8")).not.toContain(
+        "PRIOR_ROTATE_SECRET_999",
+      );
+      expect(restoreResult.stderr).not.toContain("PRIOR_ROTATE_SECRET_999");
+    });
+  });
+});

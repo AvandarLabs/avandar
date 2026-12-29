@@ -147,10 +147,38 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      fly status --app "$FLY_APP_NAME"
      ```
 
-4. **Stage the server's runtime secrets (initial setup only).** Generate a
-   unique `AVA_JOB_SERVER_SECRET` for this environment and save it in your
-   password manager before importing (Fly never reveals secret values again).
-   Set `SUPABASE_URL` for this environment, then read the secret values
+4. **Stage the server's runtime secrets (initial setup only).** First capture a
+   private no-clobber snapshot of any existing Fly secret names in this app.
+   `fly secrets list` never prints values, so inspect `fly-secrets-before.txt`
+   and halt if any pre-existing key lacks a stored prior value in your password
+   manager before overwriting.
+
+   ```bash
+   (
+     set -eu
+     : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+     : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+     umask 077
+     snapshot_dir="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}"
+     mkdir -p "$snapshot_dir"
+     chmod 700 "$snapshot_dir"
+     snapshot_file="${snapshot_dir}/fly-secrets-before.txt"
+     tmp="$(mktemp "${snapshot_dir}/fly-secrets.XXXXXX")"
+     trap 'rm -f "$tmp"' EXIT
+     fly secrets list --app "$FLY_APP_NAME" > "$tmp"
+     if [ ! -s "$tmp" ]; then
+       printf 'fly secrets list returned empty output; refusing to save snapshot.\n' >&2
+       exit 1
+     fi
+     if [ -e "$snapshot_file" ] || ! ln "$tmp" "$snapshot_file" 2>/dev/null; then
+       printf 'Keeping existing snapshot %s (not overwritten).\n' "$snapshot_file" >&2
+     fi
+   )
+   ```
+
+   Generate a unique `AVA_JOB_SERVER_SECRET` for this environment and save it in
+   your password manager before importing (Fly never reveals secret values
+   again). Set `SUPABASE_URL` for this environment, then read the secret values
    silently from stdin into a private temporary file outside the repository
    under `umask 077` so values never appear in shell history, shell traces, or
    process arguments.
@@ -194,6 +222,54 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 
    Confirm `SUPABASE_URL`, `SB_SECRET_KEY`, and `AVA_JOB_SERVER_SECRET` are
    listed. `--stage` records the secrets without starting a machine yet.
+
+   **Undo / restore Fly secrets:** Using `fly-secrets-before.txt`, restore any
+   key that existed before this step via stdin (`fly secrets import --stage`),
+   unset only keys newly introduced in this step (`fly secrets unset --stage`),
+   apply with `fly secrets deploy` if a machine already exists, and verify with
+   `fly secrets list`:
+
+   ```bash
+   (
+     set +x
+     set -eu
+     : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+     : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+     snapshot_file="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}/fly-secrets-before.txt"
+     if [ ! -s "$snapshot_file" ]; then
+       printf 'Missing snapshot %s; inspect fly secrets list manually before restoring.\n' "$snapshot_file" >&2
+       exit 1
+     fi
+     umask 077
+     restore_file="$(mktemp "${TMPDIR:-/tmp}/job-server-fly-restore.XXXXXX")"
+     trap 'rm -f "$restore_file"' EXIT
+     set --
+     for key in SUPABASE_URL SB_SECRET_KEY AVA_JOB_SERVER_SECRET; do
+       if grep -Eq "(^|[[:space:]|])${key}([[:space:]|]|$)" "$snapshot_file"; then
+         printf 'Prior %s: ' "$key" >&2
+         IFS= read -r -s prior_val
+         printf '\n' >&2
+         if [ -z "$(printf '%s' "$prior_val" | tr -d '[:space:]')" ]; then
+           printf 'Prior value for %s is required from your password manager.\n' "$key" >&2
+           exit 1
+         fi
+         printf '%s=%s\n' "$key" "$prior_val" >> "$restore_file"
+       else
+         set -- "$@" "$key"
+       fi
+     done
+     if [ -s "$restore_file" ]; then
+       fly secrets import --app "$FLY_APP_NAME" --stage < "$restore_file"
+     fi
+     if [ "$#" -gt 0 ]; then
+       fly secrets unset --app "$FLY_APP_NAME" --stage "$@"
+     fi
+     if [ -n "$(fly machine list --app "$FLY_APP_NAME" --quiet)" ]; then
+       fly secrets deploy --app "$FLY_APP_NAME"
+     fi
+     fly secrets list --app "$FLY_APP_NAME"
+   )
+   ```
 
 5. **Deploy (first deploy and subsequent redeploys).** From the repository
    root:
@@ -246,14 +322,33 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 
 7. **Configure Supabase edge secrets (with backup and restore path).**
 
-   First, record which edge secret names exist before making any change.
-   `supabase secrets list` does not show values, so if `AVA_JOB_SERVER_URL` or
-   `AVA_JOB_SERVER_SECRET` is already listed, make sure you have its prior
-   value saved in your password manager before overwriting.
+   First, capture a private no-clobber snapshot of existing edge secret names
+   before making any change. `supabase secrets list` does not show values, so
+   inspect `edge-secrets-before.txt` and halt if `AVA_JOB_SERVER_URL` or
+   `AVA_JOB_SERVER_SECRET` is already listed and lacks a stored prior value in
+   your password manager before overwriting.
 
    ```bash
-   supabase secrets list --project-ref <project ref> \
-     > /tmp/<environment>-edge-secrets-before.txt
+   (
+     set -eu
+     : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+     : "${SUPABASE_PROJECT_REF:?Set SUPABASE_PROJECT_REF for this environment}"
+     umask 077
+     snapshot_dir="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}"
+     mkdir -p "$snapshot_dir"
+     chmod 700 "$snapshot_dir"
+     snapshot_file="${snapshot_dir}/edge-secrets-before.txt"
+     tmp="$(mktemp "${snapshot_dir}/edge-secrets.XXXXXX")"
+     trap 'rm -f "$tmp"' EXIT
+     supabase secrets list --project-ref "$SUPABASE_PROJECT_REF" > "$tmp"
+     if [ ! -s "$tmp" ]; then
+       printf 'supabase secrets list returned empty output; refusing to save snapshot.\n' >&2
+       exit 1
+     fi
+     if [ -e "$snapshot_file" ] || ! ln "$tmp" "$snapshot_file" 2>/dev/null; then
+       printf 'Keeping existing snapshot %s (not overwritten).\n' "$snapshot_file" >&2
+     fi
+   )
    ```
 
    When neither secret was previously set, set `SUPABASE_URL` and
@@ -316,25 +411,56 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
    )
    ```
 
-   **Undo / restore:**
-   - If `AVA_JOB_SERVER_URL` and `AVA_JOB_SERVER_SECRET` were absent in
-     `/tmp/<environment>-edge-secrets-before.txt`, remove both so `jobs/wake`
-     returns to `503`:
+   **Undo / restore edge secrets (all 4 prior-state cases):** Using
+   `edge-secrets-before.txt`, handle each prior state without unsetting
+   pre-existing keys or placing secrets in command arguments:
+   - Neither key existed: unset both `AVA_JOB_SERVER_URL` and
+     `AVA_JOB_SERVER_SECRET` so `jobs/wake` returns to `503`.
+   - Both keys existed: restore both prior values via `--env-file` and unset
+     nothing.
+   - Only `AVA_JOB_SERVER_URL` existed: restore prior `AVA_JOB_SERVER_URL` via
+     `--env-file` and unset only `AVA_JOB_SERVER_SECRET`.
+   - Only `AVA_JOB_SERVER_SECRET` existed: restore prior `AVA_JOB_SERVER_SECRET`
+     via `--env-file` and unset only `AVA_JOB_SERVER_URL`.
 
-     ```bash
-     supabase secrets unset --project-ref <project ref> \
-       AVA_JOB_SERVER_URL AVA_JOB_SERVER_SECRET
-     ```
-
-   - If either secret was already present before this change, restore the prior
-     values from your password manager with `supabase secrets set` instead of
-     leaving them unset:
-
-     ```bash
-     supabase secrets set --project-ref <project ref> \
-       AVA_JOB_SERVER_URL="<previous URL from password manager>" \
-       AVA_JOB_SERVER_SECRET="<previous secret from password manager>"
-     ```
+   ```bash
+   (
+     set +x
+     set -eu
+     : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+     : "${SUPABASE_PROJECT_REF:?Set SUPABASE_PROJECT_REF for this environment}"
+     snapshot_file="${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT}/edge-secrets-before.txt"
+     if [ ! -s "$snapshot_file" ]; then
+       printf 'Missing snapshot %s; inspect supabase secrets list manually before restoring.\n' "$snapshot_file" >&2
+       exit 1
+     fi
+     umask 077
+     restore_file="$(mktemp "${TMPDIR:-/tmp}/job-server-edge-restore.XXXXXX")"
+     trap 'rm -f "$restore_file"' EXIT
+     set --
+     for key in AVA_JOB_SERVER_URL AVA_JOB_SERVER_SECRET; do
+       if grep -Eq "(^|[[:space:]|])${key}([[:space:]|]|$)" "$snapshot_file"; then
+         printf 'Prior %s: ' "$key" >&2
+         IFS= read -r -s prior_val
+         printf '\n' >&2
+         if [ -z "$(printf '%s' "$prior_val" | tr -d '[:space:]')" ]; then
+           printf 'Prior value for %s is required from your password manager.\n' "$key" >&2
+           exit 1
+         fi
+         printf '%s=%s\n' "$key" "$prior_val" >> "$restore_file"
+       else
+         set -- "$@" "$key"
+       fi
+     done
+     if [ -s "$restore_file" ]; then
+       supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
+         --env-file "$restore_file"
+     fi
+     if [ "$#" -gt 0 ]; then
+       supabase secrets unset --project-ref "$SUPABASE_PROJECT_REF" "$@"
+     fi
+   )
+   ```
 
 8. **Live wake-from-stopped and idle-stop acceptance (required in staging
    before production).**
@@ -398,6 +524,13 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       `fly status --app "$FLY_APP_NAME"` returns to `stopped` and `fly logs`
       shows `Shutting down.` with `"reason":"idle"`.
 
+   e. Once live acceptance passes, delete the temporary pre-change snapshot
+      directory:
+
+      ```bash
+      rm -rf "${TMPDIR:-/tmp}/job-server-before-${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+      ```
+
 9. **Production rollout.** Only after all checks in steps 2 through 8 pass on
    `staging`, repeat steps 2 through 8 for `production` using a separate Fly
    app name in `.env.job-server.production`, production's `SUPABASE_URL` and
@@ -427,10 +560,13 @@ See `## Running it locally` in
 
 ### Rotating the shared secret
 
-Generate a new 32-byte hex secret and save it in your password manager. Update
-the Fly app first, then update the matching Supabase edge secret so downtime is
-brief (any `POST /jobs/wake` during the brief handoff answers `502`, while
-already-queued jobs remain in Postgres and are picked up by the next wake):
+First confirm the current (prior) `AVA_JOB_SERVER_SECRET` is recorded in your
+password manager so you can restore Fly if the Supabase update fails. Generate a
+new 32-byte hex secret and save it in your password manager before rotating. The
+command below runs under `set -eu`, so if updating Fly fails, Supabase is never
+modified (during a normal rotation any `POST /jobs/wake` during the brief
+handoff answers `502`, while already-queued jobs remain in Postgres and are
+picked up by the next wake):
 
 ```bash
 openssl rand -hex 32
@@ -459,6 +595,30 @@ openssl rand -hex 32
   fly secrets import --app "$FLY_APP_NAME" < "${rotate_dir}/fly.env"
   supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
     --env-file "${rotate_dir}/edge.env"
+)
+```
+
+If `fly secrets import` succeeded and `supabase secrets set` failed, restore the
+prior `AVA_JOB_SERVER_SECRET` on Fly via stdin so both sides match again:
+
+```bash
+(
+  set +x
+  set -eu
+  : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+  umask 077
+  restore_file="$(mktemp "${TMPDIR:-/tmp}/job-server-rotate-restore.XXXXXX")"
+  trap 'rm -f "$restore_file"' EXIT
+  printf '%s' 'Prior AVA_JOB_SERVER_SECRET: ' >&2
+  IFS= read -r -s prior_job_server_secret
+  printf '\n' >&2
+  if [ -z "$(printf '%s' "$prior_job_server_secret" | tr -d '[:space:]')" ]; then
+    printf 'Prior AVA_JOB_SERVER_SECRET must be non-empty.\n' >&2
+    exit 1
+  fi
+  printf 'AVA_JOB_SERVER_SECRET=%s\n' "$prior_job_server_secret" \
+    > "$restore_file"
+  fly secrets import --app "$FLY_APP_NAME" < "$restore_file"
 )
 ```
 
@@ -528,29 +688,57 @@ file. A CI Bash step should build that temporary file inside a private
 
 ### Rolling back
 
-To roll back by commit:
+To roll back by commit, start from a clean git working tree, set `ENVIRONMENT`
+and `TARGET_COMMIT`, and let the subshell return to your previous branch while
+preserving the deploy exit status:
 
 ```bash
-git switch --detach <last-good-commit>
-pnpm deploy:job-server <environment>
-git switch -
+(
+  set -eu
+  : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+  : "${TARGET_COMMIT:?Set TARGET_COMMIT to the last good commit SHA}"
+  if [ -n "$(git status --porcelain)" ]; then
+    printf 'Working tree is dirty. Commit or clean changes before rolling back.\n' >&2
+    exit 1
+  fi
+  git switch --detach "$TARGET_COMMIT"
+  deploy_status=0
+  pnpm deploy:job-server "$ENVIRONMENT" || deploy_status=$?
+  git switch -
+  exit "$deploy_status"
+)
 ```
 
-To roll back directly to an earlier Fly image without rebuilding:
+To roll back directly to an earlier Fly image without rebuilding, first list
+recorded image references. Current Fly and Supabase edge secrets stay in place
+during an image rollback:
 
 ```bash
-set -a; . ./.env.job-server.<environment>; set +a
 fly releases --app "$FLY_APP_NAME" --image
+```
 
+Set `ENVIRONMENT` and `IMAGE_REF` to the immutable digest reference from
+`fly releases`, clear inherited Fly config and credential overrides before
+sourcing `.env.job-server.${ENVIRONMENT}`, and deploy:
+
+```bash
 (
-  set -e
-  rollback_dir="$(mktemp -d)"
+  set -eu
+  : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
+  : "${IMAGE_REF:?Set IMAGE_REF from fly releases --image}"
+  unset FLY_APP_NAME FLY_PRIMARY_REGION FLY_VM_SIZE FLY_VM_MEMORY \
+    JOB_SERVER_IDLE_EXIT_MS FLY_API_TOKEN FLY_ACCESS_TOKEN \
+    FLYCTL_INTERNAL_ACCESS_TOKEN_FILE
+  set -a
+  . "./.env.job-server.${ENVIRONMENT}"
+  set +a
+  rollback_dir="$(mktemp -d "${TMPDIR:-/tmp}/job-server-rollback.XXXXXX")"
   trap 'rm -rf "$rollback_dir"' EXIT
-  apps/job-server/deploy/render-fly-config.sh > "$rollback_dir/fly.toml"
+  apps/job-server/deploy/render-fly-config.sh > "${rollback_dir}/fly.toml"
   fly deploy \
-    --config "$rollback_dir/fly.toml" \
+    --config "${rollback_dir}/fly.toml" \
     --app "$FLY_APP_NAME" \
-    --image "<image reference from fly releases>" \
+    --image "$IMAGE_REF" \
     --ha=false
 )
 ```
