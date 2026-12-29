@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { SUPPORT_EMAIL } from "$/config/GlobalAppConfig";
 import { i18n } from "@/i18n/i18n";
-import { DataPageProblem } from "@/views/DataPageView/page/DataPageProblem";
+import { DataPageProblem } from "@/views/DataPageView/page/DataPageProblem/DataPageProblem";
 
 it("tells someone with an unreadable page whom to email for help", () => {
   const view = render(

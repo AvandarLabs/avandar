@@ -582,7 +582,7 @@ msgid "Identifier: unique to each row, such as a case number"
 msgstr "Kitambulisho: cha kipekee kwa kila safu mlalo, kama vile nambari ya "
 "kesi"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saved in this browser"
 msgstr "Imehifadhiwa katika kivinjari hiki"
 
@@ -4453,7 +4453,7 @@ msgstr "Tumia Mchambuzi wa Data kuchambua seti zako za data, kuunda picha, na "
 msgid "Case"
 msgstr "Kesi"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page can't be opened because its saved copy can't be read. Nothing "
 "in it was changed. Email {SUPPORT_EMAIL} for help with it."
 msgstr "Ukurasa huu hauwezi kufunguliwa kwa sababu nakala yake iliyohifadhiwa "
@@ -7474,7 +7474,7 @@ msgstr "Aina ya lebo"
 msgid "Displace within"
 msgstr "Sambaza ndani ya"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Pakia upya"
@@ -7905,7 +7905,7 @@ msgstr "URL maalum haiwezi kuwa na nafasi"
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "Unaweza kuambatisha hadi vipengee {MAX_ATTACHED_GADGETS}."
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page was made with a newer version of Avandar. Reload to edit it."
 msgstr "Ukurasa huu uliundwa kwa toleo jipya zaidi la Avandar. Pakia upya ili "
 "kuuhariri."
@@ -8873,7 +8873,7 @@ msgstr "Unda Mahali pa Kazi"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -10528,7 +10528,7 @@ msgstr "Haijaunganishwa"
 msgid "Running offline"
 msgstr "Inaendeshwa bila mtandao"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page couldn't be loaded."
 msgstr "Ukurasa huu haukuweza kupakiwa."
 
@@ -12151,7 +12151,7 @@ msgstr "Njano"
 msgid "You can't edit any dataset in this workspace"
 msgstr "Huwezi kuhariri seti yoyote ya data katika nafasi hii ya kazi"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Not saved. This page was changed somewhere else. Copy anything you want "
 "to keep, then reload. Reloading loses your unsaved changes."
 msgstr "Haijahifadhiwa. Ukurasa huu umebadilishwa mahali pengine. Nakili "
@@ -12619,7 +12619,7 @@ msgstr "Seti ya data ya mipaka"
 msgid "Padded with zeros to {length}"
 msgstr "Imeongezewa sufuri hadi {length}"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Not saved. Trying again"
 msgstr "Haijahifadhiwa. Inajaribu tena"
 
@@ -15972,7 +15972,7 @@ msgstr "Tumia tena"
 msgid "Used by"
 msgstr "Inatumiwa na"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saving..."
 msgstr "Inahifadhi..."
 

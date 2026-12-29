@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
-import { SaveStatus } from "@/views/DataPageView/page/PageBar/SaveStatus";
+import { SaveStatus } from "@/views/DataPageView/page/PageBar/SaveStatus/SaveStatus";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 
 it("warns that reloading a page changed elsewhere loses unsaved changes", () => {

@@ -588,7 +588,7 @@ msgstr "Necesita acceso de edición de Tipos de caso para cambiar estos estados.
 msgid "Identifier: unique to each row, such as a case number"
 msgstr "Identificador: único para cada fila, como un número de caso"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saved in this browser"
 msgstr "Guardado en este navegador"
 
@@ -4471,7 +4471,7 @@ msgstr "Utiliza el Explorador de Datos para analizar tus conjuntos de datos, "
 msgid "Case"
 msgstr "Caso"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page can't be opened because its saved copy can't be read. Nothing "
 "in it was changed. Email {SUPPORT_EMAIL} for help with it."
 msgstr "No se puede abrir esta página porque no se puede leer la copia "
@@ -7508,7 +7508,7 @@ msgstr "Tipo de etiqueta"
 msgid "Displace within"
 msgstr "Desplazar dentro de"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Volver a cargar"
@@ -7942,7 +7942,7 @@ msgstr "La URL personalizada no puede contener espacios"
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "Puedes adjuntar hasta {MAX_ATTACHED_GADGETS} elementos."
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page was made with a newer version of Avandar. Reload to edit it."
 msgstr "Esta página se creó con una versión más reciente de Avandar. Vuelve a "
 "cargarla para editarla."
@@ -8917,7 +8917,7 @@ msgstr "Crear espacio de trabajo"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -10576,7 +10576,7 @@ msgstr "No vinculado"
 msgid "Running offline"
 msgstr "Ejecutándose sin conexión"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page couldn't be loaded."
 msgstr "No se pudo cargar esta página."
 
@@ -12208,7 +12208,7 @@ msgstr "Amarillo"
 msgid "You can't edit any dataset in this workspace"
 msgstr "No puede editar ningún conjunto de datos en este espacio de trabajo"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Not saved. This page was changed somewhere else. Copy anything you want "
 "to keep, then reload. Reloading loses your unsaved changes."
 msgstr "No se guardó. Esta página se modificó en otro lugar. Copie todo lo que "
@@ -12681,7 +12681,7 @@ msgstr "Conjunto de datos de límites"
 msgid "Padded with zeros to {length}"
 msgstr "Rellenado con ceros hasta {length}"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Not saved. Trying again"
 msgstr "No guardado. Reintentando"
 
@@ -16060,7 +16060,7 @@ msgstr "Volver a aplicar"
 msgid "Used by"
 msgstr "Usado por"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saving..."
 msgstr "Guardando..."
 

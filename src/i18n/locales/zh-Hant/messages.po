@@ -551,7 +551,7 @@ msgstr "您需要 Case Types 編輯器存取權限才能變更這些狀態。"
 msgid "Identifier: unique to each row, such as a case number"
 msgstr "識別碼：每個資料列皆不重複，例如案件編號"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saved in this browser"
 msgstr "已儲存在此瀏覽器中"
 
@@ -4262,7 +4262,7 @@ msgstr "使用數據探索器分析您的數據集，創建可視化，並從您
 msgid "Case"
 msgstr "案件"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page can't be opened because its saved copy can't be read. Nothing "
 "in it was changed. Email {SUPPORT_EMAIL} for help with it."
 msgstr "無法開啟此頁面，因為無法讀取其儲存的副本。頁面中的任何內容都未變更。如需協助，請寄送電子郵件至 {SUPPORT_EMAIL}。"
@@ -7154,7 +7154,7 @@ msgstr "標籤類型"
 msgid "Displace within"
 msgstr "在範圍內位移"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "重新載入"
@@ -7573,7 +7573,7 @@ msgstr "自訂 URL 不得包含空格"
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "最多可附加 {MAX_ATTACHED_GADGETS} 項。"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page was made with a newer version of Avandar. Reload to edit it."
 msgstr "此頁面由較新版本的 Avandar 建立。請重新載入以進行編輯。"
 
@@ -8494,7 +8494,7 @@ msgstr "創建工作區"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -10089,7 +10089,7 @@ msgstr "未綁定"
 msgid "Running offline"
 msgstr "正在離線執行"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page couldn't be loaded."
 msgstr "無法載入此頁面。"
 
@@ -11649,7 +11649,7 @@ msgstr "黃色"
 msgid "You can't edit any dataset in this workspace"
 msgstr "您無法編輯此工作區中的任何資料集"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Not saved. This page was changed somewhere else. Copy anything you want "
 "to keep, then reload. Reloading loses your unsaved changes."
 msgstr "未儲存。此頁面已在其他地方變更。請先複製任何要保留的內容，再重新載入。重新載入會遺失您未儲存的變更。"
@@ -12090,7 +12090,7 @@ msgstr "邊界資料集"
 msgid "Padded with zeros to {length}"
 msgstr "以零填補至 {length}"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Not saved. Trying again"
 msgstr "未儲存。正在重試"
 
@@ -15299,7 +15299,7 @@ msgstr "重新套用"
 msgid "Used by"
 msgstr "使用者"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saving..."
 msgstr "正在儲存..."
 

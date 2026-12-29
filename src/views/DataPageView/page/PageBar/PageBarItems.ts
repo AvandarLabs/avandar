@@ -1,4 +1,4 @@
-import { SaveStatus } from "@/views/DataPageView/page/PageBar/SaveStatus";
+import { SaveStatus } from "@/views/DataPageView/page/PageBar/SaveStatus/SaveStatus";
 import { UndoRedoButtons } from "@/views/DataPageView/page/PageBar/UndoRedoButtons";
 import type { ComponentType } from "react";
 
