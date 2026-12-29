@@ -32,13 +32,14 @@ bundles:
    softwareupdate --install-rosetta --agree-to-license
    ```
 
-3. **Rust toolchain (`1.85+` via `rustup`) and cross-compilation targets:**
+3. **Rust toolchain (`1.95.0` via `rustup`), components, and cross-compilation targets:**
 
-   Install `rustup` and Rust `1.85+`, then add the Intel macOS and Windows GNU
-   targets:
+   Install the tested Rust `1.95.0` toolchain with `rustfmt`, `clippy`, and the
+   Intel macOS and Windows GNU targets:
 
    ```sh
-   rustup target add x86_64-apple-darwin x86_64-pc-windows-gnu
+   rustup toolchain install 1.95.0 --component rustfmt --component clippy --target x86_64-apple-darwin --target x86_64-pc-windows-gnu
+   rustup default 1.95.0
    ```
 
 4. **MinGW-w64 C/C++ cross-compiler (required to compile bundled DuckDB with Parquet and SQLite for Windows):**
@@ -132,23 +133,44 @@ Behavior stages run in this exact order:
 Follow these steps to open the real packaged app, click a control, read the
 resulting UI state, and exercise a native macOS menu.
 
-### 1. Open the app, click a button, and read the result with `driver:inspect`
+### 1. Open the app, click a safe control, and read the result with `driver:inspect`
 
 Run `driver:inspect` from the repository root. Pass `$(pwd)` in
 `--evidence-dir` so evidence writes under the repository root even though
 `pnpm --filter @avandar/desktop` executes inside `apps/desktop/`. By default
 `driver:inspect` targets the host Mac architecture, opens the packaged `.app`,
 waits for visible content, clicks the reachable anonymous control (or the
-selector passed to `--click`), types disposable non-credential text if an input
-is present, reads the text from `--read-selector` (default `body`), and saves a
-PNG screenshot:
+selector passed to `--click`), skips default typing when `--click` is passed
+without `--type-selector` or `--type-text`, waits briefly for text updates,
+reads the text from `--read-selector` (default `body`), and saves a PNG
+screenshot.
+
+On the current anonymous web `/signin` screen, the only `<button>` elements are
+the password visibility toggle (which changes no visible `body` text) and the
+credential submit button (which must never be clicked). Click
+`a[href="/forgot-password"]` to exercise a safe local client-side navigation
+with a visible text transition (`"Welcome back!"` to `"Forgot your password?"`),
+zero credential submission, and zero external traffic:
 
 ```sh
 pnpm --filter @avandar/desktop driver:inspect -- \
   --read-selector "body" \
-  --click "button" \
+  --click 'a[href="/forgot-password"]' \
   --screenshot-name "inspect.png" \
   --evidence-dir "$(pwd)/.temp/desktop-driver/manual-check"
+```
+
+Expected CLI summary output (exact paths and byte counts vary):
+
+```text
+desktop-driver passed (exit=0)
+target: aarch64-apple-darwin | spec: tests/inspect.spec.ts | phase: complete
+evidence: .temp/desktop-driver/manual-check
+state: clicked:a[href="/forgot-password"]
+text-before: Welcome back! ...
+text: Forgot your password? ...
+text-changed: true
+screenshot: .temp/desktop-driver/manual-check/inspect.png (... bytes)
 ```
 
 To target the email input on the current anonymous `/signin` screen directly

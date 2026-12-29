@@ -4,12 +4,17 @@
  */
 
 import { readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeWdioConfig } from "../../../wdio.conf";
+import { formatCliRunSummary } from "../driverCliHelpers";
 import {
   FAILURE_SCREENSHOT_FILENAME,
+  makeInitialEvidence,
   PROCESS_LOG_FILENAME,
+  shouldRunInspectTypeStep,
+  writeEvidenceReport,
 } from "../driverEvidenceHelpers";
 import { sanitizeScreenshotFilename } from "../driverScreenshotHelpers";
 import {
@@ -185,5 +190,83 @@ describe("WDIO hooks, CLI reporting, and log/SQL sanitization", () => {
     expect(savedLog).not.toContain("split_secret_98765");
     expect(savedLog).toContain("Authorization: [REDACTED]");
     expect(Buffer.byteLength(savedLog, "utf8")).toBeLessThan(300000);
+  });
+
+  it("skips default typing when clickSelector is set without type flags", () => {
+    expect(
+      shouldRunInspectTypeStep({
+        clickSelector: 'a[href="/forgot-password"]',
+      }),
+    ).toBe(false);
+    expect(shouldRunInspectTypeStep({})).toBe(true);
+    expect(
+      shouldRunInspectTypeStep({
+        clickSelector: "button",
+        typeSelector: 'input[name="email"]',
+      }),
+    ).toBe(true);
+    expect(
+      shouldRunInspectTypeStep({
+        clickSelector: "button",
+        typeText: "a@example.invalid",
+      }),
+    ).toBe(true);
+  });
+
+  it("prints sanitized text-before, text, and text-changed in formatCliRunSummary", async () => {
+    const workspace = await _makeWorkspace();
+    const initial = makeInitialEvidence({
+      target: "aarch64-apple-darwin",
+      flavor: "driver",
+      spec: "tests/inspect.spec.ts",
+      port: 45123,
+    });
+    const saved = await writeEvidenceReport({
+      evidenceDir: workspace.evidenceDir,
+      evidence: {
+        ...initial,
+        status: "passed",
+        exitCode: 0,
+        connected: true,
+        passedTests: 1,
+        activeState: 'clicked:a[href="/forgot-password"]',
+        observedTextBefore: "Welcome back! token=secret_before_123",
+        observedText: "Forgot your password?",
+        didTextChange: true,
+      },
+    });
+    expect(saved.observedTextBefore).not.toContain("secret_before_123");
+    const summary = formatCliRunSummary({
+      evidence: saved,
+      exitCode: 0,
+      evidenceDir: workspace.evidenceDir,
+      repoRoot: workspace.workspaceDir,
+    });
+    expect(summary).toContain('state: clicked:a[href="/forgot-password"]');
+    expect(summary).toContain("text-before: Welcome back!");
+    expect(summary).toContain("text: Forgot your password?");
+    expect(summary).toContain("text-changed: true");
+    expect(summary).not.toContain("secret_before_123");
+  });
+
+  it("documents tested Rust 1.95.0 toolchain, safe inspect click selector, and accurate warm build timing", async () => {
+    const repoRoot = resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../../../..",
+    );
+    const guide = await readFile(
+      join(repoRoot, "docs/rules/desktop-testing.md"),
+      "utf8",
+    );
+    expect(guide).toContain("1.95.0");
+    expect(guide).toContain("rustfmt");
+    expect(guide).toContain("clippy");
+    expect(guide).toContain("x86_64-apple-darwin");
+    expect(guide).toContain("x86_64-pc-windows-gnu");
+    expect(guide).not.toContain("1.85+");
+    expect(guide).toContain(`--click 'a[href="/forgot-password"]'`);
+    expect(guide).not.toContain('--click "button"');
+    expect(guide).not.toContain("in a few seconds");
+    expect(guide).toContain("frontend build");
   });
 });

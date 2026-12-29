@@ -302,8 +302,14 @@ export function formatCliRunSummary(
   if (ev?.activeState !== undefined) {
     lines.push(`state: ${ev.activeState}`);
   }
+  if (ev?.observedTextBefore !== undefined && ev.observedTextBefore.length > 0) {
+    lines.push(`text-before: ${ev.observedTextBefore}`);
+  }
   if (ev?.observedText !== undefined && ev.observedText.length > 0) {
     lines.push(`text: ${ev.observedText}`);
+  }
+  if (ev?.didTextChange !== undefined) {
+    lines.push(`text-changed: ${String(ev.didTextChange)}`);
   }
   const screenshotLine = _getScreenshotSummaryLine(options);
   if (screenshotLine !== undefined) {

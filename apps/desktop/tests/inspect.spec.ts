@@ -6,7 +6,10 @@
 
 import assert from "node:assert/strict";
 import { $, browser } from "@wdio/globals";
-import { sanitizeDriverText } from "../scripts/driver/driverEvidenceHelpers";
+import {
+  sanitizeDriverText,
+  shouldRunInspectTypeStep,
+} from "../scripts/driver/driverEvidenceHelpers";
 import {
   captureSessionScreenshot,
   CONTINUE_BROWSER_TESTID,
@@ -73,6 +76,28 @@ async function _runTypeStep(
   assert.equal(value, textToType, `Expected typed value in ${selector}`);
 }
 
+async function _waitForObservedTextChange(
+  options: Readonly<{
+    readSelector: string;
+    observedBefore: string;
+    timeoutMs: number;
+  }>,
+): Promise<boolean> {
+  return browser
+    .waitUntil(
+      async () => {
+        return (
+          (await readVisibleText(options.readSelector)) !==
+          options.observedBefore
+        );
+      },
+      { timeout: Math.min(options.timeoutMs, 5000), interval: 100 },
+    )
+    .catch(() => {
+      return false;
+    });
+}
+
 describe("packaged desktop inspect", () => {
   it("opens the app, reads visible text, runs safe interactive checks, and saves a screenshot", async () => {
     const timeoutMs = getSessionWaitforTimeoutMs();
@@ -100,8 +125,19 @@ describe("packaged desktop inspect", () => {
       config: inspectConfig,
       timeoutMs,
     });
-    await _runTypeStep({ config: inspectConfig, timeoutMs });
+    const didChangeAfterClick = activeState.startsWith("clicked:")
+      ? await _waitForObservedTextChange({
+          readSelector: inspectConfig.readSelector,
+          observedBefore,
+          timeoutMs,
+        })
+      : false;
+    if (shouldRunInspectTypeStep(inspectConfig)) {
+      await _runTypeStep({ config: inspectConfig, timeoutMs });
+    }
     const observedAfter = await readVisibleText(inspectConfig.readSelector);
+    const didTextChange =
+      didChangeAfterClick || observedAfter !== observedBefore;
     const screenshot = await captureSessionScreenshot(
       inspectConfig.screenshotName,
     );
@@ -114,7 +150,9 @@ describe("packaged desktop inspect", () => {
       patch: {
         status: "passed",
         activeState,
+        observedTextBefore: sanitizeDriverText(observedBefore).slice(0, 250),
         observedText: sanitizeDriverText(observedAfter).slice(0, 250),
+        didTextChange,
       },
     });
   });

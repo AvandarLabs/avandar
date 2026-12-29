@@ -82,7 +82,9 @@ export type DriverRunEvidence = {
   screenshotBytes: number;
   screenshotReason: string | undefined;
   activeState: string | undefined;
+  observedTextBefore?: string;
   observedText: string | undefined;
+  didTextChange?: boolean;
   error: string | undefined;
   logs: string[];
   startedAt: string;
@@ -160,6 +162,11 @@ function _sanitizeEvidenceRecord(
       homeDir,
       repoRoot,
     }),
+    observedTextBefore: _sanitizeOptionalText({
+      value: evidence.observedTextBefore,
+      homeDir,
+      repoRoot,
+    }),
     observedText: _sanitizeOptionalText({
       value: evidence.observedText,
       homeDir,
@@ -170,6 +177,21 @@ function _sanitizeEvidenceRecord(
       return sanitizeDriverText(line, { homeDir, repoRoot });
     }),
   };
+}
+
+/** Returns whether `inspect.spec.ts` should run its typing step. */
+export function shouldRunInspectTypeStep(
+  inspect: Readonly<{
+    clickSelector?: string;
+    typeSelector?: string;
+    typeText?: string;
+  }>,
+): boolean {
+  return !(
+    inspect.clickSelector !== undefined &&
+    inspect.typeSelector === undefined &&
+    inspect.typeText === undefined
+  );
 }
 
 /** Checks that all five built-in lifecycle phases appear in order. */
