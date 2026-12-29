@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
@@ -11,6 +11,11 @@ const TEST_SCOPE: JobScope = {
 };
 
 describe("JobProgressStore", () => {
+  afterEach(() => {
+    JobProgressStore.getAllJobs().forEach(({ id }) => {
+      JobProgressStore.finishJob(id);
+    });
+  });
   it("starts a job in the indeterminate state with the given label", () => {
     const jobId = JobProgressStore.startJob("Downloading model");
 

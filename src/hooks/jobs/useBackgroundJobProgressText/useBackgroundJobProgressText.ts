@@ -130,6 +130,8 @@ export function useBackgroundJobProgressText(): (
 
   return useCallback(
     (copy: BackgroundJobProgressCopy) => {
+      // Keep `locale` in the dependency list so memoized callers receive a
+      // fresh formatter when `i18n.activate` mutates the same `i18n` instance.
       void locale;
       return {
         title: i18n._(JOB_TYPE_TITLES[copy.jobType]),

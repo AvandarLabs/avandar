@@ -13,10 +13,9 @@ function _makeJob(
 }
 
 function _phaseOf(
-  job: BackgroundJob.T,
-  isCancelling = false,
+  options: Readonly<{ job: BackgroundJob.T; isCancelling?: boolean }>,
 ): ReturnType<typeof makeProgressCopyFromBackgroundJob>["phase"] {
-  return makeProgressCopyFromBackgroundJob({ job, isCancelling }).phase;
+  return makeProgressCopyFromBackgroundJob(options).phase;
 }
 
 describe("makeProgressCopyFromBackgroundJob", () => {
@@ -38,7 +37,7 @@ describe("makeProgressCopyFromBackgroundJob", () => {
       progress_total: 40,
     });
 
-    expect(_phaseOf(job)).toEqual({
+    expect(_phaseOf({ job })).toEqual({
       kind: "running",
       current: 12,
       total: 40,
@@ -53,8 +52,12 @@ describe("makeProgressCopyFromBackgroundJob", () => {
       progress_total: 10,
     });
 
-    expect(_phaseOf(queued, true)).toEqual({ kind: "cancelling" });
-    expect(_phaseOf(running, true)).toEqual({ kind: "cancelling" });
+    expect(_phaseOf({ job: queued, isCancelling: true })).toEqual({
+      kind: "cancelling",
+    });
+    expect(_phaseOf({ job: running, isCancelling: true })).toEqual({
+      kind: "cancelling",
+    });
   });
 
   it("ignores pending cancellation once a job reaches a terminal status", () => {
@@ -68,13 +71,15 @@ describe("makeProgressCopyFromBackgroundJob", () => {
       error_code: "gave_up",
     });
 
-    expect(_phaseOf(cancelled, true)).toEqual({ kind: "cancelled" });
-    expect(_phaseOf(succeeded, true)).toEqual({
+    expect(_phaseOf({ job: cancelled, isCancelling: true })).toEqual({
+      kind: "cancelled",
+    });
+    expect(_phaseOf({ job: succeeded, isCancelling: true })).toEqual({
       kind: "succeeded",
       foundCount: 2,
       totalCount: 3,
     });
-    expect(_phaseOf(failed, true)).toEqual({
+    expect(_phaseOf({ job: failed, isCancelling: true })).toEqual({
       kind: "failed",
       errorCode: "gave_up",
     });
@@ -86,7 +91,7 @@ describe("makeProgressCopyFromBackgroundJob", () => {
       result: { foundCount: 87, notFoundCount: 6, lookupCount: 150 },
     });
 
-    expect(_phaseOf(success)).toEqual({
+    expect(_phaseOf({ job: success })).toEqual({
       kind: "succeeded",
       foundCount: 87,
       totalCount: 93,
@@ -111,7 +116,7 @@ describe("makeProgressCopyFromBackgroundJob", () => {
     },
   ])("preserves valid succeeded counts for $name", ({ result, expected }) => {
     const job = _makeJob({ status: "succeeded", result });
-    expect(_phaseOf(job)).toEqual(expected);
+    expect(_phaseOf({ job })).toEqual(expected);
   });
 
   it("maps allowance_reached with positive remainingCount to stoppedAtAllowance", () => {
@@ -126,7 +131,7 @@ describe("makeProgressCopyFromBackgroundJob", () => {
       },
     });
 
-    expect(_phaseOf(limited)).toEqual({
+    expect(_phaseOf({ job: limited })).toEqual({
       kind: "stoppedAtAllowance",
       foundCount: 1,
       totalCount: 3,
@@ -138,7 +143,10 @@ describe("makeProgressCopyFromBackgroundJob", () => {
     { name: "missing result", result: null },
     { name: "missing notFoundCount", result: { foundCount: 5 } },
     { name: "missing foundCount", result: { notFoundCount: 5 } },
-    { name: "negative foundCount", result: { foundCount: -1, notFoundCount: 2 } },
+    {
+      name: "negative foundCount",
+      result: { foundCount: -1, notFoundCount: 2 },
+    },
     {
       name: "fractional notFoundCount",
       result: { foundCount: 1, notFoundCount: 1.5 },
@@ -181,7 +189,7 @@ describe("makeProgressCopyFromBackgroundJob", () => {
     result,
   }) => {
     const badCounts = _makeJob({ status: "succeeded", result });
-    expect(_phaseOf(badCounts)).toEqual({ kind: "finished" });
+    expect(_phaseOf({ job: badCounts })).toEqual({ kind: "finished" });
   });
 
   it.each([
@@ -192,7 +200,7 @@ describe("makeProgressCopyFromBackgroundJob", () => {
     "unsupported_job_type",
   ] as const)("preserves known failure error code %s", (errorCode) => {
     const job = _makeJob({ status: "failed", error_code: errorCode });
-    expect(_phaseOf(job)).toEqual({ kind: "failed", errorCode });
+    expect(_phaseOf({ job })).toEqual({ kind: "failed", errorCode });
   });
 
   it("maps missing or unrecognized failure error codes to unknown", () => {
@@ -202,11 +210,11 @@ describe("makeProgressCopyFromBackgroundJob", () => {
       error_code: "private-sentinel",
     });
 
-    expect(_phaseOf(missingCode)).toEqual({
+    expect(_phaseOf({ job: missingCode })).toEqual({
       kind: "failed",
       errorCode: "unknown",
     });
-    expect(_phaseOf(unknownCode)).toEqual({
+    expect(_phaseOf({ job: unknownCode })).toEqual({
       kind: "failed",
       errorCode: "unknown",
     });

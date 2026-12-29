@@ -151,7 +151,7 @@ describe("JobProgressPanel", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
-  it("omits Cancel when cancelling is pending or when no handler is provided", () => {
+  it("omits Cancel when cancellation is already pending", () => {
     JobProgressStore.putBackgroundJob(undefined, {
       status: "indeterminate",
       label: "Finding locations",
@@ -169,6 +169,30 @@ describe("JobProgressPanel", () => {
     expect(
       screen.queryByRole("button", { name: /cancel finding/i }),
     ).toBeNull();
+  });
+
+  it("omits Cancel for an active background entry when no cancel handler is provided", () => {
+    JobProgressStore.putBackgroundJob(undefined, {
+      status: "determinate",
+      label: "Finding locations",
+      current: 1,
+      total: 4,
+      background: {
+        scope: TEST_SCOPE,
+        jobId: REMOTE_JOB_ID,
+        copy: {
+          jobType: "geocode_dataset",
+          phase: { kind: "running", current: 1, total: 4 },
+        },
+      },
+    });
+
+    _renderPanel();
+
+    expect(
+      screen.getByText("This keeps going if you close the tab."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /cancel/i })).toBeNull();
   });
 
   it("renders a done background entry as polite status with Dismiss and re-translates on locale change", () => {

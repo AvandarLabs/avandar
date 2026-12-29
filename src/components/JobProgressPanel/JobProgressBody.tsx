@@ -1,7 +1,6 @@
-import { useLingui } from "@lingui/react/macro";
 import { Progress, Text } from "@mantine/core";
+import { JobProgressFeedback } from "@/components/JobProgressPanel/JobProgressFeedback";
 import css from "@/components/JobProgressPanel/JobProgressPanel.module.css";
-import { BACKGROUND_JOB_FEEDBACK_MESSAGES } from "@/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText";
 import type { JobEntry } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type { ReactNode } from "react";
 
@@ -32,17 +31,6 @@ function _getProgressValue(entry: JobEntry): number {
   return Math.min(100, Math.max(0, rawPercent));
 }
 
-function _renderFeedback(feedbackText: string | undefined): ReactNode {
-  if (!feedbackText) {
-    return null;
-  }
-  return (
-    <Text size="xs" className={css.jobProgressFeedback}>
-      {feedbackText}
-    </Text>
-  );
-}
-
 /**
  * Progress bar, outcome text, or error message body for a single
  * {@link JobProgressIndicator}, including inline feedback when present.
@@ -51,12 +39,7 @@ export function JobProgressBody({
   entry,
   message,
 }: Readonly<Props>): ReactNode {
-  const { i18n } = useLingui();
   const feedback = entry.background?.feedback;
-  const feedbackText =
-    feedback === undefined
-      ? undefined
-      : i18n._(BACKGROUND_JOB_FEEDBACK_MESSAGES[feedback]);
 
   if (entry.status === "error" || entry.status === "done") {
     const className =
@@ -68,7 +51,7 @@ export function JobProgressBody({
         <Text size="xs" className={className}>
           {message}
         </Text>
-        {_renderFeedback(feedbackText)}
+        <JobProgressFeedback feedback={feedback} />
       </>
     );
   }
@@ -89,7 +72,7 @@ export function JobProgressBody({
           {message}
         </Text>
       ) : null}
-      {_renderFeedback(feedbackText)}
+      <JobProgressFeedback feedback={feedback} />
     </>
   );
 }

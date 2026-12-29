@@ -109,10 +109,11 @@ export function makeProgressCopyFromBackgroundJob(
 ): BackgroundJobProgressCopy {
   const { job, isCancelling = false } = options;
   const phase = match(job.status)
-    .with("queued", (): BackgroundJobProgressPhase => {
+    .returnType<BackgroundJobProgressPhase>()
+    .with("queued", () => {
       return isCancelling ? { kind: "cancelling" } : { kind: "waiting" };
     })
-    .with("running", (): BackgroundJobProgressPhase => {
+    .with("running", () => {
       if (isCancelling) {
         return { kind: "cancelling" };
       }
@@ -124,13 +125,13 @@ export function makeProgressCopyFromBackgroundJob(
         total: _isNonNegativeSafeInt(job.progressTotal) ? job.progressTotal : 0,
       };
     })
-    .with("succeeded", (): BackgroundJobProgressPhase => {
+    .with("succeeded", () => {
       return _makeSucceededPhase(job.result);
     })
-    .with("cancelled", (): BackgroundJobProgressPhase => {
+    .with("cancelled", () => {
       return { kind: "cancelled" };
     })
-    .with("failed", (): BackgroundJobProgressPhase => {
+    .with("failed", () => {
       return {
         kind: "failed",
         errorCode: _toSafeErrorCode(job.errorCode),
