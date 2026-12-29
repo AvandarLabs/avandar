@@ -1,6 +1,7 @@
 /** Behavioral tests for Fly runbook acceptance, provenance, and maintenance. */
 import { readFileSync, rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
+import { createDeployCheckoutFixture } from "./deployScripts.fixtures";
 import {
   AVAILABLE_SHELLS,
   createRunbookTestEnv,
@@ -16,12 +17,30 @@ import {
 } from "./jobServerFlyRunbook.recovery.fixtures";
 
 const CLEAN_SHA = "0123456789abcdef0123456789abcdef01234567";
+const OTHER_SHA = "fedcba9876543210fedcba9876543210fedcba98";
 const DIRTY_SHA = `${CLEAN_SHA}-dirty`;
+const VALID_DIGEST = `sha256:${"a".repeat(64)}`;
 const BASE_ENV = {
   FLY_APP_NAME: "example-job-server",
   MACHINE_ID: "mach-01",
   SUPABASE_PROJECT_REF: "proj-ref-1",
 };
+
+function _buildImageShowEntry(
+  options: Readonly<{ rev: string; digest?: string }>,
+): Record<string, string> {
+  return {
+    MachineID: "mach-01",
+    Registry: "registry.fly.io",
+    Repository: "example-job-server",
+    Tag: "deployment-01",
+    Version: "1",
+    Digest: options.digest ?? VALID_DIGEST,
+    Labels: JSON.stringify({
+      "org.opencontainers.image.revision": options.rev,
+    }),
+  };
+}
 
 describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", () => {
   const tempDirs: string[] = [];
@@ -227,6 +246,12 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
   });
 
   describe("deployed image provenance check", () => {
+    const provenanceQuery = {
+      heading: "Steps per environment",
+      step: "6.",
+      contains: "fly image show",
+    };
+
     it.each([
       { shape: "array", singleObject: false, rev: CLEAN_SHA, expectedRc: 0 },
       { shape: "array", singleObject: false, rev: DIRTY_SHA, expectedRc: 1 },
@@ -245,22 +270,9 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
     ])(
       "parses JSON-encoded Labels from $shape fly image show output (rev=$rev -> exit $expectedRc)",
       ({ singleObject, rev, expectedRc }) => {
-        const block = findRunbookBashBlock({
-          heading: "Steps per environment",
-          step: "6.",
-          contains: "fly image show",
-        });
-        const entry = {
-          MachineID: "mach-01",
-          Registry: "registry.fly.io",
-          Repository: "example-job-server",
-          Tag: "deployment-01",
-          Version: "1",
-          Digest: "sha256:abc123",
-          Labels: JSON.stringify({
-            "org.opencontainers.image.revision": rev,
-          }),
-        };
+        const block = findRunbookBashBlock(provenanceQuery);
+        const fixture = createDeployCheckoutFixture({ tempDirs });
+        const entry = _buildImageShowEntry({ rev });
         const cli = installAcceptanceClis({
           tempDirs,
           imageShowJson: JSON.stringify(singleObject ? entry : [entry]),
@@ -277,6 +289,7 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
 
         const result = runShellSnippet({
           shell: "bash",
+          cwd: fixture.rootDir,
           code: block.code,
           env,
         });
@@ -284,10 +297,71 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
         if (expectedRc === 0) {
           expect(result.status).toBe(0);
           expect(result.stdout).toContain(CLEAN_SHA);
+          expect(result.stdout).toContain(
+            `registry.fly.io/example-job-server@${VALID_DIGEST}`,
+          );
         } else {
           expect(result.status).toBeGreaterThan(0);
         }
       },
     );
+
+    it.each(AVAILABLE_SHELLS)(
+      "fails non-zero in %s when an unexported shell-local EXPECTED_COMMIT mismatches image revision",
+      (shell) => {
+        const block = findRunbookBashBlock(provenanceQuery);
+        const fixture = createDeployCheckoutFixture({ tempDirs });
+        const entry = _buildImageShowEntry({ rev: CLEAN_SHA });
+        const cli = installAcceptanceClis({
+          tempDirs,
+          imageShowJson: JSON.stringify([entry]),
+        });
+        const { env } = createRunbookTestEnv({
+          tempDirs,
+          binDir: cli.binDir,
+          extra: { FLY_APP_NAME: "example-job-server" },
+        });
+        const code = [`EXPECTED_COMMIT="${OTHER_SHA}"`, block.code].join("\n");
+
+        const result = runShellSnippet({
+          shell,
+          cwd: fixture.rootDir,
+          code,
+          env,
+        });
+
+        expect(result.status).toBeGreaterThan(0);
+      },
+    );
+
+    it.each([
+      { label: "empty Digest", digest: "" },
+      { label: "short Digest", digest: "sha256:abc123" },
+    ])("fails non-zero on $label", ({ digest }) => {
+      const block = findRunbookBashBlock(provenanceQuery);
+      const fixture = createDeployCheckoutFixture({ tempDirs });
+      const entry = _buildImageShowEntry({ rev: CLEAN_SHA, digest });
+      const cli = installAcceptanceClis({
+        tempDirs,
+        imageShowJson: JSON.stringify([entry]),
+      });
+      const { env } = createRunbookTestEnv({
+        tempDirs,
+        binDir: cli.binDir,
+        extra: {
+          FLY_APP_NAME: "example-job-server",
+          EXPECTED_COMMIT: CLEAN_SHA,
+        },
+      });
+
+      const result = runShellSnippet({
+        shell: "bash",
+        cwd: fixture.rootDir,
+        code: block.code,
+        env,
+      });
+
+      expect(result.status).toBeGreaterThan(0);
+    });
   });
 });

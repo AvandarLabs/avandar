@@ -325,47 +325,35 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
      --app "$FLY_APP_NAME" --wait
    ```
 
-   Verify deployed image provenance and record the immutable image digest (do
-   not rely on mutable `--image-label` tags). Set `EXPECTED_COMMIT` to the
-   40-hex commit SHA you deployed (optional `MACHINE_ID` narrows `fly image
-   show` to a single machine object):
+   Verify deployed image provenance and record the printed commit SHA and
+   immutable `registry.fly.io/<app>@sha256:<64-hex>` image reference (do not
+   rely on mutable `--image-label` tags). Set `EXPECTED_COMMIT` to the 40-hex
+   commit SHA you deployed (optional `MACHINE_ID` narrows `fly image show` to a
+   single machine object):
 
    ```bash
    (
      set -eu
      : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
+     : "${EXPECTED_COMMIT:?Set EXPECTED_COMMIT to the deployed 40-hex commit SHA}"
      if [ -n "${MACHINE_ID:-}" ]; then
        image_json="$(fly image show "$MACHINE_ID" --app "$FLY_APP_NAME" --json)"
+       printf '%s' "$image_json" | node apps/job-server/deploy/verify-image-provenance.mjs \
+         --expected-commit "$EXPECTED_COMMIT" \
+         --app "$FLY_APP_NAME" \
+         --machine "$MACHINE_ID"
      else
        image_json="$(fly image show --app "$FLY_APP_NAME" --json)"
+       printf '%s' "$image_json" | node apps/job-server/deploy/verify-image-provenance.mjs \
+         --expected-commit "$EXPECTED_COMMIT" \
+         --app "$FLY_APP_NAME"
      fi
-     printf '%s' "$image_json" | node -e '
-       const fs = require("node:fs");
-       const parsed = JSON.parse(fs.readFileSync(0, "utf8"));
-       const entries = Array.isArray(parsed) ? parsed : [parsed];
-       if (entries.length === 0) {
-         console.error("No machine image entries returned.");
-         process.exit(1);
-       }
-       const expected = process.env.EXPECTED_COMMIT || "";
-       for (const entry of entries) {
-         const labels = typeof entry.Labels === "string"
-           ? JSON.parse(entry.Labels || "{}")
-           : (entry.Labels ?? {});
-         const rev = labels["org.opencontainers.image.revision"] || "";
-         if (!/^[0-9a-f]{40}$/.test(rev)) {
-           console.error("Expected clean 40-hex image revision, got:", rev);
-           process.exit(1);
-         }
-         if (expected && rev !== expected) {
-           console.error("Revision mismatch:", rev, "expected:", expected);
-           process.exit(1);
-         }
-         console.log(entry.MachineID || "", entry.Digest || "", rev);
-       }
-     '
    )
    ```
+
+   Record both the verified 40-hex commit SHA and the printed immutable
+   `registry.fly.io/<app>@sha256:<64-hex>` reference in your deployment log so
+   direct-image rollback can target that exact digest later.
 
    Check `GET /healthz` and confirm unauthenticated `POST /wake` is rejected:
 
@@ -698,7 +686,9 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       clean checkout and verify step 6 post-update checks: note if Fly left the
       machine `stopped`, start it via `fly machine start "$MACHINE_ID" --app
       "$FLY_APP_NAME" --wait` (or probe `GET /healthz`), confirm `200`
-      `{"status":"ok"}`, verify provenance via `fly image show`, and inspect
+      `{"status":"ok"}`, set `EXPECTED_COMMIT` and run the step 6
+      `verify-image-provenance.mjs` check to verify the commit SHA and record
+      the immutable `registry.fly.io/<app>@sha256:<64-hex>` digest, and inspect
       clean `--no-tail` logs.
 
    f. Once live acceptance passes, delete the temporary pre-change snapshot
@@ -938,7 +928,8 @@ preserving the deploy exit status:
   set -eu
   : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
   : "${TARGET_COMMIT:?Set TARGET_COMMIT to the last good commit SHA}"
-  if [ -n "$(git status --porcelain)" ]; then
+  git_status="$(git status --porcelain)"
+  if [ -n "$git_status" ]; then
     printf 'Working tree is dirty. Commit or clean changes before rolling back.\n' >&2
     exit 1
   fi
@@ -950,25 +941,41 @@ preserving the deploy exit status:
 )
 ```
 
-To roll back directly to an earlier Fly image without rebuilding, first list
-recorded image references. Current Fly and Supabase edge secrets stay in place
+To roll back directly to an earlier Fly image without rebuilding, use the
+immutable `registry.fly.io/<app>@sha256:<64-hex>` reference and 40-hex
+`EXPECTED_COMMIT` recorded in step 6. `fly releases --app "$FLY_APP_NAME"
+--image` is for release history (mutable deployment tags) only and does not
+supply an immutable digest. Current Fly and Supabase edge secrets stay in place
 during an image rollback:
 
 ```bash
 fly releases --app "$FLY_APP_NAME" --image
 ```
 
-Set `ENVIRONMENT` and `IMAGE_REF` to the immutable digest reference from
-`fly releases`, load `.env.job-server.${ENVIRONMENT}` through the checked env
-loader (which clears inherited Fly target/auth overrides while preserving
-`IMAGE_REF` and `EXPECTED_COMMIT`), and deploy:
+Set `ENVIRONMENT`, `IMAGE_REF` (`registry.fly.io/${FLY_APP_NAME}@sha256:<64-hex>`
+from step 6), and `EXPECTED_COMMIT` (the matching 40-hex commit SHA from step
+6). The block below loads `.env.job-server.${ENVIRONMENT}` through the checked
+env loader (clearing inherited Fly target/auth overrides while preserving
+`IMAGE_REF` and `EXPECTED_COMMIT`), rejects mutable tags, wrong-app
+repositories, or malformed digests before invoking `fly deploy`, and verifies
+post-deploy provenance against both `EXPECTED_COMMIT` and the rolled-back
+digest:
 
 ```bash
 (
   set -eu
   : "${ENVIRONMENT:?Set ENVIRONMENT to staging or production}"
-  : "${IMAGE_REF:?Set IMAGE_REF from fly releases --image}"
+  : "${IMAGE_REF:?Set IMAGE_REF to the immutable digest from step 6}"
+  : "${EXPECTED_COMMIT:?Set EXPECTED_COMMIT to the 40-hex commit SHA from step 6}"
   . apps/job-server/deploy/load-deploy-env.sh "$ENVIRONMENT"
+  image_digest="${IMAGE_REF#*@}"
+  if [ "${IMAGE_REF%%@*}" != "registry.fly.io/${FLY_APP_NAME}" ] || \
+    [ "$IMAGE_REF" != "registry.fly.io/${FLY_APP_NAME}@${image_digest}" ] || \
+    ! printf '%s' "$image_digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+    printf 'IMAGE_REF must match registry.fly.io/%s@sha256:<64-hex>.\n' \
+      "$FLY_APP_NAME" >&2
+    exit 1
+  fi
   rollback_dir="$(mktemp -d "${TMPDIR:-/tmp}/job-server-rollback.XXXXXX")"
   trap 'rm -rf "$rollback_dir"' EXIT
   apps/job-server/deploy/render-fly-config.sh > "${rollback_dir}/fly.toml"
@@ -977,6 +984,20 @@ loader (which clears inherited Fly target/auth overrides while preserving
     --app "$FLY_APP_NAME" \
     --image "$IMAGE_REF" \
     --ha=false
+  if [ -n "${MACHINE_ID:-}" ]; then
+    image_json="$(fly image show "$MACHINE_ID" --app "$FLY_APP_NAME" --json)"
+    printf '%s' "$image_json" | node apps/job-server/deploy/verify-image-provenance.mjs \
+      --expected-commit "$EXPECTED_COMMIT" \
+      --app "$FLY_APP_NAME" \
+      --machine "$MACHINE_ID" \
+      --expected-digest "$image_digest"
+  else
+    image_json="$(fly image show --app "$FLY_APP_NAME" --json)"
+    printf '%s' "$image_json" | node apps/job-server/deploy/verify-image-provenance.mjs \
+      --expected-commit "$EXPECTED_COMMIT" \
+      --app "$FLY_APP_NAME" \
+      --expected-digest "$image_digest"
+  fi
 )
 ```
 

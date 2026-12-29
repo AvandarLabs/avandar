@@ -83,6 +83,19 @@ trap 'rm -rf "$rendered_dir"' EXIT
 theme_info "Rendering the Fly config for ${FLY_APP_NAME:-<unset app>}"
 "${DEPLOY_DIR}/render-fly-config.sh" > "${rendered_dir}/fly.toml"
 
+code_version="$(git -C "$PROJECT_ROOT" rev-parse HEAD 2> /dev/null || printf 'unknown')"
+if [[ "$code_version" != "unknown" ]]; then
+  if ! git_status="$(git -C "$PROJECT_ROOT" status --porcelain 2> /dev/null)"; then
+    theme_error "$COMMAND" "Could not inspect git working tree status." \
+      "Check git status in ${PROJECT_ROOT}, then retry."
+    exit 1
+  fi
+  if [[ -n "$git_status" ]]; then
+    code_version="${code_version}-dirty"
+    theme_warning "Working tree has uncommitted changes; tagging image revision as ${code_version}."
+  fi
+fi
+
 if ! command -v fly > /dev/null 2>&1; then
   theme_error "$COMMAND" "flyctl is not installed." \
     "Install it (brew install flyctl, or see fly.io/docs/flyctl/install), then retry."
@@ -96,11 +109,6 @@ if ! fly auth whoami > /dev/null 2>&1; then
   exit 1
 fi
 
-code_version="$(git -C "$PROJECT_ROOT" rev-parse HEAD 2> /dev/null || printf 'unknown')"
-if [[ "$code_version" != "unknown" ]] && [[ -n "$(git -C "$PROJECT_ROOT" status --porcelain 2> /dev/null || true)" ]]; then
-  code_version="${code_version}-dirty"
-  theme_warning "Working tree has uncommitted changes; tagging image revision as ${code_version}."
-fi
 theme_info "Deploying ${FLY_APP_NAME} with fly deploy (this builds an image and can take several minutes)"
 cd "$PROJECT_ROOT"
 # --ha=false: deploy a single scale-to-zero machine for the job server.

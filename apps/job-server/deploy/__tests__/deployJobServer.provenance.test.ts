@@ -1,5 +1,5 @@
 /** Behavioral tests for job server deploy provenance and post-deploy hints. */
-import { readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -11,6 +11,26 @@ import {
   runDeployScript,
   writeEnvFile,
 } from "./deployScripts.fixtures";
+
+function _createFailingStatusGit(tempDirs: string[]): string {
+  const binDir = createTempDir(tempDirs);
+  const script = [
+    "#!/bin/sh",
+    'case " $* " in',
+    '  *" rev-parse "*)',
+    '    printf "0123456789abcdef0123456789abcdef01234567\\n"',
+    "    exit 0",
+    "    ;;",
+    '  *" status "*)',
+    "    exit 128",
+    "    ;;",
+    "esac",
+    "exit 0",
+    "",
+  ].join("\n");
+  writeFileSync(join(binDir, "git"), script, { mode: 0o755 });
+  return binDir;
+}
 
 describe("deploy-job-server.sh provenance and post-deploy hints", () => {
   const tempDirs: string[] = [];
@@ -148,5 +168,33 @@ describe("deploy-job-server.sh provenance and post-deploy hints", () => {
     expect(dockerfile).toContain(
       'LABEL org.opencontainers.image.revision="${AVA_CODE_VERSION}"',
     );
+  });
+
+  it("fails closed before invoking fly when git status --porcelain exits non-zero", () => {
+    const fixture = createDeployCheckoutFixture({ tempDirs });
+    const envDir = createTempDir(tempDirs);
+    const envFile = writeEnvFile({
+      dir: envDir,
+      fileName: ".env.job-server.staging",
+      values: FLY_ENV,
+    });
+    const fakeFly = createFakeFly({ tempDirs });
+    const fakeGitBin = _createFailingStatusGit(tempDirs);
+
+    const result = runDeployScript({
+      script: fixture.deployScript,
+      args: ["staging"],
+      env: {
+        AVA_JOB_SERVER_DEPLOY_ENV_FILE: envFile,
+        PATH: `${fakeGitBin}:${fakeFly.fakeBin}:${process.env.PATH ?? ""}`,
+        FAKE_FLY_LOG: fakeFly.logPath,
+        FAKE_FLY_TOKEN_LOG: fakeFly.tokenLogPath,
+        FAKE_FLY_CONFIG_COPY: fakeFly.configCopyPath,
+      },
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("❌");
+    expect(existsSync(fakeFly.logPath)).toBe(false);
   });
 });

@@ -17,6 +17,7 @@ const DEPLOY_FIXTURE_FILES = [
   "deploy-job-server.sh",
   "load-deploy-env.sh",
   "render-fly-config.sh",
+  "verify-image-provenance.mjs",
   "output.sh",
   "fly.toml.template",
 ] as const;
