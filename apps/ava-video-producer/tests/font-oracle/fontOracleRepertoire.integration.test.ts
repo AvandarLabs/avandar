@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { promiseMapSequential, prop, propEq } from "@avandar/utils";
+import { promiseMapSequential, propEq } from "@avandar/utils";
 import { FontOracle } from "../../scripts/fonts/fixtures/FontOracle";
 import { stockContracts } from "../../src/stock/registry/stockContracts";
 import { getTextLayoutFromText } from "../../src/textMetrics/getTextLayoutFromText";
@@ -54,8 +54,16 @@ const FIXTURES = [
     Object.values(stockContracts).flatMap((contract) => {
       return [
         contract.defaultInput,
-        ...contract.fixtures.map(prop("input")),
-        ...contract.bindingExamples.map(prop("input")),
+        /* oxlint-disable-next-line avandar/property-helper-callbacks --
+           `prop` cannot type a union of array types. */
+        ...contract.fixtures.map((fixture) => {
+          return fixture.input;
+        }),
+        /* oxlint-disable-next-line avandar/property-helper-callbacks --
+           `prop` cannot type a union of array types. */
+        ...contract.bindingExamples.map((fixture) => {
+          return fixture.input;
+        }),
       ].flatMap(_getStrings);
     }),
   ),

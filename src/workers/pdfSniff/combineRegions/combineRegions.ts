@@ -5,7 +5,7 @@ import type {
   ExtractedTable,
   PdfCellFlag,
 } from "../pdfSniff.types";
-import { prop } from "@avandar/utils";
+import { prop, propGte } from "@avandar/utils";
 
 /** Public type for combined table. */
 export type CombinedTable = {
@@ -145,11 +145,9 @@ function _observation(params: ObservationOptions): string[] {
 function _flaggedRows(flags: readonly PdfCellFlag[]): Set<number> {
   return new Set(
     flags
-      .filter((flag) => {
-        // `rowIndex: -1` is a region-level flag, not a coordinate, so it must
-        // not mark some row as needing review.
-        return flag.rowIndex >= 0;
-      })
+      // `rowIndex: -1` is a region-level flag, not a coordinate, so it must
+      // not mark some row as needing review.
+      .filter(propGte("rowIndex", 0))
       .map(prop("rowIndex")),
   );
 }

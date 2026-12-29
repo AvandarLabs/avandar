@@ -4,7 +4,6 @@ import type {
   ColumnCodesRows,
   ColumnCodesT,
 } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.types.ts";
-import { prop } from "@avandar/utils";
 
 /** The most pairs one column lists in a prompt before "and n more". */
 const MAX_PROMPT_PAIRS = 30;
@@ -176,13 +175,25 @@ function getRowIdsFromBindings<Binding extends ColumnCodesBindingRow>(
 } {
   return {
     dictionaryIds: _uniqueDefined(
-      bindings.map(prop("dictionaryId")),
+      /* oxlint-disable-next-line avandar/property-helper-callbacks --
+         `prop` loses the type of a generic item's key. */
+      bindings.map((binding) => {
+        return binding.dictionaryId;
+      }),
     ),
     entryIds: _uniqueDefined(
-      bindings.map(prop("entryId")),
+      /* oxlint-disable-next-line avandar/property-helper-callbacks --
+         `prop` loses the type of a generic item's key. */
+      bindings.map((binding) => {
+        return binding.entryId;
+      }),
     ),
     codeListIds: _uniqueDefined(
-      bindings.map(prop("codeListId")),
+      /* oxlint-disable-next-line avandar/property-helper-callbacks --
+         `prop` loses the type of a generic item's key. */
+      bindings.map((binding) => {
+        return binding.codeListId;
+      }),
     ),
   };
 }

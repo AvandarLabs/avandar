@@ -27,6 +27,7 @@ import type {
   VideoThemeSource,
 } from "../../../videoTheme/videoTheme.types";
 import type { MetricSceneProps } from "../../scenes.types";
+import { propNotEq } from "@avandar/utils";
 
 const { TextContrast } =
   await import("../../../videoTheme/TextContrast/TextContrast");
@@ -367,10 +368,10 @@ const LOST_COLOR_ROWS = [
 ];
 
 test("everything on a settled card can be read whatever colors a theme picks", () => {
-  const colorRows = COLOR_ROWS.filter(({ name }) => {
-    // Its text and its cards are both white, so no text color can be read.
-    return name !== "white-cards-and-muted-text";
-  });
+  // Its text and its cards are both white, so no text color can be read.
+  const colorRows = COLOR_ROWS.filter(
+    propNotEq("name", "white-cards-and-muted-text"),
+  );
   const rows = [
     ...colorRows.map(({ name, source }) => {
       const { card } = getTheme(source).semantic.color.scene;
