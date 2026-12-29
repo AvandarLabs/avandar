@@ -5,6 +5,7 @@ import {
   isPlainObject,
   isValidGeocodeBatchId,
   isValidIsoTimestamp,
+  isWithinGeocodeTextByteLimit,
   makeStrictPlainObjectSchema,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import { z } from "zod";
@@ -45,6 +46,10 @@ const NonBlankStringSchema = z
     isNonBlankGeocodeText,
     "String must contain non-whitespace characters",
   );
+const BoundedLookupTextSchema = NonBlankStringSchema.refine(
+  isWithinGeocodeTextByteLimit,
+  "Geocode text exceeds UTF-8 byte limit",
+);
 const IsoTimestampSchema = z
   .string()
   .refine(isValidIsoTimestamp, "Invalid ISO-8601 timestamp with offset");
@@ -55,14 +60,14 @@ const ChainLevelSchema = makeStrictPlainObjectSchema({
     .int()
     .min(0)
     .max(MAX_CHAIN_LEVELS - 1),
-  text: NonBlankStringSchema,
+  text: BoundedLookupTextSchema,
 });
 
 const ChainSchema = makeStrictPlainObjectSchema({
   addressKey: NonBlankStringSchema.refine((value) => {
     return UTF8_ENCODER.encode(value).byteLength <= MAX_ADDRESS_KEY_BYTES;
   }, "Address key exceeds UTF-8 byte limit"),
-  addressText: NonBlankStringSchema,
+  addressText: BoundedLookupTextSchema,
   levels: z
     .array(ChainLevelSchema)
     .min(1)
@@ -122,7 +127,7 @@ const BatchRecordSchema = makeStrictPlainObjectSchema({
     .string()
     .refine(isValidGeocodeBatchId, "Invalid provider batch ID"),
   texts: z
-    .array(NonBlankStringSchema)
+    .array(BoundedLookupTextSchema)
     .min(1)
     .max(MAX_GEOCODE_BATCH_SIZE)
     .refine(_hasUniqueValues, "Batch texts must be unique"),
@@ -131,7 +136,7 @@ const BatchRecordSchema = makeStrictPlainObjectSchema({
 });
 
 const LookupResultSchema = makeStrictPlainObjectSchema({
-  text: NonBlankStringSchema,
+  text: BoundedLookupTextSchema,
   isFound: z.boolean(),
   latitude: z.number().finite().min(-90).max(90).optional(),
   longitude: z.number().finite().min(-180).max(180).optional(),

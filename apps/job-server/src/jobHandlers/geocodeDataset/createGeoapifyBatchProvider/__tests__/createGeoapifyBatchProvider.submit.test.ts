@@ -90,6 +90,10 @@ describe("createGeoapifyBatchProvider submitBatch validation and acceptance", ()
     },
     { label: "blank text entry", texts: ["   "] },
     { label: "ASCII whitespace-only text entry", texts: ["\t\r\n\v\f "] },
+    {
+      label: "text exceeding 2,500 UTF-8 bytes",
+      texts: [`${"é".repeat(1_250)}a`],
+    },
   ])("rejects $label with zero POST requests", async ({ texts }) => {
     let postCount = 0;
     const fetchFn = vi.fn<typeof fetch>(async () => {
@@ -358,5 +362,29 @@ describe("createGeoapifyBatchProvider submitBatch validation and acceptance", ()
       }),
     ).resolves.toEqual({ batchId: SECRET_BATCH_ID });
     expect(fetchFn.mock.calls[0]?.[1]?.body).toBe(JSON.stringify(["\u00A0"]));
+  });
+
+  it("accepts a 2,500-byte multibyte lookup text", async () => {
+    const exactMaxText = "é".repeat(1_250);
+    expect(new TextEncoder().encode(exactMaxText).byteLength).toBe(2_500);
+    const fetchFn = vi.fn<typeof fetch>(async () => {
+      return makeJsonResponse({ body: { id: SECRET_BATCH_ID }, status: 202 });
+    });
+    const provider = createGeoapifyBatchProvider({
+      apiKey: SECRET_API_KEY,
+      baseUrl: BASE_URL,
+      fetchFn,
+    });
+
+    await expect(
+      provider.submitBatch({
+        texts: [exactMaxText],
+        countryCode: "pe",
+        language: "es",
+      }),
+    ).resolves.toEqual({ batchId: SECRET_BATCH_ID });
+    expect(fetchFn.mock.calls[0]?.[1]?.body).toBe(
+      JSON.stringify([exactMaxText]),
+    );
   });
 });

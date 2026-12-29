@@ -192,6 +192,7 @@ begin
           when octet_length(chain.item ->> 'addressKey') > 2000 then false
           when jsonb_typeof(chain.item -> 'addressText') <> 'string' then false
           when (chain.item ->> 'addressText') !~ '[^\x09-\x0d\x20]' then false
+          when octet_length(chain.item ->> 'addressText') > 2500 then false
           when jsonb_typeof(chain.item -> 'levels') <> 'array' then false
           when jsonb_array_length(chain.item -> 'levels') not between 1 and 3 then false
           else true
@@ -225,6 +226,7 @@ begin
         when jsonb_typeof(lvl.item -> 'level') <> 'number' then null::smallint
         when jsonb_typeof(lvl.item -> 'text') <> 'string' then null::smallint
         when (lvl.item ->> 'text') !~ '[^\x09-\x0d\x20]' then null::smallint
+        when octet_length(lvl.item ->> 'text') > 2500 then null::smallint
         when (lvl.item ->> 'level') = '0' then 0::smallint
         when (lvl.item ->> 'level') = '1' then 1::smallint
         when (lvl.item ->> 'level') = '2' then 2::smallint

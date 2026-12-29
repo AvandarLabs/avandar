@@ -488,7 +488,7 @@ values
 -- Run assertions in a non-UTC session timezone to verify UTC instant handling.
 set local timezone to 'America/New_York';
 
-select plan (112);
+select plan (116);
 
 -- ============================================================================
 -- 1. Signature, grants, and RLS checks (1 - 13)
@@ -2105,6 +2105,95 @@ select is (
   ),
   '22023:chains_invalid',
   'ASCII whitespace-only level text with vertical tab and form feed rejected'
+);
+
+-- ============================================================================
+-- 9. Lookup text and addressText 2,500-byte UTF-8 limits (113 - 116)
+-- ============================================================================
+
+-- Clear prior ds3 job so zero-row assertions on ds3 start from 0.
+delete from public.background_jobs
+where dataset_id = 'd1400003-0000-4000-8000-000000000003'::uuid;
+
+-- 113.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400003-0000-4000-8000-000000000003'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', 'k-addr-2501',
+        'addressText', repeat('é', 1250) || 'a',
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', 'Lima, Peru'))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  '22023:chains_invalid',
+  '2,501-byte UTF-8 addressText rejected with chains_invalid'
+);
+
+-- 114.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400003-0000-4000-8000-000000000003'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', 'k-lvl-2501',
+        'addressText', 'Lima',
+        'levels', jsonb_build_array(
+          jsonb_build_object(
+            'level', 0,
+            'text', repeat('é', 1231) || ', United States Minor Outlying Islands' || 'a'
+          )
+        )
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  '22023:chains_invalid',
+  '2,501-byte UTF-8 level text rejected with chains_invalid'
+);
+
+-- 115.
+select is (
+  (
+    select
+      (select count(*)::integer from public.background_jobs where dataset_id = 'd1400003-0000-4000-8000-000000000003'::uuid) +
+      (
+        select count(*)::integer
+        from public.background_jobs__payloads p
+        join public.background_jobs j on j.id = p.job_id
+        where j.dataset_id = 'd1400003-0000-4000-8000-000000000003'::uuid
+      ) +
+      (select count(*)::integer from public.geocoding_submissions where dataset_id = 'd1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  0,
+  'oversized text refusals create zero jobs, payloads, or submissions'
+);
+
+-- 116.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400003-0000-4000-8000-000000000003'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', repeat('é', 1000),
+        'addressText', repeat('é', 1250),
+        'levels', jsonb_build_array(
+          jsonb_build_object(
+            'level', 0,
+            'text', repeat('é', 1231) || ', United States Minor Outlying Islands'
+          )
+        )
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  'no error',
+  'exact 2,000-byte key with 2,500-byte addressText and suffixed level text enqueues cleanly'
 );
 
 select * from finish ();

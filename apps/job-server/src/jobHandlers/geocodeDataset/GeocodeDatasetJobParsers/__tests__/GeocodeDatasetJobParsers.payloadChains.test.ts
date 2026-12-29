@@ -321,4 +321,67 @@ describe("GeocodeDatasetJobParsers.parsePayload", () => {
       );
     }).toThrow();
   });
+
+  it("accepts a 2,000-byte key with 2,500-byte addressText and suffixed level text", () => {
+    const encoder = new TextEncoder();
+    const countrySuffix = ", United States Minor Outlying Islands";
+    const exactKey = "é".repeat(1_000);
+    const exactAddressText = "é".repeat(1_250);
+    const exactLevelText = `${"é".repeat(1_231)}${countrySuffix}`;
+
+    expect(encoder.encode(exactKey).byteLength).toBe(2_000);
+    expect(encoder.encode(exactAddressText).byteLength).toBe(2_500);
+    expect(encoder.encode(exactLevelText).byteLength).toBe(2_500);
+
+    const parsed = GeocodeDatasetJobParsers.parsePayload(
+      makeValidPayload({
+        chains: [
+          {
+            addressKey: exactKey,
+            addressText: exactAddressText,
+            levels: [{ level: 0, text: exactLevelText }],
+          },
+        ],
+      }),
+    );
+
+    expect(parsed.chains[0]?.addressText).toBe(exactAddressText);
+    expect(parsed.chains[0]?.levels[0]?.text).toBe(exactLevelText);
+  });
+
+  it("rejects addressText or level text exceeding 2,500 UTF-8 bytes", () => {
+    const tooLongAddressText = `${"é".repeat(1_250)}a`;
+    const tooLongLevelText = `${"é".repeat(1_231)}, United States Minor Outlying Islandsa`;
+
+    expect(new TextEncoder().encode(tooLongAddressText).byteLength).toBe(2_501);
+    expect(new TextEncoder().encode(tooLongLevelText).byteLength).toBe(2_501);
+
+    expect(() => {
+      GeocodeDatasetJobParsers.parsePayload(
+        makeValidPayload({
+          chains: [
+            {
+              addressKey: "k1",
+              addressText: tooLongAddressText,
+              levels: [{ level: 0, text: "Lima" }],
+            },
+          ],
+        }),
+      );
+    }).toThrow();
+
+    expect(() => {
+      GeocodeDatasetJobParsers.parsePayload(
+        makeValidPayload({
+          chains: [
+            {
+              addressKey: "k1",
+              addressText: "Lima",
+              levels: [{ level: 0, text: tooLongLevelText }],
+            },
+          ],
+        }),
+      );
+    }).toThrow();
+  });
 });

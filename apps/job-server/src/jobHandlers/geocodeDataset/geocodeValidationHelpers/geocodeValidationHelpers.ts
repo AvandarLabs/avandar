@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_GEOCODE_TEXT_BYTES } from "$/utils/geocoding/geocoding.constants";
 
 const ISO_TIMESTAMP_PATTERN =
   /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(?:[Zz]|([+-])(\d{2})(?::?(\d{2}))?)$/;
@@ -6,6 +7,7 @@ const PRINTABLE_ASCII_PATTERN = /^[!-~]+$/;
 const FORBIDDEN_BATCH_ID_CHARS = /[/?#\\]/;
 const URI_SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 const ASCII_NON_BLANK_PATTERN = /[^\t\n\v\f\r ]/;
+const UTF8_ENCODER = new TextEncoder();
 
 /**
  * Maximum character length allowed for an opaque provider batch identifier.
@@ -56,6 +58,16 @@ export function isValidGeocodeBatchId(value: unknown): value is string {
  */
 export function isNonBlankGeocodeText(value: string): boolean {
   return ASCII_NON_BLANK_PATTERN.test(value);
+}
+
+/**
+ * Checks whether a string fits within `MAX_GEOCODE_TEXT_BYTES` UTF-8 bytes.
+ *
+ * Use across geocoding job parsers and provider adapters to reject oversized
+ * `addressText` and lookup texts before reservation or dispatch.
+ */
+export function isWithinGeocodeTextByteLimit(value: string): boolean {
+  return UTF8_ENCODER.encode(value).byteLength <= MAX_GEOCODE_TEXT_BYTES;
 }
 
 /**

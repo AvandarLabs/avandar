@@ -4,6 +4,7 @@ import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocode
 import {
   isNonBlankGeocodeText,
   isValidGeocodeBatchId,
+  isWithinGeocodeTextByteLimit,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type { CertifiedRefusalPredicate } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
@@ -97,13 +98,13 @@ function _validateSubmitInputs(
     language: string;
   }>,
 ): void {
-  const hasBlankText = options.texts.some((text) => {
-    return !isNonBlankGeocodeText(text);
+  const hasInvalidText = options.texts.some((text) => {
+    return !isNonBlankGeocodeText(text) || !isWithinGeocodeTextByteLimit(text);
   });
   if (
     options.texts.length === 0 ||
     options.texts.length > MAX_GEOCODE_BATCH_SIZE ||
-    hasBlankText ||
+    hasInvalidText ||
     !TWO_LETTER_LOWERCASE_PATTERN.test(options.countryCode) ||
     !TWO_LETTER_LOWERCASE_PATTERN.test(options.language)
   ) {
