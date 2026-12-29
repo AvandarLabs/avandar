@@ -1,5 +1,7 @@
 import { createSupabaseJobStore } from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";
 import { uuid } from "$/lib/uuid";
+import type { ResolvedGeocodeAddress } from "$/utils/geocoding/geocodeResolution.types";
+import type { GeocodeDatasetStore } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 import type { JobStoreRpcClient } from "@job-server/jobStore/createSupabaseJobStore/createSupabaseJobStore";
 import type { JobStore } from "@job-server/jobStore/JobStore.types";
 
@@ -10,6 +12,21 @@ export const JOB_ID = uuid<"BackgroundJob">(
 
 /** Synthetic claim token used across `createSupabaseJobStore` tests. */
 export const CLAIM_ID = "55555555-5555-4555-8555-555555555555";
+
+/** Alternate claim token used to verify per-claim fencing isolation. */
+export const CLAIM_ID_B = "66666666-6666-4666-8666-666666666666";
+
+/** Synthetic submission ID used across geocoding store tests. */
+export const SUBMISSION_ID = "77777777-7777-4777-8777-777777777777";
+
+/** Alternate submission ID for multi-submission inspect responses. */
+export const SUBMISSION_ID_B = "88888888-8888-4888-8888-888888888888";
+
+/** Valid UTC ISO-8601 deadline timestamp with microsecond precision. */
+export const VALID_DEADLINE_AT = "2026-12-29T10:30:00.123456Z";
+
+/** Valid opaque provider batch identifier used across geocoding store tests. */
+export const VALID_BATCH_ID = "batch_abc123_ok";
 
 const CLAIMED_JOB_ROW = {
   attempt_count: 1,
@@ -158,4 +175,156 @@ export function makeClaimRow(
     claim_id: CLAIM_ID,
     ...overrides,
   };
+}
+
+/** Builds a valid raw `geocoding_submissions__inspect` JSON response. */
+export function makeInspectOkData(): Record<string, unknown> {
+  return {
+    kind: "ok",
+    covered: [
+      { chainIndex: 0, status: "found", source: "provider" },
+      { chainIndex: 1, status: "not_found", source: "manual" },
+    ],
+    submissions: [
+      {
+        submissionId: SUBMISSION_ID,
+        sequenceNo: 0,
+        level: 0,
+        textRefs: [0, 1],
+        lookupCount: 2,
+        firstCount: 2,
+        status: "accepted",
+        providerBatchId: VALID_BATCH_ID,
+        deadlineAt: VALID_DEADLINE_AT,
+        retryUsed: true,
+      },
+      {
+        submissionId: SUBMISSION_ID_B,
+        sequenceNo: 1,
+        level: 1,
+        textRefs: [2],
+        lookupCount: 1,
+        firstCount: 0,
+        status: "reserved",
+        providerBatchId: null,
+        deadlineAt: null,
+        retryUsed: false,
+      },
+    ],
+    lookupCount: 2,
+  };
+}
+
+/** Builds a valid resolved matched address for provider upsert tests. */
+export function makeResolvedFoundAddress(): ResolvedGeocodeAddress {
+  return {
+    addressKey: "350 fifth ave",
+    addressText: "350 Fifth Avenue",
+    status: "found",
+    latitude: 40.7484,
+    longitude: -73.9857,
+    precision: "address",
+    matchedLevel: 0,
+    matchedLabel: "350 Fifth Avenue, New York",
+    confidence: 0.95,
+  };
+}
+
+/** Builds a valid resolved not-found address for provider upsert tests. */
+export function makeResolvedNotFoundAddress(): ResolvedGeocodeAddress {
+  return {
+    addressKey: "unknown lane",
+    addressText: "Unknown Lane",
+    status: "not_found",
+    latitude: undefined,
+    longitude: undefined,
+    precision: undefined,
+    matchedLevel: undefined,
+    matchedLabel: undefined,
+    confidence: undefined,
+  };
+}
+
+/** Captures unhandled rejections raised while `run` executes. */
+export async function collectUnhandledRejections(
+  run: () => Promise<void>,
+): Promise<unknown[]> {
+  const rejections: unknown[] = [];
+  const onUnhandled = (reason: unknown) => {
+    rejections.push(reason);
+  };
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    await run();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+  return rejections;
+}
+
+/**
+ * Builds the normalized `GeocodeStoreInspectOutcome` matching
+ * `makeInspectOkData`.
+ */
+export function makeExpectedInspectOk(): Record<string, unknown> {
+  return {
+    kind: "ok",
+    covered: [
+      { chainIndex: 0, status: "found", source: "provider" },
+      { chainIndex: 1, status: "not_found", source: "manual" },
+    ],
+    submissions: [
+      {
+        submissionId: SUBMISSION_ID,
+        sequenceNo: 0,
+        level: 0,
+        textRefs: [0, 1],
+        lookupCount: 2,
+        firstCount: 2,
+        status: "accepted",
+        providerBatchId: VALID_BATCH_ID,
+        deadlineAt: VALID_DEADLINE_AT,
+        retryUsed: true,
+      },
+      {
+        submissionId: SUBMISSION_ID_B,
+        sequenceNo: 1,
+        level: 1,
+        textRefs: [2],
+        lookupCount: 1,
+        firstCount: 0,
+        status: "reserved",
+        providerBatchId: undefined,
+        deadlineAt: undefined,
+        retryUsed: false,
+      },
+    ],
+    lookupCount: 2,
+  };
+}
+
+type BindSupabaseGeocodeStoreOptions = {
+  client: JobStoreRpcClient;
+  claimId?: string;
+  signal?: AbortSignal;
+  onLost?: () => void;
+  rpcTimeoutMs?: number;
+};
+
+/** Binds a `GeocodeDatasetStore` from `createSupabaseJobStore` for tests. */
+export function bindSupabaseGeocodeStore(
+  options: Readonly<BindSupabaseGeocodeStoreOptions>,
+): GeocodeDatasetStore {
+  return createSupabaseJobStore({
+    supabaseAdminClient: options.client,
+    rpcTimeoutMs: options.rpcTimeoutMs,
+  }).bindGeocodeRun({
+    jobId: JOB_ID,
+    claimId: options.claimId ?? CLAIM_ID,
+    signal: options.signal ?? new AbortController().signal,
+    onLost: options.onLost ?? (() => {}),
+  });
 }

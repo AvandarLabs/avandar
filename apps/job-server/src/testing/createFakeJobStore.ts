@@ -1,6 +1,7 @@
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobHandlerOutcome } from "@job-server/jobHandlers/JobHandler.types";
 import type {
+  BindGeocodeRunOptions,
   ClaimedJob,
   ClaimNextResult,
   JobStore,
@@ -36,6 +37,8 @@ export type FakeJobStore = JobStore & {
     outcome: JobHandlerOutcome;
   }>;
   releasedJobs: JobStateWrite[];
+  /** Bind calls recorded when `bindGeocodeRun` was supplied to the factory. */
+  boundGeocodeRuns: BindGeocodeRunOptions[];
 };
 
 function _toClaimNextResult(
@@ -52,7 +55,9 @@ function _toClaimNextResult(
 /** Creates an in-memory job store whose queue starts with `entries`. */
 export function createFakeJobStore(
   entries: readonly FakeJobStoreQueueEntry[] = [],
+  options: Readonly<{ bindGeocodeRun?: JobStore["bindGeocodeRun"] }> = {},
 ): FakeJobStore {
+  const { bindGeocodeRun } = options;
   const store: FakeJobStore = {
     queue: [...entries],
     isJobStillRunning: true,
@@ -60,6 +65,15 @@ export function createFakeJobStore(
     savedStates: [],
     finishedJobs: [],
     releasedJobs: [],
+    boundGeocodeRuns: [],
+    ...(bindGeocodeRun === undefined
+      ? {}
+      : {
+          bindGeocodeRun: (bindOptions) => {
+            store.boundGeocodeRuns.push({ ...bindOptions });
+            return bindGeocodeRun(bindOptions);
+          },
+        }),
     claimNext: async () => {
       return _toClaimNextResult(store.queue.shift());
     },

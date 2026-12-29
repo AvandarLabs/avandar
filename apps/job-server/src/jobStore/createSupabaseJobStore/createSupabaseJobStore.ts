@@ -1,4 +1,5 @@
 import { matchLiteral } from "@avandar/utils";
+import { createSupabaseGeocodeDatasetStore } from "@job-server/jobStore/createSupabaseJobStore/createSupabaseGeocodeDatasetStore";
 import { executeJobStoreRpc } from "@job-server/jobStore/createSupabaseJobStore/executeJobStoreRpc";
 import { parseClaimedJobRows } from "@job-server/jobStore/parseClaimedJobRows/parseClaimedJobRows";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
@@ -53,6 +54,34 @@ export type JobStoreRpcClient = {
     (
       fn: "background_jobs__release",
       args: BackgroundJobFunctions["background_jobs__release"]["Args"],
+    ): AbortableRpcRequest;
+    (
+      fn: "geocoding_submissions__inspect",
+      args: BackgroundJobFunctions["geocoding_submissions__inspect"]["Args"],
+    ): AbortableRpcRequest;
+    (
+      fn: "geocoding_submissions__reserve",
+      args: BackgroundJobFunctions["geocoding_submissions__reserve"]["Args"],
+    ): AbortableRpcRequest;
+    (
+      fn: "geocoding_submissions__authorize",
+      args: BackgroundJobFunctions["geocoding_submissions__authorize"]["Args"],
+    ): AbortableRpcRequest;
+    (
+      fn: "geocoding_submissions__settle",
+      args: BackgroundJobFunctions["geocoding_submissions__settle"]["Args"],
+    ): AbortableRpcRequest;
+    (
+      fn: "geocoding_submissions__claim_read_retry",
+      args: BackgroundJobFunctions["geocoding_submissions__claim_read_retry"]["Args"],
+    ): AbortableRpcRequest;
+    (
+      fn: "geocoding_submissions__reconcile",
+      args: BackgroundJobFunctions["geocoding_submissions__reconcile"]["Args"],
+    ): AbortableRpcRequest;
+    (
+      fn: "datasets__geocoded_addresses__upsert_provider_results",
+      args: BackgroundJobFunctions["datasets__geocoded_addresses__upsert_provider_results"]["Args"],
     ): AbortableRpcRequest;
   };
 };
@@ -227,7 +256,7 @@ export function createSupabaseJobStore(
     rpcTimeoutMs?: number;
     claimTimeoutMs?: number;
   }>,
-): JobStore {
+): JobStore & Required<Pick<JobStore, "bindGeocodeRun">> {
   const rpcTimeoutMs = options.rpcTimeoutMs ?? JOB_STORE_RPC_TIMEOUT_MS;
   const claimTimeoutMs =
     options.claimTimeoutMs ??
@@ -256,6 +285,13 @@ export function createSupabaseJobStore(
     },
     release: (params) => {
       return _release({ ...context, ...params });
+    },
+    bindGeocodeRun: (bindOptions) => {
+      return createSupabaseGeocodeDatasetStore({
+        ...bindOptions,
+        supabaseAdminClient: options.supabaseAdminClient,
+        rpcTimeoutMs,
+      });
     },
   };
 }

@@ -3,6 +3,7 @@ import {
   CLAIM_ID,
   collectUnhandledRejections,
   createRunClaimedJobHarness,
+  createStubGeocodeDatasetStore,
   expectFinishedRecord,
   expectStateRecord,
   HEARTBEAT_INTERVAL_MS,
@@ -323,6 +324,55 @@ describe("runClaimedJob inactivity and ownership loss", () => {
 
     expect(capturedSignal?.aborted).toBe(true);
     expect(progressResult).toBe(false);
+    expect(jobStore.finishedJobs).toEqual([]);
+    expect(jobStore.releasedJobs).toEqual([]);
+  });
+
+  it("latches ownership loss, stops timers, and aborts shutdownSignal when a scoped store call reports lost after a heartbeat throw", async () => {
+    let progressAfterThrow: boolean | undefined;
+    let abortedBeforeReturn: boolean | undefined;
+    let progressAfterLoss: boolean | undefined;
+    let inspectedKind: string | undefined;
+    let onLostCallback: (() => void) | undefined;
+    const { jobStore, run } = createRunClaimedJobHarness({
+      bindGeocodeRun: (bindOptions) => {
+        onLostCallback = bindOptions.onLost;
+        return createStubGeocodeDatasetStore({
+          inspect: async () => {
+            bindOptions.onLost();
+            return { kind: "lost" };
+          },
+        });
+      },
+      handlerRun: async (context) => {
+        progressAfterThrow = await context.reportProgress({
+          current: 1,
+          total: 5,
+        });
+        await context.saveState({ completedSteps: 1 });
+        const outcome = await context.geocodeStore?.inspect();
+        inspectedKind = outcome?.kind;
+        abortedBeforeReturn = context.shutdownSignal.aborted;
+        progressAfterLoss = await context.reportProgress({
+          current: 2,
+          total: 5,
+        });
+        return { status: "succeeded", result: { completedSteps: 2 } };
+      },
+    });
+    jobStore.heartbeat = async () => {
+      throw new Error("Heartbeat transport error");
+    };
+
+    await run();
+    onLostCallback?.();
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS * 3);
+
+    expect(progressAfterThrow).toBe(true);
+    expect(inspectedKind).toBe("lost");
+    expect(abortedBeforeReturn).toBe(true);
+    expect(progressAfterLoss).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
     expect(jobStore.finishedJobs).toEqual([]);
     expect(jobStore.releasedJobs).toEqual([]);
   });

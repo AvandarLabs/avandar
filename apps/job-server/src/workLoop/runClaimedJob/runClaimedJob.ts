@@ -1,21 +1,27 @@
-import { describeErrorForLog } from "@job-server/logging/describeErrorForLog";
 import { createRunningJobTracker } from "@job-server/workLoop/createRunningJobTracker";
-import { retryJobStoreWrite } from "@job-server/workLoop/retryJobStoreWrite";
+import {
+  finishClaimedJobAsFailed,
+  releaseClaimedJobForShutdown,
+  settleClaimedJobRun,
+} from "@job-server/workLoop/runClaimedJob/runClaimedJobSettlementHelpers";
 import {
   FINISH_RETRY_BASE_DELAY_MS,
   HANDLER_INACTIVITY_TIMEOUT_MS,
-  MAX_JOB_ATTEMPTS,
   UNRESPONSIVE_HANDLER_GRACE_MS,
 } from "@job-server/workLoop/workLoop.constants";
 import type { JobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
+import type { GeocodeDatasetStore } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 import type {
-  JobHandlerOutcome,
   PreparedJobRun,
   RegisteredJobHandler,
 } from "@job-server/jobHandlers/JobHandler.types";
 import type { ClaimedJob, JobStore } from "@job-server/jobStore/JobStore.types";
 import type { JobServerLogger } from "@job-server/logging/JobServerLogger.types";
 import type { RunningJobTracker } from "@job-server/workLoop/createRunningJobTracker";
+import type {
+  ClaimedJobRunResult,
+  ClaimedJobSettlementContext,
+} from "@job-server/workLoop/runClaimedJob/runClaimedJobSettlementHelpers";
 
 type RunClaimedJobOptions = {
   claimedJob: ClaimedJob;
@@ -29,30 +35,13 @@ type RunClaimedJobOptions = {
   finishRetryDelayMs?: number;
 };
 
-type RunResult =
-  | { kind: "returned"; outcome: JobHandlerOutcome }
-  | { kind: "threw"; error: unknown }
-  | { kind: "unresponsive" };
-
 type RunWithAbortGraceOptions = {
   preparedRun: PreparedJobRun;
   tracker: RunningJobTracker;
   claimedJob: ClaimedJob;
   runSignal: AbortSignal;
   unresponsiveGraceMs: number;
-};
-
-type SettlementContext = {
-  claimedJob: ClaimedJob;
-  jobStore: JobStore;
-  logger: JobServerLogger;
-  finishRetryDelayMs: number;
-};
-
-type SettleOptions = SettlementContext & {
-  shutdownSignal: AbortSignal;
-  runResult: RunResult;
-  tracker: RunningJobTracker;
+  geocodeStore?: GeocodeDatasetStore;
 };
 
 function _prepareRun(
@@ -70,7 +59,7 @@ function _prepareRun(
 
 function _startHandlerSafely(
   options: Readonly<RunWithAbortGraceOptions>,
-): Promise<RunResult> {
+): Promise<ClaimedJobRunResult> {
   try {
     // Attach handlers immediately so an abandoned handler never leaks an
     // unhandled rejection after the abort grace window closes.
@@ -80,12 +69,15 @@ function _startHandlerSafely(
         reportProgress: options.tracker.reportProgress,
         saveState: options.tracker.saveState,
         shutdownSignal: options.runSignal,
+        ...(options.geocodeStore === undefined
+          ? {}
+          : { geocodeStore: options.geocodeStore }),
       })
       .then(
-        (outcome): RunResult => {
+        (outcome): ClaimedJobRunResult => {
           return { kind: "returned", outcome };
         },
-        (error: unknown): RunResult => {
+        (error: unknown): ClaimedJobRunResult => {
           return { kind: "threw", error };
         },
       );
@@ -96,13 +88,13 @@ function _startHandlerSafely(
 
 function _runWithAbortGrace(
   options: Readonly<RunWithAbortGraceOptions>,
-): Promise<RunResult> {
+): Promise<ClaimedJobRunResult> {
   const settledHandler = _startHandlerSafely(options);
   return new Promise((resolve) => {
     let graceTimer: ReturnType<typeof setTimeout> | undefined;
     let isDone = false;
 
-    const complete = (result: RunResult) => {
+    const complete = (result: ClaimedJobRunResult) => {
       if (isDone) {
         return;
       }
@@ -127,158 +119,6 @@ function _runWithAbortGrace(
       options.runSignal.addEventListener("abort", onAbort, { once: true });
     }
     void settledHandler.then(complete);
-  });
-}
-
-async function _finishWithRetry(
-  options: Readonly<SettlementContext & { outcome: JobHandlerOutcome }>,
-): Promise<void> {
-  const { job, claimId } = options.claimedJob;
-  await retryJobStoreWrite({
-    jobId: job.id,
-    operation: "finish",
-    logger: options.logger,
-    baseDelayMs: options.finishRetryDelayMs,
-    write: (signal) => {
-      return options.jobStore.finish({
-        jobId: job.id,
-        claimId,
-        outcome: options.outcome,
-        signal,
-      });
-    },
-  });
-}
-
-async function _releaseForShutdown(
-  options: Readonly<SettlementContext & { state: unknown }>,
-): Promise<void> {
-  const { job, claimId } = options.claimedJob;
-  options.logger.info(
-    { jobId: job.id },
-    "Releasing the job because the server is shutting down.",
-  );
-  await retryJobStoreWrite({
-    jobId: job.id,
-    operation: "release",
-    logger: options.logger,
-    baseDelayMs: options.finishRetryDelayMs,
-    write: (signal) => {
-      return options.jobStore.release({
-        jobId: job.id,
-        claimId,
-        state: options.state,
-        signal,
-      });
-    },
-  });
-}
-
-async function _settleShutdownRun(
-  options: Readonly<SettleOptions>,
-): Promise<void> {
-  const { job } = options.claimedJob;
-  if (
-    options.runResult.kind === "returned" &&
-    options.runResult.outcome.status !== "cancelled"
-  ) {
-    await _finishWithRetry({ ...options, outcome: options.runResult.outcome });
-    return;
-  }
-  if (
-    options.runResult.kind === "threw" &&
-    options.runResult.error !== options.shutdownSignal.reason
-  ) {
-    options.logger.warn(
-      { jobId: job.id, ...describeErrorForLog(options.runResult.error) },
-      "The job's handler threw a non-abort error during shutdown.",
-    );
-  }
-  if (options.runResult.kind === "unresponsive") {
-    options.logger.warn(
-      { jobId: job.id },
-      "The job's handler did not stop in time during shutdown.",
-    );
-  }
-  await _releaseForShutdown({
-    ...options,
-    state: options.tracker.getLatestState(),
-  });
-}
-
-async function _settleInactivityTimeout(
-  options: Readonly<SettleOptions>,
-): Promise<void> {
-  const { job } = options.claimedJob;
-  options.logger.error(
-    {
-      jobId: job.id,
-      attemptCount: job.attemptCount,
-      reason: "inactivity_timeout",
-    },
-    "The job's handler stopped making progress.",
-  );
-  if (job.attemptCount >= MAX_JOB_ATTEMPTS) {
-    await _finishWithRetry({
-      ...options,
-      outcome: { status: "failed", errorCode: "gave_up" },
-    });
-  }
-}
-
-async function _settleThrownRun(
-  options: Readonly<SettleOptions & { error: unknown }>,
-): Promise<void> {
-  const { job } = options.claimedJob;
-  options.logger.error(
-    {
-      jobId: job.id,
-      attemptCount: job.attemptCount,
-      ...describeErrorForLog(options.error),
-    },
-    "The job's handler threw.",
-  );
-  if (job.attemptCount >= MAX_JOB_ATTEMPTS) {
-    await _finishWithRetry({
-      ...options,
-      outcome: { status: "failed", errorCode: "gave_up" },
-    });
-  }
-}
-
-async function _settleRun(options: Readonly<SettleOptions>): Promise<void> {
-  if (options.tracker.hasLostOwnership()) {
-    // Another claimant or user cancellation owns authoritative database state.
-    return;
-  }
-  if (options.tracker.didTimeOutForInactivity()) {
-    await _settleInactivityTimeout(options);
-    return;
-  }
-  if (options.shutdownSignal.aborted) {
-    await _settleShutdownRun(options);
-    return;
-  }
-  if (options.runResult.kind === "threw") {
-    await _settleThrownRun({ ...options, error: options.runResult.error });
-    return;
-  }
-  if (options.runResult.kind === "returned") {
-    await _finishWithRetry({ ...options, outcome: options.runResult.outcome });
-  }
-}
-
-async function _finishAsFailed(
-  options: Readonly<SettlementContext & { errorCode: string }>,
-): Promise<void> {
-  const { job } = options.claimedJob;
-  options.logger.error(
-    { jobId: job.id, jobType: job.jobType, errorCode: options.errorCode },
-    "The job cannot run.",
-  );
-  await _finishWithRetry({
-    ...options,
-    outcome: { status: "failed", errorCode: options.errorCode },
   });
 }
 
@@ -316,17 +156,72 @@ function _buildTrackerForRun(
   });
 }
 
+function _bindGeocodeStoreForRun(
+  options: Readonly<{
+    runOptions: Readonly<RunClaimedJobOptions>;
+    runSignal: AbortSignal;
+    tracker: RunningJobTracker;
+  }>,
+): GeocodeDatasetStore | undefined {
+  const { claimedJob, jobStore } = options.runOptions;
+  if (
+    claimedJob.job.jobType !== "geocode_dataset" ||
+    jobStore.bindGeocodeRun === undefined
+  ) {
+    return undefined;
+  }
+  return jobStore.bindGeocodeRun({
+    jobId: claimedJob.job.id,
+    claimId: claimedJob.claimId,
+    signal: options.runSignal,
+    onLost: options.tracker.markOwnershipLost,
+  });
+}
+
+type RunTrackedHandlerOptions = {
+  runOptions: Readonly<RunClaimedJobOptions>;
+  preparedRun: PreparedJobRun;
+  tracker: RunningJobTracker;
+  runAbortController: AbortController;
+  runSignal: AbortSignal;
+};
+
+async function _runTrackedHandler(
+  options: Readonly<RunTrackedHandlerOptions>,
+): Promise<ClaimedJobRunResult> {
+  const { runOptions, tracker, runAbortController, runSignal } = options;
+  try {
+    const geocodeStore = _bindGeocodeStoreForRun({
+      runOptions,
+      runSignal,
+      tracker,
+    });
+    return await _runWithAbortGrace({
+      preparedRun: options.preparedRun,
+      tracker,
+      claimedJob: runOptions.claimedJob,
+      runSignal,
+      unresponsiveGraceMs:
+        runOptions.unresponsiveGraceMs ?? UNRESPONSIVE_HANDLER_GRACE_MS,
+      geocodeStore,
+    });
+  } finally {
+    await tracker.stop();
+    if (!runAbortController.signal.aborted) {
+      runAbortController.abort(new Error("Job run stopped."));
+    }
+  }
+}
+
 async function _executePreparedRun(
   options: Readonly<{
     runOptions: Readonly<RunClaimedJobOptions>;
-    settlement: Readonly<SettlementContext>;
+    settlement: Readonly<ClaimedJobSettlementContext>;
     preparedRun: PreparedJobRun;
     initialState: unknown;
   }>,
 ): Promise<void> {
   const { runOptions, settlement } = options;
-  const unresponsiveGraceMs =
-    runOptions.unresponsiveGraceMs ?? UNRESPONSIVE_HANDLER_GRACE_MS;
   const runAbortController = new AbortController();
   const runSignal = AbortSignal.any([
     runOptions.shutdownSignal,
@@ -338,19 +233,14 @@ async function _executePreparedRun(
     runAbortController,
     runSignal,
   });
-  let runResult: RunResult;
-  try {
-    runResult = await _runWithAbortGrace({
-      preparedRun: options.preparedRun,
-      tracker,
-      claimedJob: runOptions.claimedJob,
-      runSignal,
-      unresponsiveGraceMs,
-    });
-  } finally {
-    await tracker.stop();
-  }
-  await _settleRun({
+  const runResult = await _runTrackedHandler({
+    runOptions,
+    preparedRun: options.preparedRun,
+    tracker,
+    runAbortController,
+    runSignal,
+  });
+  await settleClaimedJobRun({
     ...settlement,
     shutdownSignal: runOptions.shutdownSignal,
     runResult,
@@ -368,7 +258,7 @@ export async function runClaimedJob(
   options: Readonly<RunClaimedJobOptions>,
 ): Promise<void> {
   const { claimedJob } = options;
-  const settlement: SettlementContext = {
+  const settlement: ClaimedJobSettlementContext = {
     claimedJob,
     jobStore: options.jobStore,
     logger: options.logger,
@@ -376,18 +266,27 @@ export async function runClaimedJob(
       options.finishRetryDelayMs ?? FINISH_RETRY_BASE_DELAY_MS,
   };
   if (options.shutdownSignal.aborted) {
-    await _releaseForShutdown({ ...settlement, state: claimedJob.state });
+    await releaseClaimedJobForShutdown({
+      ...settlement,
+      state: claimedJob.state,
+    });
     return;
   }
   const handler = options.handlerRegistry.get(claimedJob.job.jobType);
   if (!handler) {
-    await _finishAsFailed({ ...settlement, errorCode: "unsupported_job_type" });
+    await finishClaimedJobAsFailed({
+      ...settlement,
+      errorCode: "unsupported_job_type",
+    });
     return;
   }
   const initialState = structuredClone(claimedJob.state);
   const preparedRun = _prepareRun({ handler, claimedJob });
   if (!preparedRun) {
-    await _finishAsFailed({ ...settlement, errorCode: "invalid_payload" });
+    await finishClaimedJobAsFailed({
+      ...settlement,
+      errorCode: "invalid_payload",
+    });
     return;
   }
   await _executePreparedRun({

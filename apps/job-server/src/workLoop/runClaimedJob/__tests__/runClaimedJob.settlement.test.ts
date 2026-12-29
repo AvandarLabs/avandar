@@ -1,7 +1,9 @@
+import { createGeocodeStoreError } from "@job-server/jobStore/createSupabaseJobStore/geocodeStoreRpcHelpers";
 import { createTestClaimedJob } from "@job-server/testing/createTestClaimedJob";
 import {
   CLAIM_ID,
   createRunClaimedJobHarness,
+  createStubGeocodeDatasetStore,
   expectFinishedRecord,
   expectStateRecord,
   FINISH_RETRY_BASE_DELAY_MS,
@@ -188,5 +190,93 @@ describe("runClaimedJob stalled heartbeats and settlement retries", () => {
       }),
     ]);
     expect(jobStore.releasedJobs).toEqual([]);
+  });
+
+  it("finishes with geocoding_settings_changed when scoped store reports stale while still owning the claim", async () => {
+    let signalAbortedAfterStale: boolean | undefined;
+    const { jobStore, run } = createRunClaimedJobHarness({
+      bindGeocodeRun: () => {
+        return createStubGeocodeDatasetStore({
+          inspect: async () => {
+            return { kind: "stale" };
+          },
+        });
+      },
+      handlerRun: async (context) => {
+        const inspected = await context.geocodeStore?.inspect();
+        signalAbortedAfterStale = context.shutdownSignal.aborted;
+        if (inspected?.kind === "stale") {
+          return { status: "failed", errorCode: "geocoding_settings_changed" };
+        }
+        return { status: "succeeded", result: {} };
+      },
+    });
+
+    await run();
+    expect(signalAbortedAfterStale).toBe(false);
+    expect(jobStore.finishedJobs).toEqual([
+      expectFinishedRecord({
+        status: "failed",
+        errorCode: "geocoding_settings_changed",
+      }),
+    ]);
+    expect(jobStore.releasedJobs).toEqual([]);
+  });
+
+  it("calls neither finish nor release after scoped ownership loss even when shutdown aborts before settlement", async () => {
+    const observed = { kind: "", aborted: false };
+    const { jobStore, shutdownController, run } = createRunClaimedJobHarness({
+      bindGeocodeRun: ({ onLost }) => {
+        return createStubGeocodeDatasetStore({
+          authorize: async () => {
+            onLost();
+            return { kind: "lost" };
+          },
+        });
+      },
+      handlerRun: async (context) => {
+        const authorized = await context.geocodeStore?.authorize({
+          submissionId: "77777777-7777-4777-8777-777777777777",
+          dailyCeiling: 2400,
+        });
+        observed.kind = authorized?.kind ?? "";
+        observed.aborted = context.shutdownSignal.aborted;
+        shutdownController.abort();
+        return { status: "succeeded", result: { completedSteps: 1 } };
+      },
+    });
+
+    await run();
+    expect(observed).toEqual({ kind: "lost", aborted: true });
+    expect(jobStore.finishedJobs).toEqual([]);
+    expect(jobStore.releasedJobs).toEqual([]);
+  });
+
+  it("logs only allowlisted GeocodeStoreError fields when a scoped store call rejects", async () => {
+    const { logger, run } = createRunClaimedJobHarness({
+      bindGeocodeRun: () => {
+        return createStubGeocodeDatasetStore({
+          inspect: async () => {
+            throw createGeocodeStoreError("rpc_failed");
+          },
+        });
+      },
+      handlerRun: async (context) => {
+        await context.geocodeStore?.inspect();
+        return { status: "succeeded", result: {} };
+      },
+    });
+
+    await run();
+    expect(logger.entries).toContainEqual(
+      expect.objectContaining({
+        level: "error",
+        details: expect.objectContaining({
+          errorName: "GeocodeStoreError",
+          errorCode: "rpc_failed",
+        }),
+      }),
+    );
+    expect(JSON.stringify(logger.entries)).not.toContain(CLAIM_ID);
   });
 });
