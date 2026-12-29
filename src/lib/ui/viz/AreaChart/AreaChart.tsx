@@ -16,7 +16,7 @@
  * `CompositeChart` since composite mode triggers different rendering
  * logic internally.
  */
-import { propEq } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { Box } from "@mantine/core";
 import { useId } from "react";
 import {
@@ -36,7 +36,7 @@ import {
 } from "@/lib/ui/viz/axis/buildAreaChartSpec";
 import { getAreaStackingFromLayout } from "@/lib/ui/viz/axis/getAreaStackingFromLayout/getAreaStackingFromLayout";
 import { useAreaChartStyleProps } from "@/lib/ui/viz/axis/useAreaChartStyleProps";
-import { useDateAxisFormatters } from "@/lib/ui/viz/axis/useDateAxisFormatters";
+import { useXAxisLabels } from "@/lib/ui/viz/axis/useXAxisLabels";
 import { X_AXIS_PADDING } from "@/lib/ui/viz/ChartConstants";
 import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
 import { renderXYComposite } from "@/lib/ui/viz/renderXYComposite";
@@ -45,6 +45,7 @@ import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartSty
 import type { AreaSeriesRenderSpec } from "@/lib/ui/viz/axis/buildAreaChartSpec";
 import type { AreaLayout } from "@/lib/ui/viz/axis/getAreaStackingFromLayout/getAreaStackingFromLayout";
 import type { XYChartProps } from "@/lib/ui/viz/ChartTypes";
+import type { ReactNode } from "react";
 
 type Props = XYChartProps & {
   /**
@@ -62,6 +63,7 @@ type AreaChartSetup = {
   axisConfig: ReturnType<typeof buildAreaAxisConfig>;
   seriesSpecs: AreaSeriesRenderSpec[];
   stackOffset: "none" | "expand" | "sign";
+  geometryObserver: ReactNode;
 };
 
 const STACK_OFFSET_FOR_LAYOUT: Record<
@@ -83,20 +85,15 @@ function _formatTooltipValue(value: unknown): string {
 function useAreaChartSetup(props: Props): AreaChartSetup {
   const layout = props.layout ?? "default";
   const gradientPrefix = useId();
-  const { tickFormatter, labelFormatter } = useDateAxisFormatters({
-    dateColumns: props.dateColumns,
-    xAxisKey: props.xAxisKey,
-    dateFormat: props.dateFormat ?? "YYYY-MM-DD",
-    timezone: props.timezone,
-  });
+  const { tickFormatter, labelFormatter, xAxisLayoutProps, geometryObserver } =
+    useXAxisLabels(props);
   const allAreas = props.series.every(propEq("renderAs", "area"));
   const styleProps = useAreaChartStyleProps({
     data: props.data,
     series: props.series,
     chartStyle: props.chartStyle,
-    xAxisKey: props.xAxisKey,
-    tickFormatter,
     baseXAxisProps: BASE_X_AXIS_PROPS,
+    xAxisLayoutProps,
     layout,
     allAreas,
   });
@@ -123,6 +120,7 @@ function useAreaChartSetup(props: Props): AreaChartSetup {
     axisConfig,
     seriesSpecs,
     stackOffset: STACK_OFFSET_FOR_LAYOUT[layout],
+    geometryObserver,
   };
 }
 
@@ -139,6 +137,7 @@ export function AreaChart(props: Props): JSX.Element {
       tooltipProps: { labelFormatter: setup.labelFormatter },
       styleProps: setup.styleProps,
       valueFormatter: formatChartNumber,
+      children: setup.geometryObserver,
     });
   }
 
@@ -157,9 +156,7 @@ export function AreaChart(props: Props): JSX.Element {
           stackOffset={stackOffset}
         >
           <defs>
-            {seriesSpecs.map((spec) => {
-              return createAreaGradientElement(spec.gradient);
-            })}
+            {seriesSpecs.map(prop("gradient")).map(createAreaGradientElement)}
           </defs>
           {hasGrid ? <CartesianGrid {...styleProps.gridProps} /> : null}
           {showX ? <XAxis {...axisConfig.xAxisProps} /> : null}
@@ -170,6 +167,7 @@ export function AreaChart(props: Props): JSX.Element {
             formatter={_formatTooltipValue}
           />
           {seriesSpecs.map(createAreaSeriesElement)}
+          {setup.geometryObserver}
         </RechartsAreaChart>
       </ResponsiveContainer>
     </Box>

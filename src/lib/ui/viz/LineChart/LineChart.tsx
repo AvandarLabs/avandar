@@ -2,14 +2,15 @@ import { propEq } from "@avandar/utils";
 import { LineChart as MantineLineChart } from "@mantine/charts";
 import { DEFAULT_CURVE_TYPE } from "$/models/vizs/CurveType";
 import { buildMantineAxisLabelProps } from "@/lib/ui/viz/axis/buildMantineAxisLabelProps";
-import { useDateAxisFormatters } from "@/lib/ui/viz/axis/useDateAxisFormatters";
 import { useLineChartStyleProps } from "@/lib/ui/viz/axis/useLineChartStyleProps";
+import { useXAxisLabels } from "@/lib/ui/viz/axis/useXAxisLabels";
 import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
 import { renderXYComposite } from "@/lib/ui/viz/renderXYComposite";
 import type { LineSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { XYChartProps } from "@/lib/ui/viz/ChartTypes";
 import type { LineChartSeries } from "@mantine/charts";
+import type { ReactNode } from "react";
 import type { LineProps } from "recharts";
 
 type Props = XYChartProps;
@@ -50,34 +51,30 @@ function useLineChartSetup(props: Props): {
   allLines: boolean;
   tooltipProps: { labelFormatter: (label: unknown) => string } | undefined;
   styleProps: ChartStyleProps;
+  geometryObserver: ReactNode;
 } {
-  const { tickFormatter, baseXAxisProps, tooltipProps } = useDateAxisFormatters(
-    {
-      dateColumns: props.dateColumns,
-      xAxisKey: props.xAxisKey,
-      dateFormat: props.dateFormat ?? "YYYY-MM-DD",
-      timezone: props.timezone,
-    },
-  );
+  const { baseXAxisProps, tooltipProps, xAxisLayoutProps, geometryObserver } =
+    useXAxisLabels(props);
   const styleProps = useLineChartStyleProps({
     data: props.data,
     series: props.series,
     chartStyle: props.chartStyle,
-    xAxisKey: props.xAxisKey,
-    tickFormatter,
     baseXAxisProps,
+    xAxisLayoutProps,
   });
   return {
     allLines: props.series.every(propEq("renderAs", "line")),
     tooltipProps,
     styleProps,
+    geometryObserver,
   };
 }
 
 /** Renders line chart. */
 export function LineChart(props: Props): JSX.Element {
   const { height = 500, withLegend = false } = props;
-  const { allLines, tooltipProps, styleProps } = useLineChartSetup(props);
+  const { allLines, tooltipProps, styleProps, geometryObserver } =
+    useLineChartSetup(props);
 
   if (!allLines) {
     return renderXYComposite({
@@ -87,6 +84,7 @@ export function LineChart(props: Props): JSX.Element {
       tooltipProps,
       styleProps,
       valueFormatter: formatChartNumber,
+      children: geometryObserver,
     });
   }
 
@@ -110,6 +108,8 @@ export function LineChart(props: Props): JSX.Element {
       xAxisProps={xAxisProps}
       yAxisProps={yAxisProps}
       {...restStyleProps}
-    />
+    >
+      {geometryObserver}
+    </MantineLineChart>
   );
 }

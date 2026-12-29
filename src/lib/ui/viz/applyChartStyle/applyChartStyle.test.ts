@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { applyChartStyle } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
+import type { ValueAxisData } from "@/lib/ui/viz/axis/makeValueAxisTickPropsFromExtent/makeValueAxisTickPropsFromExtent";
+
+function _makeAxisData(overrides: Partial<ValueAxisData> = {}): ValueAxisData {
+  return {
+    extent: { min: 0, max: 100 },
+    areValuesWhole: true,
+    scale: "number",
+    ...overrides,
+  };
+}
 
 describe("applyChartStyle: no axis scale settings", () => {
   it("passes no domain or ticks when nothing is configured", () => {
-    const result = applyChartStyle({
-      yExtent: { min: 0, max: 100 },
-    });
+    const result = applyChartStyle({ yAxisData: _makeAxisData() });
     expect(result.yAxisProps?.domain).toBeUndefined();
     expect(result.yAxisProps?.ticks).toBeUndefined();
   });
@@ -18,11 +26,31 @@ describe("applyChartStyle: no axis scale settings", () => {
   });
 });
 
+describe("applyChartStyle: value labels", () => {
+  it("formats every Y tick with the decimals its axis needs", () => {
+    const result = applyChartStyle({ yAxisData: _makeAxisData() });
+    expect(result.yAxisProps?.tickFormatter?.(25, 0)).toBe("25");
+    expect(result.yAxisProps?.allowDecimals).toBe(false);
+  });
+
+  it("widens the Y axis when its labels need more room", () => {
+    const short = applyChartStyle({ yAxisData: _makeAxisData() });
+    const long = applyChartStyle({
+      style: { yAxis: { min: 1_234_567, max: 1_234_570, tickInterval: 1 } },
+      yAxisData: _makeAxisData(),
+    });
+    expect(long.yAxisProps?.tickFormatter?.(1_234_568, 0)).toBe("1,234,568");
+    expect(short.yAxisProps?.width).toBe(64);
+    expect(Number(long.yAxisProps?.width)).toBeGreaterThan(64);
+  });
+});
+
 describe("applyChartStyle: tick defaults merge", () => {
   it("keeps the theme-following fill when only an angle is set", () => {
     const result = applyChartStyle({
       style: { xAxis: { tickAngle: -90 } },
-      xTickLabels: ["1/2014"],
+      xAxisData: _makeAxisData(),
+      axisRoles: { x: "value", y: "value" },
     });
     expect(result.xAxisProps?.tick).toMatchObject({
       fill: "currentColor",
@@ -47,7 +75,7 @@ describe("applyChartStyle: axis roles gate the value settings", () => {
   it("resolves a value Y axis", () => {
     const result = applyChartStyle({
       style: { yAxis: { min: 0, max: 100, tickInterval: 25 } },
-      yExtent: { min: 0, max: 100 },
+      yAxisData: _makeAxisData(),
       axisRoles: { x: "category", y: "value" },
     });
     expect(result.yAxisProps?.domain).toEqual([0, 100]);
@@ -57,7 +85,7 @@ describe("applyChartStyle: axis roles gate the value settings", () => {
   it("ignores value settings on a category X axis", () => {
     const result = applyChartStyle({
       style: { xAxis: { min: 0, max: 100 } },
-      xExtent: { min: 0, max: 100 },
+      xAxisData: _makeAxisData(),
       axisRoles: { x: "category", y: "value" },
     });
     expect(result.xAxisProps?.domain).toBeUndefined();
@@ -66,7 +94,7 @@ describe("applyChartStyle: axis roles gate the value settings", () => {
   it("resolves a value X axis for scatter-style charts", () => {
     const result = applyChartStyle({
       style: { xAxis: { min: 0, max: 100 } },
-      xExtent: { min: 0, max: 100 },
+      xAxisData: _makeAxisData(),
       axisRoles: { x: "value", y: "value" },
     });
     expect(result.xAxisProps?.domain).toEqual([0, 100]);
@@ -74,10 +102,11 @@ describe("applyChartStyle: axis roles gate the value settings", () => {
 });
 
 describe("applyChartStyle: rotation", () => {
-  it("forces every label and grows the axis when rotated", () => {
+  it("forces every value label and grows the axis when rotated", () => {
     const result = applyChartStyle({
       style: { xAxis: { tickAngle: -90 } },
-      xTickLabels: ["1/2014", "2/2014"],
+      xAxisData: _makeAxisData({ extent: { min: 0, max: 1_000_000 } }),
+      axisRoles: { x: "value", y: "value" },
     });
     expect(result.xAxisProps?.interval).toBe(0);
     expect(result.xAxisProps?.height).toBeGreaterThan(30);
@@ -99,6 +128,26 @@ describe("applyChartStyle: base chart props", () => {
       baseXAxisProps: { padding },
     });
     expect(result.xAxisProps?.padding).toEqual(padding);
+  });
+
+  it("lets the category label layout win over the base props", () => {
+    const result = applyChartStyle({
+      baseXAxisProps: { padding: { left: 30, right: 30 }, height: 30 },
+      xAxisLayoutProps: { padding: { left: 60, right: 30 }, height: 90 },
+    });
+    expect(result.xAxisProps).toMatchObject({
+      padding: { left: 60, right: 30 },
+      height: 90,
+    });
+  });
+
+  it("ignores the category label layout on a value X axis", () => {
+    const result = applyChartStyle({
+      xAxisLayoutProps: { height: 90 },
+      xAxisData: _makeAxisData(),
+      axisRoles: { x: "value", y: "value" },
+    });
+    expect(result.xAxisProps?.height).toBeUndefined();
   });
 
   it("maps hide to withXAxis and withYAxis", () => {

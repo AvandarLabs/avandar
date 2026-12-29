@@ -7,7 +7,7 @@ import type { XYSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { applyChartStyle } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { CompositeChartSeries } from "@mantine/charts";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { Area, BarProps, LineProps } from "recharts";
 
 type Props = {
@@ -23,6 +23,9 @@ type Props = {
 
   /** `"none"` draws neighboring bar categories touching. */
   barGap?: "default" | "none";
+
+  /** Rendered inside the chart, where it can read the chart's own size. */
+  children?: ReactNode;
 };
 
 function _getCompositeBarProps({
@@ -127,6 +130,8 @@ export function renderXYComposite(props: Props): JSX.Element {
       xAxisProps={xAxisProps}
       yAxisProps={yAxisProps}
       {...restStyleProps}
-    />
+    >
+      {props.children}
+    </MantineCompositeChart>
   );
 }

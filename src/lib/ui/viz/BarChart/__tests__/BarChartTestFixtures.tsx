@@ -3,24 +3,49 @@ import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { BarChart } from "@/lib/ui/viz/BarChart/BarChart";
 import { render } from "@/test-utils";
 import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
+import type { UnknownDataFrame } from "@avandar/utils";
+import type { ReactNode } from "react";
 
 type UiVizConfigBar = Extract<UiVizConfig, { vizType: "bar" }>;
+
+/** What Recharts tells a chart's children about its size. */
+type MeasuredPlot = {
+  chartHeight: number | undefined;
+  plotArea: { x: number; y: number; width: number; height: number } | undefined;
+};
 
 const mantineBarChartMock = vi.fn();
 
 const mantineCompositeChartMock = vi.fn();
 
+const measuredPlot = vi.hoisted((): MeasuredPlot => {
+  return { chartHeight: undefined, plotArea: undefined };
+});
+
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    useChartHeight: () => {
+      return measuredPlot.chartHeight;
+    },
+    usePlotArea: () => {
+      return measuredPlot.plotArea;
+    },
+  };
+});
+
 vi.mock("@mantine/charts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@mantine/charts")>();
   return {
     ...actual,
-    BarChart: (props: unknown) => {
+    BarChart: (props: { children?: ReactNode }) => {
       mantineBarChartMock(props);
-      return <div data-testid="mantine-bar" />;
+      return <svg data-testid="mantine-bar">{props.children}</svg>;
     },
-    CompositeChart: (props: unknown) => {
+    CompositeChart: (props: { children?: ReactNode }) => {
       mantineCompositeChartMock(props);
-      return <div data-testid="mantine-composite" />;
+      return <svg data-testid="mantine-composite">{props.children}</svg>;
     },
   };
 });
@@ -41,15 +66,22 @@ function lastProps<T>(mock: ReturnType<typeof vi.fn>): T {
 
 beforeEach(() => {
   mantineBarChartMock.mockClear();
+  Object.assign(measuredPlot, {
+    chartHeight: undefined,
+    plotArea: undefined,
+  });
 
   mantineCompositeChartMock.mockClear();
 });
 
-function renderBar(config: UiVizConfigBar): void {
+function renderBar({
+  data = DATA,
+  ...config
+}: UiVizConfigBar & { data?: UnknownDataFrame }): void {
   render(
     <AvandarAppProvider>
       <BarChart
-        data={DATA}
+        data={data}
         height={400}
         xAxisKey={config.xAxisKey ?? "x"}
         series={config.series}
@@ -82,18 +114,14 @@ export const BarChartTestFixtures = {
   expect,
   /** It used by the bar chart test assertions. */
   it,
-  /** Avandar app provider used by the bar chart test assertions. */
-  AvandarAppProvider,
-  /** Bar chart used by the bar chart test assertions. */
-  BarChart,
-  /** Render used by the bar chart test assertions. */
-  render,
   /** Mantine bar chart mock used by the bar chart test assertions. */
   mantineBarChartMock,
   /** Mantine composite chart mock used by the bar chart test assertions. */
   mantineCompositeChartMock,
   /** Last props used by the bar chart test assertions. */
   lastProps,
+  /** The plot size the chart reports. Set it to lay out X labels. */
+  measuredPlot,
   /** Renders bar. */
   renderBar,
   /** Bar baseline used by the bar chart test assertions. */

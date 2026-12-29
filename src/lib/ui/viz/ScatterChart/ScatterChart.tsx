@@ -40,10 +40,6 @@ type Props = {
 
 const TOOLTIP_CURSOR = { strokeDasharray: "3 3" } as const;
 
-function _formatCompactTick(value: unknown): string {
-  return formatChartNumber(value, { compact: true });
-}
-
 function _formatTooltipValue(value: unknown): string {
   return formatChartNumber(value);
 }
@@ -96,7 +92,6 @@ function _buildScatterAxisConfig({
       dataKey: "x",
       type: "number",
       name: "x",
-      tickFormatter: _formatCompactTick,
       ...styleProps.xAxisProps,
       label: labels.xLabel,
     },
@@ -105,7 +100,6 @@ function _buildScatterAxisConfig({
       type: "number",
       name: "y",
       width: labels.hasYLabel ? 80 : 64,
-      tickFormatter: _formatCompactTick,
       ...styleProps.yAxisProps,
       label: labels.yLabel,
     },
@@ -124,7 +118,6 @@ export function ScatterChart(props: Props): JSX.Element {
   const styleProps = useScatterChartStyleProps({
     data,
     series,
-    scatterSeries,
     chartStyle,
   });
   const { margin, xAxisProps, yAxisProps } = _buildScatterAxisConfig({

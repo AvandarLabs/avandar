@@ -11,9 +11,6 @@ type LegendPropsHolder = {
 const {
   expect,
   it,
-  AvandarAppProvider,
-  BarChart,
-  render,
   mantineBarChartMock,
   mantineCompositeChartMock,
   lastProps,
@@ -344,38 +341,6 @@ it("ignores value settings on the category X axis", () => {
     mantineBarChartMock,
   );
   expect(props.xAxisProps?.domain).toBeUndefined();
-});
-
-it("rotates X tick labels and grows the axis to fit them", () => {
-  // Axis height is estimated from the longest tick label, and the
-  // one-character categories in `DATA` stay under Recharts' 30px
-  // floor however they are rotated. These labels are long enough
-  // that a correctly sized axis has to grow past it.
-  render(
-    <AvandarAppProvider>
-      <BarChart
-        data={[
-          { x: "September 2024", v: 1 },
-          { x: "October 2024", v: 2 },
-        ]}
-        height={400}
-        xAxisKey="x"
-        series={BAR_BASELINE.series}
-        chartStyle={{ xAxis: { tickAngle: -90 } }}
-      />
-    </AvandarAppProvider>,
-  );
-  const props = lastProps<{
-    xAxisProps?: {
-      tick?: { angle?: number; textAnchor?: string };
-      interval?: number;
-      height?: number;
-    };
-  }>(mantineBarChartMock);
-  expect(props.xAxisProps?.tick?.angle).toBe(-90);
-  expect(props.xAxisProps?.tick?.textAnchor).toBe("end");
-  expect(props.xAxisProps?.interval).toBe(0);
-  expect(props.xAxisProps?.height).toBeGreaterThan(30);
 });
 
 it("adds no domain or ticks when no axis settings are configured", () => {

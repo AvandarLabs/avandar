@@ -101,3 +101,12 @@ it("adds no domain or ticks when nothing is configured", () => {
   expect(props.domain).toBeUndefined();
   expect(props.ticks).toBeUndefined();
 });
+
+it("labels whole values without decimals and shows large ones in full", () => {
+  _renderScatter(undefined);
+  const props = lastProps<{ tickFormatter: (value: number) => string }>(
+    rechartsXAxisMock,
+  );
+  expect(props.tickFormatter(2)).toBe("2");
+  expect(props.tickFormatter(1500)).toBe("1,500");
+});
