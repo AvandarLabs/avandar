@@ -4,9 +4,9 @@
  *
  * Lock order:
  * 1. Unlocked routing hint `(dataset_id, workspace_id)` from `background_jobs`.
- * 2. `workspaces FOR SHARE` -> `datasets FOR NO KEY UPDATE` ->
- *    `datasets__geocoding_bindings FOR SHARE` -> input `dataset_columns FOR
- *    SHARE` ordered by `id`.
+ * 2. `workspaces FOR SHARE` -> `datasets FOR NO KEY UPDATE` -> input
+ *    `dataset_columns FOR SHARE` ordered by `id` ->
+ *    `datasets__geocoding_bindings FOR SHARE`.
  * 3. `background_jobs FOR UPDATE` -> `background_jobs__claims FOR UPDATE` ->
  *    `background_jobs__payloads FOR UPDATE`.
  *
@@ -33,6 +33,7 @@ declare
   v_binding_locked boolean := false;
   v_inputs_locked boolean := false;
   v_hint_address_col_ids uuid[];
+  v_locked_address_col_ids uuid[];
   v_locked_col_count integer;
   v_job public.background_jobs;
   v_active_claim_id uuid;
@@ -75,12 +76,9 @@ begin
         from public.datasets__geocoding_bindings b
         where
           b.dataset_id = v_hint_dataset_id and
-          b.workspace_id = v_hint_workspace_id
-        for share;
+          b.workspace_id = v_hint_workspace_id;
 
         if found then
-          v_binding_locked := true;
-
           select count(*)::integer
           into v_locked_col_count
           from (
@@ -91,9 +89,21 @@ begin
             for share
           ) as locked_cols;
 
-          v_inputs_locked := (
-            v_locked_col_count = cardinality(v_hint_address_col_ids)
-          );
+          select b.address_column_ids
+          into v_locked_address_col_ids
+          from public.datasets__geocoding_bindings b
+          where
+            b.dataset_id = v_hint_dataset_id and
+            b.workspace_id = v_hint_workspace_id
+          for share;
+
+          if found and
+            v_locked_address_col_ids is not distinct from v_hint_address_col_ids then
+            v_binding_locked := true;
+            v_inputs_locked := (
+              v_locked_col_count = cardinality(v_locked_address_col_ids)
+            );
+          end if;
         end if;
       end if;
     end if;

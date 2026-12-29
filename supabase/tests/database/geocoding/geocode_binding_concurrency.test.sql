@@ -247,6 +247,30 @@ create function pg_temp.install_session_helpers_sql () returns text language sql
     end;
     $fn$;
 
+    create function pg_temp.run_delete_input_and_output_columns (
+      p_dataset_id uuid,
+      p_input_col_id uuid
+    ) returns jsonb language plpgsql as $fn$
+    declare
+      v_lat_col_id uuid;
+      v_deleted integer;
+    begin
+      select b.latitude_column_id
+      into strict v_lat_col_id
+      from public.datasets__geocoding_bindings b
+      where b.dataset_id = p_dataset_id;
+
+      delete from public.dataset_columns
+      where id in (p_input_col_id, v_lat_col_id);
+
+      get diagnostics v_deleted = row_count;
+      return jsonb_build_object(
+        'kind', 'multi_deleted',
+        'deleted', v_deleted
+      );
+    end;
+    $fn$;
+
     create function pg_temp.run_recreate_binding (
       p_user_id uuid,
       p_dataset_id uuid,
@@ -377,6 +401,8 @@ begin
     -- 18: deleted job + mismatch + finished-with-deleted-binding
     -- 19: spare destination dataset for column move
     -- 20: same-attempt replacement claim (attempt_count = 1)
+    -- 21: multi-column delete (input col then latitude col cascade)
+    -- 22: writer wins before multi-column delete (input + latitude cols)
     insert into public.datasets (id, workspace_id, owner_id, owner_profile_id, name, source_type, is_restricted)
     select
       ('a6400000-0000-4000-8000-' || lpad(g.i::text, 12, '0'))::uuid,
@@ -386,9 +412,9 @@ begin
       'BC DS ' || g.i::text,
       'csv_file',
       false
-    from generate_series(1, 20) as g (i);
+    from generate_series(1, 22) as g (i);
 
-    -- One primary input column per bound dataset (1..18, 20), plus second
+    -- One primary input column per bound dataset (1..18, 20..22), plus second
     -- column for reorder datasets 6 and 7.
     insert into public.dataset_columns (id, dataset_id, workspace_id, original_name, name, original_data_type, detected_data_type, data_type, column_idx)
     select
@@ -401,7 +427,7 @@ begin
       'VARCHAR',
       'varchar',
       0
-    from generate_series(1, 20) as g (i)
+    from generate_series(1, 22) as g (i)
     where g.i <> 19;
 
     insert into public.dataset_columns (id, dataset_id, workspace_id, original_name, name, original_data_type, detected_data_type, data_type, column_idx)
@@ -418,7 +444,7 @@ begin
     begin
       perform set_config('request.jwt.claims', '{"sub":"a6000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
       execute 'set local role authenticated';
-      for v_i in 1..20 loop
+      for v_i in 1..22 loop
         continue when v_i = 19;
         v_ds := ('a6400000-0000-4000-8000-' || lpad(v_i::text, 12, '0'))::uuid;
         v_c1 := ('a6500000-0000-4000-8000-' || lpad(v_i::text, 12, '0'))::uuid;
@@ -470,7 +496,7 @@ begin
     declare
       v_i integer;
     begin
-      for v_i in 1..20 loop
+      for v_i in 1..22 loop
         continue when v_i = 19;
         perform pg_temp.seed_job (
           ('a6700000-0000-4000-8000-' || lpad(v_i::text, 12, '0'))::uuid,
@@ -1104,6 +1130,65 @@ begin
   insert into bind_conc_results values ('writer_wins_before_output_delete', v_blocked, v_a, v_b, v_cnt, null);
 
   -- ==========================================================================
+  -- 6c. Multi-column delete (input col first, then latitude col cascade)
+  --     races with upsert_provider_results -> zero deadlock, stale (DS21)
+  -- ==========================================================================
+  perform dblink_exec ('sess_a', $$begin; delete from public.dataset_columns where id = 'a6500000-0000-4000-8000-000000000021'::uuid;$$);
+
+  perform dblink_exec ('sess_b', 'begin; set local role service_role;');
+  perform dblink_send_query (
+    'sess_b',
+    format(
+      $$select public.datasets__geocoded_addresses__upsert_provider_results ('a6700000-0000-4000-8000-000000000021'::uuid, 'a6800000-0000-4000-8000-000000000021'::uuid, %L::jsonb)$$,
+      v_r1::text
+    )
+  );
+  v_blocked := pg_temp.wait_for_lock ('sess_b', v_b_pid);
+
+  select res into v_a
+  from dblink ('sess_a', $$select pg_temp.run_delete_output_column ('a6400000-0000-4000-8000-000000000021'::uuid)$$) as t (res jsonb);
+  perform dblink_exec ('sess_a', 'commit');
+  v_b := pg_temp.drain_jsonb ('sess_b');
+  perform dblink_exec ('sess_b', 'commit');
+
+  select cnt into v_cnt
+  from dblink ('setup', $$select count(*)::int from public.datasets__geocoded_addresses where dataset_id = 'a6400000-0000-4000-8000-000000000021'::uuid$$) as t (cnt int);
+
+  select cnt::text into v_detail
+  from dblink ('setup', $$select count(*)::int from public.datasets__geocoding_bindings where dataset_id = 'a6400000-0000-4000-8000-000000000021'::uuid$$) as t (cnt int);
+
+  insert into bind_conc_results values ('input_then_output_column_deleted', v_blocked, v_a, v_b, v_cnt, v_detail);
+
+  -- ==========================================================================
+  -- 6d. Reverse winner order: provider writer holds locks while multi-column
+  --     DELETE removes input and latitude columns -> zero deadlock (DS22)
+  -- ==========================================================================
+  perform dblink_exec ('sess_a', 'begin; set local role service_role;');
+  select res into v_a
+  from dblink (
+    'sess_a',
+    format(
+      $$select public.datasets__geocoded_addresses__upsert_provider_results ('a6700000-0000-4000-8000-000000000022'::uuid, 'a6800000-0000-4000-8000-000000000022'::uuid, %L::jsonb)$$,
+      v_r1::text
+    )
+  ) as t (res jsonb);
+
+  perform dblink_exec ('sess_b', 'begin');
+  perform dblink_send_query (
+    'sess_b',
+    $$select pg_temp.run_delete_input_and_output_columns ('a6400000-0000-4000-8000-000000000022'::uuid, 'a6500000-0000-4000-8000-000000000022'::uuid)$$
+  );
+  v_blocked := pg_temp.wait_for_lock ('sess_b', v_b_pid);
+  perform dblink_exec ('sess_a', 'commit');
+  v_b := pg_temp.drain_jsonb ('sess_b');
+  perform dblink_exec ('sess_b', 'commit');
+
+  select cnt into v_cnt
+  from dblink ('setup', $$select count(*)::int from public.datasets__geocoded_addresses where dataset_id = 'a6400000-0000-4000-8000-000000000022'::uuid$$) as t (cnt int);
+
+  insert into bind_conc_results values ('writer_wins_before_multi_column_delete', v_blocked, v_a, v_b, v_cnt, null);
+
+  -- ==========================================================================
   -- 7. Remove and recreate binding with a new ID (identical columns/country/
   --    language) -> stale (DS14)
   -- ==========================================================================
@@ -1427,7 +1512,7 @@ exception
 end;
 $race$;
 
-select plan (62);
+select plan (69);
 
 -- 1 - 6: Manual vs provider in both commit orders
 select ok ((select blocked from bind_conc_results where scenario = 'manual_after_provider'), 'manual location call blocked behind in-flight provider write');
@@ -1489,6 +1574,13 @@ select is ((select row_count from bind_conc_results where scenario = 'output_col
 select is ((select detail from bind_conc_results where scenario = 'output_column_delete_wins'), 'stale/stale', 'reserve and authorize after output column delete returned stale');
 select ok ((select blocked from bind_conc_results where scenario = 'writer_wins_before_output_delete'), 'output column delete blocked behind winning provider write without deadlock');
 select is ((select (a_json ->> 'written') || ':' || row_count::text from bind_conc_results where scenario = 'writer_wins_before_output_delete'), '1:0', 'output column cascade cleared rows written by winning provider write');
+select ok ((select blocked from bind_conc_results where scenario = 'input_then_output_column_deleted'), 'upsert blocked on input column before concurrent latitude column cascade');
+select is ((select a_json from bind_conc_results where scenario = 'input_then_output_column_deleted'), '{"kind": "output_deleted"}'::jsonb, 'multi-column delete committed output cascade without deadlock');
+select is ((select b_json from bind_conc_results where scenario = 'input_then_output_column_deleted'), '{"kind": "stale"}'::jsonb, 'upsert unblocked after multi-column delete and returned stale');
+select is ((select row_count::text || '/' || detail from bind_conc_results where scenario = 'input_then_output_column_deleted'), '0/0', 'multi-column delete left zero geocoded rows and zero bindings');
+select ok ((select blocked from bind_conc_results where scenario = 'writer_wins_before_multi_column_delete'), 'multi-column delete blocked behind winning provider write without deadlock');
+select is ((select b_json from bind_conc_results where scenario = 'writer_wins_before_multi_column_delete'), '{"kind": "multi_deleted", "deleted": 2}'::jsonb, 'multi-column delete removed both input and latitude columns cleanly');
+select is ((select (a_json ->> 'written') || ':' || row_count::text from bind_conc_results where scenario = 'writer_wins_before_multi_column_delete'), '1:0', 'subsequent multi-column delete cascade cleared rows written by provider');
 select ok ((select blocked from bind_conc_results where scenario = 'remove_and_recreate_new_id'), 'chunk 2 upsert blocked behind remove-and-recreate binding save');
 select is ((select b_json from bind_conc_results where scenario = 'remove_and_recreate_new_id'), '{"kind": "stale"}'::jsonb, 'recreated binding with same settings and new ID made live run stale');
 select is ((select row_count from bind_conc_results where scenario = 'remove_and_recreate_new_id'), 0, 'remove-and-recreate cleared prior rows and stale write restored nothing');

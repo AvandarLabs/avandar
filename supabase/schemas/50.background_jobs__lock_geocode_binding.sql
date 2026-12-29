@@ -1,12 +1,14 @@
 /**
- * Locks a dataset's location settings row and all referenced input columns
+ * Locks a dataset's referenced input columns and location settings row
  * `FOR SHARE` and verifies that they match `p_expected_binding` exactly.
  *
- * Validates the expected binding JSON shape before casting so malformed input
- * never raises a native PostgreSQL cast error quoting caller data. Locks
- * input `dataset_columns` rows in deterministic `id` order while comparing
- * `addressColumnIds` in its semantic order, and never locks output location
- * columns so concurrent cascade deletions cannot deadlock.
+ * Reads `address_column_ids` unlocked under the already-held dataset lock,
+ * locks input `dataset_columns` rows `FOR SHARE` in deterministic `id` order
+ * before locking `datasets__geocoding_bindings FOR SHARE`, and fails closed if
+ * `address_column_ids` drifted in between. Never locks output location columns
+ * so concurrent cascade deletions cannot deadlock. Validates the expected
+ * binding JSON shape before casting so malformed input never raises a native
+ * PostgreSQL cast error quoting caller data.
  *
  * SECURITY DEFINER and owner-only: called exclusively by geocoding start and
  * run-fencing functions after the workspace and dataset locks are held.
@@ -26,6 +28,8 @@ set
 declare
   v_uuid_pattern constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
   v_iso_ts_pattern constant text := '^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?([Zz]|[+-][0-9]{2}(:?[0-9]{2})?)$';
+  v_hint_col_ids uuid[];
+  v_locked_col_ids uuid[];
   v_binding public.datasets__geocoding_bindings;
   v_expected_id_text text;
   v_expected_dataset_id_text text;
@@ -43,8 +47,44 @@ declare
   v_valid_col_count integer;
   v_distinct_col_count integer;
   v_locked_col_count integer;
+  v_inputs_in_scope boolean;
   v_inputs_valid boolean;
 begin
+  -- Read input column ids unlocked while datasets FOR NO KEY UPDATE is held so
+  -- input columns lock FOR SHARE strictly before datasets__geocoding_bindings.
+  select b.address_column_ids
+  into v_hint_col_ids
+  from public.datasets__geocoding_bindings b
+  where
+    b.dataset_id = p_dataset_id and
+    b.workspace_id = p_workspace_id;
+
+  if not found then
+    return 'no_binding';
+  end if;
+
+  -- Lock named input columns FOR SHARE in deterministic ID order so concurrent
+  -- removals or dataset/workspace moves are observed without locking output
+  -- columns behind a pending cascade delete.
+  select
+    count(*)::integer,
+    coalesce(
+      bool_and(
+        locked_cols.dataset_id = p_dataset_id and
+        locked_cols.workspace_id = p_workspace_id
+      ),
+      false
+    ),
+    coalesce(array_agg(locked_cols.id order by locked_cols.id), array[]::uuid[])
+  into v_locked_col_count, v_inputs_in_scope, v_locked_col_ids
+  from (
+    select dc.id, dc.dataset_id, dc.workspace_id
+    from public.dataset_columns dc
+    where dc.id = any (v_hint_col_ids)
+    order by dc.id
+    for share
+  ) as locked_cols;
+
   select *
   into v_binding
   from public.datasets__geocoding_bindings b
@@ -55,6 +95,10 @@ begin
 
   if not found then
     return 'no_binding';
+  end if;
+
+  if v_binding.address_column_ids is distinct from v_hint_col_ids then
+    return 'geocoding_settings_changed';
   end if;
 
   -- Require a JSON object with exact snapshot keys and expected JSON types
@@ -169,31 +213,17 @@ begin
     return 'geocoding_settings_changed';
   end if;
 
-  -- Lock all named input columns FOR SHARE in deterministic ID order so
-  -- concurrent removals or non-key dataset/workspace moves are observed,
-  -- without locking output columns behind a pending cascade delete.
-  select
-    count(*)::integer,
-    coalesce(
-      bool_and(
-        locked_cols.dataset_id = p_dataset_id and
-        locked_cols.workspace_id = p_workspace_id and
-        locked_cols.id not in (
-          v_binding.latitude_column_id,
-          v_binding.longitude_column_id,
-          v_binding.match_column_id
-        )
-      ),
-      false
-    )
-  into v_locked_col_count, v_inputs_valid
-  from (
-    select dc.id, dc.dataset_id, dc.workspace_id
-    from public.dataset_columns dc
-    where dc.id = any (v_binding.address_column_ids)
-    order by dc.id
-    for share
-  ) as locked_cols;
+  v_inputs_valid := v_inputs_in_scope and
+    v_binding.latitude_column_id is not null and
+    v_binding.longitude_column_id is not null and
+    v_binding.match_column_id is not null and
+    not (
+      v_locked_col_ids && array[
+        v_binding.latitude_column_id,
+        v_binding.longitude_column_id,
+        v_binding.match_column_id
+      ]
+    );
 
   if v_locked_col_count <> cardinality(v_binding.address_column_ids) or
     v_inputs_valid is not true then

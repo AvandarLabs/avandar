@@ -196,6 +196,7 @@ begin
   -- ds7: language-only, reordered inputs, and country change races
   -- ds8: output column delete alone and delete + recreate with new ID
   -- ds9: spare destination dataset for column move
+  -- ds10: input column delete followed by latitude column cascade delete
   perform dblink_exec ('setup', $setup$
     insert into auth.users (id, email, aud, role)
     values
@@ -243,7 +244,8 @@ begin
       ('e1400006-0000-4000-8000-000000000006'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000001-0000-4000-8000-000000000001'::uuid, 'e1300001-0000-4000-8000-000000000001'::uuid, 'DS6', 'csv_file', false),
       ('e1400007-0000-4000-8000-000000000007'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000001-0000-4000-8000-000000000001'::uuid, 'e1300001-0000-4000-8000-000000000001'::uuid, 'DS7', 'csv_file', false),
       ('e1400008-0000-4000-8000-000000000008'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000001-0000-4000-8000-000000000001'::uuid, 'e1300001-0000-4000-8000-000000000001'::uuid, 'DS8', 'csv_file', false),
-      ('e1400009-0000-4000-8000-000000000009'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000001-0000-4000-8000-000000000001'::uuid, 'e1300001-0000-4000-8000-000000000001'::uuid, 'DS9', 'csv_file', false);
+      ('e1400009-0000-4000-8000-000000000009'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000001-0000-4000-8000-000000000001'::uuid, 'e1300001-0000-4000-8000-000000000001'::uuid, 'DS9', 'csv_file', false),
+      ('e1400010-0000-4000-8000-000000000010'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'e1000001-0000-4000-8000-000000000001'::uuid, 'e1300001-0000-4000-8000-000000000001'::uuid, 'DS10', 'csv_file', false);
 
     insert into public.resource_shares (id, workspace_id, resource_type, resource_id, principal_type, principal_id, role)
     values
@@ -261,7 +263,8 @@ begin
       ('e1500006-0000-4000-8000-000000000006'::uuid, 'e1400006-0000-4000-8000-000000000006'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'street', 'street', 'VARCHAR', 'VARCHAR', 'varchar', 0),
       ('e1500007-0000-4000-8000-000000000007'::uuid, 'e1400007-0000-4000-8000-000000000007'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'street', 'street', 'VARCHAR', 'VARCHAR', 'varchar', 0),
       ('e1500017-0000-4000-8000-000000000017'::uuid, 'e1400007-0000-4000-8000-000000000007'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'city', 'city', 'VARCHAR', 'VARCHAR', 'varchar', 1),
-      ('e1500008-0000-4000-8000-000000000008'::uuid, 'e1400008-0000-4000-8000-000000000008'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'street', 'street', 'VARCHAR', 'VARCHAR', 'varchar', 0);
+      ('e1500008-0000-4000-8000-000000000008'::uuid, 'e1400008-0000-4000-8000-000000000008'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'street', 'street', 'VARCHAR', 'VARCHAR', 'varchar', 0),
+      ('e1500010-0000-4000-8000-000000000010'::uuid, 'e1400010-0000-4000-8000-000000000010'::uuid, 'e1100001-0000-4000-8000-000000000001'::uuid, 'street', 'street', 'VARCHAR', 'VARCHAR', 'varchar', 0);
 
     -- Save bindings through the real RPC as the owner.
     do $bind$
@@ -276,6 +279,7 @@ begin
       perform public.rpc_datasets__save_geocoding_binding ('e1400006-0000-4000-8000-000000000006'::uuid, array['e1500006-0000-4000-8000-000000000006']::uuid[], 'pe', 'es');
       perform public.rpc_datasets__save_geocoding_binding ('e1400007-0000-4000-8000-000000000007'::uuid, array['e1500007-0000-4000-8000-000000000007', 'e1500017-0000-4000-8000-000000000017']::uuid[], 'pe', 'es');
       perform public.rpc_datasets__save_geocoding_binding ('e1400008-0000-4000-8000-000000000008'::uuid, array['e1500008-0000-4000-8000-000000000008']::uuid[], 'pe', 'es');
+      perform public.rpc_datasets__save_geocoding_binding ('e1400010-0000-4000-8000-000000000010'::uuid, array['e1500010-0000-4000-8000-000000000010']::uuid[], 'pe', 'es');
       execute 'reset role';
     end;
     $bind$;
@@ -702,6 +706,42 @@ begin
 
   insert into race_results values ('output_column_recreated', v_blocked, v_second_outcome, v_live_count);
 
+  -- --------------------------------------------------------------------------
+  -- Scenario 8c: Input column deletion followed by latitude column cascade
+  -- deletion while start is blocked (DS10) -> zero deadlock.
+  -- --------------------------------------------------------------------------
+  select snap into v_snapshot
+  from dblink ('setup', $$select jsonb_build_object('id', b.id, 'updatedAt', to_char(b.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), 'datasetId', b.dataset_id, 'workspaceId', b.workspace_id, 'addressColumnIds', to_jsonb(b.address_column_ids), 'countryCode', b.country_code, 'language', b.language) from public.datasets__geocoding_bindings b where b.dataset_id = 'e1400010-0000-4000-8000-000000000010'::uuid$$) as t (snap jsonb);
+
+  perform dblink_exec ('blocker', $b$
+    begin;
+    delete from public.dataset_columns
+    where id = 'e1500010-0000-4000-8000-000000000010'::uuid;
+  $b$);
+  perform dblink_send_query ('racer', format(
+    'select pg_temp.try_start(%L::uuid, %L::uuid, %L::jsonb, %L::jsonb)',
+    'e1000001-0000-4000-8000-000000000001',
+    'e1400010-0000-4000-8000-000000000010',
+    v_chains::text,
+    v_snapshot::text
+  ));
+  v_blocked := pg_temp.wait_for_lock ('racer', v_racer_pid);
+  perform dblink_exec ('blocker', $b$
+    delete from public.dataset_columns
+    where id = (
+      select latitude_column_id
+      from public.datasets__geocoding_bindings
+      where dataset_id = 'e1400010-0000-4000-8000-000000000010'::uuid
+    );
+    commit;
+  $b$);
+  v_second_outcome := pg_temp.drain_text ('racer');
+
+  select cnt into v_live_count
+  from dblink ('setup', $$select count(*)::int from public.background_jobs where dataset_id = 'e1400010-0000-4000-8000-000000000010'::uuid$$) as t (cnt int);
+
+  insert into race_results values ('input_then_output_column_deleted', v_blocked, v_second_outcome, v_live_count);
+
   perform dblink_disconnect ('racer');
   v_racer_connected := false;
   perform dblink_disconnect ('blocker');
@@ -754,7 +794,7 @@ exception
 end;
 $race$;
 
-select plan (33);
+select plan (36);
 
 -- 1 - 3: Dual start (rollback order)
 select ok ((select blocked from race_results where scenario = 'dual_start_rollback_order'), 'second start blocked on first start transaction');
@@ -826,6 +866,11 @@ select is (
   'true/23514:geocoding_settings_changed/0',
   'concurrent output deletion and binding recreation with a new id refuses stale preview'
 );
+
+-- 34 - 36: Input column delete followed by latitude column cascade delete
+select ok ((select blocked from race_results where scenario = 'input_then_output_column_deleted'), 'start blocked on input column before concurrent latitude column cascade');
+select is ((select outcome from race_results where scenario = 'input_then_output_column_deleted'), '23514:no_binding', 'multi-column delete resolves cleanly without deadlock');
+select is ((select extra_count from race_results where scenario = 'input_then_output_column_deleted'), 0, 'multi-column delete race inserts zero jobs');
 
 -- Verify zero synthetic fixtures remain committed.
 select is (
