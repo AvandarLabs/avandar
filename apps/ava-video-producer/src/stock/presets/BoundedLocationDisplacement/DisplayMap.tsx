@@ -1,10 +1,10 @@
 import { getDisplacementCues } from "./getDisplacementCues";
 import { getMapPoint } from "./getMapPoint";
+import { getNumberPlaces } from "./getNumberPlaces";
 import { getSignRadii } from "./getSignRadii";
 import { GivenSign } from "./GivenSign";
 import { MapFrame } from "./MapFrame";
 import { PlaceNumber } from "./PlaceNumber";
-import { useNumberPlaces } from "./useNumberPlaces";
 import type { DisplayPlace } from "./getDisplayPlacesFromLocations";
 import type { ReactNode } from "react";
 
@@ -28,7 +28,7 @@ export function DisplayMap({
     const point = getMapPoint({ map: "display", x, y });
     return { ...point, radius: radii[index] };
   });
-  const numbers = useNumberPlaces({ map: "display", points: marks, marks });
+  const numbers = getNumberPlaces({ map: "display", points: marks, marks });
   const numLocations = places.length;
   return (
     <g>

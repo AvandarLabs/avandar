@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import {
   getMapBadgePlaces,
   type MapBadgePlaces,
@@ -11,9 +10,9 @@ type MapPoint = ReturnType<typeof getMapPointFromPosition>;
 
 /**
  * Where the homes lie on the stage, and where their numbers stand. They only
- * depend on the input, so they are worked out once for all frames.
+ * depend on the input.
  */
-export function useHomePlaces({
+export function getHomePlaces({
   households,
   layers,
 }: Readonly<Pick<Input, "households" | "layers">>): MapBadgePlaces & {
@@ -25,14 +24,12 @@ export function useHomePlaces({
   const borders = layers.map(({ polygon }) => {
     return polygon.map(getMapPointFromPosition);
   });
-  const geography = JSON.stringify({ points, borders });
-  const places = useMemo(() => {
-    return getMapBadgePlaces({
-      ...JSON.parse(geography),
-      area: BADGE_AREA,
-      badgeRadius: BADGE.room,
-      pointRadius: BADGE.dot,
-    });
-  }, [geography]);
+  const places = getMapBadgePlaces({
+    points,
+    borders,
+    area: BADGE_AREA,
+    badgeRadius: BADGE.room,
+    pointRadius: BADGE.dot,
+  });
   return { ...places, points };
 }

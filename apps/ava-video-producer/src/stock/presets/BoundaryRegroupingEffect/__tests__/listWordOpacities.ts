@@ -1,3 +1,4 @@
+import { cacheByMarkup } from "../../../../../tests/helpers/cacheByMarkup/cacheByMarkup";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 
 /** A text of one frame and how much of it is there, from 0 to 1. */
@@ -7,32 +8,40 @@ function _getOpacityFromTag(tag: string): number {
   return Number(SvgFrames.getSvgAttributes(tag).opacity ?? 1);
 }
 
-/** The product of the opacities of all groups that are still open. */
-function _getOpacityFromOpenGroups(before: string): number {
-  return [...before.matchAll(/<(\/?)[\w:]+[^>]*?(\/?)>/g)]
-    .reduce<number[]>((open, [tag, closing, selfClosing]) => {
-      if (closing) {
-        return open.slice(0, -1);
-      }
-      return selfClosing ? open : [...open, _getOpacityFromTag(tag)];
-    }, [])
-    .reduce((product, opacity) => {
-      return product * opacity;
-    }, 1);
+type Walk = {
+  /** The opacity inside each group that is still open, the innermost last. */
+  open: number[];
+  words: WordOpacity[];
+};
+
+/** Steps over one tag, or one text with everything in it. */
+function _walkOn(
+  { open, words }: Walk,
+  [part, closing, , selfClosing]: RegExpMatchArray,
+): Walk {
+  const around = open[open.length - 1];
+  const text = part.match(/^(<text\b[^>]*>)(.*?)<\/text>$/);
+  if (text) {
+    const [, tag, content] = text;
+    words.push({
+      label: content.replace(/<[^>]*>/g, ""),
+      opacity: around * _getOpacityFromTag(tag),
+    });
+  } else if (closing) {
+    open.pop();
+  } else if (!selfClosing) {
+    open.push(around * _getOpacityFromTag(part));
+  }
+  return { open, words };
 }
 
 /**
  * Every text of a frame with the product of its own and all surrounding
  * opacities. Use it to check that words can be read on the frame they come on.
  */
-export function listWordOpacities(markup: string): WordOpacity[] {
-  return [...markup.matchAll(/(<text\b[^>]*>)(.*?)<\/text>/g)].map(
-    ({ index, 1: tag, 2: content }) => {
-      const around = _getOpacityFromOpenGroups(markup.slice(0, index));
-      return {
-        label: content.replace(/<[^>]*>/g, ""),
-        opacity: around * _getOpacityFromTag(tag),
-      };
-    },
+export const listWordOpacities = cacheByMarkup((markup): WordOpacity[] => {
+  const parts = markup.matchAll(
+    /<text\b[^>]*>.*?<\/text>|<(\/?)([\w:]+)[^>]*?(\/?)>/g,
   );
-}
+  return [...parts].reduce<Walk>(_walkOn, { open: [1], words: [] }).words;
+});

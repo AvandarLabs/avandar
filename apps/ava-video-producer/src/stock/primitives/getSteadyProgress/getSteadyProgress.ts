@@ -1,3 +1,4 @@
+import { getOrInsertCacheEntry } from "../../caching/getOrInsertCacheEntry";
 import { getForwardProgress } from "../getForwardProgress/getForwardProgress";
 
 type EasingFunction = (progress: number) => number;
@@ -8,6 +9,12 @@ const NUM_STEPS = 256;
 const ROUNDING = 1e-6;
 /** The least a stretch has to gain, or the curve is as good as standing. */
 const LEAST_GAIN = 0.25 / NUM_STEPS;
+
+/**
+ * What is left of each curve, since reading one takes hundreds of samples and
+ * every frame of a graphic asks for the same few curves.
+ */
+const HEADWAYS = new WeakMap<EasingFunction, EasingFunction>();
 
 /**
  * A curve without the stretches in which it gets no further: where it backs
@@ -63,5 +70,12 @@ export function getSteadyProgress({
   to: number;
   easing: EasingFunction;
 }>): number {
-  return getForwardProgress({ ...span, easing: _getHeadwayFromCurve(easing) });
+  const headway = getOrInsertCacheEntry({
+    cache: HEADWAYS,
+    key: easing,
+    create: () => {
+      return _getHeadwayFromCurve(easing);
+    },
+  });
+  return getForwardProgress({ ...span, easing: headway });
 }

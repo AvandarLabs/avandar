@@ -72,13 +72,15 @@ export function assertWordsStandFree({ drawn, name }: Readonly<Scene>): void {
       return;
     }
     obstacles.forEach((piece) => {
-      const found = JSON.stringify(piece);
-      assert.ok(!isOverlapping(text, piece), `${where} on ${found}`);
+      if (isOverlapping(text, piece)) {
+        assert.fail(`${where} on ${JSON.stringify(piece)}`);
+      }
     });
   });
   drawn.ink.forEach((piece) => {
-    const found = JSON.stringify(piece);
-    assert.ok(isInside(piece, STAGE), `${name}: ${found} leaves the picture`);
+    if (!isInside(piece, STAGE)) {
+      assert.fail(`${name}: ${JSON.stringify(piece)} leaves the picture`);
+    }
   });
 }
 

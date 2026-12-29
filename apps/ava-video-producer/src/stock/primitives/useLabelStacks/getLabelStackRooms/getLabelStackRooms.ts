@@ -1,4 +1,5 @@
 import { prop } from "@avandar/utils";
+import { cacheByOwnerAndContent } from "../../../caching/cacheByOwnerAndContent/cacheByOwnerAndContent";
 import { getTextLinesFromLayout } from "../../FitText/wrapTextToLines";
 import {
   getRoomyLabelLayout,
@@ -134,6 +135,33 @@ function _arrangeAll({
   };
 }
 
+type StacksInput = { themeSize: number; stacks: readonly LabelStack[] };
+
+/** Every frame asks for the rooms of the same labels, so they are kept. */
+const findStackRooms = cacheByOwnerAndContent(
+  (
+    role: ResolvedTypeStyle,
+    { themeSize, stacks }: StacksInput,
+  ): LabelStackRoom[][] => {
+    const sizes = getRoomySizes(themeSize);
+    const fitting = sizes
+      .map((fontSize) => {
+        return _arrangeAll({ role, stacks, fontSize });
+      })
+      .find(prop("isFitting"));
+    // Without room for the theme's letter spacing, `LabelInRoom` moves letters
+    // closer. The lines are then those of the unspaced words.
+    return (
+      fitting ??
+      _arrangeAll({
+        role: { ...role, letterSpacing: undefined },
+        stacks,
+        fontSize: sizes[sizes.length - 1],
+      })
+    ).rooms;
+  },
+);
+
 /**
  * The rooms of labels that stand under each other without a gap, however many
  * lines each one takes. All stacks share one size: the largest one up to the
@@ -141,27 +169,7 @@ function _arrangeAll({
  */
 export function getLabelStackRooms({
   role,
-  themeSize,
-  stacks,
-}: Readonly<{
-  role: ResolvedTypeStyle;
-  themeSize: number;
-  stacks: readonly LabelStack[];
-}>): LabelStackRoom[][] {
-  const sizes = getRoomySizes(themeSize);
-  const fitting = sizes
-    .map((fontSize) => {
-      return _arrangeAll({ role, stacks, fontSize });
-    })
-    .find(prop("isFitting"));
-  // Without room for the theme's letter spacing, `LabelInRoom` moves letters
-  // closer. The lines are then those of the unspaced words.
-  return (
-    fitting ??
-    _arrangeAll({
-      role: { ...role, letterSpacing: undefined },
-      stacks,
-      fontSize: sizes[sizes.length - 1],
-    })
-  ).rooms;
+  ...input
+}: Readonly<StacksInput & { role: ResolvedTypeStyle }>): LabelStackRoom[][] {
+  return findStackRooms(role, input);
 }
