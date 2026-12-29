@@ -188,5 +188,3 @@ begin
 end;
 $function$
 ;
-
-

@@ -674,5 +674,3 @@ begin
 end;
 $function$
 ;
-
-

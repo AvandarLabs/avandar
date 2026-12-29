@@ -367,5 +367,3 @@ begin
 end;
 $function$
 ;
-
-

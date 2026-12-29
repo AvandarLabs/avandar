@@ -393,5 +393,3 @@ begin
 end;
 $function$
 ;
-
-
