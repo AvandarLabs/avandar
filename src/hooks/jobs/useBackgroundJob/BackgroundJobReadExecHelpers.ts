@@ -181,14 +181,42 @@ function _triggerWake(lease: Readonly<WatchedJobLease>): void {
   if (!WatchedBackgroundJobsStore.reserveWake(lease, Date.now())) {
     return;
   }
-  void forJobSession(lease)
+  const controller = new AbortController();
+  const isWakeLive = (): boolean => {
+    if (!_isTicketCurrent(lease)) {
+      return false;
+    }
+    const watch = WatchedBackgroundJobsStore.get(lease.scope, lease.remoteId);
+    return (
+      watch !== undefined &&
+      watch.status === "active" &&
+      watch.incarnation === lease.incarnation &&
+      watch.owner !== undefined &&
+      watch.wakeInFlight
+    );
+  };
+  const abortIfStale = () => {
+    if (!controller.signal.aborted && !isWakeLive()) {
+      controller.abort();
+    }
+  };
+  const unsubWatch = WatchedBackgroundJobsStore.subscribe(abortIfStale);
+  const unsubSession = JobSession.subscribe(abortIfStale, { passive: true });
+  abortIfStale();
+  void forJobSession(lease, controller.signal)
     .wake()
     .catch((caught: unknown) => {
-      if (caught instanceof SessionExpiredError) {
+      if (
+        !controller.signal.aborted &&
+        isWakeLive() &&
+        caught instanceof SessionExpiredError
+      ) {
         JobSession.suspend(lease);
       }
     })
     .finally(() => {
+      unsubWatch();
+      unsubSession();
       WatchedBackgroundJobsStore.settleWake(lease);
     });
 }

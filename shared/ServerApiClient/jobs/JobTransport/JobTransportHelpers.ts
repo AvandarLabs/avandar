@@ -18,6 +18,7 @@ import type {
 } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import type { Platform } from "$/platform/types/Platform.types.ts";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
+import type { JobRefreshOptions } from "$/ServerApiClient/ServerApiJobRefreshHelpers.ts";
 import type { Session } from "@supabase/supabase-js";
 
 const DESKTOP_EXECUTE_IPC_TIMEOUT_MS = 45_000;
@@ -42,7 +43,7 @@ export type JobTransportDeps = {
   }>;
   refreshForJobs: (
     ticket: Readonly<JobTicket>,
-    options?: Readonly<{ rejectedAccessToken?: string }>,
+    options?: Readonly<JobRefreshOptions>,
   ) => Promise<Session | undefined>;
   getSupabaseUrl: () => string;
   getSupabaseAnonKey: () => string;

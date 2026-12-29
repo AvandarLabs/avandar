@@ -32,12 +32,14 @@ export type CancelLifecycle = {
   scope: JobScope | undefined;
   jobId: BackgroundJob.Id | undefined;
   activeLease: CancelLease | undefined;
+  activeController: AbortController | undefined;
 };
 
 /** Variables passed into the cancel `useMutation` setter and handlers. */
 export type CancelMutationVariables = Readonly<{
   lease: CancelLease;
   lifecycle: CancelLifecycle;
+  controller: AbortController;
 }>;
 
 /** Inputs for deriving canonical scope, job ID, and cancel mutation key. */
@@ -63,6 +65,7 @@ function _createLifecycle(options: {
     scope: options.scope,
     jobId: options.jobId,
     activeLease: undefined,
+    activeController: undefined,
   };
 }
 
@@ -157,14 +160,36 @@ function _classifyCancelError(
 async function _executeCancelMutation(
   variables: CancelMutationVariables,
 ): Promise<void> {
-  const { lease, lifecycle } = variables;
-  if (!_isOnlineNow()) {
-    throw new BackgroundJobClientError("unavailable");
+  const { lease, lifecycle, controller } = variables;
+  const abortIfStale = () => {
+    if (
+      !controller.signal.aborted &&
+      (!lifecycle.active || !_isCancelLeaseCurrent(lease))
+    ) {
+      controller.abort();
+    }
+  };
+  const unsubWatch = WatchedBackgroundJobsStore.subscribe(abortIfStale);
+  const unsubSession = JobSession.subscribe(abortIfStale, { passive: true });
+  try {
+    abortIfStale();
+    if (
+      controller.signal.aborted ||
+      !lifecycle.active ||
+      !_isCancelLeaseCurrent(lease)
+    ) {
+      throw new BackgroundJobClientError("stale");
+    }
+    if (!_isOnlineNow()) {
+      throw new BackgroundJobClientError("unavailable");
+    }
+    await forJobSession(lease, controller.signal).cancel({
+      jobId: lease.remoteId,
+    });
+  } finally {
+    unsubWatch();
+    unsubSession();
   }
-  if (!lifecycle.active || !_isCancelLeaseCurrent(lease)) {
-    throw new BackgroundJobClientError("stale");
-  }
-  await forJobSession(lease).cancel({ jobId: lease.remoteId });
 }
 
 function _matchesScopeAndJobId(options: {
@@ -189,9 +214,14 @@ function _matchesScopeAndJobId(options: {
 function _clearActiveLease(options: {
   lifecycle: CancelLifecycle;
   lease: Readonly<CancelLease>;
+  controller: AbortController;
 }): void {
-  if (options.lifecycle.activeLease === options.lease) {
-    options.lifecycle.activeLease = undefined;
+  const { lifecycle, lease, controller } = options;
+  if (lifecycle.activeLease === lease) {
+    lifecycle.activeLease = undefined;
+  }
+  if (lifecycle.activeController === controller) {
+    lifecycle.activeController = undefined;
   }
 }
 
@@ -201,12 +231,13 @@ function _settleAndReconcile(options: {
   reconcileRef: RefObject<() => void>;
 }): void {
   const { variables, outcome, reconcileRef } = options;
-  const { lease, lifecycle } = variables;
-  if (!lifecycle.active) {
-    return;
-  }
-  _clearActiveLease({ lifecycle, lease });
-  if (!_isCancelLeaseCurrent(lease)) {
+  const { lease, lifecycle, controller } = variables;
+  _clearActiveLease({ lifecycle, lease, controller });
+  if (
+    !lifecycle.active ||
+    controller.signal.aborted ||
+    !_isCancelLeaseCurrent(lease)
+  ) {
     return;
   }
   WatchedBackgroundJobsStore.settleCancel(lease, outcome);
@@ -223,12 +254,13 @@ function _onCancelError(options: {
   reconcileRef: RefObject<() => void>;
 }): void {
   const { caught, variables, reconcileRef } = options;
-  const { lease, lifecycle } = variables;
-  if (!lifecycle.active) {
-    return;
-  }
-  _clearActiveLease({ lifecycle, lease });
-  if (!_isCancelLeaseCurrent(lease)) {
+  const { lease, lifecycle, controller } = variables;
+  _clearActiveLease({ lifecycle, lease, controller });
+  if (
+    !lifecycle.active ||
+    controller.signal.aborted ||
+    !_isCancelLeaseCurrent(lease)
+  ) {
     return;
   }
   const classified = _classifyCancelError(caught);
@@ -284,12 +316,14 @@ function _triggerCancel(options: {
   if (lease === undefined) {
     return;
   }
+  const controller = new AbortController();
   lifecycle.activeLease = lease;
+  lifecycle.activeController = controller;
   BackgroundJobProgressMirror.syncCancelState({
     scope: lease.scope,
     jobId: lease.remoteId,
   });
-  mutate({ lease, lifecycle });
+  mutate({ lease, lifecycle, controller });
 }
 
 /**

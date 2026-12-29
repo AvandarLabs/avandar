@@ -174,11 +174,19 @@ async function _verifyLiveRetryBearer(
 async function _invokeRefreshForJobs(options: {
   ticket: Readonly<JobTicket>;
   rejectedBearer: string;
+  signal?: AbortSignal;
   deps: Readonly<JobTransportDeps>;
 }): Promise<Session | undefined> {
+  const { ticket, rejectedBearer, signal, deps } = options;
   try {
-    return await options.deps.refreshForJobs(options.ticket, {
-      rejectedAccessToken: options.rejectedBearer,
+    return await deps.refreshForJobs(ticket, {
+      rejectedAccessToken: rejectedBearer,
+      isCurrent: () => {
+        return (
+          !signal?.aborted &&
+          JobSession.isCurrent(ticket.scope, ticket.revision)
+        );
+      },
     });
   } catch {
     return undefined;
@@ -200,6 +208,7 @@ async function _acquireRefreshedRetryBearer(options: {
   const refreshed = await _invokeRefreshForJobs({
     ticket,
     rejectedBearer,
+    signal,
     deps,
   });
   const postFence = _checkWebFence(fenceOptions);

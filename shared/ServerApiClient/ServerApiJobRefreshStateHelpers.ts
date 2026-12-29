@@ -14,7 +14,13 @@ export type JobRefreshFlightContext = {
 type InFlightRefreshEntry = {
   promise: Promise<Session | undefined>;
   attemptedToken?: string;
+  waiters: Set<() => boolean>;
 };
+
+type RunRefreshFlight = (options: {
+  onObservedToken: (observedToken: string) => void;
+  isAnyWaiterCurrent: () => boolean;
+}) => Promise<Session | undefined>;
 
 const inFlightJobRefreshes = new Map<string, InFlightRefreshEntry>();
 const activeReuseProbesByKey = new Map<string, number>();
@@ -54,40 +60,56 @@ async function _notifyExpiredIfCurrent(options: {
   }
 }
 
+function _recordCompletedFlight(options: {
+  flightKey: string;
+  entry: InFlightRefreshEntry;
+  settledSession: Session | undefined;
+}): void {
+  const { flightKey, entry, settledSession } = options;
+  if ((activeReuseProbesByKey.get(flightKey) ?? 0) > 0) {
+    const priorSeq = completedFlightsByKey.get(flightKey)?.seq ?? 0;
+    completedFlightsByKey.set(flightKey, {
+      seq: priorSeq + 1,
+      attemptedToken: entry.attemptedToken,
+      session: settledSession,
+    });
+  }
+  if (inFlightJobRefreshes.get(flightKey) === entry) {
+    inFlightJobRefreshes.delete(flightKey);
+  }
+}
+
 function _startEntry(options: {
   context: Readonly<JobRefreshFlightContext>;
-  runFlight: (
-    onObservedToken: (observedToken: string) => void,
-  ) => Promise<Session | undefined>;
+  runFlight: RunRefreshFlight;
 }): InFlightRefreshEntry {
   const { context, runFlight } = options;
   const { flightKey } = context;
+  const waiters = new Set<() => boolean>([context.checkCurrent]);
   const entry: InFlightRefreshEntry = {
     promise: Promise.resolve(undefined),
     attemptedToken: context.rejected,
+    waiters,
   };
   let settledSession: Session | undefined = undefined;
-  const flight = runFlight((observedToken) => {
-    if (entry.attemptedToken === undefined) {
-      entry.attemptedToken = observedToken;
-    }
+  const flight = runFlight({
+    onObservedToken: (observedToken) => {
+      if (entry.attemptedToken === undefined) {
+        entry.attemptedToken = observedToken;
+      }
+    },
+    isAnyWaiterCurrent: () => {
+      return Array.from(waiters).some((check) => {
+        return check();
+      });
+    },
   })
     .then((session) => {
       settledSession = session;
       return session;
     })
     .finally(() => {
-      if ((activeReuseProbesByKey.get(flightKey) ?? 0) > 0) {
-        const priorSeq = completedFlightsByKey.get(flightKey)?.seq ?? 0;
-        completedFlightsByKey.set(flightKey, {
-          seq: priorSeq + 1,
-          attemptedToken: entry.attemptedToken,
-          session: settledSession,
-        });
-      }
-      if (inFlightJobRefreshes.get(flightKey) === entry) {
-        inFlightJobRefreshes.delete(flightKey);
-      }
+      _recordCompletedFlight({ flightKey, entry, settledSession });
     });
   entry.promise = flight;
   inFlightJobRefreshes.set(flightKey, entry);
@@ -96,9 +118,7 @@ function _startEntry(options: {
 
 function _joinOrStartFlight(options: {
   context: Readonly<JobRefreshFlightContext>;
-  runFlight: (
-    onObservedToken: (observedToken: string) => void,
-  ) => Promise<Session | undefined>;
+  runFlight: RunRefreshFlight;
 }): Promise<{
   session: Session | undefined;
   joinedExisting: boolean;
@@ -107,6 +127,7 @@ function _joinOrStartFlight(options: {
   const { flightKey, checkCurrent } = options.context;
   const existing = inFlightJobRefreshes.get(flightKey);
   if (existing !== undefined) {
+    existing.waiters.add(checkCurrent);
     return existing.promise.then((session) => {
       return {
         session: checkCurrent() ? session : undefined,
@@ -118,7 +139,7 @@ function _joinOrStartFlight(options: {
   const entry = _startEntry(options);
   return entry.promise.then((session) => {
     return {
-      session,
+      session: checkCurrent() ? session : undefined,
       joinedExisting: false,
       attemptedToken: entry.attemptedToken,
     };

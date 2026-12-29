@@ -46,6 +46,7 @@ export type ByIdInterceptor = (options: {
 export type CancelInterceptor = (options: {
   jobId: BackgroundJob.Id;
   userId: string;
+  signal: AbortSignal | undefined;
   defaultCancel: () => JobReply;
 }) => Promise<JobReply> | JobReply | undefined;
 
@@ -186,7 +187,10 @@ function _dispatchOp(options: {
   const defaultCancel = () => {
     return _defaultCancel({ state, jobId, userId });
   };
-  return state.onCancel?.({ jobId, userId, defaultCancel }) ?? defaultCancel();
+  return (
+    state.onCancel?.({ jobId, userId, signal, defaultCancel }) ??
+    defaultCancel()
+  );
 }
 
 /** Allocates stateful in-memory job rows, claims, payloads, and locations. */

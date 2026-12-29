@@ -103,9 +103,9 @@ async function _runFlightAvoidingRejected(options: {
   const startFlight = (skipPreProbe: boolean) => {
     return ServerApiJobRefreshStateHelpers.joinOrStartFlight({
       context,
-      runFlight: (onObservedToken) => {
+      runFlight: ({ onObservedToken, isAnyWaiterCurrent }) => {
         return _executeActualRefresh({
-          context,
+          context: { ...context, checkCurrent: isAnyWaiterCurrent },
           skipPreProbe,
           onObservedToken,
         });

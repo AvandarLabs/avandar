@@ -43,6 +43,9 @@ function _bindCancelLifecycle(options: {
   lifecycleRef.current = lifecycle;
   return () => {
     lifecycle.active = false;
+    const controller = lifecycle.activeController;
+    lifecycle.activeController = undefined;
+    controller?.abort();
     if (lifecycle.activeLease !== undefined) {
       WatchedBackgroundJobsStore.abandonCancel(lifecycle.activeLease);
     }
