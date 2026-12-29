@@ -30,6 +30,9 @@ export const FIRST_JOB_ID =
 /** Second synthetic background job UUID. */
 export const SECOND_JOB_ID =
   "66666666-6666-4666-8666-666666666666" as BackgroundJob.Id;
+/** Third synthetic background job UUID for retired/disappeared list tests. */
+export const THIRD_JOB_ID =
+  "88888888-8888-4888-8888-888888888888" as BackgroundJob.Id;
 /** Viewer-only synthetic background job UUID created by another user. */
 export const VIEWER_JOB_ID =
   "77777777-7777-4777-8777-777777777777" as BackgroundJob.Id;

@@ -28,6 +28,7 @@ import type {
   ReattacherCallSignals,
   ReattacherHarnessState,
 } from "./BackgroundJobsReattacher.testHelpers";
+import type { Session } from "@supabase/supabase-js";
 import type { ReactElement, ReactNode } from "react";
 
 export {
@@ -37,6 +38,7 @@ export {
   makeRow,
   resetReattacherSingletons,
   SECOND_JOB_ID,
+  THIRD_JOB_ID,
   USER_A_ID,
   USER_B_ID,
   VIEWER_JOB_ID,
@@ -214,4 +216,72 @@ export function createReattacherContext(
     activateUser,
     ShellTree,
   };
+}
+
+/** Configures web `JobSession` and `JobTransport` seams for discovery tests. */
+export function configureWebDiscoveryTransport(options: {
+  userId: string;
+  onFetch: (
+    input: RequestInfo | URL,
+    signal?: AbortSignal,
+  ) => Promise<Response>;
+}): void {
+  const { userId, onFetch } = options;
+  const expiresMs = 9_999_999_999_000;
+  const webSession: Session = {
+    access_token: "test-token",
+    refresh_token: "refresh-token",
+    expires_in: 3600,
+    expires_at: Math.floor(expiresMs / 1000),
+    token_type: "bearer",
+    user: {
+      id: userId,
+      app_metadata: {},
+      user_metadata: {},
+      aud: "",
+      created_at: "",
+    },
+  };
+  const webPlatform = {
+    isOnline: () => {
+      return true;
+    },
+    isDesktop: () => {
+      return false;
+    },
+    isDesktopHost: () => {
+      return false;
+    },
+    isIpcBridgeAvailable: () => {
+      return false;
+    },
+    waitForPlatform: async () => {
+      return "web" as const;
+    },
+  };
+  const sessionResult = async () => {
+    return { kind: "session" as const, userId, expiresAt: expiresMs };
+  };
+  JobSession.__configureForTests({
+    ...webPlatform,
+    now: Date.now,
+    eventTarget: new EventTarget(),
+    readWebSession: sessionResult,
+    refreshWebSession: sessionResult,
+  });
+  JobTransport.__configureForTests({
+    ...webPlatform,
+    getWebSession: async () => {
+      return { data: { session: webSession }, error: null };
+    },
+    getSupabaseUrl: () => {
+      return "https://example.supabase.co";
+    },
+    getSupabaseAnonKey: () => {
+      return "anon-key";
+    },
+    fetchImpl: (input, init) => {
+      return onFetch(input, init?.signal ?? undefined);
+    },
+  });
 }

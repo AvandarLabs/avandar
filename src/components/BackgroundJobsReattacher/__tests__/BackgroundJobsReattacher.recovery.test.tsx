@@ -3,6 +3,7 @@
  * settlement, bounded 30 s retry after transient list failure, and missing/lost
  * desktop bridge recovery tests for `BackgroundJobsReattacher`.
  */
+import { QueryClient } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,12 +21,15 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 });
 
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import { BackgroundJobsDiscoveryHelpers } from "@/components/BackgroundJobsReattacher/BackgroundJobsDiscoveryHelpers";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { act } from "@/test-utils";
 import {
   advanceTimers,
+  configureWebDiscoveryTransport,
   createReattacherContext,
   FIRST_JOB_ID,
+  makeDeferred,
   makeRow,
   resetReattacherSingletons,
   SECOND_JOB_ID,
@@ -232,5 +236,72 @@ describe("BackgroundJobsReattacher recovery and retry", () => {
     ).toBeInTheDocument();
     expect(ctx.onError).not.toHaveBeenCalled();
     rendered.unmount();
+  });
+
+  it("does not let a detached older revision cancel a newer revision's active discovery request on the same scope", async () => {
+    const rev1Gate = makeDeferred<Response>();
+    const rev3Gate = makeDeferred<Response>();
+    const page1Signals: Array<AbortSignal | undefined> = [];
+    const jsonHeaders = { "content-type": "application/json" };
+    configureWebDiscoveryTransport({
+      userId: USER_A_ID,
+      onFetch: (input, signal) => {
+        const url = String(input);
+        if (url.includes("or=")) {
+          return Promise.resolve(
+            new Response("[]", { status: 200, headers: jsonHeaders }),
+          );
+        }
+        page1Signals.push(signal);
+        return page1Signals.length === 1 ? rev1Gate.promise : rev3Gate.promise;
+      },
+    });
+
+    await act(async () => {
+      JobSession.observe("SIGNED_IN", USER_A_ID);
+      await JobSession.recheck();
+    });
+    const snap1 = JobSession.getSnapshot();
+    const scopeA = snap1.scope!;
+    const queryClient = new QueryClient();
+    const detachRev1 = BackgroundJobsDiscoveryHelpers.attach({
+      queryClient,
+      ticket: { scope: scopeA, revision: snap1.revision },
+    });
+    await advanceTimers(0);
+    expect(page1Signals).toHaveLength(1);
+    expect(page1Signals[0]?.aborted).toBe(false);
+
+    // Advance rev 1 -> suspended (rev 2) -> ready (rev 3) before rev 1 cleanup
+    // runs, then detach rev 1 and attach rev 3 in the same synchronous turn.
+    await act(async () => {
+      JobSession.suspend({ scope: scopeA, revision: snap1.revision });
+      await JobSession.recheck();
+    });
+    const snap3 = JobSession.getSnapshot();
+    detachRev1();
+    const detachRev3 = BackgroundJobsDiscoveryHelpers.attach({
+      queryClient,
+      ticket: { scope: scopeA, revision: snap3.revision },
+    });
+    await advanceTimers(0);
+
+    expect(page1Signals).toHaveLength(2);
+    expect(page1Signals[0]?.aborted).toBe(true);
+    expect(page1Signals[1]?.aborted).toBe(false);
+
+    await act(async () => {
+      const body = JSON.stringify([
+        makeRow({ id: FIRST_JOB_ID, status: "running" }),
+      ]);
+      rev3Gate.resolve(
+        new Response(body, { status: 200, headers: jsonHeaders }),
+      );
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(WatchedBackgroundJobsStore.activeIds(scopeA)).toEqual([
+      FIRST_JOB_ID,
+    ]);
+    detachRev3();
   });
 });

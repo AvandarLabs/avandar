@@ -32,19 +32,25 @@ import {
   makeRow,
   resetReattacherSingletons,
   SECOND_JOB_ID,
+  THIRD_JOB_ID,
   USER_A_ID,
   USER_B_ID,
   VIEWER_JOB_ID,
 } from "./BackgroundJobsReattacher.fixtures";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
+import type { ReactElement } from "react";
 
 type Props = Readonly<{ jobIds: readonly BackgroundJob.Id[] }>;
 
-function ViewWatcher({ jobIds }: Props): null {
-  useBackgroundJob(jobIds[0]);
-  useBackgroundJob(jobIds[1]);
-  return null;
+function ViewWatcher({ jobIds }: Props): ReactElement {
+  const first = useBackgroundJob(jobIds[0]);
+  const second = useBackgroundJob(jobIds[1]);
+  return (
+    <span data-testid="view-active">
+      {`${String(first.isActive)}:${String(second.isActive)}`}
+    </span>
+  );
 }
 
 describe("BackgroundJobsReattacher reattachment and fencing", () => {
@@ -82,11 +88,7 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
       },
     });
 
-    const rendered = render(
-      <ctx.ShellTree>
-        <ViewWatcher jobIds={[FIRST_JOB_ID, SECOND_JOB_ID]} />
-      </ctx.ShellTree>,
-    );
+    const rendered = render(<ctx.ShellTree />);
     expect(ctx.counts.unfinished).toBe(0);
 
     const scopeA = await ctx.activateUser({ userId: USER_A_ID });
@@ -95,7 +97,6 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
       FIRST_JOB_ID,
       SECOND_JOB_ID,
     ]);
-
     // Stale list data must never seed the panel or send a wake before getById.
     expect(ctx.counts.wake).toBe(0);
     expect(screen.queryByText("Waiting to start…")).toBeNull();
@@ -108,10 +109,25 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
       });
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(ctx.counts.byId.get(FIRST_JOB_ID)).toBe(1);
-    expect(ctx.counts.byId.get(SECOND_JOB_ID)).toBe(1);
+    expect([
+      ctx.counts.byId.get(FIRST_JOB_ID),
+      ctx.counts.byId.get(SECOND_JOB_ID),
+    ]).toEqual([1, 1]);
 
-    // Abandon the view; shell watchers keep polling on the 2 s cadence.
+    // Mount the view after sign-in so it binds to scopeA without duplicate
+    // reads, then close it; shell watchers keep polling on the 2 s cadence.
+    rendered.rerender(
+      <ctx.ShellTree>
+        <ViewWatcher jobIds={[FIRST_JOB_ID, SECOND_JOB_ID]} />
+      </ctx.ShellTree>,
+    );
+    await advanceTimers(0);
+    expect(screen.getByTestId("view-active").textContent).toBe("true:true");
+    expect([
+      ctx.counts.byId.get(FIRST_JOB_ID),
+      ctx.counts.byId.get(SECOND_JOB_ID),
+    ]).toEqual([1, 1]);
+
     rendered.rerender(<ctx.ShellTree />);
     await advanceTimers(2_000);
     expect([
@@ -126,10 +142,9 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
     // Neither list nor detail queries may dehydrate to disk.
     const dehydrated = dehydrate(ctx.queryClient, {
       shouldDehydrateQuery: (query) => {
-        if (query.meta?.persist === false) {
-          return false;
-        }
-        return query.state.status === "success";
+        return (
+          query.meta?.persist !== false && query.state.status === "success"
+        );
       },
     });
     const dehydratedJobQueries = dehydrated.queries.filter((query) => {
@@ -142,22 +157,18 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
 
   it("reattaches unfinished runs on cold reload in a new tab and coalesces StrictMode mount when already ready", async () => {
     const readyListGate = makeDeferred<JobReply>();
+    const halfRow = makeRow({
+      id: FIRST_JOB_ID,
+      progress_current: 4,
+      progress_total: 8,
+    });
     const ctx = createReattacherContext({
       strict: true,
       initialUnfinished: () => {
         return readyListGate.promise;
       },
       initialById: () => {
-        return {
-          kind: "rows",
-          rows: [
-            makeRow({
-              id: FIRST_JOB_ID,
-              progress_current: 4,
-              progress_total: 8,
-            }),
-          ],
-        };
+        return { kind: "rows", rows: [halfRow] };
       },
     });
 
@@ -168,16 +179,7 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
     expect(ctx.signals.unfinished[0]?.aborted).toBe(false);
 
     await act(async () => {
-      readyListGate.resolve({
-        kind: "rows",
-        rows: [
-          makeRow({
-            id: FIRST_JOB_ID,
-            progress_current: 4,
-            progress_total: 8,
-          }),
-        ],
-      });
+      readyListGate.resolve({ kind: "rows", rows: [halfRow] });
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(screen.getByText("Finding locations")).toBeInTheDocument();
@@ -194,14 +196,11 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
     const deferredList = makeDeferred<JobReply>();
     let firstDetail: JobReply = {
       kind: "rows",
-      rows: [
-        makeRow({
-          id: FIRST_JOB_ID,
-          status: "running",
-          progress_current: 1,
-          progress_total: 5,
-        }),
-      ],
+      rows: [makeRow({ id: FIRST_JOB_ID, progress_current: 1 })],
+    };
+    let thirdDetail: JobReply = {
+      kind: "rows",
+      rows: [makeRow({ id: THIRD_JOB_ID, progress_current: 2 })],
     };
     const ctx = createReattacherContext({
       initialUnfinished: () => {
@@ -211,6 +210,9 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
         if (jobId === FIRST_JOB_ID) {
           return firstDetail;
         }
+        if (jobId === THIRD_JOB_ID) {
+          return thirdDetail;
+        }
         return { kind: "rows", rows: [makeRow({ id: jobId })] };
       },
     });
@@ -219,13 +221,13 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
     const scopeA = await ctx.activateUser({ userId: USER_A_ID });
     rendered.rerender(
       <ctx.ShellTree>
-        <ViewWatcher jobIds={[FIRST_JOB_ID]} />
+        <ViewWatcher jobIds={[FIRST_JOB_ID, THIRD_JOB_ID]} />
       </ctx.ShellTree>,
     );
     await advanceTimers(0);
-    expect(screen.getByText("Finding locations")).toBeInTheDocument();
+    expect(screen.getAllByText("Finding locations")).toHaveLength(2);
 
-    // First job finishes and user dismisses its card before old list settles.
+    // First settles and is dismissed; third disappears (empty RLS) and retires.
     firstDetail = {
       kind: "rows",
       rows: [
@@ -236,19 +238,24 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
         }),
       ],
     };
+    thirdDetail = { kind: "rows", rows: [] };
     await advanceTimers(2_000);
     expect(screen.getByText("Found 5 of 5 locations")).toBeInTheDocument();
+    expect(
+      WatchedBackgroundJobsStore.getMirrorState(scopeA, THIRD_JOB_ID).retired,
+    ).toBe(true);
     fireEvent.click(
       screen.getByRole("button", { name: "Dismiss Finding locations" }),
     );
-    expect(screen.queryByText("Found 5 of 5 locations")).toBeNull();
+    expect(screen.queryByText("Finding locations")).toBeNull();
 
-    // Deferred list resolves with first (settled and dismissed) plus second.
+    // Deferred list resolves with settled first, retired third, and new second.
     await act(async () => {
       deferredList.resolve({
         kind: "rows",
         rows: [
           makeRow({ id: FIRST_JOB_ID, status: "running" }),
+          makeRow({ id: THIRD_JOB_ID, status: "running" }),
           makeRow({ id: SECOND_JOB_ID, status: "running" }),
         ],
       });
@@ -258,31 +265,30 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
     expect(WatchedBackgroundJobsStore.activeIds(scopeA)).toEqual([
       SECOND_JOB_ID,
     ]);
+    expect(
+      WatchedBackgroundJobsStore.get(scopeA, THIRD_JOB_ID),
+    ).toBeUndefined();
     expect(screen.queryByText("Found 5 of 5 locations")).toBeNull();
+    expect(screen.getAllByText("Finding locations")).toHaveLength(1);
     expect(ctx.onError).not.toHaveBeenCalled();
     rendered.unmount();
   });
 
   it("keeps explicit viewer watches alive across creator-only list omissions until a fresh detail read settles or retires them", async () => {
-    let viewerReply: JobReply = {
-      kind: "rows",
-      rows: [
-        makeRow({
-          id: VIEWER_JOB_ID,
-          created_by: USER_B_ID,
-          status: "running",
-        }),
-      ],
-    };
+    const viewerRow = makeRow({
+      id: VIEWER_JOB_ID,
+      created_by: USER_B_ID,
+      status: "running",
+    });
+    let viewerReply: JobReply = { kind: "rows", rows: [viewerRow] };
     const ctx = createReattacherContext({
       initialUnfinished: () => {
         return { kind: "rows", rows: [] };
       },
       initialById: ({ jobId }) => {
-        if (jobId === VIEWER_JOB_ID) {
-          return viewerReply;
-        }
-        return { kind: "rows", rows: [] };
+        return jobId === VIEWER_JOB_ID
+          ? viewerReply
+          : { kind: "rows", rows: [] };
       },
     });
 
