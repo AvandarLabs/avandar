@@ -29,10 +29,7 @@ describe("dashboard layout intent", () => {
     ["Cuántos clientes tienen un PIN faltante?", false],
     ["Insert a row into the dataset", false],
     ["How many users pinned this dashboard last week?", false],
-    [
-      "How many customers entered an invalid PIN this week on the card?",
-      false,
-    ],
+    ["How many customers entered an invalid PIN this week on the card?", false],
     ["How many PINs were reset on this card?", false],
     ["She pins this chart every morning", false],
     ["Pin the new chart", true],
