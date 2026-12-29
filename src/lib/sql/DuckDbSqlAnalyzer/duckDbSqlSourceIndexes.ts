@@ -38,8 +38,9 @@ const TABLE_DECLARATION_KEYWORDS = new Set([
 ]);
 
 /**
- * Words that can come right before a query that starts with `SHOW`: the end of
- * the previous statement, an opening parenthesis, or `AS` and `EXPLAIN`.
+ * Keywords that can sit directly before a query starting with `SHOW`.
+ * Structural delimiters (statement start, `;`, `(`, and `)`) are checked
+ * directly in `_isSourceKeywordIndex`.
  */
 const QUERY_START_KEYWORDS = new Set(["AS", "ANALYZE", "EXPLAIN"]);
 
@@ -113,6 +114,7 @@ function _isSourceKeywordIndex(
       previousToken === undefined ||
       isSymbolToken({ token: previousToken, value: ";" }) ||
       isSymbolToken({ token: previousToken, value: "(" }) ||
+      isSymbolToken({ token: previousToken, value: ")" }) ||
       isKeywordToken({ token: previousToken, keywords: QUERY_START_KEYWORDS })
     );
   }
@@ -180,20 +182,16 @@ function _getStatementStartIndexesByVerb(
   );
 }
 
-function _getSourceClauseIndexes(
-  options: Readonly<{
-    tokens: readonly SqlToken[];
-    functionArgumentFromIndexes: ReadonlySet<number>;
-  }>,
-): Set<number> {
+function _getSourceClauseIndexes(tokens: readonly SqlToken[]): Set<number> {
+  const functionArgumentFromIndexes = _getFunctionArgumentFromIndexes(tokens);
   return new Set([
-    ...options.tokens.flatMap((token, index) => {
+    ...tokens.flatMap((token, index) => {
       return isKeywordToken({ token, keywords: "FROM" }) &&
-        !options.functionArgumentFromIndexes.has(index)
+        !functionArgumentFromIndexes.has(index)
         ? [index]
         : [];
     }),
-    ...getDmlUsingKeywordIndexes(options.tokens),
+    ...getDmlUsingKeywordIndexes(tokens),
   ]);
 }
 
@@ -201,7 +199,6 @@ function _getSourceClauseIndexes(
 export function getCommaSourceIndexes(tokens: readonly SqlToken[]): number[] {
   const activeFromDepths = new Set<number>();
   const depths = getParenthesisDepths(tokens);
-  const functionArgumentFromIndexes = _getFunctionArgumentFromIndexes(tokens);
   const statementStartIndexes = getStatementStartIndexes(tokens);
   const insertStatementStartIndexes = _getStatementStartIndexesByVerb({
     tokens,
@@ -213,10 +210,7 @@ export function getCommaSourceIndexes(tokens: readonly SqlToken[]): number[] {
     statementStartIndexes,
     verb: "MERGE",
   });
-  const sourceClauseIndexes = _getSourceClauseIndexes({
-    tokens,
-    functionArgumentFromIndexes,
-  });
+  const sourceClauseIndexes = _getSourceClauseIndexes(tokens);
   return tokens.flatMap((token, index) => {
     const depth = depths[index] ?? 0;
     if (sourceClauseIndexes.has(index)) {
@@ -226,10 +220,11 @@ export function getCommaSourceIndexes(tokens: readonly SqlToken[]): number[] {
     if (
       endsSourceList({
         depth,
-        tokens,
         index,
         insertStatementStartIndexes,
         mergeStatementStartIndexes,
+        statementStartIndexes,
+        tokens,
       })
     ) {
       activeFromDepths.delete(depth);

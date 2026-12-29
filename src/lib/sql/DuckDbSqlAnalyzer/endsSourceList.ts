@@ -1,4 +1,3 @@
-import { getStatementStartIndexes } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
 import {
   getClosingParenthesisIndex,
   isKeywordToken,
@@ -9,21 +8,18 @@ import type { SqlToken } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.typ
 
 /**
  * Words that end a `FROM` list. `ON` is not one, because a comma after a join
- * condition starts the next table: `FROM a JOIN b ON true, c`. The `ON` of a
- * pivot is covered by the `PIVOT` words, and the `ON` of an upsert by
- * `endsSourceList`.
+ * condition starts the next table: `FROM a JOIN b ON true, c`. `PIVOT` and
+ * `UNPIVOT` are not ones either: SQL-standard `FROM t UNPIVOT (...), u` stays
+ * inside the `FROM` list, while statement-level `PIVOT` opens no `FROM` list.
+ * The `ON` of an upsert is handled by `endsSourceList`.
  */
 const SOURCE_LIST_END_KEYWORDS = new Set([
   "GROUP",
   "HAVING",
   "LIMIT",
   "ORDER",
-  "PIVOT",
-  "PIVOT_LONGER",
-  "PIVOT_WIDER",
   "QUALIFY",
   "UNION",
-  "UNPIVOT",
   "WHERE",
   "WINDOW",
 ]);
@@ -34,24 +30,25 @@ export type EndsSourceListOptions = {
   index: number;
   insertStatementStartIndexes: ReadonlySet<number>;
   mergeStatementStartIndexes: ReadonlySet<number>;
+  statementStartIndexes: readonly number[];
   tokens: readonly SqlToken[];
 };
 
 function _isInStatementSet(
   options: Readonly<{
     index: number;
-    statementStartIndexes: ReadonlySet<number>;
-    tokens: readonly SqlToken[];
+    statementStartIndexes: readonly number[];
+    targetStatementStartIndexes: ReadonlySet<number>;
   }>,
 ): boolean {
-  const statementStartIndex = getStatementStartIndexes(options.tokens).findLast(
+  const statementStartIndex = options.statementStartIndexes.findLast(
     (startIndex) => {
       return startIndex <= options.index;
     },
   );
   return (
     statementStartIndex !== undefined &&
-    options.statementStartIndexes.has(statementStartIndex)
+    options.targetStatementStartIndexes.has(statementStartIndex)
   );
 }
 
@@ -60,21 +57,22 @@ function _isInStatementSet(
  * clause rather than a join predicate such as `JOIN t ON conflict = 1`.
  */
 function _isInsertOnConflictClause(
-  options: Readonly<{
-    depth: number;
-    tokens: readonly SqlToken[];
-    index: number;
-    insertStatementStartIndexes: ReadonlySet<number>;
-  }>,
+  options: Readonly<EndsSourceListOptions>,
 ): boolean {
-  const { depth, index, insertStatementStartIndexes, tokens } = options;
+  const {
+    depth,
+    index,
+    insertStatementStartIndexes,
+    statementStartIndexes,
+    tokens,
+  } = options;
   if (
     depth !== 0 ||
     !isKeywordToken({ token: tokens[index + 1], keywords: "CONFLICT" }) ||
     !_isInStatementSet({
       index,
-      statementStartIndexes: insertStatementStartIndexes,
-      tokens,
+      statementStartIndexes,
+      targetStatementStartIndexes: insertStatementStartIndexes,
     })
   ) {
     return false;
@@ -103,15 +101,14 @@ function _isInsertOnConflictClause(
  * Returns whether `WHEN` at `index` starts a top-level `MERGE` action clause
  * (`WHEN [NOT] MATCHED`) rather than a `CASE WHEN` expression or a subquery.
  */
-function _isMergeWhenClause(
-  options: Readonly<{
-    depth: number;
-    index: number;
-    mergeStatementStartIndexes: ReadonlySet<number>;
-    tokens: readonly SqlToken[];
-  }>,
-): boolean {
-  const { depth, index, mergeStatementStartIndexes, tokens } = options;
+function _isMergeWhenClause(options: Readonly<EndsSourceListOptions>): boolean {
+  const {
+    depth,
+    index,
+    mergeStatementStartIndexes,
+    statementStartIndexes,
+    tokens,
+  } = options;
   const isMatchedClause =
     isKeywordToken({ token: tokens[index + 1], keywords: "MATCHED" }) ||
     (isKeywordToken({ token: tokens[index + 1], keywords: "NOT" }) &&
@@ -121,8 +118,8 @@ function _isMergeWhenClause(
     isMatchedClause &&
     _isInStatementSet({
       index,
-      statementStartIndexes: mergeStatementStartIndexes,
-      tokens,
+      statementStartIndexes,
+      targetStatementStartIndexes: mergeStatementStartIndexes,
     })
   );
 }
@@ -138,13 +135,7 @@ function _isMergeWhenClause(
 export function endsSourceList(
   options: Readonly<EndsSourceListOptions>,
 ): boolean {
-  const {
-    depth,
-    index,
-    insertStatementStartIndexes,
-    mergeStatementStartIndexes,
-    tokens,
-  } = options;
+  const { index, tokens } = options;
   if (
     isSymbolToken({ token: tokens[index - 1], value: "." }) ||
     isPrecededByDoubleColon({ tokens, index }) ||
@@ -157,15 +148,9 @@ export function endsSourceList(
     return true;
   }
   if (isKeywordToken({ token, keywords: "ON" })) {
-    return _isInsertOnConflictClause({
-      depth,
-      tokens,
-      index,
-      insertStatementStartIndexes,
-    });
+    return _isInsertOnConflictClause(options);
   }
   return (
-    isKeywordToken({ token, keywords: "WHEN" }) &&
-    _isMergeWhenClause({ depth, index, mergeStatementStartIndexes, tokens })
+    isKeywordToken({ token, keywords: "WHEN" }) && _isMergeWhenClause(options)
   );
 }

@@ -66,13 +66,16 @@ function _getWordEndIndex(
  *
  * The tokenizer knows plain strings, quoted identifiers, `--` comments, and
  * flat block comments. DuckDB also nests block comments, takes backslash
- * escapes inside `E'...'` strings, quotes strings with `$tag$...$tag$`, and
- * takes `$1` parameters. In each of those the tokenizer can end a string or a
- * comment where DuckDB does not, which hides a relation from the analysis.
- * Text that never closes is refused for the same reason.
+ * escapes inside `E'...'` strings, quotes strings with `$tag$...$tag$`, takes
+ * `$1` parameters, and treats non-ASCII bytes as unquoted identifier
+ * characters or whitespace differently from ASCII lexing. In each of those the
+ * tokenizer can split words or end a string or comment where DuckDB does not,
+ * which hides a relation from the analysis. Text that never closes is refused
+ * for the same reason.
  *
  * A `$` is plain text only inside a quoted run, a comment, or an unquoted word
- * such as `price$`.
+ * such as `price$`. Non-ASCII text is accepted inside quoted strings, quoted
+ * identifiers, and comments.
  */
 export function hasUnsupportedSqlSyntax(sql: string): boolean {
   let index = 0;
@@ -91,7 +94,7 @@ export function hasUnsupportedSqlSyntax(sql: string): boolean {
       nextIndex = _getLineCommentEndIndex({ sql, startIndex: index });
     } else if (character === "/" && sql[index + 1] === "*") {
       nextIndex = _getBlockCommentEndIndex({ sql, startIndex: index });
-    } else if (character === "$") {
+    } else if (character === "$" || character.charCodeAt(0) > 0x7f) {
       return true;
     } else if (/[a-z_]/i.test(character)) {
       nextIndex = _getWordEndIndex({ sql, startIndex: index });

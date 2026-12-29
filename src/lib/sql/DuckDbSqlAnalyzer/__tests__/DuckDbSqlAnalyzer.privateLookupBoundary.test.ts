@@ -1,6 +1,7 @@
 /**
- * Pins fail-closed SQL analysis for expression, set-operator, and CTE-header
- * forms that could otherwise hide private location lookup tables.
+ * Pins fail-closed SQL analysis for expression, set-operator, CTE-header,
+ * non-ASCII identifier, UNPIVOT, and EXPLAIN-SHOW forms that could otherwise
+ * hide private location lookup tables.
  */
 
 import { describe, expect, it } from "vitest";
@@ -212,6 +213,151 @@ describe("DuckDbSqlAnalyzer: private lookup boundary hardening", () => {
         kind: "mutating",
         readDatasetIds: [JOINED_DATASET_ID],
         mutatedDatasetIds: [VICTIM_DATASET_ID],
+      });
+    });
+  });
+
+  describe("non-ASCII unquoted identifier boundaries", () => {
+    it.each([
+      [
+        "éwhere table alias in FROM",
+        `SELECT * FROM range(1) éwhere, ${LOOKUP_TABLE}`,
+      ],
+      [
+        "éwhere column in JOIN ON",
+        `SELECT * FROM (SELECT 1 AS éwhere) r JOIN range(1) t ON éwhere = 1, ${LOOKUP_TABLE}`,
+      ],
+      [
+        "aélimit table alias in FROM",
+        `SELECT * FROM range(1) aélimit, ${LOOKUP_TABLE}`,
+      ],
+      [
+        "§where table alias in FROM",
+        `SELECT * FROM range(1) §where, ${LOOKUP_TABLE}`,
+      ],
+      [
+        "😀where table alias in FROM",
+        `SELECT * FROM range(1) 😀where, ${LOOKUP_TABLE}`,
+      ],
+      [
+        "\\u2028where table alias in FROM",
+        `SELECT * FROM range(1) \u2028where, ${LOOKUP_TABLE}`,
+      ],
+      [
+        "WITH RECURSIVE using éunion",
+        `WITH RECURSIVE ${LOOKUP_TABLE} AS (SELECT éunion, t.* FROM (SELECT 1 AS éunion) r, ${LOOKUP_TABLE} t) SELECT * FROM ${LOOKUP_TABLE}`,
+      ],
+      [
+        "WITH RECURSIVE using 😀union",
+        `WITH RECURSIVE ${LOOKUP_TABLE} AS (SELECT 😀union, t.* FROM (SELECT 1 AS 😀union) r, ${LOOKUP_TABLE} t) SELECT * FROM ${LOOKUP_TABLE}`,
+      ],
+    ])("refuses %s as unsupported-syntax", (_description, sql) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "unsafe",
+        reason: "unsupported-syntax",
+        datasetIds: [],
+      });
+      expect(DuckDbSqlAnalyzer.isSinglePlainQuery(sql)).toBe(false);
+    });
+
+    it("accepts non-ASCII text inside quoted identifiers, strings, and comments", () => {
+      const sql = `SELECT "café", 'München' FROM "${DATASET_ID}"`;
+
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "read",
+        relations: [{ kind: "dataset", id: DATASET_ID }],
+        internalTableNames: [],
+      });
+      expect(DuckDbSqlAnalyzer.isSinglePlainQuery(sql)).toBe(true);
+      expect(
+        DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(
+          `SELECT /* café */ 'München' FROM "${DATASET_ID}" -- 😀`,
+        ),
+      ).toEqual({
+        kind: "read",
+        relations: [{ kind: "dataset", id: DATASET_ID }],
+        internalTableNames: [],
+      });
+    });
+  });
+
+  describe("FROM-item UNPIVOT comma-join boundaries", () => {
+    it.each([
+      [
+        "CTE val UNPIVOT before comma-joined lookup",
+        `WITH val AS (SELECT 1) SELECT * FROM (SELECT 1 AS a, 2 AS b) t UNPIVOT (val FOR col IN (a, b)), ${LOOKUP_TABLE}`,
+        [],
+      ],
+      [
+        "owned-UUID UNPIVOT before comma-joined lookup",
+        `SELECT * FROM (SELECT 1 AS a, 2 AS b) t UNPIVOT ("${JOINED_DATASET_ID}" FOR col IN (a, b)), ${LOOKUP_TABLE}`,
+        [JOINED_DATASET_ID],
+      ],
+      [
+        "UNPIVOT INCLUDE NULLS before comma-joined lookup",
+        `WITH include AS (SELECT 1) SELECT * FROM (SELECT 1 AS a, 2 AS b) t UNPIVOT INCLUDE NULLS (val FOR col IN (a, b)), ${LOOKUP_TABLE}`,
+        [],
+      ],
+      [
+        "FROM-first UNPIVOT before comma-joined lookup",
+        `WITH val AS (SELECT 1) FROM (SELECT 1 AS a, 2 AS b) t UNPIVOT (val FOR col IN (a, b)), ${LOOKUP_TABLE} SELECT *`,
+        [],
+      ],
+      [
+        "reject_errors UNPIVOT before comma-joined lookup",
+        `SELECT * FROM (SELECT 1 AS a, 2 AS b) t UNPIVOT (reject_errors FOR col IN (a, b)), ${LOOKUP_TABLE}`,
+        [],
+      ],
+    ])(
+      "refuses %s as uninspectable-source",
+      (_description, sql, expectedDatasetIds) => {
+        expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+          kind: "unsafe",
+          reason: "uninspectable-source",
+          datasetIds: expectedDatasetIds,
+        });
+      },
+    );
+
+    it("accepts statement-level PIVOT, PIVOT_WIDER, and PIVOT_LONGER reads", () => {
+      [
+        `PIVOT "${DATASET_ID}" ON a, b USING sum(c)`,
+        `SELECT * FROM (PIVOT_WIDER "${DATASET_ID}" ON a, b USING max(a))`,
+        `SELECT * FROM (PIVOT_LONGER "${DATASET_ID}" ON a, b INTO NAME n VALUE v)`,
+      ].forEach((sql) => {
+        expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+          kind: "read",
+          relations: [{ kind: "dataset", id: DATASET_ID }],
+          internalTableNames: [],
+        });
+      });
+    });
+  });
+
+  describe("EXPLAIN option-list SHOW boundaries", () => {
+    it.each([
+      [
+        "EXPLAIN (FORMAT JSON) SHOW private lookup",
+        `EXPLAIN (FORMAT JSON) SHOW ${LOOKUP_TABLE}`,
+      ],
+      ["EXPLAIN (ANALYZE) SHOW TABLES", "EXPLAIN (ANALYZE) SHOW TABLES"],
+    ])("refuses %s as uninspectable-source", (_description, sql) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "unsafe",
+        reason: "uninspectable-source",
+        datasetIds: [],
+      });
+    });
+
+    it("tracks dataset dependencies in EXPLAIN (FORMAT JSON) SHOW", () => {
+      expect(
+        DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(
+          `EXPLAIN (FORMAT JSON) SHOW "${DATASET_ID}"`,
+        ),
+      ).toEqual({
+        kind: "read",
+        relations: [{ kind: "dataset", id: DATASET_ID }],
+        internalTableNames: [],
       });
     });
   });
