@@ -9,7 +9,8 @@ import type {
   Unsubscribe,
 } from "$/platform/types/AuthProvider.types.ts";
 
-const AUTH_IPC_REPLY_TIMEOUT_MS = 15_000;
+const AUTH_SIGN_OUT_IPC_TIMEOUT_MS = 15_000;
+const AUTH_SESSION_IPC_TIMEOUT_MS = 120_000;
 
 const listeners = new Set<(session: Session | undefined) => void>();
 let authOpSequence = 0;
@@ -42,15 +43,18 @@ function _beginDesktopAuthOp(): {
   };
 }
 
+type DesktopAuthIpcOptions<TRequest, TResponse> = Readonly<{
+  contract: Readonly<IpcContract<TRequest, TResponse>>;
+  request: Readonly<TRequest>;
+  timeoutMs: number;
+  signal?: AbortSignal;
+  opSequence?: number;
+}>;
+
 async function _callDesktopAuthIpc<TRequest, TResponse>(
-  options: Readonly<{
-    contract: Readonly<IpcContract<TRequest, TResponse>>;
-    request: Readonly<TRequest>;
-    signal?: AbortSignal;
-    opSequence?: number;
-  }>,
+  options: DesktopAuthIpcOptions<TRequest, TResponse>,
 ): Promise<TResponse> {
-  const { contract, request, signal, opSequence } = options;
+  const { contract, request, timeoutMs, signal, opSequence } = options;
   const platform = await waitForPlatform(signal);
   if (opSequence !== undefined && opSequence !== authOpSequence) {
     throw new Error("Desktop auth operation superseded");
@@ -61,7 +65,7 @@ async function _callDesktopAuthIpc<TRequest, TResponse>(
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort();
-  }, AUTH_IPC_REPLY_TIMEOUT_MS);
+  }, timeoutMs);
   try {
     return await callIpc(contract, request, controller.signal);
   } finally {
@@ -73,6 +77,7 @@ async function _getSession(): Promise<Session | undefined> {
   const reply = await _callDesktopAuthIpc({
     contract: AuthContracts.getSession,
     request: {},
+    timeoutMs: AUTH_SESSION_IPC_TIMEOUT_MS,
   });
   return reply.session ?? undefined;
 }
@@ -91,6 +96,7 @@ async function _signIn(credentials: AuthCredentials): Promise<Session> {
         email: credentials.email,
         password: credentials.password,
       },
+      timeoutMs: AUTH_SESSION_IPC_TIMEOUT_MS,
       signal: op.signal,
       opSequence: op.opSequence,
     });
@@ -117,6 +123,7 @@ async function _signOut(): Promise<void> {
     await _callDesktopAuthIpc({
       contract: AuthContracts.signOut,
       request: {},
+      timeoutMs: AUTH_SIGN_OUT_IPC_TIMEOUT_MS,
       signal: op.signal,
       opSequence: op.opSequence,
     });
@@ -132,6 +139,7 @@ async function _refreshIfNeeded(): Promise<void> {
   await _callDesktopAuthIpc({
     contract: AuthContracts.refreshIfNeeded,
     request: {},
+    timeoutMs: AUTH_SESSION_IPC_TIMEOUT_MS,
   });
 }
 

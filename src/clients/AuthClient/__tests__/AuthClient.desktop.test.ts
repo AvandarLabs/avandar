@@ -237,11 +237,96 @@ describe("AuthClient desktop routing", () => {
     });
     _installProvider(DesktopAuthProvider);
 
-    const pending = AuthClient.readSessionForAuth();
-    await vi.advanceTimersByTimeAsync(35_000);
+    let settled = false;
+    const pending = AuthClient.readSessionForAuth().finally(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(settled).toBe(false);
+    expect(removeListener).not.toHaveBeenCalled();
 
+    await vi.advanceTimersByTimeAsync(101_000);
     await expect(pending).resolves.toEqual({ kind: "unavailable" });
     expect(removeListener).toHaveBeenCalledOnce();
     expect(webAuthMocks.db).not.toHaveBeenCalled();
+  });
+
+  it("allows 20-second delayed IPC replies on signIn, getSession, and refreshIfNeeded", async () => {
+    vi.useFakeTimers();
+    const removeListener = vi.fn();
+    const pendingReplies = new Map<string, (reply: unknown) => void>();
+    __setIpcBridgeForTests({
+      send: (channel, message) => {
+        const { id } = message as { id: string };
+        setTimeout(() => {
+          const result =
+            channel === "auth.signIn"
+              ? {
+                  userId: "user-9",
+                  email: "slow@avandarlabs.com",
+                  accessToken: "tok-slow",
+                  accessTokenExpiresAt: Date.now() + 600_000,
+                }
+              : channel === "auth.getSession"
+                ? { session: _makeSession({ email: "slow@avandarlabs.com" }) }
+                : {};
+          pendingReplies.get(`${channel}.reply:${id}`)?.({
+            id,
+            ok: true,
+            result,
+          });
+        }, 20_000);
+      },
+      once: (channel, cb, requestId) => {
+        const key = `${channel}:${requestId ?? ""}`;
+        pendingReplies.set(key, cb);
+        return () => {
+          pendingReplies.delete(key);
+          removeListener();
+        };
+      },
+    });
+
+    const published: Array<PlatformSession | undefined> = [];
+    const unsubscribe = DesktopAuthProvider.onAuthChange((sess) => {
+      published.push(sess);
+    });
+    const signInPromise = DesktopAuthProvider.signIn({
+      kind: "password",
+      email: "slow@avandarlabs.com",
+      password: "secret",
+    });
+    await vi.advanceTimersByTimeAsync(20_000);
+    const signedIn = await signInPromise;
+    unsubscribe();
+
+    expect(signedIn.userId).toBe("user-9");
+    expect(published.at(-1)?.userId).toBe("user-9");
+
+    const sessionPromise = DesktopAuthProvider.getSession();
+    const refreshPromise = DesktopAuthProvider.refreshIfNeeded();
+    await vi.advanceTimersByTimeAsync(20_000);
+    await expect(sessionPromise).resolves.toMatchObject({
+      email: "slow@avandarlabs.com",
+    });
+    await expect(refreshPromise).resolves.toBeUndefined();
+    expect(removeListener).toHaveBeenCalledTimes(3);
+  });
+
+  it("aborts lost signOut IPC reply after 15 seconds and cleans up listener", async () => {
+    vi.useFakeTimers();
+    const removeListener = vi.fn();
+    __setIpcBridgeForTests({
+      send: vi.fn(),
+      once: vi.fn(() => {
+        return removeListener;
+      }),
+    });
+
+    const signOutPromise = DesktopAuthProvider.signOut();
+    const rejection = expect(signOutPromise).rejects.toThrow(/abort/i);
+    await vi.advanceTimersByTimeAsync(15_000);
+    await rejection;
+    expect(removeListener).toHaveBeenCalledOnce();
   });
 });
