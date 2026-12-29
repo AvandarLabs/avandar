@@ -281,4 +281,43 @@ describe("DuckDbSqlAnalyzer: mutations, views, and internal tables", () => {
       datasetIds: [],
     });
   });
+
+  it("refuses DML and DDL mutations targeting uninspectable tables as uninspectable-source", () => {
+    const lookupTable = `ava_geo_${DATASET_ID}`;
+    const statements = [
+      `UPDATE "${lookupTable}" SET latitude = latitude RETURNING *`,
+      `ALTER TABLE "${lookupTable}" RENAME TO "reject_errors"`,
+      `ALTER TABLE "${DATASET_ID}" RENAME TO "${lookupTable}"`,
+      `INSERT INTO "${lookupTable}" VALUES ('evil', 0, 0, 'manual') RETURNING *`,
+      `DROP TABLE "${lookupTable}"`,
+      `TRUNCATE "${lookupTable}"`,
+      `MERGE INTO "${lookupTable}" USING (VALUES (1)) t(x) ON false WHEN NOT MATCHED THEN DO NOTHING`,
+      `DROP TABLE other.reject_errors`,
+      `DROP TABLE other."ava_staging_individuals_${CONCEPT_ID}"`,
+    ];
+
+    statements.forEach((sql) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "unsafe",
+        reason: "uninspectable-source",
+        datasetIds: [],
+      });
+    });
+  });
+
+  it("still allows mutations targeting single-part inspectable internal tables", () => {
+    const statements = [
+      "DROP TABLE IF EXISTS reject_errors",
+      "DROP TABLE IF EXISTS reject_scans",
+      `DROP TABLE IF EXISTS "ava_staging_individuals_${CONCEPT_ID}"`,
+    ];
+
+    statements.forEach((sql) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "mutating",
+        readDatasetIds: [],
+        mutatedDatasetIds: [],
+      });
+    });
+  });
 });

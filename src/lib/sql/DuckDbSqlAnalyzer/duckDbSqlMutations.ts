@@ -1,5 +1,10 @@
 import { prop } from "@avandar/utils";
 import { getCopyDirection } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlCopyStatements";
+import {
+  getDatasetIdFromRelationAtIndex,
+  getIdentifierParts,
+  isInspectableInternalTableName,
+} from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlIdentifiers";
 import { getTopLevelMutationIndexes } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
 import {
   getKeywordIndex,
@@ -160,6 +165,29 @@ function _getNonCopyRelationIndex(
   return undefined;
 }
 
+/**
+ * Reports whether the mutation target at `relationIndex` is a dataset UUID or
+ * a bare single-part inspectable internal table. Any other target fails closed
+ * as `uninspectable-source`.
+ */
+function _isInspectableMutationTarget(
+  options: Readonly<{ tokens: readonly SqlToken[]; relationIndex: number }>,
+): boolean {
+  if (getDatasetIdFromRelationAtIndex(options) !== undefined) {
+    return true;
+  }
+  const identifier = getIdentifierParts({
+    tokens: options.tokens,
+    startIndex: options.relationIndex,
+  });
+  const tableName = identifier?.parts[0]?.toLowerCase();
+  return (
+    identifier?.parts.length === 1 &&
+    tableName !== undefined &&
+    isInspectableInternalTableName(tableName)
+  );
+}
+
 function _buildMutationTargetAnalysis(
   options: Readonly<BuildMutationTargetOptions>,
 ): MutationTargetAnalysis {
@@ -180,12 +208,18 @@ function _buildMutationTargetAnalysis(
     mutationKeyword === "ALTER"
       ? _getAlterRenameDestinationIndex({ tokens, relationIndex, endIndex })
       : undefined;
+  const targetIndexes = [
+    relationIndex,
+    ...(renameDestinationIndex === undefined ? [] : [renameDestinationIndex]),
+  ];
   return {
-    indexes: [
-      relationIndex,
-      ...(renameDestinationIndex === undefined ? [] : [renameDestinationIndex]),
-    ],
-    isComplete: true,
+    indexes: targetIndexes,
+    isComplete: targetIndexes.every((targetIndex) => {
+      return _isInspectableMutationTarget({
+        tokens,
+        relationIndex: targetIndex,
+      });
+    }),
   };
 }
 

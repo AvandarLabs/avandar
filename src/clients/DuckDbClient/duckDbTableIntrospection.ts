@@ -54,6 +54,7 @@ export async function dropDuckDbTableViewAndFile(
       await client.runRawQuery('DROP VIEW "$tableName$"', {
         params: { tableName: tableOrViewName },
         datasetDuckDbLease,
+        [TRUSTED_INTERNAL_SQL]: true,
       });
     } else {
       const hasTable = await options.hasTable(tableOrViewName);
@@ -61,6 +62,7 @@ export async function dropDuckDbTableViewAndFile(
         await client.runRawQuery('DROP TABLE "$tableName$"', {
           params: { tableName: tableOrViewName },
           datasetDuckDbLease,
+          [TRUSTED_INTERNAL_SQL]: true,
         });
       }
     }

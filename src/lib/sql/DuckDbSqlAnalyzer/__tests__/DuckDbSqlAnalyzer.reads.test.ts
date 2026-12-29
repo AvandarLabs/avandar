@@ -308,57 +308,27 @@ describe("DuckDbSqlAnalyzer: reads and queries", () => {
   it("rejects private location lookup names as uninspectable-source for SELECT, COPY, and nested reads", () => {
     const lookupTable = `ava_geo_${DATASET_ID}`;
     const selectSql = `SELECT * FROM "${lookupTable}"`;
-    const copyToSql = `COPY "${lookupTable}" TO 'lookup.parquet'`;
-    const copyFromSql = `COPY "${lookupTable}" FROM 'lookup.parquet'`;
-    const copySubquerySql = `COPY (SELECT * FROM "${lookupTable}") TO 'lookup.parquet'`;
     const nestedQuerySql = `SELECT * FROM query('SELECT * FROM "${lookupTable}"')`;
-    const nestedQueryTableSql = `SELECT * FROM query_table('${lookupTable}')`;
-    const nestedSubquerySql = `SELECT * FROM "${DATASET_ID}" WHERE id IN (SELECT address_key FROM "${lookupTable}")`;
+    const uninspectableStatements = [
+      selectSql,
+      `COPY "${lookupTable}" TO 'lookup.parquet'`,
+      `COPY "${lookupTable}" FROM 'lookup.parquet'`,
+      `COPY (SELECT * FROM "${lookupTable}") TO 'lookup.parquet'`,
+      nestedQuerySql,
+      `SELECT * FROM query_table('${lookupTable}')`,
+    ];
 
-    expect(
-      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(selectSql),
-    ).toEqual({
-      kind: "unsafe",
-      reason: "uninspectable-source",
-      datasetIds: [],
+    uninspectableStatements.forEach((sql) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "unsafe",
+        reason: "uninspectable-source",
+        datasetIds: [],
+      });
     });
     expect(
-      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(copyToSql),
-    ).toEqual({
-      kind: "unsafe",
-      reason: "uninspectable-source",
-      datasetIds: [],
-    });
-    expect(
-      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(copyFromSql),
-    ).toEqual({
-      kind: "unsafe",
-      reason: "uninspectable-source",
-      datasetIds: [],
-    });
-    expect(
-      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(copySubquerySql),
-    ).toEqual({
-      kind: "unsafe",
-      reason: "uninspectable-source",
-      datasetIds: [],
-    });
-    expect(
-      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(nestedQuerySql),
-    ).toEqual({
-      kind: "unsafe",
-      reason: "uninspectable-source",
-      datasetIds: [],
-    });
-    expect(
-      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(nestedQueryTableSql),
-    ).toEqual({
-      kind: "unsafe",
-      reason: "uninspectable-source",
-      datasetIds: [],
-    });
-    expect(
-      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(nestedSubquerySql),
+      DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(
+        `SELECT * FROM "${DATASET_ID}" WHERE id IN (SELECT address_key FROM "${lookupTable}")`,
+      ),
     ).toEqual({
       kind: "unsafe",
       reason: "uninspectable-source",
@@ -370,5 +340,45 @@ describe("DuckDbSqlAnalyzer: reads and queries", () => {
     expect(() => {
       DuckDbSqlAnalyzer.getReadDatasetIdsFromSql(nestedQuerySql);
     }).toThrow(/uninspectable-source/);
+  });
+
+  it.each([
+    "where",
+    "qualify",
+    "limit",
+    "order",
+    "group",
+    "having",
+    "window",
+    "union",
+  ])(
+    "keeps scanning comma-joined sources after a dot-qualified r.%s inside JOIN ON",
+    (memberName) => {
+      const lookupTable = `ava_geo_${DATASET_ID}`;
+      const sql = `SELECT * FROM (SELECT 1 AS "${memberName}") r JOIN range(1) t ON r.${memberName} = 1, "${lookupTable}"`;
+
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "unsafe",
+        reason: "uninspectable-source",
+        datasetIds: [],
+      });
+    },
+  );
+
+  it("refuses private location lookup names inside self-shadowing and recursive CTEs, including dot-qualified r.union", () => {
+    const lookupTable = `ava_geo_${DATASET_ID}`;
+    const cteStatements = [
+      `WITH "${lookupTable}" AS (SELECT * FROM "${lookupTable}") SELECT * FROM "${lookupTable}"`,
+      `WITH RECURSIVE "${lookupTable}" AS (SELECT * FROM "${lookupTable}" UNION ALL SELECT * FROM "${lookupTable}") SELECT * FROM "${lookupTable}"`,
+      `WITH RECURSIVE "${lookupTable}" AS (SELECT r.union, t.* FROM (SELECT 1 AS "union") r, "${lookupTable}" t) SELECT * FROM "${lookupTable}"`,
+    ];
+
+    cteStatements.forEach((sql) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "unsafe",
+        reason: "uninspectable-source",
+        datasetIds: [],
+      });
+    });
   });
 });

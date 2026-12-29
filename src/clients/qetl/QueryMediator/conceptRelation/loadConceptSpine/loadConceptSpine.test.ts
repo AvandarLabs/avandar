@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 
@@ -128,14 +129,14 @@ describe("loadConceptSpine", () => {
     });
     expect(runRawQueryMock).toHaveBeenCalledWith(
       `CREATE TABLE "${SPINE_TABLE}" ("external_id" VARCHAR, "status" VARCHAR)`,
-      { datasetDuckDbLease: LEASE },
+      { datasetDuckDbLease: LEASE, [TRUSTED_INTERNAL_SQL]: true },
     );
   });
 
-  // The DDL has to survive the analyzer every raw query passes through, which
-  // rejects anything it cannot fully account for. A hand-checked SQL string
-  // proves nothing about that; the real analyzer does.
-  it("emits DDL the SQL analyzer accepts and reads as naming no dataset", async () => {
+  // A concept spine name is opaque to the fail-closed analyzer so user SQL
+  // cannot target it directly. Internal spine creation marks the DDL as
+  // trusted internal SQL under the spine's lease.
+  it("marks empty-spine DDL as trusted internal SQL because the analyzer rejects the spine name", async () => {
     const { loadConceptSpine } =
       await import("@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine");
     const { DuckDbSqlAnalyzer } =
@@ -147,11 +148,17 @@ describe("loadConceptSpine", () => {
       datasetDuckDbLease: LEASE,
     });
     const emittedSql = runRawQueryMock.mock.calls[0]?.[0] as string;
+    const queryOptions = runRawQueryMock.mock.calls[0]?.[1] as Record<
+      PropertyKey,
+      unknown
+    >;
 
     expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(emittedSql)).toEqual({
-      kind: "mutating",
-      readDatasetIds: [],
-      mutatedDatasetIds: [],
+      kind: "unsafe",
+      reason: "uninspectable-source",
+      datasetIds: [],
     });
+    expect(queryOptions[TRUSTED_INTERNAL_SQL]).toBe(true);
+    expect(queryOptions.datasetDuckDbLease).toBe(LEASE);
   });
 });

@@ -261,6 +261,52 @@ describe("DuckDbClient public snapshot reads SQL analysis", () => {
       "nested read",
       `SELECT * FROM query('SELECT * FROM ${LOCATION_LOOKUP_TABLE}')`,
     ],
+    [
+      "subquery against an owned dataset",
+      `SELECT * FROM "${DATASET_ID}" WHERE id IN (SELECT address_key FROM ${LOCATION_LOOKUP_TABLE})`,
+    ],
+    [
+      "comma join after dot-qualified r.where",
+      `SELECT * FROM (SELECT 1 AS "where") r JOIN range(1) t ON r.where = 1, ${LOCATION_LOOKUP_TABLE}`,
+    ],
+    [
+      "comma join after dot-qualified r.qualify",
+      `SELECT * FROM (SELECT 1 AS "qualify") r JOIN range(1) t ON r.qualify = 1, ${LOCATION_LOOKUP_TABLE}`,
+    ],
+    [
+      "comma join after dot-qualified r.limit",
+      `SELECT * FROM (SELECT 1 AS "limit") r JOIN range(1) t ON r.limit = 1, ${LOCATION_LOOKUP_TABLE}`,
+    ],
+    [
+      "non-recursive self-shadowing CTE",
+      `WITH ${LOCATION_LOOKUP_TABLE} AS (SELECT * FROM ${LOCATION_LOOKUP_TABLE}) SELECT * FROM ${LOCATION_LOOKUP_TABLE}`,
+    ],
+    [
+      "recursive CTE base-term read",
+      `WITH RECURSIVE ${LOCATION_LOOKUP_TABLE} AS (SELECT * FROM ${LOCATION_LOOKUP_TABLE} UNION ALL SELECT * FROM ${LOCATION_LOOKUP_TABLE}) SELECT * FROM ${LOCATION_LOOKUP_TABLE}`,
+    ],
+    [
+      "recursive CTE with dot-qualified r.union",
+      `WITH RECURSIVE ${LOCATION_LOOKUP_TABLE} AS (SELECT r.union, t.* FROM (SELECT 1 AS "union") r, ${LOCATION_LOOKUP_TABLE} t) SELECT * FROM ${LOCATION_LOOKUP_TABLE}`,
+    ],
+    [
+      "UPDATE RETURNING",
+      `UPDATE ${LOCATION_LOOKUP_TABLE} SET latitude = latitude RETURNING *`,
+    ],
+    [
+      "ALTER TABLE RENAME TO reject_errors",
+      `ALTER TABLE ${LOCATION_LOOKUP_TABLE} RENAME TO "reject_errors"`,
+    ],
+    [
+      "INSERT INTO",
+      `INSERT INTO ${LOCATION_LOOKUP_TABLE} VALUES ('evil', 0, 0, 'manual') RETURNING *`,
+    ],
+    ["DROP TABLE", `DROP TABLE ${LOCATION_LOOKUP_TABLE}`],
+    ["TRUNCATE", `TRUNCATE ${LOCATION_LOOKUP_TABLE}`],
+    [
+      "MERGE INTO",
+      `MERGE INTO ${LOCATION_LOOKUP_TABLE} USING (VALUES (1)) t(x) ON false WHEN NOT MATCHED THEN DO NOTHING`,
+    ],
   ])("private location lookup %s", (_description, sql) => {
     it("is refused before execution in workspace mode", async () => {
       vi.resetModules();
@@ -276,7 +322,12 @@ describe("DuckDbClient public snapshot reads SQL analysis", () => {
     it("is refused before execution in public mode", async () => {
       vi.resetModules();
       stubWorker();
-      const { DuckDbClient } = await importDuckDbModules();
+      const { DuckDbClient, DatasetDuckDbCoordinator } =
+        await importDuckDbModules();
+      DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
+        datasetId: DATASET_ID,
+        owner: PUBLIC_OWNER,
+      });
 
       await expect(
         DuckDbClient.runRawQuery(sql, {

@@ -140,7 +140,9 @@ function _isSourceKeywordIndex(
  * Returns whether the token at `index` ends the `FROM` list it sits in.
  *
  * `ON CONFLICT` ends an upsert's source list. `WHEN` ends a `MERGE`'s, and only
- * there: in any other statement it belongs to a `CASE`.
+ * there: in any other statement it belongs to a `CASE`. A dot-preceded member
+ * access such as `r.where` or `r.limit` is an expression column, never a
+ * clause boundary.
  */
 function _endsSourceList(
   options: Readonly<{
@@ -150,6 +152,9 @@ function _endsSourceList(
   }>,
 ): boolean {
   const { index, mergeStatementStartIndexes, tokens } = options;
+  if (isSymbolToken({ token: tokens[index - 1], value: "." })) {
+    return false;
+  }
   const token = tokens[index];
   if (isKeywordToken({ token, keywords: SOURCE_LIST_END_KEYWORDS })) {
     return true;

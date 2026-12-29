@@ -2,7 +2,6 @@ import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import {
   getTableNameFromRawValuesViewName,
   getTableNameFromRowNumberedViewName,
-  isStagingIndividualsTableName,
 } from "@/clients/DuckDbClient/duckDbSqlText";
 import { getCopyRelationSourceIndexes } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlCopyStatements";
 import {
@@ -13,6 +12,7 @@ import {
   getDatasetIdFromRelationAtIndex,
   getDatasetIdFromTableName,
   getIdentifierParts,
+  isInspectableInternalTableName,
   isRelationTableName,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlIdentifiers";
 import {
@@ -80,8 +80,6 @@ const SUBQUERY_START_KEYWORDS = new Set([
   "VALUES",
   "WITH",
 ]);
-
-const INSPECTABLE_INTERNAL_TABLES = new Set(["reject_errors", "reject_scans"]);
 
 /**
  * Builds a read-only source analysis over the given relation table names and,
@@ -239,10 +237,7 @@ function _getSinglePartTableAnalysis(
       relationTableNames: [auxiliaryViewTableName],
     });
   }
-  if (
-    INSPECTABLE_INTERNAL_TABLES.has(tableName) ||
-    isStagingIndividualsTableName(tableName)
-  ) {
+  if (isInspectableInternalTableName(tableName)) {
     return _readSourceAnalysis({
       relationTableNames: [],
       internalTableNames: [tableName],

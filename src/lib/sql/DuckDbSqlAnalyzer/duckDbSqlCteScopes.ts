@@ -87,8 +87,11 @@ function _getOwnNameScopeStart(
       ? [{ index, token }]
       : [];
   });
-  const lastUnionIndex = topLevelIndexes.findLast(({ token }) => {
-    return isKeywordToken({ token, keywords: "UNION" });
+  const lastUnionIndex = topLevelIndexes.findLast(({ index, token }) => {
+    return (
+      !isSymbolToken({ token: tokens[index - 1], value: "." }) &&
+      isKeywordToken({ token, keywords: "UNION" })
+    );
   })?.index;
   // DuckDB runs a CTE recursively only when its top-level operation is the
   // `UNION`. An `EXCEPT` or `INTERSECT` after it makes the CTE a plain one.
@@ -96,6 +99,7 @@ function _getOwnNameScopeStart(
     return (
       lastUnionIndex !== undefined &&
       index > lastUnionIndex &&
+      !isSymbolToken({ token: tokens[index - 1], value: "." }) &&
       isKeywordToken({ token, keywords: new Set(["EXCEPT", "INTERSECT"]) })
     );
   });
