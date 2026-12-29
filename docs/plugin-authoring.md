@@ -566,7 +566,7 @@ export function makeCountsFromRows(
 | --- | --- |
 | `kind` | `bar`, `line`, or `area` |
 | `xColumn` | The output column on the x axis |
-| `xColumnType` | Optional, `category` by default. `date` formats the x values as `YYYY-MM-DD` in UTC. Write dates as `YYYY-MM-DD` |
+| `xColumnType` | Optional, `category` by default. `date` labels the x values as dates in the app's language, with the detail the dates have (year, month, day, or time). Write dates as `YYYY-MM-DD` |
 | `series` | At least one `{ column, label }`, one per series. `label` is optional plain text, so translate it with `context.i18n.t` |
 | `layout` | Optional, `group` by default. `stack` stacks the series, and `group` sets them side by side. It applies to `bar` and `area`, and a `line` chart ignores it |
 | `barGap` | Optional, `default` by default. `none` removes the space between bars, as an epicurve or a histogram needs. It applies to `bar` only |
