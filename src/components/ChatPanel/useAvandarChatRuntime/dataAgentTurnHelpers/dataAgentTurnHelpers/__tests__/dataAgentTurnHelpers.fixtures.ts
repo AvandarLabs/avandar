@@ -2,6 +2,8 @@ import { Model } from "@avandar/models";
 import { vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
+import { makeChatReplyCopyFromI18n } from "@/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n";
+import { i18n } from "@/i18n/i18n";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import {
   askConversationDataAgent,
@@ -51,7 +53,10 @@ export function createTurnOptions(): DataAgentTurnOptions {
       applyChatQueryViz: vi.fn(),
     }),
     chatPanelDispatch: {} as DataAgentTurnOptions["chatPanelDispatch"],
-    copy: { chartNotBuilt: "Chart not built." },
+    copy: {
+      ...makeChatReplyCopyFromI18n(i18n),
+      chartNotBuilt: "Chart not built.",
+    },
   };
 }
 

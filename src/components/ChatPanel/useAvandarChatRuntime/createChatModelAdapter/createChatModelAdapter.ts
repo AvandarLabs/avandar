@@ -11,6 +11,7 @@ import {
   prepareAndConsentTurn,
   resolveModeAndLogTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnPreflight";
+import { loadConversationCopy } from "@/components/ChatPanel/useAvandarChatRuntime/loadConversationCopy/loadConversationCopy";
 import {
   PendingHostedConsent,
   type PendingHostedConsentEntry,
@@ -162,6 +163,7 @@ function _createOfflineTurnRunner(params: {
   return () => {
     return runOfflineModelTurn({
       adapterOptions: options,
+      copy: params.turnArgs.copy,
       dataAgentTurn,
       turnMessages,
       sessionKind: snapshot.sessionKind,
@@ -202,7 +204,7 @@ async function _dispatchTurnByMode(
       dashboardEditorState: snapshot.currentDashboardEditorState,
       isGenerationStale: snapshot.isGenerationStale,
       finishIfCurrent: snapshot.finishIfCurrent,
-      copy: options.copyRef.current,
+      copy: args.copy,
       runOfflineTurn,
     });
   }
@@ -241,9 +243,10 @@ async function _dispatchConsentedTurn(
     turn: RunChatModelTurnParams;
     snapshot: TurnContextSnapshot;
     consent: ApprovedTurnOutcome;
+    copy: ChatRuntimeCopy;
   }>,
 ): Promise<{ result: ChatModelRunResult; isLocalMode: boolean }> {
-  const { turn, snapshot, consent } = params;
+  const { turn, snapshot, consent, copy } = params;
   const { isLocalMode, analyticsApp } = resolveModeAndLogTurn({
     workspaceId: snapshot.workspaceId,
     pageContext: snapshot.currentPageContext,
@@ -255,6 +258,7 @@ async function _dispatchConsentedTurn(
   try {
     const result = await _dispatchTurnByMode({
       options: turn.options,
+      copy,
       snapshot,
       turnMessages: consent.turnMessages,
       consumeConsentAcks: consent.consumeConsentAcks,
@@ -301,6 +305,14 @@ function _startTurnTracker(
   return tracker;
 }
 
+/** The chat's copy, with the assistant's sentences in its language. */
+function _loadTurnCopy(turn: RunChatModelTurnParams): Promise<ChatRuntimeCopy> {
+  return loadConversationCopy({
+    appCopy: turn.options.copyRef.current,
+    messages: turn.messages,
+  });
+}
+
 async function _runChatModelTurn(
   params: RunChatModelTurnParams,
 ): Promise<ChatModelRunResult> {
@@ -313,11 +325,12 @@ async function _runChatModelTurn(
   }
   const tracker = _startTurnTracker({ turn: params, snapshot });
   try {
+    const copy = await _loadTurnCopy(params);
     const consent = await prepareAndConsentTurn({
       ...snapshot,
       ...params,
       pendingScope: tracker.scope,
-      messageNotSentText: params.options.copyRef.current.messageNotSent,
+      messageNotSentText: copy.messageNotSent,
       onHostedDecision: tracker.record,
     });
     if (snapshot.isTurnAbandoned() || consent.status === "stop") {
@@ -331,6 +344,7 @@ async function _runChatModelTurn(
       turn: params,
       snapshot,
       consent,
+      copy,
     });
     if (dispatched.isLocalMode) {
       tracker.clear();

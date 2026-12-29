@@ -82,6 +82,8 @@ type CreateApplyResponseIfCurrentOptions = {
 /** Inputs assembled once a turn passes consent and is ready to dispatch. */
 export type DispatchTurnArgs = Readonly<{
   options: Readonly<CreateChatModelAdapterOptions>;
+  /** The chat's copy, with the assistant's sentences in its language. */
+  copy: ChatRuntimeCopy;
   snapshot: TurnContextSnapshot;
   turnMessages: TurnMessages;
   consumeConsentAcks: Awaited<ReturnType<typeof preparePendingConsentAcks>>;
@@ -106,7 +108,7 @@ export function makeDataAgentTurnOptionsFromDispatch(
     conversationScope: args.conversationScope,
     isStale: snapshot.isGenerationStale,
     abortSignal: args.abortSignal,
-    copy: { chartNotBuilt: options.copyRef.current.chartNotBuilt },
+    copy: args.copy,
     titleMaskRef: options.titleMaskRef,
     parseSqlRef: options.parseSqlRef,
     dataExplorerDispatch: options.dataExplorerDispatch,
@@ -266,6 +268,7 @@ export async function runHostedAgentTurn(
 
 type RunOfflineModelTurnOptions = {
   adapterOptions: Readonly<CreateChatModelAdapterOptions>;
+  copy: ChatRuntimeCopy;
   dataAgentTurn: DataAgentTurnOptions;
   turnMessages: TurnMessages;
   sessionKind: ChatSessionKind;
@@ -299,7 +302,7 @@ export async function runOfflineModelTurn(
     },
     workspace: adapterOptions.workspaceRef.current,
     pageContext,
-    copy: adapterOptions.copyRef.current,
+    copy: options.copy,
     isGenerationStale: options.isGenerationStale,
     finishIfCurrent: options.finishIfCurrent,
     applyResponseIfCurrent: options.applyResponseIfCurrent,

@@ -124,14 +124,17 @@ export function createTestAdapter(
   );
 }
 
-/** Runs a single standard user question through the given adapter. */
-export async function askSimple(adapter: ChatModelAdapter): Promise<unknown> {
+/** Runs a single user question through the given adapter. */
+export async function askSimple(
+  adapter: ChatModelAdapter,
+  question = "How many cases?",
+): Promise<unknown> {
   return adapter.run(
     createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
       messages: [
         {
           role: "user",
-          content: [{ type: "text", text: "How many cases?" }],
+          content: [{ type: "text", text: question }],
           metadata: {},
         },
       ],
