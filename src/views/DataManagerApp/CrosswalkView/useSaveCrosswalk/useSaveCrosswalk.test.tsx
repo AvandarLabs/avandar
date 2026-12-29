@@ -111,7 +111,10 @@ describe("useSaveCrosswalk", () => {
     vi.clearAllMocks();
     mocks.isOnline = true;
     mocks.hasProfile = true;
-    mocks.saveContents.mockResolvedValue(undefined);
+    mocks.saveContents.mockResolvedValue({
+      hiddenLayoutCount: 0,
+      hiddenLayoutIds: [],
+    });
     mocks.insert.mockResolvedValue({ id: CROSSWALK_ID });
     mocks.remove.mockResolvedValue(undefined);
     mocks.getById.mockResolvedValue(undefined);
@@ -119,33 +122,36 @@ describe("useSaveCrosswalk", () => {
     mocks.invalidateQueries.mockResolvedValue(undefined);
   });
 
-  it("marks the draft saved with the hidden-layout count the save left", async () => {
-    mocks.countHiddenLayouts.mockResolvedValue(1);
+  it("marks the draft saved with the visibility returned by the save", async () => {
     const draft = { ...makeSeededState().draft, isSaved: true };
+    const hiddenLayoutId = draft.layouts[0]!.id;
+    mocks.saveContents.mockResolvedValue({
+      hiddenLayoutCount: 1,
+      hiddenLayoutIds: [hiddenLayoutId],
+    });
     const { result, dispatch } = _renderSave();
 
     await act(async () => {
       await result.current[0](draft);
     });
 
-    expect(mocks.countHiddenLayouts).toHaveBeenCalledWith({
-      crosswalkId: CROSSWALK_ID,
-    });
-    expect(mocks.saveContents.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.countHiddenLayouts.mock.invocationCallOrder[0] ?? 0,
-    );
+    expect(mocks.countHiddenLayouts).not.toHaveBeenCalled();
     expect(dispatch).toHaveBeenCalledWith({
       type: "saved",
       draft: { ...draft, hiddenLayoutCount: 1 },
+      hiddenLayoutIds: [hiddenLayoutId],
     });
   });
 
-  it("still saves, keeping the draft's count, when counting hidden layouts fails", async () => {
-    mocks.countHiddenLayouts.mockRejectedValue(new Error("network"));
+  it("keeps a successful save with unknown visibility when the server supplies no count", async () => {
+    mocks.saveContents.mockResolvedValue({
+      hiddenLayoutCount: undefined,
+      hiddenLayoutIds: [],
+    });
     const draft = {
       ...makeSeededState().draft,
       isSaved: true,
-      hiddenLayoutCount: 2,
+      hiddenLayoutCount: 0,
     };
     const { result, dispatch } = _renderSave();
 
@@ -156,7 +162,11 @@ describe("useSaveCrosswalk", () => {
 
     expect(isSaved).toBe(true);
     expect(mocks.notifyError).not.toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({ type: "saved", draft });
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "saved",
+      draft: { ...draft, hiddenLayoutCount: undefined },
+      hiddenLayoutIds: [],
+    });
   });
 
   it("saves a crosswalk that exists and marks the draft saved", async () => {
@@ -173,7 +183,11 @@ describe("useSaveCrosswalk", () => {
     expect(mocks.saveContents).toHaveBeenCalledWith(
       CrosswalkDraft.toSavePayload(draft),
     );
-    expect(dispatch).toHaveBeenCalledWith({ type: "saved", draft });
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "saved",
+      draft,
+      hiddenLayoutIds: [],
+    });
     expect(mocks.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ["CrosswalkClient"],
     });
@@ -205,6 +219,7 @@ describe("useSaveCrosswalk", () => {
     expect(dispatch).toHaveBeenCalledWith({
       type: "saved",
       draft: { ...draft, isSaved: true },
+      hiddenLayoutIds: [],
     });
   });
 
@@ -240,8 +255,9 @@ describe("useSaveCrosswalk", () => {
   it("ignores a second save while one is in flight", async () => {
     let finishSave: () => void = () => {};
     mocks.saveContents.mockReturnValue(
-      new Promise<void>((resolve) => {
-        finishSave = resolve;
+      new Promise((resolve) => {
+        finishSave = () =>
+          resolve({ hiddenLayoutCount: 0, hiddenLayoutIds: [] });
       }),
     );
     const draft = { ...makeSeededState().draft, isSaved: true };

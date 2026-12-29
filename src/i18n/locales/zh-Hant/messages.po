@@ -6304,6 +6304,11 @@ msgstr "在 \"{displayName}\" 中檢測到 {changedCount} 列的類型與匯入�
 msgid "Google is rate limiting this request"
 msgstr "Google 正在限制此要求的頻率"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
+msgid "Refresh this crosswalk to check which layouts you can edit."
+msgstr "重新整理此對照表，查看你可以編輯哪些配置。"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/ChangePlanModalContents.tsx
 msgid "Plan Features:"
 msgstr "計劃功能："

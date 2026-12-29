@@ -117,10 +117,14 @@ export type CrosswalkAction =
       context: CrosswalkContext;
     }
   /**
-   * The draft as saved, carrying the hidden-layout count the server reports
-   * after the save.
+   * The submitted draft with the server's visibility after saving. Each
+   * hidden id names a submitted layout that became invisible in that save.
    */
-  | { type: "saved"; draft: CrosswalkDraft.T }
+  | {
+      type: "saved";
+      draft: CrosswalkDraft.T;
+      hiddenLayoutIds?: readonly string[];
+    }
   /**
    * Layout columns the suggestion model says mean combined-dataset columns,
    * with the layout's profiles and the catalog, so a governed column gets a

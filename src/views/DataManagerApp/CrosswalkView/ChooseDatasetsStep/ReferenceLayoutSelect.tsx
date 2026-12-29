@@ -61,6 +61,9 @@ function useReferenceDescription(draft: CrosswalkDraft.T): string | undefined {
   const reference = CrosswalkDraft.getReferenceLayout(draft);
   const { t } = useLingui();
   const coverageText = useCoverageText({ draft, reference });
+  if (draft.hiddenLayoutCount === undefined) {
+    return t`Refresh this crosswalk to check which layouts you can edit.`;
+  }
   if (CrosswalkDraft.hasHiddenReference(draft)) {
     return t`The reference layout holds only datasets you can't open, so it isn't listed and can't change.`;
   }

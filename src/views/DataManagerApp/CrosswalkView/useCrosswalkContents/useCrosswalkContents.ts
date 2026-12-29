@@ -4,7 +4,6 @@ import { CrosswalkClient } from "@/clients/crosswalks/CrosswalkClient";
 import { CrosswalkColumnClient } from "@/clients/crosswalks/CrosswalkColumnClient";
 import { CrosswalkDatasetClient } from "@/clients/crosswalks/CrosswalkDatasetClient";
 import { CrosswalkLayoutClient } from "@/clients/crosswalks/CrosswalkLayoutClient";
-import { CrosswalkMappingClient } from "@/clients/crosswalks/CrosswalkMappingClient";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
@@ -24,7 +23,6 @@ function _isSettled(query: {
   data: unknown;
   isFetchedAfterMount: boolean;
   fetchStatus: string;
-  isLoadingError: boolean;
 }): boolean {
   return (
     query.data !== undefined &&
@@ -52,73 +50,72 @@ function useContentsQueries(crosswalkId: Crosswalk.Id) {
     CrosswalkLayoutClient.useGetAll(ofCrosswalk);
   const [datasets, , datasetsQuery] =
     CrosswalkDatasetClient.useGetAll(ofCrosswalk);
-  const [mappings, , mappingsQuery] =
-    CrosswalkMappingClient.useGetAll(ofCrosswalk);
-  const [hiddenLayoutCount, , hiddenLayoutCountQuery] =
-    CrosswalkClient.useCountHiddenLayouts({ crosswalkId, ...options });
+  const [mappings, , mappingsQuery] = CrosswalkClient.useListMappings({
+    crosswalkId,
+    ...options,
+  });
+  const [count, , countQuery] = CrosswalkClient.useCountHiddenLayouts({
+    crosswalkId,
+    useQueryOptions: { ...ALWAYS_REFETCH_ON_MOUNT, networkMode: "online" },
+  });
   return {
     data: {
-      crosswalks,
+      crosswalk: crosswalks?.[0],
       columns,
       layouts,
       datasets,
       mappings,
-      hiddenLayoutCount,
+      hiddenLayoutCount:
+        countQuery.fetchStatus === "paused" ? undefined : count,
     },
-    queries: [
-      crosswalkQuery,
-      columnsQuery,
-      layoutsQuery,
-      datasetsQuery,
-      mappingsQuery,
-      hiddenLayoutCountQuery,
-    ],
+    crosswalkQuery,
+    childQueries: [columnsQuery, layoutsQuery, datasetsQuery, mappingsQuery],
+    countQuery,
   };
 }
 
 /**
  * Loads one crosswalk's five tables and how many of its layouts the user
- * cannot see. `ready` only once every one of those queries has fetched since
- * mount (or is paused offline on cached data): the persisted cache can hold a
- * crosswalk from before its last save, and a whole-set save built on that
- * would undo it. A failed background refetch after the data loaded does not
- * count as failed.
+ * cannot see. Tables must have fetched since mount or have cached data
+ * while offline. A paused count is unknown so the user can view local
+ * rows while controls that depend on the count stay locked.
  */
 export function useCrosswalkContents(crosswalkId: Crosswalk.Id): {
   status: CrosswalkContentsStatus;
   contents: CrosswalkDraft.Contents | undefined;
 } {
-  const { data, queries } = useContentsQueries(crosswalkId);
-  const {
-    crosswalks,
-    columns,
-    layouts,
-    datasets,
-    mappings,
-    hiddenLayoutCount,
-  } = data;
+  const { data, crosswalkQuery, childQueries, countQuery } =
+    useContentsQueries(crosswalkId);
+  const { crosswalk, columns, layouts, datasets, mappings, hiddenLayoutCount } =
+    data;
   const contents = useMemo(() => {
-    const crosswalk = crosswalks?.[0];
-    return crosswalk &&
-      columns &&
-      layouts &&
-      datasets &&
-      mappings &&
-      hiddenLayoutCount !== undefined
+    return crosswalk && columns && layouts && datasets && mappings
       ? { crosswalk, columns, layouts, datasets, mappings, hiddenLayoutCount }
       : undefined;
-  }, [crosswalks, columns, layouts, datasets, mappings, hiddenLayoutCount]);
+  }, [crosswalk, columns, layouts, datasets, mappings, hiddenLayoutCount]);
+  if (crosswalkQuery.isLoadingError) {
+    return { status: "failed", contents: undefined };
+  }
+  if (!_isSettled(crosswalkQuery)) {
+    return { status: "loading", contents: undefined };
+  }
+  if (!crosswalk) {
+    return { status: "missing", contents: undefined };
+  }
   if (
-    queries.some((query) => {
+    countQuery.isLoadingError ||
+    childQueries.some((query) => {
       return query.isLoadingError;
     })
   ) {
     return { status: "failed", contents: undefined };
   }
-  if (!queries.every(_isSettled)) {
+  if (
+    !contents ||
+    !childQueries.every(_isSettled) ||
+    (countQuery.fetchStatus !== "paused" && !_isSettled(countQuery))
+  ) {
     return { status: "loading", contents: undefined };
   }
-  return contents
-    ? { status: "ready", contents }
-    : { status: "missing", contents: undefined };
+  return { status: "ready", contents };
 }

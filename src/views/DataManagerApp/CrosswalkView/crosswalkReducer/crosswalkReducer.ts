@@ -93,6 +93,25 @@ function _withDraft({
   };
 }
 
+/** Drops layouts the save found hidden, along with any local fills for them. */
+function _omitHiddenLayouts(
+  draft: CrosswalkDraft.T,
+  hiddenLayoutIds: ReadonlySet<string>,
+): CrosswalkDraft.T {
+  if (hiddenLayoutIds.size === 0) {
+    return draft;
+  }
+  return {
+    ...draft,
+    layouts: draft.layouts.filter((layout) => !hiddenLayoutIds.has(layout.id)),
+    mappings: Object.fromEntries(
+      Object.entries(draft.mappings).filter(
+        ([layoutId]) => !hiddenLayoutIds.has(layoutId),
+      ),
+    ),
+  };
+}
+
 const HANDLERS: Handlers = {
   renamed: (state, action) => {
     return _withDraft({ state, draft: { ...state.draft, name: action.name } });
@@ -227,16 +246,20 @@ const HANDLERS: Handlers = {
     return _withDraft({ state, draft: changeSettings(state.draft, action) });
   },
   saved: (state, action) => {
-    // An edit made while the save was in flight stays, unsaved. The hidden
-    // layout count is the server's after the save, so it is always taken.
+    // Preserve edits made during the save on layouts the user can still see.
+    const hiddenLayoutIds = new Set(action.hiddenLayoutIds);
+    const savedDraft = _omitHiddenLayouts(action.draft, hiddenLayoutIds);
     const draft = CrosswalkDraft.isSameContent(state.draft, action.draft)
-      ? action.draft
-      : {
-          ...state.draft,
-          isSaved: true,
-          hiddenLayoutCount: action.draft.hiddenLayoutCount,
-        };
-    return { ...state, draft, savedDraft: action.draft };
+      ? savedDraft
+      : _omitHiddenLayouts(
+          {
+            ...state.draft,
+            isSaved: true,
+            hiddenLayoutCount: action.draft.hiddenLayoutCount,
+          },
+          hiddenLayoutIds,
+        );
+    return { ..._withDraft({ state, draft }), savedDraft };
   },
   meaning_matches_found: (state, action) => {
     return _withDraft({

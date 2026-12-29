@@ -9,8 +9,20 @@ import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDicti
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
-const { rpcMock } = vi.hoisted(() => {
-  return { rpcMock: vi.fn() };
+const { rpcMock, platformMock, localMappingsMock } = vi.hoisted(() => {
+  return {
+    rpcMock: vi.fn(),
+    platformMock: vi.fn(),
+    localMappingsMock: vi.fn(),
+  };
+});
+
+vi.mock("$/platform/waitForPlatform/waitForPlatform", () => {
+  return { waitForPlatform: platformMock };
+});
+
+vi.mock("@/clients/crosswalks/CrosswalkMappingClient", () => {
+  return { CrosswalkMappingClient: { getAll: localMappingsMock } };
 });
 
 vi.mock("$/db/supabase/AvaSupabase", () => {
@@ -110,6 +122,15 @@ describe("CrosswalkClient.saveContents", () => {
     vi.clearAllMocks();
   });
 
+  it("returns the hidden count and the submitted layouts that became hidden", async () => {
+    _resolveWith([{ hidden_layout_count: 2, hidden_layout_ids: [LAYOUT_ID] }]);
+
+    await expect(CrosswalkClient.saveContents(SAVE_PAYLOAD)).resolves.toEqual({
+      hiddenLayoutCount: 2,
+      hiddenLayoutIds: [LAYOUT_ID],
+    });
+  });
+
   it("sends the whole crosswalk to the save RPC in its stored shape", async () => {
     _resolveWith(null);
 
@@ -176,6 +197,60 @@ describe("CrosswalkClient.saveContents", () => {
           reason: null,
         },
       ],
+    });
+  });
+});
+
+describe("CrosswalkClient.listMappings", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("loads mappings from the scoped web read and parses the stored fill", async () => {
+    platformMock.mockResolvedValue("web");
+    _resolveWith([
+      {
+        id: SEX_MAPPING_ID,
+        crosswalk_id: CROSSWALK_ID,
+        column_id: SEX_COLUMN_ID,
+        layout_id: LAYOUT_ID,
+        workspace_id: uuid(),
+        confidence: null,
+        reason: null,
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+        status: "confirmed",
+        fill: {
+          version: 1,
+          kind: "column",
+          source_column: "SEX",
+          convert: null,
+          code_list_id: null,
+          holds_labels: false,
+        },
+      },
+    ]);
+
+    await expect(
+      CrosswalkClient.listMappings({ crosswalkId: CROSSWALK_ID }),
+    ).resolves.toMatchObject([
+      { id: SEX_MAPPING_ID, fill: { kind: "column", sourceColumn: "SEX" } },
+    ]);
+    expect(rpcMock).toHaveBeenCalledWith("rpc_crosswalks__list_mappings", {
+      p_crosswalk_id: CROSSWALK_ID,
+    });
+  });
+
+  it("opens the desktop mappings without a cloud read", async () => {
+    platformMock.mockResolvedValue("desktop");
+    localMappingsMock.mockResolvedValue([]);
+
+    await expect(
+      CrosswalkClient.listMappings({ crosswalkId: CROSSWALK_ID }),
+    ).resolves.toEqual([]);
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(localMappingsMock).toHaveBeenCalledWith({
+      where: { crosswalk_id: { eq: CROSSWALK_ID } },
     });
   });
 });

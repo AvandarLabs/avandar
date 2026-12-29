@@ -50,9 +50,10 @@ export type CrosswalkDraftT = {
   outputDatasetId: Dataset.Id | undefined;
   /**
    * How many layouts hold only datasets the user cannot open. They are not
-   * in `layouts` and the save keeps them as stored. Never saved.
+   * in `layouts` and the save keeps them as stored. Undefined while the
+   * visibility is unknown. This count is never sent in the save payload.
    */
-  hiddenLayoutCount: number;
+  hiddenLayoutCount: number | undefined;
   /** In position order, positions 0..n-1. */
   columns: readonly CrosswalkDraftColumn[];
   /** The reference layout first, then by first dataset name. */
@@ -75,7 +76,7 @@ export type CrosswalkContents = {
   mappings: readonly CrosswalkMapping.T[];
   /**
    * How many layouts hold only datasets the user cannot open. They are not
-   * in `layouts`.
+   * in `layouts`. Undefined when the count cannot be checked offline.
    */
-  hiddenLayoutCount: number;
+  hiddenLayoutCount: number | undefined;
 };

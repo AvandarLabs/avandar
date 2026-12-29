@@ -192,7 +192,7 @@ values ('c4720009-0000-4000-8000-000000000009'::uuid, 'c4100001-0000-4000-8000-0
 insert into public.crosswalks__mappings (id, workspace_id, crosswalk_id, layout_id, column_id, fill, status)
 values ('c4730009-0000-4000-8000-000000000009'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700002-0000-4000-8000-000000000002'::uuid, 'c4710009-0000-4000-8000-000000000009'::uuid, 'c4720009-0000-4000-8000-000000000009'::uuid, '{"version":1,"kind":"column","source_column":"id","convert":null,"code_list_id":null,"holds_labels":false}'::jsonb, 'confirmed');
 
-select plan (94);
+select plan (96);
 
 -- 1.
 select has_function (
@@ -1174,6 +1174,15 @@ select is (
 );
 reset role;
 
+select is (
+  pg_temp.save_hidden (
+    p_columns => jsonb_set(pg_temp.hidden_columns (), '{0,entry_id}', '"c4600001-0000-4000-8000-000000000001"')
+  ),
+  'crosswalk_has_hidden_layouts',
+  'a column filled by a hidden layout cannot acquire an entry even without a code list'
+);
+reset role;
+
 -- 79.
 select is (
   pg_temp.save_hidden (
@@ -1437,6 +1446,31 @@ select ok (
   ),
   'no Data API role can call the save''s helpers directly'
 );
+
+-- Give the visible reference layout a second, restricted dataset. The
+-- editor submits the layout as usual while removing its readable member.
+insert into public.crosswalks__datasets (workspace_id, crosswalk_id, layout_id, dataset_id)
+values ('c4100001-0000-4000-8000-000000000001', 'c4700004-0000-4000-8000-000000000004', 'c4710011-0000-4000-8000-000000000011', 'c4450008-0000-4000-8000-000000000008');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c4000002-0000-4000-8000-000000000002","role":"authenticated"}', true);
+
+select is (
+  (
+    select to_jsonb(result)
+    from public.rpc_crosswalks__save (
+      'c4700004-0000-4000-8000-000000000004'::uuid,
+      '{"name":"Hidden layouts","description":null,"codes_output_as":"labels","adds_source_column":false}',
+      pg_temp.hidden_columns (),
+      jsonb_build_array(pg_temp.hidden_layouts () -> 0),
+      '[]'::jsonb,
+      jsonb_build_array(pg_temp.hidden_mappings () -> 0)
+    ) as result
+  ),
+  '{"hidden_layout_count":1,"hidden_layout_ids":["c4710011-0000-4000-8000-000000000011"]}'::jsonb,
+  'a save reports that its submitted reference layout became hidden'
+);
+reset role;
 
 select * from finish ();
 

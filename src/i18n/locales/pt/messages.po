@@ -6615,6 +6615,12 @@ msgstr "Os tipos de coluna detectados para {changedCount} colunas em "
 msgid "Google is rate limiting this request"
 msgstr "O Google está limitando a taxa desta solicitação"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
+msgid "Refresh this crosswalk to check which layouts you can edit."
+msgstr "Atualize esta tabela de correspondência para verificar quais layouts "
+"você pode editar."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/ChangePlanModalContents.tsx
 msgid "Plan Features:"
 msgstr "Recursos do Plano:"

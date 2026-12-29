@@ -49,6 +49,7 @@ vi.mock("@/clients/crosswalks/CrosswalkClient", () => {
   return {
     CrosswalkClient: {
       ..._mockClient("crosswalks"),
+      useListMappings: _mockQuery("mappings", []),
       useCountHiddenLayouts: _mockQuery("hiddenLayoutCount", 0),
     },
   };
@@ -61,9 +62,6 @@ vi.mock("@/clients/crosswalks/CrosswalkLayoutClient", () => {
 });
 vi.mock("@/clients/crosswalks/CrosswalkDatasetClient", () => {
   return { CrosswalkDatasetClient: _mockClient("datasets") };
-});
-vi.mock("@/clients/crosswalks/CrosswalkMappingClient", () => {
-  return { CrosswalkMappingClient: _mockClient("mappings") };
 });
 
 function _render() {
@@ -97,7 +95,7 @@ describe("useCrosswalkContents", () => {
       where: { id: { eq: CROSSWALK_ID } },
     });
     expect(mocks.args.mappings).toMatchObject({
-      where: { crosswalk_id: { eq: CROSSWALK_ID } },
+      crosswalkId: CROSSWALK_ID,
     });
   });
 
@@ -125,8 +123,26 @@ describe("useCrosswalkContents", () => {
 
   it("says missing when no crosswalk has the id", () => {
     mocks.queries.crosswalks = _settled([]);
+    mocks.queries.hiddenLayoutCount = {
+      ..._settled(undefined),
+      isLoadingError: true,
+    };
 
     expect(_render()).toEqual({ status: "missing", contents: undefined });
+  });
+
+  it("opens locally available rows while the offline count is paused without data", () => {
+    mocks.queries.hiddenLayoutCount = {
+      data: undefined,
+      isFetchedAfterMount: false,
+      fetchStatus: "paused",
+      isLoadingError: false,
+    };
+
+    expect(_render()).toMatchObject({
+      status: "ready",
+      contents: { crosswalk: CROSSWALK, hiddenLayoutCount: undefined },
+    });
   });
 
   it("says failed when a table could not be read", () => {

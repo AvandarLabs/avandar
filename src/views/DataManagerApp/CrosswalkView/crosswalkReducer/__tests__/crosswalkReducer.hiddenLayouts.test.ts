@@ -87,4 +87,32 @@ describe("crosswalkReducer: hidden layouts", () => {
     expect(isCrosswalkDirty(editedWhileSaving)).toBe(true);
     expect(canChangeReference(editedWhileSaving.draft)).toBe(false);
   });
+
+  it("omits a reference that became hidden from the next save while keeping an in-flight edit", () => {
+    const seeded = makeSeededState();
+    const reference = CrosswalkDraft.getReferenceLayout(seeded.draft)!;
+    const edited = crosswalkReducer(seeded, {
+      type: "renamed",
+      name: "Renamed",
+    });
+    const saved = crosswalkReducer(edited, {
+      type: "saved",
+      draft: { ...seeded.draft, isSaved: true, hiddenLayoutCount: 1 },
+      hiddenLayoutIds: [reference.id],
+    });
+
+    expect(CrosswalkDraft.toSavePayload(saved.draft)).toMatchObject({
+      settings: { name: "Renamed" },
+      layouts: expect.not.arrayContaining([
+        expect.objectContaining({ id: reference.id }),
+      ]),
+      mappings: expect.not.arrayContaining([
+        expect.objectContaining({ layoutId: reference.id }),
+      ]),
+    });
+    expect(
+      saved.savedDraft?.layouts.some((layout) => layout.id === reference.id),
+    ).toBe(false);
+    expect(isCrosswalkDirty(saved)).toBe(true);
+  });
 });

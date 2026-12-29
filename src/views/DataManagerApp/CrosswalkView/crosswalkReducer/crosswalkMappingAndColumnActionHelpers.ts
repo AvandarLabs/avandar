@@ -226,7 +226,7 @@ export function removeColumn(
   columnId: CrosswalkColumn.Id,
 ): CrosswalkDraft.T {
   if (
-    draft.hiddenLayoutCount > 0 ||
+    draft.hiddenLayoutCount !== 0 ||
     !draft.columns.some((column) => {
       return column.id === columnId;
     })

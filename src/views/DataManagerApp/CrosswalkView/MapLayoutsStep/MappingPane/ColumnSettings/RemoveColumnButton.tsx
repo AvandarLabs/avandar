@@ -1,5 +1,6 @@
+import { Tooltip } from "@avandar/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Tooltip } from "@mantine/core";
+import { Button } from "@mantine/core";
 import { IconTrash } from "@tabler/icons-react";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { CrosswalkAction } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
@@ -22,12 +23,13 @@ export function RemoveColumnButton({
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const columnName = column.name;
-  const hasHiddenLayouts = draft.hiddenLayoutCount > 0;
+  const isBlocked = draft.hiddenLayoutCount !== 0;
+  const explanation =
+    draft.hiddenLayoutCount === undefined
+      ? t`Refresh this crosswalk to check which layouts you can edit.`
+      : t`Some layouts hold only datasets you can't open and may fill this column, so it can't be removed.`;
   return (
-    <Tooltip
-      label={t`Some layouts hold only datasets you can't open and may fill this column, so it can't be removed.`}
-      disabled={!hasHiddenLayouts}
-    >
+    <Tooltip label={explanation} disabled={!isBlocked}>
       <Button
         variant="subtle"
         color="danger"
@@ -37,11 +39,11 @@ export function RemoveColumnButton({
         disabled={draft.columns.length <= 1}
         // `data-disabled` rather than `disabled`, so the tooltip still
         // explains why on hover and focus.
-        data-disabled={hasHiddenLayouts || undefined}
-        aria-disabled={hasHiddenLayouts || undefined}
+        data-disabled={isBlocked || undefined}
+        aria-disabled={isBlocked || undefined}
         aria-label={t`Remove column ${columnName}`}
         onClick={(event) => {
-          if (hasHiddenLayouts) {
+          if (isBlocked) {
             event.preventDefault();
             return;
           }

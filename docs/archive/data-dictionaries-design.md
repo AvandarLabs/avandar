@@ -1038,9 +1038,10 @@ so that change needs no data migration.
   SECURITY DEFINER helper that applies the same test to every layout once
   per query (both in `23.rls.crosswalks__layouts_and_mappings.sql`). The
   helper is callable as an RPC, so it applies the policies' Data Sources
-  viewer gate itself, once per workspace membership: it lists layouts only
-  in workspaces where the caller holds that role, and a member without it
-  gets an empty set.
+  viewer gate itself, once per workspace. It includes workspaces the caller
+  owns and workspaces where their membership carries that role. The web
+  editor's `rpc_crosswalks__list_mappings` applies the same role and layout
+  checks to just the requested crosswalk.
   `rpc_crosswalks__save` and `rpc_crosswalks__count_hidden_layouts` use it
   too. A viewer never reads the column names, signature, source columns, or
   fills of a dataset they cannot open. A layout shared with a dataset the
@@ -1060,13 +1061,16 @@ so that change needs no data migration.
   with a hidden one removes that dataset, and the layout stays with the
   hidden one. While a layout is preserved it refuses,
   with `crosswalk_has_hidden_layouts`, a new reference, removing a column a
-  preserved layout fills, and a new entry on a column a preserved fill
-  translates through a code list. A payload that names a hidden layout, or
+  preserved layout fills, and a changed entry on a column a preserved layout
+  fills from a source column. A payload that names a hidden layout, or
   reuses a preserved mapping's id, is refused with `dataset_not_readable`; a
   new layout whose signature matches a preserved one is refused with
-  `layout_used_by_unreadable_dataset`. The browser learns the count from
-  `rpc_crosswalks__count_hidden_layouts`, shows it on Choose datasets, and
-  locks the reference and Remove column while it is above zero.
+  `layout_used_by_unreadable_dataset`. The browser reads the count when it
+  opens a crosswalk. The save response then carries an updated count and
+  any submitted layouts that became hidden, so the browser can remove
+  their mappings from the draft while keeping other unsaved edits. The
+  reference and Remove column stay locked while the count is positive or
+  unknown. The desktop shell can open its local rows without a count.
 - `crosswalks__columns` stays visible to every Data Sources viewer: it is
   the combined dataset's schema, shared by every layout, and holds no
   source column, fill, or layout link. Columns are seeded from the
@@ -1088,8 +1092,8 @@ so that change needs no data migration.
 - Measured on 100 layouts by 60 columns as an editor who cannot open every
   dataset: 13 ms to read the layouts and 71 ms to read the mappings, against
   a 150 ms budget, with the mapping policy reading the visible layouts once
-  per query (`crosswalks__visible_layout_ids`). The per-row form took 589 ms
-  on the mappings.
+  per query (`crosswalks__visible_layout_ids`). With 16 crosswalks across four
+  workspaces, the scoped web RPC read 4,500 visible mappings in 60 to 63 ms.
 - pgTAP: a file per table group under `supabase/tests/database/permissions/`,
   following `rls_maps.test.sql`, with the negative cases from
   `docs/rules/sql.md`.

@@ -4453,6 +4453,10 @@ export type Database = {
         Args: { p_crosswalk_id: string }
         Returns: boolean
       }
+      rpc_crosswalks__list_mappings: {
+        Args: { p_crosswalk_id: string }
+        Returns: Json
+      }
       rpc_crosswalks__save: {
         Args: {
           p_columns: Json
@@ -4462,7 +4466,10 @@ export type Database = {
           p_mappings: Json
           p_settings: Json
         }
-        Returns: undefined
+        Returns: {
+          hidden_layout_count: number
+          hidden_layout_ids: string[]
+        }[]
       }
       rpc_crosswalks__save_combined_dataset: {
         Args: {

@@ -159,7 +159,7 @@ begin
 end;
 $$;
 
-select plan (44);
+select plan (48);
 
 -- Reading.
 
@@ -655,6 +655,62 @@ select has_index (
   'idx_crosswalks__datasets__layout_id_dataset_id',
   array['layout_id', 'dataset_id'],
   'a layout''s datasets are read from one index'
+);
+
+-- The second crosswalk now has an empty layout. Its workspace's new owner
+-- has no membership there and can still read mappings of layouts they see.
+delete from public.crosswalks__datasets where crosswalk_id = 'c2700002-0000-4000-8000-000000000002'::uuid;
+
+update public.workspaces
+set owner_id = 'c2000004-0000-4000-8000-000000000004'::uuid
+where id = 'c2100001-0000-4000-8000-000000000001'::uuid;
+
+select is (
+  pg_temp.read_as (
+    'c2000004-0000-4000-8000-000000000004'::uuid,
+    $q$
+      select format(
+        'layouts=%s mappings=%s',
+        (select count(*) from public.crosswalks__layouts where crosswalk_id = 'c2700002-0000-4000-8000-000000000002'::uuid),
+        (select count(*) from public.crosswalks__mappings where crosswalk_id = 'c2700002-0000-4000-8000-000000000002'::uuid)
+      )
+    $q$
+  ),
+  'layouts=1 mappings=1',
+  'a workspace owner without a membership reads the mappings of a visible layout'
+);
+
+select is (
+  pg_temp.read_as (
+    'c2000004-0000-4000-8000-000000000004'::uuid,
+    $q$
+      select public.rpc_crosswalks__list_mappings ('c2700002-0000-4000-8000-000000000002'::uuid) -> 0 ->> 'id'
+    $q$
+  ),
+  'c2740009-0000-4000-8000-000000000009',
+  'the scoped read includes mappings of a visible layout for a workspace owner without a membership'
+);
+
+-- Restore the restricted membership before checking scoped reads as a viewer.
+insert into public.crosswalks__datasets (workspace_id, crosswalk_id, layout_id, dataset_id)
+values ('c2100001-0000-4000-8000-000000000001', 'c2700002-0000-4000-8000-000000000002', 'c2710009-0000-4000-8000-000000000009', 'c2450005-0000-4000-8000-000000000005');
+
+select is (
+  pg_temp.read_as (
+    'c2000002-0000-4000-8000-000000000002'::uuid,
+    $q$select public.rpc_crosswalks__list_mappings ('c2700002-0000-4000-8000-000000000002'::uuid)::text$q$
+  ),
+  '[]',
+  'the scoped read omits mappings of a layout holding only a restricted dataset'
+);
+
+select is (
+  pg_temp.read_as (
+    'c2000005-0000-4000-8000-000000000005'::uuid,
+    $q$select public.rpc_crosswalks__list_mappings ('c2700002-0000-4000-8000-000000000002'::uuid)::text$q$
+  ),
+  '[]',
+  'the scoped read returns no mappings for a member without a Data Sources role'
 );
 
 select * from finish ();

@@ -119,6 +119,7 @@ function _mergeGroups({
  */
 function _ensureReference(draft: CrosswalkDraft.T): CrosswalkDraft.T {
   if (
+    draft.hiddenLayoutCount === undefined ||
     CrosswalkDraft.getReferenceLayout(draft) ||
     CrosswalkDraft.hasHiddenReference(draft)
   ) {

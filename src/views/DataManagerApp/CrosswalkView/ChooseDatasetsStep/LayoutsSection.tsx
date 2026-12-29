@@ -22,6 +22,7 @@ type Props = {
 export function LayoutsSection(props: Readonly<Props>): ReactNode {
   const { t, i18n } = useLingui();
   const { draft, context, dispatch } = props;
+  const hiddenLayoutCount = draft.hiddenLayoutCount ?? 0;
   return (
     <AppViewSection
       title={t`Layouts`}
@@ -33,8 +34,8 @@ export function LayoutsSection(props: Readonly<Props>): ReactNode {
         draft.columns.length === 0 ? (
           <UnseededHiddenReference />
         ) : null}
-        {draft.hiddenLayoutCount > 0 ? (
-          <HiddenLayoutsNote hiddenLayoutCount={draft.hiddenLayoutCount} />
+        {hiddenLayoutCount > 0 ? (
+          <HiddenLayoutsNote hiddenLayoutCount={hiddenLayoutCount} />
         ) : null}
         <ReferenceLayoutSelect
           draft={draft}

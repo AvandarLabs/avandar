@@ -31,7 +31,7 @@ export function ChooseDatasetsStep({
   return (
     <>
       <AppViewBody>
-        {hasDatasets || draft.hiddenLayoutCount > 0 ? (
+        {hasDatasets || (draft.hiddenLayoutCount ?? 0) > 0 ? (
           <LayoutsSection
             draft={draft}
             context={catalog.context}

@@ -16,9 +16,9 @@
  * the save began, so a save never removes a dataset the caller could not
  * see then. For the same reason, a layout left out that still
  * holds such a dataset is kept as stored, with its mappings, and a change
- * it depends on (the reference, a column it fills, an entry its code lists
- * belong to) is refused. A dataset the caller can view leaves a kept layout
- * like any other.
+ * it depends on (the reference, a column it fills, or the entry on a
+ * column it fills from a source column) is refused. A dataset the caller
+ * can view leaves a kept layout like any other.
  *
  * @param p_crosswalk_id The crosswalk whose contents are replaced.
  * @param p_settings `{ name, description, codes_output_as,
@@ -33,6 +33,8 @@
  * @param p_mappings Every mapping of those layouts, as `[{ id, layout_id,
  *   column_id, fill, status, confidence, reason }]`, where `fill` is a
  *   stored fill.
+ * @returns The hidden layout count after saving and the ids of submitted
+ *   layouts the caller can no longer read.
  */
 create or replace function public.rpc_crosswalks__save (
   p_crosswalk_id uuid,
@@ -41,7 +43,7 @@ create or replace function public.rpc_crosswalks__save (
   p_layouts jsonb,
   p_datasets jsonb,
   p_mappings jsonb
-) returns void language plpgsql security definer
+) returns table (hidden_layout_count integer, hidden_layout_ids uuid[]) language plpgsql security definer
 set
   search_path = '' as $$
 declare
@@ -77,6 +79,14 @@ begin
     codes_output_as = (p_settings ->> 'codes_output_as')::public.crosswalks__codes_output,
     adds_source_column = (p_settings ->> 'adds_source_column')::boolean
   where id = p_crosswalk_id;
+
+  return query
+  select
+    count(*)::integer,
+    coalesce(array_agg(l.id order by l.id) filter (where submitted.id is not null), '{}'::uuid[])
+  from public.crosswalks__layouts l
+  left join jsonb_to_recordset(p_layouts) as submitted (id uuid) on submitted.id = l.id
+  where l.crosswalk_id = p_crosswalk_id and not public.crosswalks__can_view_layout (l.id);
 end;
 $$;
 
@@ -244,9 +254,9 @@ $$;
 /**
  * Raises `crosswalk_has_hidden_layouts` when a save changes something a
  * kept layout depends on: a reference other than the stored one, a stored
- * column a kept layout fills left out, or a new entry on a column whose
- * kept fill translates through a code list (the browser clears those for
- * the layouts it sees, and cannot for these). Called only by
+ * column a kept layout fills left out, or an entry change on a column
+ * filled from a source column. Changing the entry can require a new code
+ * list, which the browser can only choose for the layouts it sees. Called only by
  * `crosswalks__check_preserved_layouts`, while a layout is kept.
  */
 create or replace function public.crosswalks__check_preserved_layout_edits (
@@ -286,7 +296,7 @@ begin
     where
       cm.layout_id = any (p_preserved_layout_ids) and
       cc.entry_id is distinct from c.entry_id and
-      cm.fill ->> 'code_list_id' is not null
+      cm.fill ->> 'kind' = 'column'
   ) then
     raise exception 'This change affects layouts that hold only datasets you cannot open'
       using errcode = '42501', hint = 'crosswalk_has_hidden_layouts';

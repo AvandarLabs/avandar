@@ -50,9 +50,9 @@ execute on function public.crosswalks__can_view_layout (uuid) to authenticated;
 
 /**
  * The ids of every crosswalk layout the signed-in user may see, in the
- * workspaces where they hold the Data Sources viewer role, the same gate
- * the layout and mapping SELECT policies apply. A member without that
- * role gets an empty set. The mapping SELECT policy reads it once per
+ * workspaces they own or where they hold the Data Sources viewer role,
+ * the same gate the layout and mapping SELECT policies apply. The
+ * mapping SELECT policy reads the ids once per
  * query as a hashed set, rather than asking `crosswalks__can_view_layout`
  * for each mapping row.
  *
@@ -61,19 +61,28 @@ execute on function public.crosswalks__can_view_layout (uuid) to authenticated;
 create or replace function public.crosswalks__visible_layout_ids () returns setof uuid language sql stable security definer
 set
   search_path = '' as $$
-  select l.id
-  from public.workspace_memberships wm
-  join public.crosswalks c on c.workspace_id = wm.workspace_id
-  join public.crosswalks__layouts l on l.crosswalk_id = c.id
-  -- The role is checked once per membership, not once per layout.
-  where
-    wm.user_id = (select auth.uid ()) and
-    public.util__auth_user_meets_min_app_role (
-      wm.workspace_id,
+  with caller_workspaces as (
+    select wm.workspace_id
+    from public.workspace_memberships wm
+    where wm.user_id = (select auth.uid ())
+    union
+    select w.id
+    from public.workspaces w
+    where w.owner_id = (select auth.uid ())
+  ), data_sources_workspaces as materialized (
+    select workspace_id
+    from caller_workspaces
+    where public.util__auth_user_meets_min_app_role (
+      workspace_id,
       'data_sources'::public.app_type,
       'viewer'::public.role_level
-    ) and
-    public.crosswalks__can_view_layout (l.id);
+    )
+  )
+  select l.id
+  from data_sources_workspaces w
+  join public.crosswalks c on c.workspace_id = w.workspace_id
+  join public.crosswalks__layouts l on l.crosswalk_id = c.id
+  where public.crosswalks__can_view_layout (l.id);
 $$;
 
 revoke

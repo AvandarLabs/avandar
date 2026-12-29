@@ -55,13 +55,15 @@ async function _insertUnlessPresent(options: WriteOptions): Promise<boolean> {
  * one RPC. When the contents fail, a row this call created is removed
  * again, so the crosswalks list never gains an empty crosswalk.
  */
-async function _writeDraft(options: WriteOptions): Promise<void> {
+async function _writeDraft(options: WriteOptions) {
   const { draft } = options;
   const isInserted = draft.isSaved
     ? false
     : await _insertUnlessPresent(options);
   try {
-    await CrosswalkClient.saveContents(CrosswalkDraft.toSavePayload(draft));
+    return await CrosswalkClient.saveContents(
+      CrosswalkDraft.toSavePayload(draft),
+    );
   } catch (error) {
     if (isInserted) {
       await CrosswalkClient.delete({ id: draft.crosswalkId }).catch(
@@ -84,29 +86,8 @@ function _refreshAfterSave(queryClient: QueryClient): void {
 }
 
 /**
- * How many of the crosswalk's layouts the user cannot see now that the save
- * landed, which can rise when a save keeps a layout for a hidden dataset.
- * Falls back to the draft's count when counting fails: the save itself
- * already succeeded.
- */
-async function _countHiddenLayoutsAfterSave(
-  draft: CrosswalkDraft.T,
-): Promise<number> {
-  try {
-    return await CrosswalkClient.countHiddenLayouts({
-      crosswalkId: draft.crosswalkId,
-    });
-  } catch (error) {
-    Logger.error(error, {
-      devMsg: "Counting hidden layouts after a crosswalk save failed",
-    });
-    return draft.hiddenLayoutCount;
-  }
-}
-
-/**
- * Writes the draft, then tells the view it is saved, with the server's
- * hidden-layout count, and refreshes queries.
+ * Writes the draft, then applies the visibility from the same save and
+ * refreshes queries.
  */
 async function _writeAndMarkSaved(
   options: WriteOptions &
@@ -115,11 +96,11 @@ async function _writeAndMarkSaved(
       queryClient: QueryClient;
     }>,
 ): Promise<void> {
-  await _writeDraft(options);
-  const hiddenLayoutCount = await _countHiddenLayoutsAfterSave(options.draft);
+  const { hiddenLayoutCount, hiddenLayoutIds } = await _writeDraft(options);
   options.dispatch({
     type: "saved",
     draft: { ...options.draft, isSaved: true, hiddenLayoutCount },
+    hiddenLayoutIds,
   });
   _refreshAfterSave(options.queryClient);
 }

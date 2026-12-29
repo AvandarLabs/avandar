@@ -293,7 +293,10 @@ function getReferenceLayout(
  * with layouts always has exactly one reference, so it is one of them.
  */
 function hasHiddenReference(draft: CrosswalkDraftT): boolean {
-  return draft.hiddenLayoutCount > 0 && getReferenceLayout(draft) === undefined;
+  return (
+    (draft.hiddenLayoutCount ?? 0) > 0 &&
+    getReferenceLayout(draft) === undefined
+  );
 }
 
 /** How one layout fills one column, or undefined when it has no fill yet. */
