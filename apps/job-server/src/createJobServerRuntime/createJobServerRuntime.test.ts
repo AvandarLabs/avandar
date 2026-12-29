@@ -1,5 +1,8 @@
 import { prop } from "@avandar/utils";
-import { createJobServerRuntime } from "@job-server/createJobServerRuntime/createJobServerRuntime";
+import {
+  createJobServerRuntime,
+  FORCED_EXIT_MS,
+} from "@job-server/createJobServerRuntime/createJobServerRuntime";
 import { createJobHandlerRegistry } from "@job-server/jobHandlers/createJobHandlerRegistry/createJobHandlerRegistry";
 import { registerJobHandler } from "@job-server/jobHandlers/registerJobHandler/registerJobHandler";
 import { createFakeJobStore } from "@job-server/testing/createFakeJobStore";
@@ -9,6 +12,8 @@ import {
   CLAIM_NEXT_TIMEOUT_MS,
   FINISH_RETRY_BASE_DELAY_MS,
   IDLE_POLL_INTERVAL_MS,
+  SETTLEMENT_TIMEOUT_MS,
+  UNRESPONSIVE_HANDLER_GRACE_MS,
 } from "@job-server/workLoop/workLoop.constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
@@ -368,6 +373,113 @@ describe("createJobServerRuntime", () => {
     expect(shutdownExitCode).toBe(1);
     expect(exitCodes).toEqual([1]);
     expect(jobStore.releasedJobs).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("releases a late in-flight claimNext with its state without running the handler and exits with code 0", async () => {
+    const claimGate = Promise.withResolvers<ClaimNextResult | undefined>();
+    const handlerRun = vi.fn<JobHandler<NoopPayload, NoopState>["run"]>(
+      async () => {
+        return { status: "succeeded", result: {} };
+      },
+    );
+    const { jobStore, exitCodes, runtime } = _createHarness({
+      activeRuntimes,
+      handlerRun,
+    });
+    jobStore.claimNext = () => {
+      return claimGate.promise;
+    };
+    const claimedJob = createTestClaimedJob({
+      job: { id: JOB_ID_1 },
+      state: { cursor: 7 },
+    });
+
+    await runtime.app.ready();
+    runtime.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const shuttingDown = runtime.shutdown("SIGTERM");
+    claimGate.resolve({ kind: "claimed", claimedJob });
+    const exitCode = await shuttingDown;
+
+    expect(exitCode).toBe(0);
+    expect(exitCodes).toEqual([0]);
+    expect(handlerRun).not.toHaveBeenCalled();
+    expect(jobStore.finishedJobs).toEqual([]);
+    expect(jobStore.releasedJobs).toEqual([
+      {
+        jobId: JOB_ID_1,
+        claimId: claimedJob.claimId,
+        state: { cursor: 7 },
+      },
+    ]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("exits cleanly with code 0 before default FORCED_EXIT_MS when an unresponsive handler settles within settlement timeout", async () => {
+    const releaseGate = Promise.withResolvers<void>();
+    const { jobStore, exitCodes, runtime } = _createHarness({
+      activeRuntimes,
+      claimedJobs: [_makeJob(JOB_ID_1)],
+      handlerRun: () => {
+        return new Promise(() => {
+          // Intentionally never settles to exercise unresponsive grace.
+        });
+      },
+    });
+    const defaultRelease = jobStore.release;
+    let releaseStarted = false;
+    jobStore.release = async (params) => {
+      releaseStarted = true;
+      await releaseGate.promise;
+      await defaultRelease(params);
+    };
+
+    await runtime.app.ready();
+    runtime.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const shuttingDown = runtime.shutdown("SIGTERM");
+    await vi.advanceTimersByTimeAsync(UNRESPONSIVE_HANDLER_GRACE_MS);
+    expect(releaseStarted).toBe(true);
+    expect(exitCodes).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(SETTLEMENT_TIMEOUT_MS - 1_000);
+    expect(exitCodes).toEqual([]);
+
+    releaseGate.resolve();
+    const exitCode = await shuttingDown;
+    expect(exitCode).toBe(0);
+    expect(exitCodes).toEqual([0]);
+    expect(jobStore.releasedJobs).toHaveLength(1);
+    expect(jobStore.releasedJobs[0]?.jobId).toBe(JOB_ID_1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("reports exit code 1 at default FORCED_EXIT_MS when shutdown hangs past the forced-exit budget", async () => {
+    const closeGate = Promise.withResolvers<void>();
+    const { exitCodes, runtime } = _createHarness({ activeRuntimes });
+    await runtime.app.ready();
+    const closeApp = runtime.app.close.bind(runtime.app);
+    // Fastify's close overloads include a listener form that returns
+    // undefined, which this async stub cannot satisfy without a cast.
+    runtime.app.close = (async () => {
+      await closeGate.promise;
+      await closeApp();
+    }) as typeof runtime.app.close;
+
+    const shuttingDown = runtime.shutdown("SIGTERM");
+    await vi.advanceTimersByTimeAsync(FORCED_EXIT_MS - 1);
+    expect(exitCodes).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(exitCodes).toEqual([1]);
+
+    closeGate.resolve();
+    const resolvedExitCode = await shuttingDown;
+    expect(resolvedExitCode).toBe(1);
+    expect(exitCodes).toEqual([1]);
     expect(vi.getTimerCount()).toBe(0);
   });
 });
