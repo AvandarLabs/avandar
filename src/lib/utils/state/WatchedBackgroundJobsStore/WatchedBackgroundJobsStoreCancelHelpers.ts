@@ -41,9 +41,6 @@ function _isSameCancelLease(options: {
 }
 
 function _isCancelSessionFencedOut(lease: Readonly<CancelLease>): boolean {
-  if (WatchedBackgroundJobsStoreScopeHelpers.isSessionUninitialized()) {
-    return false;
-  }
   const sessionSnap = JobSession.getSnapshot();
   return (
     JobSession.isTransitioning() ||
@@ -57,14 +54,11 @@ function _canBeginCancel(options: {
   revision: number;
 }): boolean {
   const { watch, revision } = options;
-  const confirmedForRevision =
-    WatchedBackgroundJobsStoreScopeHelpers.isSessionUninitialized() ||
-    watch.confirmedRevision === revision;
   return (
     watch.status === "active" &&
     watch.owner !== undefined &&
     watch.lastRow !== undefined &&
-    confirmedForRevision &&
+    watch.confirmedRevision === revision &&
     BackgroundJobPolling.isActive(watch.lastRow) &&
     !watch.hasTransientReadFailure &&
     watch.cancellation.status === "idle" &&

@@ -4,73 +4,53 @@
  * `BackgroundJobProgressMirror` and `WatchedBackgroundJobsStore`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BackgroundJobParsers } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
 import { makeProgressCopyFromBackgroundJob } from "@/lib/jobs/makeProgressCopyFromBackgroundJob/makeProgressCopyFromBackgroundJob";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
-import { createBackgroundJobFixture } from "@/test-utils/createBackgroundJobFixture";
-import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
-
-const JOB_ID = "33333333-3333-4333-8333-333333333333" as BackgroundJob.Id;
-const SCOPE_A: JobScope = {
-  platform: "web",
-  userId: "user-a",
-  generation: 1,
-};
-const SCOPE_B: JobScope = {
-  platform: "web",
-  userId: "user-b",
-  generation: 1,
-};
-
-function _makeJob(
-  overrides?: Readonly<Partial<BackgroundJob.T<"DBRead">>>,
-): BackgroundJob.T {
-  return BackgroundJobParsers.fromDBReadToModelRead(
-    createBackgroundJobFixture({ id: JOB_ID, ...overrides }),
-  );
-}
+import {
+  activateStoreWebSession,
+  makeWatchedJobFixture,
+  resetWatchedStoreTestState,
+  STORE_TEST_JOB_ID,
+  STORE_TEST_SCOPE_A,
+  STORE_TEST_SCOPE_B,
+} from "./WatchedBackgroundJobsStore.testHelpers";
 
 describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
   beforeEach(() => {
-    WatchedBackgroundJobsStore.__resetForTests();
-    JobSession.__resetForTests();
-    JobProgressStore.getAllJobs().forEach(({ id }) => {
-      JobProgressStore.finishJob(id);
-    });
+    resetWatchedStoreTestState();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    WatchedBackgroundJobsStore.__resetForTests();
-    JobSession.__resetForTests();
-    JobProgressStore.getAllJobs().forEach(({ id }) => {
-      JobProgressStore.finishJob(id);
-    });
+    resetWatchedStoreTestState();
   });
 
-  it("upserts one local JobId across active-to-terminal updates and omits cancel once ended", () => {
+  it("upserts one local JobId across active-to-terminal updates and omits cancel once ended", async () => {
+    const scopeA = await activateStoreWebSession("user-a");
     const onCancel = vi.fn();
-    const running = _makeJob({
+    const running = makeWatchedJobFixture({
       status: "running",
       progress_current: 2,
       progress_total: 4,
     });
-    const succeeded = _makeJob({
+    const succeeded = makeWatchedJobFixture({
       status: "succeeded",
       result: { foundCount: 4, notFoundCount: 0 },
     });
 
-    WatchedBackgroundJobsStore.follow(SCOPE_A, JOB_ID);
-    WatchedBackgroundJobsStore.claim(SCOPE_A, JOB_ID, "sub-1");
-    const lease1 = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
+    WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_JOB_ID);
+    WatchedBackgroundJobsStore.claim(scopeA, STORE_TEST_JOB_ID, "sub-1");
+    const lease1 = WatchedBackgroundJobsStore.beginRead(
+      scopeA,
+      STORE_TEST_JOB_ID,
+    )!;
     WatchedBackgroundJobsStore.acceptRead(lease1, running);
 
     const activeLocalId = BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: scopeA,
       job: running,
       copy: makeProgressCopyFromBackgroundJob({ job: running }),
       text: { title: "Finding locations", message: "Running" },
@@ -84,11 +64,14 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
       onCancel,
     });
 
-    const lease2 = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
+    const lease2 = WatchedBackgroundJobsStore.beginRead(
+      scopeA,
+      STORE_TEST_JOB_ID,
+    )!;
     WatchedBackgroundJobsStore.acceptRead(lease2, succeeded);
 
     const endedLocalId = BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: scopeA,
       job: succeeded,
       copy: makeProgressCopyFromBackgroundJob({ job: succeeded }),
       text: { title: "Finding locations", message: "Found 4 of 4 locations" },
@@ -101,31 +84,34 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
     expect("onCancel" in endedEntry).toBe(false);
   });
 
-  it("removes only its owned panel entry when forget is called", () => {
+  it("removes only its owned panel entry when forget is called", async () => {
     const uploadId = JobProgressStore.startJob("Uploading dataset");
-    const running = _makeJob({ status: "running" });
+    const running = makeWatchedJobFixture({ status: "running" });
 
+    const scopeA = await activateStoreWebSession("user-a");
     const localA = BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: scopeA,
       job: running,
       copy: makeProgressCopyFromBackgroundJob({ job: running }),
       text: { title: "Finding locations", message: "Running" },
     })!;
+    const scopeB = await activateStoreWebSession("user-b");
     const localB = BackgroundJobProgressMirror.show({
-      scope: SCOPE_B,
+      scope: scopeB,
       job: running,
       copy: makeProgressCopyFromBackgroundJob({ job: running }),
       text: { title: "Finding locations", message: "Running" },
     })!;
 
-    BackgroundJobProgressMirror.forget(SCOPE_A, JOB_ID);
+    BackgroundJobProgressMirror.forget(scopeA, STORE_TEST_JOB_ID);
 
     expect(JobProgressStore.getJob(localA)).toBeUndefined();
     expect(JobProgressStore.getJob(localB)).toBeDefined();
     expect(JobProgressStore.getJob(uploadId)).toBeDefined();
   });
 
-  it("observes JobProgressStore once per root lifecycle, prunes dismissed local IDs, and never recreates dismissed outcomes", () => {
+  it("observes JobProgressStore once per root lifecycle, prunes dismissed local IDs, and never recreates dismissed outcomes", async () => {
+    const scopeA = await activateStoreWebSession("user-a");
     const subscribeSpy = vi.spyOn(JobProgressStore, "subscribe");
     const detachFirst = WatchedBackgroundJobsStore.observeProgressStore();
     const detachSecond = WatchedBackgroundJobsStore.observeProgressStore();
@@ -133,24 +119,33 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
     expect(subscribeSpy).toHaveBeenCalledTimes(1);
 
     const uploadId = JobProgressStore.startJob("Uploading dataset");
-    const running = _makeJob({ status: "running" });
-    const failed = _makeJob({ status: "failed", error_code: "gave_up" });
+    const running = makeWatchedJobFixture({ status: "running" });
+    const failed = makeWatchedJobFixture({
+      status: "failed",
+      error_code: "gave_up",
+    });
 
-    WatchedBackgroundJobsStore.follow(SCOPE_A, JOB_ID);
-    WatchedBackgroundJobsStore.claim(SCOPE_A, JOB_ID, "sub-1");
-    const lease1 = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
+    WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_JOB_ID);
+    WatchedBackgroundJobsStore.claim(scopeA, STORE_TEST_JOB_ID, "sub-1");
+    const lease1 = WatchedBackgroundJobsStore.beginRead(
+      scopeA,
+      STORE_TEST_JOB_ID,
+    )!;
     WatchedBackgroundJobsStore.acceptRead(lease1, running);
     const localId = BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: scopeA,
       job: running,
       copy: makeProgressCopyFromBackgroundJob({ job: running }),
       text: { title: "Finding locations", message: "Running" },
     })!;
 
-    const lease2 = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
+    const lease2 = WatchedBackgroundJobsStore.beginRead(
+      scopeA,
+      STORE_TEST_JOB_ID,
+    )!;
     WatchedBackgroundJobsStore.acceptRead(lease2, failed);
     BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: scopeA,
       job: failed,
       copy: makeProgressCopyFromBackgroundJob({ job: failed }),
       text: { title: "Finding locations", message: "Stopped" },
@@ -162,19 +157,22 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
     expect(WatchedBackgroundJobsStore.getVersion()).toBe(
       versionBeforeUploadFinish,
     );
-    expect(WatchedBackgroundJobsStore.get(SCOPE_A, JOB_ID)?.localId).toBe(
-      localId,
-    );
+    expect(
+      WatchedBackgroundJobsStore.get(scopeA, STORE_TEST_JOB_ID)?.localId,
+    ).toBe(localId);
 
     // Dismissing the owned entry clears localId and blocks recreation.
     JobProgressStore.finishJob(localId);
-    const afterDismiss = WatchedBackgroundJobsStore.get(SCOPE_A, JOB_ID);
+    const afterDismiss = WatchedBackgroundJobsStore.get(
+      scopeA,
+      STORE_TEST_JOB_ID,
+    );
     expect(afterDismiss?.localId).toBeUndefined();
     expect(afterDismiss?.dismissed).toBe(true);
 
     // Locale or observer changes calling show cannot recreate the outcome.
     const recreated = BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: scopeA,
       job: failed,
       copy: makeProgressCopyFromBackgroundJob({ job: failed }),
       text: { title: "Buscando ubicaciones", message: "Detenido" },
@@ -183,39 +181,48 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
     expect(JobProgressStore.getAllJobs()).toEqual([]);
 
     // Dismiss-then-replay follow is rejected by the scope settlement marker.
-    expect(WatchedBackgroundJobsStore.follow(SCOPE_A, JOB_ID)).toBe(false);
+    expect(WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_JOB_ID)).toBe(
+      false,
+    );
 
     detachFirst();
     detachSecond();
     subscribeSpy.mockRestore();
   });
 
-  it("rejects stale active show calls once a watch has settled without regressing done or creating phantom entries", () => {
-    const running = _makeJob({
+  it("rejects stale active show calls once a watch has settled without regressing done or creating phantom entries", async () => {
+    const scopeA = await activateStoreWebSession("user-a");
+    const running = makeWatchedJobFixture({
       status: "running",
       progress_current: 1,
       progress_total: 4,
     });
-    const succeeded = _makeJob({
+    const succeeded = makeWatchedJobFixture({
       status: "succeeded",
       result: { foundCount: 4, notFoundCount: 0 },
     });
 
-    WatchedBackgroundJobsStore.follow(SCOPE_A, JOB_ID);
-    WatchedBackgroundJobsStore.claim(SCOPE_A, JOB_ID, "sub-1");
-    const lease1 = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
+    WatchedBackgroundJobsStore.follow(scopeA, STORE_TEST_JOB_ID);
+    WatchedBackgroundJobsStore.claim(scopeA, STORE_TEST_JOB_ID, "sub-1");
+    const lease1 = WatchedBackgroundJobsStore.beginRead(
+      scopeA,
+      STORE_TEST_JOB_ID,
+    )!;
     WatchedBackgroundJobsStore.acceptRead(lease1, running);
     const localId = BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: scopeA,
       job: running,
       copy: makeProgressCopyFromBackgroundJob({ job: running }),
       text: { title: "Finding locations", message: "Running" },
     })!;
 
-    const lease2 = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
+    const lease2 = WatchedBackgroundJobsStore.beginRead(
+      scopeA,
+      STORE_TEST_JOB_ID,
+    )!;
     WatchedBackgroundJobsStore.acceptRead(lease2, succeeded);
     BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: scopeA,
       job: succeeded,
       copy: makeProgressCopyFromBackgroundJob({ job: succeeded }),
       text: { title: "Finding locations", message: "Found 4 of 4 locations" },
@@ -223,7 +230,7 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
 
     // Stale active show cannot regress the done entry back to determinate.
     const staleResult = BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: scopeA,
       job: running,
       copy: makeProgressCopyFromBackgroundJob({ job: running }),
       text: { title: "Finding locations", message: "Running" },
@@ -232,9 +239,9 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
     expect(JobProgressStore.getJob(localId)?.status).toBe("done");
 
     // After forgetting the done entry, stale active show creates no phantom.
-    BackgroundJobProgressMirror.forget(SCOPE_A, JOB_ID);
+    BackgroundJobProgressMirror.forget(scopeA, STORE_TEST_JOB_ID);
     const phantomResult = BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: scopeA,
       job: running,
       copy: makeProgressCopyFromBackgroundJob({ job: running }),
       text: { title: "Finding locations", message: "Running" },
@@ -244,31 +251,12 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
   });
 
   it("blocks stale-scope mirror show calls once JobSession switches account or signs out", async () => {
-    const running = _makeJob({ status: "running" });
-    JobSession.__configureForTests({
-      now: () => {
-        return 10_000;
-      },
-      isOnline: () => {
-        return true;
-      },
-      eventTarget: new EventTarget(),
-      waitForPlatform: async () => {
-        return "web";
-      },
-      isDesktopHost: () => {
-        return false;
-      },
-      readWebSession: async () => {
-        return { kind: "session", userId: "user-b", expiresAt: 70_000 };
-      },
-    });
-    JobSession.observe("SIGNED_IN", "user-b");
-    await JobSession.recheck();
+    const running = makeWatchedJobFixture({ status: "running" });
+    await activateStoreWebSession("user-b");
 
-    WatchedBackgroundJobsStore.clearScope(SCOPE_A);
+    WatchedBackgroundJobsStore.clearScope(STORE_TEST_SCOPE_A);
     const staleOnSwitch = BackgroundJobProgressMirror.show({
-      scope: SCOPE_A,
+      scope: STORE_TEST_SCOPE_A,
       job: running,
       copy: makeProgressCopyFromBackgroundJob({ job: running }),
       text: { title: "Finding locations", message: "Running" },
@@ -278,7 +266,7 @@ describe("BackgroundJobProgressMirror and dismissal cleanup", () => {
 
     JobSession.observe("SIGNED_OUT", undefined);
     const staleOnSignOut = BackgroundJobProgressMirror.show({
-      scope: JobSession.getSnapshot().scope ?? SCOPE_B,
+      scope: JobSession.getSnapshot().scope ?? STORE_TEST_SCOPE_B,
       job: running,
       copy: makeProgressCopyFromBackgroundJob({ job: running }),
       text: { title: "Finding locations", message: "Running" },

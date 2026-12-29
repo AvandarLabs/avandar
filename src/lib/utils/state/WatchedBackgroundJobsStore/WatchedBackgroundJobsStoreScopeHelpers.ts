@@ -135,25 +135,11 @@ function _buildPublicSnapshot(options: {
   return built;
 }
 
-function _isSessionUninitialized(): boolean {
-  const sessionSnap = JobSession.getSnapshot();
-  return (
-    sessionSnap.revision === 0 &&
-    sessionSnap.state === "checking" &&
-    sessionSnap.scope === undefined &&
-    !JobSession.isTransitioning()
-  );
-}
-
 function _pickLeaseRevision(options: {
   bucketScope: Readonly<JobScope>;
   explicitRevision: number | undefined;
 }): number | undefined {
   const { bucketScope, explicitRevision } = options;
-  if (_isSessionUninitialized()) {
-    const rawRevision = explicitRevision ?? 0;
-    return rawRevision === 0 ? 0 : rawRevision;
-  }
   const sessionSnap = JobSession.getSnapshot();
   if (
     JobSession.isTransitioning() ||
@@ -171,9 +157,6 @@ function _pickLeaseRevision(options: {
 }
 
 function _isScopeAllowedByLiveSession(scope: Readonly<JobScope>): boolean {
-  if (_isSessionUninitialized()) {
-    return true;
-  }
   if (JobSession.isTransitioning()) {
     return false;
   }
@@ -188,9 +171,6 @@ function _isScopeAllowedByLiveSession(scope: Readonly<JobScope>): boolean {
 }
 
 function _isSessionFencedOut(lease: Readonly<WatchedJobLease>): boolean {
-  if (_isSessionUninitialized()) {
-    return false;
-  }
   const sessionSnap = JobSession.getSnapshot();
   return (
     JobSession.isTransitioning() ||
@@ -309,8 +289,6 @@ export const WatchedBackgroundJobsStoreScopeHelpers = {
   invalidateWatchSnapshot: _invalidateWatchSnapshot,
   /** Returns a cached frozen public snapshot for `watch`. */
   buildPublicSnapshot: _buildPublicSnapshot,
-  /** Reports whether `JobSession` has not entered a live lifecycle yet. */
-  isSessionUninitialized: _isSessionUninitialized,
   /** Reports whether `scope` matches the live ready or suspended owner. */
   isScopeAllowedByLiveSession: _isScopeAllowedByLiveSession,
   /** Picks a fenced revision for `beginRead`, or `undefined` when fenced. */
