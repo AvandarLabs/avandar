@@ -326,6 +326,7 @@ describe("WorkspaceQuerySession membership authorization", () => {
       userId: USER_ID,
       workspaceId: MEMBER_WORKSPACE_ID,
       sessionGeneration: generation,
+      workspaceEpoch: LocationReadScope.getWorkspaceEpoch(MEMBER_WORKSPACE_ID),
     });
     expect(typeof mediatorStateRef.current?.assertQueryDependencies).toBe(
       "function",
@@ -354,6 +355,7 @@ describe("WorkspaceQuerySession membership authorization", () => {
       userId: USER_ID,
       workspaceId: MEMBER_WORKSPACE_ID,
       sessionGeneration: LocationReadScope.getSessionGeneration(),
+      workspaceEpoch: LocationReadScope.getWorkspaceEpoch(MEMBER_WORKSPACE_ID),
     });
   });
 

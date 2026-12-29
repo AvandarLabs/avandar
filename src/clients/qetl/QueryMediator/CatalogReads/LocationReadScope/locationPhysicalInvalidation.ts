@@ -57,13 +57,14 @@ type InvalidateWorkspaceCleanupOptions = Readonly<{
   workspaceId: Workspace.Id;
   workspaceDatasetIds: readonly Dataset.Id[];
   obsoleteGeneration: number;
-  getDatasetEpoch: (datasetId: Dataset.Id) => number;
+  getObsoleteDatasetEpoch: (datasetId: Dataset.Id) => number;
   duckDbClient: Pick<DuckDbTableMethods, "dropTableViewAndFile">;
   onCleanupError?: CleanupErrorCallback;
 }>;
 
 const joinedDatasetsById = new Map<Dataset.Id, TrackedJoinedDatasetRecord>();
 const revocationSeqByDatasetId = new Map<Dataset.Id, number>();
+const failedDropDatasetIds = new Set<Dataset.Id>();
 const pendingCleanups = new Set<Promise<void>>();
 
 function _nextRevocationSeq(datasetId: Dataset.Id): number {
@@ -128,6 +129,7 @@ async function _dropObsoleteDatasetUnderLease(
 }
 
 function _finalizeSuccessfulDrop(options: FinalizeDropOptions): void {
+  failedDropDatasetIds.delete(options.datasetId);
   if (!_wasReloadedAfterRevocation(options)) {
     joinedDatasetsById.delete(options.datasetId);
   }
@@ -149,10 +151,11 @@ function _queueDatasetPhysicalCleanup(options: QueuedCleanupOptions): void {
     operation: async (datasetDuckDbLease) => {
       // Lease-first ownership and generation guard: re-check inside the
       // acquired lease after any active work has yielded.
-      if (
-        DatasetDuckDbCoordinator.hasActivePublicSnapshotOwner(datasetId) ||
-        _wasReloadedAfterRevocation(options)
-      ) {
+      if (DatasetDuckDbCoordinator.hasActivePublicSnapshotOwner(datasetId)) {
+        QueryableRelationColumns.clearReloadRequired(datasetId);
+        return;
+      }
+      if (_wasReloadedAfterRevocation(options)) {
         return;
       }
       const dropped = await _dropObsoleteDatasetUnderLease({
@@ -160,12 +163,13 @@ function _queueDatasetPhysicalCleanup(options: QueuedCleanupOptions): void {
         datasetDuckDbLease,
         duckDbClient,
       });
-      if (dropped) {
+      if (dropped || !failedDropDatasetIds.has(datasetId)) {
         _finalizeSuccessfulDrop({ ...options, revocationSeq });
       }
     },
   })
     .catch((error: unknown) => {
+      failedDropDatasetIds.add(datasetId);
       _markDatasetInvalidIfNotPublic(datasetId);
       onCleanupError?.({ datasetId, error });
     })
@@ -185,6 +189,7 @@ export function trackJoinedDatasetLoad(
     datasetEpoch: number;
   }>,
 ): void {
+  failedDropDatasetIds.delete(options.datasetId);
   joinedDatasetsById.set(
     options.datasetId,
     Object.freeze({
@@ -286,7 +291,7 @@ export function invalidateAndQueueWorkspaceCleanup(
       datasetId,
       scope: "workspace",
       obsoleteGeneration: options.obsoleteGeneration,
-      obsoleteDatasetEpoch: options.getDatasetEpoch(datasetId),
+      obsoleteDatasetEpoch: options.getObsoleteDatasetEpoch(datasetId),
       duckDbClient: options.duckDbClient,
       onCleanupError: options.onCleanupError,
     });
@@ -308,5 +313,6 @@ export async function flushPendingPhysicalCleanups(): Promise<void> {
 export function resetPhysicalInvalidationForTest(): void {
   joinedDatasetsById.clear();
   revocationSeqByDatasetId.clear();
+  failedDropDatasetIds.clear();
   pendingCleanups.clear();
 }

@@ -72,11 +72,13 @@ type WorkspaceQetlClientOptions = {
   userId: UserId;
   workspaceId: Workspace.Id;
   sessionGeneration: number;
+  workspaceEpoch: number;
 };
 
 type CachedWorkspaceQetlClient = Readonly<{
   client: IQueryMediator;
   sessionGeneration: number;
+  workspaceEpoch: number;
   workspaceId: Workspace.Id;
 }>;
 
@@ -91,7 +93,11 @@ async function _getAllWorkspaceDatasetIds(
 }
 
 async function _getFreshWorkspaceDatasetIds(
-  options: Readonly<{ workspaceId: Workspace.Id; sessionGeneration: number }>,
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    sessionGeneration: number;
+    workspaceEpoch: number;
+  }>,
 ): Promise<Dataset.Id[]> {
   const datasetIds = (
     await DatasetClient.withCache(AvaQueryClient)
@@ -103,6 +109,12 @@ async function _getFreshWorkspaceDatasetIds(
     LocationReadScope.getSessionGeneration() !== options.sessionGeneration
   ) {
     throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  if (
+    LocationReadScope.getWorkspaceEpoch(options.workspaceId) !==
+    options.workspaceEpoch
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
   return datasetIds;
 }
@@ -122,7 +134,11 @@ async function _getFreshWorkspaceDatasetIds(
  * owner changes, and never reached by a concept-free query.
  */
 async function _getAllWorkspaceConceptIds(
-  options: Readonly<{ workspaceId: Workspace.Id; sessionGeneration: number }>,
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    sessionGeneration: number;
+    workspaceEpoch: number;
+  }>,
 ): Promise<Concept.Id[]> {
   const conceptIds = (
     await ConceptClient.withCache(AvaQueryClient)
@@ -134,6 +150,12 @@ async function _getAllWorkspaceConceptIds(
     LocationReadScope.getSessionGeneration() !== options.sessionGeneration
   ) {
     throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  if (
+    LocationReadScope.getWorkspaceEpoch(options.workspaceId) !==
+    options.workspaceEpoch
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
   return conceptIds;
 }
@@ -204,6 +226,7 @@ function _createWorkspaceQetlClient(
         userId: options.userId,
         workspaceId: options.workspaceId,
         sessionGeneration: options.sessionGeneration,
+        workspaceEpoch: options.workspaceEpoch,
       }),
       getQueryDependencies: async (rawSql) => {
         return await assertWorkspaceRelations({
@@ -263,7 +286,11 @@ function _createGetWorkspaceQetlClient(): (
     if (
       cachedEntry !== undefined &&
       cachedEntry.sessionGeneration === options.sessionGeneration &&
-      cachedEntry.sessionGeneration === LocationReadScope.getSessionGeneration()
+      cachedEntry.workspaceEpoch === options.workspaceEpoch &&
+      cachedEntry.sessionGeneration ===
+        LocationReadScope.getSessionGeneration() &&
+      cachedEntry.workspaceEpoch ===
+        LocationReadScope.getWorkspaceEpoch(options.workspaceId)
     ) {
       return cachedEntry.client;
     }
@@ -272,6 +299,7 @@ function _createGetWorkspaceQetlClient(): (
     clientCache.set(cacheKey, {
       client,
       sessionGeneration: options.sessionGeneration,
+      workspaceEpoch: options.workspaceEpoch,
       workspaceId: options.workspaceId,
     });
     return client;
@@ -291,21 +319,34 @@ type RunQueryOptions = {
 async function _authorizeWorkspaceSessionEntry(
   workspaceId: Workspace.Id,
 ): Promise<WorkspaceQetlClientOptions> {
+  const generationBefore = LocationReadScope.getSessionGeneration();
+  const signOutSequenceBefore = LocationReadScope.getSignOutSequence();
+  const workspaceEpochBefore = LocationReadScope.getWorkspaceEpoch(workspaceId);
   // The assertion owns the session read and hands back the principal it
   // verified, so a query costs one session read rather than two.
   const userId = await assertWorkspaceMembership({ workspaceId });
-  const sessionGeneration = LocationReadScope.getSessionGeneration();
-  const currentUserId = LocationReadScope.getAuthenticatedUserId();
-  if (
-    LocationReadScope.isSignedOut() ||
-    (currentUserId !== undefined && currentUserId !== userId)
-  ) {
-    throw new WorkspaceMembershipDeniedError({
-      code: "not-authenticated",
-      workspaceId,
-    });
+  try {
+    const { sessionGeneration, workspaceEpoch } =
+      LocationReadScope.verifyWorkspaceSessionEntry({
+        workspaceId,
+        userId,
+        generationBefore,
+        signOutSequenceBefore,
+        workspaceEpochBefore,
+      });
+    return { workspaceId, userId, sessionGeneration, workspaceEpoch };
+  } catch (error) {
+    if (
+      error instanceof LocationReadScopeError &&
+      error.code === "not-authenticated"
+    ) {
+      throw new WorkspaceMembershipDeniedError({
+        code: "not-authenticated",
+        workspaceId,
+      });
+    }
+    throw error;
   }
-  return { workspaceId, userId, sessionGeneration };
 }
 
 async function _runAuthorizedWorkspaceQuery<

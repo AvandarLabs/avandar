@@ -2,6 +2,7 @@ import {
   isFreshAt,
   normalizeColumns,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
@@ -18,6 +19,10 @@ const loadedRelationsByDatasetId = new Map<
 >();
 
 const reloadRequiredDatasetIds = new Set<string>();
+
+DatasetDuckDbCoordinator.onPublicSnapshotDatasetOwnerSet?.((datasetId) => {
+  reloadRequiredDatasetIds.delete(datasetId);
+});
 
 function _remember(
   options: Readonly<{

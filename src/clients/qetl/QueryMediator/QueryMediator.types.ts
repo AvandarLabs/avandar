@@ -127,6 +127,7 @@ export type WorkspaceRunnerAuthorization = Readonly<{
   userId: User.Id;
   workspaceId: Workspace.Id;
   sessionGeneration: number;
+  workspaceEpoch: number;
 }>;
 
 /** The per-workspace or per-snapshot policy a query runner is built from. */

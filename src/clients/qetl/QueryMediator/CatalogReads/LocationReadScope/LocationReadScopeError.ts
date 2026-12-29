@@ -4,6 +4,7 @@ export type LocationReadScopeErrorCode =
   | "not-authenticated"
   | "owner-mismatch"
   | "session-generation-mismatch"
+  | "workspace-epoch-mismatch"
   | "dataset-epoch-mismatch"
   | "platform-mismatch";
 
@@ -16,6 +17,8 @@ const ERROR_MESSAGES: Record<LocationReadScopeErrorCode, string> = {
     "Cannot use location read scope because the authenticated user changed.",
   "session-generation-mismatch":
     "Cannot use location read scope because the session generation changed.",
+  "workspace-epoch-mismatch":
+    "Cannot use location read scope because the workspace scope was revoked.",
   "dataset-epoch-mismatch":
     "Cannot use location read scope because the dataset scope was revoked.",
   "platform-mismatch":

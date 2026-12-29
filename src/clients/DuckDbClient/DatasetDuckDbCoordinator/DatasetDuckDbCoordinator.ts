@@ -25,6 +25,7 @@ const loadedSnapshotOwnerByDatasetId = new Map<
 >();
 const invalidDatasetTableIds = new Set<Dataset.Id>();
 const operationCompletionByDatasetId = new Map<string, Promise<void>>();
+const publicSnapshotOwnerListeners = new Set<(datasetId: Dataset.Id) => void>();
 
 function _isSameOwner(
   options: Readonly<{
@@ -102,6 +103,19 @@ function _setPublicSnapshotDatasetOwner(
 ): void {
   invalidDatasetTableIds.delete(options.datasetId);
   loadedSnapshotOwnerByDatasetId.set(options.datasetId, options.owner);
+  publicSnapshotOwnerListeners.forEach((listener) => {
+    listener(options.datasetId);
+  });
+}
+
+/** Subscribes to public snapshot dataset ownership assignments. */
+function _onPublicSnapshotDatasetOwnerSet(
+  listener: (datasetId: Dataset.Id) => void,
+): () => void {
+  publicSnapshotOwnerListeners.add(listener);
+  return () => {
+    publicSnapshotOwnerListeners.delete(listener);
+  };
 }
 
 /** Marks a possibly mutated bare table as unsafe for every data source. */
@@ -310,6 +324,8 @@ export const DatasetDuckDbCoordinator = {
   /** Marks a completely reloaded table as safe workspace data. */
   markDatasetDuckDbTableValidForWorkspace:
     _markDatasetDuckDbTableValidForWorkspace,
+  /** Subscribes to public snapshot dataset ownership assignments. */
+  onPublicSnapshotDatasetOwnerSet: _onPublicSnapshotDatasetOwnerSet,
   /** Runs an operation under the listed dataset coordination leases. */
   runCoordinatedDatasetDuckDbOperation: _runCoordinatedDatasetDuckDbOperation,
   /** Records which published snapshot owns a dataset table. */

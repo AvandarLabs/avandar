@@ -306,4 +306,67 @@ describe("LocationReadScope physical invalidation", () => {
       false,
     );
   });
+
+  it("never drops a dataset reloaded under the new epoch when revokeWorkspace cleanup acquires the lease", async () => {
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+    const ticketBeforeRevoke = LocationReadScope.capture({
+      userId: USER_A,
+      workspaceId: WORKSPACE_ID,
+      datasetId: DATASET_A,
+    });
+    markLocationLookupTracked(DATASET_A);
+    LocationReadScope.trackJoinedDataset({
+      datasetId: DATASET_A,
+      ticket: ticketBeforeRevoke,
+    });
+
+    const leaseEntered = _createDeferred();
+    const releaseActiveLease = _createDeferred();
+    const activeWork =
+      DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+        datasetIds: [DATASET_A],
+        operation: async () => {
+          leaseEntered.resolve();
+          await releaseActiveLease.promise;
+          // Reload under the post-revocation epoch within the same session
+          // generation before the queued workspace cleanup acquires the lease.
+          const ticketAfterRevoke = LocationReadScope.capture({
+            userId: USER_A,
+            workspaceId: WORKSPACE_ID,
+            datasetId: DATASET_A,
+          });
+          DatasetDuckDbCoordinator.markDatasetDuckDbTableValidForWorkspace(
+            DATASET_A,
+          );
+          QueryableRelationColumns.remember({
+            datasetId: DATASET_A,
+            columns: "all",
+            staleAt: undefined,
+            projectionKey: "post-workspace-revoke-reload",
+          });
+          LocationReadScope.trackJoinedDataset({
+            datasetId: DATASET_A,
+            ticket: ticketAfterRevoke,
+          });
+        },
+      });
+    await leaseEntered.promise;
+
+    try {
+      LocationReadScope.revokeWorkspace(WORKSPACE_ID);
+    } finally {
+      releaseActiveLease.resolve();
+    }
+    await activeWork;
+    await LocationReadScope.flushPendingCleanups();
+
+    expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
+    expect(hasTrackedLocationLookup(DATASET_A)).toBe(true);
+    expect(
+      QueryableRelationColumns.isProjectionCurrent({
+        datasetId: DATASET_A,
+        projectionKey: "post-workspace-revoke-reload",
+      }),
+    ).toBe(true);
+  });
 });

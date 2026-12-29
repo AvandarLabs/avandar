@@ -7,6 +7,7 @@ import { isDesktop } from "$/platform/isDesktop";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import {
+  getTrackedJoinedDatasetIds,
   invalidateAndQueueDatasetCleanup,
   invalidateAndQueueSessionCleanup,
   invalidateAndQueueWorkspaceCleanup,
@@ -14,6 +15,7 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationPhysicalInvalidation";
 import {
   cancelAndInvalidateAuthAndColumnQueries,
+  cancelAndInvalidateWorkspaceAuthQueries,
   cancelResetAndRemoveLocationQueries,
   getLocationQueryScope,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
@@ -57,7 +59,12 @@ export type LocationScopeState = {
 };
 
 const datasetEpochByDatasetId = new Map<Dataset.Id, number>();
+const workspaceEpochByWorkspaceId = new Map<Workspace.Id, number>();
 const datasetIdsByWorkspaceId = new Map<Workspace.Id, Set<Dataset.Id>>();
+const capturedWorkspaceEpochByTicket = new WeakMap<
+  LocationReadScopeTicket,
+  number
+>();
 const listeners = new Set<LocationReadScopeListener>();
 
 const defaultDependencies: LocationScopeDependencies = {
@@ -116,6 +123,21 @@ export function getDatasetEpoch(datasetId: Dataset.Id): number {
   return datasetEpochByDatasetId.get(datasetId) ?? 0;
 }
 
+/** Returns the current per-workspace revocation epoch. */
+export function getWorkspaceEpoch(workspaceId: Workspace.Id): number {
+  return workspaceEpochByWorkspaceId.get(workspaceId) ?? 0;
+}
+
+/** Records the workspace epoch captured when `ticket` was minted. */
+export function recordCapturedTicketWorkspaceEpoch(
+  ticket: LocationReadScopeTicket,
+): void {
+  capturedWorkspaceEpochByTicket.set(
+    ticket,
+    getWorkspaceEpoch(ticket.workspaceId),
+  );
+}
+
 /** Associates a dataset with a workspace for workspace-level revocation. */
 export function rememberWorkspaceDataset(
   options: Readonly<{ workspaceId: Workspace.Id; datasetId: Dataset.Id }>,
@@ -166,6 +188,13 @@ export function assertTicketCurrent(
   }
   if (ticket.sessionGeneration !== scopeState.sessionGeneration) {
     throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  const capturedWorkspaceEpoch = capturedWorkspaceEpochByTicket.get(ticket);
+  if (
+    capturedWorkspaceEpoch !== undefined &&
+    capturedWorkspaceEpoch !== getWorkspaceEpoch(ticket.workspaceId)
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
   if (ticket.datasetEpoch !== getDatasetEpoch(ticket.datasetId)) {
     throw new LocationReadScopeError("dataset-epoch-mismatch");
@@ -254,15 +283,41 @@ export function revokeDatasetScope(
   });
 }
 
+function _snapshotAndAdvanceWorkspaceDatasetEpochs(
+  workspaceDatasetIds: readonly Dataset.Id[],
+): Map<Dataset.Id, number> {
+  // Snapshot pre-increment dataset epochs BEFORE mutating so inside-lease
+  // reload guards compare against the obsolete epoch, never the new epoch.
+  const obsoleteEpochByDatasetId = new Map<Dataset.Id, number>(
+    Array.from(
+      new Set<Dataset.Id>([
+        ...workspaceDatasetIds,
+        ...getTrackedJoinedDatasetIds(),
+      ]),
+      (datasetId) => {
+        return [datasetId, getDatasetEpoch(datasetId)] as const;
+      },
+    ),
+  );
+  workspaceDatasetIds.forEach((datasetId) => {
+    datasetEpochByDatasetId.set(
+      datasetId,
+      (obsoleteEpochByDatasetId.get(datasetId) ?? 0) + 1,
+    );
+  });
+  return obsoleteEpochByDatasetId;
+}
+
 /** Revokes every dataset scope, cache entry, and mediator for a denied workspace. */
 export function revokeWorkspaceScope(workspaceId: Workspace.Id): void {
   const obsoleteGeneration = scopeState.sessionGeneration;
+  const nextWorkspaceEpoch = getWorkspaceEpoch(workspaceId) + 1;
+  workspaceEpochByWorkspaceId.set(workspaceId, nextWorkspaceEpoch);
   const workspaceDatasetIds = Array.from(
     datasetIdsByWorkspaceId.get(workspaceId) ?? [],
   );
-  workspaceDatasetIds.forEach((datasetId) => {
-    datasetEpochByDatasetId.set(datasetId, getDatasetEpoch(datasetId) + 1);
-  });
+  const obsoleteEpochByDatasetId =
+    _snapshotAndAdvanceWorkspaceDatasetEpochs(workspaceDatasetIds);
   const workspaceDatasetIdSet = new Set<string>(workspaceDatasetIds);
   cancelResetAndRemoveLocationQueries({
     queryClient: dependencies.queryClient,
@@ -275,11 +330,16 @@ export function revokeWorkspaceScope(workspaceId: Workspace.Id): void {
       );
     },
   });
+  cancelAndInvalidateWorkspaceAuthQueries(dependencies.queryClient);
   invalidateAndQueueWorkspaceCleanup({
     workspaceId,
     workspaceDatasetIds,
     obsoleteGeneration,
-    getDatasetEpoch,
+    getObsoleteDatasetEpoch: (datasetId) => {
+      return (
+        obsoleteEpochByDatasetId.get(datasetId) ?? getDatasetEpoch(datasetId)
+      );
+    },
     duckDbClient: dependencies.duckDbClient,
     onCleanupError: dependencies.onCleanupError,
   });
@@ -288,6 +348,7 @@ export function revokeWorkspaceScope(workspaceId: Workspace.Id): void {
     reason: "workspace-denied",
     workspaceId,
     sessionGeneration: scopeState.sessionGeneration,
+    workspaceEpoch: nextWorkspaceEpoch,
   });
 }
 
@@ -302,6 +363,7 @@ export function resetScopeStateForTest(): void {
   scopeState.currentPlatform = undefined;
   scopeState.lastAdoptedSyncGeneration = undefined;
   datasetEpochByDatasetId.clear();
+  workspaceEpochByWorkspaceId.clear();
   datasetIdsByWorkspaceId.clear();
   dependencies = { ...defaultDependencies };
   resetPhysicalInvalidationForTest();

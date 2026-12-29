@@ -58,30 +58,31 @@ async function _readAuthenticatedUserId(
   return authenticatedUserId;
 }
 
-async function _readCurrentUserWorkspaces(
-  options: Readonly<{
-    authenticatedUserId: UserId;
-    workspaceId: Workspace.Id;
-  }>,
-): Promise<Array<{ id: Workspace.Id }>> {
-  const { ownerChanged } = LocationReadScope.syncAuthenticatedUser(
-    options.authenticatedUserId,
-  );
-  if (ownerChanged) {
-    const workspacesKey =
-      WorkspaceClient.QueryKeys?.getWorkspacesOfCurrentUser?.();
-    if (workspacesKey !== undefined) {
-      void AvaQueryClient.cancelQueries(
-        { queryKey: workspacesKey },
-        { revert: false, silent: true },
-      );
-      void AvaQueryClient.invalidateQueries({
-        queryKey: workspacesKey,
-        refetchType: "none",
-      });
-    }
+function _syncSessionOwnerBeforeMembershipRead(
+  authenticatedUserId: UserId,
+): void {
+  const { ownerChanged } =
+    LocationReadScope.syncAuthenticatedUser(authenticatedUserId);
+  if (!ownerChanged) {
+    return;
   }
+  const workspacesKey =
+    WorkspaceClient.QueryKeys?.getWorkspacesOfCurrentUser?.();
+  if (workspacesKey !== undefined) {
+    void AvaQueryClient.cancelQueries(
+      { queryKey: workspacesKey },
+      { revert: false, silent: true },
+    );
+    void AvaQueryClient.invalidateQueries({
+      queryKey: workspacesKey,
+      refetchType: "none",
+    });
+  }
+}
 
+async function _readCurrentUserWorkspaces(
+  workspaceId: Workspace.Id,
+): Promise<Array<{ id: Workspace.Id }>> {
   const generationBeforeMembership = LocationReadScope.getSessionGeneration();
   // `fetchQuery` serves a fresh cache entry with no network call, dedupes
   // concurrent callers on the key, and honors invalidation, so the workspace
@@ -93,7 +94,7 @@ async function _readCurrentUserWorkspaces(
     .withFetchQuery()
     .getWorkspacesOfCurrentUser();
   if (LocationReadScope.getSessionGeneration() !== generationBeforeMembership) {
-    _rejectChangedGeneration(options.workspaceId);
+    _rejectChangedGeneration(workspaceId);
   }
   return workspaces;
 }
@@ -150,6 +151,9 @@ export async function assertWorkspaceMembership(
   const authenticatedUserId = await _readAuthenticatedUserId(
     options.workspaceId,
   );
+  // Sync owner before principal comparison so an unannounced account switch
+  // invalidates stale authorization caches even when principal-mismatch fires.
+  _syncSessionOwnerBeforeMembershipRead(authenticatedUserId);
   if (options.userId !== undefined && options.userId !== authenticatedUserId) {
     LocationReadScope.revoke();
     throw new WorkspaceMembershipDeniedError({
@@ -158,10 +162,7 @@ export async function assertWorkspaceMembership(
     });
   }
 
-  const workspaces = await _readCurrentUserWorkspaces({
-    authenticatedUserId,
-    workspaceId: options.workspaceId,
-  });
+  const workspaces = await _readCurrentUserWorkspaces(options.workspaceId);
 
   // An empty list is an answer (deny), never a cache miss worth retrying.
   if (!workspaces.some(propEq("id", options.workspaceId))) {

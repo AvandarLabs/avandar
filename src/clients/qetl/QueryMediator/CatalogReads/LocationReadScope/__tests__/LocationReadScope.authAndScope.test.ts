@@ -352,4 +352,48 @@ describe("LocationReadScope query cache cleanup and observer clearing", () => {
     expect(assertMembershipFn).not.toHaveBeenCalled();
     expect(assertRelationsFn).not.toHaveBeenCalled();
   });
+
+  it("rejects verifyWorkspaceSessionEntry when generation, workspace epoch, or sign-out advanced across membership", () => {
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+    const generationBefore = LocationReadScope.getSessionGeneration();
+    const signOutSequenceBefore = LocationReadScope.getSignOutSequence();
+    const workspaceEpochBefore =
+      LocationReadScope.getWorkspaceEpoch(WORKSPACE_ID);
+
+    expect(
+      LocationReadScope.verifyWorkspaceSessionEntry({
+        workspaceId: WORKSPACE_ID,
+        userId: USER_A,
+        generationBefore,
+        signOutSequenceBefore,
+        workspaceEpochBefore,
+      }),
+    ).toEqual({
+      sessionGeneration: generationBefore,
+      workspaceEpoch: workspaceEpochBefore,
+    });
+
+    LocationReadScope.revokeWorkspace(WORKSPACE_ID);
+    expect(() => {
+      LocationReadScope.verifyWorkspaceSessionEntry({
+        workspaceId: WORKSPACE_ID,
+        userId: USER_A,
+        generationBefore,
+        signOutSequenceBefore,
+        workspaceEpochBefore,
+      });
+    }).toThrow(LocationReadScopeError);
+
+    const epochAfterRevoke = LocationReadScope.getWorkspaceEpoch(WORKSPACE_ID);
+    LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A);
+    expect(() => {
+      LocationReadScope.verifyWorkspaceSessionEntry({
+        workspaceId: WORKSPACE_ID,
+        userId: USER_A,
+        generationBefore,
+        signOutSequenceBefore,
+        workspaceEpochBefore: epochAfterRevoke,
+      });
+    }).toThrow(LocationReadScopeError);
+  });
 });

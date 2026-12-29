@@ -6,12 +6,15 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 const MISSING_ID = "66666666-6666-4666-8666-666666666666" as Dataset.Id;
 const LOADED_ID = "77777777-7777-4777-8777-777777777777" as Dataset.Id;
+const DASHBOARD_ID = "88888888-8888-4888-8888-888888888888" as Dashboard.Id;
 
 const { getTableOrViewNamesMock } = vi.hoisted(() => {
   return { getTableOrViewNamesMock: vi.fn() };
@@ -24,6 +27,7 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 beforeEach(() => {
   vi.clearAllMocks();
   QueryableRelationColumns.clear();
+  DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(LOADED_ID);
   getTableOrViewNamesMock.mockResolvedValue([]);
 });
 
@@ -166,5 +170,27 @@ describe("probeRelationCache", () => {
     );
 
     expect(result).toEqual([]);
+  });
+
+  it("forces reload for a workspace dataset marked reloadRequired but never for an active valid public snapshot", async () => {
+    getTableOrViewNamesMock.mockResolvedValue([LOADED_ID]);
+    QueryableRelationColumns.markReloadRequired(LOADED_ID);
+
+    const { probeRelationCache } =
+      await import("@/clients/qetl/QueryMediator/getRelationSources");
+    await expect(probeRelationCache([LOADED_ID])).resolves.toEqual([LOADED_ID]);
+
+    DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
+      datasetId: LOADED_ID,
+      owner: {
+        bucket: "published",
+        dashboardId: DASHBOARD_ID,
+        snapshotRevision: "99999999-9999-4999-8999-999999999999",
+      },
+    });
+    // Even if a stale workspace reloadRequired flag is still set, an active
+    // valid public snapshot must stay a queryable hit.
+    QueryableRelationColumns.markReloadRequired(LOADED_ID);
+    await expect(probeRelationCache([LOADED_ID])).resolves.toEqual([]);
   });
 });

@@ -23,6 +23,12 @@ export const AUTH_AND_COLUMN_QUERY_PREFIXES = [
   "ConceptClient",
 ] as const;
 
+const WORKSPACE_AUTH_QUERY_PREFIXES = [
+  "WorkspaceClient",
+  "DatasetClient",
+  "ConceptClient",
+] as const;
+
 /** Scope ownership proof associated with a cached TanStack Query instance. */
 export type LocationQueryScopeRecord = Readonly<{
   ticket: LocationReadScopeTicket;
@@ -212,6 +218,25 @@ export function cancelAndInvalidateAuthAndColumnQueries(
   queryClient: QueryClient,
 ): void {
   AUTH_AND_COLUMN_QUERY_PREFIXES.forEach((prefix) => {
+    void queryClient.cancelQueries(
+      { queryKey: [prefix] },
+      { revert: false, silent: true },
+    );
+    void queryClient.invalidateQueries({
+      queryKey: [prefix],
+      refetchType: "none",
+    });
+  });
+}
+
+/**
+ * Cancels in-flight reads and invalidates cached workspace membership, dataset,
+ * and concept entries when workspace access is denied.
+ */
+export function cancelAndInvalidateWorkspaceAuthQueries(
+  queryClient: QueryClient,
+): void {
+  WORKSPACE_AUTH_QUERY_PREFIXES.forEach((prefix) => {
     void queryClient.cancelQueries(
       { queryKey: [prefix] },
       { revert: false, silent: true },

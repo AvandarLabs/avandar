@@ -44,6 +44,7 @@ export type LocationReadScopeEvent =
       reason: "workspace-denied";
       workspaceId: Workspace.Id;
       sessionGeneration: number;
+      workspaceEpoch: number;
     }>
   | Readonly<{
       scope: "dataset";
@@ -77,6 +78,15 @@ export type AuthorizeDatasetReadOptions = Readonly<{
     }>,
   ) => Promise<Dataset.Id[]>;
   queryClient?: QueryClient;
+}>;
+
+/** Inputs for verifying that a workspace entry stayed current across awaits. */
+export type VerifyWorkspaceSessionEntryOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  userId: User.Id;
+  generationBefore: number;
+  signOutSequenceBefore: number;
+  workspaceEpochBefore: number;
 }>;
 
 /** Inputs for tracking a joined dataset loaded in DuckDB for cleanup. */

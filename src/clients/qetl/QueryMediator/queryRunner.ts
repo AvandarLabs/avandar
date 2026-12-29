@@ -39,6 +39,12 @@ function _assertWorkspaceAuthorizationCurrent(
   if (LocationReadScope.getSessionGeneration() !== auth.sessionGeneration) {
     throw new LocationReadScopeError("session-generation-mismatch");
   }
+  if (
+    LocationReadScope.getWorkspaceEpoch(auth.workspaceId) !==
+    auth.workspaceEpoch
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
+  }
 }
 
 function _captureDependencyTickets(
@@ -83,17 +89,18 @@ async function _validateExpandedDependencies(
     namedDatasetIds: readonly Dataset.Id[];
     queryDependencies: readonly Dataset.Id[];
   }>,
-): Promise<void> {
-  if (options.runnerOptions.assertQueryDependencies === undefined) {
-    return;
-  }
+): Promise<Dataset.Id[]> {
   const namedIdSet = new Set<string>(options.namedDatasetIds);
   const expandedOnlyIds = options.queryDependencies.filter((datasetId) => {
     return !namedIdSet.has(datasetId);
   });
-  if (expandedOnlyIds.length > 0) {
+  if (
+    expandedOnlyIds.length > 0 &&
+    options.runnerOptions.assertQueryDependencies !== undefined
+  ) {
     await options.runnerOptions.assertQueryDependencies(expandedOnlyIds);
   }
+  return expandedOnlyIds;
 }
 
 async function _runLeasedQuery<RowObject extends UnknownObject>(
@@ -249,22 +256,33 @@ async function _prepareAuthorizedQueryPlan(
   const namedDatasetIds = await options.runnerOptions.getQueryDependencies(
     options.queryOptions.rawSql,
   );
-  _assertWorkspaceAuthorizationCurrent(options.runnerOptions);
+  // Capture tickets for direct dependencies immediately so a revocation during
+  // concept planning cannot be masked by capturing at a post-revocation epoch.
+  const namedTickets = _captureDependencyTickets({
+    runnerOptions: options.runnerOptions,
+    queryDependencies: namedDatasetIds,
+  });
   const conceptRelations = await _getConceptRelationPlans(options);
   _assertWorkspaceAuthorizationCurrent(options.runnerOptions);
+  _assertDependencyTicketsCurrent(namedTickets);
   const queryDependencies = _getExpandedQueryDependencies({
     datasetIds: namedDatasetIds,
     conceptRelations,
   });
-  await _validateExpandedDependencies({
+  const expandedOnlyIds = await _validateExpandedDependencies({
     runnerOptions: options.runnerOptions,
     namedDatasetIds,
     queryDependencies,
   });
-  const locationReadScopeTicketsByDatasetId = _captureDependencyTickets({
+  _assertDependencyTicketsCurrent(namedTickets);
+  const expandedTickets = _captureDependencyTickets({
     runnerOptions: options.runnerOptions,
-    queryDependencies,
+    queryDependencies: expandedOnlyIds,
   });
+  const locationReadScopeTicketsByDatasetId =
+    namedTickets === undefined && expandedTickets === undefined
+      ? undefined
+      : { ...namedTickets, ...expandedTickets };
   return {
     conceptRelations,
     locationReadScopeTicketsByDatasetId,

@@ -5,16 +5,21 @@
  * initial session reads.
  */
 
+import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
 import { purgeUnownedLocationQueries } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
 import {
   advanceSessionGeneration,
   getScopeDependencies,
+  getWorkspaceEpoch,
   isTicketCurrent,
   normalizeScopeId,
   scopeState,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import type { User } from "$/models/User/User";
-import type { LocationReadScopeSessionReason } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
+import type {
+  LocationReadScopeSessionReason,
+  VerifyWorkspaceSessionEntryOptions,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
 import type { AuthChangeEvent } from "@supabase/supabase-js";
 
 function _hasDifferentPreviousOwner(normalizedUserId: User.Id): boolean {
@@ -147,4 +152,40 @@ export function syncScopeAuthenticatedUser(
     return { ownerChanged, sessionGeneration: scopeState.sessionGeneration };
   }
   return { ownerChanged: false, sessionGeneration: scopeState.sessionGeneration };
+}
+
+/**
+ * Verifies that no sign-out, workspace denial, owner change, or unrelated
+ * generation advance occurred across a workspace entry membership check.
+ */
+export function verifyWorkspaceSessionEntry(
+  options: VerifyWorkspaceSessionEntryOptions,
+): Readonly<{ sessionGeneration: number; workspaceEpoch: number }> {
+  if (
+    scopeState.isSignedOut ||
+    scopeState.signOutSequence !== options.signOutSequenceBefore
+  ) {
+    throw new LocationReadScopeError("not-authenticated");
+  }
+  if (
+    scopeState.authenticatedUserId !== undefined &&
+    scopeState.authenticatedUserId !== options.userId
+  ) {
+    throw new LocationReadScopeError("owner-mismatch");
+  }
+  const currentWorkspaceEpoch = getWorkspaceEpoch(options.workspaceId);
+  if (currentWorkspaceEpoch !== options.workspaceEpochBefore) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
+  }
+  const currentGeneration = scopeState.sessionGeneration;
+  const adoptedCurrentSync =
+    scopeState.lastAdoptedSyncGeneration === currentGeneration &&
+    scopeState.authenticatedUserId === options.userId;
+  if (currentGeneration !== options.generationBefore && !adoptedCurrentSync) {
+    throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  return Object.freeze({
+    sessionGeneration: currentGeneration,
+    workspaceEpoch: currentWorkspaceEpoch,
+  });
 }

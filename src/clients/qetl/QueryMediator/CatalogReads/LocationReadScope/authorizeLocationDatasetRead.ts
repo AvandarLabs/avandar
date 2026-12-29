@@ -33,6 +33,7 @@ export type AuthorizeDatasetReadCallbacks = Readonly<{
   getLastAdoptedSyncGeneration: () => number | undefined;
   getSessionGeneration: () => number;
   getSignOutSequence: () => number;
+  getWorkspaceEpoch: (workspaceId: Workspace.Id) => number;
   isSignedOut: () => boolean;
   recordPlatform: (platform: Platform) => void;
   revokeDatasetForDenial: (datasetId: Dataset.Id) => void;
@@ -42,8 +43,10 @@ export type AuthorizeDatasetReadCallbacks = Readonly<{
 
 type EpochGuard = Readonly<{
   callbacks: AuthorizeDatasetReadCallbacks;
+  workspaceId: Workspace.Id;
   datasetId: Dataset.Id;
   expectedGeneration: number;
+  expectedWorkspaceEpoch: number;
   expectedDatasetEpoch: number;
   expectedSignOutSequence: number;
   expectedUserId?: User.Id;
@@ -67,6 +70,12 @@ function _assertScopeEpochUnchanged(guard: EpochGuard): void {
   }
   if (callbacks.getSessionGeneration() !== guard.expectedGeneration) {
     throw new LocationReadScopeError("session-generation-mismatch");
+  }
+  if (
+    callbacks.getWorkspaceEpoch(guard.workspaceId) !==
+    guard.expectedWorkspaceEpoch
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
   if (callbacks.getDatasetEpoch(guard.datasetId) !== guard.expectedDatasetEpoch) {
     throw new LocationReadScopeError("dataset-epoch-mismatch");
@@ -202,8 +211,12 @@ export async function authorizeLocationDatasetRead(
   const { authorizeOptions, callbacks } = options;
   const initialGuard: EpochGuard = {
     callbacks,
+    workspaceId: authorizeOptions.workspaceId,
     datasetId: authorizeOptions.datasetId,
     expectedGeneration: callbacks.getSessionGeneration(),
+    expectedWorkspaceEpoch: callbacks.getWorkspaceEpoch(
+      authorizeOptions.workspaceId,
+    ),
     expectedDatasetEpoch: callbacks.getDatasetEpoch(authorizeOptions.datasetId),
     expectedSignOutSequence: callbacks.getSignOutSequence(),
   };

@@ -75,12 +75,17 @@ export async function probeRelationCache(
   const inMemoryRelationIdSet = new Set(inMemoryRelationIds);
   const freshnessNow = getRelationFreshnessNow();
   return queryDependencies.filter((datasetId) => {
+    const isActiveValidPublicSnapshot =
+      DatasetDuckDbCoordinator.hasActivePublicSnapshotOwner(datasetId) &&
+      !DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(datasetId);
     if (
       !inMemoryRelationIdSet.has(datasetId) ||
-      QueryableRelationColumns.isReloadRequired(datasetId) ||
       DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(datasetId) ||
+      (!isActiveValidPublicSnapshot &&
+        QueryableRelationColumns.isReloadRequired(datasetId)) ||
       QueryableRelationColumns.isStale({ datasetId, now: freshnessNow }) ||
-      !_isProjectionCurrent({ datasetId, projectionKeyByDatasetId })
+      (!isActiveValidPublicSnapshot &&
+        !_isProjectionCurrent({ datasetId, projectionKeyByDatasetId }))
     ) {
       return true;
     }

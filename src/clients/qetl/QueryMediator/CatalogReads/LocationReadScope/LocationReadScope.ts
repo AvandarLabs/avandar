@@ -16,14 +16,17 @@ import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogRead
 import {
   applyScopeAuthChange,
   syncScopeAuthenticatedUser,
+  verifyWorkspaceSessionEntry,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeAuthTransitions";
 import {
   advanceSessionGeneration,
   assertTicketCurrent,
   getDatasetEpoch,
   getScopeDependencies,
+  getWorkspaceEpoch,
   isTicketCurrent,
   normalizeScopeId,
+  recordCapturedTicketWorkspaceEpoch,
   rememberWorkspaceDataset,
   resetScopeStateForTest,
   revokeDatasetScope,
@@ -56,16 +59,20 @@ export type {
   LocationReadScopeTestDependencies,
   LocationReadScopeTicket,
   TrackJoinedDatasetOptions,
+  VerifyWorkspaceSessionEntryOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
 
-function _captureTicket(
+function _parseCaptureIds(
   options: Readonly<{
     userId: User.Id;
     workspaceId: Workspace.Id;
     datasetId: Dataset.Id;
-    platform?: Platform;
   }>,
-): LocationReadScopeTicket {
+): Readonly<{
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+  datasetId: Dataset.Id;
+}> {
   const userId = normalizeScopeId(options.userId) as User.Id | undefined;
   const workspaceId = normalizeScopeId(options.workspaceId) as
     | Workspace.Id
@@ -80,6 +87,18 @@ function _captureTicket(
   ) {
     throw new LocationReadScopeError("missing-identity");
   }
+  return { userId, workspaceId, datasetId };
+}
+
+function _captureTicket(
+  options: Readonly<{
+    userId: User.Id;
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id;
+    platform?: Platform;
+  }>,
+): LocationReadScopeTicket {
+  const { userId, workspaceId, datasetId } = _parseCaptureIds(options);
   if (scopeState.isSignedOut) {
     throw new LocationReadScopeError("not-authenticated");
   }
@@ -94,7 +113,7 @@ function _captureTicket(
     scopeState.currentPlatform ??
     (getScopeDependencies().isDesktop() ? "desktop" : "web");
   rememberWorkspaceDataset({ workspaceId, datasetId });
-  return Object.freeze({
+  const ticket = Object.freeze({
     userId,
     workspaceId,
     datasetId,
@@ -102,6 +121,8 @@ function _captureTicket(
     datasetEpoch: getDatasetEpoch(datasetId),
     platform,
   });
+  recordCapturedTicketWorkspaceEpoch(ticket);
+  return ticket;
 }
 
 function _authorizeDatasetRead(
@@ -127,6 +148,7 @@ function _authorizeDatasetRead(
       getSignOutSequence: () => {
         return scopeState.signOutSequence;
       },
+      getWorkspaceEpoch,
       isSignedOut: () => {
         return scopeState.isSignedOut;
       },
@@ -185,15 +207,21 @@ export const LocationReadScope = {
   },
   /** Requires fresh reads after reconnect without clearing offline mirrors. */
   onReconnect: (): void => {
-    if (!scopeState.isSignedOut) {
-      advanceSessionGeneration({
-        reason: "reconnect",
-        invalidateAuthAndColumns: true,
-      });
+    if (
+      scopeState.isSignedOut ||
+      scopeState.authenticatedUserId === undefined
+    ) {
+      return;
     }
+    advanceSessionGeneration({
+      reason: "reconnect",
+      invalidateAuthAndColumns: true,
+    });
   },
   /** Authorizes a dataset location read after platform readiness with epoch guards. */
   authorizeDatasetRead: _authorizeDatasetRead,
+  /** Verifies that no revocation or generation jump occurred across workspace entry. */
+  verifyWorkspaceSessionEntry,
   /** Syncs the observed session user and invalidates stale caches on owner change. */
   syncAuthenticatedUser: syncScopeAuthenticatedUser,
   /** Records the resolved runtime platform once `waitForPlatform` completes. */
@@ -204,6 +232,12 @@ export const LocationReadScope = {
   getSessionGeneration: (): number => {
     return scopeState.sessionGeneration;
   },
+  /** Returns the current sign-out sequence counter. */
+  getSignOutSequence: (): number => {
+    return scopeState.signOutSequence;
+  },
+  /** Returns the current per-workspace revocation epoch. */
+  getWorkspaceEpoch,
   /** Returns the current per-dataset revocation epoch. */
   getDatasetEpoch,
   /** Returns the currently authenticated user ID, if known. */

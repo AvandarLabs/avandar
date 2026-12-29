@@ -258,4 +258,35 @@ describe("useAuth LocationReadScope integration", () => {
     expect(onReconnectSpy).toHaveBeenCalledTimes(1);
     unmount();
   });
+
+  it("does not abort initial desktop session loading if a browser online event fires before any user is authenticated", async () => {
+    const initialSession = _createDeferred<Session | undefined>();
+    waitForPlatformMock.mockResolvedValueOnce("desktop");
+    getCurrentSessionMock.mockReturnValueOnce(initialSession.promise);
+    const router = _makeRouter();
+    const { result, unmount } = renderHook(() => {
+      return useAuth(router);
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(getCurrentSessionMock).toHaveBeenCalledTimes(1);
+
+    // Browser online event fires while desktop initial session is in flight.
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+
+    await act(async () => {
+      initialSession.resolve(_makeSession(USER_A));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(result.current.user?.id).toBe(USER_A);
+    expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER_A);
+    unmount();
+  });
 });
