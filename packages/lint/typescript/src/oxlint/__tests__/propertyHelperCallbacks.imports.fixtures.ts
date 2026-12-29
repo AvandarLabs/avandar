@@ -47,6 +47,27 @@ const PLACED_FIXTURES: readonly PropertyHelperFixture[] = [
     ],
   },
   {
+    name: "addsBesideTypeReExport",
+    before: ['import { Empty } from "@avandar/utils";', "export type { Empty };"],
+    after: [
+      'import { Empty } from "@avandar/utils";',
+      'import { prop } from "@avandar/utils";',
+      "export type { Empty };",
+    ],
+  },
+  {
+    name: "addsBesideInlineTypeReExport",
+    before: [
+      'import { Empty } from "@avandar/utils";',
+      "export { type Empty };",
+    ],
+    after: [
+      'import { Empty } from "@avandar/utils";',
+      'import { prop } from "@avandar/utils";',
+      "export { type Empty };",
+    ],
+  },
+  {
     name: "extendsBareImport",
     before: ['import "@avandar/utils";'],
     after: ['import { prop } from "@avandar/utils";'],
@@ -141,6 +162,15 @@ export const PROPERTY_HELPER_IMPORT_FIXTURES: readonly PropertyHelperFixture[] =
       lines: [
         'import { prop } from "@avandar/utils";',
         "export type Reader = typeof prop;",
+        READ,
+      ],
+      reports: [_createReadReport(3)],
+    }),
+    createPropertyHelperFixture({
+      path: "src/imports/helperTypeReExport.ts",
+      lines: [
+        'import { prop } from "@avandar/utils";',
+        "export type { prop };",
         READ,
       ],
       reports: [_createReadReport(3)],

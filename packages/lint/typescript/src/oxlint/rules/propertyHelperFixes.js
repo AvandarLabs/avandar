@@ -29,6 +29,16 @@ function _getRuntimeUtilityImports(sourceCode) {
   });
 }
 
+function _isTypeOnlyReference(reference) {
+  const { parent } = reference.identifier;
+  return (
+    (reference.isTypeReference && !reference.isValueReference) ||
+    TYPE_PARENTS.has(parent.type) ||
+    (parent.type === "ExportSpecifier" &&
+      (parent.exportKind === "type" || parent.parent?.exportKind === "type"))
+  );
+}
+
 /**
  * Tells whether a file uses an imported name only as a type. Another rule's
  * fix may turn that import into `import type` in the same pass, so a value
@@ -39,9 +49,7 @@ function _isTypeOnly({ sourceCode, specifier }) {
   return (
     specifier.importKind === "type" ||
     (variable.references.length > 0 &&
-      variable.references.every(({ identifier }) => {
-        return TYPE_PARENTS.has(identifier.parent.type);
-      }))
+      variable.references.every(_isTypeOnlyReference))
   );
 }
 
