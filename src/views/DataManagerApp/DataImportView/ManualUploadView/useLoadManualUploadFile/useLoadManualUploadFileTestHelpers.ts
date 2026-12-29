@@ -19,6 +19,7 @@ const {
   extractPdfRegionsMock,
   useGetPreviewDataMock,
   notifySuccessMock,
+  notifyErrorMock,
 } = vi.hoisted(() => {
   return {
     startCsvImportMock: vi.fn(),
@@ -29,6 +30,7 @@ const {
     extractPdfRegionsMock: vi.fn(),
     useGetPreviewDataMock: vi.fn(),
     notifySuccessMock: vi.fn(),
+    notifyErrorMock: vi.fn(),
   };
 });
 
@@ -75,7 +77,7 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
 vi.mock("@/utils/notifications/notify", () => {
   return {
     notifySuccess: notifySuccessMock,
-    notifyError: vi.fn(),
+    notifyError: notifyErrorMock,
     notifyWarning: vi.fn(),
   };
 });
@@ -87,16 +89,6 @@ vi.mock(import("@utils"), async (importOriginal) => {
     formatNumber: (value: number) => {
       return String(value);
     },
-  };
-});
-
-vi.mock("xlsx", () => {
-  return {
-    read: vi.fn(() => {
-      return {
-        SheetNames: ["Sheet1", "Sheet2"],
-      };
-    }),
   };
 });
 
@@ -158,6 +150,7 @@ export function wrapper({
 export {
   extractPdfRegionsMock,
   dropLocalDatasetMock,
+  notifyErrorMock,
   notifySuccessMock,
   startCsvImportMock,
   startPdfImportMock,

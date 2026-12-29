@@ -9,6 +9,7 @@ import { match } from "ts-pattern";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
+import { getXlsxImportErrorCopy } from "@/clients/datasets/getXlsxImportErrorCopy";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { CsvFileDatasetClient } from "@/clients/datasets/source-datasets/CsvFileDatasetClient";
 import { XlsxFileDatasetClient } from "@/clients/datasets/source-datasets/XlsxFileDatasetClient";
@@ -190,7 +191,7 @@ function useOpenResyncPreviewModal(dataset: Dataset.T): () => Promise<void> {
 function useResyncDataset(
   dataset: Dataset.T,
 ): readonly [(file: File) => void, boolean] {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const user = useCurrentUser();
   const openResyncPreviewModal = useOpenResyncPreviewModal(dataset);
   const [resyncDataset, isResyncing] = useMutation({
@@ -212,7 +213,11 @@ function useResyncDataset(
         });
     },
     onError: async (error) => {
-      notifyError(t`Dataset did not match the expected schema`);
+      notifyError(
+        dataset.sourceType === "xlsx_file"
+          ? getXlsxImportErrorCopy({ error, i18n })
+          : t`Dataset did not match the expected schema`,
+      );
       Logger.error("Failed to load dataset", error);
     },
     onSuccess: async () => {

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
+import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { act, renderHook } from "@/test-utils";
 import { useLoadManualUploadFile } from "../useLoadManualUploadFile";
 import {
@@ -8,6 +9,7 @@ import {
   dropLocalDatasetMock,
   emptyDocumentMetadata,
   extractPdfRegionsMock,
+  notifyErrorMock,
   startPdfImportMock,
   startXlsxImportMock,
   transcodePdfExtractionMock,
@@ -223,6 +225,40 @@ describe("useLoadManualUploadFile", () => {
       datasetId,
     );
     expect(result.current.previewRows).toEqual([{ cases: 1 }]);
+  });
+
+  it.each([
+    [
+      "a known cause",
+      new XlsxImportError({ code: "legacy-xls" }),
+      "Avandar cannot read the older .xls format.",
+    ],
+    [
+      "an unknown cause",
+      new Error("Conversion Error: read_xlsx"),
+      "Avandar could not read this workbook.",
+    ],
+  ])("explains a workbook that fails with %s", async (_, error, message) => {
+    startXlsxImportMock.mockRejectedValueOnce(error);
+    const { result } = renderHook(
+      () => {
+        return useLoadManualUploadFile();
+      },
+      { wrapper },
+    );
+    await act(async () => {
+      await result.current.loadFile
+        .async({
+          type: "xlsx_file",
+          file: new File(["workbook"], "cities.xls"),
+          datasetId: "failed-xlsx" as Dataset.Id,
+        })
+        .catch(() => {});
+    });
+    expect(notifyErrorMock).toHaveBeenLastCalledWith({
+      title: "Could not read this file",
+      message: expect.stringContaining(message),
+    });
   });
 
   it("does not restore a cleared workbook when a sniff finishes", async () => {

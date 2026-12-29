@@ -854,6 +854,10 @@ msgstr "Visualizações"
 msgid "Second point"
 msgstr "Segundo ponto"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "This sheet is too large"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the value that comes first alphabetically"
 msgstr "Escolha o valor que vem primeiro em ordem alfabética"
@@ -1752,6 +1756,10 @@ msgstr "Ir para o registro de privacidade"
 msgid "Search tables and views"
 msgstr "Pesquisar tabelas e visualizações"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Sheet not found"
+msgstr ""
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetSelect.tsx
@@ -2220,6 +2228,10 @@ msgstr "Mostrar menos"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaTabs.tsx
 msgid "Metadata"
 msgstr "Metadados"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Could not load the Excel reader"
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
@@ -2938,6 +2950,16 @@ msgstr "Carimbo de data/hora"
 msgid "Y axis tick interval"
 msgstr "Intervalo das marcações do eixo Y"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The sheet you chose is not in this workbook. It may have been renamed or "
+"deleted. Choose another sheet, or check that this is the right file."
+msgstr ""
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
+"smaller files, or save the sheet you need as a CSV file, then upload it."
+msgstr ""
+
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records have these statuses"
 msgstr "Nenhum registro tem estes status"
@@ -3328,6 +3350,11 @@ msgstr "Buscar"
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
 msgstr "Conjunto de dados atualizado com sucesso!"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
+"then upload the copy."
+msgstr ""
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 msgid "Excel file"
@@ -5517,6 +5544,10 @@ msgstr "Você está prestes a mudar seu plano de assinatura para:"
 msgid "First {rowCountText} rows"
 msgstr "Primeiras {rowCountText} linhas"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "No rows to import"
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
 msgid "Dataset deleted."
@@ -6540,6 +6571,10 @@ msgstr "Nome de {0}"
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table is too large to import"
 msgstr "Esta tabela é grande demais para ser importada"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Could not read this file"
+msgstr ""
 
 #: src/views/RegisterView/DisabledRegistrationNotice.tsx
 msgid "Please <0>email us</0> if you would like access."
@@ -7642,6 +7677,12 @@ msgstr "Você tem certeza de que deseja excluir este conjunto de dados? Esta "
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Reading the columns of {datasetName} on this device"
 msgstr "Lendo as colunas de {datasetName} neste dispositivo"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
+"columns you do not need, or save the sheet as a CSV file, then upload "
+"it."
+msgstr ""
 
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "{filterCount} filters are active on this layer. They may be excluding "
@@ -9405,6 +9446,11 @@ msgstr "Voltar para os painéis"
 msgid "No rows"
 msgstr "Nenhuma linha"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar needs an internet connection the first time it opens an Excel "
+"file. Check your connection, then choose the file again."
+msgstr ""
+
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
 msgstr "Drives compartilhados"
@@ -9833,6 +9879,11 @@ msgstr "Tempo de resposta"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "Create linked dataset"
 msgstr "Criar conjunto de dados vinculado"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "This sheet has no rows below its header. Check that you picked the right "
+"sheet and the right number of rows to skip."
+msgstr ""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingCell.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
@@ -11532,6 +11583,10 @@ msgstr "Registros"
 msgid "Suggested descriptions filled in. Check them before saving."
 msgstr "Descrições sugeridas preenchidas. Verifique-as antes de salvar."
 
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "Could not import \"{displayName}\""
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useSaveApply.ts
 msgid "Created {linkedName}. The code lists are attached to {datasetName} for "
 "reference."
@@ -11994,7 +12049,6 @@ msgid "Values being converted"
 msgstr "Valores sendo convertidos"
 
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
-#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
 msgid "Data processing failed"
 msgstr "Falha no processamento de dados"
 
@@ -13842,6 +13896,12 @@ msgstr "Inserido manualmente"
 msgid "Organization"
 msgstr "Organização"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
+"it in the program that created it, save it as an Excel workbook (.xlsx) "
+"without a password, then upload it again."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 msgid "Type a column name and press Enter"
 msgstr "Digite o nome de uma coluna e pressione Enter"
@@ -14108,6 +14168,11 @@ msgstr "Defina o valor de destino de cada valor de origem. As sugestões são "
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
 msgid "Delete the view {0}"
 msgstr "Excluir a visualização {0}"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
+"it as an Excel workbook (.xlsx), then upload it again."
+msgstr ""
 
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "This record's fields failed to load"
@@ -15940,6 +16005,10 @@ msgstr "Publicar"
 msgid "Delete {0}"
 msgstr "Excluir {0}"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "This file is too large"
+msgstr ""
+
 #: src/components/VisualizationContainer/VizSettingsForm/FunnelChartForm/FunnelChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 msgid "Slice colors"
@@ -16474,6 +16543,10 @@ msgstr "Status removidos que ainda são usados pelos registros"
 msgid "Shared with you"
 msgstr "Compartilhado com você"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The columns do not match"
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/VizTabPanel/VizTabPanel.tsx
 msgid "Run a query to configure a chart."
 msgstr "Execute uma consulta para configurar um gráfico."
@@ -16671,6 +16744,13 @@ msgstr "Citação"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "Nova lista de códigos"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The column names in this workbook do not match the dataset you are "
+"updating. Check that you picked the right file and sheet. If this "
+"workbook has dates or percentages as column names, import it as a new "
+"dataset instead."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

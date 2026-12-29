@@ -835,6 +835,10 @@ msgstr "العروض"
 msgid "Second point"
 msgstr "النقطة الثانية"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "This sheet is too large"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the value that comes first alphabetically"
 msgstr "اختر القيمة التي تأتي أولًا أبجديًا"
@@ -1717,6 +1721,10 @@ msgstr "الانتقال إلى سجل الخصوصية"
 msgid "Search tables and views"
 msgstr "البحث في الجداول وطرق العرض"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Sheet not found"
+msgstr ""
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetSelect.tsx
@@ -2174,6 +2182,10 @@ msgstr "عرض أقل"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaTabs.tsx
 msgid "Metadata"
 msgstr "البيانات الوصفية"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Could not load the Excel reader"
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
@@ -2887,6 +2899,16 @@ msgstr "الطابع الزمني"
 msgid "Y axis tick interval"
 msgstr "الفاصل بين تدريجات المحور Y"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The sheet you chose is not in this workbook. It may have been renamed or "
+"deleted. Choose another sheet, or check that this is the right file."
+msgstr ""
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
+"smaller files, or save the sheet you need as a CSV file, then upload it."
+msgstr ""
+
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records have these statuses"
 msgstr "لا توجد سجلات بهذه الحالات"
@@ -3271,6 +3293,11 @@ msgstr "بحث"
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
 msgstr "تم تحديث مجموعة البيانات بنجاح!"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
+"then upload the copy."
+msgstr ""
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 msgid "Excel file"
@@ -5424,6 +5451,10 @@ msgstr "أنت على وشك تغيير خطة اشتراكك إلى:"
 msgid "First {rowCountText} rows"
 msgstr "أول {rowCountText} صفًا"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "No rows to import"
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
 msgid "Dataset deleted."
@@ -6431,6 +6462,10 @@ msgstr "اسم {0}"
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table is too large to import"
 msgstr "هذا الجدول كبير جدًا بحيث يتعذر استيراده"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Could not read this file"
+msgstr ""
 
 #: src/views/RegisterView/DisabledRegistrationNotice.tsx
 msgid "Please <0>email us</0> if you would like access."
@@ -7522,6 +7557,12 @@ msgstr "هل أنت متأكد أنك تريد حذف مجموعة البيان�
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Reading the columns of {datasetName} on this device"
 msgstr "جارٍ قراءة أعمدة {datasetName} على هذا الجهاز"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
+"columns you do not need, or save the sheet as a CSV file, then upload "
+"it."
+msgstr ""
 
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "{filterCount} filters are active on this layer. They may be excluding "
@@ -9259,6 +9300,11 @@ msgstr "العودة إلى لوحات التحكم"
 msgid "No rows"
 msgstr "لا توجد صفوف"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar needs an internet connection the first time it opens an Excel "
+"file. Check your connection, then choose the file again."
+msgstr ""
+
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
 msgstr "محركات الأقراص المشتركة"
@@ -9679,6 +9725,11 @@ msgstr "وقت الرد"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "Create linked dataset"
 msgstr "إنشاء مجموعة بيانات مرتبطة"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "This sheet has no rows below its header. Check that you picked the right "
+"sheet and the right number of rows to skip."
+msgstr ""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingCell.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
@@ -11353,6 +11404,10 @@ msgstr "السجلات"
 msgid "Suggested descriptions filled in. Check them before saving."
 msgstr "تم ملء الأوصاف المقترحة. تحقّق منها قبل الحفظ."
 
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "Could not import \"{displayName}\""
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useSaveApply.ts
 msgid "Created {linkedName}. The code lists are attached to {datasetName} for "
 "reference."
@@ -11803,7 +11858,6 @@ msgid "Values being converted"
 msgstr "القيم التي يتم تحويلها"
 
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
-#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
 msgid "Data processing failed"
 msgstr "فشل معالجة البيانات"
 
@@ -13620,6 +13674,12 @@ msgstr "تم الإدخال يدويًا"
 msgid "Organization"
 msgstr "المؤسسة"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
+"it in the program that created it, save it as an Excel workbook (.xlsx) "
+"without a password, then upload it again."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 msgid "Type a column name and press Enter"
 msgstr "اكتب اسم عمود واضغط على Enter"
@@ -13882,6 +13942,11 @@ msgstr "امنح كل قيمة مصدر قيمتها الهدف. الاقترا�
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
 msgid "Delete the view {0}"
 msgstr "حذف العرض {0}"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
+"it as an Excel workbook (.xlsx), then upload it again."
+msgstr ""
 
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "This record's fields failed to load"
@@ -15690,6 +15755,10 @@ msgstr "نشر"
 msgid "Delete {0}"
 msgstr "حذف {0}"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "This file is too large"
+msgstr ""
+
 #: src/components/VisualizationContainer/VizSettingsForm/FunnelChartForm/FunnelChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 msgid "Slice colors"
@@ -16210,6 +16279,10 @@ msgstr "تمت إزالة حالات لا تزال السجلات تستخدمه
 msgid "Shared with you"
 msgstr "مشارك معك"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The columns do not match"
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/VizTabPanel/VizTabPanel.tsx
 msgid "Run a query to configure a chart."
 msgstr "شغّل استعلامًا لتهيئة مخطط."
@@ -16405,6 +16478,13 @@ msgstr "اقتباس"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "قائمة رموز جديدة"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The column names in this workbook do not match the dataset you are "
+"updating. Check that you picked the right file and sheet. If this "
+"workbook has dates or percentages as column names, import it as a new "
+"dataset instead."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

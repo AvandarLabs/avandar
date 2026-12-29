@@ -811,6 +811,10 @@ msgstr "视图"
 msgid "Second point"
 msgstr "第二点"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "This sheet is too large"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the value that comes first alphabetically"
 msgstr "选择按字母顺序排在最前的值"
@@ -1667,6 +1671,10 @@ msgstr "前往隐私日志"
 msgid "Search tables and views"
 msgstr "搜索表和视图"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Sheet not found"
+msgstr ""
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetSelect.tsx
@@ -2109,6 +2117,10 @@ msgstr "显示更少"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaTabs.tsx
 msgid "Metadata"
 msgstr "元数据"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Could not load the Excel reader"
+msgstr ""
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
@@ -2799,6 +2811,16 @@ msgstr "时间戳"
 msgid "Y axis tick interval"
 msgstr "Y 轴刻度间隔"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The sheet you chose is not in this workbook. It may have been renamed or "
+"deleted. Choose another sheet, or check that this is the right file."
+msgstr ""
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
+"smaller files, or save the sheet you need as a CSV file, then upload it."
+msgstr ""
+
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records have these statuses"
 msgstr "没有记录处于这些状态"
@@ -3169,6 +3191,11 @@ msgstr "搜索"
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
 msgstr "数据集更新成功！"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
+"then upload the copy."
+msgstr ""
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 msgid "Excel file"
@@ -5260,6 +5287,10 @@ msgstr "您即将将您的订阅计划更改为："
 msgid "First {rowCountText} rows"
 msgstr "前 {rowCountText} 行"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "No rows to import"
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
 msgid "Dataset deleted."
@@ -6235,6 +6266,10 @@ msgstr "{0} 的名称"
 #: src/views/DataManagerApp/copy/postgresConnectorImportErrorCopy/postgresConnectorImportErrorCopy.ts
 msgid "This table is too large to import"
 msgstr "此表过大，无法导入"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Could not read this file"
+msgstr ""
 
 #: src/views/RegisterView/DisabledRegistrationNotice.tsx
 msgid "Please <0>email us</0> if you would like access."
@@ -7298,6 +7333,12 @@ msgstr "您确定要删除此数据集吗？此操作无法撤销。"
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Reading the columns of {datasetName} on this device"
 msgstr "正在此设备上读取 {datasetName} 的列"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
+"columns you do not need, or save the sheet as a CSV file, then upload "
+"it."
+msgstr ""
 
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "{filterCount} filters are active on this layer. They may be excluding "
@@ -8980,6 +9021,11 @@ msgstr "返回仪表板"
 msgid "No rows"
 msgstr "无行"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar needs an internet connection the first time it opens an Excel "
+"file. Check your connection, then choose the file again."
+msgstr ""
+
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
 msgstr "共享云端硬盘"
@@ -9390,6 +9436,11 @@ msgstr "回答时间"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "Create linked dataset"
 msgstr "创建关联数据集"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "This sheet has no rows below its header. Check that you picked the right "
+"sheet and the right number of rows to skip."
+msgstr ""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingCell.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
@@ -11026,6 +11077,10 @@ msgstr "记录"
 msgid "Suggested descriptions filled in. Check them before saving."
 msgstr "已填入建议描述。保存前请检查。"
 
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "Could not import \"{displayName}\""
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useSaveApply.ts
 msgid "Created {linkedName}. The code lists are attached to {datasetName} for "
 "reference."
@@ -11463,7 +11518,6 @@ msgid "Values being converted"
 msgstr "正在转换的值"
 
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
-#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
 msgid "Data processing failed"
 msgstr "数据处理失败"
 
@@ -13223,6 +13277,12 @@ msgstr "手动输入"
 msgid "Organization"
 msgstr "组织"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
+"it in the program that created it, save it as an Excel workbook (.xlsx) "
+"without a password, then upload it again."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 msgid "Type a column name and press Enter"
 msgstr "输入列名称并按 Enter"
@@ -13477,6 +13537,11 @@ msgstr "为每个源值指定目标值。建议内容仅供参考。"
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
 msgid "Delete the view {0}"
 msgstr "删除视图 {0}"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
+"it as an Excel workbook (.xlsx), then upload it again."
+msgstr ""
 
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "This record's fields failed to load"
@@ -15226,6 +15291,10 @@ msgstr "发布"
 msgid "Delete {0}"
 msgstr "删除 {0}"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "This file is too large"
+msgstr ""
+
 #: src/components/VisualizationContainer/VizSettingsForm/FunnelChartForm/FunnelChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 msgid "Slice colors"
@@ -15730,6 +15799,10 @@ msgstr "已移除记录仍在使用的状态"
 msgid "Shared with you"
 msgstr "与您共享"
 
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The columns do not match"
+msgstr ""
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/VizTabPanel/VizTabPanel.tsx
 msgid "Run a query to configure a chart."
 msgstr "运行查询以配置图表。"
@@ -15923,6 +15996,13 @@ msgstr "引用"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "新代码列表"
+
+#: src/clients/datasets/getXlsxImportErrorCopy.ts
+msgid "The column names in this workbook do not match the dataset you are "
+"updating. Check that you picked the right file and sheet. If this "
+"workbook has dates or percentages as column names, import it as a new "
+"dataset instead."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

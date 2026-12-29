@@ -189,7 +189,11 @@ describe("workbook recovery", () => {
       ).rejects.toThrow();
       const row = await AvaDexie.DB.LocalDataset.get(IDS.datasetId);
       expect(row?.parseStatus).toBe("failed");
-      expect(row?.parseFailedReason).toBeTruthy();
+      expect(row?.parseFailedReason).toContain("not in this workbook");
+      expect(mocks.notifyError).toHaveBeenCalledExactlyOnceWith({
+        title: 'Could not import "cases.xlsx"',
+        message: row?.parseFailedReason,
+      });
       expect(row?.sourceBytes).toBeDefined();
       expect(row?.parquetData).toBeUndefined();
       expect(mocks.markFailed).toHaveBeenCalled();

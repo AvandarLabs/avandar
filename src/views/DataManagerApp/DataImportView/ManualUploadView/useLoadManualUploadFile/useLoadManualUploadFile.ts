@@ -1,8 +1,8 @@
 import { useMutation } from "@avandar/query-hooks";
 import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
+import { getXlsxImportErrorCopy } from "@/clients/datasets/getXlsxImportErrorCopy";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
@@ -110,12 +110,14 @@ function _notifyLoadFailure({
   errorTitle: string;
   sourceType: Request["type"];
 }): void {
-  const detail = error instanceof Error ? error.message : String(error);
+  if (sourceType === "xlsx_file") {
+    Logger.error(error, { devMsg: "Could not read workbook" });
+    notifyError(getXlsxImportErrorCopy({ error, i18n }));
+    return;
+  }
   notifyError({
     title: errorTitle,
-    message:
-      sourceType === "xlsx_file" ? i18n._(msg`Data processing failed`) : detail,
-    ...(sourceType === "xlsx_file" ? { detail } : {}),
+    message: error instanceof Error ? error.message : String(error),
   });
 }
 

@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => {
     markSucceeded: vi.fn(),
     markFailed: vi.fn(),
     notifySuccess: vi.fn(),
+    notifyError: vi.fn(),
   };
 });
 vi.mock("@/clients/datasets/sniffXlsxFile", () => {
@@ -70,7 +71,7 @@ vi.mock("@/utils/notifications/notify", () => {
   return {
     notifySuccess: mocks.notifySuccess,
     notifyWarning: vi.fn(),
-    notifyError: vi.fn(),
+    notifyError: mocks.notifyError,
   };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {

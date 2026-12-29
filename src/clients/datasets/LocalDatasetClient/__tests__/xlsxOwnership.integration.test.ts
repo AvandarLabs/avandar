@@ -222,7 +222,9 @@ describe("workbook source ownership", () => {
     mocks.drop.mockRejectedValueOnce(new Error("cleanup rejected"));
     pending.reject(new Error("initial COPY error"));
     await rejection;
-    expect((await waiter)?.failureReason).toBe("initial COPY error");
+    expect((await waiter)?.failureReason).toContain(
+      "could not read this workbook",
+    );
     write.mockRestore();
   });
 

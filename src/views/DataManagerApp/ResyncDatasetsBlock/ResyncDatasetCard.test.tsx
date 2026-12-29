@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
+import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import { ResyncDatasetCard } from "@/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -52,9 +53,15 @@ vi.mock("@avandar/query-hooks", async (importOriginal) => {
     ...actual,
     useMutation: (options: {
       mutationFn: (arg: unknown) => Promise<unknown>;
+      onError?: (error: unknown) => void;
     }) => {
-      const mutate = (arg: unknown) => {
-        return options.mutationFn(arg);
+      const mutate = async (arg: unknown) => {
+        try {
+          return await options.mutationFn(arg);
+        } catch (error) {
+          options.onError?.(error);
+          return undefined;
+        }
       };
       return [
         Object.assign(
@@ -126,21 +133,30 @@ vi.mock("@/utils/notifications/notify", () => {
   };
 });
 
+const XLSX_OPTIONS = { sheetName: "Todas", hasHeader: true, rowsToSkip: 2 };
 const DATASET_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
 
-function _renderCard(): void {
-  render(
+function _renderCard(sourceType: Dataset.T["sourceType"] = "csv_file"): {
+  upload: (file: File) => void;
+} {
+  const { container } = render(
     <ResyncDatasetCard
       dataset={
         {
           id: DATASET_ID,
           name: "Districts",
-          sourceType: "csv_file",
+          sourceType,
           workspaceId: "workspace-id",
         } as Dataset.T
       }
     />,
   );
+  return {
+    upload: (file) => {
+      const input = container.querySelector('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [file] } });
+    },
+  };
 }
 
 describe("ResyncDatasetCard", () => {
@@ -194,27 +210,9 @@ describe("ResyncDatasetCard", () => {
   });
 
   it("reuses the saved worksheet selection on Excel resync", async () => {
-    mocks.getXlsxOptions.mockResolvedValue({
-      sheetName: "Todas",
-      hasHeader: true,
-      rowsToSkip: 2,
-    });
-    const { container } = render(
-      <ResyncDatasetCard
-        dataset={
-          {
-            id: DATASET_ID,
-            name: "Cases",
-            sourceType: "xlsx_file",
-            workspaceId: "workspace-id",
-          } as Dataset.T
-        }
-      />,
-    );
-    const upload = container.querySelector('input[type="file"]')!;
-    expect(upload).toBeInTheDocument();
+    mocks.getXlsxOptions.mockResolvedValue(XLSX_OPTIONS);
     const file = new File(["xlsx"], "original.xlsx");
-    fireEvent.change(upload, { target: { files: [file] } });
+    _renderCard("xlsx_file").upload(file);
     await waitFor(() => {
       return expect(mocks.startXlsxImport).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -223,6 +221,22 @@ describe("ResyncDatasetCard", () => {
           parseOptions: { sheet: "Todas", hasHeader: true, rowsToSkip: 2 },
         }),
       );
+    });
+  });
+
+  it("says why an Excel resync failed, and how to fix it", async () => {
+    mocks.getXlsxOptions.mockResolvedValue(XLSX_OPTIONS);
+    mocks.startXlsxImport.mockRejectedValue(
+      new XlsxImportError({ code: "columns-changed" }),
+    );
+    _renderCard("xlsx_file").upload(new File(["xlsx"], "other.xlsx"));
+    await waitFor(() => {
+      return expect(mocks.notifyError).toHaveBeenCalledExactlyOnceWith({
+        title: "The columns do not match",
+        message: expect.stringContaining(
+          "Check that you picked the right file and sheet.",
+        ),
+      });
     });
   });
 });

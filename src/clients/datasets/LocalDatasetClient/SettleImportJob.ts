@@ -1,7 +1,9 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { getXlsxImportErrorCopy } from "@/clients/datasets/getXlsxImportErrorCopy";
 import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager/ImportJobsManager";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { Logger } from "@/utils/Logger";
 import {
   notifyError,
   notifySuccess,
@@ -107,7 +109,12 @@ async function recordTranscodeFailure({
   if (ImportJobsManager.getJob(datasetId)?.generation !== generation) {
     return;
   }
-  const message = error instanceof Error ? error.message : String(error);
+  // Only a workbook job has an owner. A CSV job shows its own error text.
+  const workbookMessage = owner
+    ? getXlsxImportErrorCopy({ error, i18n }).message
+    : undefined;
+  const message =
+    workbookMessage ?? (error instanceof Error ? error.message : String(error));
   if (!(await _persistFailure({ datasetId, owner, message }))) {
     ImportJobsManager.clearJob(datasetId, generation);
     return;
@@ -116,11 +123,19 @@ async function recordTranscodeFailure({
     return;
   }
   ImportJobsManager.markFailed(datasetId, message, generation);
-  notifyError({
-    title: i18n._(msg`Dataset failed to process`),
-    message: i18n._(msg`"${displayName}" could not be parsed.`),
-    detail: message,
-  });
+  if (workbookMessage) {
+    Logger.error(error, { devMsg: "Could not import workbook" });
+    notifyError({
+      title: i18n._(msg`Could not import "${displayName}"`),
+      message: workbookMessage,
+    });
+  } else {
+    notifyError({
+      title: i18n._(msg`Dataset failed to process`),
+      message: i18n._(msg`"${displayName}" could not be parsed.`),
+      detail: message,
+    });
+  }
   _clearSettledJobLater({ datasetId, generation });
 }
 
