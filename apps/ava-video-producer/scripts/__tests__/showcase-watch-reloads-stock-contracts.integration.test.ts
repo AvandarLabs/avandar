@@ -58,6 +58,7 @@ test("actual showcase watch refreshes edited stock defaults once without a resta
   try {
     let builds = 0;
     let notify: (() => void) | undefined;
+    const startedAt = performance.now();
     watcher = await watchShowcaseSite({
       appRoot: root,
       onBuilt: async () => {
@@ -65,13 +66,14 @@ test("actual showcase watch refreshes edited stock defaults once without a resta
         notify?.();
       },
     });
+    const firstBuildMs = performance.now() - startedAt;
     const first = await buildStockContracts(root);
     const release = first.retain();
     const completed = new Promise<void>((resolve) => {
       notify = resolve;
     });
     await _editDecisionForkPrompt(root);
-    await _waitForWatcherBuild(completed);
+    await _waitForWatcherBuild({ completed, firstBuildMs });
     notify = undefined;
     await _assertReloadedStockContracts({ root, first });
     const settledBuilds = builds;
@@ -88,10 +90,20 @@ test("actual showcase watch refreshes edited stock defaults once without a resta
   }
 });
 
-async function _waitForWatcherBuild(completed: Promise<void>): Promise<void> {
+/**
+ * Waits for the rebuild. It links every page again and so takes about as long
+ * as the first build, which tells how fast this machine is at the moment.
+ */
+async function _waitForWatcherBuild({
+  completed,
+  firstBuildMs,
+}: Readonly<{
+  completed: Promise<void>;
+  firstBuildMs: number;
+}>): Promise<void> {
   await Promise.race([
     completed,
-    pause(60_000, undefined, { ref: false }).then(() => {
+    pause(60_000 + 2 * firstBuildMs, undefined, { ref: false }).then(() => {
       throw new Error("Showcase watch did not rebuild");
     }),
   ]);
