@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { makeValueAxisDataFromSeries } from "@/lib/ui/viz/axis/makeValueAxisDataFromSeries";
 import { makeValueAxisTickPropsFromExtent } from "@/lib/ui/viz/axis/makeValueAxisTickPropsFromExtent/makeValueAxisTickPropsFromExtent";
 import type { AxisStyle } from "$/models/vizs/ChartStyle.types";
 import type { ValueAxisData } from "@/lib/ui/viz/axis/makeValueAxisTickPropsFromExtent/makeValueAxisTickPropsFromExtent";
@@ -189,5 +190,128 @@ describe("makeValueAxisTickPropsFromExtent: sample labels", () => {
 
   it("is empty when there are no numbers to show", () => {
     expect(_makeTicks({ extent: undefined }).sampleLabels).toEqual([]);
+  });
+});
+
+describe("makeValueAxisTickPropsFromExtent: negative automatic ranges", () => {
+  it("formats narrow unstacked all-negative integers as five distinct exact labels", () => {
+    const result = _makeTicks({
+      extent: { min: -10_004, max: -10_000 },
+      areValuesWhole: true,
+    });
+    expect(
+      [-10_004, -10_003, -10_002, -10_001, -10_000].map(
+        result.axisProps.tickFormatter,
+      ),
+    ).toEqual(["-10,004", "-10,003", "-10,002", "-10,001", "-10,000"]);
+    expect(result.sampleLabels).toEqual([
+      "-10,004",
+      "-10,003",
+      "-10,002",
+      "-10,001",
+      "-10,000",
+    ]);
+  });
+
+  it("formats narrow unstacked all-negative decimals at step 0.01 distinctly", () => {
+    expect(
+      _formatAll({
+        extent: { min: -100.04, max: -100 },
+        values: [-100.04, -100.03, -100.02, -100.01, -100],
+      }),
+    ).toEqual(["-100.04", "-100.03", "-100.02", "-100.01", "-100"]);
+  });
+
+  it("keeps zero in the automatic upper range when series are stacked", () => {
+    const axisData = makeValueAxisDataFromSeries({
+      data: [{ v: -10_004 }, { v: -10_000 }],
+      series: [{ key: "v", stackId: "stack" }],
+    });
+    expect(axisData.isStacked).toBe(true);
+    const { axisProps } = makeValueAxisTickPropsFromExtent({
+      ...axisData,
+      axisStyle: undefined,
+    });
+    expect(
+      [-12_000, -9_000, -6_000, -3_000, 0].map(axisProps.tickFormatter),
+    ).toEqual(["-12K", "-9K", "-6K", "-3K", "0"]);
+  });
+
+  it("preserves fractional precision for a single negative fractional value", () => {
+    expect(
+      _formatAll({
+        extent: { min: -0.005, max: -0.005 },
+        values: [-0.007, -0.006, -0.005, -0.004, -0.003],
+      }),
+    ).toEqual(["-0.007", "-0.006", "-0.005", "-0.004", "-0.003"]);
+  });
+});
+
+describe("makeValueAxisTickPropsFromExtent: typed bounds and raw data starts", () => {
+  it("preserves fractional typed min and max on a wide fixed domain", () => {
+    expect(
+      _formatAll({
+        extent: { min: 20, max: 58 },
+        areValuesWhole: true,
+        axisStyle: { min: 18.5, max: 60 },
+        values: [18.5, 33.5, 48.5, 60],
+      }),
+    ).toEqual(["18.5", "33.5", "48.5", "60"]);
+  });
+
+  it("preserves a fractional typed max when min is derived", () => {
+    expect(
+      _formatAll({
+        extent: { min: 0, max: 90 },
+        areValuesWhole: true,
+        axisStyle: { max: 99.5 },
+        values: [0, 25, 50, 75, 99.5],
+      }),
+    ).toEqual(["0", "25", "50", "75", "99.5"]);
+  });
+
+  it("preserves two-decimal typed bounds on whole data", () => {
+    expect(
+      _formatAll({
+        extent: { min: 1, max: 99 },
+        areValuesWhole: true,
+        axisStyle: { min: 0.25, max: 100.25 },
+        values: [0.25, 25.25, 50.25, 75.25, 100.25],
+      }),
+    ).toEqual(["0.25", "25.25", "50.25", "75.25", "100.25"]);
+  });
+
+  it("caps decimal precision for an explicit interval starting at a non-terminating negative data min", () => {
+    const result = _makeTicks({
+      extent: { min: -1 / 3, max: 23 },
+      axisStyle: { tickInterval: 5 },
+    });
+    expect(result.sampleLabels[0]).toBe("-0.33");
+    expect(
+      result.sampleLabels.every((label) => {
+        return label.length <= 6;
+      }),
+    ).toBe(true);
+  });
+
+  it("never prints -0 when a small negative tick rounds to zero", () => {
+    const max100 = _makeTicks({
+      extent: { min: -1 / 3, max: 100 },
+      axisStyle: { max: 100 },
+    });
+    expect(max100.axisProps.tickFormatter(-1 / 3)).toBe("-0.3");
+    expect(max100.axisProps.tickFormatter(-0.01)).toBe("0");
+
+    const max10k = _makeTicks({
+      extent: { min: -1 / 3, max: 10_000 },
+      axisStyle: { max: 10_000 },
+    });
+    expect(max10k.axisProps.tickFormatter(-1 / 3)).toBe("0");
+
+    const pct = _makeTicks({
+      extent: { min: 0, max: 1 },
+      scale: "percent",
+    });
+    expect(pct.axisProps.tickFormatter(-0.0001)).toBe("0%");
   });
 });

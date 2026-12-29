@@ -33,6 +33,7 @@ export type ValueAxisData = {
   extent: ValueExtent | undefined;
   areValuesWhole: boolean;
   scale: ValueAxisScale;
+  isStacked?: boolean;
 };
 
 /** Everything needed to draw and size the ticks of one value axis. */
@@ -50,19 +51,28 @@ export type ValueAxisTickProps = {
 
 type AxisRange = { low: number; high: number };
 
+function _finiteOrUndefined(value: number | undefined): number | undefined {
+  return value !== undefined && Number.isFinite(value) ? value : undefined;
+}
+
 function _getAxisRange({
   extent,
   domain,
+  isStacked,
 }: Readonly<{
   extent: Readonly<ValueExtent> | undefined;
   domain: AxisScaleProps["domain"];
+  isStacked: boolean;
 }>): AxisRange | undefined {
   const [domainLow = "auto", domainHigh = "auto"] = domain ?? [];
-  // An axis without bounds always includes zero.
+  // Unstacked all-negative axes keep extent.max as the upper bound; stacked
+  // axes include zero as the stack baseline.
   const low =
     domainLow !== "auto" ? domainLow : extent && Math.min(0, extent.min);
   const high =
-    domainHigh !== "auto" ? domainHigh : extent && Math.max(0, extent.max);
+    domainHigh !== "auto"
+      ? domainHigh
+      : extent && (isStacked ? Math.max(0, extent.max) : extent.max);
   return low === undefined || high === undefined ? undefined : { low, high };
 }
 
@@ -71,11 +81,31 @@ function _getAxisRange({
  * `0.125` needs 3, and `2500` needs -2.
  */
 function _getExactDecimals(value: number): number {
-  if (value === 0) {
+  if (value === 0 || !Number.isFinite(value)) {
     return Number.NEGATIVE_INFINITY;
   }
   const [mantissa = "", exponent = "0"] = value.toExponential().split("e");
   return (mantissa.split(".")[1]?.length ?? 0) - Number(exponent);
+}
+
+function _getStepDecimals(step: number): number {
+  return step > 0 ? 1 - Math.floor(Math.log10(step)) : 0;
+}
+
+function _getBoundDecimals({
+  value,
+  isExplicit,
+  derivedCap,
+}: Readonly<{
+  value: number | undefined;
+  isExplicit: boolean;
+  derivedCap: number;
+}>): number {
+  if (value === undefined) {
+    return Number.NEGATIVE_INFINITY;
+  }
+  const exact = _getExactDecimals(value);
+  return isExplicit ? exact : Math.min(exact, derivedCap);
 }
 
 /**
@@ -84,17 +114,54 @@ function _getExactDecimals(value: number): number {
  */
 function _getTickDecimals({
   ticks,
+  domain,
   range,
+  axisStyle,
 }: Readonly<{
   ticks: readonly number[] | undefined;
+  domain: AxisScaleProps["domain"];
   range: Readonly<AxisRange> | undefined;
+  axisStyle: Readonly<AxisStyle> | undefined;
 }>): number {
-  if (ticks !== undefined) {
-    return Math.max(...ticks.map(_getExactDecimals));
+  const explicitMin = _finiteOrUndefined(axisStyle?.min);
+  const explicitMax = _finiteOrUndefined(axisStyle?.max);
+  const rawInterval = _finiteOrUndefined(axisStyle?.tickInterval);
+  const explicitInterval =
+    rawInterval !== undefined && rawInterval > 0 ? rawInterval : undefined;
+
+  if (ticks !== undefined && explicitInterval !== undefined) {
+    const startDecimals = _getBoundDecimals({
+      value: ticks[0],
+      isExplicit: explicitMin !== undefined,
+      derivedCap: _getStepDecimals(explicitInterval) + 1,
+    });
+    return Math.max(_getExactDecimals(explicitInterval), startDecimals);
   }
-  const step =
-    range === undefined ? 0 : (range.high - range.low) / DEFAULT_TICK_GAPS;
-  return step > 0 ? 1 - Math.floor(Math.log10(step)) : 0;
+
+  const span = range === undefined ? 0 : range.high - range.low;
+  const singleAbs = range === undefined ? 0 : Math.abs(range.low);
+  const stepDecimals =
+    span > 0
+      ? _getStepDecimals(span / DEFAULT_TICK_GAPS)
+      : singleAbs > 0 && singleAbs < 1
+        ? -Math.floor(Math.log10(singleAbs))
+        : 0;
+
+  if (domain === undefined) {
+    return stepDecimals;
+  }
+
+  const lowDecimals = _getBoundDecimals({
+    value: explicitMin ?? range?.low,
+    isExplicit: explicitMin !== undefined,
+    derivedCap: stepDecimals + 1,
+  });
+  const highDecimals = _getBoundDecimals({
+    value: explicitMax ?? range?.high,
+    isExplicit: explicitMax !== undefined,
+    derivedCap: stepDecimals + 1,
+  });
+  return Math.max(stepDecimals, lowDecimals, highDecimals);
 }
 
 function _toFractionDigits(decimals: number): number {
@@ -115,6 +182,7 @@ function _formatNumberTick({
     thousandsPower > 0 && shortFormDecimals <= MAX_SHORT_FORM_DECIMALS;
   return formatNumber(value, {
     ...(isShort ? { notation: "compact", compactDisplay: "short" } : {}),
+    signDisplay: "negative",
     minimumFractionDigits: 0,
     maximumFractionDigits: _toFractionDigits(
       isShort ? shortFormDecimals : decimals,
@@ -138,6 +206,7 @@ function _makeTickFormatter({
     return scale === "percent"
       ? formatNumber(number, {
           style: "percent",
+          signDisplay: "negative",
           minimumFractionDigits: 0,
           maximumFractionDigits: _toFractionDigits(decimals - 2),
         })
@@ -175,16 +244,17 @@ export function makeValueAxisTickPropsFromExtent({
   extent,
   areValuesWhole,
   scale,
+  isStacked = false,
   axisStyle,
 }: Readonly<
   ValueAxisData & { axisStyle: Readonly<AxisStyle> | undefined }
 >): ValueAxisTickProps {
   const scaleProps = makeAxisScalePropsFromBounds({ axis: axisStyle, extent });
   const { domain, ticks } = scaleProps;
-  const range = _getAxisRange({ extent, domain });
+  const range = _getAxisRange({ extent, domain, isStacked });
   const tickFormatter = _makeTickFormatter({
     scale,
-    decimals: _getTickDecimals({ ticks, range }),
+    decimals: _getTickDecimals({ ticks, domain, range, axisStyle }),
   });
   const isWhole =
     scale === "number" &&

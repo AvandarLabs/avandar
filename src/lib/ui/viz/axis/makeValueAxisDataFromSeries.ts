@@ -26,5 +26,8 @@ export function makeValueAxisDataFromSeries({
     extent: getValueExtentFromSeries({ data, series }),
     areValuesWhole: areSeriesValuesWhole({ data, series }),
     scale: "number",
+    isStacked: series.some((seriesConfig) => {
+      return seriesConfig.stackId !== undefined;
+    }),
   };
 }
