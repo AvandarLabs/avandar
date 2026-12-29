@@ -140,7 +140,10 @@ function _createHarnessState(): HarnessMutableState {
     online: true,
     platform: "web",
     membershipAllowed: true,
-    allowedDatasets: new Set<Dataset.Id>([CATALOG_DATASET_1, CATALOG_DATASET_2]),
+    allowedDatasets: new Set<Dataset.Id>([
+      CATALOG_DATASET_1,
+      CATALOG_DATASET_2,
+    ]),
     bindingCalls: 0,
     bindingHandler: async (datasetId) => {
       return makeCatalogBinding({ datasetId });
@@ -159,8 +162,11 @@ function _createHarnessState(): HarnessMutableState {
 }
 
 function _createHarnessQueryClient(
-  options: Readonly<{ staleTime?: number | (() => number); gcTime?: number }>,
-  state: HarnessMutableState,
+  options: Readonly<{
+    staleTime?: number | (() => number);
+    gcTime?: number;
+    state: HarnessMutableState;
+  }>,
 ): QueryClient {
   return new QueryClient({
     defaultOptions: {
@@ -169,7 +175,9 @@ function _createHarnessQueryClient(
         staleTime:
           options.staleTime ??
           (() => {
-            return state.online ? 6 * 60 * 1000 : Number.POSITIVE_INFINITY;
+            return options.state.online
+              ? 6 * 60 * 1000
+              : Number.POSITIVE_INFINITY;
           }),
         gcTime: options.gcTime ?? 5 * 60 * 1000,
         networkMode: "offlineFirst",
@@ -281,7 +289,11 @@ function _createHarnessLifecycle(
           return q.queryKey;
         });
       spies.assertNoMarkers(
-        `${serialized}\n${JSON.stringify(state.found.sqliteCalls)}\n${JSON.stringify(keys)}`,
+        [
+          serialized,
+          JSON.stringify(state.found.sqliteCalls),
+          JSON.stringify(keys),
+        ].join("\n"),
       );
       expect(error).not.toHaveProperty("cause");
       MARKERS.forEach((marker) => {
@@ -299,25 +311,23 @@ function _createHarnessLifecycle(
   };
 }
 
-/** Builds a full-stack integration harness backed by real TanStack Query. */
-export function createLocationCatalogHarness(
-  options: Readonly<{ staleTime?: number | (() => number); gcTime?: number }> = {},
-): LocationCatalogHarness {
-  const state = _createHarnessState();
-  const queryClient = _createHarnessQueryClient(options, state);
-  const spies = spyConsole();
-  const auth = _createHarnessAuth(state);
-  _wireHarnessDependencies({ queryClient, state, auth });
-  const readers = _createHarnessReaders({ queryClient, auth });
-  const lifecycle = _createHarnessLifecycle({ queryClient, spies, state });
+function _createHarnessControls(
+  state: HarnessMutableState,
+): Pick<
+  LocationCatalogHarness,
+  | "setOnline"
+  | "setPlatform"
+  | "setAllowedDatasets"
+  | "setMembershipAllowed"
+  | "setBindingResult"
+  | "setFoundClientOptions"
+> {
   return {
-    queryClient,
-    spies,
-    setOnline: (next) => {
-      state.online = next;
+    setOnline: (online) => {
+      state.online = online;
     },
-    setPlatform: (next) => {
-      state.platform = next;
+    setPlatform: (platform) => {
+      state.platform = platform;
     },
     setAllowedDatasets: (ids) => {
       state.allowedDatasets = new Set(ids);
@@ -328,9 +338,9 @@ export function createLocationCatalogHarness(
     setBindingResult: (handler) => {
       state.bindingHandler = handler;
     },
-    setFoundClientOptions: (opts) => {
+    setFoundClientOptions: (foundOptions) => {
       state.found = createAsyncPagedFoundClient({
-        ...opts,
+        ...foundOptions,
         getPlatform: () => {
           return state.platform;
         },
@@ -339,6 +349,28 @@ export function createLocationCatalogHarness(
         },
       });
     },
+  };
+}
+
+/** Builds a full-stack integration harness backed by real TanStack Query. */
+export function createLocationCatalogHarness(
+  options: Readonly<{
+    staleTime?: number | (() => number);
+    gcTime?: number;
+  }> = {},
+): LocationCatalogHarness {
+  const state = _createHarnessState();
+  const queryClient = _createHarnessQueryClient({ ...options, state });
+  const spies = spyConsole();
+  const auth = _createHarnessAuth(state);
+  _wireHarnessDependencies({ queryClient, state, auth });
+  const controls = _createHarnessControls(state);
+  const readers = _createHarnessReaders({ queryClient, auth });
+  const lifecycle = _createHarnessLifecycle({ queryClient, spies, state });
+  return {
+    queryClient,
+    spies,
+    ...controls,
     getBindingCalls: () => {
       return state.bindingCalls;
     },

@@ -81,7 +81,7 @@ describe("locationCatalog shared query options after runner reads", () => {
       );
     });
 
-    // Advance past staleTime so runner performs a real fetch on the shared Query.
+    // Advance past staleTime so the runner fetches the shared Query.
     now += SIX_MINUTES_MS + 1;
     harness.setFoundClientOptions({ pages: [[ROW_1]] });
     expect(await harness.readBinding("runner")).toEqual(bindingV1);
@@ -89,7 +89,8 @@ describe("locationCatalog shared query options after runner reads", () => {
       await harness.readFound("runner", { binding: bindingV1 }),
     ).toEqual(parseDbRows([ROW_1]));
 
-    // Binding becomes unbound while found transport would return ROW_2 if replayed.
+    // Binding becomes unbound while found transport would return ROW_2 if
+    // replayed.
     now += SIX_MINUTES_MS + 1;
     harness.setBindingResult(async () => {
       return undefined;
@@ -99,7 +100,8 @@ describe("locationCatalog shared query options after runner reads", () => {
     expect(foundObserver.getCurrentResult().data).toEqual([]);
     expect(harness.getFoundWebQueries()).toBe(0);
 
-    // Revoke dataset access without a LocationReadScope event and refetch/invalidate.
+    // Revoke dataset access without a LocationReadScope event and refetch or
+    // invalidate.
     harness.setBindingResult(async () => {
       return bindingV1;
     });
@@ -111,7 +113,8 @@ describe("locationCatalog shared query options after runner reads", () => {
     expect(harness.queryClient.getQueryData(bindingKey)).toBeUndefined();
     expect(harness.getBindingCalls()).toBe(bindingCallsBeforeDenial);
 
-    // Active invalidateQueries must also enforce authorization rather than runner closure.
+    // Active invalidateQueries must also enforce authorization rather than
+    // running the runner closure.
     harness.setAllowedDatasets([CATALOG_DATASET_1]);
     now += SIX_MINUTES_MS + 1;
     expect(await harness.readBinding("runner")).toEqual(bindingV1);
@@ -185,7 +188,8 @@ describe("locationCatalog mounted QueryObserver retention", () => {
     expect(await harness.readBinding("runner")).toEqual(bindingV2);
     expect(bindingObserver.getCurrentResult().data).toEqual(bindingV2);
 
-    // 3. Binding revision transition clears mounted foundObserver in place without orphaning it.
+    // 3. Binding revision transition clears mounted foundObserver in place
+    // without orphaning it.
     harness.setFoundClientOptions({ pages: [[ROW_1]] });
     const foundObserver = new QueryObserver(
       harness.queryClient,
@@ -262,7 +266,7 @@ describe("locationCatalog unobserved binding GC preservation", () => {
       projectionKey: "mounted-found-projection",
     });
 
-    // Wait for unobserved bindingQuery to be garbage-collected by TanStack Query.
+    // Wait for TanStack Query to garbage-collect the unobserved bindingQuery.
     await vi.waitFor(() => {
       expect(
         harness!.queryClient.getQueryCache().find({ queryKey: bindingKey }),
@@ -286,7 +290,8 @@ describe("locationCatalog unobserved binding GC preservation", () => {
       false,
     );
 
-    // Offline runner read using the same binding reuses the warm snapshot with 0 calls.
+    // Offline runner read with the same binding reuses the warm snapshot
+    // with 0 calls.
     harness.setOnline(false);
     harness.setFoundClientOptions({
       webError: new TypeError("Failed to fetch"),

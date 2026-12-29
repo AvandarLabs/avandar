@@ -148,15 +148,16 @@ export function recordCapturedTicketWorkspaceEpoch(
 export function rememberWorkspaceDataset(
   options: Readonly<{ workspaceId: Workspace.Id; datasetId: Dataset.Id }>,
 ): void {
-  const existing = datasetIdsByWorkspaceId.get(options.workspaceId);
+  const { workspaceId, datasetId } = options;
+  const existing = datasetIdsByWorkspaceId.get(workspaceId);
   if (existing !== undefined) {
-    existing.add(options.datasetId);
+    existing.add(datasetId);
     return;
   }
-  datasetIdsByWorkspaceId.set(options.workspaceId, new Set([options.datasetId]));
+  datasetIdsByWorkspaceId.set(workspaceId, new Set([datasetId]));
 }
 
-/** Registers a synchronous revocation listener and returns an unsubscribe fn. */
+/** Registers a synchronous revocation listener and returns an unsubscribe. */
 export function subscribeScopeListener(
   listener: LocationReadScopeListener,
 ): () => void {
@@ -225,7 +226,7 @@ export function isTicketCurrent(
   }
 }
 
-/** Advances session generation synchronously and triggers cache/DuckDB cleanup. */
+/** Advances session generation and triggers cache and DuckDB cleanup. */
 export function advanceSessionGeneration(
   options: Readonly<{
     reason: LocationReadScopeSessionReason;
@@ -261,7 +262,7 @@ export function advanceSessionGeneration(
   return scopeState.sessionGeneration;
 }
 
-/** Revokes one dataset's scope, caches, projection, and queued lookup cleanup. */
+/** Revokes a dataset's scope, caches, projection, and queued cleanup. */
 export function revokeDatasetScope(
   options: Readonly<{
     datasetId: Dataset.Id;
@@ -298,7 +299,7 @@ export function revokeDatasetScope(
 
 function _snapshotAndAdvanceWorkspaceDatasetEpochs(
   workspaceDatasetIds: readonly Dataset.Id[],
-): Map<Dataset.Id, number> {
+): (datasetId: Dataset.Id) => number {
   // Snapshot pre-increment dataset epochs BEFORE mutating so inside-lease
   // reload guards compare against the obsolete epoch, never the new epoch.
   const obsoleteEpochByDatasetId = new Map<Dataset.Id, number>(
@@ -318,10 +319,14 @@ function _snapshotAndAdvanceWorkspaceDatasetEpochs(
       (obsoleteEpochByDatasetId.get(datasetId) ?? 0) + 1,
     );
   });
-  return obsoleteEpochByDatasetId;
+  return (datasetId) => {
+    return (
+      obsoleteEpochByDatasetId.get(datasetId) ?? getDatasetEpoch(datasetId)
+    );
+  };
 }
 
-/** Revokes every dataset scope, cache entry, and mediator for a denied workspace. */
+/** Revokes dataset scopes, cache entries, and mediators for a workspace. */
 export function revokeWorkspaceScope(
   workspaceId: Workspace.Id,
   options?: Readonly<{ preserveAuthorizingDenial?: boolean }>,
@@ -332,7 +337,7 @@ export function revokeWorkspaceScope(
   const workspaceDatasetIds = Array.from(
     datasetIdsByWorkspaceId.get(workspaceId) ?? [],
   );
-  const obsoleteEpochByDatasetId =
+  const getObsoleteDatasetEpoch =
     _snapshotAndAdvanceWorkspaceDatasetEpochs(workspaceDatasetIds);
   const workspaceDatasetIdSet = new Set<string>(workspaceDatasetIds);
   cancelResetAndRemoveLocationQueries({
@@ -352,11 +357,7 @@ export function revokeWorkspaceScope(
     workspaceId,
     workspaceDatasetIds,
     obsoleteGeneration,
-    getObsoleteDatasetEpoch: (datasetId) => {
-      return (
-        obsoleteEpochByDatasetId.get(datasetId) ?? getDatasetEpoch(datasetId)
-      );
-    },
+    getObsoleteDatasetEpoch,
     duckDbClient: dependencies.duckDbClient,
     onCleanupError: dependencies.onCleanupError,
   });

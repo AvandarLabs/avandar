@@ -247,10 +247,7 @@ async function _readGeocodingBindingWithClient(
     ticket,
     bindingRevision: null,
     buildDatasetQuery: () => {
-      return buildGeocodingBindingQuery({
-        datasetId: ticket.datasetId,
-        runtime: builderRuntime,
-      });
+      return _getGeocodingBindingQuery(ticket.datasetId);
     },
     executeFetch: (context) => {
       return executeBindingRead({
@@ -259,6 +256,43 @@ async function _readGeocodingBindingWithClient(
         ticket,
         signal: context.signal,
         excludeFoundQuery,
+        dependencies: _getExecutorDependencies(),
+      });
+    },
+  });
+}
+
+async function _readBoundFoundLocations(
+  options: Readonly<{
+    ticket: Readonly<LocationReadScopeTicket>;
+    binding: Readonly<DatasetGeocodingBinding.T>;
+    queryClient: QueryClient;
+  }>,
+): Promise<GeocodedAddress.T[]> {
+  const { ticket, binding, queryClient } = options;
+  const validatedBinding = LocationSnapshots.validateAndFreezeBinding({
+    binding,
+    ticket,
+  })!;
+  const queryKey = GeocodedAddressClient.QueryKeys.getAllByDatasetId({
+    datasetId: ticket.datasetId,
+  });
+  return await _readScopedLocationSnapshot<GeocodedAddress.T[]>({
+    queryClient,
+    queryKey,
+    kind: "found",
+    ticket,
+    bindingRevision: getGeocodingBindingRevision(validatedBinding),
+    buildDatasetQuery: () => {
+      return _getFoundLocationsQuery(ticket.datasetId);
+    },
+    executeFetch: (context) => {
+      return executeFoundLocationsRead({
+        queryClient: context.client,
+        queryKey,
+        ticket,
+        binding: validatedBinding,
+        signal: context.signal,
         dependencies: _getExecutorDependencies(),
       });
     },
@@ -283,36 +317,7 @@ async function _readFoundLocationsWithClient(
     });
     return EMPTY_FOUND_LOCATIONS;
   }
-  const validatedBinding = LocationSnapshots.validateAndFreezeBinding({
-    binding,
-    ticket,
-  })!;
-  const queryKey = GeocodedAddressClient.QueryKeys.getAllByDatasetId({
-    datasetId: ticket.datasetId,
-  });
-  return await _readScopedLocationSnapshot<GeocodedAddress.T[]>({
-    queryClient,
-    queryKey,
-    kind: "found",
-    ticket,
-    bindingRevision: getGeocodingBindingRevision(validatedBinding),
-    buildDatasetQuery: () => {
-      return buildFoundLocationsQuery({
-        datasetId: ticket.datasetId,
-        runtime: builderRuntime,
-      });
-    },
-    executeFetch: (context) => {
-      return executeFoundLocationsRead({
-        queryClient: context.client,
-        queryKey,
-        ticket,
-        binding: validatedBinding,
-        signal: context.signal,
-        dependencies: _getExecutorDependencies(),
-      });
-    },
-  });
+  return await _readBoundFoundLocations({ ticket, binding, queryClient });
 }
 
 async function _readDatasetColumns(
@@ -332,6 +337,18 @@ const builderRuntime = {
   readGeocodingBindingWithClient: _readGeocodingBindingWithClient,
 };
 
+function _getGeocodingBindingQuery(
+  datasetId: Dataset.Id,
+): CatalogQuery<DatasetGeocodingBinding.T | null> {
+  return buildGeocodingBindingQuery({ datasetId, runtime: builderRuntime });
+}
+
+function _getFoundLocationsQuery(
+  datasetId: Dataset.Id,
+): CatalogQuery<GeocodedAddress.T[]> {
+  return buildFoundLocationsQuery({ datasetId, runtime: builderRuntime });
+}
+
 /**
  * Shared authorized catalog readers for dataset columns, location settings,
  * and complete found-location snapshots.
@@ -341,19 +358,11 @@ const builderRuntime = {
  * scope without disk persistence or cross-user leakage.
  */
 export const CatalogReads = {
-  /** Builds guarded TanStack query options for a dataset's location settings. */
-  getGeocodingBindingQuery: (
-    datasetId: Dataset.Id,
-  ): CatalogQuery<DatasetGeocodingBinding.T | null> => {
-    return buildGeocodingBindingQuery({ datasetId, runtime: builderRuntime });
-  },
+  /** Builds guarded query options for a dataset's location settings. */
+  getGeocodingBindingQuery: _getGeocodingBindingQuery,
   /** Builds guarded TanStack query options for a dataset's found locations. */
-  getFoundLocationsQuery: (
-    datasetId: Dataset.Id,
-  ): CatalogQuery<GeocodedAddress.T[]> => {
-    return buildFoundLocationsQuery({ datasetId, runtime: builderRuntime });
-  },
-  /** Reads a dataset's validated location settings under an authorized ticket. */
+  getFoundLocationsQuery: _getFoundLocationsQuery,
+  /** Reads validated location settings under an authorized scope ticket. */
   readGeocodingBinding: (
     ticket: Readonly<LocationReadScopeTicket>,
   ): Promise<DatasetGeocodingBinding.T | null> => {

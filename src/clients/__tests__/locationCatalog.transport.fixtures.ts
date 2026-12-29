@@ -89,7 +89,7 @@ export function makeCatalogDbRow(
   };
 }
 
-/** Builds a valid location settings model aligned with the harness workspace. */
+/** Builds valid location settings aligned with the harness workspace. */
 export function makeCatalogBinding(
   overrides: Readonly<Partial<DatasetGeocodingBinding.T>> = {},
 ): DatasetGeocodingBinding.T {
@@ -165,7 +165,8 @@ function _createPagedWebDb(
         const gtOp = ops.find((op) => {
           return op[0] === "gt";
         });
-        return { data: await options.nextPage(gtOp?.[2] as string | undefined) };
+        const lastId = gtOp?.[2] as string | undefined;
+        return { data: await options.nextPage(lastId) };
       },
     };
     return builder;
@@ -176,7 +177,7 @@ function _createPagedWebDb(
   };
 }
 
-/** Builds a real `createGeocodedAddressClient` with async web & SQLite spies. */
+/** Builds a `createGeocodedAddressClient` with async web and SQLite spies. */
 export function createAsyncPagedFoundClient(
   options: FoundClientTestOptions &
     Readonly<{ getPlatform: () => Platform; getOnline: () => boolean }>,

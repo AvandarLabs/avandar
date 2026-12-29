@@ -23,7 +23,7 @@ import type {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
 import type { Query, QueryClient } from "@tanstack/react-query";
 
-/** Reports whether a proof's scope, epochs, and binding revision are current. */
+/** Reports whether proof scope, epochs, and binding revision are current. */
 export function isProofScopeAndEpochsCurrent(
   proof: LocationSnapshotProof,
 ): boolean {
