@@ -32,6 +32,17 @@ export type RetireObsoleteDatasetsOptions = QueryScopeGuardOptions &
     datasetDuckDbLease: DatasetDuckDbLease;
   }>;
 
+/**
+ * Inputs for running one async step under an active leased scope guard.
+ *
+ * Passed by `queryRunner` and `queryRunnerRelationLoading` to retire obsolete
+ * dataset views under the held lease if scope changes before completion or on
+ * rejection.
+ */
+export type RunWithLeasedScopeGuardOptions<Result> =
+  RetireObsoleteDatasetsOptions &
+    Readonly<{ operation: () => Promise<Result> }>;
+
 /** Inputs for linking final DuckDB SQL cancellation to scope revocations. */
 export type ScopeLinkedSignalOptions = QueryScopeGuardOptions &
   Readonly<{ signal?: AbortSignal }>;
@@ -131,6 +142,14 @@ function _selectObsoleteDatasetIds(
       obsoleteIds.add(datasetId);
     }
   });
+  Object.values(options.ticketsByDatasetId ?? {}).forEach((ticket) => {
+    if (
+      options.datasetDuckDbLease.datasetIds.has(ticket.datasetId) &&
+      (isWorkspaceObsolete || !LocationReadScope.isCurrent(ticket))
+    ) {
+      obsoleteIds.add(ticket.datasetId);
+    }
+  });
   options.uncommittedDatasetIds?.forEach((datasetId) => {
     obsoleteIds.add(datasetId);
   });
@@ -201,6 +220,31 @@ export async function retireObsoleteDatasetsUnderLease(
       datasetDuckDbLease: options.datasetDuckDbLease,
     });
   });
+}
+
+/**
+ * Runs `options.operation`, rechecks scope before returning, and retires
+ * obsolete views under the held lease before throwing `LocationReadScopeError`
+ * if scope changed before completion or when the operation rejects.
+ *
+ * Called by `queryRunner` and `queryRunnerRelationLoading` around async steps
+ * that execute while a `DatasetDuckDbLease` is held.
+ */
+export async function runWithLeasedScopeGuard<Result>(
+  options: RunWithLeasedScopeGuardOptions<Result>,
+): Promise<Result> {
+  try {
+    const result = await options.operation();
+    assertQueryScopeCurrent(options);
+    return result;
+  } catch (error: unknown) {
+    const scopeError = getQueryScopeErrorIfObsolete(options);
+    if (scopeError !== undefined) {
+      await retireObsoleteDatasetsUnderLease(options);
+      throw scopeError;
+    }
+    throw error;
+  }
 }
 
 function _linkCallerAbortSignal(

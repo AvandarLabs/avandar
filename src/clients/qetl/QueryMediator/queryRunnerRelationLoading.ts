@@ -14,10 +14,7 @@ import {
 } from "@/clients/qetl/QueryMediator/getRelationSources";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
-import {
-  assertQueryScopeCurrent,
-  retireObsoleteDatasetsUnderLease,
-} from "@/clients/qetl/QueryMediator/queryScopeGuards";
+import { runWithLeasedScopeGuard } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import { getVirtualRelationDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
 import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
@@ -36,6 +33,7 @@ import type {
   RelationFetchedListener,
   RunLeasedQueryOptions,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type { RetireObsoleteDatasetsOptions } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 
 /** What a query reads from the dataset catalog before it loads relations. */
 type QueryCatalog = Readonly<{
@@ -57,6 +55,11 @@ type AcquireRelationsOptions = {
   runnerOptions: QetlRunnerOptions;
 };
 
+type DependencyScopeGuard = RetireObsoleteDatasetsOptions &
+  Readonly<{
+    ticketsByDatasetId: Readonly<Record<string, LocationReadScopeTicket>>;
+  }>;
+
 const EMPTY_QUERY_CATALOG: QueryCatalog = Object.freeze({
   columns: undefined,
   columnReplacements: undefined,
@@ -65,24 +68,32 @@ const EMPTY_QUERY_CATALOG: QueryCatalog = Object.freeze({
   ticketsByDatasetId: Object.freeze({}),
 });
 
-function _pickDependencyTickets(
+function _buildLeasedScopeGuard(
   options: Readonly<{
-    queryDependencies: readonly Dataset.Id[];
-    ticketsByDatasetId:
-      | Readonly<Record<string, LocationReadScopeTicket>>
-      | undefined;
+    datasetColumnSource: DatasetColumnSource;
+    queryOptions: RunLeasedQueryOptions;
+    runnerOptions: QetlRunnerOptions;
   }>,
-): Readonly<Record<string, LocationReadScopeTicket>> {
-  const { queryDependencies, ticketsByDatasetId } = options;
-  if (ticketsByDatasetId === undefined) {
-    return {};
-  }
-  return Object.fromEntries(
-    queryDependencies.flatMap((datasetId) => {
-      const ticket = ticketsByDatasetId[datasetId];
-      return ticket === undefined ? [] : [[datasetId, ticket] as const];
-    }),
-  );
+): DependencyScopeGuard {
+  const { datasetColumnSource, queryOptions, runnerOptions } = options;
+  const rawTickets = queryOptions.locationReadScopeTicketsByDatasetId;
+  const ticketsByDatasetId =
+    datasetColumnSource === "stored" ||
+    queryOptions.queryDependencies.length === 0 ||
+    rawTickets === undefined
+      ? {}
+      : Object.fromEntries(
+          queryOptions.queryDependencies.flatMap((datasetId) => {
+            const ticket = rawTickets[datasetId];
+            return ticket === undefined ? [] : [[datasetId, ticket] as const];
+          }),
+        );
+  return {
+    workspaceAuthorization: runnerOptions.workspaceAuthorization,
+    ticketsByDatasetId,
+    datasetIds: queryOptions.queryDependencies,
+    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+  };
 }
 
 /**
@@ -95,40 +106,39 @@ async function _readQueryCatalog(
   options: Readonly<{
     datasetColumnSource: DatasetColumnSource;
     queryDependencies: readonly Dataset.Id[];
-    ticketsByDatasetId:
-      | Readonly<Record<string, LocationReadScopeTicket>>
-      | undefined;
+    scopeGuard: DependencyScopeGuard;
   }>,
 ): Promise<QueryCatalog> {
-  if (
-    options.datasetColumnSource === "stored" ||
-    options.queryDependencies.length === 0
-  ) {
-    return EMPTY_QUERY_CATALOG;
-  }
-  const ticketsByDatasetId = _pickDependencyTickets({
-    queryDependencies: options.queryDependencies,
-    ticketsByDatasetId: options.ticketsByDatasetId,
+  return await runWithLeasedScopeGuard({
+    ...options.scopeGuard,
+    operation: async () => {
+      if (
+        options.datasetColumnSource === "stored" ||
+        options.queryDependencies.length === 0
+      ) {
+        return EMPTY_QUERY_CATALOG;
+      }
+      const [columns, definitionByDatasetId] = await Promise.all([
+        CatalogReads.readDatasetColumns(options.queryDependencies),
+        getVirtualRelationDefinitions(options.queryDependencies),
+      ]);
+      const locations = await loadDatasetLocations({
+        tickets: options.scopeGuard.ticketsByDatasetId,
+        columns,
+      });
+      const columnReplacements = await loadColumnReplacements(
+        options.queryDependencies,
+        { columns, locations },
+      );
+      return {
+        columns,
+        columnReplacements,
+        definitionByDatasetId,
+        locations,
+        ticketsByDatasetId: options.scopeGuard.ticketsByDatasetId,
+      };
+    },
   });
-  const [columns, definitionByDatasetId] = await Promise.all([
-    CatalogReads.readDatasetColumns(options.queryDependencies),
-    getVirtualRelationDefinitions(options.queryDependencies),
-  ]);
-  const locations = await loadDatasetLocations({
-    tickets: ticketsByDatasetId,
-    columns,
-  });
-  const columnReplacements = await loadColumnReplacements(
-    options.queryDependencies,
-    { columns, locations },
-  );
-  return {
-    columns,
-    columnReplacements,
-    definitionByDatasetId,
-    locations,
-    ticketsByDatasetId,
-  };
 }
 
 /**
@@ -247,33 +257,26 @@ type LoadMissingRelationsOptions = {
   queryOptions: RunLeasedQueryOptions;
   runQuery: QetlRunQuery;
   runnerOptions: QetlRunnerOptions;
+  scopeGuard: DependencyScopeGuard;
 };
 
 async function _loadMissingRelations(
   options: Readonly<LoadMissingRelationsOptions>,
 ): Promise<void> {
-  const { cachedRelations, fetchedRelationBytes } = await _acquireRelations({
-    datasetIds: options.datasetIds,
-    definitionByDatasetId: options.catalog.definitionByDatasetId,
-    neededByDatasetId: options.neededByDatasetId,
-    queryOptions: options.queryOptions,
-    runQuery: options.runQuery,
-    runnerOptions: options.runnerOptions,
-  });
-  const scopeGuard = {
-    workspaceAuthorization: options.runnerOptions.workspaceAuthorization,
-    ticketsByDatasetId: options.catalog.ticketsByDatasetId,
-  };
-  try {
-    assertQueryScopeCurrent(scopeGuard);
-  } catch (error) {
-    await retireObsoleteDatasetsUnderLease({
-      ...scopeGuard,
-      datasetIds: options.queryOptions.queryDependencies,
-      datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
+  const { cachedRelations, fetchedRelationBytes } =
+    await runWithLeasedScopeGuard({
+      ...options.scopeGuard,
+      operation: () => {
+        return _acquireRelations({
+          datasetIds: options.datasetIds,
+          definitionByDatasetId: options.catalog.definitionByDatasetId,
+          neededByDatasetId: options.neededByDatasetId,
+          queryOptions: options.queryOptions,
+          runQuery: options.runQuery,
+          runnerOptions: options.runnerOptions,
+        });
+      },
     });
-    throw error;
-  }
   await RelationLoading.loadRelationBytes({
     columnReplacements: options.catalog.columnReplacements,
     datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
@@ -296,13 +299,14 @@ type ProbeMissingRelationsOptions = {
   neededByDatasetId: NeededColumnsByDatasetId;
   queryOptions: RunLeasedQueryOptions;
   runnerOptions: QetlRunnerOptions;
+  scopeGuard: DependencyScopeGuard;
 };
 
 async function _probeMissingRelations(
   options: Readonly<ProbeMissingRelationsOptions>,
 ): Promise<Dataset.Id[]> {
   const { catalog, datasetColumnSource, neededByDatasetId } = options;
-  const { queryOptions, runnerOptions } = options;
+  const { queryOptions, runnerOptions, scopeGuard } = options;
   const probeKeys =
     datasetColumnSource === "stored"
       ? undefined
@@ -315,11 +319,16 @@ async function _probeMissingRelations(
           getLoadedColumns: QueryableRelationColumns.getColumns,
           getWorkspaceEpoch: LocationReadScope.getWorkspaceEpoch,
         });
-  const notInQueryableTier = await probeRelationCache(
-    queryOptions.queryDependencies,
-    neededByDatasetId,
-    probeKeys,
-  );
+  const notInQueryableTier = await runWithLeasedScopeGuard({
+    ...scopeGuard,
+    operation: () => {
+      return probeRelationCache(
+        queryOptions.queryDependencies,
+        neededByDatasetId,
+        probeKeys,
+      );
+    },
+  });
   _reportRelationsInHand({
     datasetIds: queryOptions.queryDependencies,
     exceptIds: notInQueryableTier,
@@ -342,14 +351,15 @@ export async function loadQueryRelations(
 ): Promise<void> {
   const { queryOptions, runnerOptions } = options;
   const datasetColumnSource = runnerOptions.datasetColumnSource ?? "catalog";
+  const scopeGuard = _buildLeasedScopeGuard({
+    datasetColumnSource,
+    queryOptions,
+    runnerOptions,
+  });
   const catalog = await _readQueryCatalog({
     datasetColumnSource,
     queryDependencies: queryOptions.queryDependencies,
-    ticketsByDatasetId: queryOptions.locationReadScopeTicketsByDatasetId,
-  });
-  assertQueryScopeCurrent({
-    workspaceAuthorization: runnerOptions.workspaceAuthorization,
-    ticketsByDatasetId: catalog.ticketsByDatasetId,
+    scopeGuard,
   });
   const neededByDatasetId = _getNeededParquetColumnsForQuery({
     catalog,
@@ -362,6 +372,7 @@ export async function loadQueryRelations(
     neededByDatasetId,
     queryOptions,
     runnerOptions,
+    scopeGuard,
   });
   await _loadMissingRelations({
     ...options,
@@ -369,5 +380,6 @@ export async function loadQueryRelations(
     datasetColumnSource,
     datasetIds: notInQueryableTier,
     neededByDatasetId,
+    scopeGuard,
   });
 }

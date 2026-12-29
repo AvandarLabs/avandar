@@ -10,8 +10,7 @@ import {
   assertQueryScopeCurrent,
   assertWorkspaceAuthorizationCurrent,
   createScopeLinkedQuerySignal,
-  getQueryScopeErrorIfObsolete,
-  retireObsoleteDatasetsUnderLease,
+  runWithLeasedScopeGuard,
 } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -116,24 +115,18 @@ async function _executeScopedFinalSql<RowObject extends UnknownObject>(
     signal: queryOptions.signal,
   });
   try {
-    const result = await _runFinalDuckDbQuery<RowObject>({
-      runnerOptions,
-      queryOptions,
-      signal,
+    return await runWithLeasedScopeGuard({
+      ...scopeGuard,
+      datasetIds: queryOptions.queryDependencies,
+      datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+      operation: () => {
+        return _runFinalDuckDbQuery<RowObject>({
+          runnerOptions,
+          queryOptions,
+          signal,
+        });
+      },
     });
-    assertQueryScopeCurrent(scopeGuard);
-    return result;
-  } catch (error: unknown) {
-    const scopeError = getQueryScopeErrorIfObsolete(scopeGuard);
-    if (scopeError !== undefined) {
-      await retireObsoleteDatasetsUnderLease({
-        ...scopeGuard,
-        datasetIds: queryOptions.queryDependencies,
-        datasetDuckDbLease: queryOptions.datasetDuckDbLease,
-      });
-      throw scopeError;
-    }
-    throw error;
   } finally {
     cleanup();
   }
@@ -159,19 +152,17 @@ async function _runLeasedQuery<RowObject extends UnknownObject>(
   await loadQueryRelations(options);
   // Strictly after the datasets: a concept's view reads their `ava_rows_`
   // views, and DuckDB binds a view's sources when it is defined.
-  await loadConceptRelations({
-    conceptRelations: queryOptions.conceptRelations,
+  await runWithLeasedScopeGuard({
+    ...scopeGuard,
+    datasetIds: queryOptions.queryDependencies,
     datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+    operation: () => {
+      return loadConceptRelations({
+        conceptRelations: queryOptions.conceptRelations,
+        datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+      });
+    },
   });
-  const preSqlScopeError = getQueryScopeErrorIfObsolete(scopeGuard);
-  if (preSqlScopeError !== undefined) {
-    await retireObsoleteDatasetsUnderLease({
-      ...scopeGuard,
-      datasetIds: queryOptions.queryDependencies,
-      datasetDuckDbLease: queryOptions.datasetDuckDbLease,
-    });
-    throw preSqlScopeError;
-  }
   return await _executeScopedFinalSql<RowObject>({
     runnerOptions,
     queryOptions,
