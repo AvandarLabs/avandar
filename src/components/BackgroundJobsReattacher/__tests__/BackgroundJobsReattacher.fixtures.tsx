@@ -66,13 +66,6 @@ export type ReattacherTestContext = {
   ShellTree: (props: ShellTreeProps) => ReactElement;
 };
 
-type DesktopSeamsOptions = {
-  state: ReattacherHarnessState;
-  counts: ReattacherCallCounts;
-  signals: ReattacherCallSignals;
-  eventTarget: EventTarget;
-};
-
 function _createShellTree(options: {
   queryClient: QueryClient;
   onError: ReturnType<typeof vi.fn>;
@@ -88,9 +81,8 @@ function _createShellTree(options: {
   };
 }
 
-function _configureDesktopSeams(options: DesktopSeamsOptions): void {
-  const { state, counts, signals, eventTarget } = options;
-  const shared = {
+function _makeDesktopPlatformDeps(state: ReattacherHarnessState) {
+  return {
     isOnline: () => {
       return state.online;
     },
@@ -107,6 +99,16 @@ function _configureDesktopSeams(options: DesktopSeamsOptions): void {
       return "desktop" as const;
     },
   };
+}
+
+function _configureDesktopSeams(options: {
+  state: ReattacherHarnessState;
+  counts: ReattacherCallCounts;
+  signals: ReattacherCallSignals;
+  eventTarget: EventTarget;
+}): void {
+  const { state, counts, signals, eventTarget } = options;
+  const shared = _makeDesktopPlatformDeps(state);
   JobSession.__configureForTests({
     ...shared,
     now: Date.now,
