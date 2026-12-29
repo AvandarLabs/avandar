@@ -29,8 +29,9 @@ ENV PORT=8790
 
 # The git commit this image was built from. Pass it with
 # `--build-arg AVA_CODE_VERSION=$(git rev-parse HEAD)`.
-ARG AVA_CODE_VERSION
+ARG AVA_CODE_VERSION=unknown
 ENV AVA_CODE_VERSION=${AVA_CODE_VERSION}
+LABEL org.opencontainers.image.revision="${AVA_CODE_VERSION}"
 
 COPY --from=build /avandar/apps/job-server/dist ./dist
 

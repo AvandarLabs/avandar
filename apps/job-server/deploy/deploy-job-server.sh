@@ -161,7 +161,11 @@ if ! fly auth whoami > /dev/null 2>&1; then
   exit 1
 fi
 
-code_version="$(git -C "$PROJECT_ROOT" rev-parse HEAD 2> /dev/null || true)"
+code_version="$(git -C "$PROJECT_ROOT" rev-parse HEAD 2> /dev/null || printf 'unknown')"
+if [[ "$code_version" != "unknown" ]] && [[ -n "$(git -C "$PROJECT_ROOT" status --porcelain 2> /dev/null || true)" ]]; then
+  code_version="${code_version}-dirty"
+  theme_warning "Working tree has uncommitted changes; tagging image revision as ${code_version}."
+fi
 theme_info "Deploying ${FLY_APP_NAME} with fly deploy (this builds an image and can take several minutes)"
 cd "$PROJECT_ROOT"
 # --ha=false: deploy a single scale-to-zero machine for the job server.
@@ -170,10 +174,11 @@ if ! fly deploy . \
   --dockerfile apps/job-server/Dockerfile \
   --app "$FLY_APP_NAME" \
   --ha=false \
-  --build-arg "AVA_CODE_VERSION=${code_version}" 1>&2; then
+  --build-arg "AVA_CODE_VERSION=${code_version}" \
+  --label "org.opencontainers.image.revision=${code_version}" 1>&2; then
   theme_error "$COMMAND" "fly deploy failed." \
     "Read the fly output above. Check fly status --app ${FLY_APP_NAME}, then retry."
   exit 1
 fi
 
-theme_success "Deployed ${FLY_APP_NAME}. Check it with: fly status --app ${FLY_APP_NAME}"
+theme_success "Deployed ${FLY_APP_NAME}. Check fly status --app ${FLY_APP_NAME} and verify /healthz (a previously stopped machine may stay stopped and skip deploy-time checks)."

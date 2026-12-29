@@ -346,7 +346,16 @@ describe("deploy-job-server.sh", () => {
       expect(flyCalls).toContain("--dockerfile apps/job-server/Dockerfile");
       expect(flyCalls).toContain(`--app ${values.FLY_APP_NAME}`);
       expect(flyCalls).toContain("--ha=false");
-      expect(flyCalls).toMatch(/--build-arg AVA_CODE_VERSION=[0-9a-f]+/);
+      expect(flyCalls).toMatch(
+        /--build-arg AVA_CODE_VERSION=[0-9a-f]{40}(-dirty)?/,
+      );
+      const versionMatch = flyCalls.match(
+        /--build-arg AVA_CODE_VERSION=([0-9a-f]{40}(?:-dirty)?)/,
+      );
+      expect(flyCalls).toContain(
+        `--label org.opencontainers.image.revision=${versionMatch?.[1]}`,
+      );
+      expect(flyCalls).not.toContain("--image-label");
 
       const renderedConfig = readFileSync(fakeFly.configCopyPath, "utf8");
       expect(renderedConfig).toContain(`app = "${values.FLY_APP_NAME}"`);
