@@ -167,20 +167,41 @@ describe("runOfflineDataAgentTurn", () => {
     expect(result.content).toEqual([{ type: "text", text: "42" }]);
   });
 
-  it("runs the agent on the offline bundle through the engine store", async () => {
+  it("runs the agent on the offline bundle", async () => {
     await runOfflineDataAgentTurn(
       _createTurnOptions({ chatGeneration: 2, workspaceSlug: "acme" }),
     );
 
     const options = _lastAgentOptions();
     expect(options.models).toEqual(LocalChatModel.OFFLINE_BUNDLE);
-    expect(options.llm).toBe(OfflineChatEngineStore);
     expect(options.workspaceSlug).toBe("acme");
     expect(
       options.datasets.map((dataset) => {
         return dataset.name;
       }),
     ).toEqual(["cases.csv"]);
+  });
+
+  it("answers with the engine store, reporting while a model loads", async () => {
+    const setLoadingOfflineAssistant = vi.fn();
+    const completeSpy = vi
+      .spyOn(OfflineChatEngineStore, "complete")
+      .mockResolvedValue({ text: "42", promptTokens: 1, completionTokens: 1 });
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 21,
+        progress: _makeProgress({ setLoadingOfflineAssistant }),
+      }),
+    );
+    const request = { modelId: "model-a", messages: [], maxTokens: 16 };
+
+    await _lastAgentOptions().llm.complete(request);
+
+    expect(completeSpy).toHaveBeenCalledWith({
+      ...request,
+      onLoadingChange: setLoadingOfflineAssistant,
+    });
+    completeSpy.mockRestore();
   });
 
   it("reports reading the datasets only on a conversation's first turn", async () => {

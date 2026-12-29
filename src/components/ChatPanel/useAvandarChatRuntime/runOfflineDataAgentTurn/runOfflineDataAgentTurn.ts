@@ -49,7 +49,15 @@ function _createOfflineConversation({
             return true;
           },
         },
-        llm: OfflineChatEngineStore,
+        llm: {
+          complete: (request) => {
+            return OfflineChatEngineStore.complete({
+              ...request,
+              onLoadingChange:
+                turnRef.current.progress?.setLoadingOfflineAssistant,
+            });
+          },
+        },
         models: LocalChatModel.OFFLINE_BUNDLE,
         contextWindow: OFFLINE_CHAT_CONTEXT_WINDOW_SIZE,
         today: new Date().toISOString().slice(0, 10),

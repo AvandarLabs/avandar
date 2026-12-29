@@ -26,6 +26,14 @@ import type {
 
 export type { OfflineChatEngineStatus };
 
+type OfflineCompletionRequest = LocalModelRequest & {
+  /**
+   * Called with true when the request's model starts to load and with false
+   * when that ends. A model already in memory never calls it.
+   */
+  onLoadingChange?: (isLoading: boolean) => void;
+};
+
 type OfflineChatEngineStoreApi = LocalLlm & {
   /** Subscribes to status changes and immediately emits the current status. */
   subscribe: (listener: Listener) => () => void;
@@ -33,7 +41,7 @@ type OfflineChatEngineStoreApi = LocalLlm & {
   getStatus: () => OfflineChatEngineStatus;
   /** Runs one completion, loading the request's model first if needed. */
   complete: (
-    request: Readonly<LocalModelRequest>,
+    request: Readonly<OfflineCompletionRequest>,
   ) => Promise<LocalLlmCompletion>;
   /**
    * Downloads every model in the offline bundle, in turn, as one job in
@@ -101,13 +109,16 @@ async function _unloadResident(state: StoreState): Promise<void> {
 async function _ensureResident({
   state,
   modelId,
+  onLoadingChange,
 }: {
   state: StoreState;
   modelId: string;
+  onLoadingChange?: (isLoading: boolean) => void;
 }): Promise<void> {
   if (state.residentModelId === modelId) {
     return;
   }
+  onLoadingChange?.(true);
   startOfflineJob({ state, label: t`Preparing offline models` });
   try {
     await _loadModel({
@@ -121,6 +132,8 @@ async function _ensureResident({
   } catch (error) {
     failOfflineJob({ state, error });
     throw error;
+  } finally {
+    onLoadingChange?.(false);
   }
 }
 
@@ -248,13 +261,20 @@ function _createOfflineEngineHandle(options: {
 
 function _createCompleteAction(
   state: StoreState,
-): OfflineChatEngineStoreApi["complete"] {
-  return (request): Promise<LocalLlmCompletion> => {
+): (
+  request: Readonly<OfflineCompletionRequest>,
+) => Promise<LocalLlmCompletion> {
+  return (request) => {
     return _enqueue({
       state,
       task: async () => {
-        await _ensureResident({ state, modelId: request.modelId });
-        return _getRuntime(state).complete(request);
+        const { onLoadingChange, ...modelRequest } = request;
+        await _ensureResident({
+          state,
+          modelId: modelRequest.modelId,
+          onLoadingChange,
+        });
+        return _getRuntime(state).complete(modelRequest);
       },
     });
   };

@@ -134,6 +134,46 @@ describe("OfflineChatEngineStore", () => {
     expect(runtime.complete).toHaveBeenCalledTimes(2);
   });
 
+  it("says when a request's model starts and stops loading", async () => {
+    const onLoadingChange = vi.fn();
+    runtime.load.mockImplementation(async () => {
+      expect(onLoadingChange.mock.calls).toEqual([[true]]);
+    });
+
+    await OfflineChatEngineStore.complete({
+      ..._request("model-a"),
+      onLoadingChange,
+    });
+
+    expect(onLoadingChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("says loading ended when a request's model fails to load", async () => {
+    const onLoadingChange = vi.fn();
+    runtime.load.mockRejectedValue(new Error("Load failed"));
+
+    await expect(
+      OfflineChatEngineStore.complete({
+        ..._request("model-a"),
+        onLoadingChange,
+      }),
+    ).rejects.toThrow("Load failed");
+
+    expect(onLoadingChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("says nothing about loading when the model is already in memory", async () => {
+    const onLoadingChange = vi.fn();
+    await OfflineChatEngineStore.complete(_request("model-a"));
+
+    await OfflineChatEngineStore.complete({
+      ..._request("model-a"),
+      onLoadingChange,
+    });
+
+    expect(onLoadingChange).not.toHaveBeenCalled();
+  });
+
   it("swaps the resident model when a request names another", async () => {
     await OfflineChatEngineStore.complete(_request("model-a"));
     await OfflineChatEngineStore.complete(_request("model-b"));
