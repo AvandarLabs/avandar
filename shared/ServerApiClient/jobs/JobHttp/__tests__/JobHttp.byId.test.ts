@@ -51,6 +51,14 @@ describe("JobHttp byId reads and sanitization", () => {
       label: "non-http supabaseUrl",
       patch: { supabaseUrl: "file:///etc/passwd" },
     },
+    {
+      label: "supabaseUrl with query string",
+      patch: { supabaseUrl: "https://api.example.test?select=*" },
+    },
+    {
+      label: "supabaseUrl with hash fragment",
+      patch: { supabaseUrl: "https://api.example.test#fragment" },
+    },
   ])("rejects $label without calling fetch", async ({ patch }) => {
     const fetchImpl = vi.fn<typeof fetch>();
     const reply = await JobHttp.send(makeSendOptions({ ...patch, fetchImpl }));

@@ -230,6 +230,14 @@ describe("registerServerApiHandlers generic API", () => {
     { route: "jobs/:op", pathParams: { op: "wake" } },
     { route: "other/../jobs/wake" },
     { route: "jobs/%77ake" },
+    { route: "%6aobs/wake/%ZZ" },
+    { route: "../../rest/v1/rpc/rpc_background_jobs__cancel" },
+    { route: "../../rest/v1/background_jobs" },
+    {
+      route: ":a/:b/rest/v1/background_jobs",
+      pathParams: { a: "..", b: ".." },
+    },
+    { route: "%2e%2e/%2e%2e/rest/v1/background_jobs" },
   ])(
     "rejects direct generic invokeFunction bypass for $route without calling fetch",
     async (request) => {

@@ -226,4 +226,51 @@ describe("registerServerApiHandlers background job session and boundaries", () =
       JSON.stringify([thrownExec, thrownSession, forgedExec, forgedSession]),
     ).not.toContain(PRIVATE_SENTINEL);
   });
+
+  it("catches throws during 401 refresh and suspend before IPC serialization", async () => {
+    const refreshHarness = makeDesktopApiHarness({
+      apiFetch: async () => {
+        return new Response(null, { status: 401 });
+      },
+    });
+    await refreshHarness.signInUser(USER_A_ID);
+    const refreshOwner = expectSessionOwner(refreshHarness.jobAuth.snapshot());
+    vi.spyOn(refreshHarness.jobAuth, "refresh").mockRejectedValueOnce(
+      new Error(`refresh:${PRIVATE_SENTINEL}`),
+    );
+    const refreshReply = await callIpc(BackgroundJobContracts.execute, {
+      owner: refreshOwner,
+      op: { kind: "wake" },
+    });
+    expect(refreshReply).toEqual({
+      kind: "failure",
+      reason: "invalid",
+      status: 0,
+      data: null,
+    });
+
+    const suspendHarness = makeDesktopApiHarness({
+      apiFetch: async () => {
+        return new Response(null, { status: 401 });
+      },
+    });
+    await suspendHarness.signInUser(USER_A_ID);
+    const suspendOwner = expectSessionOwner(suspendHarness.jobAuth.snapshot());
+    vi.spyOn(suspendHarness.jobAuth, "suspend").mockImplementationOnce(() => {
+      throw new Error(`suspend:${PRIVATE_SENTINEL}`);
+    });
+    const suspendReply = await callIpc(BackgroundJobContracts.execute, {
+      owner: suspendOwner,
+      op: { kind: "wake" },
+    });
+    expect(suspendReply).toEqual({
+      kind: "failure",
+      reason: "invalid",
+      status: 0,
+      data: null,
+    });
+    expect(JSON.stringify([refreshReply, suspendReply])).not.toContain(
+      PRIVATE_SENTINEL,
+    );
+  });
 });

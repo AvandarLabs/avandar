@@ -106,6 +106,11 @@ describe("registerServerApiHandlers background job execute admission", () => {
         await callIpc(BackgroundJobContracts.execute, { owner: active, op }),
       ).toMatchObject({ kind: "failure", reason: "session", status: 0 });
       expect(harness.authFetch).toHaveBeenCalledTimes(callsBeforeExpired);
+
+      await callIpc(AuthContracts.signOut, {});
+      expect(
+        await callIpc(BackgroundJobContracts.execute, { owner: active, op }),
+      ).toMatchObject({ kind: "failure", reason: "stale", status: 0 });
       expect(harness.apiFetch).not.toHaveBeenCalled();
     },
   );

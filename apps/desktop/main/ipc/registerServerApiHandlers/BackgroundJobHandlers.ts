@@ -143,7 +143,7 @@ async function _runExecuteRequest(
       firstReply.reason === "http" &&
       firstReply.status === 401
     ) {
-      return _retryUnauthorizedExecute({
+      return await _retryUnauthorizedExecute({
         context,
         owner,
         op,

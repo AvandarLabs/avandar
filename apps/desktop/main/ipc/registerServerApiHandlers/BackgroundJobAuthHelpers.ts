@@ -43,29 +43,48 @@ function _isBlockedGenericRpc(name: string): boolean {
   );
 }
 
+const EDGE_BASE_ORIGIN = "https://edge.invalid";
+const EDGE_BASE_URL = `${EDGE_BASE_ORIGIN}/functions/v1/`;
+
+function _decodePathSegments(rawPath: string): string | undefined {
+  const decoded: string[] = [];
+  const valid = rawPath.split("/").every((segment) => {
+    try {
+      decoded.push(decodeURIComponent(segment));
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  return valid ? decoded.join("/") : undefined;
+}
+
 function _isBlockedGenericEdgeRoute(
   options: Readonly<{ route: string; interpolated: string }>,
 ): boolean {
   return [options.route, options.interpolated].some((candidate) => {
     const rawPath = candidate.split(/[?#]/)[0] ?? "";
-    let decoded = rawPath;
-    try {
-      decoded = decodeURIComponent(rawPath);
-    } catch {
-      // Malformed percent-encoding stays as rawPath for conservative check.
+    const decoded = _decodePathSegments(rawPath);
+    if (decoded === undefined) {
+      return true;
     }
-    const resolved = new URL(
-      decoded.replace(/^\/+/, ""),
-      "https://edge.invalid/functions/v1/",
-    );
-    const normalized = resolved.pathname
-      .replace(/\/+/g, "/")
-      .replace(/\/+$/, "")
-      .toLowerCase();
-    return (
-      normalized === "/functions/v1/jobs" ||
-      normalized.startsWith("/functions/v1/jobs/")
-    );
+    try {
+      const resolved = new URL(decoded.replace(/^\/+/, ""), EDGE_BASE_URL);
+      if (resolved.origin !== EDGE_BASE_ORIGIN) {
+        return true;
+      }
+      const normalized = resolved.pathname
+        .replace(/\/+/g, "/")
+        .replace(/\/+$/, "")
+        .toLowerCase();
+      return (
+        !normalized.startsWith("/functions/v1/") ||
+        normalized === "/functions/v1/jobs" ||
+        normalized.startsWith("/functions/v1/jobs/")
+      );
+    } catch {
+      return true;
+    }
   });
 }
 
@@ -96,10 +115,7 @@ function _inspectOwnerSession(
   const { authState, jobAuth, now } = options.context;
   const { owner } = options;
   const snap = jobAuth.snapshot();
-  if (snap.kind === "signedOut") {
-    return { kind: "session" };
-  }
-  if (snap.kind === "transition") {
+  if (snap.kind === "signedOut" || snap.kind === "transition") {
     return authState.generation !== owner.generation
       ? { kind: "stale" }
       : { kind: "session" };

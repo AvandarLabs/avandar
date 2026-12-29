@@ -84,7 +84,13 @@ function _parseBaseUrl(rawUrl: string): string | undefined {
     const parsed = new URL(trimmed);
     const validScheme =
       parsed.protocol === "http:" || parsed.protocol === "https:";
-    if (!validScheme || parsed.username !== "" || parsed.password !== "") {
+    if (
+      !validScheme ||
+      parsed.username !== "" ||
+      parsed.password !== "" ||
+      parsed.search !== "" ||
+      parsed.hash !== ""
+    ) {
       return undefined;
     }
     return parsed.toString().replace(/\/+$/, "");
