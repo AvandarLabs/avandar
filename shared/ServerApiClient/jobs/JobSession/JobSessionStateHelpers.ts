@@ -278,7 +278,6 @@ function _observe(options: {
     JobSessionCommitHelpers.commitSignedOut(runtime);
     return;
   }
-  state.rootKnown = true;
   state.rootBootstrapPending = false;
   JobSessionLifecycleHelpers.disconnectMarkerObserver(state);
   if (_tryReuseSameUser({ runtime, userId: normalizedUserId })) {

@@ -38,9 +38,10 @@ describe("JobSession recovery and coalescing", () => {
     JobSession.__resetForTests();
   });
 
-  const configureWeb = (
-    readWebSession: () => Promise<WebSessionReadResult>,
-  ): void => {
+  const configureWeb = (options: {
+    readWebSession: () => Promise<WebSessionReadResult>;
+    refreshWebSession?: () => Promise<WebSessionRefreshResult>;
+  }): void => {
     JobSession.__configureForTests({
       now: () => {
         return now;
@@ -52,11 +53,15 @@ describe("JobSession recovery and coalescing", () => {
       waitForPlatform: async () => {
         return "web";
       },
-      readWebSession,
+      readWebSession: options.readWebSession,
+      ...(options.refreshWebSession === undefined
+        ? {}
+        : { refreshWebSession: options.refreshWebSession }),
     });
   };
 
   it("keeps suspended owner across failed recovery and resumes after forced refresh", async () => {
+    expect("setWebRefresher" in JobSession).toBe(false);
     let readResult: WebSessionReadResult = {
       kind: "session",
       userId: "user-a",
@@ -67,10 +72,12 @@ describe("JobSession recovery and coalescing", () => {
         return { kind: "failed" };
       },
     );
-    configureWeb(async () => {
-      return readResult;
+    configureWeb({
+      readWebSession: async () => {
+        return readResult;
+      },
+      refreshWebSession: refreshMock,
     });
-    JobSession.setWebRefresher(refreshMock);
 
     JobSession.observe("SIGNED_IN", "user-a");
     await JobSession.recheck();
@@ -116,7 +123,7 @@ describe("JobSession recovery and coalescing", () => {
         userId: "user-b",
         expiresAt: now + 60_000,
       });
-    configureWeb(readWebSession);
+    configureWeb({ readWebSession });
 
     JobSession.observe("SIGNED_IN", "user-a");
     expect(readWebSession).not.toHaveBeenCalled();
@@ -196,7 +203,7 @@ describe("JobSession recovery and coalescing", () => {
         expiresAt: now + 60_000,
       };
     });
-    configureWeb(readWebSession);
+    configureWeb({ readWebSession });
 
     const onBootstrapRetry = vi.fn(async () => {
       if (!probeReady) {
@@ -299,10 +306,12 @@ describe("JobSession recovery and coalescing", () => {
         };
       },
     );
-    configureWeb(async () => {
-      return { kind: "session", userId: "user-a", expiresAt: now - 1_000 };
+    configureWeb({
+      readWebSession: async () => {
+        return { kind: "session", userId: "user-a", expiresAt: now - 1_000 };
+      },
+      refreshWebSession: refreshMock,
     });
-    JobSession.setWebRefresher(refreshMock);
 
     const detach = JobSession.attachRoot({
       onBootstrapRetry: async () => {

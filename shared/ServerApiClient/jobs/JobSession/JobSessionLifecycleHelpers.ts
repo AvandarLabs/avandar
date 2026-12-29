@@ -2,7 +2,6 @@ import type {
   JobScope,
   JobSessionDeps,
   JobSessionSnapshot,
-  JobSessionWebRefresher,
 } from "$/ServerApiClient/jobs/JobSession/JobSession.types.ts";
 
 const RECOVERY_INTERVAL_MS = 30_000;
@@ -34,7 +33,6 @@ export type MutableSessionState = {
   listeners: Set<SessionListenerEntry>;
   activeListeners: Set<SessionListenerEntry>;
   rootUserId: string | undefined;
-  rootKnown: boolean;
   inTransition: boolean;
   needsFreshGeneration: boolean;
   requiresForcedRefresh: boolean;
@@ -48,7 +46,6 @@ export type MutableSessionState = {
   recoveryTimer: ReturnType<typeof setTimeout> | undefined;
   attachedEventTarget: EventTarget | undefined;
   markerObserver: MutationObserver | undefined;
-  customWebRefresher: JobSessionWebRefresher | undefined;
 };
 
 function _createInitialState(): MutableSessionState {
@@ -57,7 +54,6 @@ function _createInitialState(): MutableSessionState {
     listeners: new Set(),
     activeListeners: new Set(),
     rootUserId: undefined,
-    rootKnown: false,
     inTransition: false,
     needsFreshGeneration: false,
     requiresForcedRefresh: false,
@@ -71,7 +67,6 @@ function _createInitialState(): MutableSessionState {
     recoveryTimer: undefined,
     attachedEventTarget: undefined,
     markerObserver: undefined,
-    customWebRefresher: undefined,
   };
 }
 

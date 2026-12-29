@@ -75,8 +75,8 @@ describe("JobSession timers and teardown", () => {
       readWebSession: async () => {
         return { kind: "session", userId: "user-a", expiresAt: now - 1_000 };
       },
+      refreshWebSession: refreshMock,
     });
-    JobSession.setWebRefresher(refreshMock);
 
     // Mounted root without a job consumer reads expired session, no refresh.
     const detachRoot = JobSession.attachRoot({
@@ -158,8 +158,8 @@ describe("JobSession timers and teardown", () => {
         return "web";
       },
       readWebSession,
+      refreshWebSession: refreshMock,
     });
-    JobSession.setWebRefresher(refreshMock);
 
     const detachRoot = JobSession.attachRoot({
       onBootstrapRetry: async () => {},
@@ -196,8 +196,8 @@ describe("JobSession timers and teardown", () => {
       readWebSession: async () => {
         return { kind: "session", userId: "user-a", expiresAt: now - 1_000 };
       },
+      refreshWebSession: refreshMock,
     });
-    JobSession.setWebRefresher(refreshMock);
 
     const passiveStates: string[] = [];
     const unsubPassive = JobSession.subscribe(

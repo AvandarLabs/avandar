@@ -86,7 +86,6 @@ function _commitSuspended(options: {
 
 function _commitSignedOut(runtime: Readonly<SessionRuntime>): void {
   const state = runtime.getState();
-  state.rootKnown = true;
   state.rootUserId = undefined;
   state.inTransition = false;
   state.rootBootstrapPending = false;
@@ -158,14 +157,8 @@ function _buildVerifyContext(
     beginForcedRefresh,
     signal,
   } = options;
-  const state = runtime.getState();
-  const baseDeps = runtime.getDeps();
-  const deps =
-    state.customWebRefresher === undefined
-      ? baseDeps
-      : { ...baseDeps, refreshWebSession: state.customWebRefresher };
   return {
-    deps,
+    deps: runtime.getDeps(),
     expectedUserId,
     canForceRefresh,
     beginForcedRefresh,

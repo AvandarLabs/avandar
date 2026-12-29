@@ -5,7 +5,6 @@ import type {
   JobScope,
   JobSessionDeps,
   JobSessionSnapshot,
-  JobSessionWebRefresher,
   JobTicket,
 } from "$/ServerApiClient/jobs/JobSession/JobSession.types.ts";
 import type {
@@ -367,10 +366,6 @@ export const JobSession = {
   attachRoot: _attachRoot,
   /** Marks initial root lookup unavailable so shared recovery retries. */
   markRootBootstrapPending: _markRootBootstrapPending,
-  /** Installs or clears the forced web refresher used during recovery. */
-  setWebRefresher: (refresher: JobSessionWebRefresher | undefined): void => {
-    state.customWebRefresher = refresher;
-  },
   /** Test-only seam for injecting deterministic clocks and probes. */
   __configureForTests: (
     overrides: Readonly<Partial<JobSessionDeps>> | undefined,

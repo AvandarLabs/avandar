@@ -193,8 +193,8 @@ describe("JobSession passive subscriptions and explicit recheck preservation", (
       readWebSession: () => {
         return readGate.promise;
       },
+      refreshWebSession: refreshMock,
     });
-    JobSession.setWebRefresher(refreshMock);
 
     const detachRoot = JobSession.attachRoot({
       onBootstrapRetry: async () => {},
@@ -309,8 +309,8 @@ describe("JobSession passive subscriptions and explicit recheck preservation", (
       readWebSession: async () => {
         return { kind: "session", userId: "user-a", expiresAt: now - 1_000 };
       },
+      refreshWebSession: refreshMock,
     });
-    JobSession.setWebRefresher(refreshMock);
 
     const detachRoot = JobSession.attachRoot({
       onBootstrapRetry: async () => {
