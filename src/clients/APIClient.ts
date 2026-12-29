@@ -1,4 +1,4 @@
-import { createServerApiClient } from "$/ServerApiClient";
+import { createServerApiClient, JobTransport } from "$/ServerApiClient";
 import type { ValidUrlQueryParamValue } from "$/utils/urls/buildHttpQueryString/buildHttpQueryString";
 import type {
   API,
@@ -41,6 +41,12 @@ async function sendHTTPRequest<
   options: HTTPRequestOptions<Route, Method>,
 ): Promise<APIReturnType<Route, Method>> {
   const { method, body, route } = options;
+  if (route === "jobs/wake") {
+    return (await JobTransport.invokeWake({
+      method,
+      signal: options.signal,
+    })) as APIReturnType<Route, Method>;
+  }
   // The desktop marker is set after this module loads, so address search picks
   // its adapter per request. Do not extend this to the other routes: the
   // desktop IPC handler encodes their already encoded bodies a second time.

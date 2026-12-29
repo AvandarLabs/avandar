@@ -102,16 +102,19 @@ async function _defaultRefreshWebSession(options: {
     return { kind: "failed" };
   }
   try {
-    const { data, error } = await AvaSupabase.db().auth.refreshSession();
+    const { ServerApiSessionRefresher } = await import(
+      "$/ServerApiClient/ServerApiSessionRefresher.ts"
+    );
     if (!isCurrent(ticket.scope, ticket.revision)) {
       return { kind: "failed" };
     }
-    if (error) {
+    const session = await ServerApiSessionRefresher.refreshForJobs(ticket, {
+      isCurrent: (candidate) => {
+        return isCurrent(candidate.scope, candidate.revision);
+      },
+    });
+    if (!isCurrent(ticket.scope, ticket.revision) || session === undefined) {
       return { kind: "failed" };
-    }
-    const session = data.session;
-    if (!session) {
-      return { kind: "signedOut" };
     }
     const userId = _normalizeUserId(session.user.id);
     if (userId === undefined) {
@@ -164,10 +167,18 @@ function _createDefaultJobSessionDeps(options: {
     },
     isOnline: _defaultIsOnline,
     eventTarget: _defaultEventTarget(),
-    waitForPlatform,
-    isDesktopHost,
-    isDesktop,
-    isIpcBridgeAvailable,
+    waitForPlatform: (signal) => {
+      return waitForPlatform(signal);
+    },
+    isDesktopHost: () => {
+      return isDesktopHost();
+    },
+    isDesktop: () => {
+      return isDesktop();
+    },
+    isIpcBridgeAvailable: () => {
+      return isIpcBridgeAvailable();
+    },
     readWebSession: _defaultReadWebSession,
     refreshWebSession: (ticket) => {
       return _defaultRefreshWebSession({

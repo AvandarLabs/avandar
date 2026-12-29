@@ -1,4 +1,14 @@
+import {
+  isAuthApiError,
+  isAuthRetryableFetchError,
+  isAuthSessionMissingError,
+} from "@supabase/supabase-js";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
+import type {
+  JobScope,
+  JobTicket,
+} from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import type { Session } from "@supabase/supabase-js";
 
 /**
@@ -15,6 +25,15 @@ export class SessionExpiredError extends Error {
     this.name = "SessionExpiredError";
   }
 }
+
+/**
+ * Optional settings for {@link ServerApiSessionRefresher.refreshForJobs} to
+ * reuse an already-rotated bearer or supply a custom current-ticket predicate.
+ */
+export type JobRefreshOptions = {
+  rejectedAccessToken?: string;
+  isCurrent?: (ticket: Readonly<JobTicket>) => boolean;
+};
 
 /**
  * App-registered reaction to an unrecoverable session expiry (show a toast,
@@ -41,6 +60,9 @@ let onSessionExpired: (() => void) | undefined = undefined;
  */
 let inFlightRefresh: Promise<Session | undefined> | undefined = undefined;
 
+const inFlightJobRefreshes = new Map<string, Promise<Session | undefined>>();
+let expiredRevisionsByScope = new WeakMap<JobScope, Set<number>>();
+
 async function _doRefresh(): Promise<Session | undefined> {
   const { data, error } = await AvaSupabase.db().auth.refreshSession();
   if (error || !data.session) {
@@ -49,6 +71,193 @@ async function _doRefresh(): Promise<Session | undefined> {
     return undefined;
   }
   return data.session;
+}
+
+function _isDefinitiveRefreshRejection(options: {
+  error: unknown;
+  hasSession: boolean;
+}): boolean {
+  const { error, hasSession } = options;
+  if (error === null || error === undefined) {
+    return !hasSession;
+  }
+  if (isAuthRetryableFetchError(error)) {
+    return false;
+  }
+  if (isAuthSessionMissingError(error)) {
+    return true;
+  }
+  const status =
+    typeof error === "object" &&
+    "status" in error &&
+    typeof error.status === "number"
+      ? error.status
+      : undefined;
+  if (status !== undefined) {
+    return status === 400 || status === 401 || status === 403;
+  }
+  return isAuthApiError(error);
+}
+
+function _isSessionUsableForUser(options: {
+  session: Session | null;
+  expectedUserId: string;
+}): Session | undefined {
+  const { session, expectedUserId } = options;
+  if (!session || session.user?.id !== expectedUserId) {
+    return undefined;
+  }
+  const token = session.access_token.trim();
+  return token.length > 0 ? session : undefined;
+}
+
+function _isSessionUnexpired(session: Session): boolean {
+  const expiresAt = session.expires_at;
+  if (typeof expiresAt !== "number" || !Number.isFinite(expiresAt)) {
+    return true;
+  }
+  return expiresAt * 1000 > Date.now();
+}
+
+type JobRefreshRunOptions = {
+  ticket: Readonly<JobTicket>;
+  rejectedAccessToken?: string;
+  checkCurrent: () => boolean;
+};
+
+async function _readLiveJobSession(
+  options: Readonly<{
+    expectedUserId: string;
+    checkCurrent: () => boolean;
+  }>,
+): Promise<Session | undefined> {
+  try {
+    const { data, error } = await AvaSupabase.db().auth.getSession();
+    if (!options.checkCurrent() || error) {
+      return undefined;
+    }
+    return _isSessionUsableForUser({
+      session: data.session,
+      expectedUserId: options.expectedUserId,
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+function _notifyExpiredOnceForTicket(ticket: Readonly<JobTicket>): void {
+  const seen = expiredRevisionsByScope.get(ticket.scope) ?? new Set<number>();
+  if (seen.has(ticket.revision)) {
+    return;
+  }
+  seen.add(ticket.revision);
+  expiredRevisionsByScope.set(ticket.scope, seen);
+  onSessionExpired?.();
+}
+
+function _finalizeJobRefreshReply(
+  options: Readonly<{
+    refreshed: Awaited<
+      ReturnType<ReturnType<typeof AvaSupabase.db>["auth"]["refreshSession"]>
+    >;
+    ticket: Readonly<JobTicket>;
+    checkCurrent: () => boolean;
+  }>,
+): Session | undefined {
+  const { refreshed, ticket, checkCurrent } = options;
+  if (!checkCurrent()) {
+    return undefined;
+  }
+  const verified = refreshed.error
+    ? undefined
+    : _isSessionUsableForUser({
+        session: refreshed.data.session,
+        expectedUserId: ticket.scope.userId,
+      });
+  if (verified !== undefined) {
+    return verified;
+  }
+  if (
+    (refreshed.error !== null || !refreshed.data.session) &&
+    _isDefinitiveRefreshRejection({
+      error: refreshed.error,
+      hasSession: Boolean(refreshed.data.session),
+    }) &&
+    checkCurrent()
+  ) {
+    _notifyExpiredOnceForTicket(ticket);
+  }
+  return undefined;
+}
+
+async function _runJobRefreshFlight(
+  options: Readonly<JobRefreshRunOptions>,
+): Promise<Session | undefined> {
+  const { ticket, rejectedAccessToken, checkCurrent } = options;
+  if (!checkCurrent()) {
+    return undefined;
+  }
+  const liveSession = await _readLiveJobSession({
+    expectedUserId: ticket.scope.userId,
+    checkCurrent,
+  });
+  if (liveSession === undefined) {
+    return undefined;
+  }
+  const liveToken = liveSession.access_token.trim();
+  if (
+    rejectedAccessToken !== undefined &&
+    liveToken !== rejectedAccessToken &&
+    _isSessionUnexpired(liveSession)
+  ) {
+    return liveSession;
+  }
+  try {
+    const refreshed = await AvaSupabase.db().auth.refreshSession();
+    return _finalizeJobRefreshReply({
+      refreshed,
+      ticket,
+      checkCurrent,
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+function _refreshForJobs(
+  ticket: Readonly<JobTicket>,
+  options?: Readonly<JobRefreshOptions>,
+): Promise<Session | undefined> {
+  if (ticket.scope.platform !== "web") {
+    return Promise.resolve(undefined);
+  }
+  const checkCurrent = () => {
+    return options?.isCurrent !== undefined
+      ? options.isCurrent(ticket)
+      : JobSession.isCurrent(ticket.scope, ticket.revision);
+  };
+  if (!checkCurrent()) {
+    return Promise.resolve(undefined);
+  }
+  const flightKey =
+    `web:${ticket.scope.userId}:${ticket.scope.generation}:${ticket.revision}`;
+  const existing = inFlightJobRefreshes.get(flightKey);
+  if (existing !== undefined) {
+    return existing.then((session) => {
+      return checkCurrent() ? session : undefined;
+    });
+  }
+  const flight = _runJobRefreshFlight({
+    ticket,
+    rejectedAccessToken: options?.rejectedAccessToken,
+    checkCurrent,
+  }).finally(() => {
+    if (inFlightJobRefreshes.get(flightKey) === flight) {
+      inFlightJobRefreshes.delete(flightKey);
+    }
+  });
+  inFlightJobRefreshes.set(flightKey, flight);
+  return flight;
 }
 
 /**
@@ -68,6 +277,7 @@ export const ServerApiSessionRefresher = {
    */
   setOnExpired: (handler: (() => void) | undefined): void => {
     onSessionExpired = handler;
+    expiredRevisionsByScope = new WeakMap();
   },
 
   /**
@@ -92,4 +302,13 @@ export const ServerApiSessionRefresher = {
     }
     return inFlightRefresh;
   },
+
+  /**
+   * Refreshes the web Supabase session under a same-scope single flight for
+   * background job requests and `JobSession` recovery. Reuses an already
+   * rotated bearer for the same scope, discards stale or cross-owner replies,
+   * and invokes the expiry handler once only on definitive current-session
+   * rejection.
+   */
+  refreshForJobs: _refreshForJobs,
 };
