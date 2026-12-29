@@ -1,4 +1,5 @@
 import rowCss from "@/views/DataPageView/blocks/RowBlock.module.css";
+import { refreshRowColumnGaps } from "@/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView";
 import { createSelectionMark } from "@/views/DataPageView/editor/nodeViews/createSelectionMark";
 import type { NodeViewRenderer } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
@@ -29,6 +30,7 @@ export function createRowNodeView(): NodeViewRenderer {
           return false;
         }
         _setRowAttributes({ dom, node: updated });
+        refreshRowColumnGaps(dom);
         return true;
       },
     };

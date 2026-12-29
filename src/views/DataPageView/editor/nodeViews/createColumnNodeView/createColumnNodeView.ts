@@ -7,6 +7,8 @@ import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageB
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
 import type { NodeViewRenderer, NodeViewRendererProps } from "@tiptap/core";
 
+const columnGapDescribers = new WeakMap<Element, () => void>();
+
 type GapHandleOptions = Pick<NodeViewRendererProps, "view" | "getPos"> &
   Pick<DataPageNodeViewContext, "interactions">;
 
@@ -108,8 +110,14 @@ function _createGapDescriber(
   options: GapHandleOptions & { gap: HTMLElement; isDestroyed: () => boolean },
 ): () => void {
   const { view, getPos, interactions, gap, isDestroyed } = options;
+  let isQueued = false;
   return () => {
+    if (isQueued) {
+      return;
+    }
+    isQueued = true;
     queueMicrotask(() => {
+      isQueued = false;
       if (!isDestroyed() && !view.isDestroyed && view.state && view.editable) {
         _describeGap({ view, getPos, interactions, gap });
       }
@@ -151,6 +159,7 @@ function _createColumnView(
       return isDestroyed;
     },
   });
+  columnGapDescribers.set(dom, describe);
   describe();
   const stopWatching = _watchColumnEditability({ view, gap, describe });
   return {
@@ -173,6 +182,7 @@ function _createColumnView(
     },
     destroy: () => {
       isDestroyed = true;
+      columnGapDescribers.delete(dom);
       stopWatching();
     },
   };
@@ -193,4 +203,11 @@ export function createColumnNodeView(
       interactions: context.interactions,
     });
   };
+}
+
+/** Refreshes direct column gap descriptions after createRowNodeView updates a row. */
+export function refreshRowColumnGaps(rowElement: Element): void {
+  [...rowElement.children].forEach((child) => {
+    columnGapDescribers.get(child)?.();
+  });
 }
