@@ -3,9 +3,12 @@
  * indexes, ordered submission ledger metadata for this job only, and the job's
  * accepted lookup total.
  *
- * Returns `{"kind": "lost"}` or `{"kind": "stale"}` with zero mutations if
- * ownership was lost or location settings changed. Never exposes address text,
- * keys, coordinates, or usage belonging to other jobs.
+ * Returns `{"kind": "lost"}` with zero count fields if ownership was lost.
+ * When ownership is live and location settings changed, returns
+ * `{"kind": "stale", "foundCount": ..., "notFoundCount": ..., "lookupCount": ...}`
+ * computed from retained rows and accepted submissions for this job only, with
+ * zero mutations and without exposing address text, keys, coordinates, or
+ * submissions.
  *
  * SECURITY DEFINER: only `service_role` may invoke this function.
  *
@@ -20,14 +23,16 @@ declare
   v_lock_status text;
   v_dataset_id uuid;
   v_payload jsonb;
+  v_found_count integer;
+  v_not_found_count integer;
   v_covered jsonb;
   v_submissions jsonb;
   v_lookup_count integer;
 begin
   v_lock_status := public.background_jobs__lock_geocode_run (p_job_id, p_claim_id);
 
-  if v_lock_status <> 'ok' then
-    return jsonb_build_object('kind', v_lock_status);
+  if v_lock_status = 'lost' then
+    return jsonb_build_object('kind', 'lost');
   end if;
 
   select j.dataset_id, p.payload
@@ -35,6 +40,40 @@ begin
   from public.background_jobs j
   join public.background_jobs__payloads p on p.job_id = j.id
   where j.id = p_job_id;
+
+  if v_lock_status = 'stale' then
+    if jsonb_typeof(v_payload) = 'object' and
+      jsonb_typeof(v_payload -> 'chains') = 'array' and
+      v_dataset_id is not null then
+      select
+        coalesce(count(*) filter (where a.status::text = 'found'), 0)::integer,
+        coalesce(count(*) filter (where a.status::text = 'not_found'), 0)::integer
+      into v_found_count, v_not_found_count
+      from jsonb_array_elements(v_payload -> 'chains') as chain (item)
+      join public.datasets__geocoded_addresses a
+        on a.dataset_id = v_dataset_id
+       and a.address_key = (chain.item ->> 'addressKey');
+    else
+      v_found_count := 0;
+      v_not_found_count := 0;
+    end if;
+
+    select coalesce(sum(gs.lookup_count) filter (where gs.status = 'accepted'), 0)::integer
+    into v_lookup_count
+    from public.geocoding_submissions gs
+    where gs.job_id = p_job_id;
+
+    return jsonb_build_object(
+      'kind', 'stale',
+      'foundCount', v_found_count,
+      'notFoundCount', v_not_found_count,
+      'lookupCount', v_lookup_count
+    );
+  end if;
+
+  if v_lock_status <> 'ok' then
+    return jsonb_build_object('kind', 'lost');
+  end if;
 
   select coalesce(
     jsonb_agg(

@@ -365,4 +365,17 @@ describe("createSupabaseJobStore geocoding validation, errors, and abort safety"
       }),
     ).rejects.toMatchObject({ name: "GeocodeStoreError", code: "timeout" });
   });
+
+  it("rejects bare stale inspect payloads missing authoritative count fields", async () => {
+    const fake = createFakeRpcClient(async () => {
+      return { data: { kind: "stale" }, error: undefined };
+    });
+
+    await expect(
+      bindSupabaseGeocodeStore({ client: fake.client }).inspect(),
+    ).rejects.toMatchObject({
+      name: "GeocodeStoreError",
+      code: "invalid_response",
+    });
+  });
 });

@@ -21,6 +21,7 @@ import type {
   GeocodeBatchRecord,
   GeocodeDatasetDependencies,
   GeocodeDatasetPayload,
+  GeocodeDatasetResult,
   GeocodeDatasetRun,
   GeocodeDatasetState,
   GeocodeLevelOutcome,
@@ -35,24 +36,29 @@ type StopLevelOutcome = Exclude<
   "completed" | "allowanceReached"
 >;
 
-function _outcomeForLevelStop(
+type StaleInspectCounts = {
+  foundCount: number;
+  notFoundCount: number;
+  lookupCount: number;
+};
+
+const STOP_ERROR_CODES: Record<
+  Exclude<StopLevelOutcome, "cancelled" | "stale">,
+  string
+> = {
+  dailyCapacityReached: "daily_capacity_reached",
+  providerUnavailable: "provider_unavailable",
+  reconciliationRequired: "geocoding_reconciliation_required",
+};
+
+function _makeFailureOutcome(
   options: Readonly<{
     run: Readonly<GeocodeDatasetRun>;
-    levelOutcome: StopLevelOutcome;
+    errorCode: string;
+    result: GeocodeDatasetResult;
   }>,
 ): JobHandlerOutcome {
-  const { run, levelOutcome } = options;
-  if (levelOutcome === "cancelled") {
-    return { status: "cancelled" };
-  }
-  const errorCodes: Record<Exclude<StopLevelOutcome, "cancelled">, string> = {
-    dailyCapacityReached: "daily_capacity_reached",
-    providerUnavailable: "provider_unavailable",
-    reconciliationRequired: "geocoding_reconciliation_required",
-    stale: "geocoding_settings_changed",
-  };
-  const errorCode = errorCodes[levelOutcome];
-  const result = makeGeocodeDatasetResultFromRun({ run });
+  const { run, errorCode, result } = options;
   if (!run.context.shutdownSignal.aborted) {
     run.dependencies.logger.info(
       { jobId: run.context.job.id, level: run.level, errorCode, ...result },
@@ -60,6 +66,62 @@ function _outcomeForLevelStop(
     );
   }
   return { status: "failed", errorCode, result };
+}
+
+function _makeStaleFailureOutcome(
+  options: Readonly<{
+    run: Readonly<GeocodeDatasetRun>;
+    counts: Readonly<StaleInspectCounts>;
+  }>,
+): JobHandlerOutcome {
+  const { foundCount, notFoundCount, lookupCount } = options.counts;
+  const remainingCount = Math.max(
+    0,
+    options.run.context.payload.chains.length - foundCount - notFoundCount,
+  );
+  return _makeFailureOutcome({
+    run: options.run,
+    errorCode: "geocoding_settings_changed",
+    result: { foundCount, notFoundCount, lookupCount, remainingCount },
+  });
+}
+
+async function _buildStaleOutcome(
+  run: GeocodeDatasetRun,
+): Promise<JobHandlerOutcome> {
+  const raced = await awaitRunOperation({
+    promise: run.store.inspect(),
+    signal: run.context.shutdownSignal,
+  });
+  if (raced.aborted || raced.value.kind === "lost") {
+    return { status: "cancelled" };
+  }
+  if (raced.value.kind === "stale") {
+    return _makeStaleFailureOutcome({ run, counts: raced.value });
+  }
+  reconcileGeocodeRunWithInspect({ run, inspect: raced.value });
+  return _makeFailureOutcome({
+    run,
+    errorCode: "geocoding_settings_changed",
+    result: makeGeocodeDatasetResultFromRun({ run }),
+  });
+}
+
+async function _buildOutcomeForLevelStop(
+  options: Readonly<{ run: GeocodeDatasetRun; levelOutcome: StopLevelOutcome }>,
+): Promise<JobHandlerOutcome> {
+  const { run, levelOutcome } = options;
+  if (levelOutcome === "cancelled") {
+    return { status: "cancelled" };
+  }
+  if (levelOutcome === "stale") {
+    return await _buildStaleOutcome(run);
+  }
+  return _makeFailureOutcome({
+    run,
+    errorCode: STOP_ERROR_CODES[levelOutcome],
+    result: makeGeocodeDatasetResultFromRun({ run }),
+  });
 }
 
 function _validatePreconditions(
@@ -127,7 +189,7 @@ async function _inspectInitialRun(
     return { status: "cancelled" };
   }
   if (initialInspect.value.kind === "stale") {
-    return _outcomeForLevelStop({ run, levelOutcome: "stale" });
+    return _makeStaleFailureOutcome({ run, counts: initialInspect.value });
   }
   const reconciled = reconcileGeocodeRunWithInspect({
     run,
@@ -135,10 +197,7 @@ async function _inspectInitialRun(
     initialState: run.context.state,
   });
   if (reconciled === "reconciliationRequired") {
-    return _outcomeForLevelStop({
-      run,
-      levelOutcome: "reconciliationRequired",
-    });
+    return await _buildOutcomeForLevelStop({ run, levelOutcome: "reconciliationRequired" });
   }
   if (run.coveredByChainIndex.size >= run.context.payload.chains.length) {
     return {
@@ -150,7 +209,7 @@ async function _inspectInitialRun(
     run.dependencies.provider === undefined ||
     run.dependencies.submitAuthorized === undefined
   ) {
-    return _outcomeForLevelStop({ run, levelOutcome: "providerUnavailable" });
+    return await _buildOutcomeForLevelStop({ run, levelOutcome: "providerUnavailable" });
   }
   return undefined;
 }
@@ -209,10 +268,7 @@ async function _dispatchAndPollReservedBatch(
 ): Promise<JobHandlerOutcome | undefined> {
   const dispatched = await dispatchAndSettleAuthorizedBatch(options);
   if (dispatched.kind === "stop") {
-    return _outcomeForLevelStop({
-      run: options.run,
-      levelOutcome: dispatched.outcome,
-    });
+    return await _buildOutcomeForLevelStop({ run: options.run, levelOutcome: dispatched.outcome });
   }
   const polled = await pollAndPersistAcceptedBatch({
     run: options.run,
@@ -220,7 +276,7 @@ async function _dispatchAndPollReservedBatch(
   });
   return polled === "ok"
     ? undefined
-    : _outcomeForLevelStop({ run: options.run, levelOutcome: polled });
+    : await _buildOutcomeForLevelStop({ run: options.run, levelOutcome: polled });
 }
 
 async function _reconcileResumedReservedHold(
@@ -238,7 +294,7 @@ async function _reconcileResumedReservedHold(
     stopBeforeLevel: reserved.level,
   });
   if (drainStop !== undefined) {
-    return _outcomeForLevelStop({ run, levelOutcome: drainStop });
+    return await _buildOutcomeForLevelStop({ run, levelOutcome: drainStop });
   }
   run.level = reserved.level;
   const authorized = await authorizeGeocodeSubmission({
@@ -246,13 +302,13 @@ async function _reconcileResumedReservedHold(
     submissionId: reserved.submissionId,
   });
   if (authorized.kind === "stop") {
-    return _outcomeForLevelStop({ run, levelOutcome: authorized.outcome });
+    return await _buildOutcomeForLevelStop({ run, levelOutcome: authorized.outcome });
   }
   if (authorized.kind === "refresh") {
     const refreshed = await refreshGeocodeRunInspect(run);
     return refreshed === "ok"
       ? undefined
-      : _outcomeForLevelStop({ run, levelOutcome: refreshed });
+      : await _buildOutcomeForLevelStop({ run, levelOutcome: refreshed });
   }
   return _dispatchAndPollReservedBatch({
     run,
@@ -283,7 +339,7 @@ async function _runLevelsFrom(
   run.level = level;
   const levelOutcome = await runGeocodeLevel(run);
   if (levelOutcome !== "completed" && levelOutcome !== "allowanceReached") {
-    return _outcomeForLevelStop({ run, levelOutcome });
+    return await _buildOutcomeForLevelStop({ run, levelOutcome });
   }
   if (levelOutcome === "allowanceReached") {
     run.didHitAllowance = true;

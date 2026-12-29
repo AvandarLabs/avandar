@@ -230,7 +230,12 @@ describe("pollGeocodeBatch shutdown, progress, and store guards", () => {
   it("returns stale with zero GETs when store.inspect returns stale before initial GET", async () => {
     const harness = createFakePollHarness({
       inspect: async () => {
-        return { kind: "stale" };
+        return {
+          kind: "stale",
+          foundCount: 0,
+          notFoundCount: 0,
+          lookupCount: 0,
+        };
       },
     });
 
@@ -239,7 +244,15 @@ describe("pollGeocodeBatch shutdown, progress, and store guards", () => {
   });
 
   it("returns stale without a second GET when store.inspect returns stale before retry GET", async () => {
-    const inspectOutcomes = [makeInspectOk(), { kind: "stale" as const }];
+    const inspectOutcomes = [
+      makeInspectOk(),
+      {
+        kind: "stale" as const,
+        foundCount: 0,
+        notFoundCount: 0,
+        lookupCount: 0,
+      },
+    ];
     const harness = createFakePollHarness({
       inspect: async () => {
         return inspectOutcomes.shift() ?? { kind: "lost" };

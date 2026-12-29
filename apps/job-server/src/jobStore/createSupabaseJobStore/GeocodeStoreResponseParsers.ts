@@ -78,7 +78,13 @@ const RawSubmissionRecordSchema = makeStrictPlainObjectSchema({
 });
 
 const RawInspectOutcomeSchema = z.union([
-  LostOrStaleSchema,
+  makeStrictPlainObjectSchema({ kind: z.literal("lost") }),
+  makeStrictPlainObjectSchema({
+    kind: z.literal("stale"),
+    foundCount: z.number().int().min(0),
+    notFoundCount: z.number().int().min(0),
+    lookupCount: z.number().int().min(0),
+  }),
   makeStrictPlainObjectSchema({
     kind: z.literal("ok"),
     covered: z.array(CoveredChainSchema).refine((items) => {

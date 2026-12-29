@@ -73,9 +73,9 @@ export function checkFakeClaimScope(
 export function inspectFakeClaim(
   ctx: Readonly<FakeBoundClaimContext>,
 ): GeocodeStoreInspectOutcome {
-  const scope = checkFakeClaimScope(ctx);
-  if (scope !== undefined) {
-    return scope;
+  if (ctx.ledger.isPayloadDeleted || ctx.ledger.activeClaimId !== ctx.claimId) {
+    ctx.onLost?.();
+    return { kind: "lost" };
   }
   const covered: GeocodeCoveredChain[] = [];
   ctx.payload.chains.forEach((chain, chainIndex) => {
@@ -84,13 +84,25 @@ export function inspectFakeClaim(
       covered.push({ chainIndex, status: row.status, source: row.source });
     }
   });
+  const lookupCount = sumFakeAcceptedLookups(ctx.ledger.submissions);
+  if (ctx.ledger.isStale) {
+    const foundCount = covered.filter((entry) => {
+      return entry.status === "found";
+    }).length;
+    return {
+      kind: "stale",
+      foundCount,
+      notFoundCount: covered.length - foundCount,
+      lookupCount,
+    };
+  }
   return {
     kind: "ok",
     covered,
     submissions: ctx.ledger.submissions.map((sub) => {
       return { ...sub, textRefs: [...sub.textRefs] };
     }),
-    lookupCount: sumFakeAcceptedLookups(ctx.ledger.submissions),
+    lookupCount,
   };
 }
 

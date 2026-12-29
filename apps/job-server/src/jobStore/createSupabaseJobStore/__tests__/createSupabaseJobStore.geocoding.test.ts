@@ -19,6 +19,13 @@ import type { GeocodeDatasetStore } from "@job-server/jobHandlers/geocodeDataset
 
 type ScopedOp = (store: GeocodeDatasetStore) => Promise<{ kind: string }>;
 
+const STALE_INSPECT_RESPONSE = {
+  kind: "stale",
+  foundCount: 2,
+  notFoundCount: 1,
+  lookupCount: 3,
+} as const;
+
 const ALL_SCOPED_OPS: Array<[string, ScopedOp]> = [
   [
     "inspect",
@@ -85,7 +92,7 @@ describe("createSupabaseJobStore claim-scoped geocoding store", () => {
       { kind: "refused" },
       { kind: "retry" },
       { kind: "ok", written: 2 },
-      { kind: "stale" },
+      STALE_INSPECT_RESPONSE,
     ];
     const fake = createFakeRpcClient(async () => {
       return { data: responses.shift(), error: undefined };
@@ -138,7 +145,7 @@ describe("createSupabaseJobStore claim-scoped geocoding store", () => {
         makeResolvedNotFoundAddress(),
       ]),
     ).resolves.toEqual({ kind: "ok", written: 2 });
-    await expect(storeB.inspect()).resolves.toEqual({ kind: "stale" });
+    await expect(storeB.inspect()).resolves.toEqual(STALE_INSPECT_RESPONSE);
 
     expect(
       fake.calls.map((call) => {
@@ -281,10 +288,12 @@ describe("createSupabaseJobStore claim-scoped geocoding store", () => {
 
   it.each(ALL_SCOPED_OPS)(
     "calls onLost before resolving lost and never calls onLost on stale for %s",
-    async (_label, invoke) => {
+    async (label, invoke) => {
       const controller = new AbortController();
       const order: string[] = [];
-      const outcomes = [{ kind: "stale" }, { kind: "lost" }];
+      const staleResponse =
+        label === "inspect" ? STALE_INSPECT_RESPONSE : { kind: "stale" };
+      const outcomes = [staleResponse, { kind: "lost" }];
       const fake = createFakeRpcClient(async () => {
         return { data: outcomes.shift(), error: undefined };
       });
@@ -298,7 +307,7 @@ describe("createSupabaseJobStore claim-scoped geocoding store", () => {
         onLost,
       });
 
-      await expect(invoke(store)).resolves.toEqual({ kind: "stale" });
+      await expect(invoke(store)).resolves.toEqual(staleResponse);
       expect(onLost).not.toHaveBeenCalled();
 
       const lostOutcome = await invoke(store);
@@ -328,6 +337,17 @@ describe("createSupabaseJobStore claim-scoped geocoding store", () => {
       return { data: outcomes.shift(), error: undefined };
     });
     const scopedStore = bindSupabaseGeocodeStore({ client: fake.client });
+    const reconcile = (
+      verdict: "accepted" | "refused" | "ambiguous",
+      batchId?: string,
+    ) => {
+      return reconcileGeocodeSubmission({
+        supabaseAdminClient: fake.client,
+        submissionId: SUBMISSION_ID,
+        verdict,
+        ...(batchId === undefined ? {} : { batchId }),
+      });
+    };
 
     // Duplicate live settlement followed by independent receipt delivery.
     await expect(
@@ -337,38 +357,18 @@ describe("createSupabaseJobStore claim-scoped geocoding store", () => {
         batchId: VALID_BATCH_ID,
       }),
     ).resolves.toEqual(acceptedReceipt);
-    await expect(
-      reconcileGeocodeSubmission({
-        supabaseAdminClient: fake.client,
-        submissionId: SUBMISSION_ID,
-        verdict: "accepted",
-        batchId: VALID_BATCH_ID,
-      }),
-    ).resolves.toEqual(acceptedReceipt);
-    await expect(
-      reconcileGeocodeSubmission({
-        supabaseAdminClient: fake.client,
-        submissionId: SUBMISSION_ID,
-        verdict: "refused",
-      }),
-    ).resolves.toEqual({ kind: "refused" });
-    await expect(
-      reconcileGeocodeSubmission({
-        supabaseAdminClient: fake.client,
-        submissionId: SUBMISSION_ID,
-        verdict: "ambiguous",
-      }),
-    ).resolves.toEqual({ kind: "geocoding_reconciliation_required" });
+    await expect(reconcile("accepted", VALID_BATCH_ID)).resolves.toEqual(
+      acceptedReceipt,
+    );
+    await expect(reconcile("refused")).resolves.toEqual({ kind: "refused" });
+    await expect(reconcile("ambiguous")).resolves.toEqual({
+      kind: "geocoding_reconciliation_required",
+    });
 
     // Deleted payload / post-cancellation reconciliation needs no claim or job.
-    await expect(
-      reconcileGeocodeSubmission({
-        supabaseAdminClient: fake.client,
-        submissionId: SUBMISSION_ID,
-        verdict: "accepted",
-        batchId: VALID_BATCH_ID,
-      }),
-    ).resolves.toEqual(acceptedReceipt);
+    await expect(reconcile("accepted", VALID_BATCH_ID)).resolves.toEqual(
+      acceptedReceipt,
+    );
 
     const reconcileCalls = fake.calls.slice(1);
     expect(reconcileCalls[0]).toMatchObject({

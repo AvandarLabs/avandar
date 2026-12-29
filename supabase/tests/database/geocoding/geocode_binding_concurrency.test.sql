@@ -403,6 +403,7 @@ begin
     -- 20: same-attempt replacement claim (attempt_count = 1)
     -- 21: multi-column delete (input col then latitude col cascade)
     -- 22: writer wins before multi-column delete (input + latitude cols)
+    -- 23: stale inspect partial counts (language-only vs country change vs lost)
     insert into public.datasets (id, workspace_id, owner_id, owner_profile_id, name, source_type, is_restricted)
     select
       ('a6400000-0000-4000-8000-' || lpad(g.i::text, 12, '0'))::uuid,
@@ -412,9 +413,9 @@ begin
       'BC DS ' || g.i::text,
       'csv_file',
       false
-    from generate_series(1, 22) as g (i);
+    from generate_series(1, 23) as g (i);
 
-    -- One primary input column per bound dataset (1..18, 20..22), plus second
+    -- One primary input column per bound dataset (1..18, 20..23), plus second
     -- column for reorder datasets 6 and 7.
     insert into public.dataset_columns (id, dataset_id, workspace_id, original_name, name, original_data_type, detected_data_type, data_type, column_idx)
     select
@@ -427,7 +428,7 @@ begin
       'VARCHAR',
       'varchar',
       0
-    from generate_series(1, 22) as g (i)
+    from generate_series(1, 23) as g (i)
     where g.i <> 19;
 
     insert into public.dataset_columns (id, dataset_id, workspace_id, original_name, name, original_data_type, detected_data_type, data_type, column_idx)
@@ -444,7 +445,7 @@ begin
     begin
       perform set_config('request.jwt.claims', '{"sub":"a6000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
       execute 'set local role authenticated';
-      for v_i in 1..22 loop
+      for v_i in 1..23 loop
         continue when v_i = 19;
         v_ds := ('a6400000-0000-4000-8000-' || lpad(v_i::text, 12, '0'))::uuid;
         v_c1 := ('a6500000-0000-4000-8000-' || lpad(v_i::text, 12, '0'))::uuid;
@@ -496,7 +497,7 @@ begin
     declare
       v_i integer;
     begin
-      for v_i in 1..22 loop
+      for v_i in 1..23 loop
         continue when v_i = 19;
         perform pg_temp.seed_job (
           ('a6700000-0000-4000-8000-' || lpad(v_i::text, 12, '0'))::uuid,
@@ -934,6 +935,70 @@ begin
   from dblink ('setup', $$select count(*)::int from public.datasets__geocoded_addresses where dataset_id = 'a6400000-0000-4000-8000-000000000008'::uuid and address_key in ('k1', 'k2')$$) as t (cnt int);
 
   insert into bind_conc_results values ('fresh_snapshot_after_wait', v_blocked, v_a, v_b, v_cnt, null);
+
+  -- ==========================================================================
+  -- 4c. Stale inspect counts after language-only vs country change vs lost
+  --     claim (DS23)
+  -- ==========================================================================
+  select (res ->> 'submissionId')::uuid into v_sub_id
+  from dblink (
+    'setup',
+    $$select public.geocoding_submissions__reserve ('a6700000-0000-4000-8000-000000000023'::uuid, 'a6800000-0000-4000-8000-000000000023'::uuid, 0::smallint, array[0, 1], 10000)$$
+  ) as t (res jsonb);
+
+  perform dblink_exec (
+    'setup',
+    format(
+      $$do $d$
+        begin
+          execute 'set local role service_role';
+          perform public.geocoding_submissions__authorize ('a6700000-0000-4000-8000-000000000023'::uuid, 'a6800000-0000-4000-8000-000000000023'::uuid, %L::uuid, 10000);
+          perform public.geocoding_submissions__settle ('a6700000-0000-4000-8000-000000000023'::uuid, 'a6800000-0000-4000-8000-000000000023'::uuid, %L::uuid, 'accepted', 'batch_ds23_stale_counts');
+          perform public.datasets__geocoded_addresses__upsert_provider_results (
+            'a6700000-0000-4000-8000-000000000023'::uuid,
+            'a6800000-0000-4000-8000-000000000023'::uuid,
+            '[{"addressKey":"k1","addressText":"Addr 1","status":"found","latitude":-12.01,"longitude":-77.01,"precision":"address","matchedLevel":0,"matchedLabel":"Prov 1","confidence":0.95},{"addressKey":"k2","addressText":"Addr 2","status":"not_found","latitude":null,"longitude":null,"precision":null,"matchedLevel":null,"matchedLabel":null,"confidence":null}]'::jsonb
+          );
+          execute 'reset role';
+        end;
+        $d$;$$,
+      v_sub_id,
+      v_sub_id
+    )
+  );
+
+  -- Language-only change retains k1 (found) and k2 (not_found).
+  perform dblink_exec (
+    'sess_a',
+    $$do $d$ begin perform pg_temp.run_save_binding ('a6000001-0000-4000-8000-000000000001'::uuid, 'a6400000-0000-4000-8000-000000000023'::uuid, array['a6500000-0000-4000-8000-000000000023']::uuid[], 'pe', 'en'); end $d$;$$
+  );
+
+  select res into v_a
+  from dblink (
+    'sess_b',
+    $$select public.geocoding_submissions__inspect ('a6700000-0000-4000-8000-000000000023'::uuid, 'a6800000-0000-4000-8000-000000000023'::uuid)$$
+  ) as t (res jsonb);
+
+  -- Country change clears both rows while preserving accepted lookupCount = 2.
+  perform dblink_exec (
+    'sess_a',
+    $$do $d$ begin perform pg_temp.run_save_binding ('a6000001-0000-4000-8000-000000000001'::uuid, 'a6400000-0000-4000-8000-000000000023'::uuid, array['a6500000-0000-4000-8000-000000000023']::uuid[], 'cl', 'en'); end $d$;$$
+  );
+
+  select res into v_b
+  from dblink (
+    'sess_b',
+    $$select public.geocoding_submissions__inspect ('a6700000-0000-4000-8000-000000000023'::uuid, 'a6800000-0000-4000-8000-000000000023'::uuid)$$
+  ) as t (res jsonb);
+
+  -- Wrong claim returns exact {"kind": "lost"} with zero count fields.
+  select res::text into v_detail
+  from dblink (
+    'sess_b',
+    $$select public.geocoding_submissions__inspect ('a6700000-0000-4000-8000-000000000023'::uuid, 'a6899999-0000-4000-8000-000000000023'::uuid)$$
+  ) as t (res jsonb);
+
+  insert into bind_conc_results values ('stale_inspect_counts_for_owner', true, v_a, v_b, 0, v_detail);
 
   -- ==========================================================================
   -- 5a. Input column deletion race (DS09)
@@ -1512,7 +1577,7 @@ exception
 end;
 $race$;
 
-select plan (69);
+select plan (72);
 
 -- 1 - 6: Manual vs provider in both commit orders
 select ok ((select blocked from bind_conc_results where scenario = 'manual_after_provider'), 'manual location call blocked behind in-flight provider write');
@@ -1552,6 +1617,9 @@ select is ((select detail from bind_conc_results where scenario = 'language_only
 select ok ((select blocked from bind_conc_results where scenario = 'fresh_snapshot_after_wait'), 'fresh-snapshot upsert blocked behind rolled-back binding save');
 select is ((select b_json from bind_conc_results where scenario = 'fresh_snapshot_after_wait'), '{"kind": "ok", "written": 1}'::jsonb, 'fresh snapshot succeeded after waiting behind rolled-back save');
 select is ((select row_count from bind_conc_results where scenario = 'fresh_snapshot_after_wait'), 2, 'fresh post-language run preserved k1 and wrote k2');
+select is ((select a_json from bind_conc_results where scenario = 'stale_inspect_counts_for_owner'), '{"kind": "stale", "foundCount": 1, "notFoundCount": 1, "lookupCount": 2}'::jsonb, 'stale inspect after language-only change returns retained found, notFound, and accepted lookup counts');
+select is ((select b_json from bind_conc_results where scenario = 'stale_inspect_counts_for_owner'), '{"kind": "stale", "foundCount": 0, "notFoundCount": 0, "lookupCount": 2}'::jsonb, 'stale inspect after country change returns zeroed row counts and identical accepted lookupCount');
+select is ((select detail::jsonb from bind_conc_results where scenario = 'stale_inspect_counts_for_owner'), '{"kind": "lost"}'::jsonb, 'inspect with wrong claim returns exact lost object without count fields');
 
 -- 32 - 43: Input column delete, dataset move, and workspace move
 select ok ((select blocked from bind_conc_results where scenario = 'input_column_deleted'), 'upsert blocked behind concurrent input column deletion');

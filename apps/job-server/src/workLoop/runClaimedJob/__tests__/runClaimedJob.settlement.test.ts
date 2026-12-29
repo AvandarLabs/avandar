@@ -198,7 +198,12 @@ describe("runClaimedJob stalled heartbeats and settlement retries", () => {
       bindGeocodeRun: () => {
         return createStubGeocodeDatasetStore({
           inspect: async () => {
-            return { kind: "stale" };
+            return {
+              kind: "stale",
+              foundCount: 0,
+              notFoundCount: 0,
+              lookupCount: 0,
+            };
           },
         });
       },

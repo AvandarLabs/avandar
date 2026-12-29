@@ -115,7 +115,8 @@ export type GeocodeSubmissionRecord = {
  * Outcome of inspecting a claim-fenced `geocode_dataset` run:
  * - `ok`: live run with covered chains, ordered submissions, and job lookup sum
  * - `lost`: job ownership or claim token is no longer valid
- * - `stale`: dataset location settings changed since enqueue
+ * - `stale`: dataset location settings changed since enqueue, with verified
+ *   counts for the live owner
  */
 export type GeocodeStoreInspectOutcome =
   | {
@@ -125,7 +126,12 @@ export type GeocodeStoreInspectOutcome =
       lookupCount: number;
     }
   | { kind: "lost" }
-  | { kind: "stale" };
+  | {
+      kind: "stale";
+      foundCount: number;
+      notFoundCount: number;
+      lookupCount: number;
+    };
 
 /**
  * Outcome of reserving lookup capacity for a batch of text references:
