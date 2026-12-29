@@ -33,6 +33,30 @@ describe("OfflineAnswerMessage", () => {
       text: "Two rows.\n\n_(Fixing query…)_\n\n",
       expected: "Two rows.\n\n_(Fixing query…)_\n\n",
     },
+    {
+      text: "_(Only active cases count.)_\n\nWhich region?",
+      expected: "_(Only active cases count.)_\n\nWhich region?",
+    },
+    {
+      text: "_(Writing query…)_\n\n_(Only active cases count.)_\n\nWhich region?",
+      expected: "_(Only active cases count.)_\n\nWhich region?",
+    },
+    {
+      text: "_(Compréhension de votre question…)_\n\n_(Génération de la requête…)_\n\nWhich region?",
+      expected: "Which region?",
+    },
+    {
+      text: "_(Escribiendo la consulta…)_\n\nWhich region?",
+      expected: "Which region?",
+    },
+    {
+      text: "_(جارٍ كتابة الاستعلام…)_\n\nWhich region?",
+      expected: "Which region?",
+    },
+    {
+      text: "_(正在编写查询…)_\n\nWhich region?",
+      expected: "Which region?",
+    },
   ])("reads $text without the status lines it starts with", (example) => {
     expect(OfflineAnswerMessage.getTextWithoutStatusLines(example.text)).toBe(
       example.expected,

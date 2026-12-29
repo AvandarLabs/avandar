@@ -95,6 +95,33 @@ describe("isReplyCoveredByAnswer", () => {
     expect(_isCovered(offlineReply, ANSWER)).toBe(true);
   });
 
+  it("ignores translated legacy status lines an offline reply starts with", () => {
+    const offlineReply: TranscriptMessage = {
+      ..._makeReply(`_(Escribiendo la consulta…)_\n\n${QUESTION}`),
+      metadata: { custom: { isOfflineAnswer: true } },
+    };
+
+    expect(_isCovered(offlineReply, ANSWER)).toBe(true);
+  });
+
+  it.each([
+    [
+      "starts with an ordinary italic parenthetical",
+      `_(Only active cases count.)_\n\n${QUESTION}`,
+    ],
+    [
+      "has an ordinary italic parenthetical after a legacy status line",
+      `_(Writing query…)_\n\n_(Only active cases count.)_\n\n${QUESTION}`,
+    ],
+  ])("keeps an offline reply that %s", (_label, text) => {
+    const offlineReply: TranscriptMessage = {
+      ..._makeReply(text),
+      metadata: { custom: { isOfflineAnswer: true } },
+    };
+
+    expect(_isCovered(offlineReply, ANSWER)).toBe(false);
+  });
+
   it("keeps a hosted reply that starts like an offline status line", () => {
     expect(
       _isCovered(_makeReply(`_(Writing query…)_\n\n${QUESTION}`), ANSWER),

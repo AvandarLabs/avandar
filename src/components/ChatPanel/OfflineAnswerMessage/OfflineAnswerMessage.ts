@@ -7,10 +7,69 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 const HOSTED_CONTENT = "[An answer from the offline model, not shown]";
 
 /**
- * The status lines a saved offline reply may start with, each `_(...)_` on
- * its own with an empty line after it.
+ * Historical offline phase labels written as leading `_(...)_` paragraphs in
+ * saved offline replies, across every locale the app has shipped.
  */
-const STATUS_LINES = /^(?:_\([^\n]*\)_\n\n)+/;
+const LEGACY_STATUS_LINES: ReadonlySet<string> = new Set(
+  [
+    // en
+    "Replying…",
+    "Understanding your question…",
+    "Writing query…",
+    "Generating SQL…",
+    "Repairing query…",
+    "Fixing query…",
+    // ar
+    "جارٍ الرد…",
+    "جارٍ فهم سؤالك…",
+    "جارٍ كتابة الاستعلام…",
+    "جارٍ إنشاء SQL…",
+    "جارٍ إصلاح الاستعلام…",
+    // es
+    "Respondiendo…",
+    "Entendiendo su pregunta…",
+    "Escribiendo la consulta…",
+    "Generando SQL…",
+    "Reparando la consulta…",
+    "Corrigiendo la consulta…",
+    // fr
+    "Réponse en cours…",
+    "Compréhension de votre question…",
+    "Génération de la requête…",
+    "Génération de SQL…",
+    "Réparation de la requête…",
+    "Correction de la requête…",
+    // pt
+    "Respondendo…",
+    "Entendendo sua pergunta…",
+    "Escrevendo a consulta…",
+    "Gerando SQL…",
+    "Reparando a consulta…",
+    "Corrigindo a consulta…",
+    // sw
+    "Inajibu…",
+    "Inaelewa swali lako…",
+    "Inaandika swali…",
+    "Inazalisha SQL…",
+    "Inarekebisha hoja…",
+    "Inarekebisha swali…",
+    // zh-Hans
+    "正在回复…",
+    "正在理解你的问题…",
+    "正在编写查询…",
+    "正在生成 SQL…",
+    "正在修复查询…",
+    // zh-Hant
+    "回覆中…",
+    "正在了解您的問題…",
+    "正在撰寫查詢…",
+    "正在產生 SQL…",
+    "正在修復查詢…",
+    "修正查詢中…",
+  ].map((label) => {
+    return `_(${label})_`;
+  }),
+);
 
 /**
  * Marks the assistant messages an offline turn produces. An offline model
@@ -47,6 +106,12 @@ export const OfflineAnswerMessage = {
    * reply may start with a line that only looks like one.
    */
   getTextWithoutStatusLines: (text: string): string => {
-    return text.replace(STATUS_LINES, "");
+    const paragraphs = text.split("\n\n");
+    const firstBodyIndex = paragraphs.findIndex((part, index) => {
+      return index === paragraphs.length - 1 || !LEGACY_STATUS_LINES.has(part);
+    });
+    return firstBodyIndex <= 0
+      ? text
+      : paragraphs.slice(firstBodyIndex).join("\n\n");
   },
 };
