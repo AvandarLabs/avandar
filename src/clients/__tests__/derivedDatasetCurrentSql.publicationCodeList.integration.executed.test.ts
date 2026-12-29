@@ -161,33 +161,29 @@ async function _uploadedNotes(
   });
 }
 
-it("stops publication when a nested live code-list read fails", async () => {
-  sqlById.set(
-    intermediate.dataset.id,
-    `SELECT lat, lon, notes FROM "${primary.dataset.id}"`,
-  );
-  const codeListId = uuid<DataDictionaryCodeList.Id>();
-  const dictionaryId = uuid<DataDictionary.Id>();
-  const timestamp = "2026-12-27T00:00:00.000Z";
-  const binding: DictionaryBinding.T = Model.make("DictionaryBinding", {
+function _makeLiveBinding(): DictionaryBinding.T {
+  return Model.make("DictionaryBinding", {
     id: uuid<DictionaryBinding.Id>(),
     workspaceId: root.dataset.workspaceId,
     datasetId: primary.dataset.id,
     datasetColumnId: primary.datasetColumns[2]!.id,
-    dictionaryId,
+    dictionaryId: uuid<DataDictionary.Id>(),
     entryId: uuid<DataDictionaryEntry.Id>(),
-    codeListId,
+    codeListId: uuid<DataDictionaryCodeList.Id>(),
     mode: "convert",
     direction: "decode",
     appliedDictionaryVersion: 1,
-    createdAt: timestamp,
-    updatedAt: timestamp,
+    createdAt: "2026-12-27T00:00:00.000Z",
+    updatedAt: "2026-12-27T00:00:00.000Z",
     keepsOriginal: false,
     valueOverrides: [],
     pinnedPairs: undefined,
     pinnedIsOrdered: undefined,
     replacedDataType: "varchar",
   });
+}
+
+function _mockPrimaryBinding(binding: DictionaryBinding.T): void {
   vi.spyOn(DictionaryBindingClient, "getAll").mockImplementation(
     async (params) => {
       const ids = (params as { where: { dataset_id: { in: string[] } } }).where
@@ -195,12 +191,22 @@ it("stops publication when a nested live code-list read fails", async () => {
       return ids.includes(primary.dataset.id) ? [binding] : [];
     },
   );
-  const codeList: DataDictionaryCodeList.T = Model.make(
-    "DataDictionaryCodeList",
-    {
-    id: codeListId,
+}
+
+function _setUpLiveBinding(): {
+  binding: DictionaryBinding.T;
+  codeList: DataDictionaryCodeList.T;
+} {
+  sqlById.set(
+    intermediate.dataset.id,
+    `SELECT lat, lon, notes FROM "${primary.dataset.id}"`,
+  );
+  const binding = _makeLiveBinding();
+  _mockPrimaryBinding(binding);
+  const codeList = Model.make("DataDictionaryCodeList", {
+    id: binding.codeListId!,
     workspaceId: root.dataset.workspaceId,
-    dictionaryId,
+    dictionaryId: binding.dictionaryId!,
     name: "Notes",
     isOrdered: false,
     pairs: [
@@ -211,18 +217,36 @@ it("stops publication when a nested live code-list read fails", async () => {
         isMissing: false,
       },
     ],
-    createdAt: timestamp,
-    updatedAt: timestamp,
+    createdAt: "2026-12-27T00:00:00.000Z",
+    updatedAt: "2026-12-27T00:00:00.000Z",
   });
-  AvaQueryClient.setQueryData(
-    DataDictionaryCodeListClient.QueryKeys.getAll(
-      where("id", "in", [codeListId]),
-    ),
-    [{ ...codeList, pairs: [{ ...codeList.pairs[0]!, label: "Old label" }] }],
+  return { binding, codeList };
+}
+
+async function _seedLiveRows(native: Readonly<WarmNativeRun>): Promise<void> {
+  const physicalRows = await mocks.query(
+    `SELECT * FROM "${primary.dataset.id}"`,
+    { returnType: "parquet" },
   );
-  const read = vi
-    .spyOn(DataDictionaryCodeListClient, "getAll")
-    .mockRejectedValue(new Error("Code-list read failed"));
+  await DexieRelationCache.write({
+    identity: {
+      principal,
+      relation: { kind: "dataset", id: primary.dataset.id },
+      definition: undefined,
+      sourceVersion: undefined,
+    },
+    columns: "all",
+    payload: physicalRows,
+    staleAt: undefined,
+  });
+  await native.connection.run(`DROP TABLE "ava_rows_${primary.dataset.id}"`);
+  await native.connection.run(`DROP TABLE "${primary.dataset.id}"`);
+  QueryableRelationColumns.forget(primary.dataset.id);
+}
+
+async function _withLiveNative(
+  run: (native: Readonly<WarmNativeRun>) => Promise<void>,
+): Promise<void> {
   await withWarmNative({
     tier: "queryable",
     primaryDatasetId: primary.dataset.id,
@@ -232,33 +256,61 @@ it("stops publication when a nested live code-list read fails", async () => {
     sqlById,
     mocks,
     run: async (native) => {
-      const physicalRows = await mocks.query(
-        `SELECT * FROM "${primary.dataset.id}"`,
-        { returnType: "parquet" },
-      );
-      await DexieRelationCache.write({
-        identity: {
-          principal,
-          relation: { kind: "dataset", id: primary.dataset.id },
-          definition: undefined,
-          sourceVersion: undefined,
-        },
-        columns: "all",
-        payload: physicalRows,
-        staleAt: undefined,
-      });
-      await native.connection.run(
-        `DROP TABLE "ava_rows_${primary.dataset.id}"`,
-      );
-      await native.connection.run(`DROP TABLE "${primary.dataset.id}"`);
-      QueryableRelationColumns.forget(primary.dataset.id);
-      await expect(_publish()).rejects.toThrow();
-      expect(mocks.commit).not.toHaveBeenCalled();
-      expect(mocks.abort).toHaveBeenCalledOnce();
-      expect(mocks.notify).toHaveBeenCalled();
-      read.mockResolvedValue([codeList]);
-      await _publish();
-      expect(await _uploadedNotes(native)).toEqual(["New label"]);
+      await _seedLiveRows(native);
+      await run(native);
     },
+  });
+}
+
+it("stops publication when a nested live code-list read fails", async () => {
+  const { codeList } = _setUpLiveBinding();
+  AvaQueryClient.setQueryData(
+    DataDictionaryCodeListClient.QueryKeys.getAll(
+      where("id", "in", [codeList.id]),
+    ),
+    [{ ...codeList, pairs: [{ ...codeList.pairs[0]!, label: "Old label" }] }],
+  );
+  const read = vi
+    .spyOn(DataDictionaryCodeListClient, "getAll")
+    .mockRejectedValue(new Error("Code-list read failed"));
+  await _withLiveNative(async (native) => {
+    await expect(_publish()).rejects.toThrow();
+    expect(mocks.commit).not.toHaveBeenCalled();
+    expect(mocks.abort).toHaveBeenCalledOnce();
+    expect(mocks.notify).toHaveBeenCalled();
+    read.mockResolvedValue([codeList]);
+    await _publish();
+    expect(await _uploadedNotes(native)).toEqual(["New label"]);
+  });
+});
+
+it("stops publication when a nested live code list is absent and publishes pinned pairs on retry", async () => {
+  const { binding } = _setUpLiveBinding();
+  const read = vi
+    .spyOn(DataDictionaryCodeListClient, "getAll")
+    .mockResolvedValue([]);
+  await _withLiveNative(async (native) => {
+    await expect(_publish()).rejects.toThrow();
+    expect(mocks.uploadDataset).not.toHaveBeenCalled();
+    expect(mocks.commit).not.toHaveBeenCalled();
+    expect(mocks.abort).toHaveBeenCalledOnce();
+    expect(mocks.notify).toHaveBeenCalled();
+    _mockPrimaryBinding({
+      ...binding,
+      codeListId: undefined,
+      pinnedPairs: [
+        {
+          code: "A note",
+          label: "Pinned label",
+          acceptedSpellings: [],
+          isMissing: false,
+        },
+      ],
+      pinnedIsOrdered: false,
+    });
+    read.mockClear();
+    await _publish();
+    expect(await _uploadedNotes(native)).toEqual(["Pinned label"]);
+    expect(read).not.toHaveBeenCalled();
   });
 });

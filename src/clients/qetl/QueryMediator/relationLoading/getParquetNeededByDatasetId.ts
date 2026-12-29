@@ -3,8 +3,8 @@ import { makeBucketRecord, where } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/getParquetColumnNamesFromNeeded/getParquetColumnNamesFromNeeded";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { readFreshDatasetColumns } from "@/lib/dataDictionaries/loadColumnReplacements/readFreshDatasetColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type {
   DatasetColumnSource,
   NeededColumnsByDatasetId,
@@ -21,44 +21,6 @@ function _hasFiniteColumnSet({
   return datasetIds.some((datasetId) => {
     return (neededByDatasetId[datasetId] ?? "all") !== "all";
   });
-}
-
-async function _readFreshDatasetColumns({
-  datasetIds,
-  freshColumnCatalog,
-}: Readonly<{
-  datasetIds: readonly Dataset.Id[];
-  freshColumnCatalog: FreshColumnCatalog;
-}>): Promise<DatasetColumn.T[]> {
-  const missingIds = datasetIds.filter((id) => {
-    return !freshColumnCatalog.columnsByDatasetId.has(id);
-  });
-  if (missingIds.length > 0) {
-    const fetched = await DatasetColumnClient.getAll(
-      where("dataset_id", "in", missingIds),
-    );
-    const buckets = makeBucketRecord(fetched, { key: "datasetId" });
-    missingIds.forEach((id) => {
-      const rows = buckets[id] ?? [];
-      freshColumnCatalog.columnsByDatasetId.set(id, rows);
-      if (datasetIds.length > 1 && DatasetColumnClient.QueryKeys?.getAll) {
-        AvaQueryClient.setQueryData(
-          DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", [id])),
-          rows,
-        );
-      }
-    });
-  }
-  const columns = datasetIds.flatMap((id) => {
-    return freshColumnCatalog.columnsByDatasetId.get(id) ?? [];
-  });
-  if (DatasetColumnClient.QueryKeys?.getAll) {
-    AvaQueryClient.setQueryData(
-      DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", datasetIds)),
-      columns,
-    );
-  }
-  return columns;
 }
 
 /**
@@ -85,9 +47,9 @@ export async function getParquetNeededByDatasetId(
   }
   const cached = DatasetColumnClient.withCache(AvaQueryClient);
   const columns = options.freshColumnCatalog
-    ? await _readFreshDatasetColumns({
+    ? await readFreshDatasetColumns({
         datasetIds: options.datasetIds,
-        freshColumnCatalog: options.freshColumnCatalog,
+        freshCatalog: options.freshColumnCatalog,
       })
     : await (getIsOnline() === false
         ? cached.withEnsureQueryData()

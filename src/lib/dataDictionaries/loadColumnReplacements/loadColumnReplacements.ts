@@ -9,6 +9,7 @@ import {
   getProjectionKey,
 } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { readFreshDatasetColumns } from "@/lib/dataDictionaries/loadColumnReplacements/readFreshDatasetColumns";
 import { Logger } from "@/utils/Logger";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
@@ -169,46 +170,6 @@ async function _readColumns(
   }
 }
 
-async function _readFreshColumns({
-  datasetIds,
-  freshCatalog,
-}: Readonly<{
-  datasetIds: readonly Dataset.Id[];
-  freshCatalog: FreshColumnCatalog;
-}>): Promise<DatasetColumn.T[]> {
-  const missingIds = datasetIds.filter((id) => {
-    return !freshCatalog.columnsByDatasetId.has(id);
-  });
-  if (missingIds.length > 0) {
-    const fetched = await DatasetColumnClient.getAll(
-      where("dataset_id", "in", missingIds),
-    );
-    const buckets = makeBucketRecord(fetched, { key: "datasetId" });
-    missingIds.forEach((id) => {
-      const columns = buckets[id] ?? [];
-      freshCatalog.columnsByDatasetId.set(id, columns);
-      if (datasetIds.length > 1 && DatasetColumnClient.QueryKeys?.getAll) {
-        AvaQueryClient.setQueryData(
-          DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", [id])),
-          columns,
-        );
-      }
-    });
-  }
-  const columns = datasetIds.flatMap((id) => {
-    return freshCatalog.columnsByDatasetId.get(id) ?? [];
-  });
-  if (DatasetColumnClient.QueryKeys?.getAll) {
-    AvaQueryClient.setQueryData(
-      DatasetColumnClient.QueryKeys.getAll(
-        where("dataset_id", "in", datasetIds),
-      ),
-      columns,
-    );
-  }
-  return columns;
-}
-
 async function _readFreshConvertBindings({
   datasetIds,
   freshCatalog,
@@ -250,6 +211,26 @@ async function _readFreshConvertBindings({
   return bindings;
 }
 
+function _getCompleteCodeListsById(
+  options: Readonly<{
+    missingIds: readonly DataDictionaryCodeList.Id[];
+    fetched: readonly DataDictionaryCodeList.T[];
+  }>,
+): Map<DataDictionaryCodeList.Id, DataDictionaryCodeList.T> {
+  const fetchedById = new Map(
+    options.fetched.map((codeList) => {
+      return [codeList.id, codeList] as const;
+    }),
+  );
+  const unresolvedIds = options.missingIds.filter((id) => {
+    return !fetchedById.has(id);
+  });
+  if (unresolvedIds.length > 0) {
+    throw new Error(`Missing dictionary code lists: ${unresolvedIds.join(", ")}`);
+  }
+  return fetchedById;
+}
+
 async function _fetchMissingFreshCodeLists({
   ids,
   freshCatalog,
@@ -266,15 +247,16 @@ async function _fetchMissingFreshCodeLists({
   const fetched = await DataDictionaryCodeListClient.getAll(
     where("id", "in", missingIds),
   );
+  const fetchedById = _getCompleteCodeListsById({ missingIds, fetched });
   fetched.forEach((codeList) => {
     freshCatalog.codeListsById.set(codeList.id, codeList);
   });
   if (ids.length > 1 && DataDictionaryCodeListClient.QueryKeys?.getAll) {
     missingIds.forEach((id) => {
-      const codeList = freshCatalog.codeListsById.get(id);
+      const codeList = fetchedById.get(id)!;
       AvaQueryClient.setQueryData(
         DataDictionaryCodeListClient.QueryKeys.getAll(where("id", "in", [id])),
-        codeList ? [codeList] : [],
+        [codeList],
       );
     });
   }
@@ -373,7 +355,7 @@ export async function loadColumnReplacements(
   }
   const freshCatalog = options?.freshCatalog;
   const columns = freshCatalog
-    ? await _readFreshColumns({ datasetIds, freshCatalog })
+    ? await readFreshDatasetColumns({ datasetIds, freshCatalog })
     : await _readColumns(datasetIds);
   if (columns === undefined) {
     return NO_REPLACEMENTS;
