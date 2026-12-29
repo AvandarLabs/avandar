@@ -54,30 +54,34 @@ function _onAuthChangeEvent(options: AuthChangeEventOptions): void {
   onUserChange(nextUser);
 }
 
-type FencedInitialLookupOptions = {
-  isCancelled: () => boolean;
-  getEventSequence: () => number;
+type AuthSessionLifecycleState = {
+  cancelled: boolean;
+  eventSequence: number;
+  hasPendingUnavailableBootstrap: boolean;
+};
+
+async function _runFencedInitialLookup(options: {
+  lifecycleState: AuthSessionLifecycleState;
   lookupSequence: number;
   lookupRevision: number;
   onUserChange: (nextUser: SupabaseUser | undefined) => void;
-};
-
-async function _runFencedInitialLookup(
-  options: FencedInitialLookupOptions,
-): Promise<void> {
+}): Promise<void> {
+  const { lifecycleState } = options;
   const result = await AuthClient.readSessionForAuth();
   if (
-    options.isCancelled() ||
-    options.getEventSequence() !== options.lookupSequence ||
+    lifecycleState.cancelled ||
+    lifecycleState.eventSequence !== options.lookupSequence ||
     JobSession.isTransitioning() ||
     JobSession.getSnapshot().revision !== options.lookupRevision
   ) {
     return;
   }
   if (result.kind === "unavailable") {
+    lifecycleState.hasPendingUnavailableBootstrap = true;
     JobSession.markRootBootstrapPending();
     return;
   }
+  lifecycleState.hasPendingUnavailableBootstrap = false;
   const nextUser = result.session?.user ?? undefined;
   if (nextUser !== undefined) {
     AuthClient.resetManualSignOut();
@@ -87,8 +91,7 @@ async function _runFencedInitialLookup(
 }
 
 function _createInitialSessionLookup(lookupState: {
-  isCancelled: () => boolean;
-  getEventSequence: () => number;
+  lifecycleState: AuthSessionLifecycleState;
   onUserChange: (nextUser: SupabaseUser | undefined) => void;
 }): () => Promise<void> {
   let lookupInFlight:
@@ -96,10 +99,10 @@ function _createInitialSessionLookup(lookupState: {
     | undefined;
 
   return (): Promise<void> => {
-    if (lookupState.isCancelled() || JobSession.isTransitioning()) {
+    if (lookupState.lifecycleState.cancelled || JobSession.isTransitioning()) {
       return Promise.resolve();
     }
-    const lookupSequence = lookupState.getEventSequence();
+    const lookupSequence = lookupState.lifecycleState.eventSequence;
     const lookupRevision = JobSession.getSnapshot().revision;
     if (
       lookupInFlight !== undefined &&
@@ -109,7 +112,8 @@ function _createInitialSessionLookup(lookupState: {
       return lookupInFlight.promise;
     }
     const promise = _runFencedInitialLookup({
-      ...lookupState,
+      lifecycleState: lookupState.lifecycleState,
+      onUserChange: lookupState.onUserChange,
       lookupSequence,
       lookupRevision,
     }).finally(() => {
@@ -128,16 +132,14 @@ function _createInitialSessionLookup(lookupState: {
 
 function _subscribeToAuthSession(options: AuthSessionOptions): () => void {
   const { router, pendingRedirectRef, onUserChange } = options;
-  let cancelled = false;
-  let eventSequence = 0;
+  const lifecycleState: AuthSessionLifecycleState = {
+    cancelled: false,
+    eventSequence: 0,
+    hasPendingUnavailableBootstrap: false,
+  };
 
   const runInitialLookup = _createInitialSessionLookup({
-    isCancelled: () => {
-      return cancelled;
-    },
-    getEventSequence: () => {
-      return eventSequence;
-    },
+    lifecycleState,
     onUserChange,
   });
 
@@ -148,10 +150,21 @@ function _subscribeToAuthSession(options: AuthSessionOptions): () => void {
   // Subscribe before reading so no auth event can be missed or overwritten by
   // a slower initial session lookup.
   const subscription = AuthClient.onAuthStateChange((event, newSession) => {
-    if (cancelled) {
+    if (lifecycleState.cancelled) {
       return;
     }
-    eventSequence += 1;
+    if (event === "INITIAL_SESSION" && newSession === null) {
+      if (
+        !lifecycleState.hasPendingUnavailableBootstrap &&
+        JobSession.getSnapshot().state === "checking" &&
+        !JobSession.isTransitioning()
+      ) {
+        void runInitialLookup();
+      }
+      return;
+    }
+    lifecycleState.hasPendingUnavailableBootstrap = false;
+    lifecycleState.eventSequence += 1;
     _onAuthChangeEvent({
       event,
       newSession,
@@ -164,7 +177,7 @@ function _subscribeToAuthSession(options: AuthSessionOptions): () => void {
   void runInitialLookup();
 
   return () => {
-    cancelled = true;
+    lifecycleState.cancelled = true;
     subscription.unsubscribe();
     detachRoot();
   };
