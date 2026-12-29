@@ -232,7 +232,9 @@ describe("deploy-job-server.sh", () => {
     expect(tokenLog.length).toBeGreaterThan(0);
     expect(
       tokenLog.every((line) => {
-        return line === "unset";
+        return (
+          line === "api=unset\taccess=unset\ttoken_file=unset\tconfig_dir=unset"
+        );
       }),
     ).toBe(true);
   });

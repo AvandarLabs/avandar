@@ -68,6 +68,56 @@ export function writeEnvFile(
   return envFile;
 }
 
+function _shellEnvStateLines(
+  options: Readonly<{ varName: string; target: string }>,
+): string[] {
+  return [
+    `if [ -n "\${${options.varName}+x}" ]; then`,
+    `  ${options.target}="set:\${${options.varName}}"`,
+    "else",
+    `  ${options.target}="unset"`,
+    "fi",
+  ];
+}
+
+function _buildFakeFlyScript(authExitCode: number): string {
+  return [
+    "#!/bin/sh",
+    'printf "%s\\n" "$*" >> "$FAKE_FLY_LOG"',
+    ..._shellEnvStateLines({
+      varName: "FLY_API_TOKEN",
+      target: "api_state",
+    }),
+    ..._shellEnvStateLines({
+      varName: "FLY_ACCESS_TOKEN",
+      target: "access_state",
+    }),
+    ..._shellEnvStateLines({
+      varName: "FLYCTL_INTERNAL_ACCESS_TOKEN_FILE",
+      target: "token_file_state",
+    }),
+    ..._shellEnvStateLines({
+      varName: "FLY_CONFIG_DIR",
+      target: "config_dir_state",
+    }),
+    'printf "api=%s\\taccess=%s\\ttoken_file=%s\\tconfig_dir=%s\\n" \\',
+    '  "$api_state" "$access_state" "$token_file_state" \\',
+    '  "$config_dir_state" >> "$FAKE_FLY_TOKEN_LOG"',
+    'if [ "$1" = "auth" ]; then',
+    `  exit ${authExitCode}`,
+    "fi",
+    'prev=""',
+    'for arg in "$@"; do',
+    '  if [ "$prev" = "--config" ]; then',
+    '    cp "$arg" "$FAKE_FLY_CONFIG_COPY"',
+    "  fi",
+    '  prev="$arg"',
+    "done",
+    "exit 0",
+    "",
+  ].join("\n");
+}
+
 /**
  * Writes a fake `fly` binary that logs calls, records token presence, and
  * copies the rendered config. Used by `deploy-job-server.sh` tests.
@@ -89,27 +139,8 @@ export function createFakeFly(
   const configCopyPath = join(dir, "rendered-fly.toml");
   const authExitCode = options.authExitCode ?? 0;
   const binDir = createTempDir(options.tempDirs);
-  const fakeFlyScript = [
-    "#!/bin/sh",
-    'printf "%s\\n" "$*" >> "$FAKE_FLY_LOG"',
-    'if [ -n "${FLY_API_TOKEN+x}" ]; then',
-    '  printf "set:%s\\n" "$FLY_API_TOKEN" >> "$FAKE_FLY_TOKEN_LOG"',
-    "else",
-    '  printf "unset\\n" >> "$FAKE_FLY_TOKEN_LOG"',
-    "fi",
-    'if [ "$1" = "auth" ]; then',
-    `  exit ${authExitCode}`,
-    "fi",
-    'prev=""',
-    'for arg in "$@"; do',
-    '  if [ "$prev" = "--config" ]; then',
-    '    cp "$arg" "$FAKE_FLY_CONFIG_COPY"',
-    "  fi",
-    '  prev="$arg"',
-    "done",
-    "exit 0",
-    "",
-  ].join("\n");
-  writeFileSync(join(binDir, "fly"), fakeFlyScript, { mode: 0o755 });
+  writeFileSync(join(binDir, "fly"), _buildFakeFlyScript(authExitCode), {
+    mode: 0o755,
+  });
   return { fakeBin: binDir, logPath, tokenLogPath, configCopyPath };
 }

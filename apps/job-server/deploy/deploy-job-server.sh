@@ -79,9 +79,10 @@ if [[ ! -f "$ENV_FILE" ]]; then
   exit 1
 fi
 
-# Clear inherited Fly settings so the deploy target comes solely from ENV_FILE.
+# Clear inherited Fly target and auth override vars so settings come from ENV_FILE.
 unset FLY_APP_NAME FLY_PRIMARY_REGION FLY_VM_SIZE FLY_VM_MEMORY \
-  JOB_SERVER_IDLE_EXIT_MS FLY_API_TOKEN
+  JOB_SERVER_IDLE_EXIT_MS FLY_API_TOKEN FLY_ACCESS_TOKEN \
+  FLYCTL_INTERNAL_ACCESS_TOKEN_FILE
 
 set -a
 # shellcheck source=/dev/null
