@@ -445,7 +445,7 @@ select is(
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
 
--- Insert c2 then soft-delete it.
+-- 15. Insert c2 then soft-delete it.
 select is(
   (
     private.sync_apply(
@@ -1606,7 +1606,7 @@ select is(
   'outsider sync_pull sees only ws_denied and gets empty rows for ws_a'
 );
 
--- 60. sync_pull rejects unknown fields and unsupported contract versions.
+-- 60 & 61. sync_pull rejects unknown fields and unsupported contract versions.
 select throws_ok(
   $t$
   select private.sync_pull(
@@ -1634,7 +1634,7 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
 
--- Direct SELECT on private.sync_receipts denied to authenticated.
+-- 62. Direct SELECT on private.sync_receipts denied to authenticated.
 select throws_ok(
   'select * from private.sync_receipts',
   '42501',
@@ -1642,7 +1642,7 @@ select throws_ok(
   'authenticated cannot directly SELECT private.sync_receipts'
 );
 
--- Direct INSERT fabrication on private.sync_receipts denied.
+-- 63. Direct INSERT fabrication on private.sync_receipts denied.
 select throws_ok(
   $t$
   insert into private.sync_receipts (user_id, operation_id, request_digest, status)
@@ -1658,7 +1658,8 @@ select throws_ok(
   'authenticated cannot directly fabricate a receipt row in private.sync_receipts'
 );
 
--- Direct call to receipt helpers (including pg_temp spoof) denied.
+-- 64-66. Direct calls to receipt helpers (including pg_temp spoof) denied.
+-- 64
 select throws_ok(
   $t$
   select private.sync_receipts__claim(
@@ -1671,6 +1672,7 @@ select throws_ok(
   'authenticated cannot call private.sync_receipts__claim directly'
 );
 
+-- 65
 select throws_ok(
   $t$
   select private.sync_receipts__settle(
@@ -1704,6 +1706,7 @@ grant execute on function pg_temp.sync_apply (jsonb) to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
 
+-- 66
 select throws_ok(
   $t$
   select pg_temp.sync_apply('{}'::jsonb);
@@ -1716,7 +1719,7 @@ select throws_ok(
 reset role;
 drop function pg_temp.sync_apply (jsonb);
 
--- Unsupported contract did not write a receipt row.
+-- 67. Unsupported contract did not write a receipt row.
 select is(
   (
     select count(*)
@@ -1727,7 +1730,7 @@ select is(
   'unsupported contract refusal stores no receipt'
 );
 
--- 65. Exact table ACL on private.sync_receipts is empty and RLS is enabled.
+-- 68. Exact table ACL on private.sync_receipts is empty and RLS is enabled.
 select is(
   jsonb_build_object(
     'rlsEnabled', (

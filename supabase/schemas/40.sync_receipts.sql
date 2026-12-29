@@ -66,6 +66,7 @@ declare
   v_uid uuid := auth.uid ();
   v_stack text;
   v_existing record;
+  v_attempts integer := 0;
 begin
   get diagnostics v_stack = pg_context;
 
@@ -135,6 +136,15 @@ begin
         'digestMatches', v_existing.request_digest = p_request_digest
       );
     end if;
+
+    -- Under REPEATABLE READ or SERIALIZABLE isolation, a conflicting row
+    -- committed after this snapshot began is invisible to SELECT. Fail as a
+    -- serialization error so the caller rolls back and retries cleanly.
+    v_attempts := v_attempts + 1;
+    if v_attempts >= 3 then
+      raise exception 'Conflicting sync receipt is not visible in the current snapshot'
+        using errcode = '40001';
+    end if;
   end loop;
 end;
 $$;
@@ -189,8 +199,13 @@ begin
       using errcode = '42501';
   end if;
 
-  if p_status not in ('accepted', 'refused') then
-    raise exception 'Invalid receipt settlement status'
+  if p_operation_id is null
+    or p_request_digest is null
+    or p_request_digest !~ '^[0-9a-f]{64}$'
+    or p_status is null
+    or p_status not in ('accepted', 'refused')
+  then
+    raise exception 'Invalid receipt settlement parameters'
       using errcode = '22023';
   end if;
 
