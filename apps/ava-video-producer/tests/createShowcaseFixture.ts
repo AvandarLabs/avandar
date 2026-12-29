@@ -77,11 +77,14 @@ async function _listContractSources(): Promise<string[]> {
       {
         name: "one-preset-registry",
         setup: (builder) => {
-          builder.onLoad({ filter: /stockContracts\.ts$/ }, ({ path: file }) => {
-            return file === registry
-              ? { contents: REGISTRY_SOURCE, loader: "ts" }
-              : undefined;
-          });
+          builder.onLoad(
+            { filter: /stockContracts\.ts$/ },
+            ({ path: file }) => {
+              return file === registry
+                ? { contents: REGISTRY_SOURCE, loader: "ts" }
+                : undefined;
+            },
+          );
         },
       },
     ],
