@@ -17,6 +17,7 @@ export type DriverBuildFlavor = "driver" | "driver-crash";
 export type StagedTauriConfigResult = {
   configJson: string;
   beforeBuildCommand: string;
+  beforeBuildCwd: string;
   resolvedFrontendDist: string;
   capabilityNames: string[];
 };
@@ -128,6 +129,60 @@ function _getStagedVersionValue(
   return options.version;
 }
 
+function _getBeforeBuildCommand(
+  options: Readonly<{
+    rawCommand: unknown;
+    hostSrcTauriDir: string;
+  }>,
+): { beforeBuildCommand: string; beforeBuildCwd: string } {
+  const defaultCwd = resolve(options.hostSrcTauriDir, "..");
+  if (options.rawCommand === undefined || options.rawCommand === null) {
+    return { beforeBuildCommand: "", beforeBuildCwd: defaultCwd };
+  }
+  if (typeof options.rawCommand === "string") {
+    return {
+      beforeBuildCommand: options.rawCommand,
+      beforeBuildCwd: defaultCwd,
+    };
+  }
+  const commandRecord = _toRecord({
+    value: options.rawCommand,
+    label: "tauri.conf.json build.beforeBuildCommand",
+  });
+  if (typeof commandRecord.script !== "string") {
+    throw new Error(
+      "tauri.conf.json build.beforeBuildCommand.script must be a string",
+    );
+  }
+  if (
+    commandRecord.cwd !== undefined &&
+    typeof commandRecord.cwd !== "string"
+  ) {
+    throw new Error(
+      "tauri.conf.json build.beforeBuildCommand.cwd must be a string",
+    );
+  }
+  const beforeBuildCwd =
+    commandRecord.cwd !== undefined && commandRecord.cwd.trim().length > 0
+      ? resolve(options.hostSrcTauriDir, commandRecord.cwd)
+      : defaultCwd;
+  return { beforeBuildCommand: commandRecord.script, beforeBuildCwd };
+}
+
+function _getPermissionIdentifier(entry: unknown): string | undefined {
+  if (typeof entry === "string" && entry.trim().length > 0) {
+    return entry;
+  }
+  if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+    return undefined;
+  }
+  const identifier = (entry as Record<string, unknown>).identifier;
+  if (typeof identifier === "string" && identifier.trim().length > 0) {
+    return identifier;
+  }
+  return undefined;
+}
+
 /** Builds a child env stripping ambient `VITE_*` and applying overrides. */
 export function makeStandinProcessEnv(
   overrides: Readonly<Record<string, string>>,
@@ -201,12 +256,18 @@ export function patchCapabilityForDriver(capabilityJson: string): string {
   if (
     !Array.isArray(permissions) ||
     !permissions.every((entry) => {
-      return typeof entry === "string";
+      return _getPermissionIdentifier(entry) !== undefined;
     })
   ) {
-    throw new Error("Capability file must declare a string permissions array");
+    throw new Error(
+      "Capability file must declare string or scoped-object permissions",
+    );
   }
-  if (permissions.includes(DRIVER_ACL_PERMISSION)) {
+  if (
+    permissions.some((entry) => {
+      return _getPermissionIdentifier(entry) === DRIVER_ACL_PERMISSION;
+    })
+  ) {
     throw new Error(
       `Host capability must not already grant ${DRIVER_ACL_PERMISSION}`,
     );
@@ -245,10 +306,10 @@ export function patchTauriConfigForDriver(
       "Host tauri.conf.json must define a non-empty build.frontendDist",
     );
   }
-  const beforeBuildCommand =
-    typeof hostBuild.beforeBuildCommand === "string"
-      ? hostBuild.beforeBuildCommand
-      : "";
+  const { beforeBuildCommand, beforeBuildCwd } = _getBeforeBuildCommand({
+    rawCommand: hostBuild.beforeBuildCommand,
+    hostSrcTauriDir: options.hostSrcTauriDir,
+  });
   const resolvedFrontendDist = resolve(options.hostSrcTauriDir, frontendDist);
   const identifierSuffix =
     options.flavor === "driver-crash" ? "test.crash" : "test";
@@ -277,6 +338,7 @@ export function patchTauriConfigForDriver(
   return {
     configJson: `${JSON.stringify(stagedConfig, undefined, 2)}\n`,
     beforeBuildCommand,
+    beforeBuildCwd,
     resolvedFrontendDist,
     capabilityNames: _getCapabilityNamesFromConfig(
       _toOptionalRecord(parsed.app),

@@ -136,9 +136,16 @@ async function _assertPortStaysClosed(
       );
     }
     if (options.child.exitCode !== null || options.child.signalCode !== null) {
-      break;
+      throw new Error(
+        `Release executable exited before driver port observation completed (exit=${String(options.child.exitCode)} signal=${String(options.child.signalCode)})`,
+      );
     }
     await _delay(LISTENER_POLL_INTERVAL_MS);
+  }
+  if (options.child.exitCode !== null || options.child.signalCode !== null) {
+    throw new Error(
+      `Release executable exited before driver port observation completed (exit=${String(options.child.exitCode)} signal=${String(options.child.signalCode)})`,
+    );
   }
   if (await _isLoopbackPortAccepting(options.driverPort)) {
     throw new Error(
@@ -253,6 +260,8 @@ export async function probeNoDriverListener(
     env: childEnv,
     stdio: ["ignore", "pipe", "pipe"],
   });
+  child.stdout?.resume();
+  child.stderr?.resume();
   let spawnError: Error | undefined;
   child.once("error", (error) => {
     spawnError = error;
@@ -269,6 +278,8 @@ export async function probeNoDriverListener(
     });
   } finally {
     await _terminateChildProcess(child);
+    child.stdout?.destroy();
+    child.stderr?.destroy();
     await rm(isolatedHome, { recursive: true, force: true });
   }
 }

@@ -261,7 +261,7 @@ async function _prepareFrontendAndCacheKey(
     await runCheckedCommand({
       command: stagedConfig.beforeBuildCommand,
       args: [],
-      cwd: options.paths.hostSrcTauriDir,
+      cwd: stagedConfig.beforeBuildCwd,
       env: options.standinEnv,
       useShell: true,
     });

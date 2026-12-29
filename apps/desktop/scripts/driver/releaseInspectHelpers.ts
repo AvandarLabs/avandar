@@ -51,6 +51,8 @@ const FORBIDDEN_BINARY_DEV_ADDRESS_MARKERS: readonly string[] = [
   "https://[::1]:",
 ];
 
+const BUNDLED_SCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs"]);
+
 const INSPECTABLE_TEXT_EXTENSIONS = new Set([
   ".json",
   ".toml",
@@ -93,6 +95,25 @@ async function _collectAllFiles(dirPath: string): Promise<string[]> {
   return nested.flat();
 }
 
+async function _collectMacOsExecutableEntries(
+  dirPath: string,
+): Promise<string[]> {
+  const entries = await readdir(dirPath, { withFileTypes: true });
+  const nested = await Promise.all(
+    entries.map(async (entry) => {
+      const fullPath = join(dirPath, entry.name);
+      if (entry.isDirectory()) {
+        return _collectMacOsExecutableEntries(fullPath);
+      }
+      if (entry.isFile() || entry.isSymbolicLink()) {
+        return [fullPath];
+      }
+      return [];
+    }),
+  );
+  return nested.flat();
+}
+
 async function _inspectMacOsExecutables(
   options: Readonly<{
     bundlePath: string;
@@ -117,12 +138,16 @@ async function _inspectMacOsExecutables(
 
   let macOsFiles: string[] = [];
   try {
-    macOsFiles = await _collectAllFiles(macOsDir);
+    macOsFiles = await _collectMacOsExecutableEntries(macOsDir);
   } catch {
     violations.push(`missing Contents/MacOS directory in ${options.bundlePath}`);
   }
+  const binariesToScan =
+    violations.length === 0
+      ? [...new Set([primaryExecutable, ...macOsFiles])]
+      : macOsFiles;
   const binaryFindings = await Promise.all(
-    macOsFiles.map((filePath) => {
+    binariesToScan.map((filePath) => {
       return inspectBinaryForMarkers({
         binaryPath: filePath,
         bundleIdentifier: options.bundleIdentifier,
@@ -157,10 +182,14 @@ async function _inspectBundleResources(bundlePath: string): Promise<string[]> {
         const relLabel = relative(bundlePath, filePath);
         const isAclFile =
           relLabel.includes("capabilities") || relLabel.includes("permissions");
+        const isBundledScriptFile =
+          !isAclFile &&
+          BUNDLED_SCRIPT_EXTENSIONS.has(extname(filePath).toLowerCase());
         return inspectTextForForbiddenPatterns({
           label: relLabel,
           content,
           isAclFile,
+          isBundledScriptFile,
         });
       }),
   );
@@ -210,6 +239,9 @@ async function _inspectFrontendDistDir(
             label: relative(frontendDistDir, filePath),
             content,
             isAclFile: false,
+            isBundledScriptFile: BUNDLED_SCRIPT_EXTENSIONS.has(
+              extname(filePath).toLowerCase(),
+            ),
           });
         }),
     );

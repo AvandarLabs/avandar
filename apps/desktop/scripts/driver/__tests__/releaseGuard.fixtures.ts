@@ -3,7 +3,7 @@
  * driver isolation unit tests. No real native builds or app launches occur.
  */
 
-import { chmod, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DriverCacheInputs } from "../buildDriver";
@@ -162,18 +162,62 @@ export async function writeHostStageFixture(hostDir: string): Promise<void> {
 }
 
 /** Returns a representative host `tauri.conf.json` string for staging tests. */
-export function makeHostTauriConfigJson(frontendDist: string): string {
+export function makeHostTauriConfigJson(
+  frontendDist: string,
+  beforeBuildCommand: unknown = "pnpm --dir ../.. build",
+): string {
   return JSON.stringify({
     version: "../package.json",
     identifier: "com.avandarlabs.desktop",
     build: {
-      beforeBuildCommand: "pnpm --dir ../.. build",
+      beforeBuildCommand,
       devUrl: "http://127.0.0.1:5173",
       frontendDist,
     },
     app: { security: { capabilities: ["main"] } },
     bundle: { active: true, targets: ["dmg"], icon: ["icons/icon.icns"] },
   });
+}
+
+/** Creates a synthetic bundle whose `Contents/MacOS` binary is a symlink. */
+export async function createSymlinkedBinaryBundle(
+  rootDir: string,
+  binaryPayload: Buffer,
+): Promise<string> {
+  const realBinaryPath = join(rootDir, "external-driver-bin");
+  await writeFile(realBinaryPath, binaryPayload);
+  await chmod(realBinaryPath, 0o755);
+  const bundlePath = await createSyntheticBundle(rootDir, {
+    appName: "SymlinkedExec.app",
+    includeExecutable: false,
+  });
+  await symlink(
+    realBinaryPath,
+    join(bundlePath, "Contents/MacOS/avandar-desktop"),
+  );
+  return bundlePath;
+}
+
+/** Builds unresolved Cargo graph payloads that must fail closed as missing. */
+export function makeUnresolvedCargoGraphs(): string[] {
+  const noDepsMetadata = JSON.stringify({
+    version: 1,
+    packages: [
+      { name: "avandar-desktop", version: "0.0.0", id: "avandar-desktop 0.0.0" },
+    ],
+    resolve: null,
+  });
+  const emptyResolveMetadata = JSON.stringify({
+    version: 1,
+    packages: [
+      { name: "avandar-desktop", version: "0.0.0", id: "avandar-desktop 0.0.0" },
+    ],
+    resolve: {
+      nodes: [{ id: "avandar-desktop 0.0.0", dependencies: [] }],
+      root: "avandar-desktop 0.0.0",
+    },
+  });
+  return [noDepsMetadata, emptyResolveMetadata, "avandar-desktop v0.0.0\n"];
 }
 
 /** Builds poisoned release bundle fixtures with expected failure patterns. */
@@ -252,12 +296,44 @@ export async function createMissingEvidenceCases(
   ];
 }
 
-/** Writes tiny Node probe scripts simulating silent vs port-binding apps. */
+/** Creates clean external capability and frontend dist fixture directories. */
+export async function writeCleanExternalReleaseDirs(
+  rootDir: string,
+): Promise<{ capsDir: string; distDir: string }> {
+  const capsDir = join(rootDir, "capabilities");
+  const distDir = join(rootDir, "dist");
+  await Promise.all([
+    mkdir(capsDir, { recursive: true }),
+    mkdir(distDir, { recursive: true }),
+  ]);
+  await Promise.all([
+    writeFile(
+      join(capsDir, "main.json"),
+      JSON.stringify({ identifier: "main", permissions: ["core:default"] }),
+    ),
+    writeFile(
+      join(distDir, "index.html"),
+      '<html><script>const api = "https://app.standin.invalid/";</script></html>',
+    ),
+    writeFile(
+      join(distDir, "auth-vendor.js"),
+      'const d={url:"http://localhost:9999",storageKey:"supabase.auth.token"};const g="http://localhost:9999",s="supabase.auth.token";',
+    ),
+  ]);
+  return { capsDir, distDir };
+}
+
+/** Writes tiny Node probe scripts for silent, listening, and crashing runs. */
 export async function writeDriverProbeScripts(
   rootDir: string,
-): Promise<{ silentScript: string; listeningScript: string }> {
+): Promise<{
+  silentScript: string;
+  listeningScript: string;
+  crashingScript: string;
+}> {
   const silentScript = join(rootDir, "silent.mjs");
   const listeningScript = join(rootDir, "listening.mjs");
+  const crashingScript = join(rootDir, "crashing.mjs");
   await Promise.all([
     writeFile(silentScript, "setInterval(() => {}, 1000);\n", "utf8"),
     writeFile(
@@ -270,6 +346,7 @@ export async function writeDriverProbeScripts(
       ].join("\n"),
       "utf8",
     ),
+    writeFile(crashingScript, "process.exit(42);\n", "utf8"),
   ]);
-  return { silentScript, listeningScript };
+  return { silentScript, listeningScript, crashingScript };
 }

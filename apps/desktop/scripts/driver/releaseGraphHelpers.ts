@@ -61,31 +61,59 @@ const FORBIDDEN_ACL_HOST_PATTERNS: readonly RegExp[] = [
   /[a-z0-9-]+\.local\b/i,
 ];
 
+// Upstream `@supabase/auth-js` ships an unreachable default option literal for
+// `GOTRUE_URL` alongside `STORAGE_KEY` that Vite preserves in bundled JS.
+const ALLOWED_BUNDLED_SCRIPT_PATTERNS: readonly RegExp[] = [
+  /url\s*:\s*["'`]http:\/\/localhost:9999["'`]\s*,\s*storageKey\s*:\s*["'`]supabase\.auth\.token["'`]/g,
+  /=\s*["'`]http:\/\/localhost:9999["'`]\s*[,;]\s*(?:(?:const|let|var)\s+)?[A-Za-z_$][\w$]*\s*=\s*["'`]supabase\.auth\.token["'`]/g,
+];
+
+function _stripAllowedBundledScriptLiterals(content: string): string {
+  return ALLOWED_BUNDLED_SCRIPT_PATTERNS.reduce((sanitized, pattern) => {
+    return sanitized.replace(pattern, "");
+  }, content);
+}
+
 function _isForbiddenCrateName(crateName: string): boolean {
   return FORBIDDEN_CRATE_PATTERNS.some((pattern) => {
     return pattern.test(crateName);
   });
 }
 
-function _extractResolveNodeIds(resolveValue: unknown): string[] {
+function _extractResolvedGraphNodes(
+  resolveValue: unknown,
+): { nodeIds: string[]; hasDependencies: boolean } | undefined {
   if (
     typeof resolveValue !== "object" ||
     resolveValue === null ||
     Array.isArray(resolveValue)
   ) {
-    return [];
+    return undefined;
   }
   const nodes = (resolveValue as Record<string, unknown>).nodes;
-  if (!Array.isArray(nodes)) {
-    return [];
+  if (!Array.isArray(nodes) || nodes.length === 0) {
+    return undefined;
   }
-  return nodes.flatMap((node) => {
+  const nodeIds = nodes.flatMap((node) => {
     if (typeof node !== "object" || node === null || Array.isArray(node)) {
       return [];
     }
     const nodeId = (node as Record<string, unknown>).id;
-    return typeof nodeId === "string" ? [nodeId] : [];
+    return typeof nodeId === "string" && nodeId.length > 0 ? [nodeId] : [];
   });
+  if (nodeIds.length === 0) {
+    return undefined;
+  }
+  const hasEdge = nodes.some((node) => {
+    if (typeof node !== "object" || node === null || Array.isArray(node)) {
+      return false;
+    }
+    const record = node as Record<string, unknown>;
+    const deps = Array.isArray(record.dependencies) ? record.dependencies : [];
+    const richDeps = Array.isArray(record.deps) ? record.deps : [];
+    return deps.length > 0 || richDeps.length > 0;
+  });
+  return { nodeIds, hasDependencies: nodes.length > 1 || hasEdge };
 }
 
 function _inspectCargoMetadataJson(rawJson: string): string[] {
@@ -113,8 +141,12 @@ function _inspectCargoMetadataJson(rawJson: string): string[] {
   if (packageNames.length === 0) {
     return ["missing named packages in Cargo graph evidence"];
   }
+  const resolvedGraph = _extractResolvedGraphNodes(record.resolve);
+  if (resolvedGraph === undefined || !resolvedGraph.hasDependencies) {
+    return ["missing resolved Cargo dependency graph evidence"];
+  }
   const allCrateRefs = [
-    ...new Set([...packageNames, ..._extractResolveNodeIds(record.resolve)]),
+    ...new Set([...packageNames, ...resolvedGraph.nodeIds]),
   ];
   return allCrateRefs
     .filter((crateRef) => {
@@ -134,11 +166,11 @@ function _inspectCargoTreeText(rawTree: string): string[] {
     .filter((line) => {
       return line.length > 0;
     });
-  const hasCrateVersion = lines.some((line) => {
+  const versionedLines = lines.filter((line) => {
     return /\bv\d+\.\d+\.\d+\b/.test(line);
   });
-  if (!hasCrateVersion) {
-    return ["missing valid cargo tree evidence"];
+  if (lines.length < 2 || versionedLines.length < 2) {
+    return ["missing resolved cargo tree dependency evidence"];
   }
   return lines
     .filter((line) => {
@@ -194,6 +226,7 @@ export function inspectTextForForbiddenPatterns(
     label: string;
     content: string;
     isAclFile: boolean;
+    isBundledScriptFile?: boolean;
   }>,
 ): string[] {
   const driverViolations = FORBIDDEN_TEXT_DRIVER_PATTERNS.filter((pattern) => {
@@ -201,9 +234,13 @@ export function inspectTextForForbiddenPatterns(
   }).map((pattern) => {
     return `forbidden test driver marker (${pattern.source}) in ${options.label}`;
   });
+  const devAddressContent =
+    options.isBundledScriptFile === true && !options.isAclFile
+      ? _stripAllowedBundledScriptLiterals(options.content)
+      : options.content;
   const devAddressViolations = FORBIDDEN_DEV_ADDRESS_PATTERNS.filter(
     (pattern) => {
-      return pattern.test(options.content);
+      return pattern.test(devAddressContent);
     },
   ).map((pattern) => {
     return `forbidden development address (${pattern.source}) in ${options.label}`;
