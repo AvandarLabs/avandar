@@ -3,6 +3,12 @@
  * ambiguous POST fail-closed handling, authorize transport loss, and
  * idempotent settlement retries.
  */
+import {
+  BASE_URL,
+  makeJsonResponse,
+  SECRET_API_KEY,
+} from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/__tests__/createGeoapifyBatchProvider.fixtures";
+import { createGeoapifyBatchProvider } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
 import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import {
   BASE_TIME_MS,
@@ -219,5 +225,46 @@ describe("runGeocodeDataset crash recovery and transport-loss handling", () => {
     expect(harness.fakeProvider.submittedBatches).toEqual([
       { batchId: "batch_1", texts: ["Addr 2"] },
     ]);
+  });
+
+  it("fails closed as reconciliation required when provider returns HTTP 202 with failed status", async () => {
+    let postCount = 0;
+    const realProvider = createGeoapifyBatchProvider({
+      apiKey: SECRET_API_KEY,
+      baseUrl: BASE_URL,
+      fetchFn: async () => {
+        postCount += 1;
+        return makeJsonResponse({
+          body: { id: "batch_err", status: "failed" },
+          status: 202,
+        });
+      },
+    });
+    const harness = createRunGeocodeDatasetHarness({
+      chains: [
+        makeChain({ addressKey: "k1", levels: [{ level: 0, text: "Addr 1" }] }),
+      ],
+      providerOverrides: {
+        submitBatch: realProvider.submitBatch,
+        readBatch: realProvider.readBatch,
+      },
+    });
+
+    const outcome = await harness.run();
+
+    expect(outcome).toEqual({
+      status: "failed",
+      errorCode: "geocoding_reconciliation_required",
+      result: {
+        foundCount: 0,
+        notFoundCount: 0,
+        lookupCount: 0,
+        remainingCount: 1,
+      },
+    });
+    expect(harness.ledger.submissions[0]?.status).toBe("ambiguous");
+    expect(harness.ledger.usageCharges).toBe(0);
+    expect(harness.fakeProvider.readBatchIds).toEqual([]);
+    expect(postCount).toBe(1);
   });
 });

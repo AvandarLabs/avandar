@@ -1,4 +1,5 @@
 import { executeGeoapifyBatchRequest } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/executeGeoapifyBatchRequest";
+import { hasContradictoryGeoapifyErrorFields } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/geoapifyBatchRequestHelpers";
 import { parseGeoapifyBatchReadBody } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/parseGeoapifyBatchReadBody";
 import { createGeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import {
@@ -122,7 +123,16 @@ function _parseSubmitBatchId(body: unknown): string {
       classification: "ambiguous",
     });
   }
-  if (!isValidGeocodeBatchId(body.id)) {
+  const hasValidStatus =
+    !Object.hasOwn(body, "status") ||
+    body.status === undefined ||
+    body.status === "pending" ||
+    body.status === "accepted";
+  if (
+    !isValidGeocodeBatchId(body.id) ||
+    hasContradictoryGeoapifyErrorFields(body) ||
+    !hasValidStatus
+  ) {
     throw createGeocodeBatchProviderError({
       code: "geoapify_invalid_response",
       classification: "ambiguous",

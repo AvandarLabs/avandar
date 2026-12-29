@@ -5,6 +5,17 @@ import type {
   GeocodeBatchProviderError,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 
+const CONTRADICTORY_ERROR_KEYS = [
+  "error",
+  "errors",
+  "error_code",
+  "errorCode",
+  "error_message",
+  "errorMessage",
+  "message",
+  "statusCode",
+] as const;
+
 /** First cancellation reason latched for an active request deadline. */
 export type BatchRequestAbortCause = "timeout" | "aborted" | undefined;
 
@@ -185,6 +196,28 @@ function _startResponseTextRead(
     }),
     usesStreamReader: false,
   };
+}
+
+/**
+ * Checks whether a Geoapify JSON object carries contradictory error metadata
+ * or an explicit `ok: false` / `success: false` flag.
+ *
+ * Used by `createGeoapifyBatchProvider` and `parseGeoapifyBatchReadBody` to
+ * fail closed on error-bearing HTTP 200 or 202 payloads.
+ */
+export function hasContradictoryGeoapifyErrorFields(
+  record: Readonly<Record<string, unknown>>,
+): boolean {
+  const hasErrorKey = CONTRADICTORY_ERROR_KEYS.some((key) => {
+    return Object.hasOwn(record, key) && record[key] !== undefined;
+  });
+  if (hasErrorKey) {
+    return true;
+  }
+  return (
+    (Object.hasOwn(record, "ok") && record.ok === false) ||
+    (Object.hasOwn(record, "success") && record.success === false)
+  );
 }
 
 /**
