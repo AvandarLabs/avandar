@@ -26,10 +26,12 @@ async function _clearRows({
   datasetId,
   userId,
   workspaceId,
+  savedVirtualDataset,
 }: Readonly<{
   datasetId: Dataset.Id;
   userId: User.Id | undefined;
   workspaceId: Workspace.Id;
+  savedVirtualDataset: VirtualDataset.T;
 }>): Promise<boolean> {
   try {
     if (!userId) {
@@ -40,6 +42,7 @@ async function _clearRows({
       datasetId,
       userId,
       workspaceId,
+      savedVirtualDataset,
     });
     return true;
   } catch (error) {
@@ -58,7 +61,7 @@ export function useSaveOverDataset(): [
   const workspace = useCurrentWorkspace();
   const [saveOverDataset, isSaving] = useMutation({
     mutationFn: async (options: SaveOverDatasetOptions) => {
-      await VirtualDatasetClient.update({
+      const savedVirtualDataset = await VirtualDatasetClient.update({
         id: options.virtualDatasetId,
         data: { rawSql: options.rawSql },
       });
@@ -66,6 +69,7 @@ export function useSaveOverDataset(): [
         datasetId: options.datasetId,
         userId: user?.id as User.Id | undefined,
         workspaceId: workspace.id,
+        savedVirtualDataset,
       });
     },
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),

@@ -4,6 +4,8 @@ import { makePrincipalKeyFromWorkspaceSession } from "$/models/relations/Relatio
 import { isDesktop } from "$/platform/isDesktop";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
+import { syncCachedVirtualDatasetRecords } from "@/clients/datasets/source-datasets/syncCachedVirtualDatasetRecords/syncCachedVirtualDatasetRecords";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { DexieRelationCacheEviction } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCacheEviction/DexieRelationCacheEviction";
 import { getDatasetIdsBuiltFrom } from "@/lib/datasets/getDatasetIdsBuiltFrom/getDatasetIdsBuiltFrom";
@@ -74,6 +76,7 @@ async function _resolveDerivedDatasetIds(options: {
   workspaceId: Workspace.Id;
 }): Promise<{
   derivedDatasetIds: Dataset.Id[];
+  savedRecord: VirtualDataset.T | undefined;
   rethrowError?: unknown;
   shouldRethrow: boolean;
 }> {
@@ -84,6 +87,7 @@ async function _resolveDerivedDatasetIds(options: {
     );
     return {
       derivedDatasetIds: getDatasetIdsBuiltFrom({ datasetId, virtualDatasets }),
+      savedRecord: virtualDatasets.find((record) => { return record.datasetId === datasetId; }),
       shouldRethrow: false,
     };
   } catch (error) {
@@ -98,8 +102,32 @@ async function _resolveDerivedDatasetIds(options: {
       return id !== datasetId;
     });
     const shouldRethrow = !workspace.isAvailable || !persisted.isAvailable;
-    return { derivedDatasetIds, rethrowError: error, shouldRethrow };
+    return { derivedDatasetIds, savedRecord: undefined, rethrowError: error, shouldRethrow };
   }
+}
+
+type ClearVirtualDatasetCachesOptions = {
+  queryClient: QueryClient;
+  datasetId: Dataset.Id;
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+  savedVirtualDataset?: VirtualDataset.T;
+};
+
+function _hasPausedSavedRecord(options: {
+  queryClient: QueryClient;
+  datasetId: Dataset.Id;
+}): boolean {
+  return options.queryClient.getQueryCache().findAll({
+    queryKey: [VirtualDatasetClient.getClientName()],
+    fetchStatus: "paused",
+  }).some((query) => {
+    const data: unknown = query.state.data;
+    const records = Array.isArray(data) ? data : [data];
+    return records.some((record: unknown) => {
+      return record !== null && typeof record === "object" && "datasetId" in record && record.datasetId === options.datasetId;
+    });
+  });
 }
 
 /**
@@ -108,12 +136,7 @@ async function _resolveDerivedDatasetIds(options: {
  * unavailable.
  */
 export async function clearVirtualDatasetCaches(
-  options: Readonly<{
-    queryClient: QueryClient;
-    datasetId: Dataset.Id;
-    userId: User.Id;
-    workspaceId: Workspace.Id;
-  }>,
+  options: Readonly<ClearVirtualDatasetCachesOptions>,
 ): Promise<void> {
   const { queryClient, datasetId, userId, workspaceId } = options;
   await forgetVirtualDatasetRecords(queryClient, {
@@ -121,13 +144,18 @@ export async function clearVirtualDatasetCaches(
     workspaceId,
     localRecords: isDesktop(),
   });
-  const { derivedDatasetIds, rethrowError, shouldRethrow } =
+  const { derivedDatasetIds, savedRecord, rethrowError, shouldRethrow } =
     await _resolveDerivedDatasetIds({
       queryClient,
       datasetId,
       userId,
       workspaceId,
     });
+  const recordToSync = savedRecord ?? options.savedVirtualDataset;
+  if (recordToSync !== undefined && typeof recordToSync.rawSql === "string") {
+    syncCachedVirtualDatasetRecords(queryClient, [recordToSync]);
+  }
+  const hasUnsyncedPausedRecord = recordToSync === undefined && _hasPausedSavedRecord({ queryClient, datasetId });
   await clearCachedDatasetRows({
     datasetId,
     userId,
@@ -138,7 +166,7 @@ export async function clearVirtualDatasetCaches(
     invalidateDatasetRowQueries(queryClient),
     invalidateMapLayerDataQueries(queryClient),
   ]);
-  if (shouldRethrow) {
-    throw rethrowError;
+  if (shouldRethrow || hasUnsyncedPausedRecord) {
+    throw rethrowError ?? new Error("Saved virtual SQL is unavailable for a paused query");
   }
 }

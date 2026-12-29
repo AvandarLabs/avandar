@@ -1,3 +1,6 @@
+import { where } from "@avandar/utils";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getVirtualRelationDefinitions,
@@ -12,6 +15,8 @@ const { virtualGetAllMock } = vi.hoisted(() => {
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
+      getClientName: () => { return "VirtualDatasetClient"; },
+      QueryKeys: { getAll: (params: unknown) => { return ["VirtualDatasetClient", "getAll", params]; } },
       withCache: () => {
         return {
           withEnsureQueryData: () => {
@@ -28,6 +33,7 @@ const UPLOAD_ID = "33333333-3333-4333-8333-333333333333" as Dataset.Id;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  AvaQueryClient.clear();
 });
 
 describe("getVirtualRelationDefinitions", () => {
@@ -70,5 +76,15 @@ describe("getVirtualRelationDefinitions", () => {
       kind: "virtual_sql",
       text: "SELECT 1",
     });
+  });
+});
+
+
+it("assembles cached virtual definitions when a batch read fails", async () => {
+  const rawSql = `SELECT * FROM "${UPLOAD_ID}"`;
+  AvaQueryClient.setQueryData(VirtualDatasetClient.QueryKeys.getAll(where("dataset_id", "in", [LINKED_ID])), [{ datasetId: LINKED_ID, rawSql }]);
+  virtualGetAllMock.mockRejectedValue(new Error("Failed to fetch"));
+  expect(await getVirtualRelationDefinitions([LINKED_ID, UPLOAD_ID])).toEqual({
+    [LINKED_ID]: { kind: "virtual_sql", text: rawSql },
   });
 });

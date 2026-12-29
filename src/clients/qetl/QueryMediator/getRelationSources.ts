@@ -157,6 +157,12 @@ async function _getVirtualExtractors(
       const record = fresh.get(id);
       return record ? [record] : [];
     });
+    if (options.ids.length > 1 && sources.length > 0 && VirtualDatasetClient.QueryKeys?.getAll) {
+      AvaQueryClient.setQueryData(
+        VirtualDatasetClient.QueryKeys.getAll(where("dataset_id", "in", options.ids)),
+        sources,
+      );
+    }
   } else {
     sources = await VirtualDatasetClient.withCache(AvaQueryClient)
       .withEnsureQueryData()
