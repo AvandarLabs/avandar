@@ -37,7 +37,6 @@ import {
 import { getAreaStackingFromLayout } from "@/lib/ui/viz/axis/getAreaStackingFromLayout/getAreaStackingFromLayout";
 import { useAreaChartStyleProps } from "@/lib/ui/viz/axis/useAreaChartStyleProps";
 import { useXAxisLabels } from "@/lib/ui/viz/axis/useXAxisLabels";
-import { X_AXIS_PADDING } from "@/lib/ui/viz/ChartConstants";
 import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
 import { renderXYComposite } from "@/lib/ui/viz/renderXYComposite";
 import type { AreaSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
@@ -76,8 +75,6 @@ const STACK_OFFSET_FOR_LAYOUT: Record<
   split: "sign",
 };
 
-const BASE_X_AXIS_PROPS = { padding: X_AXIS_PADDING } as const;
-
 function _formatTooltipValue(value: unknown): string {
   return formatChartNumber(value);
 }
@@ -85,14 +82,19 @@ function _formatTooltipValue(value: unknown): string {
 function useAreaChartSetup(props: Props): AreaChartSetup {
   const layout = props.layout ?? "default";
   const gradientPrefix = useId();
-  const { tickFormatter, labelFormatter, xAxisLayoutProps, geometryObserver } =
-    useXAxisLabels(props);
+  const {
+    tickFormatter,
+    labelFormatter,
+    baseXAxisProps,
+    xAxisLayoutProps,
+    geometryObserver,
+  } = useXAxisLabels(props);
   const allAreas = props.series.every(propEq("renderAs", "area"));
   const styleProps = useAreaChartStyleProps({
     data: props.data,
     series: props.series,
     chartStyle: props.chartStyle,
-    baseXAxisProps: BASE_X_AXIS_PROPS,
+    baseXAxisProps,
     xAxisLayoutProps,
     layout,
     allAreas,

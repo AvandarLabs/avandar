@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { makeCategoryAxisDataKeyFromKey } from "@/lib/ui/viz/axis/categoryAxis/makeCategoryAxisDataKeyFromKey/makeCategoryAxisDataKeyFromKey";
 import { useCategoryAxisLayout } from "@/lib/ui/viz/axis/categoryAxis/useCategoryAxisLayout";
 import { useDateAxisFormatters } from "@/lib/ui/viz/axis/useDateAxisFormatters";
 import type { XYChartProps } from "@/lib/ui/viz/ChartTypes";
@@ -22,6 +24,12 @@ export function useXAxisLabels({
     dateColumns,
     xAxisKey,
   });
+  const baseXAxisProps = useMemo(() => {
+    return {
+      ...dateFormatters.baseXAxisProps,
+      dataKey: makeCategoryAxisDataKeyFromKey(xAxisKey),
+    };
+  }, [dateFormatters.baseXAxisProps, xAxisKey]);
   const layout = useCategoryAxisLayout({
     data,
     xAxisKey,
@@ -29,5 +37,5 @@ export function useXAxisLabels({
     xAxisStyle: chartStyle?.xAxis,
     dateFormatter: dateFormatters.tickFormatter,
   });
-  return { ...dateFormatters, ...layout };
+  return { ...dateFormatters, baseXAxisProps, ...layout };
 }
