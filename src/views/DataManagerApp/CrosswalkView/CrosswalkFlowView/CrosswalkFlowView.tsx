@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 type Props = {
   /** The saved crosswalk row; undefined for a new crosswalk. */
   crosswalk: Crosswalk.T | undefined;
-  /** The draft the view starts from. Later changes to it are ignored. */
+  /** The starting draft. The editor also tracks later visibility counts. */
   initialDraft: CrosswalkDraft.T;
   isSaved: boolean;
 };

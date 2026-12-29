@@ -123,7 +123,7 @@ test("recipient hand releases continuously before reaching for another selected 
       return 1 + sampleIndex * 1;
     },
   ).forEach((ordinal) => {
-    const boundary = 30 + ordinal * 14;
+    const boundary = 33 + ordinal * 12;
     const hands = [boundary - 0.001, boundary].map((frame) => {
       const hand = _render({ frame, input: DENSE_INPUT }).match(
         /<circle data-recipient-hand[^>]*>/,
@@ -163,5 +163,51 @@ test("Classic recipient-confirmed-handover preserves acknowledgement wrapping un
   assert.match(
     markup,
     /<text aria-label="W{28}"[^>]*>.*?<tspan[^>]*dy="50\.4[^"]*"/u,
+  );
+});
+
+test("handover counts only contacts and issues matching copies after confirmation", () => {
+  const input = inputSchema.parse(DEFAULT_INPUT);
+  const opening = _render({ frame: 28, input });
+  assert.match(opening, /data-receipt="grain" data-selected="0"/);
+  assert.match(opening, /data-shelf-count="3"/);
+  assert.doesNotMatch(opening, /data-acknowledgement|data-receipt-copy/);
+  [42, 54, 66].forEach((dock, index) => {
+    [dock - 0.25, dock, dock + 0.25].forEach((frame, sample) => {
+      const markup = _render({ frame, input });
+      const landed = index + Number(sample > 0);
+      assert.equal((markup.match(/data-owner="basket"/g) ?? []).length, landed);
+      assert.match(
+        markup,
+        new RegExp(
+          `data-receipt="grain" data-selected="${Math.min(2, landed)}"`,
+        ),
+      );
+    });
+  });
+  assert.doesNotMatch(
+    _render({ frame: 111.75, input }),
+    /data-acknowledgement/,
+  );
+  assert.match(_render({ frame: 112, input }), /data-acknowledgement="tick"/);
+  assert.doesNotMatch(_render({ frame: 127.75, input }), /data-receipt-copy/);
+  const beforeCompare = _render({ frame: 92.75, input });
+  const comparison = _render({ frame: 93, input });
+  assert.match(beforeCompare, /aria-label="Offered items"/);
+  assert.doesNotMatch(beforeCompare, /aria-label="Kept by delivery team"/);
+  assert.match(comparison, /aria-label="Kept by delivery team"/);
+  assert.deepEqual(
+    [...comparison.matchAll(/data-shelf-count="(\d)"/g)].map((match) => {
+      return Number(match[1]);
+    }),
+    [1, 0, 2],
+  );
+  const held = _render({ frame: 133, input });
+  assert.equal((held.match(/data-receipt-copy=/g) ?? []).length, 2);
+  assert.deepEqual(
+    [...held.matchAll(/data-copy-count="(\d)"/g)].map((match) => {
+      return Number(match[1]);
+    }),
+    [2, 1, 0, 2, 1, 0],
   );
 });

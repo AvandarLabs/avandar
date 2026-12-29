@@ -1,7 +1,7 @@
 /** Saved page box measured from the centerlines of its outline. */
 export const SAVED_PAGE_BOUNDS = {
   /** Left edge of the saved page in canvas pixels. */
-  x: 52,
+  x: 44,
   /** Top edge of the saved page in canvas pixels. */
   y: 180,
   /** Width of the saved page in canvas pixels. */

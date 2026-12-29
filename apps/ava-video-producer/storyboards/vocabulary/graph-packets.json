@@ -2,7 +2,7 @@
   "version": 1,
   "id": "graph-packets",
   "title": "Graph packets",
-  "description": "An editorial diagram whose heading wipes in, whose cards list their items inside corner-tick frames, and whose parallel arrowless edges carry packets in both directions before an arrowed edge delivers the result.",
+  "description": "Two cards of an editorial diagram send packets to each other on parallel lines, one at a time, and then one packet goes on to a third card. Each arrival is marked on its card at the frame the packet gets there.",
   "sourceNotes": [
     "Scene study extracted from the shot vocabulary film; an illustrative architecture, not a claim about how Avandar moves data.",
     "Source and entity names are fictional demonstration data."
@@ -81,8 +81,8 @@
             "arrow": false,
             "packets": [
               {
-                "atFrame": 60,
-                "durationInFrames": 18
+                "atFrame": 48,
+                "durationInFrames": 22
               }
             ]
           },
@@ -94,8 +94,8 @@
             "arrow": false,
             "packets": [
               {
-                "atFrame": 96,
-                "durationInFrames": 18
+                "atFrame": 112,
+                "durationInFrames": 21
               }
             ]
           },
@@ -107,8 +107,8 @@
             "arrow": false,
             "packets": [
               {
-                "atFrame": 78,
-                "durationInFrames": 21,
+                "atFrame": 77,
+                "durationInFrames": 26,
                 "direction": "reverse"
               }
             ]
@@ -120,13 +120,14 @@
             "label": "publishes",
             "packets": [
               {
-                "atFrame": 140,
-                "durationInFrames": 20
+                "atFrame": 143,
+                "durationInFrames": 23
               }
             ]
           }
         ],
-        "revealAtFrame": 10
+        "revealAtFrame": 10,
+        "packetStyle": "ringed"
       }
     }
   ]

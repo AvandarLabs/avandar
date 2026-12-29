@@ -1,4 +1,4 @@
-import { DrawPath } from "../../graphics-common/DrawPath";
+import { DrawPath } from "../../graphics-common/DrawPath/DrawPath";
 import { TradeoffCopy } from "./TradeoffCopy/TradeoffCopy";
 import { TradeoffLeaf } from "./TradeoffLeaf/TradeoffLeaf";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";

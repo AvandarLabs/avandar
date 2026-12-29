@@ -1,26 +1,20 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LeaseSocketShared } from "./LeaseSocketShared";
 import type { ReactNode } from "react";
 
-type Props = { x: number; y: number; opening: number };
+type Props = { x: number; y: number; occupied: boolean };
 
-/** The socket's ring, its outline opening by `opening` at expiry. */
-export function SocketRing({ x, y, opening }: Readonly<Props>): ReactNode {
+/** The socket's ring, using neutral paint whenever it is empty. */
+export function SocketRing({ x, y, occupied }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <SketchedShape
+    <SteadyShape
       shape={{ kind: "circle", cx: x, cy: y, r: 32 }}
       profile={tokens.sketch.shape}
       fill={tokens.color.surface}
-      stroke={tokens.color.accentAlt}
-      strokeWidth={scales.stroke(tokens.stroke.emphasis)}
-      pathLength={LeaseSocketShared.SOCKET_LENGTH}
-      strokeDasharray={LeaseSocketShared.SOCKET_LENGTH}
-      strokeDashoffset={
-        LeaseSocketShared.SOCKET_LENGTH * opening * LeaseSocketShared.OPEN_GAP
-      }
+      stroke={occupied ? tokens.color.accentAlt : tokens.color.line}
+      strokeWidth={Math.min(8, scales.stroke(tokens.stroke.emphasis))}
     />
   );
 }

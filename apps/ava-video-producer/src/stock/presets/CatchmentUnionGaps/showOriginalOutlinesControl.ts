@@ -10,6 +10,6 @@ export const SHOW_ORIGINAL_OUTLINES_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.catchment-union-gaps.controls.showOriginalOutlines.help",
     message:
-      "Keep individual catchment edges after the union forms. Boolean; the union and uncovered records remain visible.",
+      "Keep a thin, quiet line for each area inside the common one. Off, those lines leave when the common area appears; its outer edge stays.",
   },
 };

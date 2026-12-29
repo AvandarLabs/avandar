@@ -4,9 +4,8 @@ name:
 description:
   id: motionAtlas.capability-matrix.description
   message:
-    A compact table reveals explicit capability states one line at a time, then
-    holds an authored row or column focus. Supported, unavailable, conditional, and
-    unknown states remain visually distinct.
+    A compact table shows explicit capability states one row at a time under a key to
+    all four marks, then holds an authored row or column focus.
 category:
   id: motionAtlas.capability-matrix.category
   message: Comparative reasoning
@@ -62,11 +61,10 @@ prompt:
 creativeDirection:
   id: motionAtlas.capability-matrix.creativeDirection
   message:
-    A table skeleton and option headings settle first. A narrow horizontal rule
-    advances through the capability rows, resolving all cells in each row together so
-    the audience compares like with like. The final focus opens a bracket around one
-    selected column or row while every other cell remains legible, followed by the
-    common opaque exit.
+    The caption, the empty table and the key to its marks settle first. A small tick
+    beside the table stops at each row as the whole row appears, so the audience
+    compares like with like and nothing crosses a word. Once the tick is gone, a frame
+    appears around the authored row or column and changes nothing inside it.
 goodFor:
   - id: motionAtlas.capability-matrix.goodFor.0
     message: Compare feature support across a small set of alternatives
@@ -140,19 +138,19 @@ motionBeats:
     endFrame: 35
     description:
       id: motionAtlas.capability-matrix.motionBeats.0
-      message: The labeled setup establishes the authored comparison.
+      message: The caption, the option headings, the empty table and the key settle.
   - startFrame: 36
-    endFrame: 107
+    endFrame: 105
     description:
       id: motionAtlas.capability-matrix.motionBeats.1
-      message:
-        A table skeleton and option headings settle first. A narrow horizontal rule
-        advances through the capability rows, resolving all cells in each row together
-        so the audience compares like with like. The final focus opens a bracket around
-        one selected column or row while every other cell remains legible, followed by
-        the common opaque exit.
-  - startFrame: 108
-    endFrame: 167
+      message: A tick beside the table stops at each row as all of its states appear together.
+  - startFrame: 106
+    endFrame: 128
     description:
       id: motionAtlas.capability-matrix.motionBeats.2
-      message: Both sides remain readable in the resolved hold.
+      message: The tick is gone and a frame appears around the authored row or column.
+  - startFrame: 129
+    endFrame: 167
+    description:
+      id: motionAtlas.capability-matrix.motionBeats.3
+      message: Every state holds with its note and the key.

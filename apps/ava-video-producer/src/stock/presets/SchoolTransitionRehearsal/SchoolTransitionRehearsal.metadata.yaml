@@ -18,21 +18,25 @@ useWhen:
 prompt:
   id: motionAtlas.school-transition-rehearsal.prompt
   message:
-    Open on a learner and companion beside a simple interior containing a locker
-    and a classroom doorway. The learner consults a two-step practice strip, opens the
-    named locker, then approaches the named room. The companion either stays alongside
-    or deliberately stands back for the final step, according to the supplied choice.
-    Hold the learner at the final practice stop with the rehearsal label visible,
-    without changing it to enrolled or attended.
+    Open on a learner and companion in a simple hallway with a locker and a classroom
+    doorway, and one step of the exercise under each of the two. The learner walks to
+    the named locker, takes the handle, and swings the door open to a shelf and a bag.
+    Only then is the first step ticked. The learner goes on to the named room at the
+    same pace whatever the companion does. The companion either comes alongside or
+    deliberately stands back, and the supplied choice takes the accent when they do.
+    Hold the learner in the doorway with the locker open and the rehearsal label
+    visible, without changing it to enrolled or attended.
 creativeDirection:
   id: motionAtlas.school-transition-rehearsal.creativeDirection
   message:
-    Open on a learner and companion beside a simple interior containing a locker
-    and a classroom doorway. The learner consults a two-step practice strip, opens the
-    named locker, then approaches the named room. The companion either stays alongside
-    or deliberately stands back for the final step, according to the supplied choice.
-    Hold the learner at the final practice stop with the rehearsal label visible,
-    without changing it to enrolled or attended.
+    Open on a learner and companion in a simple hallway with a locker and a classroom
+    doorway, and one step of the exercise under each of the two. The learner walks to
+    the named locker, takes the handle, and swings the door open to a shelf and a bag.
+    Only then is the first step ticked. The learner goes on to the named room at the
+    same pace whatever the companion does. The companion either comes alongside or
+    deliberately stands back, and the supplied choice takes the accent when they do.
+    Hold the learner in the doorway with the locker open and the rehearsal label
+    visible, without changing it to enrolled or attended.
 intent:
   id: motionAtlas.school-transition-rehearsal.intent
   message:
@@ -92,28 +96,30 @@ aliases:
     message: learner agency
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 29
     description:
       id: motionAtlas.school-transition-rehearsal.beat.0
-      message: Establish the authored people, objects and supplied starting state.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        Show both people in the hallway with the shut locker and the doorway. The first
+        step is outlined and the second one waits.
+  - startFrame: 30
+    endFrame: 75
     description:
       id: motionAtlas.school-transition-rehearsal.beat.1
       message:
-        Open on a learner and companion beside a simple interior containing a locker
-        and a classroom doorway. The learner consults a two-step practice strip, opens
-        the named locker, then approaches the named room. The companion either stays
-        alongside or deliberately stands back for the final step, according to the
-        supplied choice. Hold the learner at the final practice stop with the rehearsal
-        label visible, without changing it to enrolled or attended.
-  - startFrame: 108
-    endFrame: 167
+        Both walk to the locker. The learner's hand is on the handle before the door
+        moves and stays on it until the door is open. Then the first step is ticked.
+  - startFrame: 76
+    endFrame: 111
     description:
       id: motionAtlas.school-transition-rehearsal.beat.2
-      message: Hold the supplied result, identities and limits.
-  - startFrame: 168
+      message:
+        The learner walks to the classroom. The companion stops halfway or comes
+        alongside, as the learner chose, and the choice takes the accent.
+  - startFrame: 112
     endFrame: 179
     description:
       id: motionAtlas.school-transition-rehearsal.beat.3
-      message: The shared opaque envelope fades the illustration for its loop seam.
+      message:
+        Hold the learner in the doorway, the companion in their chosen place and the
+        locker open.

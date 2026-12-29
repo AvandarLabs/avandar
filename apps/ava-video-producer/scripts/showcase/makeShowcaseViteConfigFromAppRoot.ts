@@ -2,12 +2,13 @@ import path from "node:path";
 import { makeObject } from "@avandar/utils";
 import { getAvandarUtilsDirectoryFromRoot } from "../lib/getAvandarUtilsDirectoryFromRoot";
 import { yamlVitePlugin } from "../yaml/yamlVitePlugin";
+import { createProductBundlePlugin } from "./createProductBundlePlugin/createProductBundlePlugin";
+import { createTablerIconImportPlugin } from "./createTablerIconImportPlugin/createTablerIconImportPlugin";
 import {
   makeShowcasePathsFromAppRoot,
   type ShowcasePaths,
 } from "./makeShowcasePathsFromAppRoot";
 import {
-  createProductBundlePlugin,
   makePublicFileAliasesFromAppRoot,
   createShowcaseThemePlugin,
   createStaleOutputPrunePlugin,
@@ -22,6 +23,9 @@ export const SHOWCASE_PAGES = [
   "live",
   "motion",
 ] as const;
+
+/** The site folder that holds built scripts, stylesheets, and fonts. */
+const BUNDLES_DIRECTORY = "bundles";
 
 /** The `@utils` source alias and the brand-file aliases pages resolve. */
 function _createAliases(appRoot: string): Alias[] {
@@ -48,12 +52,12 @@ function _createBuildOptions({
     // A watched build replaces files in place and prunes stale ones after
     // writing, so pages never 404 while a rebuild runs.
     emptyOutDir: !isWatching,
-    assetsDir: "bundles",
+    assetsDir: BUNDLES_DIRECTORY,
     target: "es2022",
     minify: !isWatching,
     sourcemap: false,
     reportCompressedSize: false,
-    // The compiled Avandar product bundle alone is several megabytes.
+    // The chunk with every stock preset alone is several megabytes.
     chunkSizeWarningLimit: 100_000,
     rollupOptions: {
       onwarn: (warning, warn) => {
@@ -99,7 +103,12 @@ export function makeShowcaseViteConfigFromAppRoot({
     resolve: { alias: _createAliases(appRoot) },
     plugins: [
       yamlVitePlugin,
-      createProductBundlePlugin(paths.product),
+      createTablerIconImportPlugin(),
+      createProductBundlePlugin({
+        productDirectory: paths.product,
+        bundlesDirectory: BUNDLES_DIRECTORY,
+        isMinified: !isWatching,
+      }),
       createShowcaseThemePlugin({ appRoot, themeDirectory: paths.theme }),
       ...(isWatching ? [createStaleOutputPrunePlugin()] : []),
     ],

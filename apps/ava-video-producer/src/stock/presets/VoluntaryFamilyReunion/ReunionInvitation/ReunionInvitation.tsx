@@ -1,8 +1,12 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import { StockRect } from "../../../primitives/StockRect";
-import { ReunionAcceptance } from "./ReunionAcceptance";
-import { useReunionInvitationPresentation } from "./useReunionInvitationPresentation";
-import type { Input } from "../VoluntaryFamilyReunion.schema.ts";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getCheckPlaceFromLead } from "../getCheckPlaceFromLead";
+import { getMeetingFromInput } from "../getMeetingFromInput";
+import { REUNION_CUES } from "../reunionCues.constants";
+import { REUNION_PLACES } from "../reunionPlaces.constants";
+import { ReunionCheck } from "./ReunionCheck";
+import { ReunionInvitationText } from "./ReunionInvitationText";
+import type { Input } from "../VoluntaryFamilyReunion.schema";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -12,80 +16,43 @@ type Props = {
   accent: string;
 };
 
-function _getInvitationCard(
-  presentation: ReturnType<typeof useReunionInvitationPresentation>,
-) {
-  return {
-    left: presentation.x,
-    top: 194,
-    width: 220,
-    height: 116,
-    radius: presentation.scales.corner(6),
-    stroke: 0.5,
-    unsupportedGeometry: presentation.tokens.sketch.box.roughness
-      ? ("rough-box" as const)
-      : undefined,
-  };
-}
+const { card, groups } = REUNION_PLACES;
 
-function _getInvitationFits({
+/**
+ * A group's own invitation. It shows the proposal until the group's lead
+ * touches the box under it. That box gets a check then, and the answer takes
+ * the place of the proposal.
+ */
+export function ReunionInvitation({
+  input,
   groupIndex,
-  card,
-}: Readonly<{
-  groupIndex: number;
-  card: ReturnType<typeof _getInvitationCard>;
-}>) {
-  return {
-    heading: {
-      slotId: `invitations.${groupIndex}.heading`,
-      fieldPath: ["invitationLabels", "heading"],
-      container: card,
-      unsupportedGeometry: card.unsupportedGeometry,
-    },
-    acceptance: {
-      slotId: `invitations.${groupIndex}.acceptance`,
-      fieldPath: ["invitationLabels", "acceptance"],
-      container: card,
-      unsupportedGeometry: card.unsupportedGeometry,
-    },
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const isAccepted = frame >= REUNION_CUES.agreed[groupIndex];
+  const { box, check } = getCheckPlaceFromLead(
+    getMeetingFromInput(input).places[groupIndex][0].start,
+  );
+  const paint = {
+    fill: color.surface,
+    stroke: isAccepted ? accent : color.line,
   };
-}
-
-/** Separate accepted invitations stay with the two authored groups. */
-export function ReunionInvitation(props: Readonly<Props>): ReactNode {
-  const presentation = useReunionInvitationPresentation(props);
-  const { x, accepted, tokens } = presentation;
-  const card = _getInvitationCard(presentation);
-  const fits = _getInvitationFits({ groupIndex: props.groupIndex, card });
-
   return (
-    <g
-      data-invitation={props.input.groups[props.groupIndex].id}
-      data-accepted={accepted}
-    >
-      <StockRect
-        x={card.left}
+    <g data-invitation={input.groups[groupIndex].id} data-accepted={isAccepted}>
+      <SteadyRect {...{ ...box, ...paint }} data-check-box />
+      <SteadyRect
+        {...paint}
+        data-invitation-card
+        x={groups[groupIndex].cardLeft}
         y={card.top}
         width={card.width}
         height={card.height}
-        rx={card.radius}
-        fill={tokens.color.surface}
-        stroke={accepted ? props.accent : tokens.color.line}
+        rx={scales.corner(6)}
       />
-      <FitText
-        fit={fits.heading}
-        text={props.input.invitationLabels.heading}
-        x={x + 14}
-        y={216}
-        width={192}
-        fontSize={12}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
-      />
-      {accepted ? (
-        <ReunionAcceptance {...presentation} fit={fits.acceptance} />
-      ) : undefined}
+      <ReunionInvitationText {...{ input, groupIndex, isAccepted }} />
+      {isAccepted ? <ReunionCheck {...check} color={accent} /> : undefined}
     </g>
   );
 }

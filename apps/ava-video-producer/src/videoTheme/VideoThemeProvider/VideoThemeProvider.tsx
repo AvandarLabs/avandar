@@ -1,4 +1,4 @@
-import { MantineThemeProvider } from "@mantine/core";
+import { MantineThemeContext, MantineThemeProvider } from "@mantine/core";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { makeResolvedVideoThemeFromSource } from "../makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoCssVariablesFromTheme } from "../makeVideoCssVariablesFromTheme/makeVideoCssVariablesFromTheme";
@@ -50,12 +50,16 @@ export function VideoThemeProvider({
     return { theme, source };
   }, [theme, source]);
   const style = _styleFromTheme(theme);
+  // `theme.mantine` is already merged over Mantine's defaults. Handing it down
+  // as the parent theme keeps the provider from merging it again on each mount.
   const content = (
-    <MantineThemeProvider theme={theme.mantine} inherit={false}>
-      <VideoThemeContext.Provider value={value}>
-        {children}
-      </VideoThemeContext.Provider>
-    </MantineThemeProvider>
+    <MantineThemeContext.Provider value={theme.mantine}>
+      <MantineThemeProvider>
+        <VideoThemeContext.Provider value={value}>
+          {children}
+        </VideoThemeContext.Provider>
+      </MantineThemeProvider>
+    </MantineThemeContext.Provider>
   );
   return element === "none" ? content : <div style={style}>{content}</div>;
 }

@@ -77,7 +77,7 @@ function _getVisibleTexts({
     ...input.groups.flatMap((group) => {
       return [group.label, ...group.items.map(prop("label"))];
     }),
-    ...(frame >= 111 ? [input.copy.total] : []),
+    ...(frame >= 88 ? [input.copy.total] : []),
   ];
 }
 
@@ -104,7 +104,7 @@ registerStockTextLayoutAssertions({
 
 test("byte strips unfold from the same physical zero with exact input-weighted widths", () => {
   const before = [
-    ..._render({ frame: 48 }).matchAll(/<rect data-byte-strip[^>]*>/g),
+    ..._render({ frame: 45 }).matchAll(/<rect data-byte-strip[^>]*>/g),
   ].map((match) => {
     return SvgAttributes.getNumberFromMarkup({
       attributes: match[0],

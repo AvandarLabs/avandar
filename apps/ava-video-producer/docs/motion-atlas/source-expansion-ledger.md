@@ -6,7 +6,10 @@ This ledger preserves the original planning/source-review record. The runtime
 now contains all 150 additions and 20 legacy entries, split into 106 general and
 64 social-sector presets. Source and versioned media evidence are complete.
 Implementation and review are complete; final artifact QA is separate. See the [final closure](implementation-final-closure.md) for HEAD76f3/source9eaa, accepted residual findings and proof. Historical planning-only and live-20 statements
-below describe the earlier delivery, not the current registry. See the
+below describe the earlier delivery, not the current registry. In the three
+`source-expansion/` proposal files, the description, creative direction and
+distinction of each proposal follow the current preset; everything else in them
+is the original review record. See the
 [implementation record](implementation-validation.md),
 [complete rulings and costs](implementation-rulings.md),
 [canonical findings](implementation-findings.json) and

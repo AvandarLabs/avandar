@@ -1,17 +1,33 @@
 import { propEq } from "@avandar/utils";
-import type { PickerValueGroup } from "./getPickerGroupsFromInput";
+import { PICKER_BAY, type PickerValueGroup } from "./getPickerGroupsFromInput";
 import type { Input } from "./GroupedValuePicker.schema";
+
+/** Where the copy of one record ends up. */
+export type PickerDestination = {
+  /** The record's place in the recorded order. */
+  index: number;
+  /** The left edge of its copy. */
+  x: number;
+  /** The top edge of its copy. */
+  y: number;
+  height: number;
+};
+
+/** The operands of a calculation: the first copy and the way to the next. */
+const OPERANDS = { x: 53, y: 351, pitch: 144, height: 34 };
+
 /**
  * Locate each participating value in its final stack or numeric operand line.
+ * This is the one list of contributors: their copies, contacts and marks all
+ * come from it. A stack fills from its foot up in the recorded order.
  */
 export function getPickerDestinationsFromInput({
   input,
   groups,
-}: Readonly<{ input: Input; groups: readonly PickerValueGroup[] }>): Array<{
-  index: number;
-  x: number;
-  y: number;
-}> {
+}: Readonly<{
+  input: Input;
+  groups: readonly PickerValueGroup[];
+}>): PickerDestination[] {
   const isMode = input.rule === "most-frequent";
   const observations = input.observations
     .map((observation, index) => {
@@ -24,19 +40,19 @@ export function getPickerDestinationsFromInput({
       );
     });
   return observations.map(({ value, index }, position) => {
-    const group = groups.find(propEq("value", value));
-    const rank = observations.slice(0, position).filter((candidate) => {
-      return !isMode || candidate.value === value;
-    }).length;
+    const group = isMode ? groups.find(propEq("value", value)) : undefined;
+    if (!group) {
+      const { x, y, pitch, height } = OPERANDS;
+      return { index, x: x + position * pitch, y, height };
+    }
+    const rank = observations
+      .slice(0, position)
+      .filter(propEq("value", value)).length;
     return {
       index,
-      x: isMode && group ? group.x + 8 : 56 + rank * 144,
-      y:
-        isMode && group
-          ? group.y +
-            (value === null ? 100 : 60) +
-            rank * (value === null ? 20 : 36)
-          : 365,
+      x: group.x + PICKER_BAY.inset,
+      y: group.slotTop + (group.count - 1 - rank) * group.pitch,
+      height: group.cardHeight,
     };
   });
 }

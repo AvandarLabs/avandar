@@ -16,40 +16,38 @@ import type { ReactNode } from "react";
 /** Renders the authored status study for StockGraphic at a given frame. */
 export function StatusCycle(props: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const progress = getStatusProgressFromFrame({
+  const state = getStatusProgressFromFrame({
     input: props.input,
     frame: props.frame,
     motion,
   });
-  const drawing = {
-    ...props,
-    atomic,
-    color,
-    stroke,
-    sketch,
-    shapes,
-    motion,
-    ...progress,
-  };
+  const drawing = { ...props, ...tokens, atomic, shapes, motion, ...state };
+  const terminalOutcome = state.isSuccess ? "success" : "neutral";
   return (
-    <g>
+    <g data-terminal-outcome={state.isTerminal ? terminalOutcome : undefined}>
       <StatusHeading {...drawing} />
       <Panel {...STATUS_PANEL}>
         <StatusDial {...drawing} />
-        <ProcessingSpinner {...drawing} />
-        <StatusCompletion {...drawing} />
+        {state.isBusy ? (
+          <ProcessingSpinner {...drawing} />
+        ) : (
+          <StatusCompletion {...drawing} />
+        )}
         <ActiveStateLabels {...drawing} />
-        <StatusProgress {...drawing} />
-        <StatusTaskSummary {...drawing} />
+        {props.input.showProgress ? <StatusProgress {...drawing} /> : null}
+        <StatusTaskSummary
+          {...drawing}
+          showProgress={props.input.showProgress}
+        />
       </Panel>
-      {drawing.states.map((state, stateIndex) => {
+      {props.input.states.map((step, stateIndex) => {
         return (
           <StateTimelineMarker
-            key={state.label}
-            {...{ ...drawing, state, stateIndex }}
+            key={step.at}
+            {...{ ...drawing, state: step, stateIndex }}
           />
         );
       })}

@@ -9,6 +9,7 @@ import { registerStockPresetAssertions } from "../../../../tests/helpers/registe
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { getInks } from "./__tests__/registrationStage";
 import { CoordinateFrameRegistration } from "./CoordinateFrameRegistration";
 import { coordinateFrameRegistrationContract as contract } from "./CoordinateFrameRegistration.contract";
 import {
@@ -71,6 +72,23 @@ function _render({
       }),
     ),
   );
+}
+
+/** The middle of the first landmark's mark in one of the grids. */
+function _getMarkMiddle({
+  markup,
+  name,
+}: Readonly<{ markup: string; name: string }>): [number, number] {
+  const place = name === "data-source-mark" ? "10,20" : "30,20";
+  const own = getInks({ markup, name }).filter(({ data }) => {
+    return data[name] === place;
+  });
+  assert.ok(own.length > 0, `${name} is painted`);
+  const { left, right, top, bottom } = own[0];
+  return [
+    Number(((left + right) / 2).toFixed(6)),
+    Number(((top + bottom) / 2).toFixed(6)),
+  ];
 }
 
 function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
@@ -136,14 +154,10 @@ test("default A registers at actual target canvas coordinate corresponding to th
     }),
     20,
   );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: points[0], name: "cx" }),
+  assert.deepEqual(_getMarkMiddle({ markup, name: "data-target-mark" }), [
     555 + 30 * 2.4,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: points[0], name: "cy" }),
     185 + 20 * 2.4,
-  );
+  ]);
   assert.match(markup, /\(30, 20\)/);
 });
 test("every landmark uses both affine coefficients with unchanged identity and exact transformed boundaries", () => {
@@ -172,40 +186,44 @@ test("every landmark uses both affine coefficients with unchanged identity and e
     false,
   );
 });
-test("source representations travel continuously to stationary matched targets while units stay owned by their grids", () => {
-  const setup = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 52 }),
-    attribute: "data-landmark",
-  }).tags;
-  const middle = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 80 }),
-    attribute: "data-landmark",
-  }).tags;
-  const hold = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 150 }),
-    attribute: "data-landmark",
-  }).tags;
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: setup[0], name: "cx" }),
-    65 + 10 * 2.4,
+test("source points stay in place while each target appears at its contact and units stay owned by their grids", () => {
+  const looks = [52, 79, 80, 92, 104, 150].map((frame) => {
+    const markup = _render({ frame });
+    return {
+      found: getSvgAttributeMatchesFromMarkup({
+        markup,
+        attribute: "data-landmark",
+      }).values,
+      source: getInks({ markup, name: "data-source-mark" }),
+      target: getInks({ markup, name: "data-target-mark" }),
+    };
+  });
+  assert.deepEqual(looks.map(prop("found")), [
+    [],
+    [],
+    ["a"],
+    ["a", "b"],
+    ["a", "b", "c"],
+    ["a", "b", "c"],
+  ]);
+  looks.forEach(({ source }) => {
+    assert.deepEqual(source, looks[0].source);
+  });
+  assert.deepEqual(
+    _getMarkMiddle({
+      markup: _render({ frame: 52 }),
+      name: "data-source-mark",
+    }),
+    [65 + 10 * 2.4, 185 + 20 * 2.4],
   );
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({ attributes: middle[0], name: "cx" }) >
-      SvgAttributes.getNumberFromMarkup({ attributes: setup[0], name: "cx" }),
+  // Nothing travels: the first target is on its place as soon as it is there.
+  assert.deepEqual(
+    _getMarkMiddle({
+      markup: _render({ frame: 80 }),
+      name: "data-target-mark",
+    }),
+    [555 + 30 * 2.4, 185 + 20 * 2.4],
   );
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({ attributes: middle[0], name: "cx" }) <
-      SvgAttributes.getNumberFromMarkup({ attributes: hold[0], name: "cx" }),
-  );
-  const targetStart = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 52 }),
-    attribute: "data-stationary-target",
-  }).tags;
-  const targetHold = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 150 }),
-    attribute: "data-stationary-target",
-  }).tags;
-  assert.deepEqual(targetStart, targetHold);
   _assertHiddenCoordinatePairs();
   Object.values(DEFAULT_INPUT.frames).forEach((text) => {
     return assert.ok(_render({ frame: 80 }).includes(`aria-label="${text}"`));
@@ -235,7 +253,7 @@ test("full precision coordinate pairs coexist with all maximum labels and units"
 
 test("complete authored captions remain clear of other captions and opaque foreground rectangles", () => {
   fixtures.forEach(({ input }) => {
-    [40, 72, 80, 106, 121, 139, 150].forEach((frame) => {
+    [40, 47, 60, 73, 80, 92, 104, 110, 139, 150].forEach((frame) => {
       const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
         _render({ frame: frame, input: input }),
       );

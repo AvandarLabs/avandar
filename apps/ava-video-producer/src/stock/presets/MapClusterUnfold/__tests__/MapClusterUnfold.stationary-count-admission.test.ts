@@ -10,7 +10,7 @@ import type { VideoThemeSnapshot } from "../../../../videoTheme/VideoThemeSnapsh
 import type { StockRequest } from "../../../contracts/StockContract.types";
 
 const PRESET = "map-cluster-unfold";
-const TRANSIENT_COUNT_FRAME = 119;
+const TRANSIENT_COUNT_FRAME = 120;
 const TRANSIENT_BADGE = /data-location-count="2"/u;
 const REQUEST = {
   preset: PRESET,
@@ -42,7 +42,7 @@ function _makeStudioTheme(size: string): VideoThemeSnapshot {
 test("sampled preflight measures the transient stationary badge", () => {
   const theme = _makeStudioTheme("19.05px");
   const source = getSourceWithThemePatch(theme.themeId, theme.patches[0]);
-  [110, 118, 120, 130].forEach((frame) => {
+  [110, 119, 121, 130].forEach((frame) => {
     assert.doesNotMatch(drawStock(REQUEST, source, frame), TRANSIENT_BADGE);
   });
   assert.throws(() => {
@@ -61,11 +61,11 @@ test("admitted stationary counts paint only when two points coincide", () => {
     const source = getSourceWithThemePatch(theme.themeId, theme.patches[0]);
     const report = getStockRequestTextFitReport({ request: REQUEST, theme });
     assert.equal(report.ok, true, JSON.stringify(report.issues));
-    assert.doesNotMatch(drawStock(REQUEST, source, 118), TRANSIENT_BADGE);
+    assert.doesNotMatch(drawStock(REQUEST, source, 119), TRANSIENT_BADGE);
     assert.match(
       drawStock(REQUEST, source, TRANSIENT_COUNT_FRAME),
       TRANSIENT_BADGE,
     );
-    assert.doesNotMatch(drawStock(REQUEST, source, 120), TRANSIENT_BADGE);
+    assert.doesNotMatch(drawStock(REQUEST, source, 121), TRANSIENT_BADGE);
   });
 });

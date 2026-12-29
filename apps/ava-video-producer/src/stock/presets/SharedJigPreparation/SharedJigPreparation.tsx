@@ -38,6 +38,7 @@ function _getJigCaptions({
 /** One prepared guide is physically shared in collection order and retained. */
 export function SharedJigPreparation(props: Readonly<Props>): ReactNode {
   const presentation = useSharedJigPreparationPresentation(props);
+  const isMaking = props.frame < 49;
 
   return (
     <g>
@@ -58,11 +59,12 @@ export function SharedJigPreparation(props: Readonly<Props>): ReactNode {
         size={32}
         role="worker"
         color={presentation.tokens.color.highlight}
+        omittedArms={isMaking ? "both" : "left"}
       />
       <JigMakerLabel {...presentation} />
       <JigGuide input={props.input} scene={presentation.scene} />
       <JigMarkingHand input={props.input} scene={presentation.scene} />
-      {props.frame < 49 ? (
+      {isMaking ? (
         <JigMakingTool
           frame={props.frame}
           pattern={props.input.guide.pattern}

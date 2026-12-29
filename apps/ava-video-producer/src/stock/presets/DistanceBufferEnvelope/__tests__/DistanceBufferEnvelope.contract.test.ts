@@ -35,15 +35,10 @@ function _assertCircleStrokeComplete(
   );
 }
 
-function _assertCircleStrokeStartsHidden(
-  start: ReturnType<typeof _tags>[number],
-): void {
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: start,
-      name: "stroke-dashoffset",
-    }),
-    1,
+function _assertCircleStartsAbsent(): void {
+  assert.deepEqual(
+    _tags({ markup: _render({ frame: 39 }), attribute: "data-buffer-circle" }),
+    [],
   );
 }
 
@@ -107,7 +102,7 @@ registerStockPresetAssertions({
   render: _render,
   excludedTextFields: EXCLUSIONS,
   getVisibleTexts: _getVisibleTexts,
-  textFrames: [36, 150],
+  textFrames: [36, 90, 150],
 });
 
 registerStockDefaultTextAssertions({
@@ -183,19 +178,15 @@ test("Euclidean buffer classifies supplied locations and includes its exact boun
 });
 
 test("compass arm sweeps a real circle before qualifying tokens move into the separate ledger", () => {
-  const start = _tags({
-      markup: _render({ frame: 51 }),
-      attribute: "data-buffer-circle",
-    })[0],
-    mid = _tags({
-      markup: _render({ frame: 78 }),
+  const mid = _tags({
+      markup: _render({ frame: 64 }),
       attribute: "data-buffer-circle",
     })[0],
     end = _tags({
-      markup: _render({ frame: 105 }),
+      markup: _render({ frame: 89 }),
       attribute: "data-buffer-circle",
     })[0];
-  _assertCircleStrokeStartsHidden(start);
+  _assertCircleStartsAbsent();
   assert.ok(
     SvgAttributes.getNumberFromMarkup({
       attributes: mid,
@@ -204,15 +195,15 @@ test("compass arm sweeps a real circle before qualifying tokens move into the se
   );
   _assertCircleStrokeComplete(end);
   assert.notDeepEqual(
-    _tags({ markup: _render({ frame: 60 }), attribute: "data-compass-arm" }),
-    _tags({ markup: _render({ frame: 90 }), attribute: "data-compass-arm" }),
+    _tags({ markup: _render({ frame: 50 }), attribute: "data-compass-arm" }),
+    _tags({ markup: _render({ frame: 70 }), attribute: "data-compass-arm" }),
   );
   const setup = _tags({
-      markup: _render({ frame: 106 }),
+      markup: _render({ frame: 110 }),
       attribute: "data-ledger-token",
     })[0],
     moving = _tags({
-      markup: _render({ frame: 122 }),
+      markup: _render({ frame: 118 }),
       attribute: "data-ledger-token",
     })[0],
     hold = _tags({
@@ -269,7 +260,7 @@ test("all-inside, all-outside, diagonal and tiny-positive radii retain actual ge
 });
 
 test("distance ledger captions stay clear through the compass sweep and dense final hold", () => {
-  [36, 78, 106, 122, 150].forEach((frame) => {
+  [36, 64, 90, 106, 110, 122, 132, 150].forEach((frame) => {
     const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
       _render({ frame: frame, input: fixtures[2].input }),
     );
@@ -305,7 +296,7 @@ test("diagonal pairs and moving inclusion tokens preserve the full supplied-loca
     }).length,
     3,
   );
-  [106, 110, 122, 133, 139, 150].forEach((frame) => {
+  [106, 110, 114, 118, 122, 133, 139, 150].forEach((frame) => {
     return _tags({
       markup: _render({ frame: frame, input: input }),
       attribute: "data-ledger-token",

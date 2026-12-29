@@ -6,7 +6,8 @@ description:
   message:
     A household representative selects and physically counts the goods they want
     from an offered delivery. Only the chosen quantities move into their basket, while
-    unselected goods remain with the delivery team.
+    unselected goods remain with the delivery team. The recipient confirms the
+    counted receipt and both copies show the same quantities.
 category:
   id: motionAtlas.recipient-confirmed-handover.category
   message: Participatory handover
@@ -19,14 +20,10 @@ intent:
 creativeDirection:
   id: motionAtlas.recipient-confirmed-handover.creativeDirection
   message:
-    Within six seconds, reveal offered goods on a delivery table and the household
-    representative indicating their configured selections. They pull exactly the
-    selected units across a counting mat into their basket, one visible object per unit;
-    untouched quantities stay on the delivery side. The chosen-quantity rows on a
-    receipt fill from those actual movements, then the recipient acknowledges that
-    specific list and keeps one copy. Hold the counted basket, retained goods, and
-    receipt together before the shared opaque exit fade. The physical choice and
-    counting occupy most of the shot; acknowledgement is only the final beat.
+    Establish the offered shelf and an empty basket. Keep the recipient beside
+    the mat while their hand moves one unit at a time. Advance the receipt when
+    each unit lands. Compare the shelf remainder with the counted receipt before
+    the recipient marks it and both copies appear.
 distinction:
   id: motionAtlas.recipient-confirmed-handover.distinction
   message:
@@ -94,29 +91,32 @@ notFor:
       signatures, and identifiers.
 motionBeats:
   - startFrame: 12
-    endFrame: 29
+    endFrame: 32
     description:
       id: motionAtlas.recipient-confirmed-handover.motionBeats.0
-      message: Reveal the offered goods, counting mat and household basket.
-  - startFrame: 30
-    endFrame: 100
+      message: Reveal the shelf, counting mat and open basket beside a receipt at zero.
+  - startFrame: 33
+    endFrame: 92
     description:
       id: motionAtlas.recipient-confirmed-handover.motionBeats.1
-      message:
-        Reach for and pull each selected unit across the mat, filling receipt
-        quantities only after arrival.
-  - startFrame: 101
-    endFrame: 126
+      message: Carry the chosen units one at a time and count each when it reaches the basket.
+  - startFrame: 93
+    endFrame: 111
     description:
       id: motionAtlas.recipient-confirmed-handover.motionBeats.2
-      message: Hold the counted list, then acknowledge it with the selected mark.
-  - startFrame: 127
-    endFrame: 167
+      message: Compare the counted receipt with the goods kept by the delivery team.
+  - startFrame: 112
+    endFrame: 132
     description:
       id: motionAtlas.recipient-confirmed-handover.motionBeats.3
-      message: Keep the basket, retained goods and recipient receipt visible together.
+      message: Acknowledge the counted receipt, then show matching delivery and household copies.
+  - startFrame: 133
+    endFrame: 167
+    description:
+      id: motionAtlas.recipient-confirmed-handover.motionBeats.4
+      message: Hold the retained goods, basket and acknowledged quantities.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.recipient-confirmed-handover.motionBeats.4
+      id: motionAtlas.recipient-confirmed-handover.motionBeats.5
       message: Return to the opaque ground through the shared envelope.

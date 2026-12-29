@@ -1,46 +1,57 @@
 import { propEq } from "@avandar/utils";
-import { StockRect } from "../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { DistrictFootprint } from "./DistrictFootprint";
-import { getAssignmentsFromLocations } from "./getAssignmentsFromLocations";
-import { UncertaintyMapLocationsLayer } from "./UncertaintyMapLocationsLayer/UncertaintyMapLocationsLayer";
+import { BorderContacts } from "./BorderContacts";
+import { FocusedFootprint } from "./FocusedFootprint";
+import { FootprintCircle } from "./FootprintCircle";
+import { LocationPin } from "./LocationPin";
+import { MapDistricts } from "./MapDistricts";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
-/** Nominal locations stay fixed while their complete supplied disks expand. */
+type Props = { input: Input; progress: number; accent: string };
+
+/**
+ * The districts and the points, which stay, and the circles around them. The
+ * explained circle lies over the others, the points over every circle, and the
+ * lit border over the points, which may stand right beside it.
+ */
 export function UncertaintyMap({
-  input,
-  frame,
-  accent,
+  input: { districts, locations, focusedLocationId, showOtherFootprints },
+  ...circle
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const focus = getAssignmentsFromLocations(input).find(
-    propEq("id", input.focusedLocationId),
-  )!;
+  const { accent } = circle;
+  const focus = locations.find(propEq("id", focusedLocationId))!;
+  const others = showOtherFootprints
+    ? locations.filter(({ id }) => {
+        return id !== focusedLocationId;
+      })
+    : [];
   return (
     <g>
-      <StockRect
-        x={50}
-        y={140}
-        width={360}
-        height={360}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
-      />
-      {input.districts.map((district, index) => {
-        // The schema bounds districts to four. Creating a Set for
-        // this frame costs more than these bounded array lookups.
-        // react-doctor-disable-next-line js-set-map-lookups
-        const isPossible = focus.possible.includes(index);
+      <MapDistricts {...{ districts, accent }} />
+      {others.map((location) => {
         return (
-          <DistrictFootprint
-            key={district.id}
-            {...{ district, index, frame, isPossible, accent }}
+          <FootprintCircle
+            key={location.id}
+            {...{ ...circle, location }}
+            isFocused={false}
           />
         );
       })}
-      <UncertaintyMapLocationsLayer {...{ input, frame, accent }} />
+      <FocusedFootprint {...circle} location={focus} />
+      {locations.map((location, index) => {
+        return (
+          <LocationPin
+            key={location.id}
+            {...{ location, index, accent }}
+            isFocused={location.id === focusedLocationId}
+          />
+        );
+      })}
+      <BorderContacts
+        {...{ districts }}
+        location={focus}
+        progress={circle.progress}
+      />
     </g>
   );
 }

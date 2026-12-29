@@ -1,29 +1,42 @@
-import { SceneLabel } from "./SceneLabel";
+import { FIT_TEXT_SIZES } from "../../primitives/FitText/wrapTextToLines";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import type { StormwaterType } from "./StormwaterLabel/useStormwaterType";
 import type { Input } from "./StormwaterStorageSpill.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input };
+type Props = { input: Input; type: StormwaterType };
 
-/** Paints the event and decision captions for StormwaterStorageSpill. */
-export function StormwaterHeader({ input }: Readonly<Props>): ReactNode {
-  const labels = [
-    [input.boundary.locationLabel, ["boundary", "locationLabel"], 55, 34, 420],
-    [input.boundary.periodLabel, ["boundary", "periodLabel"], 500, 34, 405],
-    [input.decision.actorLabel, ["decision", "actorLabel"], 55, 78, 400],
-    [input.decision.actionLabel, ["decision", "actionLabel"], 500, 78, 405],
-    [input.copy.inflow, ["copy", "inflow"], 500, 145, 215],
-  ] as const;
-  return (
-    <>
-      {labels.map(([text, fieldPath, x, y, width]) => {
-        const slotId = fieldPath.join(".");
-        return (
-          <SceneLabel
-            key={slotId}
-            {...{ text, x, y, width, fit: { slotId, fieldPath } }}
-          />
-        );
-      })}
-    </>
-  );
+/** Where and when the storm is, and what the volumes do not claim. */
+export function StormwaterHeader({ input, type }: Readonly<Props>): ReactNode {
+  const { boundary, copy } = input;
+  const lines = [
+    {
+      path: ["boundary", "locationLabel"],
+      text: boundary.locationLabel,
+      ...{ x: 40, y: 34, width: 420, maxLines: 3, bottom: 84 },
+    },
+    {
+      path: ["boundary", "periodLabel"],
+      text: boundary.periodLabel,
+      ...{ x: 500, y: 34, width: 420, maxLines: 3, bottom: 84 },
+    },
+    {
+      path: ["copy", "disclaimer"],
+      text: copy.disclaimer,
+      ...{ x: 40, y: 593, width: 880, maxLines: 1, bottom: 597 },
+    },
+  ];
+  return lines.map(({ path, ...line }) => {
+    const slotId = path.join(".");
+    // The small print has one line of its own, however large the names are.
+    const fontSize = line.maxLines === 1 ? FIT_TEXT_SIZES[0] : type.name;
+    return (
+      <LabelInRoom
+        key={slotId}
+        {...line}
+        fontSize={fontSize}
+        fit={{ slotId, fieldPath: path }}
+      />
+    );
+  });
 }

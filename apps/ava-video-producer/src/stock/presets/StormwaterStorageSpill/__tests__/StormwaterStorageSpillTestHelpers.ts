@@ -44,6 +44,14 @@ function _render({
   );
 }
 
+/** The amounts from the frame on which each one is known. */
+const AMOUNT_CUES = [
+  { destination: "infiltration", cue: 80 },
+  { destination: "detained", cue: 84 },
+  { destination: "discharge", cue: 80 },
+  { destination: "overflow", cue: 106 },
+] as const;
+
 /** Returns visible texts. */
 function _getVisibleTexts({
   input,
@@ -57,6 +65,12 @@ function _getVisibleTexts({
     incoming - (infiltration + discharge),
   );
   const overflow = incoming - (infiltration + discharge) - detained;
+  const amounts = { infiltration, detained, discharge, overflow };
+  // The equation names the amounts in the order of the captions.
+  const terms =
+    input.overflowSide === "left"
+      ? [overflow, infiltration, detained, discharge]
+      : [infiltration, detained, discharge, overflow];
   return [
     ...Object.values(input.boundary),
     ...Object.values(input.decision),
@@ -67,13 +81,11 @@ function _getVisibleTexts({
     input.copy.discharge,
     input.copy.detained,
     input.copy.overflow,
-    ...[infiltration, discharge, detained, overflow].map((value) => {
-      return `${value} ${input.copy.unit}`;
+    ...AMOUNT_CUES.flatMap(({ destination, cue }) => {
+      return frame >= cue ? [`${amounts[destination]} ${input.copy.unit}`] : [];
     }),
-    ...(input.showBalance
-      ? [
-          `${incoming} = ${infiltration} + ${discharge} + ${detained} + ${overflow} ${input.copy.unit}`,
-        ]
+    ...(input.showBalance && frame >= 114
+      ? [String(incoming), "=", ...terms.map(String), "+", input.copy.unit]
       : []),
     input.copy.disclaimer,
   ];
@@ -102,4 +114,9 @@ const options = {
   getVisibleTexts: _getVisibleTexts,
   textFrames: [24, 72, 150],
 } satisfies PresetAssertions<Input>;
-export { _render, _getVisibleTexts, options };
+
+/** Everything painted of the spill, or nothing while no water spills. */
+function _getSpillContent(markup: string): string {
+  return markup.match(/<g data-crest="physical">(.*?)<\/g>/)![1];
+}
+export { _render, _getVisibleTexts, _getSpillContent, options };

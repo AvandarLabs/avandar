@@ -1,7 +1,9 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../primitives/StockRect";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { AtomicCellValues } from "./AtomicCellValues";
+import { getCellRoomsFromCell } from "./getCellRoomsFromCell";
+import { GRID } from "./groupingPlaces";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";
 
@@ -9,40 +11,51 @@ type Props = {
   cell: Input["cells"][number];
   index: number;
   showValues: boolean;
+  /** The type of the names and of the values, the same in every square. */
+  types: Record<"label" | "values", RoomyType>;
 };
-/** Immutable atomic cells retain their original positions and quantities. */
-export function AtomicCell({
-  cell,
-  index,
-  showValues,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const x = 60 + cell.column * 120,
-    y = 150 + cell.row * 110;
-  const ownCell = { x: x + 0.5, y: y + 0.5, width: 119, height: 109 };
+
+/** A square with its name and value. Nothing about it ever changes. */
+export function AtomicCell(props: Readonly<Props>): ReactNode {
+  const { cell, index, showValues, types } = props;
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const bounds = {
+    x: GRID.x + cell.column * GRID.cell,
+    y: GRID.y + cell.row * GRID.cell,
+    width: GRID.cell,
+    height: GRID.cell,
+  };
+  const rooms = getCellRoomsFromCell(cell);
+  const label = { x: bounds.x + 10, card: "surface" } as const;
   return (
     <g>
-      <StockRect
+      <SteadyRect
         data-atomic-cell={cell.id}
-        x={x}
-        y={y}
-        width={120}
-        height={110}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
+        {...bounds}
+        fill={color.surface}
+        stroke={color.line}
       />
-      <LabelSlots
-        labels={[[cell.label, x + 10, y + 25, 100, 12, 4]]}
-        fits={[
-          {
-            slotId: `cells.${index}.label`,
-            fieldPath: ["cells", index, "label"],
-            bounds: ownCell,
-          },
-        ]}
+      <RoomyLabel
+        {...rooms.label}
+        {...label}
+        type={types.label}
+        fit={{
+          slotId: `cells.${index}.label`,
+          fieldPath: ["cells", index, "label"],
+          bounds,
+        }}
       />
       {showValues ? (
-        <AtomicCellValues {...{ cell, index, x, y, ownCell }} />
+        <RoomyLabel
+          {...rooms.values}
+          {...label}
+          type={types.values}
+          fit={{
+            slotId: `cells.${index}.values`,
+            fieldPath: ["cells", index, "records"],
+            bounds,
+          }}
+        />
       ) : undefined}
     </g>
   );

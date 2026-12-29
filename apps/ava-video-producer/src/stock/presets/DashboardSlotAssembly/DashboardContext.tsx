@@ -1,4 +1,3 @@
-import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -54,11 +53,10 @@ function _getScopeFit(radius: number) {
   };
 }
 
-/** Shared context settles after panels dock, preserving all supplied copy. */
+/** The reserved scope strip takes its authored label before widgets expand. */
 export function DashboardContext({ input, frame }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g>
       <FitText
@@ -66,31 +64,24 @@ export function DashboardContext({ input, frame }: Readonly<Props>): ReactNode {
         fit={{ slotId: "boardTitle", fieldPath: ["boardTitle"] }}
         text={input.boardTitle}
       />
-      {input.scopeLabel ? (
-        <g
-          opacity={Motion.ramp({
-            frame,
-            at: 112,
-            dur: motion.hero,
-            easing: motion.reveal.easing,
-          })}
-        >
-          <StockRect
-            x={24}
-            y={80}
-            width={912}
-            height={28}
-            rx={scales.corner(tokens.corner.chip)}
-            fill={tokens.color.elevated}
-          />
+      <g data-scope-strip="reserved">
+        <StockRect
+          x={24}
+          y={80}
+          width={912}
+          height={28}
+          rx={scales.corner(tokens.corner.chip)}
+          fill={tokens.color.elevated}
+        />
+        {input.scopeLabel && frame >= 44 ? (
           <FitText
             {...SCOPE}
             fit={_getScopeFit(scales.corner(tokens.corner.chip))}
             text={input.scopeLabel}
             color={tokens.color.textMuted}
           />
-        </g>
-      ) : undefined}
+        ) : undefined}
+      </g>
     </g>
   );
 }

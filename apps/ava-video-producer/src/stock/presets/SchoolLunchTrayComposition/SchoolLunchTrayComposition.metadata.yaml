@@ -16,19 +16,23 @@ useWhen:
 prompt:
   id: motionAtlas.school-lunch-tray-composition.prompt
   message:
-    Reveal the supplied learners at a lunch table with their outlined planned
-    trays. Serving utensils place only the authored components into the matching
-    compartments; missing planned components retain their outlines. Bring trays to their
-    places and hold the complete-plan numerator against every planned tray without
-    marking a learner as deficient. Fade through the shared opaque ground.
+    Show the plan as symbols and words, and give every learner a tray with one empty
+    slot per planned component. Serve one component after another. Its row of the plan
+    has a frame while spoons bring it to the trays that get it, and food, spoon and slot
+    meet on one frame. A component that nobody gets marks only its row. When all are
+    served, the trays move up to their learners, and slots that stay empty keep their
+    outline in one accent. Then the tally appears as one block with its two words, beside
+    a sample of that outline. Learners look alike, whatever is on their trays.
 creativeDirection:
   id: motionAtlas.school-lunch-tray-composition.creativeDirection
   message:
-    Reveal the supplied learners at a lunch table with their outlined planned
-    trays. Serving utensils place only the authored components into the matching
-    compartments; missing planned components retain their outlines. Bring trays to their
-    places and hold the complete-plan numerator against every planned tray without
-    marking a learner as deficient. Fade through the shared opaque ground.
+    Show the plan as symbols and words, and give every learner a tray with one empty
+    slot per planned component. Serve one component after another. Its row of the plan
+    has a frame while spoons bring it to the trays that get it, and food, spoon and slot
+    meet on one frame. A component that nobody gets marks only its row. When all are
+    served, the trays move up to their learners, and slots that stay empty keep their
+    outline in one accent. Then the tally appears as one block with its two words, beside
+    a sample of that outline. Learners look alike, whatever is on their trays.
 intent:
   id: motionAtlas.school-lunch-tray-composition.intent
   message: Make the contents and omissions of a stated school meal plan visible.
@@ -95,27 +99,25 @@ motionBeats:
     endFrame: 35
     description:
       id: motionAtlas.SchoolLunchTrayComposition.beat.0
-      message:
-        Reveal the full learner roster, outlined planned trays and named component
-        legend.
+      message: Show the plan with a symbol and a word for each component, the
+        learners, and a tray for each with the same empty slots.
   - startFrame: 36
-    endFrame: 85
+    endFrame: 87
     description:
       id: motionAtlas.SchoolLunchTrayComposition.beat.1
       message:
-        Serving spoons place each authored component into its compartment in four
-        bounded twelve-frame turns. Empty subsets receive no food.
+        Serve one component every twelve frames, from frames 36, 48, 60 and
+        72. Its row of the plan is framed, and the food lands twelve frames
+        later in the slots of the trays that get it.
   - startFrame: 88
     endFrame: 107
     description:
       id: motionAtlas.SchoolLunchTrayComposition.beat.2
-      message:
-        "Slide every tray 24 diagram pixels into its table place, retaining learner
-        identity. When enabled, unfilled compartments receive one neutral outline-width
-        pulse: rise from 1 to 2 pixels during frames 88-92, hold through 100, then
-        return to 1 pixel by 104."
+      message: The trays move up to their learners. If the emphasis is on, slots
+        without their component take the accent at frame 88 and keep it.
   - startFrame: 108
     endFrame: 179
     description:
       id: motionAtlas.SchoolLunchTrayComposition.beat.3
-      message: Hold the complete-plan numerator over all planned trays through the shared fade.
+      message: The tally of complete trays, its two words and the sample of the
+        accented outline show at once and stay through the shared fade.

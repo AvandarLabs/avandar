@@ -100,7 +100,7 @@ function _assertRecordedVisitEndpoints({
           return id === person.id;
         })?.[1],
       ),
-      recorded.length ? 380 + Math.max(...recorded) * 155 : 285,
+      recorded.length ? 390 + Math.max(...recorded) * 155 : 285,
     );
   });
 }

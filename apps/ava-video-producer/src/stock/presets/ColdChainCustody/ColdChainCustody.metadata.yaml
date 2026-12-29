@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.cold-chain-custody.description
   message:
-    The same vaccine carrier or specimen container passes through authored custody
-    stops. Identity, seal state, monitoring records and acknowledgements stay visible
-    and distinct throughout the handoffs.
+    Vaccine carriers or specimen containers pass through three authored custody stops,
+    each in its own row. A stop's monitoring record, acknowledgement and seal state
+    appear when a container arrives there, and stay visible and distinct.
 category:
   id: motionAtlas.cold-chain-custody.category
   message: Physical logistics and custody
@@ -23,12 +23,14 @@ intent:
 creativeDirection:
   id: motionAtlas.cold-chain-custody.creativeDirection
   message:
-    Establish one to five labeled containers and their persistent identity ribbons.
-    Between frames 36..115 carry each container through three custody stops; attach a
-    seal marker, monitoring tab and acknowledgement stub at each stop, keeping missing
-    records visibly open. The same identifier stays attached through every handoff. Hold
-    the received containers beside a checkpoint ledger at frames 116..167 before the
-    common exit. A small globe is optional context; the local route is always schematic.
+    Give one to five labeled containers a row each under three stop headings, and
+    keep every container's identity beside it. Carry the containers from stop to stop
+    one shortly after another. Add a monitoring, an acknowledgement and a seal mark to
+    a row only when its container touches a stop, under that stop, and draw open facts
+    as clearly as closed ones. After the last arrival, tie the legend to the last stop
+    and show how many containers arrived apart from what was recorded about them. Then
+    outline all open facts once, together, and hold. A small globe is optional
+    context; the local route is always schematic.
 distinction:
   id: motionAtlas.cold-chain-custody.distinction
   message:
@@ -142,26 +144,40 @@ motionBeats:
     endFrame: 35
     description:
       id: motionAtlas.cold-chain-custody.motionBeats.0
-      message: Establish the supplied identities and setting.
+      message:
+        Set up the stop headings, one row for each container with its identity, and the
+        facts recorded at the first stop.
   - startFrame: 36
-    endFrame: 115
+    endFrame: 80
     description:
       id: motionAtlas.cold-chain-custody.motionBeats.1
       message:
-        Establish one to five labeled containers and their persistent identity ribbons.
-        Between frames 36..115 carry each container through three custody stops; attach
-        a seal marker, monitoring tab and acknowledgement stub at each stop, keeping
-        missing records visibly open. The same identifier stays attached through every
-        handoff. Hold the received containers beside a checkpoint ledger at frames
-        116..167 before the common exit. A small globe is optional context; the local
-        route is always schematic.
-  - startFrame: 116
-    endFrame: 167
+        Carry each container to the second stop. Its facts there appear when it arrives,
+        and it stands still until all of them can be read.
+  - startFrame: 81
+    endFrame: 115
     description:
       id: motionAtlas.cold-chain-custody.motionBeats.2
-      message: Hold the authored final records and derived quantities.
+      message: Carry each container to the last stop, where its facts again appear on arrival.
+  - startFrame: 116
+    endFrame: 123
+    description:
+      id: motionAtlas.cold-chain-custody.motionBeats.3
+      message:
+        Tie the legend to the last stop, and show the arrived count, the separate
+        container total and the tallies of the last stop.
+  - startFrame: 124
+    endFrame: 132
+    description:
+      id: motionAtlas.cold-chain-custody.motionBeats.4
+      message: Outline every open fact of every stop once, all at the same time.
+  - startFrame: 133
+    endFrame: 167
+    description:
+      id: motionAtlas.cold-chain-custody.motionBeats.5
+      message: Hold the received containers with all records and counts.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.cold-chain-custody.motionBeats.3
+      id: motionAtlas.cold-chain-custody.motionBeats.6
       message: Return to the opaque ground through the shared envelope.

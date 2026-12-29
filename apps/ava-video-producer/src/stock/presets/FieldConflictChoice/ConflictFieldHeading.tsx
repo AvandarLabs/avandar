@@ -1,24 +1,31 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { getConflictChoicePositionFromField } from "./getConflictChoicePositionFromField";
-import type { Input } from "./FieldConflictChoice.schema";
+import { useTextFitCollector } from "../../textFit/useTextFitCollector";
+import {
+  getChosenPlaceFromLane,
+  type ConflictLane,
+} from "./conflictCandidateStateHelpers";
+import { OneLineLabel } from "./OneLineLabel";
 import type { ReactNode } from "react";
 
-type Props = {
-  field: Input["fields"][number];
-  input: Input;
-  y: number;
-  progress: number;
-  fieldIndex: number;
-};
+const NAME_SIZE = 14;
+const STATUS_SIZE = 12;
+
+type Props = { lane: ConflictLane; fieldIndex: number };
+
 /**
- * Field names and explicit review status identify each independent decision.
+ * A field's name over its row and, from the decision on, its status under it:
+ * under the chosen card, or between two values that are still open.
  */
-export function ConflictFieldHeading(props: Readonly<Props>): ReactNode {
-  const { field, input, y, progress, fieldIndex } = props;
-  const position = getConflictChoicePositionFromField(props);
+export function ConflictFieldHeading({
+  lane,
+  fieldIndex,
+}: Readonly<Props>): ReactNode {
+  const { field, input, y, decided } = lane;
+  const isMeasuring = useTextFitCollector() !== undefined;
+  const place = getChosenPlaceFromLane(lane);
+  const status = place ? "selected" : "unresolved";
   return (
     <g>
-      <FitText
+      <OneLineLabel
         fit={{
           slotId: `fields.${fieldIndex}.label`,
           fieldPath: ["fields", fieldIndex, "label"],
@@ -27,26 +34,20 @@ export function ConflictFieldHeading(props: Readonly<Props>): ReactNode {
         x={44}
         y={y + 10}
         width={420}
-        fontSize={14}
-        maxLines={1}
-        breakLongWords
-        normalizeWhitespace
+        fontSize={NAME_SIZE}
       />
-      {progress > 0 ? (
-        <g opacity={progress}>
-          <FitText
+      {decided > 0 || isMeasuring ? (
+        <g opacity={decided}>
+          <OneLineLabel
             fit={{
               slotId: `fields.${fieldIndex}.status`,
-              fieldPath: ["labels", position ? "selected" : "unresolved"],
+              fieldPath: ["labels", status],
             }}
-            text={position ? input.labels.selected : input.labels.unresolved}
-            x={position ? position.x + 12 : 272}
-            y={position ? position.top + 81 : y + 111}
+            text={input.labels[status]}
+            x={place ? place.x + 12 : 272}
+            y={place ? place.top + 81 : y + 111}
             width={392}
-            fontSize={12}
-            maxLines={1}
-            breakLongWords
-            normalizeWhitespace
+            fontSize={STATUS_SIZE}
           />
         </g>
       ) : undefined}

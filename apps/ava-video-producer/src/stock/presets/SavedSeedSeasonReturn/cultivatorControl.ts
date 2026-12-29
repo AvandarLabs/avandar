@@ -56,6 +56,6 @@ export const CULTIVATOR_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.saved-seed-season-return.controls.cultivator.help",
     message:
-      "Names the decision maker, selects a household or cooperative silhouette, and supplies the visible statement of its seed-retention choice. label 1..28 characters; mode household or cooperative; choiceLabel 1..40 characters; any quantities stated in choiceLabel must agree with crop; silhouette count is decorative and does not represent membership",
+      "Names the decision maker, selects a household or cooperative silhouette, and supplies the statement of its seed-retention choice, which appears when the harvest is split. label 1..28 characters; mode household or cooperative; choiceLabel 1..40 characters; any quantities stated in choiceLabel must agree with crop; silhouette count is decorative and does not represent membership",
   },
 };

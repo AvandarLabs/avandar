@@ -1,39 +1,24 @@
-import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
+import { BarGlyph } from "./BarGlyph";
 import { BarLegendLabel } from "./BarLegendLabel";
-import type { BarLegendData } from "./BarRace.types";
+import type { BarColors, RaceBar } from "./BarRace.types";
 import type { ReactNode } from "react";
 
-type Props = BarLegendData;
+type Props = { bars: readonly RaceBar[]; colors: readonly BarColors[] };
 
-/** Renders the bar legend layer for BarRace. */
-export function BarLegend(options: Readonly<Props>): ReactNode {
-  return (
-    <>
-      {options.input.showLegend
-        ? options.bars.map((bar, barIndex) => {
-            return (
-              <g key={bar.label}>
-                <circle
-                  cx={72 + barIndex * 216}
-                  cy={546}
-                  r={5}
-                  fill={
-                    barIndex === 0
-                      ? options.accent
-                      : getContentColorFromValue({
-                          value: bar.color,
-                          options: {
-                            tokens: options.tokens,
-                            accent: options.accent,
-                          },
-                        })
-                  }
-                />
-                <BarLegendLabel barIndex={barIndex} label={bar.label} />
-              </g>
-            );
-          })
-        : null}
-    </>
-  );
+/** The bars' marks and names side by side under the chart. */
+export function BarLegend({ bars, colors }: Readonly<Props>): ReactNode {
+  return bars.map((bar, barIndex) => {
+    return (
+      <g key={barIndex}>
+        <BarGlyph
+          place="legend"
+          barIndex={barIndex}
+          x={72 + barIndex * 216}
+          y={546}
+          color={colors[barIndex].mark}
+        />
+        <BarLegendLabel barIndex={barIndex} label={bar.label} />
+      </g>
+    );
+  });
 }

@@ -190,6 +190,18 @@ test("a later headline replaces the earlier one, which fades out just before it"
   );
 });
 
+test("a headline with an end of its own is gone from that frame, before the next arrives", () => {
+  const headlines = [{ atFrame: 1, until: 40 }, { atFrame: 60 }];
+  const sample = (frame: number) => {
+    return WindowMotion.getActiveHeadline({ frame, headlines });
+  };
+  assert.deepEqual(sample(36), { index: 0, opacity: 1 });
+  assert.ok(sample(38).opacity > 0 && sample(38).opacity < 1);
+  assert.deepEqual(sample(40), { index: 0, opacity: 0 });
+  assert.deepEqual(sample(59), { index: 0, opacity: 0 });
+  assert.deepEqual(sample(60), { index: 1, opacity: 1 });
+});
+
 test("scroll steps jump the content to each authored offset in turn", () => {
   const steps = [
     { atFrame: 20, offset: 0.3 },

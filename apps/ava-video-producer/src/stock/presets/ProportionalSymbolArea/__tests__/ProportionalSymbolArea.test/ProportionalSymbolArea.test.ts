@@ -3,7 +3,6 @@ import { ProportionalSymbolAreaTestState } from "./ProportionalSymbolAreaTestSta
 const {
   render,
   marks: _marks,
-  attribute: _attribute,
   number: _number,
   getVisibleTexts,
 } = ProportionalSymbolAreaTestState;
@@ -36,21 +35,16 @@ test("circle area, radius and legend share one authored area scale", () => {
   });
 });
 
-test("unit tiles physically reshape before the complete symbols hold", () => {
-  const initial = _marks({ markup: render({ frame: 50 }), name: "unit-tile" }),
-    middle = _marks({ markup: render({ frame: 80 }), name: "unit-tile" });
-  assert.equal(initial.length, 5);
-  assert.equal(middle.length, 5);
-  initial.forEach((tile, i) => {
-    return assert.notEqual(
-      _attribute({ markup: tile, name: "d" }),
-      _attribute({ markup: middle[i], name: "d" }),
-    );
-  });
-  assert.equal(
-    _marks({ markup: render({ frame: 110 }), name: "symbol" }).length,
-    2,
-  );
+test("unit tiles give way to parts of their circles before the symbols hold", () => {
+  const getNumMarks = ([name, ...frames]: [string, ...number[]]) => {
+    return frames.map((frame) => {
+      return _marks({ markup: render({ frame }), name }).length;
+    });
+  };
+  // Five units on the map and one in the key.
+  assert.deepEqual(getNumMarks(["unit-tile", 50, 80]), [6, 0]);
+  assert.deepEqual(getNumMarks(["sector", 47, 77]), [0, 6]);
+  assert.deepEqual(getNumMarks(["symbol", 77, 110]), [0, 2]);
 });
 
 test("fixtures retain exact input while schemas reject invalid documents", () => {

@@ -1,25 +1,17 @@
-import { Text } from "../../graphics-common/Text";
-import { FILL_AT, HEADING_SIZE } from "./DotMatrix.constants";
+import { isDotFilled } from "./cohortGeometryHelpers";
+import { CohortRing } from "./CohortRing";
+import { DOT_RADIUS } from "./DotMatrix.constants";
 import type { Drawing } from "./DotMatrix.types";
 import type { ReactNode } from "react";
 
-type Props = Pick<
-  Drawing,
-  "input" | "cohort" | "motion" | "frame" | "color" | "atomic" | "accent"
->;
+type Props = Pick<Drawing, "cohort" | "frame" | "color" | "atomic" | "accent">;
 
-const HEADING_FIT = {
-  slotId: "heading",
-  fieldPath: ["heading"],
-  width: 620,
-  classicReference: { fontId: "arial", fontSize: 31, width: 620 },
-} as const;
-
-/** Renders the cohort dots layer for DotMatrix. */
+/**
+ * The cohort, one dot for each example. A selected dot is filled from one frame
+ * to the next, never by half, and a hollow ring opens around it and clears.
+ */
 export function CohortDots({
-  input,
   cohort,
-  motion,
   frame,
   color,
   atomic,
@@ -27,25 +19,18 @@ export function CohortDots({
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="title" x={64} y={118} size={HEADING_SIZE} fit={HEADING_FIT}>
-        {input.heading}
-      </Text>
       {cohort.dots.map((dot, index) => {
-        const t = dot.selected
-          ? motion.ramp(frame, FILL_AT + index, motion.chip)
-          : 0;
+        const isFilled = isDotFilled({ dot, frame });
         return (
-          <g key={index}>
+          <g key={index} data-cohort-dot={isFilled ? "filled" : "neutral"}>
             <circle
               cx={dot.x}
               cy={dot.y}
-              r={8}
-              fill={color.inactive}
-              fillOpacity={atomic.opacity["30"]}
+              r={DOT_RADIUS}
+              fill={isFilled ? accent : color.inactive}
+              fillOpacity={isFilled ? undefined : atomic.opacity["30"]}
             />
-            {dot.selected ? (
-              <circle cx={dot.x} cy={dot.y} r={8} fill={accent} opacity={t} />
-            ) : null}
+            <CohortRing {...{ dot, frame, accent }} />
           </g>
         );
       })}

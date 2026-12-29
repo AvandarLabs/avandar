@@ -4,7 +4,7 @@ export const BALLOTS_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.resident-budget-ballots.controls.ballots.help",
     message:
-      "Supply one authored choice or abstention for each anonymous resident shown. 2..8 ballots; unique IDs <= 16 characters; non-null project IDs must exist; null means abstained, not invalid; resident count is derived from this array.",
+      "Supply one authored choice or abstention for each anonymous resident shown. 2..8 ballots; unique IDs <= 16 characters; non-null project IDs must exist; null means abstained, not invalid; resident count is derived from this array. IDs appear once a ballot is counted, sorted by project and ID, so their order never shows who cast them.",
   },
   path: "ballots",
   kind: "collection",

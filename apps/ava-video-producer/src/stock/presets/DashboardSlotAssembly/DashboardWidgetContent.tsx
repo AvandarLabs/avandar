@@ -1,5 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getDashboardWidgetLineLabels } from "./getDashboardWidgetLineLabels";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./DashboardSlotAssembly.schema";
 import type { ReactNode } from "react";
@@ -15,43 +16,16 @@ type Props = {
   hasRoughBox: boolean;
   accent: string;
 };
-const TEXT: { breakLongWords: boolean; normalizeWhitespace: boolean } = {
-  breakLongWords: true,
-  normalizeWhitespace: true,
-};
-function useLineStyle({
-  widget,
-  width,
-  x,
-  bodyLines,
-}: Readonly<Pick<Props, "widget" | "width" | "x" | "bodyLines">>) {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  return {
-    x: x + (widget.kind === "list" ? 22 : 12),
-    width: width - (widget.kind === "list" ? 34 : 24),
-    fontSize: widget.kind === "value" ? (16 as const) : (12 as const),
-    maxLines: widget.kind === "value" ? 4 : bodyLines,
-    color: widget.kind === "note" ? tokens.color.textMuted : tokens.color.text,
-  };
-}
-
 /** Widget kind selects a stable typographic treatment without merging lines. */
-export function DashboardWidgetContent({
-  widget,
-  x,
-  y,
-  width,
-  bodyLines,
-  index,
-  container,
-  hasRoughBox,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const label = useLineStyle({ widget, width, x, bodyLines });
+export function DashboardWidgetContent(props: Readonly<Props>): ReactNode {
+  const { widget, x, index, container, hasRoughBox, accent } = props;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const labels = getDashboardWidgetLineLabels(props);
+  const color =
+    widget.kind === "note" ? tokens.color.textMuted : tokens.color.text;
   return (
     <g>
-      {widget.lines.map((text, lineIndex) => {
-        const lineY = y + lineIndex * bodyLines * 15.6;
+      {labels.map((label, lineIndex) => {
         return (
           <g
             key={lineIndex}
@@ -59,10 +33,9 @@ export function DashboardWidgetContent({
             data-line-index={lineIndex}
           >
             {widget.kind === "list" ? (
-              <circle cx={x + 14} cy={lineY - 4} r={2} fill={accent} />
+              <circle cx={x + 14} cy={label.y - 4} r={2} fill={accent} />
             ) : undefined}
             <FitText
-              {...TEXT}
               {...label}
               fit={{
                 slotId: `widgets.${index}.lines.${lineIndex}`,
@@ -70,8 +43,7 @@ export function DashboardWidgetContent({
                 container,
                 unsupportedGeometry: hasRoughBox ? "rough-box" : undefined,
               }}
-              text={text}
-              y={lineY}
+              color={color}
             />
           </g>
         );

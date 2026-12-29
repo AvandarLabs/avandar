@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
@@ -133,6 +133,17 @@ registerStockPresetAssertions({
   invalidInputs,
   render: _render,
   excludedTextFields: ["id", "focusId", "treatment"],
+  textFrames: [36, 150],
+  // One of the two state headings is on screen at a time.
+  getVisibleTexts: ({ input, frame }) => {
+    const { categories, headings, unitLabel } = input;
+    return [
+      ...categories.map(prop("label")),
+      unitLabel,
+      headings.title,
+      frame < 73 ? headings.before : headings.after,
+    ];
+  },
 });
 
 test("editorial treatments preserve each bar length and the common scale", () => {
@@ -240,7 +251,7 @@ test("an empty focus reference selects its exact existing empty category ID", ()
   );
 });
 
-test("focus and both settle an authored context heading beside the selected category", () => {
+test("focus and both point at the selected category by its authored name", () => {
   const dense: Input = {
     ...fixtures[2].input,
     focusId: fixtures[2].input.categories.at(-1)!.id,
@@ -264,12 +275,9 @@ test("focus and both settle an authored context heading beside the selected cate
           showValueLabels,
           showBeforeGuide: true,
         };
-        assert.match(
-          SvgAttributes.fromMarker({
-            markup: _render({ frame: 36, input: input }),
-            marker: "context",
-          }),
-          /opacity="0"/,
+        assert.doesNotMatch(
+          _render({ frame: 36, input: input }),
+          /data-context=/,
         );
         [104, 108, 112, 150].forEach((frame) => {
           return _assertContextPlacement({ input, frame });

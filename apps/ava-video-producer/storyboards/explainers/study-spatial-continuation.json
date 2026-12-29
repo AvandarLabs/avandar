@@ -2,7 +2,7 @@
   "version": 1,
   "id": "spatial-continuation",
   "title": "Spatial continuation",
-  "description": "Continue across a shared horizontal space. Direction carries the relationship between the scenes.",
+  "description": "Move the view on to the right, from a finished filter to a cache beside it, under titles that stand still.",
   "sourceNotes": [
     "Extracted from qetl-motion; uses the same continuity renderer and typed content contracts.",
     "Reusable geometry, timing and editorial relationships. Product state remains scripted demonstration data."
@@ -88,48 +88,34 @@
                   "ease": "glide"
                 },
                 {
-                  "at": 57,
+                  "at": 12,
                   "x": 480,
                   "y": 300,
                   "zoom": 1,
                   "ease": "glide"
                 },
                 {
-                  "at": 81,
-                  "x": 665,
-                  "y": 325,
-                  "zoom": 1.8,
-                  "ease": "push"
-                },
-                {
-                  "at": 136,
-                  "x": 665,
-                  "y": 325,
-                  "zoom": 1.8,
-                  "ease": "glide"
-                },
-                {
-                  "at": 150,
-                  "x": 280,
-                  "y": 325,
-                  "zoom": 1.8,
-                  "ease": "whip"
-                },
-                {
-                  "at": 198,
-                  "x": 280,
-                  "y": 325,
-                  "zoom": 1.8,
-                  "ease": "glide"
-                },
-                {
-                  "at": 226,
+                  "at": 54,
                   "x": 480,
-                  "y": 300,
-                  "zoom": 1,
+                  "y": 262,
+                  "zoom": 1.15,
+                  "ease": "glide"
+                },
+                {
+                  "at": 216,
+                  "x": 480,
+                  "y": 262,
+                  "zoom": 1.15,
                   "ease": "glide"
                 }
-              ]
+              ],
+              "clock": {
+                "holdFrame": 37,
+                "releaseAt": 56
+              },
+              "cameraOptions": {
+                "shutterAngle": 0
+              }
             },
             "duration": 240,
             "transition": {
@@ -140,16 +126,19 @@
               "label": "The question",
               "anchor": {
                 "x": 100,
-                "y": 700,
+                "y": 720,
                 "width": 360,
                 "height": 58
-              }
-            }
+              },
+              "labelFadeOutBy": 195,
+              "outlineClearBy": 195
+            },
+            "titleClearBefore": 0
           },
           {
             "id": "example-1",
-            "title": "Keep what this query needed.",
-            "subtitle": "An incremental cache grows with requested columns.",
+            "title": "Separately, a cache keeps what it has read.",
+            "subtitle": "The next request adds only the column that is missing.",
             "content": {
               "kind": "stock",
               "request": {
@@ -203,53 +192,24 @@
                   "ease": "glide"
                 },
                 {
-                  "at": 57,
-                  "x": 480,
-                  "y": 300,
-                  "zoom": 1,
-                  "ease": "glide"
-                },
-                {
-                  "at": 81,
-                  "x": 690,
-                  "y": 235,
-                  "zoom": 1.85,
-                  "ease": "push"
-                },
-                {
-                  "at": 136,
-                  "x": 690,
-                  "y": 235,
-                  "zoom": 1.85,
-                  "ease": "glide"
-                },
-                {
-                  "at": 150,
-                  "x": 480,
-                  "y": 415,
-                  "zoom": 1.85,
-                  "ease": "whip"
-                },
-                {
-                  "at": 198,
-                  "x": 480,
-                  "y": 415,
-                  "zoom": 1.85,
-                  "ease": "glide"
-                },
-                {
-                  "at": 226,
+                  "at": 96,
                   "x": 480,
                   "y": 300,
                   "zoom": 1,
                   "ease": "glide"
                 }
-              ]
+              ],
+              "clock": {
+                "holdFrame": 42,
+                "releaseAt": 49
+              }
             },
             "duration": 240,
             "transition": {
               "kind": "spatial",
-              "frames": 24
+              "frames": 24,
+              "scope": "body",
+              "blurWindow": 0.5
             }
           }
         ]
@@ -262,7 +222,7 @@
       "shotId": "explanation",
       "startFrame": 15,
       "endFrame": 205,
-      "text": "Keep a meaningful object or relationship in view.",
+      "text": "Only the rows that meet the rule cross over.",
       "beatId": "example-0"
     },
     {
@@ -270,7 +230,7 @@
       "shotId": "explanation",
       "startFrame": 39,
       "endFrame": 205,
-      "text": "Let the next scene continue the explanation.",
+      "text": "The cache reads and adds one missing column.",
       "beatId": "example-1"
     }
   ],

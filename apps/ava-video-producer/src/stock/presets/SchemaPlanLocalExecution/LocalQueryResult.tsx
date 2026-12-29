@@ -1,52 +1,28 @@
 import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { LocalQuerySum } from "./LocalQuerySum";
 import { LocalResultCategory } from "./LocalResultCategory";
-import { useLocalDeviceFrame } from "./useLocalDeviceFrame";
+import { LocalResultLabel } from "./LocalResultLabel";
 import type { Input } from "./SchemaPlanLocalExecution.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; accent: string };
-/**
- * Exact equality membership and finite local sum stay beside the retained
- * table.
- */
+type Props = Pick<Input, "boundaryLabels" | "request" | "rows">;
+
+/** The sum over the rows whose category is exactly the one asked for. */
 export function LocalQueryResult({
-  input,
-  accent,
+  boundaryLabels: { result },
+  request: { selectedCategory },
+  rows,
 }: Readonly<Props>): ReactNode {
-  const box = useLocalDeviceFrame();
-  const container = {
-    left: box.x,
-    top: box.y,
-    width: box.width,
-    height: box.height,
-    radius: box.rx,
-    stroke: box.strokeWidth / 2,
-  };
-  const result = input.rows
-    .filter(propEq("category", input.request.selectedCategory))
-    .reduce((sum, { value }) => {
-      return sum + value;
+  const sum = rows
+    .filter(propEq("category", selectedCategory))
+    .reduce((total, { value }) => {
+      return total + value;
     }, 0);
   return (
     <g>
-      <LabelSlots
-        fits={[
-          {
-            slotId: "boundaryLabels.result",
-            fieldPath: ["boundaryLabels", "result"],
-            container,
-          },
-        ]}
-        labels={[[input.boundaryLabels.result, 360, 120, 190, 14, 4]]}
-      />
-      <LocalQuerySum {...{ result, accent, container }} />
-      <LocalResultCategory
-        category={input.request.selectedCategory}
-        container={container}
-        accent={accent}
-      />
+      <LocalResultLabel text={result} />
+      <LocalQuerySum sum={sum} />
+      <LocalResultCategory category={selectedCategory} />
     </g>
   );
 }

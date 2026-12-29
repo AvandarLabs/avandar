@@ -81,14 +81,19 @@ test("the turning hand and the worker touch their actual moving objects", () => 
       markup.indexOf("data-participant-hand=") < markup.indexOf("data-slip="),
       "hand cannot paint over permission text",
     );
-    const right =
-      SvgAttributes.getNumberFromMarkup({ attributes: slip, name: "x" }) +
-      SvgAttributes.getNumberFromMarkup({ attributes: slip, name: "width" });
+    const [left, top, height] = ["x", "y", "height"].map((name) => {
+      return SvgAttributes.getNumberFromMarkup({ attributes: slip, name });
+    });
     const hand = SvgAttributes.fromMarker({
       markup,
       marker: "participant-hand",
     });
-    assert.ok(hand.includes(`L${right} 235`));
+    assert.ok(
+      [top, top + height].some((edge) => {
+        return hand.includes(`L${left} ${edge}`);
+      }),
+      `f${frame}`,
+    );
   });
   [60, 64, 68, 72, 76].forEach((frame) => {
     return _assertTurningHandWorkerTouchFrame(frame);

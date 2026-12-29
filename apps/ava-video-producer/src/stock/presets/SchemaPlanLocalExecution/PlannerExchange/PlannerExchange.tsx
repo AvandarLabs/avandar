@@ -1,101 +1,63 @@
-import { Motion } from "../../../../motion";
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PlannerExchangeInbound } from "./PlannerExchangeInbound";
-import { PlannerExchangeRoutes } from "./PlannerExchangeRoutes";
-import { QuestionAndColumnLabels } from "./QuestionAndColumnLabels";
+import { getPlanSceneFromFrame } from "../getPlanSceneFromFrame";
+import { PLAN_CUES } from "../planCues.constants";
+import { PLAN_NOTES } from "../planLayout.constants";
+import { usePanelContainer } from "../usePanelContainer";
+import { PlannerPlan } from "./PlannerPlan";
+import { PlannerQuestion } from "./PlannerQuestion";
 import type { Input } from "../SchemaPlanLocalExecution.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  frame: number;
-  accent: string;
-};
+type Props = { input: Input; frame: number; accent: string };
 
-type OutboundXAndInboundXResult = {
-  outboundX: number;
-  inboundX: number;
-};
+/** The left edge of the words about the question. */
+const NOTE_X = 640;
 
 /**
- * Samples the planner exchange outbound xand inbound x for the current authored
- * frame.
- */
-function _getPlannerExchangeOutboundXAndInboundX({
-  frame,
-  motion,
-}: Readonly<{
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-}>): OutboundXAndInboundXResult {
-  const sending = motion.ramp(
-    frame,
-    13,
-    motion.scale(30),
-    motion.travel.easing,
-  );
-  const returning = motion.ramp(
-    frame,
-    56,
-    motion.scale(44),
-    motion.travel.easing,
-  );
-  const outboundX = Motion.mix({
-    t: sending,
-    from: 55,
-    to: 630,
-  });
-  const inboundX = Motion.mix({
-    t: returning,
-    from: 630,
-    to: 60,
-  });
-  return { outboundX, inboundX };
-}
-
-/**
- * Only explicitly supplied question/schema copy leaves; the authored plan
- * returns.
+ * What goes over the border: the question with the names of the columns, and
+ * the plan that comes back.
  */
 export function PlannerExchange({
-  input,
+  input: { boundaryLabels, columns, request },
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { outboundX, inboundX } = _getPlannerExchangeOutboundXAndInboundX({
-    frame,
-    motion,
-  });
-  const outboundY = Motion.mix({
-    t: motion.ramp(frame, 43, motion.scale(12), motion.travel.easing),
-    from: 108,
-    to: 340,
+  const container = usePanelContainer("remote");
+  const scene = getPlanSceneFromFrame({ frame, motion });
+  const received = { ...PLAN_NOTES.received, text: boundaryLabels.outbound };
+  const noteType = useRoomyType({
+    step: "xs",
+    rooms: [
+      received,
+      { ...PLAN_NOTES.description, text: boundaryLabels.inbound },
+    ],
   });
   return (
     <g>
-      <PlannerExchangeRoutes accent={accent} tokens={tokens} scales={scales} />
-      <g
-        data-outbound="true"
-        transform={`translate(${outboundX} ${outboundY})`}
-      >
-        <QuestionAndColumnLabels
-          input={input}
-          tokens={tokens}
-          scales={scales}
-          pose={{ x: outboundX, y: outboundY }}
+      <CueFadeIn frame={frame} {...PLAN_CUES.received} step="reveal">
+        <RoomyLabel
+          {...received}
+          x={NOTE_X}
+          type={noteType}
+          card="surface"
+          fit={{
+            slotId: "boundaryLabels.outbound",
+            fieldPath: ["boundaryLabels", "outbound"],
+            container,
+          }}
         />
-      </g>
-      <PlannerExchangeInbound
-        input={input}
-        frame={frame}
-        accent={accent}
-        tokens={tokens}
-        scales={scales}
-        inboundX={inboundX}
-      />
+      </CueFadeIn>
+      <PlannerQuestion {...{ columns, request }} pose={scene.question} />
+      <CueFadeIn frame={frame} {...PLAN_CUES.plan} step="reveal">
+        <PlannerPlan
+          {...{ boundaryLabels, request, noteType, accent }}
+          pose={scene.plan}
+        />
+      </CueFadeIn>
     </g>
   );
 }
