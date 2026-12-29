@@ -15,7 +15,10 @@ import type { ReactNode } from "react";
 type MockMessage = {
   index: number;
   role: "assistant" | "user";
-  content: Array<{ type: "text"; text: string }>;
+  content: Array<
+    | { type: "text"; text: string }
+    | { type: "data"; name: string; data: unknown }
+  >;
   status?: { type: "running" | "complete" | "incomplete"; reason?: string };
   metadata: { custom: Record<string, unknown> };
 };
@@ -216,5 +219,50 @@ describe("AssistantMessage", () => {
     _renderWithPendingClarification();
 
     expect(screen.getByTestId("message-root")).toBeVisible();
+  });
+
+  it.each([
+    ["empty text", [{ type: "text" as const, text: "" }]],
+    ["whitespace-only text", [{ type: "text" as const, text: " \n\t " }]],
+  ])(
+    "omits a live %s trailing reply when a clarification is pending",
+    (_label, content) => {
+      messageState.content = content;
+      messageState.status = { type: "complete" };
+
+      _renderWithPendingClarification();
+
+      expect(screen.queryByTestId("message-root")).not.toBeInTheDocument();
+    },
+  );
+
+  it("shows the failure notice for a live whitespace-only reply with no pending clarification", () => {
+    messageState.content = [{ type: "text", text: "  \n" }];
+    messageState.status = { type: "complete" };
+
+    render(<AssistantMessage />);
+
+    expect(
+      screen.getByText(
+        "Avandar could not answer this time. Try again in a moment.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("keeps a reply with empty text and a query result part visible as content", () => {
+    messageState.content = [
+      { type: "text", text: "" },
+      { type: "data", name: AgentQueryResult.PART_NAME, data: {} },
+    ];
+    messageState.status = { type: "complete" };
+
+    render(<AssistantMessage />);
+
+    expect(screen.getByText("Message content")).toBeVisible();
+    expect(
+      screen.queryByText(
+        "Avandar could not answer this time. Try again in a moment.",
+      ),
+    ).toBeNull();
   });
 });

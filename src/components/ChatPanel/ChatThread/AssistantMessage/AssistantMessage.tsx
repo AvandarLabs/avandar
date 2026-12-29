@@ -4,6 +4,7 @@ import {
   useMessage,
   useThread,
 } from "@assistant-ui/react";
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { IconRefresh } from "@tabler/icons-react";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
@@ -16,6 +17,7 @@ import { isHiddenChatThreadMessage } from "@/components/ChatPanel/ChatThread/isH
 import { isReplyCoveredByAnswer } from "@/components/ChatPanel/ChatThread/isReplyCoveredByAnswer/isReplyCoveredByAnswer";
 import { MarkdownTextPart } from "@/components/ChatPanel/ChatThread/MarkdownTextPart/MarkdownTextPart";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
+import { extractText } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import css from "./AssistantMessage.module.css";
 
 /**
@@ -33,6 +35,16 @@ const MESSAGE_PART_COMPONENTS = {
     },
   },
 };
+
+/** Whether a message draws nothing: it has no parts, or only blank text. */
+function _isBlank(
+  message: Readonly<{ content: ReadonlyArray<{ type: string }> }>,
+): boolean {
+  return (
+    message.content.every(propEq("type", "text")) &&
+    extractText(message.content).trim() === ""
+  );
+}
 
 /** Whether the message says nothing the user's next message does not show. */
 function useIsCoveredByAnswer(): boolean {
@@ -52,7 +64,7 @@ function useIsEmptyAbovePendingClarification(): boolean {
   const { pendingClarification } = ChatPanelStateManager.useState();
   const isEmptySettled = useMessage((message) => {
     return (
-      message.content.length === 0 &&
+      _isBlank(message) &&
       message.status?.type !== "running" &&
       message.status?.type !== "incomplete"
     );
@@ -83,9 +95,7 @@ function useIsEmptyAbovePendingClarification(): boolean {
 export function AssistantMessage(): React.ReactNode {
   const { t } = useLingui();
   const isHidden = useMessage(isHiddenChatThreadMessage);
-  const isEmpty = useMessage((message) => {
-    return message.content.length === 0;
-  });
+  const isEmpty = useMessage(_isBlank);
   const isRunning = useMessage((message) => {
     return message.status?.type === "running";
   });
