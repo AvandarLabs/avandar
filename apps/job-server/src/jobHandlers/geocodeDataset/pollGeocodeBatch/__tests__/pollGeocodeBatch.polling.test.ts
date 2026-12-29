@@ -95,10 +95,16 @@ describe("pollGeocodeBatch polling, backoff, and durable read retry", () => {
       events.push(`claimReadRetry:${submissionId}`);
       return baseClaimRetry(submissionId);
     });
+    const baseSleep = harness.sleep.getMockImplementation()!;
+    harness.sleep.mockImplementation(async (sleepOptions) => {
+      events.push(`sleep:${sleepOptions.milliseconds}`);
+      return baseSleep(sleepOptions);
+    });
 
     const outcome = await harness.run();
 
     expect(outcome).toEqual({ kind: "ready", results: readyResults });
+    expect(harness.waits).toEqual([5000]);
     expect(harness.readBatch).toHaveBeenCalledTimes(2);
     expect(harness.claimReadRetry).toHaveBeenCalledTimes(1);
     expect(harness.claimReadRetry).toHaveBeenCalledWith(SUBMISSION_ID);
@@ -109,6 +115,7 @@ describe("pollGeocodeBatch polling, backoff, and durable read retry", () => {
       `readBatch:${BATCH_ID}:1`,
       "checkStillRunning",
       `claimReadRetry:${SUBMISSION_ID}`,
+      "sleep:5000",
       "checkStillRunning",
       "inspect",
       `readBatch:${BATCH_ID}:2`,
@@ -178,7 +185,7 @@ describe("pollGeocodeBatch polling, backoff, and durable read retry", () => {
     const outcome = await harness.run();
 
     expect(outcome).toEqual({ kind: "ready", results: readyResults });
-    expect(harness.waits).toEqual([5000, 10000]);
+    expect(harness.waits).toEqual([5000, 10000, 20000]);
     expect(harness.readBatch).toHaveBeenCalledTimes(4);
     expect(harness.claimReadRetry).toHaveBeenCalledTimes(1);
   });

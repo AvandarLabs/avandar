@@ -322,7 +322,14 @@ async function _pollStep(
   if (retryDecision !== "retry") {
     return retryDecision;
   }
-  return _pollStep({ context, waitMs });
+  const retrySleepStop = await _sleepBeforeNextPoll({ context, waitMs });
+  if (retrySleepStop !== undefined) {
+    return retrySleepStop;
+  }
+  return _pollStep({
+    context,
+    waitMs: Math.min(waitMs * 2, MAX_POLL_WAIT_MS),
+  });
 }
 
 /**

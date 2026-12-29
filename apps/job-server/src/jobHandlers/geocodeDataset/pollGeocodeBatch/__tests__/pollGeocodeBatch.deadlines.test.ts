@@ -347,6 +347,26 @@ describe("pollGeocodeBatch deadline enforcement and stalled operations", () => {
     ]);
   });
 
+  it("clamps retry backoff sleep to remaining deadline and skips the retry GET when the deadline expires", async () => {
+    const harness = createFakePollHarness({
+      initialNowMs: BASE_TIME_MS + THIRTY_MINUTES_MS - 3_000,
+      readBatch: async () => {
+        throw new Error("transient read error");
+      },
+    });
+
+    const outcome = await harness.run();
+
+    expect(outcome).toEqual({
+      kind: "failed",
+      reason: "provider_unavailable",
+    });
+    expect(harness.claimReadRetry).toHaveBeenCalledTimes(1);
+    expect(harness.waits).toEqual([3_000]);
+    expect(harness.readBatch).toHaveBeenCalledTimes(1);
+    expect(harness.getNowMs()).toBe(BASE_TIME_MS + THIRTY_MINUTES_MS);
+  });
+
   it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
     "aborts pollDeadlineController synchronously with zero timers when armGeocodePollDeadlineTimer receives %s",
     (remainingMs) => {
