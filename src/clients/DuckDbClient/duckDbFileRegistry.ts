@@ -36,22 +36,6 @@ export async function registerCsvFile(
   }
 }
 
-/** Rejects files outside the supported XLSX workbook format. */
-export function assertXlsxFileReadable(file: File): void {
-  const lower = file.name.toLowerCase();
-  if (lower.endsWith(".xlsx")) {
-    return;
-  }
-
-  if (lower.endsWith(".xls")) {
-    throw new Error(
-      "Excel imports support .xlsx only; legacy .xls is not supported.",
-    );
-  }
-
-  throw new Error(`Expected an .xlsx workbook file; got "${file.name}".`);
-}
-
 /**
  * Registers a Parquet file in DuckDB's internal file system.
  * @param options.db The DuckDB instance to register the file with.

@@ -1,6 +1,7 @@
 import { prop, propEq } from "@avandar/utils";
-import { sniffXlsxFile } from "@/clients/datasets/sniffXlsxFile/sniffXlsxFile";
+import { sniffXlsxFile } from "@/clients/datasets/sniffXlsxFile";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { XlsxRowsToSkip } from "@/utils/xlsx/XlsxRowsToSkip";
 import { LocalDatasetSourceCache } from "./LocalDatasetSourceCache";
 import { runBackgroundParquetTranscoding } from "./runBackgroundParquetTranscoding/runBackgroundParquetTranscoding";
@@ -85,7 +86,7 @@ async function _prepareOwnedWorkbook({
   params.signal?.throwIfAborted();
   if (!sniff.rowCount) {
     if (params.requireReady) {
-      throw new Error("Workbook contains no data rows");
+      throw new XlsxImportError({ code: "no-data-rows" });
     }
     return { owner: undefined, parseOptions, sniff, savedColumns };
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import { sniffXlsxFixture } from "@/clients/DuckDbClient/xlsxParse/__tests__/sniffXlsxFixture";
 import {
   IDS,
   mocks,
@@ -21,8 +21,7 @@ const { AvaDexie } = await import("@/db/dexie/AvaDexie");
 describe("workbook source ownership", () => {
   it("preserves replacement bytes when an independent source owner queues during COPY", async () => {
     const file = makeWorkbookFile();
-    const prepared = prepareXlsx({
-      bytes: await file.arrayBuffer(),
+    const prepared = await sniffXlsxFixture({
       sheet: "Todas",
       rowsToSkip: 2,
       maxPreviewRows: 0,
@@ -155,8 +154,7 @@ describe("workbook source ownership", () => {
   it("discards its local view without changing a replacement owner during COPY", async () => {
     const file = makeWorkbookFile(),
       parseOptions = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-    const prepared = prepareXlsx({
-      bytes: await file.arrayBuffer(),
+    const prepared = await sniffXlsxFixture({
       maxPreviewRows: 0,
       ...parseOptions,
     });
@@ -196,8 +194,7 @@ describe("workbook source ownership", () => {
   it("settles failure waiters and preserves COPY error when cleanup and failure write reject", async () => {
     const file = makeWorkbookFile(),
       parseOptions = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-    const prepared = prepareXlsx({
-      bytes: await file.arrayBuffer(),
+    const prepared = await sniffXlsxFixture({
       maxPreviewRows: 0,
       ...parseOptions,
     });

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import { sniffXlsxFixture } from "@/clients/DuckDbClient/xlsxParse/__tests__/sniffXlsxFixture";
 import {
   IDS,
   mocks,
@@ -81,11 +81,7 @@ it.each(["before", "after"] as const)(
       sourceFileType: "xlsx",
       parseOptions: options,
     });
-    const prepared = prepareXlsx({
-      bytes: await file.arrayBuffer(),
-      maxPreviewRows: 0,
-      ...options,
-    });
+    const prepared = await sniffXlsxFixture({ maxPreviewRows: 0, ...options });
     mocks.loadPrepared.mockResolvedValueOnce(makeLoadedResult(prepared));
     function hook(
       this: UpdatingHookContext<LocalDataset, Dataset.Id>,
@@ -207,11 +203,7 @@ it("still honors an explicit drop after the ready write commits", async () => {
     sourceFileType: "xlsx",
     parseOptions: options,
   });
-  const prepared = prepareXlsx({
-    bytes: await file.arrayBuffer(),
-    maxPreviewRows: 0,
-    ...options,
-  });
+  const prepared = await sniffXlsxFixture({ maxPreviewRows: 0, ...options });
   mocks.loadPrepared.mockResolvedValueOnce(makeLoadedResult(prepared));
   const dropped = Promise.withResolvers<void>();
   const hook = (

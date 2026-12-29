@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import { sniffXlsxFixture } from "@/clients/DuckDbClient/xlsxParse/__tests__/sniffXlsxFixture";
 import {
   IDS,
   mocks,
@@ -7,6 +7,7 @@ import {
   makeWorkbookFile,
   makeLoadedResult,
 } from "./xlsxRecovery.fixtures";
+import type { PreparedXlsx } from "@/clients/DuckDbClient/xlsxParse/sniffXlsx";
 
 const { LocalDatasetSourceCache } =
   await import("@/clients/datasets/LocalDatasetClient/LocalDatasetSourceCache");
@@ -21,7 +22,7 @@ const { default: Dexie } = await import("dexie");
 describe("explicit workbook drop and queued resume", () => {
   it("does not publish a successful sniff after explicit drop", async () => {
     const file = makeWorkbookFile();
-    const pending = Promise.withResolvers<ReturnType<typeof prepareXlsx>>();
+    const pending = Promise.withResolvers<PreparedXlsx>();
     mocks.sniff.mockReturnValueOnce(pending.promise);
     const start = mutations.startXlsxImport({
       ...IDS,
@@ -34,11 +35,7 @@ describe("explicit workbook drop and queued resume", () => {
     });
     const drop = mutations.dropLocalDataset({ datasetId: IDS.datasetId });
     pending.resolve(
-      prepareXlsx({
-        bytes: await file.arrayBuffer(),
-        rowsToSkip: 2,
-        maxPreviewRows: 1,
-      }),
+      await sniffXlsxFixture({ rowsToSkip: 2, maxPreviewRows: 1 }),
     );
     await rejection;
     await drop;
@@ -139,11 +136,7 @@ describe("explicit workbook drop and queued resume", () => {
     });
     const pending =
       Promise.withResolvers<ReturnType<typeof makeLoadedResult>>();
-    const prepared = prepareXlsx({
-      bytes: await file.arrayBuffer(),
-      maxPreviewRows: 0,
-      ...options,
-    });
+    const prepared = await sniffXlsxFixture({ maxPreviewRows: 0, ...options });
     mocks.loadPrepared.mockReturnValueOnce(pending.promise);
     const running = runBackgroundParquetTranscoding({
       ...IDS,

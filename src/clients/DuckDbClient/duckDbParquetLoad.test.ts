@@ -1,15 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { sniffXlsxFile } from "@/clients/datasets/sniffXlsxFile/sniffXlsxFile";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
 import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
-
-vi.mock("@/clients/datasets/sniffXlsxFile/sniffXlsxFile", () => {
-  return { sniffXlsxFile: vi.fn() };
-});
 
 vi.mock("@/clients/DuckDbClient/duckDbFileRegistry", () => {
   return { registerParquetFile: vi.fn(async () => {}) };
@@ -89,7 +84,6 @@ describe("loadParquetIntoDuckDb", () => {
     expect(result.columns).toEqual([
       { column_name: "external_id", column_type: "VARCHAR" },
     ]);
-    expect(sniffXlsxFile).not.toHaveBeenCalled();
     expect(
       runRawQuery.mock.calls.some(([sql]) => {
         return /ALTER|CAST\(/i.test(sql);

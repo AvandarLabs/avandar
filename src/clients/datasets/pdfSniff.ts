@@ -61,7 +61,7 @@ function _isPdfSniffResponse(data: unknown): data is PdfSniffResponse {
 
 /**
  * Main-thread driver for the PDF sniff worker. Owns one worker per call,
- * spawns it, awaits the result, and terminates. Mirrors `sniffXlsxFile`.
+ * spawns it, awaits the result, and terminates.
  *
  * The worker self-closes after replying, so the `terminate()` here is a
  * defensive fallback for the error path.

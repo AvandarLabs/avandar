@@ -328,7 +328,7 @@ describe("runBackgroundParquetTranscoding toasts", () => {
           columns: [],
           previewRows: [],
           rowCount: 1,
-          csvFile: new File(["1"], "prepared.csv"),
+          parquetData: new Blob(["parquet"]),
         },
       },
     });

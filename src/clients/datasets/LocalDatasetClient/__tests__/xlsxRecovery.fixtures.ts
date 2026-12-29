@@ -1,15 +1,14 @@
 import { afterAll, beforeEach, vi } from "vitest";
-import * as XLSX from "xlsx";
 import "fake-indexeddb/auto";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createLocalDatasetMutations } from "@/clients/datasets/LocalDatasetClient/localDatasetMutations";
+import { sniffXlsxFixture } from "@/clients/DuckDbClient/xlsxParse/__tests__/sniffXlsxFixture";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
-import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DuckDbLoadXlsxResult } from "@/clients/DuckDbClient/DuckDbClient.types";
-import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import type { PreparedXlsx } from "@/clients/DuckDbClient/xlsxParse/sniffXlsx";
 import type { ILogger } from "@avandar/logger";
 
 /** Shared import spies. */
@@ -28,7 +27,7 @@ const mocks = vi.hoisted(() => {
     notifySuccess: vi.fn(),
   };
 });
-vi.mock("@/clients/datasets/sniffXlsxFile/sniffXlsxFile", () => {
+vi.mock("@/clients/datasets/sniffXlsxFile", () => {
   return { sniffXlsxFile: mocks.sniff };
 });
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
@@ -95,22 +94,9 @@ export const IDS = {
   userId: "33333333-3333-4333-8333-333333333333" as User.Id,
 };
 
-/** Creates a workbook with two leading rows and mixed typed fields. */
+/** Creates an uploaded workbook. `sniffXlsxFixture` never reads its bytes. */
 export function makeWorkbookFile(): File {
-  const sheet = XLSX.utils.aoa_to_sheet([
-    ["title"],
-    ["subtitle"],
-    ["cases", "rate", "day", "at", "flag", "note"],
-    [1, 1.25, 46027, 46027.25, false, "0012"],
-  ]);
-  sheet.C4!.z = "yyyy-mm-dd";
-  sheet.D4!.z = "yyyy-mm-dd hh:mm";
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, "Todas");
-  return new File(
-    [XLSX.write(workbook, { type: "array", bookType: "xlsx" })],
-    "cases.xlsx",
-  );
+  return new File(["workbook"], "cases.xlsx");
 }
 
 const logger = createPartialDoubleForTest<ILogger>({
@@ -138,12 +124,7 @@ beforeEach(async () => {
   await AvaDexie.DB.open();
   await AvaDexie.DB.LocalDataset.clear();
   vi.clearAllMocks();
-  mocks.sniff.mockImplementation(async ({ file, ...options }) => {
-    return {
-      type: "result",
-      ...prepareXlsx({ bytes: await file.arrayBuffer(), ...options }),
-    };
-  });
+  mocks.sniff.mockImplementation(sniffXlsxFixture);
   mocks.loadXlsx.mockImplementation(async ({ file, ...options }) => {
     return makeLoadedResult(
       await mocks.sniff({ file, ...options, maxPreviewRows: 0 }),

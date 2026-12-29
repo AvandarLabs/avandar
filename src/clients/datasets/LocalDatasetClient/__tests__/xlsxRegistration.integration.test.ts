@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import { sniffXlsxFixture } from "@/clients/DuckDbClient/xlsxParse/__tests__/sniffXlsxFixture";
 import { withDuckDb } from "../../../../../tests/integration/queries/executedDuckDb";
 import {
   IDS,
@@ -56,11 +56,7 @@ async function _registerWorkbook({
 }) {
   const file = makeWorkbookFile();
   const options = { type: "xlsx" as const, sheet: "Todas", rowsToSkip: 2 };
-  const prepared = prepareXlsx({
-    bytes: await file.arrayBuffer(),
-    maxPreviewRows: 0,
-    ...options,
-  });
+  const prepared = await sniffXlsxFixture({ maxPreviewRows: 0, ...options });
   const owner = await LocalDatasetSourceCache.putParsingDataset({
     ...IDS,
     file,

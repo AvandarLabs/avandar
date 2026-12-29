@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import { sniffXlsxFixture } from "@/clients/DuckDbClient/xlsxParse/__tests__/sniffXlsxFixture";
 import {
   IDS,
   mocks,
@@ -9,7 +9,7 @@ import {
 } from "./xlsxRecovery.fixtures";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import type { PreparedXlsx } from "@/clients/DuckDbClient/xlsxParse/sniffXlsx";
 
 const { DatasetColumnClient } =
   await import("@/clients/datasets/DatasetColumnClient");
@@ -78,9 +78,7 @@ describe("workbook validation and source cache", () => {
       return expect(mocks.sniff).toHaveBeenCalledTimes(2);
     });
     controller.abort();
-    pending.resolve(
-      prepareXlsx({ bytes: await file.arrayBuffer(), maxPreviewRows: 1 }),
-    );
+    pending.resolve(await sniffXlsxFixture({ maxPreviewRows: 1 }));
     await rejection;
     expect(
       (await AvaDexie.DB.LocalDataset.get(victim))?.sourceBytes?.size,
@@ -203,8 +201,7 @@ describe("workbook validation and source cache", () => {
 
   it("does not reconcile metadata when a saved preview is cancelled during sniff", async () => {
     const file = makeWorkbookFile();
-    const prepared = prepareXlsx({
-      bytes: await file.arrayBuffer(),
+    const prepared = await sniffXlsxFixture({
       rowsToSkip: 2,
       maxPreviewRows: 1,
     });

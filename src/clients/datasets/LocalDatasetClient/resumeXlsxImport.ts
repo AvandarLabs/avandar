@@ -1,6 +1,7 @@
 import { uuid } from "$/lib/uuid";
-import { sniffXlsxFile } from "@/clients/datasets/sniffXlsxFile/sniffXlsxFile";
+import { sniffXlsxFile } from "@/clients/datasets/sniffXlsxFile";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { runBackgroundParquetTranscoding } from "./runBackgroundParquetTranscoding/runBackgroundParquetTranscoding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -9,6 +10,7 @@ import type {
   DuckDbLoadCsvResult,
   DuckDbLoadXlsxResult,
 } from "@/clients/DuckDbClient/DuckDbClient.types";
+import type { PreparedXlsx } from "@/clients/DuckDbClient/xlsxParse/sniffXlsx";
 import type {
   LocalDataset,
   LocalDatasetXlsxParseOptions,
@@ -50,7 +52,7 @@ async function _prepareSavedResumeSource({
   source: { file: File; options: LocalDatasetXlsxParseOptions };
   datasetId: Dataset.Id;
 }): Promise<{
-  prepared?: Awaited<ReturnType<typeof sniffXlsxFile>>;
+  prepared?: PreparedXlsx;
   savedColumns?: Awaited<
     ReturnType<
       typeof import("./StartXlsxImport").StartXlsxImport.readSavedXlsxColumns
@@ -78,7 +80,7 @@ async function _prepareSavedResumeSource({
       StartXlsxImport.getSavedXlsxOriginalNamesFromColumns(savedColumns),
   });
   if (!prepared.rowCount) {
-    throw new Error("Workbook contains no data rows");
+    throw new XlsxImportError({ code: "no-data-rows" });
   }
   return { prepared, savedColumns };
 }

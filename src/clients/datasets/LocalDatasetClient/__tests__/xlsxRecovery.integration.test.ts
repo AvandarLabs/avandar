@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import { sniffXlsxFixture } from "@/clients/DuckDbClient/xlsxParse/__tests__/sniffXlsxFixture";
 import {
   IDS,
   mocks,
@@ -10,7 +10,7 @@ import {
 } from "./xlsxRecovery.fixtures";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import type { PreparedXlsx } from "@/clients/DuckDbClient/xlsxParse/sniffXlsx";
 
 const { DatasetClient } =
   await import("@/clients/datasets/DatasetClient/DatasetClient");
@@ -46,7 +46,9 @@ describe("workbook recovery", () => {
             rowsToSkip: empty ? 20 : 2,
           },
         }),
-      ).rejects.toThrow(empty ? "no data rows" : "COPY failed");
+      ).rejects.toMatchObject(
+        empty ? { code: "no-data-rows" } : { message: "COPY failed" },
+      );
       expect(mocks.markSucceeded).not.toHaveBeenCalled();
       expect(mocks.notifySuccess).not.toHaveBeenCalled();
       if (empty) {
@@ -120,7 +122,7 @@ describe("workbook recovery", () => {
       await file.arrayBuffer(),
     );
     expect(row).not.toHaveProperty("prepared");
-    expect(preview).not.toHaveProperty("csvFile");
+    expect(preview).not.toHaveProperty("parquetData");
     const prepared = mocks.loadPrepared.mock.calls[0]![0].prepared;
     expect(preview.columns).toEqual(prepared.columns);
     expect(preview.previewRows).toEqual([
@@ -200,8 +202,7 @@ describe("workbook recovery", () => {
       Promise.withResolvers<ReturnType<typeof makeLoadedResult>>();
     mocks.loadPrepared.mockReturnValueOnce(pending.promise);
     const file = makeWorkbookFile();
-    const prepared = prepareXlsx({
-      bytes: await file.arrayBuffer(),
+    const prepared = await sniffXlsxFixture({
       sheet: "Todas",
       rowsToSkip: 2,
       maxPreviewRows: 200,
@@ -232,7 +233,7 @@ describe("workbook recovery", () => {
     expect(mocks.notifySuccess).not.toHaveBeenCalled();
   });
 
-  it("never caches a failed or cancelled worker result", async () => {
+  it("never caches a failed or cancelled read", async () => {
     const file = makeWorkbookFile();
     mocks.sniff.mockRejectedValueOnce(new Error("Cannot prepare workbook"));
     await expect(
@@ -254,8 +255,7 @@ describe("workbook recovery", () => {
     });
     controller.abort();
     pending.resolve(
-      prepareXlsx({
-        bytes: await file.arrayBuffer(),
+      await sniffXlsxFixture({
         sheet: "Todas",
         rowsToSkip: 2,
         maxPreviewRows: 200,

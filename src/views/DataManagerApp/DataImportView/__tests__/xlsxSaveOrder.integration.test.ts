@@ -1,17 +1,16 @@
 import "fake-indexeddb/auto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import * as XLSX from "xlsx";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createLocalDatasetMutations } from "@/clients/datasets/LocalDatasetClient/localDatasetMutations";
+import { sniffXlsxFixture } from "@/clients/DuckDbClient/xlsxParse/__tests__/sniffXlsxFixture";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
-import { prepareXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
 import { saveXlsxDataset } from "../DatasetImportForm/useSaveDataset/saveXlsxDataset";
 import { buildDataSourceMetadataFromLoadResult } from "../ManualUploadView/useLoadManualUploadFile/buildDataSourceMetadataFromLoadResult";
 import { loadManualUploadFileResult } from "../ManualUploadView/useLoadManualUploadFile/loadManualUploadFile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { PreparedXlsx } from "@/workers/xlsxSniff/prepareXlsx/prepareXlsx";
+import type { PreparedXlsx } from "@/clients/DuckDbClient/xlsxParse/sniffXlsx";
 import type { ILogger } from "@avandar/logger";
 
 type InsertedColumn = {
@@ -47,7 +46,7 @@ const mocks = vi.hoisted(() => {
     markSucceeded: vi.fn(),
   };
 });
-vi.mock("@/clients/datasets/sniffXlsxFile/sniffXlsxFile", () => {
+vi.mock("@/clients/datasets/sniffXlsxFile", () => {
   return { sniffXlsxFile: mocks.sniff };
 });
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
@@ -120,33 +119,11 @@ const logger = createPartialDoubleForTest<ILogger>({
 });
 const mutations = createLocalDatasetMutations(logger, vi.fn());
 
-function _file(): File {
-  const sheet = XLSX.utils.aoa_to_sheet([
-    ["title"],
-    ["subtitle"],
-    ["cases", "rate", "day", "at", "flag", "note"],
-    [1, 1.25, 46027, 46027.25, false, "0012"],
-  ]);
-  sheet.C4!.z = "yyyy-mm-dd";
-  sheet.D4!.z = "yyyy-mm-dd hh:mm";
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, "Todas");
-  return new File(
-    [XLSX.write(workbook, { type: "array", bookType: "xlsx" })],
-    "cases.xlsx",
-  );
-}
-
 beforeEach(async () => {
   await AvaDexie.DB.open();
   await AvaDexie.DB.LocalDataset.clear();
   vi.resetAllMocks();
-  mocks.sniff.mockImplementation(async ({ file, ...options }) => {
-    return {
-      type: "result",
-      ...prepareXlsx({ bytes: await file.arrayBuffer(), ...options }),
-    };
-  });
+  mocks.sniff.mockImplementation(sniffXlsxFixture);
   mocks.getOne.mockImplementation(async () => {
     return mocks.insert.mock.calls.length ? { id: IDS.datasetId } : undefined;
   });
@@ -171,7 +148,7 @@ describe("workbook Save order", () => {
   it.each([true, false])(
     "stores the same schema when Save happens before COPY: %s",
     async (saveFirst) => {
-      const file = _file();
+      const file = new File(["workbook"], "cases.xlsx");
       const copy = Promise.withResolvers<{
         columns: PreparedXlsx["columns"];
         numRows: number;

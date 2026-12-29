@@ -19,6 +19,7 @@ import { DuckDbXlsxLoad } from "@/clients/DuckDbClient/DuckDbXlsxLoad";
 import { mergeParquetBlobs as mergeParquetBlobsWithClient } from "@/clients/DuckDbClient/mergeParquetBlobs/mergeParquetBlobs";
 import { previewParquetBlob as previewParquetBlobWithClient } from "@/clients/DuckDbClient/previewParquetBlob/previewParquetBlob";
 import { projectParquetBlob as projectParquetBlobWithClient } from "@/clients/DuckDbClient/projectParquetBlob/projectParquetBlob";
+import { sniffXlsx as sniffXlsxWithClient } from "@/clients/DuckDbClient/xlsxParse/sniffXlsx";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
@@ -206,6 +207,9 @@ export function createDuckDbLoadMethods(
   return {
     sniffCsv: async (options) => {
       return await sniffCsvFile({ ...options, client: getOperations() });
+    },
+    sniffXlsx: async (options) => {
+      return await sniffXlsxWithClient({ ...options, client: getOperations() });
     },
     loadCsv: _createLeasedLoader<DuckDbLoadCsvOptions, DuckDbLoadCsvResult>({
       getOperations,
