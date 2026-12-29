@@ -90,10 +90,9 @@ function _getPersonBoxes({
         assert.ok(near.length > 8 && far.length > 8, `${id} f${frame}`);
         near.forEach((part) => {
           far.forEach((other) => {
-            assert.ok(
-              !isOverlapping(part, other),
-              `${id} f${frame}: ${JSON.stringify([part, other])}`,
-            );
+            if (isOverlapping(part, other)) {
+              assert.fail(`${id} f${frame}: ${JSON.stringify([part, other])}`);
+            }
           });
         });
       });

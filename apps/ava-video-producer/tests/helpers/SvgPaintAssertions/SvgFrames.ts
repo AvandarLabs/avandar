@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getOrInsertCacheEntry } from "../../../src/stock/caching/getOrInsertCacheEntry";
 import { setBoundedCacheEntry } from "../../../src/textMetrics/setBoundedCacheEntry/setBoundedCacheEntry";
 import {
   type Attributes,
@@ -24,6 +25,8 @@ export type Frame = TypographyFields & {
   isInert: boolean;
   anchor: string;
   cursor?: { x: number; y: number; hasText: boolean };
+  /** The shared frame this one was copied from to give it its own cursor. */
+  kept?: Frame;
 };
 
 type CreateFrameOptions = {
@@ -31,6 +34,7 @@ type CreateFrameOptions = {
   tag: string;
   attributes: Attributes;
   hasRelevantText: boolean;
+  /** Tells the text elements of one drawing apart. */
   tokenIndex?: number;
 };
 
@@ -118,7 +122,7 @@ function _getSvgAttributes(token: string): Attributes {
   return attributes;
 }
 
-/** Gets the inherited text cursor after applying an element's coordinates. */
+/** Where the text of a `text` or `tspan` starts, by its own coordinates. */
 function _getCursorFromFrame({
   tag,
   attributes,
@@ -129,28 +133,25 @@ function _getCursorFromFrame({
   attributes: Readonly<Attributes>;
   parent: Readonly<Frame>;
   frame: Readonly<Frame>;
-}>): Frame["cursor"] {
-  if (tag === "text" || tag === "tspan") {
-    const position =
-      tag === "text" ? { x: 0, y: 0, hasText: false } : parent.cursor;
-    assert.ok(position, "A tspan must belong to text.");
-    if (tag === "tspan" && attributes.x === undefined) {
-      assert.ok(
-        frame.anchor === "start" && parent.anchor === "start",
-        "Unsupported anchored continuation without an absolute x reset.",
-      );
-    }
-    return {
-      x:
-        _getSvgNumber({ value: attributes.x, fallback: position.x }) +
-        _getSvgNumber({ value: attributes.dx, fallback: 0 }),
-      y:
-        _getSvgNumber({ value: attributes.y, fallback: position.y }) +
-        _getSvgNumber({ value: attributes.dy, fallback: 0 }),
-      hasText: attributes.x === undefined && position.hasText,
-    };
+}>): NonNullable<Frame["cursor"]> {
+  const position =
+    tag === "text" ? { x: 0, y: 0, hasText: false } : parent.cursor;
+  assert.ok(position, "A tspan must belong to text.");
+  if (tag === "tspan" && attributes.x === undefined) {
+    assert.ok(
+      frame.anchor === "start" && parent.anchor === "start",
+      "Unsupported anchored continuation without an absolute x reset.",
+    );
   }
-  return frame.cursor;
+  return {
+    x:
+      _getSvgNumber({ value: attributes.x, fallback: position.x }) +
+      _getSvgNumber({ value: attributes.dx, fallback: 0 }),
+    y:
+      _getSvgNumber({ value: attributes.y, fallback: position.y }) +
+      _getSvgNumber({ value: attributes.dy, fallback: 0 }),
+    hasText: attributes.x === undefined && position.hasText,
+  };
 }
 
 function _transform({
@@ -194,7 +195,7 @@ function _createVisibleFrame({
   options: Readonly<CreateFrameOptions>;
   opacity: number;
 }>): Frame {
-  const { parent, tag, attributes, tokenIndex } = options;
+  const { parent, tag, attributes } = options;
   const curatedStyle = SvgFrameAttributes.assertSupportedAttributes({
     tag,
     attributes,
@@ -219,17 +220,13 @@ function _createVisibleFrame({
         fallback: parent.fillOpacity,
       }),
       ariaLabel: attributes["aria-label"] ?? parent.ariaLabel,
-      textElementId: tag === "text" ? (tokenIndex ?? 0) : parent.textElementId,
       textAttributes: tag === "text" ? attributes : parent.textAttributes,
     },
     value: attributes.transform ?? "",
   });
 }
 
-/**
- * Creates inherited SVG layout state and validates relevant paint attributes.
- */
-function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
+function _readFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
   const { parent, tag, attributes, hasRelevantText } = options;
   const isInert =
     parent.isInert ||
@@ -249,8 +246,61 @@ function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
     SvgFrameAttributes.SUPPORTED_ANCHORS.has(frame.anchor),
     "Unsupported SVG text anchor.",
   );
-  const cursor = _getCursorFromFrame({ tag, attributes, parent, frame });
-  return { ...frame, ...(tag === "text" || tag === "tspan" ? { cursor } : {}) };
+  return frame;
+}
+
+/** The frames of one tag inside one parent: with relevant text or without. */
+type KeptFrames = { relevant?: Frame; other?: Frame };
+
+/**
+ * Frames by the frame around them and the attributes of their tag, which equal
+ * tags share. Most of a drawing stands still, so its tags stay in the same
+ * place from one frame of the film to the next.
+ */
+const KEPT_FRAMES = new WeakMap<Frame, WeakMap<Attributes, KeptFrames>>();
+
+function _getKeptFrame(options: Readonly<CreateFrameOptions>): Frame {
+  const { parent, attributes, hasRelevantText } = options;
+  const kept = getOrInsertCacheEntry({
+    cache: getOrInsertCacheEntry({
+      cache: KEPT_FRAMES,
+      key: parent,
+      create: () => {
+        return new WeakMap<Attributes, KeptFrames>();
+      },
+    }),
+    key: attributes,
+    create: (): KeptFrames => {
+      return {};
+    },
+  });
+  const field = hasRelevantText ? "relevant" : "other";
+  kept[field] ??= Object.freeze(_readFrameFromSvg(options));
+  return kept[field];
+}
+
+/**
+ * Creates inherited SVG layout state and validates relevant paint attributes.
+ * Frames outside of text are frozen and shared by equal tags in one place.
+ */
+function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
+  const { parent, tag, attributes, tokenIndex = 0 } = options;
+  const kept = _getKeptFrame({ ...options, parent: parent.kept ?? parent });
+  const isTextTag = tag === "text" || tag === "tspan";
+  if (!isTextTag && !parent.cursor) {
+    return kept;
+  }
+  // Reading text moves its cursor, so what it stands in cannot be shared.
+  const isVisibleText = isTextTag && !kept.isInert && kept.opacity !== 0;
+  return {
+    ...kept,
+    kept,
+    textElementId:
+      isVisibleText && tag === "text" ? tokenIndex : parent.textElementId,
+    cursor: isVisibleText
+      ? _getCursorFromFrame({ tag, attributes, parent, frame: kept })
+      : parent.cursor,
+  };
 }
 
 /** Parses inherited SVG paint and layout state for visible text assertions. */
