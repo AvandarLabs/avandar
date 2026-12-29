@@ -66,6 +66,31 @@ function _isCovered(
   });
 }
 
+function _countAssistantRowReads(pairCount: number): number {
+  const rawMessages = Array.from({ length: pairCount }, (_unused, index) => {
+    return [
+      _makeUserMessage({ text: `Question ${index}` }),
+      _makeReply(`Answer ${index}`),
+    ];
+  }).flat();
+  let reads = 0;
+  const trackedMessages = new Proxy(rawMessages, {
+    get: (target, property, receiver) => {
+      if (typeof property === "string" && /^\d+$/.test(property)) {
+        reads += 1;
+      }
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  Array.from({ length: pairCount }, (_unused, pairIndex) => {
+    return isReplyCoveredByAnswer({
+      messages: trackedMessages,
+      index: pairIndex * 2 + 1,
+    });
+  });
+  return reads;
+}
+
 describe("isReplyCoveredByAnswer", () => {
   it.each([
     ["an answer", ANSWER],
@@ -160,5 +185,42 @@ describe("isReplyCoveredByAnswer", () => {
 
   it("keeps the last reply in the thread", () => {
     expect(_isCovered(_makeReply(""))).toBe(false);
+  });
+
+  it("scans linearly across all assistant rows without copying suffixes", () => {
+    const readsFor200 = _countAssistantRowReads(200);
+    const readsFor400 = _countAssistantRowReads(400);
+
+    expect(readsFor400).toBeLessThan(readsFor200 * 2.5);
+    expect(readsFor400).toBeLessThanOrEqual(400 * 4);
+  });
+
+  it("stops before scanning later messages when the reply holds a non-text part", () => {
+    const rawMessages: TranscriptMessage[] = [
+      {
+        role: "assistant",
+        content: [
+          { type: "text", text: "" },
+          { type: "data", name: "agent-query-result", data: {} },
+        ],
+      },
+      ...Array.from({ length: 50 }, (_unused, index) => {
+        return _makeUserMessage({ text: `Follow-up ${index}` });
+      }),
+    ];
+    const readIndices: number[] = [];
+    const trackedMessages = new Proxy(rawMessages, {
+      get: (target, property, receiver) => {
+        if (typeof property === "string" && /^\d+$/.test(property)) {
+          readIndices.push(Number(property));
+        }
+        return Reflect.get(target, property, receiver);
+      },
+    });
+
+    expect(
+      isReplyCoveredByAnswer({ messages: trackedMessages, index: 0 }),
+    ).toBe(false);
+    expect(readIndices).toEqual([0]);
   });
 });

@@ -99,4 +99,17 @@ describe("ChatActionRecord", () => {
       ).toBeUndefined();
     },
   );
+
+  it.each([
+    ["omitted metadata", undefined],
+    ["empty metadata", {}],
+    ["empty custom metadata", { custom: {} }],
+  ])("returns undefined for an ordinary message with %s", (_label, metadata) => {
+    expect(
+      ChatActionRecord.getFromMessage({
+        metadata,
+        content: _textContent("show me cases by region"),
+      }),
+    ).toBeUndefined();
+  });
 });

@@ -72,9 +72,12 @@ export const ChatActionRecord = {
     message: RecordedMessage,
   ): ChatActionRecordData | undefined => {
     const custom = message.metadata?.custom;
-    const stored = ChatActionRecordSchema.safeParse(custom?.actionRecord);
-    if (stored.success) {
-      return stored.data;
+    const rawRecord = custom?.actionRecord;
+    if (rawRecord !== undefined) {
+      const stored = ChatActionRecordSchema.safeParse(rawRecord);
+      if (stored.success) {
+        return stored.data;
+      }
     }
     const label = custom?.clarificationPresetLabel;
     return typeof label === "string"
