@@ -6,8 +6,8 @@
  * against the replacement archive without rebuilding DuckDB/GDAL/PROJ,
  * verifying linkage provenance directly from the signed Mach-O binary,
  * offline hardened execution after relinking, negative validation of wrong
- * architectures or tampered binaries, and byte-independent component inventory
- * comparison across clean builds.
+ * architectures or tampered binaries, and artifact-backed clean-build
+ * comparison across independent kits.
  */
 
 import assert from "node:assert/strict";
@@ -36,6 +36,7 @@ function _loadCachedKit(target) {
     target,
     cacheDir: DEFAULT_CACHE_DIR,
     offline: true,
+    cacheOnly: true,
   });
 }
 
@@ -71,7 +72,9 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
 
   it("relinks the chosen GEOS and preserves the component inventory", async (t) => {
     const workDir = _makeTempDir("duckdb-relink-case-");
-    t.after(() => fs.rmSync(workDir, { recursive: true, force: true }));
+    t.after(() => {
+      fs.rmSync(workDir, { recursive: true, force: true });
+    });
 
     assert.notEqual(replacementDigest, originalGeosDigest);
 
@@ -112,7 +115,9 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
 
   it("rejects replacement GEOS with wrong architecture or non-GEOS archive", async (t) => {
     const workDir = _makeTempDir("duckdb-relink-negative-");
-    t.after(() => fs.rmSync(workDir, { recursive: true, force: true }));
+    t.after(() => {
+      fs.rmSync(workDir, { recursive: true, force: true });
+    });
 
     const x64Kit = await _loadCachedKit("x86_64-apple-darwin");
     const x64LibDir = path.dirname(x64Kit.library);
@@ -135,7 +140,9 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
 
   it("rejects binaries without provenance, with stripped signatures, or with forged provenance", async (t) => {
     const workDir = _makeTempDir("duckdb-relink-tamper-");
-    t.after(() => fs.rmSync(workDir, { recursive: true, force: true }));
+    t.after(() => {
+      fs.rmSync(workDir, { recursive: true, force: true });
+    });
 
     const plainBinaryPath = path.join(workDir, "plain-probe");
     await compileProbe(armKit, { outputPath: plainBinaryPath });
@@ -205,13 +212,21 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
     await assert.rejects(linkedGeos(relinkedPath), /signature|codesign/i);
   });
 
-  it("compares clean builds by component inventory and versions", () => {
-    const relocatedRoot = "/tmp/second-clean-build/kit";
+  it("compares clean builds by component inventory, archive members, and embedded versions", (t) => {
+    const workDir = _makeTempDir("duckdb-relink-compare-");
+    t.after(() => {
+      fs.rmSync(workDir, { recursive: true, force: true });
+    });
+
+    const armKitRoot = path.dirname(path.dirname(armKit.library));
+    const relocatedRoot = path.join(workDir, "second-kit");
+    fs.cpSync(armKitRoot, relocatedRoot, { recursive: true });
+
     const secondCleanKit = {
       ...armKit,
       artifactDigest: "f".repeat(64),
       includeDir: path.join(relocatedRoot, "include"),
-      library: path.join(relocatedRoot, "lib", "libduckdb.a"),
+      library: path.join(relocatedRoot, "lib", "libduckdb_static.a"),
       linkFlags: armKit.linkFlags.map((flag) => {
         if (flag.endsWith(".a")) {
           return path.join(relocatedRoot, "lib", path.basename(flag));
@@ -221,7 +236,7 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
       projData: path.join(relocatedRoot, "share", "proj"),
       licenses: armKit.licenses.map((entry) => ({
         ...entry,
-        path: path.join(relocatedRoot, "licenses", path.basename(entry.path)),
+        path: path.join(relocatedRoot, path.relative(armKitRoot, entry.path)),
       })),
     };
 
@@ -233,7 +248,7 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
       ...secondCleanKit,
       licenses: secondCleanKit.licenses.map((entry) => {
         if (entry.name === "geos") {
-          return { ...entry, version: "3.14.2" };
+          return { ...entry, version: "3.14.1" };
         }
         return entry;
       }),
@@ -263,11 +278,31 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
     assert.ok(
       archiveMismatch.differences.some((entry) => /libgeos_c\.a/i.test(entry)),
     );
+
+    // Deleting one object member from libgdal.a in the copied kit must fail
+    // comparison even though kit.json metadata is unchanged.
+    const copiedGdalPath = path.join(relocatedRoot, "lib", "libgdal.a");
+    const gdalMembers = execFileSync("ar", ["-t", copiedGdalPath], {
+      encoding: "utf8",
+    })
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith("__.SYMDEF"));
+    assert.ok(gdalMembers.length > 1);
+    execFileSync("ar", ["-d", copiedGdalPath, gdalMembers[0]]);
+
+    const memberMismatch = compareCleanBuilds(armKit, secondCleanKit);
+    assert.equal(memberMismatch.matches, false);
+    assert.ok(
+      memberMismatch.differences.some((entry) => /libgdal\.a/i.test(entry)),
+    );
   });
 
   it("preserves existing outputPath and leaks no binary or temp dir on failed relink", async (t) => {
     const workDir = _makeTempDir("duckdb-relink-atomic-");
-    t.after(() => fs.rmSync(workDir, { recursive: true, force: true }));
+    t.after(() => {
+      fs.rmSync(workDir, { recursive: true, force: true });
+    });
 
     const disableLvEntitlements = path.join(workDir, "disable-lv.plist");
     fs.writeFileSync(

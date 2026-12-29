@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -9,27 +9,41 @@ import {
   buildKit,
   DEFAULT_CACHE_DIR,
   DEFAULT_INPUTS_PATH,
+  loadAndValidateKitFromPath,
   SUPPORTED_TARGETS,
+  validateKit,
 } from "./build.mjs";
 import {
   compileProbe,
   DEFAULT_PROBE_SOURCE_PATH,
-  DEFAULT_REFERENCE_PATH,
+  sanitizeDiagnosticText,
   signAndInspectProbe,
-  verifyKit,
+} from "./probeRunnerHelpers.mjs";
+import {
+  makeBuildEnvFromHost,
+  makeGeosCmakeArgs,
+} from "./recipeHelpers.mjs";
+import {
+  detectToolchain,
+  extractGeosCapiVersionFromArchive,
+  GEOS_CAPI_VERSION_EXACT,
+  getTargetConfigFromTarget,
+  inspectDefinedSymbols,
+  inspectLinkedDylibs,
+  inspectMachOArchs,
+  runCommand,
+  sha256Buffer,
+  sha256File,
+  sha512File,
+} from "./toolchainHelpers.mjs";
+import {
+  DEFAULT_REFERENCE_PATH,
+  runSignedProbeVerification,
 } from "./verify.mjs";
-
-const TARGET_ARCH_MAP = {
-  "aarch64-apple-darwin": "arm64",
-  "x86_64-apple-darwin": "x86_64",
-};
 
 const PROVENANCE_SEGMENT = "__TEXT";
 const PROVENANCE_SECTION = "__geos_prov";
 const PROVENANCE_SCHEMA_VERSION = 1;
-
-const GEOS_CAPI_VERSION_EXACT =
-  /^\d+\.\d+\.\d+[A-Za-z0-9._+-]*-CAPI-\d+\.\d+\.\d+$/;
 
 const REQUIRED_LINKED_GEOS_SYMBOLS = [
   "_GEOSversion",
@@ -38,91 +52,90 @@ const REQUIRED_LINKED_GEOS_SYMBOLS = [
   "_GEOSIntersects_r",
 ];
 
-function _sha256Buffer(buffer) {
-  return crypto.createHash("sha256").update(buffer).digest("hex");
+const LOAD_STATIC_EXTENSION_PATTERN =
+  /^_?_ZN6duckdb6DuckDB19LoadStaticExtensionINS_(\d+)([A-Za-z0-9_]+)EEEvv$/;
+
+const EXTENSION_LOAD_PATTERN =
+  /^_?_ZN6duckdb(\d+)([A-Za-z0-9_]+)4LoadERNS_15ExtensionLoaderE$/;
+
+const EMBEDDED_VERSION_PATTERNS = {
+  "libduckdb_static.a": /^v(\d+\.\d+\.\d+)$/gm,
+  "libexpat.a": /^expat_(\d+\.\d+\.\d+)$/m,
+  "libz.a": /deflate (\d+\.\d+\.\d+)/,
+  "libgdal.a": /^(3\.\d+\.\d+)$/m,
+  "libproj.a": /^Rel\. (\d+\.\d+\.\d+),/m,
+  "libgeos_c.a": /^(\d+\.\d+\.\d+[A-Za-z0-9._+-]*-CAPI-\d+\.\d+\.\d+)$/m,
+  "libsqlite3.a": /^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [0-9a-f]{64})$/m,
+};
+
+function _compareSemver(left, right) {
+  const leftParts = left.split(".").map((token) => Number(token));
+  const rightParts = right.split(".").map((token) => Number(token));
+  return (
+    leftParts[0] - rightParts[0] ||
+    leftParts[1] - rightParts[1] ||
+    leftParts[2] - rightParts[2]
+  );
 }
 
-function _sha256File(filePath) {
-  return _sha256Buffer(fs.readFileSync(filePath));
-}
-
-function _runCommand(command, args, options = {}) {
-  const { cwd, env, logPrefix = command } = options;
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
-      cwd,
-      env: env ?? process.env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-
-    const stdoutChunks = [];
-    const stderrChunks = [];
-
-    child.stdout.on("data", (chunk) => {
-      stdoutChunks.push(chunk);
-    });
-    child.stderr.on("data", (chunk) => {
-      stderrChunks.push(chunk);
-    });
-    child.on("error", (error) => {
-      reject(error);
-    });
-    child.on("close", (code) => {
-      if (code === 0) {
-        resolve({
-          stdout: Buffer.concat(stdoutChunks).toString("utf8"),
-          stderr: Buffer.concat(stderrChunks).toString("utf8"),
-        });
-        return;
-      }
-      const stdoutTail = Buffer.concat(stdoutChunks)
-        .toString("utf8")
-        .slice(-4000);
-      const stderrTail = Buffer.concat(stderrChunks)
-        .toString("utf8")
-        .slice(-4000);
-      reject(
-        new Error(
-          `${logPrefix} failed with exit code ${code}\nSTDOUT (tail):\n${stdoutTail}\nSTDERR (tail):\n${stderrTail}`,
-        ),
-      );
-    });
-  });
-}
-
-function _inspectMachOArchs(filePath) {
-  const raw = execFileSync("lipo", ["-archs", filePath], {
+function _listArchiveMembers(archivePath) {
+  const raw = execFileSync("ar", ["-t", archivePath], {
     encoding: "utf8",
-  }).trim();
-  return raw.split(/\s+/).filter((token) => token.length > 0);
-}
-
-function _inspectDefinedSymbols(filePath) {
-  const raw = execFileSync("nm", ["-g", "--defined-only", filePath], {
-    encoding: "utf8",
-    maxBuffer: 128 * 1024 * 1024,
-    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 64 * 1024 * 1024,
   });
   return raw
-    .split("\n")
+    .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.endsWith(":"))
-    .map((line) => {
-      const parts = line.split(/\s+/);
-      return parts[parts.length - 1];
-    })
-    .filter((symbol) => symbol.length > 0);
+    .filter((line) => line.length > 0 && !line.startsWith("__.SYMDEF"))
+    .sort();
 }
 
-function _inspectLinkedDylibs(binaryPath) {
-  const otoolL = execFileSync("otool", ["-L", binaryPath], {
+function _extractEmbeddedVersionFromArchive(archiveName, archivePath) {
+  const pattern = EMBEDDED_VERSION_PATTERNS[archiveName];
+  if (!pattern) {
+    return null;
+  }
+
+  const rawStrings = execFileSync("strings", ["-a", archivePath], {
     encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
   });
-  return otoolL
-    .split("\n")
-    .slice(1)
-    .map((line) => line.trim().split(/\s+/)[0])
-    .filter((entry) => entry && entry.length > 0);
+
+  if (archiveName === "libduckdb_static.a") {
+    const matches = [
+      ...new Set(
+        Array.from(rawStrings.matchAll(pattern), (entry) => entry[1]),
+      ),
+    ].sort(_compareSemver);
+    if (matches.length === 0) {
+      throw new Error(
+        `Missing embedded DuckDB version string in ${archiveName}`,
+      );
+    }
+    return matches[matches.length - 1];
+  }
+
+  const match = rawStrings.match(pattern);
+  if (!match) {
+    throw new Error(`Missing embedded version string in ${archiveName}`);
+  }
+  return match[1];
+}
+
+function _extractExtensionClassesFromArchive(archivePath) {
+  const symbols = inspectDefinedSymbols(archivePath);
+  const classes = symbols.flatMap((symbol) => {
+    const staticMatch = symbol.match(LOAD_STATIC_EXTENSION_PATTERN);
+    if (staticMatch && staticMatch[2].length === Number(staticMatch[1])) {
+      return [staticMatch[2]];
+    }
+    const loadMatch = symbol.match(EXTENSION_LOAD_PATTERN);
+    if (loadMatch && loadMatch[2].length === Number(loadMatch[1])) {
+      return [loadMatch[2]];
+    }
+    return [];
+  });
+  return [...new Set(classes)].sort();
 }
 
 function _readMachOSection(binaryPath, segmentName, sectionName) {
@@ -166,34 +179,6 @@ function _readMachOSection(binaryPath, segmentName, sectionName) {
   }
 
   return buffer;
-}
-
-function _extractGeosVersionFromArchive(archivePath) {
-  const rawStrings = execFileSync("strings", ["-a", archivePath], {
-    encoding: "utf8",
-    maxBuffer: 32 * 1024 * 1024,
-  });
-
-  const versions = [
-    ...new Set(
-      rawStrings
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter((line) => GEOS_CAPI_VERSION_EXACT.test(line)),
-    ),
-  ];
-
-  if (versions.length === 0) {
-    throw new Error(
-      `Replacement GEOS archive is missing GEOS CAPI version string: ${archivePath}`,
-    );
-  }
-  if (versions.length > 1) {
-    throw new Error(
-      `Ambiguous GEOS CAPI version strings in ${archivePath}: ${versions.join(", ")}`,
-    );
-  }
-  return versions[0];
 }
 
 function _locateGeosArchives(geosLibrary) {
@@ -280,7 +265,7 @@ function _locateGeosArchives(geosLibrary) {
     };
   }
 
-  const symbols = _inspectDefinedSymbols(fullPath);
+  const symbols = inspectDefinedSymbols(fullPath);
   const hasGeosC = symbols.some(
     (symbol) => symbol === "_GEOSversion" || symbol === "GEOSversion",
   );
@@ -332,7 +317,7 @@ function _locateGeosArchives(geosLibrary) {
 
 function _computeArchivesDigest(archivePaths) {
   if (archivePaths.length === 1) {
-    return _sha256File(archivePaths[0]);
+    return sha256File(archivePaths[0]);
   }
   const hash = crypto.createHash("sha256");
   [...archivePaths]
@@ -342,14 +327,14 @@ function _computeArchivesDigest(archivePaths) {
     .forEach((archivePath) => {
       const bytes = fs.readFileSync(archivePath);
       hash.update(
-        `${path.basename(archivePath)}\0${bytes.length}\0${_sha256Buffer(bytes)}\n`,
+        `${path.basename(archivePath)}\0${bytes.length}\0${sha256Buffer(bytes)}\n`,
       );
     });
   return hash.digest("hex");
 }
 
 function _assertGeosArchiveArch(archivePath, expectedArch, target) {
-  const archs = _inspectMachOArchs(archivePath);
+  const archs = inspectMachOArchs(archivePath);
   if (archs.length !== 1 || archs[0] !== expectedArch) {
     throw new Error(
       `Replacement GEOS architecture mismatch for ${path.basename(archivePath)}: expected '${expectedArch}' for target '${target}', got '${archs.join(" ")}'`,
@@ -366,7 +351,7 @@ function _assertValidGeosArchivePair(options) {
     _assertGeosArchiveArch(effectiveGeosCppPath, expectedArch, target);
   }
 
-  const cSymbols = _inspectDefinedSymbols(effectiveGeosCPath);
+  const cSymbols = inspectDefinedSymbols(effectiveGeosCPath);
   const hasGeosVersion = cSymbols.some(
     (symbol) => symbol === "_GEOSversion" || symbol === "GEOSversion",
   );
@@ -379,7 +364,7 @@ function _assertValidGeosArchivePair(options) {
   const cppSymbols =
     effectiveGeosCppPath === effectiveGeosCPath
       ? cSymbols
-      : _inspectDefinedSymbols(effectiveGeosCppPath);
+      : inspectDefinedSymbols(effectiveGeosCppPath);
   const hasGeosCpp = cppSymbols.some((symbol) => /^_?_ZN4geos/.test(symbol));
   if (!hasGeosCpp) {
     throw new Error(
@@ -526,29 +511,6 @@ function _verifyLinkMap(mapText, options) {
   }
 }
 
-function _detectHostCmakeToolchain(deploymentTarget) {
-  const ccPath = execFileSync("xcrun", ["--find", "clang"], {
-    encoding: "utf8",
-  }).trim();
-  const cxxPath = execFileSync("xcrun", ["--find", "clang++"], {
-    encoding: "utf8",
-  }).trim();
-  const macosSdkPath = execFileSync("xcrun", ["--show-sdk-path"], {
-    encoding: "utf8",
-  }).trim();
-  const ninjaPath = execFileSync("which", ["ninja"], {
-    encoding: "utf8",
-  }).trim();
-
-  return {
-    ccPath,
-    cxxPath,
-    macosSdkPath,
-    ninjaPath,
-    deploymentTarget,
-  };
-}
-
 function _publishBinaryAtomically(stagedBinaryPath, outputPath) {
   const createdOutDir = outputPath
     ? undefined
@@ -588,9 +550,16 @@ function _publishBinaryAtomically(stagedBinaryPath, outputPath) {
   }
 }
 
+function _arraysEqual(left, right) {
+  if (left.length !== right.length) {
+    return false;
+  }
+  return left.every((item, index) => item === right[index]);
+}
+
 /**
  * Computes the deterministic SHA-256 digest of a replacement GEOS static
- * archive or directory containing libgeos_c.a and libgeos.a.
+ * archive or directory containing `libgeos_c.a` and `libgeos.a`.
  *
  * Use to compare expected replacement archive inputs against the digest
  * returned by `linkedGeos` after relinking a desktop binary.
@@ -642,15 +611,60 @@ export function getComponentInventoryFromKit(kit) {
 }
 
 /**
- * Compares two clean native DuckDB kit builds by component inventory and
- * versions rather than signed file bytes or artifact digests.
- *
- * Use when verifying repeatability across two clean cache directories or CI
- * runners where Mach-O signatures or build timestamps differ.
+ * Inspects every static archive on disk referenced by a native DuckDB kit and
+ * returns its sorted `ar -t` object member list, embedded library version
+ * string (where defined), and linked extension loader classes.
  */
-export function compareCleanBuilds(kitA, kitB) {
+export function getArtifactInventoryFromKit(kit) {
+  if (!kit || typeof kit !== "object") {
+    throw new Error("Kit manifest object is required");
+  }
+
+  const archivePaths = [
+    ...(kit.library ? [kit.library] : []),
+    ...(Array.isArray(kit.linkFlags)
+      ? kit.linkFlags.filter(
+          (flag) => typeof flag === "string" && flag.endsWith(".a"),
+        )
+      : []),
+  ].sort((left, right) =>
+    path.basename(left).localeCompare(path.basename(right)),
+  );
+
+  return archivePaths.map((archivePath) => {
+    if (!fs.existsSync(archivePath)) {
+      throw new Error(
+        `Static archive missing on disk for artifact inventory: ${path.basename(archivePath)}`,
+      );
+    }
+    const name = path.basename(archivePath);
+    const members = _listArchiveMembers(archivePath);
+    const version = _extractEmbeddedVersionFromArchive(name, archivePath);
+    const extensionClasses =
+      name === "libduckdb_generated_extension_loader.a"
+        ? _extractExtensionClassesFromArchive(archivePath)
+        : undefined;
+
+    return {
+      name,
+      version,
+      members,
+      ...(extensionClasses ? { extensionClasses } : {}),
+    };
+  });
+}
+
+/**
+ * Compares two clean native DuckDB kit builds by manifest metadata, actual
+ * on-disk `ar -t` archive member lists, embedded library version strings,
+ * extension loader classes, and GEOS CAPI alignment rather than signed bytes.
+ */
+export function compareCleanBuilds(kitA, kitB, options = {}) {
+  const { probeA, probeB } = options;
   const left = getComponentInventoryFromKit(kitA);
   const right = getComponentInventoryFromKit(kitB);
+  const artifactsLeft = getArtifactInventoryFromKit(kitA);
+  const artifactsRight = getArtifactInventoryFromKit(kitB);
   const differences = [];
 
   if (left.version !== right.version) {
@@ -669,9 +683,7 @@ export function compareCleanBuilds(kitA, kitB) {
     );
   }
 
-  const leftExtKey = left.extensions.join(",");
-  const rightExtKey = right.extensions.join(",");
-  if (leftExtKey !== rightExtKey) {
+  if (!_arraysEqual(left.extensions, right.extensions)) {
     differences.push(
       `Extensions differ: [${left.extensions.join(", ")}] vs [${right.extensions.join(", ")}]`,
     );
@@ -727,11 +739,105 @@ export function compareCleanBuilds(kitA, kitB) {
     }
   });
 
+  // Cross-check each kit's declared GEOS version against libgeos_c.a so stale
+  // labels fail even when both builds carry the same stale manifest string.
+  [
+    ["first", left, artifactsLeft],
+    ["second", right, artifactsRight],
+  ].forEach(([label, manifestInv, artifactInv]) => {
+    const declaredGeos = manifestInv.components.find(
+      (entry) => entry.name === "geos",
+    );
+    const geosArtifact = artifactInv.find(
+      (entry) => entry.name === "libgeos_c.a",
+    );
+    if (!declaredGeos) {
+      differences.push(
+        `Manifest for ${label} build is missing geos component entry`,
+      );
+      return;
+    }
+    if (!geosArtifact?.version) {
+      differences.push(
+        `Artifact libgeos_c.a in ${label} build is missing embedded GEOS CAPI version`,
+      );
+      return;
+    }
+    if (!geosArtifact.version.startsWith(`${declaredGeos.version}-CAPI-`)) {
+      differences.push(
+        `GEOS version mismatch in ${label} build: manifest declares '${declaredGeos.version}' but libgeos_c.a embeds '${geosArtifact.version}'`,
+      );
+    }
+  });
+
+  const leftArtifactsByName = new Map(
+    artifactsLeft.map((entry) => [entry.name, entry]),
+  );
+  const rightArtifactsByName = new Map(
+    artifactsRight.map((entry) => [entry.name, entry]),
+  );
+  const allArtifactNames = [
+    ...new Set([
+      ...leftArtifactsByName.keys(),
+      ...rightArtifactsByName.keys(),
+    ]),
+  ].sort();
+
+  allArtifactNames.forEach((archiveName) => {
+    const leftEntry = leftArtifactsByName.get(archiveName);
+    const rightEntry = rightArtifactsByName.get(archiveName);
+    if (!leftEntry || !rightEntry) {
+      return;
+    }
+    if (leftEntry.version !== rightEntry.version) {
+      differences.push(
+        `Embedded version in ${archiveName} differs: '${leftEntry.version}' vs '${rightEntry.version}'`,
+      );
+    }
+    if (!_arraysEqual(leftEntry.members, rightEntry.members)) {
+      const leftSet = new Set(leftEntry.members);
+      const rightSet = new Set(rightEntry.members);
+      const missingInSecond = leftEntry.members.filter(
+        (member) => !rightSet.has(member),
+      );
+      const extraInSecond = rightEntry.members.filter(
+        (member) => !leftSet.has(member),
+      );
+      differences.push(
+        `Archive ${archiveName} object members differ (count ${leftEntry.members.length} vs ${rightEntry.members.length}; missing=[${missingInSecond.slice(0, 5).join(", ")}], extra=[${extraInSecond.slice(0, 5).join(", ")}])`,
+      );
+    }
+    if (leftEntry.extensionClasses || rightEntry.extensionClasses) {
+      const leftClasses = leftEntry.extensionClasses ?? [];
+      const rightClasses = rightEntry.extensionClasses ?? [];
+      if (!_arraysEqual(leftClasses, rightClasses)) {
+        differences.push(
+          `Archive ${archiveName} extension loader classes differ: [${leftClasses.join(", ")}] vs [${rightClasses.join(", ")}]`,
+        );
+      }
+    }
+  });
+
+  if (probeA && probeB) {
+    if (probeA.duckdbVersion !== probeB.duckdbVersion) {
+      differences.push(
+        `Probe DuckDB version differs: '${probeA.duckdbVersion}' vs '${probeB.duckdbVersion}'`,
+      );
+    }
+    if (probeA.projData?.projVersion !== probeB.projData?.projVersion) {
+      differences.push(
+        `Probe PROJ version differs: '${probeA.projData?.projVersion ?? ""}' vs '${probeB.projData?.projVersion ?? ""}'`,
+      );
+    }
+  }
+
   return {
     matches: differences.length === 0,
     differences,
     left,
     right,
+    artifactsLeft,
+    artifactsRight,
   };
 }
 
@@ -763,7 +869,7 @@ export async function getLinkedGeosFromBinary(binaryPath) {
     );
   }
 
-  const archs = _inspectMachOArchs(resolvedBinary);
+  const archs = inspectMachOArchs(resolvedBinary);
   if (archs.length !== 1) {
     throw new Error(
       `Expected single-architecture Mach-O binary, got: ${archs.join(" ")}`,
@@ -771,7 +877,7 @@ export async function getLinkedGeosFromBinary(binaryPath) {
   }
   const actualArch = archs[0];
 
-  const nonSystemDylibs = _inspectLinkedDylibs(resolvedBinary).filter(
+  const nonSystemDylibs = inspectLinkedDylibs(resolvedBinary).filter(
     (dylib) =>
       !dylib.startsWith("/usr/lib/") &&
       !dylib.startsWith("/System/Library/Frameworks/"),
@@ -782,7 +888,7 @@ export async function getLinkedGeosFromBinary(binaryPath) {
     );
   }
 
-  const definedSymbols = new Set(_inspectDefinedSymbols(resolvedBinary));
+  const definedSymbols = new Set(inspectDefinedSymbols(resolvedBinary));
   const missingSymbols = REQUIRED_LINKED_GEOS_SYMBOLS.filter(
     (symbol) => !definedSymbols.has(symbol),
   );
@@ -882,8 +988,10 @@ export async function linkedGeos(binaryPath) {
  * Rebuilds only GEOS from the pinned source archive into static `libgeos.a`
  * and `libgeos_c.a` archives without recompiling DuckDB, GDAL, or PROJ.
  *
- * Use to validate LGPL-2.1-only replacement builds or compile a patched GEOS
- * archive ready to pass into `relink`.
+ * Rejects occupied destination paths without modifying them, stages inside a
+ * private sibling directory using the canonical recipe flags and sanitized
+ * build environment, validates the archives before publishing, and publishes
+ * atomically into `outputDir`.
  */
 export async function buildGeosFromSource(options) {
   const {
@@ -893,19 +1001,32 @@ export async function buildGeosFromSource(options) {
     patchWord,
     sourceArchivePath,
     inputsPath = DEFAULT_INPUTS_PATH,
+    inputsOverride,
+    commandRunner = runCommand,
+    toolchainOverride,
+    ninjaPathOverride,
   } = options ?? {};
 
-  const expectedArch = TARGET_ARCH_MAP[target];
-  if (!expectedArch) {
-    throw new Error(
-      `Unsupported target '${target}'. Supported targets: ${SUPPORTED_TARGETS.join(", ")}`,
-    );
-  }
+  const targetConfig = getTargetConfigFromTarget(target);
   if (!outputDir) {
     throw new Error("outputDir is required to build GEOS from source");
   }
 
-  const inputs = JSON.parse(fs.readFileSync(inputsPath, "utf8"));
+  const resolvedOut = path.resolve(outputDir);
+  if (fs.existsSync(resolvedOut)) {
+    const stat = fs.statSync(resolvedOut);
+    if (!stat.isDirectory()) {
+      throw new Error(
+        `outputDir must be empty or absent (existing non-directory): ${resolvedOut}`,
+      );
+    }
+    if (fs.readdirSync(resolvedOut).length > 0) {
+      throw new Error(`outputDir must be empty or absent: ${resolvedOut}`);
+    }
+  }
+
+  const inputs =
+    inputsOverride ?? JSON.parse(fs.readFileSync(inputsPath, "utf8"));
   const geosSource = inputs.sources.find((entry) => entry.name === "geos");
   if (!geosSource) {
     throw new Error(`GEOS source entry missing from ${inputsPath}`);
@@ -918,17 +1039,14 @@ export async function buildGeosFromSource(options) {
     throw new Error(`Pinned GEOS source archive not found: ${archivePath}`);
   }
 
-  const actualSha256 = _sha256File(archivePath);
+  const actualSha256 = sha256File(archivePath);
   if (actualSha256 !== geosSource.sha256) {
     throw new Error(
       `GEOS source archive SHA-256 mismatch: expected ${geosSource.sha256}, got ${actualSha256}`,
     );
   }
   if (geosSource.sha512) {
-    const actualSha512 = crypto
-      .createHash("sha512")
-      .update(fs.readFileSync(archivePath))
-      .digest("hex");
+    const actualSha512 = sha512File(archivePath);
     if (actualSha512 !== geosSource.sha512) {
       throw new Error(
         `GEOS source archive SHA-512 mismatch: expected ${geosSource.sha512}, got ${actualSha512}`,
@@ -937,21 +1055,26 @@ export async function buildGeosFromSource(options) {
   }
 
   const start = performance.now();
-  const resolvedOut = path.resolve(outputDir);
-  const workDir = path.join(resolvedOut, ".geos-build-work");
-  const extractDir = path.join(workDir, "src");
-  const buildDir = path.join(workDir, "build");
-
-  fs.rmSync(resolvedOut, { recursive: true, force: true });
-  fs.mkdirSync(extractDir, { recursive: true });
-  fs.mkdirSync(buildDir, { recursive: true });
-
   const deploymentTarget = inputs.deploymentTarget ?? "15.0";
-  const toolchain = _detectHostCmakeToolchain(deploymentTarget);
+  const toolchain = toolchainOverride ?? detectToolchain(deploymentTarget);
+  const ninjaPath =
+    ninjaPathOverride ??
+    execFileSync("which", ["ninja"], { encoding: "utf8" }).trim();
   const jobs = Math.max(1, os.cpus().length);
 
+  fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
+  const scratchDir = fs.mkdtempSync(
+    path.join(path.dirname(resolvedOut), ".geos-build-"),
+  );
+  const extractDir = path.join(scratchDir, "src");
+  const buildDir = path.join(scratchDir, "build");
+  const stagedInstallDir = path.join(scratchDir, "install");
+  fs.mkdirSync(extractDir, { recursive: true });
+  fs.mkdirSync(buildDir, { recursive: true });
+  fs.mkdirSync(stagedInstallDir, { recursive: true });
+
   try {
-    await _runCommand("tar", ["-xzf", archivePath, "-C", extractDir], {
+    await commandRunner("tar", ["-xzf", archivePath, "-C", extractDir], {
       logPrefix: "tar geos",
     });
 
@@ -978,115 +1101,95 @@ export async function buildGeosFromSource(options) {
       fs.writeFileSync(versionTxtPath, updatedVersionTxt, "utf8");
     }
 
-    const env = {
-      ...process.env,
-      MACOSX_DEPLOYMENT_TARGET: deploymentTarget,
-    };
-
-    const cmakeArgs = [
-      "-S",
+    const env = makeBuildEnvFromHost(stagedInstallDir, deploymentTarget);
+    const cmakeArgs = makeGeosCmakeArgs({
       sourceDir,
-      "-B",
       buildDir,
-      "-G",
-      "Ninja",
-      `-DCMAKE_MAKE_PROGRAM=${toolchain.ninjaPath}`,
-      `-DCMAKE_C_COMPILER=${toolchain.ccPath}`,
-      `-DCMAKE_CXX_COMPILER=${toolchain.cxxPath}`,
-      "-DCMAKE_BUILD_TYPE=Release",
-      "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
-      `-DCMAKE_OSX_ARCHITECTURES=${expectedArch}`,
-      `-DCMAKE_OSX_DEPLOYMENT_TARGET=${deploymentTarget}`,
-      `-DCMAKE_OSX_SYSROOT=${toolchain.macosSdkPath}`,
-      `-DCMAKE_INSTALL_PREFIX=${resolvedOut}`,
-      "-DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local",
-      "-DCMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH=OFF",
-      "-DCMAKE_FIND_FRAMEWORK=LAST",
-      "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
-      "-DBUILD_SHARED_LIBS=OFF",
-      "-DBUILD_ASTYLE=OFF",
-      "-DBUILD_DOCUMENTATION=OFF",
-      "-DBUILD_GEOSOP=OFF",
-      "-DBUILD_TESTING=OFF",
-      "-DBUILD_BENCHMARKS=OFF",
-    ];
+      targetConfig,
+      toolchain,
+      installPrefix: stagedInstallDir,
+      ninjaPath,
+      workDir: scratchDir,
+    });
 
-    await _runCommand("cmake", cmakeArgs, {
+    await commandRunner("cmake", cmakeArgs, {
       env,
       logPrefix: "cmake configure geos",
     });
-    await _runCommand(
+    await commandRunner(
       "cmake",
       ["--build", buildDir, "--parallel", String(jobs)],
       { env, logPrefix: "cmake build geos" },
     );
-    await _runCommand("cmake", ["--install", buildDir], {
+    await commandRunner("cmake", ["--install", buildDir], {
       env,
       logPrefix: "cmake install geos",
     });
+
+    const stagedLibDir = path.join(stagedInstallDir, "lib");
+    const stagedGeosCPath = path.join(stagedLibDir, "libgeos_c.a");
+    const stagedGeosCppPath = path.join(stagedLibDir, "libgeos.a");
+    if (!fs.existsSync(stagedGeosCPath) || !fs.existsSync(stagedGeosCppPath)) {
+      throw new Error(
+        `GEOS build did not produce expected static archives in ${stagedLibDir}`,
+      );
+    }
+
+    _assertValidGeosArchivePair({
+      effectiveGeosCPath: stagedGeosCPath,
+      effectiveGeosCppPath: stagedGeosCppPath,
+      expectedArch: targetConfig.lipoArch,
+      target,
+    });
+
+    const geosDigest = getGeosDigestFromPath(stagedLibDir);
+    const geosVersion = extractGeosCapiVersionFromArchive(stagedGeosCPath);
+
+    if (fs.existsSync(resolvedOut)) {
+      if (fs.readdirSync(resolvedOut).length > 0) {
+        throw new Error(
+          `outputDir became non-empty before publish: ${resolvedOut}`,
+        );
+      }
+      fs.rmdirSync(resolvedOut);
+    }
+    fs.renameSync(stagedInstallDir, resolvedOut);
+
+    const libDir = path.join(resolvedOut, "lib");
+    return {
+      installDir: resolvedOut,
+      libDir,
+      geosCPath: path.join(libDir, "libgeos_c.a"),
+      geosCppPath: path.join(libDir, "libgeos.a"),
+      geosDigest,
+      geosVersion,
+      buildMs: Math.round((performance.now() - start) * 1000) / 1000,
+    };
   } finally {
-    fs.rmSync(workDir, { recursive: true, force: true });
+    fs.rmSync(scratchDir, { recursive: true, force: true });
   }
-
-  const libDir = path.join(resolvedOut, "lib");
-  const geosCPath = path.join(libDir, "libgeos_c.a");
-  const geosCppPath = path.join(libDir, "libgeos.a");
-  if (!fs.existsSync(geosCPath) || !fs.existsSync(geosCppPath)) {
-    throw new Error(
-      `GEOS build did not produce expected static archives in ${libDir}`,
-    );
-  }
-
-  _assertValidGeosArchivePair({
-    effectiveGeosCPath: geosCPath,
-    effectiveGeosCppPath: geosCppPath,
-    expectedArch,
-    target,
-  });
-
-  return {
-    installDir: resolvedOut,
-    libDir,
-    geosCPath,
-    geosCppPath,
-    geosDigest: getGeosDigestFromPath(libDir),
-    geosVersion: _extractGeosVersionFromArchive(geosCPath),
-    buildMs: Math.round((performance.now() - start) * 1000) / 1000,
-  };
 }
 
 /**
  * Relinks the standalone DuckDB spatial probe against a replacement GEOS
  * static library without rebuilding DuckDB, GDAL, or PROJ, signs the rebuilt
  * binary with hardened runtime, verifies link-map provenance and offline
- * execution, and returns the path to the signed executable.
- *
- * Use to prove LGPL-2.1-only GEOS relinkability on cached native kits and to
- * relink binaries after patching or upgrading GEOS.
+ * execution against the validated base kit, and returns the signed binary path.
  */
 export async function relink(kit, geosLibrary, options = {}) {
-  if (!kit || typeof kit !== "object") {
-    throw new Error("Kit manifest object is required to relink GEOS");
-  }
-
-  const expectedArch = TARGET_ARCH_MAP[kit.target];
-  if (!expectedArch) {
-    throw new Error(
-      `Unsupported target '${kit.target}'. Supported targets: ${SUPPORTED_TARGETS.join(", ")}`,
-    );
-  }
-
-  if (!Array.isArray(kit.extensions) || kit.extensions.length === 0) {
-    throw new Error("Kit manifest extensions list is required");
-  }
-
   const {
     outputPath,
     probeSourcePath = DEFAULT_PROBE_SOURCE_PATH,
     referencePath = DEFAULT_REFERENCE_PATH,
     verifyOffline = true,
     entitlementsPath,
-  } = options;
+    validateOptions,
+  } = options ?? {};
+
+  validateKit(kit, validateOptions);
+
+  const targetConfig = getTargetConfigFromTarget(kit.target);
+  const expectedArch = targetConfig.lipoArch;
 
   const locatedGeos = _locateGeosArchives(geosLibrary);
   const {
@@ -1105,7 +1208,7 @@ export async function relink(kit, geosLibrary, options = {}) {
   });
 
   const geosDigest = _computeArchivesDigest(locatedGeos.selectedPaths);
-  const geosVersion = _extractGeosVersionFromArchive(effectiveGeosCPath);
+  const geosVersion = extractGeosCapiVersionFromArchive(effectiveGeosCPath);
 
   const effectiveArchiveList =
     effectiveGeosCppPath === effectiveGeosCPath
@@ -1129,7 +1232,7 @@ export async function relink(kit, geosLibrary, options = {}) {
     geosVersion,
     archives: effectiveArchiveList.map((entry) => ({
       name: path.basename(entry.path),
-      sha256: _sha256File(entry.path),
+      sha256: sha256File(entry.path),
       bytes: fs.statSync(entry.path).size,
       replaced: entry.replaced,
     })),
@@ -1202,8 +1305,9 @@ export async function relink(kit, geosLibrary, options = {}) {
     }
 
     if (verifyOffline) {
-      const report = await verifyKit(relinkKit, {
-        probeBinaryOverride: stagedBinaryPath,
+      const report = await runSignedProbeVerification({
+        kit,
+        binaryPath: stagedBinaryPath,
         referencePath,
         entitlementsPath,
       });
@@ -1214,7 +1318,7 @@ export async function relink(kit, geosLibrary, options = {}) {
       }
       const expectedExtensions = [...kit.extensions].sort();
       const actualExtensions = [...report.linkedParts.extensions].sort();
-      if (expectedExtensions.join(",") !== actualExtensions.join(",")) {
+      if (!_arraysEqual(expectedExtensions, actualExtensions)) {
         throw new Error(
           `Relinked probe extension inventory drifted: expected [${expectedExtensions.join(", ")}], got [${actualExtensions.join(", ")}]`,
         );
@@ -1225,15 +1329,6 @@ export async function relink(kit, geosLibrary, options = {}) {
   } finally {
     fs.rmSync(scratchDir, { recursive: true, force: true });
   }
-}
-
-function _loadKitFromPath(kitPath) {
-  const resolved = path.resolve(kitPath);
-  const manifestPath =
-    fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()
-      ? path.join(resolved, "kit.json")
-      : resolved;
-  return JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 }
 
 function _parseCliArgs(argv) {
@@ -1292,6 +1387,30 @@ function _parseCliArgs(argv) {
     ) {
       return token;
     }
+    if (token.startsWith("--target=")) {
+      parsed.target = token.slice("--target=".length);
+      return undefined;
+    }
+    if (token.startsWith("--kit=")) {
+      parsed.kitPath = token.slice("--kit=".length);
+      return undefined;
+    }
+    if (token.startsWith("--geos=")) {
+      parsed.geosPath = token.slice("--geos=".length);
+      return undefined;
+    }
+    if (token.startsWith("--out=")) {
+      parsed.outPath = token.slice("--out=".length);
+      return undefined;
+    }
+    if (token.startsWith("--cache-dir=")) {
+      parsed.cacheDir = token.slice("--cache-dir=".length);
+      return undefined;
+    }
+    if (token.startsWith("--inspect=")) {
+      parsed.inspectPath = token.slice("--inspect=".length);
+      return undefined;
+    }
     if (token === "--compare") {
       return "--compare-1";
     }
@@ -1313,7 +1432,7 @@ function _formatUsage() {
   return [
     "Usage:",
     "  node apps/desktop/native/duckdb/relink.mjs --target <triple> --geos <lib-or-dir> [--out <probe>] [--cache-dir <dir>] [--no-verify]",
-    "  node apps/desktop/native/duckdb/relink.mjs --kit <kit.json> --geos <lib-or-dir> [--out <probe>] [--no-verify]",
+    "  node apps/desktop/native/duckdb/relink.mjs --kit <kit.json> [--target <triple>] --geos <lib-or-dir> [--out <probe>] [--no-verify]",
     "  node apps/desktop/native/duckdb/relink.mjs --inspect <relinked-probe>",
     "  node apps/desktop/native/duckdb/relink.mjs --compare <kit-a.json> <kit-b.json>",
     "",
@@ -1336,8 +1455,8 @@ async function _main() {
   }
 
   if (args.comparePaths.length === 2) {
-    const kitA = _loadKitFromPath(args.comparePaths[0]);
-    const kitB = _loadKitFromPath(args.comparePaths[1]);
+    const kitA = loadAndValidateKitFromPath(args.comparePaths[0]);
+    const kitB = loadAndValidateKitFromPath(args.comparePaths[1]);
     const comparison = compareCleanBuilds(kitA, kitB);
     process.stdout.write(`${JSON.stringify(comparison, null, 2)}\n`);
     if (!comparison.matches) {
@@ -1353,7 +1472,9 @@ async function _main() {
   }
 
   const kit = args.kitPath
-    ? _loadKitFromPath(args.kitPath)
+    ? loadAndValidateKitFromPath(args.kitPath, {
+        expectedTarget: args.target,
+      })
     : await buildKit({
         target: args.target,
         cacheDir: args.cacheDir,
@@ -1376,7 +1497,8 @@ if (
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   _main().catch((error) => {
-    process.stderr.write(`${error.stack ?? error.message}\n`);
+    const message = sanitizeDiagnosticText(error?.message ?? String(error));
+    process.stderr.write(`${message}\n`);
     process.exitCode = 1;
   });
 }
