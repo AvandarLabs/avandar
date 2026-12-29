@@ -1,0 +1,22 @@
+#![forbid(unsafe_code)]
+
+//! Catalog-driven local-first sync core.
+
+pub mod ports;
+pub mod pull;
+pub mod send;
+pub mod store;
+
+pub use ports::{
+    CompleteFileRef, DeliveryError, Files, Host, HostStatus, ImportHandle, LocalDataEngine,
+    PortError, Profile, ProfileLocation, QueryHandle, Route, Session, SessionError, SessionState,
+    SessionTransport, SignalControl, SignalKind, Signals, StubFiles, StubLocalDataEngine,
+    StubProfile, StubSession, Transport, observe_signals,
+};
+pub use pull::{PullRequest, PullResponse, pull};
+pub use send::{ApplyResponse, ApplyStatus, send_next};
+pub use store::{
+    Catalog, Change, ChangeEvent, ChangeKind, ColumnSpec, ColumnType, ColumnWritePolicy, Core,
+    Filter, FilterOp, Operation, OperationRecord, OperationState, OrderBy, Read, Receipt, Row,
+    SortDirection, SyncError, TableSpec,
+};
