@@ -13,10 +13,9 @@ import type {
  * @param path The path of the property to get.
  * @returns A function that returns the value at the given key path.
  */
-export function prop<
-  T extends object,
-  const K extends keyof PlainKnownKeys<T>,
->(path: K): (obj: T) => T[K];
+export function prop<T extends object, const K extends keyof PlainKnownKeys<T>>(
+  path: K,
+): (obj: T) => T[K];
 export function prop<T extends object, const K extends keyof T>(
   path: K & (K extends `${string}.${string}` ? never : unknown),
 ): (obj: T) => T[K] | undefined;

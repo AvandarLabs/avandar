@@ -205,8 +205,7 @@ function _isDisabled({ sourceCode, node }) {
     }
     if (type === "disable-line") {
       return (
-        startLine >= comment.loc.start.line &&
-        startLine <= comment.loc.end.line
+        startLine >= comment.loc.start.line && startLine <= comment.loc.end.line
       );
     }
     if (type === "disable-next-line") {

@@ -30,11 +30,13 @@ export type KnownKeys<T> = {
  * and own keys containing dots. Use it for plain top-level `prop` reads.
  */
 export type PlainKnownKeys<T> = {
-  [K in keyof T as IsBroadKey<K> extends true
-    ? never
-    : K extends `${string}.${string}`
+  [
+    K in keyof T as IsBroadKey<K> extends true
       ? never
-      : K]: T[K];
+      : K extends `${string}.${string}`
+        ? never
+        : K
+  ]: T[K];
 };
 
 type StepPropValue<T, Key> = 0 extends 1 & T
@@ -83,7 +85,7 @@ export type PropPath<T> = [ObjectPaths<T>] extends [never]
  */
 export type PropValue<T, Path, Result = ResolvePropValue<T, Path>> =
   IsAny<Result> extends true
-    ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` value
+    ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any`
       any
     : [MissingPath] extends [Result]
       ? never

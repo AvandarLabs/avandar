@@ -46,9 +46,7 @@ describe("valEq", () => {
     expect(values.filter(valEq(1n))).toEqual([1n]);
     expectTypeOf(values.filter(valEq(1n))).toEqualTypeOf<Array<1n>>();
     expectTypeOf(values.filter(valEq(wide))).toEqualTypeOf<Array<1n | 2n>>();
-    expectTypeOf(values.filter(valEq(branded))).toEqualTypeOf<
-      Array<1n | 2n>
-    >();
+    expectTypeOf(values.filter(valEq(branded))).toEqualTypeOf<Array<1n | 2n>>();
     expectTypeOf(values.filter(valEq(union))).toEqualTypeOf<Array<1n | 2n>>();
   });
 });

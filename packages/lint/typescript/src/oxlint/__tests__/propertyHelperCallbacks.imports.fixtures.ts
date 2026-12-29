@@ -48,7 +48,10 @@ const PLACED_FIXTURES: readonly PropertyHelperFixture[] = [
   },
   {
     name: "addsBesideTypeReExport",
-    before: ['import { Empty } from "@avandar/utils";', "export type { Empty };"],
+    before: [
+      'import { Empty } from "@avandar/utils";',
+      "export type { Empty };",
+    ],
     after: [
       'import { Empty } from "@avandar/utils";',
       'import { prop } from "@avandar/utils";',
@@ -320,10 +323,7 @@ export const PROPERTY_HELPER_IMPORT_FIXTURES: readonly PropertyHelperFixture[] =
     }),
     createPropertyHelperFixture({
       path: "src/imports/disabledUnprefixedNotSuppressed.ts",
-      lines: [
-        "/* oxlint-disable-next-line property-helper-callbacks */",
-        READ,
-      ],
+      lines: ["/* oxlint-disable-next-line property-helper-callbacks */", READ],
       reports: [_createReadReport(2)],
       fixedLines: [
         'import { prop } from "@avandar/utils";',

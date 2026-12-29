@@ -51,7 +51,7 @@ describe("IsDiscriminatingValue", () => {
   });
 
   it("handles enums, branded strings, any, index signatures, missing keys, and bigints", () => {
-    // oxlint-disable-next-line avandar/prefer-string-union -- enum overlap is the case
+    // oxlint-disable-next-line avandar/prefer-string-union -- enum overlap test
     enum Mode {
       X = "x",
       Y = "y",
@@ -71,12 +71,9 @@ describe("IsDiscriminatingValue", () => {
     type BrandTwo = { s: "x"; x: string } | { s: Branded; y: string };
     type BrandThree = BrandTwo | { s: "y"; z: number };
     type AnyUnion =
-      // oxlint-disable-next-line typescript/no-explicit-any -- `any` is the case
+      // oxlint-disable-next-line typescript/no-explicit-any -- `any` test case
       { k: any; a: 1 } | { k: "a"; b: 2 } | { k: "z"; c: 3 };
-    type DictUnion =
-      | { k: "a"; x: 1 }
-      | Record<string, "a">
-      | { k: "b"; y: 2 };
+    type DictUnion = { k: "a"; x: 1 } | Record<string, "a"> | { k: "b"; y: 2 };
     type MissingKeyUnion = { k: "a"; x: 1 } | { other: 2 };
     type BigIntUnion = { k: 1n; a: number } | { k: 2n; b: string };
 
@@ -132,9 +129,7 @@ describe("PropValue", () => {
     expectTypeOf<
       PropValue<{ meta: { count: number } | null }, "meta.count">
     >().toBeNever();
-    expectTypeOf<
-      PropValue<{ a: string } | { b: string }, "a">
-    >().toBeNever();
+    expectTypeOf<PropValue<{ a: string } | { b: string }, "a">>().toBeNever();
     expectTypeOf<
       PropValue<
         | { kind: "a"; meta: { count: number } }
