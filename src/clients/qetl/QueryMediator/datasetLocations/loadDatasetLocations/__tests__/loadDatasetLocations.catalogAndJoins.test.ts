@@ -343,10 +343,21 @@ describe("loadDatasetLocations broken bindings, immutability, and logs", () => {
 
     expect(Object.isFrozen(catalog)).toBe(true);
     expect(Object.isFrozen(catalog.bindingByDatasetId)).toBe(true);
+    expect(Object.isFrozen(catalog.locationColumnsByDatasetId)).toBe(true);
+    expect(
+      Object.isFrozen(catalog.locationColumnsByDatasetId[BOUND_DATASET_ID]),
+    ).toBe(true);
     expect(Object.isFrozen(catalog.locationJoinByDatasetId)).toBe(true);
+    expect(
+      Object.isFrozen(catalog.locationJoinByDatasetId[BOUND_DATASET_ID]),
+    ).toBe(true);
     expect(Object.isFrozen(catalog.stampByDatasetId)).toBe(true);
     expect(Object.isFrozen(catalog.stateByDatasetId)).toBe(true);
     expect(Object.isFrozen(NO_DATASET_LOCATIONS)).toBe(true);
+    expect(logSpy.getRecordedText()).toContain(
+      "Skipping dataset location join",
+    );
+    expect(logSpy.getRecordedText()).toContain(FAILED_DATASET_ID);
     const sensitiveMarkers = [
       secretKey,
       secretText,

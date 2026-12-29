@@ -21,6 +21,7 @@ import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocoding
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { Platform } from "$/platform/types/Platform.types";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Mock } from "vitest";
 
@@ -101,7 +102,11 @@ export type LocationCatalogTestHarness = Readonly<{
   >;
   captureTicket: (
     datasetId: Dataset.Id,
-    overrides?: Readonly<{ userId?: User.Id; workspaceId?: Workspace.Id }>,
+    overrides?: Readonly<{
+      userId?: User.Id;
+      workspaceId?: Workspace.Id;
+      platform?: Platform;
+    }>,
   ) => LocationReadScopeTicket;
   cleanup: () => Promise<void>;
 }>;
@@ -292,6 +297,7 @@ export function createLocationCatalogTestHarness(): LocationCatalogTestHarness {
         userId: overrides?.userId ?? LOCATED_USER_ID,
         workspaceId: overrides?.workspaceId ?? LOCATED_WORKSPACE_ID,
         datasetId,
+        platform: overrides?.platform,
       });
     },
     cleanup: async () => {

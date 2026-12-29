@@ -1,7 +1,7 @@
 /**
  * Unit and integration tests for `loadDatasetLocations` covering bound unread
- * rows, retry recovery, invalid rows, invalidation without stale fallback,
- * bound-to-unbound transitions, and independent multi-dataset recovery.
+ * rows, retry recovery, invalid rows, invalidation without stale fallback, and
+ * independent multi-dataset recovery.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

@@ -23,8 +23,11 @@ import {
   createDeferred,
   createLocationCatalogTestHarness,
   FAILED_DATASET_ID,
+  makeSecondBoundDatasetFixture,
   OTHER_USER_ID,
   OTHER_WORKSPACE_ID,
+  SECOND_BOUND_DATASET_ID,
+  spyConsoleForLeaks,
   UNBOUND_DATASET_ID,
 } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/__tests__/loadDatasetLocations.fixtures";
 import { loadDatasetLocations } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
@@ -83,6 +86,19 @@ describe("loadDatasetLocations pre-read scope checks", () => {
         columns: undefined,
       }),
     ).rejects.toBeInstanceOf(LocationReadScopeError);
+
+    const desktopTicket = harness.captureTicket(FAILED_DATASET_ID, {
+      platform: "desktop",
+    });
+    await expect(
+      loadDatasetLocations({
+        tickets: {
+          [UNBOUND_DATASET_ID]: freshTicket,
+          [FAILED_DATASET_ID]: desktopTicket,
+        },
+        columns: undefined,
+      }),
+    ).rejects.toMatchObject({ code: "platform-mismatch" });
 
     LocationReadScope.onAuthChange("SIGNED_OUT", null);
     await expect(
@@ -210,5 +226,87 @@ describe("loadDatasetLocations authorization denials and mid-flight aborts", () 
     deferredSibling.resolve(undefined);
 
     await expect(pending).rejects.toBeInstanceOf(LocationReadScopeError);
+  });
+
+  it("stops orphaned sibling reads and warnings after a relation denial or revocation", async () => {
+    const logSpy = spyConsoleForLeaks();
+    const secondFixture = makeSecondBoundDatasetFixture();
+    const columns = [
+      ...makeLocatedColumnsForTest({ datasetId: BOUND_DATASET_ID }),
+      ...secondFixture.columns,
+    ];
+    const deferredDeniedSibling = createDeferred<
+      DatasetGeocodingBinding.T | undefined
+    >();
+    const deferredErroredSibling = createDeferred<
+      DatasetGeocodingBinding.T | undefined
+    >();
+    harness.getBindingMock.mockImplementation(({ datasetId }) => {
+      if (datasetId === BOUND_DATASET_ID) {
+        return Promise.reject(
+          new WorkspaceRelationsDeniedError({
+            workspaceId: LOCATED_WORKSPACE_ID,
+            deniedDatasetIds: [BOUND_DATASET_ID],
+          }),
+        );
+      }
+      if (datasetId === SECOND_BOUND_DATASET_ID) {
+        return deferredDeniedSibling.promise;
+      }
+      return deferredErroredSibling.promise;
+    });
+
+    const deniedBatch = loadDatasetLocations({
+      tickets: {
+        [BOUND_DATASET_ID]: harness.captureTicket(BOUND_DATASET_ID),
+        [SECOND_BOUND_DATASET_ID]: harness.captureTicket(
+          SECOND_BOUND_DATASET_ID,
+        ),
+        [FAILED_DATASET_ID]: harness.captureTicket(FAILED_DATASET_ID),
+      },
+      columns,
+    });
+
+    await expect(deniedBatch).rejects.toBeInstanceOf(
+      WorkspaceRelationsDeniedError,
+    );
+    deferredDeniedSibling.resolve(secondFixture.binding);
+    deferredErroredSibling.reject(new Error("late transport failure"));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(harness.foundCalls).toEqual([]);
+    expect(logSpy.getRecordedText()).toBe("");
+
+    const deferredRevokedSibling = createDeferred<
+      DatasetGeocodingBinding.T | undefined
+    >();
+    harness.getBindingMock.mockImplementation(({ datasetId }) => {
+      if (datasetId === SECOND_BOUND_DATASET_ID) {
+        return deferredRevokedSibling.promise;
+      }
+      return Promise.resolve(undefined);
+    });
+
+    const revokedBatch = loadDatasetLocations({
+      tickets: {
+        [BOUND_DATASET_ID]: harness.captureTicket(BOUND_DATASET_ID),
+        [SECOND_BOUND_DATASET_ID]: harness.captureTicket(
+          SECOND_BOUND_DATASET_ID,
+        ),
+      },
+      columns,
+    });
+    LocationReadScope.revoke(BOUND_DATASET_ID);
+    deferredRevokedSibling.resolve(secondFixture.binding);
+
+    await expect(revokedBatch).rejects.toBeInstanceOf(LocationReadScopeError);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(harness.foundCalls).toEqual([]);
+    expect(logSpy.getRecordedText()).toBe("");
   });
 });

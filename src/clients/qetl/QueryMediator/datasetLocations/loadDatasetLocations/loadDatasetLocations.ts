@@ -77,18 +77,53 @@ type DatasetLocationEntry = Readonly<{
 
 type DegradedLocationState = "unread-settings" | "broken" | "unread-rows";
 
+type BatchAbortGuard = Readonly<{
+  recordFatalError: (error: unknown) => void;
+  assertCurrent: () => void;
+}>;
+
+type LoadBoundDatasetLocationOptions = Readonly<{
+  datasetId: string;
+  ticket: LocationReadScopeTicket;
+  binding: DatasetGeocodingBinding.T;
+  columns: ReadonlyArray<Readonly<DatasetColumn.T>> | undefined;
+  batchGuard: BatchAbortGuard;
+}>;
+
+function _createBatchAbortGuard(
+  ticketEntries: readonly TicketEntry[],
+): BatchAbortGuard {
+  let fatalError: unknown;
+  return {
+    recordFatalError: (error) => {
+      if (fatalError === undefined) {
+        fatalError = error;
+      }
+    },
+    assertCurrent: () => {
+      if (fatalError !== undefined) {
+        throw fatalError;
+      }
+      ticketEntries.forEach(([, ticket]) => {
+        LocationReadScope.assertCurrent(ticket);
+      });
+    },
+  };
+}
+
 function _rethrowIfAborted(
-  options: Readonly<{ error: unknown; ticket: LocationReadScopeTicket }>,
+  options: Readonly<{ error: unknown; batchGuard: BatchAbortGuard }>,
 ): void {
-  const { error, ticket } = options;
+  const { error, batchGuard } = options;
   if (
     error instanceof LocationReadScopeError ||
     error instanceof WorkspaceMembershipDeniedError ||
     error instanceof WorkspaceRelationsDeniedError
   ) {
+    batchGuard.recordFatalError(error);
     throw error;
   }
-  LocationReadScope.assertCurrent(ticket);
+  batchGuard.assertCurrent();
 }
 
 function _logSkippedJoin(
@@ -106,6 +141,7 @@ function _validateTicketEntries(
   const entries = Object.entries(tickets);
   let expectedUserId: string | undefined;
   let expectedWorkspaceId: string | undefined;
+  let expectedPlatform: string | undefined;
   entries.forEach(([datasetId, ticket]) => {
     if (ticket === undefined || ticket === null) {
       throw new LocationReadScopeError("missing-identity");
@@ -117,6 +153,7 @@ function _validateTicketEntries(
     if (expectedUserId === undefined) {
       expectedUserId = ticket.userId;
       expectedWorkspaceId = ticket.workspaceId;
+      expectedPlatform = ticket.platform;
       return;
     }
     if (ticket.userId !== expectedUserId) {
@@ -124,6 +161,9 @@ function _validateTicketEntries(
     }
     if (ticket.workspaceId !== expectedWorkspaceId) {
       throw new LocationReadScopeError("workspace-epoch-mismatch");
+    }
+    if (ticket.platform !== expectedPlatform) {
+      throw new LocationReadScopeError("platform-mismatch");
     }
   });
   return entries;
@@ -177,29 +217,26 @@ function _buildReadyEntry(
 }
 
 async function _loadBoundDatasetLocation(
-  options: Readonly<{
-    datasetId: string;
-    ticket: LocationReadScopeTicket;
-    binding: DatasetGeocodingBinding.T;
-    columns: readonly Readonly<DatasetColumn.T>[] | undefined;
-  }>,
+  options: LoadBoundDatasetLocationOptions,
 ): Promise<DatasetLocationEntry> {
-  const { datasetId, ticket, binding, columns } = options;
+  const { datasetId, ticket, binding, columns, batchGuard } = options;
+  batchGuard.assertCurrent();
   const matchedColumns =
     columns === undefined
       ? undefined
       : getDatasetLocationColumns({ binding, columns });
   if (matchedColumns === undefined) {
+    batchGuard.assertCurrent();
     _logSkippedJoin({ datasetId, state: "broken" });
     return { datasetId, state: "broken", binding };
   }
   const locationColumns = _freezeLocationColumns(matchedColumns);
-  LocationReadScope.assertCurrent(ticket);
+  batchGuard.assertCurrent();
   let addresses: readonly GeocodedAddress.T[];
   try {
     addresses = await CatalogReads.readFoundLocations(ticket, binding);
   } catch (error) {
-    _rethrowIfAborted({ error, ticket });
+    _rethrowIfAborted({ error, batchGuard });
     _logSkippedJoin({ datasetId, state: "unread-rows" });
     return {
       datasetId,
@@ -209,7 +246,7 @@ async function _loadBoundDatasetLocation(
       stamp: UNREAD_LOCATIONS_STAMP,
     };
   }
-  LocationReadScope.assertCurrent(ticket);
+  batchGuard.assertCurrent();
   return _buildReadyEntry({ datasetId, binding, locationColumns, addresses });
 }
 
@@ -217,19 +254,20 @@ async function _loadSingleDatasetLocation(
   options: Readonly<{
     datasetId: string;
     ticket: LocationReadScopeTicket;
-    columns: readonly Readonly<DatasetColumn.T>[] | undefined;
+    columns: ReadonlyArray<Readonly<DatasetColumn.T>> | undefined;
+    batchGuard: BatchAbortGuard;
   }>,
 ): Promise<DatasetLocationEntry> {
-  const { datasetId, ticket, columns } = options;
+  const { datasetId, ticket, columns, batchGuard } = options;
   let binding: DatasetGeocodingBinding.T | null;
   try {
     binding = await CatalogReads.readGeocodingBinding(ticket);
   } catch (error) {
-    _rethrowIfAborted({ error, ticket });
+    _rethrowIfAborted({ error, batchGuard });
     _logSkippedJoin({ datasetId, state: "unread-settings" });
     return { datasetId, state: "unread-settings" };
   }
-  LocationReadScope.assertCurrent(ticket);
+  batchGuard.assertCurrent();
   if (binding === null) {
     return { datasetId, state: "unbound" };
   }
@@ -245,6 +283,7 @@ async function _loadSingleDatasetLocation(
     ticket,
     binding,
     columns,
+    batchGuard,
   });
 }
 
@@ -315,24 +354,24 @@ function _buildCatalog(
 export async function loadDatasetLocations(
   options: Readonly<{
     tickets: Readonly<Record<string, LocationReadScopeTicket>>;
-    columns: readonly Readonly<DatasetColumn.T>[] | undefined;
+    columns: ReadonlyArray<Readonly<DatasetColumn.T>> | undefined;
   }>,
 ): Promise<DatasetLocationsCatalog> {
   const ticketEntries = _validateTicketEntries(options.tickets);
   if (ticketEntries.length === 0) {
     return NO_DATASET_LOCATIONS;
   }
+  const batchGuard = _createBatchAbortGuard(ticketEntries);
   const entries = await Promise.all(
     ticketEntries.map(([datasetId, ticket]) => {
       return _loadSingleDatasetLocation({
         datasetId,
         ticket,
         columns: options.columns,
+        batchGuard,
       });
     }),
   );
-  ticketEntries.forEach(([, ticket]) => {
-    LocationReadScope.assertCurrent(ticket);
-  });
+  batchGuard.assertCurrent();
   return _buildCatalog(entries);
 }
