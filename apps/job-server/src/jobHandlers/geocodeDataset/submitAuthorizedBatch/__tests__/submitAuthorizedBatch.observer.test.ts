@@ -145,7 +145,8 @@ describe("submitAuthorizedBatch", () => {
       receiptSink,
     });
 
-    expect(result).toEqual({ batchId: "batch_live_001" });
+    expect(result.batchId).toBe("batch_live_001");
+    await expect(result.confirmedLookupCount).resolves.toBe(1);
     controller.abort();
     await vi.advanceTimersByTimeAsync(UNRESPONSIVE_HANDLER_GRACE_MS + 100);
     expect(receiptSink).toHaveBeenCalledTimes(1);

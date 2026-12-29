@@ -289,6 +289,17 @@ export type GeocodeReceiptSink = (
 ) => Promise<GeocodeSettlementOutcome>;
 
 /**
+ * Result returned by `submitAuthorizedBatch` on a live provider response,
+ * pairing the returned batch token with an optional promise that settles with
+ * the reconciled job lookup total when the independent receipt sink confirms
+ * acceptance for that batch.
+ */
+export type AuthorizedBatchSubmitResult = {
+  batchId: string;
+  confirmedLookupCount?: Promise<number | undefined>;
+};
+
+/**
  * Bound authorized-dispatch entrypoint passed to `runGeocodeDataset` so every
  * provider POST is observed by the independent receipt sink before fetch.
  */
@@ -297,7 +308,7 @@ export type SubmitAuthorizedBatchFn = (
     submissionId: string;
     request: GeocodeBatchSubmitRequest;
   }>,
-) => Promise<{ batchId: string }>;
+) => Promise<AuthorizedBatchSubmitResult>;
 
 /**
  * External collaborators injected into `runGeocodeDataset` by the job handler
@@ -361,4 +372,5 @@ export type GeocodeDatasetRun = {
   lookupCount: number;
   level: number;
   didHitAllowance: boolean;
+  pendingReceiptLookupCount?: Promise<number | undefined>;
 };

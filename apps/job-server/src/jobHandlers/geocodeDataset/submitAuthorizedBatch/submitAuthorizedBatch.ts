@@ -6,8 +6,10 @@ import { isValidGeocodeBatchId } from "@job-server/jobHandlers/geocodeDataset/ge
 import { UNRESPONSIVE_HANDLER_GRACE_MS } from "@job-server/workLoop/workLoop.constants";
 import type { GeocodeBatchProvider } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 import type {
+  AuthorizedBatchSubmitResult,
   GeocodeBatchSubmitRequest,
   GeocodeReceiptSink,
+  GeocodeSettlementOutcome,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
 type SubmitAuthorizedBatchOptions = {
@@ -59,25 +61,30 @@ function _reconcileSafely(
       batchId?: string;
     }
   >,
-): void {
+): Promise<GeocodeSettlementOutcome | undefined> {
   if (!options.state.isObserverArmed || options.state.hasReconciled) {
-    return;
+    return Promise.resolve(undefined);
   }
   options.state.hasReconciled = true;
   _detachObserver({ state: options.state, abortProvider: false });
   try {
-    void Promise.resolve(
+    return Promise.resolve(
       options.receiptSink({
         submissionId: options.submissionId,
         verdict: options.verdict,
         ...(options.batchId === undefined ? {} : { batchId: options.batchId }),
       }),
     ).then(
-      () => {},
-      () => {},
+      (outcome) => {
+        return outcome;
+      },
+      () => {
+        return undefined;
+      },
     );
   } catch {
     // Late independent receipt reconciliation never leaks errors into the loop.
+    return Promise.resolve(undefined);
   }
 }
 
@@ -121,24 +128,36 @@ function _onProviderFulfilled(
   options: Readonly<
     ReconcileContext & {
       result: { batchId: string };
-      resolveCaller: (value: { batchId: string }) => void;
+      resolveCaller: (value: AuthorizedBatchSubmitResult) => void;
     }
   >,
 ): void {
-  if (isValidGeocodeBatchId(options.result?.batchId)) {
-    _reconcileSafely({
+  const batchId = options.result?.batchId;
+  if (isValidGeocodeBatchId(batchId)) {
+    const confirmedLookupCount = _reconcileSafely({
       state: options.state,
       receiptSink: options.receiptSink,
       submissionId: options.submissionId,
       verdict: "accepted",
-      batchId: options.result.batchId,
+      batchId,
+    }).then((outcome) => {
+      return outcome?.kind === "accepted" &&
+        outcome.batchId === batchId &&
+        Number.isSafeInteger(outcome.lookupCount) &&
+        outcome.lookupCount >= 1
+        ? outcome.lookupCount
+        : undefined;
     });
-  } else {
-    _detachObserver({ state: options.state, abortProvider: false });
+    if (!options.state.isCallerSettled) {
+      options.state.isCallerSettled = true;
+      options.resolveCaller({ batchId, confirmedLookupCount });
+    }
+    return;
   }
+  _detachObserver({ state: options.state, abortProvider: false });
   if (!options.state.isCallerSettled) {
     options.state.isCallerSettled = true;
-    options.resolveCaller(options.result);
+    options.resolveCaller({ batchId });
   }
 }
 
@@ -155,7 +174,7 @@ function _onProviderRejected(
     (options.error.classification === "refused" ||
       options.error.classification === "not_dispatched");
   if (isCertifiedNonAcceptance) {
-    _reconcileSafely({
+    void _reconcileSafely({
       state: options.state,
       receiptSink: options.receiptSink,
       submissionId: options.submissionId,
@@ -194,7 +213,7 @@ function _makeCallerAbortHandler(
 
 function _runObservedSubmit(
   options: Readonly<ObservedSubmitOptions>,
-): Promise<{ batchId: string }> {
+): Promise<AuthorizedBatchSubmitResult> {
   const { state, receiptSink, submissionId, request, provider, graceMs } =
     options;
   const callerSignal = request.signal;
@@ -246,7 +265,7 @@ function _runObservedSubmit(
  */
 export function submitAuthorizedBatch(
   options: Readonly<SubmitAuthorizedBatchOptions>,
-): Promise<{ batchId: string }> {
+): Promise<AuthorizedBatchSubmitResult> {
   if (options.request.signal?.aborted) {
     return Promise.reject(
       createGeocodeBatchProviderError({

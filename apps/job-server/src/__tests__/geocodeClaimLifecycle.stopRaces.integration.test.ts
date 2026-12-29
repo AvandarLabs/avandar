@@ -20,6 +20,7 @@ import {
 } from "@job-server/jobHandlers/geocodeDataset/runGeocodeDataset/__tests__/runGeocodeDataset.fixtures";
 import { HEARTBEAT_INTERVAL_MS } from "@job-server/workLoop/workLoop.constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { GeocodeSettlementOutcome } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
 const SUCCEEDED_SINGLE_OUTCOME = {
   status: "succeeded" as const,
@@ -258,5 +259,73 @@ describe("geocodeClaimLifecycle dispatch stop-race probes", () => {
         outcome: SUCCEEDED_SINGLE_OUTCOME,
       },
     ]);
+  });
+
+  it("stops immediately without finish or release when stale inspect returns lost while receiptSink is still pending", async () => {
+    const deferredReceipt = Promise.withResolvers<GeocodeSettlementOutcome>();
+    let isReceiptSettled = false;
+    const harness = createClaimLifecycleHarness({
+      hooks: {
+        onSettle: () => {
+          harness.ledger.isStale = true;
+          return undefined;
+        },
+        onInspect: () => {
+          if (harness.ledger.isStale) {
+            harness.ledger.activeClaimId = CLAIM_ID_B;
+          }
+          return undefined;
+        },
+      },
+    });
+    harness.ledger.reconcile = () => {
+      return deferredReceipt.promise.then((value) => {
+        isReceiptSettled = true;
+        return value;
+      });
+    };
+
+    await harness.runClaim();
+
+    expect(isReceiptSettled).toBe(false);
+    expect(harness.jobStore.finishedJobs).toEqual([]);
+    expect(harness.jobStore.releasedJobs).toEqual([]);
+    expectNoSensitiveLifecycleLeaks({
+      logger: harness.logger,
+      jobStore: harness.jobStore,
+    });
+  });
+
+  it("stops immediately without finish or release when isJobStillRunning becomes false while receiptSink is still pending", async () => {
+    const inFlightPost = Promise.withResolvers<{ batchId: string }>();
+    const deferredReceipt = Promise.withResolvers<GeocodeSettlementOutcome>();
+    let isReceiptSettled = false;
+    const harness = createClaimLifecycleHarness({
+      submitBatch: () => {
+        return inFlightPost.promise;
+      },
+    });
+    harness.ledger.reconcile = () => {
+      return deferredReceipt.promise.then((value) => {
+        isReceiptSettled = true;
+        return value;
+      });
+    };
+
+    const run = harness.runClaim();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
+    harness.jobStore.isJobStillRunning = false;
+    inFlightPost.resolve({ batchId: "batch_cancel_pending_receipt" });
+    await run;
+
+    expect(isReceiptSettled).toBe(false);
+    expect(harness.jobStore.finishedJobs).toEqual([]);
+    expect(harness.jobStore.releasedJobs).toEqual([]);
+    expect(harness.fakeProvider.readBatchIds).toEqual([]);
+    expectNoSensitiveLifecycleLeaks({
+      logger: harness.logger,
+      jobStore: harness.jobStore,
+    });
   });
 });

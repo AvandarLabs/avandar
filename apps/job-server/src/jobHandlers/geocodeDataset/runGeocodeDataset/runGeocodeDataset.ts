@@ -1,22 +1,26 @@
-import { dispatchAndSettleAuthorizedBatch } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetBatchHelpers";
 import {
-  authorizeGeocodeSubmission,
   drainPendingAcceptedBatches,
   persistResolvedGeocodeChains,
-  pollAndPersistAcceptedBatch,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetPersistHelpers";
 import { reconcileGeocodeRunWithInspect } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
 import {
   awaitRunOperation,
   findEarliestPendingLevel,
   makeGeocodeDatasetResultFromRun,
-  makeGeocodeTextDictionaryFromChains,
-  refreshGeocodeRunInspect,
   reportGeocodeRunProgress,
   saveGeocodeRunCheckpoint,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetRunHelpers";
+import {
+  makeGeocodeDatasetRunFromContext,
+  reconcileResumedReservedHold,
+  validateGeocodeRunPreconditions,
+} from "@job-server/jobHandlers/geocodeDataset/runGeocodeDataset/runGeocodeDatasetHelpers";
 import { runGeocodeLevel } from "@job-server/jobHandlers/geocodeDataset/runGeocodeLevel";
-import { createGeocodeStoreError } from "@job-server/jobStore/createSupabaseJobStore/geocodeStoreRpcHelpers";
+import {
+  createGeocodeStoreError,
+  DEFAULT_GEOCODE_RPC_TIMEOUT_MS,
+} from "@job-server/jobStore/createSupabaseJobStore/geocodeStoreRpcHelpers";
+import { AbortRaceHelpers } from "@job-server/workLoop/AbortRaceHelpers/AbortRaceHelpers";
 import { MAX_CHAIN_LEVELS } from "$/utils/geocoding/geocoding.constants";
 import type {
   GeocodeDatasetDependencies,
@@ -88,6 +92,52 @@ function _makeStaleFailureOutcome(
   });
 }
 
+async function _awaitConfirmedReceiptLookupCount(
+  run: GeocodeDatasetRun,
+): Promise<{ aborted: true } | { aborted: false; lookupCount?: number }> {
+  const pending = run.pendingReceiptLookupCount;
+  run.pendingReceiptLookupCount = undefined;
+  if (pending === undefined) {
+    return { aborted: false };
+  }
+  const safePending = pending.then(
+    (count) => {
+      return typeof count === "number" &&
+        Number.isSafeInteger(count) &&
+        count >= 1
+        ? count
+        : undefined;
+    },
+    () => {
+      return undefined;
+    },
+  );
+  if (run.context.shutdownSignal.aborted) {
+    return { aborted: true };
+  }
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timedPending = Promise.race([
+    safePending,
+    new Promise<undefined>((resolve) => {
+      timeoutId = setTimeout(() => {
+        resolve(undefined);
+      }, DEFAULT_GEOCODE_RPC_TIMEOUT_MS);
+      timeoutId.unref?.();
+    }),
+  ]);
+  try {
+    const raced = await AbortRaceHelpers.awaitOrAbort({
+      promise: timedPending,
+      signal: run.context.shutdownSignal,
+    });
+    return raced.aborted
+      ? { aborted: true }
+      : { aborted: false, lookupCount: raced.value };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 async function _buildStaleOutcome(
   run: GeocodeDatasetRun,
 ): Promise<JobHandlerOutcome> {
@@ -96,11 +146,26 @@ async function _buildStaleOutcome(
     signal: run.context.shutdownSignal,
   });
   if (raced.aborted || raced.value.kind === "lost") {
+    run.pendingReceiptLookupCount = undefined;
     return { status: "cancelled" };
   }
   if (raced.value.kind === "stale") {
-    return _makeStaleFailureOutcome({ run, counts: raced.value });
+    const confirmed = await _awaitConfirmedReceiptLookupCount(run);
+    if (confirmed.aborted) {
+      return { status: "cancelled" };
+    }
+    return _makeStaleFailureOutcome({
+      run,
+      counts: {
+        ...raced.value,
+        lookupCount: Math.max(
+          raced.value.lookupCount,
+          confirmed.lookupCount ?? 0,
+        ),
+      },
+    });
   }
+  run.pendingReceiptLookupCount = undefined;
   reconcileGeocodeRunWithInspect({ run, inspect: raced.value });
   return _makeFailureOutcome({
     run,
@@ -114,70 +179,29 @@ async function _buildOutcomeForLevelStop(
 ): Promise<JobHandlerOutcome> {
   const { run, levelOutcome } = options;
   if (levelOutcome === "cancelled") {
+    run.pendingReceiptLookupCount = undefined;
     return { status: "cancelled" };
   }
   if (levelOutcome === "stale") {
     return await _buildStaleOutcome(run);
+  }
+  if (
+    levelOutcome === "reconciliationRequired" &&
+    run.pendingReceiptLookupCount !== undefined
+  ) {
+    const confirmed = await _awaitConfirmedReceiptLookupCount(run);
+    if (confirmed.aborted) {
+      return { status: "cancelled" };
+    }
+    run.lookupCount = Math.max(run.lookupCount, confirmed.lookupCount ?? 0);
+  } else {
+    run.pendingReceiptLookupCount = undefined;
   }
   return _makeFailureOutcome({
     run,
     errorCode: STOP_ERROR_CODES[levelOutcome],
     result: makeGeocodeDatasetResultFromRun({ run }),
   });
-}
-
-function _validatePreconditions(
-  options: Readonly<{
-    context: JobHandlerContext<GeocodeDatasetPayload, GeocodeDatasetState>;
-    dependencies: GeocodeDatasetDependencies;
-  }>,
-): JobHandlerOutcome | undefined {
-  const { context, dependencies } = options;
-  if (context.shutdownSignal.aborted) {
-    return { status: "cancelled" };
-  }
-  if (
-    context.payload.datasetId !== context.job.datasetId ||
-    context.payload.workspaceId !== context.job.workspaceId
-  ) {
-    dependencies.logger.error(
-      { jobId: context.job.id, errorCode: "invalid_payload" },
-      "Rejecting dataset geocoding payload that does not match job ownership.",
-    );
-    return { status: "failed", errorCode: "invalid_payload" };
-  }
-  if (context.geocodeStore === undefined) {
-    dependencies.logger.error(
-      { jobId: context.job.id, errorCode: "geocoding_store_unavailable" },
-      "Dataset geocoding run is missing its claim-scoped store.",
-    );
-    return { status: "failed", errorCode: "geocoding_store_unavailable" };
-  }
-  return undefined;
-}
-
-function _buildInitialRun(
-  options: Readonly<{
-    context: JobHandlerContext<GeocodeDatasetPayload, GeocodeDatasetState>;
-    dependencies: GeocodeDatasetDependencies;
-  }>,
-): GeocodeDatasetRun {
-  const { context, dependencies } = options;
-  return {
-    context,
-    store: context.geocodeStore!,
-    dependencies,
-    dictionary: makeGeocodeTextDictionaryFromChains(context.payload.chains),
-    resultsByText: new Map(Object.entries(context.state.resultsByText)),
-    coveredByChainIndex: new Map(),
-    submissions: [],
-    activeBatches: context.state.batches.map((batch) => {
-      return { ...batch, texts: [...batch.texts] };
-    }),
-    lookupCount: 0,
-    level: 0,
-    didHitAllowance: false,
-  };
 }
 
 async function _finishSucceededRun(
@@ -232,65 +256,6 @@ async function _inspectInitialRun(
     });
   }
   return undefined;
-}
-
-async function _dispatchAndPollReservedBatch(
-  options: Readonly<{
-    run: GeocodeDatasetRun;
-    submissionId: string;
-    textRefs: readonly number[];
-  }>,
-): Promise<JobHandlerOutcome | undefined> {
-  const dispatched = await dispatchAndSettleAuthorizedBatch(options);
-  if (dispatched.kind === "stop") {
-    return await _buildOutcomeForLevelStop({
-      run: options.run,
-      levelOutcome: dispatched.outcome,
-    });
-  }
-  const polled = await pollAndPersistAcceptedBatch({
-    run: options.run,
-    batch: dispatched.batch,
-  });
-  return polled === "ok"
-    ? undefined
-    : await _buildOutcomeForLevelStop({
-        run: options.run,
-        levelOutcome: polled,
-      });
-}
-
-async function _reconcileResumedReservedHold(
-  run: GeocodeDatasetRun,
-): Promise<JobHandlerOutcome | undefined> {
-  const reserved = run.submissions.find((sub) => {
-    return sub.status === "reserved";
-  });
-  if (reserved === undefined || reserved.level === 0) {
-    return undefined;
-  }
-  run.level = reserved.level;
-  const authorized = await authorizeGeocodeSubmission({
-    run,
-    submissionId: reserved.submissionId,
-  });
-  if (authorized.kind === "stop") {
-    return await _buildOutcomeForLevelStop({
-      run,
-      levelOutcome: authorized.outcome,
-    });
-  }
-  if (authorized.kind === "refresh") {
-    const refreshed = await refreshGeocodeRunInspect(run);
-    return refreshed === "ok"
-      ? undefined
-      : await _buildOutcomeForLevelStop({ run, levelOutcome: refreshed });
-  }
-  return _dispatchAndPollReservedBatch({
-    run,
-    submissionId: authorized.submissionId,
-    textRefs: authorized.textRefs,
-  });
 }
 
 async function _finishOrReplanAfterSweep(
@@ -366,11 +331,11 @@ export async function runGeocodeDataset(
     dependencies: GeocodeDatasetDependencies;
   }>,
 ): Promise<JobHandlerOutcome> {
-  const precheckOutcome = _validatePreconditions(options);
+  const precheckOutcome = validateGeocodeRunPreconditions(options);
   if (precheckOutcome !== undefined) {
     return precheckOutcome;
   }
-  const run = _buildInitialRun(options);
+  const run = makeGeocodeDatasetRunFromContext(options);
   const initialOutcome = await _inspectInitialRun(run);
   if (initialOutcome !== undefined) {
     return initialOutcome;
@@ -379,9 +344,12 @@ export async function runGeocodeDataset(
   if (drainStop !== undefined) {
     return await _buildOutcomeForLevelStop({ run, levelOutcome: drainStop });
   }
-  const reservedOutcome = await _reconcileResumedReservedHold(run);
-  if (reservedOutcome !== undefined) {
-    return reservedOutcome;
+  const reservedStop = await reconcileResumedReservedHold(run);
+  if (reservedStop !== undefined) {
+    return await _buildOutcomeForLevelStop({
+      run,
+      levelOutcome: reservedStop,
+    });
   }
   return _runLevelsFrom({ run, level: 0 });
 }

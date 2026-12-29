@@ -10,6 +10,7 @@ import {
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetRunHelpers";
 import { isValidGeocodeBatchId } from "@job-server/jobHandlers/geocodeDataset/geocodeValidationHelpers/geocodeValidationHelpers";
 import type {
+  AuthorizedBatchSubmitResult,
   GeocodeBatchRecord,
   GeocodeDatasetRun,
   GeocodeLevelOutcome,
@@ -172,6 +173,7 @@ async function _settleAcceptedDispatch(
     batchId,
   });
   if (settled === "cancelled" || settled.kind === "lost") {
+    run.pendingReceiptLookupCount = undefined;
     return { kind: "stop", outcome: "cancelled" };
   }
   if (settled.kind === "stale") {
@@ -180,6 +182,7 @@ async function _settleAcceptedDispatch(
   if (settled.kind !== "accepted" || settled.batchId !== batchId) {
     return { kind: "stop", outcome: "reconciliationRequired" };
   }
+  run.pendingReceiptLookupCount = undefined;
   const batch = _recordAcceptedInMemory({
     run,
     submissionId,
@@ -245,7 +248,7 @@ async function _invokeAuthorizedSubmit(
     submissionId: string;
     texts: readonly string[];
   }>,
-): Promise<{ submitted?: { batchId: string }; error?: unknown }> {
+): Promise<{ submitted?: AuthorizedBatchSubmitResult; error?: unknown }> {
   const submitAuthorized = options.run.dependencies.submitAuthorized!;
   try {
     const submitted = await submitAuthorized({
@@ -268,7 +271,7 @@ function _settleDispatchAttempt(
     run: GeocodeDatasetRun;
     submissionId: string;
     texts: readonly string[];
-    attempt: { submitted?: { batchId: string }; error?: unknown };
+    attempt: { submitted?: AuthorizedBatchSubmitResult; error?: unknown };
   }>,
 ): Promise<DispatchOutcome> {
   const { run, submissionId, texts, attempt } = options;
@@ -276,6 +279,7 @@ function _settleDispatchAttempt(
     attempt.submitted !== undefined &&
     isValidGeocodeBatchId(attempt.submitted.batchId)
   ) {
+    run.pendingReceiptLookupCount = attempt.submitted.confirmedLookupCount;
     return _settleAcceptedDispatch({
       run,
       submissionId,
