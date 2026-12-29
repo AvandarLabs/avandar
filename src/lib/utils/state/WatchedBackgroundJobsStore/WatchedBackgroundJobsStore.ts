@@ -6,6 +6,8 @@ import { WatchedBackgroundJobsStoreWakeHelpers } from "./WatchedBackgroundJobsSt
 import type { WatchedJobsRuntimeState } from "./WatchedBackgroundJobsStore.types";
 
 export type {
+  CancelLease,
+  CancelOutcome,
   WatchedBackgroundJob,
   WatchedJobCancellationState,
   WatchedJobLease,
@@ -113,8 +115,12 @@ export const WatchedBackgroundJobsStore = {
   markPanelSuppressed: baseStore.markPanelSuppressed,
   /** Prunes owned local IDs that no longer exist in `JobProgressStore`. */
   pruneDismissed: baseStore.pruneDismissed,
-  /** Test-only seam toggling pending cancellation state on a watch. */
-  __setCancelPendingForTests: baseStore.__setCancelPendingForTests,
+  /** Reserves a fenced cancellation lease for a confirmed active watch. */
+  beginCancel: baseStore.beginCancel,
+  /** Settles a matching cancellation lease and invalidates prior reads. */
+  settleCancel: baseStore.settleCancel,
+  /** Records a transient read failure against a current read lease. */
+  recordReadFailure: baseStore.recordReadFailure,
   /** Test-only seam clearing all scopes, watches, and listeners. */
   __resetForTests: _resetForTests,
 };

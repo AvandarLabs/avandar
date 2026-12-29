@@ -119,6 +119,7 @@ function _buildPublicSnapshot(options: {
     status: watch.status,
     localId: bucket.localIds.get(idKey),
     lastRow: watch.lastRow,
+    hasTransientReadFailure: watch.hasTransientReadFailure,
     readSequence: watch.readSequence,
     incarnation: watch.incarnation,
     owner: watch.owner,

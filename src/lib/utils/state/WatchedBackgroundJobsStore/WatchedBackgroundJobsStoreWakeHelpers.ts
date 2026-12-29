@@ -198,30 +198,6 @@ function _markPanelSuppressed(options: {
   return true;
 }
 
-function _setCancelPendingForTests(options: {
-  state: WatchedJobsRuntimeState;
-  scope: Readonly<JobScope>;
-  id: BackgroundJob.Id;
-  isCancelling: boolean;
-}): boolean {
-  const { state, scope, id, isCancelling } = options;
-  const bucket = WatchedBackgroundJobsStoreScopeHelpers.getBucket({
-    state,
-    scope,
-  });
-  const watch = bucket?.watches.get(
-    WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(id),
-  );
-  if (watch === undefined) {
-    return false;
-  }
-  watch.cancellation = Object.freeze({
-    status: isCancelling ? "pending" : "idle",
-  });
-  watch.snapshot = undefined;
-  return true;
-}
-
 function _hasMissingLocalIds(state: WatchedJobsRuntimeState): boolean {
   return Array.from(state.scopes.values()).some((bucket) => {
     return Array.from(bucket.localIds.values()).some((localId) => {
@@ -305,8 +281,6 @@ export const WatchedBackgroundJobsStoreWakeHelpers = {
   detachLocalId: _detachLocalId,
   /** Marks `(scope, id)` so panel entry creation is suppressed. */
   markPanelSuppressed: _markPanelSuppressed,
-  /** Test-only helper toggling the pending cancellation state on a watch. */
-  setCancelPendingForTests: _setCancelPendingForTests,
   /** Reports whether any owned local panel ID disappeared from the store. */
   hasMissingLocalIds: _hasMissingLocalIds,
   /** Removes stale owned local IDs and marks dismissed settled watches. */

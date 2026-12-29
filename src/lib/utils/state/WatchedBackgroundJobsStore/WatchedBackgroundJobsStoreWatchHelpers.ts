@@ -1,4 +1,5 @@
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
+import { WatchedBackgroundJobsStoreCancelHelpers } from "./WatchedBackgroundJobsStoreCancelHelpers";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "./WatchedBackgroundJobsStoreScopeHelpers";
 import { WatchedBackgroundJobsStoreWakeHelpers } from "./WatchedBackgroundJobsStoreWakeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
@@ -11,8 +12,6 @@ import type {
   WatchedJobReadResult,
   WatchedJobsRuntimeState,
 } from "./WatchedBackgroundJobsStore.types";
-
-const IDLE_CANCELLATION = Object.freeze({ status: "idle" as const });
 
 type NormalizedReadResult =
   | Readonly<{ kind: "row"; job: BackgroundJob.T }>
@@ -64,13 +63,19 @@ function _createWatchRecord(options: {
     status: "active",
     lastRow: undefined,
     hasBeenActive: false,
+    hasTransientReadFailure: false,
     readSequence: 0,
     incarnation: _bumpIncarnation(state),
     owner: undefined,
     subscribers: [],
     currentLease: undefined,
     verifiedLease: undefined,
-    cancellation: IDLE_CANCELLATION,
+    cancellation:
+      WatchedBackgroundJobsStoreCancelHelpers.makeIdleCancellation(0),
+    cancelAttempt: 0,
+    cancelLease: undefined,
+    cancelReconcileAfterSequence: undefined,
+    pendingCancelFeedback: undefined,
     lastWokenAt: undefined,
     wakeFlight: undefined,
     snapshot: undefined,
@@ -83,16 +88,12 @@ function _follow(options: {
   id: BackgroundJob.Id;
 }): boolean {
   const { state, scope, id } = options;
-  if (
-    !WatchedBackgroundJobsStoreScopeHelpers.isScopeAllowedByLiveSession(scope)
-  ) {
+  const scopeHelpers = WatchedBackgroundJobsStoreScopeHelpers;
+  if (!scopeHelpers.isScopeAllowedByLiveSession(scope)) {
     return false;
   }
-  const idKey = WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(id);
-  const existing = WatchedBackgroundJobsStoreScopeHelpers.getBucket({
-    state,
-    scope,
-  });
+  const idKey = scopeHelpers.normalizeJobId(id);
+  const existing = scopeHelpers.getBucket({ state, scope });
   if (
     existing !== undefined &&
     (existing.watches.has(idKey) ||
@@ -101,16 +102,26 @@ function _follow(options: {
   ) {
     return false;
   }
-  const bucket = WatchedBackgroundJobsStoreScopeHelpers.getOrCreateBucket({
-    state,
-    scope,
-  });
+  const bucket = scopeHelpers.getOrCreateBucket({ state, scope });
   bucket.watches.set(
     idKey,
     _createWatchRecord({ state, scope: bucket.scope, id }),
   );
   bucket.activeIdsSnapshot = undefined;
   return true;
+}
+
+function _resetWatchOwnership(options: {
+  state: WatchedJobsRuntimeState;
+  watch: MutableWatchedJob;
+  owner: string | undefined;
+}): void {
+  const { state, watch, owner } = options;
+  watch.owner = owner;
+  watch.incarnation = _bumpIncarnation(state);
+  watch.currentLease = undefined;
+  watch.verifiedLease = undefined;
+  watch.snapshot = undefined;
 }
 
 function _claim(options: {
@@ -120,18 +131,12 @@ function _claim(options: {
   subscriber: string;
 }): { isOwner: boolean; changed: boolean } {
   const { state, scope, id, subscriber } = options;
-  if (
-    !WatchedBackgroundJobsStoreScopeHelpers.isScopeAllowedByLiveSession(scope)
-  ) {
+  const scopeHelpers = WatchedBackgroundJobsStoreScopeHelpers;
+  if (!scopeHelpers.isScopeAllowedByLiveSession(scope)) {
     return { isOwner: false, changed: false };
   }
-  const bucket = WatchedBackgroundJobsStoreScopeHelpers.getBucket({
-    state,
-    scope,
-  });
-  const watch = bucket?.watches.get(
-    WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(id),
-  );
+  const bucket = scopeHelpers.getBucket({ state, scope });
+  const watch = bucket?.watches.get(scopeHelpers.normalizeJobId(id));
   if (watch === undefined || watch.status !== "active") {
     return { isOwner: false, changed: false };
   }
@@ -142,11 +147,7 @@ function _claim(options: {
     return { isOwner: true, changed: false };
   }
   if (watch.owner === undefined) {
-    watch.owner = subscriber;
-    watch.incarnation = _bumpIncarnation(state);
-    watch.currentLease = undefined;
-    watch.verifiedLease = undefined;
-    watch.snapshot = undefined;
+    _resetWatchOwnership({ state, watch, owner: subscriber });
     return { isOwner: true, changed: true };
   }
   return { isOwner: false, changed: false };
@@ -159,13 +160,9 @@ function _release(options: {
   subscriber: string;
 }): boolean {
   const { state, scope, id, subscriber } = options;
-  const bucket = WatchedBackgroundJobsStoreScopeHelpers.getBucket({
-    state,
-    scope,
-  });
-  const watch = bucket?.watches.get(
-    WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(id),
-  );
+  const scopeHelpers = WatchedBackgroundJobsStoreScopeHelpers;
+  const bucket = scopeHelpers.getBucket({ state, scope });
+  const watch = bucket?.watches.get(scopeHelpers.normalizeJobId(id));
   if (watch === undefined) {
     return false;
   }
@@ -179,11 +176,7 @@ function _release(options: {
   if (watch.owner !== subscriber) {
     return false;
   }
-  watch.owner = watch.subscribers[0];
-  watch.incarnation = _bumpIncarnation(state);
-  watch.currentLease = undefined;
-  watch.verifiedLease = undefined;
-  watch.snapshot = undefined;
+  _resetWatchOwnership({ state, watch, owner: watch.subscribers[0] });
   return true;
 }
 
@@ -246,7 +239,14 @@ function _applyTerminalRow(options: {
     !bucket.localIds.has(idKey);
   watch.status = "settled";
   watch.lastRow = job;
-  watch.cancellation = IDLE_CANCELLATION;
+  watch.hasTransientReadFailure = false;
+  watch.cancelLease = undefined;
+  watch.cancelReconcileAfterSequence = undefined;
+  watch.pendingCancelFeedback = undefined;
+  watch.cancellation =
+    WatchedBackgroundJobsStoreCancelHelpers.makeIdleCancellation(
+      watch.cancelAttempt,
+    );
   watch.currentLease = undefined;
   watch.verifiedLease = undefined;
   watch.incarnation = _bumpIncarnation(state);
@@ -273,7 +273,12 @@ function _acceptRow(
   if (BackgroundJobPolling.isActive(job)) {
     watch.lastRow = job;
     watch.hasBeenActive = true;
+    watch.hasTransientReadFailure = false;
     watch.verifiedLease = lease;
+    WatchedBackgroundJobsStoreCancelHelpers.reconcileAcceptedActiveRead({
+      watch,
+      lease,
+    });
     watch.snapshot = undefined;
     return { accepted: true, changed: true };
   }

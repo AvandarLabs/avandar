@@ -246,19 +246,14 @@ describe("WatchedBackgroundJobsStore wake budget", () => {
     // Cancelled-in-flight watch cannot wake even when queued.
     const activeLease = WatchedBackgroundJobsStore.beginRead(SCOPE_A, JOB_ID)!;
     WatchedBackgroundJobsStore.acceptRead(activeLease, queued);
-    WatchedBackgroundJobsStore.__setCancelPendingForTests(
+    const cancelLease = WatchedBackgroundJobsStore.beginCancel(
       SCOPE_A,
       JOB_ID,
-      true,
-    );
+    )!;
     expect(WatchedBackgroundJobsStore.reserveWake(activeLease, 200_000)).toBe(
       false,
     );
-    WatchedBackgroundJobsStore.__setCancelPendingForTests(
-      SCOPE_A,
-      JOB_ID,
-      false,
-    );
+    WatchedBackgroundJobsStore.settleCancel(cancelLease, "transient");
 
     // Stale lease from earlier read cannot wake.
     expect(
@@ -266,10 +261,14 @@ describe("WatchedBackgroundJobsStore wake budget", () => {
     ).toBe(false);
 
     // Terminal transition permanently blocks waking.
-    WatchedBackgroundJobsStore.acceptRead(activeLease, succeeded);
-    expect(WatchedBackgroundJobsStore.reserveWake(activeLease, 200_000)).toBe(
-      false,
-    );
+    const postCancelLease = WatchedBackgroundJobsStore.beginRead(
+      SCOPE_A,
+      JOB_ID,
+    )!;
+    WatchedBackgroundJobsStore.acceptRead(postCancelLease, succeeded);
+    expect(
+      WatchedBackgroundJobsStore.reserveWake(postCancelLease, 200_000),
+    ).toBe(false);
   });
 
   it("refuses to wake an unverified subsequent lease until acceptRead verifies it", () => {

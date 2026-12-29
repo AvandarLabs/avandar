@@ -1,4 +1,5 @@
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
+import { WatchedBackgroundJobsStoreCancelHelpers } from "./WatchedBackgroundJobsStoreCancelHelpers";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "./WatchedBackgroundJobsStoreScopeHelpers";
 import { WatchedBackgroundJobsStoreWakeHelpers } from "./WatchedBackgroundJobsStoreWakeHelpers";
 import { WatchedBackgroundJobsStoreWatchHelpers } from "./WatchedBackgroundJobsStoreWatchHelpers";
@@ -6,7 +7,10 @@ import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type {
+  CancelLease,
+  CancelOutcome,
   WatchedBackgroundJob,
+  WatchedJobCancelUpdaters,
   WatchedJobGetters,
   WatchedJobLease,
   WatchedJobMirrorState,
@@ -196,6 +200,44 @@ function _createMirrorUpdaters(
   };
 }
 
+function _createCancelUpdaters(
+  state: WatchedJobsRuntimeState,
+): WatchedJobCancelUpdaters {
+  return {
+    beginCancel: (
+      scope: Readonly<JobScope>,
+      id: BackgroundJob.Id,
+    ): CancelLease | undefined => {
+      const outcome = WatchedBackgroundJobsStoreCancelHelpers.beginCancel({
+        state,
+        scope,
+        id,
+      });
+      _bump({ state, changed: outcome.changed });
+      return outcome.lease;
+    },
+    settleCancel: (
+      lease: Readonly<CancelLease>,
+      outcome: CancelOutcome,
+    ): void => {
+      const changed = WatchedBackgroundJobsStoreCancelHelpers.settleCancel({
+        state,
+        lease,
+        outcome,
+      });
+      _bump({ state, changed });
+    },
+    recordReadFailure: (lease: Readonly<WatchedJobLease>): void => {
+      const changed =
+        WatchedBackgroundJobsStoreCancelHelpers.recordReadFailure({
+          state,
+          lease,
+        });
+      _bump({ state, changed });
+    },
+  };
+}
+
 function _createTestUpdaters(
   state: WatchedJobsRuntimeState,
 ): WatchedJobTestUpdaters {
@@ -203,20 +245,6 @@ function _createTestUpdaters(
     pruneDismissed: (): void => {
       const changed =
         WatchedBackgroundJobsStoreWakeHelpers.pruneMissingLocalIds(state);
-      _bump({ state, changed });
-    },
-    __setCancelPendingForTests: (
-      scope: Readonly<JobScope>,
-      id: BackgroundJob.Id,
-      isCancelling: boolean,
-    ): void => {
-      const changed =
-        WatchedBackgroundJobsStoreWakeHelpers.setCancelPendingForTests({
-          state,
-          scope,
-          id,
-          isCancelling,
-        });
       _bump({ state, changed });
     },
     resetState: (): void => {
@@ -283,6 +311,7 @@ function _createUpdaters(state: WatchedJobsRuntimeState): WatchedJobUpdaters {
   return {
     ..._createWatchUpdaters(state),
     ..._createReadUpdaters(state),
+    ..._createCancelUpdaters(state),
     ..._createWakeUpdaters(state),
     ..._createMirrorUpdaters(state),
     ..._createTestUpdaters(state),

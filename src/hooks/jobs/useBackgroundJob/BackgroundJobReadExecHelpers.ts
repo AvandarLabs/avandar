@@ -258,6 +258,7 @@ function _applyReadFailure(options: {
   if (!_isLeaseCurrent(lease)) {
     return decline();
   }
+  WatchedBackgroundJobsStore.recordReadFailure(lease);
   BackgroundJobProgressMirror.showTransientFailure(lease);
   return { kind: "transient", sequence: lease.readSequence };
 }
@@ -312,6 +313,8 @@ export const BackgroundJobReadExecHelpers = {
   normalizeJobId: _normalizeJobId,
   /** Captures a ready `JobTicket` matching `scope`, or `undefined`. */
   captureReadyTicket: _captureReadyTicket,
+  /** Reports whether `ticket` still matches the ready live `JobSession`. */
+  isTicketCurrent: _isTicketCurrent,
   /** Reports whether `context` is the ready active polling owner. */
   isActiveOwner: _isActiveOwner,
   /** Cancels and removes `QueryCache` entries if `scope` is disallowed. */

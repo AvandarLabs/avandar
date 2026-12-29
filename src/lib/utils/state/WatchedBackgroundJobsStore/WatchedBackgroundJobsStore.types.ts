@@ -20,9 +20,36 @@ export type WatchedJobLease = Readonly<{
   readSequence: number;
 }>;
 
+/**
+ * Fenced lease identifying one cancellation attempt on a watched background
+ * job by scope, session revision, remote ID, ownership incarnation, and
+ * attempt number.
+ */
+export type CancelLease = Readonly<{
+  scope: JobScope;
+  revision: number;
+  remoteId: BackgroundJob.Id;
+  incarnation: number;
+  attempt: number;
+}>;
+
+/**
+ * Settlement outcome reported to `WatchedBackgroundJobsStore.settleCancel`
+ * when a cancellation request completes or fails.
+ */
+export type CancelOutcome =
+  | "accepted"
+  | "refused"
+  | "transient"
+  | "unavailable"
+  | "stale";
+
 /** Cancellation slot state carried on a watched background job record. */
 export type WatchedJobCancellationState = Readonly<{
   status: "idle" | "pending";
+  awaitingConfirmation: boolean;
+  feedback: "refused" | "cancelFailed" | undefined;
+  attempt: number;
 }>;
 
 /** Outcome passed into `WatchedBackgroundJobsStore.acceptRead`. */
@@ -40,6 +67,7 @@ export type WatchedBackgroundJob = Readonly<{
   status: "active" | "settled";
   localId: JobId | undefined;
   lastRow: BackgroundJob.T | undefined;
+  hasTransientReadFailure: boolean;
   readSequence: number;
   incarnation: number;
   owner: string | undefined;
@@ -68,6 +96,7 @@ export type MutableWatchedJob = {
   status: "active" | "settled";
   lastRow: BackgroundJob.T | undefined;
   hasBeenActive: boolean;
+  hasTransientReadFailure: boolean;
   readSequence: number;
   incarnation: number;
   owner: string | undefined;
@@ -75,6 +104,10 @@ export type MutableWatchedJob = {
   currentLease: WatchedJobLease | undefined;
   verifiedLease: WatchedJobLease | undefined;
   cancellation: WatchedJobCancellationState;
+  cancelAttempt: number;
+  cancelLease: CancelLease | undefined;
+  cancelReconcileAfterSequence: number | undefined;
+  pendingCancelFeedback: "refused" | undefined;
   lastWokenAt: number | undefined;
   wakeFlight: WatchedJobLease | undefined;
   snapshot: WatchedBackgroundJob | undefined;
@@ -158,14 +191,19 @@ export type WatchedJobMirrorUpdaters = {
   ) => void;
 };
 
+/** Cancellation reservation, settlement, and read-failure updater methods. */
+export type WatchedJobCancelUpdaters = {
+  beginCancel: (
+    scope: Readonly<JobScope>,
+    id: BackgroundJob.Id,
+  ) => CancelLease | undefined;
+  settleCancel: (lease: Readonly<CancelLease>, outcome: CancelOutcome) => void;
+  recordReadFailure: (lease: Readonly<WatchedJobLease>) => void;
+};
+
 /** Dismissal-pruning and test-reset updater methods on the store. */
 export type WatchedJobTestUpdaters = {
   pruneDismissed: () => void;
-  __setCancelPendingForTests: (
-    scope: Readonly<JobScope>,
-    id: BackgroundJob.Id,
-    isCancelling: boolean,
-  ) => void;
   resetState: () => void;
 };
 
@@ -186,6 +224,7 @@ export type WatchedJobGetters = {
 /** Combined updater surface wired into `createExternalStore`. */
 export type WatchedJobUpdaters = WatchedJobWatchUpdaters &
   WatchedJobReadUpdaters &
+  WatchedJobCancelUpdaters &
   WatchedJobWakeUpdaters &
   WatchedJobMirrorUpdaters &
   WatchedJobTestUpdaters;

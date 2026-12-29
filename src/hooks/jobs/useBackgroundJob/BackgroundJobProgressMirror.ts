@@ -1,5 +1,4 @@
-import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
+import { BackgroundJobProgressMirrorHelpers } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirrorHelpers";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
 import { makeProgressCopyFromBackgroundJob } from "@/lib/jobs/makeProgressCopyFromBackgroundJob/makeProgressCopyFromBackgroundJob";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
@@ -7,121 +6,20 @@ import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJ
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import type { BackgroundJobProgressCopy } from "@/lib/jobs/makeProgressCopyFromBackgroundJob/makeProgressCopyFromBackgroundJob";
 import type {
-  BackgroundJobEntryMeta,
-  BackgroundJobFeedback,
-  JobEntry,
-  JobId,
-} from "@/lib/utils/state/JobProgressStore/JobProgressStore";
-import type {
-  WatchedJobLease,
-  WatchedJobMirrorState,
-} from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
+  ActiveMirrorEntryContext,
+  BackgroundJobProgressMirrorShowOptions,
+} from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirrorHelpers";
+import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
+import type { WatchedJobLease } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 
-const EMPTY_FALLBACK_TEXT = Object.freeze({ title: "", message: "" });
-
-/** Input for projecting one scoped background job into `JobProgressStore`. */
-export type BackgroundJobProgressMirrorShowOptions = Readonly<{
-  scope: Readonly<JobScope>;
-  job: Readonly<BackgroundJob.T>;
-  copy: BackgroundJobProgressCopy;
-  text?: Readonly<{ title: string; message: string }>;
-  onCancel?: () => void;
-  feedback?: BackgroundJobFeedback;
-}>;
-
-function _isNavigatorOffline(): boolean {
-  const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
-  return nav?.onLine === false;
-}
-
-function _buildTerminalJobEntry(options: {
-  status: "failed" | "succeeded" | "cancelled";
-  text: Readonly<{ title: string; message: string }>;
-  background: BackgroundJobEntryMeta;
-}): JobEntry {
-  const { status, text, background } = options;
-  return {
-    status: status === "failed" ? "error" : "done",
-    label: text.title,
-    message: text.message,
-    background,
-  };
-}
-
-type ActiveEntryOptions = Readonly<{
-  job: Readonly<BackgroundJob.T>;
-  copy: BackgroundJobProgressCopy;
-  text: Readonly<{ title: string; message: string }>;
-  onCancel?: () => void;
-  background: BackgroundJobEntryMeta;
-}>;
-
-function _buildActiveJobEntry(options: ActiveEntryOptions): JobEntry {
-  const { job, copy, text, onCancel, background } = options;
-  const activeCancel =
-    copy.phase.kind === "cancelling" || onCancel === undefined
-      ? {}
-      : { onCancel };
-  if (job.status === "running" && copy.phase.kind === "running") {
-    return {
-      status: "determinate",
-      label: text.title,
-      current: copy.phase.current,
-      total: copy.phase.total,
-      detail: text.message,
-      ...activeCancel,
-      background,
-    };
-  }
-  return {
-    status: "indeterminate",
-    label: text.title,
-    detail: text.message,
-    ...activeCancel,
-    background,
-  };
-}
-
-function _buildJobEntry(
-  options: BackgroundJobProgressMirrorShowOptions,
-): JobEntry {
-  const { scope, job, copy, onCancel, feedback } = options;
-  const text = options.text ?? EMPTY_FALLBACK_TEXT;
-  const background: BackgroundJobEntryMeta = {
-    scope: BackgroundJobKeys.scope(scope)[1],
-    jobId: job.id,
-    copy,
-    ...(feedback === undefined ? {} : { feedback }),
-  };
-  if (
-    job.status === "failed" ||
-    job.status === "succeeded" ||
-    job.status === "cancelled"
-  ) {
-    return _buildTerminalJobEntry({ status: job.status, text, background });
-  }
-  return _buildActiveJobEntry({ job, copy, text, onCancel, background });
-}
-
-function _isMirrorBlocked(options: {
-  mirrorState: WatchedJobMirrorState;
-  isActive: boolean;
-}): boolean {
-  const { mirrorState, isActive } = options;
-  return (
-    mirrorState.retired ||
-    mirrorState.dismissed ||
-    mirrorState.suppressPanelEntry ||
-    (isActive && mirrorState.settled)
-  );
-}
+export type { BackgroundJobProgressMirrorShowOptions } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirrorHelpers";
 
 function _show(
   options: BackgroundJobProgressMirrorShowOptions,
 ): JobId | undefined {
   const { scope, job } = options;
+  const helpers = BackgroundJobProgressMirrorHelpers;
   if (
     !WatchedBackgroundJobsStoreScopeHelpers.isScopeAllowedByLiveSession(scope)
   ) {
@@ -129,15 +27,14 @@ function _show(
   }
   const isActive = BackgroundJobPolling.isActive(job);
   const initialState = WatchedBackgroundJobsStore.getMirrorState(scope, job.id);
-  if (_isMirrorBlocked({ mirrorState: initialState, isActive })) {
+  if (helpers.isMirrorBlocked({ mirrorState: initialState, isActive })) {
     return undefined;
   }
-
   if (initialState.localId !== undefined) {
     if (JobProgressStore.getJob(initialState.localId) !== undefined) {
       return JobProgressStore.putBackgroundJob(
         initialState.localId,
-        _buildJobEntry(options),
+        helpers.buildJobEntry(options),
       );
     }
     WatchedBackgroundJobsStore.pruneDismissed();
@@ -145,19 +42,17 @@ function _show(
       return undefined;
     }
   }
-
   const refreshed = WatchedBackgroundJobsStore.getMirrorState(scope, job.id);
-  if (_isMirrorBlocked({ mirrorState: refreshed, isActive })) {
+  if (helpers.isMirrorBlocked({ mirrorState: refreshed, isActive })) {
     return undefined;
   }
   if (!isActive) {
     WatchedBackgroundJobsStore.markPanelSuppressed(scope, job.id);
     return undefined;
   }
-
   const localId = JobProgressStore.putBackgroundJob(
     undefined,
-    _buildJobEntry(options),
+    helpers.buildJobEntry(options),
   );
   WatchedBackgroundJobsStore.bindLocalId(scope, job.id, localId);
   return localId;
@@ -169,52 +64,134 @@ function _showConfirmedRead(options: {
 }): JobId | undefined {
   const { scope, job } = options;
   const watch = WatchedBackgroundJobsStore.get(scope, job.id);
+  const isActive = BackgroundJobPolling.isActive(job);
+  const isCancelling = watch?.cancellation.status === "pending";
+  const copy = makeProgressCopyFromBackgroundJob({ job, isCancelling });
+  const feedback = isActive ? watch?.cancellation.feedback : undefined;
+  const localId =
+    isActive &&
+    watch !== undefined &&
+    !isCancelling &&
+    !watch.cancellation.awaitingConfirmation &&
+    !watch.hasTransientReadFailure
+      ? watch.localId
+      : undefined;
+  const existing =
+    localId === undefined ? undefined : JobProgressStore.getJob(localId);
+  const onCancel =
+    existing !== undefined && "onCancel" in existing
+      ? existing.onCancel
+      : undefined;
+  return _show({ scope, job, copy, feedback, onCancel });
+}
+
+function _syncCancelState(options: {
+  scope: Readonly<JobScope>;
+  jobId: BackgroundJob.Id;
+}): JobId | undefined {
+  const ctx = BackgroundJobProgressMirrorHelpers.getActiveEntryContext(options);
+  if (ctx === undefined) {
+    return undefined;
+  }
   const copy = makeProgressCopyFromBackgroundJob({
-    job,
-    isCancelling: watch?.cancellation.status === "pending",
+    job: ctx.lastRow,
+    isCancelling: ctx.cancellation.status === "pending",
   });
-  return _show({ scope, job, copy });
+  const entry = BackgroundJobProgressMirrorHelpers.buildJobEntry({
+    scope: options.scope,
+    job: ctx.lastRow,
+    copy,
+    feedback: ctx.cancellation.feedback,
+  });
+  return JobProgressStore.putBackgroundJob(ctx.localId, entry);
+}
+
+function _syncTransientActionStrip(options: {
+  scope: Readonly<JobScope>;
+  ctx: ActiveMirrorEntryContext;
+  copy: ReturnType<typeof makeProgressCopyFromBackgroundJob>;
+}): JobId {
+  const { scope, ctx, copy } = options;
+  if (
+    ctx.existing.status === "done" ||
+    ctx.existing.status === "error" ||
+    ctx.existing.onCancel === undefined
+  ) {
+    return ctx.localId;
+  }
+  const entry = BackgroundJobProgressMirrorHelpers.buildJobEntry({
+    scope,
+    job: ctx.lastRow,
+    copy,
+    feedback: ctx.existing.background?.feedback,
+  });
+  return JobProgressStore.putBackgroundJob(ctx.localId, entry);
+}
+
+function _syncCancelAction(options: {
+  scope: Readonly<JobScope>;
+  jobId: BackgroundJob.Id;
+  onCancel: (() => void) | undefined;
+}): JobId | undefined {
+  const ctx = BackgroundJobProgressMirrorHelpers.getActiveEntryContext(options);
+  if (
+    ctx === undefined ||
+    !BackgroundJobPolling.isActive(ctx.lastRow) ||
+    ctx.existing.status === "done" ||
+    ctx.existing.status === "error"
+  ) {
+    return undefined;
+  }
+  const isCancelling = ctx.cancellation.status === "pending";
+  const copy = makeProgressCopyFromBackgroundJob({
+    job: ctx.lastRow,
+    isCancelling,
+  });
+  if (ctx.hasTransientReadFailure) {
+    return _syncTransientActionStrip({ scope: options.scope, ctx, copy });
+  }
+  const effectiveOnCancel =
+    !isCancelling && !ctx.cancellation.awaitingConfirmation
+      ? options.onCancel
+      : undefined;
+  const { feedback } = ctx.cancellation;
+  if (
+    ctx.existing.onCancel === effectiveOnCancel &&
+    ctx.existing.background?.copy.phase.kind === copy.phase.kind &&
+    ctx.existing.background?.feedback === feedback
+  ) {
+    return ctx.localId;
+  }
+  const entry = BackgroundJobProgressMirrorHelpers.buildJobEntry({
+    scope: options.scope,
+    job: ctx.lastRow,
+    copy,
+    feedback,
+    onCancel: effectiveOnCancel,
+  });
+  return JobProgressStore.putBackgroundJob(ctx.localId, entry);
 }
 
 function _showTransientFailure(
   lease: Readonly<WatchedJobLease>,
 ): JobId | undefined {
-  const snap = JobSession.getSnapshot();
-  if (
-    JobSession.isTransitioning() ||
-    snap.state !== "ready" ||
-    !JobSession.isCurrent(lease.scope, lease.revision)
-  ) {
-    return undefined;
-  }
-  const watch = WatchedBackgroundJobsStore.get(lease.scope, lease.remoteId);
-  const liveLease = watch?.currentLease;
-  if (
-    watch === undefined ||
-    watch.status !== "active" ||
-    watch.lastRow === undefined ||
-    watch.localId === undefined ||
-    liveLease === undefined ||
-    !WatchedBackgroundJobsStoreScopeHelpers.isSameLease({
-      first: liveLease,
-      second: lease,
-    })
-  ) {
-    return undefined;
-  }
-  if (JobProgressStore.getJob(watch.localId) === undefined) {
-    WatchedBackgroundJobsStore.pruneDismissed();
+  const helpers = BackgroundJobProgressMirrorHelpers;
+  const target = helpers.getTransientFailureTarget(lease);
+  if (target === undefined) {
     return undefined;
   }
   const copy = makeProgressCopyFromBackgroundJob({
-    job: watch.lastRow,
-    isCancelling: watch.cancellation.status === "pending",
+    job: target.lastRow,
+    isCancelling: target.isCancelling,
   });
-  const feedback = _isNavigatorOffline() ? "offline" : "refresh";
-  return JobProgressStore.putBackgroundJob(
-    watch.localId,
-    _buildJobEntry({ scope: lease.scope, job: watch.lastRow, copy, feedback }),
-  );
+  const feedback = helpers.isNavigatorOffline() ? "offline" : "refresh";
+  const entry = helpers.buildJobEntry({
+    scope: lease.scope,
+    job: target.lastRow,
+    copy,
+    feedback,
+  });
+  return JobProgressStore.putBackgroundJob(target.localId, entry);
 }
 
 function _forget(scope: Readonly<JobScope>, id: BackgroundJob.Id): void {
@@ -229,15 +206,19 @@ function _forget(scope: Readonly<JobScope>, id: BackgroundJob.Id): void {
  * `JobProgressStore` while respecting retirement, dismissal, and terminal-first
  * suppression rules in `WatchedBackgroundJobsStore`.
  *
- * Used by `useBackgroundJobRead`, `useBackgroundJob`, and background job
- * lifecycle tests to keep at most one floating progress indicator per
- * `(scope, remoteId)`.
+ * Used by `useBackgroundJobRead`, `useBackgroundJob`, `useCancelBackgroundJob`,
+ * and background job lifecycle tests to keep at most one floating progress
+ * indicator per `(scope, remoteId)`.
  */
 export const BackgroundJobProgressMirror = {
   /** Upserts one owned panel entry for `(scope, job.id)` and returns its ID. */
   show: _show,
   /** Projects one confirmed read into the panel using derived copy. */
   showConfirmedRead: _showConfirmedRead,
+  /** Projects pending or settled cancellation state into the active entry. */
+  syncCancelState: _syncCancelState,
+  /** Attaches or strips the active owner's cancel callback without stomping. */
+  syncCancelAction: _syncCancelAction,
   /** Keeps active progress with offline/refresh feedback and no actions. */
   showTransientFailure: _showTransientFailure,
   /** Removes only the panel entry owned by `(scope, id)`, if one exists. */

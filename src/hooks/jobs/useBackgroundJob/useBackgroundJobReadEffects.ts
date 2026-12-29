@@ -12,19 +12,19 @@ import type { RefObject } from "react";
 export type BackgroundJobReadEffectsOptions = Readonly<{
   context: BackgroundJobReadContext | undefined;
   state: BackgroundJobReadState;
-  isInitialIdle: boolean;
+  isIdle: boolean;
   trackingRef: RefObject<BackgroundJobReadTracking>;
   refetch: BackgroundJobRefetch;
 }>;
 
 /**
- * Runs the passive abort, revoked-scope cache removal, and initial-fetch
+ * Runs the passive abort, revoked-scope cache removal, and idle-owner
  * handover recovery effects for `useBackgroundJobRead`.
  */
 export function useBackgroundJobReadEffects(
   options: BackgroundJobReadEffectsOptions,
 ): void {
-  const { context, state, isInitialIdle, trackingRef, refetch } = options;
+  const { context, state, isIdle, trackingRef, refetch } = options;
   const { scopeAllowed, activeToken } = state;
   useEffect(() => {
     return BackgroundJobReadHelpers.syncActiveRead({
@@ -38,12 +38,12 @@ export function useBackgroundJobReadEffects(
     return BackgroundJobReadHelpers.syncRevokedScope({ context, scopeAllowed });
   }, [context, scopeAllowed]);
   useEffect(() => {
-    BackgroundJobReadHelpers.recoverInitialIdle({
+    BackgroundJobReadHelpers.recoverIdleOwner({
       context,
       activeToken,
-      isInitialIdle,
+      isIdle,
       trackingRef,
       refetch,
     });
-  }, [context, activeToken, isInitialIdle, trackingRef, refetch]);
+  }, [context, activeToken, isIdle, trackingRef, refetch]);
 }

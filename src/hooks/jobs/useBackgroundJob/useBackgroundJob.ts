@@ -2,7 +2,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
+import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
 import { useBackgroundJobRead } from "@/hooks/jobs/useBackgroundJob/useBackgroundJobRead";
+import { useCancelBackgroundJob } from "@/hooks/jobs/useBackgroundJob/useCancelBackgroundJob";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
@@ -23,6 +25,11 @@ type BoundJobWatch = Readonly<{
   jobId: BackgroundJob.Id | undefined;
   boundScope: JobScope | undefined;
 }>;
+
+const JOB_SUB = JobSession.subscribe;
+const GET_SESSION = JobSession.getSnapshot;
+const WATCH_SUB = WatchedBackgroundJobsStore.subscribe;
+const WATCH_VER = WatchedBackgroundJobsStore.getVersion;
 
 let subscriberCounter = 0;
 
@@ -119,6 +126,29 @@ function _subscribeWatch(options: {
   };
 }
 
+function _syncOwnerCancelAction(options: {
+  scope: Readonly<JobScope> | undefined;
+  jobId: BackgroundJob.Id | undefined;
+  isOwner: boolean;
+  onCancel: (() => void) | undefined;
+}): (() => void) | undefined {
+  const { scope, jobId, isOwner, onCancel } = options;
+  if (scope === undefined || jobId === undefined || !isOwner) {
+    return undefined;
+  }
+  BackgroundJobProgressMirror.syncCancelAction({ scope, jobId, onCancel });
+  return () => {
+    const current = WatchedBackgroundJobsStore.get(scope, jobId);
+    if (current !== undefined && current.owner === undefined) {
+      BackgroundJobProgressMirror.syncCancelAction({
+        scope,
+        jobId,
+        onCancel: undefined,
+      });
+    }
+  };
+}
+
 /**
  * Watches one server background job ID within its initiating `JobSession`
  * scope, coordinates single-observer polling and panel progress through
@@ -133,17 +163,9 @@ export function useBackgroundJob(
 ): UseBackgroundJobResult {
   const queryClient = useQueryClient();
   const [subscriber] = useState(_makeSubscriberId);
-  const sessionSnapshot = useSyncExternalStore(
-    JobSession.subscribe,
-    JobSession.getSnapshot,
-    JobSession.getSnapshot,
-  );
-  useSyncExternalStore(
-    WatchedBackgroundJobsStore.subscribe,
-    WatchedBackgroundJobsStore.getVersion,
-    WatchedBackgroundJobsStore.getVersion,
-  );
-  const liveScope = _getLiveOwnerScope(sessionSnapshot);
+  const session = useSyncExternalStore(JOB_SUB, GET_SESSION, GET_SESSION);
+  useSyncExternalStore(WATCH_SUB, WATCH_VER, WATCH_VER);
+  const liveScope = _getLiveOwnerScope(session);
   const [binding, setBinding] = useState<BoundJobWatch>(() => {
     return _makeBoundWatch({ jobId, liveScope });
   });
@@ -151,20 +173,21 @@ export function useBackgroundJob(
   if (selected.shouldUpdate) {
     setBinding(selected.effective);
   }
-  const { activeScope, activeJobId } = selected;
+  const { activeScope: scope, activeJobId: id } = selected;
   useEffect(() => {
-    return _subscribeWatch({
-      queryClient,
-      scope: activeScope,
-      id: activeJobId,
-      subscriber,
-    });
-  }, [activeScope, activeJobId, subscriber, queryClient]);
-  useBackgroundJobRead(activeScope, activeJobId, subscriber);
-  const job =
-    activeScope && activeJobId
-      ? WatchedBackgroundJobsStore.get(activeScope, activeJobId)?.lastRow
-      : undefined;
+    return _subscribeWatch({ queryClient, scope, id, subscriber });
+  }, [scope, id, subscriber, queryClient]);
+  const { reconcile } = useBackgroundJobRead(scope, id, subscriber);
+  const onCancel = useCancelBackgroundJob({ scope, jobId: id, reconcile });
+  const watch =
+    scope && id ? WatchedBackgroundJobsStore.get(scope, id) : undefined;
+  const isOwner = watch !== undefined && watch.owner === subscriber;
+  const localId = watch?.localId;
+  useEffect(() => {
+    void localId;
+    return _syncOwnerCancelAction({ scope, jobId: id, isOwner, onCancel });
+  }, [scope, id, isOwner, localId, onCancel]);
+  const job = watch?.lastRow;
   return useMemo(() => {
     return { job, isActive: BackgroundJobPolling.isActive(job) };
   }, [job]);

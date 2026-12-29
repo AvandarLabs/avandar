@@ -52,10 +52,10 @@ type ScopeInput = Readonly<{
   main: number | undefined;
 }>;
 
-type RecoverInitialIdleOptions = Readonly<{
+type RecoverIdleOwnerOptions = Readonly<{
   context: BackgroundJobReadContext | undefined;
   activeToken: string | undefined;
-  isInitialIdle: boolean;
+  isIdle: boolean;
   trackingRef: RefObject<BackgroundJobReadTracking>;
   refetch: BackgroundJobRefetch;
 }>;
@@ -254,9 +254,9 @@ function _syncRevokedScope(options: {
   };
 }
 
-function _recoverInitialIdle(options: RecoverInitialIdleOptions): void {
-  const { context, activeToken, isInitialIdle, trackingRef, refetch } = options;
-  if (!isInitialIdle || activeToken === undefined || context === undefined) {
+function _recoverIdleOwner(options: RecoverIdleOwnerOptions): void {
+  const { context, activeToken, isIdle, trackingRef, refetch } = options;
+  if (!isIdle || activeToken === undefined || context === undefined) {
     return;
   }
   if (
@@ -269,7 +269,6 @@ function _recoverInitialIdle(options: RecoverInitialIdleOptions): void {
   const queryState = context.queryClient.getQueryState(queryKey);
   if (
     !BackgroundJobReadExecHelpers.isActiveOwner(context) ||
-    queryState?.data !== undefined ||
     queryState?.fetchStatus !== "idle"
   ) {
     return;
@@ -278,40 +277,9 @@ function _recoverInitialIdle(options: RecoverInitialIdleOptions): void {
   void refetch({ cancelRefetch: false });
 }
 
-function _reconcileWatch(options: {
-  context: BackgroundJobReadContext | undefined;
-  refetch: BackgroundJobRefetch;
-}): void {
-  const { context, refetch } = options;
-  const watch =
-    context && BackgroundJobReadExecHelpers.captureReadyTicket(context.scope)
-      ? WatchedBackgroundJobsStore.get(context.scope, context.id)
-      : undefined;
-  if (!context || watch?.status !== "active" || watch.owner === undefined) {
-    return;
-  }
-  const queryKey = BackgroundJobKeys.byId(context.scope, context.id);
-  const observers = context.queryClient
-    .getQueryCache()
-    .find({ queryKey, exact: true })?.observers;
-  if (watch.owner === context.subscriber) {
-    const isAttached = observers?.some((obs) => {
-      return obs.refetch === refetch;
-    });
-    if (isAttached) {
-      void refetch({ cancelRefetch: false });
-    }
-    return;
-  }
-  const active = observers?.find((obs) => {
-    return obs.options.enabled === true;
-  });
-  void active?.refetch({ cancelRefetch: false });
-}
-
 /**
  * Query assembly, active-read supersession sync, revoked-scope cache cleanup,
- * initial-idle handover recovery, and reconcile helpers used exclusively by
+ * and idle-owner handover recovery helpers used exclusively by
  * `useBackgroundJobRead` and `useBackgroundJobReadEffects`.
  */
 export const BackgroundJobReadHelpers = {
@@ -327,8 +295,6 @@ export const BackgroundJobReadHelpers = {
   syncActiveRead: _syncActiveRead,
   /** Removes revoked-scope query cache entries when scope is disallowed. */
   syncRevokedScope: _syncRevokedScope,
-  /** Recovers an active owner left idle with no data after initial cancel. */
-  recoverInitialIdle: _recoverInitialIdle,
-  /** Reconciles an active watch via its single enabled polling observer. */
-  reconcileWatch: _reconcileWatch,
+  /** Recovers an active owner left idle after handover or initial cancel. */
+  recoverIdleOwner: _recoverIdleOwner,
 };
