@@ -2963,8 +2963,8 @@ msgstr "The invitation you are trying to accept is not valid. Please contact "
 "the workspace owner to get a new invitation."
 
 #: src/components/JobProgressPanel/JobProgressTitleAction.tsx
-msgid "Dismiss {title}"
-msgstr "Dismiss {title}"
+#~ msgid "Dismiss {title}"
+#~ msgstr "Dismiss {title}"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NormalizationControls/NormalizationControls.tsx
 msgid "Normalize by"
@@ -9188,10 +9188,10 @@ msgstr "Share summary"
 msgid "Time"
 msgstr "Time"
 
-#. placeholder {0}: entry.label
-#: src/components/JobProgressPanel/JobProgressIndicator.tsx
-#~ msgid "Dismiss {0}"
-#~ msgstr "Dismiss {0}"
+#. placeholder {0}: props.title
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Dismiss {0}"
+msgstr "Dismiss {0}"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is false"

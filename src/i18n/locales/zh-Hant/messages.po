@@ -2872,8 +2872,8 @@ msgid "The invitation you are trying to accept is not valid. Please contact the 
 msgstr "您嘗試接受的邀請無效。請聯繫工作區擁有者以獲取新的邀請。"
 
 #: src/components/JobProgressPanel/JobProgressTitleAction.tsx
-msgid "Dismiss {title}"
-msgstr ""
+#~ msgid "Dismiss {title}"
+#~ msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NormalizationControls/NormalizationControls.tsx
 msgid "Normalize by"
@@ -8906,10 +8906,10 @@ msgstr "分享摘要"
 msgid "Time"
 msgstr "時間"
 
-#. placeholder {0}: entry.label
-#: src/components/JobProgressPanel/JobProgressIndicator.tsx
-#~ msgid "Dismiss {0}"
-#~ msgstr "關閉 {0}"
+#. placeholder {0}: props.title
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Dismiss {0}"
+msgstr "關閉 {0}"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is false"

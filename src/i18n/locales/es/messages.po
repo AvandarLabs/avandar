@@ -3022,8 +3022,8 @@ msgstr "La invitación que estás intentando aceptar no es válida. Por favor, "
 "invitación."
 
 #: src/components/JobProgressPanel/JobProgressTitleAction.tsx
-msgid "Dismiss {title}"
-msgstr ""
+#~ msgid "Dismiss {title}"
+#~ msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NormalizationControls/NormalizationControls.tsx
 msgid "Normalize by"
@@ -9345,10 +9345,10 @@ msgstr "Compartir resumen"
 msgid "Time"
 msgstr "Hora"
 
-#. placeholder {0}: entry.label
-#: src/components/JobProgressPanel/JobProgressIndicator.tsx
-#~ msgid "Dismiss {0}"
-#~ msgstr "Descartar {0}"
+#. placeholder {0}: props.title
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Dismiss {0}"
+msgstr "Descartar {0}"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is false"

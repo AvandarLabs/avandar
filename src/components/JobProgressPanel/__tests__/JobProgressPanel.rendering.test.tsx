@@ -9,6 +9,8 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { JOB_TYPE_TITLES } from "@/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText";
+import { messages as enMessages } from "@/i18n/locales/en/messages";
+import { messages as esMessages } from "@/i18n/locales/es/messages";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { screen } from "@/test-utils";
@@ -177,8 +179,9 @@ describe("JobProgressPanel rendering", () => {
     const testI18n = setupI18n({
       locale: "en",
       messages: {
-        en: {},
+        en: enMessages,
         es: {
+          ...esMessages,
           [titleId]: "Buscando ubicaciones",
           [finishedId]: "Terminado.",
         },
@@ -186,6 +189,21 @@ describe("JobProgressPanel rendering", () => {
     });
 
     const jobId = putDoneBackgroundEntry({ scope, jobId: REMOTE_JOB_ID });
+    const localErrorId = JobProgressStore.startJob("Uploading dataset");
+    JobProgressStore.failJob(localErrorId, "Network error");
+    const failedBgId = JobProgressStore.putBackgroundJob(undefined, {
+      status: "error",
+      label: "Finding locations",
+      message: "Failed",
+      background: {
+        scope,
+        jobId: REMOTE_JOB_ID,
+        copy: {
+          jobType: "geocode_dataset",
+          phase: { kind: "failed", errorCode: "provider_unavailable" },
+        },
+      },
+    });
     renderJobProgressPanel(testI18n);
 
     const status = screen.getByRole("status", { name: "Finding locations" });
@@ -195,16 +213,30 @@ describe("JobProgressPanel rendering", () => {
     expect(
       screen.queryByRole("button", { name: /cancel finding/i }),
     ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Dismiss Uploading dataset" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: "Dismiss Finding locations" }),
+    ).toHaveLength(2);
 
     act(() => {
       testI18n.activate("es");
     });
 
-    expect(screen.getByText("Buscando ubicaciones")).toBeInTheDocument();
+    expect(screen.getAllByText("Buscando ubicaciones")).toHaveLength(2);
     expect(screen.getByText("Terminado.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Descartar Uploading dataset" }),
+    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /dismiss bus/i }));
+    const spanishBgDismissButtons = screen.getAllByRole("button", {
+      name: "Descartar Buscando ubicaciones",
+    });
+    expect(spanishBgDismissButtons).toHaveLength(2);
+    fireEvent.click(spanishBgDismissButtons[0]!);
     expect(JobProgressStore.getJob(jobId)).toBeUndefined();
+    expect(JobProgressStore.getJob(failedBgId)).toBeDefined();
   });
 
   it("renders a failed background entry as an alert with Dismiss and no banned terms", async () => {

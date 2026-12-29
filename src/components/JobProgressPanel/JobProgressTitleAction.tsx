@@ -19,11 +19,8 @@ type Props = {
  * button for eligible active entries with a cancel handler, or a Dismiss icon
  * button for ended entries.
  */
-export function JobProgressTitleAction({
-  id,
-  entry,
-  title,
-}: Readonly<Props>): ReactNode {
+export function JobProgressTitleAction(props: Readonly<Props>): ReactNode {
+  const { id, entry, title } = props;
   const { t } = useLingui();
 
   if (entry.status === "done" || entry.status === "error") {
@@ -32,7 +29,7 @@ export function JobProgressTitleAction({
         variant="subtle"
         size="sm"
         color="neutral"
-        aria-label={t`Dismiss ${title}`}
+        aria-label={t`Dismiss ${props.title}`}
         onClick={() => {
           JobProgressStore.finishJob(id);
         }}

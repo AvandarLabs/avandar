@@ -3004,8 +3004,8 @@ msgstr "Mwaliko unajaribu kukubali si halali. Tafadhali wasiliana na mmiliki wa 
 "eneo la kazi kupata mwaliko mpya."
 
 #: src/components/JobProgressPanel/JobProgressTitleAction.tsx
-msgid "Dismiss {title}"
-msgstr ""
+#~ msgid "Dismiss {title}"
+#~ msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NormalizationControls/NormalizationControls.tsx
 msgid "Normalize by"
@@ -9296,10 +9296,10 @@ msgstr "Shiriki muhtasari"
 msgid "Time"
 msgstr "Wakati"
 
-#. placeholder {0}: entry.label
-#: src/components/JobProgressPanel/JobProgressIndicator.tsx
-#~ msgid "Dismiss {0}"
-#~ msgstr "Ondoa {0}"
+#. placeholder {0}: props.title
+#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
+msgid "Dismiss {0}"
+msgstr "Ondoa {0}"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is false"
