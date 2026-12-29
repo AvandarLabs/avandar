@@ -351,6 +351,9 @@ describe("registerAuthHandlers job session publication and recovery", () => {
         })
         .join("\n");
       expect(logs).not.toContain(PRIVATE_SENTINEL);
+      expect(logs).toContain("[auth] onAuthenticated hook failed");
+      expect(logs).toContain("[auth] rollback onSignedOut failed");
+      expect(logs).toContain("[auth] onOfflineSessionRestored hook failed");
     } finally {
       spies.forEach((spy) => {
         spy.mockRestore();

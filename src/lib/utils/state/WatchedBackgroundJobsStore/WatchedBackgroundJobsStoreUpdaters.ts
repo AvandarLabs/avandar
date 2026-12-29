@@ -40,46 +40,21 @@ function _finishIfPresent(localId: JobId | undefined): void {
 function _createWatchUpdaters(
   state: WatchedJobsRuntimeState,
 ): WatchedJobWatchUpdaters {
+  const watch = WatchedBackgroundJobsStoreWatchHelpers;
   return {
-    follow: (
-      scope: Readonly<JobScope>,
-      id: BackgroundJob.Id,
-      options?: Readonly<{ startedAtSequence?: number }>,
-    ): boolean => {
-      const changed = WatchedBackgroundJobsStoreWatchHelpers.follow({
-        state,
-        scope,
-        id,
-        startedAtSequence: options?.startedAtSequence,
-      });
+    follow: (scope, id, options) => {
+      const startedAtSequence = options?.startedAtSequence;
+      const changed = watch.follow({ state, scope, id, startedAtSequence });
       _bump({ state, changed });
       return changed;
     },
-    claim: (
-      scope: Readonly<JobScope>,
-      id: BackgroundJob.Id,
-      subscriber: string,
-    ): boolean => {
-      const outcome = WatchedBackgroundJobsStoreWatchHelpers.claim({
-        state,
-        scope,
-        id,
-        subscriber,
-      });
+    claim: (scope, id, subscriber) => {
+      const outcome = watch.claim({ state, scope, id, subscriber });
       _bump({ state, changed: outcome.changed });
       return outcome.isOwner;
     },
-    release: (
-      scope: Readonly<JobScope>,
-      id: BackgroundJob.Id,
-      subscriber: string,
-    ): void => {
-      const changed = WatchedBackgroundJobsStoreWatchHelpers.release({
-        state,
-        scope,
-        id,
-        subscriber,
-      });
+    release: (scope, id, subscriber) => {
+      const changed = watch.release({ state, scope, id, subscriber });
       _bump({ state, changed });
     },
   };

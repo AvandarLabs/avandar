@@ -141,13 +141,11 @@ async function _runFlightAvoidingRejected(options: {
   if (!checkCurrent()) {
     return undefined;
   }
-  if (outcome.joinedExisting && outcome.abandoned) {
-    outcome = await startFlight(false);
-    if (!checkCurrent()) {
-      return undefined;
-    }
-  }
-  if (_shouldRetryJoinedFlight({ outcome, rejected })) {
+  for (
+    let attempt = 0;
+    attempt < 2 && _shouldRetryJoinedFlight({ outcome, rejected });
+    attempt += 1
+  ) {
     outcome = await startFlight(false);
     if (!checkCurrent()) {
       return undefined;
