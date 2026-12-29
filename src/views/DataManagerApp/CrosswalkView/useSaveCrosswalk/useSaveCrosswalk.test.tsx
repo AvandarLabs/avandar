@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
     getById: vi.fn(),
     countHiddenLayouts: vi.fn(),
     invalidateQueries: vi.fn(),
+    cancelQueries: vi.fn(),
     notifyError: vi.fn(),
     isOnline: true,
     hasProfile: true,
@@ -38,6 +39,11 @@ vi.mock("@/clients/crosswalks/CrosswalkClient", () => {
       delete: mocks.remove,
       getById: mocks.getById,
       countHiddenLayouts: mocks.countHiddenLayouts,
+      QueryKeys: {
+        countHiddenLayouts: (params: { crosswalkId: string }) => {
+          return ["CrosswalkClient", "countHiddenLayouts", params];
+        },
+      },
     },
   };
 });
@@ -67,7 +73,10 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   return {
     ...original,
     useQueryClient: () => {
-      return { invalidateQueries: mocks.invalidateQueries };
+      return {
+        invalidateQueries: mocks.invalidateQueries,
+        cancelQueries: mocks.cancelQueries,
+      };
     },
   };
 });
@@ -120,6 +129,7 @@ describe("useSaveCrosswalk", () => {
     mocks.getById.mockResolvedValue(undefined);
     mocks.countHiddenLayouts.mockResolvedValue(0);
     mocks.invalidateQueries.mockResolvedValue(undefined);
+    mocks.cancelQueries.mockResolvedValue(undefined);
   });
 
   it("marks the draft saved with the visibility returned by the save", async () => {

@@ -100,9 +100,14 @@ function _getStatus(
   if (!data.crosswalk) {
     return "missing";
   }
+  const isCountFailed =
+    countQuery.isLoadingError ||
+    (countQuery.isError &&
+      countQuery.isFetchedAfterMount &&
+      countQuery.fetchStatus === "idle");
   if (
     childQueries.some((query) => query.isLoadingError) ||
-    (!canOpenWithoutCount && countQuery.isLoadingError)
+    (!canOpenWithoutCount && isCountFailed)
   ) {
     return "failed";
   }

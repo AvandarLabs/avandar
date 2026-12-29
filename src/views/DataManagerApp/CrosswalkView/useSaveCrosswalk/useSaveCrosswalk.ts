@@ -97,6 +97,14 @@ async function _writeAndMarkSaved(
     }>,
 ): Promise<void> {
   const { hiddenLayoutCount, hiddenLayoutIds } = await _writeDraft(options);
+  // Invalidation reuses an unfinished first read. Cancel it so the next
+  // count reflects this save, including layouts that just became hidden.
+  await options.queryClient.cancelQueries({
+    queryKey: CrosswalkClient.QueryKeys.countHiddenLayouts({
+      crosswalkId: options.draft.crosswalkId,
+    }),
+    exact: true,
+  });
   options.dispatch({
     type: "saved",
     draft: { ...options.draft, isSaved: true, hiddenLayoutCount },
