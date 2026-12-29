@@ -15,6 +15,8 @@ type ApproveSqlAssumptionsOptions = {
   workspaceId: Workspace.Id;
   signal?: AbortSignal;
   isGenerationStale: () => boolean;
+  /** Told when the approval question opens, and when it closes. */
+  onModalOpenChange?: (isOpen: boolean) => void;
 };
 
 /**
@@ -51,6 +53,7 @@ export async function approveGeneratedSqlAssumptions(
         userId: options.currentUser!.id,
         explicitConsentRequired: assumptionReview.assumptionCapReached,
         signal: options.signal,
+        onModalOpenChange: options.onModalOpenChange,
       });
     },
   });

@@ -61,6 +61,11 @@ export type CrossBoundaryRequest = {
   onModalDecision?: (
     outcome: { approved: true; text: string | undefined } | { approved: false },
   ) => void;
+  /**
+   * Called with true when the consent modal opens and with false when it
+   * closes. A send that needs no question never calls it.
+   */
+  onModalOpenChange?: (isOpen: boolean) => void;
 };
 
 /** Public type for approved payload. */
@@ -302,6 +307,37 @@ function _notifyModalOutcome(
   );
 }
 
+/** Opens the consent modal and tells the caller while it is open. */
+async function _askForConsent(
+  options: Readonly<{
+    req: CrossBoundaryRequest;
+    mode: ConsentModalMode;
+    pii: PiiDetectionResult;
+    biasHits: BiasHit[];
+  }>,
+): Promise<ConsentDecision> {
+  const { req, mode, pii, biasHits } = options;
+  req.onModalOpenChange?.(true);
+  try {
+    return await openConsentModal({
+      mode,
+      title: _getModalTitle(mode),
+      pii,
+      biasHits,
+      userText: req.text,
+      sampleValues: req.values,
+      totalCount: req.values?.length,
+      columnName: req.sourceColumn,
+      signal: req.signal,
+      onDecision: (decision) => {
+        _notifyModalOutcome({ req, biasHits, decision });
+      },
+    });
+  } finally {
+    req.onModalOpenChange?.(false);
+  }
+}
+
 /**
  * The privacy chokepoint for anything leaving the browser for the LLM. Avandar
  * keeps row-level data in DuckDB on the client; the boundary is browser to
@@ -339,20 +375,7 @@ export async function decideIfDataCanCrossBoundary(
     return _approveCleanSend(req);
   }
 
-  const decision = await openConsentModal({
-    mode,
-    title: _getModalTitle(mode),
-    pii,
-    biasHits,
-    userText: req.text,
-    sampleValues: req.values,
-    totalCount: req.values?.length,
-    columnName: req.sourceColumn,
-    signal: req.signal,
-    onDecision: (modalDecision) => {
-      _notifyModalOutcome({ req, biasHits, decision: modalDecision });
-    },
-  });
+  const decision = await _askForConsent({ req, mode, pii, biasHits });
   return _recordAndFinalizeModalDecision({
     req,
     mode,

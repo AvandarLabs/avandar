@@ -22,6 +22,8 @@ type CheckUserMessageConsentOptions = {
   messageNotSentText: string;
   signal?: AbortSignal;
   onDecision?: (decision: HostedUserMessageDecision) => void;
+  /** Told when the privacy question opens, and when it closes. */
+  onModalOpenChange?: (isOpen: boolean) => void;
 };
 
 type CheckConsentResult =
@@ -93,6 +95,7 @@ async function _requestConsentDecision(
       onModalDecision: (outcome) => {
         emitIfActive(_toModalDecision({ outcome, originalText: content }));
       },
+      onModalOpenChange: config.onModalOpenChange,
     });
     if (isInactive()) {
       return { status: "stop", result: { content: [] } };
