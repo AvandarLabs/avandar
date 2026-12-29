@@ -208,18 +208,38 @@ export type MachineStatusOptions = {
   oomKilled?: boolean;
   restartCount?: number;
   revision?: string;
+  events?: readonly Record<string, unknown>[];
 };
 
 /** Formats a single pretty-printed `fly logs --json` LogEntry object. */
 export function prettyFlyLogEntry(message: string): string {
+  return buildFlyLogEntry({ message });
+}
+
+/**
+ * Formats a pretty-printed `fly logs --json` LogEntry with optional timestamp,
+ * level, and Fly event provider metadata for cycle-scoped acceptance tests.
+ */
+export function buildFlyLogEntry(
+  options: Readonly<{
+    message: string;
+    timestamp?: string;
+    level?: string;
+    provider?: string;
+  }>,
+): string {
+  const meta: Record<string, unknown> = { instance: "mach-01", region: "iad" };
+  if (options.provider !== undefined) {
+    meta.Event = { Provider: options.provider };
+  }
   return JSON.stringify(
     {
-      level: "info",
+      level: options.level ?? "info",
       instance: "mach-01",
-      message,
+      message: options.message,
       region: "iad",
-      timestamp: "2026-12-29T08:00:00.000Z",
-      meta: { instance: "mach-01", region: "iad" },
+      timestamp: options.timestamp ?? "2026-12-29T08:00:00.000Z",
+      meta,
     },
     undefined,
     4,
@@ -258,7 +278,14 @@ export function buildFlyMachineStatus(
           options.revision ?? "0123456789abcdef0123456789abcdef01234567",
       },
     },
-    events: [
+    events: options.events ?? [
+      {
+        id: "evt-0",
+        type: "start",
+        status: "started",
+        source: "flyd",
+        timestamp: 1798530900000,
+      },
       {
         id: "evt-1",
         type: "exit",

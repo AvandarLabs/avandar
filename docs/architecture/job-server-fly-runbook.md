@@ -564,116 +564,54 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
 8. **Live wake-from-stopped and idle-stop acceptance (required in staging
    before production).**
 
-   a. Wait roughly 6 minutes (longer than the 5-minute
+   a. Before the idle cycle starts, record `CYCLE_START_UTC` in your shell so
+      the verifier inspects only the current cycle:
+
+      ```bash
+      CYCLE_START_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      ```
+
+      Wait roughly 6 minutes (longer than the 5-minute
       `JOB_SERVER_IDLE_EXIT_MS`) with no queued jobs. Set `MACHINE_ID` from
       `fly machine list --app "$FLY_APP_NAME"`, then verify the machine stopped
-      cleanly with zero restarts, exit code `0`, no OOM kill, an idle shutdown
-      log, and zero error-level runtime logs (a broken `claimNext` RPC still
-      logs an error and exits `0` on idle, and an HTTP close failure logs an
-      error after `"Shutting down."` and exits `1`):
+      cleanly in this cycle with zero restarts, clean exit metadata (exit code
+      `0`, no signals, no OOM kill, no requested stop), an app idle shutdown
+      log, and zero error-level app runtime logs (a broken `claimNext` RPC
+      still logs an error and exits `0` on idle, and an HTTP close failure logs
+      an error after `"Shutting down."` and exits `1`):
 
       ```bash
       (
         set -eu
         : "${FLY_APP_NAME:?Load .env.job-server.<environment> first}"
         : "${MACHINE_ID:?Set MACHINE_ID from fly machine list}"
+        : "${CYCLE_START_UTC:?Set CYCLE_START_UTC before the idle cycle started}"
         check_dir="$(mktemp -d "${TMPDIR:-/tmp}/job-server-accept.XXXXXX")"
         trap 'rm -rf "$check_dir"' EXIT
         fly machine status "$MACHINE_ID" --app "$FLY_APP_NAME" --json \
           > "${check_dir}/status.json"
         fly logs --app "$FLY_APP_NAME" --machine "$MACHINE_ID" --no-tail --json \
           > "${check_dir}/logs.json"
-        node -e '
-          const fs = require("node:fs");
-          const status = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-          const rawLogs = fs.readFileSync(process.argv[2], "utf8");
-          if (status.state !== "stopped") {
-            console.error("Expected stopped state, got:", status.state);
-            process.exit(1);
-          }
-          const events = Array.isArray(status.events) ? status.events : [];
-          let sawExit = false;
-          for (const ev of events) {
-            const req = ev.request || {};
-            const exitEv = req.exit_event || (req.MonitorEvent && req.MonitorEvent.exit_event);
-            const restartCount = req.restart_count ?? 0;
-            if (restartCount > 0) {
-              console.error("Unexpected restart_count:", restartCount);
-              process.exit(1);
-            }
-            if (exitEv || ev.type === "exit") {
-              sawExit = true;
-              const code = (exitEv && exitEv.exit_code) ?? 0;
-              const oom = (exitEv && exitEv.oom_killed) ?? false;
-              if (code !== 0 || oom) {
-                console.error("Unclean machine exit:", { code, oom });
-                process.exit(1);
-              }
-            }
-          }
-          if (!sawExit) {
-            console.error("No machine exit event recorded.");
-            process.exit(1);
-          }
-          function parseJsonStream(text) {
-            const items = [];
-            let depth = 0, inStr = false, esc = false, start = -1;
-            for (let i = 0; i < text.length; i++) {
-              const ch = text[i];
-              if (inStr) {
-                if (esc) { esc = false; }
-                else if (ch === "\\") { esc = true; }
-                else if (ch === "\"") { inStr = false; }
-                continue;
-              }
-              if (ch === "\"") { inStr = true; continue; }
-              if (ch === "{") { if (depth === 0) start = i; depth++; }
-              else if (ch === "}") {
-                depth--;
-                if (depth === 0 && start >= 0) {
-                  items.push(JSON.parse(text.slice(start, i + 1)));
-                  start = -1;
-                }
-              }
-            }
-            if (depth !== 0) {
-              throw new Error("Incomplete JSON object in fly logs output.");
-            }
-            return items;
-          }
-          const entries = parseJsonStream(rawLogs);
-          let sawIdleShutdown = false;
-          for (const entry of entries) {
-            if (entry.level === "error" || entry.level === "fatal") {
-              console.error("Error-level Fly log entry:", entry.message);
-              process.exit(1);
-            }
-            if (typeof entry.message === "string" && entry.message.trim().startsWith("{")) {
-              let appLog;
-              try { appLog = JSON.parse(entry.message); } catch { continue; }
-              if (typeof appLog.level === "number" && appLog.level >= 50) {
-                console.error("Runtime error log:", appLog.msg);
-                process.exit(1);
-              }
-              if (appLog.msg === "Shutting down." && appLog.reason === "idle") {
-                sawIdleShutdown = true;
-              }
-            }
-          }
-          if (!sawIdleShutdown) {
-            console.error("Missing idle shutdown log entry.");
-            process.exit(1);
-          }
-        ' "${check_dir}/status.json" "${check_dir}/logs.json"
+        node apps/job-server/deploy/verify-idle-acceptance.mjs \
+          --status "${check_dir}/status.json" \
+          --logs "${check_dir}/logs.json" \
+          --since "$CYCLE_START_UTC"
       )
       ```
 
    b. **Do not prewarm `/healthz`.** Local checks do not prove Fly cold-start
       latency: live staging step 8b (against an un-prewarmed stopped machine) is
-      required before production rollout. Send a real signed-in
-      `POST /functions/v1/jobs/wake` request directly against the stopped
-      machine (reading the user JWT silently into a private curl header file)
-      and measure the total time:
+      required before production rollout. First capture a fresh
+      `CYCLE_START_UTC` in your shell right before sending the cold wake so
+      step 8d scopes its verification strictly to this wake-and-idle cycle:
+
+      ```bash
+      CYCLE_START_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      ```
+
+      Then send a real signed-in `POST /functions/v1/jobs/wake` request
+      directly against the stopped machine (reading the user JWT silently into
+      a private curl header file) and measure the total time:
 
       ```bash
       (
@@ -719,8 +657,9 @@ passes (including step 8), run step 9 to repeat steps 2 through 8 for
       Confirm state is `started` and machine count is still `1`.
 
    d. Wait roughly 6 minutes again with no queued work, then re-run the step 8a
-      acceptance check to confirm the machine returned cleanly to `stopped`
-      with `"Shutting down."` `"reason":"idle"` and zero errors.
+      `verify-idle-acceptance.mjs` check (using the `CYCLE_START_UTC` captured
+      right before step 8b) to confirm the machine returned cleanly to `stopped`
+      with `"Shutting down."` `"reason":"idle"` and zero errors in this cycle.
 
    e. **Redeploy-while-stopped check (separate from step 8b):** While the
       machine is `stopped`, run `pnpm deploy:job-server "$ENVIRONMENT"` from a
@@ -779,12 +718,19 @@ Releasing dataset geocoding separately requires all three of the following:
 3. `GEOAPIFY_API_KEY` staged and deployed on the target environment's job
    server Fly app.
 
-**Incompatible-rollback guard:** Once geocoding producers are active, do not
-roll back to a core-only job server image while producers are enabled or
-`geocode_dataset` jobs are `queued` or `running`, unless you first pause the
-job server (unset `AVA_JOB_SERVER_URL`, cordon, and stop) and drain
-incompatible jobs. Otherwise the core-only build will claim and fail those jobs
-as `unsupported_job_type`.
+**Incompatible-rollback guard:** This fail-closed sequence applies to **both**
+commit rollback and direct-image rollback whenever rolling back to a core-only
+job server build (empty handler registry) after geocoding producers are active,
+because a core-only build will claim and fail `geocode_dataset` jobs as
+`unsupported_job_type`:
+1. Disable incompatible producers first so no new `geocode_dataset` jobs enter
+   the queue.
+2. Drain existing `queued` and `running` incompatible jobs while an active
+   compatible worker is still running (or explicitly cancel those jobs).
+3. Verify zero `queued` or `running` incompatible jobs remain; unknown queue
+   state blocks rollback.
+4. Keep incompatible producers disabled throughout rollback until a compatible
+   build is restored and verified.
 
 ## Operations
 
@@ -1014,10 +960,18 @@ file. A CI Bash step should build that temporary file inside a private
 
 ### Rolling back
 
-**Incompatible-rollback guard:** Never roll back to a core-only image (empty
-handler registry) while job producers are active or incompatible jobs (such as
-`geocode_dataset`) are `queued` or `running`, unless you first pause the job
-server (unset `AVA_JOB_SERVER_URL`, cordon, and stop) and drain those jobs.
+**Incompatible-rollback guard:** This fail-closed sequence applies to **both**
+commit rollback and direct-image rollback before rolling back to a core-only
+image (empty handler registry) when incompatible job types (such as
+`geocode_dataset`) exist:
+1. Disable incompatible producers first so no new incompatible jobs are
+   enqueued.
+2. Drain existing `queued` and `running` incompatible jobs while an active
+   compatible worker is running (or explicitly cancel them).
+3. Verify zero `queued` or `running` incompatible jobs remain; unknown queue
+   state blocks rollback.
+4. Keep incompatible producers disabled throughout rollback until a compatible
+   build is restored and verified.
 
 To roll back by commit, start from a clean git working tree, set `ENVIRONMENT`
 and `TARGET_COMMIT`, and let the subshell return to your previous branch while

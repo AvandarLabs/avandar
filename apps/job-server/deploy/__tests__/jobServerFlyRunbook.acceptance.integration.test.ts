@@ -24,6 +24,7 @@ const BASE_ENV = {
   FLY_APP_NAME: "example-job-server",
   MACHINE_ID: "mach-01",
   SUPABASE_PROJECT_REF: "proj-ref-1",
+  CYCLE_START_UTC: "2026-12-29T07:50:00Z",
 };
 
 function _buildImageShowEntry(
@@ -68,6 +69,7 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
 
     it("passes on a clean stopped idle cycle with omitempty zero/false fields", () => {
       const block = findRunbookBashBlock(acceptQuery);
+      const fixture = createDeployCheckoutFixture({ tempDirs });
       const cli = installAcceptanceClis({
         tempDirs,
         machineStatusJson: buildFlyMachineStatus(),
@@ -79,7 +81,12 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
         extra: BASE_ENV,
       });
 
-      const result = runShellSnippet({ shell: "bash", code: block.code, env });
+      const result = runShellSnippet({
+        shell: "bash",
+        cwd: fixture.rootDir,
+        code: block.code,
+        env,
+      });
 
       expect(result.status).toBe(0);
     });
@@ -140,6 +147,7 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
           },
         ])("fails non-zero on $label", ({ statusJson, logsStream }) => {
           const block = findRunbookBashBlock(acceptQuery);
+          const fixture = createDeployCheckoutFixture({ tempDirs });
           const cli = installAcceptanceClis({
             tempDirs,
             machineStatusJson: statusJson,
@@ -151,7 +159,12 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
             extra: BASE_ENV,
           });
 
-          const result = runShellSnippet({ shell, code: block.code, env });
+          const result = runShellSnippet({
+            shell,
+            cwd: fixture.rootDir,
+            code: block.code,
+            env,
+          });
 
           expect(result.status).toBeGreaterThan(0);
         });

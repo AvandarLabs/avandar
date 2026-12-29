@@ -18,6 +18,7 @@ const DEPLOY_FIXTURE_FILES = [
   "load-deploy-env.sh",
   "render-fly-config.sh",
   "secrets-snapshot.mjs",
+  "verify-idle-acceptance.mjs",
   "verify-image-provenance.mjs",
   "output.sh",
   "fly.toml.template",
