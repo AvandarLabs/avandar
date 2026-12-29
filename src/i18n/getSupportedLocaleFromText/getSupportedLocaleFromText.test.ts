@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getLanguageDetectionFromText } from "@/i18n/getSupportedLocaleFromText/getLanguageDetectionFromText";
 import { getSupportedLocaleFromText } from "@/i18n/getSupportedLocaleFromText/getSupportedLocaleFromText";
 
 describe("getSupportedLocaleFromText", () => {
@@ -52,10 +53,110 @@ describe("getSupportedLocaleFromText", () => {
     expect(getSupportedLocaleFromText(text)).toBeUndefined();
   });
 
-  it.each(["", "ok", "2024", "NY", "Bogota", "no", "COVID-19", "总数總數"])(
-    "is not sure about %j",
-    (text) => {
-      expect(getSupportedLocaleFromText(text)).toBeUndefined();
-    },
-  );
+  it.each([
+    "",
+    "ok",
+    "2024",
+    "NY",
+    "Bogota",
+    "no",
+    "COVID-19",
+    "总数總數",
+    "Los Angeles",
+    "los angeles",
+    "WA",
+    "OS version breakdown",
+    "El Paso cases",
+    "Des Moines sales",
+    "MA revenue",
+    "MI cases",
+    "gmail.com users",
+    "sales plus tax",
+    "Muñoz cases",
+    "L'Oreal orders",
+    "٢٠٢٤",
+    "cases per week",
+    "non-profit cases",
+    "ER",
+    "Dan",
+  ])("is not sure about %j", (text) => {
+    expect(getSupportedLocaleFromText(text)).toBeUndefined();
+  });
+
+  it("keeps a short Spanish question with a long cue word", () => {
+    expect(getSupportedLocaleFromText("cuantas solicitudes hubo?")).toBe("es");
+  });
+
+  it("ignores isolated non-Latin names inside an English question", () => {
+    expect(
+      getSupportedLocaleFromText("How many visits did أحمد have last month?"),
+    ).toBe("en");
+    expect(
+      getSupportedLocaleFromText(
+        "Which customers bought 个人 plan and how much did they spend?",
+      ),
+    ).toBe("en");
+    expect(
+      getSupportedLocaleFromText("How many visits did 田中さん have last month?"),
+    ).toBe("en");
+    expect(getSupportedLocaleFromText("显示 sales dashboard 的数据")).toBe(
+      "zh-Hans",
+    );
+  });
+
+  it("ignores Arabic-Indic numerals while still recognizing Arabic letters", () => {
+    expect(
+      getSupportedLocaleFromText("How many cases did we get in ٢٠٢٤?"),
+    ).toBe("en");
+    expect(getSupportedLocaleFromText("٢٠٢٤")).toBeUndefined();
+    expect(getSupportedLocaleFromText("كم عدد الطلبات في ٢٠٢٤؟")).toBe("ar");
+  });
+
+  it("distinguishes unsupported languages from inconclusive text", () => {
+    expect(
+      getLanguageDetectionFromText("wie viele Anträge haben wir?"),
+    ).toEqual({ kind: "unsupported" });
+    expect(
+      getLanguageDetectionFromText(
+        "quante richieste abbiamo ricevuto ogni settimana?",
+      ),
+    ).toEqual({ kind: "unsupported" });
+    expect(
+      getLanguageDetectionFromText("週に何件の申請がありましたか?"),
+    ).toEqual({ kind: "unsupported" });
+    expect(getLanguageDetectionFromText("東京の人口")).toEqual({
+      kind: "unsupported",
+    });
+    expect(getLanguageDetectionFromText("매주 신청이 몇 건이었나요?")).toEqual({
+      kind: "unsupported",
+    });
+    expect(getLanguageDetectionFromText("ہر ہفتے کتنی درخواستیں آئیں؟")).toEqual(
+      { kind: "unsupported" },
+    );
+    expect(getLanguageDetectionFromText("сколько заявок за неделю?")).toEqual({
+      kind: "unsupported",
+    });
+
+    expect(getLanguageDetectionFromText("ok 2024")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("Los Angeles")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("٢٠٢٤")).toEqual({ kind: "unknown" });
+    expect(getLanguageDetectionFromText("总数總數")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("每月")).toEqual({ kind: "unknown" });
+    expect(getLanguageDetectionFromText("cases per week")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("ER")).toEqual({ kind: "unknown" });
+    expect(getLanguageDetectionFromText("Dan")).toEqual({ kind: "unknown" });
+
+    expect(getLanguageDetectionFromText("cuantas solicitudes hubo?")).toEqual({
+      kind: "supported",
+      locale: "es",
+    });
+  });
 });

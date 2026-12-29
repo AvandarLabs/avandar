@@ -17,7 +17,7 @@ export const LANGUAGE_WORDS = {
     when why show me make it by for with my our we i you did do does can
     get got each every that this these those as an a on from now add only
     most all had have has there please than their them they be or if not
-    your at more then just
+    your at more then just plus
   `),
   es: _makeWordSet(`
     el la los las de del y e o en es son era fue fueron cuantos cuantas
@@ -68,8 +68,8 @@ export const LANGUAGE_WORDS = {
 export type ScoredLanguage = keyof typeof LANGUAGE_WORDS;
 
 /**
- * Spellings that point to one language even when none of its common words
- * appear, and how many matched words each one is worth.
+ * Spellings that reinforce a language once at least one of its common words
+ * matches, and how many extra points each one is worth.
  */
 export const SPELLING_CLUES: ReadonlyArray<{
   language: ScoredLanguage;
