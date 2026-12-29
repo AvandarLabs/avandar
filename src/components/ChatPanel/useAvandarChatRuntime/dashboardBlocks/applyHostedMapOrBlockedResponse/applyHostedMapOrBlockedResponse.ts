@@ -1,5 +1,3 @@
-import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
 import { AgentDashboards } from "@/clients/dashboards/AgentDashboards/AgentDashboards";
 import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 import { shouldQueueDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/shouldQueueDashboardBlock/shouldQueueDashboardBlock";
@@ -28,35 +26,12 @@ type MapTurnContext = {
   queueBlock: (block: NonNullable<ChatResponse.T["dashboardBlock"]>) => void;
 };
 
-function _mapUnavailableResult(): ChatModelRunResult {
-  return {
-    content: [
-      {
-        type: "text",
-        text: i18n._(msg`That map is no longer available in this workspace.`),
-      },
-    ],
-  };
-}
-
-function _mapNetworkErrorResult(): ChatModelRunResult {
-  return {
-    content: [
-      {
-        type: "text",
-        text: i18n._(
-          msg`Could not verify access to this map right now. Check your connection and try again.`,
-        ),
-      },
-    ],
-  };
-}
-
-function _dashboardOnlyResult(turn: MapTurnContext): ChatModelRunResult {
-  turn.chatPanelDispatch.setPendingClarification(undefined);
-  return {
-    content: [{ type: "text", text: turn.copyRef.current.dashboardOnlyBlock }],
-  };
+/** Ends the turn with one sentence and clears any open question card. */
+function _finishWithText(
+  options: Readonly<{ turn: MapTurnContext; text: string }>,
+): ChatModelRunResult {
+  options.turn.chatPanelDispatch.setPendingClarification(undefined);
+  return { content: [{ type: "text", text: options.text }] };
 }
 
 function _isLiveDashboardTargetCurrent(turn: MapTurnContext): boolean {
@@ -97,29 +72,18 @@ function _makeChatResultFromVerifiedMapOutcome(options: {
   editability: "editable" | "denied" | "network_error";
 }): ChatModelRunResult {
   const { turn, block, mapResult, editability } = options;
+  const copy = turn.copyRef.current;
   if (!_isLiveDashboardTargetCurrent(turn) || editability === "denied") {
-    return _dashboardOnlyResult(turn);
+    return _finishWithText({ turn, text: copy.dashboardOnlyBlock });
   }
   if (mapResult.kind === "network_error" || editability === "network_error") {
-    turn.chatPanelDispatch.setPendingClarification(undefined);
-    return _mapNetworkErrorResult();
+    return _finishWithText({ turn, text: copy.mapAccessUnverified });
   }
   if (mapResult.kind !== "ready") {
-    turn.chatPanelDispatch.setPendingClarification(undefined);
-    return _mapUnavailableResult();
+    return _finishWithText({ turn, text: copy.mapUnavailable });
   }
   turn.queueBlock(block);
-  turn.chatPanelDispatch.setPendingClarification(undefined);
-  return {
-    content: [
-      {
-        type: "text",
-        text: i18n._(
-          msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
-        ),
-      },
-    ],
-  };
+  return _finishWithText({ turn, text: copy.mapAdded });
 }
 
 async function _applyMapBlock(options: {
@@ -131,7 +95,10 @@ async function _applyMapBlock(options: {
 }): Promise<ChatModelRunResult> {
   const { turn, block } = options;
   if (!_isLiveDashboardTargetCurrent(turn)) {
-    return _dashboardOnlyResult(turn);
+    return _finishWithText({
+      turn,
+      text: turn.copyRef.current.dashboardOnlyBlock,
+    });
   }
   const targetDashboardId = turn.currentPageContext.dashboardId!;
   const [mapResult, editability] = await Promise.all([
@@ -170,11 +137,13 @@ export async function applyHostedMapOrBlockedResponse(
     return { content: [] };
   }
   if (explorerResponse?.kind === "dashboard_only") {
-    return _dashboardOnlyResult(turn);
+    return _finishWithText({
+      turn,
+      text: turn.copyRef.current.dashboardOnlyBlock,
+    });
   }
   if (turn.response.mapUnavailable) {
-    turn.chatPanelDispatch.setPendingClarification(undefined);
-    return _mapUnavailableResult();
+    return _finishWithText({ turn, text: turn.copyRef.current.mapUnavailable });
   }
   const mapBlock = turn.response.dashboardBlock;
   if (mapBlock?.kind === "Map") {

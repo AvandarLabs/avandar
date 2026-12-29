@@ -983,7 +983,6 @@ msgstr "Haikuweza kubaini jedwali msingi kutoka kwenye kifungu cha FROM."
 msgid "People"
 msgstr "Watu"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
@@ -3288,7 +3287,6 @@ msgid "You need edit access to the combined dataset to update it."
 msgstr "Unahitaji ruhusa ya kuhariri seti ya data iliyounganishwa ili "
 "kuisasisha."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
 msgstr "Fungua dashibodi au taja dashibodi unayotaka kuongeza ramani hii."
@@ -5960,8 +5958,6 @@ msgstr "Utambulisho"
 msgid "Installed"
 msgstr "Imesakinishwa"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
@@ -8632,8 +8628,6 @@ msgstr "Ungependa kubadilisha URL maalum?"
 msgid "Color"
 msgstr "Rangi"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "That map is no longer available in this workspace."
 msgstr "Ramani hiyo haipatikani tena katika nafasi hii ya kazi."
@@ -12367,7 +12361,6 @@ msgstr "Tovuti inayopangisha faili haikujibu. Hili linaweza kuwa la muda."
 msgid "Shares one code list with {sharedList}."
 msgstr "Inashiriki orodha moja ya misimbo na {sharedList}."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
@@ -13614,7 +13607,6 @@ msgstr "Anwani ya barua pepe imeboreshwa"
 msgid "Sign in with a different account"
 msgstr "Ingia ukitumia akaunti tofauti"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
@@ -14737,8 +14729,6 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "Kamusi haikuhifadhiwa. Kagua sehemu zilizoangaziwa na ujaribu tena."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."

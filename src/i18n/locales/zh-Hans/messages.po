@@ -939,7 +939,6 @@ msgstr "无法从 FROM 子句中确定基础表。"
 msgid "People"
 msgstr "人员"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
@@ -3141,7 +3140,6 @@ msgstr "已更改数据"
 msgid "You need edit access to the combined dataset to update it."
 msgstr "您需要对合并数据集拥有编辑权限才能更新它。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
 msgstr "打开一个仪表板，或指定要将此地图添加到哪个仪表板。"
@@ -5696,8 +5694,6 @@ msgstr "恒等"
 msgid "Installed"
 msgstr "已安装"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
@@ -8262,8 +8258,6 @@ msgstr "要更改自定义 URL 吗？"
 msgid "Color"
 msgstr "颜色"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "That map is no longer available in this workspace."
 msgstr "该地图已不再在此工作区中可用。"
@@ -11851,7 +11845,6 @@ msgstr "托管文件的网站未响应。这可能是暂时的。"
 msgid "Shares one code list with {sharedList}."
 msgstr "与 {sharedList} 共享一个代码列表。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
@@ -13045,7 +13038,6 @@ msgstr "电子邮件地址已更新"
 msgid "Sign in with a different account"
 msgstr "使用其他账户登录"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
@@ -14124,8 +14116,6 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "字典未保存。请检查突出显示的字段，然后重试。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."

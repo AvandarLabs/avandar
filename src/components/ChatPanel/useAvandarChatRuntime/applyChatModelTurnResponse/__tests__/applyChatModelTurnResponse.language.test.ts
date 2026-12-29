@@ -1,0 +1,188 @@
+/** The fixed sentences of a hosted reply follow the conversation. */
+import "fake-indexeddb/auto";
+import { Model } from "@avandar/models";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { makeChatReplyCopyFromI18n } from "@/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n";
+import { activateLocale, i18n } from "@/i18n/i18n";
+import { applyChatModelTurnResponse } from "../applyChatModelTurnResponse";
+import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
+
+const { sqlOutcomeMock } = vi.hoisted(() => {
+  return { sqlOutcomeMock: vi.fn() };
+});
+
+vi.mock("@/lib/analytics/AnalyticsClient", () => {
+  return { AnalyticsClient: { logEvent: vi.fn() } };
+});
+
+vi.mock(
+  "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome",
+  () => {
+    return { waitForAppliedSqlOutcome: sqlOutcomeMock };
+  },
+);
+
+const SPANISH_EMPTY =
+  "Ejecuté la consulta, pero no se encontraron datos coincidentes.";
+
+function _createDispatchDoubles() {
+  return {
+    dashboardEditorDispatch: { queuePendingBlock: vi.fn() },
+    dataExplorerDispatch: {
+      setRawSql: vi.fn(),
+      setNlPrompt: vi.fn(),
+      applySqlMapping: vi.fn(),
+      applyChatQueryViz: vi.fn(),
+    },
+    chatPanelDispatch: {
+      setPendingClarification: vi.fn(),
+      setPendingCaseTypeDraft: vi.fn(),
+    },
+  };
+}
+
+/** Applies a response in an English app and returns the reply's text. */
+async function _getReplyText(
+  options: Readonly<{
+    question: string;
+    response: Omit<ChatResponse.T, "__type">;
+    app?: "data-explorer" | "dashboards" | "case-manager";
+    dashboardId?: string;
+  }>,
+): Promise<string> {
+  const result = await applyChatModelTurnResponse(
+    createPartialDoubleForTest<
+      Parameters<typeof applyChatModelTurnResponse>[0]
+    >({
+      response: Model.make("ChatResponse", options.response),
+      apiMessages: [
+        Model.make("ChatClientMessage", {
+          role: "user",
+          content: options.question,
+        }),
+      ],
+      currentPageContext: Model.make("ChatPageContext", {
+        app: options.app ?? "data-explorer",
+        dashboardId: options.dashboardId,
+      }),
+      workspaceId: "workspace-1",
+      isGenerationStale: () => {
+        return false;
+      },
+      copyRef: { current: makeChatReplyCopyFromI18n(i18n) },
+      parseSqlRef: { current: vi.fn() },
+      dashboardEditorStateRef: { current: {} },
+      ..._createDispatchDoubles(),
+    }),
+  );
+  const first = result.content?.[0];
+  return first?.type === "text" ? first.text : "";
+}
+
+describe("applyChatModelTurnResponse language", () => {
+  beforeEach(async () => {
+    sqlOutcomeMock.mockReset().mockResolvedValue("empty");
+    await activateLocale("en");
+  });
+
+  it("reports an empty query in Spanish above a Spanish summary", async () => {
+    await expect(
+      _getReplyText({
+        question: "solicitudes de 2031",
+        response: {
+          assistantText: "Estas son las solicitudes de 2031 por semana.",
+          generatedSql: { prompt: "", sql: "SELECT 1" },
+        },
+      }),
+    ).resolves.toBe(
+      `${SPANISH_EMPTY}\n\nEstas son las solicitudes de 2031 por semana.`,
+    );
+  });
+
+  it("matches an English summary even when the question was in Spanish", async () => {
+    await expect(
+      _getReplyText({
+        question: "cuantas solicitudes hubo?",
+        response: {
+          assistantText: "These are the requests for each week.",
+          generatedSql: { prompt: "", sql: "SELECT 1" },
+        },
+      }),
+    ).resolves.toContain("I ran the query, but no data matched it.");
+  });
+
+  it("ignores an English SQL announcement that the chat does not show", async () => {
+    await expect(
+      _getReplyText({
+        question: "cuantas solicitudes hubo?",
+        response: {
+          assistantText: "Here is the SQL I ran for that.",
+          generatedSql: { prompt: "", sql: "SELECT 1" },
+        },
+      }),
+    ).resolves.toBe(SPANISH_EMPTY);
+  });
+
+  it("confirms a dashboard block in Spanish when the model wrote no text", async () => {
+    await expect(
+      _getReplyText({
+        question: "agrega un titulo al tablero para las solicitudes",
+        app: "dashboards",
+        dashboardId: "dashboard-1",
+        response: {
+          assistantText: "",
+          dashboardBlock: { kind: "HeadingBlock", text: "Weekly requests" },
+        },
+      }),
+    ).resolves.toBe('Se agregó un encabezado: "Weekly requests".');
+  });
+
+  it.each([
+    {
+      fixedReply: "query_not_generated",
+      spanish:
+        "No pude generar una consulta para eso. Intente reformular la solicitud.",
+    },
+    {
+      fixedReply: "case_types_not_created",
+      spanish:
+        "No pude crear esos tipos de caso. Intente elegir de nuevo o describa lo que desea.",
+    },
+    {
+      fixedReply: "case_type_draft_ready",
+      spanish:
+        'Aquí tiene un borrador del tipo de caso "Voluntario". Ajuste lo que necesite a continuación y luego créelo.',
+    },
+  ] as const)(
+    "says the server's $fixedReply sentence in Spanish",
+    async ({ fixedReply, spanish }) => {
+      const response = {
+        assistantText: "The server's English words.",
+        fixedReply,
+        proposedCaseType: createPartialDoubleForTest<
+          NonNullable<ChatResponse.T["proposedCaseType"]>
+        >({ name: "Voluntario" }),
+      };
+      await expect(
+        _getReplyText({
+          question: "quiero registrar a los voluntarios del barrio",
+          app: "case-manager",
+          response,
+        }),
+      ).resolves.toBe(spanish);
+    },
+  );
+
+  it("keeps the server's words for a fixed sentence it does not know", async () => {
+    await expect(
+      _getReplyText({
+        question: "show me the open cases",
+        response: {
+          assistantText: "A sentence from a newer server.",
+          fixedReply: "added_later" as ChatResponse.T["fixedReply"],
+        },
+      }),
+    ).resolves.toBe("A sentence from a newer server.");
+  });
+});

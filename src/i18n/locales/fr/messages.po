@@ -994,7 +994,6 @@ msgstr "Impossible de déterminer une table de base à partir de la clause FROM.
 msgid "People"
 msgstr "Personnes"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
@@ -3328,7 +3327,6 @@ msgid "You need edit access to the combined dataset to update it."
 msgstr "Vous devez disposer d’un accès en modification au jeu de données "
 "combiné pour le mettre à jour."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
 msgstr "Ouvrez un tableau de bord ou indiquez le tableau de bord auquel vous "
@@ -6039,8 +6037,6 @@ msgstr "Identité"
 msgid "Installed"
 msgstr "Installé"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
@@ -8747,8 +8743,6 @@ msgstr "Modifier l’URL personnalisée ?"
 msgid "Color"
 msgstr "Couleur"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "That map is no longer available in this workspace."
 msgstr "Cette carte n’est plus disponible dans cet espace de travail."
@@ -12536,7 +12530,6 @@ msgstr "Le site qui héberge le fichier n’a pas répondu. Cela peut être "
 msgid "Shares one code list with {sharedList}."
 msgstr "Partage une liste de codes avec {sharedList}."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
@@ -13800,7 +13793,6 @@ msgstr "Adresse e-mail mise à jour"
 msgid "Sign in with a different account"
 msgstr "Se connecter avec un autre compte"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
@@ -14937,8 +14929,6 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 msgstr "Le dictionnaire n’a pas été enregistré. Vérifiez les champs mis en "
 "évidence, puis réessayez."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
-#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."

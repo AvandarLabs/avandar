@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { applyChatTurnResponse } from "@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse";
 import { recordClarificationShown } from "@/components/ChatPanel/recordClarificationShown/recordClarificationShown";
 import { approveGeneratedSqlAssumptions } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/approveGeneratedSqlAssumptions";
+import { loadLocalizedReply } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/loadLocalizedReply";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import {
   assumptionNeedsSignInOrApproval,
@@ -378,7 +379,16 @@ export async function applyChatModelTurnResponse(
     return { content: [] };
   }
   try {
-    return await _applyTurnResponseBody(rawOptions);
+    const { copy, response } = await loadLocalizedReply({
+      response: rawOptions.response,
+      messages: rawOptions.apiMessages,
+      appCopy: rawOptions.copyRef.current,
+    });
+    return await _applyTurnResponseBody({
+      ...rawOptions,
+      response,
+      copyRef: { current: copy },
+    });
   } catch (error) {
     if (_isAbandoned(rawOptions)) {
       return { content: [] };
