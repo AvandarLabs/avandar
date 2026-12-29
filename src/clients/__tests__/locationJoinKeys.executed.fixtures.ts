@@ -1,17 +1,20 @@
 /**
- * Shared DuckDB execution harness and fixtures for the `locationJoinKeys`
- * collection-to-join cross-check integration suite.
+ * Shared real Node DuckDB harness and fixtures for the `locationJoinKeys`
+ * collection-to-join cross-check integration suite, executing production
+ * `readDistinctAddresses` and `loadParquetIntoDuckDb` (including
+ * `createJoinedParquetViews` and `createRawValuesParquetView`).
  */
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { quoteSqlLiteral } from "@avandar/utils/sql";
-import { AddressChainSql } from "@/clients/DuckDbClient/AddressChainSql/AddressChainSql";
+import { quoteSqlIdentifier } from "@avandar/utils/sql";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { createNodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { createDuckDbParquetMethods } from "@/clients/DuckDbClient/duckDbClientMethods";
 import {
-  getLocationLookupTableName,
-  getParquetProjectionClauses,
+  getRawValuesViewName,
+  getRowNumberedViewName,
 } from "@/clients/DuckDbClient/duckDbSqlText";
+import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { LocationJoinSql } from "@/clients/DuckDbClient/LocationJoinSql/LocationJoinSql";
 import {
   LOCATION_MATCH_NOT_FOUND,
@@ -23,11 +26,13 @@ import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversio
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { NodeDuckDbHarness } from "@/clients/__tests__/locationRefresh.executed.fixtures";
+import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
+  DuckDbClientOperations,
   DuckDbLoadParquetOptions,
-  DuckDbLocationJoin,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
-import type { DuckDBConnection } from "@duckdb/node-api";
+import type { DistinctAddresses } from "@/clients/DuckDbClient/readDistinctAddresses/readDistinctAddresses";
 
 /** Plain DuckDB row object returned by executed integration queries. */
 export type ExecutedRowRecord = Record<string, unknown>;
@@ -36,37 +41,29 @@ type Replacements = DuckDbLoadParquetOptions["columnReplacements"];
 
 /** Configuration for one executed collection-and-join cross-check scenario. */
 export type LocationJoinKeysScenarioConfig = {
-  datasetName: string;
+  datasetId: Dataset.Id;
   storedSql: string;
   addressColumns: readonly string[];
-  reservedNames: readonly string[];
   columnReplacements?: Replacements;
   buildFoundRows: (
-    collected: ReadonlyArray<Readonly<ExecutedRowRecord>>,
+    collected: Readonly<DistinctAddresses>,
   ) => GeocodedAddress.T[];
 };
 
-/** Collected keys, physical row count, and joined/raw view outputs. */
+/** Collected addresses plus production public, row-numbered, and raw views. */
 export type LocationJoinKeysCrossCheckResult = {
-  collected: ExecutedRowRecord[];
-  rowCount: number;
+  collected: DistinctAddresses;
   publicRows: ExecutedRowRecord[];
   numberedRows: ExecutedRowRecord[];
+  publicSchema: ExecutedRowRecord[];
+  numberedSchema: ExecutedRowRecord[];
   rawSchema: ExecutedRowRecord[];
   rawRows: ExecutedRowRecord[];
 };
 
-type CreateViewsOptions = {
-  connection: DuckDBConnection;
-  quotedPath: string;
-  lookupTableName: string;
-  locationJoin: DuckDbLocationJoin;
-  reservedNames: readonly string[];
-  columnReplacements?: Replacements;
-};
-
 const WORKSPACE_ID = "10000000-0000-4000-8000-000000000001" as Workspace.Id;
-const DATASET_ID = "20000000-0000-4000-8000-000000000001" as Dataset.Id;
+const DEFAULT_DATASET_ID =
+  "20000000-0000-4000-8000-000000000001" as Dataset.Id;
 const NO_PRECISION_META = {
   precision: undefined,
   matchedLevel: undefined,
@@ -159,139 +156,84 @@ const CORE_FOUND_OVERRIDES: Readonly<
   },
 };
 
-async function _readRows(
-  options: Readonly<{ connection: DuckDBConnection; sql: string }>,
-): Promise<ExecutedRowRecord[]> {
-  return (await options.connection.runAndReadAll(options.sql)).getRowObjects();
-}
-
-async function _loadLookupTable(
-  options: Readonly<{
-    connection: DuckDBConnection;
-    dir: string;
-    datasetName: string;
-    csvText: string;
-  }>,
-): Promise<string> {
-  const csvPath = path.join(options.dir, `${options.datasetName}.csv`);
-  writeFileSync(csvPath, options.csvText, "utf8");
-  const lookupTableName = getLocationLookupTableName(options.datasetName);
-  await options.connection.run(
-    LocationJoinSql.buildDropLookupTable(lookupTableName),
-  );
-  await options.connection.run(
-    LocationJoinSql.buildCreateLookupTable(lookupTableName),
-  );
-  await options.connection.run(
-    LocationJoinSql.buildInsertLookupRows({
-      lookupTableName,
-      csvFileName: csvPath,
-    }),
-  );
-  return lookupTableName;
-}
-
-async function _createViews(
-  options: Readonly<CreateViewsOptions>,
-): Promise<void> {
-  const { connection, locationJoin, lookupTableName, quotedPath } = options;
-  const relationSql = `read_parquet(${quotedPath})`;
-  const projectionClauses = getParquetProjectionClauses(
-    options.columnReplacements,
-  );
-  const rawClauses = getParquetProjectionClauses(options.columnReplacements, {
-    omitsValueMappings: true,
-  });
-  const shared = {
-    projectionClauses,
-    lookupTableName,
-    locationJoin,
-    reservedNames: options.reservedNames,
-  };
-  await connection.run(
-    `CREATE OR REPLACE VIEW public_view AS ${LocationJoinSql.buildJoinedSelect({ ...shared, sourceSql: relationSql })}`,
-  );
-  await connection.run(
-    `CREATE OR REPLACE VIEW rows_view AS ${LocationJoinSql.buildJoinedSelect({ ...shared, sourceSql: `read_parquet(${quotedPath}, file_row_number = true)` })}`,
-  );
-  await connection.run(
-    `CREATE OR REPLACE VIEW raw_view AS SELECT * ${rawClauses.excludeClause} ${rawClauses.replaceClause} FROM ${relationSql}`,
-  );
-}
-
-async function _readViewSnapshot(
-  connection: DuckDBConnection,
-): Promise<
-  Pick<
-    LocationJoinKeysCrossCheckResult,
-    "publicRows" | "numberedRows" | "rawSchema" | "rawRows"
-  >
-> {
+async function _readProductionViews(
+  options: Readonly<{ datasetId: Dataset.Id; harness: NodeDuckDbHarness }>,
+): Promise<Omit<LocationJoinKeysCrossCheckResult, "collected">> {
+  const { datasetId, harness } = options;
+  const publicView = quoteSqlIdentifier(datasetId);
+  const rowsView = quoteSqlIdentifier(getRowNumberedViewName(datasetId));
+  const rawView = quoteSqlIdentifier(getRawValuesViewName(datasetId));
   return {
-    publicRows: await _readRows({
-      connection,
-      sql: "SELECT * FROM public_view ORDER BY row_id",
-    }),
-    numberedRows: await _readRows({
-      connection,
-      sql: "SELECT * FROM rows_view ORDER BY file_row_number",
-    }),
-    rawSchema: await _readRows({ connection, sql: "DESCRIBE raw_view" }),
-    rawRows: await _readRows({
-      connection,
-      sql: "SELECT * FROM raw_view ORDER BY row_id",
-    }),
+    publicRows: await harness.readRows(
+      `SELECT * FROM ${publicView} ORDER BY row_id`,
+    ),
+    numberedRows: await harness.readRows(
+      `SELECT * FROM ${rowsView} ORDER BY file_row_number`,
+    ),
+    publicSchema: await harness.readRows(`DESCRIBE ${publicView}`),
+    numberedSchema: await harness.readRows(`DESCRIBE ${rowsView}`),
+    rawSchema: await harness.readRows(`DESCRIBE ${rawView}`),
+    rawRows: await harness.readRows(`SELECT * FROM ${rawView} ORDER BY row_id`),
   };
 }
 
-type StagedLookup = {
-  collected: ExecutedRowRecord[];
-  rowCount: number;
-  lookupTableName: string;
-  locationJoin: DuckDbLocationJoin;
-};
-
-async function _collectAndStage(
+async function _collectFromHarness(
   options: Readonly<{
-    connection: DuckDBConnection;
-    dir: string;
     config: LocationJoinKeysScenarioConfig;
-    quotedPath: string;
+    datasetDuckDbLease: DatasetDuckDbLease;
+    harness: NodeDuckDbHarness;
   }>,
-): Promise<StagedLookup> {
-  const { config, connection, dir, quotedPath } = options;
-  const relationSql = `read_parquet(${quotedPath})`;
-  const collected = await _readRows({
-    connection,
-    sql: AddressChainSql.buildDistinctAddresses({
-      relationSql,
-      addressColumnOriginalNames: config.addressColumns,
-    }),
+): Promise<DistinctAddresses> {
+  const parquetMethods = createDuckDbParquetMethods(() => {
+    return createPartialDoubleForTest<DuckDbClientOperations>({
+      runRawQuery: options.harness.runRawQuery,
+    });
   });
-  const countRows = await _readRows({
-    connection,
-    sql: AddressChainSql.buildRowCount(relationSql),
+  return await parquetMethods.readDistinctAddresses({
+    tableName: options.config.datasetId,
+    addressColumnOriginalNames: options.config.addressColumns,
+    datasetDuckDbLease: options.datasetDuckDbLease,
+  });
+}
+
+async function _runLeasedCrossCheck(
+  options: Readonly<{
+    config: LocationJoinKeysScenarioConfig;
+    datasetDuckDbLease: DatasetDuckDbLease;
+    harness: NodeDuckDbHarness;
+    parquetBlob: Blob;
+  }>,
+): Promise<LocationJoinKeysCrossCheckResult> {
+  const { config, datasetDuckDbLease, harness, parquetBlob } = options;
+  await harness.loadParquet({
+    tableName: config.datasetId,
+    blob: parquetBlob,
+    datasetDuckDbLease,
+  });
+  const collected = await _collectFromHarness({
+    config,
+    datasetDuckDbLease,
+    harness,
   });
   const foundRows = config.buildFoundRows(collected);
-  const csvText = LocationLookup.buildCsvText(foundRows);
-  const lookupTableName = await _loadLookupTable({
-    connection,
-    dir,
-    datasetName: config.datasetName,
-    csvText,
-  });
-  return {
-    collected,
-    rowCount: Number(countRows[0]?.row_count ?? 0),
-    lookupTableName,
+  const lookupCsvText = LocationLookup.buildCsvText(foundRows);
+  await harness.loadParquet({
+    tableName: config.datasetId,
+    blob: parquetBlob,
+    columnReplacements: config.columnReplacements,
+    datasetDuckDbLease,
     locationJoin: {
       addressKeySql: LocationJoinSql.buildRowAddressKeySql(
         config.addressColumns,
       ),
-      lookupCsvText: csvText,
+      lookupCsvText,
       lookupRowCount: foundRows.length,
       outputColumnNames: DEFAULT_LOCATION_OUTPUTS,
     },
+  });
+  return {
+    collected,
+    ...(await _readProductionViews({ datasetId: config.datasetId, harness })),
   };
 }
 
@@ -305,7 +247,7 @@ export function makeFoundLocationFixture(
     }>,
 ): GeocodedAddress.T {
   return {
-    datasetId: DATASET_ID,
+    datasetId: DEFAULT_DATASET_ID,
     workspaceId: WORKSPACE_ID,
     status: "found",
     source: "provider",
@@ -323,62 +265,55 @@ export function makeFoundLocationFixture(
 
 /** Maps collected core rows into provider, manual, and not-found rows. */
 export function buildCoreFoundLocationRows(
-  collected: ReadonlyArray<Readonly<ExecutedRowRecord>>,
+  collected: Readonly<DistinctAddresses>,
 ): GeocodedAddress.T[] {
-  return collected.flatMap((row) => {
-    const addressKey = String(row.address_key);
-    const override = CORE_FOUND_OVERRIDES[addressKey];
+  return collected.addresses.flatMap((row) => {
+    const override = CORE_FOUND_OVERRIDES[row.addressKey];
     if (override === undefined) {
       return [];
     }
     return [
       makeFoundLocationFixture({
         ...override,
-        addressKey,
-        addressText: String(row.address_text),
+        addressKey: row.addressKey,
+        addressText: row.addressText,
       }),
     ];
   });
 }
 
 /**
- * Writes a real Parquet file, collects distinct keys with `AddressChainSql`,
- * serializes and imports found locations, creates public/rows/raw views, and
- * returns all executed rows for assertions.
+ * Writes a real Parquet blob, collects distinct addresses through production
+ * `readDistinctAddresses`, loads joined views through production
+ * `loadParquetIntoDuckDb`, and returns all production view rows and schemas.
  */
 export async function runLocationJoinKeysScenario(
   config: Readonly<LocationJoinKeysScenarioConfig>,
 ): Promise<LocationJoinKeysCrossCheckResult> {
-  const dir = mkdtempSync(path.join(tmpdir(), "ava-loc-keys-int-"));
-  try {
-    return await withDuckDb(async (connection) => {
-      const quotedPath = quoteSqlLiteral(
-        path.join(dir, `${config.datasetName}.parquet`),
+  return await withDuckDb(async (connection) => {
+    const harness = await createNodeDuckDbHarness(connection);
+    try {
+      const parquetBlob = await harness.writeParquetBlobFromSql(
+        config.storedSql,
       );
-      await connection.run(
-        `COPY (${config.storedSql}) TO ${quotedPath} (FORMAT PARQUET)`,
+      const { runCoordinatedDatasetDuckDbOperation } = DatasetDuckDbCoordinator;
+      return await runCoordinatedDatasetDuckDbOperation({
+        datasetIds: [config.datasetId],
+        operation: async (datasetDuckDbLease) => {
+          return await _runLeasedCrossCheck({
+            config,
+            datasetDuckDbLease,
+            harness,
+            parquetBlob,
+          });
+        },
+      });
+    } finally {
+      resetTrackedLocationLookupsForTest();
+      DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(
+        config.datasetId,
       );
-      const staged = await _collectAndStage({
-        connection,
-        dir,
-        config,
-        quotedPath,
-      });
-      await _createViews({
-        connection,
-        quotedPath,
-        lookupTableName: staged.lookupTableName,
-        locationJoin: staged.locationJoin,
-        reservedNames: config.reservedNames,
-        columnReplacements: config.columnReplacements,
-      });
-      return {
-        collected: staged.collected,
-        rowCount: staged.rowCount,
-        ...(await _readViewSnapshot(connection)),
-      };
-    });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+      harness.cleanup();
+    }
+  });
 }

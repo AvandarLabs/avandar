@@ -30,16 +30,23 @@ export type DistinctAddresses = {
 };
 
 function _assertDatasetLease(
-  lease: DatasetDuckDbLease | undefined,
+  lease: DatasetDuckDbLease | null | undefined,
 ): DatasetDuckDbLease {
-  if (lease === undefined || !(lease.datasetIds instanceof Set)) {
+  if (
+    lease === undefined ||
+    lease === null ||
+    !(lease.datasetIds instanceof Set)
+  ) {
     throw new Error("DuckDB distinct address read requires a dataset lease");
   }
   return lease;
 }
 
 function _toRowCount(value: unknown): number {
-  const count = Number(value ?? 0);
+  if (typeof value !== "number" && typeof value !== "bigint") {
+    throw new Error("Expected a non-negative integer row count from DuckDB");
+  }
+  const count = Number(value);
   if (!Number.isSafeInteger(count) || count < 0) {
     throw new Error("Expected a non-negative integer row count from DuckDB");
   }

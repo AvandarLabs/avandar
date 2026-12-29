@@ -255,8 +255,14 @@ describe("readDistinctAddresses", () => {
       createPartialDoubleForTest<Parameters<typeof readDistinctAddresses>[0]>(
         baseRead,
       );
+    const nullLeaseInput = createPartialDoubleForTest<
+      Parameters<typeof readDistinctAddresses>[0]
+    >({ ...baseRead, datasetDuckDbLease: null });
     await expect(readDistinctAddresses(missingLeaseInput)).rejects.toThrow(
-      /lease/i,
+      /requires a dataset lease/i,
+    );
+    await expect(readDistinctAddresses(nullLeaseInput)).rejects.toThrow(
+      /requires a dataset lease/i,
     );
     await expect(
       _readWithLease({ ...baseRead, leaseDatasetIds: [OTHER_DATASET_ID] }),
@@ -271,6 +277,12 @@ describe("readDistinctAddresses", () => {
     DatasetDuckDbCoordinator.markDatasetDuckDbTableInvalid(DATASET_ID);
     await expect(_readWithLease(baseRead)).rejects.toThrow(/invalid table/i);
     expect(runRawQuery).not.toHaveBeenCalled();
+
+    DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(DATASET_ID);
+    const malformed = _createStubClient([[], [{}]]);
+    await expect(
+      _readWithLease({ ...baseRead, client: malformed.client }),
+    ).rejects.toThrow(/non-negative integer row count/i);
   });
 
   it("exposes readDistinctAddresses through createDuckDbParquetMethods", async () => {
