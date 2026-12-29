@@ -12,6 +12,7 @@ import {
   LOCATED_PRINCIPAL_KEY,
   LOCATED_WORKSPACE_ID,
   makeFoundLocationForTest,
+  makeLocatedColumnForTest,
   makeLocatedColumnsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import {
@@ -24,6 +25,7 @@ import {
   getTableOrViewNamesMock,
   googleSheetsSourceGetAllMock,
   loadParquetMock,
+  LOCATED_NOTES_COLUMN_ID,
   postgresSourceGetAllMock,
   projectParquetBlobMock,
   resetLocatedCoverageTestState,
@@ -149,17 +151,65 @@ afterEach(() => {
   CatalogReads.resetForTest();
 });
 
+function _createSingleDatasetMediator() {
+  return createLocatedWorkspaceMediator({
+    relationCache,
+    getQueryDependencies: async () => {
+      return [LOCATED_DATASET_ID];
+    },
+  });
+}
+
+function _assertRenamedLocationLoad(): void {
+  const loadCall = loadParquetMock.mock.calls[0]?.[0] as Record<
+    string,
+    unknown
+  >;
+  expect(loadCall).toEqual(
+    expect.objectContaining({
+      tableName: LOCATED_DATASET_ID,
+      columnReplacements: {
+        street: expect.objectContaining({ alias: "street_name" }),
+      },
+      locationJoin: expect.objectContaining({
+        lookupRowCount: 1,
+        outputColumnNames: {
+          latitude: "lat_display",
+          longitude: "longitude",
+          locationMatch: "location_match",
+        },
+      }),
+    }),
+  );
+  expect(
+    Object.keys(loadCall.columnReplacements as Record<string, unknown>),
+  ).not.toContain("latitude");
+}
+
+function _makeRenamedLocatedColumnsWithNotes() {
+  return [
+    ...makeLocatedColumnsForTest({
+      street: { originalName: "street", name: "street_name" },
+      latitude: { originalName: "latitude", name: "lat_display" },
+    }),
+    makeLocatedColumnForTest({
+      id: LOCATED_NOTES_COLUMN_ID,
+      originalName: "notes",
+      name: "notes",
+      columnIdx: 5,
+    }),
+  ];
+}
+
 describe("QueryMediator located view loads and physical coverage", () => {
   it.each(["csv_file", "google_sheets", "postgres_table"] as const)(
-    "loads a joined view with one column read for %s sources",
+    "loads a joined select-star view with one column read and no virtual output replacements for %s sources",
     async (sourceType) => {
       _mockSourceRecord(sourceType);
-      const mediator = await createLocatedWorkspaceMediator({
-        relationCache,
-        getQueryDependencies: async () => {
-          return [LOCATED_DATASET_ID];
-        },
-      });
+      datasetColumnGetAllMock.mockResolvedValue(
+        _makeRenamedLocatedColumnsWithNotes(),
+      );
+      const mediator = await _createSingleDatasetMediator();
 
       await mediator.runQuery({
         rawSql: `SELECT * FROM "${LOCATED_DATASET_ID}"`,
@@ -167,19 +217,7 @@ describe("QueryMediator located view loads and physical coverage", () => {
 
       expect(datasetColumnGetAllMock).toHaveBeenCalledTimes(1);
       expect(loadParquetMock).toHaveBeenCalledTimes(1);
-      expect(loadParquetMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tableName: LOCATED_DATASET_ID,
-          locationJoin: expect.objectContaining({
-            lookupRowCount: 1,
-            outputColumnNames: {
-              latitude: "latitude",
-              longitude: "longitude",
-              locationMatch: "location_match",
-            },
-          }),
-        }),
-      );
+      _assertRenamedLocationLoad();
       expect(await _readStoredCoverage()).toBe("all");
       expect(QueryableRelationColumns.getColumns(LOCATED_DATASET_ID)).toBe(
         "all",
@@ -189,12 +227,7 @@ describe("QueryMediator located view loads and physical coverage", () => {
 
   it("expands latitude to stored address inputs with no physical lookup outputs", async () => {
     _mockSourceRecord("csv_file");
-    const mediator = await createLocatedWorkspaceMediator({
-      relationCache,
-      getQueryDependencies: async () => {
-        return [LOCATED_DATASET_ID];
-      },
-    });
+    const mediator = await _createSingleDatasetMediator();
 
     await mediator.runQuery({
       rawSql: `SELECT "latitude" FROM "${LOCATED_DATASET_ID}"`,
@@ -223,20 +256,12 @@ describe("QueryMediator located view loads and physical coverage", () => {
     );
   });
 
-  it("expands explicit neededColumnsByDatasetId overrides and omits virtual output replacements on select-star", async () => {
+  it("narrows acquisition to stored address inputs for explicit neededColumnsByDatasetId overrides", async () => {
     _mockSourceRecord("csv_file");
-    datasetColumnGetAllMock.mockResolvedValue([
-      ...makeLocatedColumnsForTest({
-        street: { originalName: "street", name: "street_name" },
-        latitude: { originalName: "latitude", name: "lat_display" },
-      }),
-    ]);
-    const mediator = await createLocatedWorkspaceMediator({
-      relationCache,
-      getQueryDependencies: async () => {
-        return [LOCATED_DATASET_ID];
-      },
-    });
+    datasetColumnGetAllMock.mockResolvedValue(
+      _makeRenamedLocatedColumnsWithNotes(),
+    );
+    const mediator = await _createSingleDatasetMediator();
 
     await mediator.runQuery({
       rawSql: [
@@ -246,35 +271,25 @@ describe("QueryMediator located view loads and physical coverage", () => {
       neededColumnsByDatasetId: { [LOCATED_DATASET_ID]: ["lat_display"] },
     });
 
-    const loadCall = loadParquetMock.mock.calls[0]?.[0] as Record<
-      string,
-      unknown
-    >;
-    expect(loadCall.locationJoin).toEqual(
-      expect.objectContaining({
-        outputColumnNames: {
-          latitude: "lat_display",
-          longitude: "longitude",
-          locationMatch: "location_match",
-        },
-      }),
+    const acquiredColumns = acquireMock.mock.calls[0]?.[0]?.columns;
+    expect(acquiredColumns).toEqual(["city", "street"]);
+    expect(acquiredColumns).not.toContain("notes");
+    expect(acquiredColumns).not.toContain("lat_display");
+    expect(acquiredColumns).not.toContain("latitude");
+    expect(projectParquetBlobMock).toHaveBeenCalledWith(
+      expect.objectContaining({ columns: ["city", "street"] }),
     );
-    expect(loadCall.columnReplacements).toEqual({
-      street: expect.objectContaining({ alias: "street_name" }),
-    });
-    expect(
-      Object.keys(loadCall.columnReplacements as Record<string, unknown>),
-    ).not.toContain("latitude");
+    expect(await _readStoredCoverage()).toEqual(["city", "street"]);
+    expect(QueryableRelationColumns.getColumns(LOCATED_DATASET_ID)).toEqual([
+      "city",
+      "street",
+    ]);
+    _assertRenamedLocationLoad();
   });
 
   it("runs a narrow ordinary query without a join, then reloads wider with a join on location demand", async () => {
     _mockSourceRecord("csv_file");
-    const mediator = await createLocatedWorkspaceMediator({
-      relationCache,
-      getQueryDependencies: async () => {
-        return [LOCATED_DATASET_ID];
-      },
-    });
+    const mediator = await _createSingleDatasetMediator();
 
     await mediator.runQuery({
       rawSql: `SELECT "notes" FROM "${LOCATED_DATASET_ID}"`,
@@ -340,12 +355,7 @@ describe("QueryMediator located view loads and physical coverage", () => {
     runRawQueryMock.mockResolvedValue({
       data: [{ street: "221B Baker St" }],
     });
-    const mediator = await createLocatedWorkspaceMediator({
-      relationCache,
-      getQueryDependencies: async () => {
-        return [LOCATED_DATASET_ID];
-      },
-    });
+    const mediator = await _createSingleDatasetMediator();
 
     const result = await mediator.runQuery({
       rawSql: `SELECT "street", "notes" FROM "${LOCATED_DATASET_ID}"`,
