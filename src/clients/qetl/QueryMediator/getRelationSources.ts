@@ -71,8 +71,9 @@ function _isProjectionCurrent({
  * A present table with no sidecar entry, such as one an upload's transcode
  * loaded outside this recorder, is treated as `"all"` built with no
  * projection: it is served only while its dataset needs no renames, casts,
- * or conversions. A caller that passes no projection keys, such as a
- * `stored` session, never compares them.
+ * or conversions. Omitting a dataset's projection key skips comparison for
+ * non-location views, but still forces a miss against location-scoped views
+ * unless an active valid public snapshot owns the table.
  */
 export async function probeRelationCache(
   queryDependencies: readonly Dataset.Id[],

@@ -1,15 +1,13 @@
-import { makeIdLookupRecord, promiseMap } from "@avandar/utils";
+import { makeIdLookupRecord } from "@avandar/utils";
 import { coversColumns } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { ParquetLoadContext } from "@/clients/DuckDbClient/ParquetLoadContext/ParquetLoadContext";
-import {
-  LocationReadScope,
-  LocationReadScopeError,
-} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationProjectionKey } from "@/clients/qetl/QueryMediator/datasetLocations/LocationProjectionKey/LocationProjectionKey";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import {
   assertQueryScopeCurrent,
+  getQueryScopeErrorIfObsolete,
   retireObsoleteDatasetsUnderLease,
 } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import { UNREAD_PROJECTION_KEY } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
@@ -113,20 +111,22 @@ function _getRecordedProjectionKey(
     (ticket === undefined
       ? undefined
       : LocationReadScope.getWorkspaceEpoch(ticket.workspaceId));
-  return LocationProjectionKey.fromDatasetSnapshot({
-    baseProjectionKey,
-    locationState,
-    binding: loadOptions.datasetLocations?.bindingByDatasetId[datasetId],
-    stamp: loadOptions.datasetLocations?.stampByDatasetId[datasetId],
-    ticket,
-    workspaceEpoch,
-    loadState:
-      locationLoadStatus === "missing-inputs"
-        ? "missing-inputs"
-        : coveredJoin !== undefined
-          ? "joined"
-          : "unjoined",
-  });
+  return (
+    LocationProjectionKey.fromDatasetSnapshot({
+      baseProjectionKey,
+      locationState,
+      binding: loadOptions.datasetLocations?.bindingByDatasetId[datasetId],
+      stamp: loadOptions.datasetLocations?.stampByDatasetId[datasetId],
+      ticket,
+      workspaceEpoch,
+      loadState:
+        locationLoadStatus === "missing-inputs"
+          ? "missing-inputs"
+          : coveredJoin !== undefined
+            ? "joined"
+            : "unjoined",
+    }) ?? UNREAD_PROJECTION_KEY
+  );
 }
 
 function _getCoveredLocationJoin(
@@ -331,6 +331,31 @@ async function _loadSingleRelation(
   return [relation.datasetId, locationLoadStatus] as const;
 }
 
+type SingleRelationLoadEntry = readonly [
+  Dataset.Id,
+  DuckDbLocationLoadStatus | undefined,
+];
+
+function _collectLoadedLocationStatuses(
+  settled: ReadonlyArray<PromiseSettledResult<SingleRelationLoadEntry>>,
+): Record<string, DuckDbLocationLoadStatus> {
+  const firstFailure = settled.find((entry): entry is PromiseRejectedResult => {
+    return entry.status === "rejected";
+  });
+  if (firstFailure !== undefined) {
+    throw firstFailure.reason;
+  }
+  return Object.fromEntries(
+    settled.flatMap((entry) => {
+      if (entry.status !== "fulfilled") {
+        return [];
+      }
+      const [datasetId, status] = entry.value;
+      return status === undefined ? [] : [[datasetId, status] as const];
+    }),
+  );
+}
+
 /**
  * Writes newly acquired relations to the storage tier and loads every relation
  * into the queryable tier, attaching location joins only when physical bytes
@@ -349,27 +374,23 @@ export async function loadRelationBytes(
   assertQueryScopeCurrent(scopeGuard);
   await writeStoredRelationBytes({ ...options, logger: _relationLogger });
   const touchedDatasetIds = new Set<Dataset.Id>();
-  try {
-    const statuses = await promiseMap(options.relations, (relation) => {
+  const settled = await Promise.allSettled(
+    options.relations.map((relation) => {
       return _loadSingleRelation({
         loadOptions: options,
         relation,
         touchedDatasetIds,
       });
+    }),
+  );
+  const scopeError = getQueryScopeErrorIfObsolete(scopeGuard);
+  if (scopeError !== undefined) {
+    await retireObsoleteDatasetsUnderLease({
+      ...scopeGuard,
+      datasetIds: Array.from(touchedDatasetIds),
+      datasetDuckDbLease: options.datasetDuckDbLease,
     });
-    return Object.fromEntries(
-      statuses.flatMap(([datasetId, status]) => {
-        return status === undefined ? [] : [[datasetId, status] as const];
-      }),
-    );
-  } catch (error: unknown) {
-    if (error instanceof LocationReadScopeError) {
-      await retireObsoleteDatasetsUnderLease({
-        ...scopeGuard,
-        datasetIds: Array.from(touchedDatasetIds),
-        datasetDuckDbLease: options.datasetDuckDbLease,
-      });
-    }
-    throw error;
+    throw scopeError;
   }
+  return _collectLoadedLocationStatuses(settled);
 }

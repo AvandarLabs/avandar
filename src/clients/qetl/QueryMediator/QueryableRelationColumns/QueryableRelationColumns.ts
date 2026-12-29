@@ -186,11 +186,12 @@ export const QueryableRelationColumns = {
 
   /**
    * Whether this dataset's view was built with `projectionKey`. A view
-   * recorded without a key is current. A view this process did not record,
-   * such as a table an upload's transcode loaded, holds the dataset as
-   * stored, so it is current only while `projectionKey` asks for no renames,
-   * casts, or conversions. Otherwise it is rebuilt, so a dataset converted
-   * in the session that uploaded it shows the conversion.
+   * recorded without a key is current only for non-location projection keys.
+   * A view this process did not record, such as a table an upload's transcode
+   * loaded, holds the dataset as stored, so it is current only while
+   * `projectionKey` asks for no renames, casts, or conversions. Otherwise it
+   * is rebuilt, so a dataset converted in the session that uploaded it shows
+   * the conversion.
    */
   isProjectionCurrent: _isProjectionCurrent,
 

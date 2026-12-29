@@ -98,11 +98,8 @@ function _fromDatasetSnapshot(
   options: LocationProjectionKeyOptions,
 ): string | undefined {
   const { baseProjectionKey, locationState } = options;
-  if (locationState === undefined) {
+  if (locationState === undefined || locationState === "unbound") {
     return baseProjectionKey;
-  }
-  if (locationState === "unbound") {
-    return baseProjectionKey ?? UNREAD_PROJECTION_KEY;
   }
   const resolvedBaseKey = baseProjectionKey ?? UNREAD_PROJECTION_KEY;
   const scopeTuple = _buildScopeTuple({
