@@ -29,10 +29,7 @@
       "flag": true
     }
   ],
-  "monthCounts": [
-    1,
-    2
-  ],
+  "monthCounts": [1, 2],
   "monthBreakdown": [
     {
       "month": "2026-01",

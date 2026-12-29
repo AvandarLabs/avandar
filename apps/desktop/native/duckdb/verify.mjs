@@ -5,7 +5,6 @@ import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
-
 import {
   buildKit,
   DEFAULT_CACHE_DIR,
@@ -263,10 +262,14 @@ function _parseEntitlementsXml(xmlText) {
     return {};
   }
   const xmlPayload = trimmed.slice(plistStart);
-  const jsonText = execFileSync("plutil", ["-convert", "json", "-o", "-", "-"], {
-    input: xmlPayload,
-    encoding: "utf8",
-  });
+  const jsonText = execFileSync(
+    "plutil",
+    ["-convert", "json", "-o", "-", "-"],
+    {
+      input: xmlPayload,
+      encoding: "utf8",
+    },
+  );
   return JSON.parse(jsonText);
 }
 
@@ -563,7 +566,10 @@ export async function compileProbe(kit, options = {}) {
   if (!fs.existsSync(probeSourcePath)) {
     throw new Error(`Probe C++ source not found: ${probeSourcePath}`);
   }
-  if (!kit.includeDir || !fs.existsSync(path.join(kit.includeDir, "duckdb.hpp"))) {
+  if (
+    !kit.includeDir ||
+    !fs.existsSync(path.join(kit.includeDir, "duckdb.hpp"))
+  ) {
     throw new Error(`Kit includeDir missing duckdb.hpp: ${kit.includeDir}`);
   }
   if (!kit.library || !fs.existsSync(kit.library)) {
@@ -1241,7 +1247,9 @@ export async function verifyKit(kit, options = {}) {
         `America/New_York month counts mismatch: expected ${JSON.stringify(reference.monthCounts)}, got ${JSON.stringify(payload.monthCounts)}`,
       );
     }
-    if (!_monthBreakdownEqual(payload.monthBreakdown, reference.monthBreakdown)) {
+    if (
+      !_monthBreakdownEqual(payload.monthBreakdown, reference.monthBreakdown)
+    ) {
       mismatches.push(
         `America/New_York month breakdown mismatch: expected ${JSON.stringify(reference.monthBreakdown)}, got ${JSON.stringify(payload.monthBreakdown)}`,
       );
@@ -1449,7 +1457,9 @@ async function _main() {
     const reference = await generateStockReference();
     const formatted = `${JSON.stringify(reference, null, 2)}\n`;
     if (args.outPath) {
-      fs.mkdirSync(path.dirname(path.resolve(args.outPath)), { recursive: true });
+      fs.mkdirSync(path.dirname(path.resolve(args.outPath)), {
+        recursive: true,
+      });
       fs.writeFileSync(args.outPath, formatted, "utf8");
     } else {
       process.stdout.write(formatted);

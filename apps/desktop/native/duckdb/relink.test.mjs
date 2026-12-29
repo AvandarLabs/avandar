@@ -16,7 +16,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
-
 import { buildKit, DEFAULT_CACHE_DIR } from "./build.mjs";
 import {
   buildGeosFromSource,
@@ -163,7 +162,14 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
         arch: "arm64",
         geosDigest: replacementDigest,
         geosVersion: "3.14.2relinked-CAPI-1.20.5",
-        archives: [{ name: "libgeos_c.a", sha256: replacementDigest, bytes: 1, replaced: true }],
+        archives: [
+          {
+            name: "libgeos_c.a",
+            sha256: replacementDigest,
+            bytes: 1,
+            replaced: true,
+          },
+        ],
         kitInputDigest: armKit.inputDigest,
         extensions: armKit.extensions,
       }),
@@ -196,10 +202,7 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
       stdio: ["ignore", "pipe", "pipe"],
     });
 
-    await assert.rejects(
-      linkedGeos(relinkedPath),
-      /signature|codesign/i,
-    );
+    await assert.rejects(linkedGeos(relinkedPath), /signature|codesign/i);
   });
 
   it("compares clean builds by component inventory and versions", () => {
@@ -237,9 +240,7 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
     };
     const versionMismatch = compareCleanBuilds(armKit, bumpedGeosKit);
     assert.equal(versionMismatch.matches, false);
-    assert.ok(
-      versionMismatch.differences.some((entry) => /geos/i.test(entry)),
-    );
+    assert.ok(versionMismatch.differences.some((entry) => /geos/i.test(entry)));
 
     const extraExtensionKit = {
       ...secondCleanKit,

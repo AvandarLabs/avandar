@@ -3,13 +3,7 @@
   "duckdbCommit": "d8cdaa33fda8df955cc76ef58a280f68f4cd43fa",
   "spatialCommit": "eb1e57c9d92c0f3f76eb03eaa52c315090f328cc",
   "deploymentTarget": "15.0",
-  "extensions": [
-    "core_functions",
-    "icu",
-    "json",
-    "parquet",
-    "spatial"
-  ],
+  "extensions": ["core_functions", "icu", "json", "parquet", "spatial"],
   "buildOptions": {
     "cmakeBuildType": "Release",
     "extensionStaticBuild": true,

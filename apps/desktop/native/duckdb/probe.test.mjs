@@ -15,13 +15,8 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-
 import { buildKit, DEFAULT_CACHE_DIR } from "./build.mjs";
-import {
-  classifyProbeFailure,
-  compileProbe,
-  verifyKit,
-} from "./verify.mjs";
+import { classifyProbeFailure, compileProbe, verifyKit } from "./verify.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OFFLINE_SANDBOX_PROFILE = path.join(__dirname, "offline.sb");

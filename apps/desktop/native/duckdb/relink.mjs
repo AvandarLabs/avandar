@@ -5,7 +5,6 @@ import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
-
 import {
   buildKit,
   DEFAULT_CACHE_DIR,
@@ -136,9 +135,7 @@ function _readMachOSection(binaryPath, segmentName, sectionName) {
   const matchedBlock = blocks.slice(1).find((block) => {
     const sectMatch = block.match(/^\s*sectname\s+(\S+)/m);
     const segMatch = block.match(/^\s*segname\s+(\S+)/m);
-    return (
-      sectMatch?.[1] === sectionName && segMatch?.[1] === segmentName
-    );
+    return sectMatch?.[1] === sectionName && segMatch?.[1] === segmentName;
   });
 
   if (!matchedBlock) {
@@ -442,11 +439,7 @@ function _buildRelinkedKit(kit, locatedGeos) {
 }
 
 function _verifyLinkMap(mapText, options) {
-  const {
-    replacedArchives,
-    disallowedOriginals,
-    effectiveGeosCPath,
-  } = options;
+  const { replacedArchives, disallowedOriginals, effectiveGeosCPath } = options;
 
   const lines = mapText.split(/\r?\n/);
   const objectFilesStart = lines.findIndex(
@@ -455,12 +448,12 @@ function _verifyLinkMap(mapText, options) {
   const sectionsStart = lines.findIndex(
     (line) => line.trim() === "# Sections:",
   );
-  const symbolsStart = lines.findIndex(
-    (line) => line.trim() === "# Symbols:",
-  );
+  const symbolsStart = lines.findIndex((line) => line.trim() === "# Symbols:");
 
   if (objectFilesStart === -1 || symbolsStart === -1) {
-    throw new Error("Linker map is missing expected Object files or Symbols sections");
+    throw new Error(
+      "Linker map is missing expected Object files or Symbols sections",
+    );
   }
 
   const objectFilesEnd =
@@ -697,7 +690,9 @@ export function compareCleanBuilds(kitA, kitB) {
       differences.push(`Unexpected static archive in second build: ${name}`);
     });
 
-  const leftByName = new Map(left.components.map((entry) => [entry.name, entry]));
+  const leftByName = new Map(
+    left.components.map((entry) => [entry.name, entry]),
+  );
   const rightByName = new Map(
     right.components.map((entry) => [entry.name, entry]),
   );
@@ -837,9 +832,15 @@ export async function getLinkedGeosFromBinary(binaryPath) {
     );
   }
 
-  const cstringBuffer = _readMachOSection(resolvedBinary, "__TEXT", "__cstring");
+  const cstringBuffer = _readMachOSection(
+    resolvedBinary,
+    "__TEXT",
+    "__cstring",
+  );
   if (!cstringBuffer) {
-    throw new Error(`Binary is missing __TEXT,__cstring section: ${resolvedBinary}`);
+    throw new Error(
+      `Binary is missing __TEXT,__cstring section: ${resolvedBinary}`,
+    );
   }
 
   const binaryGeosVersions = [
@@ -1147,11 +1148,7 @@ export async function relink(kit, geosLibrary, options = {}) {
   const linkMapPath = path.join(scratchDir, "probe.map");
 
   try {
-    fs.writeFileSync(
-      provenancePath,
-      `${JSON.stringify(provenance)}\n`,
-      "utf8",
-    );
+    fs.writeFileSync(provenancePath, `${JSON.stringify(provenance)}\n`, "utf8");
 
     await compileProbe(relinkKit, {
       probeSourcePath,

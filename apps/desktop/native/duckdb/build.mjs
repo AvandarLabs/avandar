@@ -8,17 +8,45 @@ import { fileURLToPath } from "node:url";
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(MODULE_DIR, "../../../..");
 
+/**
+ * The only DuckDB release this toolchain supports. Use it to reject kits
+ * built from another release or to label results captured from stock DuckDB.
+ */
 export const DUCKDB_VERSION = "1.5.5";
 
-export const DEFAULT_CACHE_DIR = path.join(REPO_ROOT, ".temp", "desktop-duckdb");
+/**
+ * Default directory for downloaded source archives and built kits, used when
+ * a caller passes no `cacheDir`. Pass it explicitly to reuse the local kits,
+ * for example in tests that run offline.
+ */
+export const DEFAULT_CACHE_DIR = path.join(
+  REPO_ROOT,
+  ".temp",
+  "desktop-duckdb",
+);
 
+/**
+ * Default manifest of pinned source archives, digests, and build options.
+ * Builds read it when a caller passes no `inputsPath`, for example to find
+ * and verify the GEOS source archive.
+ */
 export const DEFAULT_INPUTS_PATH = path.join(MODULE_DIR, "inputs.json");
 
+/**
+ * Default CMake configuration that selects the extensions statically linked
+ * into a kit. Its contents are part of the input digest, so editing this file
+ * produces a new cache entry.
+ */
 export const DEFAULT_EXTENSIONS_CMAKE_PATH = path.join(
   MODULE_DIR,
   "extensions.cmake",
 );
 
+/**
+ * Exact set of extensions every kit must contain, in sorted order. Use it to
+ * reject kits with missing or extra extensions and to compare against the
+ * sorted extensions a probe reports as loaded.
+ */
 export const REQUIRED_EXTENSIONS = [
   "core_functions",
   "icu",
@@ -40,6 +68,10 @@ const TARGET_CONFIG = {
   },
 };
 
+/**
+ * macOS target triples a kit can be built for. Use this list to tell callers
+ * which targets are accepted, for example in CLI help or error messages.
+ */
 export const SUPPORTED_TARGETS = Object.keys(TARGET_CONFIG);
 
 const KIT_STATIC_ARCHIVES = [
@@ -696,9 +728,7 @@ function _assertKitSymbols(kit, inspectSymbols) {
     (symbol) => symbol === "_GEOSversion" || symbol === "GEOSversion",
   );
   if (!hasGeosVersion) {
-    throw new Error(
-      "GEOS C API symbol 'GEOSversion' missing from libgeos_c.a",
-    );
+    throw new Error("GEOS C API symbol 'GEOSversion' missing from libgeos_c.a");
   }
 }
 

@@ -15,7 +15,6 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-
 import { buildKit, validateKit } from "./build.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -125,7 +124,9 @@ function _computeFixtureArtifactDigest(kitDir) {
   const hash = crypto.createHash("sha256");
   _walkFilesRelative(kitDir).forEach((relativePath) => {
     const fileBytes = fs.readFileSync(path.join(kitDir, relativePath));
-    hash.update(`${relativePath}\0${fileBytes.length}\0${_sha256(fileBytes)}\n`);
+    hash.update(
+      `${relativePath}\0${fileBytes.length}\0${_sha256(fileBytes)}\n`,
+    );
   });
   return hash.digest("hex");
 }
@@ -156,7 +157,10 @@ function _makeFixtureKitDirectory(options) {
   fs.mkdirSync(projData, { recursive: true });
   fs.mkdirSync(licensesDir, { recursive: true });
 
-  fs.writeFileSync(path.join(includeDir, "duckdb.h"), "/* duckdb C header */\n");
+  fs.writeFileSync(
+    path.join(includeDir, "duckdb.h"),
+    "/* duckdb C header */\n",
+  );
   fs.writeFileSync(
     path.join(includeDir, "duckdb.hpp"),
     "/* duckdb C++ header */\n",
@@ -171,17 +175,18 @@ function _makeFixtureKitDirectory(options) {
   const licensePath = path.join(licensesDir, "duckdb.txt");
   fs.writeFileSync(licensePath, "MIT License\n");
 
-  const transitiveArchives = [...KIT_ARCHIVES.slice(1), ...extraArchives].filter(
-    (archiveName) => {
-      if (omitGeosFromLinkFlags && archiveName.startsWith("libgeos")) {
-        return false;
-      }
-      if (omitArchiveNames.includes(archiveName)) {
-        return false;
-      }
-      return true;
-    },
-  );
+  const transitiveArchives = [
+    ...KIT_ARCHIVES.slice(1),
+    ...extraArchives,
+  ].filter((archiveName) => {
+    if (omitGeosFromLinkFlags && archiveName.startsWith("libgeos")) {
+      return false;
+    }
+    if (omitArchiveNames.includes(archiveName)) {
+      return false;
+    }
+    return true;
+  });
 
   const linkFlags = overrideLinkFlags ?? [
     ...transitiveArchives.map((archiveName) => path.join(libDir, archiveName)),
@@ -375,7 +380,8 @@ describe("native DuckDB kit builder and validator", () => {
     });
 
     assert.throws(
-      () => validateKit(withoutSpatial, { inspectSymbols: _fakeInspectSymbols }),
+      () =>
+        validateKit(withoutSpatial, { inspectSymbols: _fakeInspectSymbols }),
       /extension/i,
     );
 
@@ -458,7 +464,10 @@ describe("native DuckDB kit builder and validator", () => {
     });
     const withDuplicateArchive = {
       ...baseKit,
-      linkFlags: [...baseKit.linkFlags, path.join(tempDir, "non-string-flag", "lib", "libz.a")],
+      linkFlags: [
+        ...baseKit.linkFlags,
+        path.join(tempDir, "non-string-flag", "lib", "libz.a"),
+      ],
     };
 
     assert.throws(
@@ -522,7 +531,8 @@ describe("native DuckDB kit builder and validator", () => {
       overrideProjData: outsideProj,
     });
     assert.throws(
-      () => validateKit(escapedProjKit, { inspectSymbols: _fakeInspectSymbols }),
+      () =>
+        validateKit(escapedProjKit, { inspectSymbols: _fakeInspectSymbols }),
       /kit directory|inside/i,
     );
 
@@ -738,7 +748,10 @@ describe("native DuckDB kit builder and validator", () => {
       path.dirname(path.dirname(publishedKit.library)),
       "kit.json",
     );
-    fs.writeFileSync(publishedKitJson, `${JSON.stringify(decoyKit, null, 2)}\n`);
+    fs.writeFileSync(
+      publishedKitJson,
+      `${JSON.stringify(decoyKit, null, 2)}\n`,
+    );
 
     await assert.rejects(
       buildKit({
@@ -781,9 +794,7 @@ describe("native DuckDB kit builder and validator", () => {
     );
 
     const versionDir = path.join(cacheDir, "aarch64-apple-darwin", "1.5.5");
-    const entries = fs.existsSync(versionDir)
-      ? fs.readdirSync(versionDir)
-      : [];
+    const entries = fs.existsSync(versionDir) ? fs.readdirSync(versionDir) : [];
     assert.deepEqual(entries, []);
   });
 
