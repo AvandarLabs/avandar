@@ -26,7 +26,6 @@ import type { PrincipalKey } from "$/models/relations/RelationCacheKey/RelationC
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type { QetlRunnerOptions } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
-import type { QueryClient } from "@tanstack/react-query";
 
 /** Additional physical column ID so `latitude` expands to a finite subset. */
 export const LOCATED_NOTES_COLUMN_ID =
@@ -45,6 +44,7 @@ export const ACQUIRED_PARQUET_BLOB = new Blob(["acquired-physical-parquet"], {
   type: MIMEType.APPLICATION_PARQUET,
 });
 
+/** Hoisted mocks shared by located dataset loading integration tests. */
 const {
   acquireMock,
   csvSourceGetAllMock,
@@ -79,62 +79,12 @@ const {
   };
 });
 
-type QueryCache = Pick<QueryClient, "ensureQueryData" | "fetchQuery">;
-type MockQueryFn = (params?: unknown) => Promise<unknown>;
-
 function _cachedGetAll(getAll: unknown) {
   return {
     withCache: () => {
       return {
         withEnsureQueryData: () => {
           return { getAll };
-        },
-      };
-    },
-  };
-}
-
-function _buildCachedClientMock<Methods extends Record<string, MockQueryFn>>(
-  options: Readonly<{ clientName: string; methods: Methods }>,
-) {
-  const entries = Object.entries(options.methods);
-  const queryKeys = Object.fromEntries(
-    entries.map(([methodName]) => {
-      return [
-        methodName,
-        (params?: unknown) => {
-          return [options.clientName, methodName, params];
-        },
-      ];
-    }),
-  );
-  const wrapMethods = (read: QueryCache["fetchQuery"]) => {
-    return Object.fromEntries(
-      entries.map(([methodName, fn]) => {
-        return [
-          methodName,
-          (params?: unknown) => {
-            return read({
-              queryKey: [options.clientName, methodName, params],
-              queryFn: () => {
-                return fn(params);
-              },
-            });
-          },
-        ];
-      }),
-    );
-  };
-  return {
-    ...options.methods,
-    QueryKeys: queryKeys,
-    withCache: (queryClient: QueryCache) => {
-      return {
-        withEnsureQueryData: () => {
-          return wrapMethods(queryClient.ensureQueryData.bind(queryClient));
-        },
-        withFetchQuery: () => {
-          return wrapMethods(queryClient.fetchQuery.bind(queryClient));
         },
       };
     },
@@ -221,9 +171,11 @@ vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return { VirtualDatasetClient: _cachedGetAll(virtualSourceGetAllMock) };
 });
 
-vi.mock("@/clients/datasets/DatasetColumnClient", () => {
+vi.mock("@/clients/datasets/DatasetColumnClient", async () => {
+  const { buildCachedClientMock } =
+    await import("@/clients/qetl/QueryMediator/__tests__/buildCachedClientMock");
   return {
-    DatasetColumnClient: _buildCachedClientMock({
+    DatasetColumnClient: buildCachedClientMock({
       clientName: "DatasetColumnClient",
       methods: { getAll: datasetColumnGetAllMock },
     }),
@@ -238,9 +190,11 @@ vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
 
 vi.mock(
   "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient",
-  () => {
+  async () => {
+    const { buildCachedClientMock } =
+      await import("@/clients/qetl/QueryMediator/__tests__/buildCachedClientMock");
     return {
-      DatasetGeocodingBindingClient: _buildCachedClientMock({
+      DatasetGeocodingBindingClient: buildCachedClientMock({
         clientName: "DatasetGeocodingBindingClient",
         methods: { getByDatasetId: locationSettingsGetByDatasetIdMock },
       }),
@@ -248,14 +202,19 @@ vi.mock(
   },
 );
 
-vi.mock("@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient", () => {
-  return {
-    GeocodedAddressClient: _buildCachedClientMock({
-      clientName: "GeocodedAddressClient",
-      methods: { getAllByDatasetId: foundLocationsGetAllByDatasetIdMock },
-    }),
-  };
-});
+vi.mock(
+  "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient",
+  async () => {
+    const { buildCachedClientMock } =
+      await import("@/clients/qetl/QueryMediator/__tests__/buildCachedClientMock");
+    return {
+      GeocodedAddressClient: buildCachedClientMock({
+        clientName: "GeocodedAddressClient",
+        methods: { getAllByDatasetId: foundLocationsGetAllByDatasetIdMock },
+      }),
+    };
+  },
+);
 
 /** Builds located dataset columns with an extra physical `notes` column. */
 export function makeLocatedColumnsWithNotes(
@@ -289,7 +248,8 @@ export type CreateLocatedWorkspaceMediatorOptions = {
 export async function createLocatedWorkspaceMediator(
   options: Readonly<CreateLocatedWorkspaceMediatorOptions>,
 ): Promise<IQueryMediator> {
-  const { QueryMediatorFactory } =
+  /** Hoisted mocks shared by located dataset loading integration tests. */
+const { QueryMediatorFactory } =
     await import("@/clients/qetl/QueryMediator/QueryMediator");
   const workspaceAuthorization = options.omitWorkspaceAuthorization
     ? undefined

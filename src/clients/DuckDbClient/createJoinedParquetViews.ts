@@ -25,7 +25,7 @@ export type CreateJoinedParquetViewsOptions = LocationLookupLoadContext & {
   onViewCreated: () => void;
   projectionClauses: ProjectionClauses;
   /**
-   * Pre-read physical Parquet headers; queried via `readStoredHeaders` when
+   * Pre-read physical Parquet headers. Queried via `readStoredHeaders` when
    * omitted.
    */
   storedColumnNames?: readonly string[];

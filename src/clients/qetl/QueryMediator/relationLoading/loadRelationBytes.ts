@@ -216,6 +216,34 @@ async function _runScopedParquetLoad(
   );
 }
 
+function _recordLoadedRelation(
+  options: Readonly<{
+    coveredJoin: CoveredLocationJoin | undefined;
+    loadOptions: Readonly<LoadRelationBytesOptions>;
+    locationLoadStatus: DuckDbLocationLoadStatus | undefined;
+    relation: AcquiredRelationBytes;
+  }>,
+): void {
+  const { coveredJoin, loadOptions, locationLoadStatus, relation } = options;
+  _updateJoinedTracking({
+    datasetId: relation.datasetId,
+    ticket:
+      loadOptions.locationReadScopeTicketsByDatasetId?.[relation.datasetId],
+    wasJoined:
+      coveredJoin !== undefined && locationLoadStatus !== "missing-inputs",
+  });
+  QueryableRelationColumns.remember({
+    datasetId: relation.datasetId,
+    columns: relation.columns,
+    staleAt: relation.staleAt,
+    projectionKey: _getRecordedProjectionKey({
+      columnReplacements: loadOptions.columnReplacements,
+      datasetId: relation.datasetId,
+      locationLoadStatus,
+    }),
+  });
+}
+
 async function _loadSingleRelation(
   options: Readonly<{
     loadOptions: Readonly<LoadRelationBytesOptions>;
@@ -243,22 +271,11 @@ async function _loadSingleRelation(
     tableName: relation.datasetId,
   });
   const locationLoadStatus = loadResult?.locationLoadStatus;
-  _updateJoinedTracking({
-    datasetId: relation.datasetId,
-    ticket:
-      loadOptions.locationReadScopeTicketsByDatasetId?.[relation.datasetId],
-    wasJoined:
-      coveredJoin !== undefined && locationLoadStatus !== "missing-inputs",
-  });
-  QueryableRelationColumns.remember({
-    datasetId: relation.datasetId,
-    columns: relation.columns,
-    staleAt: relation.staleAt,
-    projectionKey: _getRecordedProjectionKey({
-      columnReplacements: loadOptions.columnReplacements,
-      datasetId: relation.datasetId,
-      locationLoadStatus,
-    }),
+  _recordLoadedRelation({
+    coveredJoin,
+    loadOptions,
+    locationLoadStatus,
+    relation,
   });
   return [relation.datasetId, locationLoadStatus] as const;
 }

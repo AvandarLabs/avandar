@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { readStoredHeaders } from "@/clients/DuckDbClient/readStoredHeaders/readStoredHeaders";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -22,9 +23,11 @@ function _createReadClient(
     return { data: [...rows] };
   });
   return {
-    client: {
-      runRawQuery: runRawQuery as DuckDbClientOperations["runRawQuery"],
-    },
+    client: createPartialDoubleForTest<
+      Pick<DuckDbClientOperations, "runRawQuery">
+    >({
+      runRawQuery,
+    }),
     runRawQuery,
   };
 }

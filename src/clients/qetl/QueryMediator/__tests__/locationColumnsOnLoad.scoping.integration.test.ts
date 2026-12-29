@@ -34,6 +34,7 @@ import {
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
@@ -97,9 +98,11 @@ describe("QueryMediator located scoping and mode isolation", () => {
       },
     ]);
     csvSourceGetAllMock.mockResolvedValue([{ datasetId: LOCATED_DATASET_ID }]);
-    const assertQueryDependencies = vi.fn(async (ids) => {
-      return [...ids];
-    });
+    const assertQueryDependencies = vi.fn(
+      async (ids: readonly Dataset.Id[]) => {
+        return [...ids];
+      },
+    );
     const mediator = await createLocatedWorkspaceMediator({
       relationCache,
       getQueryDependencies: async () => {

@@ -55,7 +55,10 @@ function _restoreLeaseEntry(
  * unknown settings or joined loads without altering public `loadParquet` keys.
  */
 export const ParquetLoadContext = {
-  /** Installs `context` for `(datasetDuckDbLease, tableName)` around `run`. */
+  /**
+   * Installs `context` for `(datasetDuckDbLease, tableName)` around
+   * `operation`.
+   */
   runWithContext: async <Result>(
     options: Readonly<{
       datasetDuckDbLease: DatasetDuckDbLease;

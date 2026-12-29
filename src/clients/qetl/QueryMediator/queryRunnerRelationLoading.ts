@@ -232,6 +232,42 @@ async function _acquireRelations(
   return { cachedRelations, fetchedRelationBytes };
 }
 
+type LoadMissingRelationsOptions = {
+  catalog: QueryCatalog;
+  datasetColumnSource: DatasetColumnSource;
+  datasetIds: readonly Dataset.Id[];
+  neededByDatasetId: NeededColumnsByDatasetId;
+  queryOptions: RunLeasedQueryOptions;
+  runQuery: QetlRunQuery;
+  runnerOptions: QetlRunnerOptions;
+};
+
+async function _loadMissingRelations(
+  options: Readonly<LoadMissingRelationsOptions>,
+): Promise<void> {
+  const { cachedRelations, fetchedRelationBytes } = await _acquireRelations({
+    datasetIds: options.datasetIds,
+    definitionByDatasetId: options.catalog.definitionByDatasetId,
+    neededByDatasetId: options.neededByDatasetId,
+    queryOptions: options.queryOptions,
+    runQuery: options.runQuery,
+    runnerOptions: options.runnerOptions,
+  });
+  await RelationLoading.loadRelationBytes({
+    columnReplacements: options.catalog.columnReplacements,
+    datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
+    datasetLocations:
+      options.datasetColumnSource === "stored"
+        ? undefined
+        : options.catalog.locations,
+    locationReadScopeTicketsByDatasetId: options.catalog.ticketsByDatasetId,
+    principalKey: options.runnerOptions.principalKey,
+    relationCache: options.runnerOptions.relationCache,
+    relations: cachedRelations.concat(fetchedRelationBytes),
+    relationsToStore: fetchedRelationBytes,
+  });
+}
+
 /**
  * Loads each query dataset into DuckDB from the queryable tier, the storage
  * tier, or a source acquire, reading catalog and location metadata first so
@@ -266,21 +302,11 @@ export async function loadQueryRelations(
     exceptIds: notInQueryableTier,
     onRelationFetched: queryOptions.onRelationFetched,
   });
-  const { cachedRelations, fetchedRelationBytes } = await _acquireRelations({
+  await _loadMissingRelations({
     ...options,
+    catalog,
+    datasetColumnSource,
     datasetIds: notInQueryableTier,
-    definitionByDatasetId: catalog.definitionByDatasetId,
     neededByDatasetId,
-  });
-  await RelationLoading.loadRelationBytes({
-    columnReplacements: catalog.columnReplacements,
-    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
-    datasetLocations:
-      datasetColumnSource === "stored" ? undefined : catalog.locations,
-    locationReadScopeTicketsByDatasetId: catalog.ticketsByDatasetId,
-    principalKey: runnerOptions.principalKey,
-    relationCache: runnerOptions.relationCache,
-    relations: cachedRelations.concat(fetchedRelationBytes),
-    relationsToStore: fetchedRelationBytes,
   });
 }

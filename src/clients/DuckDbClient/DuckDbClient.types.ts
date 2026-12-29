@@ -111,7 +111,7 @@ export type DuckDbLoadParquetResult = {
   numRows: number;
   /** The inferred schema of the CSV file */
   columns: DuckDbColumnSchema[];
-  /** Present when a location join was requested; omitted on plain loads. */
+  /** Present when a location join was requested. Omitted on plain loads. */
   locationLoadStatus?: DuckDbLocationLoadStatus;
 };
 
