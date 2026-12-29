@@ -208,12 +208,12 @@ async function _invokeServerLoggerFromRoot(
 }
 
 function _extractMigrateJobSection(workflowSource: string): string {
-  const startMatch = /^  migrate:\r?\n/m.exec(workflowSource);
+  const startMatch = /^ {2}migrate:\r?\n/m.exec(workflowSource);
   if (!startMatch) {
     return "";
   }
   const rest = workflowSource.slice(startMatch.index + startMatch[0].length);
-  const nextJobMatch = /^  [a-zA-Z0-9_-]+:/m.exec(rest);
+  const nextJobMatch = /^ {2}[a-zA-Z0-9_-]+:/m.exec(rest);
   return nextJobMatch ? rest.slice(0, nextJobMatch.index) : rest;
 }
 

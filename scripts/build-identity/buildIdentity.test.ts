@@ -22,33 +22,42 @@ function _createTempDir(): string {
   return dir;
 }
 
-function _runIsolatedGit(cwd: string, args: readonly string[]): string {
-  return execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], {
-    cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      PATH: process.env.PATH ?? "",
-      GIT_CEILING_DIRECTORIES: path.dirname(cwd),
-      GIT_CONFIG_GLOBAL: "/dev/null",
-      GIT_CONFIG_SYSTEM: "/dev/null",
-      GIT_CONFIG_NOSYSTEM: "1",
-      GIT_AUTHOR_NAME: "Avandar Test",
-      GIT_AUTHOR_EMAIL: "test@avandar.local",
-      GIT_COMMITTER_NAME: "Avandar Test",
-      GIT_COMMITTER_EMAIL: "test@avandar.local",
+function _runIsolatedGit(
+  options: Readonly<{ cwd: string; args: readonly string[] }>,
+): string {
+  return execFileSync(
+    "git",
+    ["-c", "core.hooksPath=/dev/null", ...options.args],
+    {
+      cwd: options.cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        PATH: process.env.PATH ?? "",
+        GIT_CEILING_DIRECTORIES: path.dirname(options.cwd),
+        GIT_CONFIG_GLOBAL: "/dev/null",
+        GIT_CONFIG_SYSTEM: "/dev/null",
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_AUTHOR_NAME: "Avandar Test",
+        GIT_AUTHOR_EMAIL: "test@avandar.local",
+        GIT_COMMITTER_NAME: "Avandar Test",
+        GIT_COMMITTER_EMAIL: "test@avandar.local",
+      },
     },
-  }).trim();
+  ).trim();
 }
 
 function _initGitRepoWithCommit(): { repoDir: string; headSha: string } {
   const repoDir = _createTempDir();
-  _runIsolatedGit(repoDir, ["init"]);
+  _runIsolatedGit({ cwd: repoDir, args: ["init"] });
   writeFileSync(path.join(repoDir, ".gitignore"), "*.ignored\n", "utf8");
   writeFileSync(path.join(repoDir, "tracked.txt"), "initial\n", "utf8");
-  _runIsolatedGit(repoDir, ["add", ".gitignore", "tracked.txt"]);
-  _runIsolatedGit(repoDir, ["commit", "-m", "initial commit"]);
-  const headSha = _runIsolatedGit(repoDir, ["rev-parse", "HEAD"]);
+  _runIsolatedGit({ cwd: repoDir, args: ["add", ".gitignore", "tracked.txt"] });
+  _runIsolatedGit({ cwd: repoDir, args: ["commit", "-m", "initial commit"] });
+  const headSha = _runIsolatedGit({
+    cwd: repoDir,
+    args: ["rev-parse", "HEAD"],
+  });
   return { repoDir, headSha };
 }
 
@@ -74,8 +83,12 @@ describe("readBuildId", () => {
       const { repoDir, headSha } = _initGitRepoWithCommit();
 
       if (changeKind === "staged") {
-        writeFileSync(path.join(repoDir, "tracked.txt"), "staged edit\n", "utf8");
-        _runIsolatedGit(repoDir, ["add", "tracked.txt"]);
+        writeFileSync(
+          path.join(repoDir, "tracked.txt"),
+          "staged edit\n",
+          "utf8",
+        );
+        _runIsolatedGit({ cwd: repoDir, args: ["add", "tracked.txt"] });
       } else if (changeKind === "unstaged") {
         writeFileSync(
           path.join(repoDir, "tracked.txt"),
@@ -83,7 +96,11 @@ describe("readBuildId", () => {
           "utf8",
         );
       } else {
-        writeFileSync(path.join(repoDir, "untracked.txt"), "new file\n", "utf8");
+        writeFileSync(
+          path.join(repoDir, "untracked.txt"),
+          "new file\n",
+          "utf8",
+        );
       }
 
       expect(readBuildId(repoDir)).toBe(`${headSha}-dirty`);
@@ -120,7 +137,9 @@ describe("readBuildId", () => {
     const { repoDir, headSha } = _initGitRepoWithCommit();
     writeFileSync(path.join(repoDir, "untracked.txt"), "dirty\n", "utf8");
 
-    expect(readBuildId(repoDir, headSha.toUpperCase())).toBe(`${headSha}-dirty`);
+    expect(readBuildId(repoDir, headSha.toUpperCase())).toBe(
+      `${headSha}-dirty`,
+    );
   });
 
   it("throws when .git is present and sourceSha mismatches HEAD", () => {

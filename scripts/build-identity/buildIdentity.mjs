@@ -47,7 +47,11 @@ function _runGit(resolvedCwd, args) {
 
 function _readGitHeadSha(resolvedCwd) {
   try {
-    const rawSha = _runGit(resolvedCwd, ["rev-parse", "--verify", "HEAD"]).trim();
+    const rawSha = _runGit(resolvedCwd, [
+      "rev-parse",
+      "--verify",
+      "HEAD",
+    ]).trim();
     if (!HEX_SHA_PATTERN.test(rawSha)) {
       return undefined;
     }
@@ -84,9 +88,11 @@ function _pickSourceShaFromEnv(env) {
     env.VERCEL_GIT_COMMIT_SHA,
     env.GITHUB_SHA,
   ];
-  return candidates.find((candidate) => {
-    return typeof candidate === "string" && candidate.trim().length > 0;
-  })?.trim();
+  return candidates
+    .find((candidate) => {
+      return typeof candidate === "string" && candidate.trim().length > 0;
+    })
+    ?.trim();
 }
 
 /**
@@ -162,8 +168,7 @@ export function getViteBuildIdFromEnv(options) {
   const isCi = env.CI === "true" || env.CI === "1";
   const requiresCleanBuildId =
     mode !== "test" &&
-    ((isCi && mode === "production") ||
-      env.AVA_REQUIRE_CLEAN_BUILD_ID === "1");
+    ((isCi && mode === "production") || env.AVA_REQUIRE_CLEAN_BUILD_ID === "1");
 
   if (requiresCleanBuildId) {
     return assertCleanBuildId(buildId);

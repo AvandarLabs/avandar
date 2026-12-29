@@ -34,7 +34,7 @@ describe("VITE_APP_VERSION and VITE_BUILD_ID", () => {
             isSsrBuild: false,
             isPreview: false,
           })
-        : viteConfig;
+        : await viteConfig;
 
     expect(resolvedConfig.define?.["import.meta.env.VITE_APP_VERSION"]).toBe(
       JSON.stringify(packageJson.version),
