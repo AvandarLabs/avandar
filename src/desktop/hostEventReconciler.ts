@@ -30,6 +30,16 @@ export type DesktopDiagnosticFallback =
   | "invalid_snapshot"
   | "retry_failed";
 
+/**
+ * Sentinel error thrown exclusively when `HostContracts.parseSnapshot` rejects
+ * a snapshot payload, distinguishing schema rejection from transport errors.
+ */
+export class InvalidHostSnapshotError extends Error {
+  constructor() {
+    super("Invalid host snapshot");
+  }
+}
+
 const ALL_PARTS: readonly Part[] = ["session", "database", "query"];
 
 const DEFAULT_PART_DIAGNOSTIC_CODES: Record<Part, DesktopDiagnosticCode> = {
@@ -198,4 +208,21 @@ export function getSafeDiagnosticCodeFromError(options: {
   } catch {
     return options.fallback;
   }
+}
+
+/**
+ * Classifies a desktop handshake failure into a safe diagnostic code:
+ * structured `HostError` codes first, `"invalid_snapshot"` only for snapshot
+ * contract validation failures, and `"host_unavailable"` for all other errors.
+ */
+export function getHandshakeDiagnosticCodeFromError(
+  error: unknown,
+): DesktopDiagnosticCode {
+  if (error instanceof InvalidHostSnapshotError) {
+    return "invalid_snapshot";
+  }
+  return getSafeDiagnosticCodeFromError({
+    error,
+    fallback: "host_unavailable",
+  });
 }

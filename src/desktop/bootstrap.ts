@@ -1,14 +1,24 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
+import {
+  fetchValidatedHostSnapshot,
+  invokeHostPartRetry,
+  loadDefaultDesktopRoot,
+  loadDefaultHandshakeRecovery,
+  loadDesktopFrameRuntime,
+  markDesktopPlatform,
+  renderDesktopFrameChild,
+  safeCallUnlisten,
+  subscribeToValidatedHostEvents,
+} from "./desktopHostRuntime";
 import {
   applyHostSnapshot,
+  getHandshakeDiagnosticCodeFromError,
   getPartErrorCodesWithoutPart,
   getRetainedPartErrorCodesFromSnapshot,
   getSafeDiagnosticCodeFromError,
   makeReconcilerFromSnapshot,
   reconcileHostEvent,
 } from "./hostEventReconciler";
+import type { StartDesktopOptions } from "./desktopHostRuntime";
 import type {
   DesktopDiagnosticCode,
   HostReconcilerState,
@@ -20,90 +30,90 @@ import type {
 } from "$/platform/ipc/contracts/HostContracts";
 import type { Root } from "react-dom/client";
 
-/** Optional module loader overrides used to verify desktop import ordering. */
-export type StartDesktopOptions = {
-  loadDesktopRoot?: () => Promise<typeof import("./DesktopRoot")>;
-  loadHandshakeRecovery?: () => Promise<
-    typeof import("./DesktopHandshakeRecovery")
-  >;
-};
+export type { StartDesktopOptions } from "./desktopHostRuntime";
 
 type DesktopSession = {
   disposed: boolean;
-  unlisten?: () => void;
+  isHandshaking: boolean;
+  unlisten?: () => unknown;
   reactRoot?: Root;
   reconciler?: HostReconcilerState;
   pendingEvents: HostEvent[];
   partErrorCodes: Partial<Record<Part, DesktopDiagnosticCode>>;
   isResnapshotting: boolean;
-  staleResnapshotCount: number;
+  hasPendingResnapshot: boolean;
+  resnapshotRetryCount: number;
+  resnapshotTimer?: ReturnType<typeof setTimeout>;
   renderStart?: () => void;
 };
 
+type ResnapshotOutcome = "settled" | "immediate" | "backoff";
+
 const MAX_BUFFERED_EVENTS = 64;
-const MAX_STALE_RESNAPSHOTS = 2;
+const MAX_RESNAPSHOT_RETRIES = 3;
+const RESNAPSHOT_BACKOFF_MS = 10;
 
 let _activeCleanup: (() => void) | undefined;
 
-function _markDesktopPlatform(): void {
-  if (typeof document !== "undefined") {
-    document.documentElement.dataset.avaPlatform = "desktop";
-  }
-  if (typeof window !== "undefined") {
-    const desktopWindow: Window & { __AVA_PLATFORM__?: string } = window;
-    desktopWindow.__AVA_PLATFORM__ = "desktop";
+function _clearResnapshotTimer(session: DesktopSession): void {
+  if (session.resnapshotTimer !== undefined) {
+    clearTimeout(session.resnapshotTimer);
+    session.resnapshotTimer = undefined;
   }
 }
 
-function _loadDefaultDesktopRoot(): Promise<typeof import("./DesktopRoot")> {
-  return import("./DesktopRoot");
-}
-
-function _loadDefaultHandshakeRecovery(): Promise<
-  typeof import("./DesktopHandshakeRecovery")
-> {
-  return import("./DesktopHandshakeRecovery");
-}
-
-function _ensureMountElement(): HTMLElement {
-  const existing = document.getElementById("root");
-  if (existing) {
-    return existing;
-  }
-  const container = document.createElement("div");
-  container.id = "root";
-  document.body.append(container);
-  return container;
-}
-
-async function _fetchValidatedSnapshot(): Promise<HostSnapshot> {
-  const request = HostContracts.snapshot.parseRequest({});
-  const raw = await invoke(HostContracts.snapshot.name, request);
-  return HostContracts.parseSnapshot(raw);
+function _resetTransportState(session: DesktopSession): void {
+  safeCallUnlisten(session.unlisten);
+  session.unlisten = undefined;
+  _clearResnapshotTimer(session);
+  session.reconciler = undefined;
+  session.pendingEvents.length = 0;
+  session.isResnapshotting = false;
+  session.hasPendingResnapshot = false;
+  session.resnapshotRetryCount = 0;
+  session.partErrorCodes = {};
+  session.renderStart = undefined;
 }
 
 function _bufferEvent(options: {
   pendingEvents: HostEvent[];
   event: HostEvent;
 }): void {
-  const { pendingEvents, event } = options;
-  if (pendingEvents.length >= MAX_BUFFERED_EVENTS) {
-    pendingEvents.shift();
+  if (options.pendingEvents.length >= MAX_BUFFERED_EVENTS) {
+    options.pendingEvents.shift();
   }
-  pendingEvents.push(event);
+  options.pendingEvents.push(options.event);
 }
 
-async function _runResnapshot(session: DesktopSession): Promise<void> {
-  if (session.disposed || session.isResnapshotting || !session.reconciler) {
+function _scheduleResnapshotRetry(session: DesktopSession): void {
+  if (
+    session.disposed ||
+    !session.reconciler ||
+    session.reconciler.resnapshotTargetSeq === null ||
+    session.resnapshotTimer !== undefined
+  ) {
     return;
   }
-  session.isResnapshotting = true;
-  let shouldRetry = false;
+  const attempt = Math.max(session.resnapshotRetryCount, 1);
+  session.resnapshotTimer = setTimeout(() => {
+    session.resnapshotTimer = undefined;
+    if (!session.disposed) {
+      void _runResnapshot(session);
+    }
+  }, RESNAPSHOT_BACKOFF_MS * attempt);
+}
+
+async function _attemptResnapshotFetch(
+  session: DesktopSession,
+): Promise<ResnapshotOutcome> {
+  if (!session.reconciler) {
+    return "settled";
+  }
   try {
     const previousLastSeq = session.reconciler.lastSeq;
-    const freshSnapshot = await _fetchValidatedSnapshot();
+    const freshSnapshot = await fetchValidatedHostSnapshot();
     if (session.disposed || !session.reconciler) {
-      return;
+      return "settled";
     }
     const result = applyHostSnapshot({
       state: session.reconciler,
@@ -115,23 +125,50 @@ async function _runResnapshot(session: DesktopSession): Promise<void> {
       snapshot: result.state.snapshot,
     });
     session.renderStart?.();
-
     if (!result.needsResnapshot) {
-      session.staleResnapshotCount = 0;
-      return;
+      session.resnapshotRetryCount = 0;
+      return "settled";
     }
-    const madeProgress = result.state.lastSeq > previousLastSeq;
-    session.staleResnapshotCount = madeProgress
-      ? 0
-      : session.staleResnapshotCount + 1;
-    shouldRetry = session.staleResnapshotCount < MAX_STALE_RESNAPSHOTS;
+    if (result.state.lastSeq > previousLastSeq) {
+      session.resnapshotRetryCount = 0;
+      return "immediate";
+    }
   } catch {
-    // Keep resnapshot target active so newer events do not apply out of order.
+    // Fall through to bounded backoff retry below.
+  }
+  session.resnapshotRetryCount += 1;
+  return session.resnapshotRetryCount <= MAX_RESNAPSHOT_RETRIES
+    ? "backoff"
+    : "settled";
+}
+
+async function _runResnapshot(session: DesktopSession): Promise<void> {
+  if (session.disposed || session.isResnapshotting || !session.reconciler) {
+    return;
+  }
+  _clearResnapshotTimer(session);
+  session.isResnapshotting = true;
+  session.hasPendingResnapshot = false;
+  let outcome: ResnapshotOutcome = "settled";
+  try {
+    outcome = await _attemptResnapshotFetch(session);
   } finally {
     session.isResnapshotting = false;
   }
-  if (shouldRetry && !session.disposed) {
+  if (session.disposed || !session.reconciler) {
+    return;
+  }
+  if (session.reconciler.resnapshotTargetSeq === null) {
+    session.hasPendingResnapshot = false;
+    return;
+  }
+  const retryPending =
+    session.hasPendingResnapshot &&
+    session.resnapshotRetryCount <= MAX_RESNAPSHOT_RETRIES;
+  if (outcome === "immediate" || retryPending) {
     void _runResnapshot(session);
+  } else if (outcome === "backoff") {
+    _scheduleResnapshotRetry(session);
   }
 }
 
@@ -159,8 +196,14 @@ function _processHostEvent(options: {
     return;
   }
   if (reconciled.action === "resnapshot") {
-    session.staleResnapshotCount = 0;
-    void _runResnapshot(session);
+    if (session.isResnapshotting) {
+      session.hasPendingResnapshot = true;
+      return;
+    }
+    if (session.resnapshotTimer === undefined) {
+      session.resnapshotRetryCount = 0;
+      void _runResnapshot(session);
+    }
   }
 }
 
@@ -173,9 +216,7 @@ async function _retryPart(options: {
     return;
   }
   try {
-    const request = HostContracts.retry.parseRequest({ part });
-    const raw = await invoke(HostContracts.retry.name, request);
-    HostContracts.retry.parseResponse(raw);
+    await invokeHostPartRetry(part);
     if (session.disposed) {
       return;
     }
@@ -185,7 +226,10 @@ async function _retryPart(options: {
     });
     session.renderStart?.();
   } catch (error) {
-    if (session.disposed) {
+    if (
+      session.disposed ||
+      session.reconciler?.snapshot.parts[part] !== "failed"
+    ) {
       return;
     }
     const code = getSafeDiagnosticCodeFromError({
@@ -199,41 +243,40 @@ async function _retryPart(options: {
 
 async function _mountDesktopStart(options: {
   session: DesktopSession;
+  initialSnapshot: HostSnapshot;
   loadDesktopRoot: () => Promise<typeof import("./DesktopRoot")>;
 }): Promise<void> {
-  const { session, loadDesktopRoot } = options;
-  const [{ createElement, StrictMode }, { createRoot }, { DesktopRoot }] =
-    await Promise.all([
-      import("react"),
-      import("react-dom/client"),
-      loadDesktopRoot(),
-    ]);
-  if (session.disposed || !session.reconciler) {
+  const { session, initialSnapshot, loadDesktopRoot } = options;
+  const [runtime, { DesktopRoot }] = await Promise.all([
+    loadDesktopFrameRuntime(),
+    loadDesktopRoot(),
+  ]);
+  if (session.disposed) {
     return;
   }
-
-  const root = createRoot(_ensureMountElement());
-  session.reactRoot = root;
+  session.reconciler = makeReconcilerFromSnapshot(initialSnapshot);
   const onRetryPart = (part: Part): Promise<void> => {
     return _retryPart({ session, part });
   };
-  session.renderStart = () => {
+  const renderRoot = (): void => {
     if (session.disposed || !session.reconciler) {
       return;
     }
-    root.render(
-      createElement(
-        StrictMode,
-        null,
-        createElement(DesktopRoot, {
-          snapshot: session.reconciler.snapshot,
-          retry: onRetryPart,
-          partErrorCodes: session.partErrorCodes,
-        }),
-      ),
-    );
+    session.reactRoot = renderDesktopFrameChild({
+      existingRoot: session.reactRoot,
+      runtime,
+      child: runtime.createElement(DesktopRoot, {
+        snapshot: session.reconciler.snapshot,
+        retry: onRetryPart,
+        partErrorCodes: session.partErrorCodes,
+      }),
+    });
   };
-  session.renderStart();
+  session.pendingEvents.splice(0).forEach((event) => {
+    _processHostEvent({ session, event });
+  });
+  session.renderStart = renderRoot;
+  renderRoot();
 }
 
 async function _mountHandshakeRecovery(options: {
@@ -242,82 +285,86 @@ async function _mountHandshakeRecovery(options: {
   bootOptions?: StartDesktopOptions;
 }): Promise<void> {
   const { session, error, bootOptions } = options;
-  const fallback =
-    error instanceof TypeError || error instanceof RangeError
-      ? "invalid_snapshot"
-      : "host_unavailable";
-  const diagnosticCode = getSafeDiagnosticCodeFromError({ error, fallback });
+  const diagnosticCode = getHandshakeDiagnosticCodeFromError(error);
   const loadRecovery =
-    bootOptions?.loadHandshakeRecovery ?? _loadDefaultHandshakeRecovery;
-
-  const [
-    { createElement, StrictMode },
-    { createRoot },
-    { DesktopHandshakeRecovery },
-  ] = await Promise.all([
-    import("react"),
-    import("react-dom/client"),
+    bootOptions?.loadHandshakeRecovery ?? loadDefaultHandshakeRecovery;
+  const [runtime, { DesktopHandshakeRecovery }] = await Promise.all([
+    loadDesktopFrameRuntime(),
     loadRecovery(),
   ]);
   if (session.disposed) {
     return;
   }
-
-  const root = createRoot(_ensureMountElement());
-  session.reactRoot = root;
   const onRetryHandshake = (): Promise<void> => {
-    return startDesktop(bootOptions);
+    return _runHandshakeAttempt({ session, options: bootOptions });
   };
-  root.render(
-    createElement(
-      StrictMode,
-      null,
-      createElement(DesktopHandshakeRecovery, {
-        diagnosticCode,
-        onRetry: onRetryHandshake,
-      }),
-    ),
-  );
+  session.reactRoot = renderDesktopFrameChild({
+    existingRoot: session.reactRoot,
+    runtime,
+    child: runtime.createElement(DesktopHandshakeRecovery, {
+      diagnosticCode,
+      onRetry: onRetryHandshake,
+    }),
+  });
+}
+
+async function _runHandshakeAttempt(params: {
+  session: DesktopSession;
+  options?: StartDesktopOptions;
+}): Promise<void> {
+  const { session, options } = params;
+  if (session.disposed || session.isHandshaking) {
+    return;
+  }
+  session.isHandshaking = true;
+  _resetTransportState(session);
+
+  try {
+    const unlisten = await subscribeToValidatedHostEvents((event) => {
+      _processHostEvent({ session, event });
+    });
+    if (session.disposed) {
+      safeCallUnlisten(unlisten);
+      return;
+    }
+    session.unlisten = unlisten;
+    const initialSnapshot = await fetchValidatedHostSnapshot();
+    if (session.disposed) {
+      return;
+    }
+    await _mountDesktopStart({
+      session,
+      initialSnapshot,
+      loadDesktopRoot: options?.loadDesktopRoot ?? loadDefaultDesktopRoot,
+    });
+  } catch (error) {
+    if (session.disposed) {
+      return;
+    }
+    _resetTransportState(session);
+    await _mountHandshakeRecovery({ session, error, bootOptions: options });
+  } finally {
+    session.isHandshaking = false;
+  }
 }
 
 function _makeDesktopSession(): DesktopSession {
   const session: DesktopSession = {
     disposed: false,
+    isHandshaking: false,
     pendingEvents: [],
     partErrorCodes: {},
     isResnapshotting: false,
-    staleResnapshotCount: 0,
+    hasPendingResnapshot: false,
+    resnapshotRetryCount: 0,
   };
   _activeCleanup = () => {
     session.disposed = true;
-    session.unlisten?.();
-    session.unlisten = undefined;
+    _resetTransportState(session);
     session.reactRoot?.unmount();
     session.reactRoot = undefined;
   };
   return session;
-}
-
-async function _subscribeToHostEvents(
-  session: DesktopSession,
-): Promise<boolean> {
-  const unlisten = await listen<unknown>(
-    HostContracts.EVENT_CHANNEL,
-    (tauriEvent) => {
-      try {
-        const parsedEvent = HostContracts.parseEvent(tauriEvent.payload);
-        _processHostEvent({ session, event: parsedEvent });
-      } catch {
-        // Ignore malformed host events without crashing the renderer.
-      }
-    },
-  );
-  if (session.disposed) {
-    unlisten();
-    return false;
-  }
-  session.unlisten = unlisten;
-  return true;
 }
 
 /**
@@ -341,33 +388,8 @@ export function stopDesktop(): void {
 export async function startDesktop(
   options?: StartDesktopOptions,
 ): Promise<void> {
-  _markDesktopPlatform();
+  markDesktopPlatform();
   stopDesktop();
   const session = _makeDesktopSession();
-
-  try {
-    const subscribed = await _subscribeToHostEvents(session);
-    if (!subscribed) {
-      return;
-    }
-    const initialSnapshot = await _fetchValidatedSnapshot();
-    if (session.disposed) {
-      return;
-    }
-    session.reconciler = makeReconcilerFromSnapshot(initialSnapshot);
-    session.pendingEvents.splice(0).forEach((event) => {
-      _processHostEvent({ session, event });
-    });
-    await _mountDesktopStart({
-      session,
-      loadDesktopRoot: options?.loadDesktopRoot ?? _loadDefaultDesktopRoot,
-    });
-  } catch (error) {
-    if (session.disposed) {
-      return;
-    }
-    session.unlisten?.();
-    session.unlisten = undefined;
-    await _mountHandshakeRecovery({ session, error, bootOptions: options });
-  }
+  await _runHandshakeAttempt({ session, options });
 }

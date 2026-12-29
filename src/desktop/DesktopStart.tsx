@@ -37,6 +37,21 @@ function _withPartRetrying(options: {
   return { ...options.current, [options.part]: options.isRetrying };
 }
 
+function _runSettledRetry(options: {
+  retry: (part: Part) => Promise<void>;
+  part: Part;
+  onDone: () => void;
+}): void {
+  void Promise.resolve()
+    .then(() => {
+      return options.retry(options.part);
+    })
+    .catch(() => {
+      return undefined;
+    })
+    .finally(options.onDone);
+}
+
 /**
  * Renders the local desktop start surface from a validated `HostSnapshot`,
  * exposing the signed-out browser action, per-part failure recovery alerts,
@@ -55,11 +70,12 @@ export function DesktopStart({
     setRetryingParts((current) => {
       return _withPartRetrying({ current, part, isRetrying: true });
     });
-    void retry(part).finally(() => {
+    const onDone = () => {
       setRetryingParts((current) => {
         return _withPartRetrying({ current, part, isRetrying: false });
       });
-    });
+    };
+    _runSettledRetry({ retry, part, onDone });
   };
   const lead = (
     <Trans>

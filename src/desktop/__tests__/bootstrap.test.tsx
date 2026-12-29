@@ -1,7 +1,7 @@
 /**
- * Behavioral tests for desktop bootstrap, per-part recovery (F3), sequence gap
- * reconciliation, signed-out interaction, RTL/keyboard accessibility, CSP/nonce
- * handling, and desktop Vite config inheritance.
+ * Behavioral tests for desktop bootstrap, independent per-part recovery,
+ * sequence gap reconciliation, signed-out interaction, RTL/keyboard access,
+ * CSP/nonce handling, and desktop Vite config inheritance.
  */
 
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -10,28 +10,35 @@ import { isDesktop } from "$/platform/isDesktop";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
 import { activateLocale } from "@/i18n/i18n";
 import { startDesktop, stopDesktop } from "../bootstrap";
-import {
-  applyHostSnapshot,
-  makeReconcilerFromSnapshot,
-} from "../hostEventReconciler";
+import { getDesktopStyleNonce } from "../desktopStyleNonce";
 import {
   ALL_FAILED_HOST_PARTS,
-  expectStrictDesktopPolicy,
   getExpectedDiagnosticCodeForPart,
   getExpectedFailureCopyForPart,
-  getPluginNamesFromViteConfig,
   makeDeferred,
-  makeGapSnapshotHandler,
   makeHostSnapshot,
   makeMockDesktopHost,
-  makeSentinelBaseConfig,
   makeSinglePartState,
   makeZeroWebServiceCounters,
   mountStyleNonceElement,
-  READY_HOST_PARTS,
-  readDesktopPolicyFiles,
   resetDesktopDom,
+  startUnhandledRejectionCapture,
 } from "./bootstrap.fixtures";
+import {
+  evaluateDesktopConfigExport,
+  expectDesktopViteConfigInheritance,
+  expectStrictDesktopPolicy,
+  makeSentinelBaseConfig,
+  readDesktopPolicyFiles,
+} from "./bootstrap.policy.fixtures";
+import {
+  expectAllRenderedStylesHaveNonce,
+  expectConcurrentGapAndRetryBounds,
+  expectPreSnapshotDuplicateAndReplay,
+  expectPreSnapshotGapResnapshot,
+  expectStaleGapReconciliation,
+  triggerRejectingComponentRetries,
+} from "./bootstrap.scenarios.fixtures";
 import type { WebServiceCounters } from "./bootstrap.fixtures";
 import type {
   HostParts,
@@ -53,6 +60,9 @@ const webCounts: WebServiceCounters = vi.hoisted(() => {
   };
 });
 
+vi.mock("@mantine/core/styles.css", () => { return {}; });
+vi.mock("@/config/Theme/animationPresets.css", () => { return {}; });
+vi.mock("../desktop.css", () => { return {}; });
 vi.mock("@tauri-apps/api/core", () => {
   return { invoke: (...a: unknown[]) => { return mockHost.invoke(...a); } };
 });
@@ -60,52 +70,36 @@ vi.mock("@tauri-apps/api/event", () => {
   return { listen: (...a: unknown[]) => { return mockHost.listen(...a); } };
 });
 vi.mock("@/main", () => { webCounts.mainImports += 1; return {}; });
-vi.mock(
-  "@/lib/offline/registerOfflineServiceWorker/registerOfflineServiceWorker",
-  () => {
-    return {
-      registerOfflineServiceWorker: () => {
-        webCounts.serviceWorkerCalls += 1;
-      },
-    };
-  },
-);
-vi.mock("@/clients/AuthClient/AuthClient", () => {
-  return {
-    AuthClient: {
-      registerSessionExpiredHandler: () => {
-        webCounts.webAuthCalls += 1;
-      },
-    },
+vi.mock("@/lib/offline/registerOfflineServiceWorker/registerOfflineServiceWorker", () => {
+  const registerOfflineServiceWorker = () => {
+    webCounts.serviceWorkerCalls += 1;
   };
+  return { registerOfflineServiceWorker };
+});
+vi.mock("@/clients/AuthClient/AuthClient", () => {
+  const registerSessionExpiredHandler = () => { webCounts.webAuthCalls += 1; };
+  return { AuthClient: { registerSessionExpiredHandler } };
 });
 vi.mock("@/db/dexie/AvaDexie", () => {
   return { AvaDexie: { syncDBVersion: () => { webCounts.dexieCalls += 1; } } };
 });
-vi.mock(
-  "@/components/providers/AvandarQueryClientProvider/AvandarQueryClientProvider",
-  () => {
-    return {
-      AvandarQueryClientProvider: () => {
-        webCounts.persistedCacheCalls += 1;
-        return null;
-      },
-    };
-  },
-);
+vi.mock("@/components/providers/AvandarQueryClientProvider/AvandarQueryClientProvider", () => {
+  const AvandarQueryClientProvider = () => {
+    webCounts.persistedCacheCalls += 1;
+    return null;
+  };
+  return { AvandarQueryClientProvider };
+});
 
 const hostController = makeMockDesktopHost();
-
 function _expectNoWebServicesInitialized(): void {
   expect(webCounts).toEqual(makeZeroWebServiceCounters());
 }
-
 async function _startWithSnapshot(snapshot: HostSnapshot): Promise<void> {
   hostController.setSnapshotHandler(async () => { return snapshot; });
   await act(async () => { await startDesktop(); });
   await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
 }
-
 async function _startWithFailure(part: Part): Promise<void> {
   const parts = makeSinglePartState({ part, state: "failed" });
   await _startWithSnapshot(makeHostSnapshot({ seq: 1, parts }));
@@ -152,40 +146,37 @@ describe("desktop bootstrap", () => {
       const alert = screen.getByRole("alert");
       expect(alert).toHaveTextContent(getExpectedFailureCopyForPart(part));
       expect(alert).toHaveTextContent(getExpectedDiagnosticCodeForPart(part));
-
       fireEvent.click(screen.getByRole("button", { name: "Retry" }));
       await waitFor(() => { expect(hostController.retried).toEqual([part]); });
       _expectNoWebServicesInitialized();
-
-    await _emitParts({ seq: 2, parts: makeSinglePartState({ part, state: "ready" }) });
-    await waitFor(() => { expect(screen.queryByRole("alert")).not.toBeInTheDocument(); });
+      await _emitParts({
+        seq: 2,
+        parts: makeSinglePartState({ part, state: "ready" }),
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      });
     },
   );
 
   it("retries only the chosen part when all subsystems fail", async () => {
-    await _startWithSnapshot(
-      makeHostSnapshot({ seq: 1, parts: ALL_FAILED_HOST_PARTS }),
-    );
+    const snap = makeHostSnapshot({ seq: 1, parts: ALL_FAILED_HOST_PARTS });
+    await _startWithSnapshot(snap);
     const alerts = screen.getAllByRole("alert");
     expect(alerts).toHaveLength(3);
-    const databaseAlert = alerts.find((element) => {
-      return element.textContent?.includes(getExpectedFailureCopyForPart("database"));
+    const dbAlert = alerts.find((el) => {
+      return el.textContent?.includes(getExpectedFailureCopyForPart("database"));
     });
-    if (!databaseAlert) {
-      throw new Error("Expected database recovery alert");
-    }
-    fireEvent.click(within(databaseAlert).getByRole("button", { name: "Retry" }));
+    if (!dbAlert) { throw new Error("Expected database recovery alert"); }
+    fireEvent.click(within(dbAlert).getByRole("button", { name: "Retry" }));
     await waitFor(() => { expect(hostController.retried).toEqual(["database"]); });
     _expectNoWebServicesInitialized();
   });
 
   it("marks desktop synchronously, subscribes first, and imports shell after validation", async () => {
-    const deferredSnapshot = makeDeferred<HostSnapshot>();
+    const deferredSnap = makeDeferred<HostSnapshot>();
     let shellImported = false;
-    hostController.setSnapshotHandler(() => {
-      return deferredSnapshot.promise;
-    });
-
+    hostController.setSnapshotHandler(() => { return deferredSnap.promise; });
     const bootPromise = startDesktop({
       loadDesktopRoot: async () => {
         shellImported = true;
@@ -202,9 +193,10 @@ describe("desktop bootstrap", () => {
       ]);
     });
     expect(shellImported).toBe(false);
-
-    deferredSnapshot.resolve(makeHostSnapshot({ seq: 1 }));
-    await act(async () => { await bootPromise; });
+    await act(async () => {
+      deferredSnap.resolve(makeHostSnapshot({ seq: 1 }));
+      await bootPromise;
+    });
     await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
     expect(hostController.order).toEqual([
       `listen:${HostContracts.EVENT_CHANNEL}`,
@@ -214,138 +206,163 @@ describe("desktop bootstrap", () => {
     _expectNoWebServicesInitialized();
   });
 
-  it("holds gapped events through stale snapshots and ignores older snapshots", async () => {
-    const staleSnap = makeDeferred<HostSnapshot>();
-    const freshSnap = makeDeferred<HostSnapshot>();
-    hostController.setSnapshotHandler(
-      makeGapSnapshotHandler({ initialSeq: 7, staleSnap, freshSnap }),
-    );
-    await act(async () => { await startDesktop(); });
-    await waitFor(() => { expect(screen.getByRole("main")).toBeInTheDocument(); });
-
-    await _emitParts({ seq: 9, parts: { ...READY_HOST_PARTS, query: "failed" } });
-    await waitFor(() => { expect(hostController.snapshotCalls).toBe(2); });
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-
-    await act(async () => {
-      staleSnap.resolve(makeHostSnapshot({ seq: 8, parts: READY_HOST_PARTS }));
-      await staleSnap.promise;
+  it("buffers pre-snapshot events for duplicate drop, in-order replay, and gap resnapshot", async () => {
+    await expectPreSnapshotDuplicateAndReplay({
+      hostController,
+      startDesktop,
+      emitParts: _emitParts,
     });
-    await waitFor(() => { expect(hostController.snapshotCalls).toBe(3); });
-    await _emitParts({ seq: 10, parts: { ...READY_HOST_PARTS, database: "failed" } });
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    await act(async () => {
-      freshSnap.resolve(makeHostSnapshot({ seq: 10, parts: READY_HOST_PARTS }));
-      await freshSnap.promise;
+    await expectPreSnapshotGapResnapshot({
+      hostController,
+      startDesktop,
+      emitParts: _emitParts,
     });
-    await _emitParts({ seq: 11, parts: { ...READY_HOST_PARTS, query: "failed" } });
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(getExpectedFailureCopyForPart("query"));
-    });
-    const baseSnap = makeHostSnapshot({ seq: 10, parts: READY_HOST_PARTS });
-    const older = applyHostSnapshot({
-      state: makeReconcilerFromSnapshot(baseSnap),
-      snapshot: makeHostSnapshot({ seq: 6, parts: ALL_FAILED_HOST_PARTS }),
-    });
-    expect(older.applied).toBe(false);
-    expect(older.state.lastSeq).toBe(10);
   });
 
-  it("stays in local recovery without leaking markers on handshake failure", async () => {
-    let desktopRootLoaded = false;
-    let shouldFail = true;
+  it("holds gapped events through stale snapshots and ignores older snapshots", async () => {
+    await expectStaleGapReconciliation({
+      hostController,
+      startDesktop,
+      emitParts: _emitParts,
+    });
+  });
+
+  it("recovers from concurrent gap during failing resnapshot and bounds broken hosts", async () => {
+    await expectConcurrentGapAndRetryBounds({
+      hostController,
+      startDesktop,
+      emitParts: _emitParts,
+    });
+  });
+
+  it("classifies malformed snapshots as invalid_snapshot and transport TypeErrors as host_unavailable", async () => {
+    let rootLoaded = false;
+    let mode: "malformed" | "typeerror" | "ok" = "malformed";
     hostController.setSnapshotHandler(async () => {
-      if (shouldFail) {
-        throw new Error("MARKER_HANDSHAKE_SECRET_42");
-      }
+      if (mode === "malformed") { return { seq: -1, platform: "web", secret: "MARKER_BAD_SNAP_77" }; }
+      if (mode === "typeerror") { throw new TypeError("MARKER_TYPE_ERR_88"); }
       return makeHostSnapshot({ seq: 1 });
     });
-
     await act(async () => {
       await startDesktop({
-        loadDesktopRoot: async () => {
-          desktopRootLoaded = true;
-          return await import("../DesktopRoot");
-        },
+        loadDesktopRoot: async () => { rootLoaded = true; return await import("../DesktopRoot"); },
       });
     });
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("host_unavailable");
-    });
-    expect(desktopRootLoaded).toBe(false);
-    expect(document.body.textContent).not.toContain("MARKER_HANDSHAKE_SECRET_42");
+    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("invalid_snapshot"); });
+    expect(rootLoaded).toBe(false);
+    expect(document.body.textContent).not.toContain("MARKER_BAD_SNAP_77");
     _expectNoWebServicesInitialized();
 
-    shouldFail = false;
+    mode = "typeerror";
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => { expect(desktopRootLoaded).toBe(true); });
+    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("host_unavailable"); });
+    expect(document.body.textContent).not.toContain("MARKER_TYPE_ERR_88");
+
+    mode = "ok";
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => { expect(rootLoaded).toBe(true); });
+    await waitFor(() => { expect(screen.queryByRole("alert")).not.toBeInTheDocument(); });
+    _expectNoWebServicesInitialized();
   });
 
-  it("displays safe HostError codes and redacts raw retry errors", async () => {
+  it("keeps handshake recovery mounted while retrying and preserves Arabic RTL across retry", async () => {
+    const retryDeferred = makeDeferred<HostSnapshot>();
+    let calls = 0;
+    hostController.setSnapshotHandler(() => {
+      calls += 1;
+      return calls === 1 ? Promise.reject(new Error("down")) : retryDeferred.promise;
+    });
+    await act(async () => { await startDesktop(); });
+    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("host_unavailable"); });
+
+    await act(async () => { await activateLocale("ar"); });
+    await waitFor(() => { expect(document.documentElement.dir).toBe("rtl"); });
+    const retryButton = screen.getByRole("button");
+    fireEvent.click(retryButton);
+    fireEvent.click(retryButton);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    await waitFor(() => { expect(hostController.snapshotCalls).toBe(2); });
+
+    const arabicSnap = makeHostSnapshot({
+      seq: 1,
+      parts: makeSinglePartState({ part: "session", state: "failed" }),
+    });
+    await act(async () => {
+      retryDeferred.resolve(arabicSnap);
+      await retryDeferred.promise;
+    });
+    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("desktop_session_failed"); });
+    expect(document.documentElement.dir).toBe("rtl");
+    expect(document.documentElement.lang).toBe("ar");
+    expect(screen.queryByRole("button", { name: "Continue in your browser" })).not.toBeInTheDocument();
+  });
+
+  it("redacts raw retry errors, shows HostError codes, and drops late rejections after recovery", async () => {
+    const lateRetry = makeDeferred<undefined>();
+    let mode: "raw" | "host" | "late" = "raw";
     hostController.setRetryHandler(async () => {
-      throw new Error("MARKER_RETRY_SECRET_99");
+      if (mode === "raw") { throw new Error("MARKER_RETRY_SECRET_99"); }
+      if (mode === "host") { throw { code: "part_not_retryable", retryable: false, details: {} }; }
+      return await lateRetry.promise;
     });
     await _startWithFailure("query");
-
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("retry_failed");
-    });
+    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("retry_failed"); });
     expect(document.body.textContent).not.toContain("MARKER_RETRY_SECRET_99");
 
-    hostController.setRetryHandler(async () => {
-      throw { code: "part_not_retryable", retryable: false, details: {} };
-    });
+    mode = "host";
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("part_not_retryable");
-    });
+    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("part_not_retryable"); });
+
+    mode = "late";
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await _emitParts({ seq: 2, parts: makeSinglePartState({ part: "query", state: "ready" }) });
+    await waitFor(() => { expect(screen.queryByRole("alert")).not.toBeInTheDocument(); });
+    await act(async () => { lateRetry.reject(new Error("late_failure")); });
+    await _emitParts({ seq: 3, parts: makeSinglePartState({ part: "query", state: "failed" }) });
+    await waitFor(() => { expect(screen.getByRole("alert")).toHaveTextContent("desktop_query_failed"); });
+  });
+
+  it("handles rejecting async unlisten and rejecting retry props without unhandled rejections", async () => {
+    const capture = startUnhandledRejectionCapture();
+    try {
+      hostController.setUnlistenHandler(() => { return Promise.reject(new Error("unlisten_fail")); });
+      await _startWithSnapshot(makeHostSnapshot({ seq: 1 }));
+      await act(async () => { stopDesktop(); });
+      await triggerRejectingComponentRetries();
+      await new Promise((done) => { setTimeout(done, 20); });
+      expect(capture.rejections).toEqual([]);
+    } finally {
+      capture.stop();
+    }
   });
 
   it("reveals signed-out note on click and supports keyboard focus without web auth", async () => {
     await _startWithFailure("database");
-    const browserButton = screen.getByRole("button", {
-      name: "Continue in your browser",
-    });
+    const browserButton = screen.getByRole("button", { name: "Continue in your browser" });
     expect(browserButton).toBeVisible();
     expect(browserButton).toHaveAttribute("aria-expanded", "false");
-
     browserButton.focus();
     expect(browserButton).toHaveFocus();
     fireEvent.click(browserButton);
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
-        /not available in this desktop build yet/i,
-      );
+      expect(screen.getByRole("status")).toHaveTextContent(/not available in this desktop build yet/i);
     });
     expect(browserButton).toHaveAttribute("aria-expanded", "true");
-    const retryButton = screen.getByRole("button", { name: "Retry" });
-    retryButton.focus();
-    expect(retryButton).toHaveFocus();
+    screen.getByRole("button", { name: "Retry" }).focus();
+    expect(screen.getByRole("button", { name: "Retry" })).toHaveFocus();
     _expectNoWebServicesInitialized();
   });
 
-  it("renders translated Arabic copy and sets document dir to rtl", async () => {
-    await _startWithFailure("session");
-    await act(async () => { await activateLocale("ar"); });
-    await waitFor(() => { expect(document.documentElement.dir).toBe("rtl"); });
-    expect(document.documentElement.lang).toBe("ar");
-    expect(
-      screen.queryByRole("button", { name: "Continue in your browser" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("desktop_session_failed");
-  });
+  it("applies Tauri style nonces to all rendered style tags, handles IDL fallback, and enforces exact CSP", async () => {
+    const placeholder = mountStyleNonceElement("__TAURI_STYLE_NONCE__");
+    expect(getDesktopStyleNonce()).toBeUndefined();
+    placeholder.setAttribute("nonce", "");
+    Object.defineProperty(placeholder, "nonce", { configurable: true, value: "tauri-idl-nonce-42" });
+    expect(getDesktopStyleNonce()).toBe("tauri-idl-nonce-42");
 
-  it("applies Tauri style nonces to Mantine style tags under strict CSP", async () => {
-    mountStyleNonceElement("tauri-nonce-987654");
     await _startWithSnapshot(makeHostSnapshot({ seq: 1 }));
-    const mantineStyles = Array.from(
-      document.querySelectorAll("style[data-mantine-styles]"),
-    );
-    expect(mantineStyles.length).toBeGreaterThan(0);
-    mantineStyles.forEach((styleElement) => {
-      expect(styleElement.getAttribute("nonce")).toBe("tauri-nonce-987654");
-    });
+    expectAllRenderedStylesHaveNonce("tauri-idl-nonce-42");
     const policyFiles = await readDesktopPolicyFiles(import.meta.dirname);
     expectStrictDesktopPolicy(policyFiles);
   });
@@ -362,19 +379,16 @@ describe("desktop bootstrap", () => {
     vi.doMock("../../../vite.config", () => { return { default: sentinelFactory }; });
     try {
       const mod = await import("../../../vite.desktop.config");
-      const configFactory = mod.default as (
-        env: ConfigEnv,
-      ) => Promise<UserConfig> | UserConfig;
       const targetEnv: ConfigEnv = { command: "build", mode: "production", isSsrBuild: false, isPreview: false };
-      const resolvedConfig = await configFactory(targetEnv);
-
-      expect(receivedEnvs).toEqual([targetEnv]);
-      expect(resolvedConfig.define?.__SENTINEL_BUILD_IDENTITY__).toBe('"build:production:sentinel"');
-      expect(resolvedConfig.build?.outDir).toBe("dist-desktop");
-      const pluginNames = await getPluginNamesFromViteConfig(resolvedConfig);
-      expect(pluginNames).toContain("vite:react-babel");
-      expect(pluginNames).toContain("lingui");
-      expect(pluginNames.some((name) => { return name.startsWith("vite-plugin-pwa"); })).toBe(false);
+      const resolvedConfig = await evaluateDesktopConfigExport({
+        configExport: mod.default,
+        env: targetEnv,
+      });
+      await expectDesktopViteConfigInheritance({
+        resolvedConfig,
+        receivedEnvs,
+        targetEnv,
+      });
     } finally {
       vi.doUnmock("../../../vite.config");
       vi.resetModules();

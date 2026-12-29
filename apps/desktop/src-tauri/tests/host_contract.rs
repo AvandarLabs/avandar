@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -1376,6 +1376,24 @@ fn host_state_close_reply_handler_preserves_pending_id_on_failure() {
     );
 }
 
+fn parse_csp_directive_map(csp: &str) -> BTreeMap<String, Vec<String>> {
+    let mut directives = BTreeMap::new();
+    for segment in csp.split(';') {
+        let mut tokens = segment.split_whitespace();
+        let Some(name) = tokens.next() else {
+            continue;
+        };
+        let normalized_name = name.to_ascii_lowercase();
+        let values = tokens.map(str::to_ascii_lowercase).collect::<Vec<_>>();
+        let previous = directives.insert(normalized_name.clone(), values);
+        assert!(
+            previous.is_none(),
+            "CSP must not repeat directive: {normalized_name}"
+        );
+    }
+    directives
+}
+
 #[test]
 fn tauri_config_enforces_strict_csp_and_windows_https_scheme() {
     let base_raw = fs::read_to_string(manifest_dir().join("tauri.conf.json"))
@@ -1409,12 +1427,41 @@ fn tauri_config_enforces_strict_csp_and_windows_https_scheme() {
         csp_disallows_child_frames(csp),
         "configured CSP must disallow child frames and objects"
     );
-    assert!(csp.contains("default-src 'none'"));
-    assert!(csp.contains("base-uri 'none'"));
-    assert!(csp.contains("form-action 'none'"));
-    assert!(csp.contains("ipc:"));
-    assert!(csp.contains("https://ipc.localhost"));
-    assert!(!csp.contains("'unsafe-eval'"));
+
+    let expected_csp: BTreeMap<String, Vec<String>> = BTreeMap::from([
+        ("base-uri".to_owned(), vec!["'none'".to_owned()]),
+        ("child-src".to_owned(), vec!["'none'".to_owned()]),
+        (
+            "connect-src".to_owned(),
+            vec![
+                "'self'".to_owned(),
+                "ipc:".to_owned(),
+                "https://ipc.localhost".to_owned(),
+            ],
+        ),
+        ("default-src".to_owned(), vec!["'none'".to_owned()]),
+        ("font-src".to_owned(), vec!["'self'".to_owned()]),
+        ("form-action".to_owned(), vec!["'none'".to_owned()]),
+        ("frame-ancestors".to_owned(), vec!["'none'".to_owned()]),
+        ("frame-src".to_owned(), vec!["'none'".to_owned()]),
+        (
+            "img-src".to_owned(),
+            vec!["'self'".to_owned(), "data:".to_owned()],
+        ),
+        ("object-src".to_owned(), vec!["'none'".to_owned()]),
+        ("script-src".to_owned(), vec!["'self'".to_owned()]),
+        ("style-src".to_owned(), vec!["'self'".to_owned()]),
+        (
+            "style-src-attr".to_owned(),
+            vec!["'unsafe-inline'".to_owned()],
+        ),
+        ("worker-src".to_owned(), vec!["'self'".to_owned()]),
+    ]);
+    assert_eq!(
+        parse_csp_directive_map(csp),
+        expected_csp,
+        "app.security.csp diverged from exact reviewed directives and tokens"
+    );
 
     let windows_raw = fs::read_to_string(manifest_dir().join("tauri.windows.conf.json"))
         .expect("tauri.windows.conf.json must be readable");

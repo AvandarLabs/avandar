@@ -4,8 +4,6 @@
  * file-length limit.
  */
 
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
 import { vi } from "vitest";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
 import type {
@@ -15,7 +13,6 @@ import type {
   Part,
   PartState,
 } from "$/platform/ipc/contracts/HostContracts";
-import type { ConfigEnv, Plugin, PluginOption, UserConfig } from "vite";
 
 /** Deferred promise handle for controlling async host calls in tests. */
 export type Deferred<T> = {
@@ -42,6 +39,7 @@ export type MockDesktopHost = {
   setSnapshotHandler: (handler: () => Promise<unknown>) => void;
   setRetryHandler: (handler: (part: Part) => Promise<unknown>) => void;
   setListenHandler: (handler: () => Promise<void>) => void;
+  setUnlistenHandler: (handler: () => unknown) => void;
   emitHostEvent: (event: HostEvent) => void;
   invokeMock: ReturnType<typeof vi.fn>;
   listenMock: ReturnType<typeof vi.fn>;
@@ -52,6 +50,7 @@ type HostHandlersState = {
   snapshot: () => Promise<unknown>;
   retry: (part: Part) => Promise<unknown>;
   listen: () => Promise<void>;
+  unlisten: () => unknown;
   listeners: Set<(event: { payload: unknown }) => void>;
 };
 
@@ -80,6 +79,7 @@ function _makeDefaultHandlers(): HostHandlersState {
     snapshot: async () => { return makeHostSnapshot(); },
     retry: async () => { return undefined; },
     listen: async () => { return undefined; },
+    unlisten: () => { return undefined; },
     listeners: new Set(),
   };
 }
@@ -89,6 +89,7 @@ function _resetHandlers(handlers: HostHandlersState): void {
   handlers.snapshot = defaults.snapshot;
   handlers.retry = defaults.retry;
   handlers.listen = defaults.listen;
+  handlers.unlisten = defaults.unlisten;
   handlers.listeners.clear();
 }
 
@@ -128,6 +129,7 @@ function _makeListenMock(options: {
       return () => {
         host.unlistenCalls += 1;
         handlers.listeners.delete(callback);
+        return handlers.unlisten();
       };
     },
   );
@@ -233,6 +235,7 @@ export function makeMockDesktopHost(): MockDesktopHost {
     setSnapshotHandler: (handler) => { handlers.snapshot = handler; },
     setRetryHandler: (handler) => { handlers.retry = handler; },
     setListenHandler: (handler) => { handlers.listen = handler; },
+    setUnlistenHandler: (handler) => { handlers.unlisten = handler; },
     emitHostEvent: (event) => {
       handlers.listeners.forEach((listener) => {
         listener({ payload: event });
@@ -260,108 +263,12 @@ export function resetDesktopDom(): void {
 }
 
 /** Inserts a Tauri-style nonce placeholder element into `document.head`. */
-export function mountStyleNonceElement(nonce: string): void {
+export function mountStyleNonceElement(nonce: string): HTMLStyleElement {
   const nonceStyle = document.createElement("style");
   nonceStyle.setAttribute("data-ava-style-nonce", "");
   nonceStyle.setAttribute("nonce", nonce);
   document.head.append(nonceStyle);
-}
-
-/** Flattens nested and promise-wrapped Vite plugin arrays into plugins. */
-export async function flattenVitePlugins(
-  plugins: PluginOption | PluginOption[] | undefined,
-): Promise<Plugin[]> {
-  if (!plugins) {
-    return [];
-  }
-  const awaited = await plugins;
-  if (!awaited || typeof awaited === "boolean") {
-    return [];
-  }
-  if (Array.isArray(awaited)) {
-    const nested = await Promise.all(
-      awaited.map((item) => {
-        return flattenVitePlugins(item);
-      }),
-    );
-    return nested.flat();
-  }
-  return [awaited];
-}
-
-const REQUIRED_CSP_DIRECTIVES = [
-  "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "object-src 'none'",
-  "frame-src 'none'",
-  "child-src 'none'",
-  "frame-ancestors 'none'",
-  "base-uri 'none'",
-  "form-action 'none'",
-  "ipc:",
-  "https://ipc.localhost",
-] as const;
-
-/** Asserts that the strict desktop CSP policy and HTML entry match contract. */
-export function expectStrictDesktopPolicy(options: {
-  csp: string;
-  desktopHtml: string;
-}): void {
-  const { csp, desktopHtml } = options;
-  REQUIRED_CSP_DIRECTIVES.forEach((directive) => {
-    if (!csp.includes(directive)) {
-      throw new Error(`Expected CSP to include "${directive}", got: ${csp}`);
-    }
-  });
-  if (
-    csp.includes("'unsafe-eval'") ||
-    /(?:^|;\s*)(?:script-src|style-src)\s+[^;]*'unsafe-inline'/.test(csp)
-  ) {
-    throw new Error(`CSP permits forbidden unsafe directive: ${csp}`);
-  }
-  if (!desktopHtml.includes("data-ava-style-nonce")) {
-    throw new Error("desktop.html must include data-ava-style-nonce");
-  }
-  ["fonts.googleapis.com", "featurebase", "/src/main.tsx"].forEach((banned) => {
-    if (desktopHtml.includes(banned)) {
-      throw new Error(`desktop.html must not contain "${banned}"`);
-    }
-  });
-}
-
-/** Reads `tauri.conf.json` CSP and `desktop.html` from the repository root. */
-export async function readDesktopPolicyFiles(
-  testDir: string,
-): Promise<{ csp: string; desktopHtml: string }> {
-  const repoRoot = resolve(testDir, "../../..");
-  const tauriConfig = JSON.parse(
-    await readFile(
-      resolve(repoRoot, "apps/desktop/src-tauri/tauri.conf.json"),
-      "utf8",
-    ),
-  ) as { app: { security: { csp?: string } } };
-  const desktopHtml = await readFile(resolve(repoRoot, "desktop.html"), "utf8");
-  return { csp: tauriConfig.app.security.csp ?? "", desktopHtml };
-}
-
-/** Builds a sentinel base Vite config matching `vite.config.ts`'s factory. */
-export function makeSentinelBaseConfig(env: ConfigEnv): UserConfig {
-  return {
-    define: {
-      "import.meta.env.VITE_APP_VERSION": '"0.0.0-test"',
-      __SENTINEL_BUILD_IDENTITY__: JSON.stringify(
-        `${env.command}:${env.mode}:sentinel`,
-      ),
-    },
-    resolve: { alias: { "@": "/src", $: "/shared" } },
-    plugins: [
-      { name: "vite:react-babel" },
-      { name: "lingui" },
-      { name: "vite-plugin-pwa" },
-      { name: "vite-plugin-pwa:build" },
-    ],
-  };
+  return nonceStyle;
 }
 
 /** Builds a sequential snapshot handler for gap + stale snapshot testing. */
@@ -383,12 +290,60 @@ export function makeGapSnapshotHandler(options: {
   };
 }
 
-/** Returns plugin names from a resolved Vite config for assertions. */
-export async function getPluginNamesFromViteConfig(
-  config: UserConfig,
-): Promise<string[]> {
-  const plugins = await flattenVitePlugins(config.plugins);
-  return plugins.map((plugin) => {
-    return plugin.name;
-  });
+/** Captures Node `unhandledRejection` events during a test step. */
+export function startUnhandledRejectionCapture(): {
+  rejections: unknown[];
+  stop: () => void;
+} {
+  const rejections: unknown[] = [];
+  const onRejection = (reason: unknown) => {
+    rejections.push(reason);
+  };
+  process.on("unhandledRejection", onRejection);
+  return {
+    rejections,
+    stop: () => {
+      process.off("unhandledRejection", onRejection);
+    },
+  };
+}
+
+/** Builds a snapshot handler that fails via `firstResnap` then recovers. */
+export function makeTransientResnapshotHandler(options: {
+  initialSeq: number;
+  firstResnap: Deferred<HostSnapshot>;
+  recoveredSeq: number;
+}): () => Promise<HostSnapshot> {
+  const { initialSeq, firstResnap, recoveredSeq } = options;
+  let calls = 0;
+  return () => {
+    calls += 1;
+    if (calls === 1) {
+      return Promise.resolve(
+        makeHostSnapshot({ seq: initialSeq, parts: READY_HOST_PARTS }),
+      );
+    }
+    if (calls === 2) {
+      return firstResnap.promise;
+    }
+    return Promise.resolve(
+      makeHostSnapshot({ seq: recoveredSeq, parts: READY_HOST_PARTS }),
+    );
+  };
+}
+
+/** Builds a snapshot handler whose initial call succeeds and retries fail. */
+export function makePermanentFailureResnapshotHandler(
+  initialSeq: number,
+): () => Promise<HostSnapshot> {
+  let calls = 0;
+  return () => {
+    calls += 1;
+    if (calls === 1) {
+      return Promise.resolve(
+        makeHostSnapshot({ seq: initialSeq, parts: READY_HOST_PARTS }),
+      );
+    }
+    return Promise.reject(new Error("permanent_fail"));
+  };
 }

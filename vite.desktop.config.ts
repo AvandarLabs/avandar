@@ -46,9 +46,12 @@ function _createDesktopHtmlPlugin(): Plugin {
     configureServer: (server) => {
       server.middlewares.use((request, _response, continueChain) => {
         const rawUrl = request.url ?? "";
-        const [pathname, query] = rawUrl.split("?");
+        const queryIndex = rawUrl.indexOf("?");
+        const pathname =
+          queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex);
+        const search = queryIndex === -1 ? "" : rawUrl.slice(queryIndex);
         if (pathname === "/" || pathname === "/index.html") {
-          request.url = query ? `/desktop.html?${query}` : "/desktop.html";
+          request.url = `/desktop.html${search}`;
         }
         continueChain();
       });

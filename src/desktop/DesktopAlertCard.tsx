@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { Alert, Button, Group, Stack, Text, Title } from "@mantine/core";
+import { Alert, Button, Group, Stack, Text } from "@mantine/core";
 import { IconAlertCircle, IconRefresh } from "@tabler/icons-react";
 import css from "./DesktopStart.module.css";
 import type { DesktopDiagnosticCode } from "./hostEventReconciler";
@@ -33,7 +33,7 @@ export function DesktopAlertCard({
       radius="sm"
       role="alert"
       icon={<IconAlertCircle size={20} aria-hidden="true" />}
-      title={<Title order={2} size="sm" fw={600}>{title}</Title>}
+      title={title}
     >
       <Stack gap="sm">
         <Text size="sm">{description}</Text>
@@ -41,7 +41,9 @@ export function DesktopAlertCard({
           <Text size="xs" c="dimmed">
             <Trans>
               Diagnostic code:{" "}
-              <span className={css.diagnosticCode}>{diagnosticCode}</span>
+              <span dir="ltr" className={css.diagnosticCode}>
+                {diagnosticCode}
+              </span>
             </Trans>
           </Text>
           <Button
