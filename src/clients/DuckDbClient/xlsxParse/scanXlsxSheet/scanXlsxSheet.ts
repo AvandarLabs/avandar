@@ -5,13 +5,13 @@ import {
 } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
 import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { XlsxSheetBytes } from "@/clients/DuckDbClient/xlsxParse/XlsxSheetBytes";
-import type { XlsxCellKind } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
 import type {
   ScanOptions,
   TableScan,
   XlsxTable,
   XlsxTableColumn,
 } from "./scanXlsxSheet.types";
+import type { XlsxCellKind } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
 
 export type { XlsxTable, XlsxTableColumn } from "./scanXlsxSheet.types";
 

@@ -1,8 +1,8 @@
 import { strToU8, Zip, ZipDeflate, ZipPassThrough, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { CELL_KIND } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
-import type { XlsxNumberFormatKind } from "@/clients/DuckDbClient/xlsxParse/XlsxNumberFormat/XlsxNumberFormat";
 import { scanXlsxSheet } from "./scanXlsxSheet";
+import type { XlsxNumberFormatKind } from "@/clients/DuckDbClient/xlsxParse/XlsxNumberFormat/XlsxNumberFormat";
 
 const PATH = "xl/worksheets/sheet1.xml";
 
@@ -207,9 +207,19 @@ describe("scanXlsxSheet", () => {
       firstDataRow: 5,
       rowCount: 1,
       columns: [
-        { letters: "C", type: "VARCHAR", headerKind: "t", cellKinds: undefined },
+        {
+          letters: "C",
+          type: "VARCHAR",
+          headerKind: "t",
+          cellKinds: undefined,
+        },
         { letters: "D", type: "BIGINT", headerKind: "n", cellKinds: undefined },
-        { letters: "E", type: "VARCHAR", headerKind: "d", cellKinds: undefined },
+        {
+          letters: "E",
+          type: "VARCHAR",
+          headerKind: "d",
+          cellKinds: undefined,
+        },
         { letters: "F", type: "BIGINT", headerKind: "-", cellKinds: undefined },
       ],
     });
@@ -320,11 +330,7 @@ describe("scanXlsxSheet", () => {
   });
 
   it("classifies 1904 dates and ISO dates including midnight and invalid rollovers", async () => {
-    const styleKinds: XlsxNumberFormatKind[] = [
-      "general",
-      "date",
-      "timestamp",
-    ];
+    const styleKinds: XlsxNumberFormatKind[] = ["general", "date", "timestamp"];
     const table1904 = await _scan({
       bytes: _zip(
         '<row r="1"><c r="A1" s="1"><v>0</v></c><c r="B1" s="1"><v>2957004</v></c></row>',

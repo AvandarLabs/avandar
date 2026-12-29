@@ -188,6 +188,49 @@ async function _releaseFiles({
   });
 }
 
+async function _writeParquet({
+  conversion,
+  bytes,
+  kindsPath,
+  parquetPath,
+}: {
+  conversion: Conversion;
+  bytes: Uint8Array;
+  kindsPath: string;
+  parquetPath: string;
+}): Promise<PreparedTable> {
+  const { db, options, source } = conversion;
+  const { signal } = options;
+  await db.registerFileBuffer(source.workbookPath, bytes);
+  const names = await _readNames(conversion);
+  const cellKinds = XlsxSql.makeCellKindsFile(source.table);
+  if (cellKinds) {
+    await db.registerFileBuffer(kindsPath, cellKinds);
+  }
+  const cellKindsPath = cellKinds && kindsPath;
+  await _runSql({
+    conversion,
+    sql: XlsxSql.makeCopySql({ source, names, cellKindsPath, parquetPath }),
+  });
+  const columns = _makeColumns({ source, names });
+  const previewRows = await _readPreviewRows({
+    conversion,
+    columns,
+    parquetPath,
+  });
+  signal?.throwIfAborted();
+  const parquetBuffer = await db.copyFileToBuffer(parquetPath);
+  signal?.throwIfAborted();
+  return {
+    columns,
+    previewRows,
+    rowCount: source.table.rowCount,
+    parquetData: new Blob([Uint8Array.from(parquetBuffer)], {
+      type: MIMEType.APPLICATION_PARQUET,
+    }),
+  };
+}
+
 async function _convertTable({
   options,
   bytes,
@@ -197,45 +240,26 @@ async function _convertTable({
   bytes: Uint8Array;
   source: XlsxTableSource;
 }): Promise<PreparedTable> {
-  const { client, signal } = options;
+  const { client } = options;
   const kindsPath = `${uuid()}__xlsx_kinds.csv`;
   const parquetPath = `${uuid()}__xlsx.parquet`;
   const db = await client.getDb();
   const conversion = { options, source, db, conn: await client.connect() };
   try {
-    await db.registerFileBuffer(source.workbookPath, bytes);
-    const names = await _readNames(conversion);
-    const cellKinds = XlsxSql.makeCellKindsFile(source.table);
-    if (cellKinds) {
-      await db.registerFileBuffer(kindsPath, cellKinds);
-    }
-    const cellKindsPath = cellKinds && kindsPath;
-    await _runSql({
-      conversion,
-      sql: XlsxSql.makeCopySql({ source, names, cellKindsPath, parquetPath }),
-    });
-    const columns = _makeColumns({ source, names });
-    const previewRows = await _readPreviewRows({
-      conversion,
-      columns,
-      parquetPath,
-    });
-    signal?.throwIfAborted();
-    const parquetBuffer = await db.copyFileToBuffer(parquetPath);
-    signal?.throwIfAborted();
-    return {
-      columns,
-      previewRows,
-      rowCount: source.table.rowCount,
-      parquetData: new Blob([Uint8Array.from(parquetBuffer)], {
-        type: MIMEType.APPLICATION_PARQUET,
-      }),
-    };
+    return await _writeParquet({ conversion, bytes, kindsPath, parquetPath });
   } finally {
     await _releaseFiles({
       conversion,
       paths: [source.workbookPath, kindsPath, parquetPath],
     });
+  }
+}
+
+async function _assertExcelReady(options: Options): Promise<void> {
+  const isExcelReady = await options.client.ensureExcel();
+  options.signal?.throwIfAborted();
+  if (!isExcelReady) {
+    throw new XlsxImportError({ code: "reader-unavailable" });
   }
 }
 
@@ -250,7 +274,6 @@ async function _prepareTable({
   workbook: XlsxPackage;
   sheet: XlsxPackage["sheets"][number];
 }): Promise<PreparedTable> {
-  const { client, signal } = options;
   const table = await scanXlsxSheet({
     bytes,
     sheetPath: sheet.path,
@@ -259,7 +282,7 @@ async function _prepareTable({
     rowsToSkip: XlsxRowsToSkip.makeNormalizedXlsxRowsToSkipFromParseInput(
       options.rowsToSkip,
     ),
-    signal,
+    signal: options.signal,
   });
   if (!table) {
     return {
@@ -269,11 +292,7 @@ async function _prepareTable({
       parquetData: undefined,
     };
   }
-  const isExcelReady = await client.ensureExcel();
-  signal?.throwIfAborted();
-  if (!isExcelReady) {
-    throw new XlsxImportError({ code: "reader-unavailable" });
-  }
+  await _assertExcelReady(options);
   return await _convertTable({
     options,
     bytes,

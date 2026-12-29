@@ -100,9 +100,9 @@ describe("sniffXlsx refusals", () => {
       controller.abort();
       return false;
     });
-    await expect(
-      _sniff({ signal: controller.signal }),
-    ).rejects.toMatchObject({ name: "AbortError" });
+    await expect(_sniff({ signal: controller.signal })).rejects.toMatchObject({
+      name: "AbortError",
+    });
     expect(connect).not.toHaveBeenCalled();
   });
 
