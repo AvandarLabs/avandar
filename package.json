@@ -14,6 +14,7 @@
     "dev:email": "dotenv -e .env.development -- email dev --dir shared/emails",
     "dev:pipeline-server": "dotenv --no-expand -o -e .env.pipelines.local -e .env.development -- pnpm --filter @avandar/pipeline-server dev",
     "dev:pipeline-server-prod": "dotenv --no-expand -o -e .env.pipelines.local -e .env.development -e .env.production -- pnpm --filter @avandar/pipeline-server dev",
+    "dev:job-server": "dotenv --no-expand -o -e .env.job-server.local -- pnpm --filter @avandar/job-server dev",
     "deploy:dev-fanout-server": "fly deploy --config apps/dev-fanout-server/fly.production.toml",
     "deploy:pipeline-server": "./apps/pipeline-server/deploy/deploy-pipeline-server.sh",
     "deploy:job-server": "./apps/job-server/deploy/deploy-job-server.sh",

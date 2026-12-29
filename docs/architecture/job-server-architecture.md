@@ -221,13 +221,30 @@ Supabase key in a request.
 
 ## Running it locally
 
-From the repository root, with the values `ava supabase status` prints:
+1. Copy the local env example and fill in `SUPABASE_URL` and `SB_SECRET_KEY`
+   from `ava supabase status`:
 
-```bash
-SUPABASE_URL=<API URL> SB_SECRET_KEY=<secret key> AVA_JOB_SERVER_SECRET=<16+ characters> pnpm --filter @avandar/job-server dev
-```
+   ```bash
+   cp .env.job-server.example .env.job-server.local
+   ```
 
-`dev` reloads on file changes. `start` runs without watching, so the idle exit
-ends the process. Tests: `pnpm test:job-server`. Database tests:
+2. Start the server on port `8790`:
+
+   ```bash
+   pnpm dev:job-server
+   ```
+
+   `dev:job-server` reloads on file changes. Run
+   `pnpm --filter @avandar/job-server start` (with the same env vars) to run
+   without watching so idle exit ends the process.
+
+3. For `POST /functions/v1/jobs/wake` to reach the local server, add
+   `AVA_JOB_SERVER_URL` and `AVA_JOB_SERVER_SECRET` to `.env.development.edge`
+   as `.env.example.edge` shows, run `pnpm fns:update-env`, and restart your
+   own switched stack (never restart the shared `avandar` stack for this).
+
+Tests: `pnpm test:job-server`. Database tests:
 `supabase/tests/database/background_jobs/` and
-`supabase/tests/database/permissions/rls_background_jobs.test.sql`.
+`supabase/tests/database/permissions/rls_background_jobs.test.sql`. For Fly
+deployment and operations, see
+[job-server-fly-runbook.md](job-server-fly-runbook.md).
