@@ -8,12 +8,11 @@ import {
   getStatementVerbIndex,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlStatements";
 import {
-  getClosingParenthesisIndex,
   getParenthesisDepths,
   isKeywordToken,
-  isPrecededByDoubleColon,
   isSymbolToken,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlTokens";
+import { endsSourceList } from "@/lib/sql/DuckDbSqlAnalyzer/endsSourceList";
 import type { SqlToken } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.types";
 
 /**
@@ -54,27 +53,6 @@ const FROM_ARGUMENT_FUNCTIONS = new Set([
   "OVERLAY",
   "SUBSTRING",
   "TRIM",
-]);
-
-/**
- * Words that end a `FROM` list. `ON` is not one, because a comma after a join
- * condition starts the next table: `FROM a JOIN b ON true, c`. The `ON` of a
- * pivot is covered by the `PIVOT` words, and the `ON` of an upsert by
- * `_endsSourceList`.
- */
-const SOURCE_LIST_END_KEYWORDS = new Set([
-  "GROUP",
-  "HAVING",
-  "LIMIT",
-  "ORDER",
-  "PIVOT",
-  "PIVOT_LONGER",
-  "PIVOT_WIDER",
-  "QUALIFY",
-  "UNION",
-  "UNPIVOT",
-  "WHERE",
-  "WINDOW",
 ]);
 
 /**
@@ -139,105 +117,6 @@ function _isSourceKeywordIndex(
     );
   }
   return isKeywordToken({ token, keywords: sourceKeywords });
-}
-
-/**
- * Returns whether `ON` at `index` starts an `INSERT ... ON CONFLICT` clause
- * rather than a join predicate such as `JOIN t ON conflict = 1`.
- */
-function _isInsertOnConflictClause(
-  options: Readonly<{
-    tokens: readonly SqlToken[];
-    index: number;
-    insertStatementStartIndexes: ReadonlySet<number>;
-  }>,
-): boolean {
-  const { index, insertStatementStartIndexes, tokens } = options;
-  if (!isKeywordToken({ token: tokens[index + 1], keywords: "CONFLICT" })) {
-    return false;
-  }
-  const statementStartIndex = getStatementStartIndexes(tokens).findLast(
-    (startIndex) => {
-      return startIndex <= index;
-    },
-  );
-  if (
-    statementStartIndex === undefined ||
-    !insertStatementStartIndexes.has(statementStartIndex)
-  ) {
-    return false;
-  }
-  const afterConflictToken = tokens[index + 2];
-  if (isKeywordToken({ token: afterConflictToken, keywords: "DO" })) {
-    return true;
-  }
-  if (!isSymbolToken({ token: afterConflictToken, value: "(" })) {
-    return false;
-  }
-  const closingIndex = getClosingParenthesisIndex({
-    tokens,
-    openingIndex: index + 2,
-  });
-  return (
-    closingIndex !== undefined &&
-    isKeywordToken({
-      token: tokens[closingIndex + 1],
-      keywords: new Set(["DO", "WHERE"]),
-    })
-  );
-}
-
-/**
- * Returns whether the token at `index` ends the `FROM` list it sits in.
- *
- * `ON CONFLICT` ends an `INSERT`'s source list, and only there. `WHEN` ends a
- * `MERGE`'s, and only there: in any other statement it belongs to a `CASE`.
- * Expression-position tokens after `.`, `::`, or `AS` never end a `FROM` list.
- */
-function _endsSourceList(
-  options: Readonly<{
-    tokens: readonly SqlToken[];
-    index: number;
-    insertStatementStartIndexes: ReadonlySet<number>;
-    mergeStatementStartIndexes: ReadonlySet<number>;
-  }>,
-): boolean {
-  const {
-    index,
-    insertStatementStartIndexes,
-    mergeStatementStartIndexes,
-    tokens,
-  } = options;
-  if (
-    isSymbolToken({ token: tokens[index - 1], value: "." }) ||
-    isPrecededByDoubleColon({ tokens, index }) ||
-    isKeywordToken({ token: tokens[index - 1], keywords: "AS" })
-  ) {
-    return false;
-  }
-  const token = tokens[index];
-  if (isKeywordToken({ token, keywords: SOURCE_LIST_END_KEYWORDS })) {
-    return true;
-  }
-  if (isKeywordToken({ token, keywords: "ON" })) {
-    return _isInsertOnConflictClause({
-      tokens,
-      index,
-      insertStatementStartIndexes,
-    });
-  }
-  if (!isKeywordToken({ token, keywords: "WHEN" })) {
-    return false;
-  }
-  const statementStartIndex = getStatementStartIndexes(tokens).findLast(
-    (startIndex) => {
-      return startIndex <= index;
-    },
-  );
-  return (
-    statementStartIndex !== undefined &&
-    mergeStatementStartIndexes.has(statementStartIndex)
-  );
 }
 
 /** Returns token indexes of sources directly introduced by clause keywords. */
@@ -345,7 +224,8 @@ export function getCommaSourceIndexes(tokens: readonly SqlToken[]): number[] {
       return [];
     }
     if (
-      _endsSourceList({
+      endsSourceList({
+        depth,
         tokens,
         index,
         insertStatementStartIndexes,

@@ -8,6 +8,7 @@ import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer
 
 const DATASET_ID = "22222222-2222-4222-8222-222222222222";
 const JOINED_DATASET_ID = "33333333-3333-4333-8333-333333333333";
+const VICTIM_DATASET_ID = "44444444-4444-4444-8444-444444444444";
 const LOOKUP_TABLE = `"ava_geo_${DATASET_ID}"`;
 
 describe("DuckDbSqlAnalyzer: private lookup boundary hardening", () => {
@@ -33,6 +34,14 @@ describe("DuckDbSqlAnalyzer: private lookup boundary hardening", () => {
         "UNION type cast inside list literal in JOIN ON",
         `SELECT * FROM range(1) r JOIN range(1) t ON [1::UNION(a INT, b VARCHAR)] IS NOT NULL, ${LOOKUP_TABLE}`,
       ],
+      [
+        "bare MERGE with CASE WHEN inside USING subquery",
+        `MERGE INTO "${JOINED_DATASET_ID}" USING (SELECT * FROM range(1) r JOIN range(1) t ON CASE WHEN true THEN true END, ${LOOKUP_TABLE}) s ON false WHEN NOT MATCHED THEN INSERT VALUES (1, s.address_key) RETURNING *`,
+      ],
+      [
+        "WITH ... MERGE with CASE WHEN inside USING subquery",
+        `WITH c AS (SELECT 1) MERGE INTO "${JOINED_DATASET_ID}" USING (SELECT * FROM range(1) r JOIN range(1) t ON CASE WHEN true THEN true END, ${LOOKUP_TABLE}) s ON false WHEN NOT MATCHED THEN INSERT VALUES (1, s.address_key) RETURNING *`,
+      ],
     ])("refuses %s as uninspectable-source", (_description, sql) => {
       expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
         kind: "unsafe",
@@ -41,12 +50,23 @@ describe("DuckDbSqlAnalyzer: private lookup boundary hardening", () => {
       });
     });
 
-    it("still accepts WITH ... INSERT ... ON CONFLICT DO UPDATE on dataset tables", () => {
+    it("still accepts WITH ... INSERT ... ON CONFLICT DO UPDATE and WITH ... MERGE on dataset tables", () => {
       expect(
         DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(
           `WITH rows_to_save AS (SELECT * FROM "${JOINED_DATASET_ID}")
            INSERT INTO "${DATASET_ID}" SELECT * FROM rows_to_save
            ON CONFLICT (id) DO UPDATE SET a = 1, b = 2`,
+        ),
+      ).toEqual({
+        kind: "mutating",
+        readDatasetIds: [JOINED_DATASET_ID],
+        mutatedDatasetIds: [DATASET_ID],
+      });
+      expect(
+        DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(
+          `WITH c AS (SELECT 1)
+           MERGE INTO "${DATASET_ID}" USING "${JOINED_DATASET_ID}" ON true
+           WHEN MATCHED THEN UPDATE SET a = 1, b = 2`,
         ),
       ).toEqual({
         kind: "mutating",
@@ -137,6 +157,41 @@ describe("DuckDbSqlAnalyzer: private lookup boundary hardening", () => {
         "INSERT INTO reject_errors VALUES (1)",
         [],
       ],
+      [
+        "CREATE VIEW targeting private lookup with AS TABLE owned dataset",
+        `CREATE VIEW ${LOOKUP_TABLE} AS TABLE "${JOINED_DATASET_ID}"`,
+        [JOINED_DATASET_ID],
+      ],
+      [
+        "CREATE OR REPLACE TEMP VIEW targeting private lookup with AS TABLE owned dataset",
+        `CREATE OR REPLACE TEMP VIEW ${LOOKUP_TABLE} AS TABLE "${JOINED_DATASET_ID}"`,
+        [JOINED_DATASET_ID],
+      ],
+      [
+        "CREATE VIEW targeting private lookup with AS WITH ... TABLE",
+        `CREATE VIEW ${LOOKUP_TABLE} AS WITH t AS (SELECT 1) TABLE "${JOINED_DATASET_ID}"`,
+        [JOINED_DATASET_ID],
+      ],
+      [
+        "CREATE OR REPLACE TEMP VIEW targeting private lookup with UNION ALL TABLE",
+        `CREATE OR REPLACE TEMP VIEW ${LOOKUP_TABLE} AS SELECT 1 UNION ALL TABLE "${JOINED_DATASET_ID}"`,
+        [JOINED_DATASET_ID],
+      ],
+      [
+        "CREATE OR REPLACE TEMP VIEW targeting private lookup with AS TABLE staging",
+        `CREATE OR REPLACE TEMP VIEW ${LOOKUP_TABLE} AS TABLE "ava_staging_individuals_${JOINED_DATASET_ID}"`,
+        [],
+      ],
+      [
+        "CREATE VIEW targeting private lookup with AS TABLE staging",
+        `CREATE VIEW ${LOOKUP_TABLE} AS TABLE "ava_staging_individuals_${JOINED_DATASET_ID}"`,
+        [],
+      ],
+      [
+        "CREATE MACRO with AS TABLE owned dataset",
+        `CREATE MACRO sneak() AS TABLE "${JOINED_DATASET_ID}"`,
+        [JOINED_DATASET_ID],
+      ],
     ])(
       "refuses %s as uninspectable-source",
       (_description, sql, expectedDatasetIds) => {
@@ -147,5 +202,17 @@ describe("DuckDbSqlAnalyzer: private lookup boundary hardening", () => {
         });
       },
     );
+
+    it("reports the victim dataset in mutatedDatasetIds for CREATE OR REPLACE VIEW AS TABLE", () => {
+      expect(
+        DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(
+          `CREATE OR REPLACE VIEW "${VICTIM_DATASET_ID}" AS TABLE "${JOINED_DATASET_ID}"`,
+        ),
+      ).toEqual({
+        kind: "mutating",
+        readDatasetIds: [JOINED_DATASET_ID],
+        mutatedDatasetIds: [VICTIM_DATASET_ID],
+      });
+    });
   });
 });

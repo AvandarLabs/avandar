@@ -127,6 +127,71 @@ function _getAlterRenameDestinationIndex(
     : undefined;
 }
 
+const DDL_OBJECT_MODIFIERS = new Set([
+  "GLOBAL",
+  "LOCAL",
+  "OR",
+  "PERSISTENT",
+  "REPLACE",
+  "TEMP",
+  "TEMPORARY",
+  "UNLOGGED",
+]);
+
+const DDL_OBJECT_TYPES = new Set(["TABLE", "VIEW"]);
+
+/**
+ * Parses an `ALTER`/`CREATE`/`DROP` header immediately after the verb:
+ * optional object modifiers, then `TABLE` or `VIEW`, then optional
+ * `IF [NOT] EXISTS`, then the target identifier. Returns undefined for any
+ * other object type or malformed header so mutation analysis fails closed.
+ */
+function _getDdlRelationIndex(
+  options: Readonly<{
+    endIndex: number;
+    mutationIndex: number;
+    tokens: readonly SqlToken[];
+  }>,
+): number | undefined {
+  const { endIndex, mutationIndex, tokens } = options;
+  const headerStart = mutationIndex + 1;
+  const objectTypeOffset = tokens
+    .slice(headerStart, endIndex)
+    .findIndex((token) => {
+      return !isKeywordToken({ token, keywords: DDL_OBJECT_MODIFIERS });
+    });
+  if (objectTypeOffset === -1) {
+    return undefined;
+  }
+  const objectTypeIndex = headerStart + objectTypeOffset;
+  if (
+    !isKeywordToken({
+      token: tokens[objectTypeIndex],
+      keywords: DDL_OBJECT_TYPES,
+    })
+  ) {
+    return undefined;
+  }
+  let targetIndex = objectTypeIndex + 1;
+  if (isKeywordToken({ token: tokens[targetIndex], keywords: "IF" })) {
+    if (
+      isKeywordToken({ token: tokens[targetIndex + 1], keywords: "NOT" }) &&
+      isKeywordToken({ token: tokens[targetIndex + 2], keywords: "EXISTS" })
+    ) {
+      targetIndex += 3;
+    } else if (
+      isKeywordToken({ token: tokens[targetIndex + 1], keywords: "EXISTS" })
+    ) {
+      targetIndex += 2;
+    } else {
+      return undefined;
+    }
+  }
+  return targetIndex < endIndex && tokens[targetIndex]?.kind === "identifier"
+    ? targetIndex
+    : undefined;
+}
+
 function _getNonCopyRelationIndex(
   options: Readonly<NonCopyMutationTargetOptions>,
 ): number | undefined {
@@ -151,20 +216,7 @@ function _getNonCopyRelationIndex(
     });
   }
   if (["ALTER", "CREATE", "DROP"].includes(mutationKeyword)) {
-    return (
-      _getRelationIndexAfterKeyword({
-        tokens,
-        startIndex: mutationIndex + 1,
-        endIndex,
-        keyword: "TABLE",
-      }) ??
-      _getRelationIndexAfterKeyword({
-        tokens,
-        startIndex: mutationIndex + 1,
-        endIndex,
-        keyword: "VIEW",
-      })
-    );
+    return _getDdlRelationIndex({ tokens, mutationIndex, endIndex });
   }
   return undefined;
 }

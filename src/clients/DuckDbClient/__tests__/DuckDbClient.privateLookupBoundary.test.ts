@@ -64,6 +64,34 @@ describe("DuckDbClient private location lookup boundary", () => {
       "WITH delete CTE before INSERT FROM reject_errors",
       `WITH delete AS (SELECT 1) INSERT INTO ${LOCATION_LOOKUP_TABLE} SELECT 'evil', 0, 0, 'manual' FROM reject_errors RETURNING *`,
     ],
+    [
+      "bare MERGE with CASE WHEN inside USING subquery",
+      `MERGE INTO "${SECOND_DATASET_ID}" USING (SELECT * FROM range(1) r JOIN range(1) t ON CASE WHEN true THEN true END, ${LOCATION_LOOKUP_TABLE}) s ON false WHEN NOT MATCHED THEN INSERT VALUES (1, s.address_key) RETURNING *`,
+    ],
+    [
+      "WITH ... MERGE with CASE WHEN inside USING subquery",
+      `WITH c AS (SELECT 1) MERGE INTO "${SECOND_DATASET_ID}" USING (SELECT * FROM range(1) r JOIN range(1) t ON CASE WHEN true THEN true END, ${LOCATION_LOOKUP_TABLE}) s ON false WHEN NOT MATCHED THEN INSERT VALUES (1, s.address_key) RETURNING *`,
+    ],
+    [
+      "CREATE OR REPLACE TEMP VIEW targeting private lookup AS TABLE owned dataset",
+      `CREATE OR REPLACE TEMP VIEW ${LOCATION_LOOKUP_TABLE} AS TABLE "${SECOND_DATASET_ID}"`,
+    ],
+    [
+      "CREATE VIEW targeting private lookup AS WITH ... TABLE owned dataset",
+      `CREATE VIEW ${LOCATION_LOOKUP_TABLE} AS WITH t AS (SELECT 1) TABLE "${SECOND_DATASET_ID}"`,
+    ],
+    [
+      "CREATE OR REPLACE TEMP VIEW targeting private lookup UNION ALL TABLE",
+      `CREATE OR REPLACE TEMP VIEW ${LOCATION_LOOKUP_TABLE} AS SELECT 1 UNION ALL TABLE "${SECOND_DATASET_ID}"`,
+    ],
+    [
+      "CREATE OR REPLACE TEMP VIEW targeting private lookup AS TABLE staging",
+      `CREATE OR REPLACE TEMP VIEW ${LOCATION_LOOKUP_TABLE} AS TABLE "ava_staging_individuals_${SECOND_DATASET_ID}"`,
+    ],
+    [
+      "CREATE VIEW targeting private lookup AS TABLE staging",
+      `CREATE VIEW ${LOCATION_LOOKUP_TABLE} AS TABLE "ava_staging_individuals_${SECOND_DATASET_ID}"`,
+    ],
   ])("%s", (_description, sql) => {
     it("is refused before execution in workspace mode", async () => {
       vi.resetModules();
