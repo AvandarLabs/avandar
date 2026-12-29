@@ -18,7 +18,9 @@ its steps 2 to 8.
 `save-artifact.py`; set viewed state through the review store helper; write
 the plan, the captures, the app notes, and the draft at the paths the brief
 names in the scratch directory. Never write a thread, the published
-walkthrough, a source file, Git state, or an open question: the
+walkthrough, a source file, Git state, or an open question, and never
+write its section, its lead-in, or the statement that there are none, not
+even as a placeholder: leave all of them out of the draft. The
 [`open-questions` role](open-questions.md) is the only writer of
 [open questions](../walkthrough/structure.md#open-questions).
 

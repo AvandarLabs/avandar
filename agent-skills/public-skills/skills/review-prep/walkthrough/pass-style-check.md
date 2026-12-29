@@ -35,8 +35,9 @@ judged out of scope.
 
 **Its remit is style, never substance.** It may rewrite a heading, cut a tell,
 retitle a caption, add a missing diagram key, reflow a diagram, and correct a
-highlight spec. It may not change a technical claim, add or remove a decision
-or an open question, or alter the meaning of any sentence. Nor may it shorten a
+highlight spec. It may not change a technical claim, add or remove a decision,
+an open question, the Open questions section, or the statement that there
+are none, or alter the meaning of any sentence. Nor may it shorten a
 heading or sentence by dropping a qualifier or a phrase that grounds a term for
 a new reader: clarity outranks brevity, per
 [Writing for a reader new to this code](../contracts/prose.md#writing-for-a-reader-new-to-this-code).
@@ -197,7 +198,10 @@ own draft.
    wrong if the section were not there. A section that cannot produce that
    answer is narration and comes out, whatever its subject. Run it on the
    longest sections first, where the answer is least likely to cover the whole
-   length.
+   length. The Open questions section is exempt, per
+   [Open questions](structure.md#open-questions): it stays even when it
+   holds only the statement that there are none, because that statement is
+   the reader's evidence that the phase ran.
 
 8. **Check the opening sections and the appendices against their contracts.**
    Purpose and Background technical context come first, in that order, and
@@ -206,10 +210,19 @@ own draft.
    [Sections](structure.md#sections). In
    [the short form](structure.md#the-short-form), the only numbered sections
    are Purpose, Background technical context, and Shape of the solution.
-   Every open question has a recommendation and an alternative, each ending
-   with its action, per [Open questions](structure.md#open-questions). Report
-   one that does not, under an id, because supplying any of them adds a claim.
-   Never report that a walkthrough has no open questions.
+   The Open questions section stands in its place, before Sources in the
+   full form and as its lead-in at the end of Shape of the solution in
+   [the short form](structure.md#the-short-form), per
+   [Open questions](structure.md#open-questions). Report a missing Open questions section
+   under an id, and never write it or the statement that there are none:
+   a new `open-questions` dispatch supplies it. When the section holds
+   that statement, leave the line word for word, and confirm no numbered
+   question stands with it. Report a section holding both under an id.
+   Renumbering the section's heading to keep the sequence is style.
+   Rewording the statement is not. Every open question has a
+   recommendation and an alternative, each ending with its action, per
+   [Open questions](structure.md#open-questions). Report one that does
+   not, under an id, because supplying any of them adds a claim.
    Purpose is one problem paragraph and one bullet per strand (in the short
    form, one per change, with no section numbers), and every bullet passes
    [Purpose](purpose.md): it leads with a verb, says what changes rather than
