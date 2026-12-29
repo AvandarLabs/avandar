@@ -54,43 +54,75 @@ function _onAuthChangeEvent(options: AuthChangeEventOptions): void {
   onUserChange(nextUser);
 }
 
+type FencedInitialLookupOptions = {
+  isCancelled: () => boolean;
+  getEventSequence: () => number;
+  lookupSequence: number;
+  lookupRevision: number;
+  onUserChange: (nextUser: SupabaseUser | undefined) => void;
+};
+
+async function _runFencedInitialLookup(
+  options: FencedInitialLookupOptions,
+): Promise<void> {
+  const result = await AuthClient.readSessionForAuth();
+  if (
+    options.isCancelled() ||
+    options.getEventSequence() !== options.lookupSequence ||
+    JobSession.isTransitioning() ||
+    JobSession.getSnapshot().revision !== options.lookupRevision
+  ) {
+    return;
+  }
+  if (result.kind === "unavailable") {
+    JobSession.markRootBootstrapPending();
+    return;
+  }
+  const nextUser = result.session?.user ?? undefined;
+  if (nextUser !== undefined) {
+    AuthClient.resetManualSignOut();
+  }
+  JobSession.observe("INITIAL_SESSION", nextUser?.id);
+  options.onUserChange(nextUser);
+}
+
 function _createInitialSessionLookup(lookupState: {
   isCancelled: () => boolean;
   getEventSequence: () => number;
   onUserChange: (nextUser: SupabaseUser | undefined) => void;
 }): () => Promise<void> {
-  let lookupInFlight: Promise<void> | undefined;
+  let lookupInFlight:
+    | { sequence: number; revision: number; promise: Promise<void> }
+    | undefined;
 
   return (): Promise<void> => {
-    if (lookupState.isCancelled()) {
+    if (lookupState.isCancelled() || JobSession.isTransitioning()) {
       return Promise.resolve();
     }
-    if (lookupInFlight !== undefined) {
-      return lookupInFlight;
-    }
     const lookupSequence = lookupState.getEventSequence();
-    const task = (async () => {
-      const result = await AuthClient.readSessionForAuth();
-      if (
-        lookupState.isCancelled() ||
-        lookupState.getEventSequence() !== lookupSequence
-      ) {
-        return;
-      }
-      if (result.kind === "unavailable") {
-        JobSession.markRootBootstrapPending();
-        return;
-      }
-      const nextUser = result.session?.user ?? undefined;
-      JobSession.observe("INITIAL_SESSION", nextUser?.id);
-      lookupState.onUserChange(nextUser);
-    })().finally(() => {
-      if (lookupInFlight === task) {
+    const lookupRevision = JobSession.getSnapshot().revision;
+    if (
+      lookupInFlight !== undefined &&
+      lookupInFlight.sequence === lookupSequence &&
+      lookupInFlight.revision === lookupRevision
+    ) {
+      return lookupInFlight.promise;
+    }
+    const promise = _runFencedInitialLookup({
+      ...lookupState,
+      lookupSequence,
+      lookupRevision,
+    }).finally(() => {
+      if (lookupInFlight?.promise === promise) {
         lookupInFlight = undefined;
       }
     });
-    lookupInFlight = task;
-    return task;
+    lookupInFlight = {
+      sequence: lookupSequence,
+      revision: lookupRevision,
+      promise,
+    };
+    return promise;
   };
 }
 

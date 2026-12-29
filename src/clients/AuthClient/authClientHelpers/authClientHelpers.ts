@@ -17,10 +17,12 @@ import type {
 export type AuthClientState = {
   isManuallySignedOut: boolean;
   transitionSequence?: number;
+  activeTransitionCount?: number;
   onDesktopSessionSync?: (
     event: AuthChangeEvent,
     session: Session | null,
   ) => void;
+  onWebSessionSync?: (event: AuthChangeEvent, session: Session | null) => void;
 };
 
 /**
@@ -34,8 +36,29 @@ export type AuthSessionReadResult =
 function _beginAuthTransition(state: AuthClientState): number {
   const next = (state.transitionSequence ?? 0) + 1;
   state.transitionSequence = next;
+  state.activeTransitionCount = (state.activeTransitionCount ?? 0) + 1;
   JobSession.beginTransition();
   return next;
+}
+
+function _endAuthTransition(state: AuthClientState): void {
+  state.activeTransitionCount = Math.max(
+    0,
+    (state.activeTransitionCount ?? 1) - 1,
+  );
+}
+
+function _emitSessionSync(options: {
+  state: AuthClientState;
+  event: AuthChangeEvent;
+  session: Session | null;
+}): void {
+  const { state, event, session } = options;
+  if (isDesktopHost()) {
+    state.onDesktopSessionSync?.(event, session);
+    return;
+  }
+  state.onWebSessionSync?.(event, session);
 }
 
 async function _reprobeAfterFailedTransition(options: {
@@ -53,16 +76,12 @@ async function _reprobeAfterFailedTransition(options: {
   }
   if (result.session === undefined) {
     JobSession.observe("SIGNED_OUT", undefined);
-    if (isDesktopHost()) {
-      state.onDesktopSessionSync?.("SIGNED_OUT", null);
-    }
+    _emitSessionSync({ state, event: "SIGNED_OUT", session: null });
     return;
   }
   state.isManuallySignedOut = false;
   JobSession.observe("SIGNED_IN", result.session.user.id);
-  if (isDesktopHost()) {
-    state.onDesktopSessionSync?.("SIGNED_IN", result.session);
-  }
+  _emitSessionSync({ state, event: "SIGNED_IN", session: result.session });
 }
 
 async function _signInDesktop(options: {
@@ -113,6 +132,7 @@ async function _signInWeb(
   }
   state.isManuallySignedOut = false;
   JobSession.observe("SIGNED_IN", data.user.id);
+  state.onWebSessionSync?.("SIGNED_IN", data.session);
   return data;
 }
 
@@ -175,10 +195,10 @@ export async function updatePassword(
   if (error) {
     throw error;
   }
-  if (data.user) {
-    return { user: data.user };
+  if (!data.user) {
+    throw new Error("User not found.");
   }
-  throw new Error("User not found.");
+  return { user: data.user };
 }
 
 /** Updates the current user's email via Supabase Auth. */
@@ -187,10 +207,10 @@ export async function updateEmail(email: string): Promise<{ user: User }> {
   if (error) {
     throw error;
   }
-  if (data.user) {
-    return { user: data.user };
+  if (!data.user) {
+    throw new Error("User not found.");
   }
-  throw new Error("User not found.");
+  return { user: data.user };
 }
 
 /**
@@ -247,26 +267,22 @@ export async function signInWithPassword(
   const { email, password, captchaToken } = signInParams;
   const transitionSequence = _beginAuthTransition(state);
   try {
-    if (isDesktopHost()) {
-      return await _signInDesktop({
-        email,
-        password,
-        state,
-        transitionSequence,
-      });
-    }
-    return await _signInWeb({
-      email,
-      password,
-      captchaToken,
-      state,
-      transitionSequence,
-    });
+    return isDesktopHost()
+      ? await _signInDesktop({ email, password, state, transitionSequence })
+      : await _signInWeb({
+          email,
+          password,
+          captchaToken,
+          state,
+          transitionSequence,
+        });
   } catch (error) {
     if (state.transitionSequence === transitionSequence) {
       void _reprobeAfterFailedTransition({ state, transitionSequence });
     }
     throw error;
+  } finally {
+    _endAuthTransition(state);
   }
 }
 
@@ -316,11 +332,16 @@ export async function signOutUser(state: AuthClientState): Promise<void> {
     }
     if (state.transitionSequence === transitionSequence) {
       JobSession.observe("SIGNED_OUT", undefined);
+      if (!isDesktopHost()) {
+        state.onWebSessionSync?.("SIGNED_OUT", null);
+      }
     }
   } catch (error) {
     if (state.transitionSequence === transitionSequence) {
       void _reprobeAfterFailedTransition({ state, transitionSequence });
     }
     throw error;
+  } finally {
+    _endAuthTransition(state);
   }
 }

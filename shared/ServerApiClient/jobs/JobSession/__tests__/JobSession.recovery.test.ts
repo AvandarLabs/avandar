@@ -38,17 +38,9 @@ describe("JobSession recovery and coalescing", () => {
     JobSession.__resetForTests();
   });
 
-  it("keeps suspended owner across failed recovery and resumes after forced refresh", async () => {
-    let readResult: WebSessionReadResult = {
-      kind: "session",
-      userId: "user-a",
-      expiresAt: now + 60_000,
-    };
-    const refreshMock = vi.fn<() => Promise<WebSessionRefreshResult>>(
-      async () => {
-        return { kind: "failed" };
-      },
-    );
+  const configureWeb = (
+    readWebSession: () => Promise<WebSessionReadResult>,
+  ): void => {
     JobSession.__configureForTests({
       now: () => {
         return now;
@@ -60,9 +52,23 @@ describe("JobSession recovery and coalescing", () => {
       waitForPlatform: async () => {
         return "web";
       },
-      readWebSession: async () => {
-        return readResult;
+      readWebSession,
+    });
+  };
+
+  it("keeps suspended owner across failed recovery and resumes after forced refresh", async () => {
+    let readResult: WebSessionReadResult = {
+      kind: "session",
+      userId: "user-a",
+      expiresAt: now + 60_000,
+    };
+    const refreshMock = vi.fn<() => Promise<WebSessionRefreshResult>>(
+      async () => {
+        return { kind: "failed" };
       },
+    );
+    configureWeb(async () => {
+      return readResult;
     });
     JobSession.setWebRefresher(refreshMock);
 
@@ -110,19 +116,7 @@ describe("JobSession recovery and coalescing", () => {
         userId: "user-b",
         expiresAt: now + 60_000,
       });
-    JobSession.__configureForTests({
-      now: () => {
-        return now;
-      },
-      isOnline: () => {
-        return online;
-      },
-      eventTarget,
-      waitForPlatform: async () => {
-        return "web";
-      },
-      readWebSession,
-    });
+    configureWeb(readWebSession);
 
     JobSession.observe("SIGNED_IN", "user-a");
     expect(readWebSession).not.toHaveBeenCalled();
@@ -202,19 +196,7 @@ describe("JobSession recovery and coalescing", () => {
         expiresAt: now + 60_000,
       };
     });
-    JobSession.__configureForTests({
-      now: () => {
-        return now;
-      },
-      isOnline: () => {
-        return online;
-      },
-      eventTarget,
-      waitForPlatform: async () => {
-        return "web";
-      },
-      readWebSession,
-    });
+    configureWeb(readWebSession);
 
     const onBootstrapRetry = vi.fn(async () => {
       if (!probeReady) {
@@ -304,5 +286,44 @@ describe("JobSession recovery and coalescing", () => {
       scope: ready.scope,
       state: "ready",
     });
+  });
+
+  it("preserves forced-refresh upgrade when recheck coalesces onto pending bootstrap retry", async () => {
+    const bootstrapDeferred = _createDeferred<void>();
+    const refreshMock = vi.fn<() => Promise<WebSessionRefreshResult>>(
+      async () => {
+        return {
+          kind: "session",
+          userId: "user-a",
+          expiresAt: now + 120_000,
+        };
+      },
+    );
+    configureWeb(async () => {
+      return { kind: "session", userId: "user-a", expiresAt: now - 1_000 };
+    });
+    JobSession.setWebRefresher(refreshMock);
+
+    const detach = JobSession.attachRoot({
+      onBootstrapRetry: async () => {
+        await bootstrapDeferred.promise;
+        JobSession.observe("INITIAL_SESSION", "user-a");
+      },
+    });
+    JobSession.markRootBootstrapPending();
+
+    // Online starts non-forced bootstrap; recheck coalesces onto it.
+    eventTarget.dispatchEvent(new Event("online"));
+    const recheckPromise = JobSession.recheck();
+
+    bootstrapDeferred.resolve();
+    await recheckPromise;
+
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+    expect(JobSession.getSnapshot()).toMatchObject({
+      state: "ready",
+      scope: { platform: "web", userId: "user-a", generation: 1 },
+    });
+    detach();
   });
 });

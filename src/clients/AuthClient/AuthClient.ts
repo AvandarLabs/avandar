@@ -194,13 +194,58 @@ function _registerSessionExpiredHandler(): void {
   });
 }
 
+function _createWebAuthSubscriptionFactory(state: AuthClientState): {
+  subscribe: (callback: AuthChangeCallback) => Subscription;
+  emit: (event: AuthChangeEvent, session: Session | null) => void;
+} {
+  const entries = new Set<{ callback: AuthChangeCallback }>();
+
+  const subscribe = (callback: AuthChangeCallback): Subscription => {
+    const entry = { callback };
+    entries.add(entry);
+    const {
+      data: { subscription },
+    } = AvaSupabase.db().auth.onAuthStateChange((event, session) => {
+      if ((state.activeTransitionCount ?? 0) > 0) {
+        return;
+      }
+      callback(event, session);
+    });
+    let active = true;
+    return {
+      ...subscription,
+      callback,
+      unsubscribe: () => {
+        if (!active) {
+          return;
+        }
+        active = false;
+        entries.delete(entry);
+        subscription.unsubscribe();
+      },
+    };
+  };
+
+  return {
+    subscribe,
+    emit: (event, session) => {
+      Array.from(entries).forEach((entry) => {
+        entry.callback(event, session);
+      });
+    },
+  };
+}
+
 function _createAuthClient(): AuthClient {
   const desktopAuth = _createDesktopAuthSubscriptionFactory();
   const state: AuthClientState = {
     isManuallySignedOut: false,
     transitionSequence: 0,
+    activeTransitionCount: 0,
     onDesktopSessionSync: desktopAuth.emit,
   };
+  const webAuth = _createWebAuthSubscriptionFactory(state);
+  state.onWebSessionSync = webAuth.emit;
 
   return {
     requestPasswordResetEmail,
@@ -219,10 +264,7 @@ function _createAuthClient(): AuthClient {
       if (isDesktopHost()) {
         return desktopAuth.subscribe(callback);
       }
-      const {
-        data: { subscription },
-      } = AvaSupabase.db().auth.onAuthStateChange(callback);
-      return subscription;
+      return webAuth.subscribe(callback);
     },
     isManuallySignedOut: (): boolean => {
       return state.isManuallySignedOut;

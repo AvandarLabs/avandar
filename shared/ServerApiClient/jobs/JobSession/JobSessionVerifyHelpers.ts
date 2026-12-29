@@ -117,6 +117,9 @@ async function _applyWebSessionRead(options: {
     return;
   }
   context.commitSuspended(scope);
+  if (!context.isEpochCurrent()) {
+    return;
+  }
   const suspendedSnap = context.getCurrentSnapshot();
   if (
     suspendedSnap.scope?.platform === "web" &&

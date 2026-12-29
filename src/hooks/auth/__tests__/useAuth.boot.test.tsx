@@ -1,10 +1,8 @@
 /**
- * Integration tests for `useAuth` mounted inside `PlatformProvider`, covering
- * delayed desktop signals, late initial lookup races, recovery retries,
- * offline sign-out ordering, redirects, StrictMode remount, and missing
- * provider safety.
+ * Boot and desktop-readiness integration tests for `useAuth` mounted inside
+ * `PlatformProvider`: delayed marker/bridge boot, recovery timer bootstrap
+ * retry after late bridge, and missing-provider safety.
  */
-import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DesktopAuthProvider } from "$/platform/desktop/DesktopAuthProvider";
 import { __setIpcBridgeForTests } from "$/platform/ipc/client";
@@ -13,26 +11,29 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { PlatformProvider } from "@/config/platform/PlatformProvider/PlatformProvider";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { useAuth } from "@/hooks/auth/useAuth";
-import { act, render, renderHook, screen } from "@/test-utils";
+import { act, render, screen } from "@/test-utils";
 import type { IpcBridge } from "$/platform/ipc/client";
 import type { DesktopSession } from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { ReplyEnvelope, RequestEnvelope } from "$/platform/ipc/envelopes";
 import type { Session as PlatformSession } from "$/platform/types/AuthProvider.types";
-import type { PlatformImpls } from "@/config/platform/PlatformProvider/PlatformProvider";
 import type { AnyRouter } from "@tanstack/react-router";
 
 const USER_A = "11111111-1111-4111-8111-111111111111";
-const USER_B = "22222222-2222-4222-8222-222222222222";
 const webAuthCalls = vi.hoisted(() => {
   return [] as string[];
 });
+
 vi.mock("$/db/supabase/AvaSupabase", () => {
   return {
     AvaSupabase: {
       db: () => {
         webAuthCalls.push("db");
         return {
-          auth: { getSession: vi.fn(), onAuthStateChange: vi.fn(), signOut: vi.fn() },
+          auth: {
+            getSession: vi.fn(),
+            onAuthStateChange: vi.fn(),
+            signOut: vi.fn(),
+          },
         };
       },
     },
@@ -61,19 +62,12 @@ function _makeDesktopSnap(options: {
   };
 }
 
-function _createRouter(search = ""): {
-  router: AnyRouter;
-  navigate: ReturnType<typeof vi.fn>;
-} {
-  const navigate = vi.fn();
-  return {
-    router: createPartialDoubleForTest<AnyRouter>({
-      invalidate: vi.fn(),
-      navigate,
-      state: { location: { search } },
-    }),
-    navigate,
-  };
+function _createRouter(): AnyRouter {
+  return createPartialDoubleForTest<AnyRouter>({
+    invalidate: vi.fn(),
+    navigate: vi.fn(),
+    state: { location: { search: "" } },
+  });
 }
 
 function _createDesktopBridge(options: {
@@ -109,55 +103,6 @@ function _createDesktopBridge(options: {
   return { bridge, sentChannels };
 }
 
-function _installProvider(
-  getSession: () => Promise<PlatformSession | undefined>,
-): {
-  emit: (session: PlatformSession | undefined) => void;
-  activeListeners: () => number;
-} {
-  const listeners = new Set<(session: PlatformSession | undefined) => void>();
-  PlatformRegistry.setImpls(
-    createPartialDoubleForTest<PlatformImpls>({
-      authProvider: {
-        getSession,
-        signIn: vi.fn(),
-        signOut: vi.fn(),
-        refreshIfNeeded: vi.fn(),
-        onAuthChange: (cb) => {
-          listeners.add(cb);
-          return () => {
-            listeners.delete(cb);
-          };
-        },
-      },
-    }),
-  );
-  return {
-    emit: (session) => {
-      listeners.forEach((cb) => {
-        cb(session);
-      });
-    },
-    activeListeners: () => {
-      return listeners.size;
-    },
-  };
-}
-
-function _configureDesktopJobSession(options: {
-  userId: string;
-  generation: number;
-}): void {
-  JobSession.__configureForTests({
-    waitForPlatform: async () => {
-      return "desktop";
-    },
-    callDesktopSession: async () => {
-      return _makeDesktopSnap(options);
-    },
-  });
-}
-
 type Props = {
   router: AnyRouter;
 };
@@ -167,7 +112,7 @@ function AuthProbe({ router }: Props): JSX.Element {
   return <div data-testid="auth-user">{user?.id ?? "none"}</div>;
 }
 
-describe("useAuth", () => {
+describe("useAuth boot readiness", () => {
   beforeEach(() => {
     webAuthCalls.length = 0;
     JobSession.__resetForTests();
@@ -186,7 +131,6 @@ describe("useAuth", () => {
   it("holds auth and job egress until marker and bridge arrive", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("__electrobunWebviewId", 1);
-    const { router } = _createRouter();
     const { bridge, sentChannels } = _createDesktopBridge({
       getAuthSession: () => {
         return _makeSession(USER_A);
@@ -197,7 +141,7 @@ describe("useAuth", () => {
     });
     render(
       <PlatformProvider>
-        <AuthProbe router={router} />
+        <AuthProbe router={_createRouter()} />
       </PlatformProvider>,
     );
     await act(async () => {
@@ -221,40 +165,6 @@ describe("useAuth", () => {
     });
   });
 
-  it("prevents a late initial lookup from replacing user B", async () => {
-    document.documentElement.dataset.avaPlatform = "desktop";
-    let resolveInitial!: (value: PlatformSession | undefined) => void;
-    const initialLookup = new Promise<PlatformSession | undefined>((res) => {
-      resolveInitial = res;
-    });
-    const controllable = _installProvider(() => {
-      return initialLookup;
-    });
-    _configureDesktopJobSession({ userId: USER_B, generation: 2 });
-    const { router } = _createRouter();
-    const { result } = renderHook(() => {
-      return useAuth(router);
-    });
-    await act(async () => {
-      controllable.emit(_makeSession(USER_B));
-      await Promise.resolve();
-    });
-    await JobSession.recheck();
-    const scopeA = {
-      platform: "desktop" as const,
-      userId: USER_A,
-      generation: 1,
-      mainGeneration: 1,
-    };
-    await act(async () => {
-      resolveInitial(_makeSession(USER_A));
-      await Promise.resolve();
-    });
-    expect(result.current.user?.id).toBe(USER_B);
-    expect(JobSession.isCurrent(scopeA, 1)).toBe(false);
-    expect(JobSession.getSnapshot().scope?.userId).toBe(USER_B);
-  });
-
   it("retries unavailable initial auth via recovery timer", async () => {
     vi.useFakeTimers();
     document.documentElement.dataset.avaPlatform = "desktop";
@@ -272,7 +182,7 @@ describe("useAuth", () => {
     });
     render(
       <PlatformProvider>
-        <AuthProbe router={_createRouter().router} />
+        <AuthProbe router={_createRouter()} />
       </PlatformProvider>,
     );
     await act(async () => {
@@ -280,6 +190,7 @@ describe("useAuth", () => {
     });
     expect(JobSession.getSnapshot().state).toBe("checking");
     expect(keychainBooted).toBe(false);
+
     __setIpcBridgeForTests(bridge);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30_000);
@@ -289,55 +200,9 @@ describe("useAuth", () => {
     expect(JobSession.getSnapshot().state).toBe("ready");
   });
 
-  it("notifies JobSession of offline sign-out before suppression", async () => {
-    document.documentElement.dataset.avaPlatform = "desktop";
-    const controllable = _installProvider(async () => {
-      return _makeSession(USER_A);
-    });
-    _configureDesktopJobSession({ userId: USER_A, generation: 1 });
-    const { router } = _createRouter();
-    const { result } = renderHook(() => {
-      return useAuth(router);
-    });
-    await act(async () => {
-      await Promise.resolve();
-      await JobSession.recheck();
-    });
-    const before = JobSession.getSnapshot();
-    expect(before.state).toBe("ready");
-    vi.stubGlobal("navigator", { onLine: false });
-    await act(async () => {
-      controllable.emit(undefined);
-    });
-    expect(result.current.user?.id).toBe(USER_A);
-    expect(JobSession.getSnapshot().state).toBe("signedOut");
-    expect(JobSession.isCurrent(before.scope!, before.revision)).toBe(false);
-  });
-
-  it("keeps redirect UX, unmounts cleanly, and keeps one StrictMode sub", async () => {
-    document.documentElement.dataset.avaPlatform = "desktop";
-    const controllable = _installProvider(async () => {
-      return undefined;
-    });
-    const { router, navigate } = _createRouter("?redirect=/workspaces");
-    const { unmount } = render(
-      <StrictMode>
-        <AuthProbe router={router} />
-      </StrictMode>,
-    );
-    expect(controllable.activeListeners()).toBe(1);
-    await act(async () => {
-      controllable.emit(_makeSession(USER_A));
-      await Promise.resolve();
-    });
-    expect(navigate).toHaveBeenCalledWith({ to: "/workspaces" });
-    unmount();
-    expect(controllable.activeListeners()).toBe(0);
-  });
-
   it("avoids web auth and readiness when PlatformProvider is missing", async () => {
     vi.stubGlobal("__electrobunWebviewId", 1);
-    render(<AuthProbe router={_createRouter().router} />);
+    render(<AuthProbe router={_createRouter()} />);
     await act(async () => {
       await Promise.resolve();
     });

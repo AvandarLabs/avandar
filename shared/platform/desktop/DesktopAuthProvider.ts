@@ -13,6 +13,7 @@ const AUTH_IPC_REPLY_TIMEOUT_MS = 15_000;
 
 const listeners = new Set<(session: Session | undefined) => void>();
 let authOpSequence = 0;
+let activeTransitionController: AbortController | undefined;
 
 function _notify(session: Session | undefined): void {
   Array.from(listeners).forEach((cb) => {
@@ -20,14 +21,40 @@ function _notify(session: Session | undefined): void {
   });
 }
 
+function _beginDesktopAuthOp(): {
+  opSequence: number;
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
+  authOpSequence += 1;
+  const opSequence = authOpSequence;
+  activeTransitionController?.abort();
+  const controller = new AbortController();
+  activeTransitionController = controller;
+  return {
+    opSequence,
+    signal: controller.signal,
+    cleanup: () => {
+      if (activeTransitionController === controller) {
+        activeTransitionController = undefined;
+      }
+    },
+  };
+}
+
 async function _callDesktopAuthIpc<TRequest, TResponse>(
   options: Readonly<{
     contract: Readonly<IpcContract<TRequest, TResponse>>;
     request: Readonly<TRequest>;
+    signal?: AbortSignal;
+    opSequence?: number;
   }>,
 ): Promise<TResponse> {
-  const { contract, request } = options;
-  const platform = await waitForPlatform();
+  const { contract, request, signal, opSequence } = options;
+  const platform = await waitForPlatform(signal);
+  if (opSequence !== undefined && opSequence !== authOpSequence) {
+    throw new Error("Desktop auth operation superseded");
+  }
   if (platform !== "desktop") {
     throw new Error("Desktop auth IPC requires the desktop platform");
   }
@@ -56,38 +83,48 @@ async function _signIn(credentials: AuthCredentials): Promise<Session> {
       "DesktopAuthProvider only supports password sign-in for now",
     );
   }
-  authOpSequence += 1;
-  const opSequence = authOpSequence;
-  const reply = await _callDesktopAuthIpc({
-    contract: AuthContracts.signIn,
-    request: {
-      email: credentials.email,
-      password: credentials.password,
-    },
-  });
-  if (opSequence !== authOpSequence) {
-    throw new Error("Sign-in superseded");
+  const op = _beginDesktopAuthOp();
+  try {
+    const reply = await _callDesktopAuthIpc({
+      contract: AuthContracts.signIn,
+      request: {
+        email: credentials.email,
+        password: credentials.password,
+      },
+      signal: op.signal,
+      opSequence: op.opSequence,
+    });
+    if (op.opSequence !== authOpSequence) {
+      throw new Error("Sign-in superseded");
+    }
+    const session: Session = {
+      userId: reply.userId,
+      email: reply.email,
+      accessToken: reply.accessToken,
+      accessTokenExpiresAt: reply.accessTokenExpiresAt,
+      mode: "online",
+    };
+    _notify(session);
+    return session;
+  } finally {
+    op.cleanup();
   }
-  const session: Session = {
-    userId: reply.userId,
-    email: reply.email,
-    accessToken: reply.accessToken,
-    accessTokenExpiresAt: reply.accessTokenExpiresAt,
-    mode: "online",
-  };
-  _notify(session);
-  return session;
 }
 
 async function _signOut(): Promise<void> {
-  authOpSequence += 1;
-  const opSequence = authOpSequence;
-  await _callDesktopAuthIpc({
-    contract: AuthContracts.signOut,
-    request: {},
-  });
-  if (opSequence === authOpSequence) {
-    _notify(undefined);
+  const op = _beginDesktopAuthOp();
+  try {
+    await _callDesktopAuthIpc({
+      contract: AuthContracts.signOut,
+      request: {},
+      signal: op.signal,
+      opSequence: op.opSequence,
+    });
+    if (op.opSequence === authOpSequence) {
+      _notify(undefined);
+    }
+  } finally {
+    op.cleanup();
   }
 }
 
@@ -112,7 +149,7 @@ function _onAuthChange(
  * the Bun-main process. The refresh token lives in the OS keychain; only
  * the short-lived access token crosses the IPC boundary. Subscriptions attach
  * immediately while IPC methods await platform readiness with bounded reply
- * timeouts so lost replies clean up their listeners.
+ * timeouts and transition fencing so superseded ops never send IPC.
  */
 export const DesktopAuthProvider: AuthProvider = {
   getSession: _getSession,

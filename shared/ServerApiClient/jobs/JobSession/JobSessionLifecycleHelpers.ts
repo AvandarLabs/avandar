@@ -11,7 +11,13 @@ const RECOVERY_INTERVAL_MS = 30_000;
 export type InFlightCheck = {
   epoch: number;
   allowForcedRefresh: boolean;
+  requestedForcedRefresh: boolean;
   promise: Promise<void>;
+};
+
+/** Attached root bootstrap entry tracked for order-safe detach. */
+export type RootBootstrapEntry = {
+  onBootstrapRetry: () => Promise<void>;
 };
 
 /** Internal singleton state shared by `JobSession` and lifecycle helpers. */
@@ -26,9 +32,8 @@ export type MutableSessionState = {
   localGeneration: number;
   revision: number;
   authEpoch: number;
-  rootAttachedCount: number;
+  rootEntries: Set<RootBootstrapEntry>;
   rootBootstrapPending: boolean;
-  onBootstrapRetry: (() => Promise<void>) | undefined;
   inFlightCheck: InFlightCheck | undefined;
   activeCheckController: AbortController | undefined;
   recoveryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -49,9 +54,8 @@ function _createInitialState(): MutableSessionState {
     localGeneration: 0,
     revision: 0,
     authEpoch: 0,
-    rootAttachedCount: 0,
+    rootEntries: new Set(),
     rootBootstrapPending: false,
-    onBootstrapRetry: undefined,
     inFlightCheck: undefined,
     activeCheckController: undefined,
     recoveryTimer: undefined,
@@ -59,6 +63,12 @@ function _createInitialState(): MutableSessionState {
     markerObserver: undefined,
     customWebRefresher: undefined,
   };
+}
+
+function _getBootstrapRetry(
+  state: Readonly<MutableSessionState>,
+): (() => Promise<void>) | undefined {
+  return Array.from(state.rootEntries).at(-1)?.onBootstrapRetry;
 }
 
 function _abortActiveCheck(state: MutableSessionState): void {
@@ -89,7 +99,7 @@ function _shouldRunRecoveryTimer(options: {
   if (!deps.isOnline() || state.inTransition) {
     return false;
   }
-  if (state.rootBootstrapPending && state.rootAttachedCount > 0) {
+  if (state.rootBootstrapPending && state.rootEntries.size > 0) {
     return true;
   }
   return (
@@ -132,8 +142,7 @@ function _syncWindowListeners(
   }>,
 ): void {
   const { state, deps, onOnline, onOffline } = options;
-  const needsListeners =
-    state.rootAttachedCount > 0 || state.listeners.size > 0;
+  const needsListeners = state.rootEntries.size > 0 || state.listeners.size > 0;
   const target = deps.eventTarget;
   if (!needsListeners || target === undefined) {
     if (state.attachedEventTarget !== undefined) {
@@ -142,6 +151,7 @@ function _syncWindowListeners(
       state.attachedEventTarget = undefined;
     }
     if (!needsListeners) {
+      _abortActiveCheck(state);
       _clearRecoveryTimer(state);
       _disconnectMarkerObserver(state);
     }
@@ -213,6 +223,8 @@ function _suspendMatchingOwner(options: {
 export const JobSessionLifecycleHelpers = {
   /** Builds a fresh initial `MutableSessionState` container. */
   createInitialState: _createInitialState,
+  /** Returns the most recently attached root bootstrap retry callback. */
+  getBootstrapRetry: _getBootstrapRetry,
   /** Aborts any active platform wait or desktop IPC verification flight. */
   abortActiveCheck: _abortActiveCheck,
   /** Clears the shared recovery timer if one is currently scheduled. */

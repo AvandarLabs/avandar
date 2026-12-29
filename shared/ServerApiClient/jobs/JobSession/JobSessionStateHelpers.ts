@@ -94,29 +94,61 @@ async function _verifyCurrentOwner(options: {
   }
 }
 
+type PendingBootstrapOptions = {
+  runtime: Readonly<SessionRuntime>;
+  startEpoch: number;
+  allowForcedRefresh: boolean;
+  isForcedRefreshRequested: () => boolean;
+  bootstrapRetry: () => Promise<void>;
+};
+
+async function _runPendingBootstrap(
+  options: PendingBootstrapOptions,
+): Promise<boolean> {
+  const {
+    runtime,
+    startEpoch,
+    allowForcedRefresh,
+    isForcedRefreshRequested,
+    bootstrapRetry,
+  } = options;
+  const state = runtime.getState();
+  await bootstrapRetry();
+  if (state.rootBootstrapPending) {
+    return true;
+  }
+  if (state.authEpoch === startEpoch) {
+    return false;
+  }
+  if (state.inFlightCheck?.epoch === startEpoch) {
+    state.inFlightCheck = undefined;
+  }
+  if (
+    !state.inTransition &&
+    state.rootUserId !== undefined &&
+    state.snapshot.state !== "ready"
+  ) {
+    const shouldForceRefresh =
+      allowForcedRefresh ||
+      isForcedRefreshRequested() ||
+      state.listeners.size > 0;
+    await runtime.runCoalescedCheck(shouldForceRefresh);
+  }
+  return true;
+}
+
 async function _executeVerification(options: {
   runtime: Readonly<SessionRuntime>;
   startEpoch: number;
   allowForcedRefresh: boolean;
+  isForcedRefreshRequested: () => boolean;
 }): Promise<void> {
   const { runtime, startEpoch, allowForcedRefresh } = options;
   const state = runtime.getState();
-  if (state.rootBootstrapPending && state.onBootstrapRetry !== undefined) {
-    await state.onBootstrapRetry();
-    if (state.rootBootstrapPending) {
-      return;
-    }
-    if (state.authEpoch !== startEpoch) {
-      if (state.inFlightCheck?.epoch === startEpoch) {
-        state.inFlightCheck = undefined;
-      }
-      if (
-        !state.inTransition &&
-        state.rootUserId !== undefined &&
-        state.snapshot.state !== "ready"
-      ) {
-        await runtime.runCoalescedCheck(allowForcedRefresh);
-      }
+  const bootstrapRetry = JobSessionLifecycleHelpers.getBootstrapRetry(state);
+  if (state.rootBootstrapPending && bootstrapRetry !== undefined) {
+    const handled = await _runPendingBootstrap({ ...options, bootstrapRetry });
+    if (handled) {
       return;
     }
   }

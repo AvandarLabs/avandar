@@ -109,4 +109,52 @@ describe("JobSession timers and teardown", () => {
     expect(JobSession.isCurrent(staleScope, 1)).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("skips deferred verification when a subscriber unsubscribes before microtasks drain", async () => {
+    vi.useFakeTimers();
+    const refreshMock = vi.fn<() => Promise<WebSessionRefreshResult>>(
+      async () => {
+        return { kind: "failed" };
+      },
+    );
+    const readWebSession = vi.fn(async () => {
+      return {
+        kind: "session" as const,
+        userId: "user-a",
+        expiresAt: now - 1_000,
+      };
+    });
+    JobSession.__configureForTests({
+      now: () => {
+        return now;
+      },
+      isOnline: () => {
+        return online;
+      },
+      eventTarget,
+      waitForPlatform: async () => {
+        return "web";
+      },
+      readWebSession,
+    });
+    JobSession.setWebRefresher(refreshMock);
+
+    const detachRoot = JobSession.attachRoot({
+      onBootstrapRetry: async () => {},
+    });
+    JobSession.observe("SIGNED_IN", "user-a");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(JobSession.getSnapshot().state).toBe("suspended");
+    expect(readWebSession).toHaveBeenCalledTimes(1);
+
+    // Subscribe and immediately unsubscribe before microtasks drain.
+    const unsub = JobSession.subscribe(() => {});
+    unsub();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(refreshMock).not.toHaveBeenCalled();
+    expect(readWebSession).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+    detachRoot();
+  });
 });
