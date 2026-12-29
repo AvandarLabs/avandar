@@ -8,7 +8,7 @@
 //! Because `tauri-runtime-wry`'s `AppHandle::run_on_main_thread` executes inline when already
 //! called on the main UI thread, handlers invoked while `ManagedHost` is locked
 //! ([`apply_menu_labels`] and [`apply_close_reply`]) never re-enter `ManagedHost` or start
-//! shutdown inline. Instead, [`finish_menu_sync`] and [`finish_close_reply`] run strictly
+//! shutdown inline. Instead, [`finish_renderer_snapshot`] and [`finish_close_reply`] run strictly
 //! after `ManagedHost::with_state` drops its guard.
 
 use std::path::{Path, PathBuf};
@@ -37,7 +37,7 @@ use super::startup::focus_main_window;
 /// Readiness state for forwarding native About menu events to the renderer.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum AboutDeliveryState {
-    /// Renderer has not completed initial menu sync yet; no About trigger pending.
+    /// Renderer has not completed its initial snapshot handshake yet; no About trigger pending.
     #[default]
     AwaitingRenderer,
     /// Renderer has not mounted yet and an About trigger is buffered until ready.
@@ -58,7 +58,7 @@ pub struct WindowWorkState {
 }
 
 impl WindowWorkState {
-    /// Returns `true` once the renderer has completed its initial menu sync.
+    /// Returns `true` once the renderer has completed its initial snapshot handshake.
     #[must_use]
     pub const fn is_renderer_ready(&self) -> bool {
         matches!(self.about_delivery, AboutDeliveryState::Ready)
@@ -294,8 +294,10 @@ where
     })
 }
 
-/// Enqueues and emits a `close` confirmation event and rolls back both [`ManagedHost`] and
-/// [`ManagedWindowState`] if emitting that event fails.
+/// Enqueues and emits an active `close` confirmation event.
+///
+/// Verifies `window_state` still holds `(id, reason)` inside [`ManagedHost`], and
+/// rolls back both [`ManagedHost`] and [`ManagedWindowState`] only on initial delivery failure.
 pub fn deliver_close_request_with<E, F>(
     host: &ManagedHost,
     window_state: &ManagedWindowState,
@@ -306,30 +308,85 @@ pub fn deliver_close_request_with<E, F>(
 where
     F: FnMut(&HostEvent) -> Result<(), E>,
 {
-    let emitted = host
-        .with_state(|state| {
-            let close_event = state.enqueue_close_request(id, reason)?;
-            let target_seq = close_event.seq;
-            let events = state.drain_events();
-            let mut target_emitted = false;
-            for event in &events {
-                if emit(event).is_err() {
-                    state.record_emit_failure(event.seq);
-                } else if event.seq == target_seq {
-                    target_emitted = true;
-                }
+    host.with_state(|state| {
+        if window_state.pending_close() != Some(PendingClose { id, reason }) {
+            return Ok(false);
+        }
+        let was_already_pending = state.pending_close_id() == Some(id);
+        let Ok(close_event) = state.enqueue_close_request(id, reason) else {
+            if !was_already_pending {
+                window_state.cancel_pending(id);
             }
-            if !target_emitted {
-                let _ = state.clear_pending_close_if_matches(id);
+            return Ok(false);
+        };
+        let target_seq = close_event.seq;
+        let events = state.drain_events();
+        let mut target_emitted = false;
+        for event in &events {
+            if emit(event).is_err() {
+                state.record_emit_failure(event.seq);
+            } else if event.seq == target_seq {
+                target_emitted = true;
             }
-            Ok(target_emitted)
-        })
-        .unwrap_or(false);
-
-    if !emitted {
+        }
+        if !target_emitted && !was_already_pending {
+            let _ = state.clear_pending_close_if_matches(id);
+            window_state.cancel_pending(id);
+        }
+        Ok(target_emitted)
+    })
+    .unwrap_or_else(|_| {
         window_state.cancel_pending(id);
-    }
-    emitted
+        false
+    })
+}
+
+/// Re-emits an active pending close confirmation after an authorized `host_snapshot`.
+///
+/// Runs after releasing [`ManagedHost`] and skips redundant re-emission for any
+/// snapshot sequence already covered by an earlier re-emit.
+///
+/// # Errors
+///
+/// Returns [`HostError`] if locking [`ManagedHost`] or sequencing the `close` event fails.
+pub fn reemit_pending_close_after_snapshot_with<E, F>(
+    host: &ManagedHost,
+    window_state: &ManagedWindowState,
+    snapshot_seq: u64,
+    mut emit: F,
+) -> Result<bool, HostError>
+where
+    F: FnMut(&HostEvent) -> Result<(), E>,
+{
+    host.with_state(|state| {
+        let Some(pending) = window_state.pending_close() else {
+            return Ok(false);
+        };
+        if state.pending_close_id() != Some(pending.id) {
+            return Ok(false);
+        }
+        if state
+            .pending_close_reemitted_at_seq()
+            .is_some_and(|reemitted_seq| snapshot_seq <= reemitted_seq)
+        {
+            return Ok(false);
+        }
+        let close_event = state.enqueue_close_request(pending.id, pending.reason)?;
+        let target_seq = close_event.seq;
+        let events = state.drain_events();
+        let mut target_emitted = false;
+        for event in &events {
+            if emit(event).is_err() {
+                state.record_emit_failure(event.seq);
+            } else if event.seq == target_seq {
+                target_emitted = true;
+            }
+        }
+        if target_emitted {
+            state.mark_pending_close_reemitted_at(target_seq);
+        }
+        Ok(target_emitted)
+    })
 }
 
 fn emit_pending_host_events<R: Runtime>(app: &AppHandle<R>) {
@@ -461,9 +518,11 @@ pub fn apply_menu_labels<R: Runtime>(
     Ok(())
 }
 
-/// Completes menu sync strictly after `host_set_menu` releases [`ManagedHost`], marking
-/// the renderer ready and flushing any buffered pre-mount `About` menu trigger.
-pub fn finish_menu_sync<R: Runtime>(app: &AppHandle<R>) {
+/// Completes post-snapshot host coordination after `host_snapshot` releases [`ManagedHost`].
+///
+/// Marks the renderer ready, flushes any buffered pre-mount `About` trigger, and
+/// re-emits any active pending close confirmation.
+pub fn finish_renderer_snapshot<R: Runtime>(app: &AppHandle<R>, snapshot_seq: u64) {
     if let (Some(host), Some(window_state)) = (
         app.try_state::<ManagedHost>(),
         app.try_state::<ManagedWindowState>(),
@@ -475,6 +534,14 @@ pub fn finish_menu_sync<R: Runtime>(app: &AppHandle<R>) {
                 event,
             )
         });
+        let _ =
+            reemit_pending_close_after_snapshot_with(&host, &window_state, snapshot_seq, |event| {
+                app.emit_to(
+                    EventTarget::webview(MAIN_WEBVIEW_LABEL),
+                    HOST_EVENT_CHANNEL,
+                    event,
+                )
+            });
     }
 }
 

@@ -24,6 +24,7 @@ export type DesktopResnapshotSession = {
   reconciler?: HostReconcilerState;
   pendingClose?: HostClosePayload;
   hasCloseReplyError: boolean;
+  settledCloseIds: Set<number>;
   deferredGapClose?: HostClosePayload;
   hasDeferredGapAbout: boolean;
   partRetryStates: Partial<Record<Part, PartRetryUiState>>;
@@ -40,11 +41,31 @@ type ResnapshotOutcome = "settled" | "immediate" | "backoff";
 const MAX_RESNAPSHOT_RETRIES = 3;
 const RESNAPSHOT_BACKOFF_MS = 10;
 
+/**
+ * Applies an incoming close confirmation payload to `session`, ignoring IDs
+ * already settled and deduplicating repeats for the active dialog so focus,
+ * in-flight submission, and reply error state are preserved.
+ */
+export function applyClosePayloadToSession(options: {
+  session: DesktopResnapshotSession;
+  payload: HostClosePayload;
+}): void {
+  const { session, payload } = options;
+  if (
+    session.settledCloseIds.has(payload.id) ||
+    session.pendingClose?.id === payload.id
+  ) {
+    return;
+  }
+  session.pendingClose = payload;
+  session.hasCloseReplyError = false;
+}
+
 function _flushDeferredGapIntents(session: DesktopResnapshotSession): void {
   if (session.deferredGapClose !== undefined) {
-    session.pendingClose = session.deferredGapClose;
-    session.hasCloseReplyError = false;
+    const deferredClose = session.deferredGapClose;
     session.deferredGapClose = undefined;
+    applyClosePayloadToSession({ session, payload: deferredClose });
   }
   if (session.hasDeferredGapAbout) {
     session.hasDeferredGapAbout = false;
@@ -153,6 +174,7 @@ export function makeInitialResnapshotSession(
   return {
     disposed: false,
     hasCloseReplyError: false,
+    settledCloseIds: new Set(),
     hasDeferredGapAbout: false,
     partRetryStates: {},
     isResnapshotting: false,
@@ -170,6 +192,7 @@ export function resetDesktopResnapshotState(
   session.reconciler = undefined;
   session.pendingClose = undefined;
   session.hasCloseReplyError = false;
+  session.settledCloseIds.clear();
   session.deferredGapClose = undefined;
   session.hasDeferredGapAbout = false;
   session.isResnapshotting = false;
@@ -186,7 +209,12 @@ export function deferGapEventAndResnapshot(options: {
 }): void {
   const { session, event } = options;
   if (event.kind === "close") {
-    session.deferredGapClose = event.payload;
+    if (
+      !session.settledCloseIds.has(event.payload.id) &&
+      session.pendingClose?.id !== event.payload.id
+    ) {
+      session.deferredGapClose = event.payload;
+    }
   } else if (event.kind === "menu" && event.payload.action === "about") {
     session.hasDeferredGapAbout = true;
   }

@@ -110,8 +110,9 @@ impl ShutdownCoordinator {
 
     /// Evaluates a close, quit, restart, or update request against current work state.
     ///
-    /// Enforces a single in-flight confirmation across all close reasons and never
-    /// starts a second close once shutdown has already begun.
+    /// Enforces a single in-flight confirmation across all close reasons, re-asking
+    /// with the active `(id, reason)` when already pending, and never starting a second
+    /// close once shutdown has already begun.
     pub const fn request_close(
         &mut self,
         reason: CloseReason,
@@ -119,7 +120,11 @@ impl ShutdownCoordinator {
         importing: bool,
     ) -> CloseAction {
         match self.phase {
-            ShutdownPhase::Pending(_) | ShutdownPhase::Closing { .. } => CloseAction::Stay,
+            ShutdownPhase::Pending(pending) => CloseAction::Ask {
+                id: pending.id,
+                reason: pending.reason,
+            },
+            ShutdownPhase::Closing { .. } => CloseAction::Stay,
             ShutdownPhase::Idle => {
                 if !dirty && !importing {
                     self.phase = ShutdownPhase::Closing {

@@ -34,7 +34,7 @@ export type DesktopHandshakeFailure = {
   reason: DesktopHandshakeFailureReason;
 };
 
-/** Classified part or close failure carrying an internal code and flag. */
+/** Classified part, close, or menu failure carrying a code and flag. */
 export type PartRetryFailure = {
   code: DesktopDiagnosticCode;
   retryable: boolean;
@@ -106,6 +106,19 @@ export function getPartRetryFailureFromError(error: unknown): PartRetryFailure {
 export function getCloseReplyFailureFromError(
   error: unknown,
 ): PartRetryFailure {
+  try {
+    const parsed = HostContracts.parseError(error);
+    return { code: parsed.code, retryable: parsed.retryable };
+  } catch {
+    return { code: "host_unavailable", retryable: true };
+  }
+}
+
+/**
+ * Classifies a `host_set_menu` rejection into an allowlisted internal code and
+ * retryability flag, defaulting unknown errors to `host_unavailable`.
+ */
+export function getMenuSyncFailureFromError(error: unknown): PartRetryFailure {
   try {
     const parsed = HostContracts.parseError(error);
     return { code: parsed.code, retryable: parsed.retryable };

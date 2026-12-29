@@ -24,8 +24,9 @@ pub use menu::{
 pub use runtime::{
     AboutDeliveryState, CloseExitMode, ManagedWindowState, WindowWorkState, apply_close_reply,
     apply_menu_labels, deliver_close_request_with, exit_mode_for_reason, finish_close_reply,
-    finish_menu_sync, flush_deferred_about_with, handle_menu_event, handle_run_event,
-    handle_window_event, restore_main_window, should_flush_geometry_on_run_event,
+    finish_renderer_snapshot, flush_deferred_about_with, handle_menu_event, handle_run_event,
+    handle_window_event, reemit_pending_close_after_snapshot_with, restore_main_window,
+    should_flush_geometry_on_run_event,
 };
 pub use shutdown::{
     CleanupOutcome, CloseAction, DEFAULT_CLEANUP_TIMEOUT, PendingClose, ShutdownCoordinator,

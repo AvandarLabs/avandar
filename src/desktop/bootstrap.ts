@@ -35,6 +35,7 @@ import {
   subscribeToValidatedHostEvents,
 } from "./desktopHostRuntime";
 import {
+  applyClosePayloadToSession,
   deferGapEventAndResnapshot,
   makeInitialResnapshotSession,
   resetDesktopResnapshotState,
@@ -86,8 +87,7 @@ function _applyReconciledEvent(options: {
 }): void {
   const { session, event, previousSnapshot, snapshot } = options;
   if (event.kind === "close") {
-    session.pendingClose = event.payload;
-    session.hasCloseReplyError = false;
+    applyClosePayloadToSession({ session, payload: event.payload });
   } else if (event.kind === "menu" && event.payload.action === "about") {
     dispatchDesktopAboutEvent();
   }
@@ -203,6 +203,10 @@ async function _replyClose(options: {
     return;
   }
   const clearIfMatching = () => {
+    session.settledCloseIds.add(reply.id);
+    if (session.deferredGapClose?.id === reply.id) {
+      session.deferredGapClose = undefined;
+    }
     if (session.pendingClose?.id === reply.id) {
       session.pendingClose = undefined;
       session.hasCloseReplyError = false;

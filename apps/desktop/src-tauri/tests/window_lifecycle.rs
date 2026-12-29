@@ -20,10 +20,10 @@ use avandar_desktop::window::{
     default_bootstrap_menu_labels, default_bounds, deliver_close_request_with, dispatch_menu_id,
     dispatch_menu_item, exit_mode_for_reason, flush_deferred_about_with, geometry_file_path,
     load_saved_geometry, outer_bounds_from_content, rect_from_physical,
-    rect_from_virtual_desktop_physical, restore_and_focus_window, restore_bounds,
-    restore_framed_bounds, run_bounded_cleanup, save_geometry, scaled_default_bounds,
-    scaled_default_framed_bounds, should_capture_window_geometry,
-    should_flush_geometry_on_run_event,
+    rect_from_virtual_desktop_physical, reemit_pending_close_after_snapshot_with,
+    restore_and_focus_window, restore_bounds, restore_framed_bounds, run_bounded_cleanup,
+    save_geometry, scaled_default_bounds, scaled_default_framed_bounds,
+    should_capture_window_geometry, should_flush_geometry_on_run_event,
 };
 use tauri::menu::{HELP_SUBMENU_ID, WINDOW_SUBMENU_ID};
 use tempfile::TempDir;
@@ -280,7 +280,7 @@ fn shutdown_coordinator_handles_all_reasons_double_quit_and_single_close_permit(
         );
         assert_eq!(cleanup_calls.load(Ordering::SeqCst), 1);
 
-        // Dirty or importing asks once; double quit keeps the single in-flight confirmation.
+        // Dirty or importing keeps one in-flight confirmation and re-asks with the same ID and reason.
         let mut guarded = ShutdownCoordinator::new();
         let first_id = match guarded.request_close(reason, true, false) {
             CloseAction::Ask { id, reason: r } => {
@@ -291,7 +291,10 @@ fn shutdown_coordinator_handles_all_reasons_double_quit_and_single_close_permit(
         };
         assert_eq!(
             guarded.request_close(CloseReason::Quit, true, true),
-            CloseAction::Stay
+            CloseAction::Ask {
+                id: first_id,
+                reason,
+            }
         );
         assert_eq!(guarded.pending().map(|p| p.id), Some(first_id));
 
@@ -1201,4 +1204,285 @@ fn setup_installs_non_fatal_menu_before_window_restore_and_exit_flushes_geometry
     state.record_geometry(rect);
     state.flush_geometry();
     assert_eq!(load_saved_geometry(&path), Some(rect));
+}
+
+fn make_host_wired_to_window_state(
+    window_state: &Arc<ManagedWindowState>,
+    fail_menu: bool,
+) -> ManagedHost {
+    let mut host_state = HostState::default();
+    if fail_menu {
+        host_state.set_menu_handler(|_labels| Err(HostError::internal()));
+    }
+    let window_for_close = Arc::clone(window_state);
+    host_state.set_close_reply_handler(move |id, allow| {
+        let _ = window_for_close.finish_close(id, allow)?;
+        Ok(())
+    });
+    ManagedHost::new(host_state)
+}
+
+fn assert_single_close_event(
+    events: &[HostEvent],
+    expected_seq: u64,
+    expected_id: u64,
+    expected_reason: CloseReason,
+) {
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].seq, expected_seq);
+    assert!(matches!(
+        events[0].payload,
+        HostEventPayload::Close(payload)
+            if payload.id == expected_id && payload.reason == expected_reason
+    ));
+}
+
+fn assert_commands_readiness_decoupled_from_menu() {
+    let commands_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/host/commands.rs");
+    let commands_source = fs::read_to_string(&commands_path).expect("commands.rs must exist");
+    let snapshot_start = commands_source
+        .find("pub fn host_snapshot(")
+        .expect("host_snapshot command must exist");
+    let retry_start = commands_source
+        .find("pub fn host_retry(")
+        .expect("host_retry command must exist");
+    let snapshot_body = &commands_source[snapshot_start..retry_start];
+    assert!(
+        snapshot_body.contains("finish_renderer_snapshot("),
+        "host_snapshot must call finish_renderer_snapshot after releasing ManagedHost"
+    );
+
+    let set_menu_start = commands_source
+        .find("pub fn host_set_menu(")
+        .expect("host_set_menu command must exist");
+    let close_reply_start = commands_source
+        .find("pub fn host_close_reply(")
+        .expect("host_close_reply command must exist");
+    let set_menu_body = &commands_source[set_menu_start..close_reply_start];
+    assert!(
+        !set_menu_body.contains("finish_menu_sync")
+            && !set_menu_body.contains("finish_renderer_snapshot"),
+        "host_set_menu must not call finish_menu_sync or finish_renderer_snapshot"
+    );
+}
+
+fn reply_stay_and_assert_cleared(host: &ManagedHost, window_state: &ManagedWindowState, id: u64) {
+    host.with_state(|state| {
+        let _ = state.dispatch(
+            &main_frame(),
+            HostRequest::CloseReply(HostCloseReplyRequest { id, allow: false }),
+        )?;
+        Ok(())
+    })
+    .expect("Stay reply must succeed");
+    assert_eq!(window_state.pending_close(), None);
+    assert_eq!(
+        host.with_state(|state| Ok(state.pending_close_id()))
+            .expect("host state readable"),
+        None
+    );
+}
+
+fn deliver_and_collect_close_events(
+    host: &ManagedHost,
+    window_state: &ManagedWindowState,
+    id: u64,
+    reason: CloseReason,
+) -> (bool, Vec<HostEvent>) {
+    let mut events = Vec::new();
+    let delivered =
+        deliver_close_request_with(host, window_state, id, reason, |event| -> Result<(), ()> {
+            events.push(event.clone());
+            Ok(())
+        });
+    (delivered, events)
+}
+
+fn reemit_and_collect_close_events(
+    host: &ManagedHost,
+    window_state: &ManagedWindowState,
+    snapshot_seq: u64,
+) -> (bool, Vec<HostEvent>) {
+    let mut events = Vec::new();
+    let emitted = reemit_pending_close_after_snapshot_with(
+        host,
+        window_state,
+        snapshot_seq,
+        |event| -> Result<(), ()> {
+            events.push(event.clone());
+            Ok(())
+        },
+    )
+    .expect("post-snapshot re-emit check must succeed");
+    (emitted, events)
+}
+
+#[test]
+fn lost_close_prompt_recovers_on_repeated_request_and_post_snapshot_without_livelock() {
+    let window_state = Arc::new(ManagedWindowState::new(None));
+    let host = make_host_wired_to_window_state(&window_state, false);
+    assert!(!window_state.mark_renderer_ready());
+    window_state.set_work_flags(true, false);
+
+    let id1 = match window_state.request_close(CloseReason::Quit) {
+        CloseAction::Ask { id, reason } => {
+            assert_eq!(reason, CloseReason::Quit);
+            id
+        }
+        other => panic!("expected Ask for dirty quit, got {other:?}"),
+    };
+    let (initial_delivered, _) =
+        deliver_and_collect_close_events(&host, &window_state, id1, CloseReason::Quit);
+    assert!(initial_delivered);
+
+    // Simulate a later About event at seq 2, then a snapshot at seq 2.
+    let about_event = host
+        .with_state(|state| {
+            let event = state.enqueue_menu_action(MenuAction::About)?;
+            let _ = state.drain_events();
+            Ok(event)
+        })
+        .expect("About event must enqueue");
+    assert_eq!(about_event.seq, 2);
+    let snap = match host
+        .with_state(|state| state.dispatch(&main_frame(), HostRequest::Snapshot))
+        .expect("snapshot must succeed")
+    {
+        HostResponse::Snapshot(snapshot) => snapshot,
+        HostResponse::Ack => panic!("expected Snapshot response"),
+    };
+    assert_eq!(snap.seq, 2);
+
+    // Post-snapshot re-emission emits close(id1) at seq 3; immediate seq 3 check does not re-emit.
+    let (did_reemit, reemitted) = reemit_and_collect_close_events(&host, &window_state, snap.seq);
+    assert!(did_reemit);
+    assert_single_close_event(&reemitted, 3, id1, CloseReason::Quit);
+
+    let (did_second_reemit, second_reemit) =
+        reemit_and_collect_close_events(&host, &window_state, 3);
+    assert!(!did_second_reemit);
+    assert!(second_reemit.is_empty());
+
+    // Repeated Quit re-asks with id1 at seq 4; a failing re-emit preserves pending state.
+    assert_eq!(
+        window_state.request_close(CloseReason::Quit),
+        CloseAction::Ask {
+            id: id1,
+            reason: CloseReason::Quit,
+        }
+    );
+    let (repeated_ok, repeated) =
+        deliver_and_collect_close_events(&host, &window_state, id1, CloseReason::Quit);
+    assert!(repeated_ok);
+    assert_single_close_event(&repeated, 4, id1, CloseReason::Quit);
+
+    assert!(!deliver_close_request_with(
+        &host,
+        &window_state,
+        id1,
+        CloseReason::Quit,
+        |_event| -> Result<(), &'static str> { Err("simulated_reemit_failure") },
+    ));
+    assert_eq!(
+        window_state.pending_close().map(|pending| pending.id),
+        Some(id1)
+    );
+    assert_eq!(
+        host.with_state(|state| Ok(state.pending_close_id()))
+            .expect("host state readable"),
+        Some(id1)
+    );
+
+    // Stay clears both coordinator and host; stale delivery cannot resurrect pending_close_id.
+    reply_stay_and_assert_cleared(&host, &window_state, id1);
+    let (stale_ok, stale_events) =
+        deliver_and_collect_close_events(&host, &window_state, id1, CloseReason::Quit);
+    assert!(!stale_ok);
+    assert!(stale_events.is_empty());
+    assert_eq!(
+        host.with_state(|state| Ok(state.pending_close_id()))
+            .expect("host state readable"),
+        None
+    );
+
+    let id2 = match window_state.request_close(CloseReason::Quit) {
+        CloseAction::Ask { id, reason } => {
+            assert_eq!(reason, CloseReason::Quit);
+            id
+        }
+        other => panic!("expected fresh Ask after Stay, got {other:?}"),
+    };
+    assert!(id2 > id1);
+}
+
+#[test]
+fn failed_menu_sync_does_not_block_about_or_guarded_close() {
+    let window_state = Arc::new(ManagedWindowState::new(None));
+    let host = make_host_wired_to_window_state(&window_state, true);
+
+    assert!(!window_state.record_about_trigger());
+    let menu_err = host
+        .with_state(|state| {
+            state.dispatch(
+                &main_frame(),
+                HostRequest::SetMenu(Box::new(HostSetMenuRequest {
+                    labels: english_menu_labels(),
+                })),
+            )
+        })
+        .expect_err("failing menu handler must reject host_set_menu");
+    assert_eq!(menu_err.code, HostErrorCode::InternalError);
+
+    let snapshot = match host
+        .with_state(|state| state.dispatch(&main_frame(), HostRequest::Snapshot))
+        .expect("authorized host_snapshot must succeed")
+    {
+        HostResponse::Snapshot(snap) => snap,
+        HostResponse::Ack => panic!("expected Snapshot response"),
+    };
+    let mut emitted_about = Vec::<HostEvent>::new();
+    let flushed = flush_deferred_about_with(&host, &window_state, |event| -> Result<(), ()> {
+        emitted_about.push(event.clone());
+        Ok(())
+    })
+    .expect("post-snapshot deferred About flush must succeed");
+    assert!(flushed);
+    assert_eq!(emitted_about.len(), 1);
+    assert!(matches!(
+        emitted_about[0].payload,
+        HostEventPayload::Menu(payload) if payload.action == MenuAction::About
+    ));
+    assert!(
+        !reemit_pending_close_after_snapshot_with(
+            &host,
+            &window_state,
+            snapshot.seq,
+            |_event| -> Result<(), ()> { Ok(()) },
+        )
+        .expect("post-snapshot close check with no pending close must be a no-op")
+    );
+
+    window_state.set_work_flags(true, false);
+    let close_id = match window_state.request_close(CloseReason::Quit) {
+        CloseAction::Ask { id, reason } => {
+            assert_eq!(reason, CloseReason::Quit);
+            id
+        }
+        other => panic!("expected Ask after snapshot readiness, got {other:?}"),
+    };
+    assert!(deliver_close_request_with(
+        &host,
+        &window_state,
+        close_id,
+        CloseReason::Quit,
+        |_event| -> Result<(), ()> { Ok(()) },
+    ));
+    reply_stay_and_assert_cleared(&host, &window_state, close_id);
+    let next_id = match window_state.request_close(CloseReason::Quit) {
+        CloseAction::Ask { id, .. } => id,
+        other => panic!("dirty flag must persist after Stay, got {other:?}"),
+    };
+    assert!(next_id > close_id);
+
+    assert_commands_readiness_decoupled_from_menu();
 }

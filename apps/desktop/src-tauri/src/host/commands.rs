@@ -230,6 +230,10 @@ pub fn guard_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 
 /// Tauri command returning the current ordered desktop [`HostSnapshot`].
 ///
+/// Marks the renderer ready, flushes any buffered pre-mount About event, and
+/// re-emits any active pending close confirmation only after releasing the
+/// [`ManagedHost`] lock so synchronous main-thread execution never deadlocks.
+///
 /// # Errors
 ///
 /// Returns a redacted [`HostError`] when caller verification or payload validation fails.
@@ -240,11 +244,17 @@ pub fn host_snapshot(input: HostCommandInput) -> Result<HostSnapshot, HostError>
         body,
         app_handle,
     } = input;
-    let host = app_handle.state::<ManagedHost>();
-    match host.with_state(|state| state.dispatch_invoke_body(&caller, "host_snapshot", &body))? {
-        HostResponse::Snapshot(snapshot) => Ok(snapshot),
-        HostResponse::Ack => Err(HostError::internal()),
-    }
+    let snapshot = {
+        let host = app_handle.state::<ManagedHost>();
+        match host
+            .with_state(|state| state.dispatch_invoke_body(&caller, "host_snapshot", &body))?
+        {
+            HostResponse::Snapshot(snapshot) => snapshot,
+            HostResponse::Ack => return Err(HostError::internal()),
+        }
+    };
+    crate::window::finish_renderer_snapshot(&app_handle, snapshot.seq);
+    Ok(snapshot)
 }
 
 /// Tauri command retrying one failed native subsystem and emitting an ordered `parts` event.
@@ -280,9 +290,6 @@ pub fn host_retry(input: HostCommandInput) -> Result<(), HostError> {
 
 /// Tauri command updating localized native menu labels.
 ///
-/// Flushes any pre-mount About event only after releasing the [`ManagedHost`] lock so
-/// synchronous main-thread command execution never self-deadlocks.
-///
 /// # Errors
 ///
 /// Returns a redacted [`HostError`] when caller verification or label validation fails.
@@ -296,7 +303,6 @@ pub fn host_set_menu(input: HostCommandInput) -> Result<(), HostError> {
     let _ = app_handle
         .state::<ManagedHost>()
         .with_state(|state| state.dispatch_invoke_body(&caller, "host_set_menu", &body))?;
-    crate::window::finish_menu_sync(&app_handle);
     Ok(())
 }
 

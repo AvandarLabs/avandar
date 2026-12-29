@@ -12,7 +12,12 @@ import type {
 import type { DesktopDiagnosticCode } from "./desktopErrorClassification";
 
 /** Static scope identifying where a redacted desktop diagnostic arose. */
-export type DesktopDiagnosticScope = "handshake" | "part" | "retry" | "close";
+export type DesktopDiagnosticScope =
+  | "handshake"
+  | "part"
+  | "retry"
+  | "close"
+  | "menu";
 
 /** Bounded internal diagnostic record containing only allowlisted metadata. */
 export type DesktopDiagnosticEntry = {
@@ -144,6 +149,17 @@ export function recordDesktopCloseDiagnostic(
 ): void {
   _pushEntry({
     scope: "close",
+    code: options.code,
+    retryable: options.retryable,
+  });
+}
+
+/** Records a redacted failure code returned when syncing native menu labels. */
+export function recordDesktopMenuDiagnostic(
+  options: Readonly<{ code: DesktopDiagnosticCode; retryable: boolean }>,
+): void {
+  _pushEntry({
+    scope: "menu",
     code: options.code,
     retryable: options.retryable,
   });

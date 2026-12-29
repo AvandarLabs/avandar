@@ -95,6 +95,7 @@ pub struct HostState {
     queue: HostEventQueue,
     menu_labels: Option<MenuLabels>,
     pending_close_id: Option<u64>,
+    pending_close_reemitted_at_seq: Option<u64>,
     diagnostics: VecDeque<HostDiagnosticEntry>,
     policy: TrustedOriginPolicy,
     retry_handler: Option<RetryHandler>,
@@ -140,6 +141,7 @@ impl HostState {
             queue: HostEventQueue::with_capacity(HOST_EVENT_QUEUE_CAPACITY),
             menu_labels: None,
             pending_close_id: None,
+            pending_close_reemitted_at_seq: None,
             diagnostics: VecDeque::with_capacity(MAX_DIAGNOSTIC_ENTRIES),
             policy,
             retry_handler: None,
@@ -184,12 +186,24 @@ impl HostState {
         self.pending_close_id
     }
 
+    /// Returns the sequence number of the last post-snapshot pending close re-emission, if any.
+    #[must_use]
+    pub const fn pending_close_reemitted_at_seq(&self) -> Option<u64> {
+        self.pending_close_reemitted_at_seq
+    }
+
+    /// Records the sequence number emitted for a post-snapshot pending close re-emission.
+    pub const fn mark_pending_close_reemitted_at(&mut self, seq: u64) {
+        self.pending_close_reemitted_at_seq = Some(seq);
+    }
+
     /// Clears the pending close confirmation identifier only when it matches `id`.
     ///
     /// Used to roll back host state if emitting the corresponding `close` event fails.
     pub const fn clear_pending_close_if_matches(&mut self, id: u64) -> bool {
         if matches!(self.pending_close_id, Some(current) if current == id) {
             self.pending_close_id = None;
+            self.pending_close_reemitted_at_seq = None;
             true
         } else {
             false
@@ -272,6 +286,7 @@ impl HostState {
             .queue
             .push(HostEventPayload::Close(HostClosePayload { id, reason }))?;
         self.pending_close_id = Some(id);
+        self.pending_close_reemitted_at_seq = None;
         self.record_diagnostic("close_requested", None, Some(event.seq), Some(id));
         Ok(event)
     }
@@ -507,6 +522,7 @@ impl HostState {
             }
         }
         self.pending_close_id = None;
+        self.pending_close_reemitted_at_seq = None;
         self.record_diagnostic("host_close_reply", None, None, Some(request.id));
         Ok(())
     }

@@ -37,7 +37,10 @@ import {
 } from "./bootstrap.harness.fixtures";
 import {
   emitCloseEventInAct,
+  expectDuplicateAndLateCloseEventsHandled,
   expectGappedLifecycleEventsHeld,
+  expectMenuSyncDiagnosticsAndBoundedRetry,
+  expectMissedCloseRecoversAfterResnapshot,
 } from "./bootstrap.lifecycle.fixtures";
 import { expectAllRenderedStylesHaveNonce } from "./bootstrap.scenarios.fixtures";
 import type {
@@ -348,5 +351,17 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
     await waitFor(() => {
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
+  });
+
+  it("deduplicates repeated close events and ignores late settled close IDs", async () => {
+    await expectDuplicateAndLateCloseEventsHandled(hostController);
+  });
+
+  it("recovers a missed close prompt after resnapshot in both event arrival orders", async () => {
+    await expectMissedCloseRecoversAfterResnapshot(hostController);
+  });
+
+  it("records menu diagnostics and retries only retryable menu-sync failures", async () => {
+    await expectMenuSyncDiagnosticsAndBoundedRetry(hostController);
   });
 });
