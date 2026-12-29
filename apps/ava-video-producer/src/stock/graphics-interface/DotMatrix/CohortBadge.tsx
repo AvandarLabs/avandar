@@ -7,7 +7,7 @@ import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { getStrokeInsetFromPaint } from "../../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { withContainer } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";

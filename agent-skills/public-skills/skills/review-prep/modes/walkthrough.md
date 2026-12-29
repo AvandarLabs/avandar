@@ -79,7 +79,9 @@ not read them:
    owe another capture and starts without your session.
 6. Where a decision's rationale is not recoverable from the code or the intent
    brief, say so in the decision rather than inventing one. Write no open
-   question: the [`open-questions` role](../roles/open-questions.md) does,
+   question, and no Open questions heading, lead-in, or statement that
+   there are none, not even as a placeholder: the
+   [`open-questions` role](../roles/open-questions.md) adds the section,
    after the content review, per
    [Open questions](../walkthrough/structure.md#open-questions). Report each
    choice that may still be open, as a candidate for it.
@@ -96,7 +98,10 @@ not read them:
    Background technical context heading and `## Appendix B. Glossary` with a one-line
    placeholder each, so section numbers are final from the first draft;
    steps 9 and 10 fill them, and when regenerating they replace the old
-   content of both rather than edit it. In the small pass tier, write both
+   content of both rather than edit it. Open questions gets no placeholder,
+   per step 6, so Sources takes its final number only when step 12 adds
+   that section. When regenerating, carry no part of the old Open
+   questions section into the draft: step 12 decides it again. In the small pass tier, write both
    sections yourself, per [Pass tiers](#pass-tiers): Background technical
    context by the three steps of
    [`walkthrough/pass-background.md`](../walkthrough/pass-background.md) and
@@ -158,7 +163,9 @@ not read them:
     [Subagent model and effort](../contracts/orchestration.md#subagent-model-and-effort)
     gives it. Dispatch it in either pass tier, with or without candidates:
     whether there is anything to ask is its call, per
-    [Open questions](../walkthrough/structure.md#open-questions). Decide on
+    [Open questions](../walkthrough/structure.md#open-questions). Either
+    way it leaves the section in the draft, holding its questions or the
+    statement that there are none. Decide on
     each `O` item it reports, and dispatch a reviser with the ones you accept.
 13. **Style check,** always the last pass. Dispatch it per
     [Dispatching a review pass](#dispatching-a-review-pass) with
@@ -170,7 +177,9 @@ not read them:
     items outside its remit, such as a Background figure that splits across
     two pages, a missing or bare capture under check 6, or a plan answer under
     check 11 that is missing from the draft, decide them and dispatch a
-    reviser with their decision file. An unfinished open question goes to a new
+    reviser with their decision file. An unfinished open question, a
+    missing Open questions section, and a section holding both questions
+    and the statement that there are none go to a new
     `open-questions` dispatch instead. Then run
     [The style confirmation](#the-style-confirmation) when the record says one
     is owed. Only a capture that is genuinely blocked stays out, with its
@@ -206,7 +215,8 @@ not read them:
     background context pass (or the author, in the small pass tier) included,
     what the clarity pass proposed and what you rejected (full pass tier
     only), what the content review changed and what you rejected, how many open
-    questions `open-questions` asked and which candidates it dropped, what the
+    questions `open-questions` asked (none means it wrote the statement
+    that there are none) and which candidates it dropped, what the
     style check changed and whether its confirmation ran, the captures added
     and any left out as blocked, any section the deletion test shortened or
     removed, and any phase that did not complete.

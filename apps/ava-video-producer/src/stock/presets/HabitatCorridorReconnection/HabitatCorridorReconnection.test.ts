@@ -6,6 +6,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { getWordsFromMarkup } from "../GroupedValuePicker/__tests__/listWordClashes";
+import { getMarkedInk } from "./__tests__/habitatStage";
 import { HabitatCorridorReconnection } from "./HabitatCorridorReconnection";
 import {
   DEFAULT_INPUT,
@@ -100,23 +102,26 @@ function _getTraversalCircle(marker: string): GetTraversalCircleResult {
   return { x, y, radius };
 }
 
-function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
+/** The texts of a frame: what a step brings is there from its cue on. */
+function _getVisibleTexts({
+  input,
+  frame,
+}: Readonly<{ input: Input; frame: number }>): string[] {
+  const { corridor, copy, decision, showIllustrativeTraversal } = input;
   return [
     ...input.patches.map(prop("label")),
-    input.corridor.label,
-    input.decision.actorLabel,
-    input.decision.actionLabel,
-    input.copy.map,
-    input.copy.barrier,
-    input.copy.crossing,
-    input.copy[input.decision.stage],
-    input.copy.areaUnit,
-    input.copy.lengthUnit,
-    input.copy.disclaimer,
-    ...(input.showIllustrativeTraversal ? [input.copy.traversal] : []),
-    ...(input.showLandBalance
-      ? [input.copy.habitat, input.copy.otherLand]
+    decision.actorLabel,
+    decision.actionLabel,
+    copy.map,
+    copy.barrier,
+    copy.areaUnit,
+    copy.disclaimer,
+    ...(frame >= 28
+      ? [copy[decision.stage], corridor.label, copy.lengthUnit]
       : []),
+    ...(frame >= 58 ? [copy.crossing] : []),
+    ...(frame >= 84 && showIllustrativeTraversal ? [copy.traversal] : []),
+    ...(input.showLandBalance ? [copy.habitat, copy.otherLand] : []),
   ];
 }
 const assertions = {
@@ -189,7 +194,7 @@ test("the entire illustrative marker clears the unchanged road through both rout
   ].forEach((input) => {
     const variant = { ...input, showIllustrativeTraversal: true };
     Array.from({ length: 53 }, (_, index) => {
-      return 82 + index / 2;
+      return 84 + index / 2;
     }).forEach((frame) => {
       const markup = _render({ frame: frame, input: variant }),
         marker = SvgAttributes.fromMarker({
@@ -229,16 +234,14 @@ test("proposals stay outlined with traversal enabled and implemented footprints 
   assert.match(proposal, /aria-label="Proposed"/);
   assert.doesNotMatch(implemented, /data-proposal-interior/);
   assert.match(implemented, /aria-label="Implemented"/);
-  assert.notEqual(
-    SvgAttributes.fromMarker({
-      markup: _render({ frame: 24 }),
+  assert.doesNotMatch(_render({ frame: 24 }), /data-corridor-route/);
+  const [half, whole] = [40, 150].map((frame) => {
+    return SvgAttributes.fromMarker({
+      markup: _render({ frame }),
       marker: "corridor-route",
-    }),
-    SvgAttributes.fromMarker({
-      markup: _render({ frame: 150 }),
-      marker: "corridor-route",
-    }),
-  );
+    });
+  });
+  assert.notEqual(half, whole);
 });
 test("tiny accepted dimensions and zero remaining other land retain fixed boundary conservation", () => {
   [
@@ -276,29 +279,30 @@ test("tiny accepted dimensions and zero remaining other land retain fixed bounda
   });
 });
 
-test("the complete dense crossing caption clears the unchanged road top", () => {
-  const input: Input = {
-    ...fixtures[2].input,
-    copy: { ...fixtures[2].input.copy, crossing: "路".repeat(28) },
+test("the complete dense crossing caption clears the road and the deck", () => {
+  const { dense, usual } = {
+    dense: fixtures[2].input,
+    usual: { ...DEFAULT_INPUT, copy: fixtures[2].input.copy },
   };
-  [24, 78, 150].forEach((frame) => {
-    const markup = _render({ frame: frame, input: input });
-    const caption = markup.match(
-      new RegExp(`<text aria-label="${input.copy.crossing}"[^>]*>`),
-    )![0];
-    const road = markup.match(/<rect x="462"[^>]*>/)![0];
-    assert.ok(
-      SvgAttributes.getNumberFromMarkup({ attributes: caption, name: "x" }) <
-        SvgAttributes.getNumberFromMarkup({ attributes: road, name: "x" }),
-    );
-    assert.ok(
-      SvgAttributes.getNumberFromMarkup({ attributes: caption, name: "y" }) +
-        SvgAttributes.getNumberFromMarkup({
-          attributes: caption,
-          name: "font-size",
-        }) *
-          0.25 <
-        SvgAttributes.getNumberFromMarkup({ attributes: road, name: "y" }),
-    );
+  [dense, usual].forEach((source) => {
+    const crossing = "路".repeat(28);
+    const input = { ...source, copy: { ...source.copy, crossing } };
+    [58, 68, 78, 150].forEach((frame) => {
+      const markup = _render({ frame, input });
+      const captions = getWordsFromMarkup(markup).filter(({ label }) => {
+        return label.includes("路");
+      });
+      assert.ok(captions.length > 0);
+      ["data-road", "data-corridor-strip"].forEach((name) => {
+        getMarkedInk({ markup, name }).forEach((ink) => {
+          captions.forEach((caption) => {
+            const isBeside =
+              caption.right <= ink.left || caption.left >= ink.right;
+            const isOver = caption.bottom <= ink.top;
+            assert.ok(isBeside || isOver, `f${frame} ${name}`);
+          });
+        });
+      });
+    });
   });
 });

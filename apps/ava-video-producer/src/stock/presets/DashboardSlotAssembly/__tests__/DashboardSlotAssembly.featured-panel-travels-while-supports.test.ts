@@ -27,103 +27,32 @@ function _makeDockingInputsFromContract(
   );
 }
 
-function _assertLaterSupportDocking(
-  input: (typeof fixtures)[number]["input"],
-): void {
-  assert.deepEqual(
-    _getRectFromPanel({
-      markup: _render({ frame: 88, input }),
-      id: "widget 2",
-    }),
-    _getRectFromPanel({
-      markup: _render({ frame: 64, input }),
-      id: "widget 2",
-    }),
-  );
-  assert.notDeepEqual(
-    _getRectFromPanel({
-      markup: _render({ frame: 100, input }),
-      id: "widget 2",
-    }),
-    _getRectFromPanel({
-      markup: _render({ frame: 88, input }),
-      id: "widget 2",
-    }),
-  );
-  assert.deepEqual(
-    _getRectFromPanel({
-      markup: _render({ frame: 112, input }),
-      id: "widget 2",
-    }),
-    _getRectFromPanel({
-      markup: _render({ frame: 150, input }),
-      id: "widget 2",
-    }),
-  );
-}
-
-function _assertEarlySupportDocking(
-  input: (typeof fixtures)[number]["input"],
-): void {
-  assert.notDeepEqual(
-    _getRectFromPanel({
-      markup: _render({ frame: 76, input }),
-      id: "widget 0",
-    }),
-    _getRectFromPanel({
-      markup: _render({ frame: 64, input }),
-      id: "widget 0",
-    }),
-  );
-  assert.deepEqual(
-    _getRectFromPanel({
-      markup: _render({ frame: 76, input }),
-      id: "widget 1",
-    }),
-    _getRectFromPanel({
-      markup: _render({ frame: 64, input }),
-      id: "widget 1",
-    }),
-  );
-}
-
-function _assertFeaturedPanelTravelsWhileSupportsInput(
-  input: (typeof fixtures)[number]["input"],
-): void {
-  input.widgets.slice(0, 3).forEach(({ id }, index) => {
-    assert.deepEqual(
-      _getRectFromPanel({ markup: _render({ frame: 64, input }), id }),
-      {
-        x: 440,
-        y: 136 + index * (452 / 3),
-        width: 504,
-        height: 428 / 3,
-      },
-    );
-  });
-}
-
-test("featured panel travels while supports stage clear before their staggered final docking", () => {
+test("only the featured panel expands before each support's contact sequence", () => {
   const input = fixtures[2].input;
-  const setup = _getRectFromPanel({
-    markup: _render({ frame: 40, input }),
-    id: "widget 3",
+  const at = ({ id, frame }: Readonly<{ id: string; frame: number }>) => {
+    return _getRectFromPanel({ markup: _render({ frame, input }), id });
+  };
+  const featured = [43, 44, 58, 72, 117].map((frame) => {
+    return at({ id: "widget 3", frame });
   });
-  const middle = _getRectFromPanel({
-    markup: _render({ frame: 52, input }),
-    id: "widget 3",
+  assert.deepEqual(featured[0], featured[1]);
+  assert.ok(
+    featured[2].height > featured[1].height &&
+      featured[2].height < featured[3].height,
+  );
+  assert.deepEqual(featured[3], featured[4]);
+  [73, 82, 91].forEach((start, index) => {
+    const id = `widget ${index}`;
+    assert.deepEqual(at({ id, frame: 12 }), at({ id, frame: start }));
+    assert.ok(
+      at({ id, frame: start + 1 }).height > at({ id, frame: start }).height,
+    );
+    assert.ok(
+      at({ id, frame: start + 19 }).height <
+        at({ id, frame: start + 20 }).height,
+    );
+    assert.deepEqual(at({ id, frame: start + 20 }), at({ id, frame: 117 }));
   });
-  const docked = _getRectFromPanel({
-    markup: _render({ frame: 64, input }),
-    id: "widget 3",
-  });
-  assert.deepEqual(docked, { x: 24, y: 132, width: 396, height: 444 });
-  assert.ok(setup.x - docked.x >= 300);
-  assert.ok(middle.x < setup.x && middle.x > docked.x);
-  assert.ok(middle.height > setup.height && middle.height < docked.height);
-  _assertFeaturedPanelTravelsWhileSupportsInput(input);
-  _assertEarlySupportDocking(input);
-  _assertLaterSupportDocking(input);
 });
 
 test("all supplied widget text remains clear during staged final docking", async () => {

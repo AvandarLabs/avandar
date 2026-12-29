@@ -28,11 +28,12 @@ registerStockPresetAssertions({
     return [
       input.labels.title,
       input.labels.root,
-      ...input.selectionPath,
+      // Each level enters the path with the records it leaves over.
+      ...(frame < 66 ? [] : input.selectionPath),
       ...input.records
         .filter((record) => {
           return (
-            frame < 40 ||
+            frame < 39 ||
             input.selectionPath.every((value, index) => {
               return record.groups[index] === value;
             })
@@ -107,4 +108,12 @@ test("visually similar whitespace groups remain separate exact selections", () =
     inputSchema.safeParse({ ...input, selectionPath: ["A·B"] }).success,
     false,
   );
+});
+
+test("a path that no record stands under is refused on either level", () => {
+  [["East"], ["South", "Review"], ["Stored"]].forEach((selectionPath) => {
+    const parsed = inputSchema.safeParse({ ...DEFAULT_INPUT, selectionPath });
+    assert.equal(parsed.success, false, selectionPath.join(" "));
+  });
+  assert.ok(inputSchema.safeParse(DEFAULT_INPUT).success);
 });

@@ -26,6 +26,9 @@ const { getStateMock, resetMock } = vi.hoisted(() => {
 
 vi.mock("@assistant-ui/react", () => {
   return {
+    useThread: () => {
+      return false;
+    },
     useThreadRuntime: vi.fn(),
   };
 });

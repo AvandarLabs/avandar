@@ -1,43 +1,34 @@
-import { StockRect } from "../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { propEq } from "@avandar/utils";
+import { RecordHeadings } from "./RecordHeadings";
 import { RetainedRecord } from "./RetainedRecord";
+import type { InstallState } from "./getInstallStateFromFrame";
 import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; accent: string; frame: number };
-/** Stable rows retain IDs and exact category ownership under the stencil. */
+type Props = { input: Input; accent: string; state: InstallState };
+
+/** The rows in their own order, with the field's name over its column. */
 export function RetainedRecordStrip({
   input,
   accent,
-  frame,
+  state,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { records, categories, showRecordIds } = input;
   return (
     <g>
-      {input.records.map((record, index) => {
+      <RecordHeadings input={input} />
+      {records.map(({ id, categoryId }, index) => {
         return (
           <RetainedRecord
-            key={record.id}
-            {...{ record, index, input, accent }}
+            key={id}
+            {...{ id, index, categories, accent }}
+            categoryIndex={categories.findIndex(propEq("id", categoryId))}
+            isIdShown={showRecordIds}
+            isRead={index < state.numRead}
+            isReading={index === state.readingIndex}
           />
         );
       })}
-      {input.installation.choice === "install" ? (
-        <StockRect
-          data-counting-stencil=""
-          x={244}
-          y={148}
-          width={225}
-          height={input.records.length * 48 + 7}
-          rx={scales.corner(tokens.corner.cell)}
-          fill="none"
-          stroke={accent}
-          strokeDasharray={tokens.dash.placeholder.join(" ")}
-          opacity={motion.ramp(frame, 56, motion.scale(34))}
-        />
-      ) : null}
     </g>
   );
 }

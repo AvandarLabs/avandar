@@ -26,5 +26,11 @@ export const statusCycleContract: StockContract<
       paths: ["states.*.at"],
       description: "State arrival times increase by at least twelve frames.",
     },
+    {
+      id: "explicit-terminal-outcome",
+      paths: ["terminalOutcome"],
+      description:
+        "Set success for a terminal check and 100% when progress is visible. Neutral and omitted outcomes hold the last progress.",
+    },
   ],
 });

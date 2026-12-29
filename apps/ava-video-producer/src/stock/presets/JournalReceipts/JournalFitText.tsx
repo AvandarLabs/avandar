@@ -1,8 +1,5 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
-import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
-import { useTextFitCollector } from "../../textFit/useTextFitCollector";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
 import type { FitText } from "../../primitives/FitText/FitText";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ComponentProps, ReactNode } from "react";
@@ -12,6 +9,8 @@ type Props = Pick<
   "text" | "x" | "y" | "width" | "fontSize" | "maxLines" | "color" | "anchor"
 > & {
   slotId: string;
+  /** Where the room under the label ends, in its owner's coordinates. */
+  bottom: number;
   fieldPath: ReadonlyArray<string | number>;
   canvasOffset: { x: number; y: number };
   container?: TextFitContainer;
@@ -32,33 +31,31 @@ function _toCanvasContainer({
   );
 }
 
-/** Measures wrapped text at its painted canvas pose and paints it locally. */
+/**
+ * A label of a note or a receipt, measured where it stands on the stage and
+ * painted in its owner's own coordinates. Its lines only move closer together
+ * when they would not end above `bottom`.
+ */
 export function JournalFitText({
   slotId,
   fieldPath,
   canvasOffset,
   container,
   color,
+  bottom,
   ...label
 }: Readonly<Props>): ReactNode {
-  const collector = useTextFitCollector();
-  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const slot = getWrappedSlotFromHint({
+  const fitted = useLabelInRoom({
     ...label,
     x: label.x + canvasOffset.x,
     y: label.y + canvasOffset.y,
-    tokenPath: "text.graphic.data",
-    item: collector?.item ?? "journal-receipts",
-    role,
-    normalizeWhitespace: true,
-    breakLongWords: true,
-    hint: {
+    bottom: bottom + canvasOffset.y,
+    fit: {
       slotId,
       fieldPath,
       container: _toCanvasContainer({ container, offset: canvasOffset }),
     },
   });
-  const fitted = measureSlotForPaint({ collector, slot });
   return (
     <PaintedFitText
       fitted={fitted}

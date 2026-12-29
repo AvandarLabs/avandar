@@ -1,7 +1,12 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EnvelopeLabel } from "./EnvelopeLabel";
+import { getAddressPlates } from "./getAddressPlates";
+import { useHandoffPhases } from "./useHandoffPhases";
 import type { Input } from "./SealedHandoff.schema";
 import type { ReactNode } from "react";
+
+/** The free edge every line keeps between its letters and the next plate. */
+const PLATE_EDGE = 4;
 
 type Props = {
   frame: number;
@@ -15,26 +20,18 @@ export function ExteriorAddress({
   canvasOffset = { x: 0, y: 0 },
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  if (
-    !input.showLabels ||
-    frame < 66 ||
-    (input.revealRule === "recipient" && frame > 120)
-  ) {
+  const { revealRule } = input;
+  const { addressOpacity } = useHandoffPhases({ frame, revealRule });
+  const plates = getAddressPlates(input);
+  if (plates.length === 0 || addressOpacity === 0) {
     return undefined;
   }
-  const fields = [
-    { field: "sender" as const, y: 64 },
-    { field: "recipient" as const, y: 108 },
-    ...(input.showExteriorReference
-      ? [{ field: "reference" as const, y: 198 }]
-      : []),
-  ];
   return (
-    <g data-exterior-address="routing">
-      {fields.map(({ field, y }) => {
-        const box = { x: 28, y: y - 16, width: 480, height: 40 };
+    <g data-exterior-address="routing" opacity={addressOpacity}>
+      {plates.map(({ field, y, box }) => {
+        const height = box.height - PLATE_EDGE;
         return (
-          <g key={y}>
+          <g key={field}>
             <rect {...box} fill={tokens.color.elevated} />
             <EnvelopeLabel
               text={input.address[field]}
@@ -44,7 +41,8 @@ export function ExteriorAddress({
               anchor="middle"
               color={tokens.color.textMuted}
               canvasOffset={canvasOffset}
-              bounds={box}
+              bounds={{ ...box, height }}
+              bottom={box.y + height}
               slotId={`address.${field}`}
               fieldPath={["address", field]}
             />

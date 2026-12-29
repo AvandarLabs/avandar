@@ -1,4 +1,4 @@
-import { where } from "@avandar/utils";
+import { makeMap, where } from "@avandar/utils";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import { VizTypes } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -22,6 +22,7 @@ type ShowQueryRequest = Readonly<{
   summary: string;
   chart?: string;
   previewRowCount?: number;
+  signal?: AbortSignal;
 }>;
 
 function _getPreviewRows(options: {
@@ -106,7 +107,8 @@ function _applySqlToExplorer(
 /**
  * The host's `showQuery` for the Data Explorer: applies the SQL, waits for
  * the explorer's query to settle, and reports its shape, plus its first rows
- * when the request asks for `previewRowCount` of them.
+ * when the request asks for `previewRowCount` of them. Stopping the run ends
+ * the wait. The explorer keeps the SQL and runs it, since it is on screen.
  */
 export function createExplorerShowQuery(
   options: Readonly<DataAgentTurnOptions>,
@@ -123,6 +125,7 @@ export function createExplorerShowQuery(
       queryCache,
       workspaceId,
       rawSql: request.sql,
+      signal: request.signal,
     });
     return _toQueryOutcome({
       outcome,
@@ -162,24 +165,37 @@ async function _fetchDataAgentDatasets(
 }
 
 /**
- * The workspace's datasets and columns for the agent's prompt. Loaded from
- * the server when online and kept for this tab; offline, or when the server
- * cannot be reached, the kept copy answers instead.
+ * Gives `loadDataAgentDatasets` one entry per dataset for the agent's aliases,
+ * even when a fetch or cached snapshot contains repeated rows.
+ */
+function _getDistinctDatasets(
+  datasets: readonly DataAgentDataset[],
+): DataAgentDataset[] {
+  return Array.from(makeMap(datasets, { key: "id" }).values());
+}
+
+/**
+ * The workspace's distinct datasets and columns for the agent's prompt.
+ * Loaded from the server when online and kept for this tab; offline, or
+ * when the server cannot be reached, the kept copy answers instead.
  */
 export async function loadDataAgentDatasets(
   workspaceId: Workspace.Id,
+  userId?: string,
 ): Promise<DataAgentDataset[]> {
-  const cached = DataAgentDatasetCache.read(workspaceId);
+  const cached = DataAgentDatasetCache.read(workspaceId, userId);
   if (!navigator.onLine && cached) {
-    return cached;
+    return _getDistinctDatasets(cached);
   }
   try {
-    const datasets = await _fetchDataAgentDatasets(workspaceId);
-    DataAgentDatasetCache.write(workspaceId, datasets);
+    const datasets = _getDistinctDatasets(
+      await _fetchDataAgentDatasets(workspaceId),
+    );
+    DataAgentDatasetCache.write(workspaceId, datasets, userId);
     return datasets;
   } catch (error) {
     if (cached) {
-      return cached;
+      return _getDistinctDatasets(cached);
     }
     throw error;
   }

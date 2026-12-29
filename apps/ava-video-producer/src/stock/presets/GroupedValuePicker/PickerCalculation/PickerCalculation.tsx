@@ -1,6 +1,7 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerGroupsFromInput } from "../getPickerGroupsFromInput";
-import { PickerCalculationResult } from "./PickerCalculationResult";
+import { PickerFormula } from "../PickerFormula";
+import { PickerCopies } from "./PickerCopies";
+import { PickerCount } from "./PickerCount";
 import { PickerCountSteps } from "./PickerCountSteps";
 import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
@@ -12,23 +13,16 @@ type Props = {
 };
 
 /** Retained source values travel into explicit stacks or a numeric fold. */
-export function PickerCalculation({
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function PickerCalculation(props: Readonly<Props>): ReactNode {
+  const { input, frame } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const groups = getPickerGroupsFromInput(input),
-    isMode = input.rule === "most-frequent";
+  if (input.rule === "most-frequent") {
+    return <PickerCount {...props} />;
+  }
   return (
     <g data-calculation-rule={input.rule}>
-      <PickerCalculationResult
-        input={input}
-        frame={frame}
-        accent={accent}
-        groups={groups}
-        isMode={isMode}
-      />
+      <PickerFormula input={input} frame={frame} />
+      <PickerCopies {...props} groups={[]} />
       <PickerCountSteps {...{ input, frame, motion }} />
     </g>
   );

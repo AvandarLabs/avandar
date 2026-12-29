@@ -37,6 +37,13 @@ export const V4_INSTRUCTIONS_SHA256 =
 export const V5_INSTRUCTIONS_SHA256 =
   "177fb5d6a2048ea0e8a0a3bbb25ebcec8ca2daefd35fc30ec33b9de8fcb3bb7f";
 
+/**
+ * SHA-256 of the v6 instruction text before the DATASETS block, used to
+ * detect accidental v6 prompt edits.
+ */
+export const V6_INSTRUCTIONS_SHA256 =
+  "79f4b8e176be540bea46c67ad736697587cab841f6c168a1175af54b55713975";
+
 /** Standard two-dataset fixture shared across system prompt tests. */
 export const DATASETS: DataAgentDataset[] = [
   {

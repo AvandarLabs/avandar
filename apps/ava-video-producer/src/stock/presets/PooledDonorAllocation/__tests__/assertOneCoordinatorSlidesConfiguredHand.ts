@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { propEq } from "@avandar/utils";
 import { type Input } from "../PooledDonorAllocation.schema";
 import { assertOneCoordinatorSlidesConfiguredMoving as _assertOneCoordinatorSlidesConfiguredMoving } from "./assertOneCoordinatorSlidesConfiguredMoving";
+import { getRests } from "./fundingTimes";
 import { PooledDonorAllocationTestState } from "./PooledDonorAllocationTestState";
 
 const { render: _render } = PooledDonorAllocationTestState;
@@ -19,7 +20,7 @@ export function assertOneCoordinatorSlidesConfiguredHand({
   index: number;
   input: Readonly<Input>;
 }>): void {
-  const markup = _render({ frame: 74 + index * 20, input: input });
+  const markup = _render({ frame: getRests(input)[index] + 9, input: input });
   const hand = markup.match(/<circle data-coordinator-hand[^>]*>/);
   const arm = markup.match(/<path data-coordinator-arm[^>]*>/);
   const support = markup.match(/<path data-allocation-scoop[^>]*>/);

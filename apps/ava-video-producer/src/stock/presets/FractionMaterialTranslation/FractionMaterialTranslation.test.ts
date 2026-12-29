@@ -113,7 +113,7 @@ test("learner hands actually contact their selected material during the operatio
     input: { ...denseInput, resolvedArrangement: "separate-desks" },
   });
   const hand = markup
-    .match(/<path\b[^>]*\bdata-material-hand="counters"[^>]*>/)?.[0]
+    .match(/data-material-hand="counters"[^>]*><path\b[^>]*>/)?.[0]
     .match(/\bd="([^"]+)"/);
   const pieceTag = markup.match(
     /<circle\b[^>]*\bdata-piece-owner="counters"[^>]*>/,
@@ -197,8 +197,8 @@ test("surface motion preserves separate learners and full material clearance", (
     surfaces(initial),
   );
   [
-    0, 35.999, 36, 36.001, 60, 83.999, 84, 84.001, 87.999, 88, 88.001, 100,
-    107.999, 108, 108.001, 150,
+    0, 29.999, 30, 30.001, 60, 84.999, 85, 85.001, 85.999, 86, 86.001, 100,
+    108.999, 109, 109.001, 150,
   ].forEach((frame) => {
     const markup = _render({ frame, input: denseInput });
     const positions = surfaces(markup);

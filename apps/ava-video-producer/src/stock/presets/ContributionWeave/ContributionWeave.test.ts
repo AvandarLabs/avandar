@@ -198,6 +198,9 @@ test("alternating crossing patches change their visible owner when weaveStart re
   );
 });
 test("each dense shuttle sweeps once after the previous contribution with bounded travel", () => {
+  const width = (attributes: string) => {
+    return SvgAttributes.getNumberFromMarkup({ attributes, name: "width" });
+  };
   const input = fixtures[2].input;
   [12, 14, 16, 36, 60, 84, 108, 150, 166].forEach((frame) => {
     const bands = _getMarkedElementsFromMarkup({
@@ -210,34 +213,14 @@ test("each dense shuttle sweeps once after the previous contribution with bounde
         SvgAttributes.getNumberFromMarkup({ attributes: element, name: "x" }),
         330,
       );
-      assert.ok(
-        SvgAttributes.getNumberFromMarkup({
-          attributes: element,
-          name: "width",
-        }) >= 0 &&
-          SvgAttributes.getNumberFromMarkup({
-            attributes: element,
-            name: "width",
-          }) <= 530,
-      );
+      assert.ok(width(element) >= 0 && width(element) <= 530);
     });
   });
   const midway = _getMarkedElementsFromMarkup({
     markup: _render({ frame: 60, input: input }),
     field: "weft-band",
   });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: midway[0], name: "width" }),
-    530,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: midway[1], name: "width" }),
-    0,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: midway[2], name: "width" }),
-    0,
-  );
+  assert.deepEqual(midway.map(width), [530, 0, 0]);
 });
 
 test("warp tension precedes every shuttle while hidden labels preserve the fabric", () => {
@@ -246,11 +229,17 @@ test("warp tension precedes every shuttle while hidden labels preserve the fabri
     field: "warp-band",
   });
   assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: setup[0], name: "height" }),
+    SvgAttributes.getNumberFromMarkup({
+      attributes: setup[0],
+      name: "data-height",
+    }),
     0,
   );
   assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: setup[1], name: "height" }),
+    SvgAttributes.getNumberFromMarkup({
+      attributes: setup[1],
+      name: "data-height",
+    }),
     0,
   );
   _getMarkedElementsFromMarkup({
@@ -260,7 +249,7 @@ test("warp tension precedes every shuttle while hidden labels preserve the fabri
     return assert.equal(
       SvgAttributes.getNumberFromMarkup({
         attributes: element,
-        name: "height",
+        name: "data-height",
       }),
       300,
     );
@@ -332,5 +321,79 @@ test("two render namespaces retain valid unique fragments with empty and Unicode
   _assertFragmentReferencesResolveOnce({ markup, fragmentIds });
   ["", "space Ω", "字 phrase", "👩‍🔬"].forEach((id) => {
     return assert.ok(markup.includes(`data-contributor-end="${id}"`));
+  });
+});
+
+test("the example precedes the result, which enters at f112", () => {
+  const before = _render({ frame: 111 });
+  assert.ok(before.includes(DEFAULT_INPUT.copy.example));
+  assert.ok(!before.includes(DEFAULT_INPUT.copy.result));
+  assert.ok(_render({ frame: 112 }).includes(DEFAULT_INPUT.copy.result));
+  assert.equal(_render({ frame: 124 }), _render({ frame: 165 }));
+});
+
+test("identical translucent bands retain alternating edges in both parities", () => {
+  const fill = "#7992ad40";
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: VideoThemeSnapshots.fromLibrary({
+      library: BUILT_IN_VIDEO_THEMES,
+      themeId: "classic",
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                color: { accent: fill, accentAlt: fill, highlight: fill },
+              },
+            },
+          },
+        },
+      ],
+    }),
+    overrideIds: [],
+  });
+  [DEFAULT_INPUT, fixtures[2].input].forEach((fixture) => {
+    (["over-first", "under-first"] as const).forEach((weaveStart) => {
+      const solid = (band: Input["warp"][number]) => {
+        return { ...band, pattern: "solid" as const };
+      };
+      const input = inputSchema.parse({
+        ...fixture,
+        weaveStart,
+        warp: fixture.warp.map(solid),
+        weft: fixture.weft.map(solid),
+        showContributorEnds: false,
+        showLabels: false,
+      });
+      const render = (frame: number) => {
+        return renderToStaticMarkup(
+          createElement(VideoThemeProvider, {
+            source,
+            element: "none",
+            children: createElement(StockGraphic, {
+              preset: "contribution-weave",
+              input,
+              frame,
+            }),
+          }),
+        );
+      };
+      const markup = render(150);
+      assert.equal(markup, render(165));
+      const owners = [...markup.matchAll(/data-top-edges="([^"]+)"/gu)];
+      assert.equal(owners.length, input.warp.length * input.weft.length);
+      owners.forEach(([, owner], index) => {
+        const row = Math.floor(index / input.warp.length);
+        const column = index % input.warp.length;
+        const weftOver =
+          (row + column) % 2 === Number(weaveStart === "under-first");
+        assert.equal(owner, weftOver ? "weft" : "warp");
+      });
+      assert.equal(
+        (markup.match(/<pattern [^>]+>/gu) ?? []).length,
+        (markup.match(/<pattern [^>]+><rect [^>]+fill="#7992ad40"/gu) ?? [])
+          .length,
+      );
+    });
   });
 });

@@ -50,6 +50,10 @@ export type CrosswalkState = {
 
 /** Everything the user can do to a crosswalk, and what loading tells it. */
 export type CrosswalkAction =
+  | {
+      type: "hidden_layout_count_changed";
+      hiddenLayoutCount: number | undefined;
+    }
   | { type: "renamed"; name: string }
   | {
       type: "datasets_added";
@@ -116,7 +120,15 @@ export type CrosswalkAction =
       };
       context: CrosswalkContext;
     }
-  | { type: "saved"; draft: CrosswalkDraft.T }
+  /**
+   * The submitted draft with the server's visibility after saving. Each
+   * hidden id names a submitted layout that became invisible in that save.
+   */
+  | {
+      type: "saved";
+      draft: CrosswalkDraft.T;
+      hiddenLayoutIds?: readonly string[];
+    }
   /**
    * Layout columns the suggestion model says mean combined-dataset columns,
    * with the layout's profiles and the catalog, so a governed column gets a

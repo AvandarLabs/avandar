@@ -75,11 +75,7 @@ test("the curated decorative question mark fades out and stays hidden from assis
     assert.ok(mark);
     const { opacity, isHidden } = _getMarkEffects(mark);
     assert.equal(isHidden, true);
-    if (frame === 108) {
-      assert.ok(opacity > 0 && opacity < 1);
-    } else {
-      assert.equal(opacity, frame === 48 ? 1 : 0);
-    }
+    assert.equal(opacity, frame === 48 ? 1 : 0);
   });
 });
 
@@ -105,19 +101,22 @@ test("original claims survive under their authored contexts before the qualifier
     /opacity="1"/,
   );
   _assertOriginalClaimsSurviveUnderHeld(held);
-  assert.match(
-    SvgAttributes.fromMarker({ markup: held, marker: "context-divider" }),
-    /y1="130"[^>]*y2="410"/,
-  );
-  assert.match(
-    SvgAttributes.fromMarker({
-      markup: _render({
-        frame: 150,
-        input: { ...DEFAULT_INPUT, showCentralDivider: false },
-      }),
-      marker: "context-divider",
+  assert.doesNotMatch(split, /data-context-divider/);
+  // The divider is as high as the panels it stands between.
+  const [, top, height] = held.match(
+    /data-statement-panel="draft"[^>]*><rect [^>]*?\by="([^"]+)"[^>]* height="([^"]+)"/,
+  )!;
+  const [, y1, y2] = held.match(
+    /data-context-divider="true"><line [^>]*y1="([^"]+)"[^>]*y2="([^"]+)"/,
+  )!;
+  assert.equal(y1, top);
+  assert.equal(Number(y2), Number(top) + Number(height));
+  assert.doesNotMatch(
+    _render({
+      frame: 150,
+      input: { ...DEFAULT_INPUT, showCentralDivider: false },
     }),
-    /opacity="0"/,
+    /data-context-divider/,
   );
   assert.match(
     SvgAttributes.fromMarker({ markup: held, marker: "joining-brace" }),

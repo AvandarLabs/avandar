@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.travel-time-network-frontier.description
   message:
-    A time budget expands through a small weighted road network from one origin. A
-    farther-looking destination can be reached before a nearer-looking one because only
-    supplied edge travel times determine access.
+    A time budget spreads through a small network of roads from one start. One
+    clock drives the roads, the stops and the list. A stop that looks far away
+    can be reached before a near one, because only the supplied road times
+    count.
 category:
   id: motionAtlas.travel-time-network-frontier.category
   message: Travel-time accessibility
@@ -16,23 +17,23 @@ useWhen:
 prompt:
   id: motionAtlas.travel-time-network-frontier.prompt
   message:
-    React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-45 reveal schematic roads and their minute costs. Frames 46-110 propagate a
-    frontier along minimum cumulative travel time, filling reachable nodes and holding
-    beyond-budget nodes outside. Frames 111-139 hold each destination cost beside the
-    stated budget. Hold at frames 140-165; fade to the same opaque ground at frames
-    166-179 for an editorial loop.
+    Open on a plain network with the cost of each road beside it, the start
+    marked, and the time budget. One clock then runs evenly from none to the
+    budget. The roads take on color as far as it has come, from both ends where
+    both are reached, and a stop fills on the map and in the list when the clock
+    is at its time. End with a tick across every road that is not complete. A
+    stop that was not reached stays hollow, and its time stands against the
+    budget.
 creativeDirection:
   id: motionAtlas.travel-time-network-frontier.creativeDirection
   message:
-    React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-45 reveal schematic roads and their minute costs. Frames 46-110 propagate a
-    frontier along minimum cumulative travel time, filling reachable nodes and holding
-    beyond-budget nodes outside. Frames 111-139 hold each destination cost beside the
-    stated budget. Hold at frames 140-165; fade to the same opaque ground at frames
-    166-179 for an editorial loop.
+    Open on a plain network with the cost of each road beside it, the start
+    marked, and the time budget. One clock then runs evenly from none to the
+    budget. The roads take on color as far as it has come, from both ends where
+    both are reached, and a stop fills on the map and in the list when the clock
+    is at its time. End with a tick across every road that is not complete. A
+    stop that was not reached stays hollow, and its time stands against the
+    budget.
 intent:
   id: motionAtlas.travel-time-network-frontier.intent
   message: Explain accessibility through cumulative network cost.
@@ -94,32 +95,31 @@ notFor:
       preserves supplied text without classifying its language or factual claims.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 11
     description:
       id: motionAtlas.travel-time-network-frontier.beat.0
-      message: Reveal fixed network nodes.
-  - startFrame: 13
-    endFrame: 45
+      message: Show what the study is about and the names of the stops.
+  - startFrame: 12
+    endFrame: 39
     description:
       id: motionAtlas.travel-time-network-frontier.beat.1
-      message: Reveal roads and supplied minute costs.
-  - startFrame: 46
-    endFrame: 110
+      message: Show the plain network, the cost of each road, the start and the budget.
+  - startFrame: 40
+    endFrame: 119
     description:
       id: motionAtlas.travel-time-network-frontier.beat.2
-      message: Advance along minimum cumulative network costs.
-  - startFrame: 111
-    endFrame: 139
+      message:
+        Run one clock to the budget, coloring roads and filling stops as it
+        reaches them.
+  - startFrame: 120
+    endFrame: 167
     description:
       id: motionAtlas.travel-time-network-frontier.beat.3
-      message: Hold destination costs beside the time budget.
-  - startFrame: 140
-    endFrame: 165
-    description:
-      id: motionAtlas.travel-time-network-frontier.beat.4
-      message: Hold the resolved study.
-  - startFrame: 166
+      message:
+        Hold an end tick on each incomplete road and the times against the
+        budget.
+  - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.travel-time-network-frontier.beat.5
+      id: motionAtlas.travel-time-network-frontier.beat.4
       message: The enclosing StockGraphic fades to opaque ground.

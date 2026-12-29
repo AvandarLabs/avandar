@@ -20,9 +20,12 @@ export function useCasesVideoTargets({
         'a[data-record="HF-0001"]',
       );
       firstRecord?.setAttribute("data-video-target", "cases-record-001");
-      root.current?.querySelectorAll('[role="listitem"]').forEach((item) => {
-        if (item.textContent?.includes("supply_kits_delivered")) {
-          item.setAttribute("data-video-target", "cases-visit-value");
+      root.current?.querySelectorAll("dt").forEach((name) => {
+        if (name.textContent === "supply_kits_delivered") {
+          name.parentElement?.setAttribute(
+            "data-video-target",
+            "cases-visit-value",
+          );
         }
       });
     },

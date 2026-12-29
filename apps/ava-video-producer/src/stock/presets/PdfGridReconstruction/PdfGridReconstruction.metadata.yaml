@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.pdf-grid-reconstruction.description
   message:
-    Positioned text on a schematic document acquires row and column boundaries,
-    then becomes a table while the original page remains visible. A selected structural
-    signal stays named.
+    A schematic page shows by its lines, its tags or its gaps where its cells are.
+    That evidence is traced, and then the same words stand beside the page as a table,
+    row by row. The kind of evidence stays named.
 category:
   id: motionAtlas.pdf-grid-reconstruction.category
   message: Document geometry extraction
@@ -19,13 +19,14 @@ prompt:
 creativeDirection:
   id: motionAtlas.pdf-grid-reconstruction.creativeDirection
   message:
-    "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-55 draw the selected evidence: tagged-cell
-    outlines, ruling lines or whitespace corridors. Frames 56-105 register the supplied
-    text items inside their cells. Frames 106-139 unfold an equal-sized grid beside the
-    page with every cell still linked to its source position. Hold the resolved
-    relationship at frames 140-165, then fade to the same opaque ground at 166-179.
-    Reset is editorial."
+    "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. From frame
+    12 the page has its words and only the evidence of the chosen kind: ruling lines,
+    tag corners without lines, or free lanes with the note that the layout is inferred.
+    Frames 31-49 trace the columns and 50-68 the rows. The evidence holds until 105
+    while the side of the table is empty. The head of the table is there at 106 and
+    each row at 107 plus 9 for every row before it, together with the same row of the
+    page. The table rests from 139 beside the evidence, which steps back, until the
+    theme's loop fade. Reset is editorial."
 intent:
   id: motionAtlas.pdf-grid-reconstruction.intent
   message: Reveal the geometric evidence behind an extracted table.
@@ -75,23 +76,28 @@ notFor:
       wording and selected states are authoring responsibilities. Runtime validation
       enforces structural bounds and explicit cross-field rules.
 motionBeats:
-  - startFrame: 13
-    endFrame: 55
+  - startFrame: 12
+    endFrame: 30
     description:
       id: motionAtlas.pdf-grid-reconstruction.motionBeats.0
-      message: Draw the selected structural evidence.
-  - startFrame: 56
-    endFrame: 105
+      message: Show the page with its words and only the evidence of the chosen kind.
+  - startFrame: 31
+    endFrame: 68
     description:
       id: motionAtlas.pdf-grid-reconstruction.motionBeats.1
-      message: Register every literal cell at its source coordinate.
+      message: Trace the evidence, first between the columns and then between the rows.
+  - startFrame: 69
+    endFrame: 105
+    description:
+      id: motionAtlas.pdf-grid-reconstruction.motionBeats.2
+      message: Hold the traced evidence while the side of the table is empty.
   - startFrame: 106
     endFrame: 139
     description:
-      id: motionAtlas.pdf-grid-reconstruction.motionBeats.2
-      message: Unfold an equal sized result grid beside the retained source.
+      id: motionAtlas.pdf-grid-reconstruction.motionBeats.3
+      message: Set the head of the table and then its rows, one after the other.
   - startFrame: 140
     endFrame: 165
     description:
-      id: motionAtlas.pdf-grid-reconstruction.motionBeats.3
-      message: Hold the resolved relationship.
+      id: motionAtlas.pdf-grid-reconstruction.motionBeats.4
+      message: Hold the table beside the evidence it was read from.

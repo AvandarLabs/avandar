@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.exception-detour.description
   message:
-    A standard path meets a clearly labeled rule gate, while one named exception
-    opens a separate route. The two outcomes stay distinct so the exception never
-    silently changes the general rule.
+    A named case follows the usual route to a gate, meets a stated exception there,
+    and takes a detour to its own outcome. The usual route stays in place, so the
+    exception never silently changes the general rule.
 category:
   id: motionAtlas.exception-detour.category
   message: Conditional reasoning
@@ -22,11 +22,12 @@ prompt:
 creativeDirection:
   id: motionAtlas.exception-detour.creativeDirection
   message:
-    The standard rule and straight destination appear first. A single labeled case
-    approaches the gate, pauses as its exception condition opens a side latch, and
-    follows a curved detour to the exception outcome. The standard path remains intact
-    and visible throughout. The final hold brackets the case, condition, and special
-    outcome before the shared exit.
+    The rule and its straight route come first, with one labeled case at the start.
+    The case stops at the gate and stays still while the exception and its condition
+    are read beside the switch, whose latch opens along the detour. The case then
+    draws its own trace to the exception's card. Its name waits at the gate and
+    stands at the card once the case is there. The usual route steps back past the
+    switch but stays whole, and its words stay readable.
 intent:
   id: motionAtlas.exception-detour.intent
   message: State a general rule while making a specific exception explicit.
@@ -83,22 +84,38 @@ notFor:
     message: The animation does not validate whether a rule or its exception is correct.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 30
     description:
       id: motionAtlas.exception-detour.motionBeats.0
-      message: Establish the authored starting arrangement.
-  - startFrame: 36
-    endFrame: 107
+      message: The rule, its usual route, a quiet gate and the named case appear.
+  - startFrame: 31
+    endFrame: 52
     description:
       id: motionAtlas.exception-detour.motionBeats.1
-      message:
-        The standard rule and straight destination appear first. A single labeled case
-        approaches the gate, pauses as its exception condition opens a side latch, and
-        follows a curved detour to the exception outcome. The standard path remains
-        intact and visible throughout. The final hold brackets the case, condition, and
-        special outcome before the shared exit.
-  - startFrame: 108
-    endFrame: 167
+      message: The case follows the usual route and stops at the gate.
+  - startFrame: 53
+    endFrame: 73
     description:
       id: motionAtlas.exception-detour.motionBeats.2
-      message: Hold the resolved authored relationships before the shared exit.
+      message:
+        The case is still while the exception and its condition are read and the latch
+        opens along the detour.
+  - startFrame: 74
+    endFrame: 117
+    description:
+      id: motionAtlas.exception-detour.motionBeats.3
+      message:
+        The case leaves on the detour and draws its trace. The usual route steps back
+        past the switch.
+  - startFrame: 118
+    endFrame: 126
+    description:
+      id: motionAtlas.exception-detour.motionBeats.4
+      message:
+        The case meets the edge of the exception's card, and its name is handed over
+        to the card.
+  - startFrame: 127
+    endFrame: 167
+    description:
+      id: motionAtlas.exception-detour.motionBeats.5
+      message: Hold the usual route and the detour together before the shared exit.

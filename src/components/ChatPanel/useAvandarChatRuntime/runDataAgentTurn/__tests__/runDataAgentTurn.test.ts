@@ -113,8 +113,8 @@ vi.mock(
 );
 
 function _askedTexts(): string[] {
-  return askMock.mock.calls.map(([text]) => {
-    return text as string;
+  return askMock.mock.calls.map(([options]) => {
+    return (options as { message: string }).message;
   });
 }
 
@@ -166,6 +166,27 @@ afterEach(() => {
 });
 
 describe("runDataAgentTurn", () => {
+  it("gives two first turns sent at once one agent and one dataset list", async () => {
+    getAllDatasetsMock
+      .mockResolvedValueOnce([DATASET_A])
+      .mockResolvedValueOnce([DATASET_B, DATASET_A]);
+    const page = makeAgentPage(`/acme/data-manager/${DATASET_A.id}`);
+
+    await Promise.all([
+      runDataAgentTurn(makeDataAgentTurn("workspace-at-once", "First?"), page),
+      runDataAgentTurn(
+        makeDataAgentTurn("workspace-at-once", ["First?", "", "Second?"]),
+        page,
+      ),
+    ]);
+
+    expect(createDataAgentMock).toHaveBeenCalledTimes(1);
+    // The agent knows the dataset as t0. In the second turn's own list it
+    // would be t1.
+    expect(_askedTexts().join("\n")).toContain("t0");
+    expect(_askedTexts().join("\n")).not.toContain("t1");
+  });
+
   it("passes the turn's plugin tools into the agent", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     const getPluginAiTools = () => {
@@ -334,5 +355,24 @@ describe("runDataAgentTurn", () => {
 
     expect(_askedTexts()[0]).toContain("Page: Dashboard");
     expect(showQueryInChatMock).toHaveBeenCalled();
+  });
+
+  it("uses the v7 prompt on web", async () => {
+    getAllDatasetsMock.mockResolvedValue([DATASET_A]);
+    await runDataAgentTurn(makeDataAgentTurn("workspace-web-v7", "How many?"));
+    expect(_lastAgentOptions().promptId).toBe("data-agent-v7");
+  });
+
+  it("falls back to the v6 prompt on desktop", async () => {
+    getAllDatasetsMock.mockResolvedValue([DATASET_A]);
+    document.documentElement.dataset.avaPlatform = "desktop";
+    try {
+      await runDataAgentTurn(
+        makeDataAgentTurn("workspace-desktop-v6", "How many?"),
+      );
+      expect(_lastAgentOptions().promptId).toBe("data-agent-v6");
+    } finally {
+      delete document.documentElement.dataset.avaPlatform;
+    }
   });
 });

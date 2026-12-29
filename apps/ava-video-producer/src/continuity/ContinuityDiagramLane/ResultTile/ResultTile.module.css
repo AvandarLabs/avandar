@@ -1,0 +1,10 @@
+.resultTileWords {
+  align-items: center;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  margin: 0;
+  position: absolute;
+  text-align: center;
+  white-space: pre;
+}

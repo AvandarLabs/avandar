@@ -6,6 +6,10 @@ import type { ReactNode } from "react";
 
 type Props = { lifetime: Input["lifetime"] };
 
+// Keep the total on the same baseline as its unit and clear of the route.
+const LIFETIME_INK_TOP = 134;
+const NUMBER_ASCENT_RATIO = 0.84;
+
 const UNIT = {
   x: 86,
   y: 151,
@@ -37,7 +41,10 @@ export function LeaseLifetime({ lifetime }: Readonly<Props>): ReactNode {
         <text
           x={52}
           y={151}
-          fontSize={valueStyle.fontSize}
+          fontSize={Math.min(
+            valueStyle.fontSize,
+            (UNIT.y - LIFETIME_INK_TOP) / NUMBER_ASCENT_RATIO,
+          )}
           fill={tokens.color.textMuted}
           fontFamily={valueStyle.fontFamily}
           fontWeight={valueStyle.fontWeight}

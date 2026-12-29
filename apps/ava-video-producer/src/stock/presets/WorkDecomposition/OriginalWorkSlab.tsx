@@ -1,44 +1,40 @@
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useQuietFill } from "./useQuietFill";
+import { useSettledStroke } from "./useSettledStroke";
 import { WORK_SLAB } from "./WorkSlabGeometry.constants";
-import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./WorkDecomposition.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = GraphicProps & {
-  input: Input;
-};
-
 type Props = {
-  frame: Readonly<ParentProps>["frame"];
-  accent: Readonly<ParentProps>["accent"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  accent: string;
+  /** How far the pieces are apart, from 0 to 1. */
+  separation: number;
 };
 
-/**
- * The tint of the whole piece before it splits, before the theme's tint
- * strength.
- */
-const WHOLE_TINT = 0.16;
-
-/** Renders the original work slab in authored paint order. */
-export function OriginalWorkSlab(options: Readonly<Props>): ReactNode {
+/** The whole slab, quiet until its cuts give each piece a tint. */
+export function OriginalWorkSlab({
+  accent,
+  separation,
+}: Readonly<Props>): ReactNode {
+  const { alpha } = GraphicThemeHooks.useGraphicTokens();
+  const quietFill = useQuietFill();
+  const strokeWidth = useSettledStroke();
+  if (separation === 1) {
+    return undefined;
+  }
   return (
-    <StockRect
+    <SteadyRect
       data-original-slab="true"
       x={WORK_SLAB.x}
       y={WORK_SLAB.y}
       width={WORK_SLAB.width}
       height={WORK_SLAB.height}
-      fill={options.accent}
-      fillOpacity={
-        options.scales.wash(WHOLE_TINT) *
-        (1 - options.motion.ramp(options.frame, 38, options.motion.scale(2)))
-      }
-      stroke={options.accent}
-      strokeOpacity={options.tokens.alpha.ghost}
+      {...quietFill}
+      // The pieces carry the fill with them once they leave each other.
+      fill={separation > 0 ? "none" : quietFill.fill}
+      stroke={accent}
+      strokeWidth={strokeWidth}
+      strokeOpacity={alpha.ghost * (1 - separation)}
     />
   );
 }

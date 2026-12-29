@@ -1,47 +1,60 @@
+import { FLEXIBLE_SIGN } from "../RequestTag/requestTag.constants";
+import { RequestTagNumber } from "../RequestTag/RequestTagNumber";
+import { useRequestTag } from "../RequestTag/useRequestTag";
 import { DonorMark } from "./DonorMark";
-import { DonorRequestOrdinal } from "./DonorRequestOrdinal";
 import { DonorTokenOutline } from "./DonorTokenOutline";
-import { useDonorTokenPresentation } from "./useDonorTokenPresentation";
-import type { getAllocationTokensFromInputAndFrame } from "../getAllocationTokensFromInputAndFrame";
+import type { FundingLook } from "../fundingLook/useFundingLook";
+import type { CreditPose } from "../fundingScene/getFundingSceneFromPlan";
 import type { ReactNode } from "react";
 
 type Props = {
-  token: ReturnType<typeof getAllocationTokensFromInputAndFrame>[number];
-  requestOrdinal: number;
-  accent: string;
+  credit: CreditPose;
+  /** The number of the request it is earmarked for, or 0 without one. */
+  requestNumber: number;
+  look: FundingLook;
 };
-/** Donor identity and earmark ribbon remain on the same single-credit token. */
-export function DonorToken(props: Readonly<Props>): ReactNode {
-  const presentation = useDonorTokenPresentation(props);
 
+/** One credit with the mark of its donor and what it may be used for. */
+export function DonorToken({
+  credit,
+  requestNumber,
+  look,
+}: Readonly<Props>): ReactNode {
+  const { path } = useRequestTag();
+  const { identity, owner, x, y } = credit;
+  const { donor, donorIndex, unitIndex, requestId } = identity;
+  const earmark = donor.earmarkedRequestId;
+  const hasArrived = owner === "request" && requestId !== null;
   return (
     <g
-      data-token={`${props.token.donorIndex}:${props.token.unitIndex}`}
-      data-donor={props.token.donor.id}
-      data-owner={props.token.owner}
-      data-request={
-        props.token.arrived ? (props.token.requestId ?? undefined) : undefined
-      }
-      data-earmark={props.token.donor.earmarkedRequestId ?? undefined}
-      data-flexible={props.token.donor.earmarkedRequestId === null}
-      data-x={props.token.x}
-      data-y={props.token.y}
-      transform={`translate(${props.token.x} ${props.token.y})`}
+      data-token={`${donorIndex}:${unitIndex}`}
+      data-donor={donor.id}
+      data-owner={owner}
+      data-request={hasArrived ? requestId : undefined}
+      data-earmark={earmark ?? undefined}
+      data-flexible={earmark === null}
+      data-x={x}
+      data-y={y}
+      transform={`translate(${x} ${y})`}
     >
-      <DonorTokenOutline {...presentation} />
-      <DonorMark {...presentation} />
-      {props.token.donor.earmarkedRequestId === null ? (
-        <path
-          d="M0 9 L4 13 L0 17 L-4 13 Z"
-          fill={presentation.tokens.color.accentAlt}
-        />
+      <DonorTokenOutline look={look} />
+      <DonorMark credit={credit} look={look} />
+      {earmark === null ? (
+        <path d={FLEXIBLE_SIGN} fill={look.flexible} />
       ) : (
         <>
-          <path
-            d={presentation.earmarkTag.path}
-            fill={presentation.tokens.color.highlight}
+          <g data-earmark-tag={earmark}>
+            <path d={path} fill={look.tag} />
+          </g>
+          <RequestTagNumber
+            requestNumber={requestNumber}
+            offset={{ x, y }}
+            color={look.tagNumber}
+            fit={{
+              slotId: `tokens.${donorIndex}.${unitIndex}.ordinal`,
+              fieldPath: ["contributions", donorIndex, "earmarkedRequestId"],
+            }}
           />
-          <DonorRequestOrdinal {...presentation} />
         </>
       )}
     </g>

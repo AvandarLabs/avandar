@@ -1,13 +1,15 @@
 import { ConvoyLabel } from "../ConvoyLabel";
+import { CONVOY_ROOMS } from "../useConvoyTypes";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";
 
-const ROUTE_LABEL_FONT_SIZE = 14;
-
 type Props = {
   input: Input;
   accent: string;
+  /** The size of all labels under the map. */
+  type: RoomyType;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
@@ -16,6 +18,7 @@ export function ConvoyRouteLabels({
   input,
   accent,
   tokens,
+  type,
 }: Readonly<Props>): ReactNode {
   return (
     <>
@@ -27,10 +30,10 @@ export function ConvoyRouteLabels({
                 text={route.label}
                 fieldPath={["routes", index, "label"]}
                 x={350 + index * 300}
-                y={505}
-                width={270}
-                fontSize={ROUTE_LABEL_FONT_SIZE}
-                maxLines={3}
+                y={CONVOY_ROOMS.key.y}
+                width={CONVOY_ROOMS.key.width}
+                maxLines={CONVOY_ROOMS.key.maxLines}
+                type={type}
                 color={
                   route.role === "detour" ? accent : tokens.color.textMuted
                 }

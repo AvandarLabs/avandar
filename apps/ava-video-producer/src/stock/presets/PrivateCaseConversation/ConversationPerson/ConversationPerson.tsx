@@ -1,73 +1,58 @@
-import { Motion } from "../../../../motion";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ConversationParticipant } from "./ConversationParticipant";
+import { CONVERSATION_LAYOUT } from "../PrivateCaseConversation.constants";
+import { SupporterLabel } from "./SupporterLabel";
+import type { SupporterPose } from "../getConversationSceneFromFrame";
 import type { Input } from "../PrivateCaseConversation.schema";
+import type { SeatedRole, SeatLabel } from "../useSeatLabels";
 import type { ReactNode } from "react";
 
 type Props = {
-  frame: number;
-  index: number;
   person: Input["people"][number];
-  waitingOpacity: number;
+  /** The person's place in the authored list, for text-fit reports. */
+  index: number;
+  seatLabels: Record<SeatedRole, SeatLabel>;
+  supporter: SupporterPose;
+  supporterOpacity: number;
   accent: string;
 };
 
-function _getSupporterTravel({
-  frame,
-  motion,
-}: Readonly<{
-  frame: number;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-}>) {
-  const departFrame = 44;
-  const travelFrames = motion.scale(40);
-  return {
-    travel: motion.ramp(frame, departFrame, travelFrames, motion.travel.easing),
-    isInTransit: frame > departFrame && frame < departFrame + travelFrames,
-  };
-}
-
-/** A role owns its seat independently of the authored array order. */
+/** One person with their name. A role owns its seat, whatever the order. */
 export function ConversationPerson({
-  frame,
-  index,
   person,
-  waitingOpacity,
+  index,
+  seatLabels,
+  supporter,
+  supporterOpacity,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const isSupporter = person.role === "supporter";
-  const { travel, isInTransit } = _getSupporterTravel({ frame, motion });
-  const x = isSupporter
-    ? Motion.mix({
-        t: travel,
-        from: 330,
-        to: 780,
-      })
-    : person.role === "participant"
-      ? 220
-      : 460;
-  const y = isSupporter
-    ? 410 -
-      12 * motion.ramp(frame, 36, motion.whip, motion.entrance.easing) +
-      12 * motion.ramp(frame, 84, motion.whip, motion.entrance.easing)
-    : 290;
-  const posture =
-    isSupporter && frame >= 36 && frame < 92 ? "walking" : "seated";
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const { role } = person;
+  const isSupporter = role === "supporter";
+  const { x, y } = isSupporter ? supporter : CONVERSATION_LAYOUT.seats[role];
   return (
-    <ConversationParticipant
-      person={person}
-      index={index}
-      waitingOpacity={waitingOpacity}
-      accent={accent}
-      tokens={tokens}
-      isSupporter={isSupporter}
-      travel={travel}
-      isInTransit={isSupporter && isInTransit}
-      x={x}
-      y={y}
-      posture={posture}
-    />
+    <g
+      data-person={person.id}
+      data-space={isSupporter && supporter.isAcross ? "waiting" : "meeting"}
+      opacity={isSupporter ? supporterOpacity : 1}
+    >
+      <PersonGlyph
+        x={x}
+        y={y}
+        posture={isSupporter ? supporter.posture : "seated"}
+        role={role === "worker" ? "worker" : "participant"}
+        color={isSupporter ? color.highlight : accent}
+      />
+      <circle data-person-anchor={person.id} cx={x} cy={y} r={0} fill="none" />
+      {role === "supporter" ? (
+        <SupporterLabel label={person.label} index={index} x={x} />
+      ) : (
+        <PaintedFitText
+          fitted={seatLabels[role].fitted}
+          position={{ y: seatLabels[role].y }}
+        />
+      )}
+    </g>
   );
 }

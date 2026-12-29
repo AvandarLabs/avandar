@@ -1,68 +1,54 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ROUTE_CATEGORY_KEYS } from "./routeColors";
-import { SceneLabel } from "./SceneLabel";
+import { MATERIAL_WORDS } from "./materialWords.constants";
+import { RouteKey } from "./RouteKey";
+import { ZoneName } from "./ZoneName";
 import type { Input } from "./ComponentMaterialReturn.schema";
-import type { ComponentProps, ReactNode } from "react";
+import type { MaterialBoard } from "./materialBoardHelpers";
+import type { MaterialType } from "./useMaterialType";
+import type { ReactNode } from "react";
 
-type Props = { input: Input };
-const ROUTES = [
-  { route: "reuse", x: 45, y: 120, width: 300 },
-  { route: "repair", x: 380, y: 120, width: 300 },
-  { route: "recycle", x: 730, y: 70, width: 210 },
-  { route: "residue", x: 730, y: 160, width: 210 },
-  { route: "replacement", x: 50, y: 170, width: 300 },
+type Props = { board: MaterialBoard; input: Input; type: MaterialType };
+
+/** Each zone on the bench with its name, and the route that ends there. */
+const ZONES = [
+  { place: "residue", field: "residue", route: "residue" },
+  { place: "recycle", field: "recycle", route: "recycle" },
+  { place: "returned", field: "returned" },
+  { place: "assembled", field: "output" },
+  { place: "replacement", field: "replacement", route: "replacement" },
 ] as const;
-function _getMaterialCaptions(
-  input: Input,
-): ReadonlyArray<ComponentProps<typeof SceneLabel>> {
-  return [
-    {
-      fit: { slotId: "copy.returned", fieldPath: ["copy", "returned"] },
-      text: input.copy.returned,
-      x: 50,
-      y: 70,
-      width: 270,
-    },
-    {
-      fit: { slotId: "copy.output", fieldPath: ["copy", "output"] },
-      text: input.copy.output,
-      x: 420,
-      y: 70,
-      width: 280,
-    },
-  ];
-}
 
 /**
- * Stable captions and route swatches remain above the complete handling path.
+ * The name of every zone below it, and what the marks of the two routes into
+ * the output stand for. Repair is named at its cradle where that has room.
  */
-export function MaterialCaptions({ input }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const captions = _getMaterialCaptions(input);
+export function MaterialCaptions({
+  board,
+  input,
+  type,
+}: Readonly<Props>): ReactNode {
+  const { heading, left } = MATERIAL_WORDS;
+  const { cradleNameWidth } = type;
   return (
     <g>
-      {captions.map((label) => {
-        return <SceneLabel key={label.x} {...label} />;
-      })}
-      {ROUTES.map(({ route, x, y, width }) => {
+      <RouteKey {...{ input, type }} route="reuse" x={left} />
+      {cradleNameWidth === undefined ? (
+        <RouteKey {...{ input, type }} route="repair" x={heading.rightX} />
+      ) : (
+        <ZoneName
+          {...{ board, input, type }}
+          place="cradle"
+          field="repair"
+          route="repair"
+          width={cradleNameWidth}
+        />
+      )}
+      {ZONES.map((zone) => {
         return (
-          <g key={route}>
-            <rect
-              data-route-key={route}
-              x={x - 18}
-              y={y - 10}
-              width={10}
-              height={10}
-              fill={tokens.color.categorical[ROUTE_CATEGORY_KEYS[route]]}
-            />
-            <SceneLabel
-              text={input.copy[route]}
-              fit={{ slotId: `copy.${route}`, fieldPath: ["copy", route] }}
-              x={x}
-              y={y}
-              width={width}
-            />
-          </g>
+          <ZoneName
+            key={zone.place}
+            {...{ ...zone, board, input, type }}
+            width={board.wordWidth}
+          />
         );
       })}
     </g>

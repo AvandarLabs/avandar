@@ -1,16 +1,10 @@
-/** Authored DataPipeline rendering token. */
+/** Distance between the left edges of neighboring stage cards. */
 export const STAGE_SPACING = 220;
-/** Authored DataPipeline rendering token. */
+/** Height the connectors and the traveling marker run at. */
 export const CONNECTOR_Y = 303;
-/** Authored DataPipeline rendering token. */
-export const PACKET_PHASE_STEP = 17;
-/** Authored DataPipeline rendering token. */
-export const PROGRESS_CUE = 30;
-/** Authored DataPipeline rendering token. */
-export const PROGRESS_FRAMES = 92;
-/** Authored DataPipeline rendering token. */
+/** Baseline of the heading. */
 export const HEADING_Y = 115;
-/** Authored DataPipeline rendering token. */
+/** Top edge of the progress rail. */
 export const TRACK_Y = 464;
-/** Authored DataPipeline rendering token. */
+/** Baseline of the words under the rail. */
 export const FOOTER_Y = 506;

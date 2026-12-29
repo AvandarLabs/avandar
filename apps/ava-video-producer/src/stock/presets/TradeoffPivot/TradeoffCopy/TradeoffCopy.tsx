@@ -1,4 +1,4 @@
-import { DrawPath } from "../../../graphics-common/DrawPath";
+import { DrawPath } from "../../../graphics-common/DrawPath/DrawPath";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { useTradeoffCopyPresentation } from "./useTradeoffCopyPresentation";
 import type { Input } from "../TradeoffPivot.schema.ts";

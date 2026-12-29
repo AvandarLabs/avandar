@@ -5,8 +5,8 @@ description:
   id: motionAtlas.population-normalized-map.description
   message:
     A fictional zone map changes from record counts to records per supplied
-    population. Each zone exposes its numerator and denominator before its fill changes
-    under the new labeled legend.
+    population. Each zone exposes its count over its people before the count colors
+    give way to rate colors with a scale of their own.
 category:
   id: motionAtlas.population-normalized-map.category
   message: geographic denominator reveal
@@ -16,25 +16,25 @@ useWhen:
 prompt:
   id: motionAtlas.population-normalized-map.prompt
   message:
-    Begin with count-colored polygons. Lift each polygon like a shallow lid to
-    reveal a numerator-over-denominator fraction, then settle it with the recalculated
-    population-normalized shade. Replace the legend explicitly and hold both raw
-    fractions so the change remains accountable.
+    Begin with zones colored by count beside the count's own scale. Bring the
+    people of each zone in under its count as one fraction. Take count color and
+    count scale away together and hold the bare outlines. Then show the rate color,
+    the rates, their scale and their base in a single frame.
 creativeDirection:
   id: motionAtlas.population-normalized-map.creativeDirection
   message:
-    Begin with count-colored polygons. Lift each polygon like a shallow lid to
-    reveal a numerator-over-denominator fraction, then settle it with the recalculated
-    population-normalized shade. Replace the legend explicitly and hold both raw
-    fractions so the change remains accountable.
+    Begin with zones colored by count beside the count's own scale. Bring the
+    people of each zone in under its count as one fraction. Take count color and
+    count scale away together and hold the bare outlines. Then show the rate color,
+    the rates, their scale and their base in a single frame.
 intent:
   id: motionAtlas.population-normalized-map.intent
   message: Show how population size changes the meaning of a mapped count.
 distinction:
   id: motionAtlas.population-normalized-map.distinction
   message:
-    The polygon physically exposes its denominator before changing the mapped
-    measure. Unlike chart-focus-edit, the numeric measure changes; unlike bar-race, no
+    Each zone shows its denominator before the mapped measure changes, and bare
+    outlines separate the two pictures. Unlike chart-focus-edit, the numeric measure changes; unlike bar-race, no
     items reorder and both numerator and denominator remain inspectable.
 tags:
   - id: motionAtlas.population-normalized-map.tags.0
@@ -83,19 +83,21 @@ aliases:
     message: counts versus rates
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 37
     description:
       id: motionAtlas.population-normalized-map.beat.0
-      message: Show count-colored polygons and the count legend.
-  - startFrame: 36
-    endFrame: 107
+      message: Show zones colored by count, their counts and the count scale.
+  - startFrame: 38
+    endFrame: 89
     description:
       id: motionAtlas.population-normalized-map.beat.1
       message:
-        Lift lids during frames 36–72, reveal connected fraction shelves, and settle
-        with rate shades during 72–108.
-  - startFrame: 108
+        Bring in the people under each count from frame 38. Fade count color and count
+        scale together from frame 75 and hold only outlines during 84–89.
+  - startFrame: 90
     endFrame: 179
     description:
       id: motionAtlas.population-normalized-map.beat.2
-      message: Hold the normalized legend, period and unchanged population denominators.
+      message:
+        Show rate color, rates, rate scale and base together at frame 90 and hold.
+        Without fractions, the counts and their lines leave at frame 118.

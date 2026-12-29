@@ -3,13 +3,24 @@ import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
 import { SourceRow } from "./SourceRow";
+import { SourceTravel } from "./SourceTravel";
 import type { SourceMergeHeadingData } from "./SourceMerge.types";
 import type { ReactNode } from "react";
 
 type Props = SourceMergeHeadingData;
 
-/** Renders the source merge heading layer for SourceMerge. */
+/**
+ * The heading and every source of `SourceMerge`. All arrivals are painted
+ * after all cards and lines, so a later source never covers an earlier one.
+ */
 export function SourceMergeHeading(options: Readonly<Props>): ReactNode {
+  const { input, frame, accent, tokens } = options;
+  const numSources = input.sources.length;
+  const colors = input.sources.map(({ color }, index) => {
+    return index === 1
+      ? accent
+      : getContentColorFromValue({ value: color, options: { tokens, accent } });
+  });
   return (
     <>
       <Eyebrow
@@ -22,22 +33,21 @@ export function SourceMergeHeading(options: Readonly<Props>): ReactNode {
           descriptor: LEGACY_DISPLAY_COPY["source-merge"].unifyTheInputs,
         })}
       </Eyebrow>
-      {options.input.sources.map((source, index) => {
+      {input.sources.map((source, index) => {
         return (
           <SourceRow
-            key={source.name}
-            source={source}
-            index={index}
-            frame={options.frame}
-            color={
-              index === 1
-                ? options.accent
-                : getContentColorFromValue({
-                    value: source.color,
-                    options: { tokens: options.tokens, accent: options.accent },
-                  })
-            }
-            showPackets={options.input.showPackets}
+            key={index}
+            {...{ source, index, numSources, frame }}
+            color={colors[index]}
+          />
+        );
+      })}
+      {colors.map((color, index) => {
+        return (
+          <SourceTravel
+            key={index}
+            {...{ index, numSources, frame, color }}
+            showPackets={input.showPackets}
           />
         );
       })}

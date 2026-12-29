@@ -1,4 +1,3 @@
-import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { Box, Stack } from "@mantine/core";
 import { clsx } from "clsx";
 import { ChatPanelHeader } from "@/components/ChatPanel/ChatPanelHeader/ChatPanelHeader";
@@ -6,7 +5,7 @@ import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateMana
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { ChatSessionStrip } from "@/components/ChatPanel/ChatThread/ChatSessionStrip/ChatSessionStrip";
 import { ChatThread } from "@/components/ChatPanel/ChatThread/ChatThread";
-import { useAvandarChatRuntime } from "@/components/ChatPanel/useAvandarChatRuntime/useAvandarChatRuntime";
+import { ChatSessionRuntimeProvider } from "@/components/ChatPanel/useAvandarChatRuntime/ChatSessionRuntimeProvider/ChatSessionRuntimeProvider";
 import { ChatViewTranscriptSync } from "@/components/ChatPanel/useChatViewTranscript/ChatViewTranscriptSync";
 import { NuxOpenChatPanelEffect } from "@/components/Nux/NuxTour/useNuxOpenChatPanel/NuxOpenChatPanelEffect";
 import css from "./ChatPanel.module.css";
@@ -22,7 +21,6 @@ import css from "./ChatPanel.module.css";
 export function ChatPanel(): React.ReactNode {
   const dispatch = ChatPanelStateManager.useDispatch();
   const { layout } = ChatPanelStateManager.useState();
-  const { runtime } = useAvandarChatRuntime();
   const sessions = useChatSessions();
   const onNewChatClick = () => {
     sessions?.startDataSession();
@@ -48,10 +46,10 @@ export function ChatPanel(): React.ReactNode {
           >
             <ChatSessionStrip />
           </ChatPanelHeader>
-          <AssistantRuntimeProvider runtime={runtime}>
+          <ChatSessionRuntimeProvider>
             <ChatViewTranscriptSync />
             <ChatThread />
-          </AssistantRuntimeProvider>
+          </ChatSessionRuntimeProvider>
         </Stack>
       </Box>
     </>

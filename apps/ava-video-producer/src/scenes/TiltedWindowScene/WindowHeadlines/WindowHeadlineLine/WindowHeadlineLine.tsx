@@ -42,8 +42,10 @@ export function WindowHeadlineLine({
         color: scene.foreground,
         ...TextReveal.getLineRevealStyle({
           frame,
-          at: headline.atFrame + row * lineStagger,
-          mode: "line-fade",
+          at: headline.settled
+            ? headline.atFrame
+            : headline.atFrame + row * lineStagger,
+          mode: headline.settled ? "cut" : "line-fade",
           options: {},
           motion,
         }),

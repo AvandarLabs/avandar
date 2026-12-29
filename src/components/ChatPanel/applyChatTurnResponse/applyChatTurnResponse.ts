@@ -8,6 +8,11 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 export type ApplyChatTurnResponseOptions = {
   response: ChatResponse.T;
   /**
+   * Localized reply shown when the response carries a dashboard block and the
+   * assistant did not provide other prose.
+   */
+  dashboardBlockFallback?: string;
+  /**
    * How the explorer query for the generated SQL ended, or `undefined` when
    * the SQL was not applied.
    */
@@ -45,28 +50,28 @@ function _isSqlAnnouncement(text: string): boolean {
 }
 
 function _buildAssistantThreadText(
-  options: Readonly<{
-    assistantText: string;
-    hasGeneratedSql: boolean;
-    sqlOutcome: AppliedSqlOutcome | undefined;
-    sqlOutcomeCopy: Readonly<Record<AppliedSqlOutcome, string>>;
-  }>,
+  options: Readonly<
+    Pick<
+      ApplyChatTurnResponseOptions,
+      "response" | "dashboardBlockFallback" | "sqlOutcome" | "sqlOutcomeCopy"
+    >
+  >,
 ): string {
-  const withoutSql = _stripSqlFences(options.assistantText);
+  const withoutSql = _stripSqlFences(options.response.assistantText);
   const hasNoOtherProse =
     withoutSql.length === 0 || _isSqlAnnouncement(withoutSql);
-  if (!options.hasGeneratedSql || !options.sqlOutcome) {
-    return withoutSql;
+  if (!options.response.generatedSql || !options.sqlOutcome) {
+    return withoutSql || options.dashboardBlockFallback || "";
   }
   const outcomeCopy = options.sqlOutcomeCopy[options.sqlOutcome];
-  if (hasNoOtherProse) {
-    return outcomeCopy;
-  }
-  // The model describes the query it wrote before it runs, so when nothing
-  // came back the outcome leads and the description follows.
-  return options.sqlOutcome === "empty" || options.sqlOutcome === "failed"
-    ? `${outcomeCopy}\n\n${withoutSql}`
-    : withoutSql;
+  const text = hasNoOtherProse
+    ? outcomeCopy
+    : // The model describes the query it wrote before it runs, so when nothing
+      // came back the outcome leads and the description follows.
+      options.sqlOutcome === "empty" || options.sqlOutcome === "failed"
+      ? `${outcomeCopy}\n\n${withoutSql}`
+      : withoutSql;
+  return text || options.dashboardBlockFallback || "";
 }
 
 /**
@@ -76,7 +81,7 @@ function _buildAssistantThreadText(
 export async function applyChatTurnResponse(
   options: Readonly<ApplyChatTurnResponseOptions>,
 ): Promise<ChatModelRunResult> {
-  const { response, handlers, sqlOutcome, sqlOutcomeCopy } = options;
+  const { response, handlers } = options;
 
   if (response.dashboardBlock) {
     handlers.queueDashboardBlock(response.dashboardBlock);
@@ -111,12 +116,7 @@ export async function applyChatTurnResponse(
     content: [
       {
         type: "text" as const,
-        text: _buildAssistantThreadText({
-          assistantText: response.assistantText,
-          hasGeneratedSql: Boolean(response.generatedSql),
-          sqlOutcome,
-          sqlOutcomeCopy,
-        }),
+        text: _buildAssistantThreadText(options),
       },
     ],
     ...(isDiscoveryContinuation

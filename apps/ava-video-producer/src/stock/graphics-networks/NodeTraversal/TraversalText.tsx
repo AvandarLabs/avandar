@@ -3,7 +3,7 @@ import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/Video
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getEffectiveStockTextStyle } from "../../graphics-common/getEffectiveStockTextStyle";
 import { Text } from "../../graphics-common/Text";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -67,7 +67,7 @@ function usePosedFit({
   const { text } = GraphicThemeHooks.useGraphicTokens();
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const { role = "body", x, y, anchor = "start", size } = paint;
+  const { role = "body", x, y, anchor = "start", size, fittedSize } = paint;
   const roleStyle = text.graphic[role];
   const isCurated = VIDEO_FONT_REGISTRY[roleStyle.fontId].source === "curated";
   if (offset === 0 && isCurated) {
@@ -79,6 +79,7 @@ function usePosedFit({
       codeRole: text.graphic.code,
       fontSizes: theme.mantine.fontSizes,
       size,
+      fittedSize,
     }),
     item: "node-traversal",
     tokenPath: `text.graphic.${role}`,

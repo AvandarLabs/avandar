@@ -1,4 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useLedgerLine } from "./useLedgerLine";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./OfflineLedger.schema";
 
@@ -11,6 +12,7 @@ export function useLedgerCasingContainer(
 ): TextFitContainer {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokeWidth = useLedgerLine("casing");
   return {
     left: 156,
     top: 104,
@@ -19,6 +21,6 @@ export function useLedgerCasingContainer(
     radius: scales.corner(
       shape === "notebook" ? tokens.corner.chip : DEVICE_CORNER,
     ),
-    stroke: scales.stroke(tokens.stroke.default) / 2,
+    stroke: strokeWidth / 2,
   };
 }

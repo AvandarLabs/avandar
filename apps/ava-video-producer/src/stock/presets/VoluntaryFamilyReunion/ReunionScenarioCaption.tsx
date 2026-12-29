@@ -1,27 +1,25 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import type { Input } from "./VoluntaryFamilyReunion.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = GraphicProps & { input: Input };
-
-type Props = {
-  input: Readonly<ParentProps>["input"];
-};
-
-/** Renders the reunion scenario caption in authored paint order. */
-export function ReunionScenarioCaption({ input }: Readonly<Props>): ReactNode {
+/** What kind of example this is, under everything else. */
+export function ReunionScenarioCaption({
+  input,
+}: Readonly<{ input: Input }>): ReactNode {
+  const room = {
+    text: input.scenarioCaption,
+    width: 860,
+    maxLines: 2,
+    y: 572,
+    bottom: 596,
+  };
   return (
-    <FitText
-      fit={{ slotId: "scenarioCaption", fieldPath: ["scenarioCaption"] }}
-      text={input.scenarioCaption}
+    <RoomyLabel
+      {...room}
       x={50}
-      y={570}
-      width={860}
-      fontSize={12}
-      maxLines={2}
-      breakLongWords
-      normalizeWhitespace
+      type={useRoomyType({ step: "3xs", rooms: [room] })}
+      fit={{ slotId: "scenarioCaption", fieldPath: ["scenarioCaption"] }}
     />
   );
 }

@@ -64,6 +64,13 @@ async function _runOfflinePipelineTurn(
   );
 }
 
+function _isAbandoned(options: Readonly<LocalChatTurnOptions>): boolean {
+  return (
+    options.isGenerationStale() ||
+    Boolean(options.dataAgentTurn.abortSignal?.aborted)
+  );
+}
+
 async function _runTurnOnPage(
   options: Readonly<LocalChatTurnOptions>,
 ): Promise<ChatModelRunResult> {
@@ -73,6 +80,9 @@ async function _runTurnOnPage(
   // Loaded on first use so the agent stays out of the main bundle.
   const { runOfflineDataAgentTurn } =
     await import("@/components/ChatPanel/useAvandarChatRuntime/runOfflineDataAgentTurn/runOfflineDataAgentTurn");
+  if (_isAbandoned(options)) {
+    return { content: [] };
+  }
   return options.finishIfCurrent(
     await runOfflineDataAgentTurn(options.dataAgentTurn, options.page),
   );
@@ -88,7 +98,7 @@ async function _runTurnOnPage(
 export async function runLocalChatTurn(
   options: Readonly<LocalChatTurnOptions>,
 ): Promise<ChatModelRunResult> {
-  if (options.isGenerationStale()) {
+  if (_isAbandoned(options)) {
     return { content: [] };
   }
   if (!LocalChatModelStore.isBundleDownloaded()) {
@@ -99,6 +109,9 @@ export async function runLocalChatTurn(
   try {
     return await _runTurnOnPage(options);
   } catch (error) {
+    if (_isAbandoned(options)) {
+      return { content: [] };
+    }
     const overflowText = offlineChatOverflowAssistantText(
       error,
       options.copy.contextWindowExceeded,

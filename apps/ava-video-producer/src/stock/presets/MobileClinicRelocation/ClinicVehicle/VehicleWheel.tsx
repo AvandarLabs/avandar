@@ -1,5 +1,6 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useClinicLine } from "../useClinicLine";
 import type { ReactNode } from "react";
 
 type Props = { cx: number };
@@ -11,11 +12,12 @@ type Props = { cx: number };
 export function VehicleWheel({ cx }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
-    <SketchedShape
+    <SteadyShape
       shape={{ kind: "circle", cx, cy: 20, r: 7 }}
       profile={tokens.sketch.shape}
       fill={tokens.color.ground}
       stroke={tokens.color.inactive}
+      strokeWidth={useClinicLine("wheel")}
     />
   );
 }
