@@ -155,6 +155,50 @@ export function makeGeocodeDatasetResultFromRun(
   return base;
 }
 
+const CHAIN_LEVELS = [0, 1, 2] as const;
+
+function _chainNeedsLevel(
+  options: Readonly<{
+    run: Readonly<GeocodeDatasetRun>;
+    chainIndex: number;
+    targetLevel: number;
+  }>,
+): boolean {
+  const { run, chainIndex, targetLevel } = options;
+  if (run.coveredByChainIndex.has(chainIndex)) {
+    return false;
+  }
+  const chain = run.context.payload.chains[chainIndex]!;
+  const outcome = resolveGeocodeChain({
+    chain,
+    resultsByText: run.resultsByText,
+  });
+  if (outcome.kind !== "needsLookup") {
+    return false;
+  }
+  const matchingEntry = chain.levels.find((entry) => {
+    return entry.text === outcome.text;
+  });
+  return matchingEntry?.level === targetLevel;
+}
+
+/**
+ * Returns the earliest fallback level (`0`, `1`, or `2`) that still has an
+ * uncovered chain needing a provider lookup, or `undefined` when none remain.
+ *
+ * Called by `runGeocodeDataset` after exhausting a level sweep to replan
+ * earlier-level chains uncovered by a mid-run manual clear.
+ */
+export function findEarliestPendingLevel(
+  run: Readonly<GeocodeDatasetRun>,
+): number | undefined {
+  return CHAIN_LEVELS.find((targetLevel) => {
+    return run.context.payload.chains.some((_chain, chainIndex) => {
+      return _chainNeedsLevel({ run, chainIndex, targetLevel });
+    });
+  });
+}
+
 /**
  * Collects distinct canonical text references needed next at `run.level`,
  * placing texts that serve as an uncovered chain's first lookup ahead of pure

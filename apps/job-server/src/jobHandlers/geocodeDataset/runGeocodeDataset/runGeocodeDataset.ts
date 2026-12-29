@@ -2,17 +2,20 @@ import { dispatchAndSettleAuthorizedBatch } from "@job-server/jobHandlers/geocod
 import {
   authorizeGeocodeSubmission,
   drainPendingAcceptedBatches,
+  persistResolvedGeocodeChains,
   pollAndPersistAcceptedBatch,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetPersistHelpers";
 import { reconcileGeocodeRunWithInspect } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetReconciliationHelpers";
 import {
   awaitRunOperation,
+  findEarliestPendingLevel,
   makeGeocodeDatasetResultFromRun,
   makeGeocodeTextDictionaryFromChains,
   refreshGeocodeRunInspect,
   saveGeocodeRunCheckpoint,
 } from "@job-server/jobHandlers/geocodeDataset/geocodeDatasetRunHelpers";
 import { runGeocodeLevel } from "@job-server/jobHandlers/geocodeDataset/runGeocodeLevel";
+import { createGeocodeStoreError } from "@job-server/jobStore/createSupabaseJobStore/geocodeStoreRpcHelpers";
 import { MAX_CHAIN_LEVELS } from "$/utils/geocoding/geocoding.constants";
 import type {
   GeocodeDatasetDependencies,
@@ -37,6 +40,8 @@ type StaleInspectCounts = {
   notFoundCount: number;
   lookupCount: number;
 };
+
+const MAX_REPLAN_PASSES = 3;
 
 const STOP_ERROR_CODES: Record<
   Exclude<StopLevelOutcome, "cancelled" | "stale">,
@@ -260,17 +265,52 @@ async function _reconcileResumedReservedHold(
   });
 }
 
+async function _finishOrReplanAfterSweep(
+  options: Readonly<{ run: GeocodeDatasetRun; replanCount: number }>,
+): Promise<JobHandlerOutcome> {
+  const { run, replanCount } = options;
+  const totalChains = run.context.payload.chains.length;
+  if (run.coveredByChainIndex.size < totalChains) {
+    const writeStop = await persistResolvedGeocodeChains(run);
+    if (writeStop !== "ok") {
+      return await _buildOutcomeForLevelStop({ run, levelOutcome: writeStop });
+    }
+    if (run.coveredByChainIndex.size < totalChains && !run.didHitAllowance) {
+      const earliestPendingLevel = findEarliestPendingLevel(run);
+      if (earliestPendingLevel !== undefined) {
+        if (replanCount >= MAX_REPLAN_PASSES) {
+          throw createGeocodeStoreError("rpc_failed");
+        }
+        return _runLevelsFrom({
+          run,
+          level: earliestPendingLevel,
+          replanCount: replanCount + 1,
+        });
+      }
+    }
+  }
+  return {
+    status: "succeeded",
+    result: makeGeocodeDatasetResultFromRun({
+      run,
+      includeAllowanceReason: true,
+    }),
+  };
+}
+
 async function _runLevelsFrom(
-  options: Readonly<{ run: GeocodeDatasetRun; level: number }>,
+  options: Readonly<{
+    run: GeocodeDatasetRun;
+    level: number;
+    replanCount?: number;
+  }>,
 ): Promise<JobHandlerOutcome> {
   const { run, level } = options;
+  const replanCount = options.replanCount ?? 0;
   if (run.context.shutdownSignal.aborted) {
     return { status: "cancelled" };
   }
-  if (
-    level >= MAX_CHAIN_LEVELS ||
-    run.coveredByChainIndex.size >= run.context.payload.chains.length
-  ) {
+  if (run.coveredByChainIndex.size >= run.context.payload.chains.length) {
     return {
       status: "succeeded",
       result: makeGeocodeDatasetResultFromRun({
@@ -278,6 +318,9 @@ async function _runLevelsFrom(
         includeAllowanceReason: true,
       }),
     };
+  }
+  if (level >= MAX_CHAIN_LEVELS) {
+    return _finishOrReplanAfterSweep({ run, replanCount });
   }
   run.level = level;
   const levelOutcome = await runGeocodeLevel(run);
@@ -291,7 +334,7 @@ async function _runLevelsFrom(
   if ((await saveGeocodeRunCheckpoint(run)) === "cancelled") {
     return { status: "cancelled" };
   }
-  return _runLevelsFrom({ run, level: level + 1 });
+  return _runLevelsFrom({ run, level: level + 1, replanCount });
 }
 
 /**
