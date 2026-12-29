@@ -329,4 +329,27 @@ describe("CatalogReads.readDatasetColumns", () => {
     ]);
     expect(refreshed).toEqual(updatedColumns);
   });
+
+  it("returns undefined instead of invalidated stale cache when allowStaleFallback is false", async () => {
+    const initialColumns = makeLocatedColumnsForTest();
+    const getColumnsMock = vi.fn().mockResolvedValueOnce(initialColumns);
+    CatalogReads.setDependenciesForTest({ getDatasetColumns: getColumnsMock });
+
+    const first = await CatalogReads.readDatasetColumns([LOCATED_DATASET_ID], {
+      allowStaleFallback: false,
+    });
+    expect(first).toEqual(initialColumns);
+
+    await queryClient.invalidateQueries({
+      queryKey: [DatasetColumnClient.getClientName()],
+      refetchType: "none",
+    });
+    getColumnsMock.mockRejectedValueOnce(new Error("column refetch failed"));
+
+    const strictResult = await CatalogReads.readDatasetColumns(
+      [LOCATED_DATASET_ID],
+      { allowStaleFallback: false },
+    );
+    expect(strictResult).toBeUndefined();
+  });
 });

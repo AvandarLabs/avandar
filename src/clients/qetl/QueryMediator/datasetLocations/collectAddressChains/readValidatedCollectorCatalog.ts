@@ -265,7 +265,9 @@ export async function readValidatedCollectorCatalog(
 ): Promise<ValidatedCollectorCatalog> {
   const { runnerOptions, auth, ticket, selectedNames } = options;
   await _readAuthorizedPhysicalDataset({ runnerOptions, auth, ticket });
-  const allColumns = await CatalogReads.readDatasetColumns([ticket.datasetId]);
+  const allColumns = await CatalogReads.readDatasetColumns([ticket.datasetId], {
+    allowStaleFallback: false,
+  });
   assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
   if (allColumns === undefined) {
     throw new Error(

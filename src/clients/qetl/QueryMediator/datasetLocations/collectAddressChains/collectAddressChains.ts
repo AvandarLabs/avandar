@@ -4,9 +4,13 @@ import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCo
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { hasMissingRequiredHeaders } from "@/clients/DuckDbClient/parquetViewHelpers";
 import { readStoredHeaders } from "@/clients/DuckDbClient/readStoredHeaders/readStoredHeaders";
+import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
-import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { buildCollectAddressChainsResult } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/buildCollectAddressChainsResult";
 import {
   assertAuthorizedCollectorDataset,
@@ -33,6 +37,15 @@ import type {
   WorkspaceRunnerAuthorization,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
+const MISSING_STORED_HEADERS_ERROR_MESSAGE =
+  "Required address columns are missing from the stored dataset file";
+const LOCATION_SETTINGS_CHANGED_ERROR_MESSAGE =
+  "Location settings changed while collecting addresses";
+const DATASET_LOAD_ERROR_MESSAGE =
+  "Failed to load dataset for address chain collection";
+const STORED_HEADERS_ERROR_MESSAGE =
+  "Failed to verify stored dataset headers for address chain collection";
+
 /** Inputs passed from `QueryMediatorFactory` into `collectAddressChains`. */
 export type CollectAddressChainsInput = Readonly<{
   runnerOptions: Readonly<QetlRunnerOptions>;
@@ -49,6 +62,22 @@ type LeasedCollectionContext = Readonly<{
   catalog: ValidatedCollectorCatalog;
   datasetDuckDbLease: DatasetDuckDbLease;
 }>;
+
+function _normalizeDuckDbStepError(
+  options: Readonly<{ error: unknown; fallbackMessage: string }>,
+): Error {
+  const { error, fallbackMessage } = options;
+  if (
+    error instanceof LocationReadScopeError ||
+    error instanceof WorkspaceMembershipDeniedError ||
+    error instanceof WorkspaceRelationsDeniedError ||
+    (error instanceof Error &&
+      error.message === MISSING_STORED_HEADERS_ERROR_MESSAGE)
+  ) {
+    return error;
+  }
+  return new Error(fallbackMessage);
+}
 
 function _assertLeaseCoversDataset(
   options: Readonly<{
@@ -77,83 +106,118 @@ function _buildLeasedScopeGuard(context: LeasedCollectionContext) {
   };
 }
 
+async function _assertCatalogCoherent(
+  context: LeasedCollectionContext,
+): Promise<ValidatedCollectorCatalog> {
+  const refreshedCatalog = await readValidatedCollectorCatalog({
+    runnerOptions: context.runnerOptions,
+    auth: context.auth,
+    ticket: context.ticket,
+    selectedNames: context.validatedOptions.addressColumnOriginalNames,
+  });
+  if (
+    refreshedCatalog.bindingRevision !== context.catalog.bindingRevision ||
+    refreshedCatalog.matchesActiveBinding !==
+      context.catalog.matchesActiveBinding
+  ) {
+    throw new Error(LOCATION_SETTINGS_CHANGED_ERROR_MESSAGE);
+  }
+  return refreshedCatalog;
+}
+
+async function _revalidatePostQueueContext(
+  context: LeasedCollectionContext,
+): Promise<LeasedCollectionContext> {
+  const postQueueCatalog = await runWithLeasedScopeGuard({
+    ..._buildLeasedScopeGuard(context),
+    operation: () => {
+      return _assertCatalogCoherent(context);
+    },
+  });
+  return { ...context, catalog: postQueueCatalog };
+}
+
 async function _loadDatasetViaInternalQuery(
   context: LeasedCollectionContext,
 ): Promise<void> {
   const { datasetId } = context.validatedOptions;
-  await runWithLeasedScopeGuard({
-    ..._buildLeasedScopeGuard(context),
-    operation: async () => {
-      await context.runQuery({
-        rawSql: `SELECT 1 FROM ${quoteSqlIdentifier(datasetId)} LIMIT 0`,
-        returnType: "js",
-        datasetDuckDbLease: context.datasetDuckDbLease,
-        neededColumnsByDatasetId: {
-          [datasetId]: context.catalog.neededColumnsForLoad,
-        },
-      });
-    },
-  });
+  try {
+    await runWithLeasedScopeGuard({
+      ..._buildLeasedScopeGuard(context),
+      operation: async () => {
+        await context.runQuery({
+          rawSql: `SELECT 1 FROM ${quoteSqlIdentifier(datasetId)} LIMIT 0`,
+          returnType: "js",
+          datasetDuckDbLease: context.datasetDuckDbLease,
+          neededColumnsByDatasetId: {
+            [datasetId]: context.catalog.neededColumnsForLoad,
+          },
+        });
+      },
+    });
+  } catch (error) {
+    throw _normalizeDuckDbStepError({
+      error,
+      fallbackMessage: DATASET_LOAD_ERROR_MESSAGE,
+    });
+  }
 }
 
 async function _assertPhysicalStoredHeaders(
   context: LeasedCollectionContext,
 ): Promise<void> {
   const { addressColumnOriginalNames, datasetId } = context.validatedOptions;
-  const storedHeaders = await runWithLeasedScopeGuard({
-    ..._buildLeasedScopeGuard(context),
-    operation: async () => {
-      DatasetDuckDbCoordinator.assertWorkspaceDatasetTables([datasetId]);
-      return await DuckDbClient.withConnection((conn) => {
-        return readStoredHeaders({
-          client: DuckDbClient,
-          conn,
-          tableName: datasetId,
-          datasetDuckDbLease: context.datasetDuckDbLease,
+  let storedHeaders: string[];
+  try {
+    storedHeaders = await runWithLeasedScopeGuard({
+      ..._buildLeasedScopeGuard(context),
+      operation: async () => {
+        DatasetDuckDbCoordinator.assertWorkspaceDatasetTables([datasetId]);
+        return await DuckDbClient.withConnection((conn) => {
+          return readStoredHeaders({
+            client: DuckDbClient,
+            conn,
+            tableName: datasetId,
+            datasetDuckDbLease: context.datasetDuckDbLease,
+            sanitizeErrors: true,
+          });
         });
-      });
-    },
-  });
+      },
+    });
+  } catch (error) {
+    throw _normalizeDuckDbStepError({
+      error,
+      fallbackMessage: STORED_HEADERS_ERROR_MESSAGE,
+    });
+  }
   if (
     hasMissingRequiredHeaders({
       requiredHeaders: addressColumnOriginalNames,
       storedHeaders,
     })
   ) {
-    throw new Error(
-      "Required address columns are missing from the stored dataset file",
-    );
+    throw new Error(MISSING_STORED_HEADERS_ERROR_MESSAGE);
   }
 }
 
 async function _readVerifiedFoundSnapshot(
   context: LeasedCollectionContext,
 ): Promise<GeocodedAddress.T[]> {
-  const { catalog, ticket } = context;
   return await runWithLeasedScopeGuard({
     ..._buildLeasedScopeGuard(context),
     operation: async () => {
-      const currentBinding = await CatalogReads.readGeocodingBinding(ticket);
+      const currentCatalog = await _assertCatalogCoherent(context);
       if (
-        LocationSnapshots.getBindingRevision(currentBinding) !==
-        catalog.bindingRevision
+        !currentCatalog.matchesActiveBinding ||
+        currentCatalog.binding === null
       ) {
-        throw new Error("Location settings changed while collecting addresses");
-      }
-      if (!catalog.matchesActiveBinding || currentBinding === null) {
         return [];
       }
       const rows = await CatalogReads.readFoundLocations(
-        ticket,
-        currentBinding,
+        context.ticket,
+        currentCatalog.binding,
       );
-      const verifiedBinding = await CatalogReads.readGeocodingBinding(ticket);
-      if (
-        LocationSnapshots.getBindingRevision(verifiedBinding) !==
-        catalog.bindingRevision
-      ) {
-        throw new Error("Location settings changed while collecting addresses");
-      }
+      await _assertCatalogCoherent(context);
       return rows;
     },
   });
@@ -171,11 +235,12 @@ async function _runLeasedCollection(
   await assertAuthorizedCollectorDataset({ runnerOptions, auth, datasetId });
   assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
 
-  await _loadDatasetViaInternalQuery(context);
-  await _assertPhysicalStoredHeaders(context);
+  const activeContext = await _revalidatePostQueueContext(context);
+  await _loadDatasetViaInternalQuery(activeContext);
+  await _assertPhysicalStoredHeaders(activeContext);
 
   const distinctAddresses = await runWithLeasedScopeGuard({
-    ..._buildLeasedScopeGuard(context),
+    ..._buildLeasedScopeGuard(activeContext),
     operation: async () => {
       return await DuckDbClient.readDistinctAddresses({
         tableName: datasetId,
@@ -184,7 +249,7 @@ async function _runLeasedCollection(
       });
     },
   });
-  const foundLocations = await _readVerifiedFoundSnapshot(context);
+  const foundLocations = await _readVerifiedFoundSnapshot(activeContext);
   assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
   return buildCollectAddressChainsResult({
     distinctAddresses,

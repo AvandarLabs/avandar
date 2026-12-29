@@ -330,4 +330,57 @@ describe("collectAddressChains totals and chain selection", () => {
     expect(uncapped.missingAddressCount).toBe(uncappedCount);
     expect(uncapped.chains).toHaveLength(2);
   });
+
+  it("preserves distinct address keys exceeding 2000 UTF-8 bytes without truncation or merging", async () => {
+    const { runQuery } = createStubRunQueryForTest();
+    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
+    getBindingMock.mockResolvedValue(undefined);
+
+    const sharedPrefix = "a".repeat(2_000);
+    const firstKey = `${sharedPrefix}_alpha`;
+    const secondKey = `${sharedPrefix}_beta`;
+    readDistinctAddressesMock.mockResolvedValueOnce({
+      rowCount: 5,
+      addresses: [
+        {
+          addressKey: secondKey,
+          addressText: secondKey,
+          parts: [secondKey],
+          rowCount: 3,
+        },
+        {
+          addressKey: firstKey,
+          addressText: firstKey,
+          parts: [firstKey],
+          rowCount: 2,
+        },
+      ],
+    });
+
+    const result = await collectAddressChains({
+      runnerOptions,
+      runQuery,
+      collectOptions: {
+        datasetId: LOCATED_DATASET_ID,
+        addressColumnOriginalNames: ["street"],
+        countryName: "United Kingdom",
+        onlyMissing: true,
+      },
+    });
+
+    expect(
+      result.chains.map((chain) => {
+        return chain.addressKey;
+      }),
+    ).toEqual([firstKey, secondKey]);
+    expect(result.rowCountByAddressKey).toEqual(
+      Object.fromEntries([
+        [firstKey, 2],
+        [secondKey, 3],
+      ]),
+    );
+    expect(result.rowCount).toBe(5);
+    expect(result.distinctAddressCount).toBe(2);
+    expect(result.missingAddressCount).toBe(2);
+  });
 });

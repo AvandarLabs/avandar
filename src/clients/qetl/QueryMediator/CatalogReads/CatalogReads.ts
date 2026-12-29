@@ -318,10 +318,12 @@ async function _readFoundLocationsWithClient(
 
 async function _readDatasetColumns(
   datasetIds: readonly Dataset.Id[],
+  options?: Readonly<{ allowStaleFallback?: boolean }>,
 ): Promise<DatasetColumn.T[] | undefined> {
   return await readDatasetColumnsWithFallback({
     datasetIds,
     queryClient: _getQueryClient(),
+    allowStaleFallback: options?.allowStaleFallback,
     readOverride: testDependencies.getDatasetColumns,
   });
 }
@@ -378,7 +380,7 @@ export const CatalogReads = {
       queryClient: _getQueryClient(),
     });
   },
-  /** Reads dataset columns with ordinary cache fallback on failure. */
+  /** Reads dataset columns with optional cache fallback on failure. */
   readDatasetColumns: _readDatasetColumns,
   /** Overrides runtime collaborators for deterministic tests. */
   setDependenciesForTest: (overrides: CatalogReadsTestDependencies): void => {
