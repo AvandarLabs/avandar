@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   onAdd: () => void;
+  isAddDisabled: boolean;
 };
 
 /** What step 1 shows before any dataset is added. */
@@ -17,7 +18,12 @@ export function NoDatasetsYet(props: Readonly<Props>): ReactNode {
       message={
         <Trans>Datasets with the same columns are mapped once, together.</Trans>
       }
-      action={<AddDatasetsButton onClick={props.onAdd} />}
+      action={
+        <AddDatasetsButton
+          onClick={props.onAdd}
+          isDisabled={props.isAddDisabled}
+        />
+      }
     />
   );
 }

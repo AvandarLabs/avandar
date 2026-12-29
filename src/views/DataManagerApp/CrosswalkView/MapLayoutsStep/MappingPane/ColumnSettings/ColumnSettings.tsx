@@ -1,7 +1,6 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Stack } from "@mantine/core";
-import { IconTrash } from "@tabler/icons-react";
+import { Stack } from "@mantine/core";
 import { ColumnNameInput } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnNameInput";
+import { RemoveColumnButton } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton";
 import { ColumnTypeSelect } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnTypeSelect";
 import { EntrySelect } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/EntrySelect";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
@@ -25,9 +24,7 @@ type Props = {
  * column, unless it is the only column.
  */
 export function ColumnSettings(props: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
   const { draft, column, context, dispatch } = props;
-  const columnName = column.name;
   return (
     <Stack gap="sm">
       <ColumnNameInput {...props} />
@@ -45,20 +42,7 @@ export function ColumnSettings(props: Readonly<Props>): ReactNode {
         />
       )}
       <EntrySelect column={column} context={context} dispatch={dispatch} />
-      <Button
-        variant="subtle"
-        color="danger"
-        size="compact-xs"
-        justify="flex-start"
-        leftSection={<IconTrash size={14} aria-hidden />}
-        disabled={draft.columns.length <= 1}
-        aria-label={t`Remove column ${columnName}`}
-        onClick={() => {
-          dispatch({ type: "column_removed", columnId: column.id });
-        }}
-      >
-        <Trans>Remove column</Trans>
-      </Button>
+      <RemoveColumnButton draft={draft} column={column} dispatch={dispatch} />
     </Stack>
   );
 }
