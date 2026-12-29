@@ -241,10 +241,6 @@ typed as a union of array types, in the video producer's
 `tableCues.integration.test.ts`, `lunchWords.integration.test.ts` and
 `fontOracleRepertoire.integration.test.ts`.
 
-One test fixture mocks `@avandar/utils` with two hand-written functions. It
-switches to the real module, so converted code under test still finds its
-helpers.
-
 The commits are, in order: helpers and types; the rule with its tests,
 documentation and the `.oxlintrc.json` switch; the conversion, made only by
 `--fix`; the hand repairs; formatting. The conversion is reproducible. When
