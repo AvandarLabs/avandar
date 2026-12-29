@@ -46,42 +46,63 @@ function _isBlockedGenericRpc(name: string): boolean {
 const EDGE_BASE_ORIGIN = "https://edge.invalid";
 const EDGE_BASE_URL = `${EDGE_BASE_ORIGIN}/functions/v1/`;
 
-function _decodePathSegments(rawPath: string): string | undefined {
-  const decoded: string[] = [];
-  const valid = rawPath.split("/").every((segment) => {
-    try {
-      decoded.push(decodeURIComponent(segment));
-      return true;
-    } catch {
+function _decodeSafeEdgeSegment(segment: string): string | undefined {
+  try {
+    const decoded = decodeURIComponent(segment);
+    if (
+      decoded === "." ||
+      decoded === ".." ||
+      decoded.includes("/") ||
+      decoded.includes("\\") ||
+      decoded.includes("?") ||
+      decoded.includes("#")
+    ) {
+      return undefined;
+    }
+    return decoded.toLowerCase();
+  } catch {
+    return undefined;
+  }
+}
+
+function _isBlockedEdgeUrl(resolved: Readonly<URL>): boolean {
+  if (
+    resolved.origin !== EDGE_BASE_ORIGIN ||
+    resolved.search !== "" ||
+    resolved.hash !== ""
+  ) {
+    return true;
+  }
+  const rawSegments = resolved.pathname.split("/").filter((segment) => {
+    return segment.length > 0;
+  });
+  if (
+    rawSegments.length < 3 ||
+    rawSegments[0]?.toLowerCase() !== "functions" ||
+    rawSegments[1]?.toLowerCase() !== "v1"
+  ) {
+    return true;
+  }
+  const decodedTail: string[] = [];
+  const tailSafe = rawSegments.slice(2).every((segment) => {
+    const decoded = _decodeSafeEdgeSegment(segment);
+    if (decoded === undefined) {
       return false;
     }
+    decodedTail.push(decoded);
+    return true;
   });
-  return valid ? decoded.join("/") : undefined;
+  return !tailSafe || decodedTail[0] === "jobs";
 }
 
 function _isBlockedGenericEdgeRoute(
   options: Readonly<{ route: string; interpolated: string }>,
 ): boolean {
   return [options.route, options.interpolated].some((candidate) => {
-    const rawPath = candidate.split(/[?#]/)[0] ?? "";
-    const decoded = _decodePathSegments(rawPath);
-    if (decoded === undefined) {
-      return true;
-    }
     try {
-      const resolved = new URL(decoded.replace(/^\/+/, ""), EDGE_BASE_URL);
-      if (resolved.origin !== EDGE_BASE_ORIGIN) {
-        return true;
-      }
-      const normalized = resolved.pathname
-        .replace(/\/+/g, "/")
-        .replace(/\/+$/, "")
-        .toLowerCase();
-      return (
-        !normalized.startsWith("/functions/v1/") ||
-        normalized === "/functions/v1/jobs" ||
-        normalized.startsWith("/functions/v1/jobs/")
-      );
+      const direct = new URL(`${EDGE_BASE_URL}${candidate}`);
+      const relative = new URL(candidate.replace(/^\/+/, ""), EDGE_BASE_URL);
+      return _isBlockedEdgeUrl(direct) || _isBlockedEdgeUrl(relative);
     } catch {
       return true;
     }
