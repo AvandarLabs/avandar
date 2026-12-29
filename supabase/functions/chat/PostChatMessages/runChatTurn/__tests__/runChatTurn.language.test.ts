@@ -1,0 +1,139 @@
+/**
+ * Which of the server's own English sentences a hosted turn names for the
+ * browser to translate. Mocks only `sendOpenRouterRequest`, so prompt building
+ * and parsing run together.
+ */
+import { Model } from "@avandar/models";
+import { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
+import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
+
+type ToolCallStub = { function: { name: string; arguments: string } };
+
+type OpenRouterReply = {
+  message: { content: string; tool_calls?: ToolCallStub[] };
+  text: string;
+  usage: typeof OpenRouterUsage.empty;
+};
+
+const { sendOpenRouterRequestMock } = vi.hoisted(() => {
+  return {
+    sendOpenRouterRequestMock:
+      vi.fn<
+        (options: {
+          requestBody: { messages: Array<{ role: string; content: string }> };
+        }) => Promise<OpenRouterReply>
+      >(),
+  };
+});
+
+vi.mock(
+  "@sbfn/chat/PostChatMessages/openRouter/sendOpenRouterRequest.ts",
+  () => {
+    return { sendOpenRouterRequest: sendOpenRouterRequestMock };
+  },
+);
+
+const DATASET_ID = "11111111-1111-4111-8111-111111111111";
+const COLUMN_ID = "22222222-2222-4222-8222-222222222222";
+const DATA_EXPLORER = Model.make("ChatPageContext", { app: "data-explorer" });
+const CASE_MANAGER = Model.make("ChatPageContext", { app: "case-manager" });
+
+function _mockReply(options: { text?: string; toolCall?: ToolCallStub }): void {
+  const text = options.text ?? "";
+  sendOpenRouterRequestMock.mockResolvedValue({
+    message: {
+      content: text,
+      ...(options.toolCall ? { tool_calls: [options.toolCall] } : {}),
+    },
+    text,
+    usage: OpenRouterUsage.empty,
+  });
+}
+
+async function _runSpanishTurn(context: ChatPageContext.T) {
+  return await runChatTurn({
+    messages: [
+      Model.make("ChatClientMessage", {
+        role: "user",
+        content: "¿Cuántos casos hay por barrio?",
+      }),
+    ],
+    context,
+    model: "test-model",
+    retryContext: undefined,
+    schema: {
+      datasets: [{ id: DATASET_ID, name: "Voluntarios" }],
+      columns: [
+        {
+          id: COLUMN_ID,
+          dataset_id: DATASET_ID,
+          name: "nombre",
+          data_type: "varchar",
+        },
+      ],
+      concepts: [],
+      conceptAttributes: [],
+      conceptStatuses: [],
+    },
+    apiKey: "test-key",
+    referer: "https://example.test",
+  });
+}
+
+beforeEach(() => {
+  sendOpenRouterRequestMock.mockReset();
+});
+
+describe("runChatTurn language", () => {
+  it.each([
+    ["query_not_generated", DATA_EXPLORER, undefined],
+    ["case_types_not_created", CASE_MANAGER, undefined],
+    [
+      "case_type_draft_ready",
+      CASE_MANAGER,
+      {
+        function: {
+          name: "proposeCaseType",
+          arguments: JSON.stringify({
+            name: "Voluntario",
+            sourceDatasets: [
+              { datasetId: DATASET_ID, primaryKeyColumnId: COLUMN_ID },
+            ],
+            attributes: [
+              { datasetId: DATASET_ID, columnId: COLUMN_ID, name: "Nombre" },
+            ],
+            manualEntryAttributes: [],
+          }),
+        },
+      },
+    ],
+  ])("names its own sentence as %s", async (fixedReply, context, toolCall) => {
+    _mockReply({ toolCall });
+
+    const { result } = await _runSpanishTurn(context);
+
+    expect(result.fixedReply).toBe(fixedReply);
+    expect(result.assistantText).not.toBe("");
+  });
+
+  it("names no sentence for a clarification", async () => {
+    _mockReply({
+      toolCall: {
+        function: {
+          name: "clarify",
+          arguments: JSON.stringify({
+            question: "¿Qué periodo quieres ver?",
+            responseShape: { kind: "free_text" },
+          }),
+        },
+      },
+    });
+
+    const { result } = await _runSpanishTurn(DATA_EXPLORER);
+
+    expect(result.clarification).toBeDefined();
+    expect(result.fixedReply).toBeUndefined();
+  });
+});

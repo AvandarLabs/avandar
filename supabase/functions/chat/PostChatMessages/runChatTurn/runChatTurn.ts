@@ -145,6 +145,36 @@ function _buildAssistantText({
     : "I could not generate a query for that. Try rephrasing.";
 }
 
+/**
+ * Names the sentence `_buildAssistantText` wrote itself, so the browser can
+ * show it in the user's language. Undefined when the reply holds anything
+ * the model produced.
+ */
+function _getFixedReply({
+  parsed,
+  app,
+}: {
+  parsed: ParsedAttempt;
+  app: ChatPageContext.T["app"];
+}): ChatResponse.T["fixedReply"] {
+  const hasModelContent =
+    parsed.mapUnavailable ||
+    parsed.text ||
+    parsed.generatedSql ||
+    parsed.clarification ||
+    parsed.dashboardBlock ||
+    parsed.createdCaseTypes?.length;
+  if (hasModelContent) {
+    return undefined;
+  }
+  if (parsed.proposedCaseType) {
+    return "case_type_draft_ready";
+  }
+  return app === "case-manager"
+    ? "case_types_not_created"
+    : "query_not_generated";
+}
+
 function _toChatResponse({
   parsed,
   app,
@@ -155,12 +185,14 @@ function _toChatResponse({
   supportsDashboardMaps: boolean;
 }): ChatResponse.T {
   const { generatedSql, clarification, dashboardBlock } = parsed;
+  const fixedReply = _getFixedReply({ parsed, app });
   return Model.make("ChatResponse", {
     assistantText: _buildAssistantText({
       parsed,
       app,
       supportsDashboardMaps,
     }),
+    ...(fixedReply ? { fixedReply } : {}),
     ...(generatedSql ? { generatedSql: generatedSql } : {}),
     ...(clarification ? { clarification } : {}),
     ...(dashboardBlock ? { dashboardBlock } : {}),
