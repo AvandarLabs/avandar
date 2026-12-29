@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { wrapLabel } from "@/lib/ui/viz/axis/categoryAxis/wrapLabel/wrapLabel";
 
-/** Makes every character 1px wide, so widths equal text lengths. */
-function _measureText(text: string): number {
-  return text.length;
-}
-
 function _wrap(options: {
   text: string;
   maxWidth: number;
   maxLines?: number;
 }): string[] | undefined {
-  return wrapLabel({ maxLines: 3, measureText: _measureText, ...options });
+  return wrapLabel({
+    maxLines: 3,
+    // Makes every character 1px wide, so widths equal text lengths.
+    measureText: (text) => {
+      return text.length;
+    },
+    ...options,
+  });
 }
 
 describe("wrapLabel", () => {

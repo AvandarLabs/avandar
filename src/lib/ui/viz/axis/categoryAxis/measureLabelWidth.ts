@@ -6,6 +6,9 @@ import {
 let canvasContext: CanvasRenderingContext2D | null | undefined;
 
 function _getCanvasContext(): CanvasRenderingContext2D | null {
+  if (typeof document === "undefined") {
+    return null;
+  }
   if (canvasContext === undefined) {
     canvasContext = document.createElement("canvas").getContext("2d");
   }
