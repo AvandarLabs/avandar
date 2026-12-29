@@ -32,6 +32,17 @@ import {
   TEST_USER_B,
 } from "./JobProgressPanel.fixtures";
 
+type Props = {
+  onLayout: () => void;
+};
+
+function RestoreLiveSnapshot({ onLayout }: Readonly<Props>): null {
+  useLayoutEffect(() => {
+    onLayout();
+  }, [onLayout]);
+  return null;
+}
+
 function _liveJobIds(): string[] {
   return JobProgressStore.getAllJobs().map(({ id }) => {
     return id;
@@ -308,17 +319,14 @@ describe("JobProgressPanel scope gating", () => {
       .spyOn(JobSession, "getSnapshot")
       .mockReturnValue(staleSnapshot);
 
-    const RestoreLiveSnapshot = (): null => {
-      useLayoutEffect(() => {
-        snapshotSpy.mockRestore();
-      }, []);
-      return null;
-    };
-
     render(
       <I18nProvider i18n={i18n}>
         <JobProgressPanel />
-        <RestoreLiveSnapshot />
+        <RestoreLiveSnapshot
+          onLayout={() => {
+            snapshotSpy.mockRestore();
+          }}
+        />
       </I18nProvider>,
     );
 

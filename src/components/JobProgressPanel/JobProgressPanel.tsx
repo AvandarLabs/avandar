@@ -180,11 +180,11 @@ export function JobProgressPanel(): JSX.Element | null {
 
   const jobs = JobProgressStore.getAllJobs();
   const visibleJobs = _selectVisibleJobs({ jobs, sessionSnapshot });
-  const mismatchedCleanupVersion = _hasMismatchedScopedJobs({
+  const mismatchedCleanupKey = _hasMismatchedScopedJobs({
     jobs,
     sessionSnapshot,
   })
-    ? jobsVersion
+    ? `${sessionSnapshot.revision}:${sessionSnapshot.state}:${jobsVersion}`
     : undefined;
 
   useEffect(() => {
@@ -192,11 +192,11 @@ export function JobProgressPanel(): JSX.Element | null {
   }, []);
 
   useEffect(() => {
-    if (mismatchedCleanupVersion === undefined) {
+    if (mismatchedCleanupKey === undefined) {
       return;
     }
     _clearMismatchedScopedJobs();
-  }, [mismatchedCleanupVersion, sessionSnapshot]);
+  }, [mismatchedCleanupKey]);
 
   if (visibleJobs.length === 0) {
     return null;
