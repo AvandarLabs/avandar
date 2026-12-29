@@ -242,6 +242,7 @@ describe("locationScope integration", () => {
           userId: USER_A,
           workspaceId: WORKSPACE_1,
           sessionGeneration: LocationReadScope.getSessionGeneration(),
+          workspaceEpoch: LocationReadScope.getWorkspaceEpoch(WORKSPACE_1),
         },
         getQueryDependencies: async () => [DATASET_1],
         relationCache: createInMemoryRelationCache(),
