@@ -9,21 +9,20 @@ import { parseArgs } from "node:util";
 
 const ISO_WITH_TZ_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
-const EXIT_FIELDS = [
-  "exit_code",
-  "guest_exit_code",
-  "guest_signal",
-  "signal",
-  "oom_killed",
-  "requested_stop",
-  "restarting",
-];
+const CLEAN_EXIT = {
+  exit_code: 0,
+  guest_exit_code: 0,
+  guest_signal: 0,
+  signal: 0,
+  oom_killed: false,
+  requested_stop: false,
+  restarting: false,
+};
 
 function _asRecord(value) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return undefined;
-  }
-  return value;
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value
+    : undefined;
 }
 
 function _parseSinceMs(raw) {
@@ -33,17 +32,14 @@ function _parseSinceMs(raw) {
   }
   if (/^\d+$/.test(trimmed)) {
     const ms = Number(trimmed);
-    if (!Number.isFinite(ms) || ms <= 0) {
-      throw new Error(`Invalid epoch ms for --since: "${trimmed}".`);
+    if (Number.isFinite(ms) && ms > 0) {
+      return ms;
     }
-    return ms;
+    throw new Error(`Invalid epoch ms for --since: "${trimmed}".`);
   }
-  if (!ISO_WITH_TZ_PATTERN.test(trimmed)) {
-    throw new Error(`Invalid ISO-8601 timestamp for --since: "${trimmed}".`);
-  }
-  const ms = Date.parse(trimmed);
+  const ms = ISO_WITH_TZ_PATTERN.test(trimmed) ? Date.parse(trimmed) : NaN;
   if (!Number.isFinite(ms)) {
-    throw new Error(`Unparseable timestamp for --since: "${trimmed}".`);
+    throw new Error(`Invalid ISO-8601 timestamp for --since: "${trimmed}".`);
   }
   return ms;
 }
@@ -67,27 +63,23 @@ function _parseCliArgs(argv) {
   return { statusPath, logsPath, sinceMs: _parseSinceMs(values.since) };
 }
 
-function _normalizeSignal({ raw, field }) {
-  if (raw === undefined || raw === 0 || raw === -1) {
+function _normalizeIntField({ obj, field, signal }) {
+  const raw = obj[field];
+  if (raw === undefined || (signal && (raw === 0 || raw === -1))) {
     return 0;
   }
-  if (typeof raw === "number" && Number.isSafeInteger(raw) && raw > 0) {
+  if (
+    typeof raw === "number" &&
+    Number.isSafeInteger(raw) &&
+    (!signal || raw > 0)
+  ) {
     return raw;
   }
   throw new Error(`Malformed ${field} in exit_event: ${String(raw)}`);
 }
 
-function _normalizeExitCode({ raw, field }) {
-  if (raw === undefined) {
-    return 0;
-  }
-  if (typeof raw === "number" && Number.isSafeInteger(raw)) {
-    return raw;
-  }
-  throw new Error(`Malformed ${field} in exit_event: ${String(raw)}`);
-}
-
-function _normalizeBool({ raw, field }) {
+function _normalizeBool({ obj, field }) {
+  const raw = obj[field];
   if (raw === undefined) {
     return false;
   }
@@ -97,37 +89,24 @@ function _normalizeBool({ raw, field }) {
   throw new Error(`Malformed ${field} in exit_event: ${String(raw)}`);
 }
 
-function _normalizeExitEvent(raw) {
+function _normalizeExitEvent(obj) {
   return {
-    exit_code: _normalizeExitCode({ raw: raw.exit_code, field: "exit_code" }),
-    guest_exit_code: _normalizeExitCode({
-      raw: raw.guest_exit_code,
+    exit_code: _normalizeIntField({ obj, field: "exit_code", signal: false }),
+    guest_exit_code: _normalizeIntField({
+      obj,
       field: "guest_exit_code",
+      signal: false,
     }),
-    guest_signal: _normalizeSignal({
-      raw: raw.guest_signal,
+    guest_signal: _normalizeIntField({
+      obj,
       field: "guest_signal",
+      signal: true,
     }),
-    signal: _normalizeSignal({ raw: raw.signal, field: "signal" }),
-    oom_killed: _normalizeBool({ raw: raw.oom_killed, field: "oom_killed" }),
-    requested_stop: _normalizeBool({
-      raw: raw.requested_stop,
-      field: "requested_stop",
-    }),
-    restarting: _normalizeBool({ raw: raw.restarting, field: "restarting" }),
+    signal: _normalizeIntField({ obj, field: "signal", signal: true }),
+    oom_killed: _normalizeBool({ obj, field: "oom_killed" }),
+    requested_stop: _normalizeBool({ obj, field: "requested_stop" }),
+    restarting: _normalizeBool({ obj, field: "restarting" }),
   };
-}
-
-function _isUncleanExit(exitData) {
-  return (
-    exitData.exit_code !== 0 ||
-    exitData.guest_exit_code !== 0 ||
-    exitData.guest_signal !== 0 ||
-    exitData.signal !== 0 ||
-    exitData.oom_killed !== false ||
-    exitData.requested_stop !== false ||
-    exitData.restarting !== false
-  );
 }
 
 function _validateExitEvent(exitEvent) {
@@ -135,46 +114,57 @@ function _validateExitEvent(exitEvent) {
   if (req === undefined) {
     throw new Error("Machine exit event is missing request metadata.");
   }
-  const monitorExit = _asRecord(_asRecord(req.MonitorEvent)?.exit_event);
-  const directExit = _asRecord(req.exit_event);
-  if (monitorExit === undefined && directExit === undefined) {
+  const mon = _asRecord(_asRecord(req.MonitorEvent)?.exit_event);
+  const dir = _asRecord(req.exit_event);
+  if (mon === undefined && dir === undefined) {
     throw new Error("Missing exit_event payload on machine exit event.");
   }
-  const normMonitor =
-    monitorExit !== undefined ? _normalizeExitEvent(monitorExit) : undefined;
-  const normDirect =
-    directExit !== undefined ? _normalizeExitEvent(directExit) : undefined;
-  if (normMonitor !== undefined && normDirect !== undefined) {
-    const disagrees = EXIT_FIELDS.some((field) => {
-      return normMonitor[field] !== normDirect[field];
-    });
-    if (disagrees) {
-      throw new Error(
-        "Conflicting MonitorEvent.exit_event and exit_event payloads.",
-      );
-    }
+  const normMon = mon !== undefined ? _normalizeExitEvent(mon) : undefined;
+  const normDir = dir !== undefined ? _normalizeExitEvent(dir) : undefined;
+  if (
+    normMon !== undefined &&
+    normDir !== undefined &&
+    Object.keys(CLEAN_EXIT).some((key) => normMon[key] !== normDir[key])
+  ) {
+    throw new Error(
+      "Conflicting MonitorEvent.exit_event and exit_event payloads.",
+    );
   }
-  const finalExit = normMonitor ?? normDirect;
-  if (_isUncleanExit(finalExit)) {
+  const finalExit = normMon ?? normDir;
+  const isUnclean = Object.entries(CLEAN_EXIT).some(
+    ([key, cleanValue]) => finalExit[key] !== cleanValue,
+  );
+  if (isUnclean) {
     throw new Error(`Unclean machine exit: ${JSON.stringify(finalExit)}`);
   }
 }
 
-function _assertCleanCycleEvents(recentEvents) {
+function _assertNoPostBaselineRestarts(recentEvents) {
   recentEvents.forEach((ev) => {
     if (ev.type === "restart") {
       throw new Error("Unexpected machine restart event after --since.");
     }
-    const rawRestartCount = _asRecord(ev.request)?.restart_count;
-    if (
-      rawRestartCount !== undefined &&
-      (typeof rawRestartCount !== "number" ||
-        !Number.isSafeInteger(rawRestartCount) ||
-        rawRestartCount !== 0)
-    ) {
-      throw new Error(`Unexpected restart_count: ${String(rawRestartCount)}`);
+    const restarts = _asRecord(ev.request)?.restart_count;
+    if (restarts !== undefined && restarts !== 0) {
+      throw new Error(`Unexpected restart_count: ${String(restarts)}`);
     }
   });
+}
+
+function _extractEventId(ev) {
+  return typeof ev.id === "string" && ev.id.trim().length > 0
+    ? ev.id.trim()
+    : undefined;
+}
+
+function _eventOrderRank(ev) {
+  if (ev.type === "start") {
+    if (ev.status === "starting") {
+      return 0;
+    }
+    return ev.status === "started" ? 1 : 2;
+  }
+  return ev.type === "exit" ? 3 : 4;
 }
 
 function _parseSortedEvents(rawEvents) {
@@ -184,42 +174,92 @@ function _parseSortedEvents(rawEvents) {
   return rawEvents
     .map((ev) => {
       const rec = _asRecord(ev);
-      if (
-        rec === undefined ||
-        typeof rec.timestamp !== "number" ||
-        !Number.isFinite(rec.timestamp)
-      ) {
+      const ts = rec?.timestamp;
+      if (typeof ts !== "number" || !Number.isFinite(ts)) {
         throw new Error("Machine event has missing or invalid timestamp.");
       }
       return rec;
     })
     .sort((left, right) => {
-      return left.timestamp - right.timestamp;
+      if (left.timestamp !== right.timestamp) {
+        return left.timestamp - right.timestamp;
+      }
+      const rankDiff = _eventOrderRank(left) - _eventOrderRank(right);
+      if (rankDiff !== 0) {
+        return rankDiff;
+      }
+      const leftId = _extractEventId(left);
+      const rightId = _extractEventId(right);
+      return leftId !== undefined && rightId !== undefined
+        ? leftId.localeCompare(rightId)
+        : 0;
     });
+}
+
+function _recordStartEvent({ ev, state }) {
+  if (ev.status !== "starting" && ev.status !== "started") {
+    throw new Error(`Unexpected start event status: ${String(ev.status)}`);
+  }
+  const evId = _extractEventId(ev);
+  if (ev.status === "starting") {
+    if (state.pending !== undefined) {
+      throw new Error("Duplicate starting event before started.");
+    }
+    state.pending = { timestamp: ev.timestamp, id: evId };
+    return;
+  }
+  const startMs =
+    state.pending !== undefined ? state.pending.timestamp : ev.timestamp;
+  const ids = [state.pending?.id, evId].filter((id) => id !== undefined);
+  state.attempts.push({ startMs, startedMs: ev.timestamp, ids });
+  state.pending = undefined;
+}
+
+function _collectStartAttempts(recentEvents) {
+  const state = { pending: undefined, attempts: [] };
+  recentEvents.forEach((ev) => {
+    if (ev.type === "start") {
+      _recordStartEvent({ ev, state });
+    } else if (ev.type === "exit" && state.pending !== undefined) {
+      throw new Error("Machine exited before start reached started state.");
+    }
+  });
+  if (state.pending !== undefined) {
+    throw new Error(
+      "Incomplete start progression (starting without started) after --since.",
+    );
+  }
+  return state.attempts;
 }
 
 function _findSinglePostBaselineCycle({ status, sinceMs }) {
   if (status.state !== "stopped") {
     throw new Error(`Expected stopped state, got: ${String(status.state)}`);
   }
-  const recent = _parseSortedEvents(status.events).filter((ev) => {
-    return ev.timestamp >= sinceMs;
-  });
-  _assertCleanCycleEvents(recent);
-  const starts = recent.filter((ev) => ev.type === "start");
+  const recent = _parseSortedEvents(status.events).filter(
+    (ev) => ev.timestamp >= sinceMs,
+  );
+  _assertNoPostBaselineRestarts(recent);
+  const attempts = _collectStartAttempts(recent);
   const exits = recent.filter((ev) => ev.type === "exit");
-  if (starts.length !== 1 || exits.length !== 1) {
+  if (attempts.length !== 1 || exits.length !== 1) {
     throw new Error(
-      `Expected 1 start and 1 exit at or after --since, got ${starts.length} start(s) and ${exits.length} exit(s).`,
+      `Expected 1 start attempt and 1 exit at or after --since, got ${attempts.length} start attempt(s) and ${exits.length} exit(s).`,
     );
   }
-  const [startEv] = starts;
+  const [attempt] = attempts;
   const [exitEv] = exits;
-  if (startEv.timestamp > exitEv.timestamp) {
-    throw new Error("Machine exit occurred before start after --since.");
+  if (attempt.startedMs > exitEv.timestamp) {
+    throw new Error(
+      "Machine exit occurred before start finished after --since.",
+    );
+  }
+  const exitId = _extractEventId(exitEv);
+  if (exitId !== undefined && attempt.ids.includes(exitId)) {
+    throw new Error("Machine start and exit events cannot share an event id.");
   }
   _validateExitEvent(exitEv);
-  return { cycleStartMs: startEv.timestamp, cycleExitMs: exitEv.timestamp };
+  return { cycleStartMs: attempt.startMs, cycleExitMs: exitEv.timestamp };
 }
 
 function _advanceStringChar({ ch, state }) {
@@ -318,9 +358,8 @@ function _verifyCycleLogs({ entries, sinceMs, cycleStartMs, cycleExitMs }) {
       return;
     }
     if (entry.level === "error" || entry.level === "fatal") {
-      throw new Error(
-        `Error-level Fly app log entry: ${String(entry.message ?? "")}`,
-      );
+      const msg = String(entry.message ?? "");
+      throw new Error(`Error-level Fly app log entry: ${msg}`);
     }
     if (_inspectAppLogMessage(entry.message) && ts >= idleWindowStart) {
       sawIdleShutdown = true;
@@ -339,12 +378,9 @@ function _main() {
   if (status === undefined) {
     throw new Error("Machine status JSON must be an object.");
   }
-  const { cycleStartMs, cycleExitMs } = _findSinglePostBaselineCycle({
-    status,
-    sinceMs,
-  });
+  const cycle = _findSinglePostBaselineCycle({ status, sinceMs });
   const entries = _parseJsonStream(readFileSync(logsPath, "utf8"));
-  _verifyCycleLogs({ entries, sinceMs, cycleStartMs, cycleExitMs });
+  _verifyCycleLogs({ entries, sinceMs, ...cycle });
 }
 
 try {
