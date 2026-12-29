@@ -10,7 +10,7 @@ function _hasAsciiControlChar(value: string): boolean {
   });
 }
 
-function _isUnsafeDecodedSegment(value: string): boolean {
+function _isUnsafeFunctionSegment(value: string): boolean {
   return (
     value === "." ||
     value === ".." ||
@@ -20,6 +20,20 @@ function _isUnsafeDecodedSegment(value: string): boolean {
     value.includes("#") ||
     _hasAsciiControlChar(value)
   );
+}
+
+function _isUnsafeParamSegment(value: string): boolean {
+  if (
+    value === "." ||
+    value === ".." ||
+    value.includes("\\") ||
+    _hasAsciiControlChar(value)
+  ) {
+    return true;
+  }
+  return value.split("/").some((part) => {
+    return part === "." || part === "..";
+  });
 }
 
 function _isBlockedGenericRpc(name: unknown): boolean {
@@ -48,10 +62,14 @@ function _isBlockedGenericRpc(name: unknown): boolean {
 }
 
 function _decodeSafeEdgeSegment(
-  options: Readonly<{ segment: string; depth?: number }>,
+  options: Readonly<{
+    segment: string;
+    isUnsafe: (value: string) => boolean;
+    depth?: number;
+  }>,
 ): string | undefined {
-  const { segment, depth = 0 } = options;
-  if (_isUnsafeDecodedSegment(segment)) {
+  const { segment, isUnsafe, depth = 0 } = options;
+  if (isUnsafe(segment)) {
     return undefined;
   }
   let decoded: string;
@@ -60,7 +78,7 @@ function _decodeSafeEdgeSegment(
   } catch {
     return undefined;
   }
-  if (_isUnsafeDecodedSegment(decoded)) {
+  if (isUnsafe(decoded)) {
     return undefined;
   }
   if (!PERCENT_OCTET_PATTERN.test(decoded)) {
@@ -69,7 +87,11 @@ function _decodeSafeEdgeSegment(
   if (depth + 1 >= MAX_SEGMENT_DECODE_PASSES) {
     return undefined;
   }
-  return _decodeSafeEdgeSegment({ segment: decoded, depth: depth + 1 });
+  return _decodeSafeEdgeSegment({
+    segment: decoded,
+    isUnsafe,
+    depth: depth + 1,
+  });
 }
 
 function _isBlockedEdgeUrl(resolved: Readonly<URL>): boolean {
@@ -90,16 +112,19 @@ function _isBlockedEdgeUrl(resolved: Readonly<URL>): boolean {
   ) {
     return true;
   }
-  const decodedTail: string[] = [];
-  const tailSafe = rawSegments.slice(2).every((segment) => {
-    const decoded = _decodeSafeEdgeSegment({ segment });
-    if (decoded === undefined) {
-      return false;
-    }
-    decodedTail.push(decoded);
-    return true;
+  const functionName = _decodeSafeEdgeSegment({
+    segment: rawSegments[2]!,
+    isUnsafe: _isUnsafeFunctionSegment,
   });
-  return !tailSafe || decodedTail[0] === "jobs";
+  if (functionName === undefined || functionName === "jobs") {
+    return true;
+  }
+  return !rawSegments.slice(3).every((segment) => {
+    return (
+      _decodeSafeEdgeSegment({ segment, isUnsafe: _isUnsafeParamSegment }) !==
+      undefined
+    );
+  });
 }
 
 function _isBlockedGenericEdgeRoute(

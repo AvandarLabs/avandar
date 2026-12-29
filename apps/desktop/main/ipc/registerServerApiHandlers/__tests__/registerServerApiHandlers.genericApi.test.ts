@@ -193,6 +193,27 @@ describe("registerServerApiHandlers generic API", () => {
     );
   });
 
+  it.each(["foo?bar", "foo#bar", "folder/item", "100% ready"])(
+    "allows benign encoded pathParam %s on non-job edge routes",
+    async (itemId) => {
+      const fetchImpl = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(Response.json({ ok: true }));
+      _registerWithFetch(fetchImpl);
+      await expect(
+        callIpc(ServerApiContracts.invokeFunction, {
+          route: "other/items/:itemId",
+          method: "GET",
+          pathParams: { itemId },
+        }),
+      ).resolves.toEqual({ status: 200, data: { ok: true } });
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(fetchImpl.mock.calls[0]?.[0]).toBe(
+        `https://api.example.test/functions/v1/other/items/${encodeURIComponent(itemId)}`,
+      );
+    },
+  );
+
   it("preserves the existing error contract of other functions", async () => {
     _registerWithFetch(
       vi
