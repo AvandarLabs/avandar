@@ -10,6 +10,7 @@ export function SaveStatus(): ReactNode {
   return isReadOnly ? null : (
     <Text
       size="sm"
+      maw={380}
       role="status"
       c={
         status === "saved" || status === "saving"

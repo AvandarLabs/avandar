@@ -67,7 +67,7 @@ export async function openDevDataPage(
   options: Readonly<{
     e2eWorkerDb: E2EWorkerDb;
     blocks?: readonly object[];
-    language?: "ar";
+    language?: "ar" | "fr" | "sw";
   }>,
 ): Promise<DevDataPage> {
   const { e2eWorkerDb, blocks, language } = options;
