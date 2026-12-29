@@ -5,29 +5,21 @@
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createTempDir } from "./deployScripts.fixtures";
-import {
-  BASE_RECOVERY_ENV,
-  EXPANSION_SENTINEL,
-  expectNoSecretMutations,
-  expectZeroSecretLeaks,
-  makeRunbookSnippetFromPriorFile,
-  prepareRecoveryRun,
-  RECOVERY_BLOCKS,
-  ROTATE_RECOVERY_BLOCK,
-  STEP4_RESTORE_BLOCK,
-} from "./jobServerFlyRunbook.dotenvEncoding.fixtures";
-import {
-  AVAILABLE_SHELLS,
-  findRunbookBashBlock,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import { writePriorSecretFile } from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookDotenvEncodingTestFixtures } from "./JobServerFlyRunbookDotenvEncodingTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
+
+const { makeRunbookSnippetFromPriorFile } =
+  JobServerFlyRunbookDotenvEncodingTestFixtures;
 
 const BOM_BYTES = Buffer.from([0xef, 0xbb, 0xbf]);
 const BOM_SUFFIX = "bomSecret #keep $WORD";
 const BOM_SECRET_BYTES = Buffer.concat([BOM_BYTES, Buffer.from(BOM_SUFFIX)]);
-const ISOLATION_BLOCKS = [STEP4_RESTORE_BLOCK, ROTATE_RECOVERY_BLOCK] as const;
+const ISOLATION_BLOCKS = [
+  JobServerFlyRunbookDotenvEncodingTestFixtures.STEP4_RESTORE_BLOCK,
+  JobServerFlyRunbookDotenvEncodingTestFixtures.ROTATE_RECOVERY_BLOCK,
+] as const;
 
 function _parseConsumedFdOutcome(stdout: string): {
   rc1: number;
@@ -52,33 +44,43 @@ describe("job-server-fly-runbook.md UTF-8 BOM preservation and consumed pipe FDs
     });
   });
 
-  describe.each(AVAILABLE_SHELLS)(
+  describe.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
     "UTF-8 BOM byte preservation via 0600 file and pipe /dev/fd/3 in %s",
     (shell) => {
-      const bomCases = RECOVERY_BLOCKS.flatMap((blockInfo) => {
-        return (["file", "pipe-fd"] as const).map((inputMode) => {
-          return { ...blockInfo, inputMode };
-        });
-      });
+      const bomCases =
+        JobServerFlyRunbookDotenvEncodingTestFixtures.RECOVERY_BLOCKS.flatMap(
+          (blockInfo) => {
+            return (["file", "pipe-fd"] as const).map((inputMode) => {
+              return { ...blockInfo, inputMode };
+            });
+          },
+        );
 
       it.each(bomCases)(
         "preserves leading UTF-8 BOM bytes via $inputMode in $blockLabel without leaks",
         ({ query, kind, inputMode }) => {
-          const block = findRunbookBashBlock(query);
-          const run = prepareRecoveryRun({
-            tempDirs,
-            extraEnv: BASE_RECOVERY_ENV,
-            kind,
-            secretNames: ["AVA_JOB_SERVER_SECRET"],
-          });
-          const bomFile = writePriorSecretFile({
-            tempDirs,
-            name: "bom-prior.secret",
-            value: BOM_SECRET_BYTES,
-          });
+          const block =
+            JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
+          const run =
+            JobServerFlyRunbookDotenvEncodingTestFixtures.prepareRecoveryRun({
+              tempDirs,
+              extraEnv:
+                JobServerFlyRunbookDotenvEncodingTestFixtures.BASE_RECOVERY_ENV,
+              kind,
+              secretNames: ["AVA_JOB_SERVER_SECRET"],
+            });
+          const bomFile =
+            JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
+              tempDirs,
+              name: "bom-prior.secret",
+              value: BOM_SECRET_BYTES,
+            });
           const histFile =
             shell === "zsh"
-              ? join(createTempDir(tempDirs), "zsh_history")
+              ? join(
+                  DeployScriptsTestFixtures.createTempDir(tempDirs),
+                  "zsh_history",
+                )
               : undefined;
           const { code, stdinLine } = makeRunbookSnippetFromPriorFile({
             blockCode: block.code,
@@ -86,7 +88,7 @@ describe("job-server-fly-runbook.md UTF-8 BOM preservation and consumed pipe FDs
             inputMode,
           });
 
-          const result = runShellSnippet({
+          const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
             shell,
             cwd: run.cwd,
             code,
@@ -109,8 +111,11 @@ describe("job-server-fly-runbook.md UTF-8 BOM preservation and consumed pipe FDs
           expect(
             Buffer.compare(readFileSync(run.payloadLog), expectedPayload),
           ).toBe(0);
-          expectZeroSecretLeaks({
-            tokens: ["bomSecret", EXPANSION_SENTINEL],
+          JobServerFlyRunbookDotenvEncodingTestFixtures.expectZeroSecretLeaks({
+            tokens: [
+              "bomSecret",
+              JobServerFlyRunbookDotenvEncodingTestFixtures.EXPANSION_SENTINEL,
+            ],
             stdout: result.stdout,
             stderr: result.stderr,
             argvLog: run.argvLog,
@@ -123,24 +128,28 @@ describe("job-server-fly-runbook.md UTF-8 BOM preservation and consumed pipe FDs
     },
   );
 
-  describe.each(AVAILABLE_SHELLS)(
+  describe.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
     "consumed pipe /dev/fd/3 and subshell variable isolation in %s",
     (shell) => {
       it.each(ISOLATION_BLOCKS)(
         "fails closed on consumed pipe /dev/fd/3 and keeps prior variables isolated in $blockLabel",
         ({ query, kind }) => {
-          const block = findRunbookBashBlock(query);
-          const run = prepareRecoveryRun({
-            tempDirs,
-            extraEnv: BASE_RECOVERY_ENV,
-            kind,
-            secretNames: ["AVA_JOB_SERVER_SECRET"],
-          });
-          const badFile = writePriorSecretFile({
-            tempDirs,
-            name: "bad-quote.secret",
-            value: "bad'quote",
-          });
+          const block =
+            JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
+          const run =
+            JobServerFlyRunbookDotenvEncodingTestFixtures.prepareRecoveryRun({
+              tempDirs,
+              extraEnv:
+                JobServerFlyRunbookDotenvEncodingTestFixtures.BASE_RECOVERY_ENV,
+              kind,
+              secretNames: ["AVA_JOB_SERVER_SECRET"],
+            });
+          const badFile =
+            JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
+              tempDirs,
+              name: "bad-quote.secret",
+              value: "bad'quote",
+            });
           const code = [
             `exec 3< <(cat "${badFile}")`,
             block.code,
@@ -155,7 +164,7 @@ describe("job-server-fly-runbook.md UTF-8 BOM preservation and consumed pipe FDs
             'printf "RC1=%s VARS_ISOLATED=%s RC2=%s\\n" "$rc1" "$vars_isolated" "$rc2"',
           ].join("\n");
 
-          const result = runShellSnippet({
+          const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
             shell,
             cwd: run.cwd,
             code,
@@ -171,11 +180,13 @@ describe("job-server-fly-runbook.md UTF-8 BOM preservation and consumed pipe FDs
           expect(outcome.rc2).toBeGreaterThan(0);
           expect(result.stderr).toContain("single quotes");
           expect(result.stderr).toContain("non-empty");
-          expectNoSecretMutations({
-            argvLog: run.argvLog,
-            expectZeroCalls: kind === undefined,
-          });
-          expectZeroSecretLeaks({
+          JobServerFlyRunbookDotenvEncodingTestFixtures.expectNoSecretMutations(
+            {
+              argvLog: run.argvLog,
+              expectZeroCalls: kind === undefined,
+            },
+          );
+          JobServerFlyRunbookDotenvEncodingTestFixtures.expectZeroSecretLeaks({
             tokens: ["bad'quote"],
             stdout: result.stdout,
             stderr: result.stderr,

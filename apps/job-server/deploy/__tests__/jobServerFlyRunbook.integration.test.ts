@@ -2,21 +2,13 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createDeployCheckoutFixture,
-  createFakeFly,
-  createTempDir,
-  FLY_ENV,
-} from "./deployScripts.fixtures";
-import {
-  AVAILABLE_SHELLS,
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  installRecordingClis,
-  resolveShellBinary,
-  runShellSnippet,
-  writeMockCli,
-} from "./jobServerFlyRunbook.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
+
+const { installRecordingClis, runShellSnippet, getShellBinaryFromPaths } =
+  JobServerFlyRunbookTestFixtures;
+const { createDeployCheckoutFixture, createTempDir } =
+  DeployScriptsTestFixtures;
 
 const SB_SECRET_SENTINEL = "SYNTHETIC_SB_SECRET_9001";
 const JOB_SECRET_SENTINEL = "SYNTHETIC_JOB_SECRET_9002";
@@ -92,11 +84,11 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
         flyAppsListExitCode?: number;
       }>,
     ) => {
-      const block = findRunbookBashBlock(
+      const block = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
         _stepQuery({ step: "3.", contains: "fly apps list --org" }),
       );
       const cli = installRecordingClis({ tempDirs, ...cliOptions });
-      const { env } = createRunbookTestEnv({
+      const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
         tempDirs,
         binDir: cli.binDir,
         extra: STEP3_ENV,
@@ -231,7 +223,7 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     "secret entry isolation for $name",
     ({ query, stdin, blankStdin, expectedPayload, expectedArgvSnippets }) => {
       it.each(
-        AVAILABLE_SHELLS.flatMap((shell) => {
+        JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS.flatMap((shell) => {
           return [
             { shell, exitCode: 0 },
             { shell, exitCode: 1 },
@@ -240,18 +232,20 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
       )(
         "passes secrets off argv without leaking to $shell trace, HISTFILE, or TMPDIR (exit $exitCode)",
         ({ shell, exitCode }) => {
-          const block = findRunbookBashBlock(query);
+          const block =
+            JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
           const fixture = createDeployCheckoutFixture({ tempDirs });
           const cli = installRecordingClis({ tempDirs, exitCode });
           const histFile =
             shell === "zsh"
               ? join(createTempDir(tempDirs), "zsh_history")
               : undefined;
-          const { tmpDir, env } = createRunbookTestEnv({
-            tempDirs,
-            binDir: cli.binDir,
-            extra: SECRET_ENTRY_ENV,
-          });
+          const { tmpDir, env } =
+            JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+              tempDirs,
+              binDir: cli.binDir,
+              extra: SECRET_ENTRY_ENV,
+            });
 
           const result = runShellSnippet({
             shell,
@@ -284,17 +278,19 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
         },
       );
 
-      it.each(AVAILABLE_SHELLS)(
+      it.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
         "rejects blank or whitespace-only input in %s before invoking CLIs",
         (shell) => {
-          const block = findRunbookBashBlock(query);
+          const block =
+            JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
           const fixture = createDeployCheckoutFixture({ tempDirs });
           const cli = installRecordingClis({ tempDirs, exitCode: 0 });
-          const { tmpDir, env } = createRunbookTestEnv({
-            tempDirs,
-            binDir: cli.binDir,
-            extra: SECRET_ENTRY_ENV,
-          });
+          const { tmpDir, env } =
+            JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+              tempDirs,
+              binDir: cli.binDir,
+              extra: SECRET_ENTRY_ENV,
+            });
 
           const result = runShellSnippet({
             shell,
@@ -314,24 +310,25 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
   );
 
   it("runs the CI temp-file block outside repo root with a two-word token without leaking", () => {
-    const block = findRunbookBashBlock({
+    const block = JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
       heading: "Deploying from CI (optional)",
       contains: "AVA_JOB_SERVER_DEPLOY_ENV_FILE",
     });
     const fixture = createDeployCheckoutFixture({ tempDirs, gitCommit: true });
-    const fakeFly = createFakeFly({ tempDirs });
-    const { tmpDir, env } = createRunbookTestEnv({
-      tempDirs,
-      binDir: fakeFly.fakeBin,
-      extra: {
-        ENVIRONMENT: "staging",
-        ...FLY_ENV,
-        FLY_API_TOKEN: "FlyV1 synthetic-ci-token",
-        FAKE_FLY_LOG: fakeFly.logPath,
-        FAKE_FLY_TOKEN_LOG: fakeFly.tokenLogPath,
-        FAKE_FLY_CONFIG_COPY: fakeFly.configCopyPath,
-      },
-    });
+    const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
+    const { tmpDir, env } =
+      JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+        tempDirs,
+        binDir: fakeFly.fakeBin,
+        extra: {
+          ENVIRONMENT: "staging",
+          ...DeployScriptsTestFixtures.FLY_ENV,
+          FLY_API_TOKEN: "FlyV1 synthetic-ci-token",
+          FAKE_FLY_LOG: fakeFly.logPath,
+          FAKE_FLY_TOKEN_LOG: fakeFly.tokenLogPath,
+          FAKE_FLY_CONFIG_COPY: fakeFly.configCopyPath,
+        },
+      });
 
     const result = runShellSnippet({
       shell: "bash",
@@ -369,14 +366,18 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
 
     it("returns undefined when zsh is absent from PATH and fallbackPaths", () => {
       const emptyDir = createTempDir(tempDirs);
-      const found = resolveShellBinary({ ...zshOpts, pathEnv: emptyDir });
+      const found = getShellBinaryFromPaths({ ...zshOpts, pathEnv: emptyDir });
       expect(found).toBeUndefined();
     });
 
     it("returns the executable zsh path when present on PATH", () => {
       const binDir = createTempDir(tempDirs);
-      writeMockCli({ binDir, name: "zsh", scriptBody: "#!/bin/sh\nexit 0\n" });
-      const found = resolveShellBinary({ ...zshOpts, pathEnv: binDir });
+      JobServerFlyRunbookTestFixtures.writeMockCli({
+        binDir,
+        name: "zsh",
+        scriptBody: "#!/bin/sh\nexit 0\n",
+      });
+      const found = getShellBinaryFromPaths({ ...zshOpts, pathEnv: binDir });
       expect(found).toBe(join(binDir, "zsh"));
     });
 

@@ -2,20 +2,9 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createDeployCheckoutFixture,
-  createFakeFly,
-  createTempDir,
-  FLY_ENV,
-  writeEnvFile,
-} from "./deployScripts.fixtures";
-import {
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  runShellSnippet,
-  writeMockCli,
-} from "./jobServerFlyRunbook.fixtures";
-import { installAcceptanceClis } from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 const PROVENANCE_QUERY = {
   heading: "Steps per environment",
@@ -82,8 +71,8 @@ function _installStrictRollbackFly(
     machineListJson?: string;
   }>,
 ): { binDir: string; argvLog: string } {
-  const dir = createTempDir(options.tempDirs);
-  const binDir = createTempDir(options.tempDirs);
+  const dir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
+  const binDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
   const argvLog = join(dir, "fly.log");
   const machineListPath = join(dir, "machines.json");
   const imagePath = join(dir, "image.json");
@@ -92,7 +81,7 @@ function _installStrictRollbackFly(
     options.machineListJson ?? JSON.stringify([{ id: "mach-01" }]),
   );
   writeFileSync(imagePath, options.imageShowJson);
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "fly",
     scriptBody: _buildStrictFlyScript({ argvLog, machineListPath, imagePath }),
@@ -136,13 +125,18 @@ describe("job-server-fly-runbook.md canonical provenance and rollback guards", (
         ),
       },
     ])("rejects $label with non-zero exit", ({ entry }) => {
-      const block = findRunbookBashBlock(PROVENANCE_QUERY);
-      const fixture = createDeployCheckoutFixture({ tempDirs });
-      const cli = installAcceptanceClis({
+      const block =
+        JobServerFlyRunbookTestFixtures.findRunbookBashBlock(PROVENANCE_QUERY);
+      const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
         tempDirs,
-        imageShowJson: JSON.stringify([entry]),
       });
-      const { env } = createRunbookTestEnv({
+      const cli = JobServerFlyRunbookRecoveryTestFixtures.installAcceptanceClis(
+        {
+          tempDirs,
+          imageShowJson: JSON.stringify([entry]),
+        },
+      );
+      const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
         tempDirs,
         binDir: cli.binDir,
         extra: {
@@ -151,7 +145,7 @@ describe("job-server-fly-runbook.md canonical provenance and rollback guards", (
         },
       });
 
-      const result = runShellSnippet({
+      const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell: "bash",
         cwd: fixture.rootDir,
         code: block.code,
@@ -162,14 +156,19 @@ describe("job-server-fly-runbook.md canonical provenance and rollback guards", (
     });
 
     it("passes canonical Fly identity and prints exact machine, commit, and digest reference", () => {
-      const block = findRunbookBashBlock(PROVENANCE_QUERY);
-      const fixture = createDeployCheckoutFixture({ tempDirs });
-      const entry = _buildImageEntry();
-      const cli = installAcceptanceClis({
+      const block =
+        JobServerFlyRunbookTestFixtures.findRunbookBashBlock(PROVENANCE_QUERY);
+      const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
         tempDirs,
-        imageShowJson: JSON.stringify(entry),
       });
-      const { env } = createRunbookTestEnv({
+      const entry = _buildImageEntry();
+      const cli = JobServerFlyRunbookRecoveryTestFixtures.installAcceptanceClis(
+        {
+          tempDirs,
+          imageShowJson: JSON.stringify(entry),
+        },
+      );
+      const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
         tempDirs,
         binDir: cli.binDir,
         extra: {
@@ -179,7 +178,7 @@ describe("job-server-fly-runbook.md canonical provenance and rollback guards", (
         },
       });
 
-      const result = runShellSnippet({
+      const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell: "bash",
         cwd: fixture.rootDir,
         code: block.code,
@@ -203,18 +202,22 @@ describe("job-server-fly-runbook.md canonical provenance and rollback guards", (
     ])(
       "rejects malformed EXPECTED_COMMIT ($label) before invoking fly deploy",
       ({ expectedCommit }) => {
-        const block = findRunbookBashBlock(IMAGE_ROLLBACK_QUERY);
-        const { rootDir } = createDeployCheckoutFixture({
-          tempDirs,
-          gitCommit: true,
-        });
-        writeEnvFile({
+        const block =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+            IMAGE_ROLLBACK_QUERY,
+          );
+        const { rootDir } =
+          DeployScriptsTestFixtures.createDeployCheckoutFixture({
+            tempDirs,
+            gitCommit: true,
+          });
+        DeployScriptsTestFixtures.writeEnvFile({
           dir: rootDir,
           fileName: ".env.job-server.staging",
-          values: FLY_ENV,
+          values: DeployScriptsTestFixtures.FLY_ENV,
         });
-        const fakeFly = createFakeFly({ tempDirs });
-        const { env } = createRunbookTestEnv({
+        const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
+        const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
           tempDirs,
           binDir: fakeFly.fakeBin,
           extra: {
@@ -227,7 +230,7 @@ describe("job-server-fly-runbook.md canonical provenance and rollback guards", (
           },
         });
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: rootDir,
           code: block.code,
@@ -248,22 +251,30 @@ describe("job-server-fly-runbook.md canonical provenance and rollback guards", (
     ])(
       "round-trips Step 6 provenance output into digest-only direct-image rollback $label",
       ({ passMachineId }) => {
-        const step6Block = findRunbookBashBlock(PROVENANCE_QUERY);
-        const rollbackBlock = findRunbookBashBlock(IMAGE_ROLLBACK_QUERY);
-        const { rootDir } = createDeployCheckoutFixture({
-          tempDirs,
-          gitCommit: true,
-        });
-        writeEnvFile({
+        const step6Block =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+            PROVENANCE_QUERY,
+          );
+        const rollbackBlock =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+            IMAGE_ROLLBACK_QUERY,
+          );
+        const { rootDir } =
+          DeployScriptsTestFixtures.createDeployCheckoutFixture({
+            tempDirs,
+            gitCommit: true,
+          });
+        DeployScriptsTestFixtures.writeEnvFile({
           dir: rootDir,
           fileName: ".env.job-server.staging",
-          values: FLY_ENV,
+          values: DeployScriptsTestFixtures.FLY_ENV,
         });
-        const step6Cli = installAcceptanceClis({
-          tempDirs,
-          imageShowJson: JSON.stringify(_buildImageEntry()),
-        });
-        const step6Env = createRunbookTestEnv({
+        const step6Cli =
+          JobServerFlyRunbookRecoveryTestFixtures.installAcceptanceClis({
+            tempDirs,
+            imageShowJson: JSON.stringify(_buildImageEntry()),
+          });
+        const step6Env = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
           tempDirs,
           binDir: step6Cli.binDir,
           extra: {
@@ -272,7 +283,7 @@ describe("job-server-fly-runbook.md canonical provenance and rollback guards", (
             MACHINE_ID: "mach-01",
           },
         });
-        const step6Result = runShellSnippet({
+        const step6Result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: rootDir,
           code: step6Block.code,
@@ -291,18 +302,19 @@ describe("job-server-fly-runbook.md canonical provenance and rollback guards", (
           tempDirs,
           imageShowJson: JSON.stringify(digestOnlyEntry),
         });
-        const rollbackEnv = createRunbookTestEnv({
-          tempDirs,
-          binDir: rollbackCli.binDir,
-          extra: {
-            ENVIRONMENT: "staging",
-            IMAGE_REF: printedRef ?? "",
-            EXPECTED_COMMIT: printedCommit ?? "",
-            ...(passMachineId ? { MACHINE_ID: printedMachine ?? "" } : {}),
-          },
-        });
+        const rollbackEnv =
+          JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+            tempDirs,
+            binDir: rollbackCli.binDir,
+            extra: {
+              ENVIRONMENT: "staging",
+              IMAGE_REF: printedRef ?? "",
+              EXPECTED_COMMIT: printedCommit ?? "",
+              ...(passMachineId ? { MACHINE_ID: printedMachine ?? "" } : {}),
+            },
+          });
 
-        const rollbackResult = runShellSnippet({
+        const rollbackResult = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: rootDir,
           code: rollbackBlock.code,

@@ -2,24 +2,17 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createFakeFly,
-  createTempDir,
-  DEPLOY_DIR,
-  DEPLOY_SCRIPT,
-  FLY_ENV,
-  runDeployScript,
-} from "./deployScripts.fixtures";
-import {
-  AVAILABLE_SHELLS,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
-const LOAD_ENV_SCRIPT = join(DEPLOY_DIR, "load-deploy-env.sh");
+const LOAD_ENV_SCRIPT = join(
+  DeployScriptsTestFixtures.DEPLOY_DIR,
+  "load-deploy-env.sh",
+);
 
 function _buildFakeFlyEnv(
   options: Readonly<{
-    fakeFly: ReturnType<typeof createFakeFly>;
+    fakeFly: ReturnType<typeof DeployScriptsTestFixtures.createFakeFly>;
     extra?: Readonly<Record<string, string>>;
   }>,
 ): Record<string, string> {
@@ -41,9 +34,11 @@ function _writeRawEnvFile(
 ): string {
   const envFile = join(options.dir, options.fileName);
   const lines = [
-    ...Object.entries(FLY_ENV).map(([name, value]) => {
-      return `${name}=${value}`;
-    }),
+    ...Object.entries(DeployScriptsTestFixtures.FLY_ENV).map(
+      ([name, value]) => {
+        return `${name}=${value}`;
+      },
+    ),
     options.tokenLine,
   ];
   writeFileSync(envFile, `${lines.join("\n")}\n`);
@@ -78,16 +73,16 @@ describe("deploy-job-server.sh token quoting", () => {
       ])(
         "passes $form multi-word FLY_API_TOKEN to both fly calls without leaking",
         ({ tokenLine }) => {
-          const dir = createTempDir(tempDirs);
+          const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
           const envFile = _writeRawEnvFile({
             dir,
             fileName: `.env.job-server.${environment}`,
             tokenLine,
           });
-          const fakeFly = createFakeFly({ tempDirs });
+          const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-          const result = runDeployScript({
-            script: DEPLOY_SCRIPT,
+          const result = DeployScriptsTestFixtures.runDeployScript({
+            script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
             args: [environment],
             env: _buildFakeFlyEnv({
               fakeFly,
@@ -117,16 +112,16 @@ describe("deploy-job-server.sh token quoting", () => {
       );
 
       it("rejects unquoted multi-word FLY_API_TOKEN before invoking fly without leaking", () => {
-        const dir = createTempDir(tempDirs);
+        const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
         const envFile = _writeRawEnvFile({
           dir,
           fileName: `.env.job-server.${environment}`,
           tokenLine: "FLY_API_TOKEN=FlyV1 synthetic-leaked-fragment",
         });
-        const fakeFly = createFakeFly({ tempDirs });
+        const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-        const result = runDeployScript({
-          script: DEPLOY_SCRIPT,
+        const result = DeployScriptsTestFixtures.runDeployScript({
+          script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
           args: [environment],
           env: _buildFakeFlyEnv({
             fakeFly,
@@ -148,7 +143,7 @@ describe("deploy-job-server.sh token quoting", () => {
 
   it("shows a quoted FlyV1 FLY_API_TOKEN placeholder in .env.job-server.deploy.example", () => {
     const examplePath = join(
-      DEPLOY_DIR,
+      DeployScriptsTestFixtures.DEPLOY_DIR,
       "..",
       "..",
       "..",
@@ -159,11 +154,11 @@ describe("deploy-job-server.sh token quoting", () => {
     expect(example).toMatch(/^#\s*FLY_API_TOKEN="FlyV1 [^"]+"$/m);
   });
 
-  describe.each(AVAILABLE_SHELLS)(
+  describe.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
     "load-deploy-env.sh direct sourcing in %s",
     (shell) => {
       it("loads a valid two-word FLY_API_TOKEN under outer set -x without leaking", () => {
-        const dir = createTempDir(tempDirs);
+        const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
         const envFile = _writeRawEnvFile({
           dir,
           fileName: ".env.job-server.staging",
@@ -178,7 +173,7 @@ describe("deploy-job-server.sh token quoting", () => {
           `printf 'xtrace=%s\\napp=%s\\ntoken=%s\\n' "$xtrace_after" "\${FLY_APP_NAME-unset}" "\${FLY_API_TOKEN-unset}" > "${probeFile}"`,
         ].join("\n");
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell,
           code,
           traceOuter: true,
@@ -195,7 +190,7 @@ describe("deploy-job-server.sh token quoting", () => {
       });
 
       it("rejects malformed unquoted FLY_API_TOKEN under outer set -x with zero partial settings", () => {
-        const dir = createTempDir(tempDirs);
+        const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
         const envFile = _writeRawEnvFile({
           dir,
           fileName: ".env.job-server.staging",
@@ -210,7 +205,7 @@ describe("deploy-job-server.sh token quoting", () => {
           'exit "$rc"',
         ].join("\n");
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell,
           code,
           traceOuter: true,

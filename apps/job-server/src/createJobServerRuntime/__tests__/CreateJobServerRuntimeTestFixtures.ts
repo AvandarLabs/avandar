@@ -18,18 +18,10 @@ import type {
 } from "@job-server/testing/createNoopJobHandler";
 import type { LightMyRequestResponse } from "fastify";
 
-/** Shared secret used by `createJobServerRuntime` tests. */
-export const SECRET = "example-shared-secret-0001";
-/** Idle exit delay used by `createJobServerRuntime` tests. */
-export const IDLE_EXIT_MS = 120_000;
-/** First synthetic job ID for `createJobServerRuntime` tests. */
-export const JOB_ID_1 = uuid<"BackgroundJob">(
-  "00000000-0000-4000-8000-000000000001",
-);
-/** Second synthetic job ID for `createJobServerRuntime` tests. */
-export const JOB_ID_2 = uuid<"BackgroundJob">(
-  "00000000-0000-4000-8000-000000000002",
-);
+const SECRET = "example-shared-secret-0001";
+const IDLE_EXIT_MS = 120_000;
+const JOB_ID_1 = uuid<"BackgroundJob">("00000000-0000-4000-8000-000000000001");
+const JOB_ID_2 = uuid<"BackgroundJob">("00000000-0000-4000-8000-000000000002");
 
 type CreateHarnessOptions = {
   activeRuntimes: JobServerRuntime[];
@@ -39,16 +31,11 @@ type CreateHarnessOptions = {
   forcedExitMs?: number;
 };
 
-/** Builds a test claimed job with the given ID. */
-export function makeJob(jobId: BackgroundJob.Id): FakeJobStoreQueueEntry {
+function _makeJob(jobId: BackgroundJob.Id): FakeJobStoreQueueEntry {
   return createTestClaimedJob({ job: { id: jobId } });
 }
 
-/**
- * Builds a `createJobServerRuntime` harness with a fake job store, captured
- * exit codes, and a POST /wake helper. Used by the split runtime suites.
- */
-export function createHarness(options: Readonly<CreateHarnessOptions>): {
+function _createHarness(options: Readonly<CreateHarnessOptions>): {
   jobStore: FakeJobStore;
   exitCodes: number[];
   runtime: JobServerRuntime;
@@ -82,20 +69,24 @@ export function createHarness(options: Readonly<CreateHarnessOptions>): {
   return { jobStore, exitCodes, runtime, postWake };
 }
 
-/** Collects unhandled rejections raised while `run` executes. */
-export async function collectUnhandledRejections(
-  run: () => Promise<void>,
-): Promise<unknown[]> {
-  const rejections: unknown[] = [];
-  const onUnhandled = (reason: unknown) => {
-    rejections.push(reason);
-  };
-  process.on("unhandledRejection", onUnhandled);
-  try {
-    await run();
-    await Promise.resolve();
-  } finally {
-    process.off("unhandledRejection", onUnhandled);
-  }
-  return rejections;
-}
+/**
+ * Builds runtimes, fake jobs, and wake requests for the shutdown and idle-wake
+ * tests.
+ */
+export const CreateJobServerRuntimeTestFixtures = {
+  /** Shared secret used by `createJobServerRuntime` tests. */
+  SECRET,
+  /** Idle exit delay used by `createJobServerRuntime` tests. */
+  IDLE_EXIT_MS,
+  /** First synthetic job ID for `createJobServerRuntime` tests. */
+  JOB_ID_1,
+  /** Second synthetic job ID for `createJobServerRuntime` tests. */
+  JOB_ID_2,
+  /** Builds a test claimed job with the given ID. */
+  makeJob: _makeJob,
+  /**
+   * Builds a `createJobServerRuntime` harness with a fake job store, captured
+   * exit codes, and a POST /wake helper. Used by the split runtime suites.
+   */
+  createHarness: _createHarness,
+};

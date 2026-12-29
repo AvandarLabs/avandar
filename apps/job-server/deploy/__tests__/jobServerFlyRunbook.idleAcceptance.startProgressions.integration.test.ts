@@ -4,18 +4,13 @@
  */
 import { rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDeployCheckoutFixture } from "./deployScripts.fixtures";
-import {
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  buildFlyLogEntry,
-  buildFlyMachineStatus,
-  installAcceptanceClis,
-} from "./jobServerFlyRunbook.recovery.fixtures";
-import { STEP8_VERIFY_QUERY } from "./jobServerFlyRunbook.step8.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookIdleAcceptanceTestFixtures } from "./JobServerFlyRunbookIdleAcceptanceTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
+
+const { makeFlyMachineStatusJsonFromOptions } =
+  JobServerFlyRunbookRecoveryTestFixtures;
 
 const BASELINE_0850 = "2026-12-29T08:50:00Z";
 const T_0855 = Date.parse("2026-12-29T08:55:00.000Z");
@@ -35,11 +30,16 @@ const CLEAN_WIRE_EXIT = {
   },
 };
 
-const CLEAN_0859_LOG = buildFlyLogEntry({
-  message: JSON.stringify({ level: 30, msg: "Shutting down.", reason: "idle" }),
-  timestamp: "2026-12-29T08:59:59.000Z",
-  provider: "app",
-});
+const CLEAN_0859_LOG =
+  JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
+    message: JSON.stringify({
+      level: 30,
+      msg: "Shutting down.",
+      reason: "idle",
+    }),
+    timestamp: "2026-12-29T08:59:59.000Z",
+    provider: "app",
+  });
 
 function _startEv(
   options: Readonly<{
@@ -90,14 +90,20 @@ describe("job-server-fly-runbook.md idle verifier starting-to-started progressio
       logsStream?: string;
     }>,
   ) => {
-    const block = findRunbookBashBlock(STEP8_VERIFY_QUERY);
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const cli = installAcceptanceClis({
+    const block = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+      JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8_VERIFY_QUERY,
+    );
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
       tempDirs,
-      machineStatusJson: buildFlyMachineStatus({ events: options.events }),
+    });
+    const cli = JobServerFlyRunbookRecoveryTestFixtures.installAcceptanceClis({
+      tempDirs,
+      machineStatusJson: makeFlyMachineStatusJsonFromOptions({
+        events: options.events,
+      }),
       logsStream: `${options.logsStream ?? CLEAN_0859_LOG}\n`,
     });
-    const { env } = createRunbookTestEnv({
+    const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
       tempDirs,
       binDir: cli.binDir,
       extra: {
@@ -106,7 +112,7 @@ describe("job-server-fly-runbook.md idle verifier starting-to-started progressio
         CYCLE_START_UTC: BASELINE_0850,
       },
     });
-    return runShellSnippet({
+    return JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: block.code,
@@ -344,7 +350,7 @@ describe("job-server-fly-runbook.md idle verifier starting-to-started progressio
 
     it("fails non-zero on a pre-exit app error logged between starting and started", () => {
       const logsStream = [
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: JSON.stringify({ level: 50, msg: "Early boot error." }),
           timestamp: "2026-12-29T08:55:00.500Z",
           provider: "app",

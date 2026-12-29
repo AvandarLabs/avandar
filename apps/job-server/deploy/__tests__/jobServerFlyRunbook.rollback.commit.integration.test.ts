@@ -2,19 +2,9 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createTempDir,
-  createTwoCommitRepo,
-  runIsolatedGit,
-} from "./deployScripts.fixtures";
-import {
-  AVAILABLE_SHELLS,
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  runShellSnippet,
-  writeMockCli,
-} from "./jobServerFlyRunbook.fixtures";
-import { installRecoveryClis } from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 const COMMIT_ROLLBACK_QUERY = {
   heading: "Rolling back",
@@ -22,36 +12,37 @@ const COMMIT_ROLLBACK_QUERY = {
 };
 const CLEAN_SHA = "0123456789abcdef0123456789abcdef01234567";
 
-type CommitRollbackOptions = Readonly<{
+type CommitRollbackOptions = {
   tempDirs: string[];
   shell?: "bash" | "zsh";
   targetCommit?: string;
   pnpmRc?: number;
   dirty?: boolean;
-}>;
+};
 
 type CommitRollbackResult = {
   status: number;
   repoDir: string;
   firstSha: string;
   originalBranch: string;
-  cli: ReturnType<typeof installRecoveryClis>;
+  cli: ReturnType<
+    typeof JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis
+  >;
 };
 
 function _runCommitRollback(
-  options: CommitRollbackOptions,
+  options: Readonly<CommitRollbackOptions>,
 ): CommitRollbackResult {
-  const { repoDir, firstSha, originalBranch } = createTwoCommitRepo(
-    options.tempDirs,
-  );
+  const { repoDir, firstSha, originalBranch } =
+    DeployScriptsTestFixtures.createTwoCommitRepo(options.tempDirs);
   if (options.dirty) {
     writeFileSync(join(repoDir, "dirty.txt"), "uncommitted\n");
   }
-  const cli = installRecoveryClis({
+  const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis({
     tempDirs: options.tempDirs,
     pnpmRc: options.pnpmRc,
   });
-  const { env } = createRunbookTestEnv({
+  const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
     tempDirs: options.tempDirs,
     binDir: cli.binDir,
     extra: {
@@ -59,10 +50,12 @@ function _runCommitRollback(
       TARGET_COMMIT: options.targetCommit ?? firstSha,
     },
   });
-  const result = runShellSnippet({
+  const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
     shell: options.shell ?? "bash",
     cwd: repoDir,
-    code: findRunbookBashBlock(COMMIT_ROLLBACK_QUERY).code,
+    code: JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+      COMMIT_ROLLBACK_QUERY,
+    ).code,
     env,
   });
   return { status: result.status, repoDir, firstSha, originalBranch, cli };
@@ -87,29 +80,39 @@ describe("job-server-fly-runbook.md rollback", () => {
       expect(status).toBeGreaterThan(0);
       expect(existsSync(cli.argvLog)).toBe(false);
       expect(
-        runIsolatedGit({ cwd: repoDir, args: ["branch", "--show-current"] }),
+        DeployScriptsTestFixtures.runIsolatedGit({
+          cwd: repoDir,
+          args: ["branch", "--show-current"],
+        }),
       ).toBe(originalBranch);
     });
 
     it("halts non-zero before git switch or pnpm deploy when git status --porcelain exits non-zero", () => {
-      const repoDir = createTempDir(tempDirs);
-      const cli = installRecoveryClis({ tempDirs });
-      const gitBinDir = createTempDir(tempDirs);
-      const gitLogPath = join(createTempDir(tempDirs), "git.log");
-      writeMockCli({
+      const repoDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+      const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis({
+        tempDirs,
+      });
+      const gitBinDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+      const gitLogPath = join(
+        DeployScriptsTestFixtures.createTempDir(tempDirs),
+        "git.log",
+      );
+      JobServerFlyRunbookTestFixtures.writeMockCli({
         binDir: gitBinDir,
         name: "git",
         scriptBody: `#!/bin/sh\nprintf "%s\\n" "$*" >> "${gitLogPath}"\nif [ "$1" = "status" ]; then exit 128; fi\nexit 0\n`,
       });
-      const { env } = createRunbookTestEnv({
+      const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
         tempDirs,
         binDir: `${gitBinDir}:${cli.binDir}`,
         extra: { ENVIRONMENT: "staging", TARGET_COMMIT: CLEAN_SHA },
       });
-      const result = runShellSnippet({
+      const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell: "bash",
         cwd: repoDir,
-        code: findRunbookBashBlock(COMMIT_ROLLBACK_QUERY).code,
+        code: JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+          COMMIT_ROLLBACK_QUERY,
+        ).code,
         env,
       });
 
@@ -127,12 +130,15 @@ describe("job-server-fly-runbook.md rollback", () => {
       expect(status).toBeGreaterThan(0);
       expect(existsSync(cli.argvLog)).toBe(false);
       expect(
-        runIsolatedGit({ cwd: repoDir, args: ["branch", "--show-current"] }),
+        DeployScriptsTestFixtures.runIsolatedGit({
+          cwd: repoDir,
+          args: ["branch", "--show-current"],
+        }),
       ).toBe(originalBranch);
     });
 
     it.each(
-      AVAILABLE_SHELLS.flatMap((shell) => {
+      JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS.flatMap((shell) => {
         return [
           { shell, label: "fails", pnpmRc: 1 },
           { shell, label: "succeeds", pnpmRc: 0 },
@@ -147,7 +153,10 @@ describe("job-server-fly-runbook.md rollback", () => {
         expect(status).toBe(pnpmRc);
         expect(readFileSync(cli.pnpmHeadLog, "utf8").trim()).toBe(firstSha);
         expect(
-          runIsolatedGit({ cwd: repoDir, args: ["branch", "--show-current"] }),
+          DeployScriptsTestFixtures.runIsolatedGit({
+            cwd: repoDir,
+            args: ["branch", "--show-current"],
+          }),
         ).toBe(originalBranch);
       },
     );

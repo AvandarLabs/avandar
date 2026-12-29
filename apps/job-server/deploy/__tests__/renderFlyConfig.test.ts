@@ -2,19 +2,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  DEPLOY_DIR,
-  FLY_ENV,
-  RENDER_SCRIPT,
-  runDeployScript,
-} from "./deployScripts.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
 
 describe("render-fly-config.sh", () => {
   it("fills every placeholder from the environment with expected Fly settings", () => {
-    const result = runDeployScript({
-      script: RENDER_SCRIPT,
+    const result = DeployScriptsTestFixtures.runDeployScript({
+      script: DeployScriptsTestFixtures.RENDER_SCRIPT,
       args: [],
-      env: FLY_ENV,
+      env: DeployScriptsTestFixtures.FLY_ENV,
     });
 
     expect(result.status).toBe(0);
@@ -38,10 +33,10 @@ describe("render-fly-config.sh", () => {
   });
 
   it("renders health check timing within the 10-second wake budget", () => {
-    const result = runDeployScript({
-      script: RENDER_SCRIPT,
+    const result = DeployScriptsTestFixtures.runDeployScript({
+      script: DeployScriptsTestFixtures.RENDER_SCRIPT,
       args: [],
-      env: FLY_ENV,
+      env: DeployScriptsTestFixtures.FLY_ENV,
     });
 
     expect(result.status).toBe(0);
@@ -53,9 +48,14 @@ describe("render-fly-config.sh", () => {
   });
 
   it("fails naming the missing variable when one variable is unset", () => {
-    const { FLY_APP_NAME: _omitted, ...env } = FLY_ENV;
+    const { FLY_APP_NAME: _omitted, ...env } =
+      DeployScriptsTestFixtures.FLY_ENV;
 
-    const result = runDeployScript({ script: RENDER_SCRIPT, args: [], env });
+    const result = DeployScriptsTestFixtures.runDeployScript({
+      script: DeployScriptsTestFixtures.RENDER_SCRIPT,
+      args: [],
+      env,
+    });
 
     expect(result.status).not.toBe(0);
     expect(result.stdout).toBe("");
@@ -65,14 +65,19 @@ describe("render-fly-config.sh", () => {
   });
 
   it("fails naming all missing or whitespace-only variables", () => {
-    const { FLY_APP_NAME: _omitted, ...rest } = FLY_ENV;
+    const { FLY_APP_NAME: _omitted, ...rest } =
+      DeployScriptsTestFixtures.FLY_ENV;
     const env = {
       ...rest,
       FLY_PRIMARY_REGION: "   ",
       JOB_SERVER_IDLE_EXIT_MS: "\t ",
     };
 
-    const result = runDeployScript({ script: RENDER_SCRIPT, args: [], env });
+    const result = DeployScriptsTestFixtures.runDeployScript({
+      script: DeployScriptsTestFixtures.RENDER_SCRIPT,
+      args: [],
+      env,
+    });
 
     expect(result.status).not.toBe(0);
     expect(result.stdout).toBe("");
@@ -112,10 +117,10 @@ describe("render-fly-config.sh", () => {
     { variable: "FLY_VM_MEMORY", value: "512MB" },
     { variable: "FLY_VM_MEMORY", value: " 512mb" },
   ])("rejects malformed $variable value $value", ({ variable, value }) => {
-    const result = runDeployScript({
-      script: RENDER_SCRIPT,
+    const result = DeployScriptsTestFixtures.runDeployScript({
+      script: DeployScriptsTestFixtures.RENDER_SCRIPT,
       args: [],
-      env: { ...FLY_ENV, [variable]: value },
+      env: { ...DeployScriptsTestFixtures.FLY_ENV, [variable]: value },
     });
 
     expect(result.status).not.toBe(0);
@@ -138,10 +143,13 @@ describe("render-fly-config.sh", () => {
   ])(
     "rejects out-of-bounds or malformed JOB_SERVER_IDLE_EXIT_MS %s",
     (value) => {
-      const result = runDeployScript({
-        script: RENDER_SCRIPT,
+      const result = DeployScriptsTestFixtures.runDeployScript({
+        script: DeployScriptsTestFixtures.RENDER_SCRIPT,
         args: [],
-        env: { ...FLY_ENV, JOB_SERVER_IDLE_EXIT_MS: value },
+        env: {
+          ...DeployScriptsTestFixtures.FLY_ENV,
+          JOB_SERVER_IDLE_EXIT_MS: value,
+        },
       });
 
       expect(result.status).not.toBe(0);
@@ -155,10 +163,13 @@ describe("render-fly-config.sh", () => {
   it.each(["1", "300000", "2147483647"])(
     "accepts valid JOB_SERVER_IDLE_EXIT_MS %s",
     (value) => {
-      const result = runDeployScript({
-        script: RENDER_SCRIPT,
+      const result = DeployScriptsTestFixtures.runDeployScript({
+        script: DeployScriptsTestFixtures.RENDER_SCRIPT,
         args: [],
-        env: { ...FLY_ENV, JOB_SERVER_IDLE_EXIT_MS: value },
+        env: {
+          ...DeployScriptsTestFixtures.FLY_ENV,
+          JOB_SERVER_IDLE_EXIT_MS: value,
+        },
       });
 
       expect(result.status).toBe(0);
@@ -169,10 +180,10 @@ describe("render-fly-config.sh", () => {
   it.each(["a", "a1", "example-job-server-1", "a".repeat(63)])(
     "writes valid FLY_APP_NAME %s to the rendered config",
     (value) => {
-      const result = runDeployScript({
-        script: RENDER_SCRIPT,
+      const result = DeployScriptsTestFixtures.runDeployScript({
+        script: DeployScriptsTestFixtures.RENDER_SCRIPT,
         args: [],
-        env: { ...FLY_ENV, FLY_APP_NAME: value },
+        env: { ...DeployScriptsTestFixtures.FLY_ENV, FLY_APP_NAME: value },
       });
 
       expect(result.status).toBe(0);
@@ -198,10 +209,10 @@ describe("render-fly-config.sh", () => {
   ])(
     "writes documented FLY_VM_SIZE preset %s to the rendered config",
     (value) => {
-      const result = runDeployScript({
-        script: RENDER_SCRIPT,
+      const result = DeployScriptsTestFixtures.runDeployScript({
+        script: DeployScriptsTestFixtures.RENDER_SCRIPT,
         args: [],
-        env: { ...FLY_ENV, FLY_VM_SIZE: value },
+        env: { ...DeployScriptsTestFixtures.FLY_ENV, FLY_VM_SIZE: value },
       });
 
       expect(result.status).toBe(0);
@@ -212,8 +223,8 @@ describe("render-fly-config.sh", () => {
   it.each([["-h"], ["--help"]])(
     "prints help for %s without reading the environment",
     (flag) => {
-      const result = runDeployScript({
-        script: RENDER_SCRIPT,
+      const result = DeployScriptsTestFixtures.runDeployScript({
+        script: DeployScriptsTestFixtures.RENDER_SCRIPT,
         args: [flag],
         env: {},
       });
@@ -230,10 +241,10 @@ describe("render-fly-config.sh", () => {
     [["-h", "foo"]],
     [["foo", "--help"]],
   ])("rejects invalid or extra args %j with exit code 2", (args) => {
-    const result = runDeployScript({
-      script: RENDER_SCRIPT,
+    const result = DeployScriptsTestFixtures.runDeployScript({
+      script: DeployScriptsTestFixtures.RENDER_SCRIPT,
       args,
-      env: FLY_ENV,
+      env: DeployScriptsTestFixtures.FLY_ENV,
     });
 
     expect(result.status).toBe(2);
@@ -241,9 +252,9 @@ describe("render-fly-config.sh", () => {
     expect(result.stderr).toMatch(/Usage:/);
   });
 
-  it("keeps no deployment-specific details in the template", () => {
+  it("omits Avandar from the template regardless of case", () => {
     const template = readFileSync(
-      join(DEPLOY_DIR, "fly.toml.template"),
+      join(DeployScriptsTestFixtures.DEPLOY_DIR, "fly.toml.template"),
       "utf8",
     );
 

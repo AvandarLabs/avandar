@@ -1,4 +1,3 @@
-/** Shared fixtures for executing fenced bash blocks from the Fly runbook. */
 import { spawnSync } from "node:child_process";
 import {
   accessSync,
@@ -8,18 +7,16 @@ import {
   writeFileSync,
 } from "node:fs";
 import { delimiter, join } from "node:path";
-import { createTempDir, DEPLOY_DIR } from "./deployScripts.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
 import type { SpawnSyncReturns } from "node:child_process";
 
-/** Absolute path of `docs/architecture/job-server-fly-runbook.md`. */
-export const RUNBOOK_PATH = join(
-  DEPLOY_DIR,
+const RUNBOOK_PATH = join(
+  DeployScriptsTestFixtures.DEPLOY_DIR,
   "../../../docs/architecture/job-server-fly-runbook.md",
 );
 
-/** Absolute path of the upstream-faithful dotenv fixture parser CLI. */
-export const PARSE_DOTENV_FIXTURE = join(
-  DEPLOY_DIR,
+const PARSE_DOTENV_FIXTURE = join(
+  DeployScriptsTestFixtures.DEPLOY_DIR,
   "__tests__",
   "parseDotenvFixture.mjs",
 );
@@ -33,11 +30,7 @@ function _isExecutableFile(filePath: string): boolean {
   }
 }
 
-/**
- * Locates an executable `bash` or `zsh` binary across `pathEnv` and
- * `fallbackPaths`. Used by runbook tests to detect available shells.
- */
-export function resolveShellBinary(
+function _getShellBinaryFromPaths(
   options: Readonly<{
     shell: "bash" | "zsh";
     pathEnv?: string;
@@ -57,12 +50,10 @@ export function resolveShellBinary(
     .find(_isExecutableFile);
 }
 
-/** Whether an executable `zsh` binary is available on this host. */
-export const HAS_ZSH: boolean =
-  resolveShellBinary({ shell: "zsh" }) !== undefined;
+const HAS_ZSH: boolean =
+  _getShellBinaryFromPaths({ shell: "zsh" }) !== undefined;
 
-/** Shells available on this host for runbook behavioral tests. */
-export const AVAILABLE_SHELLS: ReadonlyArray<"bash" | "zsh"> = HAS_ZSH
+const AVAILABLE_SHELLS: ReadonlyArray<"bash" | "zsh"> = HAS_ZSH
   ? (["bash", "zsh"] as const)
   : (["bash"] as const);
 
@@ -89,20 +80,17 @@ function _stripFenceIndent(
   options: Readonly<{ line: string; indent: number }>,
 ): string {
   const { line, indent } = options;
-  if (line.length >= indent && line.slice(0, indent).trim() === "") {
-    return line.slice(indent);
-  }
-  return line;
+  return line.length >= indent && line.slice(0, indent).trim() === ""
+    ? line.slice(indent)
+    : line;
 }
 
-/** Reads `docs/architecture/job-server-fly-runbook.md` as UTF-8 text. */
-export function readRunbookMarkdown(): string {
+function _readRunbookMarkdown(): string {
   return readFileSync(RUNBOOK_PATH, "utf8");
 }
 
-/** Extracts all fenced `bash` blocks with heading and numbered step context. */
-export function extractRunbookBashBlocks(
-  markdown: string = readRunbookMarkdown(),
+function _extractRunbookBashBlocks(
+  markdown: string = _readRunbookMarkdown(),
 ): RunbookBashBlock[] {
   const blocks: RunbookBashBlock[] = [];
   let currentHeading = "";
@@ -110,7 +98,6 @@ export function extractRunbookBashBlocks(
   let inBashFence = false;
   let fenceIndent = 0;
   let currentLines: string[] = [];
-
   markdown.split("\n").forEach((line) => {
     if (inBashFence) {
       if (/^\s*```\s*$/.test(line)) {
@@ -147,22 +134,17 @@ export function extractRunbookBashBlocks(
       currentLines = [];
     }
   });
-
   return blocks;
 }
 
-/**
- * Finds the single fenced `bash` block matching the given heading, step, and
- * content pattern. Throws if zero or multiple blocks match.
- */
-export function findRunbookBashBlock(
+function _findRunbookBashBlock(
   options: Readonly<{
     heading?: string;
     step?: string;
     contains: string | RegExp;
   }>,
 ): RunbookBashBlock {
-  const matches = extractRunbookBashBlocks().filter((block) => {
+  const matches = _extractRunbookBashBlocks().filter((block) => {
     if (options.heading !== undefined && block.heading !== options.heading) {
       return false;
     }
@@ -174,7 +156,6 @@ export function findRunbookBashBlock(
     }
     return options.contains.test(block.code);
   });
-
   const [matchedBlock] = matches;
   if (matches.length !== 1 || matchedBlock === undefined) {
     throw new Error(
@@ -184,8 +165,7 @@ export function findRunbookBashBlock(
   return matchedBlock;
 }
 
-/** Writes an executable mock CLI script into `binDir`. */
-export function writeMockCli(
+function _writeMockCli(
   options: Readonly<{ binDir: string; name: string; scriptBody: string }>,
 ): string {
   const target = join(options.binDir, options.name);
@@ -241,11 +221,7 @@ exit ${options.exitCode}
 `;
 }
 
-/**
- * Installs fake `fly`, `supabase`, and `curl` CLIs that record argv and stdin
- * or file payloads. Used by the Fly runbook integration suites.
- */
-export function installRecordingClis(
+function _installRecordingClis(
   options: Readonly<{
     tempDirs: string[];
     exitCode?: number;
@@ -253,15 +229,14 @@ export function installRecordingClis(
     flyAppsListExitCode?: number;
   }>,
 ): { binDir: string; argvLog: string; payloadLog: string } {
-  const binDir = createTempDir(options.tempDirs);
-  const logDir = createTempDir(options.tempDirs);
+  const binDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
+  const logDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
   const argvLog = join(logDir, "argv.log");
   const payloadLog = join(logDir, "payload.log");
   const listPath = join(logDir, "apps-list.out");
   writeFileSync(listPath, options.flyAppsListOutput ?? "");
   const exitCode = options.exitCode ?? 0;
-
-  writeMockCli({
+  _writeMockCli({
     binDir,
     name: "fly",
     scriptBody: _buildMockFlyBody({
@@ -272,32 +247,27 @@ export function installRecordingClis(
       exitCode,
     }),
   });
-  writeMockCli({
+  _writeMockCli({
     binDir,
     name: "supabase",
     scriptBody: _buildMockSupabaseBody({ argvLog, payloadLog, exitCode }),
   });
-  writeMockCli({
+  _writeMockCli({
     binDir,
     name: "curl",
     scriptBody: _buildMockCurlBody({ argvLog, payloadLog, exitCode }),
   });
-
   return { binDir, argvLog, payloadLog };
 }
 
-/**
- * Builds an isolated `TMPDIR` and cleaned env with optional mock `binDir` on
- * `PATH`. Used by runbook integration suites to inspect temp files.
- */
-export function createRunbookTestEnv(
+function _createRunbookTestEnv(
   options: Readonly<{
     tempDirs: string[];
     binDir?: string;
     extra?: Readonly<Record<string, string>>;
   }>,
 ): { tmpDir: string; env: Record<string, string> } {
-  const tmpDir = createTempDir(options.tempDirs);
+  const tmpDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
   const basePath = process.env.PATH ?? "";
   const pathValue =
     options.binDir !== undefined ? `${options.binDir}:${basePath}` : basePath;
@@ -351,18 +321,13 @@ function _spawnShellSnippet(
   });
 }
 
-/**
- * Runs a shell snippet in `bash` or `zsh`, optionally with outer `set -x`
- * tracing or an interactive `zsh` `HISTFILE` session. Throws if the shell
- * binary is missing or fails to spawn.
- */
-export function runShellSnippet(options: Readonly<RunShellSnippetOptions>): {
+function _runShellSnippet(options: Readonly<RunShellSnippetOptions>): {
   status: number;
   stdout: string;
   stderr: string;
 } {
   const bin =
-    options.shellBinary ?? resolveShellBinary({ shell: options.shell });
+    options.shellBinary ?? _getShellBinaryFromPaths({ shell: options.shell });
   if (bin === undefined) {
     throw new Error(
       `Shell binary not found for "${options.shell}" on PATH or default system paths.`,
@@ -384,3 +349,52 @@ export function runShellSnippet(options: Readonly<RunShellSnippetOptions>): {
     stderr: result.stderr,
   };
 }
+
+/**
+ * Finds fenced commands in the Fly runbook and runs them under the shells and
+ * fake CLIs used by its integration tests.
+ */
+export const JobServerFlyRunbookTestFixtures = {
+  /** Absolute path of `docs/architecture/job-server-fly-runbook.md`. */
+  RUNBOOK_PATH,
+  /** Absolute path of the upstream-faithful dotenv fixture parser CLI. */
+  PARSE_DOTENV_FIXTURE,
+  /**
+   * Locates an executable `bash` or `zsh` binary across `pathEnv` and
+   * `fallbackPaths`. Used by runbook tests to detect available shells.
+   */
+  getShellBinaryFromPaths: _getShellBinaryFromPaths,
+  /** Whether an executable `zsh` binary is available on this host. */
+  HAS_ZSH,
+  /** Shells available on this host for runbook behavioral tests. */
+  AVAILABLE_SHELLS,
+  /** Reads `docs/architecture/job-server-fly-runbook.md` as UTF-8 text. */
+  readRunbookMarkdown: _readRunbookMarkdown,
+  /**
+   * Extracts all fenced `bash` blocks with heading and numbered step context.
+   */
+  extractRunbookBashBlocks: _extractRunbookBashBlocks,
+  /**
+   * Finds the single fenced `bash` block matching the given heading, step, and
+   * content pattern. Throws if zero or multiple blocks match.
+   */
+  findRunbookBashBlock: _findRunbookBashBlock,
+  /** Writes an executable mock CLI script into `binDir`. */
+  writeMockCli: _writeMockCli,
+  /**
+   * Installs fake `fly`, `supabase`, and `curl` CLIs that record argv and stdin
+   * or file payloads. Used by the Fly runbook integration suites.
+   */
+  installRecordingClis: _installRecordingClis,
+  /**
+   * Builds an isolated `TMPDIR` and cleaned env with optional mock `binDir` on
+   * `PATH`. Used by runbook integration suites to inspect temp files.
+   */
+  createRunbookTestEnv: _createRunbookTestEnv,
+  /**
+   * Runs a shell snippet in `bash` or `zsh`, optionally with outer `set -x`
+   * tracing or an interactive `zsh` `HISTFILE` session. Throws if the shell
+   * binary is missing or fails to spawn.
+   */
+  runShellSnippet: _runShellSnippet,
+};

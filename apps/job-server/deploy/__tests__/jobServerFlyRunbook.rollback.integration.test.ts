@@ -3,22 +3,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createDeployCheckoutFixture,
-  createFakeFly,
-  createTempDir,
-  FLY_ENV,
-  writeEnvFile,
-} from "./deployScripts.fixtures";
-import {
-  AVAILABLE_SHELLS,
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  HAS_ZSH,
-  resolveShellBinary,
-  runShellSnippet,
-  writeMockCli,
-} from "./jobServerFlyRunbook.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 const IMAGE_ROLLBACK_QUERY = {
   heading: "Rolling back",
@@ -42,8 +28,8 @@ function _createRollbackFlyCli(tempDirs: string[]): {
   logPath: string;
   tokenLogPath: string;
 } {
-  const dir = createTempDir(tempDirs);
-  const binDir = createTempDir(tempDirs);
+  const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+  const binDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
   const logPath = join(dir, "fly.log");
   const tokenLogPath = join(dir, "fly-token.log");
   const imagePath = join(dir, "image.json");
@@ -56,7 +42,11 @@ function _createRollbackFlyCli(tempDirs: string[]): {
     `if [ "$1" = "image" ] && [ "$2" = "show" ]; then cat "${imagePath}"; fi`,
     "exit 0\n",
   ].join("\n");
-  writeMockCli({ binDir, name: "fly", scriptBody });
+  JobServerFlyRunbookTestFixtures.writeMockCli({
+    binDir,
+    name: "fly",
+    scriptBody,
+  });
   return { binDir, logPath, tokenLogPath };
 }
 
@@ -70,17 +60,17 @@ function _setupDirectImageRollback(
   env: Record<string, string>;
   fakeFly: ReturnType<typeof _createRollbackFlyCli>;
 } {
-  const { rootDir } = createDeployCheckoutFixture({
+  const { rootDir } = DeployScriptsTestFixtures.createDeployCheckoutFixture({
     tempDirs: options.tempDirs,
     gitCommit: true,
   });
-  writeEnvFile({
+  DeployScriptsTestFixtures.writeEnvFile({
     dir: rootDir,
     fileName: ".env.job-server.staging",
-    values: FLY_ENV,
+    values: DeployScriptsTestFixtures.FLY_ENV,
   });
   const fakeFly = _createRollbackFlyCli(options.tempDirs);
-  const { env } = createRunbookTestEnv({
+  const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
     tempDirs: options.tempDirs,
     binDir: fakeFly.binDir,
     extra: {
@@ -97,15 +87,17 @@ function _createFakeFlyRollbackEnv(
   options: Readonly<{ tempDirs: string[]; imageRef: string }>,
 ): {
   rootDir: string;
-  fakeFly: ReturnType<typeof createFakeFly>;
+  fakeFly: ReturnType<typeof DeployScriptsTestFixtures.createFakeFly>;
   env: Record<string, string>;
 } {
-  const { rootDir } = createDeployCheckoutFixture({
+  const { rootDir } = DeployScriptsTestFixtures.createDeployCheckoutFixture({
     tempDirs: options.tempDirs,
     gitCommit: true,
   });
-  const fakeFly = createFakeFly({ tempDirs: options.tempDirs });
-  const { env } = createRunbookTestEnv({
+  const fakeFly = DeployScriptsTestFixtures.createFakeFly({
+    tempDirs: options.tempDirs,
+  });
+  const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
     tempDirs: options.tempDirs,
     binDir: fakeFly.fakeBin,
     extra: {
@@ -127,7 +119,9 @@ function _runInteractiveZsh(
     env: Readonly<Record<string, string>>;
   }>,
 ): { status: number; stdout: string; stderr: string } {
-  const bin = resolveShellBinary({ shell: "zsh" });
+  const bin = JobServerFlyRunbookTestFixtures.getShellBinaryFromPaths({
+    shell: "zsh",
+  });
   if (bin === undefined) {
     throw new Error("zsh binary not found on PATH or default system paths.");
   }
@@ -163,10 +157,12 @@ describe("job-server-fly-runbook.md rollback", () => {
         FLYCTL_INTERNAL_ACCESS_TOKEN_FILE: "/tmp/leaked-handoff",
       },
     });
-    const result = runShellSnippet({
+    const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: rootDir,
-      code: findRunbookBashBlock(IMAGE_ROLLBACK_QUERY).code,
+      code: JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+        IMAGE_ROLLBACK_QUERY,
+      ).code,
       env,
     });
 
@@ -184,13 +180,15 @@ describe("job-server-fly-runbook.md rollback", () => {
     ).toEqual([expectedTokenLine, expectedTokenLine, expectedTokenLine]);
   });
 
-  it.runIf(HAS_ZSH)(
+  it.runIf(JobServerFlyRunbookTestFixtures.HAS_ZSH)(
     "executes direct-image rollback cleanly in interactive zsh -f -i -c",
     () => {
       const { rootDir, env, fakeFly } = _setupDirectImageRollback({ tempDirs });
       const result = _runInteractiveZsh({
         cwd: rootDir,
-        code: findRunbookBashBlock(IMAGE_ROLLBACK_QUERY).code,
+        code: JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+          IMAGE_ROLLBACK_QUERY,
+        ).code,
         env,
       });
 
@@ -228,15 +226,17 @@ describe("job-server-fly-runbook.md rollback", () => {
         tempDirs,
         imageRef,
       });
-      writeEnvFile({
+      DeployScriptsTestFixtures.writeEnvFile({
         dir: rootDir,
         fileName: ".env.job-server.staging",
-        values: FLY_ENV,
+        values: DeployScriptsTestFixtures.FLY_ENV,
       });
-      const result = runShellSnippet({
+      const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell: "bash",
         cwd: rootDir,
-        code: findRunbookBashBlock(IMAGE_ROLLBACK_QUERY).code,
+        code: JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+          IMAGE_ROLLBACK_QUERY,
+        ).code,
         env,
       });
 
@@ -245,7 +245,7 @@ describe("job-server-fly-runbook.md rollback", () => {
     },
   );
 
-  it.each(AVAILABLE_SHELLS)(
+  it.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
     "rejects malformed unquoted FLY_API_TOKEN in direct-image rollback under outer set -x in %s without leaking or invoking fly",
     (shell) => {
       const { rootDir, fakeFly, env } = _createFakeFlyRollbackEnv({
@@ -253,19 +253,23 @@ describe("job-server-fly-runbook.md rollback", () => {
         imageRef: VALID_IMAGE_REF,
       });
       const rawEnvLines = [
-        ...Object.entries(FLY_ENV).map(([name, value]) => {
-          return `${name}=${value}`;
-        }),
+        ...Object.entries(DeployScriptsTestFixtures.FLY_ENV).map(
+          ([name, value]) => {
+            return `${name}=${value}`;
+          },
+        ),
         "FLY_API_TOKEN=FlyV1 synthetic-rollback-leak",
       ];
       writeFileSync(
         join(rootDir, ".env.job-server.staging"),
         `${rawEnvLines.join("\n")}\n`,
       );
-      const result = runShellSnippet({
+      const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell,
         cwd: rootDir,
-        code: findRunbookBashBlock(IMAGE_ROLLBACK_QUERY).code,
+        code: JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+          IMAGE_ROLLBACK_QUERY,
+        ).code,
         env,
         traceOuter: true,
       });

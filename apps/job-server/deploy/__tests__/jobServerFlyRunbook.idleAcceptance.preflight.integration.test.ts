@@ -4,19 +4,9 @@
  */
 import { readFileSync, rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDeployCheckoutFixture } from "./deployScripts.fixtures";
-import {
-  AVAILABLE_SHELLS,
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  installStatefulStep8Clis,
-  STEP8_START_QUERY,
-  STEP8B_CURL_QUERY,
-  STEP8B_PRECHECK_QUERY,
-} from "./jobServerFlyRunbook.step8.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookIdleAcceptanceTestFixtures } from "./JobServerFlyRunbookIdleAcceptanceTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 const STALE_BASELINE = "2026-12-29T08:00:00Z";
 const STEP8_BASE_ENV = {
@@ -44,15 +34,18 @@ function _createPreflightHarness(options: Readonly<PreflightHarnessOptions>): {
   env: Record<string, string>;
   argvLog: string;
 } {
-  const fixture = createDeployCheckoutFixture({ tempDirs: options.tempDirs });
-  const cli = installStatefulStep8Clis({
+  const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
     tempDirs: options.tempDirs,
-    initialState: { state: options.state, events: [], logs: [] },
-    statusRc: options.statusRc,
-    stopRc: options.stopRc,
-    startRc: options.startRc,
   });
-  const { env } = createRunbookTestEnv({
+  const cli =
+    JobServerFlyRunbookIdleAcceptanceTestFixtures.installStatefulStep8Clis({
+      tempDirs: options.tempDirs,
+      initialState: { state: options.state, events: [], logs: [] },
+      statusRc: options.statusRc,
+      stopRc: options.stopRc,
+      startRc: options.startRc,
+    });
+  const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
     tempDirs: options.tempDirs,
     binDir: cli.binDir,
     extra: STEP8_BASE_ENV,
@@ -63,7 +56,9 @@ function _createPreflightHarness(options: Readonly<PreflightHarnessOptions>): {
 function _runStep8aWithBaselineProbe(
   options: Readonly<Step8aPreflightRunOptions>,
 ): { status: number; stdout: string; stderr: string; argvLog: string } {
-  const startBlock = findRunbookBashBlock(STEP8_START_QUERY);
+  const startBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+    JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8_START_QUERY,
+  );
   const harness = _createPreflightHarness(options);
   const code = [
     startBlock.code,
@@ -71,7 +66,7 @@ function _runStep8aWithBaselineProbe(
     'printf "POST_CYCLE_START=%s\\n" "${CYCLE_START_UTC-<UNSET>}"',
     'exit "$_step8a_rc"',
   ].join("\n");
-  const result = runShellSnippet({
+  const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
     shell: options.shell,
     cwd: harness.cwd,
     code,
@@ -88,8 +83,12 @@ function _runStep8bPreflightThenCurl(
     statusRc?: number;
   }>,
 ): { status: number; stdout: string; stderr: string; argvLog: string } {
-  const precheckBlock = findRunbookBashBlock(STEP8B_PRECHECK_QUERY);
-  const curlBlock = findRunbookBashBlock(STEP8B_CURL_QUERY);
+  const precheckBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+    JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8B_PRECHECK_QUERY,
+  );
+  const curlBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+    JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8B_CURL_QUERY,
+  );
   const harness = _createPreflightHarness(options);
   const code = [
     precheckBlock.code,
@@ -100,7 +99,7 @@ function _runStep8bPreflightThenCurl(
     'printf "CURL_RC=%d\\n" "$_curl_rc"',
     'exit "$_preflight_rc"',
   ].join("\n");
-  const result = runShellSnippet({
+  const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
     shell: options.shell,
     cwd: harness.cwd,
     code,
@@ -110,7 +109,7 @@ function _runStep8bPreflightThenCurl(
   return { ...result, argvLog: harness.argvLog };
 }
 
-describe.each(AVAILABLE_SHELLS)(
+describe.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
   "Step 8a and Step 8b preflight fail-closed guards in %s",
   (shell) => {
     const tempDirs: string[] = [];

@@ -7,13 +7,8 @@ import {
   UNRESPONSIVE_HANDLER_GRACE_MS,
 } from "@job-server/workLoop/workLoop.constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  collectUnhandledRejections,
-  createHarness,
-  JOB_ID_1,
-  JOB_ID_2,
-  makeJob,
-} from "./createJobServerRuntime.fixtures";
+import { collectUnhandledRejections } from "./collectUnhandledRejections";
+import { CreateJobServerRuntimeTestFixtures } from "./CreateJobServerRuntimeTestFixtures";
 import type { JobServerRuntime } from "@job-server/createJobServerRuntime/createJobServerRuntime";
 import type { JobHandler } from "@job-server/jobHandlers/JobHandler.types";
 import type { ClaimNextResult } from "@job-server/jobStore/JobStore.types";
@@ -48,30 +43,39 @@ describe("createJobServerRuntime shutdown", () => {
 
   it("answers 503 to POST /wake once shutdown starts and does not restart work or timers", async () => {
     const releaseGate = Promise.withResolvers<void>();
-    const { jobStore, exitCodes, runtime, postWake } = createHarness({
-      activeRuntimes,
-      claimedJobs: [makeJob(JOB_ID_1)],
-      handlerRun: async (context) => {
-        await new Promise<void>((resolve) => {
-          context.shutdownSignal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            { once: true },
-          );
-        });
-        await releaseGate.promise;
-        context.shutdownSignal.throwIfAborted();
-        return { status: "succeeded", result: {} };
-      },
-    });
+    const { jobStore, exitCodes, runtime, postWake } =
+      CreateJobServerRuntimeTestFixtures.createHarness({
+        activeRuntimes,
+        claimedJobs: [
+          CreateJobServerRuntimeTestFixtures.makeJob(
+            CreateJobServerRuntimeTestFixtures.JOB_ID_1,
+          ),
+        ],
+        handlerRun: async (context) => {
+          await new Promise<void>((resolve) => {
+            context.shutdownSignal.addEventListener(
+              "abort",
+              () => {
+                resolve();
+              },
+              { once: true },
+            );
+          });
+          await releaseGate.promise;
+          context.shutdownSignal.throwIfAborted();
+          return { status: "succeeded", result: {} };
+        },
+      });
     await runtime.app.ready();
     runtime.start();
     await vi.advanceTimersByTimeAsync(0);
 
     const shuttingDown = runtime.shutdown("SIGTERM");
-    jobStore.queue.push(makeJob(JOB_ID_2));
+    jobStore.queue.push(
+      CreateJobServerRuntimeTestFixtures.makeJob(
+        CreateJobServerRuntimeTestFixtures.JOB_ID_2,
+      ),
+    );
     const wakeResponse = await postWake();
     expect(wakeResponse.statusCode).toBe(503);
     expect(wakeResponse.json()).toEqual({ error: "Server is shutting down." });
@@ -87,23 +91,28 @@ describe("createJobServerRuntime shutdown", () => {
   });
 
   it("exits with code 1 and zero unhandled rejections when release fails during shutdown", async () => {
-    const { jobStore, exitCodes, runtime } = createHarness({
-      activeRuntimes,
-      claimedJobs: [makeJob(JOB_ID_1)],
-      handlerRun: async (context) => {
-        await new Promise<void>((resolve) => {
-          context.shutdownSignal.addEventListener(
-            "abort",
-            () => {
-              resolve();
-            },
-            { once: true },
-          );
-        });
-        context.shutdownSignal.throwIfAborted();
-        return { status: "succeeded", result: {} };
-      },
-    });
+    const { jobStore, exitCodes, runtime } =
+      CreateJobServerRuntimeTestFixtures.createHarness({
+        activeRuntimes,
+        claimedJobs: [
+          CreateJobServerRuntimeTestFixtures.makeJob(
+            CreateJobServerRuntimeTestFixtures.JOB_ID_1,
+          ),
+        ],
+        handlerRun: async (context) => {
+          await new Promise<void>((resolve) => {
+            context.shutdownSignal.addEventListener(
+              "abort",
+              () => {
+                resolve();
+              },
+              { once: true },
+            );
+          });
+          context.shutdownSignal.throwIfAborted();
+          return { status: "succeeded", result: {} };
+        },
+      });
     jobStore.release = async () => {
       throw Object.assign(new Error("Release failed for 350 Fifth Avenue"), {
         code: "57P01",
@@ -128,10 +137,11 @@ describe("createJobServerRuntime shutdown", () => {
 
   it("resolves shutdown to 1 when forcedExitTimer reports 1 before steps settle cleanly", async () => {
     const closeGate = Promise.withResolvers<void>();
-    const { exitCodes, runtime } = createHarness({
-      activeRuntimes,
-      forcedExitMs: 500,
-    });
+    const { exitCodes, runtime } =
+      CreateJobServerRuntimeTestFixtures.createHarness({
+        activeRuntimes,
+        forcedExitMs: 500,
+      });
     await runtime.app.ready();
     const closeApp = runtime.app.close.bind(runtime.app);
     // Fastify's close overloads include a listener form that returns
@@ -153,7 +163,8 @@ describe("createJobServerRuntime shutdown", () => {
 
   it("exits with code 1 and zero unhandled rejections when an in-flight claimNext fails during shutdown", async () => {
     const claimGate = Promise.withResolvers<ClaimNextResult | undefined>();
-    const { jobStore, exitCodes, runtime } = createHarness({ activeRuntimes });
+    const { jobStore, exitCodes, runtime } =
+      CreateJobServerRuntimeTestFixtures.createHarness({ activeRuntimes });
     jobStore.claimNext = () => {
       return claimGate.promise;
     };
@@ -181,7 +192,8 @@ describe("createJobServerRuntime shutdown", () => {
 
   it("exits with code 1 and zero unhandled rejections when an in-flight claimNext times out during shutdown", async () => {
     const hungClaim = Promise.withResolvers<ClaimNextResult | undefined>();
-    const { jobStore, exitCodes, runtime } = createHarness({ activeRuntimes });
+    const { jobStore, exitCodes, runtime } =
+      CreateJobServerRuntimeTestFixtures.createHarness({ activeRuntimes });
     jobStore.claimNext = () => {
       return hungClaim.promise;
     };
@@ -212,15 +224,16 @@ describe("createJobServerRuntime shutdown", () => {
         return { status: "succeeded", result: {} };
       },
     );
-    const { jobStore, exitCodes, runtime } = createHarness({
-      activeRuntimes,
-      handlerRun,
-    });
+    const { jobStore, exitCodes, runtime } =
+      CreateJobServerRuntimeTestFixtures.createHarness({
+        activeRuntimes,
+        handlerRun,
+      });
     jobStore.claimNext = () => {
       return claimGate.promise;
     };
     const claimedJob = createTestClaimedJob({
-      job: { id: JOB_ID_1 },
+      job: { id: CreateJobServerRuntimeTestFixtures.JOB_ID_1 },
       state: { cursor: 7 },
     });
 
@@ -238,7 +251,7 @@ describe("createJobServerRuntime shutdown", () => {
     expect(jobStore.finishedJobs).toEqual([]);
     expect(jobStore.releasedJobs).toEqual([
       {
-        jobId: JOB_ID_1,
+        jobId: CreateJobServerRuntimeTestFixtures.JOB_ID_1,
         claimId: claimedJob.claimId,
         state: { cursor: 7 },
       },
@@ -248,15 +261,20 @@ describe("createJobServerRuntime shutdown", () => {
 
   it("exits cleanly with code 0 before default FORCED_EXIT_MS when an unresponsive handler settles within settlement timeout", async () => {
     const releaseGate = Promise.withResolvers<void>();
-    const { jobStore, exitCodes, runtime } = createHarness({
-      activeRuntimes,
-      claimedJobs: [makeJob(JOB_ID_1)],
-      handlerRun: () => {
-        return new Promise(() => {
-          // Intentionally never settles to exercise unresponsive grace.
-        });
-      },
-    });
+    const { jobStore, exitCodes, runtime } =
+      CreateJobServerRuntimeTestFixtures.createHarness({
+        activeRuntimes,
+        claimedJobs: [
+          CreateJobServerRuntimeTestFixtures.makeJob(
+            CreateJobServerRuntimeTestFixtures.JOB_ID_1,
+          ),
+        ],
+        handlerRun: () => {
+          return new Promise(() => {
+            // Intentionally never settles to exercise unresponsive grace.
+          });
+        },
+      });
     const defaultRelease = jobStore.release;
     let releaseStarted = false;
     jobStore.release = async (params) => {
@@ -282,13 +300,16 @@ describe("createJobServerRuntime shutdown", () => {
     expect(exitCode).toBe(0);
     expect(exitCodes).toEqual([0]);
     expect(jobStore.releasedJobs).toHaveLength(1);
-    expect(jobStore.releasedJobs[0]?.jobId).toBe(JOB_ID_1);
+    expect(jobStore.releasedJobs[0]?.jobId).toBe(
+      CreateJobServerRuntimeTestFixtures.JOB_ID_1,
+    );
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it("reports exit code 1 at default FORCED_EXIT_MS when shutdown hangs past the forced-exit budget", async () => {
     const closeGate = Promise.withResolvers<void>();
-    const { exitCodes, runtime } = createHarness({ activeRuntimes });
+    const { exitCodes, runtime } =
+      CreateJobServerRuntimeTestFixtures.createHarness({ activeRuntimes });
     await runtime.app.ready();
     const closeApp = runtime.app.close.bind(runtime.app);
     // Fastify's close overloads include a listener form that returns

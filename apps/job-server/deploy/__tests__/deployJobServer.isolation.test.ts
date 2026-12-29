@@ -8,16 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createDeployCheckoutFixture,
-  createFakeFly,
-  createTempDir,
-  DEPLOY_SCRIPT,
-  FLY_ENV,
-  runDeployScript,
-  runIsolatedGit,
-  writeEnvFile,
-} from "./deployScripts.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
 
 const INHERITED_GIT_ENV_KEYS = [
   "GIT_DIR",
@@ -32,9 +23,9 @@ function _createFakeGit(tempDirs: string[]): {
   fakeBin: string;
   logPath: string;
 } {
-  const logDir = createTempDir(tempDirs);
+  const logDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
   const logPath = join(logDir, "git-env.log");
-  const fakeBin = createTempDir(tempDirs);
+  const fakeBin = DeployScriptsTestFixtures.createTempDir(tempDirs);
   const loggedKeys = [
     ...INHERITED_GIT_ENV_KEYS,
     "GIT_CONFIG_GLOBAL",
@@ -63,7 +54,7 @@ function _createFakeGit(tempDirs: string[]): {
 
 function _buildFakeFlyEnv(
   options: Readonly<{
-    fakeFly: ReturnType<typeof createFakeFly>;
+    fakeFly: ReturnType<typeof DeployScriptsTestFixtures.createFakeFly>;
     extra?: Readonly<Record<string, string>>;
   }>,
 ): Record<string, string> {
@@ -89,16 +80,16 @@ describe("deploy-job-server.sh isolation", () => {
     "auth override clearing for %s",
     (environment) => {
       it("clears inherited Fly auth overrides while keeping unrelated FLY_CONFIG_DIR", () => {
-        const dir = createTempDir(tempDirs);
-        const envFile = writeEnvFile({
+        const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+        const envFile = DeployScriptsTestFixtures.writeEnvFile({
           dir,
           fileName: `.env.job-server.${environment}`,
-          values: FLY_ENV,
+          values: DeployScriptsTestFixtures.FLY_ENV,
         });
-        const fakeFly = createFakeFly({ tempDirs });
+        const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-        const result = runDeployScript({
-          script: DEPLOY_SCRIPT,
+        const result = DeployScriptsTestFixtures.runDeployScript({
+          script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
           args: [environment],
           env: _buildFakeFlyEnv({
             fakeFly,
@@ -140,19 +131,19 @@ describe("deploy-job-server.sh isolation", () => {
       ])(
         "uses ENV_FILE FLY_API_TOKEN and clears $label and handoff file",
         ({ inheritedAccessToken }) => {
-          const dir = createTempDir(tempDirs);
-          const envFile = writeEnvFile({
+          const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+          const envFile = DeployScriptsTestFixtures.writeEnvFile({
             dir,
             fileName: `.env.job-server.${environment}`,
             values: {
-              ...FLY_ENV,
+              ...DeployScriptsTestFixtures.FLY_ENV,
               FLY_API_TOKEN: "synthetic-selected-token",
             },
           });
-          const fakeFly = createFakeFly({ tempDirs });
+          const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-          const result = runDeployScript({
-            script: DEPLOY_SCRIPT,
+          const result = DeployScriptsTestFixtures.runDeployScript({
+            script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
             args: [environment],
             env: _buildFakeFlyEnv({
               fakeFly,
@@ -197,23 +188,29 @@ describe("deploy-job-server.sh isolation", () => {
   ])(
     "reads default repo-root .env.job-server.$environment without mixing sibling env",
     ({ environment, expectedApp, siblingApp }) => {
-      const fixture = createDeployCheckoutFixture({
+      const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
         tempDirs,
         gitCommit: true,
       });
-      writeEnvFile({
+      DeployScriptsTestFixtures.writeEnvFile({
         dir: fixture.rootDir,
         fileName: ".env.job-server.staging",
-        values: { ...FLY_ENV, FLY_APP_NAME: "example-staging-app" },
+        values: {
+          ...DeployScriptsTestFixtures.FLY_ENV,
+          FLY_APP_NAME: "example-staging-app",
+        },
       });
-      writeEnvFile({
+      DeployScriptsTestFixtures.writeEnvFile({
         dir: fixture.rootDir,
         fileName: ".env.job-server.production",
-        values: { ...FLY_ENV, FLY_APP_NAME: "example-production-app" },
+        values: {
+          ...DeployScriptsTestFixtures.FLY_ENV,
+          FLY_APP_NAME: "example-production-app",
+        },
       });
-      const fakeFly = createFakeFly({ tempDirs });
+      const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-      const result = runDeployScript({
+      const result = DeployScriptsTestFixtures.runDeployScript({
         script: fixture.deployScript,
         args: [environment],
         env: _buildFakeFlyEnv({ fakeFly }),
@@ -237,12 +234,16 @@ describe("deploy-job-server.sh isolation", () => {
   ])(
     "rejects $environment deploy when AVA_JOB_SERVER_DEPLOY_ENV_FILE is $fileName",
     ({ environment, fileName }) => {
-      const dir = createTempDir(tempDirs);
-      const envFile = writeEnvFile({ dir, fileName, values: FLY_ENV });
-      const fakeFly = createFakeFly({ tempDirs });
+      const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+      const envFile = DeployScriptsTestFixtures.writeEnvFile({
+        dir,
+        fileName,
+        values: DeployScriptsTestFixtures.FLY_ENV,
+      });
+      const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-      const result = runDeployScript({
-        script: DEPLOY_SCRIPT,
+      const result = DeployScriptsTestFixtures.runDeployScript({
+        script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
         args: [environment],
         env: _buildFakeFlyEnv({
           fakeFly,
@@ -258,22 +259,28 @@ describe("deploy-job-server.sh isolation", () => {
   );
 
   it("reads bare AVA_JOB_SERVER_DEPLOY_ENV_FILE from cwd instead of a decoy on PATH", () => {
-    const decoyDir = createTempDir(tempDirs);
-    writeEnvFile({
+    const decoyDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+    DeployScriptsTestFixtures.writeEnvFile({
       dir: decoyDir,
       fileName: ".env.job-server.staging",
-      values: { ...FLY_ENV, FLY_APP_NAME: "decoy-from-path" },
+      values: {
+        ...DeployScriptsTestFixtures.FLY_ENV,
+        FLY_APP_NAME: "decoy-from-path",
+      },
     });
-    const cwdDir = createTempDir(tempDirs);
-    writeEnvFile({
+    const cwdDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+    DeployScriptsTestFixtures.writeEnvFile({
       dir: cwdDir,
       fileName: ".env.job-server.staging",
-      values: { ...FLY_ENV, FLY_APP_NAME: "real-from-cwd" },
+      values: {
+        ...DeployScriptsTestFixtures.FLY_ENV,
+        FLY_APP_NAME: "real-from-cwd",
+      },
     });
-    const fakeFly = createFakeFly({ tempDirs });
+    const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-    const result = runDeployScript({
-      script: DEPLOY_SCRIPT,
+    const result = DeployScriptsTestFixtures.runDeployScript({
+      script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
       args: ["staging"],
       cwd: cwdDir,
       env: _buildFakeFlyEnv({
@@ -296,8 +303,8 @@ describe("deploy-job-server.sh isolation", () => {
   });
 
   it("strips inherited GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, and GIT_COMMON_DIR in runIsolatedGit", () => {
-    const fixtureDir = createTempDir(tempDirs);
-    const sentinelDir = createTempDir(tempDirs);
+    const fixtureDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+    const sentinelDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
     const fakeGit = _createFakeGit(tempDirs);
     const previousEnv = new Map(
       INHERITED_GIT_ENV_KEYS.map((key) => {
@@ -309,7 +316,7 @@ describe("deploy-job-server.sh isolation", () => {
       INHERITED_GIT_ENV_KEYS.forEach((key) => {
         process.env[key] = join(sentinelDir, key.toLowerCase());
       });
-      runIsolatedGit({
+      DeployScriptsTestFixtures.runIsolatedGit({
         cwd: fixtureDir,
         args: ["status"],
         pathEnv: `${fakeGit.fakeBin}:${process.env.PATH ?? ""}`,

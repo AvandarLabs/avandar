@@ -9,16 +9,9 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDeployCheckoutFixture } from "./deployScripts.fixtures";
-import {
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  installRecoveryClis,
-  writePriorSecretFile,
-} from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 const BASE_ENV = {
   ENVIRONMENT: "staging",
@@ -63,21 +56,25 @@ describe("job-server-fly-runbook.md structured secret snapshots", () => {
   });
 
   it("classifies and restores pre-existing Fly secrets when FLY_JSON=1 is set", () => {
-    const snapBlock = findRunbookBashBlock(FLY_SNAP_QUERY);
-    const restoreBlock = findRunbookBashBlock(FLY_RESTORE_QUERY);
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const cli = installRecoveryClis({
+    const snapBlock =
+      JobServerFlyRunbookTestFixtures.findRunbookBashBlock(FLY_SNAP_QUERY);
+    const restoreBlock =
+      JobServerFlyRunbookTestFixtures.findRunbookBashBlock(FLY_RESTORE_QUERY);
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+      tempDirs,
+    });
+    const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis({
       tempDirs,
       flyListOut: JSON.stringify([{ Name: "SUPABASE_URL" }]),
       flyMachineListOut: JSON.stringify([{ id: "mach-01" }]),
     });
-    const { env } = createRunbookTestEnv({
+    const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
       tempDirs,
       binDir: cli.binDir,
       extra: { ...BASE_ENV, FLY_JSON: "1" },
     });
 
-    const snapRes = runShellSnippet({
+    const snapRes = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: snapBlock.code,
@@ -85,12 +82,13 @@ describe("job-server-fly-runbook.md structured secret snapshots", () => {
     });
     expect(snapRes.status).toBe(0);
 
-    const priorUrl = writePriorSecretFile({
-      tempDirs,
-      name: "fly-url.secret",
-      value: "https://prior.supabase.co",
-    });
-    const restoreRes = runShellSnippet({
+    const priorUrl =
+      JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
+        tempDirs,
+        name: "fly-url.secret",
+        value: "https://prior.supabase.co",
+      });
+    const restoreRes = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: restoreBlock.code,
@@ -124,20 +122,23 @@ describe("job-server-fly-runbook.md structured secret snapshots", () => {
   ])(
     "fails non-zero and writes no file on $label",
     ({ query, fileName, flyListOut, supabaseListOut }) => {
-      const block = findRunbookBashBlock(query);
-      const fixture = createDeployCheckoutFixture({ tempDirs });
-      const cli = installRecoveryClis({
+      const block = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
+      const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+        tempDirs,
+      });
+      const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis({
         tempDirs,
         flyListOut,
         supabaseListOut,
       });
-      const { tmpDir, env } = createRunbookTestEnv({
-        tempDirs,
-        binDir: cli.binDir,
-        extra: BASE_ENV,
-      });
+      const { tmpDir, env } =
+        JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+          tempDirs,
+          binDir: cli.binDir,
+          extra: BASE_ENV,
+        });
 
-      const result = runShellSnippet({
+      const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell: "bash",
         cwd: fixture.rootDir,
         code: block.code,
@@ -152,19 +153,25 @@ describe("job-server-fly-runbook.md structured secret snapshots", () => {
   );
 
   it("fails non-zero on corrupt snapshot during restore before invoking mutating CLIs", () => {
-    const restoreBlock = findRunbookBashBlock(EDGE_RESTORE_QUERY);
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const cli = installRecoveryClis({ tempDirs });
-    const { tmpDir, env } = createRunbookTestEnv({
+    const restoreBlock =
+      JobServerFlyRunbookTestFixtures.findRunbookBashBlock(EDGE_RESTORE_QUERY);
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
       tempDirs,
-      binDir: cli.binDir,
-      extra: BASE_ENV,
     });
+    const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis({
+      tempDirs,
+    });
+    const { tmpDir, env } =
+      JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+        tempDirs,
+        binDir: cli.binDir,
+        extra: BASE_ENV,
+      });
     const snapDir = join(tmpDir, "job-server-before-staging");
     mkdirSync(snapDir, { recursive: true, mode: 0o700 });
     writeFileSync(join(snapDir, "edge-secrets-before.json"), "{corrupt");
 
-    const result = runShellSnippet({
+    const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: restoreBlock.code,
@@ -176,23 +183,27 @@ describe("job-server-fly-runbook.md structured secret snapshots", () => {
   });
 
   it("exits non-zero when snapshot directory is read-only (0500)", () => {
-    const snapBlock = findRunbookBashBlock(FLY_SNAP_QUERY);
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const cli = installRecoveryClis({
+    const snapBlock =
+      JobServerFlyRunbookTestFixtures.findRunbookBashBlock(FLY_SNAP_QUERY);
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+      tempDirs,
+    });
+    const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis({
       tempDirs,
       flyListOut: JSON.stringify([{ Name: "SUPABASE_URL" }]),
     });
-    const { tmpDir, env } = createRunbookTestEnv({
-      tempDirs,
-      binDir: cli.binDir,
-      extra: BASE_ENV,
-    });
+    const { tmpDir, env } =
+      JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+        tempDirs,
+        binDir: cli.binDir,
+        extra: BASE_ENV,
+      });
     const snapDir = join(tmpDir, "job-server-before-staging");
     mkdirSync(snapDir, { recursive: true, mode: 0o700 });
     chmodSync(snapDir, 0o500);
     lockedDirs.push(snapDir);
 
-    const result = runShellSnippet({
+    const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: snapBlock.code,
@@ -225,22 +236,26 @@ describe("job-server-fly-runbook.md structured secret snapshots", () => {
   ])(
     "rejects conflicting target identity ($label) on snapshot rerun and restore",
     ({ snapQuery, restoreQuery, conflictEnv }) => {
-      const snapBlock = findRunbookBashBlock(snapQuery);
-      const restoreBlock = findRunbookBashBlock(restoreQuery);
-      const fixture = createDeployCheckoutFixture({ tempDirs });
-      const cli = installRecoveryClis({
+      const snapBlock =
+        JobServerFlyRunbookTestFixtures.findRunbookBashBlock(snapQuery);
+      const restoreBlock =
+        JobServerFlyRunbookTestFixtures.findRunbookBashBlock(restoreQuery);
+      const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+        tempDirs,
+      });
+      const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis({
         tempDirs,
         flyListOut: JSON.stringify([{ Name: "SUPABASE_URL" }]),
         flyMachineListOut: JSON.stringify([{ id: "mach-01" }]),
         supabaseListOut: JSON.stringify([{ name: "AVA_JOB_SERVER_URL" }]),
       });
-      const { env } = createRunbookTestEnv({
+      const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
         tempDirs,
         binDir: cli.binDir,
         extra: BASE_ENV,
       });
       expect(
-        runShellSnippet({
+        JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: fixture.rootDir,
           code: snapBlock.code,
@@ -250,7 +265,7 @@ describe("job-server-fly-runbook.md structured secret snapshots", () => {
 
       const conflictRunEnv = { ...env, ...conflictEnv };
       expect(
-        runShellSnippet({
+        JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: fixture.rootDir,
           code: snapBlock.code,
@@ -258,13 +273,14 @@ describe("job-server-fly-runbook.md structured secret snapshots", () => {
         }).status,
       ).toBeGreaterThan(0);
 
-      const priorExample = writePriorSecretFile({
-        tempDirs,
-        name: "prior-example.secret",
-        value: "https://prior.example",
-      });
+      const priorExample =
+        JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
+          tempDirs,
+          name: "prior-example.secret",
+          value: "https://prior.example",
+        });
       expect(
-        runShellSnippet({
+        JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: fixture.rootDir,
           code: restoreBlock.code,

@@ -2,18 +2,10 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createDeployCheckoutFixture,
-  createFakeFly,
-  createTempDir,
-  DEPLOY_DIR,
-  FLY_ENV,
-  runDeployScript,
-  writeEnvFile,
-} from "./deployScripts.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
 
 function _createFailingStatusGit(tempDirs: string[]): string {
-  const binDir = createTempDir(tempDirs);
+  const binDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
   const script = [
     "#!/bin/sh",
     'case " $* " in',
@@ -44,19 +36,19 @@ describe("deploy-job-server.sh provenance and post-deploy hints", () => {
   it.each(["staging", "production"])(
     "passes clean git commit SHA in AVA_CODE_VERSION build arg and OCI revision label without mutable image-label for %s",
     (environment) => {
-      const fixture = createDeployCheckoutFixture({
+      const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
         tempDirs,
         gitCommit: true,
       });
-      const envDir = createTempDir(tempDirs);
-      const envFile = writeEnvFile({
+      const envDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+      const envFile = DeployScriptsTestFixtures.writeEnvFile({
         dir: envDir,
         fileName: `.env.job-server.${environment}`,
-        values: FLY_ENV,
+        values: DeployScriptsTestFixtures.FLY_ENV,
       });
-      const fakeFly = createFakeFly({ tempDirs });
+      const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-      const result = runDeployScript({
+      const result = DeployScriptsTestFixtures.runDeployScript({
         script: fixture.deployScript,
         args: [environment],
         env: {
@@ -83,20 +75,20 @@ describe("deploy-job-server.sh provenance and post-deploy hints", () => {
   );
 
   it("marks dirty working trees with -dirty provenance suffix and warns on stderr", () => {
-    const fixture = createDeployCheckoutFixture({
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
       tempDirs,
       gitCommit: true,
       dirtyFile: "uncommitted.txt",
     });
-    const envDir = createTempDir(tempDirs);
-    const envFile = writeEnvFile({
+    const envDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+    const envFile = DeployScriptsTestFixtures.writeEnvFile({
       dir: envDir,
       fileName: ".env.job-server.staging",
-      values: FLY_ENV,
+      values: DeployScriptsTestFixtures.FLY_ENV,
     });
-    const fakeFly = createFakeFly({ tempDirs });
+    const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-    const result = runDeployScript({
+    const result = DeployScriptsTestFixtures.runDeployScript({
       script: fixture.deployScript,
       args: ["staging"],
       env: {
@@ -123,23 +115,23 @@ describe("deploy-job-server.sh provenance and post-deploy hints", () => {
   });
 
   it("reminds the operator in success output to verify status and /healthz when redeploying a stopped machine", () => {
-    const fixture = createDeployCheckoutFixture({
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
       tempDirs,
       gitCommit: true,
     });
-    const envDir = createTempDir(tempDirs);
+    const envDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
     const values = {
-      ...FLY_ENV,
+      ...DeployScriptsTestFixtures.FLY_ENV,
       FLY_APP_NAME: "example-job-server-staging",
     };
-    const envFile = writeEnvFile({
+    const envFile = DeployScriptsTestFixtures.writeEnvFile({
       dir: envDir,
       fileName: ".env.job-server.staging",
       values,
     });
-    const fakeFly = createFakeFly({ tempDirs });
+    const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-    const result = runDeployScript({
+    const result = DeployScriptsTestFixtures.runDeployScript({
       script: fixture.deployScript,
       args: ["staging"],
       env: {
@@ -159,7 +151,7 @@ describe("deploy-job-server.sh provenance and post-deploy hints", () => {
 
   it("declares AVA_CODE_VERSION build arg, env var, and OCI revision label in Dockerfile", () => {
     const dockerfile = readFileSync(
-      join(DEPLOY_DIR, "..", "Dockerfile"),
+      join(DeployScriptsTestFixtures.DEPLOY_DIR, "..", "Dockerfile"),
       "utf8",
     );
 
@@ -171,17 +163,19 @@ describe("deploy-job-server.sh provenance and post-deploy hints", () => {
   });
 
   it("fails closed before invoking fly when git status --porcelain exits non-zero", () => {
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const envDir = createTempDir(tempDirs);
-    const envFile = writeEnvFile({
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+      tempDirs,
+    });
+    const envDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+    const envFile = DeployScriptsTestFixtures.writeEnvFile({
       dir: envDir,
       fileName: ".env.job-server.staging",
-      values: FLY_ENV,
+      values: DeployScriptsTestFixtures.FLY_ENV,
     });
-    const fakeFly = createFakeFly({ tempDirs });
+    const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
     const fakeGitBin = _createFailingStatusGit(tempDirs);
 
-    const result = runDeployScript({
+    const result = DeployScriptsTestFixtures.runDeployScript({
       script: fixture.deployScript,
       args: ["staging"],
       env: {

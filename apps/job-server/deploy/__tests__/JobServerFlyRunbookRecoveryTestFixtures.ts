@@ -1,11 +1,7 @@
-/** Shared fake CLI helpers for Fly runbook recovery tests. */
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createTempDir } from "./deployScripts.fixtures";
-import {
-  PARSE_DOTENV_FIXTURE,
-  writeMockCli,
-} from "./jobServerFlyRunbook.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 /** Options for installing fake `fly`, `supabase`, and `pnpm` recovery CLIs. */
 export type RecoveryCliOptions = {
@@ -52,7 +48,7 @@ function _buildFlyRecoveryScript(
     `  exit ${options.listRc}`,
     "fi",
     'if [ "$1" = "secrets" ] && [ "$2" = "import" ]; then',
-    `  node "${PARSE_DOTENV_FIXTURE}" fly >> "${options.stdinLog}" || exit $?`,
+    `  node "${JobServerFlyRunbookTestFixtures.PARSE_DOTENV_FIXTURE}" fly >> "${options.stdinLog}" || exit $?`,
     `  exit ${options.importRc}`,
     "fi",
     'if [ "$1" = "machine" ] && [ "$2" = "list" ]; then',
@@ -78,7 +74,7 @@ function _buildSupabaseRecoveryScript(
     '  prev=""',
     '  for arg in "$@"; do',
     '    if [ "$prev" = "--env-file" ]; then',
-    `      node "${PARSE_DOTENV_FIXTURE}" godotenv "$arg" >> "${options.envFileLog}" || exit $?`,
+    `      node "${JobServerFlyRunbookTestFixtures.PARSE_DOTENV_FIXTURE}" godotenv "$arg" >> "${options.envFileLog}" || exit $?`,
     "    fi",
     '    prev="$arg"',
     "  done",
@@ -108,7 +104,7 @@ function _installFlyRecoveryCli(
   const machineListPath = join(logDir, "fly-machines.out");
   writeFileSync(listPath, cliOptions.flyListOut ?? "[]");
   writeFileSync(machineListPath, cliOptions.flyMachineListOut ?? "[]");
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "fly",
     scriptBody: _buildFlyRecoveryScript({
@@ -123,24 +119,19 @@ function _installFlyRecoveryCli(
   });
 }
 
-/**
- * Installs fake `fly`, `supabase`, and `pnpm` CLIs that log argv, stdin or
- * `--env-file` payloads, and current `HEAD` for recovery runbook tests.
- */
-export function installRecoveryClis(options: Readonly<RecoveryCliOptions>): {
+function _installRecoveryClis(options: Readonly<RecoveryCliOptions>): {
   binDir: string;
   argvLog: string;
   payloadLog: string;
   pnpmHeadLog: string;
 } {
-  const binDir = createTempDir(options.tempDirs);
-  const logDir = createTempDir(options.tempDirs);
+  const binDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
+  const logDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
   const argvLog = join(logDir, "argv.log");
   const payloadLog = join(logDir, "payload.log");
   const pnpmHeadLog = join(logDir, "pnpm-head.log");
   const supabaseListPath = join(logDir, "supabase-list.out");
   writeFileSync(supabaseListPath, options.supabaseListOut ?? "[]");
-
   _installFlyRecoveryCli({
     binDir,
     logDir,
@@ -148,7 +139,7 @@ export function installRecoveryClis(options: Readonly<RecoveryCliOptions>): {
     payloadLog,
     cliOptions: options,
   });
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "supabase",
     scriptBody: _buildSupabaseRecoveryScript({
@@ -160,7 +151,7 @@ export function installRecoveryClis(options: Readonly<RecoveryCliOptions>): {
       unsetRc: options.supabaseUnsetRc ?? 0,
     }),
   });
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "pnpm",
     scriptBody: [
@@ -171,7 +162,6 @@ export function installRecoveryClis(options: Readonly<RecoveryCliOptions>): {
       "",
     ].join("\n"),
   });
-
   return { binDir, argvLog, payloadLog, pnpmHeadLog };
 }
 
@@ -186,16 +176,11 @@ export type MachineStatusOptions = {
   events?: ReadonlyArray<Record<string, unknown>>;
 };
 
-/** Formats a single pretty-printed `fly logs --json` LogEntry object. */
-export function prettyFlyLogEntry(message: string): string {
-  return buildFlyLogEntry({ message });
+function _prettyFlyLogEntry(message: string): string {
+  return _makeFlyLogJsonFromOptions({ message });
 }
 
-/**
- * Formats a pretty-printed `fly logs --json` LogEntry with optional timestamp,
- * level, and Fly event provider metadata for cycle-scoped acceptance tests.
- */
-export function buildFlyLogEntry(
+function _makeFlyLogJsonFromOptions(
   options: Readonly<{
     message: string;
     timestamp?: string;
@@ -236,8 +221,7 @@ function _buildExitRequest(
   };
 }
 
-/** Builds an upstream-shaped `fly machine status --json` test payload. */
-export function buildFlyMachineStatus(
+function _makeFlyMachineStatusJsonFromOptions(
   options: Readonly<MachineStatusOptions> = {},
 ): string {
   return JSON.stringify({
@@ -329,15 +313,12 @@ export type AcceptanceCliOptions = {
   curlWakeStatus?: number;
 };
 
-/**
- * Installs fake `fly`, `supabase`, and `curl` CLIs serving synthetic JSON for
- * runbook acceptance, provenance, and maintenance tests.
- */
-export function installAcceptanceClis(
-  options: Readonly<AcceptanceCliOptions>,
-): { binDir: string; argvLog: string } {
-  const binDir = createTempDir(options.tempDirs);
-  const dataDir = createTempDir(options.tempDirs);
+function _installAcceptanceClis(options: Readonly<AcceptanceCliOptions>): {
+  binDir: string;
+  argvLog: string;
+} {
+  const binDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
+  const dataDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
   const argvLog = join(dataDir, "argv.log");
   const statusPath = join(dataDir, "status.json");
   const logsPath = join(dataDir, "logs.json");
@@ -346,7 +327,7 @@ export function installAcceptanceClis(
   writeFileSync(logsPath, options.logsStream ?? "");
   writeFileSync(imagePath, options.imageShowJson ?? "[]");
 
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "fly",
     scriptBody: _buildAcceptanceFlyScript({
@@ -356,12 +337,12 @@ export function installAcceptanceClis(
       imagePath,
     }),
   });
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "supabase",
     scriptBody: `#!/bin/sh\nprintf "supabase %s\\n" "$*" >> "${argvLog}"\nexit 0\n`,
   });
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "curl",
     scriptBody: _buildAcceptanceCurlScript({
@@ -372,20 +353,48 @@ export function installAcceptanceClis(
   return { binDir, argvLog };
 }
 
-/**
- * Writes exact prior-secret bytes into a `0600` file inside a `0700` temp dir
- * without appending a trailing newline. Used by recovery runbook tests.
- */
-export function writePriorSecretFile(
+function _writePriorSecretFile(
   options: Readonly<{
     tempDirs: string[];
     name: string;
     value: string | Buffer;
   }>,
 ): string {
-  const dir = createTempDir(options.tempDirs);
+  const dir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
   chmodSync(dir, 0o700);
   const filePath = join(dir, options.name);
   writeFileSync(filePath, options.value, { mode: 0o600 });
   return filePath;
 }
+
+/**
+ * Supplies fake CLI responses and prior-value files for runbook recovery and
+ * acceptance tests.
+ */
+export const JobServerFlyRunbookRecoveryTestFixtures = {
+  /**
+   * Installs fake `fly`, `supabase`, and `pnpm` CLIs that log argv, stdin or
+   * `--env-file` payloads, and current `HEAD` for recovery runbook tests.
+   */
+  installRecoveryClis: _installRecoveryClis,
+  /** Formats a single pretty-printed `fly logs --json` LogEntry object. */
+  prettyFlyLogEntry: _prettyFlyLogEntry,
+  /**
+   * Formats a pretty-printed `fly logs --json` LogEntry with optional
+   * timestamp, level, and Fly event provider metadata for cycle-scoped
+   * acceptance tests.
+   */
+  makeFlyLogJsonFromOptions: _makeFlyLogJsonFromOptions,
+  /** Builds an upstream-shaped `fly machine status --json` test payload. */
+  makeFlyMachineStatusJsonFromOptions: _makeFlyMachineStatusJsonFromOptions,
+  /**
+   * Installs fake `fly`, `supabase`, and `curl` CLIs serving synthetic JSON for
+   * runbook acceptance, provenance, and maintenance tests.
+   */
+  installAcceptanceClis: _installAcceptanceClis,
+  /**
+   * Writes exact prior-secret bytes into a `0600` file inside a `0700` temp dir
+   * without appending a trailing newline. Used by recovery runbook tests.
+   */
+  writePriorSecretFile: _writePriorSecretFile,
+};

@@ -2,22 +2,9 @@
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createDeployCheckoutFixture,
-  createTempDir,
-} from "./deployScripts.fixtures";
-import {
-  AVAILABLE_SHELLS,
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  PARSE_DOTENV_FIXTURE,
-  runShellSnippet,
-  writeMockCli,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  installAcceptanceClis,
-  writePriorSecretFile,
-} from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 const ROTATION_HEADING = "Rotating the shared secret";
 const BASE_ENV = {
@@ -39,7 +26,7 @@ function _buildStatefulFlySource(
 ): string {
   return [
     'import { appendFileSync, readFileSync, writeFileSync } from "node:fs";',
-    `import { parseFlyDotenv } from ${JSON.stringify(PARSE_DOTENV_FIXTURE)};`,
+    `import { parseFlyDotenv } from ${JSON.stringify(JobServerFlyRunbookTestFixtures.PARSE_DOTENV_FIXTURE)};`,
     `const statePath = ${JSON.stringify(options.statePath)};`,
     `const argvLog = ${JSON.stringify(options.argvLog)};`,
     `const importRc = ${options.importRc};`,
@@ -70,7 +57,7 @@ function _buildStatefulSupabaseSource(
 ): string {
   return [
     'import { appendFileSync, readFileSync, writeFileSync } from "node:fs";',
-    `import { parseGodotenvDotenv } from ${JSON.stringify(PARSE_DOTENV_FIXTURE)};`,
+    `import { parseGodotenvDotenv } from ${JSON.stringify(JobServerFlyRunbookTestFixtures.PARSE_DOTENV_FIXTURE)};`,
     `const statePath = ${JSON.stringify(options.statePath)};`,
     `const argvLog = ${JSON.stringify(options.argvLog)};`,
     `const setRc = ${options.setRc};`,
@@ -101,8 +88,8 @@ type StatefulRotationCliOptions = {
 function _installStatefulRotationClis(
   options: Readonly<StatefulRotationCliOptions>,
 ): string {
-  const scriptDir = createTempDir(options.tempDirs);
-  const binDir = createTempDir(options.tempDirs);
+  const scriptDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
+  const binDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
   const flyScript = join(scriptDir, "fake-fly.mjs");
   const sbScript = join(scriptDir, "fake-supabase.mjs");
   writeFileSync(
@@ -121,12 +108,12 @@ function _installStatefulRotationClis(
       setRc: options.supabaseSetRc ?? 0,
     }),
   );
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "fly",
     scriptBody: `#!/bin/sh\nexec node "${flyScript}" "$@"\n`,
   });
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "supabase",
     scriptBody: `#!/bin/sh\nexec node "${sbScript}" "$@"\n`,
@@ -144,16 +131,18 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
   });
 
   it("stops before supabase on Fly write-then-fail and restores prior Fly secret cleanly", () => {
-    const rotateBlock = findRunbookBashBlock({
+    const rotateBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
       heading: ROTATION_HEADING,
       contains: "New AVA_JOB_SERVER_SECRET:",
     });
-    const restoreBlock = findRunbookBashBlock({
+    const restoreBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
       heading: ROTATION_HEADING,
       contains: "Prior AVA_JOB_SERVER_SECRET:",
     });
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const dir = createTempDir(tempDirs);
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+      tempDirs,
+    });
+    const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
     const flyStatePath = join(dir, "fly-state.json");
     const sbStatePath = join(dir, "sb-state.json");
     const argvLog = join(dir, "argv.log");
@@ -168,12 +157,12 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
       argvLog,
       flyImportRc: 1,
     });
-    const failEnv = createRunbookTestEnv({
+    const failEnv = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
       tempDirs,
       binDir: failBin,
       extra: BASE_ENV,
     });
-    const rotateRes = runShellSnippet({
+    const rotateRes = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: rotateBlock.code,
@@ -194,17 +183,18 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
       supabaseStatePath: sbStatePath,
       argvLog,
     });
-    const recoverEnv = createRunbookTestEnv({
+    const recoverEnv = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
       tempDirs,
       binDir: recoverBin,
       extra: BASE_ENV,
     });
-    const priorFile = writePriorSecretFile({
-      tempDirs,
-      name: "prior-rotation.secret",
-      value: PRIOR_SECRET,
-    });
-    const restoreRes = runShellSnippet({
+    const priorFile =
+      JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
+        tempDirs,
+        name: "prior-rotation.secret",
+        value: PRIOR_SECRET,
+      });
+    const restoreRes = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: restoreBlock.code,
@@ -226,16 +216,18 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
   });
 
   it("restores both Fly and Supabase after Supabase write-then-fail without leaks", () => {
-    const rotateBlock = findRunbookBashBlock({
+    const rotateBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
       heading: ROTATION_HEADING,
       contains: "New AVA_JOB_SERVER_SECRET:",
     });
-    const restoreBlock = findRunbookBashBlock({
+    const restoreBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
       heading: ROTATION_HEADING,
       contains: "Prior AVA_JOB_SERVER_SECRET:",
     });
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const dir = createTempDir(tempDirs);
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+      tempDirs,
+    });
+    const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
     const flyStatePath = join(dir, "fly-state.json");
     const sbStatePath = join(dir, "sb-state.json");
     const argvLog = join(dir, "argv.log");
@@ -250,12 +242,12 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
       argvLog,
       supabaseSetRc: 1,
     });
-    const failEnv = createRunbookTestEnv({
+    const failEnv = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
       tempDirs,
       binDir: failBin,
       extra: BASE_ENV,
     });
-    const rotateRes = runShellSnippet({
+    const rotateRes = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: rotateBlock.code,
@@ -274,17 +266,18 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
       supabaseStatePath: sbStatePath,
       argvLog,
     });
-    const recoverEnv = createRunbookTestEnv({
+    const recoverEnv = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
       tempDirs,
       binDir: recoverBin,
       extra: BASE_ENV,
     });
-    const priorFile = writePriorSecretFile({
-      tempDirs,
-      name: "prior-rotation.secret",
-      value: PRIOR_SECRET,
-    });
-    const restoreRes = runShellSnippet({
+    const priorFile =
+      JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
+        tempDirs,
+        name: "prior-rotation.secret",
+        value: PRIOR_SECRET,
+      });
+    const restoreRes = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: restoreBlock.code,
@@ -305,22 +298,27 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
     expect(readdirSync(recoverEnv.tmpDir)).toEqual([]);
   });
 
-  describe.each(AVAILABLE_SHELLS)(
+  describe.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
     "post-rotation authenticated 204 verification in %s",
     (shell) => {
       it("fails non-zero when /healthz is 200 but signed-in wake answers 502", () => {
-        const block = findRunbookBashBlock({
+        const block = JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
           heading: ROTATION_HEADING,
           contains: "/functions/v1/jobs/wake",
         });
-        const cli = installAcceptanceClis({ tempDirs, curlWakeStatus: 502 });
-        const { tmpDir, env } = createRunbookTestEnv({
-          tempDirs,
-          binDir: cli.binDir,
-          extra: BASE_ENV,
-        });
+        const cli =
+          JobServerFlyRunbookRecoveryTestFixtures.installAcceptanceClis({
+            tempDirs,
+            curlWakeStatus: 502,
+          });
+        const { tmpDir, env } =
+          JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+            tempDirs,
+            binDir: cli.binDir,
+            extra: BASE_ENV,
+          });
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell,
           code: block.code,
           env,
@@ -335,18 +333,23 @@ describe("job-server-fly-runbook.md ambiguous rotation recovery and 204 check", 
       });
 
       it("passes when /healthz is 200 and signed-in wake answers 204 without leaking JWT", () => {
-        const block = findRunbookBashBlock({
+        const block = JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
           heading: ROTATION_HEADING,
           contains: "/functions/v1/jobs/wake",
         });
-        const cli = installAcceptanceClis({ tempDirs, curlWakeStatus: 204 });
-        const { tmpDir, env } = createRunbookTestEnv({
-          tempDirs,
-          binDir: cli.binDir,
-          extra: BASE_ENV,
-        });
+        const cli =
+          JobServerFlyRunbookRecoveryTestFixtures.installAcceptanceClis({
+            tempDirs,
+            curlWakeStatus: 204,
+          });
+        const { tmpDir, env } =
+          JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+            tempDirs,
+            binDir: cli.binDir,
+            extra: BASE_ENV,
+          });
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell,
           code: block.code,
           env,

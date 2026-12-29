@@ -25,15 +25,11 @@ const DEPLOY_FIXTURE_FILES = [
   "fly.toml.template",
 ] as const;
 
-/** Absolute path of the job server deploy directory. */
-export const DEPLOY_DIR = join(FIXTURES_DIR, "..");
-/** Absolute path of `render-fly-config.sh`. */
-export const RENDER_SCRIPT = join(DEPLOY_DIR, "render-fly-config.sh");
-/** Absolute path of `deploy-job-server.sh`. */
-export const DEPLOY_SCRIPT = join(DEPLOY_DIR, "deploy-job-server.sh");
+const DEPLOY_DIR = join(FIXTURES_DIR, "..");
+const RENDER_SCRIPT = join(DEPLOY_DIR, "render-fly-config.sh");
+const DEPLOY_SCRIPT = join(DEPLOY_DIR, "deploy-job-server.sh");
 
-/** Valid Fly deploy environment used by the deploy script tests. */
-export const FLY_ENV = {
+const FLY_ENV = {
   /** Fly app name written into the rendered config. */
   FLY_APP_NAME: "example-job-server",
   /** Fly primary region written into the rendered config. */
@@ -46,8 +42,7 @@ export const FLY_ENV = {
   JOB_SERVER_IDLE_EXIT_MS: "300000",
 };
 
-/** Runs a deploy script with a cleaned environment and captured stdio. */
-export function runDeployScript(
+function _runDeployScript(
   options: Readonly<{
     script: string;
     args: readonly string[];
@@ -62,15 +57,13 @@ export function runDeployScript(
   });
 }
 
-/** Creates a temp directory and records it for later cleanup. */
-export function createTempDir(tempDirs: string[]): string {
+function _createTempDir(tempDirs: string[]): string {
   const dir = mkdtempSync(join(tmpdir(), "job-server-deploy-"));
   tempDirs.push(dir);
   return dir;
 }
 
-/** Writes a deploy env file from the given key/value map. */
-export function writeEnvFile(
+function _writeEnvFile(
   options: Readonly<{
     dir: string;
     fileName: string;
@@ -138,11 +131,7 @@ function _buildFakeFlyScript(authExitCode: number): string {
   ].join("\n");
 }
 
-/**
- * Writes a fake `fly` binary that logs calls, records token presence, and
- * copies the rendered config. Used by `deploy-job-server.sh` tests.
- */
-export function createFakeFly(
+function _createFakeFly(
   options: Readonly<{
     tempDirs: string[];
     authExitCode?: number;
@@ -153,24 +142,19 @@ export function createFakeFly(
   tokenLogPath: string;
   configCopyPath: string;
 } {
-  const dir = createTempDir(options.tempDirs);
+  const dir = _createTempDir(options.tempDirs);
   const logPath = join(dir, "fly.log");
   const tokenLogPath = join(dir, "fly-token.log");
   const configCopyPath = join(dir, "rendered-fly.toml");
   const authExitCode = options.authExitCode ?? 0;
-  const binDir = createTempDir(options.tempDirs);
+  const binDir = _createTempDir(options.tempDirs);
   writeFileSync(join(binDir, "fly"), _buildFakeFlyScript(authExitCode), {
     mode: 0o755,
   });
   return { fakeBin: binDir, logPath, tokenLogPath, configCopyPath };
 }
 
-/**
- * Runs `git` inside a test repo with an allowlisted environment so inherited
- * git hook variables and user git config cannot redirect or pollute commands.
- * Used by deploy and runbook fixture tests that manage temporary git repos.
- */
-export function runIsolatedGit(
+function _runIsolatedGit(
   options: Readonly<{
     cwd: string;
     args: readonly string[];
@@ -196,52 +180,46 @@ export function runIsolatedGit(
 }
 
 function _initTempGitRepo(rootDir: string): string {
-  runIsolatedGit({ cwd: rootDir, args: ["init", "-q"] });
-  runIsolatedGit({ cwd: rootDir, args: ["config", "user.name", "Test User"] });
-  runIsolatedGit({
+  _runIsolatedGit({ cwd: rootDir, args: ["init", "-q"] });
+  _runIsolatedGit({ cwd: rootDir, args: ["config", "user.name", "Test User"] });
+  _runIsolatedGit({
     cwd: rootDir,
     args: ["config", "user.email", "test@example.com"],
   });
-  runIsolatedGit({ cwd: rootDir, args: ["add", "."] });
-  runIsolatedGit({
+  _runIsolatedGit({ cwd: rootDir, args: ["add", "."] });
+  _runIsolatedGit({
     cwd: rootDir,
     args: ["commit", "-q", "-m", "initial fixture commit"],
   });
-  return runIsolatedGit({ cwd: rootDir, args: ["rev-parse", "HEAD"] });
+  return _runIsolatedGit({ cwd: rootDir, args: ["rev-parse", "HEAD"] });
 }
 
-/** Creates a clean two-commit temp git repo on `main` for rollback tests. */
-export function createTwoCommitRepo(tempDirs: string[]): {
+function _createTwoCommitRepo(tempDirs: string[]): {
   repoDir: string;
   firstSha: string;
   originalBranch: string;
 } {
-  const repoDir = createTempDir(tempDirs);
-  runIsolatedGit({ cwd: repoDir, args: ["init", "-q", "-b", "main"] });
-  runIsolatedGit({ cwd: repoDir, args: ["config", "user.name", "Test User"] });
-  runIsolatedGit({
+  const repoDir = _createTempDir(tempDirs);
+  _runIsolatedGit({ cwd: repoDir, args: ["init", "-q", "-b", "main"] });
+  _runIsolatedGit({ cwd: repoDir, args: ["config", "user.name", "Test User"] });
+  _runIsolatedGit({
     cwd: repoDir,
     args: ["config", "user.email", "test@example.com"],
   });
   writeFileSync(join(repoDir, "version.txt"), "v1\n");
-  runIsolatedGit({ cwd: repoDir, args: ["add", "."] });
-  runIsolatedGit({ cwd: repoDir, args: ["commit", "-q", "-m", "v1"] });
-  const firstSha = runIsolatedGit({
+  _runIsolatedGit({ cwd: repoDir, args: ["add", "."] });
+  _runIsolatedGit({ cwd: repoDir, args: ["commit", "-q", "-m", "v1"] });
+  const firstSha = _runIsolatedGit({
     cwd: repoDir,
     args: ["rev-parse", "HEAD"],
   });
   writeFileSync(join(repoDir, "version.txt"), "v2\n");
-  runIsolatedGit({ cwd: repoDir, args: ["add", "."] });
-  runIsolatedGit({ cwd: repoDir, args: ["commit", "-q", "-m", "v2"] });
+  _runIsolatedGit({ cwd: repoDir, args: ["add", "."] });
+  _runIsolatedGit({ cwd: repoDir, args: ["commit", "-q", "-m", "v2"] });
   return { repoDir, firstSha, originalBranch: "main" };
 }
 
-/**
- * Copies the deploy scripts and template into an isolated temp checkout,
- * optionally creating an initial git commit and a dirty file. Used by deploy
- * tests that exercise repo-root env lookup and git state checks.
- */
-export function createDeployCheckoutFixture(
+function _createDeployCheckoutFixture(
   options: Readonly<{
     tempDirs: string[];
     gitCommit?: boolean;
@@ -252,7 +230,7 @@ export function createDeployCheckoutFixture(
   deployScript: string;
   headSha?: string;
 } {
-  const rootDir = createTempDir(options.tempDirs);
+  const rootDir = _createTempDir(options.tempDirs);
   const targetDeployDir = join(rootDir, "apps", "job-server", "deploy");
   mkdirSync(targetDeployDir, { recursive: true });
   DEPLOY_FIXTURE_FILES.forEach((fileName) => {
@@ -275,3 +253,43 @@ export function createDeployCheckoutFixture(
     headSha,
   };
 }
+
+/**
+ * Runs the deploy wrapper with isolated Git checkouts, environment files, and
+ * fake Fly commands.
+ */
+export const DeployScriptsTestFixtures = {
+  /** Absolute path of the job server deploy directory. */
+  DEPLOY_DIR,
+  /** Absolute path of `render-fly-config.sh`. */
+  RENDER_SCRIPT,
+  /** Absolute path of `deploy-job-server.sh`. */
+  DEPLOY_SCRIPT,
+  /** Valid Fly deploy environment used by the deploy script tests. */
+  FLY_ENV,
+  /** Runs a deploy script with a cleaned environment and captured stdio. */
+  runDeployScript: _runDeployScript,
+  /** Creates a temp directory and records it for later cleanup. */
+  createTempDir: _createTempDir,
+  /** Writes a deploy env file from the given key/value map. */
+  writeEnvFile: _writeEnvFile,
+  /**
+   * Writes a fake `fly` binary that logs calls, records token presence, and
+   * copies the rendered config. Used by `deploy-job-server.sh` tests.
+   */
+  createFakeFly: _createFakeFly,
+  /**
+   * Runs `git` inside a test repo with an allowlisted environment so inherited
+   * git hook variables and user git config cannot redirect or pollute commands.
+   * Used by deploy and runbook fixture tests that manage temporary git repos.
+   */
+  runIsolatedGit: _runIsolatedGit,
+  /** Creates a clean two-commit temp git repo on `main` for rollback tests. */
+  createTwoCommitRepo: _createTwoCommitRepo,
+  /**
+   * Copies the deploy scripts and template into an isolated temp checkout,
+   * optionally creating an initial git commit and a dirty file. Used by deploy
+   * tests that exercise repo-root env lookup and git state checks.
+   */
+  createDeployCheckoutFixture: _createDeployCheckoutFixture,
+};

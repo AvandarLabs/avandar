@@ -1,6 +1,6 @@
 /** Tests for fail-closed recovery fallback docs in the Fly runbook. */
 import { describe, expect, it } from "vitest";
-import { readRunbookMarkdown } from "./jobServerFlyRunbook.fixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 const FLY_DASHBOARD_DEPLOY_PATTERNS: readonly RegExp[] = [
   /Fly Dashboard/i,
@@ -103,7 +103,7 @@ function _extractSectionBeforeFence(
 
 describe("job-server-fly-runbook.md recovery fallback documentation", () => {
   it("omits inline fly secrets set =- fallbacks, raw-stdin claims, and subshell variables in prose", () => {
-    const markdown = readRunbookMarkdown();
+    const markdown = JobServerFlyRunbookTestFixtures.readRunbookMarkdown();
     const proseOnly = markdown.replace(/```[\s\S]*?```/g, "");
 
     expect(markdown).not.toMatch(/fly secrets set\b[^\n]*=-/);
@@ -115,7 +115,7 @@ describe("job-server-fly-runbook.md recovery fallback documentation", () => {
     "documents hygiene, CR/CRLF Dashboard exclusion, and fallback steps in $label",
     ({ startMarker, dashboardPatterns }) => {
       const chunk = _extractSectionBeforeFence({
-        markdown: readRunbookMarkdown(),
+        markdown: JobServerFlyRunbookTestFixtures.readRunbookMarkdown(),
         startMarker,
       });
 
@@ -127,7 +127,7 @@ describe("job-server-fly-runbook.md recovery fallback documentation", () => {
 
   it("separates zero-machine sync-before-first-deploy guidance from existing-machine secrets deploy in Step 4", () => {
     const chunk = _extractSectionBeforeFence({
-      markdown: readRunbookMarkdown(),
+      markdown: JobServerFlyRunbookTestFixtures.readRunbookMarkdown(),
       startMarker: "**Undo / restore Fly secrets:**",
     });
     const zeroMarker = "when `machine_count` is `0`";

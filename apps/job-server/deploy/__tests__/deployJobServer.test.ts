@@ -2,14 +2,7 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createFakeFly,
-  createTempDir,
-  DEPLOY_SCRIPT,
-  FLY_ENV,
-  runDeployScript,
-  writeEnvFile,
-} from "./deployScripts.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
 
 describe("deploy-job-server.sh", () => {
   const tempDirs: string[] = [];
@@ -23,9 +16,9 @@ describe("deploy-job-server.sh", () => {
   it.each([["-h"], ["--help"]])(
     "prints help for %s naming env file and deploy commands without calling fly",
     (flag) => {
-      const fakeFly = createFakeFly({ tempDirs });
-      const result = runDeployScript({
-        script: DEPLOY_SCRIPT,
+      const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
+      const result = DeployScriptsTestFixtures.runDeployScript({
+        script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
         args: [flag],
         env: {
           PATH: `${fakeFly.fakeBin}:${process.env.PATH ?? ""}`,
@@ -56,9 +49,9 @@ describe("deploy-job-server.sh", () => {
   ])(
     "refuses invalid arguments %j with exit code 2 without invoking fly",
     (args) => {
-      const fakeFly = createFakeFly({ tempDirs });
-      const result = runDeployScript({
-        script: DEPLOY_SCRIPT,
+      const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
+      const result = DeployScriptsTestFixtures.runDeployScript({
+        script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
         args,
         env: {
           PATH: `${fakeFly.fakeBin}:${process.env.PATH ?? ""}`,
@@ -77,11 +70,11 @@ describe("deploy-job-server.sh", () => {
   it.each(["staging", "production"])(
     "fails with a recovery hint when the %s env file is missing without invoking fly",
     (environment) => {
-      const emptyDir = createTempDir(tempDirs);
-      const fakeFly = createFakeFly({ tempDirs });
+      const emptyDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+      const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-      const result = runDeployScript({
-        script: DEPLOY_SCRIPT,
+      const result = DeployScriptsTestFixtures.runDeployScript({
+        script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
         args: [environment],
         env: {
           AVA_JOB_SERVER_DEPLOY_ENV_FILE: join(
@@ -120,47 +113,68 @@ describe("deploy-job-server.sh", () => {
         },
         {
           label: "a malformed FLY_APP_NAME",
-          values: { ...FLY_ENV, FLY_APP_NAME: "Bad App" },
+          values: {
+            ...DeployScriptsTestFixtures.FLY_ENV,
+            FLY_APP_NAME: "Bad App",
+          },
           expectedVariable: "FLY_APP_NAME",
         },
         {
           label: "an out-of-bounds JOB_SERVER_IDLE_EXIT_MS",
-          values: { ...FLY_ENV, JOB_SERVER_IDLE_EXIT_MS: "2147483648" },
+          values: {
+            ...DeployScriptsTestFixtures.FLY_ENV,
+            JOB_SERVER_IDLE_EXIT_MS: "2147483648",
+          },
           expectedVariable: "JOB_SERVER_IDLE_EXIT_MS",
         },
         {
           label: "FLY_VM_SIZE 512mb",
-          values: { ...FLY_ENV, FLY_VM_SIZE: "512mb" },
+          values: {
+            ...DeployScriptsTestFixtures.FLY_ENV,
+            FLY_VM_SIZE: "512mb",
+          },
           expectedVariable: "FLY_VM_SIZE",
         },
         {
           label: "FLY_VM_SIZE shared-cpu-0x",
-          values: { ...FLY_ENV, FLY_VM_SIZE: "shared-cpu-0x" },
+          values: {
+            ...DeployScriptsTestFixtures.FLY_ENV,
+            FLY_VM_SIZE: "shared-cpu-0x",
+          },
           expectedVariable: "FLY_VM_SIZE",
         },
         {
           label: "trailing-hyphen FLY_APP_NAME",
-          values: { ...FLY_ENV, FLY_APP_NAME: "bad-trailing-" },
+          values: {
+            ...DeployScriptsTestFixtures.FLY_ENV,
+            FLY_APP_NAME: "bad-trailing-",
+          },
           expectedVariable: "FLY_APP_NAME",
         },
         {
           label: "64-character FLY_APP_NAME",
-          values: { ...FLY_ENV, FLY_APP_NAME: "a".repeat(64) },
+          values: {
+            ...DeployScriptsTestFixtures.FLY_ENV,
+            FLY_APP_NAME: "a".repeat(64),
+          },
           expectedVariable: "FLY_APP_NAME",
         },
       ])(
         "rejects $label before invoking fly",
         ({ values, expectedVariable }) => {
-          const dir = createTempDir(tempDirs);
-          const envFile = writeEnvFile({
+          const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+          const envFile = DeployScriptsTestFixtures.writeEnvFile({
             dir,
             fileName: `.env.job-server.${environment}`,
             values,
           });
-          const fakeFly = createFakeFly({ tempDirs, authExitCode: 1 });
+          const fakeFly = DeployScriptsTestFixtures.createFakeFly({
+            tempDirs,
+            authExitCode: 1,
+          });
 
-          const result = runDeployScript({
-            script: DEPLOY_SCRIPT,
+          const result = DeployScriptsTestFixtures.runDeployScript({
+            script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
             args: [environment],
             env: {
               AVA_JOB_SERVER_DEPLOY_ENV_FILE: envFile,
@@ -181,7 +195,7 @@ describe("deploy-job-server.sh", () => {
   );
 
   it("ignores conflicting inherited config vars and does not leak inherited FLY_API_TOKEN", () => {
-    const dir = createTempDir(tempDirs);
+    const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
     const fileEnv = {
       FLY_APP_NAME: "example-job-server-staging",
       FLY_PRIMARY_REGION: "iad",
@@ -189,15 +203,15 @@ describe("deploy-job-server.sh", () => {
       FLY_VM_MEMORY: "512mb",
       JOB_SERVER_IDLE_EXIT_MS: "300000",
     };
-    const envFile = writeEnvFile({
+    const envFile = DeployScriptsTestFixtures.writeEnvFile({
       dir,
       fileName: ".env.job-server.staging",
       values: fileEnv,
     });
-    const fakeFly = createFakeFly({ tempDirs });
+    const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-    const result = runDeployScript({
-      script: DEPLOY_SCRIPT,
+    const result = DeployScriptsTestFixtures.runDeployScript({
+      script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
       args: ["staging"],
       env: {
         AVA_JOB_SERVER_DEPLOY_ENV_FILE: envFile,
@@ -240,17 +254,18 @@ describe("deploy-job-server.sh", () => {
   });
 
   it("does not allow an inherited FLY_APP_NAME to satisfy an env file that omits it", () => {
-    const dir = createTempDir(tempDirs);
-    const { FLY_APP_NAME: _omitted, ...incompleteEnv } = FLY_ENV;
-    const envFile = writeEnvFile({
+    const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+    const { FLY_APP_NAME: _omitted, ...incompleteEnv } =
+      DeployScriptsTestFixtures.FLY_ENV;
+    const envFile = DeployScriptsTestFixtures.writeEnvFile({
       dir,
       fileName: ".env.job-server.staging",
       values: incompleteEnv,
     });
-    const fakeFly = createFakeFly({ tempDirs });
+    const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-    const result = runDeployScript({
-      script: DEPLOY_SCRIPT,
+    const result = DeployScriptsTestFixtures.runDeployScript({
+      script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
       args: ["staging"],
       env: {
         AVA_JOB_SERVER_DEPLOY_ENV_FILE: envFile,
@@ -268,16 +283,19 @@ describe("deploy-job-server.sh", () => {
   });
 
   it("stops before deploying when fly auth whoami fails", () => {
-    const dir = createTempDir(tempDirs);
-    const envFile = writeEnvFile({
+    const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+    const envFile = DeployScriptsTestFixtures.writeEnvFile({
       dir,
       fileName: ".env.job-server.staging",
-      values: FLY_ENV,
+      values: DeployScriptsTestFixtures.FLY_ENV,
     });
-    const fakeFly = createFakeFly({ tempDirs, authExitCode: 1 });
+    const fakeFly = DeployScriptsTestFixtures.createFakeFly({
+      tempDirs,
+      authExitCode: 1,
+    });
 
-    const result = runDeployScript({
-      script: DEPLOY_SCRIPT,
+    const result = DeployScriptsTestFixtures.runDeployScript({
+      script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
       args: ["staging"],
       env: {
         AVA_JOB_SERVER_DEPLOY_ENV_FILE: envFile,
@@ -319,16 +337,16 @@ describe("deploy-job-server.sh", () => {
   ])(
     "deploys $environment with rendered config and expected fly flags",
     ({ environment, values }) => {
-      const dir = createTempDir(tempDirs);
-      const envFile = writeEnvFile({
+      const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
+      const envFile = DeployScriptsTestFixtures.writeEnvFile({
         dir,
         fileName: `.env.job-server.${environment}`,
         values,
       });
-      const fakeFly = createFakeFly({ tempDirs });
+      const fakeFly = DeployScriptsTestFixtures.createFakeFly({ tempDirs });
 
-      const result = runDeployScript({
-        script: DEPLOY_SCRIPT,
+      const result = DeployScriptsTestFixtures.runDeployScript({
+        script: DeployScriptsTestFixtures.DEPLOY_SCRIPT,
         args: [environment],
         env: {
           AVA_JOB_SERVER_DEPLOY_ENV_FILE: envFile,

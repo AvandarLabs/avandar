@@ -1,21 +1,9 @@
 /** Tests for Step 8a controlled idle cycle and Step 8b-8d cold-wake flows. */
 import { readFileSync, rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDeployCheckoutFixture } from "./deployScripts.fixtures";
-import {
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  installStatefulStep8Clis,
-  simulateCleanIdleExit,
-  STEP8_START_QUERY,
-  STEP8_VERIFY_QUERY,
-  STEP8B_CURL_QUERY,
-  STEP8B_PRECHECK_QUERY,
-  STEP8C_STATUS_QUERY,
-} from "./jobServerFlyRunbook.step8.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookIdleAcceptanceTestFixtures } from "./JobServerFlyRunbookIdleAcceptanceTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
   const tempDirs: string[] = [];
@@ -48,9 +36,15 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
   ])(
     "completes Step 8a controlled idle cycle for $label",
     ({ initialState, expectStopCall, emitStartingEvent }) => {
-      const startBlock = findRunbookBashBlock(STEP8_START_QUERY);
-      const verifyBlock = findRunbookBashBlock(STEP8_VERIFY_QUERY);
-      const fixture = createDeployCheckoutFixture({ tempDirs });
+      const startBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+        JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8_START_QUERY,
+      );
+      const verifyBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+        JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8_VERIFY_QUERY,
+      );
+      const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+        tempDirs,
+      });
       const pastStart = Date.now() - 600_000;
       const initialEvents: Array<Record<string, unknown>> = [
         { id: "old-s", type: "start", status: "started", timestamp: pastStart },
@@ -68,18 +62,23 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
             ]
           : []),
       ];
-      const cli = installStatefulStep8Clis({
-        tempDirs,
-        initialState: { state: initialState, events: initialEvents, logs: [] },
-        emitStartingEvent,
-      });
-      const { env } = createRunbookTestEnv({
+      const cli =
+        JobServerFlyRunbookIdleAcceptanceTestFixtures.installStatefulStep8Clis({
+          tempDirs,
+          initialState: {
+            state: initialState,
+            events: initialEvents,
+            logs: [],
+          },
+          emitStartingEvent,
+        });
+      const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
         tempDirs,
         binDir: cli.binDir,
         extra: { FLY_APP_NAME: "example-job-server", MACHINE_ID: "mach-01" },
       });
 
-      const startResult = runShellSnippet({
+      const startResult = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell: "bash",
         cwd: fixture.rootDir,
         code: `${startBlock.code}\nprintf 'BASELINE=%s\\n' "$CYCLE_START_UTC"`,
@@ -106,8 +105,10 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
         expect(stopIdx).toBe(-1);
       }
 
-      simulateCleanIdleExit(cli.statePath);
-      const verifyResult = runShellSnippet({
+      JobServerFlyRunbookIdleAcceptanceTestFixtures.simulateCleanIdleExit(
+        cli.statePath,
+      );
+      const verifyResult = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell: "bash",
         cwd: fixture.rootDir,
         code: verifyBlock.code,
@@ -118,32 +119,48 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
   );
 
   it("completes Step 8b-8d cold wake without prewarming /healthz or calling fly machine start", () => {
-    const precheckBlock = findRunbookBashBlock(STEP8B_PRECHECK_QUERY);
-    const curlBlock = findRunbookBashBlock(STEP8B_CURL_QUERY);
-    const statusBlock = findRunbookBashBlock(STEP8C_STATUS_QUERY);
-    const verifyBlock = findRunbookBashBlock(STEP8_VERIFY_QUERY);
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const oldStart = Date.now() - 600_000;
-    const cli = installStatefulStep8Clis({
+    const precheckBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+      JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8B_PRECHECK_QUERY,
+    );
+    const curlBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+      JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8B_CURL_QUERY,
+    );
+    const statusBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+      JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8C_STATUS_QUERY,
+    );
+    const verifyBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+      JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8_VERIFY_QUERY,
+    );
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
       tempDirs,
-      initialState: {
-        state: "stopped",
-        events: [
-          { id: "s8a", type: "start", status: "started", timestamp: oldStart },
-          {
-            id: "e8a",
-            type: "exit",
-            status: "stopped",
-            timestamp: oldStart + 300_000,
-            request: {
-              exit_event: { exit_code: 0, signal: -1, guest_signal: -1 },
-            },
-          },
-        ],
-        logs: [],
-      },
     });
-    const { env } = createRunbookTestEnv({
+    const oldStart = Date.now() - 600_000;
+    const cli =
+      JobServerFlyRunbookIdleAcceptanceTestFixtures.installStatefulStep8Clis({
+        tempDirs,
+        initialState: {
+          state: "stopped",
+          events: [
+            {
+              id: "s8a",
+              type: "start",
+              status: "started",
+              timestamp: oldStart,
+            },
+            {
+              id: "e8a",
+              type: "exit",
+              status: "stopped",
+              timestamp: oldStart + 300_000,
+              request: {
+                exit_event: { exit_code: 0, signal: -1, guest_signal: -1 },
+              },
+            },
+          ],
+          logs: [],
+        },
+      });
+    const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
       tempDirs,
       binDir: cli.binDir,
       extra: {
@@ -154,7 +171,7 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
       },
     });
 
-    const precheck = runShellSnippet({
+    const precheck = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: `${precheckBlock.code}\nprintf 'BASELINE=%s\\n' "$CYCLE_START_UTC"`,
@@ -164,7 +181,7 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
     const baseline = /BASELINE=([^\n]+)/.exec(precheck.stdout)?.[1] ?? "";
     expect(baseline).not.toBe("");
 
-    const wakeRes = runShellSnippet({
+    const wakeRes = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: curlBlock.code,
@@ -174,7 +191,7 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
     expect(wakeRes.status).toBe(0);
     expect(wakeRes.stdout).toContain("204");
 
-    const statusRes = runShellSnippet({
+    const statusRes = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: statusBlock.code,
@@ -187,8 +204,10 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
     expect(preIdleCalls).not.toContain("fly machine start");
     expect(preIdleCalls).not.toContain("/healthz");
 
-    simulateCleanIdleExit(cli.statePath);
-    const verifyRes = runShellSnippet({
+    JobServerFlyRunbookIdleAcceptanceTestFixtures.simulateCleanIdleExit(
+      cli.statePath,
+    );
+    const verifyRes = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: verifyBlock.code,
@@ -198,19 +217,24 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
   });
 
   it("rejects Step 8b cold-wake precheck when the machine is still started", () => {
-    const precheckBlock = findRunbookBashBlock(STEP8B_PRECHECK_QUERY);
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const cli = installStatefulStep8Clis({
+    const precheckBlock = JobServerFlyRunbookTestFixtures.findRunbookBashBlock(
+      JobServerFlyRunbookIdleAcceptanceTestFixtures.STEP8B_PRECHECK_QUERY,
+    );
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
       tempDirs,
-      initialState: { state: "started", events: [], logs: [] },
     });
-    const { env } = createRunbookTestEnv({
+    const cli =
+      JobServerFlyRunbookIdleAcceptanceTestFixtures.installStatefulStep8Clis({
+        tempDirs,
+        initialState: { state: "started", events: [], logs: [] },
+      });
+    const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
       tempDirs,
       binDir: cli.binDir,
       extra: { FLY_APP_NAME: "example-job-server", MACHINE_ID: "mach-01" },
     });
 
-    const result = runShellSnippet({
+    const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: precheckBlock.code,

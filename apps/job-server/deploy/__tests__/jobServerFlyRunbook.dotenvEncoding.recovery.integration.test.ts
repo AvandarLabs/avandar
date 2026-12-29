@@ -5,26 +5,17 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createTempDir } from "./deployScripts.fixtures";
-import {
-  BASE_RECOVERY_ENV,
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookDotenvEncodingTestFixtures } from "./JobServerFlyRunbookDotenvEncodingTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
+
+const {
   buildInvalidPriorInput,
-  EXPANSION_SENTINEL,
-  expectNoSecretMutations,
-  expectZeroSecretLeaks,
   makeRunbookSnippetFromPriorFile,
-  prepareRecoveryRun,
   prepareStatefulInvarianceRun,
-  RECOVERY_BLOCKS,
-  ROTATE_RECOVERY_BLOCK,
-  STEP7_RESTORE_BLOCK,
-} from "./jobServerFlyRunbook.dotenvEncoding.fixtures";
-import {
-  AVAILABLE_SHELLS,
-  findRunbookBashBlock,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import { writePriorSecretFile } from "./jobServerFlyRunbook.recovery.fixtures";
+  BASE_RECOVERY_ENV,
+} = JobServerFlyRunbookDotenvEncodingTestFixtures;
 
 const LITERAL_SECRET = "prior #keep $WORD literal";
 const INVALID_UTF8_BYTES = Buffer.from([0xff, 0xfe]);
@@ -62,7 +53,7 @@ const BAD_INPUTS = [
     return {
       caseLabel: `${pathMode} path`,
       pathMode,
-      leakTokens: [] as string[],
+      leakTokens: [],
       inputMode: "file" as const,
     };
   }),
@@ -88,40 +79,49 @@ describe("job-server-fly-runbook.md recovery file/FD inputs and invariance", () 
     });
   });
 
-  describe.each(AVAILABLE_SHELLS)(
+  describe.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
     "valid 0600 file and /dev/fd/3 inputs in %s",
     (shell) => {
-      const validCases = RECOVERY_BLOCKS.flatMap((blockInfo) => {
-        return (["file", "fd"] as const).map((inputMode) => {
-          return { ...blockInfo, inputMode };
-        });
-      });
+      const validCases =
+        JobServerFlyRunbookDotenvEncodingTestFixtures.RECOVERY_BLOCKS.flatMap(
+          (blockInfo) => {
+            return (["file", "fd"] as const).map((inputMode) => {
+              return { ...blockInfo, inputMode };
+            });
+          },
+        );
 
       it.each(validCases)(
         "preserves literal hash and shell-var tokens via $inputMode in $blockLabel without leaks",
         ({ query, kind, inputMode }) => {
-          const block = findRunbookBashBlock(query);
-          const run = prepareRecoveryRun({
-            tempDirs,
-            extraEnv: BASE_RECOVERY_ENV,
-            kind,
-            secretNames: ["AVA_JOB_SERVER_SECRET"],
-          });
-          const secretFile = writePriorSecretFile({
-            tempDirs,
-            name: "prior.secret",
-            value: LITERAL_SECRET,
-          });
+          const block =
+            JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
+          const run =
+            JobServerFlyRunbookDotenvEncodingTestFixtures.prepareRecoveryRun({
+              tempDirs,
+              extraEnv: BASE_RECOVERY_ENV,
+              kind,
+              secretNames: ["AVA_JOB_SERVER_SECRET"],
+            });
+          const secretFile =
+            JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
+              tempDirs,
+              name: "prior.secret",
+              value: LITERAL_SECRET,
+            });
           const histFile =
             shell === "zsh"
-              ? join(createTempDir(tempDirs), "zsh_history")
+              ? join(
+                  DeployScriptsTestFixtures.createTempDir(tempDirs),
+                  "zsh_history",
+                )
               : undefined;
           const code =
             inputMode === "fd"
               ? `exec 3< "${secretFile}"\n${block.code}`
               : block.code;
 
-          const result = runShellSnippet({
+          const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
             shell,
             cwd: run.cwd,
             code,
@@ -140,8 +140,11 @@ describe("job-server-fly-runbook.md recovery file/FD inputs and invariance", () 
               return line === `AVA_JOB_SERVER_SECRET=${LITERAL_SECRET}`;
             }),
           ).toHaveLength(kind === undefined ? 2 : 1);
-          expectZeroSecretLeaks({
-            tokens: [LITERAL_SECRET, EXPANSION_SENTINEL],
+          JobServerFlyRunbookDotenvEncodingTestFixtures.expectZeroSecretLeaks({
+            tokens: [
+              LITERAL_SECRET,
+              JobServerFlyRunbookDotenvEncodingTestFixtures.EXPANSION_SENTINEL,
+            ],
             stdout: result.stdout,
             stderr: result.stderr,
             argvLog: run.argvLog,
@@ -154,30 +157,35 @@ describe("job-server-fly-runbook.md recovery file/FD inputs and invariance", () 
     },
   );
 
-  describe.each(AVAILABLE_SHELLS)(
+  describe.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
     "fail-closed rejection of invalid bytes and paths in %s",
     (shell) => {
-      const invalidCases = RECOVERY_BLOCKS.flatMap((blockInfo) => {
-        return BAD_INPUTS.map((bad) => {
-          return {
-            ...blockInfo,
-            value: undefined,
-            pathMode: undefined,
-            ...bad,
-          };
-        });
-      });
+      const invalidCases =
+        JobServerFlyRunbookDotenvEncodingTestFixtures.RECOVERY_BLOCKS.flatMap(
+          (blockInfo) => {
+            return BAD_INPUTS.map((bad) => {
+              return {
+                ...blockInfo,
+                value: undefined,
+                pathMode: undefined,
+                ...bad,
+              };
+            });
+          },
+        );
 
       it.each(invalidCases)(
         "rejects $caseLabel via $inputMode in $blockLabel pre-write without mutating CLIs or leaking bytes",
         ({ query, kind, value, pathMode, leakTokens, inputMode }) => {
-          const block = findRunbookBashBlock(query);
-          const run = prepareRecoveryRun({
-            tempDirs,
-            extraEnv: BASE_RECOVERY_ENV,
-            kind,
-            secretNames: ["AVA_JOB_SERVER_SECRET"],
-          });
+          const block =
+            JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
+          const run =
+            JobServerFlyRunbookDotenvEncodingTestFixtures.prepareRecoveryRun({
+              tempDirs,
+              extraEnv: BASE_RECOVERY_ENV,
+              kind,
+              secretNames: ["AVA_JOB_SERVER_SECRET"],
+            });
           const rawInputPath = buildInvalidPriorInput({
             tempDirs,
             value,
@@ -189,7 +197,7 @@ describe("job-server-fly-runbook.md recovery file/FD inputs and invariance", () 
             inputMode,
           });
 
-          const result = runShellSnippet({
+          const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
             shell,
             cwd: run.cwd,
             code,
@@ -200,11 +208,13 @@ describe("job-server-fly-runbook.md recovery file/FD inputs and invariance", () 
 
           expect(result.status).toBeGreaterThan(0);
           expect(result.stdout).toBe("");
-          expectNoSecretMutations({
-            argvLog: run.argvLog,
-            expectZeroCalls: kind === undefined,
-          });
-          expectZeroSecretLeaks({
+          JobServerFlyRunbookDotenvEncodingTestFixtures.expectNoSecretMutations(
+            {
+              argvLog: run.argvLog,
+              expectZeroCalls: kind === undefined,
+            },
+          );
+          JobServerFlyRunbookDotenvEncodingTestFixtures.expectZeroSecretLeaks({
             tokens: leakTokens,
             stdout: result.stdout,
             stderr: result.stderr,
@@ -217,81 +227,101 @@ describe("job-server-fly-runbook.md recovery file/FD inputs and invariance", () 
     },
   );
 
-  describe.each(AVAILABLE_SHELLS)("stateful invariance in %s", (shell) => {
-    const invarianceCases = [
-      {
-        flow: "Rotation recovery",
-        query: ROTATE_RECOVERY_BLOCK.query,
-        snapshotKeys: [] as string[],
-        prefixValues: [] as string[],
-      },
-      {
-        flow: "2-key Step 7 Edge restore (valid key 1, invalid key 2)",
-        query: STEP7_RESTORE_BLOCK.query,
-        snapshotKeys: ["AVA_JOB_SERVER_URL", "AVA_JOB_SERVER_SECRET"],
-        prefixValues: ["https://prior.fly.dev"],
-      },
-    ].flatMap((entry) => {
-      return INVARIANCE_BAD_SPECS.flatMap(([caseLabel, value, leakTokens]) => {
-        return (["file", "pipe-fd"] as const).map((inputMode) => {
-          return { ...entry, caseLabel, value, leakTokens, inputMode };
-        });
+  describe.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
+    "stateful invariance in %s",
+    (shell) => {
+      const invarianceCases = [
+        {
+          flow: "Rotation recovery",
+          query:
+            JobServerFlyRunbookDotenvEncodingTestFixtures.ROTATE_RECOVERY_BLOCK
+              .query,
+          snapshotKeys: [],
+          prefixValues: [],
+        },
+        {
+          flow: "2-key Step 7 Edge restore (valid key 1, invalid key 2)",
+          query:
+            JobServerFlyRunbookDotenvEncodingTestFixtures.STEP7_RESTORE_BLOCK
+              .query,
+          snapshotKeys: ["AVA_JOB_SERVER_URL", "AVA_JOB_SERVER_SECRET"],
+          prefixValues: ["https://prior.fly.dev"],
+        },
+      ].flatMap((entry) => {
+        return INVARIANCE_BAD_SPECS.flatMap(
+          ([caseLabel, value, leakTokens]) => {
+            return (["file", "pipe-fd"] as const).map((inputMode) => {
+              return { ...entry, caseLabel, value, leakTokens, inputMode };
+            });
+          },
+        );
       });
-    });
 
-    it.each(invarianceCases)(
-      "keeps Fly and Supabase states unchanged when $flow rejects $caseLabel via $inputMode",
-      ({ query, snapshotKeys, prefixValues, value, leakTokens, inputMode }) => {
-        const block = findRunbookBashBlock(query);
-        const run = prepareStatefulInvarianceRun({
-          tempDirs,
-          extraEnv: BASE_RECOVERY_ENV,
+      it.each(invarianceCases)(
+        "keeps Fly and Supabase states unchanged when $flow rejects $caseLabel via $inputMode",
+        ({
+          query,
           snapshotKeys,
-        });
-        const prefixLines = prefixValues.map((item, idx) => {
-          return writePriorSecretFile({
-            tempDirs,
-            name: `inv-prefix-${idx}.secret`,
-            value: item,
-          });
-        });
-        const badFile = writePriorSecretFile({
-          tempDirs,
-          name: "inv-bad.secret",
+          prefixValues,
           value,
-        });
-        const { code, stdinLine } = makeRunbookSnippetFromPriorFile({
-          blockCode: block.code,
-          filePath: badFile,
+          leakTokens,
           inputMode,
-        });
+        }) => {
+          const block =
+            JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
+          const run = prepareStatefulInvarianceRun({
+            tempDirs,
+            extraEnv: BASE_RECOVERY_ENV,
+            snapshotKeys,
+          });
+          const prefixLines = prefixValues.map((item, idx) => {
+            return JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile(
+              {
+                tempDirs,
+                name: `inv-prefix-${idx}.secret`,
+                value: item,
+              },
+            );
+          });
+          const badFile =
+            JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
+              tempDirs,
+              name: "inv-bad.secret",
+              value,
+            });
+          const { code, stdinLine } = makeRunbookSnippetFromPriorFile({
+            blockCode: block.code,
+            filePath: badFile,
+            inputMode,
+          });
 
-        const result = runShellSnippet({
-          shell,
-          cwd: run.cwd,
-          code,
-          env: run.env,
-          stdin: `${[...prefixLines, stdinLine].join("\n")}\n`,
-        });
+          const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
+            shell,
+            cwd: run.cwd,
+            code,
+            env: run.env,
+            stdin: `${[...prefixLines, stdinLine].join("\n")}\n`,
+          });
 
-        expect(result.status).toBeGreaterThan(0);
-        expect(result.stdout).toBe("");
-        expect(existsSync(run.argvLog)).toBe(false);
-        expect(JSON.parse(readFileSync(run.flyStatePath, "utf8"))).toEqual(
-          run.flyBefore,
-        );
-        expect(JSON.parse(readFileSync(run.edgeStatePath, "utf8"))).toEqual(
-          run.edgeBefore,
-        );
-        expectZeroSecretLeaks({
-          tokens: leakTokens,
-          stdout: result.stdout,
-          stderr: result.stderr,
-          argvLog: run.argvLog,
-          tmpDir: run.tmpDir,
-          keepSnapshotDir: snapshotKeys.length > 0,
-        });
-      },
-    );
-  });
+          expect(result.status).toBeGreaterThan(0);
+          expect(result.stdout).toBe("");
+          expect(existsSync(run.argvLog)).toBe(false);
+          expect(JSON.parse(readFileSync(run.flyStatePath, "utf8"))).toEqual(
+            run.flyBefore,
+          );
+          expect(JSON.parse(readFileSync(run.edgeStatePath, "utf8"))).toEqual(
+            run.edgeBefore,
+          );
+          JobServerFlyRunbookDotenvEncodingTestFixtures.expectZeroSecretLeaks({
+            tokens: leakTokens,
+            stdout: result.stdout,
+            stderr: result.stderr,
+            argvLog: run.argvLog,
+            tmpDir: run.tmpDir,
+            keepSnapshotDir: snapshotKeys.length > 0,
+          });
+        },
+      );
+    },
+  );
 });

@@ -1,8 +1,7 @@
-/** Shared stateful mock CLIs for Step 8 idle-acceptance flow tests. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createTempDir } from "./deployScripts.fixtures";
-import { writeMockCli } from "./jobServerFlyRunbook.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 /** Selector for matching a single fenced bash block in the Fly runbook. */
 export type RunbookBlockQuery = {
@@ -14,36 +13,31 @@ export type RunbookBlockQuery = {
   readonly contains: string;
 };
 
-/** Runbook query for the Step 8a preflight and controlled start block. */
-export const STEP8_START_QUERY: RunbookBlockQuery = {
+const STEP8_START_QUERY: RunbookBlockQuery = {
   heading: "Steps per environment",
   step: "8.",
   contains: "fly machine start",
 };
 
-/** Runbook query for the Step 8a/8d idle acceptance verifier block. */
-export const STEP8_VERIFY_QUERY: RunbookBlockQuery = {
+const STEP8_VERIFY_QUERY: RunbookBlockQuery = {
   heading: "Steps per environment",
   step: "8.",
   contains: "fly logs --app",
 };
 
-/** Runbook query for the Step 8b stopped-machine preflight block. */
-export const STEP8B_PRECHECK_QUERY: RunbookBlockQuery = {
+const STEP8B_PRECHECK_QUERY: RunbookBlockQuery = {
   heading: "Steps per environment",
   step: "8.",
   contains: "Expected stopped machine before cold wake",
 };
 
-/** Runbook query for the Step 8b cold-wake `curl` block. */
-export const STEP8B_CURL_QUERY: RunbookBlockQuery = {
+const STEP8B_CURL_QUERY: RunbookBlockQuery = {
   heading: "Steps per environment",
   step: "8.",
   contains: "%{http_code} %{time_total}s",
 };
 
-/** Runbook query for the Step 8c machine status check block. */
-export const STEP8C_STATUS_QUERY: RunbookBlockQuery = {
+const STEP8C_STATUS_QUERY: RunbookBlockQuery = {
   heading: "Steps per environment",
   step: "8.",
   contains: "fly machine list --app",
@@ -175,15 +169,11 @@ function _buildIdleCycleLogs(
   ];
 }
 
-/**
- * Installs stateful fake `fly` and `curl` CLIs backed by a JSON state file.
- * Used by Step 8 lifecycle and preflight integration suites.
- */
-export function installStatefulStep8Clis(
+function _installStatefulStep8Clis(
   options: Readonly<StatefulStep8CliOptions>,
 ): { binDir: string; statePath: string; argvLog: string } {
-  const dir = createTempDir(options.tempDirs);
-  const binDir = createTempDir(options.tempDirs);
+  const dir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
+  const binDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
   const statePath = join(dir, "state.json");
   const argvLog = join(dir, "argv.log");
   const flyScript = join(dir, "fake-fly.mjs");
@@ -201,12 +191,12 @@ export function installStatefulStep8Clis(
     }),
   );
   writeFileSync(curlScript, _buildStatefulCurlSource({ statePath, argvLog }));
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "fly",
     scriptBody: `#!/bin/sh\nexec node "${flyScript}" "$@"\n`,
   });
-  writeMockCli({
+  JobServerFlyRunbookTestFixtures.writeMockCli({
     binDir,
     name: "curl",
     scriptBody: `#!/bin/sh\nexec node "${curlScript}" "$@"\n`,
@@ -214,12 +204,8 @@ export function installStatefulStep8Clis(
   return { binDir, statePath, argvLog };
 }
 
-/**
- * Transitions the synthetic Step 8 machine state file from its latest start
- * event to a clean idle exit and appends matching runner and app logs.
- */
-export function simulateCleanIdleExit(statePath: string): void {
-  const data = JSON.parse(readFileSync(statePath, "utf8")) as MachineStateFile;
+function _simulateCleanIdleExit(statePath: string): void {
+  const data: MachineStateFile = JSON.parse(readFileSync(statePath, "utf8"));
   const startTimestamps = data.events.flatMap((ev) => {
     return ev.type === "start" && typeof ev.timestamp === "number"
       ? [ev.timestamp]
@@ -247,3 +233,30 @@ export function simulateCleanIdleExit(statePath: string): void {
   data.logs.push(..._buildIdleCycleLogs({ startMs, exitMs }));
   writeFileSync(statePath, JSON.stringify(data));
 }
+
+/**
+ * Supplies the runbook selectors and fake machine transitions used by the idle
+ * acceptance integration tests.
+ */
+export const JobServerFlyRunbookIdleAcceptanceTestFixtures = {
+  /** Runbook query for the Step 8a preflight and controlled start block. */
+  STEP8_START_QUERY,
+  /** Runbook query for the Step 8a/8d idle acceptance verifier block. */
+  STEP8_VERIFY_QUERY,
+  /** Runbook query for the Step 8b stopped-machine preflight block. */
+  STEP8B_PRECHECK_QUERY,
+  /** Runbook query for the Step 8b cold-wake `curl` block. */
+  STEP8B_CURL_QUERY,
+  /** Runbook query for the Step 8c machine status check block. */
+  STEP8C_STATUS_QUERY,
+  /**
+   * Installs stateful fake `fly` and `curl` CLIs backed by a JSON state file.
+   * Used by Step 8 lifecycle and preflight integration suites.
+   */
+  installStatefulStep8Clis: _installStatefulStep8Clis,
+  /**
+   * Transitions the synthetic Step 8 machine state file from its latest start
+   * event to a clean idle exit and appends matching runner and app logs.
+   */
+  simulateCleanIdleExit: _simulateCleanIdleExit,
+};

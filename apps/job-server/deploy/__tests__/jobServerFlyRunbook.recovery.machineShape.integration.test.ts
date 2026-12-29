@@ -8,16 +8,9 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDeployCheckoutFixture } from "./deployScripts.fixtures";
-import {
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  installRecoveryClis,
-  writePriorSecretFile,
-} from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 const FLY_RESTORE_QUERY = {
   heading: "Steps per environment",
@@ -55,24 +48,29 @@ describe("job-server-fly-runbook.md Step 4 Fly restore machine shape", () => {
   });
 
   const runRestore = (machineListOut: string) => {
-    const block = findRunbookBashBlock(FLY_RESTORE_QUERY);
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const cli = installRecoveryClis({
+    const block =
+      JobServerFlyRunbookTestFixtures.findRunbookBashBlock(FLY_RESTORE_QUERY);
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+      tempDirs,
+    });
+    const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis({
       tempDirs,
       flyMachineListOut: machineListOut,
     });
-    const { tmpDir, env } = createRunbookTestEnv({
-      tempDirs,
-      binDir: cli.binDir,
-      extra: BASE_ENV,
-    });
+    const { tmpDir, env } =
+      JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+        tempDirs,
+        binDir: cli.binDir,
+        extra: BASE_ENV,
+      });
     _writeFlySnapshot(tmpDir);
-    const priorUrl = writePriorSecretFile({
-      tempDirs,
-      name: "fly-url.secret",
-      value: "https://prior.supabase.co",
-    });
-    const result = runShellSnippet({
+    const priorUrl =
+      JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
+        tempDirs,
+        name: "fly-url.secret",
+        value: "https://prior.supabase.co",
+      });
+    const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: block.code,

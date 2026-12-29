@@ -1,18 +1,12 @@
 /** Behavioral tests for cycle-scoped idle acceptance and rollback guards. */
 import { rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDeployCheckoutFixture } from "./deployScripts.fixtures";
-import {
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  readRunbookMarkdown,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  buildFlyLogEntry,
-  buildFlyMachineStatus,
-  installAcceptanceClis,
-} from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
+
+const { makeFlyMachineStatusJsonFromOptions } =
+  JobServerFlyRunbookRecoveryTestFixtures;
 
 const ACCEPT_QUERY = {
   heading: "Steps per environment",
@@ -95,9 +89,12 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
       omitCycleStart?: boolean;
     }>,
   ) => {
-    const block = findRunbookBashBlock(ACCEPT_QUERY);
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const cli = installAcceptanceClis({
+    const block =
+      JobServerFlyRunbookTestFixtures.findRunbookBashBlock(ACCEPT_QUERY);
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+      tempDirs,
+    });
+    const cli = JobServerFlyRunbookRecoveryTestFixtures.installAcceptanceClis({
       tempDirs,
       machineStatusJson: options.statusJson,
       logsStream: `${options.logsStream}\n`,
@@ -105,12 +102,12 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
     const base = options.omitCycleStart
       ? { FLY_APP_NAME: BASE_ENV.FLY_APP_NAME, MACHINE_ID: BASE_ENV.MACHINE_ID }
       : BASE_ENV;
-    const { env } = createRunbookTestEnv({
+    const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
       tempDirs,
       binDir: cli.binDir,
       extra: { ...base, ...options.extraEnv },
     });
-    return runShellSnippet({
+    return JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: block.code,
@@ -120,12 +117,12 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
 
   describe("two-cycle regression guards", () => {
     const twoCycleLogs = [
-      buildFlyLogEntry({
+      JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
         message: _idleShutdownMsg(),
         timestamp: "2026-12-29T08:00:00.000Z",
         provider: "app",
       }),
-      buildFlyLogEntry({
+      JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
         message: _idleShutdownMsg(),
         timestamp: "2026-12-29T08:59:59.000Z",
         provider: "app",
@@ -164,7 +161,7 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
     ])(
       "fails non-zero when 09:00 exit has $label after clean 08:00 cycle",
       ({ secondExitRequest }) => {
-        const statusJson = buildFlyMachineStatus({
+        const statusJson = makeFlyMachineStatusJsonFromOptions({
           events: _buildTwoCycleEvents({
             firstExitRequest: CLEAN_EXIT_REQ,
             secondExitRequest,
@@ -178,7 +175,7 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
     );
 
     it("fails non-zero when 09:00 exit is clean but only stale 08:00 idle log exists", () => {
-      const statusJson = buildFlyMachineStatus({
+      const statusJson = makeFlyMachineStatusJsonFromOptions({
         events: _buildTwoCycleEvents({
           firstExitRequest: CLEAN_EXIT_REQ,
           secondExitRequest: {
@@ -186,11 +183,12 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
           },
         }),
       });
-      const staleOnlyLog = buildFlyLogEntry({
-        message: _idleShutdownMsg(),
-        timestamp: "2026-12-29T08:00:00.000Z",
-        provider: "app",
-      });
+      const staleOnlyLog =
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
+          message: _idleShutdownMsg(),
+          timestamp: "2026-12-29T08:00:00.000Z",
+          provider: "app",
+        });
 
       const result = runCheck({ statusJson, logsStream: staleOnlyLog });
 
@@ -198,7 +196,7 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
     });
 
     it("fails closed when CYCLE_START_UTC is unset", () => {
-      const statusJson = buildFlyMachineStatus({
+      const statusJson = makeFlyMachineStatusJsonFromOptions({
         events: _buildTwoCycleEvents({
           firstExitRequest: CLEAN_EXIT_REQ,
           secondExitRequest: {
@@ -218,7 +216,7 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
   });
 
   it("passes when an old 08:00 crash is followed by a clean 08:55-09:00 idle cycle", () => {
-    const statusJson = buildFlyMachineStatus({
+    const statusJson = makeFlyMachineStatusJsonFromOptions({
       events: _buildTwoCycleEvents({
         firstExitRequest: {
           restart_count: 1,
@@ -230,13 +228,13 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
       }),
     });
     const logsStream = [
-      buildFlyLogEntry({
+      JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
         message: JSON.stringify({ level: 50, msg: "Old crash." }),
         timestamp: "2026-12-29T08:00:00.000Z",
         level: "error",
         provider: "app",
       }),
-      buildFlyLogEntry({
+      JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
         message: _idleShutdownMsg(),
         timestamp: "2026-12-29T08:59:59.000Z",
         provider: "app",
@@ -249,7 +247,7 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
   });
 
   describe("provider distinction within the current cycle", () => {
-    const cleanSecondCycleStatus = buildFlyMachineStatus({
+    const cleanSecondCycleStatus = makeFlyMachineStatusJsonFromOptions({
       events: _buildTwoCycleEvents({
         firstExitRequest: CLEAN_EXIT_REQ,
         secondExitRequest: {
@@ -260,13 +258,13 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
 
     it("ignores Fly Proxy error logs during startup and does not let proxy satisfy app idle shutdown", () => {
       const proxyErrWithAppIdle = [
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: "upstream connection reset during cold start",
           timestamp: "2026-12-29T08:55:01.000Z",
           level: "error",
           provider: "proxy",
         }),
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: _idleShutdownMsg(),
           timestamp: "2026-12-29T08:59:59.000Z",
           provider: "app",
@@ -279,11 +277,12 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
         }).status,
       ).toBe(0);
 
-      const proxyFakeIdleOnly = buildFlyLogEntry({
-        message: _idleShutdownMsg(),
-        timestamp: "2026-12-29T08:59:59.000Z",
-        provider: "proxy",
-      });
+      const proxyFakeIdleOnly =
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
+          message: _idleShutdownMsg(),
+          timestamp: "2026-12-29T08:59:59.000Z",
+          provider: "proxy",
+        });
       expect(
         runCheck({
           statusJson: cleanSecondCycleStatus,
@@ -295,26 +294,31 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
     it.each([
       {
         label: "app level error",
-        entry: buildFlyLogEntry({
-          message: "unhandled startup failure",
-          timestamp: "2026-12-29T08:56:00.000Z",
-          level: "error",
-          provider: "app",
-        }),
+        entry:
+          JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
+            message: "unhandled startup failure",
+            timestamp: "2026-12-29T08:56:00.000Z",
+            level: "error",
+            provider: "app",
+          }),
       },
       {
         label: "app Pino level 50",
-        entry: buildFlyLogEntry({
-          message: JSON.stringify({ level: 50, msg: "Claiming a job failed." }),
-          timestamp: "2026-12-29T08:56:00.000Z",
-          level: "info",
-          provider: "app",
-        }),
+        entry:
+          JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
+            message: JSON.stringify({
+              level: 50,
+              msg: "Claiming a job failed.",
+            }),
+            timestamp: "2026-12-29T08:56:00.000Z",
+            level: "info",
+            provider: "app",
+          }),
       },
     ])("fails non-zero on $label during the 08:55-09:00 cycle", ({ entry }) => {
       const logsStream = [
         entry,
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: _idleShutdownMsg(),
           timestamp: "2026-12-29T08:59:59.000Z",
           provider: "app",
@@ -332,7 +336,7 @@ describe("job-server-fly-runbook.md cycle-scoped idle acceptance", () => {
 
   describe("incompatible rollback guard documentation", () => {
     it("never advises pausing before draining and documents the fail-closed 4-step guard for both rollback paths", () => {
-      const markdown = readRunbookMarkdown();
+      const markdown = JobServerFlyRunbookTestFixtures.readRunbookMarkdown();
 
       expect(markdown).not.toMatch(/pause[^.\n]*drain/i);
       expect(markdown).not.toMatch(/cordon[^.\n]*drain/i);

@@ -9,23 +9,10 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createDeployCheckoutFixture,
-  createTempDir,
-  DEPLOY_DIR,
-  FLY_ENV,
-  writeEnvFile,
-} from "./deployScripts.fixtures";
-import {
-  AVAILABLE_SHELLS,
-  createRunbookTestEnv,
-  extractRunbookBashBlocks,
-  findRunbookBashBlock,
-  HAS_ZSH,
-  installRecordingClis,
-  resolveShellBinary,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
+
+const { createDeployCheckoutFixture } = DeployScriptsTestFixtures;
 
 const STEPS_HEADING = "Steps per environment";
 const STALE_STAGING_OPERATOR_ENV = {
@@ -40,7 +27,7 @@ const STALE_STAGING_OPERATOR_ENV = {
 };
 
 function _step2LoadBlock(): { heading: string; step: string; code: string } {
-  return findRunbookBashBlock({
+  return JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
     heading: STEPS_HEADING,
     step: "2.",
     contains: "load-deploy-env.sh",
@@ -55,9 +42,11 @@ function _writeRawEnv(
   }>,
 ): void {
   const lines = [
-    ...Object.entries(FLY_ENV).map(([name, value]) => {
-      return `${name}=${value}`;
-    }),
+    ...Object.entries(DeployScriptsTestFixtures.FLY_ENV).map(
+      ([name, value]) => {
+        return `${name}=${value}`;
+      },
+    ),
     options.tokenLine,
   ];
   writeFileSync(join(options.dir, options.fileName), `${lines.join("\n")}\n`);
@@ -70,7 +59,9 @@ function _runInteractiveZsh(
     env?: Readonly<Record<string, string>>;
   }>,
 ): { status: number; stdout: string; stderr: string } {
-  const bin = resolveShellBinary({ shell: "zsh" });
+  const bin = JobServerFlyRunbookTestFixtures.getShellBinaryFromPaths({
+    shell: "zsh",
+  });
   if (bin === undefined) {
     throw new Error("zsh binary not found on PATH or default system paths.");
   }
@@ -101,110 +92,121 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
     });
   });
 
-  describe.each(AVAILABLE_SHELLS)("Step 2 env loading in %s", (shell) => {
-    it("clears inherited Fly auth overrides when the env file omits FLY_API_TOKEN", () => {
-      const block = _step2LoadBlock();
-      const fixture = createDeployCheckoutFixture({ tempDirs });
-      writeEnvFile({
-        dir: fixture.rootDir,
-        fileName: ".env.job-server.staging",
-        values: FLY_ENV,
-      });
-      const probeCode = [
-        block.code,
-        'printf "api=%s access=%s file=%s app=%s\\n" "${FLY_API_TOKEN-unset}" "${FLY_ACCESS_TOKEN-unset}" "${FLYCTL_INTERNAL_ACCESS_TOKEN_FILE-unset}" "$FLY_APP_NAME"',
-      ].join("\n");
+  describe.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
+    "Step 2 env loading in %s",
+    (shell) => {
+      it("clears inherited Fly auth overrides when the env file omits FLY_API_TOKEN", () => {
+        const block = _step2LoadBlock();
+        const fixture = createDeployCheckoutFixture({ tempDirs });
+        DeployScriptsTestFixtures.writeEnvFile({
+          dir: fixture.rootDir,
+          fileName: ".env.job-server.staging",
+          values: DeployScriptsTestFixtures.FLY_ENV,
+        });
+        const probeCode = [
+          block.code,
+          'printf "api=%s access=%s file=%s app=%s\\n" "${FLY_API_TOKEN-unset}" "${FLY_ACCESS_TOKEN-unset}" "${FLYCTL_INTERNAL_ACCESS_TOKEN_FILE-unset}" "$FLY_APP_NAME"',
+        ].join("\n");
 
-      const result = runShellSnippet({
-        shell,
-        cwd: fixture.rootDir,
-        code: probeCode,
-        env: {
-          ENVIRONMENT: "staging",
-          FLY_ACCESS_TOKEN: "leaked",
-          FLYCTL_INTERNAL_ACCESS_TOKEN_FILE: "/tmp/leaked",
-          FLY_API_TOKEN: "leaked",
-        },
-      });
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
+          shell,
+          cwd: fixture.rootDir,
+          code: probeCode,
+          env: {
+            ENVIRONMENT: "staging",
+            FLY_ACCESS_TOKEN: "leaked",
+            FLYCTL_INTERNAL_ACCESS_TOKEN_FILE: "/tmp/leaked",
+            FLY_API_TOKEN: "leaked",
+          },
+        });
 
-      expect(result.status).toBe(0);
-      expect(result.stdout.trim().split("\n").at(-1)).toBe(
-        "api=unset access=unset file=unset app=example-job-server",
-      );
-    });
-
-    it("loads a quoted two-word FLY_API_TOKEN under outer set -x without leaking", () => {
-      const block = _step2LoadBlock();
-      const fixture = createDeployCheckoutFixture({ tempDirs });
-      _writeRawEnv({
-        dir: fixture.rootDir,
-        fileName: ".env.job-server.staging",
-        tokenLine: 'FLY_API_TOKEN="FlyV1 synthetic-step2-token"',
-      });
-      const probeFile = join(createTempDir(tempDirs), "probe.txt");
-      const code = [
-        block.code,
-        "set +x",
-        `printf 'app=%s\\ntoken=%s\\n' "\${FLY_APP_NAME-unset}" "\${FLY_API_TOKEN-unset}" > "${probeFile}"`,
-      ].join("\n");
-
-      const result = runShellSnippet({
-        shell,
-        cwd: fixture.rootDir,
-        code,
-        traceOuter: true,
-        env: { ENVIRONMENT: "staging" },
+        expect(result.status).toBe(0);
+        expect(result.stdout.trim().split("\n").at(-1)).toBe(
+          "api=unset access=unset file=unset app=example-job-server",
+        );
       });
 
-      expect(result.status).toBe(0);
-      expect(readFileSync(probeFile, "utf8")).toBe(
-        "app=example-job-server\ntoken=FlyV1 synthetic-step2-token\n",
-      );
-      expect(result.stdout).not.toContain("FlyV1");
-      expect(result.stdout).not.toContain("synthetic-step2-token");
-      expect(result.stderr).not.toContain("FlyV1");
-      expect(result.stderr).not.toContain("synthetic-step2-token");
-    });
+      it("loads a quoted two-word FLY_API_TOKEN under outer set -x without leaking", () => {
+        const block = _step2LoadBlock();
+        const fixture = createDeployCheckoutFixture({ tempDirs });
+        _writeRawEnv({
+          dir: fixture.rootDir,
+          fileName: ".env.job-server.staging",
+          tokenLine: 'FLY_API_TOKEN="FlyV1 synthetic-step2-token"',
+        });
+        const probeFile = join(
+          DeployScriptsTestFixtures.createTempDir(tempDirs),
+          "probe.txt",
+        );
+        const code = [
+          block.code,
+          "set +x",
+          `printf 'app=%s\\ntoken=%s\\n' "\${FLY_APP_NAME-unset}" "\${FLY_API_TOKEN-unset}" > "${probeFile}"`,
+        ].join("\n");
 
-    it("exits non-zero without leaking or partial vars on malformed unquoted token under outer set -x", () => {
-      const block = _step2LoadBlock();
-      const fixture = createDeployCheckoutFixture({ tempDirs });
-      _writeRawEnv({
-        dir: fixture.rootDir,
-        fileName: ".env.job-server.staging",
-        tokenLine: "FLY_API_TOKEN=FlyV1 synthetic-step2-leak",
-      });
-      const probeFile = join(createTempDir(tempDirs), "probe.txt");
-      const code = [
-        "rc=0",
-        "{",
-        block.code,
-        "} || rc=$?",
-        "set +x",
-        `printf 'app=%s\\ntoken=%s\\n' "\${FLY_APP_NAME-unset}" "\${FLY_API_TOKEN-unset}" > "${probeFile}"`,
-        'exit "$rc"',
-      ].join("\n");
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
+          shell,
+          cwd: fixture.rootDir,
+          code,
+          traceOuter: true,
+          env: { ENVIRONMENT: "staging" },
+        });
 
-      const result = runShellSnippet({
-        shell,
-        cwd: fixture.rootDir,
-        code,
-        traceOuter: true,
-        env: {
-          ENVIRONMENT: "staging",
-          FLY_APP_NAME: "stale-app",
-          FLY_API_TOKEN: "stale-token",
-        },
+        expect(result.status).toBe(0);
+        expect(readFileSync(probeFile, "utf8")).toBe(
+          "app=example-job-server\ntoken=FlyV1 synthetic-step2-token\n",
+        );
+        expect(result.stdout).not.toContain("FlyV1");
+        expect(result.stdout).not.toContain("synthetic-step2-token");
+        expect(result.stderr).not.toContain("FlyV1");
+        expect(result.stderr).not.toContain("synthetic-step2-token");
       });
 
-      expect(result.status).toBeGreaterThan(0);
-      expect(readFileSync(probeFile, "utf8")).toBe("app=unset\ntoken=unset\n");
-      expect(result.stdout).not.toContain("FlyV1");
-      expect(result.stdout).not.toContain("synthetic-step2-leak");
-      expect(result.stderr).not.toContain("FlyV1");
-      expect(result.stderr).not.toContain("synthetic-step2-leak");
-    });
-  });
+      it("exits non-zero without leaking or partial vars on malformed unquoted token under outer set -x", () => {
+        const block = _step2LoadBlock();
+        const fixture = createDeployCheckoutFixture({ tempDirs });
+        _writeRawEnv({
+          dir: fixture.rootDir,
+          fileName: ".env.job-server.staging",
+          tokenLine: "FLY_API_TOKEN=FlyV1 synthetic-step2-leak",
+        });
+        const probeFile = join(
+          DeployScriptsTestFixtures.createTempDir(tempDirs),
+          "probe.txt",
+        );
+        const code = [
+          "rc=0",
+          "{",
+          block.code,
+          "} || rc=$?",
+          "set +x",
+          `printf 'app=%s\\ntoken=%s\\n' "\${FLY_APP_NAME-unset}" "\${FLY_API_TOKEN-unset}" > "${probeFile}"`,
+          'exit "$rc"',
+        ].join("\n");
+
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
+          shell,
+          cwd: fixture.rootDir,
+          code,
+          traceOuter: true,
+          env: {
+            ENVIRONMENT: "staging",
+            FLY_APP_NAME: "stale-app",
+            FLY_API_TOKEN: "stale-token",
+          },
+        });
+
+        expect(result.status).toBeGreaterThan(0);
+        expect(readFileSync(probeFile, "utf8")).toBe(
+          "app=unset\ntoken=unset\n",
+        );
+        expect(result.stdout).not.toContain("FlyV1");
+        expect(result.stdout).not.toContain("synthetic-step2-leak");
+        expect(result.stderr).not.toContain("FlyV1");
+        expect(result.stderr).not.toContain("synthetic-step2-leak");
+      });
+    },
+  );
 
   describe("stale staging shell isolation on production load", () => {
     it.each([
@@ -231,22 +233,28 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
       "fails non-zero before invoking CLIs for $label",
       ({ stepQuery, stdin }) => {
         const step2Block = _step2LoadBlock();
-        const targetBlock = findRunbookBashBlock(stepQuery);
+        const targetBlock =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock(stepQuery);
         const fixture = createDeployCheckoutFixture({ tempDirs });
-        writeEnvFile({
+        DeployScriptsTestFixtures.writeEnvFile({
           dir: fixture.rootDir,
           fileName: ".env.job-server.production",
-          values: { ...FLY_ENV, FLY_APP_NAME: "example-job-server-prod" },
+          values: {
+            ...DeployScriptsTestFixtures.FLY_ENV,
+            FLY_APP_NAME: "example-job-server-prod",
+          },
         });
-        const cli = installRecordingClis({ tempDirs });
-        const { env } = createRunbookTestEnv({
+        const cli = JobServerFlyRunbookTestFixtures.installRecordingClis({
+          tempDirs,
+        });
+        const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
           tempDirs,
           binDir: cli.binDir,
           extra: STALE_STAGING_OPERATOR_ENV,
         });
         const code = [step2Block.code, targetBlock.code].join("\n");
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: fixture.rootDir,
           code,
@@ -262,38 +270,41 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
 
   describe("inline # comment portability", () => {
     it("omits trailing inline # comments from every fenced bash block", () => {
-      const offendingLines = extractRunbookBashBlocks()
-        .flatMap((block) => {
-          return block.code.split("\n");
-        })
-        .filter((line) => {
-          return /(?:^|\s)#/.test(line) && !/^\s*#!/.test(line);
-        });
+      const offendingLines =
+        JobServerFlyRunbookTestFixtures.extractRunbookBashBlocks()
+          .flatMap((block) => {
+            return block.code.split("\n");
+          })
+          .filter((line) => {
+            return /(?:^|\s)#/.test(line) && !/^\s*#!/.test(line);
+          });
 
       expect(offendingLines).toEqual([]);
     });
 
-    it.runIf(HAS_ZSH)(
+    it.runIf(JobServerFlyRunbookTestFixtures.HAS_ZSH)(
       "executes Step 2 environment setup and Step 4 secret generator in interactive zsh",
       () => {
-        const step2CopyBlock = findRunbookBashBlock({
-          heading: STEPS_HEADING,
-          step: "2.",
-          contains: "ENVIRONMENT=staging",
-        });
-        const step4RandBlock = findRunbookBashBlock({
-          heading: STEPS_HEADING,
-          step: "4.",
-          contains: "openssl rand -hex 32",
-        });
-        const workDir = createTempDir(tempDirs);
+        const step2CopyBlock =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
+            heading: STEPS_HEADING,
+            step: "2.",
+            contains: "ENVIRONMENT=staging",
+          });
+        const step4RandBlock =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
+            heading: STEPS_HEADING,
+            step: "4.",
+            contains: "openssl rand -hex 32",
+          });
+        const workDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
         writeFileSync(
           join(workDir, ".env.job-server.deploy.example"),
           "FLY_APP_NAME=example\n",
         );
-        const histDir = createTempDir(tempDirs);
+        const histDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
 
-        const step2Result = runShellSnippet({
+        const step2Result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "zsh",
           cwd: workDir,
           code: step2CopyBlock.code,
@@ -303,7 +314,7 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
         expect(existsSync(join(workDir, ".env.job-server.staging"))).toBe(true);
         expect(step2Result.stderr).not.toContain("command not found");
 
-        const step4Result = runShellSnippet({
+        const step4Result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "zsh",
           cwd: workDir,
           code: step4RandBlock.code,
@@ -314,15 +325,15 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
       },
     );
 
-    it.runIf(HAS_ZSH)(
+    it.runIf(JobServerFlyRunbookTestFixtures.HAS_ZSH)(
       "loads staging env cleanly via relative dot-source and Step 2 block in interactive zsh -f -i -c",
       () => {
         const block = _step2LoadBlock();
         const fixture = createDeployCheckoutFixture({ tempDirs });
-        writeEnvFile({
+        DeployScriptsTestFixtures.writeEnvFile({
           dir: fixture.rootDir,
           fileName: ".env.job-server.staging",
-          values: FLY_ENV,
+          values: DeployScriptsTestFixtures.FLY_ENV,
         });
         const snippets = [
           [
@@ -351,19 +362,22 @@ describe("job-server-fly-runbook.md env loader and shell portability", () => {
     );
 
     it("returns non-zero, restores shell options, and cleans up scratch state when output.sh is missing", () => {
-      const isolatedDir = createTempDir(tempDirs);
+      const isolatedDir = DeployScriptsTestFixtures.createTempDir(tempDirs);
       copyFileSync(
-        join(DEPLOY_DIR, "load-deploy-env.sh"),
+        join(DeployScriptsTestFixtures.DEPLOY_DIR, "load-deploy-env.sh"),
         join(isolatedDir, "load-deploy-env.sh"),
       );
-      const probeFile = join(createTempDir(tempDirs), "probe.txt");
+      const probeFile = join(
+        DeployScriptsTestFixtures.createTempDir(tempDirs),
+        "probe.txt",
+      );
       const code = [
         "set +a; rc=0; . ./load-deploy-env.sh staging || rc=$?; opts=$-; set +x",
         'vars="$(compgen -v _ava_ || true)"; fn="$(declare -F _ava_validate_env_file || true)"',
         `printf 'rc=%s\\nopts=%s\\nvars=%s\\nfn=%s\\n' "$rc" "$opts" "$vars" "$fn" > "${probeFile}"`,
         'exit "$rc"',
       ].join("\n");
-      const result = runShellSnippet({
+      const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell: "bash",
         cwd: isolatedDir,
         code,

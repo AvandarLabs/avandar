@@ -1,4 +1,3 @@
-/** Shared fixture helpers for dotenv recovery and stateful invariance tests. */
 import {
   existsSync,
   mkdirSync,
@@ -8,24 +7,13 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { expect } from "vitest";
-import {
-  createDeployCheckoutFixture,
-  createTempDir,
-} from "./deployScripts.fixtures";
-import {
-  createRunbookTestEnv,
-  writeMockCli,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  installRecoveryClis,
-  writePriorSecretFile,
-} from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
-/** Sentinel exported as `WORD` to detect unintended variable expansion. */
-export const EXPANSION_SENTINEL = "SHOULD_NOT_EXPAND";
+const EXPANSION_SENTINEL = "SHOULD_NOT_EXPAND";
 
-/** Shared environment variables for dotenv recovery integration tests. */
-export const BASE_RECOVERY_ENV = {
+const BASE_RECOVERY_ENV = {
   /** Target deployment environment name for snapshot validation. */
   ENVIRONMENT: "staging",
   /** Target Fly organization slug for snapshot validation. */
@@ -48,8 +36,7 @@ export type RecoveryBlockSpec = {
   kind: "fly" | "edge" | undefined;
 };
 
-/** Runbook block metadata for Step 4 Fly restore recovery tests. */
-export const STEP4_RESTORE_BLOCK: RecoveryBlockSpec = {
+const STEP4_RESTORE_BLOCK: RecoveryBlockSpec = {
   blockLabel: "Step 4 Fly restore",
   query: {
     heading: "Steps per environment",
@@ -59,8 +46,7 @@ export const STEP4_RESTORE_BLOCK: RecoveryBlockSpec = {
   kind: "fly",
 };
 
-/** Runbook block metadata for Step 7 Edge restore recovery tests. */
-export const STEP7_RESTORE_BLOCK: RecoveryBlockSpec = {
+const STEP7_RESTORE_BLOCK: RecoveryBlockSpec = {
   blockLabel: "Step 7 Edge restore",
   query: {
     heading: "Steps per environment",
@@ -70,8 +56,7 @@ export const STEP7_RESTORE_BLOCK: RecoveryBlockSpec = {
   kind: "edge",
 };
 
-/** Runbook block metadata for secret rotation recovery tests. */
-export const ROTATE_RECOVERY_BLOCK: RecoveryBlockSpec = {
+const ROTATE_RECOVERY_BLOCK: RecoveryBlockSpec = {
   blockLabel: "Rotation recovery",
   query: {
     heading: "Rotating the shared secret",
@@ -80,18 +65,13 @@ export const ROTATE_RECOVERY_BLOCK: RecoveryBlockSpec = {
   kind: undefined,
 };
 
-/** All three fail-closed recovery bash blocks covered by dotenv tests. */
-export const RECOVERY_BLOCKS: readonly RecoveryBlockSpec[] = [
+const RECOVERY_BLOCKS: readonly RecoveryBlockSpec[] = [
   STEP4_RESTORE_BLOCK,
   STEP7_RESTORE_BLOCK,
   ROTATE_RECOVERY_BLOCK,
 ];
 
-/**
- * Prepares a shell snippet and stdin line for a prior-secret file or
- * pipe-backed `/dev/fd/3` descriptor. Used by dotenv recovery test suites.
- */
-export function makeRunbookSnippetFromPriorFile(
+function _makeRunbookSnippetFromPriorFile(
   options: Readonly<{
     blockCode: string;
     filePath: string;
@@ -118,8 +98,7 @@ export type SecretLeakCheckOptions = {
   keepSnapshotDir?: boolean;
 };
 
-/** Writes an identity-bound staging snapshot JSON for Fly or Edge restore. */
-export function writeRecoverySnapshot(
+function _writeRecoverySnapshot(
   options: Readonly<{
     tmpDir: string;
     kind: "fly" | "edge";
@@ -149,8 +128,7 @@ export function writeRecoverySnapshot(
   writeFileSync(join(snapDir, fileName), JSON.stringify(payload));
 }
 
-/** Asserts no secret tokens leaked to outputs, argv, HISTFILE, or TMPDIR. */
-export function expectZeroSecretLeaks(
+function _expectZeroSecretLeaks(
   options: Readonly<SecretLeakCheckOptions>,
 ): void {
   const argvText = existsSync(options.argvLog)
@@ -171,8 +149,7 @@ export function expectZeroSecretLeaks(
   expect(readdirSync(options.tmpDir)).toEqual(expected);
 }
 
-/** Asserts no mutating `fly` or `supabase` secret commands ran in `argvLog`. */
-export function expectNoSecretMutations(
+function _expectNoSecretMutations(
   options: Readonly<{ argvLog: string; expectZeroCalls: boolean }>,
 ): void {
   const argvText = existsSync(options.argvLog)
@@ -187,8 +164,7 @@ export function expectNoSecretMutations(
   }
 }
 
-/** Builds a stdin line pointing to an invalid secret file or invalid path. */
-export function buildInvalidPriorInput(
+function _buildInvalidPriorInput(
   options: Readonly<{
     tempDirs: string[];
     value?: string | Buffer;
@@ -196,7 +172,7 @@ export function buildInvalidPriorInput(
   }>,
 ): string {
   if (options.value !== undefined) {
-    return writePriorSecretFile({
+    return JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
       tempDirs: options.tempDirs,
       name: "bad.secret",
       value: options.value,
@@ -206,9 +182,12 @@ export function buildInvalidPriorInput(
     return "";
   }
   if (options.pathMode === "dir") {
-    return createTempDir(options.tempDirs);
+    return DeployScriptsTestFixtures.createTempDir(options.tempDirs);
   }
-  return join(createTempDir(options.tempDirs), "missing.secret");
+  return join(
+    DeployScriptsTestFixtures.createTempDir(options.tempDirs),
+    "missing.secret",
+  );
 }
 
 /** Paths and environment prepared for a recovery runbook test execution. */
@@ -220,11 +199,7 @@ export type PreparedRecoveryRun = {
   payloadLog: string;
 };
 
-/**
- * Sets up a temp deploy checkout, recording recovery CLIs, test env, and
- * optional snapshot file for recovery runbook integration tests.
- */
-export function prepareRecoveryRun(
+function _prepareRecoveryRun(
   options: Readonly<{
     tempDirs: string[];
     extraEnv: Readonly<Record<string, string>>;
@@ -232,19 +207,21 @@ export function prepareRecoveryRun(
     secretNames: readonly string[];
   }>,
 ): PreparedRecoveryRun {
-  const fixture = createDeployCheckoutFixture({ tempDirs: options.tempDirs });
-  const cli = installRecoveryClis({
+  const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+    tempDirs: options.tempDirs,
+  });
+  const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis({
     tempDirs: options.tempDirs,
     flyMachineListOut: JSON.stringify([{ id: "mach-01" }]),
     flyListOut: JSON.stringify([{ Name: "AVA_JOB_SERVER_SECRET" }]),
   });
-  const { tmpDir, env } = createRunbookTestEnv({
+  const { tmpDir, env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
     tempDirs: options.tempDirs,
     binDir: cli.binDir,
     extra: options.extraEnv,
   });
   if (options.kind !== undefined) {
-    writeRecoverySnapshot({
+    _writeRecoverySnapshot({
       tmpDir,
       kind: options.kind,
       secretNames: options.secretNames,
@@ -275,14 +252,14 @@ function _installStateMutatorCli(
     "exit 0",
     "",
   ].join("\n");
-  writeMockCli({ binDir: options.binDir, name: options.name, scriptBody });
+  JobServerFlyRunbookTestFixtures.writeMockCli({
+    binDir: options.binDir,
+    name: options.name,
+    scriptBody,
+  });
 }
 
-/**
- * Installs stateful fake `fly` and `supabase` CLIs that mark their state JSON
- * mutated if any non-list `secrets` command runs. Used for invariance tests.
- */
-export function installStatefulSecretClis(
+function _installStatefulSecretClis(
   options: Readonly<{
     tempDirs: string[];
     flyState: Readonly<Record<string, string>>;
@@ -294,8 +271,8 @@ export function installStatefulSecretClis(
   edgeStatePath: string;
   argvLog: string;
 } {
-  const dir = createTempDir(options.tempDirs);
-  const binDir = createTempDir(options.tempDirs);
+  const dir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
+  const binDir = DeployScriptsTestFixtures.createTempDir(options.tempDirs);
   const flyStatePath = join(dir, "fly-state.json");
   const edgeStatePath = join(dir, "edge-state.json");
   const argvLog = join(dir, "argv.log");
@@ -334,11 +311,7 @@ const DEFAULT_EDGE_STATE = {
   AVA_JOB_SERVER_SECRET: "CURRENT_EDGE_SECRET",
 };
 
-/**
- * Prepares a checkout, stateful fake `fly`/`supabase` CLIs, baseline state
- * payloads, and optional edge snapshot for stateful invariance tests.
- */
-export function prepareStatefulInvarianceRun(
+function _prepareStatefulInvarianceRun(
   options: Readonly<{
     tempDirs: string[];
     extraEnv: Readonly<Record<string, string>>;
@@ -346,21 +319,23 @@ export function prepareStatefulInvarianceRun(
   }>,
 ): PreparedStatefulInvarianceRun {
   const { tempDirs, extraEnv, snapshotKeys } = options;
-  const fixture = createDeployCheckoutFixture({ tempDirs });
+  const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+    tempDirs,
+  });
   const flyBefore = { ...DEFAULT_FLY_STATE };
   const edgeBefore = { ...DEFAULT_EDGE_STATE };
-  const cli = installStatefulSecretClis({
+  const cli = _installStatefulSecretClis({
     tempDirs,
     flyState: flyBefore,
     edgeState: edgeBefore,
   });
-  const { tmpDir, env } = createRunbookTestEnv({
+  const { tmpDir, env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
     tempDirs,
     binDir: cli.binDir,
     extra: extraEnv,
   });
   if (snapshotKeys.length > 0) {
-    writeRecoverySnapshot({ tmpDir, kind: "edge", secretNames: snapshotKeys });
+    _writeRecoverySnapshot({ tmpDir, kind: "edge", secretNames: snapshotKeys });
   }
   return {
     cwd: fixture.rootDir,
@@ -373,3 +348,52 @@ export function prepareStatefulInvarianceRun(
     argvLog: cli.argvLog,
   };
 }
+
+/**
+ * Prepares recovery scenarios and checks that dotenv encoding preserves literal
+ * values without exposing them.
+ */
+export const JobServerFlyRunbookDotenvEncodingTestFixtures = {
+  /** Sentinel exported as `WORD` to detect unintended variable expansion. */
+  EXPANSION_SENTINEL,
+  /** Shared environment variables for dotenv recovery integration tests. */
+  BASE_RECOVERY_ENV,
+  /** Runbook block metadata for Step 4 Fly restore recovery tests. */
+  STEP4_RESTORE_BLOCK,
+  /** Runbook block metadata for Step 7 Edge restore recovery tests. */
+  STEP7_RESTORE_BLOCK,
+  /** Runbook block metadata for secret rotation recovery tests. */
+  ROTATE_RECOVERY_BLOCK,
+  /** All three fail-closed recovery bash blocks covered by dotenv tests. */
+  RECOVERY_BLOCKS,
+  /**
+   * Prepares a shell snippet and stdin line for a prior-secret file or
+   * pipe-backed `/dev/fd/3` descriptor. Used by dotenv recovery test suites.
+   */
+  makeRunbookSnippetFromPriorFile: _makeRunbookSnippetFromPriorFile,
+  /** Writes an identity-bound staging snapshot JSON for Fly or Edge restore. */
+  writeRecoverySnapshot: _writeRecoverySnapshot,
+  /** Asserts no secret tokens leaked to outputs, argv, HISTFILE, or TMPDIR. */
+  expectZeroSecretLeaks: _expectZeroSecretLeaks,
+  /**
+   * Asserts no mutating `fly` or `supabase` secret commands ran in `argvLog`.
+   */
+  expectNoSecretMutations: _expectNoSecretMutations,
+  /** Builds a stdin line pointing to an invalid secret file or invalid path. */
+  buildInvalidPriorInput: _buildInvalidPriorInput,
+  /**
+   * Sets up a temp deploy checkout, recording recovery CLIs, test env, and
+   * optional snapshot file for recovery runbook integration tests.
+   */
+  prepareRecoveryRun: _prepareRecoveryRun,
+  /**
+   * Installs stateful fake `fly` and `supabase` CLIs that mark their state JSON
+   * mutated if any non-list `secrets` command runs. Used for invariance tests.
+   */
+  installStatefulSecretClis: _installStatefulSecretClis,
+  /**
+   * Prepares a checkout, stateful fake `fly`/`supabase` CLIs, baseline state
+   * payloads, and optional edge snapshot for stateful invariance tests.
+   */
+  prepareStatefulInvarianceRun: _prepareStatefulInvarianceRun,
+};

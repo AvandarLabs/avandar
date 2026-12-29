@@ -1,20 +1,13 @@
 /** Behavioral tests for Fly runbook acceptance, provenance, and maintenance. */
 import { readFileSync, rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDeployCheckoutFixture } from "./deployScripts.fixtures";
-import {
-  AVAILABLE_SHELLS,
-  createRunbookTestEnv,
-  extractRunbookBashBlocks,
-  findRunbookBashBlock,
-  readRunbookMarkdown,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  buildFlyMachineStatus,
-  installAcceptanceClis,
-  prettyFlyLogEntry,
-} from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
+
+const { makeFlyMachineStatusJsonFromOptions, installAcceptanceClis } =
+  JobServerFlyRunbookRecoveryTestFixtures;
+const { createDeployCheckoutFixture } = DeployScriptsTestFixtures;
 
 const CLEAN_SHA = "0123456789abcdef0123456789abcdef01234567";
 const OTHER_SHA = "fedcba9876543210fedcba9876543210fedcba98";
@@ -54,10 +47,10 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
 
   describe("Step 8 finite machine status and logs acceptance check", () => {
     const cleanIdleLog = [
-      prettyFlyLogEntry(
+      JobServerFlyRunbookRecoveryTestFixtures.prettyFlyLogEntry(
         JSON.stringify({ level: 30, msg: "Server listening." }),
       ),
-      prettyFlyLogEntry(
+      JobServerFlyRunbookRecoveryTestFixtures.prettyFlyLogEntry(
         JSON.stringify({ level: 30, msg: "Shutting down.", reason: "idle" }),
       ),
     ].join("\n");
@@ -68,20 +61,21 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
     };
 
     it("passes on a clean stopped idle cycle with omitempty zero/false fields", () => {
-      const block = findRunbookBashBlock(acceptQuery);
+      const block =
+        JobServerFlyRunbookTestFixtures.findRunbookBashBlock(acceptQuery);
       const fixture = createDeployCheckoutFixture({ tempDirs });
       const cli = installAcceptanceClis({
         tempDirs,
-        machineStatusJson: buildFlyMachineStatus(),
+        machineStatusJson: makeFlyMachineStatusJsonFromOptions(),
         logsStream: `${cleanIdleLog}\n`,
       });
-      const { env } = createRunbookTestEnv({
+      const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
         tempDirs,
         binDir: cli.binDir,
         extra: BASE_ENV,
       });
 
-      const result = runShellSnippet({
+      const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell: "bash",
         cwd: fixture.rootDir,
         code: block.code,
@@ -91,18 +85,18 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
       expect(result.status).toBe(0);
     });
 
-    describe.each(AVAILABLE_SHELLS)(
+    describe.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
       "negative acceptance checks in %s",
       (shell) => {
         it.each([
           {
             label: "failed claimNext before idle exit 0",
-            statusJson: buildFlyMachineStatus(),
+            statusJson: makeFlyMachineStatusJsonFromOptions(),
             logsStream: [
-              prettyFlyLogEntry(
+              JobServerFlyRunbookRecoveryTestFixtures.prettyFlyLogEntry(
                 JSON.stringify({ level: 50, msg: "Claiming a job failed." }),
               ),
-              prettyFlyLogEntry(
+              JobServerFlyRunbookRecoveryTestFixtures.prettyFlyLogEntry(
                 JSON.stringify({
                   level: 30,
                   msg: "Shutting down.",
@@ -113,16 +107,16 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
           },
           {
             label: "HTTP close failure during idle shutdown",
-            statusJson: buildFlyMachineStatus(),
+            statusJson: makeFlyMachineStatusJsonFromOptions(),
             logsStream: [
-              prettyFlyLogEntry(
+              JobServerFlyRunbookRecoveryTestFixtures.prettyFlyLogEntry(
                 JSON.stringify({
                   level: 30,
                   msg: "Shutting down.",
                   reason: "idle",
                 }),
               ),
-              prettyFlyLogEntry(
+              JobServerFlyRunbookRecoveryTestFixtures.prettyFlyLogEntry(
                 JSON.stringify({
                   level: 50,
                   msg: "Closing the HTTP server failed during shutdown.",
@@ -132,34 +126,39 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
           },
           {
             label: "non-zero machine exit_code",
-            statusJson: buildFlyMachineStatus({ exitCode: 1 }),
+            statusJson: makeFlyMachineStatusJsonFromOptions({ exitCode: 1 }),
             logsStream: cleanIdleLog,
           },
           {
             label: "oom_killed exit event",
-            statusJson: buildFlyMachineStatus({ oomKilled: true }),
+            statusJson: makeFlyMachineStatusJsonFromOptions({
+              oomKilled: true,
+            }),
             logsStream: cleanIdleLog,
           },
           {
             label: "unexpected restart_count > 0",
-            statusJson: buildFlyMachineStatus({ restartCount: 1 }),
+            statusJson: makeFlyMachineStatusJsonFromOptions({
+              restartCount: 1,
+            }),
             logsStream: cleanIdleLog,
           },
         ])("fails non-zero on $label", ({ statusJson, logsStream }) => {
-          const block = findRunbookBashBlock(acceptQuery);
+          const block =
+            JobServerFlyRunbookTestFixtures.findRunbookBashBlock(acceptQuery);
           const fixture = createDeployCheckoutFixture({ tempDirs });
           const cli = installAcceptanceClis({
             tempDirs,
             machineStatusJson: statusJson,
             logsStream: `${logsStream}\n`,
           });
-          const { env } = createRunbookTestEnv({
+          const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
             tempDirs,
             binDir: cli.binDir,
             extra: BASE_ENV,
           });
 
-          const result = runShellSnippet({
+          const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
             shell,
             cwd: fixture.rootDir,
             code: block.code,
@@ -173,13 +172,14 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
   });
 
   it("includes --no-tail on every verification fly logs command in runbook bash blocks", () => {
-    const flyLogLines = extractRunbookBashBlocks()
-      .flatMap((block) => {
-        return block.code.split("\n");
-      })
-      .filter((line) => {
-        return /^\s*fly logs\b/.test(line);
-      });
+    const flyLogLines =
+      JobServerFlyRunbookTestFixtures.extractRunbookBashBlocks()
+        .flatMap((block) => {
+          return block.code.split("\n");
+        })
+        .filter((line) => {
+          return /^\s*fly logs\b/.test(line);
+        });
 
     expect(flyLogLines.length).toBeGreaterThan(0);
     flyLogLines.forEach((line) => {
@@ -189,26 +189,32 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
 
   describe("maintenance pause and resume", () => {
     it("unsets AVA_JOB_SERVER_URL, cordons before stopping with 60s wait, and verifies cordoned state", () => {
-      expect(readRunbookMarkdown()).not.toMatch(/point away/i);
+      expect(JobServerFlyRunbookTestFixtures.readRunbookMarkdown()).not.toMatch(
+        /point away/i,
+      );
 
-      const block = findRunbookBashBlock({
+      const block = JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
         heading: "Pausing the job server",
         contains: "fly machine cordon",
       });
       const cli = installAcceptanceClis({
         tempDirs,
-        machineStatusJson: buildFlyMachineStatus({
+        machineStatusJson: makeFlyMachineStatusJsonFromOptions({
           state: "stopped",
           cordoned: true,
         }),
       });
-      const { env } = createRunbookTestEnv({
+      const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
         tempDirs,
         binDir: cli.binDir,
         extra: BASE_ENV,
       });
 
-      const result = runShellSnippet({ shell: "bash", code: block.code, env });
+      const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
+        shell: "bash",
+        code: block.code,
+        env,
+      });
 
       expect(result.status).toBe(0);
       const calls = readFileSync(cli.argvLog, "utf8").trim().split("\n");
@@ -228,21 +234,25 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
       expect(stopIdx).toBeGreaterThan(cordonIdx);
     });
 
-    it.each(AVAILABLE_SHELLS)(
+    it.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
       "uncordons the machine before restoring AVA_JOB_SERVER_URL and probing /healthz in %s",
       (shell) => {
-        const block = findRunbookBashBlock({
+        const block = JobServerFlyRunbookTestFixtures.findRunbookBashBlock({
           heading: "Pausing the job server",
           contains: "fly machine uncordon",
         });
         const cli = installAcceptanceClis({ tempDirs });
-        const { env } = createRunbookTestEnv({
+        const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
           tempDirs,
           binDir: cli.binDir,
           extra: BASE_ENV,
         });
 
-        const result = runShellSnippet({ shell, code: block.code, env });
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
+          shell,
+          code: block.code,
+          env,
+        });
 
         expect(result.status).toBe(0);
         const calls = readFileSync(cli.argvLog, "utf8").trim().split("\n");
@@ -283,14 +293,15 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
     ])(
       "parses JSON-encoded Labels from $shape fly image show output (rev=$rev -> exit $expectedRc)",
       ({ singleObject, rev, expectedRc }) => {
-        const block = findRunbookBashBlock(provenanceQuery);
+        const block =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock(provenanceQuery);
         const fixture = createDeployCheckoutFixture({ tempDirs });
         const entry = _buildImageShowEntry({ rev });
         const cli = installAcceptanceClis({
           tempDirs,
           imageShowJson: JSON.stringify(singleObject ? entry : [entry]),
         });
-        const { env } = createRunbookTestEnv({
+        const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
           tempDirs,
           binDir: cli.binDir,
           extra: {
@@ -300,7 +311,7 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
           },
         });
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: fixture.rootDir,
           code: block.code,
@@ -319,24 +330,25 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
       },
     );
 
-    it.each(AVAILABLE_SHELLS)(
+    it.each(JobServerFlyRunbookTestFixtures.AVAILABLE_SHELLS)(
       "fails non-zero in %s when an unexported shell-local EXPECTED_COMMIT mismatches image revision",
       (shell) => {
-        const block = findRunbookBashBlock(provenanceQuery);
+        const block =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock(provenanceQuery);
         const fixture = createDeployCheckoutFixture({ tempDirs });
         const entry = _buildImageShowEntry({ rev: CLEAN_SHA });
         const cli = installAcceptanceClis({
           tempDirs,
           imageShowJson: JSON.stringify([entry]),
         });
-        const { env } = createRunbookTestEnv({
+        const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
           tempDirs,
           binDir: cli.binDir,
           extra: { FLY_APP_NAME: "example-job-server" },
         });
         const code = [`EXPECTED_COMMIT="${OTHER_SHA}"`, block.code].join("\n");
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell,
           cwd: fixture.rootDir,
           code,
@@ -351,14 +363,15 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
       { label: "empty Digest", digest: "" },
       { label: "short Digest", digest: "sha256:abc123" },
     ])("fails non-zero on $label", ({ digest }) => {
-      const block = findRunbookBashBlock(provenanceQuery);
+      const block =
+        JobServerFlyRunbookTestFixtures.findRunbookBashBlock(provenanceQuery);
       const fixture = createDeployCheckoutFixture({ tempDirs });
       const entry = _buildImageShowEntry({ rev: CLEAN_SHA, digest });
       const cli = installAcceptanceClis({
         tempDirs,
         imageShowJson: JSON.stringify([entry]),
       });
-      const { env } = createRunbookTestEnv({
+      const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
         tempDirs,
         binDir: cli.binDir,
         extra: {
@@ -367,7 +380,7 @@ describe("job-server-fly-runbook.md acceptance, provenance, and maintenance", ()
         },
       });
 
-      const result = runShellSnippet({
+      const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
         shell: "bash",
         cwd: fixture.rootDir,
         code: block.code,

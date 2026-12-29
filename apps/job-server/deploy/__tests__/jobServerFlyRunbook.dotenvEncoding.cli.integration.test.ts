@@ -3,12 +3,15 @@ import { spawnSync } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createTempDir, DEPLOY_DIR } from "./deployScripts.fixtures";
-import { PARSE_DOTENV_FIXTURE } from "./jobServerFlyRunbook.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 const LITERAL_SECRET = "prior #keep $WORD literal";
 const EXPANSION_SENTINEL = "SHOULD_NOT_EXPAND";
-const ENCODER_SCRIPT = join(DEPLOY_DIR, "format-dotenv-entry.mjs");
+const ENCODER_SCRIPT = join(
+  DeployScriptsTestFixtures.DEPLOY_DIR,
+  "format-dotenv-entry.mjs",
+);
 
 describe("job-server-fly-runbook.md dotenv literal encoding", () => {
   const tempDirs: string[] = [];
@@ -23,7 +26,7 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
     it("truncates unquoted comments in fly mode and expands/truncates/fails trailing backslash in godotenv mode", () => {
       const flyRes = spawnSync(
         process.execPath,
-        [PARSE_DOTENV_FIXTURE, "fly"],
+        [JobServerFlyRunbookTestFixtures.PARSE_DOTENV_FIXTURE, "fly"],
         {
           encoding: "utf8",
           input: `AVA_JOB_SERVER_SECRET=${LITERAL_SECRET}\n`,
@@ -33,12 +36,16 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
       expect(flyRes.status).toBe(0);
       expect(flyRes.stdout.trim()).toBe("AVA_JOB_SERVER_SECRET=prior");
 
-      const dir = createTempDir(tempDirs);
+      const dir = DeployScriptsTestFixtures.createTempDir(tempDirs);
       const commentFile = join(dir, "comment.env");
       writeFileSync(commentFile, "AVA_JOB_SERVER_SECRET=prior #keep\n");
       const gdComment = spawnSync(
         process.execPath,
-        [PARSE_DOTENV_FIXTURE, "godotenv", commentFile],
+        [
+          JobServerFlyRunbookTestFixtures.PARSE_DOTENV_FIXTURE,
+          "godotenv",
+          commentFile,
+        ],
         {
           encoding: "utf8",
           env: { ...process.env, WORD: EXPANSION_SENTINEL },
@@ -51,7 +58,11 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
       writeFileSync(expandFile, "AVA_JOB_SERVER_SECRET=prior $WORD literal\n");
       const gdExpand = spawnSync(
         process.execPath,
-        [PARSE_DOTENV_FIXTURE, "godotenv", expandFile],
+        [
+          JobServerFlyRunbookTestFixtures.PARSE_DOTENV_FIXTURE,
+          "godotenv",
+          expandFile,
+        ],
         {
           encoding: "utf8",
           env: { ...process.env, WORD: EXPANSION_SENTINEL },
@@ -66,7 +77,11 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
       writeFileSync(trailingFile, "KEY='trailing\\'\n");
       const gdTrailing = spawnSync(
         process.execPath,
-        [PARSE_DOTENV_FIXTURE, "godotenv", trailingFile],
+        [
+          JobServerFlyRunbookTestFixtures.PARSE_DOTENV_FIXTURE,
+          "godotenv",
+          trailingFile,
+        ],
         {
           encoding: "utf8",
         },

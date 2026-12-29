@@ -9,17 +9,9 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDeployCheckoutFixture } from "./deployScripts.fixtures";
-import {
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  installRecordingClis,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  installRecoveryClis,
-  writePriorSecretFile,
-} from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
 
 const LITERAL_SECRET = "prior #keep $WORD literal";
 const EXPANSION_SENTINEL = "SHOULD_NOT_EXPAND";
@@ -149,16 +141,22 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
     ])(
       "preserves comments and unexpanded vars literally in $label",
       ({ query, stdin, expected }) => {
-        const block = findRunbookBashBlock(query);
-        const fixture = createDeployCheckoutFixture({ tempDirs });
-        const cli = installRecordingClis({ tempDirs });
-        const { tmpDir, env } = createRunbookTestEnv({
+        const block =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
+        const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
           tempDirs,
-          binDir: cli.binDir,
-          extra: BASE_ENV,
         });
+        const cli = JobServerFlyRunbookTestFixtures.installRecordingClis({
+          tempDirs,
+        });
+        const { tmpDir, env } =
+          JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+            tempDirs,
+            binDir: cli.binDir,
+            extra: BASE_ENV,
+          });
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: fixture.rootDir,
           code: block.code,
@@ -219,38 +217,46 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
         label: "Rotation recovery",
         query: ROTATE_RECOVERY_QUERY,
         kind: undefined,
-        secretNames: [] as string[],
+        secretNames: [],
         priorValues: [LITERAL_SECRET],
       },
     ])(
       "preserves literal prior secret without truncation or expansion in $label",
       ({ query, kind, secretNames, priorValues }) => {
-        const block = findRunbookBashBlock(query);
-        const fixture = createDeployCheckoutFixture({ tempDirs });
-        const cli = installRecoveryClis({
+        const block =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
+        const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
           tempDirs,
-          flyMachineListOut: JSON.stringify([{ id: "mach-01" }]),
-          flyListOut: JSON.stringify([{ Name: "AVA_JOB_SERVER_SECRET" }]),
         });
-        const { tmpDir, env } = createRunbookTestEnv({
-          tempDirs,
-          binDir: cli.binDir,
-          extra: BASE_ENV,
-        });
+        const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis(
+          {
+            tempDirs,
+            flyMachineListOut: JSON.stringify([{ id: "mach-01" }]),
+            flyListOut: JSON.stringify([{ Name: "AVA_JOB_SERVER_SECRET" }]),
+          },
+        );
+        const { tmpDir, env } =
+          JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+            tempDirs,
+            binDir: cli.binDir,
+            extra: BASE_ENV,
+          });
         if (kind !== undefined) {
           _writeSnapshot({ tmpDir, kind, secretNames });
         }
         const stdin = `${priorValues
           .map((value, idx) => {
-            return writePriorSecretFile({
-              tempDirs,
-              name: `prior-${idx}.secret`,
-              value,
-            });
+            return JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile(
+              {
+                tempDirs,
+                name: `prior-${idx}.secret`,
+                value,
+              },
+            );
           })
           .join("\n")}\n`;
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: fixture.rootDir,
           code: block.code,
@@ -311,17 +317,23 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
     it.each(cases)(
       "rejects $badSecret in $label before invoking mutating CLIs and without leaking bytes",
       ({ query, kind, badSecret }) => {
-        const block = findRunbookBashBlock(query);
-        const fixture = createDeployCheckoutFixture({ tempDirs });
-        const cli = installRecoveryClis({
+        const block =
+          JobServerFlyRunbookTestFixtures.findRunbookBashBlock(query);
+        const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
           tempDirs,
-          flyMachineListOut: JSON.stringify([{ id: "mach-01" }]),
         });
-        const { tmpDir, env } = createRunbookTestEnv({
-          tempDirs,
-          binDir: cli.binDir,
-          extra: BASE_ENV,
-        });
+        const cli = JobServerFlyRunbookRecoveryTestFixtures.installRecoveryClis(
+          {
+            tempDirs,
+            flyMachineListOut: JSON.stringify([{ id: "mach-01" }]),
+          },
+        );
+        const { tmpDir, env } =
+          JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
+            tempDirs,
+            binDir: cli.binDir,
+            extra: BASE_ENV,
+          });
         if (kind !== undefined) {
           _writeSnapshot({
             tmpDir,
@@ -330,13 +342,14 @@ describe("job-server-fly-runbook.md dotenv literal encoding", () => {
           });
         }
 
-        const badFile = writePriorSecretFile({
-          tempDirs,
-          name: "bad.secret",
-          value: badSecret,
-        });
+        const badFile =
+          JobServerFlyRunbookRecoveryTestFixtures.writePriorSecretFile({
+            tempDirs,
+            name: "bad.secret",
+            value: badSecret,
+          });
 
-        const result = runShellSnippet({
+        const result = JobServerFlyRunbookTestFixtures.runShellSnippet({
           shell: "bash",
           cwd: fixture.rootDir,
           code: block.code,

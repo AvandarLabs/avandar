@@ -4,17 +4,12 @@
  */
 import { rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDeployCheckoutFixture } from "./deployScripts.fixtures";
-import {
-  createRunbookTestEnv,
-  findRunbookBashBlock,
-  runShellSnippet,
-} from "./jobServerFlyRunbook.fixtures";
-import {
-  buildFlyLogEntry,
-  buildFlyMachineStatus,
-  installAcceptanceClis,
-} from "./jobServerFlyRunbook.recovery.fixtures";
+import { DeployScriptsTestFixtures } from "./DeployScriptsTestFixtures";
+import { JobServerFlyRunbookRecoveryTestFixtures } from "./JobServerFlyRunbookRecoveryTestFixtures";
+import { JobServerFlyRunbookTestFixtures } from "./JobServerFlyRunbookTestFixtures";
+
+const { makeFlyMachineStatusJsonFromOptions } =
+  JobServerFlyRunbookRecoveryTestFixtures;
 
 const ACCEPT_QUERY = {
   heading: "Steps per environment",
@@ -57,7 +52,7 @@ function _idleLogMessage(
 function _buildSingleCycleStatus(
   exitRequest: Readonly<Record<string, unknown>>,
 ): string {
-  return buildFlyMachineStatus({
+  return makeFlyMachineStatusJsonFromOptions({
     events: [
       {
         id: "evt-start",
@@ -78,11 +73,12 @@ function _buildSingleCycleStatus(
   });
 }
 
-const CLEAN_0859_LOG = buildFlyLogEntry({
-  message: _idleLogMessage(),
-  timestamp: "2026-12-29T08:59:59.000Z",
-  provider: "app",
-});
+const CLEAN_0859_LOG =
+  JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
+    message: _idleLogMessage(),
+    timestamp: "2026-12-29T08:59:59.000Z",
+    provider: "app",
+  });
 
 describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cycle isolation", () => {
   const tempDirs: string[] = [];
@@ -100,14 +96,17 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
       cycleStartUtc?: string;
     }>,
   ) => {
-    const block = findRunbookBashBlock(ACCEPT_QUERY);
-    const fixture = createDeployCheckoutFixture({ tempDirs });
-    const cli = installAcceptanceClis({
+    const block =
+      JobServerFlyRunbookTestFixtures.findRunbookBashBlock(ACCEPT_QUERY);
+    const fixture = DeployScriptsTestFixtures.createDeployCheckoutFixture({
+      tempDirs,
+    });
+    const cli = JobServerFlyRunbookRecoveryTestFixtures.installAcceptanceClis({
       tempDirs,
       machineStatusJson: options.statusJson,
       logsStream: `${options.logsStream}\n`,
     });
-    const { env } = createRunbookTestEnv({
+    const { env } = JobServerFlyRunbookTestFixtures.createRunbookTestEnv({
       tempDirs,
       binDir: cli.binDir,
       extra: {
@@ -116,7 +115,7 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
         CYCLE_START_UTC: options.cycleStartUtc ?? BASELINE_0850,
       },
     });
-    return runShellSnippet({
+    return JobServerFlyRunbookTestFixtures.runShellSnippet({
       shell: "bash",
       cwd: fixture.rootDir,
       code: block.code,
@@ -192,9 +191,14 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
 
   describe("strict single post-baseline cycle and error scanning", () => {
     it("fails non-zero on a post-baseline crash followed by a clean restart cycle", () => {
-      const statusJson = buildFlyMachineStatus({
+      const statusJson = makeFlyMachineStatusJsonFromOptions({
         events: [
-          { id: "s1", type: "start", status: "started", timestamp: T_0850_01 },
+          {
+            id: "s1",
+            type: "start",
+            status: "started",
+            timestamp: T_0850_01,
+          },
           {
             id: "e1",
             type: "exit",
@@ -216,7 +220,7 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
         ],
       });
       const logsStream = [
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: JSON.stringify({ level: 50, msg: "Claiming a job failed." }),
           timestamp: "2026-12-29T08:50:05.000Z",
           provider: "app",
@@ -231,7 +235,7 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
 
     it("fails non-zero on a post-baseline app error between sinceMs and cycleStartMs - 1000", () => {
       const logsStream = [
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: JSON.stringify({
             level: 50,
             msg: "Early post-baseline error.",
@@ -252,9 +256,14 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
     });
 
     it("passes on a pre-baseline crash followed by one clean post-baseline cycle and proxy chatter", () => {
-      const statusJson = buildFlyMachineStatus({
+      const statusJson = makeFlyMachineStatusJsonFromOptions({
         events: [
-          { id: "old-s", type: "start", status: "started", timestamp: T_0840 },
+          {
+            id: "old-s",
+            type: "start",
+            status: "started",
+            timestamp: T_0840,
+          },
           {
             id: "old-e",
             type: "exit",
@@ -265,7 +274,12 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
               exit_event: { exit_code: 1, oom_killed: true },
             },
           },
-          { id: "new-s", type: "start", status: "started", timestamp: T_0855 },
+          {
+            id: "new-s",
+            type: "start",
+            status: "started",
+            timestamp: T_0855,
+          },
           {
             id: "new-e",
             type: "exit",
@@ -276,13 +290,13 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
         ],
       });
       const logsStream = [
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: JSON.stringify({ level: 50, msg: "Pre-baseline crash." }),
           timestamp: "2026-12-29T08:44:00.000Z",
           level: "error",
           provider: "app",
         }),
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: "upstream reset during cold boot",
           timestamp: "2026-12-29T08:55:01.000Z",
           level: "error",
@@ -310,12 +324,12 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
   describe("astral Unicode JSON log stream parsing", () => {
     it("parses runner and app logs containing astral Unicode emojis cleanly", () => {
       const logsStream = [
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: "🚀 Machine starting in iad",
           timestamp: "2026-12-29T08:55:01.000Z",
           provider: "runner",
         }),
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: _idleLogMessage({ note: "🧪 clean idle" }),
           timestamp: "2026-12-29T08:59:59.000Z",
           provider: "app",
@@ -332,7 +346,7 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
 
     it("fails on truncated JSON after astral Unicode", () => {
       const logsStream = [
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: "🚀 Machine starting",
           timestamp: "2026-12-29T08:55:01.000Z",
           provider: "runner",
@@ -352,12 +366,12 @@ describe("job-server-fly-runbook.md idle verifier sentinels, astral logs, and cy
 
     it("fails on an app level 50 error appearing after astral Unicode logs", () => {
       const logsStream = [
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: "🚀 Machine starting",
           timestamp: "2026-12-29T08:55:01.000Z",
           provider: "runner",
         }),
-        buildFlyLogEntry({
+        JobServerFlyRunbookRecoveryTestFixtures.makeFlyLogJsonFromOptions({
           message: JSON.stringify({
             level: 50,
             msg: "🧪 Claiming a job failed.",
