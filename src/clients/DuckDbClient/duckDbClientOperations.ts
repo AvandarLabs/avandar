@@ -46,6 +46,32 @@ export type DuckDbRunRawQuery = {
   ): Promise<Blob>;
 };
 
+/**
+ * Output column names appended to a dataset's views for its found locations.
+ * Supplied by callers of `loadParquet` and quoted as SQL aliases when building
+ * the joined view projections.
+ */
+export type DuckDbLocationColumnNames = Readonly<{
+  latitude: string;
+  longitude: string;
+  locationMatch: string;
+}>;
+
+/**
+ * Found-location lookup specification passed to `loadParquet` so a dataset's
+ * public and row-numbered views join coordinates onto each stored row.
+ *
+ * `addressKeySql` is constructed only from quoted stored column names,
+ * `lookupCsvText` carries the file-backed CSV payload for DuckDB `read_csv`,
+ * and `lookupRowCount` records how many lookup rows the CSV contains.
+ */
+export type DuckDbLocationJoin = Readonly<{
+  addressKeySql: string;
+  lookupCsvText: string;
+  lookupRowCount: number;
+  outputColumnNames: DuckDbLocationColumnNames;
+}>;
+
 /** Options for loading a parquet blob as a bare DuckDB table. */
 export type DuckDbLoadParquetOptions = {
   tableName: string;
@@ -61,6 +87,8 @@ export type DuckDbLoadParquetOptions = {
       originalCopyDataType?: DuckDbDataType;
     }
   >;
+  /** Optional found-location lookup join applied to the dataset's views. */
+  locationJoin?: DuckDbLocationJoin;
   datasetDuckDbLease?: DatasetDuckDbLease;
 };
 
