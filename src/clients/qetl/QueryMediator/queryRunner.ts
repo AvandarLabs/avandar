@@ -1,4 +1,3 @@
-import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { CircularVirtualDatasetDependencyError } from "@/clients/qetl/QueryMediator/CircularVirtualDatasetDependencyError";
@@ -6,13 +5,14 @@ import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelati
 import { getConceptSpineTableNameFromRef } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine";
 import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationRefs/expandRelationRefs";
 import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
+import { createNestedQueryContext } from "@/clients/qetl/QueryMediator/nestedQueryContext";
 import { loadQueryRelations } from "@/clients/qetl/QueryMediator/queryRunnerRelationLoading";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { NestedQueryContext } from "@/clients/qetl/QueryMediator/nestedQueryContext";
 import type {
   QetlRunnerOptions,
   QetlRunQuery,
@@ -20,14 +20,6 @@ import type {
   RunQetlQueryOptions,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { UnknownObject } from "@avandar/utils";
-
-type NestedQueryContext = {
-  freshColumnCatalog?: FreshColumnCatalog;
-  freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
-  rebuiltBlobs: Map<string, Promise<Blob | QueryResult.T<UnknownRow>>>;
-  includeNestedConceptLeases: boolean;
-  canRetryWithConceptLeases: boolean;
-};
 
 class _UncoveredNestedConceptLeaseError extends Error {}
 
@@ -73,10 +65,11 @@ function _getExpandedQueryDependencies(
     conceptRelations: readonly ConceptRelationPlan[];
   }>,
 ): Dataset.Id[] {
+  const refs = options.datasetIds.map((id) => {
+    return { kind: "dataset", id } as const;
+  });
   return expandRelationRefs({
-    refs: options.datasetIds.map((id) => {
-      return { kind: "dataset", id } as const;
-    }),
+    refs,
     conceptRelations: options.conceptRelations,
   }).flatMap((ref) => {
     return ref.kind === "dataset" ? [ref.id] : [];
@@ -345,35 +338,12 @@ function _runWithNestedQueries(
   });
 }
 
-function _createNestedQueryContext(options: {
-  runnerOptions: Readonly<QetlRunnerOptions>;
-  queryOptions: Readonly<RunQetlQueryOptions>;
-}): NestedQueryContext {
-  const includeNestedConceptLeases = isRebuildingVirtualDatasets(
-    options.queryOptions,
-  );
-  return {
-    freshColumnCatalog: includeNestedConceptLeases
-      ? { columnsByDatasetId: new Map(), bindingsByDatasetId: new Map(), codeListsById: new Map() }
-      : undefined,
-    freshVirtualRecordsByDatasetId: includeNestedConceptLeases
-      ? new Map()
-      : undefined,
-    rebuiltBlobs: new Map(),
-    includeNestedConceptLeases,
-    canRetryWithConceptLeases:
-      !includeNestedConceptLeases &&
-      options.queryOptions.datasetDuckDbLease === undefined &&
-      options.runnerOptions.getDuckDbLeaseConceptIds !== undefined,
-  };
-}
-
 /** Builds the `runQuery` a Qetl client exposes from its runner policy. */
 export function createQetlQueryRunner(
   runnerOptions: Readonly<QetlRunnerOptions>,
 ): QetlRunQuery {
   const runQuery = async (queryOptions: Readonly<RunQetlQueryOptions>) => {
-    const context = _createNestedQueryContext({ runnerOptions, queryOptions });
+    const context = createNestedQueryContext({ runnerOptions, queryOptions });
     try {
       return await _runWithNestedQueries({
         runnerOptions,

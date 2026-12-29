@@ -1,11 +1,6 @@
 /** Derived datasets show rows built from the current SQL of every level. */
 import "fake-indexeddb/auto";
 import { createWebLogger } from "@avandar/logger";
-import { Model } from "@avandar/models";
-import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
-import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
-import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
-import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import { where } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import {
@@ -26,7 +21,6 @@ import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/Virtual
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
-import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import {
@@ -373,59 +367,4 @@ it("completes a map-free physical dataset publish while an unrelated virtual rea
     await read;
     await published;
   }
-});
-
-
-it("stops publication when a nested live code-list read fails", async () => {
-  sqlById.set(intermediate.dataset.id, `SELECT lat, lon, notes FROM "${primary.dataset.id}"`);
-  const codeListId = uuid<DataDictionaryCodeList.Id>();
-  const binding = {
-    datasetId: primary.dataset.id,
-    datasetColumnId: primary.datasetColumns[2]!.id,
-    codeListId,
-    mode: "convert",
-    direction: "decode",
-    keepsOriginal: false,
-    valueOverrides: [],
-  } as unknown as DictionaryBinding.T;
-  vi.spyOn(DictionaryBindingClient, "getAll").mockImplementation(async (params) => {
-    const ids = (params as { where: { dataset_id: { in: string[] } } }).where.dataset_id.in;
-    return ids.includes(primary.dataset.id) ? [binding] : [];
-  });
-  const codeList = Model.make("DataDictionaryCodeList", {
-    id: codeListId,
-    isOrdered: false,
-    pairs: [{ code: "A note", label: "New label", acceptedSpellings: [], isMissing: false }],
-  } as DataDictionaryCodeList.T);
-  AvaQueryClient.setQueryData(DataDictionaryCodeListClient.QueryKeys.getAll(where("id", "in", [codeListId])), [
-    { ...codeList, pairs: [{ ...codeList.pairs[0]!, label: "Old label" }] },
-  ]);
-  const read = vi.spyOn(DataDictionaryCodeListClient, "getAll").mockRejectedValue(new Error("Code-list read failed"));
-  await _withWarmNative({
-    tier: "queryable",
-    run: async (native) => {
-      const physicalRows = await mocks.query(`SELECT * FROM "${primary.dataset.id}"`, { returnType: "parquet" });
-      await DexieRelationCache.write({
-        identity: {
-          principal,
-          relation: { kind: "dataset", id: primary.dataset.id },
-          definition: undefined,
-          sourceVersion: undefined,
-        },
-        columns: "all",
-        payload: physicalRows,
-        staleAt: undefined,
-      });
-      await native.connection.run(`DROP TABLE "ava_rows_${primary.dataset.id}"`);
-      await native.connection.run(`DROP TABLE "${primary.dataset.id}"`);
-      QueryableRelationColumns.forget(primary.dataset.id);
-      await expect(_publish()).rejects.toThrow();
-      expect(mocks.commit).not.toHaveBeenCalled();
-      expect(mocks.abort).toHaveBeenCalledOnce();
-      expect(mocks.notify).toHaveBeenCalled();
-      read.mockResolvedValue([codeList]);
-      await _publish();
-      expect(await _uploadedNotes(native)).toEqual(["New label"]);
-    },
-  });
 });

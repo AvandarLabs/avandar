@@ -10,7 +10,9 @@ export const NO_DICTIONARY_BINDINGS_CLIENT_MODULE = {
    * assertions.
    */
   DictionaryBindingClient: {
-    getAll: async (): Promise<never[]> => { return []; },
+    getAll: async (): Promise<never[]> => {
+      return [];
+    },
     QueryKeys: {
       getAll: (): string[] => {
         return ["DictionaryBindingClient", "getAll"];

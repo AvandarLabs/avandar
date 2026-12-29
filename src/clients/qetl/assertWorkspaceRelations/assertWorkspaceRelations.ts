@@ -29,13 +29,16 @@ export async function assertWorkspaceRelations(
   }
 
   const cachedDatasets = DatasetClient.withCache(AvaQueryClient);
-  const reader = getIsOnline() === false
-    ? cachedDatasets.withEnsureQueryData()
-    : cachedDatasets.withFetchQuery();
+  const reader =
+    getIsOnline() === false
+      ? cachedDatasets.withEnsureQueryData()
+      : cachedDatasets.withFetchQuery();
   const workspaceDatasetIds = new Set(
     options.getWorkspaceDatasetIds
       ? await options.getWorkspaceDatasetIds()
-      : (await reader.getAll(where("workspace_id", "eq", options.workspaceId))).map(prop("id")),
+      : (
+          await reader.getAll(where("workspace_id", "eq", options.workspaceId))
+        ).map(prop("id")),
   );
 
   const deniedDatasetIds = referencedIds.filter((datasetId) => {

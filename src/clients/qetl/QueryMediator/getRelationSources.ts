@@ -135,39 +135,54 @@ async function _getPdfExtractors(
   });
 }
 
+async function _readFreshVirtualSources({
+  ids,
+  fresh,
+}: Readonly<{
+  ids: readonly Dataset.Id[];
+  fresh: Map<Dataset.Id, VirtualDataset.T>;
+}>): Promise<VirtualDataset.T[]> {
+  const missingIds = ids.filter((id) => {
+    return !fresh.has(id);
+  });
+  if (missingIds.length > 0) {
+    const fetched = await VirtualDatasetClient.getAll(
+      where("dataset_id", "in", missingIds),
+    );
+    fetched.forEach((record) => {
+      fresh.set(record.datasetId, record);
+    });
+    syncCachedVirtualDatasetRecords(AvaQueryClient, fetched);
+  }
+  const sources = ids.flatMap((id) => {
+    const record = fresh.get(id);
+    return record ? [record] : [];
+  });
+  if (
+    ids.length > 1 &&
+    sources.length > 0 &&
+    VirtualDatasetClient.QueryKeys?.getAll
+  ) {
+    AvaQueryClient.setQueryData(
+      VirtualDatasetClient.QueryKeys.getAll(where("dataset_id", "in", ids)),
+      sources,
+    );
+  }
+  return sources;
+}
+
 async function _getVirtualExtractors(
   options: Readonly<SourceRecordReaderOptions>,
 ): Promise<RelationSource[]> {
-  const fresh = options.freshVirtualRecordsByDatasetId;
-  let sources: VirtualDataset.T[];
-  if (fresh !== undefined) {
-    const missingIds = options.ids.filter((id) => {
-      return !fresh.has(id);
-    });
-    if (missingIds.length > 0) {
-      const fetched = await VirtualDatasetClient.getAll(
-        where("dataset_id", "in", missingIds),
-      );
-      fetched.forEach((record) => {
-        fresh.set(record.datasetId, record);
-      });
-      syncCachedVirtualDatasetRecords(AvaQueryClient, fetched);
-    }
-    sources = options.ids.flatMap((id) => {
-      const record = fresh.get(id);
-      return record ? [record] : [];
-    });
-    if (options.ids.length > 1 && sources.length > 0 && VirtualDatasetClient.QueryKeys?.getAll) {
-      AvaQueryClient.setQueryData(
-        VirtualDatasetClient.QueryKeys.getAll(where("dataset_id", "in", options.ids)),
-        sources,
-      );
-    }
-  } else {
-    sources = await VirtualDatasetClient.withCache(AvaQueryClient)
-      .withEnsureQueryData()
-      .getAll(where("dataset_id", "in", options.ids));
-  }
+  const sources =
+    options.freshVirtualRecordsByDatasetId !== undefined
+      ? await _readFreshVirtualSources({
+          ids: options.ids,
+          fresh: options.freshVirtualRecordsByDatasetId,
+        })
+      : await VirtualDatasetClient.withCache(AvaQueryClient)
+          .withEnsureQueryData()
+          .getAll(where("dataset_id", "in", options.ids));
   return sources.map((sourceDataset) => {
     return {
       dataset: options.datasetsById[sourceDataset.datasetId]!,

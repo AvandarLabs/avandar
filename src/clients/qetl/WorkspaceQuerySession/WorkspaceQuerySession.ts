@@ -79,9 +79,10 @@ async function _getWorkspaceDatasets(
   workspaceId: Workspace.Id,
 ): Promise<Dataset.T[]> {
   const cached = DatasetClient.withCache(AvaQueryClient);
-  const reader = getIsOnline() === false
-    ? cached.withEnsureQueryData()
-    : cached.withFetchQuery();
+  const reader =
+    getIsOnline() === false
+      ? cached.withEnsureQueryData()
+      : cached.withFetchQuery();
   return reader.getAll(where("workspace_id", "eq", workspaceId));
 }
 
@@ -94,10 +95,13 @@ async function _getAllWorkspaceConceptIds(
   workspaceId: Workspace.Id,
 ): Promise<Concept.Id[]> {
   const cached = ConceptClient.withCache(AvaQueryClient);
-  const reader = getIsOnline() === false
-    ? cached.withEnsureQueryData()
-    : cached.withFetchQuery();
-  return (await reader.getAll(where("workspace_id", "eq", workspaceId))).map(prop("id"));
+  const reader =
+    getIsOnline() === false
+      ? cached.withEnsureQueryData()
+      : cached.withFetchQuery();
+  return (await reader.getAll(where("workspace_id", "eq", workspaceId))).map(
+    prop("id"),
+  );
 }
 
 async function _prepareWorkspaceDatasets(
@@ -136,36 +140,79 @@ function _createRebuildingCatalogReaders(
     getDatasets: () => {
       datasetsPromise ??= DatasetClient.getAll(inWorkspace).then((datasets) => {
         if (DatasetClient.QueryKeys?.getAll) {
-          AvaQueryClient.setQueryData(DatasetClient.QueryKeys.getAll(inWorkspace), datasets);
+          AvaQueryClient.setQueryData(
+            DatasetClient.QueryKeys.getAll(inWorkspace),
+            datasets,
+          );
         }
         return datasets;
       });
       return datasetsPromise;
     },
     getConceptIds: () => {
-      conceptIdsPromise ??= ConceptClient.getAll(inWorkspace).then((concepts) => {
-        if (ConceptClient.QueryKeys?.getAll) {
-          AvaQueryClient.setQueryData(ConceptClient.QueryKeys.getAll(inWorkspace), concepts);
-        }
-        return concepts.map(prop("id"));
-      });
+      conceptIdsPromise ??= ConceptClient.getAll(inWorkspace).then(
+        (concepts) => {
+          if (ConceptClient.QueryKeys?.getAll) {
+            AvaQueryClient.setQueryData(
+              ConceptClient.QueryKeys.getAll(inWorkspace),
+              concepts,
+            );
+          }
+          return concepts.map(prop("id"));
+        },
+      );
       return conceptIdsPromise;
     },
   };
 }
 
-function _createWorkspaceQetlClient(
-  options: Readonly<WorkspaceQetlClientOptions & { catalogReaders?: WorkspaceCatalogReaders }>,
-): IQueryMediator {
-  const getDatasets = options.catalogReaders?.getDatasets ?? (() => {
-    return _getWorkspaceDatasets(options.workspaceId);
-  });
-  const getConceptIds = options.catalogReaders?.getConceptIds ?? (() => {
-    return _getAllWorkspaceConceptIds(options.workspaceId);
-  });
+function _resolveWorkspaceCatalogReaders(
+  options: Readonly<
+    WorkspaceQetlClientOptions & { catalogReaders?: WorkspaceCatalogReaders }
+  >,
+) {
+  const getDatasets =
+    options.catalogReaders?.getDatasets ??
+    (() => {
+      return _getWorkspaceDatasets(options.workspaceId);
+    });
+  const getConceptIds =
+    options.catalogReaders?.getConceptIds ??
+    (() => {
+      return _getAllWorkspaceConceptIds(options.workspaceId);
+    });
   const getAllDatasetIds = async (): Promise<Dataset.Id[]> => {
     return (await getDatasets()).map(prop("id"));
   };
+  return { getDatasets, getConceptIds, getAllDatasetIds };
+}
+
+function _createGetWorkspaceLeaseConceptIds({
+  getDatasets,
+  getConceptIds,
+}: Readonly<{
+  getDatasets: () => Promise<Dataset.T[]>;
+  getConceptIds: () => Promise<Concept.Id[]>;
+}>) {
+  return async (queryDependencies: readonly Dataset.Id[]) => {
+    const datasets = await getDatasets();
+    const hasVirtualDependency = datasets.some((dataset) => {
+      return (
+        dataset.sourceType === "virtual" &&
+        queryDependencies.includes(dataset.id)
+      );
+    });
+    return hasVirtualDependency ? await getConceptIds() : [];
+  };
+}
+
+function _createWorkspaceQetlClient(
+  options: Readonly<
+    WorkspaceQetlClientOptions & { catalogReaders?: WorkspaceCatalogReaders }
+  >,
+): IQueryMediator {
+  const { getDatasets, getConceptIds, getAllDatasetIds } =
+    _resolveWorkspaceCatalogReaders(options);
   return QueryMediatorFactory.create("QueryMediator", {
     state: {
       // The per-relation half of authorization. Membership is checked once per
@@ -177,7 +224,9 @@ function _createWorkspaceQetlClient(
           workspaceId: options.workspaceId,
           referencedDatasetIds:
             DuckDbSqlAnalyzer.getReadDatasetIdsFromSql(rawSql),
-          ...(options.catalogReaders ? { getWorkspaceDatasetIds: getAllDatasetIds } : {}),
+          ...(options.catalogReaders
+            ? { getWorkspaceDatasetIds: getAllDatasetIds }
+            : {}),
         });
       },
       planConceptRelations: async ({ rawSql, conceptSpineRestrictions }) => {
@@ -191,12 +240,10 @@ function _createWorkspaceQetlClient(
         });
       },
       getDuckDbLeaseDatasetIds: getAllDatasetIds,
-      getDuckDbLeaseConceptIds: async (queryDependencies) => {
-        const datasets = await getDatasets();
-        return datasets.some((dataset) => {
-          return dataset.sourceType === "virtual" && queryDependencies.includes(dataset.id);
-        }) ? await getConceptIds() : [];
-      },
+      getDuckDbLeaseConceptIds: _createGetWorkspaceLeaseConceptIds({
+        getDatasets,
+        getConceptIds,
+      }),
       // The workspace tier, scoped to this workspace and this user. A public
       // session holds `LocalPublicDatasetRelationCache` instead, so neither can
       // reach the other's entries by construction rather than by a predicate.

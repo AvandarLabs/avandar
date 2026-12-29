@@ -5,7 +5,6 @@ import { isDesktop } from "$/platform/isDesktop";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
 import { syncCachedVirtualDatasetRecords } from "@/clients/datasets/source-datasets/syncCachedVirtualDatasetRecords/syncCachedVirtualDatasetRecords";
-import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { DexieRelationCacheEviction } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCacheEviction/DexieRelationCacheEviction";
 import { getDatasetIdsBuiltFrom } from "@/lib/datasets/getDatasetIdsBuiltFrom/getDatasetIdsBuiltFrom";
@@ -14,6 +13,7 @@ import { clearCachedDatasetRows } from "@/views/DataManagerApp/DatasetMetaView/c
 import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import { invalidateMapLayerDataQueries } from "@/views/GisApp/layers/invalidateMapLayerDataQueries/invalidateMapLayerDataQueries";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { QueryClient } from "@tanstack/react-query";
@@ -87,7 +87,9 @@ async function _resolveDerivedDatasetIds(options: {
     );
     return {
       derivedDatasetIds: getDatasetIdsBuiltFrom({ datasetId, virtualDatasets }),
-      savedRecord: virtualDatasets.find((record) => { return record.datasetId === datasetId; }),
+      savedRecord: virtualDatasets.find((record) => {
+        return record.datasetId === datasetId;
+      }),
       shouldRethrow: false,
     };
   } catch (error) {
@@ -102,7 +104,12 @@ async function _resolveDerivedDatasetIds(options: {
       return id !== datasetId;
     });
     const shouldRethrow = !workspace.isAvailable || !persisted.isAvailable;
-    return { derivedDatasetIds, savedRecord: undefined, rethrowError: error, shouldRethrow };
+    return {
+      derivedDatasetIds,
+      savedRecord: undefined,
+      rethrowError: error,
+      shouldRethrow,
+    };
   }
 }
 
@@ -118,16 +125,24 @@ function _hasPausedSavedRecord(options: {
   queryClient: QueryClient;
   datasetId: Dataset.Id;
 }): boolean {
-  return options.queryClient.getQueryCache().findAll({
-    queryKey: [VirtualDatasetClient.getClientName()],
-    fetchStatus: "paused",
-  }).some((query) => {
-    const data: unknown = query.state.data;
-    const records = Array.isArray(data) ? data : [data];
-    return records.some((record: unknown) => {
-      return record !== null && typeof record === "object" && "datasetId" in record && record.datasetId === options.datasetId;
+  return options.queryClient
+    .getQueryCache()
+    .findAll({
+      queryKey: [VirtualDatasetClient.getClientName()],
+      fetchStatus: "paused",
+    })
+    .some((query) => {
+      const data: unknown = query.state.data;
+      const records = Array.isArray(data) ? data : [data];
+      return records.some((record: unknown) => {
+        return (
+          record !== null &&
+          typeof record === "object" &&
+          "datasetId" in record &&
+          record.datasetId === options.datasetId
+        );
+      });
     });
-  });
 }
 
 /**
@@ -155,7 +170,9 @@ export async function clearVirtualDatasetCaches(
   if (recordToSync !== undefined && typeof recordToSync.rawSql === "string") {
     syncCachedVirtualDatasetRecords(queryClient, [recordToSync]);
   }
-  const hasUnsyncedPausedRecord = recordToSync === undefined && _hasPausedSavedRecord({ queryClient, datasetId });
+  const hasUnsyncedPausedRecord =
+    recordToSync === undefined &&
+    _hasPausedSavedRecord({ queryClient, datasetId });
   await clearCachedDatasetRows({
     datasetId,
     userId,
@@ -167,6 +184,9 @@ export async function clearVirtualDatasetCaches(
     invalidateMapLayerDataQueries(queryClient),
   ]);
   if (shouldRethrow || hasUnsyncedPausedRecord) {
-    throw rethrowError ?? new Error("Saved virtual SQL is unavailable for a paused query");
+    throw (
+      rethrowError ??
+      new Error("Saved virtual SQL is unavailable for a paused query")
+    );
   }
 }

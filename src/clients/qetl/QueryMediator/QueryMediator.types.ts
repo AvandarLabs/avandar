@@ -1,4 +1,3 @@
-import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import type { CsvFileDataset } from "$/models/datasets/CsvFileDataset/CsvFileDataset";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -26,6 +25,7 @@ import type {
   ConceptRelationPlan,
   ConceptSpineRestriction,
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import type { UnknownObject } from "@avandar/utils";
 
 /** A column whose stored name, type, or values differ from the source data. */

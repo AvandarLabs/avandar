@@ -1,11 +1,11 @@
 import { where } from "@avandar/utils";
-import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import {
   getVirtualRelationDefinitions,
   makeVirtualRelationDefinition,
 } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 const { virtualGetAllMock } = vi.hoisted(() => {
@@ -15,8 +15,14 @@ const { virtualGetAllMock } = vi.hoisted(() => {
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
-      getClientName: () => { return "VirtualDatasetClient"; },
-      QueryKeys: { getAll: (params: unknown) => { return ["VirtualDatasetClient", "getAll", params]; } },
+      getClientName: () => {
+        return "VirtualDatasetClient";
+      },
+      QueryKeys: {
+        getAll: (params: unknown) => {
+          return ["VirtualDatasetClient", "getAll", params];
+        },
+      },
       withCache: () => {
         return {
           withEnsureQueryData: () => {
@@ -79,10 +85,14 @@ describe("getVirtualRelationDefinitions", () => {
   });
 });
 
-
 it("assembles cached virtual definitions when a batch read fails", async () => {
   const rawSql = `SELECT * FROM "${UPLOAD_ID}"`;
-  AvaQueryClient.setQueryData(VirtualDatasetClient.QueryKeys.getAll(where("dataset_id", "in", [LINKED_ID])), [{ datasetId: LINKED_ID, rawSql }]);
+  AvaQueryClient.setQueryData(
+    VirtualDatasetClient.QueryKeys.getAll(
+      where("dataset_id", "in", [LINKED_ID]),
+    ),
+    [{ datasetId: LINKED_ID, rawSql }],
+  );
   virtualGetAllMock.mockRejectedValue(new Error("Failed to fetch"));
   expect(await getVirtualRelationDefinitions([LINKED_ID, UPLOAD_ID])).toEqual({
     [LINKED_ID]: { kind: "virtual_sql", text: rawSql },

@@ -4,15 +4,15 @@ import { createWebLogger } from "@avandar/logger";
 import { where } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { dehydrate, hydrate } from "@tanstack/react-query";
-import { prepareMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
-import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import { prepareMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { readUploadedNotes } from "./dashboardVirtualChartCache.helpers";
@@ -161,7 +161,6 @@ await vi.hoisted(async () => {
   await import("./dashboardVirtualChartCache.mocks");
 });
 
-
 it("serves cached columns, datasets, and concepts offline across reloads after a publish", async () => {
   await withWarmNative({
     tier: "queryable",
@@ -171,12 +170,24 @@ it("serves cached columns, datasets, and concepts offline across reloads after a
         workspaceId: root.dataset.workspaceId,
         rawSql: `SELECT notes FROM "concept_${conceptId}"`,
       });
-      await prepareMapSnapshots({ dashboard: root.dashboard, visibility: "public" });
-      expect(AvaQueryClient.getQueryCache().findAll().filter((query) => {
-        return query.state.isInvalidated;
-      })).toEqual([]);
+      await prepareMapSnapshots({
+        dashboard: root.dashboard,
+        visibility: "public",
+      });
+      expect(
+        AvaQueryClient.getQueryCache()
+          .findAll()
+          .filter((query) => {
+            return query.state.isInvalidated;
+          }),
+      ).toEqual([]);
       mocks.online = false;
-      [mocks.datasets, mocks.columns, mocks.concepts, mocks.virtualDatasets].forEach((read) => {
+      [
+        mocks.datasets,
+        mocks.columns,
+        mocks.concepts,
+        mocks.virtualDatasets,
+      ].forEach((read) => {
         read.mockRejectedValue(new Error("Failed to fetch"));
       });
       const reload = () => {
@@ -189,9 +200,13 @@ it("serves cached columns, datasets, and concepts offline across reloads after a
         hydrate(AvaQueryClient, cache);
       };
       reload();
-      expect(await readNotes({ datasetId: secondary.dataset.id })).toEqual(["B note"]);
+      expect(await readNotes({ datasetId: secondary.dataset.id })).toEqual([
+        "B note",
+      ]);
       reload();
-      expect(await readNotes({ datasetId: secondary.dataset.id })).toEqual(["B note"]);
+      expect(await readNotes({ datasetId: secondary.dataset.id })).toEqual([
+        "B note",
+      ]);
     },
   });
 });
@@ -202,11 +217,18 @@ it("serves cached ordinary rows offline after a failed publish", async () => {
     run: async () => {
       await readNotes({ datasetId: secondary.dataset.id });
       mocks.columns.mockRejectedValue(new Error("Failed to fetch"));
-      await expect(prepareMapSnapshots({ dashboard: root.dashboard, visibility: "public" })).rejects.toThrow();
+      await expect(
+        prepareMapSnapshots({
+          dashboard: root.dashboard,
+          visibility: "public",
+        }),
+      ).rejects.toThrow();
       mocks.online = false;
       mocks.datasets.mockRejectedValue(new Error("Failed to fetch"));
       mocks.concepts.mockRejectedValue(new Error("Failed to fetch"));
-      expect(await readNotes({ datasetId: secondary.dataset.id })).toEqual(["B note"]);
+      expect(await readNotes({ datasetId: secondary.dataset.id })).toEqual([
+        "B note",
+      ]);
     },
   });
 });
@@ -226,20 +248,35 @@ it("reads fresh workspace datasets while an earlier dataset list fetch is in fli
   const added = createMapPublicationFixture({ name: "Added dataset" });
   allDatasets.push(added.dataset);
   allColumns.push(...added.datasetColumns);
-  sqlById.set(intermediate.dataset.id, `SELECT lat, lon, notes FROM "${added.dataset.id}"`);
+  sqlById.set(
+    intermediate.dataset.id,
+    `SELECT lat, lon, notes FROM "${added.dataset.id}"`,
+  );
   await withWarmNative({
     tier: "queryable",
     run: async (native) => {
       await native.connection.run(
         `CREATE TABLE "${added.dataset.id}" AS SELECT 40::DOUBLE AS lat, -73::DOUBLE AS lon, 'Added note' AS notes`,
       );
-      QueryableRelationColumns.remember({ datasetId: added.dataset.id, columns: "all", staleAt: undefined });
+      QueryableRelationColumns.remember({
+        datasetId: added.dataset.id,
+        columns: "all",
+        staleAt: undefined,
+      });
       const publication = _publish();
-      await new Promise((resolve) => { setTimeout(resolve, 10); });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
       pending.resolve(priorDatasets);
       await ordinary;
       await publication;
-      expect(await readUploadedNotes({ ...native, datasetId: root.dataset.id, uploadDataset: mocks.uploadDataset })).toEqual(["Added note"]);
+      expect(
+        await readUploadedNotes({
+          ...native,
+          datasetId: root.dataset.id,
+          uploadDataset: mocks.uploadDataset,
+        }),
+      ).toEqual(["Added note"]);
     },
   });
 });

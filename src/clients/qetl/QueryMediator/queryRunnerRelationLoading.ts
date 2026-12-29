@@ -1,26 +1,14 @@
-import { getIsOnline } from "@avandar/browser-utils";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
-import {
-  makeBucketRecord,
-  makeIdLookupMap,
-  makeObject,
-  prop,
-  propEq,
-  where,
-} from "@avandar/utils";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { makeIdLookupMap, makeObject, prop, propEq } from "@avandar/utils";
 import { getNeededColumnsFromQuery } from "@/clients/qetl/QueryMediator/getNeededColumnsFromQuery/getNeededColumnsFromQuery";
-import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/getParquetColumnNamesFromNeeded/getParquetColumnNamesFromNeeded";
 import {
   getRelationSources,
   probeRelationCache,
 } from "@/clients/qetl/QueryMediator/getRelationSources";
 import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
+import { getParquetNeededByDatasetId } from "@/clients/qetl/QueryMediator/relationLoading/getParquetNeededByDatasetId";
 import { getVirtualRelationDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
-import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
@@ -35,6 +23,7 @@ import type {
   RelationSource,
   RunLeasedQueryOptions,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 
 /** What a query reads from the dataset catalog before it loads relations. */
 type QueryCatalog = {
@@ -43,84 +32,6 @@ type QueryCatalog = {
   /** Each virtual dataset's definition, its storage entries' key. */
   definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
 };
-
-function _hasFiniteColumnSet({
-  neededByDatasetId,
-  datasetIds,
-}: {
-  neededByDatasetId: NeededColumnsByDatasetId;
-  datasetIds: readonly Dataset.Id[];
-}): boolean {
-  return datasetIds.some((datasetId) => {
-    return (neededByDatasetId[datasetId] ?? "all") !== "all";
-  });
-}
-
-/**
- * Maps query-facing names to Parquet headers. Skips the column catalog when
- * every dataset already needs `"all"` or when the session's relations are
- * `stored`.
- */
-async function _getParquetNeededByDatasetId(
-  options: Readonly<{
-    datasetColumnSource: DatasetColumnSource;
-    datasetIds: readonly Dataset.Id[];
-    neededByDatasetId: NeededColumnsByDatasetId;
-    freshColumnCatalog?: FreshColumnCatalog;
-  }>,
-): Promise<NeededColumnsByDatasetId> {
-  if (
-    options.datasetColumnSource === "stored" ||
-    !_hasFiniteColumnSet({
-      neededByDatasetId: options.neededByDatasetId,
-      datasetIds: options.datasetIds,
-    })
-  ) {
-    return options.neededByDatasetId;
-  }
-  const { freshColumnCatalog } = options;
-  let columns: DatasetColumn.T[];
-  if (freshColumnCatalog) {
-    const missingIds = options.datasetIds.filter((id) => {
-      return !freshColumnCatalog.columnsByDatasetId.has(id);
-    });
-    if (missingIds.length > 0) {
-      const fetched = await DatasetColumnClient.getAll(where("dataset_id", "in", missingIds));
-      const buckets = makeBucketRecord(fetched, { key: "datasetId" });
-      missingIds.forEach((id) => {
-        const rows = buckets[id] ?? [];
-        freshColumnCatalog.columnsByDatasetId.set(id, rows);
-        if (options.datasetIds.length > 1 && DatasetColumnClient.QueryKeys?.getAll) {
-          AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", [id])), rows);
-        }
-      });
-    }
-    columns = options.datasetIds.flatMap((id) => {
-      return freshColumnCatalog.columnsByDatasetId.get(id) ?? [];
-    });
-    if (DatasetColumnClient.QueryKeys?.getAll) {
-      AvaQueryClient.setQueryData(DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "in", options.datasetIds)), columns);
-    }
-  } else {
-    const cached = DatasetColumnClient.withCache(AvaQueryClient);
-    const reader = getIsOnline() === false
-      ? cached.withEnsureQueryData()
-      : cached.withFetchQuery();
-    columns = await reader.getAll(where("dataset_id", "in", options.datasetIds));
-  }
-  const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
-  return Object.fromEntries(
-    options.datasetIds.map((datasetId) => {
-      return [
-        datasetId,
-        getParquetColumnNamesFromNeeded({
-          datasetColumns: columnsByDatasetId[datasetId] ?? [],
-          needed: options.neededByDatasetId[datasetId] ?? "all",
-        }),
-      ];
-    }),
-  );
-}
 
 async function _getNeededParquetColumnsForQuery(
   options: Readonly<{
@@ -134,7 +45,7 @@ async function _getNeededParquetColumnsForQuery(
     datasetIds: queryOptions.queryDependencies,
     rawSql: queryOptions.rawSql,
   });
-  return _getParquetNeededByDatasetId({
+  return getParquetNeededByDatasetId({
     datasetColumnSource: options.datasetColumnSource,
     datasetIds: queryOptions.queryDependencies,
     freshColumnCatalog: queryOptions.freshColumnCatalog,
@@ -165,7 +76,9 @@ async function _readQueryCatalog(
     return { columnReplacements: undefined, definitionByDatasetId: {} };
   }
   const [columnReplacements, definitionByDatasetId] = await Promise.all([
-    loadColumnReplacements(options.queryDependencies, { freshCatalog: options.freshColumnCatalog }),
+    loadColumnReplacements(options.queryDependencies, {
+      freshCatalog: options.freshColumnCatalog,
+    }),
     options.skipsVirtualDefinitions
       ? {}
       : getVirtualRelationDefinitions(options.queryDependencies),

@@ -332,7 +332,6 @@ describe("loadColumnReplacements", () => {
   });
 });
 
-
 describe("fresh column catalogs", () => {
   it("returns cached columns offline without fetching when invalidated", async () => {
     vi.stubGlobal("navigator", { onLine: false });
